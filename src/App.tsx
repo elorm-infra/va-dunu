@@ -333,18 +333,18 @@ export function App() {
         />
       )}
 
-      {section === 'dinner' && (
+      <div hidden={section !== 'dinner'}>
         <DinnerClockView
           key={dinnerPresetId || 'default-dinner'}
           hub={activeHub}
           initialPresetId={dinnerPresetId}
-          onSelectRecipe={openRecipe}
+          onSelectRecipe={launchMeal}
           onStartTimer={handleStartTimer}
           onAddToCart={handleAddToCart}
           onAddItemsToMarket={handleAddItemsToMarket}
           onOrderGroceries={setGroceryRequest}
         />
-      )}
+      </div>
 
       {section === 'recipe' && activeRecipe && (
         <RecipeDetailView

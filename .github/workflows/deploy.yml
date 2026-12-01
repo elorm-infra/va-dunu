@@ -26,6 +26,7 @@ jobs:
       - name: Install & build Web PWA
         run: |
           npm ci
+          npm test
           npm run build
       - name: Install & export Expo Mobile App (/va-dunu/mobile)
         working-directory: apps/mobile

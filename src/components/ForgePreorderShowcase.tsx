@@ -303,15 +303,14 @@ export function ForgePreorderShowcase({ hub, onAddToCart }: ForgePreorderShowcas
             <div className="forge-certificate">
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#45b37c', fontWeight: 700, fontSize: 'var(--text-sm)' }}>
                 <ShieldCheck size={16} />
-                {confirmation.persistedToBackend ? 'Recorded in SQLite Batch #001 ledger' : 'Batch #001 allocation confirmed'}
+                {confirmation.persistedToBackend ? 'Reservation recorded' : 'Offline preview · reservation unconfirmed'}
               </div>
               <div className="tabular" style={{ fontFamily: 'var(--font-display)', fontSize: '1.45rem', fontWeight: 700, color: '#f6f6f2', marginTop: '0.35rem' }}>
-                {confirmation.sku} · Serial #{confirmation.serialNumber} / {confirmation.totalAllocation}
+                {confirmation.sku} · {confirmation.persistedToBackend ? 'Serial' : 'Example serial'} #{confirmation.serialNumber} / {confirmation.totalAllocation}
               </div>
               <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)', marginTop: '0.35rem', display: 'grid', gap: '0.2rem' }}>
                 <span>Reservation ID: <strong className="tabular" style={{ color: '#f6f6f2' }}>{confirmation.id}</strong></span>
                 <span>Finish: <strong style={{ color: '#f6f6f2' }}>{confirmation.finish}</strong> · {confirmation.shipWindow}</span>
-                <span>Stripe Intent: <code style={{ color: '#f39a82', wordBreak: 'break-all' }}>{confirmation.stripeIntentId}</code></span>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', marginTop: '1rem' }}>
                 <button
@@ -320,7 +319,7 @@ export function ForgePreorderShowcase({ hub, onAddToCart }: ForgePreorderShowcas
                   onClick={() =>
                     onAddToCart({
                       productId: `${piece.sku}-${paymentPlan}`,
-                      name: `${piece.name} (Serial #${confirmation.serialNumber})`,
+                      name: confirmation.persistedToBackend ? `${piece.name} (Serial #${confirmation.serialNumber})` : piece.name,
                       category: 'Cookware',
                       variantLabel: `${confirmation.finish} · ${paymentPlan === 'full' ? 'Full Founding Pre-Order' : 'Batch #001 Deposit'}`,
                       unitPriceUsd: activePriceUsd,
@@ -329,7 +328,7 @@ export function ForgePreorderShowcase({ hub, onAddToCart }: ForgePreorderShowcas
                     })
                   }
                 >
-                  <ShoppingBag size={15} /> Add reservation to store bag
+                  <ShoppingBag size={15} /> {confirmation.persistedToBackend ? 'Add reservation to bag' : 'Add cookware to bag'}
                 </button>
                 <button
                   type="button"

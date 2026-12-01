@@ -98,6 +98,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       },
       {
         title: 'Build a hot two-zone charcoal fire',
+        sensoryGuide: 'fire',
         instruction:
           'Preheat charcoal or gas grill clean and piping hot with a hot direct sear zone and a cooler finish zone. Oil grates generously with a folded paper towel dipped in oil (or lock fish into oiled hinged fish baskets).',
       },
@@ -228,6 +229,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       },
       {
         title: 'Sear hot, then finish gently in the cool zone',
+        sensoryGuide: 'fire',
         instruction:
           'Brush exterior with remaining oil. Sear over glowing mature coals 5 minutes per side until skin blisters crisp, then slide to the cooler indirect zone, cover grill lid, and roast 10 to 12 minutes until backbone reads 145 F (63 C).',
         checkpoint: 'Blistered crisp ruby skin, fragrant charred citrus cavity, and sweet translucent-white flakes.',

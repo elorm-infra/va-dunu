@@ -163,6 +163,7 @@ export const CORE_RECIPES: Recipe[] = [
       },
       {
         title: 'Drive off moisture slowly',
+        sensoryGuide: 'shito',
         instruction:
           'Cook 45 to 70 minutes, stirring every 5 minutes at first and more frequently as it thickens. Scrape the bottom and corners faithfully.',
         checkpoint:
@@ -185,6 +186,7 @@ export const CORE_RECIPES: Recipe[] = [
       },
       {
         title: 'Finish the long fry',
+        sensoryGuide: 'shito',
         instruction:
           'Cook on low for 35 to 55 minutes, stirring frequently so solids never catch on the pot floor.',
         checkpoint:
@@ -541,6 +543,7 @@ export const CORE_RECIPES: Recipe[] = [
       },
       {
         title: 'Reduce uncovered until oil reappears',
+        sensoryGuide: 'tomato',
         instruction:
           'Reduce to medium-low and simmer uncovered 60 to 90 minutes, using a splatter screen instead of a lid. Stir every 10 minutes early and every 3 to 5 minutes near the finish.',
         checkpoint:
@@ -1323,6 +1326,7 @@ export const CORE_RECIPES: Recipe[] = [
     ingredients: [
       {
         name: 'Golden Sella basmati or parboiled long-grain rice',
+        portionKey: 'rice',
         usAmount: 5,
         usUnit: 'cups',
         metricAmount: 1000,
@@ -1348,11 +1352,12 @@ export const CORE_RECIPES: Recipe[] = [
       },
       {
         name: 'Low-sodium chicken stock or water, warmed',
+        portionKey: 'stock',
         usAmount: 2.5,
         usUnit: 'cups',
         metricAmount: 600,
         metricUnit: 'ml',
-        prep: 'hold back 1/2 cup until rice is stirred in',
+        prep: 'reserve {{stock:0.2}} for adjusting the liquid level',
         marketSection: 'Supermarket Pantry',
       },
       {
@@ -1418,18 +1423,19 @@ export const CORE_RECIPES: Recipe[] = [
       },
       {
         title: 'Build and taste the simmering stew base',
+        sensoryGuide: 'tomato',
         instruction:
-          'In a heavy 7- to 8-quart Dutch oven, bring VD-003 Tomato Stew Base, 2 cups (480 ml) hot stock, thyme, bay leaves, pepper, and starting salt to a steady simmer. Taste carefully: it must taste slightly saltier and bolder than finished rice.',
+          'In a heavy pot with a tight lid and room for the rice to expand, bring the measured VD-003 Tomato Stew Base, {{stock:0.8}} hot stock, thyme, bay leaves, pepper, and starting salt to a steady simmer. Taste carefully: it must taste slightly saltier and bolder than finished rice.',
       },
       {
         title: 'Fold in rice once and calibrate liquid',
         instruction:
-          'Stir in the drained rice evenly once so every grain coats in red stew. Liquid should sit right at or slightly below the rice surface. Add only enough of the held 1/2 cup hot stock to reach that level.',
+          'Stir in the drained rice evenly once so every grain coats in red stew. Liquid should sit right at or slightly below the rice surface. Add only enough of the reserved {{stock:0.2}} hot stock to reach that level.',
       },
       {
         title: 'Seal tightly and bake undisturbed',
         instruction:
-          'Cover tightly with parchment or heavy foil pressed under the lid so steam cannot escape. Bake 35 minutes without peeking. Taste one grain from the center: if still firm and dry, sprinkle 1/4 cup (60 ml) hot stock, reseal, and bake 10 minutes more.',
+          'Cover tightly with parchment or heavy foil pressed under the lid so steam cannot escape. Bake 35 minutes without peeking. Taste one grain from the center: if still firm and dry, sprinkle a little extra hot stock over the dry grains, reseal, and bake 10 minutes more.',
         checkpoint: 'Tender all the way through the core with zero chalky center and no standing moisture.',
         timerMinutes: 35,
         timerLabel: 'Covered oven jollof bake',
@@ -1458,7 +1464,7 @@ export const CORE_RECIPES: Recipe[] = [
       {
         failure: 'Hard center',
         cause: 'Loose lid seal let steam escape',
-        countermeasure: 'Sprinkle 1/4 cup hot stock across surface, reseal tightly with foil + lid, bake 10 minutes.',
+        countermeasure: 'Sprinkle a little extra hot stock evenly over the dry grains, reseal tightly with foil + lid, bake 10 minutes.',
       },
       {
         failure: 'Pale flavor',
@@ -1512,7 +1518,7 @@ export const CORE_RECIPES: Recipe[] = [
         usUnit: 'medium',
         metricAmount: 900,
         metricUnit: 'g',
-        prep: 'about 600 g peeled, cut into 3/4-inch diagonal chunks or cubes',
+        prep: 'peel and cut into 3/4-inch diagonal chunks or cubes',
         marketSection: 'Produce',
         pantryId: 'VD-I010',
       },
@@ -1558,6 +1564,7 @@ export const CORE_RECIPES: Recipe[] = [
     method: [
       {
         title: 'Cut uniform cubes',
+        sensoryGuide: 'plantain',
         instruction:
           'Peel firm-ripe speckled plantains and slice into uniform 3/4-inch diagonal chunks or cubes so every piece browns at the exact same speed.',
       },
@@ -1686,6 +1693,7 @@ export const CORE_RECIPES: Recipe[] = [
       },
       {
         name: 'VD-007 Chichinga Dry Seasoning, divided',
+        portionKey: 'seasoning',
         usAmount: 0.5,
         usUnit: 'cup',
         metricAmount: 60,
@@ -1723,7 +1731,7 @@ export const CORE_RECIPES: Recipe[] = [
       {
         title: 'Dry-rub beef without acid',
         instruction:
-          'Toss beef cubes with neutral oil and 1/3 cup (40 g) VD-007 dry seasoning. Chill 1 to 4 hours. Avoid acidic marinades so beef sears crisply instead of steaming.',
+          'Toss beef cubes with neutral oil and {{seasoning:0.666667}} VD-007 dry seasoning. Chill 1 to 4 hours. Avoid acidic marinades so beef sears crisply instead of steaming.',
         timerMinutes: 60,
         timerLabel: 'Chill seasoned beef',
       },
@@ -1734,6 +1742,7 @@ export const CORE_RECIPES: Recipe[] = [
       },
       {
         title: 'Sear over a two-zone charcoal fire',
+        sensoryGuide: 'fire',
         instruction:
           'Build mature coals on one side of the grill (hot direct zone) and leave the opposite side open (safe cool zone). Oil the grate cleanly. Grill over direct heat, turning every 2 minutes, 7 to 10 minutes until deeply seared and cooked to desired doneness (135 F medium-rare or 145 F medium).',
         checkpoint: 'Blistered aromatic crust with charred onion edges and juicy centers.',
@@ -1825,11 +1834,12 @@ export const CORE_RECIPES: Recipe[] = [
       },
       {
         name: 'Fresh lime juice, to taste',
+        portionKey: 'lime',
         usAmount: 0.5,
         usUnit: 'cup',
         metricAmount: 120,
         metricUnit: 'ml',
-        prep: 'start with 1/3 cup and adjust',
+        prep: 'start with {{lime:0.666667}} and adjust',
         marketSection: 'Produce',
       },
       {
@@ -1864,10 +1874,11 @@ export const CORE_RECIPES: Recipe[] = [
       {
         title: 'Build the 1:1 chilled base',
         instruction:
-          'Combine equal parts fully chilled VD-008 Sobolo Concentrate and cold filtered water. Stir in 1/3 cup fresh lime juice and taste cold.',
+          'Combine equal parts fully chilled VD-008 Sobolo Concentrate and cold filtered water. Stir in {{lime:0.666667}} fresh lime juice and taste cold.',
       },
       {
         title: 'Calibrate in strict order',
+        sensoryGuide: 'sobolo',
         instruction:
           'Adjust in exact sequence: water for strength first, lime for brightness second, sweetness last. Record your preferred ratio so future gatherings repeat effortlessly.',
       },

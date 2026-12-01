@@ -8,7 +8,9 @@ import Svg, { Circle } from 'react-native-svg';
 import {
   formatScaledAmount,
   formatTimerSeconds,
+  recipeForTable,
   RECIPE_BY_ID,
+  SENSORY_GUIDES,
 } from '@va-dunu/core';
 import {
   AdaptiveButton,
@@ -17,13 +19,6 @@ import {
 } from '@/src/components/NativePrimitives';
 import { useAppState } from '@/src/state/AppStateContext';
 import { BRAND_FONTS, useVaDunuTheme } from '@/src/theme/tokens';
-
-const TOMATO_SWATCHES = [
-  { id: 'pale', label: 'Pale orange', color: '#DF7847', cue: 'Raw tomato water still high. Simmer uncovered 12+ min before folding rice.' },
-  { id: 'bright', label: 'Bright red', color: '#C43B24', cue: 'Halfway reduced. Stir every 3 minutes until red oil pools cleanly at the edge.' },
-  { id: 'brick', label: 'Brick oil-split', color: '#7D1E12', cue: 'Target reached! Sweet, smoky, zero acidity. Fold washed rice or stock now.' },
-  { id: 'dark', label: 'Catching dark', color: '#34130F', cue: 'Drop heat immediately and deglaze gently with 2 tbsp warm water.' },
-];
 
 export default function FullScreenCookOSScreen() {
   // Keep phone screen awake while hands are busy at the stove
@@ -38,16 +33,17 @@ export default function FullScreenCookOSScreen() {
   const t = useVaDunuTheme();
   const { hub, startTimer } = useAppState();
 
-  const recipe = (id && RECIPE_BY_ID[id]) || RECIPE_BY_ID['VD-009'];
-  const isKit = modeParam === 'kit' && Boolean(recipe.kitMode);
-  const guests = guestsParam ? Math.max(1, Number(guestsParam) || recipe.baseServings) : recipe.baseServings;
+  const baseRecipe = (id && RECIPE_BY_ID[id]) || RECIPE_BY_ID['VD-009'];
+  const isKit = modeParam === 'kit' && Boolean(baseRecipe.kitMode);
+  const guests = guestsParam ? Math.max(1, Number(guestsParam) || baseRecipe.baseServings) : baseRecipe.baseServings;
+  const recipe = useMemo(() => recipeForTable(baseRecipe, guests, hub.defaultUnit), [baseRecipe, guests, hub.defaultUnit]);
   const scale = guests / recipe.baseServings;
   const steps = isKit && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
 
   const [stepIdx, setStepIdx] = useState(0);
   const [voiceOn, setVoiceOn] = useState(false);
   const [panel, setPanel] = useState<'none' | 'ingredients' | 'rescue'>('none');
-  const [swatchId, setSwatchId] = useState('brick');
+  const [selection, setSelection] = useState<{ step: number; id: string } | null>(null);
 
   const currentStep = steps[stepIdx] || steps[0];
   const timerTotal = (currentStep.timerMinutes || 0) * 60;
@@ -57,6 +53,9 @@ export default function FullScreenCookOSScreen() {
   useEffect(() => {
     setTimerSec((currentStep.timerMinutes || 0) * 60);
     setTimerRunning(false);
+  }, [stepIdx, currentStep]);
+
+  useEffect(() => {
     if (voiceOn) {
       Speech.stop();
       Speech.speak(`Step ${stepIdx + 1}. ${currentStep.title}. ${currentStep.instruction}`, { rate: 0.92 });
@@ -85,10 +84,8 @@ export default function FullScreenCookOSScreen() {
     return () => clearInterval(interval);
   }, [timerRunning, timerSec, currentStep.title]);
 
-  const activeSwatch = useMemo(
-    () => TOMATO_SWATCHES.find((s) => s.id === swatchId) || TOMATO_SWATCHES[2],
-    [swatchId]
-  );
+  const guide = currentStep.sensoryGuide && SENSORY_GUIDES[currentStep.sensoryGuide];
+  const activeSwatch = selection?.step === stepIdx ? guide?.swatches.find(sw => sw.id === selection.id) : undefined;
 
   const ringRadius = 46;
   const ringCirc = 2 * Math.PI * ringRadius;
@@ -124,9 +121,7 @@ export default function FullScreenCookOSScreen() {
               triggerHaptic('light');
               const next = !voiceOn;
               setVoiceOn(next);
-              if (next) {
-                Speech.speak(`Step ${stepIdx + 1}. ${currentStep.title}. ${currentStep.instruction}`, { rate: 0.92 });
-              } else {
+              if (!next) {
                 Speech.stop();
               }
             }}
@@ -220,7 +215,9 @@ export default function FullScreenCookOSScreen() {
             <Text style={{ fontFamily: BRAND_FONTS.displaySemiBold, fontSize: 15, color: '#F39A82' }}>
               Scaled for {guests} guests
             </Text>
-            {recipe.ingredients.map((ing) => (
+            {isKit && recipe.kitMode ? [...recipe.kitMode.includedInBox, ...recipe.kitMode.freshItemsNeeded].map(item => (
+              <Text key={item} style={{ color: t.textOnForest }}>• {item}</Text>
+            )) : recipe.ingredients.map((ing) => (
               <Text key={ing.name} style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13.5, color: '#F6F6F2' }}>
                 •{' '}
                 {hub.defaultUnit === 'us'
@@ -330,19 +327,22 @@ export default function FullScreenCookOSScreen() {
         )}
 
         {/* Ghanaian Visual Sensory Calibration Dial */}
-        <View style={{ padding: 14, borderRadius: 12, backgroundColor: t.bgForestElevated, gap: 10 }}>
+        {guide && <View style={{ padding: 14, borderRadius: 12, backgroundColor: t.bgForestElevated, gap: 10 }}>
           <Text style={{ fontFamily: BRAND_FONTS.displaySemiBold, fontSize: 15, color: '#F6F6F2' }}>
-            Visual sensory calibration
+            {guide.title}
           </Text>
+          <Text style={{ color: t.textOnForestMuted }}>{guide.subtitle}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {TOMATO_SWATCHES.map((sw) => {
-              const active = sw.id === swatchId;
+            {guide.swatches.map((sw) => {
+              const active = sw.id === activeSwatch?.id;
               return (
                 <Pressable
                   key={sw.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
                   onPress={() => {
                     triggerHaptic('light');
-                    setSwatchId(sw.id);
+                    setSelection({ step: stepIdx, id: sw.id });
                   }}
                   style={{
                     flexDirection: 'row',
@@ -364,10 +364,10 @@ export default function FullScreenCookOSScreen() {
               );
             })}
           </View>
-          <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13.5, color: t.textOnForestMuted, lineHeight: 19 }}>
-            {activeSwatch.cue}
-          </Text>
-        </View>
+          {activeSwatch && <Text accessibilityLiveRegion="polite" style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13.5, color: t.textOnForestMuted, lineHeight: 19 }}>
+            {activeSwatch.status}. {activeSwatch.guidance}
+          </Text>}
+        </View>}
       </ScrollView>
 
       {/* Bottom Thumb-Zone Step Navigation */}

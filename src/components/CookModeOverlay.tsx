@@ -20,6 +20,9 @@ import {
   speakPronunciation,
 } from '../utils/formatters';
 
+import { SENSORY_GUIDES } from '../../packages/core/src/data/sensoryGuides';
+import { recipeForTable } from '../data/recipes';
+
 interface CookModeOverlayProps {
   recipe: Recipe;
   guests: number;
@@ -27,186 +30,6 @@ interface CookModeOverlayProps {
   prepMode: 'scratch' | 'kit';
   onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
   onClose: () => void;
-}
-
-interface SensorySwatch {
-  id: string;
-  label: string;
-  color: string;
-  status: string;
-  guidance: string;
-}
-
-interface SensoryGaugeConfig {
-  title: string;
-  subtitle: string;
-  swatches: SensorySwatch[];
-}
-
-function getSensoryGauge(recipe: Recipe): SensoryGaugeConfig {
-  const text = `${recipe.title} ${recipe.part} ${recipe.descriptor}`.toLowerCase();
-
-  if (text.includes('shito') && !text.includes('kpakpo')) {
-    return {
-      title: 'Shito caramelization curve',
-      subtitle: 'Tap the color closest to your pot to calibrate heat and oil clarity.',
-      swatches: [
-        {
-          id: 'blonde',
-          label: 'Blonde onion',
-          color: '#d4a35a',
-          status: 'Keep frying (25+ min left)',
-          guidance: 'Moisture is still evaporating. Stir frequently over medium heat before adding dried shrimp and herring.',
-        },
-        {
-          id: 'amber',
-          label: 'Deep amber',
-          color: '#8f4419',
-          status: 'Add aromatics & dried seafood',
-          guidance: 'Onions are sweet and dry. Fold in tomato paste, ginger, and ground shrimp, then lower heat to prevent scorching.',
-        },
-        {
-          id: 'mahogany',
-          label: 'Mahogany gloss',
-          color: '#3c180f',
-          status: 'Target finish reached',
-          guidance: 'Clear dark oil separates cleanly on top and aroma is savory, never bitter. Pull off heat immediately.',
-        },
-        {
-          id: 'charred',
-          label: 'Blackened / acrid',
-          color: '#1b1110',
-          status: 'Rescue needed',
-          guidance: 'Heat was too high. Pour the top clean oil and upper layer into a fresh pan; never scrape scorched bottom crust.',
-        },
-      ],
-    };
-  }
-
-  if (recipe.liveFire || text.includes('chichinga') || text.includes('grill') || text.includes('tilapia') || text.includes('snapper')) {
-    return {
-      title: 'Two-zone fire calibration',
-      subtitle: 'Match your grill bed before placing skewers or whole fish.',
-      swatches: [
-        {
-          id: 'sear',
-          label: 'Direct coals (230°C / 450°F)',
-          color: '#d43e1c',
-          status: 'Sear & char crust',
-          guidance: 'Hold hand 5 inches above grate for 2 seconds max. Use direct heat only for the initial 2 to 3 minutes per side.',
-        },
-        {
-          id: 'indirect',
-          label: 'Indirect zone (165°C / 325°F)',
-          color: '#c97a26',
-          status: 'Finish & baste safely',
-          guidance: 'Move fish or chichinga here to cook through cleanly without burning peanut suya spice or tearing fish skin.',
-        },
-        {
-          id: 'rest',
-          label: 'Rest & oil-brush',
-          color: '#2a8f63',
-          status: 'Lock juices before slicing',
-          guidance: 'Rest 5 minutes off flame, brush lightly with warm spice oil, and dust with fresh suya crumble before plating.',
-        },
-      ],
-    };
-  }
-
-  if (text.includes('kelewele') || text.includes('plantain') || text.includes('tatale') || text.includes('red red')) {
-    return {
-      title: 'Plantain ripeness calibration',
-      subtitle: 'Tap your plantain skin color to calibrate oil temperature and cut size.',
-      swatches: [
-        {
-          id: 'green',
-          label: 'Firm green',
-          color: '#4c7a3b',
-          status: 'Best for Ampesi or chips',
-          guidance: 'Starchy and unsweet. Too firm for classic kelewele; simmer in salted water for ampesi or slice paper-thin for chips.',
-        },
-        {
-          id: 'striped',
-          label: 'Yellow with black tips',
-          color: '#d89b1e',
-          status: 'Ideal for Kelewele & Red Red',
-          guidance: 'Sweet yet holds crisp cubed edges. Fry at 180°C (355°F) in small batches and drain on a wire rack, never paper towels.',
-        },
-        {
-          id: 'spotted',
-          label: 'Heavily black-spotted',
-          color: '#5a3a18',
-          status: 'Ultra-sweet / Tatale ready',
-          guidance: 'Very soft and sugary. Lower oil temperature to 170°C (340°F) so sugars caramelize slowly without burning, or mash for Tatale.',
-        },
-      ],
-    };
-  }
-
-  if (text.includes('banku') || text.includes('akple') || text.includes('fufu') || text.includes('tuo')) {
-    return {
-      title: 'Starch dough texture check',
-      subtitle: 'Tap the pot texture to adjust water splashes and paddle pressure.',
-      swatches: [
-        {
-          id: 'slurry',
-          label: 'Thin milky slurry',
-          color: '#e5dfd1',
-          status: 'Dissolve lumps cold first',
-          guidance: 'Whisk smooth before heat rises. Once thick bubbles appear, switch to a broad Banku Ta paddle.',
-        },
-        {
-          id: 'lumpy',
-          label: 'Thickening / uneven',
-          color: '#cfc4ad',
-          status: 'Press hard against pot wall',
-          guidance: 'Lower burner to medium-low. Drive the flat blade firmly along the pot curve to iron out dry pockets.',
-        },
-        {
-          id: 'glossy',
-          label: 'Smooth, glossy & pulling clean',
-          color: '#2a8f63',
-          status: 'Target elasticity reached',
-          guidance: 'Add a small splash of water, cover to steam 3 minutes, fold smooth one last time, and mold warm in a damp bowl.',
-        },
-      ],
-    };
-  }
-
-  return {
-    title: 'Tomato & oil-split reduction gauge',
-    subtitle: 'Tap the color closest to your stew pot before adding rice or stock.',
-    swatches: [
-      {
-        id: 'pale',
-        label: 'Pale watery orange',
-        color: '#df7847',
-        status: 'Too raw (keep reducing)',
-        guidance: 'Raw tomato water is still high. Adding rice now causes mushy, sour Jollof. Simmer uncovered 12 to 15 more minutes.',
-      },
-      {
-        id: 'acidic',
-        label: 'Bright tomato red',
-        color: '#c43b24',
-        status: 'Halfway reduced',
-        guidance: 'Stir every 3 minutes so caramelized paste stays loose. Wait until glossy red oil separates around the pot rim.',
-      },
-      {
-        id: 'brick',
-        label: 'Deep brick oil-split',
-        color: '#7d1e12',
-        status: 'Target reduction reached',
-        guidance: 'Sweet, smoky, zero metallic acidity, with shimmering red oil pooling cleanly. Fold in washed rice or finishing stock now.',
-      },
-      {
-        id: 'sticking',
-        label: 'Dark crust catching',
-        color: '#34130f',
-        status: 'Drop heat immediately',
-        guidance: 'Add 2 tablespoons warm water or stock to deglaze gently without scraping burned black bits into the glossy base.',
-      },
-    ],
-  };
 }
 
 interface SpeechRecognitionInstance {
@@ -221,13 +44,14 @@ interface SpeechRecognitionInstance {
 }
 
 export function CookModeOverlay({
-  recipe,
+  recipe: baseRecipe,
   guests,
   unitSystem,
   prepMode,
   onStartTimer,
   onClose,
 }: CookModeOverlayProps) {
+  const recipe = useMemo(() => recipeForTable(baseRecipe, guests, unitSystem), [baseRecipe, guests, unitSystem]);
   const isKit = prepMode === 'kit' && Boolean(recipe.kitMode);
   const steps = isKit && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
   const scale = guests / recipe.baseServings;
@@ -250,12 +74,11 @@ export function CookModeOverlay({
   const [localTimerRunning, setLocalTimerRunning] = useState<boolean>(false);
 
   // Sensory calibration gauge
-  const sensoryGauge = useMemo(() => getSensoryGauge(recipe), [recipe]);
-  const [selectedSwatchId, setSelectedSwatchId] = useState<string>(
-    sensoryGauge.swatches[Math.min(2, sensoryGauge.swatches.length - 1)].id
-  );
-  const activeSwatch =
-    sensoryGauge.swatches.find((s) => s.id === selectedSwatchId) || sensoryGauge.swatches[0];
+  const sensoryGauge = currentStep.sensoryGuide && SENSORY_GUIDES[currentStep.sensoryGuide];
+  const [selection, setSelection] = useState<{ step: number; id: string } | null>(null);
+  const activeSwatch = selection?.step === stepIdx
+    ? sensoryGauge?.swatches.find(swatch => swatch.id === selection.id)
+    : undefined;
 
   const progressPct = ((stepIdx + 1) / steps.length) * 100;
 
@@ -325,7 +148,7 @@ export function CookModeOverlay({
         return;
       }
       if (cmd.includes('ingredient') || cmd.includes('how much')) {
-        const previewList = recipe.ingredients
+        const previewList = isKit && recipe.kitMode ? recipe.kitMode.freshItemsNeeded.join(', ') : recipe.ingredients
           .slice(0, 4)
           .map((ing) => {
             const qty =
@@ -346,7 +169,7 @@ export function CookModeOverlay({
       }
       setLastVoiceLog(`Heard "${rawCommand}" -> Try "Next step", "Start timer", "Read ingredients", or "Pot rescue".`);
     },
-    [currentStep, guests, handleStartStepTimer, recipe.failureModes, recipe.ingredients, scale, stepIdx, steps.length, unitSystem]
+    [currentStep, guests, handleStartStepTimer, isKit, recipe.kitMode, recipe.failureModes, recipe.ingredients, scale, stepIdx, steps.length, unitSystem]
   );
 
   const toggleMicrophone = () => {
@@ -744,7 +567,7 @@ export function CookModeOverlay({
             </div>
 
             {/* Interactive Ghanaian Visual Sensory Calibration Dial */}
-            <div className="sensory-dial-panel">
+            {sensoryGauge && <div className="sensory-dial-panel">
               <div style={{ marginBottom: '0.75rem' }}>
                 <div className="subheading" style={{ color: '#f6f6f2' }}>
                   {sensoryGauge.title}
@@ -756,13 +579,14 @@ export function CookModeOverlay({
 
               <div className="sensory-swatch-row">
                 {sensoryGauge.swatches.map((swatch) => {
-                  const isActive = swatch.id === activeSwatch.id;
+                  const isActive = swatch.id === activeSwatch?.id;
                   return (
                     <button
                       key={swatch.id}
                       type="button"
                       className={`sensory-swatch-btn ${isActive ? 'active' : ''}`}
-                      onClick={() => setSelectedSwatchId(swatch.id)}
+                      aria-pressed={isActive}
+                      onClick={() => setSelection({ step: stepIdx, id: swatch.id })}
                     >
                       <span
                         className="sensory-color-dot"
@@ -774,11 +598,11 @@ export function CookModeOverlay({
                 })}
               </div>
 
-              <div style={{ marginTop: '0.85rem', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest)' }}>
+              {activeSwatch && <div aria-live="polite" style={{ marginTop: '0.85rem', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest)' }}>
                 <strong style={{ color: '#45b37c' }}>{activeSwatch.status}:</strong>{' '}
                 <span style={{ color: 'var(--text-on-forest-muted)' }}>{activeSwatch.guidance}</span>
-              </div>
-            </div>
+              </div>}
+            </div>}
           </div>
 
           <div

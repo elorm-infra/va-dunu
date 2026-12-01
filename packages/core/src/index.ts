@@ -12,4 +12,6 @@ export * from './data/principles';
 export * from './data/recipes';
 export * from './utils/formatters';
 export * from './utils/orchestrator';
+export * from './utils/dinnerClock';
 export * from './services/api';
+export * from './data/sensoryGuides';

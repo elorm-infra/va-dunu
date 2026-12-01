@@ -1,10 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
   buildOrchestratedDinnerPlan,
   DINNER_PRESETS,
+  DinnerClock,
+  type ClockSpeed,
   formatClockFromOffset,
   formatMinutesReadable,
   formatTimerSeconds,
@@ -22,6 +24,7 @@ import {
 import { useAppState } from '@/src/state/AppStateContext';
 import { BRAND_FONTS, IS_ANDROID, useVaDunuTheme } from '@/src/theme/tokens';
 
+const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const LANE_COLORS = ['#D43E1C', '#2A8F63', '#C97A26', '#4A7BA7'];
 
 export default function DinnerClockTabScreen() {
@@ -32,8 +35,10 @@ export default function DinnerClockTabScreen() {
   const [presetId, setPresetId] = useState(DINNER_PRESETS[0].id);
   const [selections, setSelections] = useState<DinnerDishSelection[]>(DINNER_PRESETS[0].dishes);
   const [guests, setGuests] = useState(DINNER_PRESETS[0].defaultGuests);
-  const [running, setRunning] = useState(false);
-  const [speed, setSpeed] = useState<'1' | '30' | '120'>('30');
+  const [serveTime, setServeTime] = useState('19:00');
+  const [draftTime, setDraftTime] = useState(serveTime);
+  const validTime = CLOCK_TIME.test(draftTime);
+  const [serveHour, serveMinute] = serveTime.split(':').map(Number);
 
   const plan = useMemo(
     () => buildOrchestratedDinnerPlan(selections, guests, hub.defaultUnit),
@@ -41,27 +46,12 @@ export default function DinnerClockTabScreen() {
   );
 
   const totalSeconds = plan.totalLeadMinutes * 60;
-  const [remainingSeconds, setRemainingSeconds] = useState(totalSeconds);
+  const clock = useMemo(() => new DinnerClock(totalSeconds), [totalSeconds]);
+  const { remainingSeconds, running, speed } = useSyncExternalStore(clock.subscribe, clock.getSnapshot);
 
   useEffect(() => {
-    if (!running) setRemainingSeconds(totalSeconds);
-  }, [totalSeconds, running]);
-
-  useEffect(() => {
-    if (!running) return;
-    const mult = Number(speed);
-    const id = setInterval(() => {
-      setRemainingSeconds((prev) => {
-        const next = Math.max(0, prev - mult);
-        if (next === 0) {
-          setRunning(false);
-          triggerHaptic('success');
-        }
-        return next;
-      });
-    }, 1000);
-    return () => clearInterval(id);
-  }, [running, speed]);
+    if (remainingSeconds === 0) triggerHaptic('success');
+  }, [remainingSeconds]);
 
   const minsBeforeServe = remainingSeconds / 60;
   const elapsedPct =
@@ -92,7 +82,7 @@ export default function DinnerClockTabScreen() {
               key={p.id}
               onPress={() => {
                 triggerHaptic('light');
-                setRunning(false);
+                clock.reset();
                 setPresetId(p.id);
                 setSelections(p.dishes);
                 setGuests(p.defaultGuests);
@@ -120,12 +110,41 @@ export default function DinnerClockTabScreen() {
         })}
       </ScrollView>
 
+      <AdaptiveCard style={{ gap: 10 }}>
+        <Text style={{ color: t.textPrimary, fontFamily: BRAND_FONTS.bodySemiBold }}>People eating</Text>
+        <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+          <AdaptiveButton label="−" variant="secondary" disabled={guests <= 1} onPress={() => setGuests(guests - 1)} />
+          <Text style={{ color: t.textPrimary }}>{guests} {guests === 1 ? 'person' : 'people'}</Text>
+          <AdaptiveButton label="+" variant="secondary" disabled={guests >= 40} onPress={() => setGuests(guests + 1)} />
+        </View>
+        <Text style={{ color: t.textPrimary, fontFamily: BRAND_FONTS.bodySemiBold }}>Serve at (24-hour time)</Text>
+        <TextInput
+          value={draftTime}
+          accessibilityLabel="Serve at (24-hour time)"
+          placeholder="19:00"
+          maxLength={5}
+          onChangeText={value => {
+            setDraftTime(value);
+            if (CLOCK_TIME.test(value)) setServeTime(value);
+          }}
+          style={{ color: t.textPrimary, borderColor: t.borderSubtle, borderWidth: 1, padding: 10, borderRadius: 8 }}
+        />
+        {!validTime && <Text style={{ color: t.textMuted }}>Enter a time from 00:00 to 23:59.</Text>}
+      </AdaptiveCard>
+
+      {plan.preparedIngredients.length > 0 && (
+        <Text style={{ color: t.textMuted }}>
+          Before starting the clock, have {plan.preparedIngredients.join(', ')} ready.
+          Their preparation time is outside this schedule.
+        </Text>
+      )}
+
       {/* Live Master Dinner Clock Deck */}
       <AdaptiveCard forest style={{ gap: 14 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <View>
             <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12.5, color: t.textOnForestMuted }}>
-              Start {formatClockFromOffset(19, 0, -plan.totalLeadMinutes)} · Serve hot 7:00 PM
+              Start {formatClockFromOffset(serveHour, serveMinute, -plan.totalLeadMinutes)} · Serve hot {formatClockFromOffset(serveHour, serveMinute, 0)}
             </Text>
             <Text
               style={[
@@ -147,28 +166,27 @@ export default function DinnerClockTabScreen() {
           <AdaptiveButton
             style={{ flex: 1 }}
             fullWidth
-            label={running ? 'Pause clock' : 'Start dinner clock'}
-            onPress={() => setRunning((r) => !r)}
+            label={running ? 'Pause clock' : remainingSeconds > 0 && remainingSeconds < totalSeconds ? 'Resume clock' : speed === 1 ? 'Start dinner clock' : 'Start rehearsal'}
+            onPress={() => clock.toggle()}
             icon={<Ionicons name={running ? 'pause' : 'play'} size={16} color="#FFFFFF" />}
           />
           <AdaptiveButton
             variant="secondary"
             label="Reset"
             onPress={() => {
-              setRunning(false);
-              setRemainingSeconds(totalSeconds);
+              clock.reset();
             }}
           />
         </View>
 
         <AdaptiveSegmentedControl
           inverted
-          value={speed}
-          onChange={setSpeed}
+          value={String(speed)}
+          onChange={value => clock.setSpeed(Number(value) as ClockSpeed)}
           options={[
-            { value: '1', label: '1x live' },
-            { value: '30', label: '30x sim' },
-            { value: '120', label: '120x sim' },
+            { value: '1', label: 'Live · 1×' },
+            { value: '30', label: 'Rehearse · 30×' },
+            { value: '120', label: 'Rehearse · 120×' },
           ]}
         />
 
@@ -188,7 +206,7 @@ export default function DinnerClockTabScreen() {
                     <Pressable
                       onPress={() => {
                         triggerHaptic('light');
-                        setRunning(false);
+                        clock.reset();
                         setSelections((prev) =>
                           prev.map((s) =>
                             s.recipeId === entry.recipe.id
@@ -225,7 +243,7 @@ export default function DinnerClockTabScreen() {
                   {lanePhases.map((phase) => {
                     const leftPct =
                       ((plan.totalLeadMinutes - phase.startBeforeServe) / plan.totalLeadMinutes) * 100;
-                    const widthPct = Math.max(5, (phase.durationMinutes / plan.totalLeadMinutes) * 100);
+                    const widthPct = (phase.durationMinutes / plan.totalLeadMinutes) * 100;
                     const isDone = minsBeforeServe <= phase.endBeforeServe;
                     return (
                       <View
