@@ -1,0 +1,66 @@
+:root {
+  /* Core Palette: Deep Asanka Clay & Hammered Ashanti Gold */
+  --bg-page: #0f0d0b;
+  --bg-surface: #181410;
+  --bg-elevated: #221c16;
+  --bg-interactive: #2c241d;
+  --bg-header-scrolled: rgba(15, 13, 11, 0.92);
+
+  --text-primary: #f5f2ec;
+  --text-muted: #b5a999;
+
+  --border-subtle: rgba(245, 242, 236, 0.11);
+  --border-strong: rgba(245, 242, 236, 0.24);
+
+  --accent: #e0a93b;
+  --accent-hover: #ecc063;
+  --accent-soft: rgba(224, 169, 59, 0.12);
+  --accent-ink: #120e09;
+
+  /* Semantic Status States Only */
+  --state-fire: #d95a38;
+  --state-fresh: #47a165;
+
+  /* Typography: Strictly 2 Font Families */
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Strict 3-Size Body Scale (Hero H1 & Brand Wordmark Exempt) */
+  --text-heading: clamp(1.75rem, 2.8vw, 2.5rem);
+  --text-body: 1rem;
+  --text-sm: 0.875rem;
+
+  /* Layout & Rhythm */
+  --container-max: 1280px;
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  /* Calibrated Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 160ms;
+  --t-base: 220ms;
+}
+
+[data-theme='daylight'] {
+  --bg-page: #f7f7f4;
+  --bg-surface: #ffffff;
+  --bg-elevated: #eeede7;
+  --bg-interactive: #e4e2d9;
+  --bg-header-scrolled: rgba(247, 247, 244, 0.94);
+
+  --text-primary: #171411;
+  --text-muted: #564f45;
+
+  --border-subtle: rgba(23, 20, 17, 0.12);
+  --border-strong: rgba(23, 20, 17, 0.25);
+
+  --accent: #9b6810;
+  --accent-hover: #7d520b;
+  --accent-soft: rgba(155, 104, 16, 0.1);
+  --accent-ink: #ffffff;
+
+  --state-fire: #b83b1e;
+  --state-fresh: #256f42;
+}
