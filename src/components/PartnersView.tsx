@@ -12,6 +12,7 @@ import type {
   ShoppingItem,
 } from '../types/cookbook';
 import { formatClockFromOffset, formatScaledAmount } from '../utils/formatters';
+import { GlobalNetworkMap } from './GlobalNetworkMap';
 
 interface PartnersViewProps {
   hub: GlobalHub;
@@ -506,7 +507,9 @@ export function PartnersView({
 
         {/* TAB 2: PARTNER & GLOBAL SUPPLY LOGISTICS CONSOLE */}
         {viewTab === 'console' && (
-          <div style={{ display: 'grid', gap: '3.5rem' }}>
+          <div style={{ display: 'grid', gap: '3.25rem' }}>
+            <GlobalNetworkMap hub={hub} onChangeHub={onChangeHub} />
+
             {/* Regional Expansion Unit Economics Simulator */}
             <section
               style={{

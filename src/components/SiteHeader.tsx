@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Menu, Moon, ShoppingBag, Sun, X } from 'lucide-react';
+import { Menu, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
 import { GLOBAL_HUBS } from '../data/commerce';
 import type { GlobalHubId } from '../types/cookbook';
 import { VaDunuMark } from './VaDunuMark';
 
-export type AppSection = 'home' | 'recipe' | 'shop' | 'partners' | 'atlas' | 'pantry';
+export type AppSection = 'home' | 'dinner' | 'recipe' | 'shop' | 'partners' | 'atlas' | 'pantry';
 
 interface SiteHeaderProps {
   activeSection: AppSection;
@@ -15,10 +15,12 @@ interface SiteHeaderProps {
   onChangeHub: (hubId: GlobalHubId) => void;
   bagCount: number;
   onOpenBag: () => void;
+  onOpenCommandPalette: () => void;
 }
 
 const NAV_ITEMS: { id: AppSection; label: string }[] = [
   { id: 'home', label: 'Cook' },
+  { id: 'dinner', label: 'Dinner clock' },
   { id: 'shop', label: 'Kits & shop' },
   { id: 'partners', label: 'Host & partners' },
   { id: 'atlas', label: 'Atlas' },
@@ -34,6 +36,7 @@ export function SiteHeader({
   onChangeHub,
   bagCount,
   onOpenBag,
+  onOpenCommandPalette,
 }: SiteHeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -88,6 +91,17 @@ export function SiteHeader({
           </nav>
 
           <div className="header-actions">
+            <button
+              type="button"
+              className="icon-control desktop-only-control"
+              onClick={onOpenCommandPalette}
+              aria-label="Open command search (Cmd+K)"
+              title="Quick search (⌘K)"
+            >
+              <Search size={14} />
+              <span className="action-label tabular" style={{ opacity: 0.72 }}>⌘K</span>
+            </button>
+
             <label htmlFor="global-hub-select" className="sr-only">
               Select operating market and currency
             </label>

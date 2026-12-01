@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AtlasView } from './components/AtlasView';
+import { BoxScannerModal } from './components/BoxScannerModal';
+import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { CookModeOverlay } from './components/CookModeOverlay';
+import { DinnerClockView } from './components/DinnerClockView';
 import { HomeView } from './components/HomeView';
 import { KitchenDock } from './components/KitchenDock';
 import { PantryView } from './components/PantryView';
@@ -35,6 +38,7 @@ export function App() {
   const [selectedRecipeId, setSelectedRecipeId] = useState<string>('VD-009');
   const [launchedGuests, setLaunchedGuests] = useState<number | undefined>(undefined);
   const [launchedPrepMode, setLaunchedPrepMode] = useState<'scratch' | 'kit' | undefined>(undefined);
+  const [dinnerPresetId, setDinnerPresetId] = useState<string | undefined>(undefined);
 
   const [hubId, setHubId] = useState<GlobalHubId>(() =>
     loadJSON<GlobalHubId>('va-dunu-v2-hub', 'us')
@@ -45,6 +49,8 @@ export function App() {
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<'cart' | 'market'>('cart');
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   const [cartItems, setCartItems] = useState<CartItem[]>(() =>
     loadJSON<CartItem[]>('va-dunu-v2-cart', [])
@@ -110,6 +116,18 @@ export function App() {
     }
   }, [cookLogs]);
 
+  // Global Cmd+K / Ctrl+K command palette shortcut
+  useEffect(() => {
+    const onGlobalKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onGlobalKey);
+    return () => window.removeEventListener('keydown', onGlobalKey);
+  }, []);
+
   // URL hash navigation
   useEffect(() => {
     const applyHash = () => {
@@ -119,7 +137,14 @@ export function App() {
       if (route === 'recipe' && param && RECIPE_BY_ID[param]) {
         setSelectedRecipeId(param);
         setSection('recipe');
-      } else if (route === 'shop' || route === 'partners' || route === 'atlas' || route === 'pantry' || route === 'home') {
+      } else if (
+        route === 'dinner' ||
+        route === 'shop' ||
+        route === 'partners' ||
+        route === 'atlas' ||
+        route === 'pantry' ||
+        route === 'home'
+      ) {
         setSection(route);
       }
     };
@@ -169,6 +194,31 @@ export function App() {
     setLaunchedPrepMode(mode);
     setSection('recipe');
     window.location.hash = `#/recipe/${recipeId}`;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const launchScannedBoxCook = useCallback(
+    (recipeId: string, guests: number) => {
+      const recipe = RECIPE_BY_ID[recipeId];
+      if (!recipe) return;
+      setSelectedRecipeId(recipeId);
+      setLaunchedGuests(guests);
+      setLaunchedPrepMode('kit');
+      setSection('recipe');
+      setCookModeState({
+        recipe,
+        guests,
+        unitSystem: activeHub.defaultUnit,
+        prepMode: recipe.kitMode ? 'kit' : 'scratch',
+      });
+    },
+    [activeHub.defaultUnit]
+  );
+
+  const loadDinnerPreset = useCallback((presetId: string) => {
+    setDinnerPresetId(presetId);
+    setSection('dinner');
+    window.location.hash = '#/dinner';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -232,6 +282,7 @@ export function App() {
         onChangeHub={setHubId}
         bagCount={totalBagCount}
         onOpenBag={() => setDrawerOpen(true)}
+        onOpenCommandPalette={() => setPaletteOpen(true)}
       />
 
       {section === 'home' && (
@@ -241,6 +292,19 @@ export function App() {
           onSelectRecipe={openRecipe}
           onNavigate={navigate}
           onAddToCart={handleAddToCart}
+          onOpenScanner={() => setScannerOpen(true)}
+        />
+      )}
+
+      {section === 'dinner' && (
+        <DinnerClockView
+          key={dinnerPresetId || 'default-dinner'}
+          hub={activeHub}
+          initialPresetId={dinnerPresetId}
+          onSelectRecipe={openRecipe}
+          onStartTimer={handleStartTimer}
+          onAddToCart={handleAddToCart}
+          onAddItemsToMarket={handleAddItemsToMarket}
         />
       )}
 
@@ -296,15 +360,18 @@ export function App() {
               <span className="brand-wordmark">Va Dunu</span>
             </div>
             <p className="meta-line" style={{ margin: 0 }}>
-              The software-defined Ghanaian culinary operating platform. Guided home cooking, meal
-              kits in a box, pantry foundations, cookware, and certified local partner fulfillment
-              across global distribution hubs.
+              The software-defined Ghanaian culinary operating platform. Synchronized home cooking,
+              meal kits in a box, pantry foundations, cookware, and certified local partner
+              fulfillment across global distribution hubs.
             </p>
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.4rem' }}>
             <button type="button" className="nav-link" onClick={() => navigate('home')}>
               Cook engine
+            </button>
+            <button type="button" className="nav-link" onClick={() => navigate('dinner')}>
+              Dinner clock
             </button>
             <button type="button" className="nav-link" onClick={() => navigate('shop')}>
               Kits &amp; cookware
@@ -376,6 +443,26 @@ export function App() {
           prepMode={cookModeState.prepMode}
           onStartTimer={handleStartTimer}
           onClose={() => setCookModeState(null)}
+        />
+      )}
+
+      {scannerOpen && (
+        <BoxScannerModal
+          hub={activeHub}
+          onClose={() => setScannerOpen(false)}
+          onLaunchBoxCook={launchScannedBoxCook}
+        />
+      )}
+
+      {paletteOpen && (
+        <CommandPaletteModal
+          hub={activeHub}
+          onClose={() => setPaletteOpen(false)}
+          onNavigate={navigate}
+          onSelectRecipe={openRecipe}
+          onChangeHub={setHubId}
+          onOpenScanner={() => setScannerOpen(true)}
+          onLoadDinnerPreset={loadDinnerPreset}
         />
       )}
     </>

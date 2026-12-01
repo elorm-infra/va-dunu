@@ -1,6 +1,15 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Flame, Package, Search, ShoppingBag } from 'lucide-react';
-import { formatHubPrice, GLOBAL_HUBS, STORE_PRODUCTS } from '../data/commerce';
+import {
+  ArrowRight,
+  Clock,
+  Flame,
+  Package,
+  QrCode,
+  Search,
+  ShoppingBag,
+  SlidersHorizontal,
+} from 'lucide-react';
+import { formatHubPrice, GLOBAL_HUBS, PRODUCT_BY_ID, STORE_PRODUCTS } from '../data/commerce';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import type {
   BookPart,
@@ -11,6 +20,7 @@ import type {
   RecipeFamily,
 } from '../types/cookbook';
 import { formatMinutesReadable } from '../utils/formatters';
+import { QUICK_PANTRY_TOKENS, scoreRecipesByPantry } from '../utils/orchestrator';
 import type { AppSection } from './SiteHeader';
 
 interface HomeViewProps {
@@ -19,6 +29,7 @@ interface HomeViewProps {
   onSelectRecipe: (recipeId: string) => void;
   onNavigate: (section: AppSection) => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
+  onOpenScanner: () => void;
 }
 
 const BOOK_PARTS: ('All' | BookPart)[] = [
@@ -46,6 +57,7 @@ export function HomeView({
   onSelectRecipe,
   onNavigate,
   onAddToCart,
+  onOpenScanner,
 }: HomeViewProps) {
   // Interactive Hero Meal Launcher state
   const [launcherDishId, setLauncherDishId] = useState('VD-009');
@@ -60,8 +72,23 @@ export function HomeView({
   const [selectedHeat, setSelectedHeat] = useState<'all' | HeatLevel>('all');
   const [kitOnly, setKitOnly] = useState(false);
 
+  // Smart "Cook With What You Have" Fridge & Pantry Matcher state
+  const [matcherOpen, setMatcherOpen] = useState(false);
+  const [selectedPantryIds, setSelectedPantryIds] = useState<string[]>(['rice', 'tomatoes', 'plantain']);
+
   const selectedLauncherRecipe = RECIPE_BY_ID[launcherDishId] || ALL_RECIPES[0];
   const kitAvailableForLauncher = Boolean(selectedLauncherRecipe?.kitMode);
+
+  const pantryMatches = useMemo(
+    () => (matcherOpen ? scoreRecipesByPantry(selectedPantryIds).slice(0, 4) : []),
+    [matcherOpen, selectedPantryIds]
+  );
+
+  const togglePantryToken = (tokenId: string) => {
+    setSelectedPantryIds((prev) =>
+      prev.includes(tokenId) ? prev.filter((id) => id !== tokenId) : [...prev, tokenId]
+    );
+  };
 
   // Showcase 6 distinct products with unique photographs (3 Kits + 1 Pantry + 2 High-Margin Cookware)
   const featuredCommerce = useMemo(
@@ -121,81 +148,94 @@ export function HomeView({
             </p>
           </div>
 
-          <form className="cook-launcher-bar" onSubmit={handleLauncherSubmit}>
-            <div className="launcher-field">
-              <label htmlFor="launcher-dish" className="launcher-label">
-                Choose a Ghanaian meal
-              </label>
-              <select
-                id="launcher-dish"
-                className="launcher-select"
-                value={launcherDishId}
-                onChange={(e) => {
-                  const nextId = e.target.value;
-                  setLauncherDishId(nextId);
-                  if (!RECIPE_BY_ID[nextId]?.kitMode) {
-                    setLauncherMode('scratch');
-                  }
-                }}
-              >
-                {ALL_RECIPES.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.title} {r.kitMode ? '(Box Kit Ready)' : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="launcher-field">
-              <span className="launcher-label">People eating</span>
-              <div className="launcher-stepper" role="group" aria-label="Number of people">
-                <button
-                  type="button"
-                  onClick={() => setLauncherGuests((g) => Math.max(1, g - 1))}
-                  aria-label="Decrease guests"
+          <div>
+            <form className="cook-launcher-bar" onSubmit={handleLauncherSubmit}>
+              <div className="launcher-field">
+                <label htmlFor="launcher-dish" className="launcher-label">
+                  Choose a Ghanaian meal
+                </label>
+                <select
+                  id="launcher-dish"
+                  className="launcher-select"
+                  value={launcherDishId}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setLauncherDishId(nextId);
+                    if (!RECIPE_BY_ID[nextId]?.kitMode) {
+                      setLauncherMode('scratch');
+                    }
+                  }}
                 >
-                  -
-                </button>
-                <span>
-                  {launcherGuests} {launcherGuests === 1 ? 'person' : 'people'}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setLauncherGuests((g) => Math.min(40, g + 1))}
-                  aria-label="Increase guests"
-                >
-                  +
-                </button>
+                  {ALL_RECIPES.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.title} {r.kitMode ? '(Box Kit Ready)' : ''}
+                    </option>
+                  ))}
+                </select>
               </div>
-            </div>
 
-            <div className="launcher-field">
-              <span className="launcher-label">Cooking track</span>
-              <div className="launcher-mode-toggle" role="group" aria-label="Cooking mode">
-                <button
-                  type="button"
-                  className={launcherMode === 'kit' && kitAvailableForLauncher ? 'active' : ''}
-                  disabled={!kitAvailableForLauncher}
-                  style={{ opacity: kitAvailableForLauncher ? 1 : 0.45 }}
-                  onClick={() => setLauncherMode('kit')}
-                >
-                  Box kit
-                </button>
-                <button
-                  type="button"
-                  className={launcherMode === 'scratch' || !kitAvailableForLauncher ? 'active' : ''}
-                  onClick={() => setLauncherMode('scratch')}
-                >
-                  From scratch
-                </button>
+              <div className="launcher-field">
+                <span className="launcher-label">People eating</span>
+                <div className="launcher-stepper" role="group" aria-label="Number of people">
+                  <button
+                    type="button"
+                    onClick={() => setLauncherGuests((g) => Math.max(1, g - 1))}
+                    aria-label="Decrease guests"
+                  >
+                    -
+                  </button>
+                  <span>
+                    {launcherGuests} {launcherGuests === 1 ? 'person' : 'people'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setLauncherGuests((g) => Math.min(40, g + 1))}
+                    aria-label="Increase guests"
+                  >
+                    +
+                  </button>
+                </div>
               </div>
-            </div>
 
-            <button type="submit" className="btn-primary">
-              Start cooking
-              <ArrowRight size={17} />
-            </button>
-          </form>
+              <div className="launcher-field">
+                <span className="launcher-label">Cooking track</span>
+                <div className="launcher-mode-toggle" role="group" aria-label="Cooking mode">
+                  <button
+                    type="button"
+                    className={launcherMode === 'kit' && kitAvailableForLauncher ? 'active' : ''}
+                    disabled={!kitAvailableForLauncher}
+                    style={{ opacity: kitAvailableForLauncher ? 1 : 0.45 }}
+                    onClick={() => setLauncherMode('kit')}
+                  >
+                    Box kit
+                  </button>
+                  <button
+                    type="button"
+                    className={launcherMode === 'scratch' || !kitAvailableForLauncher ? 'active' : ''}
+                    onClick={() => setLauncherMode('scratch')}
+                  >
+                    From scratch
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" className="btn-primary">
+                Start cooking
+                <ArrowRight size={17} />
+              </button>
+            </form>
+
+            <div className="hero-os-quicklinks">
+              <button type="button" className="hero-utility-link" onClick={onOpenScanner}>
+                <QrCode size={15} />
+                Have a Va Dunu box? Scan QR to unlock express timers
+              </button>
+              <button type="button" className="hero-utility-link" onClick={() => onNavigate('dinner')}>
+                <Clock size={15} />
+                Cooking multiple dishes? Open synchronized dinner clock
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -395,7 +435,116 @@ export function HomeView({
               />
               Box kit express only
             </label>
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{
+                backgroundColor: matcherOpen ? 'var(--bg-forest)' : 'transparent',
+                color: matcherOpen ? 'var(--text-on-forest)' : 'var(--text-primary)',
+                borderColor: matcherOpen ? 'var(--bg-forest)' : 'var(--border-strong)',
+              }}
+              onClick={() => setMatcherOpen((open) => !open)}
+            >
+              <SlidersHorizontal size={14} />
+              {matcherOpen ? 'Close fridge matcher' : 'Cook with what you have'}
+            </button>
           </div>
+
+          {matcherOpen && (
+            <div className="pantry-matcher-panel">
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.75rem' }}>
+                <div>
+                  <h3 className="subheading" style={{ fontSize: '1.15rem' }}>
+                    What is in your kitchen right now?
+                  </h3>
+                  <p className="meta-line" style={{ margin: '0.2rem 0 0' }}>
+                    Select ingredients on hand to rank all 47 Ghanaian meals and see which single Va Dunu jar or kit completes dinner.
+                  </p>
+                </div>
+                {selectedPantryIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPantryIds([])}
+                    style={{ border: 0, background: 'transparent', color: 'var(--accent)', fontSize: 'var(--text-sm)', fontWeight: 600 }}
+                  >
+                    Clear selection
+                  </button>
+                )}
+              </div>
+
+              <div className="pantry-token-grid">
+                {QUICK_PANTRY_TOKENS.map((tok) => {
+                  const active = selectedPantryIds.includes(tok.id);
+                  return (
+                    <button
+                      key={tok.id}
+                      type="button"
+                      className={`pantry-token-btn ${active ? 'active' : ''}`}
+                      onClick={() => togglePantryToken(tok.id)}
+                    >
+                      {tok.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {pantryMatches.length > 0 && (
+                <div className="pantry-match-grid">
+                  {pantryMatches.map((m) => {
+                    const bridgeProd = m.bridgeProductId ? PRODUCT_BY_ID[m.bridgeProductId] : undefined;
+                    return (
+                      <div key={m.recipe.id} className="pantry-match-card">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.5rem' }}>
+                          <button
+                            type="button"
+                            onClick={() => onSelectRecipe(m.recipe.id)}
+                            style={{ border: 0, background: 'transparent', padding: 0, textAlign: 'left' }}
+                          >
+                            <span className="subheading">{m.recipe.title}</span>
+                          </button>
+                          <span className="tabular text-fresh" style={{ fontWeight: 700, fontSize: 'var(--text-sm)' }}>
+                            {m.matchPercent}% match
+                          </span>
+                        </div>
+                        <div className="meta-line" style={{ marginTop: '0.25rem' }}>
+                          Uses your {m.matchedLabels.join(', ')}
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginTop: '0.75rem' }}>
+                          <button
+                            type="button"
+                            onClick={() => onSelectRecipe(m.recipe.id)}
+                            style={{ border: 0, background: 'transparent', padding: 0, color: 'var(--accent)', fontSize: 'var(--text-sm)', fontWeight: 600 }}
+                          >
+                            Cook now
+                          </button>
+                          {bridgeProd && (
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              style={{ height: '32px', padding: '0 0.7rem' }}
+                              onClick={() =>
+                                onAddToCart({
+                                  productId: bridgeProd.id,
+                                  name: bridgeProd.name,
+                                  category: bridgeProd.category,
+                                  variantLabel: bridgeProd.servingsOrSize,
+                                  unitPriceUsd: bridgeProd.priceUsd,
+                                  quantity: 1,
+                                  image: bridgeProd.image,
+                                })
+                              }
+                            >
+                              + {bridgeProd.category === 'Meal Kits' ? 'Box kit' : 'Base'} ({formatHubPrice(bridgeProd.priceUsd, hub)})
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="recipe-index">
             {filteredRecipes.map((recipe) => (
