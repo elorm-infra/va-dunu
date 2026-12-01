@@ -1,0 +1,1711 @@
+import type { Recipe } from '../types/cookbook';
+
+export const STAPLES_RECIPES: Recipe[] = [
+  {
+    id: 'VD-010',
+    slug: 'waakye',
+    title: 'Waakye',
+    localName: 'Waakye',
+    pronunciation: 'WAH-chay',
+    language: 'Hausa / Northern',
+    descriptor: 'Deep burgundy sorghum-leaf rice and black-eyed peas with Ghana’s complete modular serving table.',
+    family: 'Ghana Canon',
+    part: 'Rice & Beans',
+    region: 'northern-savannah',
+    regionLabel: 'Northern Roots & National Icon',
+    hostingRole: 'Anchor',
+    status: 'Va Dunu Verified',
+    featuredImage: './images/dish-waakye.jpg',
+    baseServings: 8,
+    yieldText: '8 generous plates',
+    activeMinutes: 25,
+    totalMinutes: 85,
+    heat: 'None',
+    makeAhead: 'Make up to 1 day ahead; steam gently to reheat',
+    allergens: 'None in base (check accompaniments)',
+    promise:
+      'Fluffy, nutty, deeply maroon-tinted grains of rice interlaced with tender intact black-eyed peas, carrying an earthy dried-leaf perfume built to anchor shito, stew, gari, plantain, and salad.',
+    identityNote:
+      'Born from Northern Hausa rice-and-bean traditions (shinkafa da wake) and adopted across every Ghanaian city morning and afternoon. True waakye is an entire serving architecture: shito, tomato stew, talia (spaghetti), gari, fried plantain, boiled egg, and avocado.',
+    ingredients: [
+      {
+        name: 'Dried black-eyed peas',
+        usAmount: 1.5,
+        usUnit: 'cups',
+        metricAmount: 270,
+        metricUnit: 'g',
+        prep: 'sorted, rinsed, soaked 2 hours (or overnight)',
+        marketSection: 'Supermarket Pantry',
+        pantryId: 'VD-I014',
+      },
+      {
+        name: 'Jasmine or parboiled long-grain rice',
+        usAmount: 3,
+        usUnit: 'cups',
+        metricAmount: 600,
+        metricUnit: 'g',
+        prep: 'rinsed until clear',
+        marketSection: 'Supermarket Pantry',
+        pantryId: 'VD-I021',
+      },
+      {
+        name: 'Dried waakye leaves (Sorghum bicolor stalks)',
+        usAmount: 8,
+        usUnit: 'leaves',
+        metricAmount: 20,
+        metricUnit: 'g',
+        prep: 'rinsed and tied in a loose bundle',
+        marketSection: 'African & International Grocer',
+        pantryId: 'VD-I029',
+        substitution: {
+          preferred: 'Dried Ghanaian waakye (sorghum/millet) leaves',
+          acceptable: '1 tsp baking soda + 2 tbsp dried hibiscus calyxes (brief steep)',
+          emergency: '1 tsp baking soda alone (yields earthy brown without burgundy tint)',
+          impact: 'Waakye leaves supply both deep burgundy anthocyanin color and subtle grassy-mineral fragrance.',
+        },
+      },
+      {
+        name: 'Baking soda (or tiny pinch of kanwe / trona)',
+        usAmount: 0.75,
+        usUnit: 'tsp',
+        metricAmount: 4,
+        metricUnit: 'g',
+        marketSection: 'Supermarket Pantry',
+        pantryId: 'VD-I028',
+      },
+      {
+        name: 'Filtered water',
+        usAmount: 7,
+        usUnit: 'cups',
+        metricAmount: 1650,
+        metricUnit: 'ml',
+        prep: 'divided for boiling beans and steaming rice',
+        marketSection: 'Supermarket Pantry',
+      },
+      {
+        name: 'Fine salt',
+        usAmount: 2,
+        usUnit: 'tsp',
+        metricAmount: 12,
+        metricUnit: 'g',
+        marketSection: 'Supermarket Pantry',
+      },
+      {
+        name: 'Neutral or coconut oil',
+        usAmount: 1,
+        usUnit: 'tbsp',
+        metricAmount: 15,
+        metricUnit: 'ml',
+        prep: 'optional finish to keep grains gleaming and loose',
+        optional: true,
+        marketSection: 'Supermarket Pantry',
+      },
+    ],
+    method: [
+      {
+        title: 'Infuse the sorghum leaves and simmer beans',
+        instruction:
+          'Place soaked black-eyed peas, tied waakye leaves, baking soda, and 4 cups (950 ml) water in a heavy pot. Bring to a boil, then simmer gently covered 30 to 40 minutes.',
+        checkpoint:
+          'Liquid turns deep ruby-mahogany and beans press easily between thumb and finger while holding their skins intact.',
+        timerMinutes: 35,
+        timerLabel: 'Simmer black-eyed peas with leaves',
+      },
+      {
+        title: 'Add washed rice and salt',
+        instruction:
+          'Keep leaves tucked at the side or remove half if color is already deep maroon. Add rinsed rice, salt, and enough hot water (about 2.5 to 3 cups) so liquid sits 1/2 inch above the rice-and-bean level.',
+      },
+      {
+        title: 'Steam low and slow until fluffy',
+        instruction:
+          'Bring to a gentle boil uncovered until surface liquid drops to grain level. Reduce heat to the lowest setting, lay parchment under the tight lid, and steam 20 to 25 minutes.',
+        checkpoint: 'Grains are separate, deeply tinted maroon, and tender with zero wet pooling.',
+        timerMinutes: 22,
+        timerLabel: 'Steam waakye covered',
+      },
+      {
+        title: 'Rest, fluff, and set the Waakye table',
+        instruction:
+          'Discard leaves, drizzle optional oil, and rest 10 minutes before fluffing with a fork. Serve over clean banana leaves alongside Black Shito (VD-001), Tomato Stew (VD-003), toasted gari, boiled eggs, fried ripe plantains, and sliced avocado.',
+        timerMinutes: 10,
+        timerLabel: 'Rest waakye',
+      },
+    ],
+    checkpoints: [
+      'Deep burgundy-brown color distributed cleanly across rice and beans.',
+      'Beans are creamy and whole rather than split into mush.',
+      'No bitter soapy baking-soda aftertaste.',
+    ],
+    holdingAndStorage:
+      'Holds tightly covered up to 90 minutes warm. Refrigerate leftovers up to 4 days; reheat covered with 2 tbsp water.',
+    failureModes: [
+      {
+        failure: 'Pale gray color',
+        cause: 'Too few waakye leaves or skipped alkaline pinch',
+        countermeasure: 'Steep 6 to 8 leaves with 1/2 to 3/4 tsp baking soda; alkaline pH unlocks deep burgundy pigment.',
+      },
+      {
+        failure: 'Soapy alkaline taste',
+        cause: 'Excess baking soda or kanwe',
+        countermeasure: 'Never exceed 1 tsp per 4.5 cups combined rice and beans.',
+      },
+    ],
+    pairings: ['VD-001', 'VD-003', 'VD-029', 'VD-035'],
+    research: {
+      agreement:
+        'Boiling black-eyed peas with sorghum leaves and a light alkaline tenderizer before steaming rice directly in the burgundy infusion defines Ghanaian waakye.',
+      variations:
+        'Home ratios span 1:1 (bean-forward) to 2:1 (rice-forward); some cooks finish with coconut oil or serve with braised cowhide (wele) and talia.',
+      vaDunuChoice:
+        '2:1 rice-to-bean ratio for structured hosting plates that pair gracefully with stew, shito, and protein without overpowering them.',
+      sources: ['Ginger & Sea Salt', 'Eat Well Abi', 'Dash of Jazz'],
+    },
+  },
+  {
+    id: 'VD-011',
+    slug: 'angwa-mo',
+    title: 'Angwa Mo (Ghanaian Oil Rice)',
+    localName: 'Angwa Mo',
+    pronunciation: 'ahn-GWAH moh',
+    language: 'Twi (Akan)',
+    descriptor: 'Fragrant onion-infused oil rice served with fried egg, sardines or corned beef, and fresh pepper.',
+    family: 'Va Dunu Standard',
+    part: 'Rice & Beans',
+    region: 'forest-akan',
+    regionLabel: 'Ashanti & Everyday Ghana',
+    hostingRole: 'Anchor',
+    status: 'Va Dunu Verified',
+    featuredImage: './images/dish-party-jollof.jpg',
+    baseServings: 4,
+    yieldText: '4 hearty weeknight bowls',
+    activeMinutes: 15,
+    totalMinutes: 40,
+    heat: 'Mild',
+    makeAhead: 'Best fresh off the stove',
+    allergens: 'Fish (optional cured tilapia/sardines), eggs',
+    promise:
+      'Silky, gleaming jasmine rice perfumed by caramelized fried onions and a whisper of salted cured fish, delivering maximum weeknight comfort with almost zero friction.',
+    identityNote:
+      'Known affectionately as braised rice or bachelor’s comfort feast across Ghana. The secret is frying sliced onions deep golden in the cooking oil before water ever hits the pot.',
+    ingredients: [
+      {
+        name: 'Jasmine long-grain rice',
+        usAmount: 2,
+        usUnit: 'cups',
+        metricAmount: 400,
+        metricUnit: 'g',
+        prep: 'rinsed twice and drained',
+        marketSection: 'Supermarket Pantry',
+      },
+      {
+        name: 'Neutral oil or coconut oil',
+        usAmount: 0.33,
+        usUnit: 'cup',
+        metricAmount: 80,
+        metricUnit: 'ml',
+        marketSection: 'Supermarket Pantry',
+      },
+      {
+        name: 'Yellow or red onion',
+        usAmount: 1,
+        usUnit: 'large',
+        metricAmount: 200,
+        metricUnit: 'g',
+        prep: 'thinly sliced',
+        marketSection: 'Produce',
+      },
+      {
+        name: 'Salted cured tilapia (koobi) or momoni',
+        usAmount: 1,
+        usUnit: 'small piece',
+        metricAmount: 25,
+        metricUnit: 'g',
+        prep: 'rinsed, optional umami depth',
+        optional: true,
+        marketSection: 'African & International Grocer',
+        pantryId: 'VD-I027',
+      },
+      {
+        name: 'Hot water',
+        usAmount: 3.25,
+        usUnit: 'cups',
+        metricAmount: 770,
+        metricUnit: 'ml',
+        marketSection: 'Supermarket Pantry',
+      },
+      {
+        name: 'Fine salt',
+        usAmount: 1.25,
+        usUnit: 'tsp',
+        metricAmount: 7,
+        metricUnit: 'g',
+        marketSection: 'Supermarket Pantry',
+      },
+      {
+        name: 'Large eggs (for frying to order)',
+        usAmount: 4,
+        usUnit: 'eggs',
+        metricAmount: 200,
+        metricUnit: 'g',
+        marketSection: 'Supermarket Pantry',
+      },
+    ],
+    method: [
+      {
+        title: 'Fry onions to deep golden sweetness',
+        instruction:
+          'Warm oil in a heavy saucepan over medium heat. Add sliced onions (and optional rinsed koobi piece) and fry 8 to 10 minutes until edges turn deeply amber and fragrant. Scoop half the crisp onions out for garnish.',
+        timerMinutes: 9,
+        timerLabel: 'Caramelize angwa mo onions',
+      },
+      {
+        title: 'Toast rice lightly in onion oil',
+        instruction:
+          'Add drained jasmine rice to the fragrant pot and stir gently 2 minutes until grains glisten translucent.',
+      },
+      {
+        title: 'Simmer and steam',
+        instruction:
+          'Pour in hot water and salt; bring to a boil, reduce immediately to low, cover tightly, and cook 18 minutes until water absorbs completely. Rest 5 minutes off heat.',
+        checkpoint: 'Glossy, distinct fragrant grains with toasted onion sweetness throughout.',
+        timerMinutes: 18,
+        timerLabel: 'Steam oil rice',
+      },
+      {
+        title: 'Crown with fried eggs and shito',
+        instruction:
+          'Fry crisp-edged eggs in a skillet. Mound warm angwa mo into bowls topped with reserved fried onions, fried eggs, tinned sardines or corned beef, sliced avocado, and Black Shito (VD-001) or Green Kpakpo Shito (VD-004).',
+      },
+    ],
+    checkpoints: [
+      'Onions smell sweet and deeply toasted, never raw or acrid.',
+      'Rice is glossy rather than oil-logged.',
+    ],
+    holdingAndStorage: 'Refrigerate leftovers up to 3 days; reheat gently covered.',
+    failureModes: [
+      {
+        failure: 'Bland white rice taste',
+        cause: 'Onions only sweated pale instead of fried amber',
+        countermeasure: 'Give onions a full 8 to 10 minutes until golden edges perfume the entire oil.',
+      },
+    ],
+    pairings: ['VD-001', 'VD-004', 'VD-043'],
+    research: {
+      agreement:
+        'Caramelizing onions in generous oil before cooking jasmine rice creates Angwa Mo’s beloved aroma.',
+      variations:
+        'Coastal cooks fry cured salted fish (momoni/koobi) into the oil; weeknight plates pair with corned beef, sardines, fried egg, and ground fresh pepper.',
+      vaDunuChoice:
+        'Crisps half the onions for textural garnish while keeping oil quantity calibrated so grains gleam without greasiness.',
+      sources: ['Va Dunu Culinary Standards', 'Ghanaian Home Cooking Canon'],
+    },
+  },
+  {
+    id: 'VD-012',
+    slug: 'red-red',
+    title: 'Red Red (Gob3)',
+    localName: 'Yoo Ke Gari / Gob3',
+    pronunciation: 'GOH-beh',
+    language: 'Ga',
+    descriptor: 'Creamy black-eyed pea stew rich with zomi red palm oil, served beside caramelized ripe plantains and toasted gari.',
+    family: 'Ghana Canon',
+    part: 'Rice & Beans',
+    region: 'coastal-ga',
+    regionLabel: 'Coastal Ga & National Beloved Staple',
+    hostingRole: 'Anchor',
+    status: 'Va Dunu Verified',
+    featuredImage: './images/dish-red-red.jpg',
+    baseServings: 6,
+    yieldText: '6 generous plates',
+    activeMinutes: 30,
+    totalMinutes: 90,
+    heat: 'Medium',
+    makeAhead: 'Bean stew improves overnight; fry plantains near service',
+    allergens: 'Optional fish (omit for 100% plant-based)',
+    promise:
+      'Velvety, deeply savory black-eyed peas glazed in sunset-red zomi palm oil against crisp caramelized sweet fried plantains and nutty toasted gari.',
+    identityNote:
+      'Named for the double red of unrefined palm oil in the stew and deep amber fried ripe plantain beside it. Known across Accra street spots as Gob3 (gari and beans) and Yoo Ke Gari in Ga. Naturally vegan if smoked fish is omitted.',
+    ingredients: [
+      {
+        name: 'Dried black-eyed peas',
+        usAmount: 2,
+        usUnit: 'cups',
+        metricAmount: 360,
+        metricUnit: 'g',
+        prep: 'sorted, rinsed, soaked 4 hours',
+        marketSection: 'Supermarket Pantry',
+        pantryId: 'VD-I014',
+      },
+      {
+        name: 'Unrefined red palm oil (preferably spiced zomi)',
+        usAmount: 0.5,
+        usUnit: 'cup',
+        metricAmount: 120,
+        metricUnit: 'ml',
+        marketSection: 'African & International Grocer',
+        pantryId: 'VD-I001',
+        substitution: {
+          preferred: 'Ghanaian spiced zomi red palm oil',
+          acceptable: 'Unrefined plain West African red palm oil',
+          emergency: 'Neutral oil tinted with 1 tsp annatto + 1/2 tsp smoked paprika (loses defining palm flavor)',
+          impact: 'Red palm oil is defining here; keep it whenever possible.',
+        },
+      },
+      {
+        name: 'Yellow onions',
+        usAmount: 2,
+        usUnit: 'medium',
+        metricAmount: 340,
+        metricUnit: 'g',
+        prep: '1 diced for frying, 1 blended with tomatoes',
+        marketSection: 'Produce',
+      },
+      {
+        name: 'Plum tomatoes (or 1 can 14.5 oz whole tomatoes)',
+        usAmount: 4,
+        usUnit: 'medium',
+        metricAmount: 420,
+        metricUnit: 'g',
+        prep: 'blended smooth with 1 onion, ginger, garlic, and pepper',
+        marketSection: 'Produce',
+      },
+      {
+        name: 'Fresh ginger',
+        usAmount: 1.5,
+        usUnit: 'inch piece',
+        metricAmount: 35,
+        metricUnit: 'g',
+        marketSection: 'Produce',
+        pantryId: 'VD-I009',
+      },
+      {
+        name: 'Garlic cloves',
+        usAmount: 4,
+        usUnit: 'cloves',
+        metricAmount: 18,
+        metricUnit: 'g',
+        marketSection: 'Produce',
+      },
+      {
+        name: 'Scotch bonnet pepper',
+        usAmount: 1,
+        usUnit: 'pepper',
+        metricAmount: 14,
+        metricUnit: 'g',
+        marketSection: 'Produce',
+      },
+      {
+        name: 'Flaked smoked mackerel or dried shrimp powder',
+        usAmount: 0.75,
+        usUnit: 'cup',
+        metricAmount: 110,
+        metricUnit: 'g',
+        prep: 'omit for plant-based Red Red',
+        optional: true,
+        marketSection: 'African & International Grocer',
+        pantryId: 'VD-I003',
+      },
+      {
+        name: 'Ripe sweet plantains (for frying alongside)',
+        usAmount: 4,
+        usUnit: 'large',
+        metricAmount: 950,
+        metricUnit: 'g',
+        prep: 'sliced diagonally 1/2-inch thick',
+        marketSection: 'Produce',
+        pantryId: 'VD-I010',
+      },
+      {
+        name: 'Gari (roasted cassava granules) for serving',
+        usAmount: 1,
+        usUnit: 'cup',
+        metricAmount: 150,
+        metricUnit: 'g',
+        marketSection: 'African & International Grocer',
+        pantryId: 'VD-I017',
+      },
+      {
+        name: 'Fine salt',
+        usAmount: 1.75,
+        usUnit: 'tsp',
+        metricAmount: 10,
+        metricUnit: 'g',
+        marketSection: 'Supermarket Pantry',
+      },
+    ],
+    method: [
+      {
+        title: 'Simmer black-eyed peas until creamy-tender',
+        instruction:
+          'Cover soaked black-eyed peas with fresh water by 2 inches. Simmer 40 to 50 minutes (or pressure cook 12 minutes with natural release) until tender and creamy; reserve 1 cup bean cooking broth.',
+        checkpoint: 'Beans crush effortlessly between fingers with thick starchy broth.',
+        timerMinutes: 45,
+        timerLabel: 'Simmer black-eyed peas',
+      },
+      {
+        title: 'Warm palm oil gently and fry onions',
+        instruction:
+          'Heat red palm oil over medium-low heat until fragrant and fluid without smoking. Fry diced onion 8 minutes until sweet and translucent.',
+        timerMinutes: 8,
+        timerLabel: 'Sweat onions in zomi',
+      },
+      {
+        title: 'Reduce tomato-ginger base',
+        instruction:
+          'Pour in blended tomatoes, second onion, ginger, garlic, and Scotch bonnet. Simmer uncovered 20 to 25 minutes until thickened and sunset-orange oil rises to the edges.',
+        timerMinutes: 22,
+        timerLabel: 'Reduce palm-tomato stew',
+      },
+      {
+        title: 'Fold in beans and smoked fish',
+        instruction:
+          'Fold in cooked black-eyed peas, 1/2 cup bean broth, salt, and optional flaked smoked mackerel. Simmer 12 minutes, mashing a few spoonfuls against the pot wall for lush body.',
+        timerMinutes: 12,
+        timerLabel: 'Marry beans and stew',
+      },
+      {
+        title: 'Fry ripe plantains and plate with gari',
+        instruction:
+          'Fry salted diagonal ripe plantain slices in neutral oil at 350 F until golden-mahogany; drain on a wire rack. Serve Red Red hot with fried plantain, a spoon of gari, sliced avocado, and extra zomi drizzle.',
+      },
+    ],
+    checkpoints: [
+      'Stew is spoon-coating and velvety rather than watery.',
+      'Earthy floral zomi aroma leads cleanly without burnt oil bitterness.',
+    ],
+    holdingAndStorage:
+      'Bean stew refrigerates up to 5 days and freezes 3 months; loosen with a splash of water when reheating.',
+    failureModes: [
+      {
+        failure: 'Bitter, smoky palm oil',
+        cause: 'Oil heated past its smoke point (bleached)',
+        countermeasure: 'Keep heat strictly medium-low; never let zomi smoke before adding onions.',
+      },
+    ],
+    pairings: ['VD-029', 'VD-001', 'VD-035'],
+    research: {
+      agreement:
+        'Creamy black-eyed peas simmered in red palm oil tomato stew paired with fried ripe plantain and gari.',
+      variations:
+        'Some cooks omit tomatoes entirely for pure Gob3 (beans + zomi + fried onions + gari); coastal versions enrich with smoked fish or momoni.',
+      vaDunuChoice:
+        'Balanced tomato-zomi stew keeping optional seafood cleanly separated so vegan guests share the same pot.',
+      sources: ['Ginger & Sea Salt', 'Jewish Food Society', 'Va Dunu Culinary Standards'],
+    },
+  },
+  {
+    id: 'VD-013',
+    slug: 'mpotompoto',
+    title: 'Mpotompoto (Yam Pottage)',
+    localName: 'Mpotompoto',
+    pronunciation: 'm-poh-tohm-POH-toh',
+    language: 'Twi (Akan)',
+    descriptor: 'Velvety Ghanaian white yam pottage enriched with red palm oil, smoked mackerel, and sweet aromatics.',
+    family: 'Ghana Canon',
+    part: 'Rice & Beans',
+    region: 'forest-akan',
+    regionLabel: 'Ashanti & Eastern Forest Belt',
+    hostingRole: 'Anchor',
+    status: 'Va Dunu Verified',
+    featuredImage: './images/dish-kontomire-ampesi.jpg',
+    baseServings: 6,
+    yieldText: '6 comforting bowls',
+    activeMinutes: 20,
+    totalMinutes: 50,
+    heat: 'Medium',
+    makeAhead: 'Keeps 3 days chilled; loosen with splash of water to reheat',
+    allergens: 'Fish, shellfish',
+    promise:
+      'Tender cubes of Pona white yam suspended in a thick, golden-red starchy porridge brimming with smoked fish, ground shrimp, and bright Scotch bonnet warmth.',
+    identityNote:
+      'Ghana’s one-pot rainy-day hug, related to Nigerian asaro yet distinct in its clean boiled-vegetable aromatic base and tender partially mashed yam body.',
+    ingredients: [
+      {
+        name: 'African white yam (Pona)',
+        usAmount: 2.5,
+        usUnit: 'lb',
+        metricAmount: 1130,
+        metricUnit: 'g',
+        prep: 'peeled, cut into 1-inch cubes, rinsed',
+        marketSection: 'African & International Grocer',
+        pantryId: 'VD-I012',
+      },
+      {
+        name: 'Unrefined red palm oil',
+        usAmount: 0.33,
+        usUnit: 'cup',
+        metricAmount: 80,
+        metricUnit: 'ml',
+        marketSection: 'African & International Grocer',
+        pantryId: 'VD-I001',
+      },
+      {
+        name: 'Plum tomatoes',
+        usAmount: 3,
+        usUnit: 'medium',
+        metricAmount: 300,
+        metricUnit: 'g',
+        marketSection: 'Produce',
+      },
+      {
+        name: 'Yellow onion',
+        usAmount: 1,
+        usUnit: 'large',
+        metricAmount: 200,
+        metricUnit: 'g',
+        prep: 'half whole for boiling, half diced',
+        marketSection: 'Produce',
+      },
+      {
+        name: 'Scotch bonnet pepper',
+        usAmount: 1,
+        usUnit: 'pepper',
+        metricAmount: 14,
+        metricUnit: 'g',
+        marketSection: 'Produce',
+      },
+      {
+        name: 'Smoked mackerel, boned and flaked',
+        usAmount: 8,
+        usUnit: 'oz',
+        metricAmount: 225,
+        metricUnit: 'g',
+        marketSection: 'African & International Grocer',
+        pantryId: 'VD-I003',
+      },
+      {
+        name: 'Ground dried shrimp',
+        usAmount: 2,
+        usUnit: 'tbsp',
+        metricAmount: 15,
+        metricUnit: 'g',
+        marketSection: 'African & International Grocer',
+        pantryId: 'VD-I002',
+      },
+      {
+        name: 'Fine salt',
+        usAmount: 1.5,
+        usUnit: 'tsp',
+        metricAmount: 9,
+        metricUnit: 'g',
+        marketSection: 'Supermarket Pantry',
+      },
+    ],
+    method: [
+      {
+        title: 'Boil yam with whole tomatoes, onion, and chile',
+        instruction:
+          'Place yam cubes, whole tomatoes, half onion, Scotch bonnet, and salt in a heavy pot. Add water just to cover (about 4 cups). Simmer 18 minutes until tomatoes soften and yams are half-tender.',
+        timerMinutes: 18,
+        timerLabel: 'Simmer yam and whole aromatics',
+      },
+      {
+        title: 'Blend and return the aromatics',
+        instruction:
+          'Lift out softened tomatoes, onion, and chile; blend smooth with a ladle of starchy yam water and pour back into the pot.',
+      },
+      {
+        title: 'Enrich with palm oil, seafood, and partial mash',
+        instruction:
+          'Stir in red palm oil, diced onion, dried shrimp, and smoked mackerel. Simmer 12 minutes until yams yield cleanly. Mash roughly one-third of the cubes against the pot side so the broth turns lush and creamy while whole yam chunks remain.',
+        checkpoint: 'Thick, glossy amber-orange porridge holding distinct tender yam pieces.',
+        timerMinutes: 12,
+        timerLabel: 'Finish yam pottage',
+      },
+    ],
+    checkpoints: [
+      'Balanced contrast of creamy thickened yam starch and intact tender cubes.',
+      'Gentle smoky mackerel and palm oil sweetness without greasiness.',
+    ],
+    holdingAndStorage: 'Refrigerate up to 3 days. Thickens chilled; add 1/4 cup hot water when reheating.',
+    failureModes: [
+      {
+        failure: 'Watery soup instead of pottage',
+        cause: 'Excess boiling water or skipping partial mash',
+        countermeasure: 'Mash 6 to 8 yam cubes vigorously into the broth and simmer 5 minutes uncovered.',
+      },
+    ],
+    pairings: ['VD-001', 'VD-035'],
+    research: {
+      agreement:
+        'Boiling tomatoes and pepper directly atop white yam cubes before blending back into the starchy pot yields Ghana’s signature mpotompoto.',
+      variations:
+        'Some households use cocoyam (mankani) or finish with chopped kontomire greens.',
+      vaDunuChoice:
+        'Pona white yam with smoked mackerel and controlled palm oil for velvety comfort.',
+      sources: ['Ghanaian Culinary Canon', 'Peace Corps Ghana Nutritional Handbook'],
+    },
+  },
+  {
+    id: 'VD-014',
+    slug: 'gari-foto',
+    title: 'Gari Foto',
+    localName: 'Gari Fotor',
+    pronunciation: 'GAH-ree FOH-toh',
+    language: 'Ga',
+    descriptor: 'Fluffy, moistened roasted cassava gari tossed through rich Ghanaian tomato stew with scrambled egg and sardines.',
+    family: 'Ghana Canon',
+    part: 'Rice & Beans',
+    region: 'coastal-ga',
+    regionLabel: 'Coastal Ga & Volta Everyday Classic',
+    hostingRole: 'Anchor',
+    status: 'Va Dunu Verified',
+    featuredImage: './images/dish-red-red.jpg',
+    baseServings: 4,
+    yieldText: '4 quick bowls',
+    activeMinutes: 15,
+    totalMinutes: 20,
+    heat: 'Medium',
+    makeAhead: 'Best mixed fresh right before serving so gari stays fluffy',
+    allergens: 'Eggs, optional fish',
+    promise:
+      'Light, savory, couscous-like grains of tangy roasted cassava glazed in concentrated tomato stew with crisp raw onion and tender eggs in under twenty minutes.',
+    identityNote:
+      'A beloved Ghanaian household and boarding-school classic proving how fast Va Dunu’s modular VD-003 Tomato Stew Base puts a memorable meal on the table.',
+    ingredients: [
+      {
+        name: 'Fine or medium white/yellow gari',
+        usAmount: 2,
+        usUnit: 'cups',
+        metricAmount: 300,
+        metricUnit: 'g',
+        marketSection: 'African & International Grocer',
+        pantryId: 'VD-I017',
+      },
+      {
+        name: 'Cold water (for hydrating gari)',
+        usAmount: 0.75,
+        usUnit: 'cup',
+        metricAmount: 180,
+        metricUnit: 'ml',
+        prep: 'sprinkled gradually, not poured all at once',
+        marketSection: 'Supermarket Pantry',
+      },
+      {
+        name: 'VD-003 Ghana Tomato Stew Base',
+        usAmount: 1.5,
+        usUnit: 'cups',
+        metricAmount: 360,
+        metricUnit: 'ml',
+        marketSection: 'Supermarket Pantry',
+        dependencyRecipeId: 'VD-003',
+      },
+      {
+        name: 'Eggs, lightly beaten',
+        usAmount: 3,
+        usUnit: 'large',
+        metricAmount: 150,
+        metricUnit: 'g',
+        marketSection: 'Supermarket Pantry',
+      },
+      {
+        name: 'Canned sardines in oil or flaked tuna',
+        usAmount: 1,
+        usUnit: 'tin (4.4 oz)',
+        metricAmount: 125,
+        metricUnit: 'g',
+        optional: true,
+        marketSection: 'Supermarket Pantry',
+      },
+      {
+        name: 'Red onion and ripe tomato, finely diced',
+        usAmount: 0.5,
+        usUnit: 'cup',
+        metricAmount: 85,
+        metricUnit: 'g',
+        prep: 'fresh garnish',
+        marketSection: 'Produce',
+      },
+      {
+        name: 'Fine salt',
+        usAmount: 0.5,
+        usUnit: 'tsp',
+        metricAmount: 3,
+        metricUnit: 'g',
+        marketSection: 'Supermarket Pantry',
+      },
+    ],
+    method: [
+      {
+        title: 'Moisten gari lightly without soaking',
+        instruction:
+          'Place gari in a wide bowl with salt. Sprinkle cold water 2 tablespoons at a time while fluffing with fingertips until every granule swells softly like damp sand. Rest 5 minutes.',
+        checkpoint: 'Fluffy, separate damp grains that never clump into heavy dough.',
+        timerMinutes: 5,
+        timerLabel: 'Hydrate gari grains',
+      },
+      {
+        title: 'Warm stew and fold in eggs',
+        instruction:
+          'Heat VD-003 Tomato Stew Base in a wide skillet over medium heat. Pour in beaten eggs, let set 30 seconds, and fold gently into soft curds along with optional sardines.',
+      },
+      {
+        title: 'Toss off heat for maximum fluff',
+        instruction:
+          'Remove skillet from heat and fold hydrated gari into the warm stew until every grain turns warm coral-red. Crown with fresh diced onion, tomato, and Black Shito.',
+      },
+    ],
+    checkpoints: [
+      'Light, airy texture with distinct granules.',
+      'Tangy cassava balances rich tomato stew.',
+    ],
+    holdingAndStorage: 'Best eaten immediately; keeps 2 days refrigerated.',
+    failureModes: [
+      {
+        failure: 'Soggy gummy mass',
+        cause: 'Water poured in excess or gari boiled directly in stew',
+        countermeasure: 'Always sprinkle water sparingly and fold gari off direct burner heat.',
+      },
+    ],
+    dependencies: ['VD-003'],
+    pairings: ['VD-001', 'VD-029'],
+    research: {
+      agreement:
+        'Lightly hydrating roasted cassava gari before tossing into rich fried tomato stew with eggs or fish.',
+      variations:
+        'Also beloved alongside fried plantain, corned beef, or crispy fried mackerel.',
+      vaDunuChoice:
+        'Built directly on modular VD-003 Tomato Stew Base for a 15-minute weeknight meal.',
+      sources: ['Peace Corps Ghana Nutritional Handbook', 'Ghanaian Culinary Canon'],
+    },
+  },
+  {
+    id: 'VD-015',
+    slug: 'banku',
+    title: 'Banku',
+    localName: 'Banku',
+    pronunciation: 'BAHN-koo',
+    language: 'Ga',
+    descriptor: 'Smooth, springy, gently sour cooked fermented corn and cassava dough built for grilled tilapia and pepper sauces.',
+    family: 'Ghana Canon',
+    part: 'Starches & Sides',
+    region: 'coastal-ga',
+    regionLabel: 'Ga-Dangme & Southern Coastal Ghana',
+    hostingRole: 'Anchor',
+    status: 'Va Dunu Verified',
+    featuredImage: './images/dish-banku-tilapia.jpg',
+    baseServings: 4,
+    yieldText: '4 medium molded balls',
+    activeMinutes: 25,
+    totalMinutes: 30,
+    heat: 'None',
+    makeAhead: 'Wrap warm in parchment or cling film; holds warm 2 hours in insulated vessel',
+    allergens: 'None',
+    promise:
+      'Glossy, completely lump-free, softly elastic balls with bright lactic corn tang that tear cleanly by hand to scoop green kpakpo shito and smoky grilled fish.',
+    identityNote:
+      'Deriving from Ga-Dangme tradition (ba mi ku), banku’s character comes from 2- to 4-day fermented corn dough softened by cassava dough (agbelima). Driving it steadily against the pot wall with a broad wooden paddle (banku ta) develops its signature silky stretch.',
+    ingredients: [
+      {
+        name: 'Fermented corn dough (refrigerated Ghanaian market tub)',
+        usAmount: 2,
+        usUnit: 'cups',
+        metricAmount: 450,
+        metricUnit: 'g',
+        marketSection: 'African & International Grocer',
+        pantryId: 'VD-I016',
+        substitution: {
+          preferred: 'Freshly milled 2- to 3-day fermented white corn dough',
+          acceptable: 'Commercial dehydrated Ghanaian banku mix flour (follow 2:1 water hydration)',
+          emergency: '1.5 cups fine white corn flour + 1/2 cup cassava starch + 2 tbsp plain yogurt rested 24 hr warm',
+          impact: 'Unfermented cornmeal misses banku’s hallmark refreshing sourness.',
+        },
+      },
+      {
+        name: 'Fermented cassava dough (agbelima)',
+        usAmount: 1,
+        usUnit: 'cup',
+        metricAmount: 225,
+        metricUnit: 'g',
+        marketSection: 'African & International Grocer',
+        pantryId: 'VD-I011',
+      },
+      {
+        name: 'Filtered water',
+        usAmount: 3.5,
+        usUnit: 'cups',
+        metricAmount: 830,
+        metricUnit: 'ml',
+        prep: '3 cups initial + 1/2 cup hot water for steaming phase',
+        marketSection: 'Supermarket Pantry',
+      },
+      {
+        name: 'Fine salt',
+        usAmount: 1,
+        usUnit: 'tsp',
+        metricAmount: 6,
+        metricUnit: 'g',
+        marketSection: 'Supermarket Pantry',
+      },
+    ],
+    method: [
+      {
+        title: 'Dissolve doughs cold until silky',
+        instruction:
+          'In a heavy flat-bottomed pot off the heat, work fermented corn dough, cassava dough, salt, and 3 cups (710 ml) cold water with your hand or whisk until completely smooth with zero lumps.',
+        checkpoint: 'Pourable pancake-batter slurry free of any grainy pockets.',
+      },
+      {
+        title: 'Stir continuously as starch gelatinizes',
+        instruction:
+          'Set pot over medium-high heat. Stir steadily with a wide wooden spatula (banku ta), sweeping the bottom nonstop. Within 6 to 8 minutes the slurry thickens rapidly and turns glossy.',
+        timerMinutes: 8,
+        timerLabel: 'Gelatinize banku slurry',
+      },
+      {
+        title: 'Drive and knead against the pot wall',
+        instruction:
+          'Reduce heat to medium-low. Press and smear the thickened dough forcefully against the warm pot wall with the flat of the spatula, folding it back toward the center repeatedly for 8 minutes until completely smooth.',
+        timerMinutes: 8,
+        timerLabel: 'Drive banku smooth',
+      },
+      {
+        title: 'Steam-cook and final fold',
+        instruction:
+          'Make small wells around the edge, pour in 1/2 cup hot water, cover tightly, and steam 5 minutes on low so raw starch cooks through. Uncover and drive vigorously 3 more minutes until silky, translucent, and pulling cleanly off the pot.',
+        checkpoint: 'Tastes fully cooked with zero chalky raw cornmeal flavor; springs gently when pressed.',
+        timerMinutes: 5,
+        timerLabel: 'Steam banku covered',
+      },
+      {
+        title: 'Mold into smooth rounds',
+        instruction:
+          'Wet a small ceramic bowl lightly with cool water. Scoop one portion of hot banku in and swirl briskly to form a glossy, tight dome. Wrap or keep covered warm until service.',
+      },
+    ],
+    checkpoints: [
+      'Zero white chalky lumps when pinched open.',
+      'Softly elastic rather than stiff like cold polenta.',
+      'Clean, bright fermented corn aroma.',
+    ],
+    holdingAndStorage:
+      'Keep wrapped warm in an insulated thermal carrier up to 2 hours. Reheat chilled banku by steaming covered over simmering water 12 minutes.',
+    failureModes: [
+      {
+        failure: 'Lumpy texture',
+        cause: 'Heat turned too high before slurry dissolved or stirring paused',
+        countermeasure: 'Always dissolve completely in cold water first; press lumps flat against the pot wall while steaming.',
+      },
+      {
+        failure: 'Too stiff and heavy',
+        cause: 'Cassava dough ratio too low or insufficient steam water',
+        countermeasure: 'Add 1/4 cup boiling water, cover 3 minutes, and drive thoroughly until soft and glossy.',
+      },
+    ],
+    pairings: ['VD-032', 'VD-004', 'VD-001', 'VD-026'],
+    research: {
+      agreement:
+        'A 2:1 fermented corn-to-cassava dough ratio dissolved cold, driven continuously, and steam-finished produces silky authentic Ghanaian banku.',
+      variations:
+        'Ga tables prefer slightly softer banku with more cassava dough; some households use pre-milled dry banku flour for fast diaspora prep.',
+      vaDunuChoice:
+        'Exact 2:1 dough-to-water checkpoint with mid-cook covered steam phase calibrated for flat electric and gas U.S. cooktops.',
+      sources: ['African Food Network', 'Va Dunu Culinary Standards'],
+    },
+  },
+  {
+    id: 'VD-016',
+    slug: 'akple',
+    title: 'Akple',
+    localName: 'Akple',
+    pronunciation: 'AHK-pleh',
+    language: 'Ewe',
+    descriptor: 'Smooth, mildly sweet Ewe cornflour and cassava dough staple built to pair with Fetri Detsi okra soup.',
+    family: 'Va Dunu Standard',
+    part: 'Starches & Sides',
+    region: 'volta-ewe',
+    regionLabel: 'Volta Region & Ewe Heritage',
+    hostingRole: 'Anchor',
+    status: 'Va Dunu Verified',
+    featuredImage: './images/dish-fetri-akple.jpg',
+    baseServings: 4,
+    yieldText: '4 smooth molded balls',
+    activeMinutes: 20,
+    totalMinutes: 25,
+    heat: 'None',
+    makeAhead: 'Wrap warm in parchment; holds 2 hours warm',
+    allergens: 'None',
+    promise:
+      'Satin-smooth, clean-tasting ivory corn mounds, milder and more delicate than banku, with just the right cohesive bounce to glide through viscous Ewe Fetri Detsi.',
+    identityNote:
+      'A cornerstone of the Volta/Ewe family table. Unlike sour Ga banku made purely from fermented dough, classic Ewe akple blends fine unfermented corn flour with a touch of cassava dough (or fermented corn dough for amokple) stirred directly into simmering water.',
+    ingredients: [
+      {
+        name: 'Fine white corn flour (Ghanaian abolo/akple flour or superfine white cornmeal)',
+        usAmount: 2,
+        usUnit: 'cups',
+        metricAmount: 260,
+        metricUnit: 'g',
+        marketSection: 'African & International Grocer',
+      },
+      {
+        name: 'Cassava dough (agbelima) or tapioca-cassava flour',
+        usAmount: 0.5,
+        usUnit: 'cup',
+        metricAmount: 100,
+        metricUnit: 'g',
+        marketSection: 'African & International Grocer',
+        pantryId: 'VD-I011',
+      },
+      {
+        name: 'Filtered water',
+        usAmount: 4.5,
+        usUnit: 'cups',
+        metricAmount: 1060,
+        metricUnit: 'ml',
+        prep: '1 cup cold for slurry, 3.5 cups boiling in pot',
+        marketSection: 'Supermarket Pantry',
+      },
+      {
+        name: 'Fine salt',
+        usAmount: 0.75,
+        usUnit: 'tsp',
+        metricAmount: 4,
+        metricUnit: 'g',
+        marketSection: 'Supermarket Pantry',
+      },
+    ],
+    method: [
+      {
+        title: 'Bring salted water to a gentle boil and start slurry',
+        instruction:
+          'Bring 3.5 cups (830 ml) salted water to a boil in a heavy saucepan. Meanwhile whisk cassava dough and 1/2 cup of the corn flour with 1 cup cold water into a smooth thin slurry.',
+      },
+      {
+        title: 'Cook the base porridge',
+        instruction:
+          'Pour slurry into boiling water while whisking continuously. Simmer 5 minutes until glossy and bubbling softly.',
+        timerMinutes: 5,
+        timerLabel: 'Simmer akple base porridge',
+      },
+      {
+        title: 'Rain in remaining corn flour and drive smooth',
+        instruction:
+          'Reduce heat to medium-low. Sprinkle remaining 1.5 cups corn flour gradually while folding vigorously with a wooden paddle (akple ta), pressing smoothly against the pot wall so zero dry pockets form.',
+      },
+      {
+        title: 'Steam 6 minutes and finish smooth',
+        instruction:
+          'Add 1/4 cup hot water around the rim, cover tightly, and cook on low 6 minutes. Drive firmly 2 to 3 more minutes until satin-smooth, shiny, and cohesive. Mold warm in a damp bowl.',
+        checkpoint: 'Mild sweet-corn fragrance, silky surface, zero grittiness.',
+        timerMinutes: 6,
+        timerLabel: 'Steam akple covered',
+      },
+    ],
+    checkpoints: [
+      'Delicate, clean corn sweetness contrasting banku’s sharper sour tang.',
+      'Smooth enough to mold tightly without cracking.',
+    ],
+    holdingAndStorage: 'Keep warm wrapped in parchment in an insulated bowl up to 2 hours.',
+    failureModes: [
+      {
+        failure: 'Dry flour pockets inside dough',
+        cause: 'Remaining corn flour dumped in all at once',
+        countermeasure: 'Rain flour in 1/4-cup increments while sweeping and pressing constantly.',
+      },
+    ],
+    pairings: ['VD-026', 'VD-004', 'VD-032'],
+    research: {
+      agreement:
+        'Ewe akple is distinguished from Ga banku by its use of fine corn flour (often unfermented or lightly soured) and smoother, subtler profile tailored for okra soup.',
+      variations:
+        'Volta cooks also prepare amokple (using fermented dough) and yakayake (steamed cassava).',
+      vaDunuChoice:
+        'Two-stage boiling-porridge method ensuring lump-free satin texture even for first-time cooks.',
+      sources: ['Ndudu by Fafa', 'African Food Network', 'Va Dunu Culinary Standards'],
+    },
+  },
+  {
+    id: 'VD-017',
+    slug: 'ampesi',
+    title: 'Ampesi (Boiled Yam and Plantain Plate)',
+    localName: 'Ampesi',
+    pronunciation: 'ahm-PEH-see',
+    language: 'Twi (Akan)',
+    descriptor: 'Clean, steaming modular platter of tender boiled Pona white yam, sweet ripe plantain, and cocoyam.',
+    family: 'Ghana Canon',
+    part: 'Starches & Sides',
+    region: 'forest-akan',
+    regionLabel: 'Forest Belt & National Everyday Table',
+    hostingRole: 'Anchor',
+    status: 'Va Dunu Verified',
+    featuredImage: './images/dish-kontomire-ampesi.jpg',
+    baseServings: 6,
+    yieldText: '6 generous plates',
+    activeMinutes: 15,
+    totalMinutes: 35,
+    heat: 'None',
+    makeAhead: 'Best boiled right before serving; holds warm 30 min covered',
+    allergens: 'None',
+    promise:
+      'Fluffy, snow-white wedges of sweet Pona yam alongside buttery golden boiled plantains that act as the purest canvas for kontomire or garden-egg stew.',
+    identityNote:
+      'Ampesi simply means boiled starchy root or fruit in Twi. Its mastery lies in choosing dense Pona yam, cutting evenly, and pulling each starch at exact fork-tenderness before it turns waterlogged.',
+    ingredients: [
+      {
+        name: 'African white yam (Pona)',
+        usAmount: 2,
+        usUnit: 'lb',
+        metricAmount: 900,
+        metricUnit: 'g',
+        prep: 'peeled thickly, sliced into 1.5-inch half-moons, soaked in cool water until boiling',
+        marketSection: 'African & International Grocer',
+        pantryId: 'VD-I012',
+      },
+      {
+        name: 'Half-ripe yellow plantains (firm)',
+        usAmount: 3,
+        usUnit: 'medium',
+        metricAmount: 680,
+        metricUnit: 'g',
+        prep: 'peeled and cut into 2-inch logs',
+        marketSection: 'Produce',
+        pantryId: 'VD-I010',
+      },
+      {
+        name: 'Cocoyam (taro / eddoe), optional',
+        usAmount: 1,
+        usUnit: 'lb',
+        metricAmount: 450,
+        metricUnit: 'g',
+        prep: 'peeled and halved',
+        optional: true,
+        marketSection: 'African & International Grocer',
+        pantryId: 'VD-I013',
+      },
+      {
+        name: 'Fine salt',
+        usAmount: 2,
+        usUnit: 'tsp',
+        metricAmount: 12,
+        metricUnit: 'g',
+        marketSection: 'Supermarket Pantry',
+      },
+    ],
+    method: [
+      {
+        title: 'Start denser tubers first',
+        instruction:
+          'Place peeled white yam (and optional cocoyam) in a wide pot with cold water just covering and salt. Bring to a boil, then maintain a gentle rolling simmer 10 minutes.',
+        timerMinutes: 10,
+        timerLabel: 'Boil yam first',
+      },
+      {
+        title: 'Layer plantains on top',
+        instruction:
+          'Nestle peeled plantain logs directly atop the simmering yam. Cover and cook 10 to 12 minutes more until a paring knife glides smoothly into both yam and plantain.',
+        checkpoint: 'Yam breaks cleanly with a fluffy floury crumb; plantain stays golden and intact.',
+        timerMinutes: 11,
+        timerLabel: 'Finish yam and plantain together',
+      },
+      {
+        title: 'Drain immediately and steam dry',
+        instruction:
+          'Drain all boiling water promptly and let sit uncovered in the warm pot 2 minutes so surface moisture flashes off. Serve hot beside Kontomire Stew (VD-027) or Garden-Egg Stew (VD-028).',
+      },
+    ],
+    checkpoints: [
+      'Dry, fluffy exterior rather than soggy wet slices.',
+      'Sweet plantains intact without splitting apart.',
+    ],
+    holdingAndStorage: 'Serve hot; leftover boiled yam crisps wonderfully when pan-fried next morning.',
+    failureModes: [
+      {
+        failure: 'Waterlogged mushy yam',
+        cause: 'Left sitting in hot cooking water after tender',
+        countermeasure: 'Drain the moment a knife pierces easily and air-steam dry 2 minutes.',
+      },
+    ],
+    pairings: ['VD-027', 'VD-028', 'VD-043'],
+    research: {
+      agreement:
+        'Layered boiling of dense yam followed by ripe or green plantain creates Ghana’s foundational midday plate.',
+      variations:
+        'Sweet potatoes or cassava can join the pot depending on harvest season.',
+      vaDunuChoice:
+        'Staged 10-minute head start for yam so both starches finish perfectly tender at the exact same minute.',
+      sources: ['Va Dunu Culinary Standards', 'Ghanaian Culinary Canon'],
+    },
+  },
+  {
+    id: 'VD-018',
+    slug: 'fufu',
+    title: 'Fufu (Cassava and Plantain)',
+    localName: 'Fufuo',
+    pronunciation: 'FOO-foo',
+    language: 'Twi (Akan)',
+    descriptor: 'Silky, bouncy, cloud-smooth cassava and green plantain swallow built for Light, Groundnut, or Palm-Nut Soup.',
+    family: 'Ghana Canon',
+    part: 'Starches & Sides',
+    region: 'forest-akan',
+    regionLabel: 'Ashanti & Southern Forest Belt',
+    hostingRole: 'Anchor',
+    status: 'Va Dunu Verified',
+    featuredImage: './images/dish-soups-fufu.jpg',
+    baseServings: 4,
+    yieldText: '4 generous soup domes',
+    activeMinutes: 25,
+    totalMinutes: 45,
+    heat: 'None',
+    makeAhead: 'Best shaped and served immediately in hot soup',
+    allergens: 'None',
+    promise:
+      'Elastic, satiny, subtly sweet-savory pounded cassava and plantain that yields effortlessly under fingertips and carries piping hot Ghanaian soup.',
+    identityNote:
+      'Traditionally pounded rhythmically in a carved wooden mortar (waduro) with a long pestle (woma). This Va Dunu diaspora method honors the exact 60/40 cassava-to-plantain balance using a heavy food processor/blender + stovetop drive so any home cook can make real fresh-root fufu without a mortar.',
+    ingredients: [
+      {
+        name: 'Fresh cassava root (yuca)',
+        usAmount: 1.5,
+        usUnit: 'lb',
+        metricAmount: 680,
+        metricUnit: 'g',
+        prep: 'peeled thickly, woody center core removed, cut into 2-inch chunks',
+        marketSection: 'African & International Grocer',
+        pantryId: 'VD-I011',
+        substitution: {
+          preferred: 'Fresh peeled cassava + green plantain (60/40 ratio)',
+          acceptable: 'Commercial Ghanaian plantain/cocoyam fufu flour (for rapid weeknights)',
+          emergency: 'Frozen peeled yuca chunks + fresh green plantain',
+          impact: 'Fresh roots deliver unmatched bounce and sweet aroma compared to powdered instant mixes.',
+        },
+      },
+      {
+        name: 'Green (unripe) plantains',
+        usAmount: 2,
+        usUnit: 'large',
+        metricAmount: 450,
+        metricUnit: 'g',
+        prep: 'peeled and cut into 2-inch chunks (use 1 half-ripe for subtle Ashanti sweetness)',
+        marketSection: 'Produce',
+        pantryId: 'VD-I010',
+      },
+      {
+        name: 'Warm water (reserved from boiling or fresh)',
+        usAmount: 0.75,
+        usUnit: 'cup',
+        metricAmount: 180,
+        metricUnit: 'ml',
+        prep: 'added only 1 to 2 tbsp at a time while pounding/blending',
+        marketSection: 'Supermarket Pantry',
+      },
+    ],
+    method: [
+      {
+        title: 'Boil roots completely tender (unsalted)',
+        instruction:
+          'Boil peeled, cored cassava and green plantain in plain unsalted water 20 to 25 minutes until completely soft when pierced. Traditional Ghanaian fufu is never salted so soup provides all seasoning.',
+        timerMinutes: 22,
+        timerLabel: 'Boil cassava and plantain',
+      },
+      {
+        title: 'Puree hot in batches with minimal water',
+        instruction:
+          'Drain thoroughly. While piping hot, blend cassava and plantain in a high-powered blender or food processor (or pound in a mortar), pulsing with just enough warm water (1 to 2 tbsp at a time) to turn into a thick, stretchy paste.',
+      },
+      {
+        title: 'Drive briefly over low heat for elasticity',
+        instruction:
+          'Transfer paste into a heavy nonstick saucepan over medium-low heat. Drive and fold continuously with a sturdy wooden spatula 5 to 7 minutes until glossy, cohesive, and elastic enough to pull away cleanly from the pot.',
+        checkpoint: 'Smooth, glossy, cloud-soft dough with elastic stretch and zero lumps.',
+        timerMinutes: 6,
+        timerLabel: 'Drive fufu elastic',
+      },
+      {
+        title: 'Shape in a damp bowl and ladle hot soup around',
+        instruction:
+          'Wet a small bowl lightly, swirl hot fufu into neat domes, place into deep earthenware bowls, and ladle steaming Light Soup (VD-023), Groundnut Soup (VD-024), or Palm-Nut Soup (VD-025) generously around it.',
+      },
+    ],
+    checkpoints: [
+      'Stretches smoothly rather than crumbling.',
+      'Completely unsalted and silky.',
+    ],
+    holdingAndStorage: 'Serve immediately hot; cools firm if left uncovered.',
+    failureModes: [
+      {
+        failure: 'Sticky and too wet',
+        cause: 'Excess water added in blender',
+        countermeasure: 'Cook 3 to 4 extra minutes uncovered over medium-low heat while folding steadily to evaporate excess water.',
+      },
+    ],
+    pairings: ['VD-023', 'VD-024', 'VD-025', 'VD-042'],
+    research: {
+      agreement:
+        'Cassava supplies elastic stretch while green or slightly turning plantain supplies body and subtle floral sweetness; salt is omitted.',
+      variations:
+        'Eastern and Ashanti households also pound fufu with boiled white yam or cocoyam depending on season.',
+      vaDunuChoice:
+        'Fresh-root blender-plus-stovetop-drive method replicating mortar-pounded bounce in modern apartments.',
+      sources: ['Ghanaian Culinary Canon', 'Peace Corps Ghana Nutritional Handbook'],
+    },
+  },
+  {
+    id: 'VD-019',
+    slug: 'omo-tuo',
+    title: 'Omo Tuo (Ghanaian Rice Balls)',
+    localName: 'Omo Tuo',
+    pronunciation: 'OH-moh TOO-oh',
+    language: 'Twi (Akan)',
+    descriptor: 'Tender, creamy mashed jasmine rice spheres traditionally served on Sundays swimming in Groundnut or Palm-Nut Soup.',
+    family: 'Ghana Canon',
+    part: 'Starches & Sides',
+    region: 'national',
+    regionLabel: 'Sunday Ghana Classic',
+    hostingRole: 'Anchor',
+    status: 'Va Dunu Verified',
+    featuredImage: './images/dish-soups-fufu.jpg',
+    baseServings: 4,
+    yieldText: '8 smooth rice spheres (4 servings)',
+    activeMinutes: 15,
+    totalMinutes: 40,
+    heat: 'None',
+    makeAhead: 'Shape warm and hold covered up to 2 hours',
+    allergens: 'None',
+    promise:
+      'Soft, pillowy, lightly salted rice spheres that hold their round shape cleanly in hot soup yet melt effortlessly with every bite.',
+    identityNote:
+      'Omo Tuo Sunday is a beloved Ghanaian tradition across Accra, Kumasi, and the diaspora, simpler to execute than fufu while pairing memorably with Nkatenkwan (Groundnut Soup) and Abenkwan (Palm-Nut Soup).',
+    ingredients: [
+      {
+        name: 'Jasmine or short-grain white rice',
+        usAmount: 2,
+        usUnit: 'cups',
+        metricAmount: 400,
+        metricUnit: 'g',
+        prep: 'rinsed once (keep surface starch intact!)',
+        marketSection: 'Supermarket Pantry',
+      },
+      {
+        name: 'Filtered water',
+        usAmount: 5,
+        usUnit: 'cups',
+        metricAmount: 1180,
+        metricUnit: 'ml',
+        marketSection: 'Supermarket Pantry',
+      },
+      {
+        name: 'Fine salt',
+        usAmount: 1,
+        usUnit: 'tsp',
+        metricAmount: 6,
+        metricUnit: 'g',
+        marketSection: 'Supermarket Pantry',
+      },
+    ],
+    method: [
+      {
+        title: 'Cook soft with extra water',
+        instruction:
+          'Combine lightly rinsed jasmine rice, 5 cups water, and salt in a heavy pot. Bring to a boil, reduce to medium-low, cover, and cook 25 to 30 minutes until grains are very soft and all excess water absorbs.',
+        timerMinutes: 28,
+        timerLabel: 'Simmer rice until ultra-soft',
+      },
+      {
+        title: 'Mash vigorously while piping hot',
+        instruction:
+          'Using a sturdy wooden spatula, mash and smear the hot rice forcefully against the pot wall 5 minutes until mostly smooth and cohesive like thick risotto dough.',
+        checkpoint: 'Starchy, pliable mash with faint soft rice texture still discernible.',
+        timerMinutes: 5,
+        timerLabel: 'Mash rice smooth',
+      },
+      {
+        title: 'Swirl into glossy spheres',
+        instruction:
+          'Moisten a small round bowl lightly with water. Scoop 1 cup hot mashed rice in and swirl quickly to form a tight, smooth orb. Repeat and serve immediately in hot Groundnut Soup (VD-024).',
+      },
+    ],
+    checkpoints: [
+      'Holds a clean spherical shape in piping hot soup without crumbling.',
+      'Velvety interior rather than dry or gummy.',
+    ],
+    holdingAndStorage: 'Keep covered warm up to 2 hours; re-steam wrapped balls 10 minutes to refresh.',
+    failureModes: [
+      {
+        failure: 'Balls fall apart in soup',
+        cause: 'Parboiled rice used or rice mashed after cooling',
+        countermeasure: 'Use jasmine or short-grain starchy rice (never parboiled) and mash while steaming hot.',
+      },
+    ],
+    pairings: ['VD-024', 'VD-025', 'VD-023'],
+    research: {
+      agreement:
+        'Cooking starchy jasmine rice at a 2.5:1 water-to-rice ratio and mashing hot produces Ghana’s classic Sunday Omo Tuo.',
+      variations:
+        'Some households mash completely silky; others leave delicate tender grain flecks.',
+      vaDunuChoice:
+        'Single light rinse preserving natural amylopectin starch so balls hold together cleanly without gluey heaviness.',
+      sources: ['Soulfood.nl', 'The Kitchn', 'Ghanaian Culinary Canon'],
+    },
+  },
+  {
+    id: 'VD-020',
+    slug: 'ga-kenkey',
+    title: 'Ga Kenkey (Kom) and Fante Variant',
+    localName: 'Kom / Dokono',
+    pronunciation: 'KOHM / doh-KOH-noh',
+    language: 'Ga',
+    descriptor: 'Tangy fermented corn dough partially cooked into aflata, wrapped tightly in corn husks, and steamed until fragrant.',
+    family: 'Ghana Canon',
+    part: 'Starches & Sides',
+    region: 'coastal-ga',
+    regionLabel: 'Greater Accra & Central Fante Coast',
+    hostingRole: 'Anchor',
+    status: 'Va Dunu Verified',
+    featuredImage: './images/dish-banku-tilapia.jpg',
+    baseServings: 6,
+    yieldText: '6 steamed kenkey wraps',
+    activeMinutes: 35,
+    totalMinutes: 105,
+    heat: 'None',
+    makeAhead: 'Keeps wrapped 4 days chilled; re-steam 15 minutes before unwrapping',
+    allergens: 'None',
+    promise:
+      'Hearty, pleasantly sour, aromatic steamed sourdough corn loaves carrying the earthy scent of steamed husks, ready to pair with crispy fried fish, black shito, and fresh ground pepper.',
+    identityNote:
+      'Kenkey’s magic is aflata: cooking one-third to one-half of the fermented corn dough into thick paste, then kneading it back into the remaining raw dough so steaming creates a cohesive, tender crumb. Use salted dough + corn husks for Ga Kenkey (Kom); omit salt and wrap in dried plantain leaves for Fante Kenkey (Dokono).',
+    ingredients: [
+      {
+        name: 'Fermented white corn dough (3-day ferment)',
+        usAmount: 6,
+        usUnit: 'cups',
+        metricAmount: 1350,
+        metricUnit: 'g',
+        prep: 'divided: 2 cups for aflata, 4 cups raw',
+        marketSection: 'African & International Grocer',
+        pantryId: 'VD-I016',
+      },
+      {
+        name: 'Water (for cooking aflata)',
+        usAmount: 3,
+        usUnit: 'cups',
+        metricAmount: 710,
+        metricUnit: 'ml',
+        marketSection: 'Supermarket Pantry',
+      },
+      {
+        name: 'Fine salt (omit for Fante Kenkey)',
+        usAmount: 1.5,
+        usUnit: 'tbsp',
+        metricAmount: 24,
+        metricUnit: 'g',
+        marketSection: 'Supermarket Pantry',
+      },
+      {
+        name: 'Dried corn husks (or dried plantain leaves for Fante style)',
+        usAmount: 18,
+        usUnit: 'large husks',
+        metricAmount: 18,
+        metricUnit: 'husks',
+        prep: 'soaked 30 min in warm water until pliable',
+        marketSection: 'African & International Grocer',
+      },
+    ],
+    method: [
+      {
+        title: 'Soften the husks',
+        instruction:
+          'Submerge dried corn husks in warm water 30 minutes until completely flexible so they fold tightly without tearing.',
+        timerMinutes: 30,
+        timerLabel: 'Soak dried corn husks',
+      },
+      {
+        title: 'Cook the aflata base',
+        instruction:
+          'Whisk 2 cups fermented corn dough, 3 cups water, and salt smoothly in a heavy pot. Cook over medium heat 10 to 12 minutes, stirring constantly with a heavy paddle until thick, glossy, and translucent.',
+        checkpoint: 'Thick, smooth cooked paste pulling from pot edges.',
+        timerMinutes: 12,
+        timerLabel: 'Cook kenkey aflata',
+      },
+      {
+        title: 'Knead hot aflata into raw dough',
+        instruction:
+          'Let aflata cool 5 minutes until safe to handle, then knead vigorously into the remaining 4 cups raw fermented corn dough until completely unified and pliable.',
+      },
+      {
+        title: 'Wrap snugly and steam 60 to 75 minutes',
+        instruction:
+          'Shape into 6 firm rounds with wet hands. Wrap each snugly in overlapping soaked corn husks (folding tips tightly like a parcel). Line a large steamer pot with spare husks, stack wrapped kenkey above simmering water, cover tightly, and steam 60 to 75 minutes.',
+        checkpoint: 'Firm, springy, aromatic loaf that releases cleanly from husks when unwrapped.',
+        timerMinutes: 65,
+        timerLabel: 'Steam wrapped kenkey',
+      },
+    ],
+    checkpoints: [
+      'Aroma: clean sourdough maize and warm corn husk.',
+      'Texture: sliceable yet tender, never crumbly or raw-centered.',
+    ],
+    holdingAndStorage:
+      'Keeps wrapped refrigerated up to 4 days or frozen 2 months. Re-steam wrapped 15 minutes until piping hot.',
+    failureModes: [
+      {
+        failure: 'Crumbly dry kenkey',
+        cause: 'Insufficient aflata ratio or under-steamed',
+        countermeasure: 'Maintain a 1:2 cooked aflata to raw dough ratio and keep pot water simmering continuously during steaming.',
+      },
+    ],
+    pairings: ['VD-001', 'VD-004', 'VD-032'],
+    research: {
+      agreement:
+        'Combining cooked aflata with raw fermented corn dough and steaming in natural husks/leaves is the defining technique of Ghanaian kenkey.',
+      variations:
+        'Ga Kenkey (Accra) is salted and wrapped in corn husks; Fante Kenkey (Central/Western coast) is unsalted, wrapped in dried plantain leaves, and keeps longer on journeys.',
+      vaDunuChoice:
+        'Clear 1:2 aflata-to-raw ratio validated across Ghanaian home kitchens for predictable tender bounce.',
+      sources: ['MyFermentation', 'Sweet Adjeley', 'African Food Network'],
+    },
+  },
+  {
+    id: 'VD-021',
+    slug: 'tuo-zaafi',
+    title: 'Tuo Zaafi (TZ)',
+    localName: 'Tuo Zaafi / Sagabo',
+    pronunciation: 'TOO-oh ZAH-fee',
+    language: 'Hausa / Northern',
+    descriptor: 'Northern Ghana’s soft, comforting corn-and-cassava swallow built to cradle vibrant green Ayoyo soup and rich beef stew.',
+    family: 'Ghana Canon',
+    part: 'Starches & Sides',
+    region: 'northern-savannah',
+    regionLabel: 'Northern & Savannah Regions',
+    hostingRole: 'Anchor',
+    status: 'Va Dunu Verified',
+    featuredImage: './images/dish-fetri-akple.jpg',
+    baseServings: 4,
+    yieldText: '4 generous warm bowls',
+    activeMinutes: 20,
+    totalMinutes: 25,
+    heat: 'None',
+    makeAhead: 'Best molded fresh and served warm',
+    allergens: 'None',
+    promise:
+      'Delicate, pillow-soft, unfermented corn-and-cassava dough lighter than banku, purposefully designed to be layered under both emerald Ayoyo jute-leaf soup and crimson spiced meat stew.',
+    identityNote:
+      'Hausa for "hot stirred paste" (known in Dagbani as Sagabo), Tuo Zaafi is the beloved daily anchor of Tamale and Ghana’s Northern, Upper East, and Upper West regions, always served as a three-part symphony: soft TZ, green Ayoyo soup, and deep red stew.',
+    ingredients: [
+      {
+        name: 'Fine white corn flour (or millet/sorghum flour)',
+        usAmount: 2,
+        usUnit: 'cups',
+        metricAmount: 260,
+        metricUnit: 'g',
+        marketSection: 'African & International Grocer',
+      },
+      {
+        name: 'Cassava flour (konkonte or fine white cassava flour)',
+        usAmount: 0.75,
+        usUnit: 'cup',
+        metricAmount: 95,
+        metricUnit: 'g',
+        marketSection: 'African & International Grocer',
+      },
+      {
+        name: 'Filtered water',
+        usAmount: 5,
+        usUnit: 'cups',
+        metricAmount: 1180,
+        metricUnit: 'ml',
+        prep: '1.5 cups cold for slurry, 3.5 cups boiling',
+        marketSection: 'Supermarket Pantry',
+      },
+    ],
+    method: [
+      {
+        title: 'Boil water and whisk thin corn porridge',
+        instruction:
+          'Bring 3.5 cups water to a brisk boil in a heavy pot. Whisk 3/4 cup of the corn flour with 1.5 cups cold water until lump-free, then stream into boiling water while stirring steadily. Simmer 6 minutes; reserve 1 cup of this thin hot porridge in a bowl.',
+        timerMinutes: 6,
+        timerLabel: 'Simmer TZ base porridge',
+      },
+      {
+        title: 'Fold in cassava flour and remaining corn flour',
+        instruction:
+          'Lower heat to medium-low. Mix cassava flour with remaining corn flour, then dust gradually over the bubbling porridge while sweeping and pressing vigorously against the pot wall so the paste stays silky and soft.',
+      },
+      {
+        title: 'Steam with reserved porridge and plate',
+        instruction:
+          'Pour reserved hot porridge around the edges, cover 4 minutes to steam through, then beat smooth 2 minutes more. Scoop soft pillowy mounds with a damp calabash or ladle and serve with Ayoyo Soup (VD-041) and spiced tomato meat stew.',
+        checkpoint: 'Noticeably softer and more tender than banku; smooth satin gloss.',
+        timerMinutes: 4,
+        timerLabel: 'Steam TZ smooth',
+      },
+    ],
+    checkpoints: [
+      'Pillowy soft rather than stiff.',
+      'Zero dry flour specks.',
+    ],
+    holdingAndStorage: 'Keep covered warm up to 1 hour; best eaten freshly scooped.',
+    failureModes: [
+      {
+        failure: 'Stiff, rubbery dough',
+        cause: 'Too much cassava flour or skipping reserved porridge steam',
+        countermeasure: 'Beat in hot water 2 tbsp at a time over low heat until pillowy.',
+      },
+    ],
+    pairings: ['VD-041', 'VD-003', 'VD-044'],
+    research: {
+      agreement:
+        'Combining corn/millet flour with cassava flour in a two-step porridge fold produces Northern Ghana’s soft Tuo Zaafi.',
+      variations:
+        'Upper East and Northern households traditionally blend millet or guinea corn (sorghum) flour in place of white maize.',
+      vaDunuChoice:
+        'Accessible white corn + cassava flour ratio with reserved-porridge moisture rescue.',
+      sources: ['JenniesAfroBites', 'Ghanaian Regional Culinary Canon'],
+    },
+  },
+  {
+    id: 'VD-022',
+    slug: 'etor',
+    title: 'Etor (Ceremonial Mashed Plantain)',
+    localName: 'Oto / Etor',
+    pronunciation: 'eh-TOH',
+    language: 'Twi (Akan)',
+    descriptor: 'Celebratory mashed ripe plantain tinted golden-crimson with palm oil, groundnut paste, boiled eggs, and avocado.',
+    family: 'Ghana Canon',
+    part: 'Starches & Sides',
+    region: 'forest-akan',
+    regionLabel: 'Akan & Ga Ceremonial Table',
+    hostingRole: 'Balance',
+    status: 'Va Dunu Verified',
+    featuredImage: './images/dish-kelewele-street.jpg',
+    baseServings: 6,
+    yieldText: '6 ceremonial servings',
+    activeMinutes: 20,
+    totalMinutes: 40,
+    heat: 'Mild',
+    makeAhead: 'Serve warm or room temperature; garnish eggs and avocado just before plating',
+    allergens: 'Peanuts, eggs',
+    promise:
+      'Lush, warmly spiced golden-orange mashed plantain rich with nutty roasted peanuts and floral palm oil, crowned with whole hard-boiled eggs symbolizing renewal and blessing.',
+    identityNote:
+      'One of Ghana’s most cherished ceremonial foods, prepared in Akan and Ga homes for birthdays, naming ceremonies, puberty rites (Dipo/Bragoro), marriages, and twin festivals. Traditionally pounded inside an asanka clay bowl with a wooden tapoli.',
+    ingredients: [
+      {
+        name: 'Ripe yellow plantains with light speckles',
+        usAmount: 4,
+        usUnit: 'large',
+        metricAmount: 950,
+        metricUnit: 'g',
+        prep: 'cut into 3 chunks each (or substitute 900 g white yam for Yam Etor)',
+        marketSection: 'Produce',
+        pantryId: 'VD-I010',
+      },
+      {
+        name: 'Unrefined red palm oil (zomi preferred)',
+        usAmount: 0.25,
+        usUnit: 'cup',
+        metricAmount: 60,
+        metricUnit: 'ml',
+        marketSection: 'African & International Grocer',
+        pantryId: 'VD-I001',
+      },
+      {
+        name: 'Red onion or shallots',
+        usAmount: 1,
+        usUnit: 'medium',
+        metricAmount: 140,
+        metricUnit: 'g',
+        prep: 'half ground raw, half finely sliced for warming in oil',
+        marketSection: 'Produce',
+      },
+      {
+        name: 'Scotch bonnet pepper',
+        usAmount: 0.5,
+        usUnit: 'pepper',
+        metricAmount: 7,
+        metricUnit: 'g',
+        marketSection: 'Produce',
+      },
+      {
+        name: 'Unsweetened roasted groundnut paste (smooth)',
+        usAmount: 0.25,
+        usUnit: 'cup',
+        metricAmount: 65,
+        metricUnit: 'g',
+        marketSection: 'Supermarket Pantry',
+        pantryId: 'VD-I015',
+      },
+      {
+        name: 'Hard-boiled eggs, peeled',
+        usAmount: 6,
+        usUnit: 'eggs',
+        metricAmount: 300,
+        metricUnit: 'g',
+        marketSection: 'Supermarket Pantry',
+      },
+      {
+        name: 'Dry-roasted peanuts, coarsely crushed',
+        usAmount: 0.33,
+        usUnit: 'cup',
+        metricAmount: 45,
+        metricUnit: 'g',
+        marketSection: 'Supermarket Pantry',
+      },
+      {
+        name: 'Ripe avocado, sliced',
+        usAmount: 1,
+        usUnit: 'large',
+        metricAmount: 200,
+        metricUnit: 'g',
+        marketSection: 'Produce',
+      },
+      {
+        name: 'Fine salt',
+        usAmount: 1,
+        usUnit: 'tsp',
+        metricAmount: 6,
+        metricUnit: 'g',
+        marketSection: 'Supermarket Pantry',
+      },
+    ],
+    method: [
+      {
+        title: 'Boil plantains until fork-soft',
+        instruction:
+          'Boil peeled plantain chunks in lightly salted water 18 to 20 minutes until completely soft. Drain thoroughly and keep warm.',
+        timerMinutes: 18,
+        timerLabel: 'Boil plantains for etor',
+      },
+      {
+        title: 'Grind aromatics and warm the palm oil',
+        instruction:
+          'In an asanka (or mortar/bowl), grind half the onion, Scotch bonnet, and salt into a juicy aromatic paste. Gently warm red palm oil in a small pan with the sliced onion 4 minutes until fragrant and golden.',
+      },
+      {
+        title: 'Mash hot plantain with groundnut paste and oil',
+        instruction:
+          'Add hot plantains into the aromatic paste and mash until rustic-smooth while steaming hot. Fold in roasted groundnut paste, then pour in warm onion-infused palm oil until uniformly glowing golden-orange.',
+        checkpoint: 'Warm sunset-orange mash holding slight rustic texture rather than baby-food puree.',
+      },
+      {
+        title: 'Crown with eggs, peanuts, and avocado',
+        instruction:
+          'Mound etor cleanly onto a serving platter. Press halved or whole hard-boiled eggs gently into the surface, scatter roasted peanuts, and fan fresh avocado slices alongside.',
+      },
+    ],
+    checkpoints: [
+      'Uniform sunset-amber color with rich aromatic sweet-savory balance.',
+      'Mashed immediately while piping hot so texture stays plush.',
+    ],
+    holdingAndStorage: 'Serve warm or room temperature; refrigerate up to 2 days without avocado.',
+    failureModes: [
+      {
+        failure: 'Gummy, lumpy mash',
+        cause: 'Plantains allowed to cool before mashing',
+        countermeasure: 'Drain and mash within 2 minutes of coming off the burner.',
+      },
+    ],
+    pairings: ['VD-035', 'VD-038'],
+    research: {
+      agreement:
+        'Hot mashed ripe plantain or yam enriched with palm oil, onions, pepper, and groundnuts, always served with hard-boiled eggs for blessings and milestones.',
+      variations:
+        'White yam etor (made with white palm/neutral oil or red palm oil) is traditional for Ga Homowo and Akan naming ceremonies; some versions fry tiny salted fish into the oil.',
+      vaDunuChoice:
+        'Ripe plantain version incorporating smooth groundnut paste plus crunchy toasted peanut garnish.',
+      sources: ['African Vibes', 'Meals by Mavis', 'Ghanaian Ceremonial Foodways'],
+    },
+  },
+];

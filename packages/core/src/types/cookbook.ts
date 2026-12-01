@@ -1,0 +1,352 @@
+export type RecipeFamily =
+  | 'Ghana Canon'
+  | 'Va Dunu Standard'
+  | 'Va Dunu Signature';
+
+export type BookPart =
+  | 'Foundations'
+  | 'Rice & Beans'
+  | 'Starches & Sides'
+  | 'Soups & Stews'
+  | 'Fish & Meat'
+  | 'Street Food & Sweets'
+  | 'Fire Table'
+  | 'The Bar';
+
+export type HeatLevel = 'None' | 'Mild' | 'Medium' | 'Medium-Hot' | 'Hot';
+
+export type GhanaRegionId =
+  | 'national'
+  | 'coastal-ga'
+  | 'volta-ewe'
+  | 'forest-akan'
+  | 'central-fante'
+  | 'northern-savannah'
+  | 'global-hub';
+
+export type MarketSection =
+  | 'African & International Grocer'
+  | 'Produce'
+  | 'Butcher & Fishmonger'
+  | 'Supermarket Pantry';
+
+export type HostingRole =
+  | 'Foundation'
+  | 'Anchor'
+  | 'Hero'
+  | 'Balance'
+  | 'Condiment'
+  | 'Arrival Bite'
+  | 'Dessert'
+  | 'Zero-Proof Drink'
+  | 'Cocktail';
+
+export type GlobalHubId = 'us' | 'au' | 'uk' | 'ca' | 'eu' | 'gh';
+
+export interface GlobalHub {
+  id: GlobalHubId;
+  name: string;
+  country: string;
+  cities: string[];
+  currencyCode: string;
+  currencySymbol: string;
+  fxRateFromUsd: number;
+  defaultUnit: 'us' | 'metric';
+  shippingFlatUsd: number;
+  freeShippingUsd: number;
+  leadTimeLabel: string;
+  localGrocersNote: string;
+  partnerCount: number;
+  bulkHubStatus: 'Live hub' | 'Partner network' | 'Expansion ready';
+}
+
+export interface IngredientItem {
+  name: string;
+  usAmount: number | null;
+  usUnit: string;
+  metricAmount: number | null;
+  metricUnit: string;
+  prep?: string;
+  optional?: boolean;
+  marketSection: MarketSection;
+  pantryId?: string;
+  dependencyRecipeId?: string;
+  substitution?: {
+    preferred: string;
+    acceptable: string;
+    emergency: string;
+    impact: string;
+  };
+}
+
+export interface MethodStep {
+  title: string;
+  instruction: string;
+  checkpoint?: string;
+  timerMinutes?: number;
+  timerLabel?: string;
+}
+
+export interface FailureMode {
+  failure: string;
+  cause: string;
+  countermeasure: string;
+}
+
+export interface ResearchRecord {
+  agreement: string;
+  variations: string;
+  vaDunuChoice: string;
+  sources: string[];
+}
+
+export interface KitExpressMode {
+  kitProductId: string;
+  kitName: string;
+  expressMinutes: number;
+  timeSavedMinutes: number;
+  includedInBox: string[];
+  freshItemsNeeded: string[];
+  expressSteps: MethodStep[];
+}
+
+export interface Recipe {
+  id: string;
+  slug: string;
+  title: string;
+  localName?: string;
+  pronunciation?: string;
+  language?: string;
+  descriptor: string;
+  family: RecipeFamily;
+  part: BookPart;
+  region: GhanaRegionId;
+  regionLabel: string;
+  hostingRole: HostingRole;
+  status: string;
+  featuredImage?: string;
+  baseServings: number;
+  yieldText: string;
+  activeMinutes: number;
+  totalMinutes: number;
+  heat: HeatLevel;
+  makeAhead: string;
+  allergens: string;
+  liveFire?: boolean;
+  promise: string;
+  identityNote: string;
+  ingredients: IngredientItem[];
+  method: MethodStep[];
+  checkpoints: string[];
+  holdingAndStorage: string;
+  failureModes: FailureMode[];
+  downstreamUses?: { dish: string; amount: string; finish: string }[];
+  dependencies?: string[];
+  pairings?: string[];
+  research: ResearchRecord;
+  kitMode?: KitExpressMode;
+  recommendedProductIds?: string[];
+}
+
+export type ProductCategory = 'Meal Kits' | 'Pantry Bases' | 'Cookware';
+
+export interface StoreProduct {
+  id: string;
+  slug: string;
+  name: string;
+  category: ProductCategory;
+  tagline: string;
+  priceUsd: number;
+  servingsOrSize: string;
+  prepTimeLabel?: string;
+  timeSavedLabel?: string;
+  shelfLife: string;
+  grossMarginLabel: string;
+  image: string;
+  whatsInside: string[];
+  specs: { label: string; value: string }[];
+  linkedRecipeIds: string[];
+  bulkAvailable?: boolean;
+  bulkUnitLabel?: string;
+  bulkPriceUsd?: number;
+}
+
+export interface CartItem {
+  id: string;
+  productId: string;
+  name: string;
+  category: ProductCategory | 'Event Fulfillment';
+  variantLabel: string;
+  unitPriceUsd: number;
+  quantity: number;
+  image?: string;
+}
+
+export interface CertifiedPartner {
+  id: string;
+  name: string;
+  kitchenName: string;
+  hubId: GlobalHubId;
+  city: string;
+  specialty: string;
+  maxGuests: number;
+  rating: number;
+  completedEvents: number;
+  certifiedSince: string;
+  liveFireCertified: boolean;
+  baseFeePerGuestUsd: number;
+  bulkSupplyTier: string;
+}
+
+export interface PartnerDispatchOrder {
+  id: string;
+  eventName: string;
+  hubId: GlobalHubId;
+  city: string;
+  partnerName: string;
+  guests: number;
+  playbookTitle: string;
+  eventDateLabel: string;
+  stage: 'Bulk kit shipped' | 'Prep in progress' | 'Temp check verified' | 'Dispatched';
+  orderTotalUsd: number;
+  bulkSupplyRevenueUsd: number;
+  platformFeeUsd: number;
+  partnerPayoutUsd: number;
+}
+
+export interface PlaybookQuantity {
+  item: string;
+  perGuestAmount: number;
+  unit: string;
+  metricPerGuest?: number;
+  metricUnit?: string;
+  marketSection: MarketSection;
+  recipeId?: string;
+}
+
+export interface PlaybookWorkbackStep {
+  phase: 'Prep Days' | 'Event Morning' | 'Countdown' | 'Service';
+  offsetLabel: string;
+  offsetMinutesFromArrival?: number;
+  work: string;
+  stopPoint: string;
+}
+
+export interface Playbook {
+  id: string;
+  number: number;
+  title: string;
+  subtitle: string;
+  guestRange: [number, number];
+  defaultGuests: number;
+  defaultArrivalHour: number;
+  defaultArrivalMinute: number;
+  hostingMode: string;
+  liveFireHero: string;
+  leftoverTarget: string;
+  status: string;
+  image: string;
+  purpose: string;
+  commandCard: string;
+  bulkKitPricePerGuestUsd: number;
+  partnerDropOffPerGuestUsd: number;
+  partnerLiveFirePerGuestUsd: number;
+  menu: {
+    role: string;
+    dish: string;
+    recipeId?: string;
+    reason: string;
+  }[];
+  complexityBudget: string[];
+  quantities: PlaybookQuantity[];
+  workback: PlaybookWorkbackStep[];
+  stations: { station: string; contains: string; rule: string }[];
+  roles: { role: string; duties: string }[];
+  foodSafety: string[];
+}
+
+export interface PantryIngredient {
+  id: string;
+  name: string;
+  localNames: string;
+  botanicalName?: string;
+  category:
+    | 'Oils & Fats'
+    | 'Seafood & Umami'
+    | 'Spices & Aromatics'
+    | 'Peppers'
+    | 'Starches & Legumes'
+    | 'Greens & Produce'
+    | 'Beverage Botanicals';
+  description: string;
+  flavorProfile: string;
+  storage: string;
+  workingNote: string;
+  substitutions: {
+    preferred: string;
+    acceptable: string;
+    emergency: string;
+  };
+  usedInIds: string[];
+}
+
+export interface TechniqueGuide {
+  id: string;
+  title: string;
+  category: 'Aromatics & Stew' | 'Heat & Fire' | 'Starches & Frying' | 'Hosting & Safety';
+  summary: string;
+  steps: string[];
+  sensoryCue: string;
+  commonMistake: string;
+  relatedRecipeIds: string[];
+}
+
+export interface RegionProfile {
+  id: GhanaRegionId;
+  name: string;
+  peoples: string;
+  geography: string;
+  stapleCrops: string[];
+  flavorSignature: string;
+  hospitalityNote: string;
+  signatureDishIds: string[];
+  accentColor: string;
+}
+
+export interface GlossaryTerm {
+  term: string;
+  language: 'Ewe' | 'Twi (Akan)' | 'Ga' | 'Hausa / Northern' | 'Fante';
+  pronunciation: string;
+  meaning: string;
+  culinaryContext: string;
+  relatedRecipeId?: string;
+}
+
+export interface KitchenTimer {
+  id: string;
+  label: string;
+  recipeTitle: string;
+  totalSeconds: number;
+  remainingSeconds: number;
+  running: boolean;
+  completed: boolean;
+}
+
+export interface CookLogEntry {
+  recipeId: string;
+  date: string;
+  cookModeUsed: 'scratch' | 'kit';
+  guestsCookedFor: number;
+  rating: number;
+  notes: string;
+  verdict: 'Retest' | 'Saved' | 'House Favorite';
+}
+
+export interface ShoppingItem {
+  id: string;
+  name: string;
+  amountLabel: string;
+  marketSection: MarketSection;
+  sourceLabel: string;
+  checked: boolean;
+}
