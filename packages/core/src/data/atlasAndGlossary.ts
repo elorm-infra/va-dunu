@@ -1,4 +1,86 @@
-import type { GlossaryTerm, RegionProfile } from '../types/cookbook';
+import type { GhanaRegionId, GlossaryTerm, RegionProfile } from '../types/cookbook';
+
+export interface IngredientOriginTrail {
+  id: string;
+  name: string;
+  localName: string;
+  originRegionId: GhanaRegionId;
+  originLabel: string;
+  from: [number, number];
+  to: [number, number];
+  destinationLabel: string;
+  note: string;
+  recipeId: string;
+  color: string;
+}
+
+export const INGREDIENT_TRAILS: IngredientOriginTrail[] = [
+  {
+    id: 'trail-dawadawa',
+    name: 'Dawadawa & Shea',
+    localName: 'Fermented locust bean',
+    originRegionId: 'northern-savannah',
+    originLabel: 'Tamale & Bolgatanga',
+    from: [216, 114],
+    to: [256, 402],
+    destinationLabel: 'Kumasi & Accra markets',
+    note: 'Fermented Parkia biglobosa cakes and roasted suya spices travel south from savannah cooperatives to deepen Waakye, soups, and grills nationwide.',
+    recipeId: 'VD-031',
+    color: '#E59A38',
+  },
+  {
+    id: 'trail-prekese',
+    name: 'Prekese & Plantain',
+    localName: 'Aidan fruit pod',
+    originRegionId: 'forest-akan',
+    originLabel: 'Kumasi & Forest Belt',
+    from: [162, 296],
+    to: [256, 402],
+    destinationLabel: 'Coast & Diaspora exports',
+    note: 'Four-winged aromatic pods and sweet forest plantains flow from Ashanti & Eastern highlands into Sunday Palm-Nut Soup and Kelewele pans everywhere.',
+    recipeId: 'VD-025',
+    color: '#34A86E',
+  },
+  {
+    id: 'trail-shallots',
+    name: 'Keta Shallots & Kpando Clay',
+    localName: 'Sabala & Asanka',
+    originRegionId: 'volta-ewe',
+    originLabel: 'Keta Lagoon & Kpando',
+    from: [316, 364],
+    to: [164, 304],
+    destinationLabel: 'Accra, Kumasi & Global Forge',
+    note: 'Sweet sandy-soil Keta shallots perfume shito and Jollof across Ghana, while Kpando potters hand-throw ribbed clay asankas for every kitchen.',
+    recipeId: 'VD-026',
+    color: '#46A6C7',
+  },
+  {
+    id: 'trail-kpakpo',
+    name: 'Kpakpo Shito & Smoked Herring',
+    localName: 'Accra coastal umami',
+    originRegionId: 'coastal-ga',
+    originLabel: 'Jamestown & Osu Shore',
+    from: [256, 404],
+    to: [216, 118],
+    destinationLabel: 'Inland tables nationwide',
+    note: 'Smoke-cured Atlantic herring, dried shrimp, and fragrant green kpakpo shito anchor Ghana’s pepper sauces from coastal chop bars to northern towns.',
+    recipeId: 'VD-001',
+    color: '#EB5430',
+  },
+  {
+    id: 'trail-kenkey',
+    name: 'Plantain-Leaf Kenkey & Red Fish',
+    localName: 'Fante Dokono',
+    originRegionId: 'central-fante',
+    originLabel: 'Elmina & Cape Coast',
+    from: [176, 434],
+    to: [256, 404],
+    destinationLabel: 'Coastal highway & Accra',
+    note: 'Smoked red snapper, unrefined palm oil, and tightly bundled Fante Kenkey travel along the Atlantic trade road as Ghana’s quintessential road feast.',
+    recipeId: 'VD-020',
+    color: '#DDA93B',
+  },
+];
 
 export const GHANA_REGIONS: RegionProfile[] = [
   {
@@ -11,6 +93,32 @@ export const GHANA_REGIONS: RegionProfile[] = [
     hospitalityNote: 'Guests are welcomed first with cool water in a calabash before food appears; communal Tuo Zaafi bowls bring households together around twin green and crimson soups.',
     signatureDishIds: ['VD-021', 'VD-041', 'VD-010', 'VD-031', 'VD-047', 'VD-039', 'VD-040'],
     accentColor: '#D98A36',
+    biomeLabel: 'Guinea Savannah · 8.5°N – 11.1°N',
+    heroImage: './images/dish-chichinga-fire.jpg',
+    greeting: {
+      phrase: 'Desiba · Maraba!',
+      pronunciation: 'deh-SEE-bah · mah-RAH-bah',
+      translation: 'Good morning · Welcome!',
+      language: 'Dagbani & Hausa',
+    },
+    festival: {
+      name: 'Damba Festival',
+      timing: 'Lunar calendar · Tamale & Yendi',
+      ceremonialDish: 'Tuo Zaafi with Ayoyo & Spiced Beef Stew',
+      note: 'Drumming, horsemanship, and generous communal feasts built around millet, braised meats, and spiced hibiscus-ginger drinks.',
+    },
+    signatureVessel: {
+      name: 'FORGE 03: Two-Zone Fire & Skewers Kit',
+      note: 'Flat 10 mm stainless skewers prevent chichinga meat from spinning over glowing savannah lump charcoal.',
+      forgeSku: 'FORGE-03',
+    },
+    flavorProfile: { smoke: 92, ferment: 78, heat: 80, umami: 72, spice: 96 },
+    cities: [
+      { name: 'Bolgatanga', x: 236, y: 66, culinaryRole: 'Millet, basketry & sorghum leaf craft' },
+      { name: 'Wa', x: 112, y: 88, culinaryRole: 'Shea butter & yam trading crossroads' },
+      { name: 'Tamale', x: 214, y: 124, culinaryRole: 'Capital of TZ, Waakye & live-fire Chichinga' },
+    ],
+    tradeHighlight: 'Supplies dawadawa, groundnuts, shea butter, and sorghum waakye leaves to kitchens across Ghana.',
   },
   {
     id: 'forest-akan',
@@ -21,7 +129,33 @@ export const GHANA_REGIONS: RegionProfile[] = [
     flavorSignature: 'Silky soup mastery (Nkrakra, Abenkwan, Nkatenkwan, Abunuabunu) perfumed with bruised prekese, fresh basil, and smoked bush/river fish over pounded Fufu or Ampesi.',
     hospitalityNote: 'The Akan greeting "Akwaaba" welcomes travelers straight to the hearth; Sunday afternoons center around rhythmic fufu pounding, steaming soups, and ceremonial Etor for life milestones.',
     signatureDishIds: ['VD-018', 'VD-023', 'VD-024', 'VD-025', 'VD-027', 'VD-042', 'VD-017', 'VD-022'],
-    accentColor: '#3E8E58',
+    accentColor: '#2E8B5B',
+    biomeLabel: 'Tropical Rainforest Highlands · 6°N – 8.4°N',
+    heroImage: './images/dish-soups-fufu.jpg',
+    greeting: {
+      phrase: 'Akwaaba!',
+      pronunciation: 'ah-KWAH-bah',
+      translation: 'Welcome to the hearth',
+      language: 'Twi (Akan)',
+    },
+    festival: {
+      name: 'Akwasidae & Odwira',
+      timing: 'Every 42 days · Kumasi & Akuapem',
+      ceremonialDish: 'Pounded Fufu with Abenkwan (Palm-Nut Soup) & Etor',
+      note: 'Celebrating the harvest of new Pona yam with golden mashed plantain etor, hard-boiled eggs, and slow-simmered prekese soups.',
+    },
+    signatureVessel: {
+      name: 'FORGE 01: Wide-Floor Jollof & Soup Dutch Oven',
+      note: 'Heavy 5.8 kg cast-iron thermal mass simmers palm-nut and groundnut soups until velvety crimson oil floats cleanly.',
+      forgeSku: 'FORGE-01',
+    },
+    flavorProfile: { smoke: 76, ferment: 42, heat: 78, umami: 84, spice: 90 },
+    cities: [
+      { name: 'Sunyani', x: 112, y: 274, culinaryRole: 'Plantain, yam & forest mushroom heartland' },
+      { name: 'Kumasi', x: 168, y: 312, culinaryRole: 'Kejetia spice market & Sunday fufu capital' },
+      { name: 'Koforidua', x: 234, y: 354, culinaryRole: 'Eastern palm fruit, kontomire & hill farms' },
+    ],
+    tradeHighlight: 'Ghana’s breadbasket of plantain, Pona yam, palm fruit, kontomire, and prekese spice pods.',
   },
   {
     id: 'volta-ewe',
@@ -32,40 +166,143 @@ export const GHANA_REGIONS: RegionProfile[] = [
     flavorSignature: 'Bright, clean seafood broths, velvety drawing okra soup (Fetri Detsi), intensely aromatic Keta shallots, zomi palm oil, and satin-smooth Akple.',
     hospitalityNote: 'Home of the phrase "Va ɖu nu!" ("Come and eat!") and "Woezor" ("Welcome"). In Ewe hospitality, sharing the table is an immediate invitation extended to every visitor who crosses the threshold.',
     signatureDishIds: ['VD-016', 'VD-026', 'VD-032', 'VD-014', 'VD-001'],
-    accentColor: '#3C8BA6',
+    accentColor: '#2B7E9E',
+    biomeLabel: 'Volta Highlands & Keta Lagoon · 5.8°N – 8.2°N',
+    heroImage: './images/dish-fetri-akple.jpg',
+    greeting: {
+      phrase: 'Woezor · Va ɖu nu!',
+      pronunciation: 'WOH-eh-zoh · VAH doo noo',
+      translation: 'Welcome · Come and eat!',
+      language: 'Ewe',
+    },
+    festival: {
+      name: 'Hogbetsotso',
+      timing: 'First Saturday of November · Anloga & Keta',
+      ceremonialDish: 'Satin Akple with Fetri Detsi & Lagoon Crab',
+      note: 'Commemorating the historic Ewe migration with coastal reconciliation feasts, drums, and steaming bowls of okra seafood soup.',
+    },
+    signatureVessel: {
+      name: 'FORGE 02: Kpando Ribbed Asanka & Tapoli',
+      note: 'Hand-thrown by Kpando Volta clay artisans with concentric shear ridges that release essential oils from raw green chiles.',
+      forgeSku: 'FORGE-02',
+    },
+    flavorProfile: { smoke: 72, ferment: 58, heat: 76, umami: 98, spice: 74 },
+    cities: [
+      { name: 'Kpando', x: 288, y: 278, culinaryRole: 'Volta pottery guild — birthplace of the Asanka' },
+      { name: 'Ho', x: 308, y: 326, culinaryRole: 'Mountain zomi palm oil & akple kitchens' },
+      { name: 'Keta', x: 326, y: 382, culinaryRole: 'Sweet sandy-soil shallots & lagoon blue crabs' },
+    ],
+    tradeHighlight: 'Famed across West Africa for sweet Keta shallots, spiced Zomi palm oil, and Kpando earthenware.',
   },
   {
     id: 'coastal-ga',
     name: 'Greater Accra & Ga Coast',
     peoples: 'Ga-Dangme & Cosmopolitan Accra',
-    geography: 'Atlantic fishing harbors, historic Jamestown and Osu shores, and Ghana’s bustling culinary capital.',
+    geography: 'Atlantic fishing harbors, historic Jamestown and Osu shores, and Ghana’s bustling culinary capital sitting on the 0° Prime Meridian.',
     stapleCrops: ['Fermented white corn dough', 'Atlantic red snapper & herring', 'Kpakpo shito green peppers', 'Dried shrimp', 'Ripe plantains'],
     flavorSignature: 'Bold fermented sourdough maize (Ga Kenkey, Banku), deeply fried black shito, raw emerald kpakpo shito ground in ribbed clay asankas, and vibrant night-market kelewele.',
     hospitalityNote: 'During the annual Homowo festival ("hooting at hunger"), families gather over kpokpoi and palm-nut soup; year-round, evening chop bars glow with charcoal tilapia grills and cold sobolo.',
     signatureDishIds: ['VD-001', 'VD-004', 'VD-015', 'VD-020', 'VD-012', 'VD-029', 'VD-033', 'VD-048'],
-    accentColor: '#C84327',
+    accentColor: '#D43E1C',
+    biomeLabel: 'Atlantic Coast · 0° Prime Meridian',
+    heroImage: './images/dish-banku-tilapia.jpg',
+    greeting: {
+      phrase: 'Ojekoo · Agoo!',
+      pronunciation: 'oh-JEH-koh · ah-GOH',
+      translation: 'Good morning · May I enter?',
+      language: 'Ga',
+    },
+    festival: {
+      name: 'Homowo Festival',
+      timing: 'August – September · Jamestown & Osu',
+      ceremonialDish: 'Kpokpoi with Palm-Nut Soup & Grilled Tilapia',
+      note: 'Literally "hooting at hunger" — a joyful harvest celebration of abundance, family reunion, and shared pepper-and-fish platters.',
+    },
+    signatureVessel: {
+      name: 'FORGE 04: Banku Ta Paddle & Crisp-Fry Rack',
+      note: 'Drives glossy sour Ga banku without snapping and drains hot Osu-style kelewele crisp on all sides.',
+      forgeSku: 'FORGE-04',
+    },
+    flavorProfile: { smoke: 88, ferment: 96, heat: 94, umami: 94, spice: 72 },
+    cities: [
+      { name: 'Accra (Osu)', x: 254, y: 406, culinaryRole: 'Night-market kelewele, black shito & chop bars' },
+      { name: 'Tema (0°)', x: 274, y: 400, culinaryRole: 'Prime Meridian harbour & smoked Atlantic catch' },
+    ],
+    tradeHighlight: 'Culinary fusion capital uniting Ga sourdough kenkey, mahogany shito, and global Ghanaian hospitality.',
   },
   {
     id: 'central-fante',
     name: 'Central & Western Fante Coast',
     peoples: 'Fante, Nzema & Ahanta Coastal Communities (Cape Coast, Elmina, Takoradi)',
-    geography: 'Historic Atlantic fishing towns bordered by coconut palms and lush western timber valleys.',
+    geography: 'Historic Atlantic fishing towns bordered by coconut palms, Cape Three Points, and lush western timber valleys.',
     stapleCrops: ['Plantain leaves (for Fante Kenkey)', 'Fresh ocean catch & dried fish', 'Coconut', 'Cassava', 'Sweet ripe plantains'],
     flavorSignature: 'Plantain-leaf-steamed Fante Kenkey (Dokono), fiery fish pepper soups (Fante Fante) rich with unrefined palm oil and fresh red fish, and crispy fried snacks.',
     hospitalityNote: 'Coastal fishing crews land fresh catches straight to smoking ovens and afternoon pots; Fante Kenkey wrapped tightly in dried plantain leaves travels generously with departing guests.',
     signatureDishIds: ['VD-020', 'VD-033', 'VD-028', 'VD-030', 'VD-046'],
-    accentColor: '#D6A23C',
+    accentColor: '#B57B18',
+    biomeLabel: 'Atlantic Fishing Coast · Cape Three Points',
+    heroImage: './images/dish-kelewele-street.jpg',
+    greeting: {
+      phrase: 'Akwaaba, bra bedzi!',
+      pronunciation: 'ah-KWAH-bah, brah beh-dzee',
+      translation: 'Welcome, come and eat!',
+      language: 'Fante',
+    },
+    festival: {
+      name: 'Bakatue & Fetu Afahye',
+      timing: 'July & September · Elmina & Cape Coast',
+      ceremonialDish: 'Fante Kenkey (Dokono) & Fante Fante Red Fish Stew',
+      note: 'Marks the opening of the Benya Lagoon fishing season with canoes, drumming, and gleaming red-palm fish stews.',
+    },
+    signatureVessel: {
+      name: 'FORGE 05 & 06: Volta Knife & Iroko Prep Board',
+      note: 'Cleanly scores fresh ocean snapper, slices sweet plantain on the bias, and catches juicy coastal prep cleanly.',
+      forgeSku: 'FORGE-05',
+    },
+    flavorProfile: { smoke: 84, ferment: 86, heat: 86, umami: 95, spice: 68 },
+    cities: [
+      { name: 'Cape Coast', x: 186, y: 432, culinaryRole: 'Fante Fante fish stew & historic coastal kitchens' },
+      { name: 'Elmina', x: 170, y: 438, culinaryRole: 'Benya Lagoon boats & artisanal fish smoking' },
+      { name: 'Takoradi', x: 136, y: 452, culinaryRole: 'Western coconut groves & plantain-leaf dokono' },
+    ],
+    tradeHighlight: 'Renowned for plantain-leaf Fante Kenkey that keeps for days, fresh red snapper, and coconut confections.',
   },
   {
     id: 'global-hub',
-    name: 'Global Kitchen Hubs (Global Kitchens & Partner Hubs)',
-    peoples: 'The Global Home Cooks & Certified Partner Kitchens',
-    geography: 'Backyard grills, pressure cookers, Dutch ovens, and international grocery runs from Sydney and Melbourne to London, Atlanta, and Toronto.',
+    name: 'Global Kitchen Hubs',
+    peoples: 'Diaspora Home Cooks & Certified Partner Kitchens Worldwide',
+    geography: 'Backyard grills, pressure cookers, Dutch ovens, and international grocery runs from London, Atlanta, and Toronto to Sydney, Melbourne, and Berlin.',
     stapleCrops: ['Golden Sella basmati', 'Canned whole plum tomatoes', 'International market frozen kontomire & corn dough', 'Backyard charcoal fire'],
     flavorSignature: 'Honest adaptation that guards defining Ghanaian character: modular freezer seasoning bases, covered-oven Party Jollof, pressure-braised goat, and zero-proof-first hibiscus bar craft.',
     hospitalityNote: 'Generosity needs structure. Make-ahead foundations let hosts step away from the stove 30 minutes before arrival so guests feel received, fed, and unhurried.',
     signatureDishIds: ['VD-002', 'VD-003', 'VD-008', 'VD-009', 'VD-034', 'VD-036', 'VD-037', 'VD-044'],
-    accentColor: '#E0A93B',
+    accentColor: '#D48A28',
+    biomeLabel: '6 Global Cold-Chain & Partner Hubs',
+    heroImage: './images/hero-ghana-table.jpg',
+    greeting: {
+      phrase: 'Come & Eat, Anywhere',
+      pronunciation: 'Va ɖu nu · Akwaaba',
+      translation: 'Ghanaian hospitality without borders',
+      language: 'Global Diaspora',
+    },
+    festival: {
+      name: 'Sunday Table & Naming Ceremonies',
+      timing: 'Year-round · US, UK, CA, EU & AU Hubs',
+      ceremonialDish: 'Covered-Oven Party Jollof, Chichinga & Ruby Sobolo',
+      note: 'Diaspora gatherings scale Ghanaian hospitality from 6 friends in an apartment to 100-guest celebrations via synchronized Dinner Clocks and Box Kits.',
+    },
+    signatureVessel: {
+      name: 'FORGE 01: Wide-Floor Jollof Dutch Oven (7.5 qt)',
+      note: 'Built for induction, gas, and electric ovens worldwide so diaspora Party Jollof achieves true brick-red oil-split every time.',
+      forgeSku: 'FORGE-01',
+    },
+    flavorProfile: { smoke: 82, ferment: 65, heat: 84, umami: 88, spice: 88 },
+    cities: [
+      { name: 'London', x: 256, y: 404, culinaryRole: 'UK Hub · Ocado & Peckham pantry bridge' },
+      { name: 'Atlanta', x: 256, y: 404, culinaryRole: 'US Hub · Instacart + regional courier' },
+      { name: 'Sydney', x: 256, y: 404, culinaryRole: 'AU Hub · Woolworths & certified partners' },
+    ],
+    tradeHighlight: 'Connects Ghanaian origin harvests (Zomi, Kpando clay, prekese, shito) to kitchens across 5 continents.',
   },
 ];
 

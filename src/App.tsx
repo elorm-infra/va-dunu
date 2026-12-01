@@ -418,7 +418,9 @@ export function App() {
         />
       )}
 
-      {section === 'atlas' && <AtlasView onSelectRecipe={openRecipe} />}
+      {section === 'atlas' && (
+        <AtlasView onSelectRecipe={openRecipe} onOpenForgeShop={openForgeInShop} />
+      )}
 
       {section === 'pantry' && (
         <PantryView onSelectRecipe={openRecipe} onOpenForgeShop={openForgeInShop} />

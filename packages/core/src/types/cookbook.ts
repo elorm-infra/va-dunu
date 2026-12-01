@@ -307,6 +307,21 @@ export interface TechniqueGuide {
   relatedRecipeIds: string[];
 }
 
+export interface RegionCityPin {
+  name: string;
+  x: number;
+  y: number;
+  culinaryRole: string;
+}
+
+export interface RegionFlavorAxes {
+  smoke: number;
+  ferment: number;
+  heat: number;
+  umami: number;
+  spice: number;
+}
+
 export interface RegionProfile {
   id: GhanaRegionId;
   name: string;
@@ -317,6 +332,28 @@ export interface RegionProfile {
   hospitalityNote: string;
   signatureDishIds: string[];
   accentColor: string;
+  biomeLabel?: string;
+  heroImage?: string;
+  greeting?: {
+    phrase: string;
+    pronunciation: string;
+    translation: string;
+    language: string;
+  };
+  festival?: {
+    name: string;
+    timing: string;
+    ceremonialDish: string;
+    note: string;
+  };
+  signatureVessel?: {
+    name: string;
+    note: string;
+    forgeSku?: 'FORGE-01' | 'FORGE-02' | 'FORGE-03' | 'FORGE-04' | 'FORGE-05' | 'FORGE-06';
+  };
+  flavorProfile?: RegionFlavorAxes;
+  cities?: RegionCityPin[];
+  tradeHighlight?: string;
 }
 
 export interface GlossaryTerm {
