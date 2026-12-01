@@ -1,16 +1,24 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AdinkraMark } from './components/AdinkraMark';
+import { useCallback, useEffect, useState } from 'react';
 import { AtlasView } from './components/AtlasView';
 import { CookModeOverlay } from './components/CookModeOverlay';
-import { HeritageView } from './components/HeritageView';
 import { HomeView } from './components/HomeView';
 import { KitchenDock } from './components/KitchenDock';
 import { PantryView } from './components/PantryView';
-import { PlaybooksView } from './components/PlaybooksView';
+import { PartnersView } from './components/PartnersView';
 import { RecipeDetailView } from './components/RecipeDetailView';
 import { SiteHeader, type AppSection } from './components/SiteHeader';
+import { ShopView } from './components/ShopView';
+import { VaDunuMark } from './components/VaDunuMark';
+import { HUB_BY_ID } from './data/commerce';
 import { RECIPE_BY_ID } from './data/recipes';
-import type { KitchenTimer, Recipe, ShoppingItem, TestKitchenEntry } from './types/cookbook';
+import type {
+  CartItem,
+  CookLogEntry,
+  GlobalHubId,
+  KitchenTimer,
+  Recipe,
+  ShoppingItem,
+} from './types/cookbook';
 import { playTimerChime } from './utils/formatters';
 
 function loadJSON<T>(key: string, fallback: T): T {
@@ -25,57 +33,84 @@ function loadJSON<T>(key: string, fallback: T): T {
 export function App() {
   const [section, setSection] = useState<AppSection>('home');
   const [selectedRecipeId, setSelectedRecipeId] = useState<string>('VD-009');
-  const [selectedPlaybookId, setSelectedPlaybookId] = useState<string>('HP-01');
-  const [theme, setTheme] = useState<'dark' | 'daylight'>(() =>
-    loadJSON<'dark' | 'daylight'>('va-dunu-theme', 'dark')
+  const [launchedGuests, setLaunchedGuests] = useState<number | undefined>(undefined);
+  const [launchedPrepMode, setLaunchedPrepMode] = useState<'scratch' | 'kit' | undefined>(undefined);
+
+  const [hubId, setHubId] = useState<GlobalHubId>(() =>
+    loadJSON<GlobalHubId>('va-dunu-v2-hub', 'us')
   );
-  const [marketOpen, setMarketOpen] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
+    loadJSON<'light' | 'dark'>('va-dunu-v2-theme', 'light')
+  );
+
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerTab, setDrawerTab] = useState<'cart' | 'market'>('cart');
+
+  const [cartItems, setCartItems] = useState<CartItem[]>(() =>
+    loadJSON<CartItem[]>('va-dunu-v2-cart', [])
+  );
   const [marketItems, setMarketItems] = useState<ShoppingItem[]>(() =>
-    loadJSON<ShoppingItem[]>('va-dunu-market', [])
+    loadJSON<ShoppingItem[]>('va-dunu-v2-market', [])
   );
-  const [testRecords, setTestRecords] = useState<Record<string, TestKitchenEntry>>(() =>
-    loadJSON<Record<string, TestKitchenEntry>>('va-dunu-test-records', {})
+  const [cookLogs, setCookLogs] = useState<Record<string, CookLogEntry>>(() =>
+    loadJSON<Record<string, CookLogEntry>>('va-dunu-v2-cooklogs', {})
   );
   const [timers, setTimers] = useState<KitchenTimer[]>([]);
   const [cookModeState, setCookModeState] = useState<{
     recipe: Recipe;
-    scale: number;
+    guests: number;
     unitSystem: 'us' | 'metric';
+    prepMode: 'scratch' | 'kit';
   } | null>(null);
 
-  // Sync theme token attribute to document
+  const activeHub = HUB_BY_ID[hubId] || HUB_BY_ID.us;
+
   useEffect(() => {
-    if (theme === 'daylight') {
-      document.documentElement.setAttribute('data-theme', 'daylight');
+    if (theme === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
     } else {
       document.documentElement.removeAttribute('data-theme');
     }
     try {
-      localStorage.setItem('va-dunu-theme', JSON.stringify(theme));
+      localStorage.setItem('va-dunu-v2-theme', JSON.stringify(theme));
     } catch {
       // Ignore storage failures
     }
   }, [theme]);
 
-  // Persist market list
   useEffect(() => {
     try {
-      localStorage.setItem('va-dunu-market', JSON.stringify(marketItems));
+      localStorage.setItem('va-dunu-v2-hub', JSON.stringify(hubId));
+    } catch {
+      // Ignore storage failures
+    }
+  }, [hubId]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('va-dunu-v2-cart', JSON.stringify(cartItems));
+    } catch {
+      // Ignore storage failures
+    }
+  }, [cartItems]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('va-dunu-v2-market', JSON.stringify(marketItems));
     } catch {
       // Ignore storage failures
     }
   }, [marketItems]);
 
-  // Persist personal test kitchen records
   useEffect(() => {
     try {
-      localStorage.setItem('va-dunu-test-records', JSON.stringify(testRecords));
+      localStorage.setItem('va-dunu-v2-cooklogs', JSON.stringify(cookLogs));
     } catch {
       // Ignore storage failures
     }
-  }, [testRecords]);
+  }, [cookLogs]);
 
-  // Sync URL hash for shareable links
+  // URL hash navigation
   useEffect(() => {
     const applyHash = () => {
       const hash = window.location.hash.replace(/^#\/?/, '');
@@ -84,10 +119,7 @@ export function App() {
       if (route === 'recipe' && param && RECIPE_BY_ID[param]) {
         setSelectedRecipeId(param);
         setSection('recipe');
-      } else if (route === 'playbooks') {
-        if (param) setSelectedPlaybookId(param);
-        setSection('playbooks');
-      } else if (route === 'atlas' || route === 'pantry' || route === 'heritage' || route === 'home') {
+      } else if (route === 'shop' || route === 'partners' || route === 'atlas' || route === 'pantry' || route === 'home') {
         setSection(route);
       }
     };
@@ -123,15 +155,20 @@ export function App() {
   const openRecipe = useCallback((recipeId: string) => {
     if (!RECIPE_BY_ID[recipeId]) return;
     setSelectedRecipeId(recipeId);
+    setLaunchedGuests(undefined);
+    setLaunchedPrepMode(undefined);
     setSection('recipe');
     window.location.hash = `#/recipe/${recipeId}`;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  const openPlaybook = useCallback((playbookId: string) => {
-    setSelectedPlaybookId(playbookId);
-    setSection('playbooks');
-    window.location.hash = `#/playbooks/${playbookId}`;
+  const launchMeal = useCallback((recipeId: string, guests: number, mode: 'scratch' | 'kit') => {
+    if (!RECIPE_BY_ID[recipeId]) return;
+    setSelectedRecipeId(recipeId);
+    setLaunchedGuests(guests);
+    setLaunchedPrepMode(mode);
+    setSection('recipe');
+    window.location.hash = `#/recipe/${recipeId}`;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -152,6 +189,22 @@ export function App() {
     ]);
   }, []);
 
+  const handleAddToCart = useCallback((item: Omit<CartItem, 'id'>) => {
+    setCartItems((prev) => {
+      const existing = prev.find(
+        (x) => x.productId === item.productId && x.variantLabel === item.variantLabel
+      );
+      if (existing) {
+        return prev.map((x) =>
+          x.id === existing.id ? { ...x, quantity: x.quantity + item.quantity } : x
+        );
+      }
+      return [...prev, { ...item, id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}` }];
+    });
+    setDrawerTab('cart');
+    setDrawerOpen(true);
+  }, []);
+
   const handleAddItemsToMarket = useCallback((items: Omit<ShoppingItem, 'id' | 'checked'>[]) => {
     setMarketItems((prev) => [
       ...prev,
@@ -163,20 +216,10 @@ export function App() {
     ]);
   }, []);
 
-  const handleSaveTestRecord = useCallback((entry: TestKitchenEntry) => {
-    setTestRecords((prev) => ({ ...prev, [entry.recipeId]: entry }));
-  }, []);
-
-  const testVerdicts = useMemo(() => {
-    const map: Record<string, string> = {};
-    for (const [id, rec] of Object.entries(testRecords)) {
-      map[id] = rec.verdict;
-    }
-    return map;
-  }, [testRecords]);
-
   const activeRecipe = RECIPE_BY_ID[selectedRecipeId] || RECIPE_BY_ID['VD-009'];
-  const remainingMarketCount = marketItems.filter((i) => !i.checked).length;
+  const totalBagCount =
+    cartItems.reduce((s, i) => s + i.quantity, 0) +
+    marketItems.filter((i) => !i.checked).length;
 
   return (
     <>
@@ -184,39 +227,59 @@ export function App() {
         activeSection={section}
         onNavigate={navigate}
         theme={theme}
-        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'daylight' : 'dark'))}
-        marketCount={remainingMarketCount}
-        onOpenMarket={() => setMarketOpen(true)}
+        onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+        hubId={hubId}
+        onChangeHub={setHubId}
+        bagCount={totalBagCount}
+        onOpenBag={() => setDrawerOpen(true)}
       />
 
       {section === 'home' && (
         <HomeView
+          hub={activeHub}
+          onLaunchMeal={launchMeal}
           onSelectRecipe={openRecipe}
           onNavigate={navigate}
-          onOpenPlaybook={openPlaybook}
-          testVerdicts={testVerdicts}
+          onAddToCart={handleAddToCart}
         />
       )}
 
       {section === 'recipe' && activeRecipe && (
         <RecipeDetailView
+          key={`${activeRecipe.id}-${launchedGuests ?? 'base'}-${launchedPrepMode ?? 'def'}-${hubId}`}
           recipe={activeRecipe}
+          hub={activeHub}
+          initialGuests={launchedGuests}
+          initialPrepMode={launchedPrepMode}
           onBack={() => navigate('home')}
           onSelectRecipe={openRecipe}
-          onLaunchCookMode={(recipe, scale, unitSystem) =>
-            setCookModeState({ recipe, scale, unitSystem })
+          onLaunchCookMode={(recipe, guests, unitSystem, prepMode) =>
+            setCookModeState({ recipe, guests, unitSystem, prepMode })
           }
           onStartTimer={handleStartTimer}
           onAddItemsToMarket={handleAddItemsToMarket}
-          savedTestRecord={testRecords[activeRecipe.id]}
-          onSaveTestRecord={handleSaveTestRecord}
+          onAddToCart={handleAddToCart}
+          savedCookLog={cookLogs[activeRecipe.id]}
+          onSaveCookLog={(entry) =>
+            setCookLogs((prev) => ({ ...prev, [entry.recipeId]: entry }))
+          }
         />
       )}
 
-      {section === 'playbooks' && (
-        <PlaybooksView
-          initialPlaybookId={selectedPlaybookId}
+      {section === 'shop' && (
+        <ShopView
+          hub={activeHub}
+          onAddToCart={handleAddToCart}
+          onLaunchMeal={launchMeal}
+        />
+      )}
+
+      {section === 'partners' && (
+        <PartnersView
+          hub={activeHub}
+          onChangeHub={setHubId}
           onSelectRecipe={openRecipe}
+          onAddToCart={handleAddToCart}
           onAddItemsToMarket={handleAddItemsToMarket}
         />
       )}
@@ -225,29 +288,29 @@ export function App() {
 
       {section === 'pantry' && <PantryView onSelectRecipe={openRecipe} />}
 
-      {section === 'heritage' && <HeritageView onExploreRecipes={() => navigate('home')} />}
-
-      {/* Unified Footer */}
       <footer className="site-footer">
         <div className="container footer-grid">
           <div style={{ maxWidth: '460px' }}>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.75rem' }}>
-              <AdinkraMark size={24} className="text-accent" />
-              <span className="brand-wordmark">Va Dunu: The Ghana Table</span>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.65rem' }}>
+              <VaDunuMark size={24} />
+              <span className="brand-wordmark">Va Dunu</span>
             </div>
             <p className="meta-line" style={{ margin: 0 }}>
-              Cook with intention. Serve with generosity. Gather often. Adapted from Edition One
-              Working Manuscript v5.1 by the Addae-Nuku Family and expanded with regional Ghanaian
-              culinary research for kitchens everywhere.
+              The software-defined Ghanaian culinary operating platform. Guided home cooking, meal
+              kits in a box, pantry foundations, cookware, and certified local partner fulfillment
+              across global distribution hubs.
             </p>
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.4rem' }}>
             <button type="button" className="nav-link" onClick={() => navigate('home')}>
-              Recipes
+              Cook engine
             </button>
-            <button type="button" className="nav-link" onClick={() => navigate('playbooks')}>
-              Hosting playbooks
+            <button type="button" className="nav-link" onClick={() => navigate('shop')}>
+              Kits &amp; cookware
+            </button>
+            <button type="button" className="nav-link" onClick={() => navigate('partners')}>
+              Host &amp; partners
             </button>
             <button type="button" className="nav-link" onClick={() => navigate('atlas')}>
               Culinary atlas
@@ -255,14 +318,12 @@ export function App() {
             <button type="button" className="nav-link" onClick={() => navigate('pantry')}>
               Pantry &amp; techniques
             </button>
-            <button type="button" className="nav-link" onClick={() => navigate('heritage')}>
-              Family heritage
-            </button>
           </div>
         </div>
       </footer>
 
       <KitchenDock
+        hub={activeHub}
         timers={timers}
         onToggleTimer={(id) =>
           setTimers((prev) => prev.map((t) => (t.id === id ? { ...t, running: !t.running } : t)))
@@ -277,8 +338,21 @@ export function App() {
           )
         }
         onRemoveTimer={(id) => setTimers((prev) => prev.filter((t) => t.id !== id))}
-        marketOpen={marketOpen}
-        onCloseMarket={() => setMarketOpen(false)}
+        drawerOpen={drawerOpen}
+        initialDrawerTab={drawerTab}
+        onCloseDrawer={() => setDrawerOpen(false)}
+        cartItems={cartItems}
+        onUpdateCartQty={(id, delta) =>
+          setCartItems((prev) =>
+            prev
+              .map((item) =>
+                item.id === id ? { ...item, quantity: item.quantity + delta } : item
+              )
+              .filter((item) => item.quantity > 0)
+          )
+        }
+        onRemoveCartItem={(id) => setCartItems((prev) => prev.filter((item) => item.id !== id))}
+        onClearCart={() => setCartItems([])}
         marketItems={marketItems}
         onToggleMarketItem={(id) =>
           setMarketItems((prev) =>
@@ -297,8 +371,9 @@ export function App() {
       {cookModeState && (
         <CookModeOverlay
           recipe={cookModeState.recipe}
-          scale={cookModeState.scale}
+          guests={cookModeState.guests}
           unitSystem={cookModeState.unitSystem}
+          prepMode={cookModeState.prepMode}
           onStartTimer={handleStartTimer}
           onClose={() => setCookModeState(null)}
         />

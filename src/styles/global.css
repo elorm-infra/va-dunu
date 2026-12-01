@@ -53,7 +53,6 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-/* Accessibility & Focus */
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -71,7 +70,6 @@ a {
   border: 0;
 }
 
-/* Container */
 .container {
   width: 100%;
   max-width: var(--container-max);
@@ -79,24 +77,8 @@ a {
   padding-inline: var(--gutter);
 }
 
-/* Subtle Kente Structural Hairline (echoing the Addae-Nuku edition cover) */
-.kente-hairline {
-  height: 4px;
-  width: 100%;
-  background-image: repeating-linear-gradient(
-    90deg,
-    #e0a93b 0 18px,
-    #1b1510 18px 24px,
-    #b83b1e 24px 36px,
-    #1b1510 36px 42px,
-    #2f6b3c 42px 54px,
-    #1b1510 54px 60px
-  );
-  opacity: 0.85;
-}
-
 /* ========================
-   TOP NAVIGATION BAR
+   SINGLE-LINE OS NAVIGATION BAR
    ======================== */
 .site-header {
   position: fixed;
@@ -111,11 +93,12 @@ a {
   background-color: transparent;
   transition: background-color var(--t-base) var(--ease-out),
     border-color var(--t-base) var(--ease-out),
-    backdrop-filter var(--t-base) var(--ease-out);
+    backdrop-filter var(--t-base) var(--ease-out),
+    color var(--t-base) var(--ease-out);
 }
 
 .site-header.over-hero {
-  color: #f5f2ec;
+  color: var(--text-on-forest);
 }
 
 .site-header.scrolled {
@@ -129,13 +112,13 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
 .brand-mark {
   display: inline-flex;
   align-items: center;
-  gap: 0.7rem;
+  gap: 0.65rem;
   border: 0;
   background: transparent;
   padding: 0;
@@ -145,16 +128,16 @@ a {
 
 .brand-wordmark {
   font-family: var(--font-display);
-  font-size: 1.45rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
   line-height: 1;
 }
 
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 1.75rem;
+  gap: 1.65rem;
 }
 
 .nav-link {
@@ -165,9 +148,9 @@ a {
   font-size: var(--text-sm);
   font-weight: 500;
   color: inherit;
-  opacity: 0.82;
-  transition: opacity var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+  opacity: 0.78;
   white-space: nowrap;
+  transition: opacity var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
 }
 
 .nav-link:hover,
@@ -188,8 +171,38 @@ a {
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.65rem;
   flex-shrink: 0;
+}
+
+.hub-select {
+  height: 36px;
+  padding: 0 1.85rem 0 0.7rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: transparent;
+  color: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 13px) 15px, calc(100% - 8px) 15px;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.hub-select option {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.site-header.over-hero .hub-select,
+.site-header.over-hero .icon-control {
+  border-color: rgba(246, 246, 242, 0.24);
+  background-color: rgba(13, 36, 28, 0.45);
+  color: #f6f6f2;
 }
 
 .icon-control {
@@ -197,7 +210,7 @@ a {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  height: 38px;
+  height: 36px;
   padding: 0 0.75rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
@@ -209,18 +222,13 @@ a {
     border-color var(--t-fast) var(--ease-out);
 }
 
-.site-header.over-hero .icon-control {
-  border-color: rgba(245, 242, 236, 0.24);
-  background-color: rgba(15, 13, 11, 0.35);
-}
-
 .icon-control:hover {
   background-color: var(--bg-interactive);
   border-color: var(--border-strong);
 }
 
 .site-header.over-hero .icon-control:hover {
-  background-color: rgba(15, 13, 11, 0.65);
+  background-color: rgba(13, 36, 28, 0.8);
 }
 
 .mobile-menu-btn {
@@ -228,93 +236,206 @@ a {
 }
 
 /* ========================
-   MONUMENTAL HERO STAGE
+   MONUMENTAL HERO STAGE (DEEP VOLTA FOREST + FULL-BLEED PHOTO)
    ======================== */
-.hero-stage {
+.hero-os {
   position: relative;
   width: 100%;
-  min-height: 100dvh;
+  min-height: 94dvh;
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
+  justify-content: flex-end;
   padding-top: 96px;
-  padding-bottom: clamp(3.5rem, 8vh, 6rem);
+  padding-bottom: clamp(3rem, 6vh, 4.75rem);
   overflow: hidden;
-  background-color: #0f0d0b;
-  color: #f5f2ec;
 }
 
-.hero-backdrop {
+.hero-os-backdrop {
   position: absolute;
   inset: 0;
   z-index: 0;
 }
 
-.hero-backdrop img {
+.hero-os-backdrop img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 62% center;
-  transform: scale(1.01);
+  object-position: 64% center;
 }
 
-/* Directional gradient anchored purely on the quiet left clearing so right-hand dishes shine bright */
-.hero-scrim {
+/* Crisp Volta Forest chromatic gradient protecting left typography while keeping food jewel-bright */
+.hero-os-scrim {
   position: absolute;
   inset: 0;
   background:
     linear-gradient(
-      90deg,
-      rgba(12, 10, 8, 0.92) 0%,
-      rgba(12, 10, 8, 0.78) 36%,
-      rgba(12, 10, 8, 0.22) 68%,
-      rgba(12, 10, 8, 0.08) 100%
+      95deg,
+      rgba(13, 36, 28, 0.96) 0%,
+      rgba(13, 36, 28, 0.86) 38%,
+      rgba(13, 36, 28, 0.25) 70%,
+      rgba(13, 36, 28, 0.1) 100%
     ),
     linear-gradient(
       180deg,
-      rgba(12, 10, 8, 0.56) 0%,
-      rgba(12, 10, 8, 0) 24%,
-      rgba(12, 10, 8, 0) 72%,
-      rgba(15, 13, 11, 0.96) 100%
+      rgba(13, 36, 28, 0.58) 0%,
+      rgba(13, 36, 28, 0) 24%,
+      rgba(13, 36, 28, 0) 74%,
+      rgba(13, 36, 28, 0.94) 100%
     );
 }
 
-.hero-content {
+.hero-os-inner {
   position: relative;
   z-index: 2;
-  max-width: 620px;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+
+.hero-copy-block {
+  max-width: 680px;
 }
 
 .hero-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(3.75rem, 8.8vw, 7.75rem);
-  font-weight: 500;
-  line-height: 0.92;
+  font-size: clamp(3.6rem, 8.2vw, 7.25rem);
+  font-weight: 700;
+  line-height: 0.93;
   letter-spacing: -0.04em;
-  color: #f5f2ec;
+  color: #f6f6f2;
 }
 
 .hero-lead {
-  margin: 1.5rem 0 2rem;
+  margin: 1.35rem 0 1.85rem;
   font-size: var(--text-body);
-  line-height: 1.65;
-  color: #ddd4c7;
-  max-width: 44ch;
+  line-height: 1.62;
+  color: var(--text-on-forest-muted);
+  max-width: 46ch;
 }
 
-/* Primary CTA Button */
+/* Wide Interactive Meal Launcher Workbench right inside the opening stage */
+.cook-launcher-bar {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr 1.15fr auto;
+  gap: 1rem;
+  align-items: end;
+  padding: 1.25rem 1.35rem;
+  border-radius: var(--radius-md);
+  background-color: rgba(246, 246, 242, 0.97);
+  color: #111614;
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.34);
+}
+
+.launcher-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.launcher-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: #4e5853;
+}
+
+.launcher-select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 2rem 0 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(17, 22, 20, 0.18);
+  background-color: #ffffff;
+  color: #111614;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, #4e5853 50%),
+    linear-gradient(135deg, #4e5853 50%, transparent 50%);
+  background-position: calc(100% - 15px) 19px, calc(100% - 10px) 19px;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.launcher-stepper {
+  height: 44px;
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(17, 22, 20, 0.18);
+  background-color: #ffffff;
+  overflow: hidden;
+}
+
+.launcher-stepper button {
+  height: 100%;
+  border: 0;
+  background: transparent;
+  font-weight: 600;
+  color: #111614;
+  transition: background-color var(--t-fast) var(--ease-out);
+}
+
+.launcher-stepper button:hover {
+  background-color: #ecece5;
+}
+
+.launcher-stepper span {
+  text-align: center;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.launcher-mode-toggle {
+  height: 44px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(17, 22, 20, 0.18);
+  background-color: #ecece5;
+  overflow: hidden;
+}
+
+.launcher-mode-toggle button {
+  border: 0;
+  background: transparent;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: #4e5853;
+  transition: background-color var(--t-fast) var(--ease-out),
+    color var(--t-fast) var(--ease-out);
+}
+
+.launcher-mode-toggle button.active {
+  background-color: #0d241c;
+  color: #f6f6f2;
+}
+
+/* Primary & Secondary Buttons */
 .btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.55rem;
-  padding: 0.85rem 1.6rem;
+  gap: 0.5rem;
+  height: 44px;
+  padding: 0 1.45rem;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   background-color: var(--accent);
   color: var(--accent-ink);
   font-size: var(--text-body);
   font-weight: 600;
+  white-space: nowrap;
   transition: background-color var(--t-fast) var(--ease-out),
     transform var(--t-fast) var(--ease-out);
 }
@@ -328,14 +449,16 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  padding: 0.72rem 1.25rem;
+  gap: 0.45rem;
+  height: 40px;
+  padding: 0 1.15rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
   background-color: transparent;
   color: var(--text-primary);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 600;
+  white-space: nowrap;
   transition: background-color var(--t-fast) var(--ease-out),
     border-color var(--t-fast) var(--ease-out);
 }
@@ -344,17 +467,42 @@ a {
   background-color: var(--bg-interactive);
 }
 
+.section-forest .btn-secondary {
+  border-color: var(--border-on-forest);
+  color: var(--text-on-forest);
+}
+
+.section-forest .btn-secondary:hover {
+  background-color: var(--bg-forest-elevated);
+}
+
 /* ========================
    SECTION RHYTHM & TYPOGRAPHY
    ======================== */
 .section {
-  padding-block: clamp(3.5rem, 7vw, 6rem);
+  padding-block: clamp(3.5rem, 7vw, 5.75rem);
 }
 
 .section-surface {
   background-color: var(--bg-surface);
   border-top: 1px solid var(--border-subtle);
   border-bottom: 1px solid var(--border-subtle);
+}
+
+.section-forest {
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
+}
+
+.section-forest .section-heading,
+.section-forest .subheading {
+  color: var(--text-on-forest);
+}
+
+.section-forest .section-intro,
+.section-forest .meta-line,
+.section-forest .prose-muted {
+  color: var(--text-on-forest-muted);
 }
 
 .section-header {
@@ -370,14 +518,14 @@ a {
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--text-heading);
-  font-weight: 500;
-  line-height: 1.1;
+  font-weight: 600;
+  line-height: 1.08;
   letter-spacing: -0.03em;
   color: var(--text-primary);
 }
 
 .section-intro {
-  margin: 0.75rem 0 0;
+  margin: 0.7rem 0 0;
   font-size: var(--text-body);
   color: var(--text-muted);
   max-width: 60ch;
@@ -388,7 +536,7 @@ a {
   font-family: var(--font-display);
   font-size: var(--text-body);
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.3;
   color: var(--text-primary);
 }
 
@@ -400,25 +548,81 @@ a {
 
 .prose {
   font-size: var(--text-body);
-  line-height: 1.65;
+  line-height: 1.62;
   color: var(--text-primary);
   max-width: 65ch;
 }
 
 .prose-muted {
   font-size: var(--text-body);
-  line-height: 1.65;
+  line-height: 1.62;
   color: var(--text-muted);
   max-width: 65ch;
 }
 
+.text-accent {
+  color: var(--accent);
+}
+
+.text-fresh {
+  color: var(--state-fresh);
+}
+
+.text-fire {
+  color: var(--state-fire);
+}
+
 /* ========================
-   EDITORIAL PHOTO SPREADS (ASYMMETRIC, UNIQUE PHOTO PER DISH)
+   COMMERCE & KIT GRID (CLEAN, NO NESTED CARD CAGES)
+   ======================== */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1.5rem, 2.5vw, 2.25rem);
+}
+
+.product-item {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.75rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.product-media {
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-elevated);
+}
+
+.product-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 340ms var(--ease-out);
+}
+
+.product-item:hover .product-media img {
+  transform: scale(1.03);
+}
+
+.product-price {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ========================
+   ASYMMETRIC EDITORIAL SPREADS
    ======================== */
 .editorial-spread {
   display: grid;
-  grid-template-columns: 1.35fr 1fr;
-  gap: clamp(1.5rem, 3vw, 2.5rem);
+  grid-template-columns: 1.25fr 1fr;
+  gap: clamp(1.75rem, 3.5vw, 3rem);
   align-items: start;
 }
 
@@ -432,7 +636,6 @@ a {
 }
 
 .spread-feature-media {
-  position: relative;
   aspect-ratio: 4 / 3;
   overflow: hidden;
   border-radius: var(--radius-md);
@@ -447,35 +650,26 @@ a {
 }
 
 .spread-feature:hover .spread-feature-media img,
-.gallery-tile:hover .gallery-tile-media img {
+.spread-mini:hover .spread-mini-media img {
   transform: scale(1.03);
-}
-
-.spread-feature-body {
-  padding-top: 1.15rem;
 }
 
 .spread-stack {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.35rem;
 }
 
 .spread-mini {
   display: grid;
-  grid-template-columns: 164px 1fr;
-  gap: 1.25rem;
+  grid-template-columns: 152px 1fr;
+  gap: 1.15rem;
   align-items: center;
-  padding-bottom: 1.5rem;
+  padding: 0 0 1.35rem 0;
+  border: 0;
   border-bottom: 1px solid var(--border-subtle);
-  text-align: left;
-  border-top: 0;
-  border-left: 0;
-  border-right: 0;
   background: transparent;
-  padding-left: 0;
-  padding-right: 0;
-  padding-top: 0;
+  text-align: left;
   width: 100%;
 }
 
@@ -498,59 +692,66 @@ a {
   transition: transform 320ms var(--ease-out);
 }
 
-.spread-mini:hover .spread-mini-media img {
-  transform: scale(1.04);
-}
-
-/* Gallery Grid (Unique Visuals Row) */
-.gallery-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(1.25rem, 2.5vw, 2rem);
-}
-
-.gallery-tile {
-  display: flex;
-  flex-direction: column;
-  text-align: left;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  width: 100%;
-}
-
-.gallery-tile-media {
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: var(--radius-md);
-  background-color: var(--bg-elevated);
-  margin-bottom: 0.9rem;
-}
-
-.gallery-tile-media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 340ms var(--ease-out);
-}
-
 /* ========================
-   CONNECTED SEGMENTED TABS & FILTER BAR (ZERO BUTTON WALLS)
+   FILTERS, SEGMENTED CONTROLS & TAB STRIPS
    ======================== */
+.tab-strip {
+  display: flex;
+  gap: 1.5rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 2rem;
+  scrollbar-width: none;
+}
+
+.tab-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.tab-item {
+  position: relative;
+  border: 0;
+  background: transparent;
+  padding: 0.75rem 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  transition: color var(--t-fast) var(--ease-out);
+}
+
+.tab-item:hover {
+  color: var(--text-primary);
+}
+
+.tab-item.active {
+  color: var(--text-primary);
+}
+
+.tab-item.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background-color: var(--accent);
+}
+
 .filter-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
-  padding-bottom: 1.5rem;
+  gap: 0.9rem;
+  padding-bottom: 1.4rem;
   border-bottom: 1px solid var(--border-subtle);
-  margin-bottom: 1.75rem;
+  margin-bottom: 1.5rem;
 }
 
 .search-field {
   position: relative;
-  flex: 1 1 260px;
-  min-width: 220px;
+  flex: 1 1 250px;
+  min-width: 210px;
 }
 
 .search-field svg {
@@ -565,7 +766,7 @@ a {
 .search-input {
   width: 100%;
   height: 42px;
-  padding: 0 1rem 0 2.65rem;
+  padding: 0 1rem 0 2.6rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-surface);
@@ -580,6 +781,8 @@ a {
 }
 
 .select-control {
+  max-width: 100%;
+  min-width: 0;
   height: 42px;
   padding: 0 2.2rem 0 0.85rem;
   border-radius: var(--radius-sm);
@@ -587,6 +790,9 @@ a {
   background-color: var(--bg-surface);
   color: var(--text-primary);
   font-size: var(--text-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   appearance: none;
   background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
     linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
@@ -609,7 +815,7 @@ a {
   border: 0;
   border-right: 1px solid var(--border-subtle);
   background: transparent;
-  padding: 0.55rem 0.95rem;
+  padding: 0.55rem 0.9rem;
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text-muted);
@@ -627,58 +833,18 @@ a {
 }
 
 .segmented-option.active {
-  background-color: var(--accent);
-  color: var(--accent-ink);
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
   font-weight: 600;
 }
 
-/* Tab Strip (Underline Tabs for Book Parts & Sections) */
-.tab-strip {
-  display: flex;
-  gap: 1.5rem;
-  overflow-x: auto;
-  border-bottom: 1px solid var(--border-subtle);
-  margin-bottom: 2rem;
-  scrollbar-width: none;
-}
-
-.tab-strip::-webkit-scrollbar {
-  display: none;
-}
-
-.tab-item {
-  position: relative;
-  border: 0;
-  background: transparent;
-  padding: 0.75rem 0;
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--text-muted);
-  white-space: nowrap;
-  transition: color var(--t-fast) var(--ease-out);
-}
-
-.tab-item:hover {
-  color: var(--text-primary);
-}
-
-.tab-item.active {
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-.tab-item.active::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
+[data-theme='dark'] .segmented-option.active {
   background-color: var(--accent);
+  color: #ffffff;
 }
 
 /* ========================
-   ARCHITECTURAL RECIPE INDEX LIST (CLEAN, NO NESTED CARD CAGES)
+   ARCHITECTURAL RECIPE INDEX
    ======================== */
 .recipe-index {
   display: grid;
@@ -690,14 +856,11 @@ a {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  padding-block: 1.25rem;
+  padding: 1.2rem 0;
+  border: 0;
   border-bottom: 1px solid var(--border-subtle);
   text-align: left;
   background: transparent;
-  border-top: 0;
-  border-left: 0;
-  border-right: 0;
-  padding-inline: 0;
   width: 100%;
   transition: border-color var(--t-fast) var(--ease-out);
 }
@@ -742,26 +905,14 @@ a {
 .recipe-row-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem 0.9rem;
+  gap: 0.3rem 0.75rem;
   font-size: var(--text-sm);
   color: var(--text-muted);
-  padding-top: 0.15rem;
-}
-
-.text-accent {
-  color: var(--accent);
-}
-
-.text-fire {
-  color: var(--state-fire);
-}
-
-.text-fresh {
-  color: var(--state-fresh);
+  padding-top: 0.1rem;
 }
 
 /* ========================
-   RECIPE DETAIL VIEW
+   RECIPE COOK OS WORKBENCH
    ======================== */
 .page-top-offset {
   padding-top: 96px;
@@ -769,10 +920,10 @@ a {
 
 .recipe-detail-hero {
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
+  grid-template-columns: 1.15fr 1fr;
   gap: clamp(2rem, 4vw, 4rem);
   align-items: center;
-  padding-bottom: 2.5rem;
+  padding-bottom: 2.25rem;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -793,14 +944,14 @@ a {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1.25rem;
-  padding-block: 1.5rem;
+  padding-block: 1.4rem;
   border-bottom: 1px solid var(--border-subtle);
 }
 
 .spec-label {
   font-size: var(--text-sm);
   color: var(--text-muted);
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.2rem;
 }
 
 .spec-value {
@@ -812,24 +963,24 @@ a {
 
 .recipe-workbench {
   display: grid;
-  grid-template-columns: 380px 1fr;
+  grid-template-columns: 390px 1fr;
   gap: clamp(2rem, 4vw, 4rem);
-  padding-top: 2.5rem;
+  padding-top: 2.25rem;
   align-items: start;
 }
 
 .ingredient-list {
   list-style: none;
-  margin: 1.25rem 0 0;
+  margin: 1.15rem 0 0;
   padding: 0;
 }
 
 .ingredient-row {
-  padding-block: 0.8rem;
+  padding-block: 0.75rem;
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.25rem;
 }
 
 .ingredient-main {
@@ -840,7 +991,7 @@ a {
 }
 
 .ingredient-qty {
-  font-weight: 600;
+  font-weight: 700;
   color: var(--accent);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -852,11 +1003,11 @@ a {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 1.75rem;
+  gap: 1.6rem;
 }
 
 .method-step {
-  padding-bottom: 1.75rem;
+  padding-bottom: 1.6rem;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -870,7 +1021,7 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 0.55rem;
+  margin-bottom: 0.5rem;
 }
 
 .step-title {
@@ -884,12 +1035,26 @@ a {
 .step-checkpoint {
   margin-top: 0.75rem;
   padding-left: 1rem;
-  border-left: 2px solid var(--accent);
+  border-left: 2px solid var(--state-fresh);
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
 
-/* Tables (Clean Editorial Data Tables) */
+/* Kit Express Banner inside Recipe Workbench */
+.kit-upsell-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1.35rem 1.5rem;
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
+  border-radius: var(--radius-md);
+  margin-block: 1.75rem;
+}
+
+/* Tables */
 .data-table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -911,10 +1076,73 @@ a {
 }
 
 .data-table td {
-  padding: 0.9rem 1rem 0.9rem 0;
+  padding: 0.85rem 1rem 0.85rem 0;
   border-bottom: 1px solid var(--border-subtle);
   vertical-align: top;
   color: var(--text-primary);
+}
+
+.section-forest .data-table th {
+  color: var(--text-on-forest-muted);
+  border-bottom-color: var(--border-on-forest);
+}
+
+.section-forest .data-table td {
+  color: var(--text-on-forest);
+  border-bottom-color: var(--border-on-forest);
+}
+
+/* ========================
+   HOSTING & PARTNER COMMAND CENTER
+   ======================== */
+.playbook-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  padding: 1.5rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  margin-bottom: 2.25rem;
+}
+
+.playbook-controls > * {
+  min-width: 0;
+}
+
+.playbook-controls .select-control {
+  width: 100%;
+}
+
+.command-quote {
+  margin: 0 0 2rem;
+  padding: 1.2rem 1.5rem;
+  border-left: 3px solid var(--accent);
+  background-color: var(--bg-surface);
+  font-family: var(--font-display);
+  font-size: var(--text-body);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.timeline-row {
+  display: grid;
+  grid-template-columns: 140px 1fr 180px;
+  gap: 1rem;
+  align-items: start;
+  padding-block: 0.95rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.timeline-row.done {
+  opacity: 0.52;
+}
+
+.timeline-time {
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-sm);
 }
 
 /* ========================
@@ -936,68 +1164,22 @@ a {
 
 .map-region-path {
   cursor: pointer;
-  transition: fill var(--t-fast) var(--ease-out),
-    stroke var(--t-fast) var(--ease-out),
-    opacity var(--t-fast) var(--ease-out);
+  transition: fill var(--t-fast) var(--ease-out), opacity var(--t-fast) var(--ease-out);
 }
 
 .map-region-path:hover {
-  opacity: 0.92;
+  opacity: 0.9;
 }
 
 /* ========================
-   HOSTING PLAYBOOK COMMAND CENTER
-   ======================== */
-.playbook-controls {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1.5rem;
-  padding: 1.5rem;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  margin-bottom: 2.5rem;
-}
-
-.command-quote {
-  margin: 0 0 2rem;
-  padding: 1.25rem 1.5rem;
-  border-left: 3px solid var(--accent);
-  background-color: var(--bg-surface);
-  font-family: var(--font-display);
-  font-size: var(--text-body);
-  color: var(--text-primary);
-}
-
-.timeline-row {
-  display: grid;
-  grid-template-columns: 140px 1fr 180px;
-  gap: 1rem;
-  align-items: start;
-  padding-block: 1rem;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.timeline-row.done {
-  opacity: 0.55;
-}
-
-.timeline-time {
-  font-weight: 600;
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-sm);
-}
-
-/* ========================
-   HANDS-FREE COOK MODE OVERLAY
+   HANDS-FREE VOICE COOK OS OVERLAY
    ======================== */
 .cook-mode-overlay {
   position: fixed;
   inset: 0;
   z-index: 120;
-  background-color: var(--bg-page);
-  color: var(--text-primary);
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
@@ -1005,11 +1187,24 @@ a {
 
 .cook-mode-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1.25rem var(--gutter);
-  border-bottom: 1px solid var(--border-subtle);
+  padding: 1.15rem var(--gutter);
+  border-bottom: 1px solid var(--border-on-forest);
+}
+
+.cook-progress-track {
+  height: 4px;
+  width: 100%;
+  background-color: rgba(246, 246, 242, 0.14);
+}
+
+.cook-progress-fill {
+  height: 100%;
+  background-color: var(--accent);
+  transition: width 240ms var(--ease-out);
 }
 
 .cook-mode-body {
@@ -1020,7 +1215,7 @@ a {
   max-width: var(--container-max);
   width: 100%;
   margin: 0 auto;
-  padding: 2.5rem var(--gutter);
+  padding: 2.25rem var(--gutter);
 }
 
 .cook-step-display {
@@ -1033,35 +1228,36 @@ a {
 .cook-step-text {
   font-size: clamp(1.2rem, 2.2vw, 1.55rem);
   line-height: 1.55;
-  color: var(--text-primary);
+  color: var(--text-on-forest);
   max-width: 55ch;
 }
 
 /* ========================
-   PERSISTENT TIMER DOCK & MARKET DRAWER
+   PERSISTENT TIMER DOCK & CART/MARKET DRAWER
    ======================== */
 .timer-dock {
   position: fixed;
   right: 1.25rem;
   bottom: 1.25rem;
-  z-index: 90;
+  z-index: 95;
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
-  max-width: 320px;
+  max-width: 330px;
   width: calc(100% - 2.5rem);
 }
 
 .timer-card {
-  background-color: var(--bg-elevated);
-  border: 1px solid var(--border-strong);
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
+  border: 1px solid var(--border-on-forest);
   border-radius: var(--radius-md);
   padding: 0.9rem 1rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.85rem;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
 }
 
 .timer-card.completed {
@@ -1071,16 +1267,17 @@ a {
 .drawer-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 100;
-  background-color: rgba(0, 0, 0, 0.6);
+  z-index: 110;
+  background-color: rgba(13, 36, 28, 0.56);
   display: flex;
   justify-content: flex-end;
 }
 
 .drawer-panel {
-  width: min(460px, 100vw);
+  width: min(480px, 100vw);
   height: 100%;
   background-color: var(--bg-page);
+  color: var(--text-primary);
   border-left: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
@@ -1088,7 +1285,7 @@ a {
 }
 
 .drawer-head {
-  padding: 1.25rem 1.5rem;
+  padding: 1.2rem 1.5rem;
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
@@ -1098,35 +1295,13 @@ a {
 .drawer-scroll {
   flex: 1;
   overflow-y: auto;
-  padding: 1.5rem;
+  padding: 1.4rem 1.5rem;
 }
 
-/* ========================
-   FAMILY HERITAGE & COVER SPREAD
-   ======================== */
-.heritage-split {
-  display: grid;
-  grid-template-columns: 360px 1fr;
-  gap: clamp(2rem, 4.5vw, 4.5rem);
-  align-items: start;
-}
-
-.cover-frame {
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  border: 1px solid var(--border-strong);
-  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.45);
-}
-
-.principles-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.5rem 3rem;
-}
-
-.principle-item {
-  padding-top: 1rem;
+.drawer-footer {
+  padding: 1.2rem 1.5rem;
   border-top: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
 }
 
 /* Footer */
@@ -1144,35 +1319,38 @@ a {
   align-items: flex-start;
 }
 
-/* Mobile Navigation Drawer */
 .mobile-nav-panel {
   position: fixed;
   top: 72px;
   left: 0;
   right: 0;
   z-index: 55;
-  background-color: var(--bg-page);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
   border-bottom: 1px solid var(--border-subtle);
   padding: 1.25rem var(--gutter) 1.75rem;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.65rem;
 }
 
 /* ========================
    RESPONSIVE BREAKPOINTS
    ======================== */
 @media (max-width: 1024px) {
+  .cook-launcher-bar {
+    grid-template-columns: 1fr 1fr;
+  }
+
   .editorial-spread,
   .recipe-detail-hero,
   .recipe-workbench,
   .atlas-layout,
-  .heritage-split,
   .cook-mode-body {
     grid-template-columns: 1fr;
   }
 
-  .gallery-grid {
+  .product-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -1190,8 +1368,7 @@ a {
     display: inline-flex;
   }
 
-  .recipe-index,
-  .principles-grid {
+  .recipe-index {
     grid-template-columns: 1fr;
   }
 
@@ -1201,45 +1378,78 @@ a {
 
   .timeline-row {
     grid-template-columns: 1fr;
-    gap: 0.35rem;
+    gap: 0.3rem;
   }
 }
 
 @media (max-width: 600px) {
-  .hero-stage {
-    align-items: flex-end;
-    min-height: 92dvh;
+  .cook-launcher-bar {
+    grid-template-columns: 1fr;
   }
 
-  .hero-backdrop img {
+  .hero-os {
+    min-height: 92dvh;
+    padding-top: 84px;
+  }
+
+  .hero-os-backdrop img {
     object-position: 72% center;
   }
 
-  .hero-scrim {
+  .hero-os-scrim {
     background: linear-gradient(
       180deg,
-      rgba(12, 10, 8, 0.55) 0%,
-      rgba(12, 10, 8, 0.25) 38%,
-      rgba(12, 10, 8, 0.88) 72%,
-      rgba(15, 13, 11, 0.98) 100%
+      rgba(13, 36, 28, 0.72) 0%,
+      rgba(13, 36, 28, 0.35) 36%,
+      rgba(13, 36, 28, 0.92) 68%,
+      rgba(13, 36, 28, 0.98) 100%
     );
   }
 
-  .gallery-grid {
+  .product-grid {
     grid-template-columns: 1fr;
   }
 
   .spread-mini {
-    grid-template-columns: 112px 1fr;
+    grid-template-columns: 108px 1fr;
     gap: 1rem;
+  }
+
+  .header-inner {
+    gap: 0.5rem;
+  }
+
+  .brand-mark {
+    gap: 0.45rem;
+  }
+
+  .brand-wordmark {
+    font-size: 1.15rem;
+  }
+
+  .header-actions {
+    gap: 0.35rem;
   }
 
   .header-actions .action-label {
     display: none;
   }
+
+  .icon-control {
+    height: 34px;
+    padding: 0 0.5rem;
+    gap: 0.25rem;
+  }
+
+  .hub-select {
+    height: 34px;
+    max-width: 104px;
+    padding: 0 1.45rem 0 0.5rem;
+    font-size: 0.8125rem;
+    background-position: calc(100% - 10px) 14px, calc(100% - 5px) 14px;
+  }
 }
 
-/* Reduced Motion Respect */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

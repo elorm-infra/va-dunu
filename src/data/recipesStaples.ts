@@ -14,7 +14,7 @@ export const STAPLES_RECIPES: Recipe[] = [
     region: 'northern-savannah',
     regionLabel: 'Northern Roots & National Icon',
     hostingRole: 'Anchor',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-waakye.jpg',
     baseServings: 8,
     yieldText: '8 generous plates',
@@ -35,7 +35,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricAmount: 270,
         metricUnit: 'g',
         prep: 'sorted, rinsed, soaked 2 hours (or overnight)',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         pantryId: 'VD-I014',
       },
       {
@@ -45,7 +45,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricAmount: 600,
         metricUnit: 'g',
         prep: 'rinsed until clear',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         pantryId: 'VD-I021',
       },
       {
@@ -55,7 +55,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricAmount: 20,
         metricUnit: 'g',
         prep: 'rinsed and tied in a loose bundle',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I029',
         substitution: {
           preferred: 'Dried Ghanaian waakye (sorghum/millet) leaves',
@@ -70,7 +70,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 4,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         pantryId: 'VD-I028',
       },
       {
@@ -80,7 +80,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricAmount: 1650,
         metricUnit: 'ml',
         prep: 'divided for boiling beans and steaming rice',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fine salt',
@@ -88,7 +88,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 12,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Neutral or coconut oil',
@@ -98,7 +98,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricUnit: 'ml',
         prep: 'optional finish to keep grains gleaming and loose',
         optional: true,
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -170,12 +170,12 @@ export const STAPLES_RECIPES: Recipe[] = [
     pronunciation: 'ahn-GWAH moh',
     language: 'Twi (Akan)',
     descriptor: 'Fragrant onion-infused oil rice served with fried egg, sardines or corned beef, and fresh pepper.',
-    family: 'Addae-Nuku Family Table',
+    family: 'Va Dunu Standard',
     part: 'Rice & Beans',
     region: 'forest-akan',
     regionLabel: 'Ashanti & Everyday Ghana',
     hostingRole: 'Anchor',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-party-jollof.jpg',
     baseServings: 4,
     yieldText: '4 hearty weeknight bowls',
@@ -196,7 +196,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricAmount: 400,
         metricUnit: 'g',
         prep: 'rinsed twice and drained',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Neutral oil or coconut oil',
@@ -204,7 +204,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 80,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Yellow or red onion',
@@ -223,7 +223,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricUnit: 'g',
         prep: 'rinsed, optional umami depth',
         optional: true,
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I027',
       },
       {
@@ -232,7 +232,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 770,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fine salt',
@@ -240,7 +240,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 7,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Large eggs (for frying to order)',
@@ -248,7 +248,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'eggs',
         metricAmount: 200,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -298,7 +298,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         'Coastal cooks fry cured salted fish (momoni/koobi) into the oil; weeknight plates pair with corned beef, sardines, fried egg, and ground fresh pepper.',
       vaDunuChoice:
         'Crisps half the onions for textural garnish while keeping oil quantity calibrated so grains gleam without greasiness.',
-      sources: ['Addae-Nuku Family Manuscript v5.1', 'Ghanaian Home Cooking Canon'],
+      sources: ['Va Dunu Culinary Standards', 'Ghanaian Home Cooking Canon'],
     },
   },
   {
@@ -314,7 +314,7 @@ export const STAPLES_RECIPES: Recipe[] = [
     region: 'coastal-ga',
     regionLabel: 'Coastal Ga & National Beloved Staple',
     hostingRole: 'Anchor',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-red-red.jpg',
     baseServings: 6,
     yieldText: '6 generous plates',
@@ -335,7 +335,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricAmount: 360,
         metricUnit: 'g',
         prep: 'sorted, rinsed, soaked 4 hours',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         pantryId: 'VD-I014',
       },
       {
@@ -344,7 +344,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 120,
         metricUnit: 'ml',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I001',
         substitution: {
           preferred: 'Ghanaian spiced zomi red palm oil',
@@ -404,7 +404,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricUnit: 'g',
         prep: 'omit for plant-based Red Red',
         optional: true,
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I003',
       },
       {
@@ -423,7 +423,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 150,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I017',
       },
       {
@@ -432,7 +432,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 10,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -492,7 +492,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         'Some cooks omit tomatoes entirely for pure Gob3 (beans + zomi + fried onions + gari); coastal versions enrich with smoked fish or momoni.',
       vaDunuChoice:
         'Balanced tomato-zomi stew keeping optional seafood cleanly separated so vegan guests share the same pot.',
-      sources: ['Ginger & Sea Salt', 'Jewish Food Society', 'Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Ginger & Sea Salt', 'Jewish Food Society', 'Va Dunu Culinary Standards'],
     },
   },
   {
@@ -508,7 +508,7 @@ export const STAPLES_RECIPES: Recipe[] = [
     region: 'forest-akan',
     regionLabel: 'Ashanti & Eastern Forest Belt',
     hostingRole: 'Anchor',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-kontomire-ampesi.jpg',
     baseServings: 6,
     yieldText: '6 comforting bowls',
@@ -529,7 +529,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricAmount: 1130,
         metricUnit: 'g',
         prep: 'peeled, cut into 1-inch cubes, rinsed',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I012',
       },
       {
@@ -538,7 +538,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 80,
         metricUnit: 'ml',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I001',
       },
       {
@@ -572,7 +572,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'oz',
         metricAmount: 225,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I003',
       },
       {
@@ -581,7 +581,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 15,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I002',
       },
       {
@@ -590,7 +590,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 9,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -651,7 +651,7 @@ export const STAPLES_RECIPES: Recipe[] = [
     region: 'coastal-ga',
     regionLabel: 'Coastal Ga & Volta Everyday Classic',
     hostingRole: 'Anchor',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-red-red.jpg',
     baseServings: 4,
     yieldText: '4 quick bowls',
@@ -671,7 +671,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 300,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I017',
       },
       {
@@ -681,7 +681,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricAmount: 180,
         metricUnit: 'ml',
         prep: 'sprinkled gradually, not poured all at once',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'VD-003 Ghana Tomato Stew Base',
@@ -689,7 +689,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 360,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         dependencyRecipeId: 'VD-003',
       },
       {
@@ -698,7 +698,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'large',
         metricAmount: 150,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Canned sardines in oil or flaked tuna',
@@ -707,7 +707,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricAmount: 125,
         metricUnit: 'g',
         optional: true,
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Red onion and ripe tomato, finely diced',
@@ -724,7 +724,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 3,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -784,7 +784,7 @@ export const STAPLES_RECIPES: Recipe[] = [
     region: 'coastal-ga',
     regionLabel: 'Ga-Dangme & Southern Coastal Ghana',
     hostingRole: 'Anchor',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-banku-tilapia.jpg',
     baseServings: 4,
     yieldText: '4 medium molded balls',
@@ -804,7 +804,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 450,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I016',
         substitution: {
           preferred: 'Freshly milled 2- to 3-day fermented white corn dough',
@@ -819,7 +819,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 225,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I011',
       },
       {
@@ -829,7 +829,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricAmount: 830,
         metricUnit: 'ml',
         prep: '3 cups initial + 1/2 cup hot water for steaming phase',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fine salt',
@@ -837,7 +837,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 6,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -902,7 +902,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         'Ga tables prefer slightly softer banku with more cassava dough; some households use pre-milled dry banku flour for fast diaspora prep.',
       vaDunuChoice:
         'Exact 2:1 dough-to-water checkpoint with mid-cook covered steam phase calibrated for flat electric and gas U.S. cooktops.',
-      sources: ['African Food Network', 'Addae-Nuku Family Manuscript v5.1'],
+      sources: ['African Food Network', 'Va Dunu Culinary Standards'],
     },
   },
   {
@@ -913,12 +913,12 @@ export const STAPLES_RECIPES: Recipe[] = [
     pronunciation: 'AHK-pleh',
     language: 'Ewe',
     descriptor: 'Smooth, mildly sweet Ewe cornflour and cassava dough staple built to pair with Fetri Detsi okra soup.',
-    family: 'Addae-Nuku Family Table',
+    family: 'Va Dunu Standard',
     part: 'Starches & Sides',
     region: 'volta-ewe',
     regionLabel: 'Volta Region & Ewe Heritage',
     hostingRole: 'Anchor',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-fetri-akple.jpg',
     baseServings: 4,
     yieldText: '4 smooth molded balls',
@@ -938,7 +938,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 260,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
       },
       {
         name: 'Cassava dough (agbelima) or tapioca-cassava flour',
@@ -946,7 +946,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 100,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I011',
       },
       {
@@ -956,7 +956,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricAmount: 1060,
         metricUnit: 'ml',
         prep: '1 cup cold for slurry, 3.5 cups boiling in pot',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fine salt',
@@ -964,7 +964,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 4,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -1014,7 +1014,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         'Volta cooks also prepare amokple (using fermented dough) and yakayake (steamed cassava).',
       vaDunuChoice:
         'Two-stage boiling-porridge method ensuring lump-free satin texture even for first-time cooks.',
-      sources: ['Ndudu by Fafa', 'African Food Network', 'Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Ndudu by Fafa', 'African Food Network', 'Va Dunu Culinary Standards'],
     },
   },
   {
@@ -1030,7 +1030,7 @@ export const STAPLES_RECIPES: Recipe[] = [
     region: 'forest-akan',
     regionLabel: 'Forest Belt & National Everyday Table',
     hostingRole: 'Anchor',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-kontomire-ampesi.jpg',
     baseServings: 6,
     yieldText: '6 generous plates',
@@ -1051,7 +1051,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricAmount: 900,
         metricUnit: 'g',
         prep: 'peeled thickly, sliced into 1.5-inch half-moons, soaked in cool water until boiling',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I012',
       },
       {
@@ -1072,7 +1072,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricUnit: 'g',
         prep: 'peeled and halved',
         optional: true,
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I013',
       },
       {
@@ -1081,7 +1081,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 12,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -1126,7 +1126,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         'Sweet potatoes or cassava can join the pot depending on harvest season.',
       vaDunuChoice:
         'Staged 10-minute head start for yam so both starches finish perfectly tender at the exact same minute.',
-      sources: ['Addae-Nuku Family Manuscript v5.1', 'Ghanaian Culinary Canon'],
+      sources: ['Va Dunu Culinary Standards', 'Ghanaian Culinary Canon'],
     },
   },
   {
@@ -1142,7 +1142,7 @@ export const STAPLES_RECIPES: Recipe[] = [
     region: 'forest-akan',
     regionLabel: 'Ashanti & Southern Forest Belt',
     hostingRole: 'Anchor',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-soups-fufu.jpg',
     baseServings: 4,
     yieldText: '4 generous soup domes',
@@ -1163,7 +1163,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricAmount: 680,
         metricUnit: 'g',
         prep: 'peeled thickly, woody center core removed, cut into 2-inch chunks',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I011',
         substitution: {
           preferred: 'Fresh peeled cassava + green plantain (60/40 ratio)',
@@ -1189,7 +1189,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricAmount: 180,
         metricUnit: 'ml',
         prep: 'added only 1 to 2 tbsp at a time while pounding/blending',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -1255,7 +1255,7 @@ export const STAPLES_RECIPES: Recipe[] = [
     region: 'national',
     regionLabel: 'Sunday Ghana Classic',
     hostingRole: 'Anchor',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-soups-fufu.jpg',
     baseServings: 4,
     yieldText: '8 smooth rice spheres (4 servings)',
@@ -1276,7 +1276,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricAmount: 400,
         metricUnit: 'g',
         prep: 'rinsed once (keep surface starch intact!)',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Filtered water',
@@ -1284,7 +1284,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 1180,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fine salt',
@@ -1292,7 +1292,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 6,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -1353,7 +1353,7 @@ export const STAPLES_RECIPES: Recipe[] = [
     region: 'coastal-ga',
     regionLabel: 'Greater Accra & Central Fante Coast',
     hostingRole: 'Anchor',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-banku-tilapia.jpg',
     baseServings: 6,
     yieldText: '6 steamed kenkey wraps',
@@ -1374,7 +1374,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricAmount: 1350,
         metricUnit: 'g',
         prep: 'divided: 2 cups for aflata, 4 cups raw',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I016',
       },
       {
@@ -1383,7 +1383,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 710,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fine salt (omit for Fante Kenkey)',
@@ -1391,7 +1391,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 24,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Dried corn husks (or dried plantain leaves for Fante style)',
@@ -1400,7 +1400,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricAmount: 18,
         metricUnit: 'husks',
         prep: 'soaked 30 min in warm water until pliable',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
       },
     ],
     method: [
@@ -1470,7 +1470,7 @@ export const STAPLES_RECIPES: Recipe[] = [
     region: 'northern-savannah',
     regionLabel: 'Northern & Savannah Regions',
     hostingRole: 'Anchor',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-fetri-akple.jpg',
     baseServings: 4,
     yieldText: '4 generous warm bowls',
@@ -1490,7 +1490,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 260,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
       },
       {
         name: 'Cassava flour (konkonte or fine white cassava flour)',
@@ -1498,7 +1498,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 95,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
       },
       {
         name: 'Filtered water',
@@ -1507,7 +1507,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricAmount: 1180,
         metricUnit: 'ml',
         prep: '1.5 cups cold for slurry, 3.5 cups boiling',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -1568,7 +1568,7 @@ export const STAPLES_RECIPES: Recipe[] = [
     region: 'forest-akan',
     regionLabel: 'Akan & Ga Ceremonial Table',
     hostingRole: 'Balance',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-kelewele-street.jpg',
     baseServings: 6,
     yieldText: '6 ceremonial servings',
@@ -1598,7 +1598,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 60,
         metricUnit: 'ml',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I001',
       },
       {
@@ -1624,7 +1624,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 65,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         pantryId: 'VD-I015',
       },
       {
@@ -1633,7 +1633,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'eggs',
         metricAmount: 300,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Dry-roasted peanuts, coarsely crushed',
@@ -1641,7 +1641,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 45,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Ripe avocado, sliced',
@@ -1657,7 +1657,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 6,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [

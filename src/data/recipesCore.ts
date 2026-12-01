@@ -1,6 +1,6 @@
 import type { Recipe } from '../types/cookbook';
 
-export const MANUSCRIPT_RECIPES: Recipe[] = [
+export const CORE_RECIPES: Recipe[] = [
   {
     id: 'VD-001',
     slug: 'black-shito',
@@ -14,9 +14,9 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
     region: 'coastal-ga',
     regionLabel: 'Coastal Ga & National',
     hostingRole: 'Condiment',
-    status: 'Research draft v0.2',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-shito-foundations.jpg',
-    isManuscriptCore: true,
+    
     baseServings: 24,
     yieldText: 'About 3 cups (700 to 800 g)',
     activeMinutes: 35,
@@ -27,7 +27,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
     promise:
       'Deep, savory, spicy, and spoonable, with the sweetness of thoroughly fried onions and the unmistakable flavor of dried seafood. Finished dark brown-black, glossy with oil, and free of raw onion or tomato-paste flavor.',
     identityNote:
-      'Shito varies substantially by household in heat, texture, seafood blend, aromatics, and oil level. This draft chooses a medium-coarse, medium-hot family condiment designed for rice, waakye, kenkey, banku, grilled meat, eggs, and sandwiches. It does not claim to be the sole traditional formulation.',
+      'Shito varies substantially by household in heat, texture, seafood blend, aromatics, and oil level. Va Dunu chooses a medium-coarse, medium-hot family condiment designed for rice, waakye, kenkey, banku, grilled meat, eggs, and sandwiches. It does not claim to be the sole traditional formulation.',
     ingredients: [
       {
         name: 'Neutral oil, plus more only if needed',
@@ -35,7 +35,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 710,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         pantryId: 'VD-I024',
       },
       {
@@ -88,7 +88,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'oz can',
         metricAmount: 170,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         pantryId: 'VD-I020',
       },
       {
@@ -97,7 +97,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 100,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I002',
         substitution: {
           preferred: 'Whole sun-dried West African shrimp ground fresh',
@@ -112,7 +112,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 75,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I003',
       },
       {
@@ -121,7 +121,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 55,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
       },
       {
         name: 'Black pepper',
@@ -129,7 +129,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 8,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fine salt, then adjust',
@@ -137,7 +137,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 12,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Dried thyme or rosemary',
@@ -146,7 +146,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         metricAmount: 1,
         metricUnit: 'g',
         optional: true,
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -234,12 +234,6 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         countermeasure: 'Reduce heat to low and sprinkle gradually while stirring constantly.',
       },
     ],
-    testQuestions: [
-      'Is 3 cups of oil sufficient for even frying without a dry finish?',
-      'Does 4 to 6 Scotch bonnets produce the correct family heat?',
-      'Is the shrimp-to-smoked-fish ratio balanced?',
-      'Does the batch finish closer to 700 g or 800 g?',
-    ],
     pairings: ['VD-009', 'VD-010', 'VD-013', 'VD-014', 'VD-024'],
     research: {
       agreement:
@@ -248,7 +242,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         'Coastal Ga households vary between coarse pepper-forward jars, tomato-free versions, or blends featuring dried herring (keta schoolboys) and prekese.',
       vaDunuChoice:
         'A balanced medium-coarse family table jar with conservative 4-day fridge / 3-month freezer food-safety discipline aligned with USDA garlic-in-oil guidance.',
-      sources: ['Addae-Nuku Family Manuscript v5.1', 'USDA Food Safety & Inspection Service'],
+      sources: ['Va Dunu Culinary Standards', 'USDA Food Safety & Inspection Service'],
     },
   },
   {
@@ -256,14 +250,14 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
     slug: 'house-seasoning-base',
     title: 'Va Dunu House Seasoning Base',
     descriptor: 'Unsalted onion, ginger, garlic, and Scotch bonnet blend for soups, stews, rice, marinades, and grilling.',
-    family: 'Addae-Nuku Family Table',
+    family: 'Va Dunu Standard',
     part: 'Foundations',
-    region: 'diaspora',
-    regionLabel: 'Addae-Nuku Family Standard',
+    region: 'global-hub',
+    regionLabel: 'Va Dunu Core Standard',
     hostingRole: 'Foundation',
-    status: 'Research draft v0.1',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-shito-foundations.jpg',
-    isManuscriptCore: true,
+    
     baseServings: 16,
     yieldText: 'About 4 cups (900 to 1,000 g)',
     activeMinutes: 20,
@@ -321,7 +315,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         metricAmount: 120,
         metricUnit: 'ml',
         prep: 'plus up to 2 tbsp only if blades stall',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -393,11 +387,6 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         countermeasure: 'Blend a pepper-free half batch and stir together until heat balances.',
       },
     ],
-    testQuestions: [
-      'Is the ginger-to-garlic ratio strong yet balanced across soups and meats?',
-      'Does 1/2 cup water yield a thick paste in a standard home blender?',
-      'Should the default family heat be 2, 3, or 4 Scotch bonnets?',
-    ],
     pairings: ['VD-003', 'VD-018', 'VD-024', 'VD-026'],
     research: {
       agreement:
@@ -406,7 +395,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         'Some households include aniseed (nkitinkiti), rosemary, green bell pepper, or scallions directly in their green/master marinade.',
       vaDunuChoice:
         'Neutral, unsalted four-ingredient base designed for modular freezer portions so weeknight and party prep move twice as fast.',
-      sources: ['Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Va Dunu Culinary Standards'],
     },
   },
   {
@@ -422,9 +411,9 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
     region: 'national',
     regionLabel: 'National Standard',
     hostingRole: 'Foundation',
-    status: 'Research draft v0.1',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-shito-foundations.jpg',
-    isManuscriptCore: true,
+    
     baseServings: 16,
     yieldText: 'About 8 cups (1.8 to 2.0 kg)',
     activeMinutes: 30,
@@ -435,7 +424,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
     promise:
       'A deep brick-red, glossy, concentrated stew base with sweet fried onion, fully caramelized tomato paste, softened acidity, and clean chile warmth ready to power any downstream Ghanaian dish.',
     identityNote:
-      'Across Ghanaian households, tomato stew is cooked until raw acidity vanishes and oil visibly reappears. Va Dunu isolates that discipline into a neutral batch base. Includes the Addae-Nuku Roasted Jollof Base protocol (425 F oven char before blending) currently under A/B validation.',
+      'Across Ghanaian households, tomato stew is cooked until raw acidity vanishes and oil visibly reappears. Va Dunu isolates that discipline into a neutral batch base. Includes the Va Dunu Roasted Jollof Base protocol (425 F oven char before blending) currently under A/B validation.',
     ingredients: [
       {
         name: 'Whole peeled tomatoes with their juice',
@@ -443,7 +432,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: '28-oz cans',
         metricAmount: 1590,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Red bell peppers',
@@ -479,7 +468,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 300,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         pantryId: 'VD-I024',
       },
       {
@@ -488,7 +477,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 120,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         dependencyRecipeId: 'VD-002',
       },
       {
@@ -497,7 +486,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'oz',
         metricAmount: 340,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         pantryId: 'VD-I020',
       },
       {
@@ -506,7 +495,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'leaves',
         metricAmount: 2,
         metricUnit: 'leaves',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fine salt, starting amount',
@@ -514,7 +503,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 12,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -620,7 +609,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         'Fresh Roma tomatoes are traditional in season; canned whole peeled tomatoes yield greater year-round consistency in northern diaspora kitchens. Roasting aromatics before blending builds deeper party-jollof character.',
       vaDunuChoice:
         'Modular unsalted-finish batch base using whole canned tomatoes + red bell pepper for reliable deep color and 8-cup make-ahead utility.',
-      sources: ['Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Va Dunu Culinary Standards'],
     },
   },
   {
@@ -636,9 +625,9 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
     region: 'coastal-ga',
     regionLabel: 'Greater Accra & Coastal Ghana',
     hostingRole: 'Condiment',
-    status: 'Research draft v0.1',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-shito-foundations.jpg',
-    isManuscriptCore: true,
+    
     baseServings: 16,
     yieldText: 'About 2 cups (475 ml)',
     activeMinutes: 20,
@@ -667,7 +656,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         metricAmount: 90,
         metricUnit: 'g',
         prep: 'stemmed',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I008',
         substitution: {
           preferred: 'Fresh green kpakpo shito peppers',
@@ -725,7 +714,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 45,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fine salt, plus more to taste',
@@ -733,7 +722,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 6,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Cold water, only as needed',
@@ -741,7 +730,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 30,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -798,7 +787,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         'Traditional Ga/Volta versions omit cilantro and grind kpakpo shito with onion, ginger, and salt in an asanka; some add parsley or basil.',
       vaDunuChoice:
         'Uses cold-blended green bell pepper for body and optional tender cilantro with lime for bright color stability at cookouts.',
-      sources: ['Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Va Dunu Culinary Standards'],
     },
   },
   {
@@ -811,9 +800,9 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
     region: 'national',
     regionLabel: 'National Street Food Standard',
     hostingRole: 'Foundation',
-    status: 'Research draft v0.1',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-kelewele-street.jpg',
-    isManuscriptCore: true,
+    
     baseServings: 8,
     yieldText: 'About 100 g (enough for 4 ripe plantains)',
     activeMinutes: 10,
@@ -861,7 +850,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 2,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I025',
         substitution: {
           preferred: 'Dried hwentia (Xylopia aethiopica) husks toasted and ground',
@@ -876,7 +865,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 1,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Ground nutmeg',
@@ -884,7 +873,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 1,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fine salt',
@@ -892,7 +881,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 6,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Water',
@@ -900,7 +889,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 30,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Neutral oil',
@@ -908,7 +897,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 15,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -954,7 +943,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         'Some cooks rely purely on dry spices plus grated ginger; others blend onion and garlic into a wet marinade.',
       vaDunuChoice:
         'Low-moisture blended wet paste with 1 tbsp oil so spices caramelize cleanly on the plantain surface without splattering.',
-      sources: ['Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Va Dunu Culinary Standards'],
     },
   },
   {
@@ -970,9 +959,9 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
     region: 'northern-savannah',
     regionLabel: 'Northern Zongo & Va Dunu Fire Table',
     hostingRole: 'Foundation',
-    status: 'Research draft v0.1',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-chichinga-fire.jpg',
-    isManuscriptCore: true,
+    
     baseServings: 12,
     yieldText: 'About 1 cup dry spice + 3/4 cup basting oil',
     activeMinutes: 20,
@@ -991,7 +980,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 120,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         pantryId: 'VD-I015',
       },
       {
@@ -1000,7 +989,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 16,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Sweet paprika',
@@ -1008,7 +997,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 8,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Cayenne pepper, adjustable',
@@ -1016,7 +1005,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 5,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Garlic powder',
@@ -1024,7 +1013,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 6,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fine salt',
@@ -1032,7 +1021,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 8,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Ground black pepper',
@@ -1040,7 +1029,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 2,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Ground cloves',
@@ -1049,7 +1038,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         metricAmount: 1,
         metricUnit: 'g',
         optional: true,
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Neutral oil (for basting oil)',
@@ -1057,7 +1046,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 180,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -1106,7 +1095,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         'Traditional Ghanaian vendors often pound defatted peanut cake (kuli-kuli) with Maggi, prekese, or grains of paradise.',
       vaDunuChoice:
         'Uses accessible dry-roasted unsalted peanuts with crisp ginger and zero bouillon reliance so home cooks control salt precisely.',
-      sources: ['Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Va Dunu Culinary Standards'],
     },
   },
   {
@@ -1117,14 +1106,14 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
     pronunciation: 'soh-BOH-loh',
     language: 'Hausa / Northern',
     descriptor: 'Intense ruby hibiscus, fresh ginger, pineapple, and warming-spice concentrate for drinks and cocktails.',
-    family: 'Addae-Nuku Family Table',
+    family: 'Va Dunu Standard',
     part: 'Foundations',
     region: 'national',
     regionLabel: 'National Celebration Drink',
     hostingRole: 'Foundation',
-    status: 'Research draft v0.2',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-sobolo-bar.jpg',
-    isManuscriptCore: true,
+    
     baseServings: 16,
     yieldText: 'About 8 cups concentrate (makes 16+ drinks)',
     activeMinutes: 25,
@@ -1143,7 +1132,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'packed cups',
         metricAmount: 170,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I022',
       },
       {
@@ -1152,7 +1141,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 2840,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fresh ginger',
@@ -1178,7 +1167,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 4,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Grains of Selim (hwentia)',
@@ -1187,7 +1176,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         metricAmount: 3,
         metricUnit: 'g',
         prep: 'lightly crushed',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I025',
       },
       {
@@ -1196,7 +1185,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 3,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Whole Scotch bonnet pepper',
@@ -1214,7 +1203,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 300,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fresh lime juice, added after cooling',
@@ -1301,7 +1290,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         'Some households add negro pepper, star anise, Negro mint, or blend fresh pineapple flesh directly for a thicker street-style sobolo.',
       vaDunuChoice:
         'Uses scrubbed pineapple peels and core plus off-heat steeping for a crystal-clear ruby concentrate that powers both zero-proof service and cocktails.',
-      sources: ['Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Va Dunu Culinary Standards'],
     },
   },
   {
@@ -1312,14 +1301,14 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
     pronunciation: 'joh-LOFF',
     language: 'Twi (Akan)',
     descriptor: 'Deep brick-orange savory rice baked in concentrated tomato stew so every grain stays separate and vibrant for crowds.',
-    family: 'Addae-Nuku Family Table',
+    family: 'Va Dunu Standard',
     part: 'Rice & Beans',
     region: 'national',
     regionLabel: 'National Celebration Anchor',
     hostingRole: 'Anchor',
-    status: 'Research draft v0.1',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-party-jollof.jpg',
-    isManuscriptCore: true,
+    
     baseServings: 12,
     yieldText: '12 generous servings (about 4.5 kg cooked)',
     activeMinutes: 35,
@@ -1339,7 +1328,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         metricAmount: 1000,
         metricUnit: 'g',
         prep: 'rinsed until mostly clear and drained 15 minutes',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I021',
         substitution: {
           preferred: 'Golden Sella parboiled basmati (resilient for hosting)',
@@ -1354,7 +1343,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 1450,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         dependencyRecipeId: 'VD-003',
       },
       {
@@ -1364,7 +1353,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         metricAmount: 600,
         metricUnit: 'ml',
         prep: 'hold back 1/2 cup until rice is stirred in',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Neutral oil',
@@ -1374,7 +1363,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         metricUnit: 'ml',
         prep: 'only if stew base is lean',
         optional: true,
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Dried thyme',
@@ -1382,7 +1371,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 6,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Bay leaves',
@@ -1390,7 +1379,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'leaves',
         metricAmount: 3,
         metricUnit: 'leaves',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Ground white or black pepper',
@@ -1398,7 +1387,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 2,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fine salt to start, adjusted for stock and base',
@@ -1406,7 +1395,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 12,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Red or yellow onion, thinly sliced',
@@ -1486,7 +1475,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         'Stovetop charcoal or gas cooks chase light toasted crust (kanzo) at the bottom; Ghanaian home cooks split between fragrant jasmine rice and party-resilient Golden Sella basmati.',
       vaDunuChoice:
         'Heavy covered Dutch oven bake guarantees consistent heat distribution for 12+ guests while keeping the host free to welcome visitors.',
-      sources: ['Addae-Nuku Family Manuscript v5.1', 'Zoe Adjonyoh (Zoe’s Ghana Kitchen)'],
+      sources: ['Va Dunu Culinary Standards', 'Zoe Adjonyoh (Zoe’s Ghana Kitchen)'],
     },
   },
   {
@@ -1502,9 +1491,9 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
     region: 'coastal-ga',
     regionLabel: 'Accra Night Market & National',
     hostingRole: 'Arrival Bite',
-    status: 'Research draft v0.1',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-kelewele-street.jpg',
-    isManuscriptCore: true,
+    
     baseServings: 8,
     yieldText: '8 generous side servings or 12 arrival tasting portions',
     activeMinutes: 25,
@@ -1533,7 +1522,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'batch',
         metricAmount: 95,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         dependencyRecipeId: 'VD-006',
       },
       {
@@ -1542,7 +1531,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 1200,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fine salt',
@@ -1552,7 +1541,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         metricUnit: 'g',
         prep: 'only if needed after tasting hot batch',
         optional: true,
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Dry-roasted peanuts',
@@ -1562,7 +1551,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         metricUnit: 'g',
         prep: 'for traditional serving alongside',
         optional: true,
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         pantryId: 'VD-I015',
       },
     ],
@@ -1626,7 +1615,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         'Some cooks cut long strips, others bite-sized cubes; street vendors sometimes add crushed aniseed or calabash nutmeg (ehuru).',
       vaDunuChoice:
         '3/4-inch chunks drained strictly on wire racks for maximum crispness during 30-minute party arrival holds.',
-      sources: ['Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Va Dunu Culinary Standards'],
     },
   },
   {
@@ -1637,14 +1626,14 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
     pronunciation: 'chee-CHIN-gah',
     language: 'Hausa / Northern',
     descriptor: 'Charred Ghana-style peanut-spiced beef and mushroom skewers threaded with sweet onion and bell pepper.',
-    family: 'Addae-Nuku Family Table',
+    family: 'Va Dunu Standard',
     part: 'Fire Table',
     region: 'northern-savannah',
     regionLabel: 'Zongo Street Grill & Va Dunu Fire Table',
     hostingRole: 'Hero',
-    status: 'Research draft v0.1',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-chichinga-fire.jpg',
-    isManuscriptCore: true,
+    
     baseServings: 10,
     yieldText: '24 skewers (8 to 12 servings)',
     activeMinutes: 35,
@@ -1701,7 +1690,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 60,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         dependencyRecipeId: 'VD-007',
       },
       {
@@ -1710,7 +1699,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 80,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         dependencyRecipeId: 'VD-007',
       },
       {
@@ -1719,7 +1708,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 30,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: '10- to 12-inch skewers (soak wooden skewers 30 min)',
@@ -1727,7 +1716,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'skewers',
         metricAmount: 24,
         metricUnit: 'skewers',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -1786,7 +1775,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         'Street stalls grill thin ribbon-sliced beef folded onto skewers with beef fat; home cookouts use 1-inch sirloin cubes for reliable tenderness.',
       vaDunuChoice:
         'Two-zone charcoal protocol with dedicated mushroom skewers so every guest shares the live-fire centerpiece.',
-      sources: ['Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Va Dunu Culinary Standards'],
     },
   },
   {
@@ -1802,9 +1791,9 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
     region: 'national',
     regionLabel: 'National Zero-Proof Welcome',
     hostingRole: 'Zero-Proof Drink',
-    status: 'Research draft v0.1',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-sobolo-bar.jpg',
-    isManuscriptCore: true,
+    
     baseServings: 12,
     yieldText: '12 servings (about 3 L)',
     activeMinutes: 10,
@@ -1823,7 +1812,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 1450,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         dependencyRecipeId: 'VD-008',
       },
       {
@@ -1832,7 +1821,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 1450,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fresh lime juice, to taste',
@@ -1851,7 +1840,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         metricUnit: 'as needed',
         prep: 'only if chilled batch tests too tart',
         optional: true,
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fresh ice for service (kept separate from pitcher)',
@@ -1859,7 +1848,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 700,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Lime wheels and pineapple spears',
@@ -1909,7 +1898,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         'Served still, sparkling, or infused with crushed fresh pineapple juice.',
       vaDunuChoice:
         'Standardized 1:1 concentrate dilution with separate ice bucket discipline for consistent party pours.',
-      sources: ['Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Va Dunu Culinary Standards'],
     },
   },
   {
@@ -1919,12 +1908,12 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
     descriptor: 'A tart ruby hibiscus-ginger margarita engineered for calm, pre-batched cookout service.',
     family: 'Va Dunu Signature',
     part: 'The Bar',
-    region: 'diaspora',
+    region: 'global-hub',
     regionLabel: 'The Va Dunu Bar',
     hostingRole: 'Cocktail',
-    status: 'Research draft v0.1',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-sobolo-bar.jpg',
-    isManuscriptCore: true,
+    
     baseServings: 12,
     yieldText: '12 cocktails (4 oz pours)',
     activeMinutes: 15,
@@ -1943,7 +1932,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 720,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'VD-008 Sobolo Concentrate',
@@ -1951,7 +1940,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 360,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         dependencyRecipeId: 'VD-008',
       },
       {
@@ -1968,7 +1957,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 180,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Cold filtered water (pre-dilution)',
@@ -1976,7 +1965,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 240,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Agave syrup',
@@ -1986,7 +1975,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         metricUnit: 'ml',
         prep: 'optional; add only after chilling and tasting',
         optional: true,
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Flaky lime salt for glass half-rims',
@@ -1995,7 +1984,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         metricAmount: null,
         metricUnit: 'as needed',
         optional: true,
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -2039,7 +2028,7 @@ export const MANUSCRIPT_RECIPES: Recipe[] = [
         'Can swap blanco tequila for mezcal (splitting 50/50) for smoky evening service.',
       vaDunuChoice:
         'Pre-batched, pre-diluted 4-oz standard pour eliminating host bartending bottlenecks.',
-      sources: ['Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Va Dunu Culinary Standards'],
     },
   },
 ];

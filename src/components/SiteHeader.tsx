@@ -1,24 +1,28 @@
 import { useEffect, useState } from 'react';
 import { Menu, Moon, ShoppingBag, Sun, X } from 'lucide-react';
-import { AdinkraMark } from './AdinkraMark';
+import { GLOBAL_HUBS } from '../data/commerce';
+import type { GlobalHubId } from '../types/cookbook';
+import { VaDunuMark } from './VaDunuMark';
 
-export type AppSection = 'home' | 'recipe' | 'playbooks' | 'atlas' | 'pantry' | 'heritage';
+export type AppSection = 'home' | 'recipe' | 'shop' | 'partners' | 'atlas' | 'pantry';
 
 interface SiteHeaderProps {
   activeSection: AppSection;
   onNavigate: (section: AppSection) => void;
-  theme: 'dark' | 'daylight';
+  theme: 'light' | 'dark';
   onToggleTheme: () => void;
-  marketCount: number;
-  onOpenMarket: () => void;
+  hubId: GlobalHubId;
+  onChangeHub: (hubId: GlobalHubId) => void;
+  bagCount: number;
+  onOpenBag: () => void;
 }
 
 const NAV_ITEMS: { id: AppSection; label: string }[] = [
-  { id: 'home', label: 'Recipes' },
-  { id: 'playbooks', label: 'Playbooks' },
+  { id: 'home', label: 'Cook' },
+  { id: 'shop', label: 'Kits & shop' },
+  { id: 'partners', label: 'Host & partners' },
   { id: 'atlas', label: 'Atlas' },
   { id: 'pantry', label: 'Pantry' },
-  { id: 'heritage', label: 'Heritage' },
 ];
 
 export function SiteHeader({
@@ -26,14 +30,16 @@ export function SiteHeader({
   onNavigate,
   theme,
   onToggleTheme,
-  marketCount,
-  onOpenMarket,
+  hubId,
+  onChangeHub,
+  bagCount,
+  onOpenBag,
 }: SiteHeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 36);
+    const onScroll = () => setScrolled(window.scrollY > 32);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -59,11 +65,11 @@ export function SiteHeader({
             onClick={() => handleNav('home')}
             aria-label="Va Dunu home"
           >
-            <AdinkraMark size={26} className="text-accent" />
+            <VaDunuMark size={26} inverted={isOverHero} />
             <span className="brand-wordmark">Va Dunu</span>
           </button>
 
-          <nav className="nav-links" aria-label="Main sections">
+          <nav className="nav-links" aria-label="Main platform views">
             {NAV_ITEMS.map((item) => (
               <button
                 key={item.id}
@@ -82,27 +88,41 @@ export function SiteHeader({
           </nav>
 
           <div className="header-actions">
+            <label htmlFor="global-hub-select" className="sr-only">
+              Select operating market and currency
+            </label>
+            <select
+              id="global-hub-select"
+              className="hub-select"
+              value={hubId}
+              title={GLOBAL_HUBS.find((h) => h.id === hubId)?.name}
+              onChange={(e) => onChangeHub(e.target.value as GlobalHubId)}
+            >
+              {GLOBAL_HUBS.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.id.toUpperCase()} · {h.currencyCode}
+                </option>
+              ))}
+            </select>
+
             <button
               type="button"
               className="icon-control"
-              onClick={onOpenMarket}
-              aria-label={`Open market list (${marketCount} items)`}
+              onClick={onOpenBag}
+              aria-label={`Open cart and market bag (${bagCount} items)`}
             >
-              <ShoppingBag size={16} strokeWidth={1.75} />
-              <span className="action-label">Market list</span>
-              {marketCount > 0 && <span className="tabular text-accent">({marketCount})</span>}
+              <ShoppingBag size={15} strokeWidth={1.85} />
+              <span className="action-label">Bag</span>
+              {bagCount > 0 && <span className="tabular text-accent">({bagCount})</span>}
             </button>
 
             <button
               type="button"
               className="icon-control"
               onClick={onToggleTheme}
-              aria-label={
-                theme === 'dark' ? 'Switch to daylight kitchen theme' : 'Switch to evening asanka theme'
-              }
-              title={theme === 'dark' ? 'Daylight kitchen view' : 'Evening hearth view'}
+              aria-label={theme === 'light' ? 'Switch to evening forest mode' : 'Switch to sunlit studio mode'}
             >
-              {theme === 'dark' ? <Sun size={16} strokeWidth={1.75} /> : <Moon size={16} strokeWidth={1.75} />}
+              {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
             </button>
 
             <button
@@ -119,7 +139,7 @@ export function SiteHeader({
       </header>
 
       {mobileOpen && (
-        <nav className="mobile-nav-panel" aria-label="Mobile sections">
+        <nav className="mobile-nav-panel" aria-label="Mobile navigation">
           {NAV_ITEMS.map((item) => (
             <button
               key={item.id}
@@ -130,7 +150,7 @@ export function SiteHeader({
                   ? 'active'
                   : ''
               }`}
-              style={{ textAlign: 'left', paddingBlock: '0.6rem', fontSize: 'var(--text-body)' }}
+              style={{ textAlign: 'left', paddingBlock: '0.55rem', fontSize: 'var(--text-body)' }}
               onClick={() => handleNav(item.id)}
             >
               {item.label}

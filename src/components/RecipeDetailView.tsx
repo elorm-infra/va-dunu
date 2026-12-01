@@ -4,13 +4,21 @@ import {
   Check,
   ChefHat,
   Flame,
+  Package,
   Printer,
   ShoppingBag,
   Timer,
   Volume2,
 } from 'lucide-react';
+import { formatHubPrice, PRODUCT_BY_ID } from '../data/commerce';
 import { RECIPE_BY_ID } from '../data/recipes';
-import type { Recipe, ShoppingItem, TestKitchenEntry } from '../types/cookbook';
+import type {
+  CartItem,
+  CookLogEntry,
+  GlobalHub,
+  Recipe,
+  ShoppingItem,
+} from '../types/cookbook';
 import {
   formatMinutesReadable,
   formatScaledAmount,
@@ -19,87 +27,110 @@ import {
 
 interface RecipeDetailViewProps {
   recipe: Recipe;
+  hub: GlobalHub;
+  initialGuests?: number;
+  initialPrepMode?: 'scratch' | 'kit';
   onBack: () => void;
   onSelectRecipe: (id: string) => void;
-  onLaunchCookMode: (recipe: Recipe, scale: number, unitSystem: 'us' | 'metric') => void;
+  onLaunchCookMode: (
+    recipe: Recipe,
+    guests: number,
+    unitSystem: 'us' | 'metric',
+    prepMode: 'scratch' | 'kit'
+  ) => void;
   onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
   onAddItemsToMarket: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
-  savedTestRecord?: TestKitchenEntry;
-  onSaveTestRecord: (entry: TestKitchenEntry) => void;
+  onAddToCart: (item: Omit<CartItem, 'id'>) => void;
+  savedCookLog?: CookLogEntry;
+  onSaveCookLog: (entry: CookLogEntry) => void;
 }
-
-const SCALES = [0.5, 1, 2, 3];
 
 export function RecipeDetailView({
   recipe,
+  hub,
+  initialGuests,
+  initialPrepMode,
   onBack,
   onSelectRecipe,
   onLaunchCookMode,
   onStartTimer,
   onAddItemsToMarket,
-  savedTestRecord,
-  onSaveTestRecord,
+  onAddToCart,
+  savedCookLog,
+  onSaveCookLog,
 }: RecipeDetailViewProps) {
-  const [scale, setScale] = useState(1);
-  const [unitSystem, setUnitSystem] = useState<'us' | 'metric'>('us');
+  const hasKit = Boolean(recipe.kitMode);
+  const [guests, setGuests] = useState<number>(initialGuests || recipe.baseServings);
+  const [unitSystem, setUnitSystem] = useState<'us' | 'metric'>(hub.defaultUnit);
+  const [prepMode, setPrepMode] = useState<'scratch' | 'kit'>(
+    initialPrepMode === 'kit' && hasKit ? 'kit' : 'scratch'
+  );
   const [expandedSubIdx, setExpandedSubIdx] = useState<number | null>(null);
   const [addedToMarket, setAddedToMarket] = useState(false);
-  const [activeTab, setActiveTab] = useState<'failures' | 'storage' | 'research' | 'test'>('failures');
+  const [activeTab, setActiveTab] = useState<'failures' | 'storage' | 'research' | 'log'>('failures');
 
-  // Test kitchen form state (Appendix A section 4)
-  const [cookName, setCookName] = useState(savedTestRecord?.cookName || '');
-  const [brandsUsed, setBrandsUsed] = useState(savedTestRecord?.brandsUsed || '');
-  const [whatWorked, setWhatWorked] = useState(savedTestRecord?.whatWorked || '');
-  const [whatChanged, setWhatChanged] = useState(savedTestRecord?.whatChanged || '');
-  const [verdict, setVerdict] = useState<TestKitchenEntry['verdict']>(
-    savedTestRecord?.verdict || 'Provisional Pass'
+  // Personal cook log state
+  const [rating, setRating] = useState(savedCookLog?.rating || 5);
+  const [notes, setNotes] = useState(savedCookLog?.notes || '');
+  const [verdict, setVerdict] = useState<CookLogEntry['verdict']>(savedCookLog?.verdict || 'Saved');
+  const [logSaved, setLogSaved] = useState(false);
+
+  const scale = useMemo(() => guests / recipe.baseServings, [guests, recipe.baseServings]);
+  const isKitMode = prepMode === 'kit' && Boolean(recipe.kitMode);
+  const activeSteps = isKitMode && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
+  const displayTime =
+    isKitMode && recipe.kitMode ? recipe.kitMode.expressMinutes : recipe.totalMinutes;
+
+  const recommendedProducts = useMemo(
+    () =>
+      (recipe.recommendedProductIds || [])
+        .map((id) => PRODUCT_BY_ID[id])
+        .filter(Boolean),
+    [recipe.recommendedProductIds]
   );
-  const [scores, setScores] = useState(
-    savedTestRecord?.scores || {
-      flavor: 5,
-      texture: 5,
-      appearance: 5,
-      timing: 4,
-      clarity: 5,
-      hostingFit: 5,
+
+  const kitProduct = recipe.kitMode ? PRODUCT_BY_ID[recipe.kitMode.kitProductId] : undefined;
+
+  const handleAddFreshIngredients = () => {
+    if (isKitMode && recipe.kitMode) {
+      const items: Omit<ShoppingItem, 'id' | 'checked'>[] = recipe.kitMode.freshItemsNeeded.map(
+        (fresh) => ({
+          name: fresh,
+          amountLabel: `${guests} guests`,
+          marketSection: 'Produce',
+          sourceLabel: `${recipe.title} (Box Kit Fresh)`,
+        })
+      );
+      onAddItemsToMarket(items);
+    } else {
+      const items: Omit<ShoppingItem, 'id' | 'checked'>[] = recipe.ingredients.map((ing) => ({
+        name: ing.name,
+        amountLabel:
+          unitSystem === 'us'
+            ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
+            : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale),
+        marketSection: ing.marketSection,
+        sourceLabel: `${recipe.title} (${guests} guests)`,
+      }));
+      onAddItemsToMarket(items);
     }
-  );
-  const [recordSavedToast, setRecordSavedToast] = useState(false);
-
-  const scaledServings = useMemo(
-    () => Math.max(1, Math.round(recipe.baseServings * scale)),
-    [recipe.baseServings, scale]
-  );
-
-  const handleBundleMarketList = () => {
-    const items: Omit<ShoppingItem, 'id' | 'checked'>[] = recipe.ingredients.map((ing) => ({
-      name: ing.name,
-      amountLabel:
-        unitSystem === 'us'
-          ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
-          : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale),
-      marketSection: ing.marketSection,
-      sourceLabel: `${recipe.title} (${scale}x)`,
-    }));
-    onAddItemsToMarket(items);
     setAddedToMarket(true);
-    setTimeout(() => setAddedToMarket(false), 2200);
+    setTimeout(() => setAddedToMarket(false), 2000);
   };
 
-  const handleSaveRecord = (e: React.FormEvent) => {
+  const handleSaveLog = (e: React.FormEvent) => {
     e.preventDefault();
-    onSaveTestRecord({
+    onSaveCookLog({
       recipeId: recipe.id,
       date: new Date().toISOString().slice(0, 10),
-      cookName: cookName.trim() || 'Home cook',
-      brandsUsed: brandsUsed.trim(),
-      scores,
-      whatWorked: whatWorked.trim(),
-      whatChanged: whatChanged.trim(),
+      cookModeUsed: isKitMode ? 'kit' : 'scratch',
+      guestsCookedFor: guests,
+      rating,
+      notes: notes.trim(),
       verdict,
     });
-    setRecordSavedToast(true);
-    setTimeout(() => setRecordSavedToast(false), 2500);
+    setLogSaved(true);
+    setTimeout(() => setLogSaved(false), 2200);
   };
 
   return (
@@ -108,39 +139,31 @@ export function RecipeDetailView({
         <div style={{ marginBottom: '1.5rem' }}>
           <button type="button" className="btn-secondary" onClick={onBack}>
             <ArrowLeft size={15} />
-            Back to recipes
+            Back to cook engine
           </button>
         </div>
 
-        {/* Editorial Recipe Hero Split */}
+        {/* Hero Split */}
         <header className="recipe-detail-hero">
           <div>
-            <div className="meta-line tabular" style={{ marginBottom: '0.5rem' }}>
-              {recipe.id} · {recipe.family} · {recipe.regionLabel}
-            </div>
             <h1
               style={{
                 margin: 0,
                 fontFamily: 'var(--font-display)',
-                fontSize: 'clamp(2.25rem, 4.2vw, 3.6rem)',
-                fontWeight: 500,
-                lineHeight: 1.05,
+                fontSize: 'clamp(2.2rem, 4vw, 3.5rem)',
+                fontWeight: 700,
+                lineHeight: 1.03,
                 letterSpacing: '-0.03em',
               }}
             >
               {recipe.title}
             </h1>
+            <div className="meta-line tabular" style={{ marginTop: '0.55rem' }}>
+              {recipe.id} · {recipe.family} · {recipe.regionLabel}
+            </div>
 
             {recipe.localName && (
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                  marginTop: '0.75rem',
-                }}
-              >
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.7rem', marginTop: '0.7rem' }}>
                 <span className="meta-line">
                   {recipe.language}: <strong>{recipe.localName}</strong>
                   {recipe.pronunciation ? ` (${recipe.pronunciation})` : ''}
@@ -149,9 +172,8 @@ export function RecipeDetailView({
                   <button
                     type="button"
                     className="icon-control"
-                    style={{ height: '32px', padding: '0 0.65rem' }}
+                    style={{ height: '30px', padding: '0 0.6rem' }}
                     onClick={() => speakPronunciation(recipe.localName || recipe.title)}
-                    aria-label={`Hear pronunciation of ${recipe.localName}`}
                   >
                     <Volume2 size={14} />
                     Listen
@@ -160,28 +182,33 @@ export function RecipeDetailView({
               </div>
             )}
 
-            <p className="prose" style={{ marginTop: '1.15rem', marginBottom: '1.5rem' }}>
+            <p className="prose" style={{ marginTop: '1.1rem', marginBottom: '1.45rem' }}>
               {recipe.promise}
             </p>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
+            {/* Primary Action Row */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.7rem', alignItems: 'center' }}>
               <button
                 type="button"
                 className="btn-primary"
-                onClick={() => onLaunchCookMode(recipe, scale, unitSystem)}
+                onClick={() => onLaunchCookMode(recipe, guests, unitSystem, isKitMode ? 'kit' : 'scratch')}
               >
                 <ChefHat size={18} />
-                Launch cook mode
+                Launch guided cook OS
               </button>
 
-              <button type="button" className="btn-secondary" onClick={handleBundleMarketList}>
+              <button type="button" className="btn-secondary" onClick={handleAddFreshIngredients}>
                 {addedToMarket ? <Check size={15} /> : <ShoppingBag size={15} />}
-                {addedToMarket ? 'Added to market list' : 'Add ingredients to list'}
+                {addedToMarket
+                  ? 'Added to fresh list'
+                  : isKitMode
+                    ? 'Add fresh items to list'
+                    : 'Add ingredients to list'}
               </button>
 
               <button type="button" className="btn-secondary" onClick={() => window.print()}>
                 <Printer size={15} />
-                Print sheet
+                Print
               </button>
             </div>
           </div>
@@ -193,18 +220,23 @@ export function RecipeDetailView({
           )}
         </header>
 
-        {/* Practical Block */}
-        <section className="recipe-specs-grid" aria-label="Recipe specifications">
+        {/* Live Specs Line */}
+        <section className="recipe-specs-grid" aria-label="Meal timing and specs">
           <div>
-            <div className="spec-label">Yield ({scale}x)</div>
+            <div className="spec-label">Cook time ({isKitMode ? 'Box Kit' : 'Scratch'})</div>
             <div className="spec-value">
-              {scale === 1 ? recipe.yieldText : `${scaledServings} servings`}
+              {formatMinutesReadable(displayTime)}
+              {isKitMode && recipe.kitMode && (
+                <span className="text-fresh" style={{ fontSize: 'var(--text-sm)', marginLeft: '0.45rem' }}>
+                  (saves {formatMinutesReadable(recipe.kitMode.timeSavedMinutes)})
+                </span>
+              )}
             </div>
           </div>
           <div>
-            <div className="spec-label">Active / total time</div>
+            <div className="spec-label">Scaled for</div>
             <div className="spec-value">
-              {formatMinutesReadable(recipe.activeMinutes)} / {formatMinutesReadable(recipe.totalMinutes)}
+              {guests} {guests === 1 ? 'person' : 'people'}
             </div>
           </div>
           <div>
@@ -214,229 +246,312 @@ export function RecipeDetailView({
             </div>
           </div>
           <div>
-            <div className="spec-label">Make ahead and status</div>
+            <div className="spec-label">Hub calibration</div>
             <div className="spec-value">
-              {savedTestRecord ? savedTestRecord.verdict : recipe.status}
+              {hub.name} ({unitSystem === 'metric' ? 'Metric' : 'U.S.'})
             </div>
           </div>
         </section>
 
-        {/* Identity Note */}
-        <section style={{ paddingBlock: '1.75rem', borderBottom: '1px solid var(--border-subtle)' }}>
-          <h2 className="subheading" style={{ marginBottom: '0.45rem' }}>
-            Identity note
-          </h2>
-          <p className="prose-muted" style={{ margin: 0 }}>
-            {recipe.identityNote}
-          </p>
-          {recipe.dependencies && recipe.dependencies.length > 0 && (
-            <div className="meta-line" style={{ marginTop: '0.85rem' }}>
-              Built with reusable Va Dunu foundations:{' '}
-              {recipe.dependencies.map((depId, idx) => {
-                const dep = RECIPE_BY_ID[depId];
-                if (!dep) return null;
-                return (
-                  <span key={depId}>
-                    {idx > 0 ? ', ' : ''}
+        {/* Express Box Kit Commerce Bridge */}
+        {kitProduct && recipe.kitMode && (
+          <section className="kit-upsell-strip" aria-label="Va Dunu Box Kit shortcut">
+            <div style={{ maxWidth: '640px' }}>
+              <div className="subheading" style={{ color: 'var(--text-on-forest)', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Package size={18} className="text-accent" />
+                Short on time? Cook {recipe.title} in {recipe.kitMode.expressMinutes} minutes with the {kitProduct.name}
+              </div>
+              <p style={{ margin: '0.35rem 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
+                Ships from our {hub.name} hub ({hub.leadTimeLabel}). Toggle Box Kit mode below to
+                preview the express steps before ordering.
+              </p>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() =>
+                  onAddToCart({
+                    productId: kitProduct.id,
+                    name: kitProduct.name,
+                    category: kitProduct.category,
+                    variantLabel: `${kitProduct.servingsOrSize} · ${hub.name}`,
+                    unitPriceUsd: kitProduct.priceUsd,
+                    quantity: 1,
+                    image: kitProduct.image,
+                  })
+                }
+              >
+                <ShoppingBag size={15} />
+                Order kit ({formatHubPrice(kitProduct.priceUsd, hub)})
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ borderColor: 'var(--border-on-forest)', color: 'var(--text-on-forest)' }}
+                onClick={() => setPrepMode(isKitMode ? 'scratch' : 'kit')}
+              >
+                {isKitMode ? 'Switch to from scratch' : 'Preview box kit steps'}
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* Main Workbench: Live Scaled Ingredients + Guided Timed Steps */}
+        <section className="recipe-workbench">
+          {/* Left Column: Guest Scaler, Mode Switch & Ingredients */}
+          <div>
+            <div style={{ display: 'grid', gap: '0.9rem', marginBottom: '1.25rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+                <h2 className="section-heading" style={{ fontSize: '1.6rem' }}>
+                  Ingredients
+                </h2>
+                <div className="segmented-control" role="group" aria-label="Unit system">
+                  <button
+                    type="button"
+                    className={`segmented-option ${unitSystem === 'us' ? 'active' : ''}`}
+                    onClick={() => setUnitSystem('us')}
+                  >
+                    U.S.
+                  </button>
+                  <button
+                    type="button"
+                    className={`segmented-option ${unitSystem === 'metric' ? 'active' : ''}`}
+                    onClick={() => setUnitSystem('metric')}
+                  >
+                    Metric
+                  </button>
+                </div>
+              </div>
+
+              {/* Exact People Stepper */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+                <span className="meta-line">Cooking for:</span>
+                <div className="segmented-control" role="group" aria-label="Adjust guest count">
+                  <button
+                    type="button"
+                    className="segmented-option"
+                    onClick={() => setGuests((g) => Math.max(1, g - 1))}
+                    aria-label="Fewer people"
+                  >
+                    -
+                  </button>
+                  <span className="tabular" style={{ padding: '0.5rem 0.95rem', fontSize: 'var(--text-sm)', fontWeight: 700 }}>
+                    {guests} {guests === 1 ? 'person' : 'people'}
+                  </span>
+                  <button
+                    type="button"
+                    className="segmented-option"
+                    onClick={() => setGuests((g) => Math.min(40, g + 1))}
+                    aria-label="More people"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              {hasKit && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+                  <span className="meta-line">Prep track:</span>
+                  <div className="segmented-control" role="group" aria-label="Scratch or Box Kit">
                     <button
                       type="button"
-                      onClick={() => onSelectRecipe(dep.id)}
-                      style={{
-                        border: 0,
-                        background: 'transparent',
-                        padding: 0,
-                        color: 'var(--accent)',
-                        textDecoration: 'underline',
-                        fontSize: 'var(--text-sm)',
-                      }}
+                      className={`segmented-option ${!isKitMode ? 'active' : ''}`}
+                      onClick={() => setPrepMode('scratch')}
                     >
-                      {dep.id} {dep.title}
+                      From scratch
                     </button>
-                  </span>
-                );
-              })}
+                    <button
+                      type="button"
+                      className={`segmented-option ${isKitMode ? 'active' : ''}`}
+                      onClick={() => setPrepMode('kit')}
+                    >
+                      Box kit express
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
-          )}
-        </section>
 
-        {/* Main Workbench: Ingredients + Timed Method */}
-        <section className="recipe-workbench">
-          {/* Ingredients Ledger */}
-          <div>
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '0.75rem',
-                marginBottom: '1rem',
-              }}
-            >
-              <h2 className="section-heading" style={{ fontSize: '1.65rem' }}>
-                Ingredients
-              </h2>
-              <div className="segmented-control" role="group" aria-label="Unit system">
-                <button
-                  type="button"
-                  className={`segmented-option ${unitSystem === 'us' ? 'active' : ''}`}
-                  onClick={() => setUnitSystem('us')}
-                >
-                  U.S.
-                </button>
-                <button
-                  type="button"
-                  className={`segmented-option ${unitSystem === 'metric' ? 'active' : ''}`}
-                  onClick={() => setUnitSystem('metric')}
-                >
-                  Metric
-                </button>
+            {isKitMode && recipe.kitMode ? (
+              <div style={{ display: 'grid', gap: '1.5rem' }}>
+                <div>
+                  <h3 className="subheading text-fresh" style={{ marginBottom: '0.45rem' }}>
+                    Included in {recipe.kitMode.kitName}
+                  </h3>
+                  <ul className="ingredient-list" style={{ marginTop: 0 }}>
+                    {recipe.kitMode.includedInBox.map((item) => (
+                      <li key={item} className="ingredient-row">
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div>
+                  <h3 className="subheading" style={{ marginBottom: '0.45rem' }}>
+                    Fresh items to pick up ({hub.name})
+                  </h3>
+                  <ul className="ingredient-list" style={{ marginTop: 0 }}>
+                    {recipe.kitMode.freshItemsNeeded.map((item) => (
+                      <li key={item} className="ingredient-row">
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="meta-line" style={{ marginTop: '0.65rem' }}>
+                    {hub.localGrocersNote}
+                  </p>
+                </div>
               </div>
-            </div>
+            ) : (
+              <ul className="ingredient-list">
+                {recipe.ingredients.map((ing, idx) => {
+                  const qty =
+                    unitSystem === 'us'
+                      ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
+                      : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale);
+                  const isSubOpen = expandedSubIdx === idx;
+                  return (
+                    <li key={ing.name} className="ingredient-row">
+                      <div className="ingredient-main">
+                        <span>
+                          {ing.dependencyRecipeId && RECIPE_BY_ID[ing.dependencyRecipeId] ? (
+                            <button
+                              type="button"
+                              onClick={() => onSelectRecipe(ing.dependencyRecipeId!)}
+                              style={{
+                                border: 0,
+                                background: 'transparent',
+                                padding: 0,
+                                color: 'var(--accent)',
+                                textDecoration: 'underline',
+                                textAlign: 'left',
+                              }}
+                            >
+                              {ing.name}
+                            </button>
+                          ) : (
+                            ing.name
+                          )}
+                          {ing.optional ? ' (optional)' : ''}
+                        </span>
+                        <span className="ingredient-qty">{qty}</span>
+                      </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
-              <span className="meta-line">Scale batch:</span>
-              <div className="segmented-control" role="group" aria-label="Recipe batch multiplier">
-                {SCALES.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    className={`segmented-option tabular ${scale === s ? 'active' : ''}`}
-                    onClick={() => setScale(s)}
-                  >
-                    {s}x
-                  </button>
-                ))}
-              </div>
-            </div>
+                      {ing.prep && <div className="meta-line">{ing.prep}</div>}
 
-            <ul className="ingredient-list">
-              {recipe.ingredients.map((ing, idx) => {
-                const qty =
-                  unitSystem === 'us'
-                    ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
-                    : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale);
-                const isSubOpen = expandedSubIdx === idx;
-                return (
-                  <li key={ing.name} className="ingredient-row">
-                    <div className="ingredient-main">
-                      <span>
-                        {ing.dependencyRecipeId && RECIPE_BY_ID[ing.dependencyRecipeId] ? (
+                      {ing.substitution && (
+                        <div>
                           <button
                             type="button"
-                            onClick={() => onSelectRecipe(ing.dependencyRecipeId!)}
+                            onClick={() => setExpandedSubIdx(isSubOpen ? null : idx)}
                             style={{
                               border: 0,
                               background: 'transparent',
-                              padding: 0,
+                              padding: '0.15rem 0',
                               color: 'var(--accent)',
-                              textDecoration: 'underline',
-                              textAlign: 'left',
-                            }}
-                          >
-                            {ing.name}
-                          </button>
-                        ) : (
-                          ing.name
-                        )}
-                        {ing.optional ? ' (optional)' : ''}
-                      </span>
-                      <span className="ingredient-qty">{qty}</span>
-                    </div>
-
-                    {ing.prep && <div className="meta-line">{ing.prep}</div>}
-
-                    {ing.substitution && (
-                      <div>
-                        <button
-                          type="button"
-                          onClick={() => setExpandedSubIdx(isSubOpen ? null : idx)}
-                          style={{
-                            border: 0,
-                            background: 'transparent',
-                            padding: '0.2rem 0',
-                            color: 'var(--accent)',
-                            fontSize: 'var(--text-sm)',
-                            fontWeight: 500,
-                          }}
-                        >
-                          {isSubOpen ? 'Hide diaspora substitutions' : 'View diaspora substitutions'}
-                        </button>
-                        {isSubOpen && (
-                          <div
-                            style={{
-                              marginTop: '0.45rem',
-                              paddingLeft: '0.85rem',
-                              borderLeft: '2px solid var(--border-strong)',
                               fontSize: 'var(--text-sm)',
-                              color: 'var(--text-muted)',
-                              display: 'flex',
-                              flexDirection: 'column',
-                              gap: '0.3rem',
+                              fontWeight: 600,
                             }}
                           >
-                            <div>
-                              <strong>Preferred:</strong> {ing.substitution.preferred}
+                            {isSubOpen ? 'Hide local substitutions' : `Local substitutions (${hub.name})`}
+                          </button>
+                          {isSubOpen && (
+                            <div
+                              style={{
+                                marginTop: '0.4rem',
+                                paddingLeft: '0.85rem',
+                                borderLeft: '2px solid var(--border-strong)',
+                                fontSize: 'var(--text-sm)',
+                                color: 'var(--text-muted)',
+                                display: 'grid',
+                                gap: '0.25rem',
+                              }}
+                            >
+                              <div>
+                                <strong>Preferred:</strong> {ing.substitution.preferred}
+                              </div>
+                              <div>
+                                <strong>Acceptable:</strong> {ing.substitution.acceptable}
+                              </div>
+                              <div>
+                                <strong>Emergency:</strong> {ing.substitution.emergency}
+                              </div>
+                              <div>
+                                <strong>Flavor note:</strong> {ing.substitution.impact}
+                              </div>
                             </div>
-                            <div>
-                              <strong>Acceptable:</strong> {ing.substitution.acceptable}
-                            </div>
-                            <div>
-                              <strong>Emergency:</strong> {ing.substitution.emergency}
-                            </div>
-                            <div>
-                              <strong>Consequence:</strong> {ing.substitution.impact}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
 
-            {recipe.downstreamUses && recipe.downstreamUses.length > 0 && (
-              <div style={{ marginTop: '2.25rem' }}>
-                <h3 className="subheading" style={{ marginBottom: '0.75rem' }}>
-                  Starting downstream uses
+            {/* Cross-Merchandised Recommended Gear & Pantry */}
+            {recommendedProducts.length > 0 && (
+              <div style={{ marginTop: '2.25rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border-subtle)' }}>
+                <h3 className="subheading" style={{ marginBottom: '0.85rem' }}>
+                  Matched Va Dunu kits and cookware
                 </h3>
-                <div className="data-table-wrap">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th>Dish</th>
-                        <th>Starting amount</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {recipe.downstreamUses.map((use) => (
-                        <tr key={use.dish}>
-                          <td>
-                            <strong>{use.dish}</strong>
-                            <div className="meta-line">{use.finish}</div>
-                          </td>
-                          <td className="tabular">{use.amount}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div style={{ display: 'grid', gap: '0.9rem' }}>
+                  {recommendedProducts.map((prod) => (
+                    <div
+                      key={prod.id}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '0.75rem',
+                        paddingBottom: '0.85rem',
+                        borderBottom: '1px solid var(--border-subtle)',
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>{prod.name}</div>
+                        <div className="meta-line">
+                          {prod.category} · {formatHubPrice(prod.priceUsd, hub)}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        style={{ height: '34px', padding: '0 0.8rem' }}
+                        onClick={() =>
+                          onAddToCart({
+                            productId: prod.id,
+                            name: prod.name,
+                            category: prod.category,
+                            variantLabel: prod.servingsOrSize,
+                            unitPriceUsd: prod.priceUsd,
+                            quantity: 1,
+                            image: prod.image,
+                          })
+                        }
+                      >
+                        Add
+                      </button>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
           </div>
 
-          {/* Numbered Method + Sensory Checkpoints */}
+          {/* Right Column: Guided Method + Live Timers */}
           <div>
-            <h2 className="section-heading" style={{ fontSize: '1.65rem', marginBottom: '0.4rem' }}>
-              Method and sensory checkpoints
+            <h2 className="section-heading" style={{ fontSize: '1.6rem', marginBottom: '0.35rem' }}>
+              {isKitMode ? 'Express box kit walkthrough' : 'Step-by-step method'}
             </h2>
             <p className="meta-line" style={{ marginTop: 0 }}>
               Time is guidance; color, aroma, texture, and sound determine readiness.
             </p>
 
             <ol className="method-list">
-              {recipe.method.map((step, idx) => (
+              {activeSteps.map((step, idx) => (
                 <li key={step.title} className="method-step">
                   <div className="step-header">
                     <h3 className="step-title">
@@ -446,7 +561,7 @@ export function RecipeDetailView({
                       <button
                         type="button"
                         className="btn-secondary"
-                        style={{ padding: '0.4rem 0.75rem' }}
+                        style={{ height: '34px', padding: '0 0.8rem' }}
                         onClick={() =>
                           onStartTimer(
                             step.timerLabel || step.title,
@@ -465,7 +580,7 @@ export function RecipeDetailView({
                   </p>
                   {step.checkpoint && (
                     <div className="step-checkpoint">
-                      <strong>Checkpoint:</strong> {step.checkpoint}
+                      <strong>Sensory checkpoint:</strong> {step.checkpoint}
                     </div>
                   )}
                 </li>
@@ -476,16 +591,16 @@ export function RecipeDetailView({
             <div
               style={{
                 marginTop: '2rem',
-                padding: '1.5rem',
+                padding: '1.4rem',
                 backgroundColor: 'var(--bg-surface)',
                 border: '1px solid var(--border-subtle)',
                 borderRadius: 'var(--radius-md)',
               }}
             >
-              <h3 className="subheading" style={{ marginBottom: '0.75rem', color: 'var(--accent)' }}>
+              <h3 className="subheading text-fresh" style={{ marginBottom: '0.65rem' }}>
                 Success checkpoints
               </h3>
-              <ul style={{ margin: 0, paddingLeft: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+              <ul style={{ margin: 0, paddingLeft: '1.25rem', display: 'grid', gap: '0.4rem' }}>
                 {recipe.checkpoints.map((cp) => (
                   <li key={cp} className="prose">
                     {cp}
@@ -496,9 +611,9 @@ export function RecipeDetailView({
           </div>
         </section>
 
-        {/* Operations, Rescue, Attribution & Live Test Kitchen Record */}
+        {/* Bottom Operations Sheet */}
         <section style={{ marginTop: '3.5rem', paddingTop: '2rem', borderTop: '1px solid var(--border-subtle)' }}>
-          <div className="tab-strip" role="tablist" aria-label="Recipe operations and records">
+          <div className="tab-strip" role="tablist" aria-label="Operational reference">
             <button
               type="button"
               role="tab"
@@ -515,7 +630,7 @@ export function RecipeDetailView({
               className={`tab-item ${activeTab === 'storage' ? 'active' : ''}`}
               onClick={() => setActiveTab('storage')}
             >
-              Safety, holding, and pairings
+              Storage, safety, and pairings
             </button>
             <button
               type="button"
@@ -524,16 +639,16 @@ export function RecipeDetailView({
               className={`tab-item ${activeTab === 'research' ? 'active' : ''}`}
               onClick={() => setActiveTab('research')}
             >
-              Research and attribution
+              Culinary rationale
             </button>
             <button
               type="button"
               role="tab"
-              aria-selected={activeTab === 'test'}
-              className={`tab-item ${activeTab === 'test' ? 'active' : ''}`}
-              onClick={() => setActiveTab('test')}
+              aria-selected={activeTab === 'log'}
+              className={`tab-item ${activeTab === 'log' ? 'active' : ''}`}
+              onClick={() => setActiveTab('log')}
             >
-              Test kitchen log
+              My cook log
             </button>
           </div>
 
@@ -544,7 +659,7 @@ export function RecipeDetailView({
                   <tr>
                     <th>If this happens</th>
                     <th>Likely cause</th>
-                    <th>How to rescue</th>
+                    <th>Immediate rescue</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -563,26 +678,24 @@ export function RecipeDetailView({
           )}
 
           {activeTab === 'storage' && (
-            <div style={{ display: 'grid', gap: '1.75rem', maxWidth: '780px' }}>
+            <div style={{ display: 'grid', gap: '1.5rem', maxWidth: '760px' }}>
               <div>
-                <h3 className="subheading" style={{ marginBottom: '0.45rem' }}>
-                  Make-ahead and conservative food safety
+                <h3 className="subheading" style={{ marginBottom: '0.4rem' }}>
+                  Holding and conservative food safety
                 </h3>
                 <p className="prose" style={{ margin: 0 }}>
                   {recipe.holdingAndStorage}
                 </p>
-                <p className="meta-line" style={{ marginTop: '0.65rem' }}>
+                <p className="meta-line" style={{ marginTop: '0.5rem' }}>
                   Make-ahead window: {recipe.makeAhead}
-                  {recipe.liveFire ? ' · Live-fire protocol active (one fire hero per gathering).' : ''}
                 </p>
               </div>
-
               {recipe.pairings && recipe.pairings.length > 0 && (
                 <div>
                   <h3 className="subheading" style={{ marginBottom: '0.6rem' }}>
-                    Recommended Ghana table pairings
+                    Complete the table with
                   </h3>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
                     {recipe.pairings.map((pairId) => {
                       const paired = RECIPE_BY_ID[pairId];
                       if (!paired) return null;
@@ -605,140 +718,60 @@ export function RecipeDetailView({
           )}
 
           {activeTab === 'research' && (
-            <div style={{ display: 'grid', gap: '1.25rem', maxWidth: '780px' }}>
+            <div style={{ display: 'grid', gap: '1.1rem', maxWidth: '760px' }}>
               <div>
-                <h3 className="subheading">Areas of agreement</h3>
-                <p className="prose-muted" style={{ marginTop: '0.3rem' }}>
+                <h3 className="subheading">Culinary consensus</h3>
+                <p className="prose-muted" style={{ marginTop: '0.25rem' }}>
                   {recipe.research.agreement}
                 </p>
               </div>
               <div>
-                <h3 className="subheading">Areas of legitimate household variation</h3>
-                <p className="prose-muted" style={{ marginTop: '0.3rem' }}>
+                <h3 className="subheading">Regional and household variations</h3>
+                <p className="prose-muted" style={{ marginTop: '0.25rem' }}>
                   {recipe.research.variations}
                 </p>
               </div>
               <div>
-                <h3 className="subheading">Va Dunu choice and rationale</h3>
-                <p className="prose-muted" style={{ marginTop: '0.3rem' }}>
+                <h3 className="subheading">Va Dunu standard</h3>
+                <p className="prose-muted" style={{ marginTop: '0.25rem' }}>
                   {recipe.research.vaDunuChoice}
                 </p>
-              </div>
-              <div className="meta-line">
-                Sources reviewed: {recipe.research.sources.join(', ')}
               </div>
             </div>
           )}
 
-          {activeTab === 'test' && (
-            <form onSubmit={handleSaveRecord} style={{ maxWidth: '720px', display: 'grid', gap: '1.25rem' }}>
-              <p className="prose-muted" style={{ margin: 0 }}>
-                Record what worked, ingredient brands, and adjustments from your kitchen. Saved
-                privately in your browser so your household builds its own locked edition.
-              </p>
-
-              {recipe.testQuestions && recipe.testQuestions.length > 0 && (
-                <div
-                  style={{
-                    padding: '1.15rem 1.25rem',
-                    backgroundColor: 'var(--bg-surface)',
-                    border: '1px solid var(--border-subtle)',
-                    borderRadius: 'var(--radius-sm)',
-                  }}
-                >
-                  <div className="subheading" style={{ marginBottom: '0.45rem' }}>
-                    Manuscript Test 1 questions
-                  </div>
-                  <ul style={{ margin: 0, paddingLeft: '1.2rem' }}>
-                    {recipe.testQuestions.map((q) => (
-                      <li key={q} className="meta-line" style={{ marginBottom: '0.25rem' }}>
-                        {q}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-                <label style={{ display: 'grid', gap: '0.35rem', fontSize: 'var(--text-sm)' }}>
-                  Cook name
+          {activeTab === 'log' && (
+            <form onSubmit={handleSaveLog} style={{ maxWidth: '640px', display: 'grid', gap: '1.1rem' }}>
+              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 'var(--text-sm)' }}>
+                <span>Overall cook score</span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                   <input
-                    type="text"
-                    className="search-input"
-                    style={{ paddingLeft: '0.85rem' }}
-                    value={cookName}
-                    onChange={(e) => setCookName(e.target.value)}
-                    placeholder="e.g., Selasi or Family Test 1"
+                    type="range"
+                    min={1}
+                    max={5}
+                    value={rating}
+                    onChange={(e) => setRating(Number(e.target.value))}
+                    style={{ accentColor: 'var(--accent)' }}
                   />
-                </label>
-                <label style={{ display: 'grid', gap: '0.35rem', fontSize: 'var(--text-sm)' }}>
-                  Ingredient brands / rice variety
-                  <input
-                    type="text"
-                    className="search-input"
-                    style={{ paddingLeft: '0.85rem' }}
-                    value={brandsUsed}
-                    onChange={(e) => setBrandsUsed(e.target.value)}
-                    placeholder="e.g., Royal Golden Sella, Nkulenu"
-                  />
-                </label>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1rem' }}>
-                {(
-                  [
-                    ['flavor', 'Flavor'],
-                    ['texture', 'Texture'],
-                    ['appearance', 'Appearance'],
-                    ['timing', 'Timing'],
-                    ['clarity', 'Clarity'],
-                    ['hostingFit', 'Hosting fit'],
-                  ] as const
-                ).map(([key, label]) => (
-                  <label key={key} style={{ display: 'grid', gap: '0.35rem', fontSize: 'var(--text-sm)' }}>
-                    <span style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span>{label}</span>
-                      <strong className="tabular text-accent">{scores[key]} / 5</strong>
-                    </span>
-                    <input
-                      type="range"
-                      min={1}
-                      max={5}
-                      value={scores[key]}
-                      onChange={(e) =>
-                        setScores((prev) => ({ ...prev, [key]: Number(e.target.value) }))
-                      }
-                      style={{ accentColor: 'var(--accent)' }}
-                    />
-                  </label>
-                ))}
-              </div>
-
-              <label style={{ display: 'grid', gap: '0.35rem', fontSize: 'var(--text-sm)' }}>
-                What worked as written?
-                <textarea
-                  rows={2}
-                  className="search-input"
-                  style={{ height: 'auto', padding: '0.75rem' }}
-                  value={whatWorked}
-                  onChange={(e) => setWhatWorked(e.target.value)}
-                />
+                  <strong className="tabular text-accent">{rating} / 5</strong>
+                </span>
               </label>
 
               <label style={{ display: 'grid', gap: '0.35rem', fontSize: 'var(--text-sm)' }}>
-                What changed for your household?
+                Kitchen notes (spice calibration, local brands, timing adjustments)
                 <textarea
-                  rows={2}
+                  rows={3}
                   className="search-input"
                   style={{ height: 'auto', padding: '0.75rem' }}
-                  value={whatChanged}
-                  onChange={(e) => setWhatChanged(e.target.value)}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Record notes for your next cook..."
                 />
               </label>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
-                <div className="segmented-control" role="group" aria-label="Test verdict">
-                  {(['Retest', 'Provisional Pass', 'Family Locked'] as const).map((v) => (
+                <div className="segmented-control">
+                  {(['Retest', 'Saved', 'House Favorite'] as const).map((v) => (
                     <button
                       key={v}
                       type="button"
@@ -749,9 +782,8 @@ export function RecipeDetailView({
                     </button>
                   ))}
                 </div>
-
                 <button type="submit" className="btn-primary">
-                  {recordSavedToast ? 'Record saved' : 'Save test kitchen record'}
+                  {logSaved ? 'Cook log saved' : 'Save cook log'}
                 </button>
               </div>
             </form>

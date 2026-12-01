@@ -14,7 +14,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     region: 'coastal-ga',
     regionLabel: 'Greater Accra & Volta Lake',
     hostingRole: 'Hero',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-banku-tilapia.jpg',
     baseServings: 4,
     yieldText: '4 whole grilled fish (4 generous plates)',
@@ -44,7 +44,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 120,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         dependencyRecipeId: 'VD-002',
       },
       {
@@ -61,7 +61,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 4,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
       },
       {
         name: 'Neutral oil (for marinade and basting)',
@@ -69,7 +69,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 80,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fresh lime juice (plus lime wedges for service)',
@@ -85,7 +85,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 15,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -136,7 +136,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         'Volta lakeside spots brush fish with spiced palm-neutral oil blend during the final minute; oven broiler works at 475 F for indoor nights.',
       vaDunuChoice:
         'Two-zone grill discipline and 145 F backbone thermometer check eliminate undercooked centers or dried tails.',
-      sources: ['Addae-Nuku Family Manuscript v5.1', 'Ghanaian Coastal Grill Tradition'],
+      sources: ['Va Dunu Culinary Standards', 'Ghanaian Coastal Grill Tradition'],
     },
   },
   {
@@ -152,7 +152,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     region: 'coastal-ga',
     regionLabel: 'Coastal Ghana & Va Dunu Fire Table',
     hostingRole: 'Hero',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-banku-tilapia.jpg',
     baseServings: 6,
     yieldText: '2 whole celebratory snappers (6 servings)',
@@ -182,7 +182,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 80,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         dependencyRecipeId: 'VD-002',
       },
       {
@@ -191,7 +191,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 2,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I006',
       },
       {
@@ -209,7 +209,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 45,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Kosher salt',
@@ -217,7 +217,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 12,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -261,7 +261,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         'May also roast uncovered in a 450 F oven over sliced onions and plantain leaves during winter gatherings.',
       vaDunuChoice:
         'Grains of paradise (famwisa) + two-zone charcoal finish elevating classic coastal snapper into a Fire & Feast hero.',
-      sources: ['Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Va Dunu Culinary Standards'],
     },
   },
   {
@@ -272,12 +272,12 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     pronunciation: 'ah-KOH-koh',
     language: 'Twi (Akan)',
     descriptor: 'Deeply marinated bone-in chicken infused with Va Dunu ginger-garlic base, aniseed, thyme, and two-zone smoke.',
-    family: 'Addae-Nuku Family Table',
+    family: 'Va Dunu Standard',
     part: 'Fish & Meat',
-    region: 'diaspora',
+    region: 'global-hub',
     regionLabel: 'Sunday Ghana Table & Backyard Grill',
     hostingRole: 'Hero',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-party-jollof.jpg',
     baseServings: 8,
     yieldText: '8 generous portions (about 4 lb chicken)',
@@ -307,7 +307,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 180,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         dependencyRecipeId: 'VD-002',
       },
       {
@@ -316,7 +316,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 8,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         pantryId: 'VD-I023',
       },
       {
@@ -325,7 +325,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 4,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Ground aniseed or curry powder (Ghanaian mild curry)',
@@ -333,7 +333,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 3,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Neutral oil',
@@ -341,7 +341,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 45,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fine salt',
@@ -349,7 +349,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 15,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -398,7 +398,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         'Many Ghanaian cooks gently steam chicken in its marinade 15 minutes before grilling or frying so joints are guaranteed cooked through.',
       vaDunuChoice:
         'Two-zone indirect-first grilling achieves smoky depth and shatteringly crisp skin in one clean workflow.',
-      sources: ['Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Va Dunu Culinary Standards'],
     },
   },
   {
@@ -409,12 +409,12 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     pronunciation: 'ah-POHN-cheh nahm',
     language: 'Twi (Akan)',
     descriptor: 'Fork-tender celebration goat braised in ginger, Scotch bonnet, prekese, and reduced tomato glaze, pressure-cooker or oven ready.',
-    family: 'Addae-Nuku Family Table',
+    family: 'Va Dunu Standard',
     part: 'Fish & Meat',
     region: 'national',
     regionLabel: 'Holiday & Milestone Hero',
     hostingRole: 'Hero',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-chichinga-fire.jpg',
     baseServings: 10,
     yieldText: '10 celebration servings (4 lb bone-in goat)',
@@ -442,7 +442,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 180,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         dependencyRecipeId: 'VD-002',
       },
       {
@@ -451,7 +451,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 360,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         dependencyRecipeId: 'VD-003',
       },
       {
@@ -477,7 +477,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         metricAmount: 15,
         metricUnit: 'g',
         optional: true,
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I005',
       },
       {
@@ -486,7 +486,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp + 2 leaves',
         metricAmount: 6,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Neutral oil (for browning)',
@@ -494,7 +494,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 45,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fine salt',
@@ -502,7 +502,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 15,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -549,7 +549,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         'Street-side styles deep-fry steamed goat before tossing with fresh pepper and onions (similar to peppered goat / asun).',
       vaDunuChoice:
         'Pressure-cooker + oven-glaze dual path making 16-to-30 guest holiday hosting completely calm.',
-      sources: ['Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Va Dunu Culinary Standards'],
     },
   },
   {
@@ -560,12 +560,12 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     pronunciation: 'GIZ-erd',
     language: 'Twi (Akan)',
     descriptor: 'Two-stage Ghanaian cookout delicacy: simmered fork-tender in aromatics first, then blistered over live charcoal.',
-    family: 'Addae-Nuku Family Table',
+    family: 'Va Dunu Standard',
     part: 'Fire Table',
-    region: 'diaspora',
+    region: 'global-hub',
     regionLabel: 'Accra Lounge & Va Dunu Fire Table',
     hostingRole: 'Arrival Bite',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-chichinga-fire.jpg',
     baseServings: 8,
     yieldText: '16 skewers (8 sharing portions)',
@@ -594,7 +594,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 120,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         dependencyRecipeId: 'VD-002',
       },
       {
@@ -611,7 +611,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 45,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Dried thyme and bay leaf',
@@ -619,7 +619,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp + 1 leaf',
         metricAmount: 3,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fine salt',
@@ -627,7 +627,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 9,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -673,7 +673,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         'Also beloved sautéed with fried ripe plantain cubes into gizdodo / peppered gizzard platter.',
       vaDunuChoice:
         'Two-day make-ahead braise allowing 6-minute dramatic grill finish at cookouts.',
-      sources: ['Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Va Dunu Culinary Standards'],
     },
   },
   {
@@ -689,7 +689,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     region: 'national',
     regionLabel: 'National Street Breakfast & Celebration Sweet',
     hostingRole: 'Dessert',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-bofrot-nkatie.jpg',
     baseServings: 12,
     yieldText: 'About 24 golden spheres',
@@ -709,7 +709,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 480,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Granulated sugar',
@@ -718,7 +718,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         metricAmount: 150,
         metricUnit: 'g',
         prep: 'increase to 1 cup / 200 g for sweeter bakery style',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Instant dry yeast',
@@ -726,7 +726,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp (1 packet)',
         metricAmount: 7,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Freshly grated nutmeg',
@@ -734,7 +734,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 2.5,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fine salt',
@@ -742,7 +742,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 6,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Warm water (105 to 110 F)',
@@ -750,7 +750,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 355,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Evaporated milk (or warm water for dairy-free)',
@@ -758,7 +758,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 120,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Pure vanilla extract',
@@ -766,7 +766,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 5,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Neutral frying oil (3.5 to 4 inches deep)',
@@ -774,7 +774,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 1400,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -830,7 +830,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         'Evaporated milk and egg yield rich bakery-style Ghanaian bofrot; pure water makes lighter street puff-puff.',
       vaDunuChoice:
         'Evaporated-milk enriched dough with exact 345 to 350 F thermometer discipline for reliable golden centers.',
-      sources: ['The Duchez Kitchen', 'Food Sturvs', 'Addae-Nuku Family Manuscript v5.1'],
+      sources: ['The Duchez Kitchen', 'Food Sturvs', 'Va Dunu Culinary Standards'],
     },
   },
   {
@@ -846,7 +846,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     region: 'national',
     regionLabel: 'National Street Sweet & Hosting Dessert',
     hostingRole: 'Dessert',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-bofrot-nkatie.jpg',
     baseServings: 16,
     yieldText: '24 to 32 bite-size squares',
@@ -867,7 +867,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         metricAmount: 280,
         metricUnit: 'g',
         prep: 'lightly crushed into halves/coarse pieces (keep warm in 200 F oven)',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         pantryId: 'VD-I015',
       },
       {
@@ -876,7 +876,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 200,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Freshly grated nutmeg or pinch ground ginger',
@@ -885,7 +885,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         metricAmount: 0.5,
         metricUnit: 'g',
         optional: true,
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fine salt',
@@ -893,7 +893,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 1.5,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Neutral oil (for lightly oiling board, rolling pin, and chef’s knife)',
@@ -901,7 +901,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 15,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -956,7 +956,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         'Some cooks crush peanuts fine like halva; others keep half-nuts prominent for bold crunch.',
       vaDunuChoice:
         '280 g warm crushed peanuts to 200 g sugar with a pinch of salt and nutmeg for crisp balanced sweetness.',
-      sources: ['Ginger & Sea Salt', 'Sweet Adjeley', 'Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Ginger & Sea Salt', 'Sweet Adjeley', 'Va Dunu Culinary Standards'],
     },
   },
   {
@@ -972,7 +972,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     region: 'northern-savannah',
     regionLabel: 'Northern Zongo & National Dawn Breakfast',
     hostingRole: 'Arrival Bite',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-bofrot-nkatie.jpg',
     baseServings: 6,
     yieldText: '20 crisp koose + 6 bowls spiced millet koko',
@@ -993,7 +993,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         metricAmount: 360,
         metricUnit: 'g',
         prep: 'soaked 2 hr, rubbed vigorously to slip off all skins, rinsed clean',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         pantryId: 'VD-I014',
       },
       {
@@ -1011,7 +1011,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         metricAmount: 95,
         metricUnit: 'g',
         prep: 'whisked with 1 cup cold water (ferment overnight for classic tang)',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
       },
       {
         name: 'Fresh ginger, 6 whole cloves, 3 crushed hwentia pods, 1 small dried chile (for Koko)',
@@ -1019,7 +1019,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'inch ginger + spices',
         metricAmount: 65,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I025',
       },
       {
@@ -1029,7 +1029,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         metricAmount: 1180,
         metricUnit: 'ml',
         prep: '4 cups boiling for spice tea, 1 cup cold for millet slurry',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fine salt (for koose and pinch for koko)',
@@ -1037,7 +1037,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 7,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Neutral oil for frying koose (3 inches depth)',
@@ -1045,7 +1045,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 950,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -1115,7 +1115,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     region: 'coastal-ga',
     regionLabel: 'Coastal Ga & Zero-Waste Home Kitchen',
     hostingRole: 'Balance',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-kelewele-street.jpg',
     baseServings: 4,
     yieldText: '10 to 12 crisp pancakes',
@@ -1145,7 +1145,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 65,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Red onion, grated or finely minced',
@@ -1178,7 +1178,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp each',
         metricAmount: 2,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
       },
       {
         name: 'Fine salt',
@@ -1186,7 +1186,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 4,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Red palm oil or neutral oil (for shallow pan-frying)',
@@ -1194,7 +1194,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 60,
         metricUnit: 'ml',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
       },
     ],
     method: [
@@ -1244,10 +1244,10 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     descriptor: 'Va Dunu’s signature evening fire-table cocktail layering smoky mezcal, prekese-ginger syrup, grilled pineapple, and lime.',
     family: 'Va Dunu Signature',
     part: 'The Bar',
-    region: 'diaspora',
+    region: 'global-hub',
     regionLabel: 'The Va Dunu Bar Signature',
     hostingRole: 'Cocktail',
-    status: 'Research draft v0.2',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-sobolo-bar.jpg',
     baseServings: 8,
     yieldText: '8 cocktails (pre-batched or built to order)',
@@ -1259,7 +1259,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     promise:
       'Aromatic backyard embers in a rocks glass: crisp mineral mezcal, woody caramel prekese, sharp fresh ginger, bright pineapple, and a whisper of grains of paradise.',
     identityNote:
-      'Held in manuscript v5.1 for dedicated formula development, engineered here around Ghana’s aromatic prekese pod and grains of paradise to pair directly with live-fire chichinga and whole red snapper.',
+      'Engineered for the Va Dunu Bar around Ghana’s aromatic prekese pod and grains of paradise to pair directly with live-fire chichinga and whole red snapper.',
     ingredients: [
       {
         name: 'Espadín mezcal (or half mezcal, half reposado tequila)',
@@ -1267,7 +1267,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 480,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fresh pineapple juice (chilled)',
@@ -1291,7 +1291,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 160,
         metricUnit: 'ml',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I005',
       },
       {
@@ -1300,7 +1300,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 120,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fresh charred pineapple wedges or rosemary sprigs',
@@ -1345,8 +1345,8 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       variations:
         'Zero-proof version swaps mezcal for chilled ginger beer and smoked lapsang tea splash.',
       vaDunuChoice:
-        'Pre-batched evening fire-table cocktail honoring Manuscript v5.1’s zero-bottleneck bar rule.',
-      sources: ['Addae-Nuku Family Manuscript v5.1'],
+        'Pre-batched evening fire-table cocktail honoring Va Dunu’s zero-bottleneck bar rule.',
+      sources: ['Va Dunu Culinary Standards'],
     },
   },
   {
@@ -1362,7 +1362,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     region: 'coastal-ga',
     regionLabel: 'Coastal & Southern Ghana Refreshment',
     hostingRole: 'Zero-Proof Drink',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-sobolo-bar.jpg',
     baseServings: 10,
     yieldText: 'About 2.5 L chilled',
@@ -1382,7 +1382,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 360,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
       },
       {
         name: 'Filtered water (boiled and cooled cleanly)',
@@ -1390,7 +1390,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 2360,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Granulated sugar (for deep amber caramel)',
@@ -1398,7 +1398,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 200,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fresh ginger (optional warming note)',
@@ -1416,7 +1416,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         metricAmount: 120,
         metricUnit: 'ml',
         optional: true,
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -1475,7 +1475,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     region: 'northern-savannah',
     regionLabel: 'Northern Zongo & National Refreshment',
     hostingRole: 'Zero-Proof Drink',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-bofrot-nkatie.jpg',
     baseServings: 8,
     yieldText: 'About 2 L chilled',
@@ -1496,7 +1496,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         metricAmount: 200,
         metricUnit: 'g',
         prep: 'rinsed clean and soaked overnight in cool water, drained',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Fresh ginger root',
@@ -1514,7 +1514,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 3,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Grains of Selim (hwentia), lightly crushed',
@@ -1523,7 +1523,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         metricAmount: 2,
         metricUnit: 'g',
         optional: true,
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I025',
       },
       {
@@ -1532,7 +1532,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 30,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
       },
       {
         name: 'Granulated sugar or honey, to taste',
@@ -1540,7 +1540,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 150,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Cold filtered water',
@@ -1548,7 +1548,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 1650,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -1605,7 +1605,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     region: 'northern-savannah',
     regionLabel: 'Northern & Urban Ghana Favorite',
     hostingRole: 'Zero-Proof Drink',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-bofrot-nkatie.jpg',
     baseServings: 6,
     yieldText: '6 chilled glasses (about 1.5 L)',
@@ -1625,7 +1625,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 160,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
       },
       {
         name: 'Plain drinkable yogurt, kefir, or cultured buttermilk',
@@ -1633,7 +1633,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 950,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Evaporated milk or whole milk',
@@ -1641,7 +1641,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 240,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Granulated sugar or sweetened condensed milk, to taste',
@@ -1649,7 +1649,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 70,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Pure vanilla extract and pinch grated nutmeg',
@@ -1657,7 +1657,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp + pinch',
         metricAmount: 5,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Pinch fine salt',
@@ -1665,7 +1665,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 1,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [

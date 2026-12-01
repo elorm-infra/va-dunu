@@ -1,19 +1,27 @@
-# Va Dunu: The Ghana Table
+# Va Dunu: The Ghanaian Culinary Operating Platform
 
-**Cook with intention. Serve with generosity. Gather often.**
+A software-defined culinary operating platform built to turn anyone into a confident Ghanaian home cook while scaling globally through shelf-stable meal kits, high-margin cookware, pantry foundations, and certified local partner fulfillment.
 
-Va Dunu (Ewe: *"Come and eat!"*) converts the Addae-Nuku Family's *Va Dunu: The Ghana Table* manuscript (`v5.1`) and deep Ghanaian regional culinary research into an installable, offline-capable web application for kitchens worldwide.
+## Platform Architecture
 
-## Features
+1. **Interactive Cook Engine (47 Ghanaian Meals)**
+   - Pick any dish, set exact guest count (`1` to `40`), and switch live between **From Scratch** and **Va Dunu Box Kit Express** mode.
+   - Auto-localizes measurements (U.S. customary vs. Metric) and supermarket substitution guidance based on selected Global Hub (`United States`, `Australia`, `United Kingdom`, `Canada`, `European Union`, `Ghana`).
+   - Full-screen **Voice-Guided Kitchen OS** with Web Speech step read-aloud, concurrent kitchen timers with chime, Screen Wake Lock, sensory checkpoints, and instant mid-cook **Pot Rescue** troubleshooting.
 
-- **47 Authentic Ghanaian Recipes** across 8 chapters: Foundations (`VD-001` Black Shito, `VD-002` House Seasoning Base, `VD-003` Tomato Stew Base, `VD-004` Green Kpakpo Shito, `VD-006` Kelewele Spice Paste, `VD-007` Chichinga Seasoning, `VD-008` Sobolo Concentrate), Rice & Beans, Starches & Sides, Soups & Stews, Fish & Meat, Street Food & Sweets, Fire Table, and The Bar (Zero-Proof First + Signature Cocktails).
-- **Live Scaling & Kitchen Workbench**: Dynamic `0.5x` to `3x` scaling in U.S. customary and metric units, clickable foundation dependencies, expandable diaspora substitution ladders (*Preferred*, *Acceptable*, *Emergency*), sensory checkpoints, failure-mode rescue tables, and built-in multi-timer dock with chime.
-- **Hands-Free Cook Mode**: Full-screen distraction-free cooking view with Screen Wake Lock API, keyboard step navigation, live timers, and ingredient checklists.
-- **Six Complete Hosting Playbooks + Custom Menu Architect**: Interactive guest sliders (6 to 36 guests), live arrival-time workback clock calculators, checkable timelines, one-click Market List bundling grouped by store section, and persisted After-Action Reviews.
-- **Interactive Culinary Atlas of Ghana & 28-Term Pronunciation Glossary**: Custom regional map spanning Northern Savannah, Ashanti Forest, Volta / Ewe Coast, Greater Accra / Ga Coast, Central / Fante Coast, and the Diaspora Kitchen, paired with Web Speech audio pronunciation.
-- **30-Item Pantry Encyclopedia, 12 Technique Guides & Personal Test Kitchen Log**: Private browser-persisted scoring and locking (`Retest` -> `Provisional Pass` -> `Family Locked`).
+2. **Commerce: Meal Kits in a Box, Pantry Bases & High-Margin Cookware**
+   - Interactive **Meal-Kit-in-a-Box Configurator** (*Party Jollof Box*, *Complete Waakye Feast*, *Chichinga Live-Fire & Kelewele Kit*, *Red Red & Plantain Night*, *Banku & Coastal Grill*, *Palm-Nut & Groundnut Sunday Soup Kit*) with Home, Party, and Partner Bulk supply tiers.
+   - Shelf-stable **Pantry Foundations** (*Slow-Reduced Tomato Stew Base*, *Mahogany Black Shito*, *Ruby Sobolo Botanical Concentrate*, *Volta Zomi Palm Oil*, *Ghana Botanical Spice Vault*).
+   - **High-Margin Signature Cookware** (*Wide-Floor 7.5 qt Jollof Dutch Oven*, *Volta Ribbed Earthenware Asanka & Tapoli Set*, *Two-Zone Chichinga & Whole Fish Fire Kit*, *Banku Ta Hardwood Paddle & Crisp-Fry Rack*).
 
-## Local Development & Deployment
+3. **Global Hosting & Certified Partner Fulfillment OS**
+   - Host `10` to `100` guests across global hubs (*Sydney, Melbourne, London, Washington DC, Atlanta, Toronto, Berlin, Accra*) via **DIY + Bulk Supply Box**, **Certified Partner Drop-Off**, or **Certified Partner Live-Fire Chef**.
+   - Interactive **Partner & Global Logistics Console** modeling regional expansion unit economics (GMV, Bulk Ingredient Supply Revenue, 12% Platform Ops Fee, Local Certified Partner Payouts), live fulfillment QA dispatch tracking, and Partner Kitchen onboarding.
+
+4. **Culinary Atlas, Pantry Encyclopedia & Technique Handbook**
+   - Interactive SVG regional map of Ghana, 28-term Ewe/Twi/Ga/Fante/Hausa pronunciation glossary with audio, 30-ingredient substitution encyclopedia, and 12 core culinary techniques.
+
+## Run Locally & Deploy
 
 ```bash
 npm install
@@ -21,4 +29,4 @@ npm run dev
 npm run build
 ```
 
-Includes `.github/workflows/deploy.yml` for one-click GitHub Pages deployment and works out of the box on Vercel, Netlify, or Cloudflare Pages (`dist/` output with relative `./` asset paths and PWA manifest).
+Configured with `base: './'`, PWA offline service worker, and `.github/workflows/deploy.yml` for GitHub Pages, Vercel, or Netlify deployment.

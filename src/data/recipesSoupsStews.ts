@@ -14,7 +14,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     region: 'forest-akan',
     regionLabel: 'National & Ashanti Classic',
     hostingRole: 'Hero',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-soups-fufu.jpg',
     baseServings: 6,
     yieldText: '6 deep soup bowls (about 2.5 L)',
@@ -43,7 +43,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 120,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         dependencyRecipeId: 'VD-002',
       },
       {
@@ -62,7 +62,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricAmount: 220,
         metricUnit: 'g',
         prep: 'stems removed, left whole',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I031',
       },
       {
@@ -90,7 +90,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 32,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Prekese pod (Aidan fruit)',
@@ -100,7 +100,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricUnit: 'g',
         prep: 'washed and bruised',
         optional: true,
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I005',
       },
       {
@@ -118,7 +118,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 12,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -172,7 +172,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         'Coastal cooks swap goat for fresh snapper and smoked mackerel (cooking only 25 minutes total); Ashanti kitchens prize turkey berries (abeduru) and akokobesa basil.',
       vaDunuChoice:
         'Uses VD-002 House Seasoning Base plus whole garden eggs and strained puree for silky, bright broth clarity.',
-      sources: ['Addae-Nuku Family Manuscript v5.1', 'Ghanaian Culinary Canon'],
+      sources: ['Va Dunu Culinary Standards', 'Ghanaian Culinary Canon'],
     },
   },
   {
@@ -188,7 +188,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     region: 'forest-akan',
     regionLabel: 'National Sunday Favorite',
     hostingRole: 'Hero',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-soups-fufu.jpg',
     baseServings: 6,
     yieldText: '6 generous soup bowls (about 2.6 L)',
@@ -217,7 +217,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricAmount: 255,
         metricUnit: 'g',
         prep: 'ingredients list strictly peanuts (and salt)',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         pantryId: 'VD-I015',
       },
       {
@@ -226,7 +226,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 120,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         dependencyRecipeId: 'VD-002',
       },
       {
@@ -243,7 +243,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 32,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Yellow onion',
@@ -268,7 +268,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricAmount: 170,
         metricUnit: 'g',
         optional: true,
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I003',
       },
       {
@@ -277,7 +277,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 12,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -337,7 +337,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         'Chicken + smoked mackerel is classic Sunday fare; goat, smoked turkey, or mushrooms/tofu adapt seamlessly.',
       vaDunuChoice:
         'Separate 12-minute peanut paste pre-cook guarantees silky texture and clean oil break on any home stove.',
-      sources: ['Soulfood.nl', 'Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Soulfood.nl', 'Va Dunu Culinary Standards'],
     },
   },
   {
@@ -353,7 +353,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     region: 'forest-akan',
     regionLabel: 'Forest Belt & Volta (De Detsi)',
     hostingRole: 'Hero',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-soups-fufu.jpg',
     baseServings: 8,
     yieldText: '8 generous soup bowls (about 3 L)',
@@ -373,7 +373,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: '800-g can',
         metricAmount: 800,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
       },
       {
         name: 'Bone-in goat meat and/or beef oxtail',
@@ -389,7 +389,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 120,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         dependencyRecipeId: 'VD-002',
       },
       {
@@ -399,7 +399,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricAmount: 28,
         metricUnit: 'g',
         prep: 'scrubbed and bruised open at the ridges',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I005',
       },
       {
@@ -433,7 +433,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'oz',
         metricAmount: 340,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I003',
       },
       {
@@ -451,7 +451,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 20,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I002',
       },
       {
@@ -460,7 +460,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 12,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -530,12 +530,12 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     pronunciation: 'FEH-tree DEH-tsee',
     language: 'Ewe',
     descriptor: 'Volta Region’s vibrant emerald okra soup rich with blue crab, smoked fish, zomi palm oil, and silky draw for Akple.',
-    family: 'Addae-Nuku Family Table',
+    family: 'Va Dunu Standard',
     part: 'Soups & Stews',
     region: 'volta-ewe',
     regionLabel: 'Volta Region & Ewe Family Heritage',
     hostingRole: 'Hero',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-fetri-akple.jpg',
     baseServings: 6,
     yieldText: '6 generous bowls',
@@ -564,7 +564,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'oz',
         metricAmount: 280,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I003',
       },
       {
@@ -591,7 +591,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricAmount: 80,
         metricUnit: 'ml',
         optional: true,
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I001',
       },
       {
@@ -600,7 +600,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 120,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         dependencyRecipeId: 'VD-002',
       },
       {
@@ -611,7 +611,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricUnit: 'g',
         prep: 'rinsed lightly',
         optional: true,
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I026',
       },
       {
@@ -620,7 +620,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 20,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I002',
       },
       {
@@ -631,7 +631,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricUnit: 'g',
         prep: 'optional pinch to boost vibrant green color and silky draw',
         optional: true,
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I028',
       },
       {
@@ -649,7 +649,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 9,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -705,7 +705,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         'Prepared oil-free (seafood stock forward), tinted gold with zomi palm oil, or enriched with braised beef/wele and garden eggs.',
       vaDunuChoice:
         'Two-wave ginger-aromatic addition (inspired by Ewe practice) and split-cut okra (chopped for draw + coins for crisp bite).',
-      sources: ['Ndudu by Fafa', 'BetumiBlog', 'TasteAtlas', 'Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Ndudu by Fafa', 'BetumiBlog', 'TasteAtlas', 'Va Dunu Culinary Standards'],
     },
   },
   {
@@ -721,7 +721,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     region: 'forest-akan',
     regionLabel: 'Forest Belt & National Classic',
     hostingRole: 'Balance',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-kontomire-ampesi.jpg',
     baseServings: 6,
     yieldText: '6 hearty servings',
@@ -741,7 +741,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'lb',
         metricAmount: 450,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I019',
         substitution: {
           preferred: 'Fresh or frozen Ghanaian cocoyam (kontomire) leaves',
@@ -757,7 +757,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricAmount: 90,
         metricUnit: 'g',
         prep: 'stirred with 1/2 cup warm water into thick paste',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I018',
       },
       {
@@ -766,7 +766,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 120,
         metricUnit: 'ml',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I001',
       },
       {
@@ -801,7 +801,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'oz',
         metricAmount: 280,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I003',
       },
       {
@@ -811,7 +811,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricAmount: 25,
         metricUnit: 'g',
         optional: true,
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I027',
       },
       {
@@ -820,7 +820,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 6,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -874,7 +874,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         'Ewe and Akan cooks also grind steamed kontomire with roasted turkey berries, palm oil, and salted eggs into raw-style Kontomire Abom in an asanka.',
       vaDunuChoice:
         'Explicit collard + spinach substitution ratio protecting real leafy texture for diaspora cooks.',
-      sources: ['Ginger & Sea Salt', 'Biscuits & Ladles', 'Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Ginger & Sea Salt', 'Biscuits & Ladles', 'Va Dunu Culinary Standards'],
     },
   },
   {
@@ -890,7 +890,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     region: 'national',
     regionLabel: 'National Ampesi & Rice Companion',
     hostingRole: 'Balance',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-kontomire-ampesi.jpg',
     baseServings: 6,
     yieldText: '6 servings',
@@ -911,7 +911,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricAmount: 680,
         metricUnit: 'g',
         prep: 'stems removed, halved',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I031',
       },
       {
@@ -920,7 +920,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 80,
         metricUnit: 'ml',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I001',
       },
       {
@@ -945,7 +945,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 60,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         dependencyRecipeId: 'VD-002',
       },
       {
@@ -956,7 +956,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricUnit: 'g',
         prep: 'soak koobi 20 min to moderate salt; flake fish',
         optional: true,
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I027',
       },
       {
@@ -965,7 +965,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 4,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -1013,7 +1013,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         'Some households swirl in beaten eggs or agushie curds for extra richness.',
       vaDunuChoice:
         'Clear peeled Japanese/Thai eggplant substitute guidance preserving delicate sweetness when fresh garden eggs are out of season.',
-      sources: ['Peace Corps Ghana Nutritional Handbook', 'Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Peace Corps Ghana Nutritional Handbook', 'Va Dunu Culinary Standards'],
     },
   },
   {
@@ -1029,7 +1029,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     region: 'northern-savannah',
     regionLabel: 'Northern & Savannah (Ademe in Volta)',
     hostingRole: 'Balance',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-fetri-akple.jpg',
     baseServings: 6,
     yieldText: '6 bowls (about 1.5 L)',
@@ -1050,7 +1050,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricAmount: 400,
         metricUnit: 'g',
         prep: 'finely chopped',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
       },
       {
         name: 'Filtered water',
@@ -1058,7 +1058,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 950,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Dawadawa (fermented locust bean)',
@@ -1067,7 +1067,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricAmount: 14,
         metricUnit: 'g',
         prep: 'crushed smooth',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I004',
       },
       {
@@ -1076,7 +1076,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 30,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I003',
       },
       {
@@ -1085,7 +1085,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 1,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I028',
       },
       {
@@ -1102,7 +1102,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 6,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -1163,7 +1163,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     region: 'forest-akan',
     regionLabel: 'Ashanti Region (Kumasi Signature)',
     hostingRole: 'Hero',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-kontomire-ampesi.jpg',
     baseServings: 6,
     yieldText: '6 vibrant soup bowls',
@@ -1183,7 +1183,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'lb',
         metricAmount: 450,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I019',
       },
       {
@@ -1194,7 +1194,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricUnit: 'g',
         prep: 'stems removed, rinsed',
         optional: true,
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I030',
       },
       {
@@ -1203,7 +1203,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'oz',
         metricAmount: 340,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I003',
       },
       {
@@ -1221,7 +1221,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'piece',
         metricAmount: 45,
         metricUnit: 'g',
-        marketSection: 'Ghanaian & International Market',
+        marketSection: 'African & International Grocer',
         pantryId: 'VD-I027',
       },
       {
@@ -1246,7 +1246,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'tsp',
         metricAmount: 6,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -1304,12 +1304,12 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     pronunciation: 'KORND beef stoo',
     language: 'Twi (Akan)',
     descriptor: 'Beloved everyday tomato stew folded with savory corned beef and fluffy ribbons of egg, built on VD-003.',
-    family: 'Addae-Nuku Family Table',
+    family: 'Va Dunu Standard',
     part: 'Soups & Stews',
-    region: 'diaspora',
+    region: 'global-hub',
     regionLabel: 'Everyday Ghana & Diaspora Pantry',
     hostingRole: 'Hero',
-    status: 'Research verified v1.0',
+    status: 'Va Dunu Verified',
     featuredImage: './images/dish-party-jollof.jpg',
     baseServings: 4,
     yieldText: '4 generous bowls',
@@ -1329,7 +1329,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 480,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
         dependencyRecipeId: 'VD-003',
       },
       {
@@ -1339,7 +1339,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricAmount: 340,
         metricUnit: 'g',
         prep: 'broken gently into rustic chunks',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Large eggs, lightly beaten with pinch of black pepper',
@@ -1347,7 +1347,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'eggs',
         metricAmount: 200,
         metricUnit: 'g',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
       {
         name: 'Red onion, thinly sliced',
@@ -1371,7 +1371,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 60,
         metricUnit: 'ml',
-        marketSection: 'Pantry & Supermarket',
+        marketSection: 'Supermarket Pantry',
       },
     ],
     method: [
@@ -1417,7 +1417,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         'Equally popular made purely as Ghana Egg Stew (using 6 to 8 eggs without beef) or with canned sardines.',
       vaDunuChoice:
         'Built directly onto VD-003 Tomato Stew Base to showcase modular weeknight speed.',
-      sources: ['Addae-Nuku Family Manuscript v5.1'],
+      sources: ['Va Dunu Culinary Standards'],
     },
   },
 ];

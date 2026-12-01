@@ -1,16 +1,24 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, Flame, Search } from 'lucide-react';
-import { ALL_RECIPES, FEATURED_SPREAD_IDS, RECIPE_BY_ID } from '../data/recipes';
-import { HOSTING_PLAYBOOKS } from '../data/playbooks';
-import type { BookPart, GhanaRegionId, HeatLevel, Recipe, RecipeFamily } from '../types/cookbook';
+import { ArrowRight, Flame, Package, Search, ShoppingBag } from 'lucide-react';
+import { formatHubPrice, GLOBAL_HUBS, STORE_PRODUCTS } from '../data/commerce';
+import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
+import type {
+  BookPart,
+  CartItem,
+  GhanaRegionId,
+  GlobalHub,
+  HeatLevel,
+  RecipeFamily,
+} from '../types/cookbook';
 import { formatMinutesReadable } from '../utils/formatters';
 import type { AppSection } from './SiteHeader';
 
 interface HomeViewProps {
+  hub: GlobalHub;
+  onLaunchMeal: (recipeId: string, guests: number, mode: 'scratch' | 'kit') => void;
   onSelectRecipe: (recipeId: string) => void;
   onNavigate: (section: AppSection) => void;
-  onOpenPlaybook: (playbookId: string) => void;
-  testVerdicts: Record<string, string>;
+  onAddToCart: (item: Omit<CartItem, 'id'>) => void;
 }
 
 const BOOK_PARTS: ('All' | BookPart)[] = [
@@ -28,25 +36,45 @@ const BOOK_PARTS: ('All' | BookPart)[] = [
 const FAMILIES: ('All' | RecipeFamily)[] = [
   'All',
   'Ghana Canon',
-  'Addae-Nuku Family Table',
+  'Va Dunu Standard',
   'Va Dunu Signature',
 ];
 
 export function HomeView({
+  hub,
+  onLaunchMeal,
   onSelectRecipe,
   onNavigate,
-  onOpenPlaybook,
-  testVerdicts,
+  onAddToCart,
 }: HomeViewProps) {
+  // Interactive Hero Meal Launcher state
+  const [launcherDishId, setLauncherDishId] = useState('VD-009');
+  const [launcherGuests, setLauncherGuests] = useState(6);
+  const [launcherMode, setLauncherMode] = useState<'scratch' | 'kit'>('kit');
+
+  // Full Cook Engine filter state
   const [query, setQuery] = useState('');
   const [selectedPart, setSelectedPart] = useState<'All' | BookPart>('All');
   const [selectedFamily, setSelectedFamily] = useState<'All' | RecipeFamily>('All');
   const [selectedRegion, setSelectedRegion] = useState<'all' | GhanaRegionId>('all');
   const [selectedHeat, setSelectedHeat] = useState<'all' | HeatLevel>('all');
+  const [kitOnly, setKitOnly] = useState(false);
 
-  const leadRecipe = RECIPE_BY_ID[FEATURED_SPREAD_IDS.lead];
-  const sideRecipes = FEATURED_SPREAD_IDS.sideStack.map((id) => RECIPE_BY_ID[id]).filter(Boolean);
-  const galleryRecipes = FEATURED_SPREAD_IDS.galleryRow.map((id) => RECIPE_BY_ID[id]).filter(Boolean);
+  const selectedLauncherRecipe = RECIPE_BY_ID[launcherDishId] || ALL_RECIPES[0];
+  const kitAvailableForLauncher = Boolean(selectedLauncherRecipe?.kitMode);
+
+  // Showcase 6 distinct products with unique photographs (3 Kits + 1 Pantry + 2 High-Margin Cookware)
+  const featuredCommerce = useMemo(
+    () => [
+      STORE_PRODUCTS.find((p) => p.id === 'KIT-JOLLOF')!,
+      STORE_PRODUCTS.find((p) => p.id === 'KIT-WAAKYE')!,
+      STORE_PRODUCTS.find((p) => p.id === 'KIT-CHICHINGA')!,
+      STORE_PRODUCTS.find((p) => p.id === 'GEAR-ASANKA')!,
+      STORE_PRODUCTS.find((p) => p.id === 'PANTRY-SOBOLO')!,
+      STORE_PRODUCTS.find((p) => p.id === 'GEAR-BANKUTA')!,
+    ],
+    []
+  );
 
   const filteredRecipes = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -55,143 +83,229 @@ export function HomeView({
       if (selectedFamily !== 'All' && r.family !== selectedFamily) return false;
       if (selectedRegion !== 'all' && r.region !== selectedRegion) return false;
       if (selectedHeat !== 'all' && r.heat !== selectedHeat) return false;
+      if (kitOnly && !r.kitMode) return false;
       if (!q) return true;
       return (
         r.title.toLowerCase().includes(q) ||
         (r.localName && r.localName.toLowerCase().includes(q)) ||
         r.descriptor.toLowerCase().includes(q) ||
-        r.regionLabel.toLowerCase().includes(q) ||
         r.ingredients.some((i) => i.name.toLowerCase().includes(q))
       );
     });
-  }, [query, selectedPart, selectedFamily, selectedRegion, selectedHeat]);
+  }, [query, selectedPart, selectedFamily, selectedRegion, selectedHeat, kitOnly]);
 
-  const scrollToCatalog = () => {
-    document.getElementById('recipe-catalog')?.scrollIntoView({ behavior: 'smooth' });
+  const handleLauncherSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const resolvedMode = launcherMode === 'kit' && kitAvailableForLauncher ? 'kit' : 'scratch';
+    onLaunchMeal(launcherDishId, launcherGuests, resolvedMode);
   };
 
   return (
     <main>
-      {/* Monumental Full-Bleed Hero Bleeding to y = 0 */}
-      <section className="hero-stage" aria-label="Introduction">
-        <div className="hero-backdrop">
+      {/* Monumental Volta Forest + Full-Bleed Culinary OS Hero with Wide Interactive Meal Launcher */}
+      <section className="hero-os" aria-label="Va Dunu culinary operating platform">
+        <div className="hero-os-backdrop">
           <img
             src="./images/hero-ghana-table.jpg"
-            alt="Ghanaian feast featuring Party Jollof in a black clay pot, charred beef chichinga skewers, fried kelewele, black and green shito, and chilled ruby sobolo on dark wood"
+            alt="Ghanaian feast featuring Party Jollof, charred chichinga skewers, kelewele, black and green shito, and chilled ruby sobolo"
           />
-          <div className="hero-scrim" />
+          <div className="hero-os-scrim" />
         </div>
 
-        <div className="container">
-          <div className="hero-content">
-            <h1 className="hero-title">Va Dunu</h1>
+        <div className="container hero-os-inner">
+          <div className="hero-copy-block">
+            <h1 className="hero-title">Cook Ghana anywhere</h1>
             <p className="hero-lead">
-              Come and eat. Forty-seven authentic Ghanaian recipes, six complete hosting playbooks,
-              and the culinary atlas of the Ghana table.
+              Pick a meal, set your guest count, and cook with guided timers from scratch or with
+              Va Dunu box kits. Built to scale Ghanaian food worldwide.
             </p>
-            <button type="button" className="btn-primary" onClick={scrollToCatalog}>
-              Explore the kitchen
-              <ArrowRight size={18} />
-            </button>
           </div>
+
+          <form className="cook-launcher-bar" onSubmit={handleLauncherSubmit}>
+            <div className="launcher-field">
+              <label htmlFor="launcher-dish" className="launcher-label">
+                Choose a Ghanaian meal
+              </label>
+              <select
+                id="launcher-dish"
+                className="launcher-select"
+                value={launcherDishId}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setLauncherDishId(nextId);
+                  if (!RECIPE_BY_ID[nextId]?.kitMode) {
+                    setLauncherMode('scratch');
+                  }
+                }}
+              >
+                {ALL_RECIPES.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.title} {r.kitMode ? '(Box Kit Ready)' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="launcher-field">
+              <span className="launcher-label">People eating</span>
+              <div className="launcher-stepper" role="group" aria-label="Number of people">
+                <button
+                  type="button"
+                  onClick={() => setLauncherGuests((g) => Math.max(1, g - 1))}
+                  aria-label="Decrease guests"
+                >
+                  -
+                </button>
+                <span>
+                  {launcherGuests} {launcherGuests === 1 ? 'person' : 'people'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setLauncherGuests((g) => Math.min(40, g + 1))}
+                  aria-label="Increase guests"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div className="launcher-field">
+              <span className="launcher-label">Cooking track</span>
+              <div className="launcher-mode-toggle" role="group" aria-label="Cooking mode">
+                <button
+                  type="button"
+                  className={launcherMode === 'kit' && kitAvailableForLauncher ? 'active' : ''}
+                  disabled={!kitAvailableForLauncher}
+                  style={{ opacity: kitAvailableForLauncher ? 1 : 0.45 }}
+                  onClick={() => setLauncherMode('kit')}
+                >
+                  Box kit
+                </button>
+                <button
+                  type="button"
+                  className={launcherMode === 'scratch' || !kitAvailableForLauncher ? 'active' : ''}
+                  onClick={() => setLauncherMode('scratch')}
+                >
+                  From scratch
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" className="btn-primary">
+              Start cooking
+              <ArrowRight size={17} />
+            </button>
+          </form>
         </div>
       </section>
 
-      <div className="kente-hairline" aria-hidden="true" />
-
-      {/* Asymmetric Signature Table Spread (4 Unique Photographs) */}
-      <section className="section" aria-labelledby="spread-heading">
+      {/* Pillar 2 Showcase: Meal Kits in a Box, Pantry Foundations & High-Margin Cookware */}
+      <section className="section" aria-labelledby="kits-showcase-heading">
         <div className="container">
           <div className="section-header">
             <div>
-              <h2 id="spread-heading" className="section-heading">
-                Cook with intention, serve with generosity
+              <h2 id="kits-showcase-heading" className="section-heading">
+                Meal kits, pantry bases, and engineered cookware
               </h2>
               <p className="section-intro">
-                From the Addae-Nuku family table to kitchens everywhere: foundational stews,
-                coastal charcoal grills, Volta okra soups, and celebratory rice dishes with clear
-                sensory checkpoints.
+                Skip three-hour reductions with shelf-stable Ghanaian stew bases, spice kits, and
+                cookware shipped through our {hub.name} distribution hub ({hub.currencyCode}).
               </p>
             </div>
+            <button type="button" className="btn-primary" onClick={() => onNavigate('shop')}>
+              Shop all kits and cookware
+              <ArrowRight size={16} />
+            </button>
           </div>
 
-          <div className="editorial-spread">
-            {leadRecipe && (
-              <button
-                type="button"
-                className="spread-feature"
-                onClick={() => onSelectRecipe(leadRecipe.id)}
-              >
-                <div className="spread-feature-media">
-                  <img
-                    src={leadRecipe.featuredImage}
-                    alt={leadRecipe.title}
-                    loading="eager"
-                  />
-                </div>
-                <div className="spread-feature-body">
-                  <div className="meta-line tabular">
-                    {leadRecipe.id} · {leadRecipe.family} · {formatMinutesReadable(leadRecipe.totalMinutes)}
+          <div className="product-grid">
+            {featuredCommerce.map((product) => (
+              <article key={product.id} className="product-item">
+                <div>
+                  <div className="product-media" style={{ marginBottom: '0.9rem' }}>
+                    <img src={product.image} alt={product.name} loading="lazy" />
                   </div>
-                  <h3
-                    className="subheading"
-                    style={{ fontSize: '1.35rem', marginTop: '0.35rem', marginBottom: '0.45rem' }}
-                  >
-                    {leadRecipe.title}
-                  </h3>
-                  <p className="prose-muted" style={{ margin: 0 }}>
-                    {leadRecipe.promise}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '1rem' }}>
+                    <h3 className="subheading">{product.name}</h3>
+                    <span className="product-price">{formatHubPrice(product.priceUsd, hub)}</span>
+                  </div>
+                  <div className="meta-line" style={{ marginTop: '0.2rem' }}>
+                    {product.category} · {product.timeSavedLabel || product.servingsOrSize}
+                  </div>
+                  <p className="recipe-row-desc" style={{ marginTop: '0.5rem' }}>
+                    {product.tagline}
                   </p>
                 </div>
-              </button>
-            )}
 
-            <div className="spread-stack">
-              {sideRecipes.map((dish: Recipe) => (
-                <button
-                  key={dish.id}
-                  type="button"
-                  className="spread-mini"
-                  onClick={() => onSelectRecipe(dish.id)}
-                >
-                  <div className="spread-mini-media">
-                    <img src={dish.featuredImage} alt={dish.title} loading="lazy" />
-                  </div>
-                  <div>
-                    <div className="meta-line tabular">
-                      {dish.regionLabel} · {formatMinutesReadable(dish.totalMinutes)}
-                    </div>
-                    <h3 className="subheading" style={{ marginTop: '0.25rem', marginBottom: '0.3rem' }}>
-                      {dish.title}
-                    </h3>
-                    <p className="recipe-row-desc">{dish.descriptor}</p>
-                  </div>
-                </button>
-              ))}
-            </div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() =>
+                      onAddToCart({
+                        productId: product.id,
+                        name: product.name,
+                        category: product.category,
+                        variantLabel: product.servingsOrSize,
+                        unitPriceUsd: product.priceUsd,
+                        quantity: 1,
+                        image: product.image,
+                      })
+                    }
+                  >
+                    <ShoppingBag size={14} />
+                    Add to bag
+                  </button>
+
+                  {product.linkedRecipeIds[0] && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onLaunchMeal(
+                          product.linkedRecipeIds[0],
+                          6,
+                          RECIPE_BY_ID[product.linkedRecipeIds[0]]?.kitMode ? 'kit' : 'scratch'
+                        )
+                      }
+                      style={{
+                        border: 0,
+                        background: 'transparent',
+                        padding: 0,
+                        color: 'var(--accent)',
+                        fontSize: 'var(--text-sm)',
+                        fontWeight: 600,
+                      }}
+                    >
+                      Open cook flow
+                    </button>
+                  )}
+                </div>
+              </article>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Complete 41-Recipe Architectural Directory */}
-      <section id="recipe-catalog" className="section section-surface" aria-labelledby="catalog-heading">
+      {/* Pillar 1 Deep Catalog: Complete 47-Meal Interactive Cook Engine */}
+      <section id="cook-catalog" className="section section-surface" aria-labelledby="engine-heading">
         <div className="container">
           <div className="section-header">
             <div>
-              <h2 id="catalog-heading" className="section-heading">
-                The complete Ghana cookbook
+              <h2 id="engine-heading" className="section-heading">
+                Turn any kitchen into a Ghanaian kitchen
               </h2>
               <p className="section-intro">
-                Search by dish, local Ewe, Twi, or Ga name, or ingredient. Every recipe scales live
-                between U.S. and metric measures and opens in hands-free cook mode.
+                Every one of our forty-seven Ghanaian dishes scales cleanly to your guest count,
+                converts automatically to {hub.defaultUnit === 'metric' ? 'metric' : 'U.S.'} measures
+                for {hub.name}, and pairs step-by-step timers with real-time rescue fixes.
               </p>
             </div>
             <div className="meta-line tabular">
-              Showing {filteredRecipes.length} of {ALL_RECIPES.length} recipes
+              Showing {filteredRecipes.length} of {ALL_RECIPES.length} meals
             </div>
           </div>
 
-          <div className="tab-strip" role="tablist" aria-label="Cookbook chapters">
+          <div className="tab-strip" role="tablist" aria-label="Meal categories">
             {BOOK_PARTS.map((part) => (
               <button
                 key={part}
@@ -209,20 +323,20 @@ export function HomeView({
           <div className="filter-bar">
             <div className="search-field">
               <Search size={16} />
-              <label htmlFor="recipe-search" className="sr-only">
-                Search recipes or ingredients
+              <label htmlFor="meal-search" className="sr-only">
+                Search Ghanaian meals or ingredients
               </label>
               <input
-                id="recipe-search"
+                id="meal-search"
                 type="search"
                 className="search-input"
-                placeholder="Search shito, waakye, banku, prekese, tilapia..."
+                placeholder="Search jollof, waakye, banku, tilapia, shito, sobolo..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
             </div>
 
-            <div className="segmented-control" role="group" aria-label="Recipe family">
+            <div className="segmented-control" role="group" aria-label="Culinary classification">
               {FAMILIES.map((fam) => (
                 <button
                   key={fam}
@@ -230,11 +344,7 @@ export function HomeView({
                   className={`segmented-option ${selectedFamily === fam ? 'active' : ''}`}
                   onClick={() => setSelectedFamily(fam)}
                 >
-                  {fam === 'Addae-Nuku Family Table'
-                    ? 'Family Table'
-                    : fam === 'Va Dunu Signature'
-                      ? 'Signature'
-                      : fam}
+                  {fam === 'Va Dunu Standard' ? 'Standard' : fam === 'Va Dunu Signature' ? 'Signature' : fam}
                 </button>
               ))}
             </div>
@@ -246,12 +356,12 @@ export function HomeView({
               onChange={(e) => setSelectedRegion(e.target.value as 'all' | GhanaRegionId)}
             >
               <option value="all">All regions</option>
-              <option value="national">National standard</option>
-              <option value="coastal-ga">Greater Accra & Ga Coast</option>
-              <option value="volta-ewe">Volta Region & Ewe</option>
-              <option value="forest-akan">Ashanti & Forest Belt</option>
-              <option value="northern-savannah">Northern & Savannah</option>
-              <option value="diaspora">Diaspora & Va Dunu Table</option>
+              <option value="national">National</option>
+              <option value="coastal-ga">Greater Accra & Ga</option>
+              <option value="volta-ewe">Volta & Ewe</option>
+              <option value="forest-akan">Ashanti & Forest</option>
+              <option value="northern-savannah">Northern Savannah</option>
+              <option value="global-hub">Global Kitchens</option>
             </select>
 
             <select
@@ -261,170 +371,129 @@ export function HomeView({
               onChange={(e) => setSelectedHeat(e.target.value as 'all' | HeatLevel)}
             >
               <option value="all">Any heat</option>
-              <option value="None">No chile heat</option>
-              <option value="Mild">Mild warmth</option>
-              <option value="Medium">Medium heat</option>
+              <option value="None">No heat</option>
+              <option value="Mild">Mild</option>
+              <option value="Medium">Medium</option>
               <option value="Medium-Hot">Medium-hot</option>
-              <option value="Hot">Hot</option>
             </select>
+
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                fontSize: 'var(--text-sm)',
+                fontWeight: 500,
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={kitOnly}
+                onChange={(e) => setKitOnly(e.target.checked)}
+                style={{ accentColor: 'var(--accent)' }}
+              />
+              Box kit express only
+            </label>
           </div>
 
-          {filteredRecipes.length === 0 ? (
-            <div style={{ paddingBlock: '3rem' }}>
-              <p className="prose-muted">
-                No recipes match your current filter combination. Clear a filter or try searching by
-                core ingredient like ginger, plantain, or groundnut.
-              </p>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => {
-                  setQuery('');
-                  setSelectedPart('All');
-                  setSelectedFamily('All');
-                  setSelectedRegion('all');
-                  setSelectedHeat('all');
-                }}
-              >
-                Reset filters
-              </button>
-            </div>
-          ) : (
-            <div className="recipe-index">
-              {filteredRecipes.map((recipe) => {
-                const personalVerdict = testVerdicts[recipe.id];
-                return (
-                  <button
-                    key={recipe.id}
-                    type="button"
-                    className="recipe-row"
-                    onClick={() => onSelectRecipe(recipe.id)}
-                  >
-                    <div className="recipe-row-head">
-                      <span className="recipe-row-title">
-                        {recipe.title}
-                        {recipe.localName &&
-                        !recipe.title.toLowerCase().includes(recipe.localName.toLowerCase())
-                          ? ` (${recipe.localName})`
-                          : ''}
-                      </span>
-                      <span className="recipe-row-id">{recipe.id}</span>
-                    </div>
-                    <p className="recipe-row-desc">{recipe.descriptor}</p>
-                    <div className="recipe-row-meta tabular">
-                      <span>{recipe.part}</span>
-                      <span>·</span>
-                      <span>{formatMinutesReadable(recipe.totalMinutes)}</span>
-                      <span>·</span>
-                      <span>{recipe.family}</span>
-                      {recipe.liveFire && (
-                        <>
-                          <span>·</span>
-                          <span className="text-fire" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                            <Flame size={13} /> Live fire
-                          </span>
-                        </>
-                      )}
-                      {personalVerdict && (
-                        <>
-                          <span>·</span>
-                          <span className="text-fresh">{personalVerdict}</span>
-                        </>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Six-Plate Editorial Photo Gallery (6 Distinct Dish Photographs) */}
-      <section className="section" aria-labelledby="gallery-heading">
-        <div className="container">
-          <div className="section-header">
-            <div>
-              <h2 id="gallery-heading" className="section-heading">
-                Across Ghana’s regions and seasons
-              </h2>
-              <p className="section-intro">
-                From red palm oil bean stews and Sunday palm-nut soups to evening chichinga embers
-                and cold ruby hibiscus infusions.
-              </p>
-            </div>
-            <button type="button" className="btn-secondary" onClick={() => onNavigate('atlas')}>
-              Open culinary atlas
-              <ArrowRight size={15} />
-            </button>
-          </div>
-
-          <div className="gallery-grid">
-            {galleryRecipes.map((recipe) => (
+          <div className="recipe-index">
+            {filteredRecipes.map((recipe) => (
               <button
                 key={recipe.id}
                 type="button"
-                className="gallery-tile"
+                className="recipe-row"
                 onClick={() => onSelectRecipe(recipe.id)}
               >
-                <div className="gallery-tile-media">
-                  <img src={recipe.featuredImage} alt={recipe.title} loading="lazy" />
+                <div className="recipe-row-head">
+                  <span className="recipe-row-title">
+                    {recipe.title}
+                    {recipe.localName &&
+                    !recipe.title.toLowerCase().includes(recipe.localName.toLowerCase())
+                      ? ` (${recipe.localName})`
+                      : ''}
+                  </span>
+                  <span className="recipe-row-id">{recipe.id}</span>
                 </div>
-                <div className="meta-line">
-                  {recipe.regionLabel} · {recipe.hostingRole}
-                </div>
-                <h3 className="subheading" style={{ marginTop: '0.25rem', marginBottom: '0.3rem' }}>
-                  {recipe.title}
-                </h3>
                 <p className="recipe-row-desc">{recipe.descriptor}</p>
+                <div className="recipe-row-meta tabular">
+                  <span>{recipe.part}</span>
+                  <span>·</span>
+                  <span>
+                    {recipe.kitMode
+                      ? `${recipe.kitMode.expressMinutes} min kit / ${formatMinutesReadable(recipe.totalMinutes)} scratch`
+                      : formatMinutesReadable(recipe.totalMinutes)}
+                  </span>
+                  {recipe.kitMode && (
+                    <>
+                      <span>·</span>
+                      <span className="text-fresh" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                        <Package size={13} /> Box kit ready
+                      </span>
+                    </>
+                  )}
+                  {recipe.liveFire && (
+                    <>
+                      <span>·</span>
+                      <span className="text-fire" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                        <Flame size={13} /> Live fire
+                      </span>
+                    </>
+                  )}
+                </div>
               </button>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Hosting Playbooks Spotlight */}
-      <section className="section section-surface" aria-labelledby="hosting-heading">
+      {/* Pillar 3 Chromatic Contrast Band: Global Certified Partner Fulfillment & Distribution OS */}
+      <section className="section section-forest" aria-labelledby="partners-heading">
         <div className="container">
           <div className="section-header">
             <div>
-              <h2 id="hosting-heading" className="section-heading">
-                Turn individual dishes into a calm gathering
+              <h2 id="partners-heading" className="section-heading">
+                Host 20 to 100 guests through local certified partners
               </h2>
               <p className="section-intro">
-                Va Dunu treats hospitality as a repeatable craft. Choose one of six complete hosting
-                playbooks to scale guest quantities, calculate exact clock workbacks, and generate
-                one unified market list.
+                Va Dunu software runs the menu engineering, bulk wholesale base supply, and
+                food-safety logistics while vetted local Ghanaian partners execute fresh cooking
+                and delivery in cities from Sydney and London to Atlanta and Accra.
               </p>
             </div>
-            <button type="button" className="btn-primary" onClick={() => onNavigate('playbooks')}>
-              Open hosting command center
+            <button type="button" className="btn-primary" onClick={() => onNavigate('partners')}>
+              Open partner and event OS
               <ArrowRight size={17} />
             </button>
           </div>
 
-          <div className="recipe-index">
-            {HOSTING_PLAYBOOKS.map((pb) => (
-              <button
-                key={pb.id}
-                type="button"
-                className="recipe-row"
-                onClick={() => onOpenPlaybook(pb.id)}
-              >
-                <div className="recipe-row-head">
-                  <span className="recipe-row-title">{pb.title}</span>
-                  <span className="recipe-row-id">
-                    {pb.guestRange[0]} to {pb.guestRange[1]} guests
-                  </span>
-                </div>
-                <p className="recipe-row-desc">{pb.subtitle}</p>
-                <div className="recipe-row-meta">
-                  <span>{pb.hostingMode}</span>
-                  <span>·</span>
-                  <span className="text-accent">Hero: {pb.liveFireHero}</span>
-                </div>
-              </button>
-            ))}
+          <div className="data-table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Global hub</th>
+                  <th>Metro corridors</th>
+                  <th>Certified kitchens</th>
+                  <th>Fulfillment lead time</th>
+                  <th>Network status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {GLOBAL_HUBS.map((h) => (
+                  <tr key={h.id}>
+                    <td>
+                      <strong>{h.name}</strong> ({h.currencyCode})
+                    </td>
+                    <td>{h.cities.join(', ')}</td>
+                    <td className="tabular">{h.partnerCount} kitchens</td>
+                    <td>{h.leadTimeLabel}</td>
+                    <td style={{ color: h.bulkHubStatus === 'Live hub' ? '#45b37c' : '#f39a82', fontWeight: 600 }}>
+                      {h.bulkHubStatus}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </section>

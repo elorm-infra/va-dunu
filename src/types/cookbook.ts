@@ -1,6 +1,6 @@
 export type RecipeFamily =
   | 'Ghana Canon'
-  | 'Addae-Nuku Family Table'
+  | 'Va Dunu Standard'
   | 'Va Dunu Signature';
 
 export type BookPart =
@@ -22,13 +22,13 @@ export type GhanaRegionId =
   | 'forest-akan'
   | 'central-fante'
   | 'northern-savannah'
-  | 'diaspora';
+  | 'global-hub';
 
 export type MarketSection =
-  | 'Ghanaian & International Market'
+  | 'African & International Grocer'
   | 'Produce'
   | 'Butcher & Fishmonger'
-  | 'Pantry & Supermarket';
+  | 'Supermarket Pantry';
 
 export type HostingRole =
   | 'Foundation'
@@ -40,6 +40,25 @@ export type HostingRole =
   | 'Dessert'
   | 'Zero-Proof Drink'
   | 'Cocktail';
+
+export type GlobalHubId = 'us' | 'au' | 'uk' | 'ca' | 'eu' | 'gh';
+
+export interface GlobalHub {
+  id: GlobalHubId;
+  name: string;
+  country: string;
+  cities: string[];
+  currencyCode: string;
+  currencySymbol: string;
+  fxRateFromUsd: number;
+  defaultUnit: 'us' | 'metric';
+  shippingFlatUsd: number;
+  freeShippingUsd: number;
+  leadTimeLabel: string;
+  localGrocersNote: string;
+  partnerCount: number;
+  bulkHubStatus: 'Live hub' | 'Partner network' | 'Expansion ready';
+}
 
 export interface IngredientItem {
   name: string;
@@ -81,6 +100,16 @@ export interface ResearchRecord {
   sources: string[];
 }
 
+export interface KitExpressMode {
+  kitProductId: string;
+  kitName: string;
+  expressMinutes: number;
+  timeSavedMinutes: number;
+  includedInBox: string[];
+  freshItemsNeeded: string[];
+  expressSteps: MethodStep[];
+}
+
 export interface Recipe {
   id: string;
   slug: string;
@@ -96,7 +125,6 @@ export interface Recipe {
   hostingRole: HostingRole;
   status: string;
   featuredImage?: string;
-  isManuscriptCore?: boolean;
   baseServings: number;
   yieldText: string;
   activeMinutes: number;
@@ -113,10 +141,77 @@ export interface Recipe {
   holdingAndStorage: string;
   failureModes: FailureMode[];
   downstreamUses?: { dish: string; amount: string; finish: string }[];
-  testQuestions?: string[];
   dependencies?: string[];
   pairings?: string[];
   research: ResearchRecord;
+  kitMode?: KitExpressMode;
+  recommendedProductIds?: string[];
+}
+
+export type ProductCategory = 'Meal Kits' | 'Pantry Bases' | 'Cookware';
+
+export interface StoreProduct {
+  id: string;
+  slug: string;
+  name: string;
+  category: ProductCategory;
+  tagline: string;
+  priceUsd: number;
+  servingsOrSize: string;
+  prepTimeLabel?: string;
+  timeSavedLabel?: string;
+  shelfLife: string;
+  grossMarginLabel: string;
+  image: string;
+  whatsInside: string[];
+  specs: { label: string; value: string }[];
+  linkedRecipeIds: string[];
+  bulkAvailable?: boolean;
+  bulkUnitLabel?: string;
+  bulkPriceUsd?: number;
+}
+
+export interface CartItem {
+  id: string;
+  productId: string;
+  name: string;
+  category: ProductCategory | 'Event Fulfillment';
+  variantLabel: string;
+  unitPriceUsd: number;
+  quantity: number;
+  image?: string;
+}
+
+export interface CertifiedPartner {
+  id: string;
+  name: string;
+  kitchenName: string;
+  hubId: GlobalHubId;
+  city: string;
+  specialty: string;
+  maxGuests: number;
+  rating: number;
+  completedEvents: number;
+  certifiedSince: string;
+  liveFireCertified: boolean;
+  baseFeePerGuestUsd: number;
+  bulkSupplyTier: string;
+}
+
+export interface PartnerDispatchOrder {
+  id: string;
+  eventName: string;
+  hubId: GlobalHubId;
+  city: string;
+  partnerName: string;
+  guests: number;
+  playbookTitle: string;
+  eventDateLabel: string;
+  stage: 'Bulk kit shipped' | 'Prep in progress' | 'Temp check verified' | 'Dispatched';
+  orderTotalUsd: number;
+  bulkSupplyRevenueUsd: number;
+  platformFeeUsd: number;
+  partnerPayoutUsd: number;
 }
 
 export interface PlaybookQuantity {
@@ -153,6 +248,9 @@ export interface Playbook {
   image: string;
   purpose: string;
   commandCard: string;
+  bulkKitPricePerGuestUsd: number;
+  partnerDropOffPerGuestUsd: number;
+  partnerLiveFirePerGuestUsd: number;
   menu: {
     role: string;
     dish: string;
@@ -172,7 +270,14 @@ export interface PantryIngredient {
   name: string;
   localNames: string;
   botanicalName?: string;
-  category: 'Oils & Fats' | 'Seafood & Umami' | 'Spices & Aromatics' | 'Peppers' | 'Starches & Legumes' | 'Greens & Produce' | 'Beverage Botanicals';
+  category:
+    | 'Oils & Fats'
+    | 'Seafood & Umami'
+    | 'Spices & Aromatics'
+    | 'Peppers'
+    | 'Starches & Legumes'
+    | 'Greens & Produce'
+    | 'Beverage Botanicals';
   description: string;
   flavorProfile: string;
   storage: string;
@@ -217,12 +322,6 @@ export interface GlossaryTerm {
   relatedRecipeId?: string;
 }
 
-export interface PrincipleItem {
-  id: string;
-  title: string;
-  description: string;
-}
-
 export interface KitchenTimer {
   id: string;
   label: string;
@@ -233,22 +332,14 @@ export interface KitchenTimer {
   completed: boolean;
 }
 
-export interface TestKitchenEntry {
+export interface CookLogEntry {
   recipeId: string;
   date: string;
-  cookName: string;
-  brandsUsed: string;
-  scores: {
-    flavor: number;
-    texture: number;
-    appearance: number;
-    timing: number;
-    clarity: number;
-    hostingFit: number;
-  };
-  whatWorked: string;
-  whatChanged: string;
-  verdict: 'Retest' | 'Provisional Pass' | 'Family Locked';
+  cookModeUsed: 'scratch' | 'kit';
+  guestsCookedFor: number;
+  rating: number;
+  notes: string;
+  verdict: 'Retest' | 'Saved' | 'House Favorite';
 }
 
 export interface ShoppingItem {

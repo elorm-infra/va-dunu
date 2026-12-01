@@ -1,4 +1,4 @@
-import type { PrincipleItem } from '../types/cookbook';
+export interface PrincipleItem { id: string; title: string; description: string; }
 
 export const VA_DUNU_PRINCIPLES: PrincipleItem[] = [
   {

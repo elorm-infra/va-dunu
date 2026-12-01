@@ -38,32 +38,41 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
   const regionFill = (id: GhanaRegionId, color: string) =>
     selectedRegion === id ? color : 'var(--bg-elevated)';
 
+  const shortNames: Record<GhanaRegionId, string> = {
+    'northern-savannah': 'Northern',
+    'forest-akan': 'Ashanti',
+    'volta-ewe': 'Volta',
+    'coastal-ga': 'Accra',
+    'central-fante': 'Central',
+    'global-hub': 'Global Hubs',
+    national: 'National',
+  };
+
   return (
     <main className="page-top-offset">
       <div className="container" style={{ paddingBottom: '5rem' }}>
         <header style={{ marginBottom: '2.5rem' }}>
-          <h1 className="section-heading" style={{ fontSize: 'clamp(2.25rem, 4vw, 3.4rem)' }}>
+          <h1 className="section-heading" style={{ fontSize: 'clamp(2.2rem, 4vw, 3.4rem)' }}>
             Culinary atlas of Ghana
           </h1>
           <p className="section-intro">
-            Ghanaian food cannot be reduced to one national plate. Explore how savannah grains,
-            forest tubers, Volta lagoons, Atlantic fisheries, and global diaspora kitchens shape the
-            table.
+            Ghanaian food spans distinct savannah, forest, lagoon, and coastal traditions now
+            adapted across global kitchens. Select any region to explore its core crops, flavor
+            architecture, and dishes.
           </p>
         </header>
 
         <section className="atlas-layout" aria-label="Interactive regional map of Ghana">
-          {/* Custom Handcrafted SVG Map of Ghana's Culinary Belts */}
           <div className="ghana-map-shell">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
               <span className="subheading">Select a culinary region</span>
               <button
                 type="button"
                 className="btn-secondary"
-                style={{ padding: '0.38rem 0.75rem' }}
-                onClick={() => setSelectedRegion('diaspora')}
+                style={{ height: '34px', padding: '0 0.75rem' }}
+                onClick={() => setSelectedRegion('global-hub')}
               >
-                Diaspora kitchen
+                Global hubs
               </button>
             </div>
 
@@ -73,11 +82,10 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
               aria-label="Map of Ghana divided into five culinary regions"
               style={{ width: '100%', maxHeight: '460px', display: 'block', margin: '0 auto' }}
             >
-              {/* Northern & Savannah Belt */}
               <path
                 className="map-region-path"
                 d="M72 34 L256 34 L276 88 L268 184 L216 196 L154 202 L82 186 L62 114 Z"
-                fill={regionFill('northern-savannah', '#D98A36')}
+                fill={regionFill('northern-savannah', '#C47A12')}
                 stroke="var(--border-strong)"
                 strokeWidth="2"
                 onClick={() => setSelectedRegion('northern-savannah')}
@@ -86,7 +94,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                 x="166"
                 y="122"
                 textAnchor="middle"
-                fill={selectedRegion === 'northern-savannah' ? '#120e09' : 'var(--text-primary)'}
+                fill={selectedRegion === 'northern-savannah' ? '#ffffff' : 'var(--text-primary)'}
                 fontSize="13"
                 fontWeight="600"
                 style={{ pointerEvents: 'none' }}
@@ -94,11 +102,10 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                 Northern &amp; Savannah
               </text>
 
-              {/* Ashanti & Forest Belt */}
               <path
                 className="map-region-path"
                 d="M82 186 L154 202 L216 196 L224 270 L208 342 L114 352 L66 306 L60 236 Z"
-                fill={regionFill('forest-akan', '#3E8E58')}
+                fill={regionFill('forest-akan', '#196A45')}
                 stroke="var(--border-strong)"
                 strokeWidth="2"
                 onClick={() => setSelectedRegion('forest-akan')}
@@ -115,11 +122,10 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                 Ashanti &amp; Forest
               </text>
 
-              {/* Volta Region & Ewe Coast */}
               <path
                 className="map-region-path"
                 d="M216 196 L268 184 L292 260 L294 344 L276 384 L240 376 L236 334 L224 270 Z"
-                fill={regionFill('volta-ewe', '#3C8BA6')}
+                fill={regionFill('volta-ewe', '#1D6B87')}
                 stroke="var(--border-strong)"
                 strokeWidth="2"
                 onClick={() => setSelectedRegion('volta-ewe')}
@@ -136,11 +142,10 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                 Volta / Ewe
               </text>
 
-              {/* Greater Accra & Ga Coast */}
               <path
                 className="map-region-path"
                 d="M208 342 L236 334 L240 376 L276 384 L244 402 L192 406 L186 364 Z"
-                fill={regionFill('coastal-ga', '#C84327')}
+                fill={regionFill('coastal-ga', '#D43E1C')}
                 stroke="var(--border-strong)"
                 strokeWidth="2"
                 onClick={() => setSelectedRegion('coastal-ga')}
@@ -157,11 +162,10 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                 Accra
               </text>
 
-              {/* Central & Western Fante Coast */}
               <path
                 className="map-region-path"
                 d="M66 306 L114 352 L186 364 L192 406 L124 434 L62 422 L54 358 Z"
-                fill={regionFill('central-fante', '#D6A23C')}
+                fill={regionFill('central-fante', '#9E6E14')}
                 stroke="var(--border-strong)"
                 strokeWidth="2"
                 onClick={() => setSelectedRegion('central-fante')}
@@ -170,7 +174,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                 x="122"
                 y="398"
                 textAnchor="middle"
-                fill={selectedRegion === 'central-fante' ? '#120e09' : 'var(--text-primary)'}
+                fill={selectedRegion === 'central-fante' ? '#ffffff' : 'var(--text-primary)'}
                 fontSize="12"
                 fontWeight="600"
                 style={{ pointerEvents: 'none' }}
@@ -178,58 +182,39 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                 Central / Fante
               </text>
 
-              {/* Lake Volta subtle watermark line */}
               <path
                 d="M214 198 C222 240 232 276 234 328"
                 fill="none"
-                stroke="rgba(245,242,236,0.28)"
+                stroke="rgba(17,22,20,0.22)"
                 strokeWidth="4"
                 strokeLinecap="round"
                 style={{ pointerEvents: 'none' }}
               />
-              <text
-                x="180"
-                y="456"
-                textAnchor="middle"
-                fill="var(--text-muted)"
-                fontSize="12"
-              >
+              <text x="180" y="456" textAnchor="middle" fill="var(--text-muted)" fontSize="12">
                 Gulf of Guinea (Atlantic Ocean)
               </text>
             </svg>
           </div>
 
-          {/* Selected Region Dossier */}
-          <div style={{ display: 'grid', gap: '1.35rem' }}>
+          <div style={{ display: 'grid', gap: '1.25rem' }}>
             <div className="segmented-control" role="tablist" aria-label="Regions quick switch">
-              {GHANA_REGIONS.map((r) => {
-                const shortNames: Record<GhanaRegionId, string> = {
-                  'northern-savannah': 'Northern',
-                  'forest-akan': 'Ashanti',
-                  'volta-ewe': 'Volta',
-                  'coastal-ga': 'Accra',
-                  'central-fante': 'Central',
-                  diaspora: 'Diaspora',
-                  national: 'National',
-                };
-                return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={selectedRegion === r.id}
-                    className={`segmented-option ${selectedRegion === r.id ? 'active' : ''}`}
-                    onClick={() => setSelectedRegion(r.id)}
-                  >
-                    {shortNames[r.id]}
-                  </button>
-                );
-              })}
+              {GHANA_REGIONS.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedRegion === r.id}
+                  className={`segmented-option ${selectedRegion === r.id ? 'active' : ''}`}
+                  onClick={() => setSelectedRegion(r.id)}
+                >
+                  {shortNames[r.id]}
+                </button>
+              ))}
             </div>
 
             <div>
               <h2 className="section-heading">{activeProfile.name}</h2>
-              <div className="meta-line" style={{ marginTop: '0.35rem' }}>
+              <div className="meta-line" style={{ marginTop: '0.3rem' }}>
                 {activeProfile.peoples}
               </div>
             </div>
@@ -238,32 +223,25 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
               {activeProfile.geography}
             </p>
 
-            <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '1rem' }}>
+            <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '0.9rem' }}>
               <h3 className="subheading">Flavor signature</h3>
-              <p className="prose-muted" style={{ marginTop: '0.35rem', marginBottom: 0 }}>
+              <p className="prose-muted" style={{ marginTop: '0.3rem', marginBottom: 0 }}>
                 {activeProfile.flavorSignature}
               </p>
             </div>
 
-            <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '1rem' }}>
+            <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '0.9rem' }}>
               <h3 className="subheading">Harvest staples</h3>
-              <p className="meta-line" style={{ marginTop: '0.35rem', marginBottom: 0 }}>
+              <p className="meta-line" style={{ marginTop: '0.3rem', marginBottom: 0 }}>
                 {activeProfile.stapleCrops.join(' · ')}
               </p>
             </div>
 
-            <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '1rem' }}>
-              <h3 className="subheading">Hospitality custom</h3>
-              <p className="prose-muted" style={{ marginTop: '0.35rem', marginBottom: 0 }}>
-                {activeProfile.hospitalityNote}
-              </p>
-            </div>
-
-            <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '1rem' }}>
-              <h3 className="subheading" style={{ marginBottom: '0.75rem' }}>
-                Signature recipes from this table
+            <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '0.9rem' }}>
+              <h3 className="subheading" style={{ marginBottom: '0.7rem' }}>
+                Cook dishes from this region
               </h3>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
                 {activeProfile.signatureDishIds.map((id) => {
                   const dish = RECIPE_BY_ID[id];
                   if (!dish) return null;
@@ -283,14 +261,13 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
           </div>
         </section>
 
-        {/* Living Language & Pronunciation Glossary */}
-        <section style={{ marginTop: '5rem', paddingTop: '3rem', borderTop: '1px solid var(--border-subtle)' }}>
+        {/* Pronunciation Glossary */}
+        <section style={{ marginTop: '4.5rem', paddingTop: '3rem', borderTop: '1px solid var(--border-subtle)' }}>
           <div className="section-header">
             <div>
               <h2 className="section-heading">Languages of the Ghana table</h2>
               <p className="section-intro">
-                Essential Ewe, Twi, Ga, Fante, and Hausa culinary and hospitality terms with
-                phonetic guidance and audio pronunciation.
+                Ewe, Twi, Ga, Fante, and Hausa culinary vocabulary with audio pronunciation.
               </p>
             </div>
             <div className="segmented-control" role="group" aria-label="Filter glossary by language">
@@ -312,16 +289,16 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
               <div
                 key={item.term}
                 style={{
-                  paddingBlock: '1.15rem',
+                  paddingBlock: '1.1rem',
                   borderBottom: '1px solid var(--border-subtle)',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '0.35rem',
+                  gap: '0.3rem',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
                   <div>
-                    <span className="subheading" style={{ marginRight: '0.6rem' }}>
+                    <span className="subheading" style={{ marginRight: '0.55rem' }}>
                       {item.term}
                     </span>
                     <span className="meta-line">({item.pronunciation})</span>
@@ -336,28 +313,10 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                     <Volume2 size={14} />
                   </button>
                 </div>
-                <div style={{ fontSize: 'var(--text-sm)', color: 'var(--accent)', fontWeight: 500 }}>
+                <div style={{ fontSize: 'var(--text-sm)', color: 'var(--accent)', fontWeight: 600 }}>
                   {item.language} · {item.meaning}
                 </div>
                 <p className="recipe-row-desc">{item.culinaryContext}</p>
-                {item.relatedRecipeId && RECIPE_BY_ID[item.relatedRecipeId] && (
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => onSelectRecipe(item.relatedRecipeId!)}
-                      style={{
-                        border: 0,
-                        background: 'transparent',
-                        padding: 0,
-                        color: 'var(--text-primary)',
-                        textDecoration: 'underline',
-                        fontSize: 'var(--text-sm)',
-                      }}
-                    >
-                      Cook {RECIPE_BY_ID[item.relatedRecipeId].title}
-                    </button>
-                  </div>
-                )}
               </div>
             ))}
           </div>

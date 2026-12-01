@@ -1,32 +1,40 @@
 :root {
-  /* Core Palette: Deep Asanka Clay & Hammered Ashanti Gold */
-  --bg-page: #0f0d0b;
-  --bg-surface: #181410;
-  --bg-elevated: #221c16;
-  --bg-interactive: #2c241d;
-  --bg-header-scrolled: rgba(15, 13, 11, 0.92);
+  /* Va Dunu v2 Identity: Sunlit Architectural Stone + Deep Volta Forest + Scotch Bonnet Vermilion */
+  --bg-page: #f6f6f2;
+  --bg-surface: #ffffff;
+  --bg-elevated: #ecece5;
+  --bg-interactive: #e2e2d9;
+  --bg-header-scrolled: rgba(246, 246, 242, 0.94);
 
-  --text-primary: #f5f2ec;
-  --text-muted: #b5a999;
+  /* High-Contrast Architectural Forest Band */
+  --bg-forest: #0d241c;
+  --bg-forest-elevated: #15352a;
+  --text-on-forest: #f6f6f2;
+  --text-on-forest-muted: #b6c7bf;
+  --border-on-forest: rgba(246, 246, 242, 0.16);
 
-  --border-subtle: rgba(245, 242, 236, 0.11);
-  --border-strong: rgba(245, 242, 236, 0.24);
+  --text-primary: #111614;
+  --text-muted: #4e5853;
 
-  --accent: #e0a93b;
-  --accent-hover: #ecc063;
-  --accent-soft: rgba(224, 169, 59, 0.12);
-  --accent-ink: #120e09;
+  --border-subtle: rgba(17, 22, 20, 0.11);
+  --border-strong: rgba(17, 22, 20, 0.24);
 
-  /* Semantic Status States Only */
-  --state-fire: #d95a38;
-  --state-fresh: #47a165;
+  /* Deliberate Single Brand Accent: Scotch Bonnet Vermilion */
+  --accent: #d43e1c;
+  --accent-hover: #b83214;
+  --accent-soft: rgba(212, 62, 28, 0.1);
+  --accent-ink: #ffffff;
 
-  /* Typography: Strictly 2 Font Families */
-  --font-display: 'Fraunces', Georgia, serif;
+  /* Semantic Status Only */
+  --state-fresh: #196a45;
+  --state-fire: #c46a10;
+
+  /* Typography: Strictly 2 Architectural Font Families */
+  --font-display: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 
   /* Strict 3-Size Body Scale (Hero H1 & Brand Wordmark Exempt) */
-  --text-heading: clamp(1.75rem, 2.8vw, 2.5rem);
+  --text-heading: clamp(1.75rem, 2.8vw, 2.45rem);
   --text-body: 1rem;
   --text-sm: 0.875rem;
 
@@ -43,24 +51,30 @@
   --t-base: 220ms;
 }
 
-[data-theme='daylight'] {
-  --bg-page: #f7f7f4;
-  --bg-surface: #ffffff;
-  --bg-elevated: #eeede7;
-  --bg-interactive: #e4e2d9;
-  --bg-header-scrolled: rgba(247, 247, 244, 0.94);
+[data-theme='dark'] {
+  --bg-page: #0b1713;
+  --bg-surface: #12231d;
+  --bg-elevated: #1a3028;
+  --bg-interactive: #233f35;
+  --bg-header-scrolled: rgba(11, 23, 19, 0.94);
 
-  --text-primary: #171411;
-  --text-muted: #564f45;
+  --bg-forest: #08120e;
+  --bg-forest-elevated: #12231d;
+  --text-on-forest: #f3f5f3;
+  --text-on-forest-muted: #a6b9b0;
+  --border-on-forest: rgba(243, 245, 243, 0.14);
 
-  --border-subtle: rgba(23, 20, 17, 0.12);
-  --border-strong: rgba(23, 20, 17, 0.25);
+  --text-primary: #f3f5f3;
+  --text-muted: #a6b9b0;
 
-  --accent: #9b6810;
-  --accent-hover: #7d520b;
-  --accent-soft: rgba(155, 104, 16, 0.1);
+  --border-subtle: rgba(243, 245, 243, 0.12);
+  --border-strong: rgba(243, 245, 243, 0.26);
+
+  --accent: #ef5734;
+  --accent-hover: #ff6e4d;
+  --accent-soft: rgba(239, 87, 52, 0.14);
   --accent-ink: #ffffff;
 
-  --state-fire: #b83b1e;
-  --state-fresh: #256f42;
+  --state-fresh: #45b37c;
+  --state-fire: #f09c38;
 }

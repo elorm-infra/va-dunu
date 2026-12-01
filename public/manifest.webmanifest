@@ -1,15 +1,15 @@
 {
-  "name": "Va Dunu: The Ghana Table",
+  "name": "Va Dunu: Ghanaian Culinary OS",
   "short_name": "Va Dunu",
-  "description": "A complete Ghanaian cookbook, culinary atlas, and hosting system for real-life gatherings.",
+  "description": "Guided Ghanaian cooking engine, meal kits, pantry bases, cookware, and global partner hosting fulfillment.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0f0d0b",
-  "theme_color": "#0f0d0b",
+  "background_color": "#f6f6f2",
+  "theme_color": "#0d241c",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "./adinkra-icon.svg",
+      "src": "./va-dunu-mark.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
