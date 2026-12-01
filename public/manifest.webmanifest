@@ -1,18 +1,39 @@
 {
-  "name": "Va Dunu: Ghanaian Culinary OS",
+  "name": "Va Dunu: Ghanaian Culinary Operating Platform",
   "short_name": "Va Dunu",
-  "description": "Guided Ghanaian cooking engine, meal kits, pantry bases, cookware, and global partner hosting fulfillment.",
+  "description": "Synchronized Ghanaian cooking OS, Va Dunu Forge pre-order cookware, box kits, and global certified partner fulfillment.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f6f6f2",
   "theme_color": "#0d241c",
   "orientation": "portrait-primary",
+  "categories": ["food", "lifestyle", "shopping"],
   "icons": [
     {
       "src": "./va-dunu-mark.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Synchronized Dinner Clock",
+      "short_name": "Dinner Clock",
+      "url": "./#/dinner",
+      "icons": [{ "src": "./va-dunu-mark.svg", "sizes": "any" }]
+    },
+    {
+      "name": "Va Dunu Forge & Box Kits",
+      "short_name": "Forge & Kits",
+      "url": "./#/shop",
+      "icons": [{ "src": "./va-dunu-mark.svg", "sizes": "any" }]
+    },
+    {
+      "name": "Host & Partner Fulfillment",
+      "short_name": "Partners",
+      "url": "./#/partners",
+      "icons": [{ "src": "./va-dunu-mark.svg", "sizes": "any" }]
     }
   ]
 }

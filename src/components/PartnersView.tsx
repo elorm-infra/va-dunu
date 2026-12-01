@@ -1,9 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Check, Clock, Globe, ShoppingBag, Users } from 'lucide-react';
 import { formatHubPrice, GLOBAL_HUBS, HUB_BY_ID } from '../data/commerce';
 import { CERTIFIED_PARTNERS, LIVE_DISPATCH_ORDERS } from '../data/partners';
 import { HOSTING_PLAYBOOKS } from '../data/playbooks';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
+import {
+  advanceDispatchOrderStage,
+  fetchDispatchQueue,
+  submitPartnerApplication,
+} from '../services/api';
 import type {
   CartItem,
   GlobalHub,
@@ -21,13 +26,6 @@ interface PartnersViewProps {
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onAddItemsToMarket: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
 }
-
-const DISPATCH_STAGES: PartnerDispatchOrder['stage'][] = [
-  'Bulk kit shipped',
-  'Prep in progress',
-  'Temp check verified',
-  'Dispatched',
-];
 
 export function PartnersView({
   hub,
@@ -52,7 +50,11 @@ export function PartnersView({
   const [simAvgGuests, setSimAvgGuests] = useState(24);
   const [partnerAppName, setPartnerAppName] = useState('');
   const [partnerAppCity, setPartnerAppCity] = useState(hub.cities[0] || '');
-  const [partnerAppSubmitted, setPartnerAppSubmitted] = useState(false);
+  const [partnerAppSubmitted, setPartnerAppSubmitted] = useState<string | null>(null);
+
+  useEffect(() => {
+    void fetchDispatchQueue().then((liveOrders) => setOrders(liveOrders));
+  }, []);
 
   // Tab 3: Custom Menu Architect state
   const [customAnchor, setCustomAnchor] = useState('VD-009');
@@ -126,15 +128,9 @@ export function PartnersView({
     onAddItemsToMarket(items);
   };
 
-  const advanceOrderStage = (orderId: string) => {
-    setOrders((prev) =>
-      prev.map((ord) => {
-        if (ord.id !== orderId) return ord;
-        const idx = DISPATCH_STAGES.indexOf(ord.stage);
-        const nextStage = DISPATCH_STAGES[(idx + 1) % DISPATCH_STAGES.length];
-        return { ...ord, stage: nextStage };
-      })
-    );
+  const advanceOrderStage = async (orderId: string) => {
+    const updated = await advanceDispatchOrderStage(orderId, orders);
+    setOrders(updated);
   };
 
   // Global Hub Unit-Economics Simulator
@@ -685,9 +681,14 @@ export function PartnersView({
               </div>
 
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
-                  setPartnerAppSubmitted(true);
+                  const res = await submitPartnerApplication({
+                    kitchenName: partnerAppName,
+                    city: partnerAppCity || hub.name,
+                    hubId: hub.id,
+                  });
+                  setPartnerAppSubmitted(res.id);
                 }}
                 style={{
                   padding: '1.75rem',
@@ -709,8 +710,9 @@ export function PartnersView({
 
                 {partnerAppSubmitted ? (
                   <div className="prose text-fresh" style={{ fontWeight: 600 }}>
-                    Application logged for {partnerAppCity || hub.name}. Our regional onboarding
-                    team reviews commercial food-safety certification and schedules a live test cook.
+                    Application {partnerAppSubmitted} logged for {partnerAppCity || hub.name}. Our
+                    regional onboarding team reviews commercial food-safety certification and
+                    schedules a live test cook.
                   </div>
                 ) : (
                   <>

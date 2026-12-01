@@ -1,0 +1,379 @@
+import type {
+  CartItem,
+  CookLogEntry,
+  GlobalHubId,
+  PartnerDispatchOrder,
+} from '../types/cookbook';
+import { LIVE_DISPATCH_ORDERS } from '../data/partners';
+
+export interface ForgeBatchStatus {
+  sku: string;
+  name: string;
+  batch_code: string;
+  total_allocation: number;
+  reserved_count: number;
+  full_price_usd: number;
+  deposit_usd: number;
+  ship_window: string;
+}
+
+export interface ForgeReservationResult {
+  id: string;
+  sku: string;
+  productName: string;
+  serialNumber: number;
+  totalAllocation: number;
+  finish: string;
+  paymentPlan: 'deposit' | 'full';
+  amountChargedUsd: number;
+  shipWindow: string;
+  stripeIntentId: string;
+  stripeMode: string;
+  createdAt: string;
+  persistedToBackend: boolean;
+}
+
+export interface OrderConfirmation {
+  id: string;
+  hubId: GlobalHubId;
+  currencyCode: string;
+  subtotalUsd: number;
+  shippingUsd: number;
+  totalUsd: number;
+  split: {
+    bulkSupplyUsd: number;
+    platformFeeUsd: number;
+    partnerPayoutUsd: number;
+  };
+  stripeIntentId: string;
+  stripeTransferGroup: string;
+  stripeMode: string;
+  createdAt: string;
+  persistedToBackend: boolean;
+}
+
+export interface QrBatchRecord {
+  code: string;
+  product_id: string;
+  recipe_id: string;
+  default_guests: number;
+  origin_trace: string;
+  packed_at_hub: string;
+  fresh_date: string;
+  heat_profile: string;
+  verifiedByServer?: boolean;
+}
+
+export interface BackendHealth {
+  connected: boolean;
+  engine: string;
+  stripeConnectMode: string;
+}
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '/api';
+
+const DEFAULT_FORGE_BATCHES: ForgeBatchStatus[] = [
+  {
+    sku: 'FORGE-01',
+    name: 'FORGE 01: Wide-Floor Jollof Dutch Oven (7.5 qt)',
+    batch_code: 'Batch #001',
+    total_allocation: 500,
+    reserved_count: 318,
+    full_price_usd: 185,
+    deposit_usd: 45,
+    ship_window: 'Ships Q3 2026',
+  },
+  {
+    sku: 'FORGE-02',
+    name: 'FORGE 02: Kpando Ribbed Asanka & Tapoli Vessel',
+    batch_code: 'Batch #001',
+    total_allocation: 300,
+    reserved_count: 204,
+    full_price_usd: 68,
+    deposit_usd: 20,
+    ship_window: 'Ships Q2 2026',
+  },
+  {
+    sku: 'FORGE-03',
+    name: 'FORGE 03: Two-Zone Fire & Whole-Fish Hardware Kit',
+    batch_code: 'Batch #001',
+    total_allocation: 250,
+    reserved_count: 162,
+    full_price_usd: 94,
+    deposit_usd: 25,
+    ship_window: 'Ships Q2 2026',
+  },
+  {
+    sku: 'FORGE-04',
+    name: 'FORGE 04: Banku Ta Hardwood Paddle & Crisp-Fry Rack',
+    batch_code: 'Batch #001',
+    total_allocation: 400,
+    reserved_count: 241,
+    full_price_usd: 46,
+    deposit_usd: 15,
+    ship_window: 'Ships Q2 2026',
+  },
+  {
+    sku: 'FORGE-SUITE',
+    name: 'FORGE COMPLETE: Founding Chef 4-Piece Suite',
+    batch_code: 'Founder #001',
+    total_allocation: 100,
+    reserved_count: 64,
+    full_price_usd: 334,
+    deposit_usd: 85,
+    ship_window: 'Priority Q2/Q3 2026',
+  },
+];
+
+const LOCAL_PREORDER_KEY = 'va-dunu-v4-forge-batches';
+const LOCAL_DISPATCH_KEY = 'va-dunu-v4-dispatch';
+
+function loadLocal<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveLocal<T>(key: string, value: T): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+async function apiFetch<T>(path: string, init?: RequestInit): Promise<T | null> {
+  try {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 3500);
+    const res = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(init?.headers || {}),
+      },
+      signal: controller.signal,
+    });
+    window.clearTimeout(timer);
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+export async function checkBackendHealth(): Promise<BackendHealth> {
+  const data = await apiFetch<{ status: string; engine: string; stripeConnectMode: string }>('/health');
+  if (data && data.status === 'ok') {
+    return {
+      connected: true,
+      engine: data.engine || 'node-sqlite',
+      stripeConnectMode: data.stripeConnectMode || 'connect_test_mode',
+    };
+  }
+  return {
+    connected: false,
+    engine: 'local-pwa-cache',
+    stripeConnectMode: 'offline_preview',
+  };
+}
+
+export async function fetchForgeBatchStats(): Promise<{
+  batches: ForgeBatchStatus[];
+  live: boolean;
+}> {
+  const data = await apiFetch<{ batches: ForgeBatchStatus[] }>('/preorders/stats');
+  if (data?.batches?.length) {
+    saveLocal(LOCAL_PREORDER_KEY, data.batches);
+    return { batches: data.batches, live: true };
+  }
+  return {
+    batches: loadLocal<ForgeBatchStatus[]>(LOCAL_PREORDER_KEY, DEFAULT_FORGE_BATCHES),
+    live: false,
+  };
+}
+
+export async function submitForgePreorder(payload: {
+  sku: string;
+  finish: string;
+  paymentPlan: 'deposit' | 'full';
+  hubId: GlobalHubId;
+  currencyCode: string;
+  customerName: string;
+  customerEmail: string;
+  city: string;
+}): Promise<{ reservation: ForgeReservationResult; batches: ForgeBatchStatus[] }> {
+  const data = await apiFetch<{
+    reservation: Omit<ForgeReservationResult, 'persistedToBackend'>;
+    batch: ForgeBatchStatus;
+  }>('/preorders', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+  if (data?.reservation) {
+    const refreshed = await fetchForgeBatchStats();
+    return {
+      reservation: { ...data.reservation, persistedToBackend: true },
+      batches: refreshed.batches,
+    };
+  }
+
+  // Graceful offline PWA fallback (e.g. static GitHub Pages without external API)
+  const localBatches = loadLocal<ForgeBatchStatus[]>(LOCAL_PREORDER_KEY, DEFAULT_FORGE_BATCHES);
+  const target = localBatches.find((b) => b.sku === payload.sku) || localBatches[0];
+  const nextSerial = Math.min(target.total_allocation, target.reserved_count + 1);
+  const updatedBatches = localBatches.map((b) =>
+    b.sku === target.sku ? { ...b, reserved_count: nextSerial } : b
+  );
+  saveLocal(LOCAL_PREORDER_KEY, updatedBatches);
+
+  const amountChargedUsd =
+    payload.paymentPlan === 'full' ? target.full_price_usd : target.deposit_usd;
+
+  return {
+    reservation: {
+      id: `FRG-${payload.hubId.toUpperCase()}-${String(nextSerial).padStart(4, '0')}`,
+      sku: target.sku,
+      productName: target.name,
+      serialNumber: nextSerial,
+      totalAllocation: target.total_allocation,
+      finish: payload.finish,
+      paymentPlan: payload.paymentPlan,
+      amountChargedUsd,
+      shipWindow: target.ship_window,
+      stripeIntentId: `pi_forge_local_${Math.floor(100000 + Math.random() * 899999)}`,
+      stripeMode: 'local_pwa_mode',
+      createdAt: new Date().toISOString(),
+      persistedToBackend: false,
+    },
+    batches: updatedBatches,
+  };
+}
+
+export async function submitCheckoutOrder(payload: {
+  hubId: GlobalHubId;
+  currencyCode: string;
+  items: CartItem[];
+  shippingUsd: number;
+}): Promise<OrderConfirmation> {
+  const data = await apiFetch<{ order: Omit<OrderConfirmation, 'persistedToBackend'> }>('/orders', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+  if (data?.order) {
+    return { ...data.order, persistedToBackend: true };
+  }
+
+  const subtotalUsd = payload.items.reduce((sum, i) => sum + i.unitPriceUsd * i.quantity, 0);
+  const totalUsd = subtotalUsd + payload.shippingUsd;
+  let bulkSupplyUsd = 0;
+  let platformFeeUsd = 0;
+  let partnerPayoutUsd = 0;
+  for (const item of payload.items) {
+    const lineTotal = item.unitPriceUsd * item.quantity;
+    if (item.category === 'Event Fulfillment') {
+      const bulk = Math.round(lineTotal * 0.34);
+      const fee = Math.round(lineTotal * 0.12);
+      bulkSupplyUsd += bulk;
+      platformFeeUsd += fee;
+      partnerPayoutUsd += Math.max(0, lineTotal - bulk - fee);
+    } else {
+      bulkSupplyUsd += lineTotal;
+    }
+  }
+
+  return {
+    id: `VD-${payload.hubId.toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
+    hubId: payload.hubId,
+    currencyCode: payload.currencyCode,
+    subtotalUsd,
+    shippingUsd: payload.shippingUsd,
+    totalUsd,
+    split: { bulkSupplyUsd, platformFeeUsd, partnerPayoutUsd },
+    stripeIntentId: `pi_ord_local_${Math.floor(100000 + Math.random() * 899999)}`,
+    stripeTransferGroup: `grp_local_${Math.floor(1000 + Math.random() * 8999)}`,
+    stripeMode: 'local_pwa_mode',
+    createdAt: new Date().toISOString(),
+    persistedToBackend: false,
+  };
+}
+
+export async function fetchDispatchQueue(): Promise<PartnerDispatchOrder[]> {
+  const data = await apiFetch<{ orders: PartnerDispatchOrder[] }>('/partners/dispatch');
+  if (data?.orders?.length) {
+    saveLocal(LOCAL_DISPATCH_KEY, data.orders);
+    return data.orders;
+  }
+  return loadLocal<PartnerDispatchOrder[]>(LOCAL_DISPATCH_KEY, LIVE_DISPATCH_ORDERS);
+}
+
+export async function advanceDispatchOrderStage(
+  orderId: string,
+  currentOrders: PartnerDispatchOrder[]
+): Promise<PartnerDispatchOrder[]> {
+  const STAGES: PartnerDispatchOrder['stage'][] = [
+    'Bulk kit shipped',
+    'Prep in progress',
+    'Temp check verified',
+    'Dispatched',
+  ];
+  const data = await apiFetch<{ id: string; stage: PartnerDispatchOrder['stage'] }>(
+    `/partners/dispatch/${encodeURIComponent(orderId)}/stage`,
+    { method: 'PATCH' }
+  );
+
+  const updated = currentOrders.map((ord) => {
+    if (ord.id !== orderId) return ord;
+    const nextStage =
+      data?.stage || STAGES[(STAGES.indexOf(ord.stage) + 1) % STAGES.length];
+    return { ...ord, stage: nextStage };
+  });
+  saveLocal(LOCAL_DISPATCH_KEY, updated);
+  return updated;
+}
+
+export async function submitPartnerApplication(payload: {
+  kitchenName: string;
+  city: string;
+  hubId: GlobalHubId;
+  email?: string;
+}): Promise<{ id: string; persistedToBackend: boolean }> {
+  const data = await apiFetch<{ application: { id: string } }>('/partners/applications', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  if (data?.application?.id) {
+    return { id: data.application.id, persistedToBackend: true };
+  }
+  return {
+    id: `APP-${payload.hubId.toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
+    persistedToBackend: false,
+  };
+}
+
+export async function verifyQrBatchCode(code: string): Promise<QrBatchRecord | null> {
+  const normalized = code.trim().toUpperCase();
+  const data = await apiFetch<{ batch: QrBatchRecord; verifiedByServer: boolean }>(
+    `/batches/${encodeURIComponent(normalized)}`
+  );
+  if (data?.batch) {
+    return { ...data.batch, verifiedByServer: true };
+  }
+  return null;
+}
+
+export async function syncCookLogToBackend(entry: CookLogEntry): Promise<boolean> {
+  const data = await apiFetch<{ saved: boolean }>(
+    `/cook-logs/${encodeURIComponent(entry.recipeId)}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify(entry),
+    }
+  );
+  return Boolean(data?.saved);
+}

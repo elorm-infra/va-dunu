@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Check, Copy, Minus, Pause, Play, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { Check, Copy, Minus, Pause, Play, Plus, RotateCcw, ShieldCheck, Trash2, X } from 'lucide-react';
 import { formatHubPrice } from '../data/commerce';
+import { submitCheckoutOrder, type OrderConfirmation } from '../services/api';
 import type {
   CartItem,
   GlobalHub,
@@ -58,7 +59,8 @@ export function KitchenDock({
 }: KitchenDockProps) {
   const [tab, setTab] = useState<'cart' | 'market'>(initialDrawerTab);
   const [copied, setCopied] = useState(false);
-  const [orderPlaced, setOrderPlaced] = useState<string | null>(null);
+  const [checkingOut, setCheckingOut] = useState(false);
+  const [orderPlaced, setOrderPlaced] = useState<OrderConfirmation | null>(null);
 
   const subtotalUsd = cartItems.reduce((sum, item) => sum + item.unitPriceUsd * item.quantity, 0);
   const shippingUsd =
@@ -81,10 +83,21 @@ export function KitchenDock({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleCheckout = () => {
-    const code = `VD-${hub.id.toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
-    setOrderPlaced(code);
-    onClearCart();
+  const handleCheckout = async () => {
+    if (cartItems.length === 0 || checkingOut) return;
+    setCheckingOut(true);
+    try {
+      const confirmation = await submitCheckoutOrder({
+        hubId: hub.id,
+        currencyCode: hub.currencyCode,
+        items: cartItems,
+        shippingUsd,
+      });
+      setOrderPlaced(confirmation);
+      onClearCart();
+    } finally {
+      setCheckingOut(false);
+    }
   };
 
   return (
@@ -221,16 +234,26 @@ export function KitchenDock({
                         gap: '0.65rem',
                       }}
                     >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#45b37c', fontSize: 'var(--text-sm)', fontWeight: 700 }}>
+                        <ShieldCheck size={15} />
+                        {orderPlaced.persistedToBackend ? 'Persisted to SQLite & Stripe Connect' : 'Dispatched via local hub'}
+                      </div>
                       <div className="subheading" style={{ color: 'var(--text-on-forest)', fontSize: '1.15rem' }}>
                         Order dispatched to {hub.name} hub
                       </div>
-                      <div className="tabular" style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-                        Confirmation reference: {orderPlaced}
+                      <div className="tabular" style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)', display: 'grid', gap: '0.2rem' }}>
+                        <span>Order reference: <strong style={{ color: '#f6f6f2' }}>{orderPlaced.id}</strong></span>
+                        <span>Stripe intent: <code style={{ color: '#f39a82' }}>{orderPlaced.stripeIntentId}</code></span>
+                        {orderPlaced.split.partnerPayoutUsd > 0 && (
+                          <span>
+                            3-way split: Bulk {formatHubPrice(orderPlaced.split.bulkSupplyUsd, hub)} · Ops {formatHubPrice(orderPlaced.split.platformFeeUsd, hub)} · Partner {formatHubPrice(orderPlaced.split.partnerPayoutUsd, hub)}
+                          </span>
+                        )}
                       </div>
                       <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-                        Your kits, pantry bases, cookware, or certified partner allocation are
-                        queued with local fulfillment logistics. Guided express timers are unlocked
-                        in your Cook Engine immediately.
+                        Your kits, Forge pre-orders, pantry bases, or certified partner allocation
+                        are queued with local fulfillment logistics. Guided express timers are
+                        unlocked in your Cook Engine immediately.
                       </p>
                       <button
                         type="button"
@@ -338,9 +361,10 @@ export function KitchenDock({
                       type="button"
                       className="btn-primary"
                       style={{ width: '100%' }}
-                      onClick={handleCheckout}
+                      disabled={checkingOut}
+                      onClick={() => void handleCheckout()}
                     >
-                      Place {hub.name} fulfillment order
+                      {checkingOut ? 'Processing Stripe Connect split...' : `Place ${hub.name} fulfillment order`}
                     </button>
                   </div>
                 )}

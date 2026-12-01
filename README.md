@@ -1,32 +1,39 @@
 # Va Dunu: The Ghanaian Culinary Operating Platform
 
-A software-defined culinary operating platform built to turn anyone into a confident Ghanaian home cook while scaling globally through shelf-stable meal kits, high-margin cookware, pantry foundations, and certified local partner fulfillment.
+A software-defined culinary operating platform built to turn anyone into a confident Ghanaian home cook while scaling globally through shelf-stable meal kits, **Va Dunu Forge** architectural cookware, pantry foundations, and certified local partner fulfillment.
 
-## Platform Architecture
+## Core Operating Pillars
 
-1. **Interactive Cook Engine (47 Ghanaian Meals)**
-   - Pick any dish, set exact guest count (`1` to `40`), and switch live between **From Scratch** and **Va Dunu Box Kit Express** mode.
-   - Auto-localizes measurements (U.S. customary vs. Metric) and supermarket substitution guidance based on selected Global Hub (`United States`, `Australia`, `United Kingdom`, `Canada`, `European Union`, `Ghana`).
-   - Full-screen **Voice-Guided Kitchen OS** with Web Speech step read-aloud, concurrent kitchen timers with chime, Screen Wake Lock, sensory checkpoints, and instant mid-cook **Pot Rescue** troubleshooting.
+1. **Cook Engine & Synchronized Multi-Dish Dinner Clock**
+   - 47 authentic Ghanaian dishes across Ghana Canon, Va Dunu Standard, and Va Dunu Signature tracks.
+   - Instant guest scaling (`1` to `40`), dual-track **From Scratch vs. Va Dunu Box Kit Express** steps, hands-free two-way Voice Cook OS (`SpeechRecognition` + Web Speech), embedded SVG countdown rings, Pot Rescue matrix, and visual Ghanaian Sensory Calibration Gauges.
+   - **Synchronized Dinner Clock** orchestrates 2 to 4 parallel dishes onto one master Gantt timeline aligned to a single hot serve time, with true dimensional ingredient unit merging (`g`/`kg`, `oz`/`lb`, `ml`/`L`, `tsp`/`tbsp`/`cups`, and counts) and synonym canonicalization.
+2. **Va Dunu Forge Hardware & Box Kit Commerce**
+   - **Va Dunu Forge** Founding Batch #001 serialized pre-order cookware (*FORGE 01 Wide-Floor Jollof Dutch Oven*, *FORGE 02 Kpando Ribbed Asanka & Tapoli*, *FORGE 03 Two-Zone Fire Kit*, *FORGE 04 Banku Ta Paddle & Crisp Rack*, and the *Founding Chef 4-Piece Suite*).
+   - Interactive Meal-Kit-in-a-Box configurator (Home / Party / Partner Bulk tiers + chile calibration) and shelf-stable pantry foundations.
+   - **PWA Native Camera QR Scanner** (`getUserMedia` + `jsQR`) verifying box batch provenance against the live backend registry.
+3. **Certified Partner Fulfillment & Global Distribution OS**
+   - Interactive global cold-chain network map spanning Ghana Origin, United States (`USD`), Australia (`AUD`), United Kingdom (`GBP`), Canada (`CAD`), and European Union (`EUR`).
+   - Host `10` to `100` guests via DIY + Bulk Supply Box, Partner Drop-Off, or Partner Live-Fire Chef with live 3-way split settlement (Va Dunu bulk supply + 12% platform ops fee + instant partner payout).
 
-2. **Commerce: Meal Kits in a Box, Pantry Bases & High-Margin Cookware**
-   - Interactive **Meal-Kit-in-a-Box Configurator** (*Party Jollof Box*, *Complete Waakye Feast*, *Chichinga Live-Fire & Kelewele Kit*, *Red Red & Plantain Night*, *Banku & Coastal Grill*, *Palm-Nut & Groundnut Sunday Soup Kit*) with Home, Party, and Partner Bulk supply tiers.
-   - Shelf-stable **Pantry Foundations** (*Slow-Reduced Tomato Stew Base*, *Mahogany Black Shito*, *Ruby Sobolo Botanical Concentrate*, *Volta Zomi Palm Oil*, *Ghana Botanical Spice Vault*).
-   - **High-Margin Signature Cookware** (*Wide-Floor 7.5 qt Jollof Dutch Oven*, *Volta Ribbed Earthenware Asanka & Tapoli Set*, *Two-Zone Chichinga & Whole Fish Fire Kit*, *Banku Ta Hardwood Paddle & Crisp-Fry Rack*).
-
-3. **Global Hosting & Certified Partner Fulfillment OS**
-   - Host `10` to `100` guests across global hubs (*Sydney, Melbourne, London, Washington DC, Atlanta, Toronto, Berlin, Accra*) via **DIY + Bulk Supply Box**, **Certified Partner Drop-Off**, or **Certified Partner Live-Fire Chef**.
-   - Interactive **Partner & Global Logistics Console** modeling regional expansion unit economics (GMV, Bulk Ingredient Supply Revenue, 12% Platform Ops Fee, Local Certified Partner Payouts), live fulfillment QA dispatch tracking, and Partner Kitchen onboarding.
-
-4. **Culinary Atlas, Pantry Encyclopedia & Technique Handbook**
-   - Interactive SVG regional map of Ghana, 28-term Ewe/Twi/Ga/Fante/Hausa pronunciation glossary with audio, 30-ingredient substitution encyclopedia, and 12 core culinary techniques.
-
-## Run Locally & Deploy
+## Local Full-Stack Development
 
 ```bash
 npm install
+
+# Terminal 1: Launch Node 22 SQLite + Stripe Connect API backend (port 8787)
+npm run api
+
+# Terminal 2: Launch Vite frontend with automatic /api proxy (port 5173)
 npm run dev
+```
+
+Set `STRIPE_SECRET_KEY` in the backend environment to move from simulated Stripe Connect test mode to live Stripe rails. A production Postgres + Row-Level Security schema is also included in `supabase/schema.sql`.
+
+## Static PWA Deployment (GitHub Pages)
+
+```bash
 npm run build
 ```
 
-Configured with `base: './'`, PWA offline service worker, and `.github/workflows/deploy.yml` for GitHub Pages, Vercel, or Netlify deployment.
+Built with Vite + React + TypeScript, installable offline-capable PWA (`public/manifest.webmanifest` + `public/sw.js`), and automatic GitHub Pages deployment via `.github/workflows/deploy.yml`.

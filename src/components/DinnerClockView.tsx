@@ -788,7 +788,11 @@ export function DinnerClockView({
                   Unified fresh manifest ({guests} guests)
                 </h2>
                 <p className="meta-line" style={{ marginTop: '0.35rem', marginBottom: 0 }}>
-                  Merged across all {selections.length} dishes in {hub.defaultUnit === 'metric' ? 'metric' : 'U.S.'} units.
+                  Arithmetic unit merging across {selections.length} dishes in{' '}
+                  {hub.defaultUnit === 'metric' ? 'metric' : 'U.S.'} units
+                  {plan.mergedLinesCount > 0
+                    ? ` · ${plan.mergedLinesCount} shared ingredient ${plan.mergedLinesCount === 1 ? 'line' : 'lines'} summed`
+                    : ''}.
                 </p>
               </div>
               <button type="button" className="btn-secondary" onClick={handleExportMergedMarket}>
@@ -797,15 +801,18 @@ export function DinnerClockView({
               </button>
             </div>
 
-            <ul className="ingredient-list" style={{ maxHeight: '360px', overflowY: 'auto', paddingRight: '0.35rem' }}>
+            <ul className="ingredient-list" style={{ maxHeight: '380px', overflowY: 'auto', paddingRight: '0.35rem' }}>
               {plan.consolidatedIngredients.map((ing) => (
                 <li key={`${ing.marketSection}-${ing.name}`} className="ingredient-row">
                   <div className="ingredient-main">
-                    <span style={{ fontWeight: 500 }}>{ing.name}</span>
+                    <span style={{ fontWeight: ing.mergedAcrossDishes ? 600 : 500 }}>
+                      {ing.name}
+                    </span>
                     <span className="ingredient-qty">{ing.amountSummary}</span>
                   </div>
                   <span className="meta-line">
                     {ing.marketSection} · {ing.sourceDishes.join(', ')}
+                    {ing.mergedAcrossDishes && ing.breakdownNote ? ` · Summed (${ing.breakdownNote})` : ''}
                   </span>
                 </li>
               ))}

@@ -14,6 +14,11 @@ import { ShopView } from './components/ShopView';
 import { VaDunuMark } from './components/VaDunuMark';
 import { HUB_BY_ID } from './data/commerce';
 import { RECIPE_BY_ID } from './data/recipes';
+import {
+  checkBackendHealth,
+  syncCookLogToBackend,
+  type BackendHealth,
+} from './services/api';
 import type {
   CartItem,
   CookLogEntry,
@@ -23,6 +28,11 @@ import type {
   ShoppingItem,
 } from './types/cookbook';
 import { playTimerChime } from './utils/formatters';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
 
 function loadJSON<T>(key: string, fallback: T): T {
   try {
@@ -39,6 +49,13 @@ export function App() {
   const [launchedGuests, setLaunchedGuests] = useState<number | undefined>(undefined);
   const [launchedPrepMode, setLaunchedPrepMode] = useState<'scratch' | 'kit' | undefined>(undefined);
   const [dinnerPresetId, setDinnerPresetId] = useState<string | undefined>(undefined);
+  const [backendHealth, setBackendHealth] = useState<BackendHealth>({
+    connected: false,
+    engine: 'checking',
+    stripeConnectMode: 'checking',
+  });
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [pwaInstalled, setPwaInstalled] = useState(false);
 
   const [hubId, setHubId] = useState<GlobalHubId>(() =>
     loadJSON<GlobalHubId>('va-dunu-v2-hub', 'us')
@@ -70,6 +87,24 @@ export function App() {
   } | null>(null);
 
   const activeHub = HUB_BY_ID[hubId] || HUB_BY_ID.us;
+
+  useEffect(() => {
+    void checkBackendHealth().then(setBackendHealth);
+    const onInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setPwaInstalled(true);
+      setInstallPrompt(null);
+    };
+    window.addEventListener('beforeinstallprompt', onInstallPrompt);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onInstallPrompt);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
 
   useEffect(() => {
     if (theme === 'dark') {
@@ -324,9 +359,10 @@ export function App() {
           onAddItemsToMarket={handleAddItemsToMarket}
           onAddToCart={handleAddToCart}
           savedCookLog={cookLogs[activeRecipe.id]}
-          onSaveCookLog={(entry) =>
-            setCookLogs((prev) => ({ ...prev, [entry.recipeId]: entry }))
-          }
+          onSaveCookLog={(entry) => {
+            setCookLogs((prev) => ({ ...prev, [entry.recipeId]: entry }));
+            void syncCookLogToBackend(entry);
+          }}
         />
       )}
 
@@ -354,16 +390,37 @@ export function App() {
 
       <footer className="site-footer">
         <div className="container footer-grid">
-          <div style={{ maxWidth: '460px' }}>
+          <div style={{ maxWidth: '480px' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.65rem' }}>
               <VaDunuMark size={24} />
               <span className="brand-wordmark">Va Dunu</span>
             </div>
             <p className="meta-line" style={{ margin: 0 }}>
               The software-defined Ghanaian culinary operating platform. Synchronized home cooking,
-              meal kits in a box, pantry foundations, cookware, and certified local partner
-              fulfillment across global distribution hubs.
+              Va Dunu Forge architectural cookware, meal kits in a box, pantry foundations, and
+              certified local partner fulfillment worldwide.
             </p>
+            <div className="meta-line" style={{ marginTop: '0.75rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
+              <span className={backendHealth.connected ? 'text-fresh' : ''}>
+                {backendHealth.connected
+                  ? `API connected (${backendHealth.engine} · Stripe ${backendHealth.stripeConnectMode})`
+                  : 'Offline-capable PWA mode (local persistence active)'}
+              </span>
+              {installPrompt && !pwaInstalled && (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  style={{ height: '30px', padding: '0 0.7rem' }}
+                  onClick={async () => {
+                    await installPrompt.prompt();
+                    await installPrompt.userChoice;
+                    setInstallPrompt(null);
+                  }}
+                >
+                  Install Va Dunu app
+                </button>
+              )}
+            </div>
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.4rem' }}>
@@ -374,7 +431,7 @@ export function App() {
               Dinner clock
             </button>
             <button type="button" className="nav-link" onClick={() => navigate('shop')}>
-              Kits &amp; cookware
+              Forge &amp; kits
             </button>
             <button type="button" className="nav-link" onClick={() => navigate('partners')}>
               Host &amp; partners

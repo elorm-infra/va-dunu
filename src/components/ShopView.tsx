@@ -3,6 +3,7 @@ import { ArrowRight, Check, Package, ShoppingBag } from 'lucide-react';
 import { formatHubPrice, STORE_PRODUCTS } from '../data/commerce';
 import { RECIPE_BY_ID } from '../data/recipes';
 import type { CartItem, GlobalHub, ProductCategory } from '../types/cookbook';
+import { ForgePreorderShowcase } from './ForgePreorderShowcase';
 
 interface ShopViewProps {
   hub: GlobalHub;
@@ -12,9 +13,9 @@ interface ShopViewProps {
 
 const CATEGORIES: ('All' | ProductCategory)[] = [
   'All',
+  'Cookware',
   'Meal Kits',
   'Pantry Bases',
-  'Cookware',
 ];
 
 export function ShopView({ hub, onAddToCart, onLaunchMeal }: ShopViewProps) {
@@ -62,14 +63,17 @@ export function ShopView({ hub, onAddToCart, onLaunchMeal }: ShopViewProps) {
       <div className="container" style={{ paddingBottom: '5rem' }}>
         <header style={{ marginBottom: '2.5rem' }}>
           <h1 className="section-heading" style={{ fontSize: 'clamp(2.2rem, 4vw, 3.4rem)' }}>
-            Kits, pantry foundations, and cookware
+            Va Dunu Forge, meal kits, and pantry bases
           </h1>
           <p className="section-intro">
-            High-margin cookware, shelf-stable Ghanaian stew reductions, and complete meal kits in a
-            box calibrated directly to the Va Dunu Cook OS. Fulfilled locally across {hub.name} (
+            Reserve Founding Batch #001 architectural cookware from Va Dunu Forge, configure shelf-stable
+            Ghanaian meal kits in a box, and stock pantry foundations fulfilled across {hub.name} (
             {hub.leadTimeLabel}).
           </p>
         </header>
+
+        {/* Flagship Cookware Sub-Brand: Va Dunu Forge Founding Batch #001 Pre-Orders */}
+        <ForgePreorderShowcase hub={hub} onAddToCart={onAddToCart} />
 
         {/* Interactive Meal-Kit-in-a-Box Configurator */}
         <section
@@ -77,8 +81,9 @@ export function ShopView({ hub, onAddToCart, onLaunchMeal }: ShopViewProps) {
           style={{
             padding: 'clamp(1.5rem, 3vw, 2.5rem)',
             borderRadius: 'var(--radius-lg)',
-            backgroundColor: 'var(--bg-forest)',
-            color: 'var(--text-on-forest)',
+            backgroundColor: 'var(--bg-surface)',
+            border: '1px solid var(--border-subtle)',
+            color: 'var(--text-primary)',
             marginBottom: '4rem',
           }}
         >
@@ -88,9 +93,7 @@ export function ShopView({ hub, onAddToCart, onLaunchMeal }: ShopViewProps) {
                 <img src={activeKit.image} alt={activeKit.name} />
               </div>
               <div style={{ marginTop: '1.15rem', display: 'grid', gap: '0.4rem' }}>
-                <div className="subheading" style={{ color: 'var(--text-on-forest)' }}>
-                  Inside this box
-                </div>
+                <div className="subheading">Inside this box</div>
                 <ul
                   style={{
                     margin: 0,
@@ -98,7 +101,7 @@ export function ShopView({ hub, onAddToCart, onLaunchMeal }: ShopViewProps) {
                     display: 'grid',
                     gap: '0.3rem',
                     fontSize: 'var(--text-sm)',
-                    color: 'var(--text-on-forest-muted)',
+                    color: 'var(--text-muted)',
                   }}
                 >
                   {activeKit.whatsInside.map((line) => (
@@ -110,14 +113,10 @@ export function ShopView({ hub, onAddToCart, onLaunchMeal }: ShopViewProps) {
 
             <div style={{ display: 'grid', gap: '1.25rem' }}>
               <div>
-                <h2
-                  id="configurator-heading"
-                  className="section-heading"
-                  style={{ color: 'var(--text-on-forest)' }}
-                >
+                <h2 id="configurator-heading" className="section-heading">
                   Configure a Ghana meal kit
                 </h2>
-                <p style={{ margin: '0.5rem 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
+                <p style={{ margin: '0.5rem 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>
                   Every box links directly to timed express instructions inside the app so anyone
                   whips up authentic Ghanaian food in under an hour.
                 </p>
@@ -126,7 +125,8 @@ export function ShopView({ hub, onAddToCart, onLaunchMeal }: ShopViewProps) {
               <label style={{ display: 'grid', gap: '0.35rem', fontSize: 'var(--text-sm)' }}>
                 Choose kit
                 <select
-                  className="launcher-select"
+                  className="select-control"
+                  style={{ width: '100%' }}
                   value={configKitId}
                   onChange={(e) => setConfigKitId(e.target.value)}
                 >
@@ -189,14 +189,14 @@ export function ShopView({ hub, onAddToCart, onLaunchMeal }: ShopViewProps) {
                   justifyContent: 'space-between',
                   gap: '1rem',
                   paddingTop: '1rem',
-                  borderTop: '1px solid var(--border-on-forest)',
+                  borderTop: '1px solid var(--border-subtle)',
                 }}
               >
                 <div>
                   <div className="tabular" style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', fontWeight: 700 }}>
                     {formatHubPrice(configuredPriceUsd, hub)}
                   </div>
-                  <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
+                  <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>
                     {tierLabel} · {activeKit.prepTimeLabel}
                   </div>
                 </div>
@@ -228,7 +228,6 @@ export function ShopView({ hub, onAddToCart, onLaunchMeal }: ShopViewProps) {
                     <button
                       type="button"
                       className="btn-secondary"
-                      style={{ borderColor: 'var(--border-on-forest)', color: 'var(--text-on-forest)' }}
                       onClick={() =>
                         onLaunchMeal(
                           activeKit.linkedRecipeIds[0],

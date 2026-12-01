@@ -1,7 +1,7 @@
 import { PRODUCT_BY_ID } from '../data/commerce';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import type { MarketSection, MethodStep, Recipe } from '../types/cookbook';
-import { formatScaledAmount } from './formatters';
+import { formatScaledAmount, toKitchenFraction } from './formatters';
 
 export interface DinnerDishSelection {
   recipeId: string;
@@ -40,6 +40,8 @@ export interface ConsolidatedIngredient {
   marketSection: MarketSection;
   sourceDishes: string[];
   amountSummary: string;
+  breakdownNote?: string;
+  mergedAcrossDishes: boolean;
   coveredByKit: boolean;
 }
 
@@ -58,6 +60,7 @@ export interface OrchestratedDinnerPlan {
   collisions: string[];
   recommendedKitProductIds: string[];
   consolidatedIngredients: ConsolidatedIngredient[];
+  mergedLinesCount: number;
 }
 
 export const DINNER_PRESETS: DinnerPreset[] = [
@@ -107,6 +110,269 @@ export const DINNER_PRESETS: DinnerPreset[] = [
   },
 ];
 
+// ========================================================
+// TRUE INGREDIENT SYNONYM NORMALIZATION & UNIT ARITHMETIC
+// ========================================================
+
+interface CanonicalIngredientRule {
+  canonicalKey: string;
+  displayName: string;
+  patterns: RegExp[];
+}
+
+const CANONICAL_RULES: CanonicalIngredientRule[] = [
+  {
+    canonicalKey: 'plum-tomatoes',
+    displayName: 'Plum / Roma tomatoes',
+    patterns: [/\b(plum|roma|ripe|fresh)\s+tomatoes\b/i, /^tomatoes$/i],
+  },
+  {
+    canonicalKey: 'tomato-paste',
+    displayName: 'Tomato paste',
+    patterns: [/tomato\s+paste/i],
+  },
+  {
+    canonicalKey: 'red-onion',
+    displayName: 'Red onions',
+    patterns: [/\bred\s+onions?\b/i],
+  },
+  {
+    canonicalKey: 'yellow-onion',
+    displayName: 'Yellow / sweet onions',
+    patterns: [/\b(yellow|sweet|white|medium|large)\s+onions?\b/i, /^onions?$/i],
+  },
+  {
+    canonicalKey: 'fresh-ginger',
+    displayName: 'Fresh ginger root',
+    patterns: [/\b(fresh\s+)?ginger(\s+root)?\b/i],
+  },
+  {
+    canonicalKey: 'garlic',
+    displayName: 'Garlic',
+    patterns: [/\bgarlic(\s+cloves?)?\b/i],
+  },
+  {
+    canonicalKey: 'scotch-bonnet',
+    displayName: 'Scotch bonnet / habanero chiles',
+    patterns: [/scotch\s+bonnet|habanero/i],
+  },
+  {
+    canonicalKey: 'neutral-oil',
+    displayName: 'Neutral cooking oil',
+    patterns: [/\b(neutral|vegetable|canola|sunflower|grapeseed|frying)\s+(cooking\s+)?oil\b/i],
+  },
+  {
+    canonicalKey: 'red-palm-oil',
+    displayName: 'Unrefined red palm oil (Zomi)',
+    patterns: [/\b(zomi|red\s+palm)\s+oil\b/i],
+  },
+  {
+    canonicalKey: 'kosher-salt',
+    displayName: 'Fine sea / kosher salt',
+    patterns: [/\b(kosher|sea|fine|table)?\s*salt\b/i],
+  },
+  {
+    canonicalKey: 'ripe-plantains',
+    displayName: 'Ripe yellow plantains',
+    patterns: [/\b(ripe|sweet|yellow)\s+plantains?\b/i],
+  },
+  {
+    canonicalKey: 'black-eyed-peas',
+    displayName: 'Black-eyed peas',
+    patterns: [/black-eyed\s+peas|cowpeas/i],
+  },
+  {
+    canonicalKey: 'golden-sella-rice',
+    displayName: 'Golden Sella parboiled basmati rice',
+    patterns: [/golden\s+sella|parboiled\s+basmati/i],
+  },
+  {
+    canonicalKey: 'water',
+    displayName: 'Water',
+    patterns: [/^water$/i, /^(cold|warm|hot)\s+water$/i],
+  },
+  {
+    canonicalKey: 'bay-leaf',
+    displayName: 'Bay leaves',
+    patterns: [/\bbay\s+lea(f|ves)\b/i],
+  },
+  {
+    canonicalKey: 'cloves-spice',
+    displayName: 'Whole cloves',
+    patterns: [/\b(whole\s+)?cloves\b/i],
+  },
+  {
+    canonicalKey: 'black-pepper',
+    displayName: 'Black pepper',
+    patterns: [/\b(freshly\s+ground\s+)?black\s+pepper\b/i],
+  },
+];
+
+export function canonicalizeIngredientName(rawName: string): {
+  key: string;
+  displayName: string;
+} {
+  const cleaned = rawName.trim();
+  for (const rule of CANONICAL_RULES) {
+    if (rule.patterns.some((p) => p.test(cleaned))) {
+      return { key: rule.canonicalKey, displayName: rule.displayName };
+    }
+  }
+  const normalizedKey = cleaned
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, '')
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return { key: normalizedKey || cleaned.toLowerCase(), displayName: cleaned };
+}
+
+type UnitFamily = 'weight' | 'volume' | 'count' | 'other';
+
+interface NormalizedMeasurement {
+  family: UnitFamily;
+  /** Grams for weight, milliliters for volume, raw count for count */
+  baseAmount: number;
+  countUnitLabel?: string;
+}
+
+const WEIGHT_TO_GRAMS: Record<string, number> = {
+  g: 1,
+  gram: 1,
+  grams: 1,
+  kg: 1000,
+  kilogram: 1000,
+  kilograms: 1000,
+  oz: 28.3495,
+  ounce: 28.3495,
+  ounces: 28.3495,
+  lb: 453.592,
+  lbs: 453.592,
+  pound: 453.592,
+  pounds: 453.592,
+};
+
+const VOLUME_TO_ML: Record<string, number> = {
+  ml: 1,
+  milliliter: 1,
+  milliliters: 1,
+  l: 1000,
+  liter: 1000,
+  liters: 1000,
+  tsp: 4.92892,
+  teaspoon: 4.92892,
+  teaspoons: 4.92892,
+  tbsp: 14.7868,
+  tablespoon: 14.7868,
+  tablespoons: 14.7868,
+  'fl oz': 29.5735,
+  cup: 236.588,
+  cups: 236.588,
+  quart: 946.353,
+  quarts: 946.353,
+  qt: 946.353,
+};
+
+const COUNT_UNITS: Record<string, string> = {
+  '': 'whole',
+  whole: 'whole',
+  medium: 'medium',
+  large: 'large',
+  small: 'small',
+  clove: 'cloves',
+  cloves: 'cloves',
+  pod: 'pods',
+  pods: 'pods',
+  leaf: 'leaves',
+  leaves: 'leaves',
+  stalk: 'stalks',
+  stalks: 'stalks',
+  sprig: 'sprigs',
+  sprigs: 'sprigs',
+  piece: 'pieces',
+  pieces: 'pieces',
+  can: 'cans',
+  cans: 'cans',
+  bunch: 'bunches',
+  bunches: 'bunches',
+  head: 'heads',
+  heads: 'heads',
+};
+
+export function normalizeMeasurement(
+  amount: number | null,
+  unit: string,
+  scale: number
+): NormalizedMeasurement | null {
+  if (amount === null || !Number.isFinite(amount)) return null;
+  const scaled = amount * scale;
+  const u = unit.trim().toLowerCase();
+
+  if (u in WEIGHT_TO_GRAMS) {
+    return { family: 'weight', baseAmount: scaled * WEIGHT_TO_GRAMS[u] };
+  }
+  if (u in VOLUME_TO_ML) {
+    return { family: 'volume', baseAmount: scaled * VOLUME_TO_ML[u] };
+  }
+  if (u in COUNT_UNITS) {
+    return { family: 'count', baseAmount: scaled, countUnitLabel: COUNT_UNITS[u] };
+  }
+  return { family: 'other', baseAmount: scaled, countUnitLabel: unit.trim() };
+}
+
+export function formatMergedMeasurement(
+  family: UnitFamily,
+  baseAmount: number,
+  unitSystem: 'us' | 'metric',
+  countLabel?: string
+): string {
+  if (family === 'weight') {
+    if (unitSystem === 'metric') {
+      const roundedG = baseAmount >= 100 ? Math.round(baseAmount / 5) * 5 : Math.round(baseAmount);
+      if (roundedG >= 1000) {
+        return `${(roundedG / 1000).toFixed(2).replace(/\.?0+$/, '')} kg`;
+      }
+      return `${Math.max(1, roundedG)} g`;
+    }
+    const totalOz = baseAmount / 28.3495;
+    if (totalOz >= 16) {
+      const lbs = Math.floor(totalOz / 16);
+      const remOz = Math.round(totalOz - lbs * 16);
+      if (remOz === 0) return `${lbs} lb`;
+      if (remOz === 16) return `${lbs + 1} lb`;
+      return `${lbs} lb ${remOz} oz`;
+    }
+    return `${toKitchenFraction(totalOz)} oz`;
+  }
+
+  if (family === 'volume') {
+    if (unitSystem === 'metric') {
+      const roundedMl = baseAmount >= 100 ? Math.round(baseAmount / 5) * 5 : Math.round(baseAmount);
+      if (roundedMl >= 1000) {
+        return `${(roundedMl / 1000).toFixed(2).replace(/\.?0+$/, '')} L`;
+      }
+      return `${Math.max(1, roundedMl)} ml`;
+    }
+    const totalTsp = baseAmount / 4.92892;
+    if (totalTsp >= 12) {
+      const cups = totalTsp / 48;
+      return `${toKitchenFraction(cups)} ${cups > 1.05 ? 'cups' : 'cup'}`;
+    }
+    if (totalTsp >= 3) {
+      const tbsp = totalTsp / 3;
+      return `${toKitchenFraction(tbsp)} tbsp`;
+    }
+    return `${toKitchenFraction(totalTsp)} tsp`;
+  }
+
+  if (family === 'count') {
+    const label = countLabel && countLabel !== 'whole' ? ` ${countLabel}` : '';
+    return `${toKitchenFraction(baseAmount)}${label}`;
+  }
+
+  return `${toKitchenFraction(baseAmount)}${countLabel ? ` ${countLabel}` : ''}`;
+}
+
 function computeStepDurations(steps: MethodStep[], targetTotalMinutes: number): number[] {
   const safeTotal = Math.max(15, targetTotalMinutes);
   const rawWeights = steps.map((s) =>
@@ -116,7 +382,6 @@ function computeStepDurations(steps: MethodStep[], targetTotalMinutes: number): 
   );
   const rawSum = rawWeights.reduce((acc, w) => acc + w, 0) || 1;
   const scaled = rawWeights.map((w) => Math.max(4, Math.round((w / rawSum) * safeTotal)));
-  // Adjust last step slightly so sum equals safeTotal cleanly
   const currentSum = scaled.reduce((acc, v) => acc + v, 0);
   const diff = safeTotal - currentSum;
   if (scaled.length > 0 && scaled[scaled.length - 1] + diff >= 4) {
@@ -155,7 +420,6 @@ export function buildOrchestratedDinnerPlan(
     const durations = computeStepDurations(steps, effectiveMinutes);
     const totalDishDuration = durations.reduce((a, b) => a + b, 0);
 
-    // Drinks and cold condiments finish 15 min before serve so they chill; hot dishes land at T-0
     const finishOffset = recipe.part === 'The Bar' || recipe.part === 'Foundations' ? 12 : 0;
     let cursorBeforeServe = totalDishDuration + finishOffset;
 
@@ -188,12 +452,15 @@ export function buildOrchestratedDinnerPlan(
 
   const totalLeadMinutes = phases.reduce((max, p) => Math.max(max, p.startBeforeServe), 30);
   const scratchLeadMinutes = resolvedDishes.reduce(
+    (max, d) => max + 0 + Math.max(0, d.recipe.totalMinutes + (d.recipe.part === 'The Bar' ? 12 : 0)),
+    0
+  );
+  const longestScratch = resolvedDishes.reduce(
     (max, d) => Math.max(max, d.recipe.totalMinutes + (d.recipe.part === 'The Bar' ? 12 : 0)),
     30
   );
-  const minutesSavedByKits = Math.max(0, scratchLeadMinutes - totalLeadMinutes);
+  const minutesSavedByKits = Math.max(0, longestScratch - totalLeadMinutes);
 
-  // Detect kitchen operational collisions
   const collisions: string[] = [];
   const liveFireDishes = resolvedDishes.filter((d) => d.recipe.liveFire);
   if (liveFireDishes.length > 1) {
@@ -208,7 +475,6 @@ export function buildOrchestratedDinnerPlan(
     );
   }
 
-  // Deduplicate kit products needed
   const kitIdSet = new Set<string>();
   resolvedDishes.forEach((d) => {
     if (d.kitProductId && PRODUCT_BY_ID[d.kitProductId]) {
@@ -216,31 +482,40 @@ export function buildOrchestratedDinnerPlan(
     }
   });
 
-  // Consolidate ingredients across all dishes
-  const ingredientMap = new Map<
-    string,
-    {
-      name: string;
-      marketSection: MarketSection;
-      sourceDishes: Set<string>;
-      amounts: string[];
-      coveredByKit: boolean;
-    }
-  >();
+  // True Dimensional Unit Merging across all selected dishes
+  interface MergeBucket {
+    displayName: string;
+    marketSection: MarketSection;
+    sourceDishes: Set<string>;
+    weightGrams: number;
+    volumeMl: number;
+    countsByUnit: Map<string, number>;
+    freeformAmounts: string[];
+    rawPerDish: string[];
+    coveredByKit: boolean;
+  }
+
+  const buckets = new Map<string, MergeBucket>();
 
   resolvedDishes.forEach(({ recipe, mode }) => {
     if (mode === 'kit' && recipe.kitMode) {
       recipe.kitMode.freshItemsNeeded.forEach((fresh) => {
-        const key = `fresh:${fresh.toLowerCase()}`;
-        const existing = ingredientMap.get(key);
+        const canon = canonicalizeIngredientName(fresh);
+        const key = `fresh:${canon.key}`;
+        const existing = buckets.get(key);
         if (existing) {
           existing.sourceDishes.add(recipe.title);
+          existing.rawPerDish.push(`${recipe.title}: ${fresh}`);
         } else {
-          ingredientMap.set(key, {
-            name: fresh,
+          buckets.set(key, {
+            displayName: fresh,
             marketSection: 'Produce',
             sourceDishes: new Set([recipe.title]),
-            amounts: [`Scaled for ${guests}`],
+            weightGrams: 0,
+            volumeMl: 0,
+            countsByUnit: new Map(),
+            freeformAmounts: [`For ${guests} guests`],
+            rawPerDish: [`${recipe.title}: ${fresh}`],
             coveredByKit: false,
           });
         }
@@ -248,47 +523,92 @@ export function buildOrchestratedDinnerPlan(
     } else {
       const scale = guests / recipe.baseServings;
       recipe.ingredients.forEach((ing) => {
-        const key = ing.name.toLowerCase();
-        const qty =
-          unitSystem === 'us'
-            ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
-            : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale);
-        const existing = ingredientMap.get(key);
-        if (existing) {
-          existing.sourceDishes.add(recipe.title);
-          existing.amounts.push(qty);
-        } else {
-          ingredientMap.set(key, {
-            name: ing.name,
+        const canon = canonicalizeIngredientName(ing.name);
+        const amount = unitSystem === 'us' ? ing.usAmount : ing.metricAmount;
+        const unit = unitSystem === 'us' ? ing.usUnit : ing.metricUnit;
+        const formattedSingle = formatScaledAmount(amount, unit, scale);
+        const normalized = normalizeMeasurement(amount, unit, scale);
+
+        let bucket = buckets.get(canon.key);
+        if (!bucket) {
+          bucket = {
+            displayName: canon.displayName,
             marketSection: ing.marketSection,
-            sourceDishes: new Set([recipe.title]),
-            amounts: [qty],
+            sourceDishes: new Set<string>(),
+            weightGrams: 0,
+            volumeMl: 0,
+            countsByUnit: new Map<string, number>(),
+            freeformAmounts: [],
+            rawPerDish: [],
             coveredByKit: false,
-          });
+          };
+          buckets.set(canon.key, bucket);
+        }
+
+        bucket.sourceDishes.add(recipe.title);
+        bucket.rawPerDish.push(`${recipe.title}: ${formattedSingle}`);
+
+        if (normalized) {
+          if (normalized.family === 'weight') {
+            bucket.weightGrams += normalized.baseAmount;
+          } else if (normalized.family === 'volume') {
+            bucket.volumeMl += normalized.baseAmount;
+          } else if (normalized.family === 'count') {
+            const cKey = normalized.countUnitLabel || 'whole';
+            bucket.countsByUnit.set(cKey, (bucket.countsByUnit.get(cKey) || 0) + normalized.baseAmount);
+          } else {
+            bucket.freeformAmounts.push(formattedSingle);
+          }
+        } else {
+          bucket.freeformAmounts.push(formattedSingle);
         }
       });
     }
   });
 
-  const consolidatedIngredients: ConsolidatedIngredient[] = Array.from(ingredientMap.values())
-    .map((entry) => ({
-      name: entry.name,
-      marketSection: entry.marketSection,
-      sourceDishes: Array.from(entry.sourceDishes),
-      amountSummary: entry.amounts.join(' + '),
-      coveredByKit: entry.coveredByKit,
-    }))
+  let mergedLinesCount = 0;
+
+  const consolidatedIngredients: ConsolidatedIngredient[] = Array.from(buckets.values())
+    .map((bucket) => {
+      const parts: string[] = [];
+      if (bucket.weightGrams > 0) {
+        parts.push(formatMergedMeasurement('weight', bucket.weightGrams, unitSystem));
+      }
+      if (bucket.volumeMl > 0) {
+        parts.push(formatMergedMeasurement('volume', bucket.volumeMl, unitSystem));
+      }
+      for (const [cUnit, cVal] of bucket.countsByUnit.entries()) {
+        parts.push(formatMergedMeasurement('count', cVal, unitSystem, cUnit));
+      }
+      if (parts.length === 0 && bucket.freeformAmounts.length > 0) {
+        parts.push(Array.from(new Set(bucket.freeformAmounts)).join(' + '));
+      }
+
+      const mergedAcrossDishes = bucket.sourceDishes.size > 1;
+      if (mergedAcrossDishes) mergedLinesCount += 1;
+
+      return {
+        name: bucket.displayName,
+        marketSection: bucket.marketSection,
+        sourceDishes: Array.from(bucket.sourceDishes),
+        amountSummary: parts.join(' + ') || 'To taste',
+        breakdownNote: mergedAcrossDishes ? bucket.rawPerDish.join(' · ') : undefined,
+        mergedAcrossDishes,
+        coveredByKit: bucket.coveredByKit,
+      };
+    })
     .sort((a, b) => a.marketSection.localeCompare(b.marketSection) || a.name.localeCompare(b.name));
 
   return {
     totalLeadMinutes,
-    scratchLeadMinutes,
+    scratchLeadMinutes: Math.max(longestScratch, scratchLeadMinutes ? longestScratch : 30),
     minutesSavedByKits,
     phases,
     dishes: resolvedDishes,
     collisions,
     recommendedKitProductIds: Array.from(kitIdSet),
     consolidatedIngredients,
+    mergedLinesCount,
   };
 }
 
@@ -342,7 +662,6 @@ export function scoreRecipesByPantry(selectedTokenIds: string[]): PantryMatchRes
 
     if (matchedLabels.length === 0) continue;
 
-    // Score weighs both fraction of user's chosen items used and coverage of core recipe ingredients
     const coreIngredientsCount = Math.max(3, Math.min(8, recipe.ingredients.length));
     const matchedIngredientCount = recipe.ingredients.filter((ing) => {
       const lower = ing.name.toLowerCase();
