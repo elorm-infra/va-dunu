@@ -4,6 +4,8 @@ import { db } from './db.mjs';
 
 const PORT = Number(process.env.PORT || 8787);
 const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || '';
+const INSTACART_API_KEY = process.env.INSTACART_API_KEY || '';
+const INSTACART_API_BASE = process.env.INSTACART_API_BASE || 'https://connect.instacart.com';
 
 const DISPATCH_STAGES = [
   'Bulk kit shipped',
@@ -68,17 +70,20 @@ const server = http.createServer(async (req, res) => {
   const pathname = url.pathname;
 
   try {
-    // 1. Health & Stripe Connect Status
+    // 1. Health, Stripe Connect & Instacart IDP Status
     if (req.method === 'GET' && pathname === '/api/health') {
       const orderCount = db.prepare('SELECT COUNT(*) as c FROM orders').get().c;
       const preorderCount = db.prepare('SELECT COUNT(*) as c FROM preorders').get().c;
+      const groceryCount = db.prepare('SELECT COUNT(*) as c FROM grocery_handoffs').get().c;
       return sendJson(res, 200, {
         status: 'ok',
         service: 'va-dunu-os-api',
         engine: 'node-sqlite',
         stripeConnectMode: STRIPE_SECRET_KEY ? 'live' : 'connect_test_mode',
+        instacartIdpMode: INSTACART_API_KEY ? 'live_idp' : 'idp_sandbox_ready',
         ordersCount: orderCount,
         preordersCount: preorderCount,
+        groceryHandoffsCount: groceryCount,
         timestamp: new Date().toISOString(),
       });
     }
@@ -403,6 +408,148 @@ const server = http.createServer(async (req, res) => {
         now
       );
       return sendJson(res, 200, { saved: true, recipeId });
+    }
+
+    // 8. Instacart Developer Platform & Global Grocery Cart Handoff
+    if (req.method === 'GET' && pathname === '/api/grocery/handoffs') {
+      const rows = db.prepare('SELECT * FROM grocery_handoffs ORDER BY created_at DESC LIMIT 20').all();
+      return sendJson(res, 200, { handoffs: rows });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/grocery/checkout-link') {
+      const body = await readBody(req);
+      const {
+        mode = 'recipe',
+        hubId = 'us',
+        providerId = 'instacart-us',
+        providerName = 'Instacart',
+        title = 'Va Dunu Ghanaian Meal',
+        servings = 6,
+        cookTimeMinutes = 45,
+        imageUrl = 'https://elorm-infra.github.io/va-dunu/images/hero-ghana-table.jpg',
+        instructions = [],
+        ingredients = [],
+        fallbackUrl = 'https://www.instacart.com/',
+        partnerLinkbackUrl = 'https://elorm-infra.github.io/va-dunu/',
+        estimatedGroceryUsd = 28,
+      } = body;
+
+      if (!Array.isArray(ingredients) || ingredients.length === 0) {
+        return sendJson(res, 400, { error: 'At least one grocery ingredient is required.' });
+      }
+
+      // Build official Instacart Developer Platform payload
+      const isRecipeMode = mode === 'recipe';
+      const idpEndpoint = isRecipeMode
+        ? `${INSTACART_API_BASE}/idp/v1/products/recipe`
+        : `${INSTACART_API_BASE}/idp/v1/products/products_link`;
+
+      const idpPayload = isRecipeMode
+        ? {
+            title,
+            image_url: imageUrl,
+            author: 'Va Dunu',
+            servings: Number(servings) || 6,
+            cooking_time: Number(cookTimeMinutes) || 45,
+            instructions: Array.isArray(instructions) && instructions.length > 0
+              ? instructions.slice(0, 12)
+              : ['Follow guided timers inside the Va Dunu Cook OS.'],
+            ingredients: ingredients.map((ing) => ({
+              name: String(ing.name || '').trim(),
+              display_text: `${ing.displayAmount || ''} ${ing.name || ''}`.trim(),
+              measurements: [
+                {
+                  quantity: Number(ing.quantity) > 0 ? Number(ing.quantity) : 1,
+                  unit: String(ing.idpUnit || 'each'),
+                },
+              ],
+            })),
+            landing_page_configuration: {
+              partner_linkback_url: partnerLinkbackUrl,
+              enable_pantry_items: true,
+            },
+          }
+        : {
+            title,
+            link_type: 'shopping_list',
+            line_items: ingredients.map((ing) => ({
+              name: String(ing.name || '').trim(),
+              display_text: `${ing.displayAmount || ''} ${ing.name || ''}`.trim(),
+              quantity: Number(ing.quantity) > 0 ? Number(ing.quantity) : 1,
+              unit: String(ing.idpUnit || 'each'),
+            })),
+            landing_page_configuration: {
+              partner_linkback_url: partnerLinkbackUrl,
+            },
+          };
+
+      let checkoutUrl = fallbackUrl;
+      let idpMode = 'idp_sandbox_ready';
+
+      // Execute live Instacart Developer Platform request automatically when API key is configured
+      if (INSTACART_API_KEY && String(providerId).startsWith('instacart')) {
+        try {
+          const idpRes = await fetch(idpEndpoint, {
+            method: 'POST',
+            headers: {
+              Accept: 'application/json',
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${INSTACART_API_KEY}`,
+            },
+            body: JSON.stringify(idpPayload),
+          });
+          if (idpRes.ok) {
+            const idpJson = await idpRes.json();
+            if (idpJson?.products_link_url) {
+              checkoutUrl = idpJson.products_link_url;
+              idpMode = 'live_instacart_idp';
+            }
+          }
+        } catch {
+          // Graceful fallback to retail deep-link if upstream unreachable
+        }
+      }
+
+      const id = `GRC-${hubId.toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
+      const affiliateEstUsd = Number((Number(estimatedGroceryUsd || 0) * 0.03).toFixed(2));
+      const now = new Date().toISOString();
+
+      db.prepare(`
+        INSERT INTO grocery_handoffs (
+          id, mode, provider_id, provider_name, hub_id, title, item_count,
+          estimated_grocery_usd, affiliate_est_usd, idp_mode, checkout_url, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        id,
+        mode,
+        providerId,
+        providerName,
+        hubId,
+        title,
+        ingredients.length,
+        Math.round(Number(estimatedGroceryUsd || 0)),
+        affiliateEstUsd,
+        idpMode,
+        checkoutUrl,
+        now
+      );
+
+      return sendJson(res, 201, {
+        handoff: {
+          id,
+          providerId,
+          providerName,
+          hubId,
+          itemCount: ingredients.length,
+          estimatedGroceryUsd: Math.round(Number(estimatedGroceryUsd || 0)),
+          affiliateEstUsd,
+          idpMode,
+          idpEndpoint,
+          idpPayload,
+          checkoutUrl,
+          createdAt: now,
+        },
+      });
     }
 
     return sendJson(res, 404, { error: `Unknown endpoint: ${req.method} ${pathname}` });

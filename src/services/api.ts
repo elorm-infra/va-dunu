@@ -377,3 +377,108 @@ export async function syncCookLogToBackend(entry: CookLogEntry): Promise<boolean
   );
   return Boolean(data?.saved);
 }
+
+export interface GroceryHandoffResult {
+  id: string;
+  providerId: string;
+  providerName: string;
+  hubId: GlobalHubId;
+  itemCount: number;
+  estimatedGroceryUsd: number;
+  affiliateEstUsd: number;
+  idpMode: string;
+  idpEndpoint: string;
+  idpPayload: Record<string, unknown>;
+  checkoutUrl: string;
+  createdAt: string;
+  persistedToBackend: boolean;
+}
+
+export async function createGroceryCheckoutHandoff(payload: {
+  mode: 'recipe' | 'shopping_list';
+  hubId: GlobalHubId;
+  providerId: string;
+  providerName: string;
+  title: string;
+  servings: number;
+  cookTimeMinutes: number;
+  imageUrl?: string;
+  instructions?: string[];
+  ingredients: {
+    name: string;
+    quantity: number | null;
+    idpUnit: string;
+    displayAmount: string;
+  }[];
+  fallbackUrl: string;
+  estimatedGroceryUsd: number;
+}): Promise<GroceryHandoffResult> {
+  const data = await apiFetch<{ handoff: Omit<GroceryHandoffResult, 'persistedToBackend'> }>(
+    '/grocery/checkout-link',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        ...payload,
+        partnerLinkbackUrl:
+          typeof window !== 'undefined' ? window.location.href : 'https://elorm-infra.github.io/va-dunu/',
+      }),
+    }
+  );
+
+  if (data?.handoff) {
+    return { ...data.handoff, persistedToBackend: true };
+  }
+
+  // Graceful static PWA fallback (e.g., GitHub Pages without external API attached)
+  const isRecipe = payload.mode === 'recipe';
+  const idpEndpoint = isRecipe
+    ? 'https://connect.instacart.com/idp/v1/products/recipe'
+    : 'https://connect.instacart.com/idp/v1/products/products_link';
+
+  const idpPayload = isRecipe
+    ? {
+        title: payload.title,
+        author: 'Va Dunu',
+        servings: payload.servings,
+        cooking_time: payload.cookTimeMinutes,
+        instructions: payload.instructions?.slice(0, 8) || ['Follow guided timers inside Va Dunu Cook OS.'],
+        ingredients: payload.ingredients.map((ing) => ({
+          name: ing.name,
+          display_text: `${ing.displayAmount} ${ing.name}`.trim(),
+          measurements: [{ quantity: ing.quantity && ing.quantity > 0 ? ing.quantity : 1, unit: ing.idpUnit }],
+        })),
+        landing_page_configuration: {
+          partner_linkback_url: typeof window !== 'undefined' ? window.location.href : 'https://elorm-infra.github.io/va-dunu/',
+          enable_pantry_items: true,
+        },
+      }
+    : {
+        title: payload.title,
+        link_type: 'shopping_list',
+        line_items: payload.ingredients.map((ing) => ({
+          name: ing.name,
+          display_text: `${ing.displayAmount} ${ing.name}`.trim(),
+          quantity: ing.quantity && ing.quantity > 0 ? ing.quantity : 1,
+          unit: ing.idpUnit,
+        })),
+        landing_page_configuration: {
+          partner_linkback_url: typeof window !== 'undefined' ? window.location.href : 'https://elorm-infra.github.io/va-dunu/',
+        },
+      };
+
+  return {
+    id: `GRC-${payload.hubId.toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
+    providerId: payload.providerId,
+    providerName: payload.providerName,
+    hubId: payload.hubId,
+    itemCount: payload.ingredients.length,
+    estimatedGroceryUsd: payload.estimatedGroceryUsd,
+    affiliateEstUsd: Number((payload.estimatedGroceryUsd * 0.03).toFixed(2)),
+    idpMode: 'idp_client_preview',
+    idpEndpoint,
+    idpPayload,
+    checkoutUrl: payload.fallbackUrl,
+    createdAt: new Date().toISOString(),
+    persistedToBackend: false,
+  };
+}

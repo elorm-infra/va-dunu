@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Check, Copy, Minus, Pause, Play, Plus, RotateCcw, ShieldCheck, Trash2, X } from 'lucide-react';
+import { Check, Copy, Minus, Pause, Play, Plus, RotateCcw, ShieldCheck, Trash2, Truck, X } from 'lucide-react';
 import { formatHubPrice } from '../data/commerce';
+import { getProvidersForHub } from '../data/groceryProviders';
 import { submitCheckoutOrder, type OrderConfirmation } from '../services/api';
 import type {
   CartItem,
@@ -10,6 +11,7 @@ import type {
   ShoppingItem,
 } from '../types/cookbook';
 import { formatTimerSeconds } from '../utils/formatters';
+import type { GroceryOrderRequest } from './GroceryOrderModal';
 
 interface KitchenDockProps {
   hub: GlobalHub;
@@ -29,6 +31,7 @@ interface KitchenDockProps {
   onRemoveMarketItem: (id: string) => void;
   onClearCheckedMarket: () => void;
   onClearAllMarket: () => void;
+  onOrderGroceries: (req: GroceryOrderRequest) => void;
 }
 
 const MARKET_SECTIONS: MarketSection[] = [
@@ -56,6 +59,7 @@ export function KitchenDock({
   onRemoveMarketItem,
   onClearCheckedMarket,
   onClearAllMarket,
+  onOrderGroceries,
 }: KitchenDockProps) {
   const [tab, setTab] = useState<'cart' | 'market'>(initialDrawerTab);
   const [copied, setCopied] = useState(false);
@@ -463,6 +467,37 @@ export function KitchenDock({
                     })
                   )}
                 </div>
+
+                {marketItems.some((i) => !i.checked) && (
+                  <div className="drawer-footer">
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      style={{ width: '100%' }}
+                      onClick={() => {
+                        const remaining = marketItems.filter((i) => !i.checked);
+                        onCloseDrawer();
+                        onOrderGroceries({
+                          mode: 'shopping_list',
+                          title: `Va Dunu Fresh List (${remaining.length} items)`,
+                          servings: 6,
+                          cookTimeMinutes: 45,
+                          items: remaining.map((i) => ({
+                            name: i.name,
+                            quantity: 1,
+                            unit: 'each',
+                            displayAmount: i.amountLabel,
+                            marketSection: i.marketSection,
+                            sourceLabel: i.sourceLabel,
+                          })),
+                        });
+                      }}
+                    >
+                      <Truck size={16} />
+                      Order via {getProvidersForHub(hub.id)[0].name}
+                    </button>
+                  </div>
+                )}
               </>
             )}
           </div>

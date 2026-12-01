@@ -104,6 +104,21 @@ export function initDatabase() {
       verdict TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS grocery_handoffs (
+      id TEXT PRIMARY KEY,
+      mode TEXT NOT NULL,
+      provider_id TEXT NOT NULL,
+      provider_name TEXT NOT NULL,
+      hub_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      item_count INTEGER NOT NULL,
+      estimated_grocery_usd INTEGER NOT NULL,
+      affiliate_est_usd REAL NOT NULL,
+      idp_mode TEXT NOT NULL,
+      checkout_url TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
   `);
 
   // Seed Va Dunu Forge Founding Batch #001 allocations if empty

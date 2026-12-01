@@ -11,10 +11,12 @@ import {
   RotateCcw,
   ShoppingBag,
   Timer,
+  Truck,
   Volume2,
   X,
 } from 'lucide-react';
 import { formatHubPrice, PRODUCT_BY_ID } from '../data/commerce';
+import { getProvidersForHub } from '../data/groceryProviders';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import type { CartItem, GlobalHub, ShoppingItem } from '../types/cookbook';
 import {
@@ -30,6 +32,7 @@ import {
   type DinnerDishSelection,
   type ScheduledPhase,
 } from '../utils/orchestrator';
+import type { GroceryOrderRequest } from './GroceryOrderModal';
 
 interface DinnerClockViewProps {
   hub: GlobalHub;
@@ -38,6 +41,7 @@ interface DinnerClockViewProps {
   onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onAddItemsToMarket: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
+  onOrderGroceries: (req: GroceryOrderRequest) => void;
 }
 
 const LANE_COLORS = ['#d43e1c', '#2a8f63', '#c97a26', '#4a7ba7'];
@@ -49,6 +53,7 @@ export function DinnerClockView({
   onStartTimer,
   onAddToCart,
   onAddItemsToMarket,
+  onOrderGroceries,
 }: DinnerClockViewProps) {
   const initialPreset =
     DINNER_PRESETS.find((p) => p.id === initialPresetId) || DINNER_PRESETS[0];
@@ -795,10 +800,37 @@ export function DinnerClockView({
                     : ''}.
                 </p>
               </div>
-              <button type="button" className="btn-secondary" onClick={handleExportMergedMarket}>
-                {marketExported ? <Check size={15} /> : <Clock size={15} />}
-                {marketExported ? 'Sent to fresh list' : 'Send all to fresh list'}
-              </button>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  style={{ height: '40px', fontSize: 'var(--text-sm)' }}
+                  onClick={() =>
+                    onOrderGroceries({
+                      mode: 'shopping_list',
+                      title: `Va Dunu Dinner Table (${selections.length} dishes · ${guests} guests)`,
+                      servings: guests,
+                      cookTimeMinutes: plan.totalLeadMinutes,
+                      defaultKitProductId: plan.recommendedKitProductIds[0],
+                      items: plan.consolidatedIngredients.map((ing) => ({
+                        name: ing.name,
+                        quantity: 1,
+                        unit: 'each',
+                        displayAmount: ing.amountSummary,
+                        marketSection: ing.marketSection,
+                        sourceLabel: ing.sourceDishes.join(' + '),
+                      })),
+                    })
+                  }
+                >
+                  <Truck size={15} />
+                  Order via {getProvidersForHub(hub.id)[0].name}
+                </button>
+                <button type="button" className="btn-secondary" onClick={handleExportMergedMarket}>
+                  {marketExported ? <Check size={15} /> : <Clock size={15} />}
+                  {marketExported ? 'Sent to fresh list' : 'Save to fresh list'}
+                </button>
+              </div>
             </div>
 
             <ul className="ingredient-list" style={{ maxHeight: '380px', overflowY: 'auto', paddingRight: '0.35rem' }}>

@@ -87,6 +87,21 @@ create table if not exists public.qr_batches (
   heat_profile text not null
 );
 
+create table if not exists public.grocery_handoffs (
+  id text primary key,
+  mode text not null check (mode in ('recipe', 'shopping_list')),
+  provider_id text not null,
+  provider_name text not null,
+  hub_id text not null,
+  title text not null,
+  item_count integer not null,
+  estimated_grocery_usd integer not null,
+  affiliate_est_usd numeric(8,2) not null,
+  idp_mode text not null,
+  checkout_url text not null,
+  created_at timestamptz not null default now()
+);
+
 -- Enable Row-Level Security for public read on catalog/batches and Edge Function / service writes
 alter table public.forge_batches enable row level security;
 alter table public.qr_batches enable row level security;

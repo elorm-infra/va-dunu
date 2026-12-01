@@ -8,9 +8,11 @@ import {
   Printer,
   ShoppingBag,
   Timer,
+  Truck,
   Volume2,
 } from 'lucide-react';
 import { formatHubPrice, PRODUCT_BY_ID } from '../data/commerce';
+import { getProvidersForHub } from '../data/groceryProviders';
 import { RECIPE_BY_ID } from '../data/recipes';
 import type {
   CartItem,
@@ -24,6 +26,7 @@ import {
   formatScaledAmount,
   speakPronunciation,
 } from '../utils/formatters';
+import type { GroceryOrderRequest } from './GroceryOrderModal';
 
 interface RecipeDetailViewProps {
   recipe: Recipe;
@@ -41,6 +44,7 @@ interface RecipeDetailViewProps {
   onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
   onAddItemsToMarket: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
+  onOrderGroceries: (req: GroceryOrderRequest) => void;
   savedCookLog?: CookLogEntry;
   onSaveCookLog: (entry: CookLogEntry) => void;
 }
@@ -56,6 +60,7 @@ export function RecipeDetailView({
   onStartTimer,
   onAddItemsToMarket,
   onAddToCart,
+  onOrderGroceries,
   savedCookLog,
   onSaveCookLog,
 }: RecipeDetailViewProps) {
@@ -195,6 +200,51 @@ export function RecipeDetailView({
               >
                 <ChefHat size={18} />
                 Launch guided cook OS
+              </button>
+
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  const items =
+                    isKitMode && recipe.kitMode
+                      ? recipe.kitMode.freshItemsNeeded.map((fresh) => ({
+                          name: fresh,
+                          quantity: 1,
+                          unit: 'each',
+                          displayAmount: `For ${guests} guests`,
+                          marketSection: 'Produce' as const,
+                          sourceLabel: `${recipe.title} (Box Kit Fresh)`,
+                        }))
+                      : recipe.ingredients.map((ing) => {
+                          const rawAmt = unitSystem === 'us' ? ing.usAmount : ing.metricAmount;
+                          const rawUnit = unitSystem === 'us' ? ing.usUnit : ing.metricUnit;
+                          return {
+                            name: ing.name,
+                            quantity: rawAmt !== null ? Number((rawAmt * scale).toFixed(2)) : 1,
+                            unit: rawUnit,
+                            displayAmount: formatScaledAmount(rawAmt, rawUnit, scale),
+                            marketSection: ing.marketSection,
+                            sourceLabel: `${recipe.title} (${guests} guests)`,
+                          };
+                        });
+
+                  onOrderGroceries({
+                    mode: 'recipe',
+                    title: `${recipe.title} (${guests} guests)`,
+                    servings: guests,
+                    cookTimeMinutes: displayTime,
+                    imageUrl: recipe.featuredImage
+                      ? `https://elorm-infra.github.io/va-dunu/${recipe.featuredImage.replace(/^\.\//, '')}`
+                      : undefined,
+                    instructions: activeSteps.map((s) => `${s.title}: ${s.instruction}`),
+                    defaultKitProductId: recipe.kitMode?.kitProductId,
+                    items,
+                  });
+                }}
+              >
+                <Truck size={15} />
+                Order via {getProvidersForHub(hub.id)[0].name}
               </button>
 
               <button type="button" className="btn-secondary" onClick={handleAddFreshIngredients}>

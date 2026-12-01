@@ -4,6 +4,7 @@ import { BoxScannerModal } from './components/BoxScannerModal';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { CookModeOverlay } from './components/CookModeOverlay';
 import { DinnerClockView } from './components/DinnerClockView';
+import { GroceryOrderModal, type GroceryOrderRequest } from './components/GroceryOrderModal';
 import { HomeView } from './components/HomeView';
 import { KitchenDock } from './components/KitchenDock';
 import { PantryView } from './components/PantryView';
@@ -68,6 +69,7 @@ export function App() {
   const [drawerTab, setDrawerTab] = useState<'cart' | 'market'>('cart');
   const [scannerOpen, setScannerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [groceryRequest, setGroceryRequest] = useState<GroceryOrderRequest | null>(null);
 
   const [cartItems, setCartItems] = useState<CartItem[]>(() =>
     loadJSON<CartItem[]>('va-dunu-v2-cart', [])
@@ -340,6 +342,7 @@ export function App() {
           onStartTimer={handleStartTimer}
           onAddToCart={handleAddToCart}
           onAddItemsToMarket={handleAddItemsToMarket}
+          onOrderGroceries={setGroceryRequest}
         />
       )}
 
@@ -358,6 +361,7 @@ export function App() {
           onStartTimer={handleStartTimer}
           onAddItemsToMarket={handleAddItemsToMarket}
           onAddToCart={handleAddToCart}
+          onOrderGroceries={setGroceryRequest}
           savedCookLog={cookLogs[activeRecipe.id]}
           onSaveCookLog={(entry) => {
             setCookLogs((prev) => ({ ...prev, [entry.recipeId]: entry }));
@@ -403,7 +407,7 @@ export function App() {
             <div className="meta-line" style={{ marginTop: '0.75rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
               <span className={backendHealth.connected ? 'text-fresh' : ''}>
                 {backendHealth.connected
-                  ? `API connected (${backendHealth.engine} · Stripe ${backendHealth.stripeConnectMode})`
+                  ? `API connected (${backendHealth.engine} · Stripe ${backendHealth.stripeConnectMode} · Instacart IDP ready)`
                   : 'Offline-capable PWA mode (local persistence active)'}
               </span>
               {installPrompt && !pwaInstalled && (
@@ -490,6 +494,7 @@ export function App() {
           setMarketItems((prev) => prev.filter((i) => !i.checked))
         }
         onClearAllMarket={() => setMarketItems([])}
+        onOrderGroceries={setGroceryRequest}
       />
 
       {cookModeState && (
@@ -520,6 +525,15 @@ export function App() {
           onChangeHub={setHubId}
           onOpenScanner={() => setScannerOpen(true)}
           onLoadDinnerPreset={loadDinnerPreset}
+        />
+      )}
+
+      {groceryRequest && (
+        <GroceryOrderModal
+          hub={activeHub}
+          request={groceryRequest}
+          onAddToCart={handleAddToCart}
+          onClose={() => setGroceryRequest(null)}
         />
       )}
     </>

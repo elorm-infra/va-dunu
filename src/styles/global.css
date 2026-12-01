@@ -1973,6 +1973,57 @@ a {
 }
 
 /* ========================
+   VA DUNU V5: TWO-BASKET GROCERY & INSTACART IDP MODAL
+   ======================== */
+.two-basket-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 1.35rem;
+  align-items: start;
+}
+
+.basket-column {
+  padding: 1.25rem 1.35rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+
+.basket-specialty {
+  background-color: var(--bg-forest);
+  border-color: var(--border-on-forest);
+  color: var(--text-on-forest);
+}
+
+.grocery-handoff-card {
+  margin-top: 1rem;
+  padding: 1.1rem 1.15rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
+  border: 1px solid #45b37c;
+}
+
+.grocery-handoff-card .btn-secondary:hover,
+.basket-specialty .btn-secondary:hover {
+  background-color: var(--bg-forest-elevated);
+}
+
+.idp-json-preview {
+  margin: 0.85rem 0 0;
+  padding: 0.85rem;
+  border-radius: var(--radius-sm);
+  background-color: rgba(7, 20, 15, 0.78);
+  color: #d7e6de;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--border-on-forest);
+}
+
+/* ========================
    RESPONSIVE BREAKPOINTS
    ======================== */
 @media (max-width: 1120px) {
@@ -2004,7 +2055,8 @@ a {
   .orchestrator-live-grid,
   .cook-step-main-grid,
   .modal-body-grid,
-  .forge-split {
+  .forge-split,
+  .two-basket-grid {
     grid-template-columns: 1fr;
   }
 
