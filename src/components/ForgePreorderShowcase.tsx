@@ -30,14 +30,17 @@ import type { CartItem, GlobalHub } from '../types/cookbook';
 
 interface ForgePreorderShowcaseProps {
   hub: GlobalHub;
+  initialSku?: string;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
 }
 
-export function ForgePreorderShowcase({ hub, onAddToCart }: ForgePreorderShowcaseProps) {
+export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePreorderShowcaseProps) {
+  const initialPiece =
+    FORGE_HARDWARE.find((p) => p.sku === initialSku) || FORGE_HARDWARE[0];
   const [batches, setBatches] = useState<ForgeBatchStatus[]>([]);
   const [liveSync, setLiveSync] = useState<boolean>(false);
-  const [selectedSku, setSelectedSku] = useState<ForgeHardwarePiece['sku']>('FORGE-01');
-  const [selectedFinish, setSelectedFinish] = useState<string>(FORGE_HARDWARE[0].finishes[0].name);
+  const [selectedSku, setSelectedSku] = useState<ForgeHardwarePiece['sku']>(initialPiece.sku);
+  const [selectedFinish, setSelectedFinish] = useState<string>(initialPiece.finishes[0].name);
   const [galleryIndex, setGalleryIndex] = useState<number>(0);
   const [paymentPlan, setPaymentPlan] = useState<'deposit' | 'full'>('deposit');
   const [quantity, setQuantity] = useState<number>(1);

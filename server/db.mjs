@@ -130,13 +130,13 @@ export function initDatabase() {
     UPDATE forge_batches SET name = ?, full_price_usd = ?, deposit_usd = ?, ship_window = ? WHERE sku = ?
   `);
   const seedBatches = [
-    ['FORGE-01', 'FORGE 01: Wide-Floor Jollof Dutch Oven (7.5 qt)', 'Batch #001', 500, 318, 185, 45, 'Ships Q3 2026'],
-    ['FORGE-02', 'FORGE 02: Kpando Ribbed Asanka & Tapoli Vessel', 'Batch #001', 300, 204, 68, 20, 'Ships Q2 2026'],
-    ['FORGE-03', 'FORGE 03: Two-Zone Fire & Whole-Fish Hardware Kit', 'Batch #001', 250, 162, 94, 25, 'Ships Q2 2026'],
-    ['FORGE-04', 'FORGE 04: Banku Ta Hardwood Paddle & Crisp-Fry Rack', 'Batch #001', 400, 241, 46, 15, 'Ships Q2 2026'],
-    ['FORGE-05', 'FORGE 05: Volta Damascus Chef Knife (8 in)', 'Batch #001', 350, 211, 148, 35, 'Ships Q2 2026'],
-    ['FORGE-06', 'FORGE 06: End-Grain Iroko & Walnut Cutting Board', 'Batch #001', 300, 176, 128, 30, 'Ships Q2 2026'],
-    ['FORGE-SUITE', 'FORGE COMPLETE: Founding Chef 6-Piece Suite', 'Founder #001', 100, 64, 569, 135, 'Priority Q2/Q3 2026'],
+    ['FORGE-01', 'FORGE 01: Wide-Floor Jollof Dutch Oven (7.5 qt)', 'Batch #001', 500, 318, 185, 45, 'Ships Q2 2027'],
+    ['FORGE-02', 'FORGE 02: Kpando Ribbed Asanka & Tapoli Vessel', 'Batch #001', 300, 204, 68, 20, 'Ships Q2 2027'],
+    ['FORGE-03', 'FORGE 03: Two-Zone Fire & Whole-Fish Hardware Kit', 'Batch #001', 250, 162, 94, 25, 'Ships Q2 2027'],
+    ['FORGE-04', 'FORGE 04: Banku Ta Hardwood Paddle & Crisp-Fry Rack', 'Batch #001', 400, 241, 46, 15, 'Ships Q2 2027'],
+    ['FORGE-05', 'FORGE 05: Volta Damascus Chef Knife (8 in)', 'Batch #001', 350, 211, 148, 35, 'Ships Q2 2027'],
+    ['FORGE-06', 'FORGE 06: End-Grain Iroko & Walnut Cutting Board', 'Batch #001', 300, 176, 128, 30, 'Ships Q2 2027'],
+    ['FORGE-SUITE', 'FORGE COMPLETE: Founding Chef 6-Piece Suite', 'Founder #001', 100, 64, 569, 135, 'Priority Q2 2027'],
   ];
   for (const row of seedBatches) {
     insertBatch.run(...row);

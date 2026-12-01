@@ -47,6 +47,7 @@ function loadJSON<T>(key: string, fallback: T): T {
 export function App() {
   const [section, setSection] = useState<AppSection>('home');
   const [selectedRecipeId, setSelectedRecipeId] = useState<string>('VD-009');
+  const [selectedForgeSku, setSelectedForgeSku] = useState<string | undefined>(undefined);
   const [launchedGuests, setLaunchedGuests] = useState<number | undefined>(undefined);
   const [launchedPrepMode, setLaunchedPrepMode] = useState<'scratch' | 'kit' | undefined>(undefined);
   const [dinnerPresetId, setDinnerPresetId] = useState<string | undefined>(undefined);
@@ -153,6 +154,14 @@ export function App() {
     }
   }, [cookLogs]);
 
+  // Prevent persistent floating timer bar from covering page footers & bottom-row CTAs
+  useEffect(() => {
+    document.body.classList.toggle('has-active-timer', timers.length > 0);
+    return () => {
+      document.body.classList.remove('has-active-timer');
+    };
+  }, [timers.length]);
+
   // Global Cmd+K / Ctrl+K command palette shortcut
   useEffect(() => {
     const onGlobalKey = (e: KeyboardEvent) => {
@@ -165,18 +174,24 @@ export function App() {
     return () => window.removeEventListener('keydown', onGlobalKey);
   }, []);
 
-  // URL hash navigation
+  // URL hash navigation + guaranteed scroll-to-top reset on every route transition
   useEffect(() => {
     const applyHash = () => {
       const hash = window.location.hash.replace(/^#\/?/, '');
-      if (!hash) return;
+      if (!hash) {
+        setSection('home');
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+        return;
+      }
       const [route, param] = hash.split('/');
       if (route === 'recipe' && param && RECIPE_BY_ID[param]) {
         setSelectedRecipeId(param);
         setSection('recipe');
+      } else if (route === 'shop') {
+        setSelectedForgeSku(param || undefined);
+        setSection('shop');
       } else if (
         route === 'dinner' ||
-        route === 'shop' ||
         route === 'partners' ||
         route === 'atlas' ||
         route === 'pantry' ||
@@ -184,11 +199,17 @@ export function App() {
       ) {
         setSection(route);
       }
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     };
     applyHash();
     window.addEventListener('hashchange', applyHash);
     return () => window.removeEventListener('hashchange', applyHash);
   }, []);
+
+  // Ensure every programmatic or hash-driven view change begins cleanly at the top
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [section, selectedRecipeId]);
 
   // Multi-timer countdown ticker
   useEffect(() => {
@@ -210,8 +231,16 @@ export function App() {
 
   const navigate = useCallback((target: AppSection) => {
     setSection(target);
+    if (target !== 'shop') setSelectedForgeSku(undefined);
     window.location.hash = target === 'home' ? '' : `#/${target}`;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, []);
+
+  const openForgeInShop = useCallback((forgeSku?: string) => {
+    setSelectedForgeSku(forgeSku);
+    setSection('shop');
+    window.location.hash = forgeSku ? `#/shop/${forgeSku}` : '#/shop';
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, []);
 
   const openRecipe = useCallback((recipeId: string) => {
@@ -221,7 +250,7 @@ export function App() {
     setLaunchedPrepMode(undefined);
     setSection('recipe');
     window.location.hash = `#/recipe/${recipeId}`;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, []);
 
   const launchMeal = useCallback((recipeId: string, guests: number, mode: 'scratch' | 'kit') => {
@@ -231,7 +260,7 @@ export function App() {
     setLaunchedPrepMode(mode);
     setSection('recipe');
     window.location.hash = `#/recipe/${recipeId}`;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, []);
 
   const launchScannedBoxCook = useCallback(
@@ -373,6 +402,7 @@ export function App() {
       {section === 'shop' && (
         <ShopView
           hub={activeHub}
+          initialForgeSku={selectedForgeSku}
           onAddToCart={handleAddToCart}
           onLaunchMeal={launchMeal}
         />
@@ -390,7 +420,9 @@ export function App() {
 
       {section === 'atlas' && <AtlasView onSelectRecipe={openRecipe} />}
 
-      {section === 'pantry' && <PantryView onSelectRecipe={openRecipe} />}
+      {section === 'pantry' && (
+        <PantryView onSelectRecipe={openRecipe} onOpenForgeShop={openForgeInShop} />
+      )}
 
       <footer className="site-footer">
         <div className="container footer-grid">

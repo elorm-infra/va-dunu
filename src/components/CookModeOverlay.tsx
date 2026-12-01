@@ -325,8 +325,8 @@ export function CookModeOverlay({
 
           <button
             type="button"
-            className="btn-secondary"
-            style={{ borderColor: 'var(--border-on-forest)', color: 'var(--text-on-forest)' }}
+            className={`btn-secondary cook-rescue-btn ${rescueOpen ? 'is-active' : ''}`}
+            aria-pressed={rescueOpen}
             onClick={() => setRescueOpen((open) => !open)}
           >
             <AlertTriangle size={15} />

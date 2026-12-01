@@ -14,6 +14,8 @@ const IMAGE_MAP: Record<string, ImageSourcePropType> = {
   'dish-kelewele-street.jpg': require('../../assets/dishes/dish-kelewele-street.jpg'),
   'dish-sobolo-bar.jpg': require('../../assets/dishes/dish-sobolo-bar.jpg'),
   'dish-shito-foundations.jpg': require('../../assets/dishes/dish-shito-foundations.jpg'),
+  'dish-black-shito.jpg': require('../../assets/dishes/dish-black-shito.jpg'),
+  'dish-tomato-stew-base.jpg': require('../../assets/dishes/dish-tomato-stew-base.jpg'),
   'dish-bofrot-nkatie.jpg': require('../../assets/dishes/dish-bofrot-nkatie.jpg'),
   'forge-chef-knife.jpg': require('../../assets/dishes/forge-chef-knife.jpg'),
   'forge-cutting-board.jpg': require('../../assets/dishes/forge-cutting-board.jpg'),

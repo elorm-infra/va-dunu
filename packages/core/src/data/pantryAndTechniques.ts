@@ -624,7 +624,7 @@ export const TECHNIQUE_GUIDES: TechniqueGuide[] = [
     category: 'Heat & Fire',
     summary: 'Convert connective-tissue-rich bone-in goat into fork-tender celebration fare.',
     steps: [
-      'Season bone-in shoulder or leg cuts deeply with VD-002 base and brown in batches.',
+      'Season bone-in shoulder or leg cuts deeply with House Seasoning Base and brown in batches.',
       'Cook gently under pressure (32 min) or covered low oven (2+ hours) until collagen melts silky.',
       'Finish uncovered in spicy tomato reduction strictly after tenderness is proven.',
     ],

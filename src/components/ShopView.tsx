@@ -7,6 +7,7 @@ import { ForgePreorderShowcase } from './ForgePreorderShowcase';
 
 interface ShopViewProps {
   hub: GlobalHub;
+  initialForgeSku?: string;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onLaunchMeal: (recipeId: string, guests: number, mode: 'scratch' | 'kit') => void;
 }
@@ -18,7 +19,7 @@ const CATEGORIES: ('All' | ProductCategory)[] = [
   'Pantry Bases',
 ];
 
-export function ShopView({ hub, onAddToCart, onLaunchMeal }: ShopViewProps) {
+export function ShopView({ hub, initialForgeSku, onAddToCart, onLaunchMeal }: ShopViewProps) {
   const [selectedCategory, setSelectedCategory] = useState<'All' | ProductCategory>('All');
   const [configKitId, setConfigKitId] = useState('KIT-JOLLOF');
   const [boxTier, setBoxTier] = useState<'home' | 'party' | 'bulk'>('home');
@@ -73,7 +74,7 @@ export function ShopView({ hub, onAddToCart, onLaunchMeal }: ShopViewProps) {
         </header>
 
         {/* Flagship Cookware Sub-Brand: Va Dunu Forge Founding Batch #001 Pre-Orders */}
-        <ForgePreorderShowcase hub={hub} onAddToCart={onAddToCart} />
+        <ForgePreorderShowcase hub={hub} initialSku={initialForgeSku} onAddToCart={onAddToCart} />
 
         {/* Interactive Meal-Kit-in-a-Box Configurator */}
         <section

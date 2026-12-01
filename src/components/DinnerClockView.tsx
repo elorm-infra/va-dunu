@@ -575,7 +575,7 @@ export function DinnerClockView({
                               opacity: isDone ? 0.55 : isActive ? 1 : 0.78,
                             }}
                             onClick={() => setSelectedPhaseId(phase.id)}
-                            title={`${phase.recipeTitle}: ${phase.stepTitle} (${phase.durationMinutes} min)`}
+                            title={`${formatClockFromOffset(serveHour, serveMinute, -phase.startBeforeServe)}–${formatClockFromOffset(serveHour, serveMinute, -phase.endBeforeServe)} · ${phase.recipeTitle}: ${phase.stepTitle} (${phase.durationMinutes} min)`}
                           >
                             <span className="gantt-bar-text">{phase.stepTitle}</span>
                           </button>
@@ -606,6 +606,42 @@ export function DinnerClockView({
                 }}
                 style={{ width: '100%', accentColor: 'var(--accent)' }}
               />
+            </div>
+
+            {/* Compact Numbered Chronological Step List (ensures narrow Gantt blocks are always readable on mobile & desktop) */}
+            <div className="gantt-step-ledger" aria-label="Full chronological dinner steps">
+              <div className="gantt-step-ledger-head">
+                <span>Chronological step guide ({plan.phases.length} blocks)</span>
+                <span>Tap any step to inspect</span>
+              </div>
+              <ol className="gantt-step-list">
+                {plan.phases.map((phase, idx) => {
+                  const color = LANE_COLORS[phase.laneIndex % LANE_COLORS.length];
+                  const isActive =
+                    currentMinutesBeforeServe <= phase.startBeforeServe + 0.01 &&
+                    currentMinutesBeforeServe > phase.endBeforeServe;
+                  const isDone = currentMinutesBeforeServe <= phase.endBeforeServe;
+                  const isSelected = selectedPhase?.id === phase.id;
+                  const startClock = formatClockFromOffset(serveHour, serveMinute, -phase.startBeforeServe);
+                  return (
+                    <li key={`legend-${phase.id}`}>
+                      <button
+                        type="button"
+                        className={`gantt-step-item ${isActive ? 'is-active' : ''} ${isSelected ? 'is-selected' : ''} ${isDone ? 'is-done' : ''}`}
+                        onClick={() => setSelectedPhaseId(phase.id)}
+                      >
+                        <span className="gantt-step-num tabular">{idx + 1}</span>
+                        <span className="gantt-step-dot" style={{ backgroundColor: color }} aria-hidden="true" />
+                        <span className="gantt-step-clock tabular">{startClock}</span>
+                        <span className="gantt-step-copy">
+                          <strong>{phase.recipeTitle}</strong> — {phase.stepTitle}
+                        </span>
+                        <span className="gantt-step-dur tabular">{phase.durationMinutes} min</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
             </div>
           </div>
 

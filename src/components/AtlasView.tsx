@@ -131,15 +131,17 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                 onClick={() => setSelectedRegion('volta-ewe')}
               />
               <text
-                x="262"
-                y="286"
+                x="272"
+                dx="-14"
+                y="282"
                 textAnchor="middle"
                 fill={selectedRegion === 'volta-ewe' ? '#ffffff' : 'var(--text-primary)'}
-                fontSize="12"
+                fontSize="11"
                 fontWeight="600"
                 style={{ pointerEvents: 'none' }}
               >
-                Volta / Ewe
+                <tspan x="258" dy="0">Volta /</tspan>
+                <tspan x="258" dy="14">Ewe</tspan>
               </text>
 
               <path

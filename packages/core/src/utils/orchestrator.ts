@@ -1,7 +1,13 @@
 import { PRODUCT_BY_ID } from '../data/commerce';
 import { ALL_RECIPES, recipeForTable, RECIPE_BY_ID } from '../data/recipes';
 import type { MarketSection, MethodStep, Recipe } from '../types/cookbook';
-import { formatScaledAmount, toKitchenFraction } from './formatters';
+import {
+  formatDiscreteCount,
+  formatScaledAmount,
+  normalizeUsVolumeFromTeaspoons,
+  stripInternalRecipeIds,
+  toKitchenFraction,
+} from './formatters';
 
 export interface DinnerDishSelection {
   recipeId: string;
@@ -355,18 +361,14 @@ export function formatMergedMeasurement(
       return `${Math.max(1, roundedMl)} ml`;
     }
     const totalTsp = baseAmount / 4.92892;
-    if (totalTsp >= 12) {
-      const cups = totalTsp / 48;
-      return `${toKitchenFraction(cups)} ${cups > 1.05 ? 'cups' : 'cup'}`;
-    }
-    if (totalTsp >= 3) {
-      const tbsp = totalTsp / 3;
-      return `${toKitchenFraction(tbsp)} tbsp`;
-    }
-    return `${toKitchenFraction(totalTsp)} tsp`;
+    return normalizeUsVolumeFromTeaspoons(totalTsp);
   }
 
   if (family === 'count') {
+    if (countLabel) {
+      const discrete = formatDiscreteCount(baseAmount, countLabel);
+      if (discrete) return discrete;
+    }
     const label = countLabel && countLabel !== 'whole' ? ` ${countLabel}` : '';
     return `${toKitchenFraction(baseAmount)}${label}`;
   }
@@ -442,9 +444,9 @@ export function buildOrchestratedDinnerPlan(
         recipeId: recipe.id,
         recipeTitle: recipe.title,
         stepIndex: idx,
-        stepTitle: step.title,
-        instruction: step.instruction,
-        checkpoint: step.checkpoint,
+        stepTitle: stripInternalRecipeIds(step.title),
+        instruction: stripInternalRecipeIds(step.instruction),
+        checkpoint: step.checkpoint ? stripInternalRecipeIds(step.checkpoint) : step.checkpoint,
         mode,
         startBeforeServe,
         endBeforeServe,

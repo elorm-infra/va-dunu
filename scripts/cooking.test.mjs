@@ -5,8 +5,20 @@ import { createServer } from 'vite';
 // Load the same TypeScript modules as the PWA, using the repo's existing toolchain.
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
 after(() => vite.close());
-const { DinnerClock, buildOrchestratedDinnerPlan, recipeForTable, RECIPE_BY_ID, ALL_RECIPES } =
-  await vite.ssrLoadModule('/packages/core/src/index.ts');
+const {
+  DinnerClock,
+  buildOrchestratedDinnerPlan,
+  recipeForTable,
+  RECIPE_BY_ID,
+  ALL_RECIPES,
+  formatScaledAmount,
+  normalizeUsVolumeFromTeaspoons,
+  stripInternalRecipeIds,
+  FORGE_HARDWARE,
+  PRODUCT_BY_ID,
+  KITCHEN_EQUIPMENT,
+  EQUIPMENT_FTC_DISCLOSURE,
+} = await vite.ssrLoadModule('/packages/core/src/index.ts');
 
 test('elapsed wall time, pause, rehearsal, seek, completion and reset', () => {
   let now = 0;
@@ -77,4 +89,83 @@ test('sensory coaching follows the step and dish', () => {
   assert.equal(jollof.method[1].sensoryGuide, 'tomato');
   assert.equal(RECIPE_BY_ID['VD-035'].method[1].sensoryGuide, 'sobolo');
   assert.equal(RECIPE_BY_ID['VD-031'].method[2].sensoryGuide, 'fire');
+});
+
+test('culinary unit normalizer eliminates awkward tsp overflows and fractional leaves', () => {
+  // Formerly produced "2 cups + 44 tsp" and "8 cups + 38 1/3 tsp"
+  assert.doesNotMatch(normalizeUsVolumeFromTeaspoons(96 + 44), /\b\d{2,}\s*tsp\b/);
+  assert.doesNotMatch(normalizeUsVolumeFromTeaspoons(8 * 48 + 38.33), /\b\d{2,}\s*tsp\b/);
+  assert.equal(normalizeUsVolumeFromTeaspoons(8 * 48 + 38.33), '8 3/4 cups');
+  assert.equal(formatScaledAmount(2, 'leaves', 7 / 8), '2 leaves');
+  assert.equal(formatScaledAmount(1, 'leaf', 0.4), '1 leaf');
+  assert.equal(formatScaledAmount(2, 'tsp', 6), '1/4 cup');
+
+  // Sweep all 47 recipes across awkward guest counts (1, 3, 5, 7, 11, 17, 40)
+  for (const recipe of ALL_RECIPES) {
+    for (const guests of [1, 3, 5, 7, 11, 17, 40]) {
+      const scaled = recipeForTable(recipe, guests, 'us');
+      const scale = guests / recipe.baseServings;
+      for (const ing of scaled.ingredients) {
+        const formatted = formatScaledAmount(ing.usAmount, ing.usUnit, scale);
+        assert.doesNotMatch(formatted, /(?<![/\d])([3-9]|\d{2,})\s+tsp\b/, `${recipe.id} ${ing.name} -> ${formatted}`);
+        assert.doesNotMatch(formatted, /\d+\/\d+\s+leaves\b/, `${recipe.id} ${ing.name} -> ${formatted}`);
+      }
+      for (const step of scaled.method) {
+        assert.doesNotMatch(step.instruction, /(?<![/\d])([3-9]|\d{2,})\s+tsp\b/, `${recipe.id} step -> ${step.instruction}`);
+      }
+    }
+  }
+});
+
+test('no raw internal VD-xxx IDs leak into user-facing recipe or dinner clock copy', () => {
+  assert.equal(stripInternalRecipeIds('Fix VD-003 before combining.'), 'Fix Tomato Stew Base before combining.');
+  assert.equal(stripInternalRecipeIds('Serve with Fufu (VD-018) or Banku (VD-015).'), 'Serve with Fufu or Banku.');
+  assert.equal(stripInternalRecipeIds('VD-008 Sobolo Concentrate'), 'Sobolo Concentrate');
+
+  for (const recipe of ALL_RECIPES) {
+    const userCopy = [
+      recipe.title,
+      recipe.descriptor,
+      recipe.promise,
+      recipe.identityNote,
+      recipe.holdingAndStorage,
+      ...(recipe.checkpoints || []),
+      ...recipe.ingredients.flatMap((i) => [i.name, i.prep || '']),
+      ...recipe.method.flatMap((m) => [m.title, m.instruction, m.checkpoint || '']),
+      ...(recipe.failureModes || []).flatMap((f) => [f.failure, f.cause, f.countermeasure]),
+      recipe.research.agreement,
+      recipe.research.variations,
+      recipe.research.vaDunuChoice,
+      ...(recipe.kitMode
+        ? [
+            ...recipe.kitMode.includedInBox,
+            ...recipe.kitMode.freshItemsNeeded,
+            ...recipe.kitMode.expressSteps.flatMap((s) => [s.title, s.instruction, s.checkpoint || '']),
+          ]
+        : []),
+    ].join('\n');
+    assert.doesNotMatch(userCopy, /\bVD-\d{3}\b/, `Leaked internal ID in ${recipe.id}`);
+  }
+});
+
+test('forge ship windows are 2027, pantry photos are distinct, and equipment split is FTC-ready', () => {
+  for (const piece of FORGE_HARDWARE) {
+    assert.match(piece.shipWindow, /2027/, `${piece.sku} should ship in 2027`);
+  }
+  assert.notEqual(PRODUCT_BY_ID['PANTRY-STEW'].image, PRODUCT_BY_ID['PANTRY-SHITO'].image);
+
+  assert.equal(KITCHEN_EQUIPMENT.length, 10);
+  const ownBrand = KITCHEN_EQUIPMENT.filter((e) => e.monetization === 'own-brand');
+  const affiliate = KITCHEN_EQUIPMENT.filter((e) => e.monetization === 'affiliate');
+  assert.equal(ownBrand.length, 4);
+  assert.equal(affiliate.length, 6);
+  assert.ok(EQUIPMENT_FTC_DISCLOSURE.includes('Paid link'));
+  for (const eq of affiliate) {
+    assert.ok(eq.affiliateOffers && eq.affiliateOffers.length > 0, `${eq.id} needs affiliate offers`);
+    for (const offer of eq.affiliateOffers) {
+      if (offer.url.includes('amazon.com')) {
+        assert.match(offer.url, /i=kitchen/, `${eq.id} Amazon link must use Kitchen category`);
+      }
+    }
+  }
 });

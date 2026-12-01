@@ -562,7 +562,7 @@ export function HomeView({
                       ? ` (${recipe.localName})`
                       : ''}
                   </span>
-                  <span className="recipe-row-id">{recipe.id}</span>
+                  <span className="recipe-row-id">{recipe.regionLabel}</span>
                 </div>
                 <p className="recipe-row-desc">{recipe.descriptor}</p>
                 <div className="recipe-row-meta tabular">

@@ -1,4 +1,4 @@
-import { formatScaledAmount } from '../utils/formatters';
+import { formatScaledAmount, stripInternalRecipeIds } from '../utils/formatters';
 import type { KitExpressMode, Recipe } from '../types/cookbook';
 import { CORE_RECIPES } from './recipesCore';
 import { STAPLES_RECIPES } from './recipesStaples';
@@ -376,49 +376,105 @@ const RAW_RECIPES: Recipe[] = [
   ...FIRE_STREET_DRINKS_RECIPES,
 ];
 
-const recipeDefinitions = RAW_RECIPES.map((recipe) => {
-  const enrichment = KIT_EXPRESS_OVERRIDES[recipe.id];
-  if (!enrichment) return recipe;
+function sanitizeRecipeCopy(recipe: Recipe): Recipe {
+  const clean = stripInternalRecipeIds;
   return {
     ...recipe,
-    kitMode: enrichment.kitMode,
-    recommendedProductIds: enrichment.recommendedProductIds,
+    descriptor: clean(recipe.descriptor),
+    promise: clean(recipe.promise),
+    identityNote: clean(recipe.identityNote),
+    holdingAndStorage: clean(recipe.holdingAndStorage),
+    checkpoints: (recipe.checkpoints || []).map(clean),
+    ingredients: recipe.ingredients.map((ing) => ({
+      ...ing,
+      name: clean(ing.name),
+      prep: ing.prep ? clean(ing.prep) : ing.prep,
+    })),
+    method: recipe.method.map((step) => ({
+      ...step,
+      title: clean(step.title),
+      instruction: clean(step.instruction),
+      checkpoint: step.checkpoint ? clean(step.checkpoint) : step.checkpoint,
+    })),
+    failureModes: (recipe.failureModes || []).map((fm) => ({
+      ...fm,
+      failure: clean(fm.failure),
+      cause: clean(fm.cause),
+      countermeasure: clean(fm.countermeasure),
+    })),
+    research: {
+      ...recipe.research,
+      agreement: clean(recipe.research.agreement),
+      variations: clean(recipe.research.variations),
+      vaDunuChoice: clean(recipe.research.vaDunuChoice),
+    },
+    kitMode: recipe.kitMode
+      ? {
+          ...recipe.kitMode,
+          includedInBox: recipe.kitMode.includedInBox.map(clean),
+          freshItemsNeeded: recipe.kitMode.freshItemsNeeded.map(clean),
+          expressSteps: recipe.kitMode.expressSteps.map((step) => ({
+            ...step,
+            title: clean(step.title),
+            instruction: clean(step.instruction),
+            checkpoint: step.checkpoint ? clean(step.checkpoint) : step.checkpoint,
+          })),
+        }
+      : undefined,
   };
+}
+
+const recipeDefinitions = RAW_RECIPES.map((recipe) => {
+  const enrichment = KIT_EXPRESS_OVERRIDES[recipe.id];
+  const merged = enrichment
+    ? {
+        ...recipe,
+        kitMode: enrichment.kitMode,
+        recommendedProductIds: enrichment.recommendedProductIds,
+      }
+    : recipe;
+  return sanitizeRecipeCopy(merged);
 });
 
 const portionedDefinitions = new Map(
-  recipeDefinitions.filter(recipe => recipe.ingredients.some(item => item.portionKey))
-    .map(recipe => [recipe.id, recipe])
+  recipeDefinitions
+    .filter((recipe) => recipe.ingredients.some((item) => item.portionKey))
+    .map((recipe) => [recipe.id, recipe])
 );
 
 /** Resolve only authored ingredient references. Times, temperatures and cut sizes stay literal. */
 export function recipeForTable(base: Recipe, guests: number, units: 'us' | 'metric'): Recipe {
   const recipe = portionedDefinitions.get(base.id);
   if (!recipe) return base;
-  const ingredients = new Map(recipe.ingredients.map(item => [item.portionKey, item]));
+  const ingredients = new Map(recipe.ingredients.map((item) => [item.portionKey, item]));
   function format(text: string, servings = base.baseServings) {
-    return text.replace(/\{\{(\w+)(?::([\d.]+))?\}\}/g, (_, key: string, share: string | undefined) => {
-      const item = ingredients.get(key);
-      if (!item) throw new Error(`Unknown ingredient portion ${key} in ${base.id}`);
-      const amount = units === 'us' ? item.usAmount : item.metricAmount;
-      const unit = units === 'us' ? item.usUnit : item.metricUnit;
-      return formatScaledAmount(amount, unit, guests / servings * Number(share ?? 1));
-    });
+    return stripInternalRecipeIds(
+      text.replace(/\{\{(\w+)(?::([\d.]+))?\}\}/g, (_, key: string, share: string | undefined) => {
+        const item = ingredients.get(key);
+        if (!item) throw new Error(`Unknown ingredient portion ${key} in ${base.id}`);
+        const amount = units === 'us' ? item.usAmount : item.metricAmount;
+        const unit = units === 'us' ? item.usUnit : item.metricUnit;
+        return formatScaledAmount(amount, unit, (guests / servings) * Number(share ?? 1));
+      })
+    );
   }
   const kit = recipe.kitMode;
   return {
     ...recipe,
-    ingredients: recipe.ingredients.map(item => item.prep ? { ...item, prep: format(item.prep) } : item),
-    method: recipe.method.map(step => ({ ...step, instruction: format(step.instruction) })),
+    ingredients: recipe.ingredients.map((item) => (item.prep ? { ...item, prep: format(item.prep) } : item)),
+    method: recipe.method.map((step) => ({ ...step, instruction: format(step.instruction) })),
     kitMode: kit && {
       ...kit,
-      freshItemsNeeded: kit.freshItemsNeeded.map(text => format(text, kit.portionServings)),
-      expressSteps: kit.expressSteps.map(step => ({ ...step, instruction: format(step.instruction, kit.portionServings) })),
+      freshItemsNeeded: kit.freshItemsNeeded.map((text) => format(text, kit.portionServings)),
+      expressSteps: kit.expressSteps.map((step) => ({
+        ...step,
+        instruction: format(step.instruction, kit.portionServings),
+      })),
     },
   };
 }
 
-export const ALL_RECIPES = recipeDefinitions.map(recipe => recipeForTable(recipe, recipe.baseServings, 'us'));
+export const ALL_RECIPES = recipeDefinitions.map((recipe) => recipeForTable(recipe, recipe.baseServings, 'us'));
 
 export const RECIPE_BY_ID: Record<string, Recipe> = Object.fromEntries(
   ALL_RECIPES.map((recipe) => [recipe.id, recipe])

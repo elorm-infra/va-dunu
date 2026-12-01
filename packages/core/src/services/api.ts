@@ -105,7 +105,7 @@ export const DEFAULT_FORGE_BATCHES: ForgeBatchStatus[] = [
     reserved_count: 318,
     full_price_usd: 185,
     deposit_usd: 45,
-    ship_window: 'Ships Q3 2026',
+    ship_window: 'Ships Q2 2027',
   },
   {
     sku: 'FORGE-02',
@@ -115,7 +115,7 @@ export const DEFAULT_FORGE_BATCHES: ForgeBatchStatus[] = [
     reserved_count: 204,
     full_price_usd: 68,
     deposit_usd: 20,
-    ship_window: 'Ships Q2 2026',
+    ship_window: 'Ships Q2 2027',
   },
   {
     sku: 'FORGE-03',
@@ -125,7 +125,7 @@ export const DEFAULT_FORGE_BATCHES: ForgeBatchStatus[] = [
     reserved_count: 162,
     full_price_usd: 94,
     deposit_usd: 25,
-    ship_window: 'Ships Q2 2026',
+    ship_window: 'Ships Q2 2027',
   },
   {
     sku: 'FORGE-04',
@@ -135,7 +135,7 @@ export const DEFAULT_FORGE_BATCHES: ForgeBatchStatus[] = [
     reserved_count: 241,
     full_price_usd: 46,
     deposit_usd: 15,
-    ship_window: 'Ships Q2 2026',
+    ship_window: 'Ships Q2 2027',
   },
   {
     sku: 'FORGE-05',
@@ -145,7 +145,7 @@ export const DEFAULT_FORGE_BATCHES: ForgeBatchStatus[] = [
     reserved_count: 211,
     full_price_usd: 148,
     deposit_usd: 35,
-    ship_window: 'Ships Q2 2026',
+    ship_window: 'Ships Q2 2027',
   },
   {
     sku: 'FORGE-06',
@@ -155,7 +155,7 @@ export const DEFAULT_FORGE_BATCHES: ForgeBatchStatus[] = [
     reserved_count: 176,
     full_price_usd: 128,
     deposit_usd: 30,
-    ship_window: 'Ships Q2 2026',
+    ship_window: 'Ships Q2 2027',
   },
   {
     sku: 'FORGE-SUITE',
@@ -165,7 +165,7 @@ export const DEFAULT_FORGE_BATCHES: ForgeBatchStatus[] = [
     reserved_count: 64,
     full_price_usd: 569,
     deposit_usd: 135,
-    ship_window: 'Priority Q2/Q3 2026',
+    ship_window: 'Priority Q2 2027',
   },
 ];
 

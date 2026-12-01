@@ -165,7 +165,7 @@ export function RecipeDetailView({
               {recipe.title}
             </h1>
             <div className="meta-line tabular" style={{ marginTop: '0.55rem' }}>
-              {recipe.id} · {recipe.family} · {recipe.regionLabel}
+              {recipe.family} · {recipe.regionLabel}
             </div>
 
             {recipe.localName && (

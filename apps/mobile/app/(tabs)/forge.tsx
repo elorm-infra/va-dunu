@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Linking, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  EQUIPMENT_FTC_DISCLOSURE,
   fetchForgeBatchStats,
   FORGE_HARDWARE,
   formatHubPrice,
   forgeSavingsUsd,
+  KITCHEN_EQUIPMENT,
   STORE_PRODUCTS,
   type ForgeBatchStatus,
   type ForgeCategory,
@@ -330,6 +332,69 @@ export default function ForgeStorefrontScreen() {
               />
             </AdaptiveCard>
           ))}
+        </View>
+
+        {/* Curated Partner Appliances & Precision Tools (FTC 16 CFR Part 255 Compliant) */}
+        <View style={{ gap: 12, marginTop: 6 }}>
+          <Text accessibilityRole="header" style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 20, color: t.textPrimary }}>
+            Appliances &amp; tools that earn their place
+          </Text>
+
+          <AdaptiveCard style={{ gap: 6, borderLeftWidth: 3, borderLeftColor: t.accent }}>
+            <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12.5, color: t.textPrimary }}>
+              FTC Disclosure · Partner Links
+            </Text>
+            <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12, lineHeight: 17, color: t.textMuted }}>
+              {EQUIPMENT_FTC_DISCLOSURE}
+            </Text>
+          </AdaptiveCard>
+
+          {KITCHEN_EQUIPMENT.filter((eq) => eq.monetization === 'affiliate').map((eq) => {
+            const primaryOffer = eq.affiliateOffers?.[0];
+            if (!primaryOffer) return null;
+            return (
+              <AdaptiveCard key={eq.id} style={{ gap: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 11, letterSpacing: 0.5, color: t.accent, textTransform: 'uppercase' }}>
+                    {eq.slot}
+                  </Text>
+                  <View
+                    style={{
+                      paddingHorizontal: 7,
+                      paddingVertical: 2,
+                      borderRadius: 5,
+                      backgroundColor: t.bgElevated,
+                      borderWidth: t.separatorWidth,
+                      borderColor: t.borderStrong,
+                    }}
+                  >
+                    <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 10.5, color: t.textPrimary }}>
+                      Paid link
+                    </Text>
+                  </View>
+                </View>
+                <Text style={{ fontFamily: BRAND_FONTS.displaySemiBold, fontSize: 15.5, color: t.textPrimary }}>
+                  {eq.recommendedProduct}
+                </Text>
+                <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13, lineHeight: 18, color: t.textMuted }}>
+                  {eq.whyItEarnsItsPlace}
+                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 2 }}>
+                  <Text style={[{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 13, color: t.textPrimary }, sharedNativeStyles.tabular]}>
+                    {eq.priceRangeLabel}
+                  </Text>
+                  <AdaptiveButton
+                    variant="secondary"
+                    label={`${primaryOffer.retailer} · Paid link`}
+                    icon={<Ionicons name="open-outline" size={14} color={t.textPrimary} />}
+                    onPress={() => {
+                      void Linking.openURL(primaryOffer.url);
+                    }}
+                  />
+                </View>
+              </AdaptiveCard>
+            );
+          })}
         </View>
       </View>
     </ScrollView>

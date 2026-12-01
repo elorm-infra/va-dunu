@@ -104,7 +104,7 @@ export default function RecipeDetailScreen() {
             {recipe.title}
           </Text>
           <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13.5, color: t.textMuted }}>
-            {recipe.id} · {recipe.family} · {recipe.regionLabel}
+            {recipe.family} · {recipe.regionLabel}
             {recipe.localName ? ` · ${recipe.localName}` : ''}
           </Text>
           <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 15, color: t.textPrimary, lineHeight: 22, marginTop: 4 }}>

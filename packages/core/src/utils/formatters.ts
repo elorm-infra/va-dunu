@@ -1,37 +1,229 @@
-// Culinary fraction & unit formatting, workback clock calculations, and pronunciation audio
+// Culinary fraction & unit formatting, internal-ID sanitization, workback clock calculations, and pronunciation audio
+
+const INTERNAL_RECIPE_NAMES: Record<string, string> = {
+  'VD-001': 'Black Shito',
+  'VD-002': 'House Seasoning Base',
+  'VD-003': 'Tomato Stew Base',
+  'VD-004': 'Green Kpakpo Shito',
+  'VD-005': 'Zomi Palm Pepper Oil',
+  'VD-006': 'Kelewele Spice Paste',
+  'VD-007': 'Chichinga Spice Blend',
+  'VD-008': 'Sobolo Concentrate',
+  'VD-009': 'Party Jollof',
+  'VD-010': 'Waakye',
+  'VD-011': 'Angwa Mo',
+  'VD-012': 'Red Red',
+  'VD-015': 'Banku',
+  'VD-016': 'Akple',
+  'VD-017': 'Ampesi',
+  'VD-018': 'Fufu',
+  'VD-019': 'Omo Tuo',
+  'VD-021': 'Tuo Zaafi',
+  'VD-023': 'Light Soup',
+  'VD-024': 'Groundnut Soup',
+  'VD-025': 'Palm-Nut Soup',
+  'VD-027': 'Kontomire Stew',
+  'VD-028': 'Garden-Egg Stew',
+  'VD-041': 'Ayoyo Soup',
+  'VD-044': 'Spiced Tomato Meat Stew',
+};
+
+/**
+ * Strip raw internal recipe IDs (e.g. VD-003, (VD-018), (VD-003 + VD-044)) from user-facing UI copy.
+ * Keeps recipe prose natural while never leaking catalog codes to cooks.
+ */
+export function stripInternalRecipeIds(text: string): string {
+  if (!text || !text.includes('VD-')) return text;
+  return text
+    // 1. Remove parenthetical ID references such as "(VD-002)" or "(VD-003 + VD-044)"
+    .replace(/\s*\(\s*VD-\d{3}(?:\s*[+,/&]\s*VD-\d{3})*\s*\)/g, '')
+    // 2. Remove leading ID prefixes directly before a named base (e.g. "VD-003 Ghana Tomato Stew Base" or "VD-008 Sobolo Concentrate")
+    .replace(
+      /\bVD-\d{3}\s+(?=(?:Va Dunu|Ghana|House|Tomato|Kelewele|Chichinga|Clean|Sobolo|Black|Green|Seasoning|dry seasoning|concentrate|base)\b)/gi,
+      ''
+    )
+    // 3. Replace any remaining standalone ID references (e.g. "Fix VD-003 before combining" or "built on VD-003") with readable names
+    .replace(/\b(VD-\d{3})\b/g, (_, id: string) => INTERNAL_RECIPE_NAMES[id] ?? '')
+    // Clean up stray double spaces or space before punctuation
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([,.;:!?])/g, '$1')
+    .trim();
+}
+
+const WHOLE_COUNT_UNITS: Record<string, [string, string]> = {
+  leaf: ['leaf', 'leaves'],
+  leaves: ['leaf', 'leaves'],
+  'bay leaf': ['bay leaf', 'bay leaves'],
+  'bay leaves': ['bay leaf', 'bay leaves'],
+  pod: ['pod', 'pods'],
+  pods: ['pod', 'pods'],
+  clove: ['clove', 'cloves'],
+  cloves: ['clove', 'cloves'],
+  sprig: ['sprig', 'sprigs'],
+  sprigs: ['sprig', 'sprigs'],
+  stalk: ['stalk', 'stalks'],
+  stalks: ['stalk', 'stalks'],
+  stick: ['stick', 'sticks'],
+  sticks: ['stick', 'sticks'],
+  sheet: ['sheet', 'sheets'],
+  sheets: ['sheet', 'sheets'],
+  egg: ['egg', 'eggs'],
+  eggs: ['egg', 'eggs'],
+  pepper: ['pepper', 'peppers'],
+  peppers: ['pepper', 'peppers'],
+  skewer: ['skewer', 'skewers'],
+  skewers: ['skewer', 'skewers'],
+  crab: ['crab', 'crabs'],
+  crabs: ['crab', 'crabs'],
+  'large husk': ['large husk', 'large husks'],
+  'large husks': ['large husk', 'large husks'],
+  husk: ['husk', 'husks'],
+  husks: ['husk', 'husks'],
+};
+
+const HALF_COUNT_UNITS: Record<string, [string, string]> = {
+  whole: ['whole', 'whole'],
+  medium: ['medium', 'medium'],
+  large: ['large', 'large'],
+  small: ['small', 'small'],
+  can: ['can', 'cans'],
+  cans: ['can', 'cans'],
+  bunch: ['bunch', 'bunches'],
+  bunches: ['bunch', 'bunches'],
+  head: ['head', 'heads'],
+  heads: ['head', 'heads'],
+  piece: ['piece', 'pieces'],
+  pieces: ['piece', 'pieces'],
+  fish: ['fish', 'fish'],
+};
+
+/**
+ * Normalize US culinary volumes upward (3 tsp = 1 tbsp, 16 tbsp = 1 cup) so we never emit
+ * awkward values like "2 cups + 44 tsp" or "8 cups + 38 1/3 tsp".
+ */
+export function normalizeUsVolumeFromTeaspoons(totalTeaspoons: number): string {
+  if (totalTeaspoons <= 0) return '0 tsp';
+
+  // Under 1 tbsp (3 tsp): keep in teaspoons with clean kitchen fractions
+  if (totalTeaspoons < 2.92) {
+    return `${toKitchenFraction(totalTeaspoons)} tsp`;
+  }
+
+  // Between 1 tbsp (3 tsp) and 1/4 cup (12 tsp): normalize to tbsp (+ optional < 3 tsp)
+  if (totalTeaspoons < 11.75) {
+    const exactTbsp = totalTeaspoons / 3;
+    const nearestHalfTbsp = Math.round(exactTbsp * 2) / 2;
+    if (Math.abs(exactTbsp - nearestHalfTbsp) <= 0.12) {
+      return `${toKitchenFraction(nearestHalfTbsp)} tbsp`;
+    }
+    const wholeTbsp = Math.floor(totalTeaspoons / 3);
+    const remTsp = totalTeaspoons - wholeTbsp * 3;
+    if (remTsp < 0.25) return `${wholeTbsp} tbsp`;
+    if (remTsp >= 2.75) return `${wholeTbsp + 1} tbsp`;
+    return `${wholeTbsp} tbsp + ${toKitchenFraction(remTsp)} tsp`;
+  }
+
+  // 1/4 cup (12 tsp) and above: snap to clean cup fractions or decompose into (quarter-cups + <= 3 tbsp)
+  const cups = totalTeaspoons / 48;
+  const commonFractions = [0, 1 / 8, 1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4, 1];
+  const frac = cups - Math.floor(cups);
+  const tolerance = cups >= 4 ? 0.055 : cups >= 1.5 ? 0.032 : 0.022;
+
+  let bestFrac = commonFractions[0];
+  let bestDiff = Math.abs(frac - bestFrac);
+  for (const candidate of commonFractions) {
+    const diff = Math.abs(frac - candidate);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      bestFrac = candidate;
+    }
+  }
+
+  if (bestDiff <= tolerance) {
+    const snapped = Math.floor(cups) + bestFrac;
+    return `${toKitchenFraction(snapped)} ${snapped <= 1.001 ? 'cup' : 'cups'}`;
+  }
+
+  // Decompose cleanly into quarter-cup increments + remaining tablespoons (strictly < 4 tbsp)
+  let quarterCups = Math.floor(totalTeaspoons / 12);
+  const remTsp = totalTeaspoons - quarterCups * 12;
+  let remTbsp = Math.round((remTsp / 3) * 2) / 2;
+  if (remTbsp >= 4) {
+    quarterCups += 1;
+    remTbsp = 0;
+  }
+  const cupValue = quarterCups / 4;
+  const cupLabel = `${toKitchenFraction(cupValue)} ${cupValue <= 1.001 ? 'cup' : 'cups'}`;
+  if (remTbsp <= 0) return cupLabel;
+  return `${cupLabel} + ${toKitchenFraction(remTbsp)} tbsp`;
+}
+
+/**
+ * Format discrete countable culinary items (leaves, pods, cloves, etc.) without ugly fractions like "1 3/4 leaves".
+ */
+export function formatDiscreteCount(scaled: number, rawUnit: string): string | null {
+  const key = rawUnit.trim().toLowerCase();
+  if (key in WHOLE_COUNT_UNITS) {
+    const rounded = Math.max(1, Math.round(scaled));
+    const [singular, plural] = WHOLE_COUNT_UNITS[key];
+    return `${rounded} ${rounded === 1 ? singular : plural}`;
+  }
+  if (key in HALF_COUNT_UNITS) {
+    const rounded = scaled < 0.75 ? 0.5 : Math.round(scaled * 2) / 2;
+    const [singular, plural] = HALF_COUNT_UNITS[key];
+    const label = rounded <= 1 ? singular : plural;
+    return `${toKitchenFraction(rounded)} ${label}`;
+  }
+  return null;
+}
 
 export function formatScaledAmount(amount: number | null, unit: string, scale: number): string {
   if (amount === null) return unit;
   const scaled = amount * scale;
-  if ((unit === 'cup' || unit === 'cups') && scaled > 0) {
-    const teaspoons = scaled * 48;
-    const fraction = scaled % 1;
-    const common = [0, 1/8, 1/4, 1/3, 1/2, 2/3, 3/4, 1];
-    if (scaled < 1/8 || !common.some(value => Math.abs(value - fraction) < 0.012)) {
-      const wholeCups = Math.floor(scaled);
-      const remainder = teaspoons - wholeCups * 48;
-      const divisible = Math.abs(remainder / 3 - Math.round(remainder / 3)) < 0.02;
-      const extra = divisible && remainder >= 2.95
-        ? `${toKitchenFraction(remainder / 3)} tbsp`
-        : `${toKitchenFraction(remainder)} tsp`;
-      return wholeCups ? `${wholeCups} ${wholeCups === 1 ? 'cup' : 'cups'} + ${extra}` : extra;
-    }
-    return `${toKitchenFraction(scaled)} ${scaled <= 1 ? 'cup' : 'cups'}`;
+  const trimmedUnit = unit.trim();
+  const normUnit = trimmedUnit.toLowerCase();
+
+  // Handle packed cups cleanly
+  if ((normUnit === 'packed cup' || normUnit === 'packed cups') && scaled > 0) {
+    return `${normalizeUsVolumeFromTeaspoons(scaled * 48)} (packed)`;
   }
-  if (unit === 'g' || unit === 'ml') {
+
+  // US volume normalization (exact or compound like "tsp + 2 leaves", "tsp each", "tsp + pinch")
+  const volMatch = trimmedUnit.match(/^(cups?|tbsp|tablespoons?|tsp|teaspoons?)(?:\s+(.*))?$/i);
+  if (volMatch && scaled > 0) {
+    const baseToken = volMatch[1].toLowerCase();
+    const rawSuffix = volMatch[2]?.trim() || '';
+    const factor = baseToken.startsWith('cup') ? 48 : baseToken.startsWith('t') && baseToken !== 'tsp' && !baseToken.startsWith('teaspoon') ? 3 : 1;
+    const normalizedVol = normalizeUsVolumeFromTeaspoons(scaled * factor);
+    if (!rawSuffix) return normalizedVol;
+    // Scale simple trailing discrete addendum such as "+ 2 leaves" or "+ 1 leaf"
+    const scaledSuffix = rawSuffix.replace(/\+\s*(\d+(?:\.\d+)?)\s+(leaves?|leaf|pods?|cloves?)/i, (_, n: string, itemUnit: string) => {
+      const discrete = formatDiscreteCount(Number(n) * scale, itemUnit);
+      return discrete ? `+ ${discrete}` : `+ ${n} ${itemUnit}`;
+    });
+    return `${normalizedVol} ${scaledSuffix}`;
+  }
+
+  // Metric mass / volume with upward kg / L conversion
+  if (normUnit === 'g' || normUnit === 'ml') {
     const rounded = scaled >= 100 ? Math.round(scaled / 5) * 5 : Math.round(scaled);
-    if (unit === 'g' && rounded >= 1000) {
+    if (normUnit === 'g' && rounded >= 1000) {
       return `${(rounded / 1000).toFixed(2).replace(/\.?0+$/, '')} kg`;
     }
-    if (unit === 'ml' && rounded >= 1000) {
+    if (normUnit === 'ml' && rounded >= 1000) {
       return `${(rounded / 1000).toFixed(2).replace(/\.?0+$/, '')} L`;
     }
-    return `${rounded} ${unit}`;
+    return `${Math.max(1, rounded)} ${normUnit}`;
   }
-  if (unit === 'kg' || unit === 'L') {
-    return `${Number(scaled.toFixed(2))} ${unit}`;
+  if (normUnit === 'kg' || normUnit === 'l') {
+    return `${Number(scaled.toFixed(2))} ${normUnit === 'l' ? 'L' : 'kg'}`;
   }
-  return `${toKitchenFraction(scaled)}${unit ? ` ${unit}` : ''}`;
+
+  // Discrete countable items (leaves, pods, cloves, eggs, medium/large produce)
+  const discrete = formatDiscreteCount(scaled, trimmedUnit);
+  if (discrete) return discrete;
+
+  return `${toKitchenFraction(scaled)}${trimmedUnit ? ` ${trimmedUnit}` : ''}`;
 }
 
 export function toKitchenFraction(value: number): string {

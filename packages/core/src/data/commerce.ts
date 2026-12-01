@@ -306,7 +306,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     servingsOrSize: '32 oz (4 cups) · Powers 2 full meals',
     shelfLife: '12 months sealed / 5 days opened',
     grossMarginLabel: '68% pantry margin',
-    image: './images/dish-shito-foundations.jpg',
+    image: './images/dish-tomato-stew-base.jpg',
     whatsInside: [
       'Plum tomatoes, sweet red bell peppers, caramelized onions, fresh ginger, garlic, Scotch bonnet, bay leaf, neutral oil',
       'Zero preservatives, zero artificial bouillon',
@@ -330,7 +330,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     servingsOrSize: '12 oz glass jar · 24 servings',
     shelfLife: '18 months sealed / refrigerate after opening',
     grossMarginLabel: '71% pantry margin',
-    image: './images/dish-shito-foundations.jpg',
+    image: './images/dish-black-shito.jpg',
     whatsInside: [
       'Caramelized onions, dried West African shrimp, smoked herring, ginger, garlic, Scotch bonnet, tomato paste, black pepper',
     ],

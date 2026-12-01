@@ -1,12 +1,18 @@
 import { useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { ArrowRight, ExternalLink, Flame, Info, Search, ShieldCheck } from 'lucide-react';
 import { PANTRY_INGREDIENTS, TECHNIQUE_GUIDES } from '../data/pantryAndTechniques';
-import { KITCHEN_EQUIPMENT } from '../data/principles';
+import {
+  EQUIPMENT_FTC_DISCLOSURE,
+  KITCHEN_EQUIPMENT,
+  resolveEquipmentAffiliateUrl,
+  type EquipmentMonetizationPath,
+} from '../data/principles';
 import { RECIPE_BY_ID } from '../data/recipes';
 import type { PantryIngredient } from '../types/cookbook';
 
 interface PantryViewProps {
   onSelectRecipe: (id: string) => void;
+  onOpenForgeShop?: (forgeSku?: string) => void;
 }
 
 const PANTRY_CATEGORIES: ('All' | PantryIngredient['category'])[] = [
@@ -20,9 +26,14 @@ const PANTRY_CATEGORIES: ('All' | PantryIngredient['category'])[] = [
   'Beverage Botanicals',
 ];
 
-export function PantryView({ onSelectRecipe }: PantryViewProps) {
+const AMAZON_ASSOCIATE_TAG =
+  (import.meta as unknown as { env?: Record<string, string | undefined> }).env
+    ?.VITE_AMAZON_AFFILIATE_TAG || 'vadunu-20';
+
+export function PantryView({ onSelectRecipe, onOpenForgeShop }: PantryViewProps) {
   const [section, setSection] = useState<'encyclopedia' | 'techniques' | 'equipment'>('encyclopedia');
   const [category, setCategory] = useState<'All' | PantryIngredient['category']>('All');
+  const [equipmentFilter, setEquipmentFilter] = useState<'all' | EquipmentMonetizationPath>('all');
   const [query, setQuery] = useState('');
 
   const filteredIngredients = useMemo(() => {
@@ -39,6 +50,22 @@ export function PantryView({ onSelectRecipe }: PantryViewProps) {
     });
   }, [category, query]);
 
+  const ownBrandCount = useMemo(
+    () => KITCHEN_EQUIPMENT.filter((e) => e.monetization === 'own-brand').length,
+    []
+  );
+  const affiliateCount = useMemo(
+    () => KITCHEN_EQUIPMENT.filter((e) => e.monetization === 'affiliate').length,
+    []
+  );
+  const filteredEquipment = useMemo(
+    () =>
+      equipmentFilter === 'all'
+        ? KITCHEN_EQUIPMENT
+        : KITCHEN_EQUIPMENT.filter((e) => e.monetization === equipmentFilter),
+    [equipmentFilter]
+  );
+
   return (
     <main className="page-top-offset">
       <div className="container" style={{ paddingBottom: '5rem' }}>
@@ -47,9 +74,10 @@ export function PantryView({ onSelectRecipe }: PantryViewProps) {
             Build the Ghana kitchen
           </h1>
           <p className="section-intro">
-            The pantry should reduce friction and make the next meal easier. Explore thirty core
-            Ghanaian ingredients with honest diaspora substitution ladders, twelve foundational
-            techniques, and equipment that earns its counter space.
+            The pantry should reduce friction and make the next meal easier. Explore{' '}
+            {PANTRY_INGREDIENTS.length} core Ghanaian ingredients with honest diaspora substitution
+            ladders, {TECHNIQUE_GUIDES.length} foundational techniques, and{' '}
+            {KITCHEN_EQUIPMENT.length} pieces of equipment that earn their counter space.
           </p>
         </header>
 
@@ -131,7 +159,7 @@ export function PantryView({ onSelectRecipe }: PantryViewProps) {
                     <h2 className="subheading" style={{ fontSize: '1.15rem' }}>
                       {item.name}
                     </h2>
-                    <span className="recipe-row-id">{item.id}</span>
+                    <span className="recipe-row-id">{item.category}</span>
                   </div>
 
                   <div className="meta-line">
@@ -226,7 +254,7 @@ export function PantryView({ onSelectRecipe }: PantryViewProps) {
                   <h2 className="subheading" style={{ fontSize: '1.15rem' }}>
                     {tech.title}
                   </h2>
-                  <span className="recipe-row-id">{tech.id}</span>
+                  <span className="recipe-row-id">{tech.category}</span>
                 </div>
                 <p className="prose-muted" style={{ margin: 0 }}>
                   {tech.summary}
@@ -276,24 +304,132 @@ export function PantryView({ onSelectRecipe }: PantryViewProps) {
         )}
 
         {section === 'equipment' && (
-          <div className="recipe-index">
-            {KITCHEN_EQUIPMENT.map((eq) => (
-              <article
-                key={eq.name}
-                style={{
-                  paddingBlock: '1.35rem',
-                  borderBottom: '1px solid var(--border-subtle)',
-                }}
-              >
-                <h2 className="subheading" style={{ fontSize: '1.1rem', marginBottom: '0.35rem' }}>
-                  {eq.name}
-                </h2>
-                <p className="prose-muted" style={{ margin: 0 }}>
-                  {eq.purpose}
+          <section aria-label="Recommended kitchen equipment and affiliate disclosure" style={{ display: 'grid', gap: '1.5rem' }}>
+            {/* Unavoidable FTC 16 CFR Part 255 Plain-English Disclosure Banner */}
+            <aside className="ftc-disclosure-banner" role="note" aria-label="Affiliate and own-brand disclosure">
+              <Info size={18} style={{ flexShrink: 0, marginTop: '2px', color: 'var(--accent)' }} />
+              <div style={{ display: 'grid', gap: '0.25rem' }}>
+                <strong style={{ fontSize: 'var(--text-sm)', color: 'var(--text-primary)' }}>
+                  How we curate &amp; fund this equipment guide (FTC Disclosure)
+                </strong>
+                <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-muted)', lineHeight: 1.55 }}>
+                  {EQUIPMENT_FTC_DISCLOSURE}
                 </p>
-              </article>
-            ))}
-          </div>
+              </div>
+            </aside>
+
+            {/* Hybrid Split Filter */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+              <div className="segmented-control" role="group" aria-label="Filter equipment by source">
+                <button
+                  type="button"
+                  className={`segmented-option ${equipmentFilter === 'all' ? 'active' : ''}`}
+                  onClick={() => setEquipmentFilter('all')}
+                >
+                  All gear ({KITCHEN_EQUIPMENT.length})
+                </button>
+                <button
+                  type="button"
+                  className={`segmented-option ${equipmentFilter === 'own-brand' ? 'active' : ''}`}
+                  onClick={() => setEquipmentFilter('own-brand')}
+                >
+                  Va Dunu Forge ({ownBrandCount})
+                </button>
+                <button
+                  type="button"
+                  className={`segmented-option ${equipmentFilter === 'affiliate' ? 'active' : ''}`}
+                  onClick={() => setEquipmentFilter('affiliate')}
+                >
+                  Partner appliances &amp; tools ({affiliateCount})
+                </button>
+              </div>
+              <span className="meta-line">
+                Own-brand cookware ships direct · Third-party links clearly labeled <strong>Paid link</strong>
+              </span>
+            </div>
+
+            {/* Hybrid Equipment Cards */}
+            <div className="equipment-grid">
+              {filteredEquipment.map((eq) => {
+                const isOwnBrand = eq.monetization === 'own-brand';
+                return (
+                  <article
+                    key={eq.id}
+                    className={`equipment-card ${isOwnBrand ? 'is-own-brand' : 'is-affiliate'}`}
+                  >
+                    <div className="equipment-card-head">
+                      <span className={`equipment-path-pill ${isOwnBrand ? 'own' : 'partner'}`}>
+                        {isOwnBrand ? (
+                          <>
+                            <Flame size={12} /> Va Dunu Own Brand
+                          </>
+                        ) : (
+                          <>
+                            <ShieldCheck size={12} /> Curated Partner Gear
+                          </>
+                        )}
+                      </span>
+                      <span className="tabular equipment-price-tag">{eq.priceRangeLabel}</span>
+                    </div>
+
+                    <div>
+                      <div className="meta-line" style={{ fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
+                        {eq.slot}
+                      </div>
+                      <h2 className="subheading" style={{ fontSize: '1.2rem', marginTop: '0.2rem', marginBottom: '0.35rem' }}>
+                        {eq.recommendedProduct}
+                      </h2>
+                      <p className="prose-muted" style={{ margin: 0, fontSize: 'var(--text-sm)' }}>
+                        {eq.purpose}
+                      </p>
+                    </div>
+
+                    <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-primary)', lineHeight: 1.5, borderLeft: '2px solid var(--border-strong)', paddingLeft: '0.75rem' }}>
+                      {eq.whyItEarnsItsPlace}
+                    </p>
+
+                    <div className="equipment-card-actions">
+                      {isOwnBrand ? (
+                        <button
+                          type="button"
+                          className="btn-primary"
+                          onClick={() => {
+                            if (onOpenForgeShop) {
+                              onOpenForgeShop(eq.forgeSku);
+                            } else {
+                              window.location.hash = eq.forgeSku ? `#/shop/${eq.forgeSku}` : '#/shop';
+                            }
+                          }}
+                        >
+                          Reserve in Va Dunu Forge <ArrowRight size={15} />
+                        </button>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', width: '100%' }}>
+                          {(eq.affiliateOffers || []).map((offer, idx) => (
+                            <div key={offer.retailer} className="affiliate-cta-row">
+                              <a
+                                href={resolveEquipmentAffiliateUrl(offer.url, AMAZON_ASSOCIATE_TAG)}
+                                target="_blank"
+                                rel="sponsored noopener noreferrer"
+                                className={idx === 0 ? 'btn-secondary' : 'affiliate-secondary-link'}
+                                style={idx === 0 ? { flex: '1 1 auto' } : undefined}
+                              >
+                                <span>{offer.label}</span>
+                                <ExternalLink size={14} />
+                              </a>
+                              <span className="paid-link-tag" title={`${offer.programNote} · ${offer.commissionNote}`}>
+                                Paid link
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
         )}
       </div>
     </main>

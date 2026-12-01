@@ -52,7 +52,7 @@ export const FORGE_HARDWARE: ForgeHardwarePiece[] = [
     subtitle: 'Enameled cast iron re-proportioned for tomato reduction and separate-grain Jollof.',
     fullPriceUsd: 185,
     depositUsd: 45,
-    shipWindow: 'Ships Q3 2026',
+    shipWindow: 'Ships Q2 2027',
     image: './images/dish-party-jollof.jpg',
     finishes: [
       { name: 'Volta Forest Matte', hex: '#0D241C', note: 'Signature satin botanical enamel' },
@@ -111,7 +111,7 @@ export const FORGE_HARDWARE: ForgeHardwarePiece[] = [
     subtitle: 'Hand-thrown Volta volcanic clay mortar & serving vessel crafted with Ghanaian artisans.',
     fullPriceUsd: 68,
     depositUsd: 20,
-    shipWindow: 'Ships Q2 2026',
+    shipWindow: 'Ships Q2 2027',
     image: './images/dish-soups-fufu.jpg',
     finishes: [
       { name: 'Kiln-Fired Obsidian', hex: '#262220', note: 'Smoked dark Volta reduction firing' },
@@ -149,7 +149,7 @@ export const FORGE_HARDWARE: ForgeHardwarePiece[] = [
     subtitle: 'Commercial 304 stainless grilling baskets, anti-spin chichinga skewers, and instant probe.',
     fullPriceUsd: 94,
     depositUsd: 25,
-    shipWindow: 'Ships Q2 2026',
+    shipWindow: 'Ships Q2 2027',
     image: './images/dish-banku-tilapia.jpg',
     finishes: [
       { name: 'Brushed 304 Stainless', hex: '#8F9895', note: 'Marine-grade heavy-gauge steel' },
@@ -186,7 +186,7 @@ export const FORGE_HARDWARE: ForgeHardwarePiece[] = [
     subtitle: 'Broad beveled driving paddle paired with a commercial airflow plantain crisping deck.',
     fullPriceUsd: 46,
     depositUsd: 15,
-    shipWindow: 'Ships Q2 2026',
+    shipWindow: 'Ships Q2 2027',
     image: './images/dish-fetri-akple.jpg',
     finishes: [
       { name: 'Oiled Iroko Hardwood', hex: '#6E482A', note: 'Food-safe beeswax & mineral finish' },
@@ -222,7 +222,7 @@ export const FORGE_HARDWARE: ForgeHardwarePiece[] = [
     subtitle: '67-layer hammered Damascus with a VG-10 core, brass bolster and contoured wenge handle.',
     fullPriceUsd: 148,
     depositUsd: 35,
-    shipWindow: 'Ships Q2 2026',
+    shipWindow: 'Ships Q2 2027',
     image: './images/forge-chef-knife.jpg',
     finishes: [
       { name: 'Wenge & Brass', hex: '#3B2A20', note: 'African wenge handle, satin brass bolster' },
@@ -260,7 +260,7 @@ export const FORGE_HARDWARE: ForgeHardwarePiece[] = [
     subtitle: 'Thick end-grain checkerboard in West African iroko and walnut — kind to edges, built for generations.',
     fullPriceUsd: 128,
     depositUsd: 30,
-    shipWindow: 'Ships Q2 2026',
+    shipWindow: 'Ships Q2 2027',
     image: './images/forge-cutting-board.jpg',
     finishes: [
       { name: 'Iroko & Walnut Checker', hex: '#6B4A2E', note: 'Alternating golden iroko and dark walnut' },
@@ -298,7 +298,7 @@ export const FORGE_HARDWARE: ForgeHardwarePiece[] = [
     subtitle: 'All six Va Dunu Forge pieces — oven, asanka, fire kit, paddle, knife & board — at 15% founder savings.',
     fullPriceUsd: 569,
     depositUsd: 135,
-    shipWindow: 'Priority Q2/Q3 2026',
+    shipWindow: 'Priority Q2 2027',
     image: './images/forge-prep-duo.jpg',
     finishes: [
       { name: 'Volta Forest Suite', hex: '#0D241C', note: 'Volta Forest Dutch Oven + Obsidian Asanka' },
