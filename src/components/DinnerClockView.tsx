@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -34,10 +34,12 @@ import {
 } from '../utils/orchestrator';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 
+import { DinnerClock } from '../../packages/core/src/utils/dinnerClock';
+
 interface DinnerClockViewProps {
   hub: GlobalHub;
   initialPresetId?: string;
-  onSelectRecipe: (recipeId: string) => void;
+  onSelectRecipe: (recipeId: string, guests: number, mode: 'kit' | 'scratch') => void;
   onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onAddItemsToMarket: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
@@ -66,9 +68,6 @@ export function DinnerClockView({
   const [marketExported, setMarketExported] = useState(false);
   const [kitsAdded, setKitsAdded] = useState(false);
 
-  // Live Synchronized Kitchen Clock Runner state
-  const [clockRunning, setClockRunning] = useState(false);
-  const [speedMultiplier, setSpeedMultiplier] = useState<1 | 30 | 120>(30);
   const [voiceAnnouncements, setVoiceAnnouncements] = useState(false);
 
   const plan = useMemo(
@@ -76,36 +75,24 @@ export function DinnerClockView({
     [selections, guests, hub.defaultUnit]
   );
 
-  // remainingSecondsToServe starts at totalLeadMinutes * 60 and counts down to 0
-  const [remainingSeconds, setRemainingSeconds] = useState<number>(plan.totalLeadMinutes * 60);
+  const totalClockSeconds = plan.totalLeadMinutes * 60;
+  const clock = useMemo(() => new DinnerClock(totalClockSeconds), [totalClockSeconds]);
+  const { remainingSeconds, running: clockRunning, speed: speedMultiplier } = useSyncExternalStore(clock.subscribe, clock.getSnapshot);
   const announcedIdsRef = useRef<Set<string>>(new Set());
+  const finished = useRef(false);
 
-  // Reset clock when totalLeadMinutes changes while paused
+  function resetClock() {
+    announcedIdsRef.current.clear();
+    clock.reset();
+  }
+
   useEffect(() => {
-    if (!clockRunning) {
-      setRemainingSeconds(plan.totalLeadMinutes * 60);
-      announcedIdsRef.current.clear();
+    if (remainingSeconds === 0 && !finished.current) {
+      playTimerChime();
+      if (voiceAnnouncements) speakPronunciation('Dinner is ready to serve.');
     }
-  }, [plan.totalLeadMinutes, clockRunning]);
-
-  // Live ticker for synchronized multi-dish clock
-  useEffect(() => {
-    if (!clockRunning) return;
-    const interval = window.setInterval(() => {
-      setRemainingSeconds((prev) => {
-        const next = Math.max(0, prev - speedMultiplier);
-        if (next === 0) {
-          setClockRunning(false);
-          playTimerChime();
-          if (voiceAnnouncements) {
-            speakPronunciation('Dinner is ready. All Va Dunu dishes are aligned for hot service.');
-          }
-        }
-        return next;
-      });
-    }, 1000);
-    return () => window.clearInterval(interval);
-  }, [clockRunning, speedMultiplier, voiceAnnouncements]);
+    finished.current = remainingSeconds === 0;
+  }, [remainingSeconds, voiceAnnouncements]);
 
   const currentMinutesBeforeServe = remainingSeconds / 60;
 
@@ -166,14 +153,14 @@ export function DinnerClockView({
   const loadPreset = (presetId: string) => {
     const found = DINNER_PRESETS.find((p) => p.id === presetId);
     if (!found) return;
-    setClockRunning(false);
+    resetClock();
     setSelections(found.dishes);
     setGuests(found.defaultGuests);
     setSelectedPhaseId(null);
   };
 
   const toggleDishMode = (recipeId: string) => {
-    setClockRunning(false);
+    resetClock();
     setSelections((prev) =>
       prev.map((sel) => {
         if (sel.recipeId !== recipeId) return sel;
@@ -186,7 +173,7 @@ export function DinnerClockView({
 
   const removeDish = (recipeId: string) => {
     if (selections.length <= 1) return;
-    setClockRunning(false);
+    resetClock();
     setSelections((prev) => prev.filter((s) => s.recipeId !== recipeId));
   };
 
@@ -194,10 +181,10 @@ export function DinnerClockView({
     if (selections.length >= 4 || selections.some((s) => s.recipeId === addDishId)) return;
     const recipe = RECIPE_BY_ID[addDishId];
     if (!recipe) return;
-    setClockRunning(false);
+    resetClock();
     setSelections((prev) => [
       ...prev,
-      { recipeId: recipe.id, mode: recipe.kitMode ? 'kit' : 'scratch' },
+      { recipeId: recipe.id, mode: 'scratch' },
     ]);
   };
 
@@ -229,7 +216,6 @@ export function DinnerClockView({
     setTimeout(() => setMarketExported(false), 2200);
   };
 
-  const totalClockSeconds = plan.totalLeadMinutes * 60;
   const elapsedPct =
     totalClockSeconds > 0
       ? Math.min(100, Math.max(0, ((totalClockSeconds - remainingSeconds) / totalClockSeconds) * 100))
@@ -336,7 +322,7 @@ export function DinnerClockView({
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', alignItems: 'flex-start' }}>
                     <button
                       type="button"
-                      onClick={() => onSelectRecipe(entry.recipe.id)}
+                      onClick={() => onSelectRecipe(entry.recipe.id, guests, entry.mode)}
                       style={{
                         border: 0,
                         background: 'transparent',
@@ -448,6 +434,13 @@ export function DinnerClockView({
           </div>
         </section>
 
+        {plan.preparedIngredients.length > 0 && (
+          <p className="prose" style={{ marginBottom: '1rem' }}>
+            <strong>Before starting the clock</strong> · Have {plan.preparedIngredients.join(', ')} ready.
+            Their preparation time is outside this schedule.
+          </p>
+        )}
+
         {/* Live Synchronized Master Clock Console (Deep Volta Forest Command Deck) */}
         <section className="live-clock-deck" aria-label="Live synchronized multi-dish kitchen clock">
           <div className="live-clock-top">
@@ -479,25 +472,20 @@ export function DinnerClockView({
                 className="btn-primary"
                 onClick={() => {
                   if (remainingSeconds === 0) {
-                    setRemainingSeconds(plan.totalLeadMinutes * 60);
                     announcedIdsRef.current.clear();
                   }
-                  setClockRunning((r) => !r);
+                  clock.toggle();
                 }}
               >
                 {clockRunning ? <Pause size={16} /> : <Play size={16} />}
-                {clockRunning ? 'Pause dinner clock' : remainingSeconds === totalClockSeconds ? 'Start live dinner clock' : 'Resume clock'}
+                {clockRunning ? 'Pause dinner clock' : remainingSeconds > 0 && remainingSeconds < totalClockSeconds ? 'Resume clock' : speedMultiplier === 1 ? 'Start live dinner clock' : 'Start rehearsal'}
               </button>
 
               <button
                 type="button"
                 className="btn-secondary"
                 style={{ borderColor: 'var(--border-on-forest)', color: 'var(--text-on-forest)' }}
-                onClick={() => {
-                  setClockRunning(false);
-                  setRemainingSeconds(plan.totalLeadMinutes * 60);
-                  announcedIdsRef.current.clear();
-                }}
+                onClick={resetClock}
               >
                 <RotateCcw size={15} /> Reset
               </button>
@@ -528,10 +516,10 @@ export function DinnerClockView({
                       borderRightColor: 'var(--border-on-forest)',
                       padding: '0.45rem 0.65rem',
                     }}
-                    onClick={() => setSpeedMultiplier(spd)}
+                    onClick={() => clock.setSpeed(spd)}
                     title={spd === 1 ? 'Real-time kitchen clock' : `Fast-forward simulation (${spd}x)`}
                   >
-                    {spd === 1 ? '1x live' : `${spd}x sim`}
+                    {spd === 1 ? 'Live · 1×' : `Rehearse · ${spd}×`}
                   </button>
                 ))}
               </div>
@@ -568,10 +556,7 @@ export function DinnerClockView({
                       {lanePhases.map((phase) => {
                         const leftPct =
                           ((plan.totalLeadMinutes - phase.startBeforeServe) / plan.totalLeadMinutes) * 100;
-                        const widthPct = Math.max(
-                          4,
-                          (phase.durationMinutes / plan.totalLeadMinutes) * 100
-                        );
+                        const widthPct = (phase.durationMinutes / plan.totalLeadMinutes) * 100;
                         const isActive =
                           currentMinutesBeforeServe <= phase.startBeforeServe + 0.01 &&
                           currentMinutesBeforeServe > phase.endBeforeServe;
@@ -616,7 +601,8 @@ export function DinnerClockView({
                 value={totalClockSeconds - remainingSeconds}
                 onChange={(e) => {
                   const elapsed = Number(e.target.value);
-                  setRemainingSeconds(Math.max(0, totalClockSeconds - elapsed));
+                  announcedIdsRef.current.clear();
+                  clock.seek(totalClockSeconds - elapsed);
                 }}
                 style={{ width: '100%', accentColor: 'var(--accent)' }}
               />

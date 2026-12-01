@@ -1,3 +1,4 @@
+import { formatScaledAmount } from '../utils/formatters';
 import type { KitExpressMode, Recipe } from '../types/cookbook';
 import { CORE_RECIPES } from './recipesCore';
 import { STAPLES_RECIPES } from './recipesStaples';
@@ -13,8 +14,9 @@ const KIT_EXPRESS_OVERRIDES: Record<
     kitMode: {
       kitProductId: 'KIT-JOLLOF',
       kitName: 'Party Jollof Box Kit',
-      expressMinutes: 45,
-      timeSavedMinutes: 135,
+      portionServings: 8,
+      expressMinutes: 60,
+      timeSavedMinutes: 45,
       includedInBox: [
         'Va Dunu Slow-Reduced Tomato Stew Base (2 x 16 oz pouches)',
         'Pre-measured 1 kg Golden Sella basmati rice',
@@ -22,27 +24,28 @@ const KIT_EXPRESS_OVERRIDES: Record<
         'Small-Batch Black Shito finishing jar',
       ],
       freshItemsNeeded: [
-        '2 1/2 cups (600 ml) water or low-sodium stock',
+        '{{stock}} water or low-sodium stock',
         'Optional: sliced red onion garnish & fresh salad',
       ],
       expressSteps: [
         {
           title: 'Rinse kit rice and preheat oven to 350 F (177 C)',
           instruction:
-            'Rinse the pre-measured Golden Sella rice until mostly clear and drain 10 minutes while oven preheats.',
+            'Measure {{rice}} from the kit. Use the same proportion of the stew pouches and spice blend as you use of the rice pack. Rinse the rice and drain for 10 minutes while the oven heats.',
           timerMinutes: 10,
           timerLabel: 'Drain washed rice',
         },
         {
           title: 'Simmer Va Dunu Stew Base pouch with stock and spice tin',
+          sensoryGuide: 'tomato',
           instruction:
-            'Empty both Va Dunu Tomato Stew Base pouches into your wide Dutch oven with 2 cups hot stock and the Jollof Spice Tin. Bring directly to a lively simmer (zero 2-hour tomato frying required).',
+            'Bring your portion of the stew base, spice blend and {{stock:0.8}} hot stock to a simmer. Reserve {{stock:0.2}} to adjust the liquid after adding the rice.',
           checkpoint: 'Deep brick-red, aromatic bubbling base right out of the pouch.',
         },
         {
           title: 'Fold in rice once, seal tight, and bake 35 minutes',
           instruction:
-            'Stir drained rice evenly once so liquid sits level with rice. Seal tightly with parchment/foil under lid and bake 35 minutes undisturbed.',
+            'Stir in the drained rice. Add only enough of the reserved stock to bring the liquid level with the rice. Seal tightly with parchment/foil under lid and bake 35 minutes undisturbed.',
           checkpoint: 'Separate, deeply glazed grains cooked tender through the core.',
           timerMinutes: 35,
           timerLabel: 'Oven-steam box jollof',
@@ -153,6 +156,7 @@ const KIT_EXPRESS_OVERRIDES: Record<
         },
         {
           title: 'Drive smooth with the Banku Ta paddle',
+          sensoryGuide: 'dough',
           instruction:
             'Cook over medium heat stirring nonstop 8 minutes until glossy, then press and fold against pot wall 6 minutes.',
           timerMinutes: 14,
@@ -194,6 +198,7 @@ const KIT_EXPRESS_OVERRIDES: Record<
         },
         {
           title: 'Sear over mature two-zone coals 8 minutes',
+          sensoryGuide: 'fire',
           instruction:
             'Grill over direct white-hot coals turning every 2 minutes; brush clean basting oil only in final 2 minutes. Rest 5 minutes and serve with chilled kit Sobolo.',
           timerMinutes: 8,
@@ -242,6 +247,7 @@ const KIT_EXPRESS_OVERRIDES: Record<
       expressSteps: [
         {
           title: 'Cube speckled plantains and toss with Spice Pouch',
+          sensoryGuide: 'plantain',
           instruction:
             'Cut peeled ripe plantains into 3/4-inch chunks and coat evenly with the Va Dunu Kelewele Spice Pouch while oil heats to 350 F (177 C).',
         },
@@ -328,6 +334,7 @@ const KIT_EXPRESS_OVERRIDES: Record<
       expressSteps: [
         {
           title: 'Pour 1:1 cold dilution over separate ice',
+          sensoryGuide: 'sobolo',
           instruction:
             'Combine equal parts chilled Va Dunu Ruby Sobolo Concentrate and cold filtered or sparkling water. Brighten with fresh lime juice and pour over clear ice.',
         },
@@ -369,7 +376,7 @@ const RAW_RECIPES: Recipe[] = [
   ...FIRE_STREET_DRINKS_RECIPES,
 ];
 
-export const ALL_RECIPES: Recipe[] = RAW_RECIPES.map((recipe) => {
+const recipeDefinitions = RAW_RECIPES.map((recipe) => {
   const enrichment = KIT_EXPRESS_OVERRIDES[recipe.id];
   if (!enrichment) return recipe;
   return {
@@ -378,6 +385,40 @@ export const ALL_RECIPES: Recipe[] = RAW_RECIPES.map((recipe) => {
     recommendedProductIds: enrichment.recommendedProductIds,
   };
 });
+
+const portionedDefinitions = new Map(
+  recipeDefinitions.filter(recipe => recipe.ingredients.some(item => item.portionKey))
+    .map(recipe => [recipe.id, recipe])
+);
+
+/** Resolve only authored ingredient references. Times, temperatures and cut sizes stay literal. */
+export function recipeForTable(base: Recipe, guests: number, units: 'us' | 'metric'): Recipe {
+  const recipe = portionedDefinitions.get(base.id);
+  if (!recipe) return base;
+  const ingredients = new Map(recipe.ingredients.map(item => [item.portionKey, item]));
+  function format(text: string, servings = base.baseServings) {
+    return text.replace(/\{\{(\w+)(?::([\d.]+))?\}\}/g, (_, key: string, share: string | undefined) => {
+      const item = ingredients.get(key);
+      if (!item) throw new Error(`Unknown ingredient portion ${key} in ${base.id}`);
+      const amount = units === 'us' ? item.usAmount : item.metricAmount;
+      const unit = units === 'us' ? item.usUnit : item.metricUnit;
+      return formatScaledAmount(amount, unit, guests / servings * Number(share ?? 1));
+    });
+  }
+  const kit = recipe.kitMode;
+  return {
+    ...recipe,
+    ingredients: recipe.ingredients.map(item => item.prep ? { ...item, prep: format(item.prep) } : item),
+    method: recipe.method.map(step => ({ ...step, instruction: format(step.instruction) })),
+    kitMode: kit && {
+      ...kit,
+      freshItemsNeeded: kit.freshItemsNeeded.map(text => format(text, kit.portionServings)),
+      expressSteps: kit.expressSteps.map(step => ({ ...step, instruction: format(step.instruction, kit.portionServings) })),
+    },
+  };
+}
+
+export const ALL_RECIPES = recipeDefinitions.map(recipe => recipeForTable(recipe, recipe.baseServings, 'us'));
 
 export const RECIPE_BY_ID: Record<string, Recipe> = Object.fromEntries(
   ALL_RECIPES.map((recipe) => [recipe.id, recipe])

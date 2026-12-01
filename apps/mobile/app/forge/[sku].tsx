@@ -442,10 +442,10 @@ export default function ForgeProductDetailScreen() {
                   }}
                 >
                   <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12.5, color: '#45B37C' }}>
-                    Serial Certificate Locked
+                    {cert.persistedToBackend ? 'Reservation recorded' : 'Offline preview · reservation unconfirmed'}
                   </Text>
                   <Text style={[{ fontFamily: BRAND_FONTS.displayBold, fontSize: 18, color: '#F6F6F2' }, sharedNativeStyles.tabular]}>
-                    {cert.sku} · Serial #{cert.serialNumber} / {cert.totalAllocation}
+                    {cert.sku} · {cert.persistedToBackend ? 'Serial' : 'Example serial'} #{cert.serialNumber} / {cert.totalAllocation}
                   </Text>
                   <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12, color: t.textOnForestMuted }}>
                     {cert.finish} · {cert.shipWindow} · {cert.id}

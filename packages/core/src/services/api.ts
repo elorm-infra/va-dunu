@@ -277,11 +277,6 @@ export async function submitForgePreorder(payload: {
   const localBatches = loadLocal<ForgeBatchStatus[]>(LOCAL_PREORDER_KEY, DEFAULT_FORGE_BATCHES);
   const target = localBatches.find((b) => b.sku === payload.sku) || localBatches[0];
   const nextSerial = Math.min(target.total_allocation, target.reserved_count + 1);
-  const updatedBatches = localBatches.map((b) =>
-    b.sku === target.sku ? { ...b, reserved_count: nextSerial } : b
-  );
-  saveLocal(LOCAL_PREORDER_KEY, updatedBatches);
-
   const amountChargedUsd =
     payload.paymentPlan === 'full' ? target.full_price_usd : target.deposit_usd;
 
@@ -301,7 +296,7 @@ export async function submitForgePreorder(payload: {
       createdAt: new Date().toISOString(),
       persistedToBackend: false,
     },
-    batches: updatedBatches,
+    batches: localBatches,
   };
 }
 

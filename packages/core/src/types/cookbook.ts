@@ -1,3 +1,5 @@
+import type { SensoryGuideId } from '../data/sensoryGuides';
+
 export type RecipeFamily =
   | 'Ghana Canon'
   | 'Va Dunu Standard'
@@ -61,6 +63,8 @@ export interface GlobalHub {
 }
 
 export interface IngredientItem {
+  /** Name used by measured portions in the recipe instructions. */
+  portionKey?: string;
   name: string;
   usAmount: number | null;
   usUnit: string;
@@ -80,6 +84,7 @@ export interface IngredientItem {
 }
 
 export interface MethodStep {
+  sensoryGuide?: SensoryGuideId;
   title: string;
   instruction: string;
   checkpoint?: string;
@@ -101,6 +106,7 @@ export interface ResearchRecord {
 }
 
 export interface KitExpressMode {
+  portionServings?: number;
   kitProductId: string;
   kitName: string;
   expressMinutes: number;

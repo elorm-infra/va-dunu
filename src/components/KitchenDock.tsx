@@ -98,7 +98,7 @@ export function KitchenDock({
         shippingUsd,
       });
       setOrderPlaced(confirmation);
-      onClearCart();
+      if (confirmation.persistedToBackend) onClearCart();
     } finally {
       setCheckingOut(false);
     }
@@ -240,24 +240,23 @@ export function KitchenDock({
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#45b37c', fontSize: 'var(--text-sm)', fontWeight: 700 }}>
                         <ShieldCheck size={15} />
-                        {orderPlaced.persistedToBackend ? 'Persisted to SQLite & Stripe Connect' : 'Dispatched via local hub'}
+                        {orderPlaced.persistedToBackend ? 'Received by Va Dunu' : 'Awaiting confirmation'}
                       </div>
                       <div className="subheading" style={{ color: 'var(--text-on-forest)', fontSize: '1.15rem' }}>
-                        Order dispatched to {hub.name} hub
+                        {orderPlaced.persistedToBackend ? 'Order recorded' : 'Your bag is still saved'}
                       </div>
                       <div className="tabular" style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)', display: 'grid', gap: '0.2rem' }}>
-                        <span>Order reference: <strong style={{ color: '#f6f6f2' }}>{orderPlaced.id}</strong></span>
-                        <span>Stripe intent: <code style={{ color: '#f39a82' }}>{orderPlaced.stripeIntentId}</code></span>
-                        {orderPlaced.split.partnerPayoutUsd > 0 && (
+                        {orderPlaced.persistedToBackend && <span>Order reference: <strong>{orderPlaced.id}</strong></span>}
+                        {orderPlaced.persistedToBackend && orderPlaced.split.partnerPayoutUsd > 0 && (
                           <span>
                             3-way split: Bulk {formatHubPrice(orderPlaced.split.bulkSupplyUsd, hub)} · Ops {formatHubPrice(orderPlaced.split.platformFeeUsd, hub)} · Partner {formatHubPrice(orderPlaced.split.partnerPayoutUsd, hub)}
                           </span>
                         )}
                       </div>
                       <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-                        Your kits, Forge pre-orders, pantry bases, or certified partner allocation
-                        are queued with local fulfillment logistics. Guided express timers are
-                        unlocked in your Cook Engine immediately.
+                        {orderPlaced.persistedToBackend
+                          ? 'Keep your order reference for fulfillment updates.'
+                          : 'The order service did not confirm receipt. Your items remain in your bag.'}
                       </p>
                       <button
                         type="button"
@@ -368,7 +367,7 @@ export function KitchenDock({
                       disabled={checkingOut}
                       onClick={() => void handleCheckout()}
                     >
-                      {checkingOut ? 'Processing Stripe Connect split...' : `Place ${hub.name} fulfillment order`}
+                      {checkingOut ? 'Submitting order…' : `Place ${hub.name} fulfillment order`}
                     </button>
                   </div>
                 )}

@@ -64,9 +64,9 @@ export default function BagAndFreshListScreen() {
         items: cartItems,
         shippingUsd,
       });
-      triggerHaptic('success');
+      if (res.persistedToBackend) triggerHaptic('success');
       setConfirmation(res);
-      clearCart();
+      if (res.persistedToBackend) clearCart();
     } finally {
       setSubmitting(false);
     }
@@ -149,7 +149,7 @@ export default function BagAndFreshListScreen() {
                       color: t.textOnForest,
                     }}
                   >
-                    Order Confirmed · {confirmation.id}
+                    {confirmation.persistedToBackend ? `Order recorded · ${confirmation.id}` : 'Awaiting order confirmation'}
                   </Text>
                 </View>
                 <Text
@@ -161,9 +161,9 @@ export default function BagAndFreshListScreen() {
                   }}
                 >
                   Total {formatHubPrice(confirmation.totalUsd, hub)} · Hub: {hub.name} (
-                  {confirmation.persistedToBackend ? 'SQLite + Stripe Connect' : 'Local Receipt'})
+                  {confirmation.persistedToBackend ? 'Order received' : 'Items remain in your bag'})
                 </Text>
-                <View
+                {confirmation.persistedToBackend && confirmation.split.partnerPayoutUsd > 0 && <View
                   style={{
                     backgroundColor: t.bgForestElevated,
                     borderRadius: 10,
@@ -174,14 +174,6 @@ export default function BagAndFreshListScreen() {
                   <Text
                     style={[
                       sharedNativeStyles.tabular,
-                      { fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12.5, color: t.textOnForest },
-                    ]}
-                  >
-                    Stripe Intent: {confirmation.stripeIntentId}
-                  </Text>
-                  <Text
-                    style={[
-                      sharedNativeStyles.tabular,
                       { fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12, color: t.textOnForestMuted },
                     ]}
                   >
@@ -189,7 +181,7 @@ export default function BagAndFreshListScreen() {
                     {formatHubPrice(confirmation.split.platformFeeUsd, hub)} · Partner{' '}
                     {formatHubPrice(confirmation.split.partnerPayoutUsd, hub)}
                   </Text>
-                </View>
+                </View>}
               </AdaptiveCard>
             )}
 
