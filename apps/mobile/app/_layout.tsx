@@ -140,6 +140,13 @@ function RootNavigator() {
           }}
         />
         <Stack.Screen
+          name="partner/[id]"
+          options={{
+            title: 'Chef Profile',
+            headerLargeTitle: false,
+          }}
+        />
+        <Stack.Screen
           name="cook/[id]"
           options={{
             headerShown: false,

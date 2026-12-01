@@ -249,7 +249,7 @@ export function KitchenDock({
                         {orderPlaced.persistedToBackend && <span>Order reference: <strong>{orderPlaced.id}</strong></span>}
                         {orderPlaced.persistedToBackend && orderPlaced.split.partnerPayoutUsd > 0 && (
                           <span>
-                            3-way split: Bulk {formatHubPrice(orderPlaced.split.bulkSupplyUsd, hub)} · Ops {formatHubPrice(orderPlaced.split.platformFeeUsd, hub)} · Partner {formatHubPrice(orderPlaced.split.partnerPayoutUsd, hub)}
+                            Event dispatch confirmed — your chef and fresh kitchen allocation are reserved.
                           </span>
                         )}
                       </div>

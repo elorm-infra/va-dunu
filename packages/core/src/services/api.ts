@@ -352,8 +352,16 @@ export async function submitCheckoutOrder(payload: {
 export async function fetchDispatchQueue(): Promise<PartnerDispatchOrder[]> {
   const data = await apiFetch<{ orders: PartnerDispatchOrder[] }>('/partners/dispatch');
   if (data?.orders?.length) {
-    saveLocal(LOCAL_DISPATCH_KEY, data.orders);
-    return data.orders;
+    const enriched = data.orders.map((ord, idx) => {
+      const seedMatch = LIVE_DISPATCH_ORDERS.find((s) => s.id === ord.id) || LIVE_DISPATCH_ORDERS[idx % LIVE_DISPATCH_ORDERS.length];
+      return {
+        ...ord,
+        hostName: ord.hostName || seedMatch?.hostName || 'Verified Host',
+        repeatClientNote: ord.repeatClientNote || seedMatch?.repeatClientNote,
+      };
+    });
+    saveLocal(LOCAL_DISPATCH_KEY, enriched);
+    return enriched;
   }
   return loadLocal<PartnerDispatchOrder[]>(LOCAL_DISPATCH_KEY, LIVE_DISPATCH_ORDERS);
 }
@@ -508,6 +516,163 @@ export async function createGroceryCheckoutHandoff(payload: {
     idpEndpoint,
     idpPayload,
     checkoutUrl: payload.fallbackUrl,
+    createdAt: new Date().toISOString(),
+    persistedToBackend: false,
+  };
+}
+
+// ========================================================
+// HOST BOOKINGS, CHEF REVIEWS & COMMISSARY RESERVATIONS
+// ========================================================
+
+export interface HostBookingConfirmation {
+  id: string;
+  partnerId: string;
+  partnerName: string;
+  occasion: string;
+  guests: number;
+  eventDate: string;
+  serveTime: string;
+  totalUsd: number;
+  depositUsd: number;
+  createdAt: string;
+  persistedToBackend: boolean;
+}
+
+export async function submitHostBooking(payload: {
+  partnerId: string;
+  partnerName: string;
+  hubId: GlobalHubId;
+  city: string;
+  occasion: string;
+  serviceMode: 'diy-bulk' | 'partner-dropoff' | 'partner-livefire';
+  guests: number;
+  eventDate: string;
+  serveTime: string;
+  hostName: string;
+  hostEmail: string;
+  totalUsd: number;
+  depositUsd: number;
+}): Promise<HostBookingConfirmation> {
+  const res = await apiFetch<{ booking: HostBookingConfirmation }>('/bookings', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  if (res?.booking) return res.booking;
+
+  return {
+    id: `BKG-${Math.floor(100000 + Math.random() * 900000)}`,
+    partnerId: payload.partnerId,
+    partnerName: payload.partnerName,
+    occasion: payload.occasion,
+    guests: payload.guests,
+    eventDate: payload.eventDate,
+    serveTime: payload.serveTime,
+    totalUsd: payload.totalUsd,
+    depositUsd: payload.depositUsd,
+    createdAt: new Date().toISOString(),
+    persistedToBackend: false,
+  };
+}
+
+export interface SubmittedChefReview {
+  id: string;
+  hostName: string;
+  city: string;
+  occasion: string;
+  guests: number;
+  rating: number;
+  quote: string;
+  dateLabel: string;
+  repeatHost?: boolean;
+}
+
+const LOCAL_REVIEWS_KEY = 'va-dunu-v8-chef-reviews';
+
+export function loadLocalChefReviews(partnerId: string): SubmittedChefReview[] {
+  const all = loadLocal<Record<string, SubmittedChefReview[]>>(LOCAL_REVIEWS_KEY, {});
+  return all[partnerId] || [];
+}
+
+export async function submitChefReview(
+  partnerId: string,
+  payload: {
+    hostName: string;
+    city: string;
+    occasion: string;
+    guests: number;
+    rating: number;
+    quote: string;
+    repeatHost?: boolean;
+  }
+): Promise<SubmittedChefReview> {
+  const res = await apiFetch<{ review: SubmittedChefReview }>(
+    `/partners/${encodeURIComponent(partnerId)}/reviews`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+  const review: SubmittedChefReview = res?.review || {
+    id: `REV-${Math.floor(100000 + Math.random() * 900000)}`,
+    hostName: payload.hostName || 'Verified Host',
+    city: payload.city,
+    occasion: payload.occasion,
+    guests: payload.guests,
+    rating: payload.rating,
+    quote: payload.quote,
+    dateLabel: 'Just now',
+    repeatHost: payload.repeatHost,
+  };
+  const all = loadLocal<Record<string, SubmittedChefReview[]>>(LOCAL_REVIEWS_KEY, {});
+  saveLocal(LOCAL_REVIEWS_KEY, { ...all, [partnerId]: [review, ...(all[partnerId] || [])] });
+  return review;
+}
+
+export interface CommissaryReservationConfirmation {
+  id: string;
+  kitchenId: string;
+  kitchenName: string;
+  partnerName: string;
+  planType: 'shift' | 'monthly-pass';
+  shiftLabel: string;
+  shiftDate: string;
+  walkInBulkDrop: boolean;
+  totalUsd: number;
+  createdAt: string;
+  persistedToBackend: boolean;
+}
+
+export async function submitCommissaryReservation(payload: {
+  kitchenId: string;
+  kitchenName: string;
+  hubId: GlobalHubId;
+  partnerName: string;
+  planType: 'shift' | 'monthly-pass';
+  shiftLabel: string;
+  shiftDate: string;
+  walkInBulkDrop: boolean;
+  totalUsd: number;
+}): Promise<CommissaryReservationConfirmation> {
+  const res = await apiFetch<{ reservation: CommissaryReservationConfirmation }>(
+    '/commissary/reservations',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+  if (res?.reservation) return res.reservation;
+
+  return {
+    id: `COM-${Math.floor(100000 + Math.random() * 900000)}`,
+    kitchenId: payload.kitchenId,
+    kitchenName: payload.kitchenName,
+    partnerName: payload.partnerName,
+    planType: payload.planType,
+    shiftLabel: payload.shiftLabel,
+    shiftDate: payload.shiftDate,
+    walkInBulkDrop: payload.walkInBulkDrop,
+    totalUsd: payload.totalUsd,
     createdAt: new Date().toISOString(),
     persistedToBackend: false,
   };

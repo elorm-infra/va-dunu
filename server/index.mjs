@@ -552,6 +552,153 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    if (req.method === 'POST' && pathname === '/api/bookings') {
+      const body = await readBody(req);
+      const id = `BKG-${Math.floor(100000 + Math.random() * 900000)}`;
+      const now = new Date().toISOString();
+      const totalUsd = Math.round(Number(body.totalUsd || 0));
+      const depositUsd = Math.round(Number(body.depositUsd || Math.round(totalUsd * 0.25)));
+      db.prepare(`
+        INSERT INTO host_bookings (
+          id, partner_id, partner_name, hub_id, city, occasion, service_mode,
+          guests, event_date, serve_time, host_name, host_email, total_usd, deposit_usd, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        id,
+        String(body.partnerId || ''),
+        String(body.partnerName || ''),
+        String(body.hubId || 'us'),
+        String(body.city || ''),
+        String(body.occasion || 'Gathering'),
+        String(body.serviceMode || 'partner-dropoff'),
+        Number(body.guests || 20),
+        String(body.eventDate || 'Upcoming weekend'),
+        String(body.serveTime || '18:30'),
+        String(body.hostName || 'Va Dunu Host'),
+        String(body.hostEmail || ''),
+        totalUsd,
+        depositUsd,
+        now
+      );
+      return sendJson(res, 201, {
+        booking: {
+          id,
+          partnerId: String(body.partnerId || ''),
+          partnerName: String(body.partnerName || ''),
+          occasion: String(body.occasion || 'Gathering'),
+          guests: Number(body.guests || 20),
+          eventDate: String(body.eventDate || 'Upcoming weekend'),
+          serveTime: String(body.serveTime || '18:30'),
+          totalUsd,
+          depositUsd,
+          createdAt: now,
+          persistedToBackend: true,
+        },
+      });
+    }
+
+    if (req.method === 'GET' && pathname.startsWith('/api/partners/') && pathname.endsWith('/reviews')) {
+      const partnerId = pathname.split('/')[3];
+      const rows = db
+        .prepare('SELECT * FROM chef_reviews WHERE partner_id = ? ORDER BY created_at DESC LIMIT 30')
+        .all(partnerId);
+      return sendJson(res, 200, {
+        reviews: rows.map((r) => ({
+          id: r.id,
+          hostName: r.host_name,
+          city: r.city,
+          occasion: r.occasion,
+          guests: r.guests,
+          rating: r.rating,
+          quote: r.quote,
+          dateLabel: 'Verified host',
+          repeatHost: Boolean(r.repeat_host),
+        })),
+      });
+    }
+
+    if (req.method === 'POST' && pathname.startsWith('/api/partners/') && pathname.endsWith('/reviews')) {
+      const partnerId = pathname.split('/')[3];
+      const body = await readBody(req);
+      const id = `REV-${Math.floor(100000 + Math.random() * 900000)}`;
+      const now = new Date().toISOString();
+      db.prepare(`
+        INSERT INTO chef_reviews (id, partner_id, host_name, city, occasion, guests, rating, quote, repeat_host, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        id,
+        partnerId,
+        String(body.hostName || 'Verified Host'),
+        String(body.city || ''),
+        String(body.occasion || 'Gathering'),
+        Number(body.guests || 20),
+        Math.max(1, Math.min(5, Number(body.rating || 5))),
+        String(body.quote || ''),
+        body.repeatHost ? 1 : 0,
+        now
+      );
+      return sendJson(res, 201, {
+        review: {
+          id,
+          hostName: String(body.hostName || 'Verified Host'),
+          city: String(body.city || ''),
+          occasion: String(body.occasion || 'Gathering'),
+          guests: Number(body.guests || 20),
+          rating: Math.max(1, Math.min(5, Number(body.rating || 5))),
+          quote: String(body.quote || ''),
+          dateLabel: 'Just now',
+          repeatHost: Boolean(body.repeatHost),
+        },
+      });
+    }
+
+    if (req.method === 'GET' && pathname === '/api/commissary/reservations') {
+      const rows = db
+        .prepare('SELECT * FROM commissary_reservations ORDER BY created_at DESC LIMIT 30')
+        .all();
+      return sendJson(res, 200, { reservations: rows });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/commissary/reservations') {
+      const body = await readBody(req);
+      const id = `COM-${Math.floor(100000 + Math.random() * 900000)}`;
+      const now = new Date().toISOString();
+      const totalUsd = Math.round(Number(body.totalUsd || 0));
+      db.prepare(`
+        INSERT INTO commissary_reservations (
+          id, kitchen_id, kitchen_name, hub_id, partner_name, plan_type,
+          shift_label, shift_date, walk_in_bulk_drop, total_usd, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        id,
+        String(body.kitchenId || ''),
+        String(body.kitchenName || ''),
+        String(body.hubId || 'us'),
+        String(body.partnerName || 'Partner Chef'),
+        String(body.planType || 'shift'),
+        String(body.shiftLabel || ''),
+        String(body.shiftDate || 'Upcoming weekend'),
+        body.walkInBulkDrop ? 1 : 0,
+        totalUsd,
+        now
+      );
+      return sendJson(res, 201, {
+        reservation: {
+          id,
+          kitchenId: String(body.kitchenId || ''),
+          kitchenName: String(body.kitchenName || ''),
+          partnerName: String(body.partnerName || 'Partner Chef'),
+          planType: String(body.planType || 'shift'),
+          shiftLabel: String(body.shiftLabel || ''),
+          shiftDate: String(body.shiftDate || 'Upcoming weekend'),
+          walkInBulkDrop: Boolean(body.walkInBulkDrop),
+          totalUsd,
+          createdAt: now,
+          persistedToBackend: true,
+        },
+      });
+    }
+
     return sendJson(res, 404, { error: `Unknown endpoint: ${req.method} ${pathname}` });
   } catch (err) {
     return sendJson(res, 500, { error: err instanceof Error ? err.message : 'Server error' });

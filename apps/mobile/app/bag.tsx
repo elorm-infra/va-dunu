@@ -163,25 +163,26 @@ export default function BagAndFreshListScreen() {
                   Total {formatHubPrice(confirmation.totalUsd, hub)} · Hub: {hub.name} (
                   {confirmation.persistedToBackend ? 'Order received' : 'Items remain in your bag'})
                 </Text>
-                {confirmation.persistedToBackend && confirmation.split.partnerPayoutUsd > 0 && <View
-                  style={{
-                    backgroundColor: t.bgForestElevated,
-                    borderRadius: 10,
-                    padding: 12,
-                    gap: 4,
-                  }}
-                >
-                  <Text
-                    style={[
-                      sharedNativeStyles.tabular,
-                      { fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12, color: t.textOnForestMuted },
-                    ]}
+                {confirmation.persistedToBackend && confirmation.split.partnerPayoutUsd > 0 && (
+                  <View
+                    style={{
+                      backgroundColor: t.bgForestElevated,
+                      borderRadius: 10,
+                      padding: 12,
+                      gap: 4,
+                    }}
                   >
-                    Bulk Supply {formatHubPrice(confirmation.split.bulkSupplyUsd, hub)} · Platform{' '}
-                    {formatHubPrice(confirmation.split.platformFeeUsd, hub)} · Partner{' '}
-                    {formatHubPrice(confirmation.split.partnerPayoutUsd, hub)}
-                  </Text>
-                </View>}
+                    <Text
+                      style={{
+                        fontFamily: BRAND_FONTS.bodyMedium,
+                        fontSize: 12.5,
+                        color: '#45B37C',
+                      }}
+                    >
+                      Event dispatch confirmed — your chef and fresh kitchen allocation are reserved.
+                    </Text>
+                  </View>
+                )}
               </AdaptiveCard>
             )}
 

@@ -77,9 +77,9 @@ export default function TabsLayout() {
           backgroundColor: t.tabBarBg,
           borderTopColor: t.borderSubtle,
           borderTopWidth: t.separatorWidth,
-          height: IS_IOS ? undefined : 72,
+          height: IS_IOS ? undefined : 74,
           paddingBottom: IS_IOS ? undefined : 12,
-          paddingTop: 5,
+          paddingTop: 4,
         },
         tabBarItemStyle: {
           paddingVertical: 2,
@@ -87,7 +87,7 @@ export default function TabsLayout() {
         tabBarLabelStyle: {
           fontFamily: BRAND_FONTS.bodySemiBold,
           fontSize: 11,
-          lineHeight: 15,
+          lineHeight: 16,
         },
         headerStyle: {
           backgroundColor: t.bgPage,
@@ -133,9 +133,9 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="partners"
         options={{
-          title: 'Partners',
+          title: 'Host & Chefs',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'globe' : 'globe-outline'} size={23} color={String(color)} />
+            <Ionicons name={focused ? 'people' : 'people-outline'} size={23} color={String(color)} />
           ),
         }}
       />

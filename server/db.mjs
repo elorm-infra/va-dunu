@@ -119,6 +119,51 @@ export function initDatabase() {
       checkout_url TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS host_bookings (
+      id TEXT PRIMARY KEY,
+      partner_id TEXT NOT NULL,
+      partner_name TEXT NOT NULL,
+      hub_id TEXT NOT NULL,
+      city TEXT NOT NULL,
+      occasion TEXT NOT NULL,
+      service_mode TEXT NOT NULL,
+      guests INTEGER NOT NULL,
+      event_date TEXT NOT NULL,
+      serve_time TEXT NOT NULL,
+      host_name TEXT NOT NULL,
+      host_email TEXT NOT NULL,
+      total_usd INTEGER NOT NULL,
+      deposit_usd INTEGER NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS chef_reviews (
+      id TEXT PRIMARY KEY,
+      partner_id TEXT NOT NULL,
+      host_name TEXT NOT NULL,
+      city TEXT NOT NULL,
+      occasion TEXT NOT NULL,
+      guests INTEGER NOT NULL,
+      rating INTEGER NOT NULL,
+      quote TEXT NOT NULL,
+      repeat_host INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS commissary_reservations (
+      id TEXT PRIMARY KEY,
+      kitchen_id TEXT NOT NULL,
+      kitchen_name TEXT NOT NULL,
+      hub_id TEXT NOT NULL,
+      partner_name TEXT NOT NULL,
+      plan_type TEXT NOT NULL,
+      shift_label TEXT NOT NULL,
+      shift_date TEXT NOT NULL,
+      walk_in_bulk_drop INTEGER NOT NULL DEFAULT 1,
+      total_usd INTEGER NOT NULL,
+      created_at TEXT NOT NULL
+    );
   `);
 
   // Seed / migrate Va Dunu Forge Founding Batch #001 allocations (idempotent; keeps live reservation counts)

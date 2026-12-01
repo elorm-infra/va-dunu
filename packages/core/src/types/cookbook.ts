@@ -181,12 +181,31 @@ export interface CartItem {
   id: string;
   productId: string;
   name: string;
-  category: ProductCategory | 'Event Fulfillment';
+  category:
+    | ProductCategory
+    | 'Event Fulfillment'
+    | 'Wholesale Supply'
+    | 'Freshness Kits'
+    | 'Commissary Kitchen';
   variantLabel: string;
   unitPriceUsd: number;
   quantity: number;
   image?: string;
 }
+
+export interface ChefReview {
+  id: string;
+  hostName: string;
+  city: string;
+  occasion: string;
+  guests: number;
+  rating: number;
+  quote: string;
+  dateLabel: string;
+  repeatHost?: boolean;
+}
+
+export type PartnerTierName = 'Certified Cook' | 'Pro Caterer' | 'Guild Master';
 
 export interface CertifiedPartner {
   id: string;
@@ -194,22 +213,90 @@ export interface CertifiedPartner {
   kitchenName: string;
   hubId: GlobalHubId;
   city: string;
+  neighborhood: string;
+  bio: string;
+  image: string;
   specialty: string;
   maxGuests: number;
   rating: number;
+  reviewCount: number;
   completedEvents: number;
+  repeatRatePct: number;
+  responseTimeLabel: string;
   certifiedSince: string;
   liveFireCertified: boolean;
+  plantForwardOptions: boolean;
+  commercialKitchenVerified: boolean;
+  tier: PartnerTierName;
+  badges: string[];
+  featuredDishes: string[];
+  nextAvailableLabel: string;
   baseFeePerGuestUsd: number;
   bulkSupplyTier: string;
+  ratingBreakdown: {
+    taste: number;
+    punctuality: number;
+    presentation: number;
+    hospitality: number;
+  };
+  reviews: ChefReview[];
+}
+
+export interface WholesaleBulkItem {
+  id: string;
+  name: string;
+  category: 'Stew & Sauce Bases' | 'Event Meal Cases' | 'Origin Oils & Grains' | 'Spice Tins';
+  packSize: string;
+  servesGuests: number;
+  wholesalePriceUsd: number;
+  retailCompareUsd: number;
+  moqLabel: string;
+  shelfLife: string;
+  storage: 'Ambient' | 'Chilled';
+  image: string;
+  description: string;
+}
+
+export interface BrandedFreshnessKit {
+  id: string;
+  name: string;
+  tagline: string;
+  category: 'Thermal Transport' | 'Guest QR & Seals' | 'Live-Fire Safety' | 'Takeaway Packaging';
+  buyPriceUsd: number;
+  rentPerEventUsd?: number;
+  unitSummary: string;
+  image: string;
+  whatsIncluded: string[];
+  viralGrowthNote?: string;
+}
+
+export interface CommissaryKitchen {
+  id: string;
+  hubId: GlobalHubId;
+  name: string;
+  city: string;
+  neighborhood: string;
+  licenseBadge: string;
+  hourlyPartnerUsd: number;
+  hourlyWalkInUsd: number;
+  monthlyPassUsd: number;
+  monthlyPassHours: number;
+  walkInBulkDropIncluded: boolean;
+  image: string;
+  equipment: string[];
+  shifts: { id: 'morning' | 'afternoon' | 'fullday'; label: string; hours: number }[];
+  notes: string;
 }
 
 export interface PartnerDispatchOrder {
   id: string;
+  partnerId?: string;
   eventName: string;
   hubId: GlobalHubId;
   city: string;
   partnerName: string;
+  hostName?: string;
+  repeatClientNote?: string;
   guests: number;
   playbookTitle: string;
   eventDateLabel: string;

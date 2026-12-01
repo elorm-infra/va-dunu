@@ -22,7 +22,7 @@ const NAV_ITEMS: { id: AppSection; label: string }[] = [
   { id: 'home', label: 'Cook' },
   { id: 'dinner', label: 'Dinner clock' },
   { id: 'shop', label: 'Forge & kits' },
-  { id: 'partners', label: 'Host & partners' },
+  { id: 'partners', label: 'Host & chefs' },
   { id: 'atlas', label: 'Atlas' },
   { id: 'pantry', label: 'Pantry' },
 ];

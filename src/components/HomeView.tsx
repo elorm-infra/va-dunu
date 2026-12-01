@@ -602,16 +602,16 @@ export function HomeView({
           <div className="section-header">
             <div>
               <h2 id="partners-heading" className="section-heading">
-                Host 20 to 100 guests through local certified partners
+                Host 10 to 120 guests with verified local Ghanaian chefs
               </h2>
               <p className="section-intro">
-                Va Dunu software runs the menu engineering, bulk wholesale base supply, and
-                food-safety logistics while vetted local Ghanaian partners execute fresh cooking
-                and delivery in cities from Sydney and London to Atlanta and Accra.
+                Browse rated chefs in your city for hot drop-off spreads or on-site live-fire
+                grilling — backed by Va Dunu’s freshness guarantee, standardized menus, and direct
+                rebooking across six global hubs.
               </p>
             </div>
             <button type="button" className="btn-primary" onClick={() => onNavigate('partners')}>
-              Open partner and event OS
+              Explore Host &amp; Chefs
               <ArrowRight size={17} />
             </button>
           </div>

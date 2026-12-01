@@ -472,7 +472,7 @@ export function App() {
               Forge &amp; kits
             </button>
             <button type="button" className="nav-link" onClick={() => navigate('partners')}>
-              Host &amp; partners
+              Host &amp; chefs
             </button>
             <button type="button" className="nav-link" onClick={() => navigate('atlas')}>
               Culinary atlas
