@@ -121,23 +121,26 @@ export function initDatabase() {
     );
   `);
 
-  // Seed Va Dunu Forge Founding Batch #001 allocations if empty
-  const batchCount = db.prepare('SELECT COUNT(*) as c FROM forge_batches').get().c;
-  if (batchCount === 0) {
-    const insertBatch = db.prepare(`
-      INSERT INTO forge_batches (sku, name, batch_code, total_allocation, reserved_count, full_price_usd, deposit_usd, ship_window)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-    const seedBatches = [
-      ['FORGE-01', 'FORGE 01: Wide-Floor Jollof Dutch Oven (7.5 qt)', 'Batch #001', 500, 318, 185, 45, 'Ships Q3 2026'],
-      ['FORGE-02', 'FORGE 02: Kpando Ribbed Asanka & Tapoli Vessel', 'Batch #001', 300, 204, 68, 20, 'Ships Q2 2026'],
-      ['FORGE-03', 'FORGE 03: Two-Zone Fire & Whole-Fish Hardware Kit', 'Batch #001', 250, 162, 94, 25, 'Ships Q2 2026'],
-      ['FORGE-04', 'FORGE 04: Banku Ta Hardwood Paddle & Crisp-Fry Rack', 'Batch #001', 400, 241, 46, 15, 'Ships Q2 2026'],
-      ['FORGE-SUITE', 'FORGE COMPLETE: Founding Chef 4-Piece Suite', 'Founder #001', 100, 64, 334, 85, 'Priority Q2/Q3 2026'],
-    ];
-    for (const row of seedBatches) {
-      insertBatch.run(...row);
-    }
+  // Seed / migrate Va Dunu Forge Founding Batch #001 allocations (idempotent; keeps live reservation counts)
+  const insertBatch = db.prepare(`
+    INSERT OR IGNORE INTO forge_batches (sku, name, batch_code, total_allocation, reserved_count, full_price_usd, deposit_usd, ship_window)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const syncCatalog = db.prepare(`
+    UPDATE forge_batches SET name = ?, full_price_usd = ?, deposit_usd = ?, ship_window = ? WHERE sku = ?
+  `);
+  const seedBatches = [
+    ['FORGE-01', 'FORGE 01: Wide-Floor Jollof Dutch Oven (7.5 qt)', 'Batch #001', 500, 318, 185, 45, 'Ships Q3 2026'],
+    ['FORGE-02', 'FORGE 02: Kpando Ribbed Asanka & Tapoli Vessel', 'Batch #001', 300, 204, 68, 20, 'Ships Q2 2026'],
+    ['FORGE-03', 'FORGE 03: Two-Zone Fire & Whole-Fish Hardware Kit', 'Batch #001', 250, 162, 94, 25, 'Ships Q2 2026'],
+    ['FORGE-04', 'FORGE 04: Banku Ta Hardwood Paddle & Crisp-Fry Rack', 'Batch #001', 400, 241, 46, 15, 'Ships Q2 2026'],
+    ['FORGE-05', 'FORGE 05: Volta Damascus Chef Knife (8 in)', 'Batch #001', 350, 211, 148, 35, 'Ships Q2 2026'],
+    ['FORGE-06', 'FORGE 06: End-Grain Iroko & Walnut Cutting Board', 'Batch #001', 300, 176, 128, 30, 'Ships Q2 2026'],
+    ['FORGE-SUITE', 'FORGE COMPLETE: Founding Chef 6-Piece Suite', 'Founder #001', 100, 64, 569, 135, 'Priority Q2/Q3 2026'],
+  ];
+  for (const row of seedBatches) {
+    insertBatch.run(...row);
+    syncCatalog.run(row[1], row[5], row[6], row[7], row[0]);
   }
 
   // Seed initial live partner dispatch queue if empty

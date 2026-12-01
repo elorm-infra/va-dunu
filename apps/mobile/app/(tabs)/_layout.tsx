@@ -77,9 +77,9 @@ export default function TabsLayout() {
           backgroundColor: t.tabBarBg,
           borderTopColor: t.borderSubtle,
           borderTopWidth: t.separatorWidth,
-          height: IS_IOS ? undefined : 68,
-          paddingBottom: IS_IOS ? undefined : 10,
-          paddingTop: 4,
+          height: IS_IOS ? undefined : 72,
+          paddingBottom: IS_IOS ? undefined : 12,
+          paddingTop: 5,
         },
         tabBarItemStyle: {
           paddingVertical: 2,
@@ -87,6 +87,7 @@ export default function TabsLayout() {
         tabBarLabelStyle: {
           fontFamily: BRAND_FONTS.bodySemiBold,
           fontSize: 11,
+          lineHeight: 15,
         },
         headerStyle: {
           backgroundColor: t.bgPage,

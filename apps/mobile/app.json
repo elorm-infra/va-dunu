@@ -7,15 +7,19 @@
     "icon": "./assets/images/icon.png",
     "scheme": "vadunu",
     "userInterfaceStyle": "automatic",
+    "backgroundColor": "#0D241C",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.vadunu.app",
+      "backgroundColor": "#0D241C",
       "infoPlist": {
         "NSCameraUsageDescription": "Va Dunu uses the camera to scan Box Kit QR codes and unlock express cooking timers."
       }
     },
     "android": {
       "package": "com.vadunu.app",
+      "backgroundColor": "#0D241C",
+      "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
         "backgroundColor": "#0D241C",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -42,8 +46,13 @@
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",
+          "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#0D241C"
+          "backgroundColor": "#0D241C",
+          "dark": {
+            "image": "./assets/images/splash-icon.png",
+            "backgroundColor": "#06100D"
+          }
         }
       ]
     ],

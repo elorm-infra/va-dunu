@@ -25,10 +25,11 @@ const headInjection = `
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Va Dunu" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/va-dunu/mobile/icons/apple-touch-icon.png" />
+    <link rel="apple-touch-startup-image" href="/va-dunu/mobile/icons/splash-iphone.png" />
     <link rel="manifest" href="/va-dunu/mobile/manifest.webmanifest" />
     <style>
-      body { background-color: #F6F6F2; }
-      @media (prefers-color-scheme: dark) { body { background-color: #091712; } }
+      html, body { background-color: #0D241C; overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
     </style>
     <script>
       (function () {

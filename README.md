@@ -21,6 +21,7 @@ The phone app is built with **Expo + React Native + Expo Router** sharing `@va-d
 - **Platform-Adaptive Controls (`NativePrimitives.tsx`)**:
   - **iOS (Apple HIG)**: Centered navigation titles, `UISegmentedControl` inset tracks, `12pt` cards, `10pt` rounded buttons, crisp opacity press states, and Core Haptics tactile ticks.
   - **Android (Material Design 3)**: Left-aligned top app bars, Material 3 Outlined Segmented Buttons, `16dp` surface cards, `24dp` pill CTAs, `48dp` minimum tap targets, and native `android_ripple` feedback.
+- **Branded Splash Screens & Full Native Feel**: Native `expo-splash-screen` light/dark botanical forest launch screen (`app.json`), adaptive Android foreground/background/monochrome icons, iOS standalone PWA startup splash (`apple-touch-startup-image`), smooth animated launch handoff, iOS `formSheet` detents & grabbers, and native pull-to-refresh (`RefreshControl`) on live commerce & dispatch screens.
 - **Workout-Grade Guided Cook OS (`app/cook/[id].tsx`)**: Full-screen focus mode with `expo-keep-awake` screen lock, `expo-speech` voice step readout, `expo-haptics` timer completion alerts, live SVG circular countdown ring, Ghanaian sensory calibration dial, Pot Rescue & Ingredients panels, and thumb-zone Prev/Next controls.
 - **Native Hardware QR Box Kit Scanner (`app/scan.tsx`)**: Uses `expo-camera` `CameraView` with live QR detection and hardware flashlight/torch toggle to verify Va Dunu Box Kit lids and jump directly into Express Cook OS.
 
@@ -34,7 +35,7 @@ The phone app is built with **Expo + React Native + Expo Router** sharing `@va-d
    - Automatically separates standard supermarket produce/meats (**Basket 1** routed to Instacart, Walmart, Amazon Fresh, Woolworths, Coles, Ocado, Tesco, REWE, or Hubtel) from specialty Ghanaian aromatics & sauces (**Basket 2** routed to Va Dunu Direct).
    - Generates official Instacart Developer Platform (`/idp/v1/products/recipe` and `/idp/v1/products/products_link`) payloads via `POST /api/grocery/checkout-link`.
 3. **Va Dunu Forge Hardware & Box Kit Commerce**
-   - **Va Dunu Forge** Founding Batch #001 serialized pre-order cookware (*FORGE 01 Wide-Floor Jollof Dutch Oven*, *FORGE 02 Kpando Ribbed Asanka & Tapoli*, *FORGE 03 Two-Zone Fire Kit*, *FORGE 04 Banku Ta Paddle & Crisp Rack*, and the *Founding Chef 4-Piece Suite*).
+   - **Va Dunu Forge** Founding Batch #001 serialized pre-order storefront with swipeable photo galleries, finish swatches, live batch scarcity, verified reviews, Prep Station Duo bundle, and sticky Add-to-Bag / Serial Reservation checkout across 6 architectural pieces: *FORGE 01 Wide-Floor Jollof Dutch Oven*, *FORGE 02 Kpando Ribbed Asanka & Tapoli*, *FORGE 03 Two-Zone Fire Kit*, *FORGE 04 Banku Ta Paddle & Crisp Rack*, *FORGE 05 Volta Damascus Chef Knife (8 in)*, *FORGE 06 End-Grain Iroko & Walnut Cutting Board*, and the *Founding Chef 6-Piece Suite*.
    - Interactive Meal-Kit-in-a-Box configurator (Home / Party / Partner Bulk tiers + chile calibration) and shelf-stable pantry foundations.
 4. **Certified Partner Fulfillment & Global Distribution OS**
    - Interactive global cold-chain network spanning Ghana Origin, United States (`USD`), Australia (`AUD`), United Kingdom (`GBP`), Canada (`CAD`), and European Union (`EUR`).

@@ -500,6 +500,50 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     ],
     linkedRecipeIds: ['VD-015', 'VD-016', 'VD-021', 'VD-029', 'VD-030'],
   },
+  {
+    id: 'GEAR-KNIFE',
+    slug: 'volta-damascus-chef-knife',
+    name: 'FORGE 05: Volta Damascus Chef Knife (8 in)',
+    category: 'Cookware',
+    tagline: '67-layer hammered Damascus with a VG-10 core (60–61 HRC), satin brass bolster, and contoured African wenge handle built for kontomire chiffonade, shallots, and scotch bonnet prep.',
+    priceUsd: 148,
+    servingsOrSize: '8 in blade · 215 g balanced pinch grip',
+    shelfLife: 'Lifetime blade warranty + magnetic walnut guard',
+    grossMarginLabel: '74% cutlery margin',
+    image: './images/forge-chef-knife.jpg',
+    whatsInside: [
+      '8 in 67-layer VG-10 Damascus chef knife with brass bolster',
+      'Magnetic solid walnut blade guard',
+      'Microfibre polishing cloth + edge-care card',
+    ],
+    specs: [
+      { label: 'Steel & edge', value: 'VG-10 core at 60–61 HRC, 15° per-side laser bevel' },
+      { label: 'Ideal for', value: 'Kontomire ribbons, shito shallots, plantain diagonal cuts, tilapia prep' },
+    ],
+    linkedRecipeIds: ['VD-009', 'VD-025', 'VD-029'],
+  },
+  {
+    id: 'GEAR-BOARD',
+    slug: 'end-grain-iroko-walnut-board',
+    name: 'FORGE 06: End-Grain Iroko & Walnut Cutting Board',
+    category: 'Cookware',
+    tagline: 'Heavy 2.25-inch self-healing end-grain checkerboard crafted from West African iroko and dark walnut, with deep juice groove and recessed carry grips.',
+    priceUsd: 128,
+    servingsOrSize: '18 × 12 × 2.25 in · 4.3 kg solid end-grain',
+    shelfLife: '10-year no-crack heirloom warranty',
+    grossMarginLabel: '70% hardware margin',
+    image: './images/forge-cutting-board.jpg',
+    whatsInside: [
+      '2.25 in end-grain iroko & walnut checkerboard cutting board',
+      'Deep perimeter juice channel + recessed side finger grips',
+      'Va Dunu Forge board butter tin (beeswax & mineral oil)',
+    ],
+    specs: [
+      { label: 'Edge care', value: 'End-grain wood fibres part cleanly and close around fine knife edges' },
+      { label: 'Stability', value: '4.3 kg kiln-dried mass with non-slip feet stays locked during chopping' },
+    ],
+    linkedRecipeIds: ['VD-031', 'VD-025', 'VD-009'],
+  },
 ];
 
 export const PRODUCT_BY_ID: Record<string, StoreProduct> = Object.fromEntries(

@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   advanceDispatchOrderStage,
@@ -28,10 +28,26 @@ export default function PartnersTabScreen() {
   const [guests, setGuests] = useState(20);
   const [mode, setMode] = useState<'diy' | 'dropoff' | 'livefire'>('dropoff');
   const [dispatchOrders, setDispatchOrders] = useState<PartnerDispatchOrder[]>(LIVE_DISPATCH_ORDERS);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const loadQueue = useCallback(async () => {
+    const next = await fetchDispatchQueue();
+    setDispatchOrders(next);
+  }, []);
 
   useEffect(() => {
-    void fetchDispatchQueue().then(setDispatchOrders);
-  }, []);
+    void loadQueue();
+  }, [loadQueue]);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    triggerHaptic('light');
+    try {
+      await loadQueue();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const playbook = HOSTING_PLAYBOOKS[0];
   const partner =
@@ -54,6 +70,14 @@ export default function PartnersTabScreen() {
       contentInsetAdjustmentBehavior="automatic"
       style={{ flex: 1, backgroundColor: t.bgPage }}
       contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 44 }}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => void onRefresh()}
+          tintColor={t.accent}
+          colors={[t.accent]}
+        />
+      }
     >
       {/* Global Distribution Hub Switcher (Switches entire app currency + Metric/U.S.) */}
       <AdaptiveCard style={{ gap: 12 }}>

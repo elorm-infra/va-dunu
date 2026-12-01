@@ -15,6 +15,9 @@ const IMAGE_MAP: Record<string, ImageSourcePropType> = {
   'dish-sobolo-bar.jpg': require('../../assets/dishes/dish-sobolo-bar.jpg'),
   'dish-shito-foundations.jpg': require('../../assets/dishes/dish-shito-foundations.jpg'),
   'dish-bofrot-nkatie.jpg': require('../../assets/dishes/dish-bofrot-nkatie.jpg'),
+  'forge-chef-knife.jpg': require('../../assets/dishes/forge-chef-knife.jpg'),
+  'forge-cutting-board.jpg': require('../../assets/dishes/forge-cutting-board.jpg'),
+  'forge-prep-duo.jpg': require('../../assets/dishes/forge-prep-duo.jpg'),
 };
 
 export function resolveDishImage(webPath?: string): ImageSourcePropType {

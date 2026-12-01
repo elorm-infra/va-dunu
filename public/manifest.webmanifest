@@ -4,16 +4,28 @@
   "description": "Synchronized Ghanaian cooking OS, Va Dunu Forge pre-order cookware, box kits, and global certified partner fulfillment.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f6f6f2",
+  "background_color": "#0d241c",
   "theme_color": "#0d241c",
   "orientation": "portrait-primary",
   "categories": ["food", "lifestyle", "shopping"],
   "icons": [
     {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
       "src": "./va-dunu-mark.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ],
   "shortcuts": [
@@ -21,19 +33,19 @@
       "name": "Synchronized Dinner Clock",
       "short_name": "Dinner Clock",
       "url": "./#/dinner",
-      "icons": [{ "src": "./va-dunu-mark.svg", "sizes": "any" }]
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Va Dunu Forge & Box Kits",
       "short_name": "Forge & Kits",
       "url": "./#/shop",
-      "icons": [{ "src": "./va-dunu-mark.svg", "sizes": "any" }]
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
       "name": "Host & Partner Fulfillment",
       "short_name": "Partners",
       "url": "./#/partners",
-      "icons": [{ "src": "./va-dunu-mark.svg", "sizes": "any" }]
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

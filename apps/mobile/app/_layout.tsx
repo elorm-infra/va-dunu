@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -14,11 +14,94 @@ import {
   PlusJakartaSans_600SemiBold,
   PlusJakartaSans_700Bold,
 } from '@expo-google-fonts/plus-jakarta-sans';
+import { VaDunuMarkNative } from '@/src/components/NativePrimitives';
 import { AppStateProvider } from '@/src/state/AppStateContext';
 import { BRAND_FONTS, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
 
 if (Platform.OS !== 'web') {
   void SplashScreen.preventAutoHideAsync();
+}
+
+function BrandedLaunchOverlay({ ready }: { ready: boolean }) {
+  const [visible, setVisible] = useState(true);
+  const opacity = useRef(new Animated.Value(1)).current;
+  const scale = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (!ready) return;
+    const timer = setTimeout(() => {
+      Animated.parallel([
+        Animated.timing(opacity, {
+          toValue: 0,
+          duration: 360,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+        Animated.timing(scale, {
+          toValue: 1.06,
+          duration: 360,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+      ]).start(() => setVisible(false));
+    }, 320);
+    return () => clearTimeout(timer);
+  }, [ready, opacity, scale]);
+
+  if (!visible) return null;
+
+  return (
+    <Animated.View
+      pointerEvents={ready ? 'none' : 'auto'}
+      style={[
+        StyleSheet.absoluteFill,
+        {
+          backgroundColor: '#0D241C',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 999,
+          opacity,
+        },
+      ]}
+    >
+      <Animated.View style={{ alignItems: 'center', gap: 14, transform: [{ scale }] }}>
+        <View
+          style={{
+            width: 88,
+            height: 88,
+            borderRadius: 24,
+            backgroundColor: '#133529',
+            borderWidth: 1,
+            borderColor: 'rgba(246, 246, 242, 0.14)',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <VaDunuMarkNative size={52} inverted />
+        </View>
+        <View style={{ alignItems: 'center', gap: 4 }}>
+          <Text
+            style={{
+              fontFamily: BRAND_FONTS.displayBold,
+              fontSize: 28,
+              letterSpacing: 3.5,
+              color: '#F6F6F2',
+            }}
+          >
+            VA DUNU
+          </Text>
+          <Text
+            style={{
+              fontFamily: BRAND_FONTS.bodyMedium,
+              fontSize: 13,
+              letterSpacing: 1.1,
+              color: '#F39A82',
+            }}
+          >
+            GHANAIAN CULINARY OS
+          </Text>
+        </View>
+      </Animated.View>
+    </Animated.View>
+  );
 }
 
 function RootNavigator() {
@@ -50,6 +133,13 @@ function RootNavigator() {
           }}
         />
         <Stack.Screen
+          name="forge/[sku]"
+          options={{
+            title: 'Va Dunu Forge',
+            headerLargeTitle: false,
+          }}
+        />
+        <Stack.Screen
           name="cook/[id]"
           options={{
             headerShown: false,
@@ -71,14 +161,16 @@ function RootNavigator() {
           name="grocery"
           options={{
             title: 'Order Ingredients',
-            presentation: Platform.OS === 'ios' ? 'formSheet' : 'modal',
+            presentation: IS_IOS ? 'formSheet' : 'modal',
+            ...(IS_IOS ? { sheetAllowedDetents: [0.7, 1.0], sheetGrabberVisible: true } : {}),
           }}
         />
         <Stack.Screen
           name="bag"
           options={{
             title: 'Bag & Fresh List',
-            presentation: Platform.OS === 'ios' ? 'formSheet' : 'modal',
+            presentation: IS_IOS ? 'formSheet' : 'modal',
+            ...(IS_IOS ? { sheetAllowedDetents: [0.7, 1.0], sheetGrabberVisible: true } : {}),
           }}
         />
       </Stack>
@@ -96,19 +188,24 @@ export default function RootLayout() {
     PlusJakartaSans_700Bold,
   });
 
+  const ready = fontsLoaded || Boolean(fontError);
+
   useEffect(() => {
-    if (fontsLoaded || fontError) {
+    if (ready) {
       void SplashScreen.hideAsync();
     }
-  }, [fontsLoaded, fontError]);
+  }, [ready]);
 
-  if (Platform.OS !== 'web' && !fontsLoaded && !fontError) {
+  if (Platform.OS !== 'web' && !ready) {
     return null;
   }
 
   return (
     <AppStateProvider>
-      <RootNavigator />
+      <View style={{ flex: 1, backgroundColor: '#0D241C' }}>
+        <RootNavigator />
+        <BrandedLaunchOverlay ready={ready} />
+      </View>
     </AppStateProvider>
   );
 }
