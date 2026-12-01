@@ -217,21 +217,21 @@ export default function ForgeAndKitsTabScreen() {
             }}
           >
             <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 13, color: '#45B37C' }}>
-              Batch #001 Serial Reserved
+              {cert.persistedToBackend ? 'Reservation recorded' : 'Offline preview · reservation unconfirmed'}
             </Text>
             <Text style={[{ fontFamily: BRAND_FONTS.displayBold, fontSize: 20, color: '#F6F6F2' }, sharedNativeStyles.tabular]}>
-              {cert.sku} · Serial #{cert.serialNumber} / {cert.totalAllocation}
+              {cert.sku} · {cert.persistedToBackend ? 'Serial' : 'Example serial'} #{cert.serialNumber} / {cert.totalAllocation}
             </Text>
             <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textOnForestMuted }}>
               {cert.finish} · {cert.shipWindow} · {cert.id}
             </Text>
             <AdaptiveButton
               fullWidth
-              label="Add reservation to bag"
+              label={cert.persistedToBackend ? 'Add reservation to bag' : 'Add cookware to bag'}
               onPress={() =>
                 addToCart({
                   productId: `${piece.sku}-${plan}`,
-                  name: `${piece.name} (#${cert.serialNumber})`,
+                  name: cert.persistedToBackend ? `${piece.name} (#${cert.serialNumber})` : piece.name,
                   category: 'Cookware',
                   variantLabel: `${cert.finish} · Batch #001`,
                   unitPriceUsd: priceUsd,

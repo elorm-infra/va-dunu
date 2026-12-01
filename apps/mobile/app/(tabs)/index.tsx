@@ -36,7 +36,7 @@ export default function CookTabScreen() {
 
   const [launcherId, setLauncherId] = useState('VD-009');
   const [guests, setGuests] = useState(6);
-  const [track, setTrack] = useState<'kit' | 'scratch'>('kit');
+  const [track, setTrack] = useState<'kit' | 'scratch'>('scratch');
   const [query, setQuery] = useState('');
   const [pantryIds, setPantryIds] = useState<string[]>([]);
   const [matcherOpen, setMatcherOpen] = useState(false);

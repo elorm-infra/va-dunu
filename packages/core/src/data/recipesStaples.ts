@@ -359,7 +359,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'medium',
         metricAmount: 340,
         metricUnit: 'g',
-        prep: '1 diced for frying, 1 blended with tomatoes',
+        prep: 'dice half for frying and blend half with the tomatoes',
         marketSection: 'Produce',
       },
       {
@@ -439,7 +439,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Simmer black-eyed peas until creamy-tender',
         instruction:
-          'Cover soaked black-eyed peas with fresh water by 2 inches. Simmer 40 to 50 minutes (or pressure cook 12 minutes with natural release) until tender and creamy; reserve 1 cup bean cooking broth.',
+          'Cover soaked black-eyed peas with fresh water by 2 inches. Simmer 40 to 50 minutes (or pressure cook 12 minutes with natural release) until tender and creamy; save the cooking broth for adjusting the stew.',
         checkpoint: 'Beans crush effortlessly between fingers with thick starchy broth.',
         timerMinutes: 45,
         timerLabel: 'Simmer black-eyed peas',
@@ -453,20 +453,22 @@ export const STAPLES_RECIPES: Recipe[] = [
       },
       {
         title: 'Reduce tomato-ginger base',
+        sensoryGuide: 'tomato',
         instruction:
-          'Pour in blended tomatoes, second onion, ginger, garlic, and Scotch bonnet. Simmer uncovered 20 to 25 minutes until thickened and sunset-orange oil rises to the edges.',
+          'Pour in tomatoes blended with the remaining onion, ginger, garlic, and Scotch bonnet. Simmer uncovered 20 to 25 minutes until thickened and sunset-orange oil rises to the edges.',
         timerMinutes: 22,
         timerLabel: 'Reduce palm-tomato stew',
       },
       {
         title: 'Fold in beans and smoked fish',
         instruction:
-          'Fold in cooked black-eyed peas, 1/2 cup bean broth, salt, and optional flaked smoked mackerel. Simmer 12 minutes, mashing a few spoonfuls against the pot wall for lush body.',
+          'Fold in cooked black-eyed peas, enough reserved bean broth to loosen the stew, salt, and optional flaked smoked mackerel. Simmer 12 minutes, mashing a few spoonfuls against the pot wall for lush body.',
         timerMinutes: 12,
         timerLabel: 'Marry beans and stew',
       },
       {
         title: 'Fry ripe plantains and plate with gari',
+        sensoryGuide: 'plantain',
         instruction:
           'Fry salted diagonal ripe plantain slices in neutral oil at 350 F until golden-mahogany; drain on a wire rack. Serve Red Red hot with fried plantain, a spoon of gari, sliced avocado, and extra zomi drizzle.',
       },
@@ -856,6 +858,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       },
       {
         title: 'Drive and knead against the pot wall',
+        sensoryGuide: 'dough',
         instruction:
           'Reduce heat to medium-low. Press and smear the thickened dough forcefully against the warm pot wall with the flat of the spatula, folding it back toward the center repeatedly for 8 minutes until completely smooth.',
         timerMinutes: 8,
@@ -982,6 +985,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       },
       {
         title: 'Rain in remaining corn flour and drive smooth',
+        sensoryGuide: 'dough',
         instruction:
           'Reduce heat to medium-low. Sprinkle remaining 1.5 cups corn flour gradually while folding vigorously with a wooden paddle (akple ta), pressing smoothly against the pot wall so zero dry pockets form.',
       },

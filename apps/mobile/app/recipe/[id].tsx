@@ -8,6 +8,7 @@ import {
   formatScaledAmount,
   getProvidersForHub,
   PRODUCT_BY_ID,
+  recipeForTable,
   RECIPE_BY_ID,
 } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
@@ -31,17 +32,18 @@ export default function RecipeDetailScreen() {
   const t = useVaDunuTheme();
   const { hub, addToCart, addMarketItems, startTimer, setPendingGroceryRequest } = useAppState();
 
-  const recipe = (id && RECIPE_BY_ID[id]) || RECIPE_BY_ID['VD-009'];
-  const hasKit = Boolean(recipe.kitMode);
+  const baseRecipe = (id && RECIPE_BY_ID[id]) || RECIPE_BY_ID['VD-009'];
+  const hasKit = Boolean(baseRecipe.kitMode);
 
   const [guests, setGuests] = useState(
-    guestsParam ? Math.max(1, Number(guestsParam) || recipe.baseServings) : recipe.baseServings
+    guestsParam ? Math.max(1, Number(guestsParam) || baseRecipe.baseServings) : baseRecipe.baseServings
   );
   const [prepMode, setPrepMode] = useState<'kit' | 'scratch'>(
-    modeParam === 'kit' && hasKit ? 'kit' : hasKit ? 'kit' : 'scratch'
+    modeParam === 'kit' && hasKit ? 'kit' : 'scratch'
   );
 
-  const isKit = prepMode === 'kit' && Boolean(recipe.kitMode);
+  const isKit = prepMode === 'kit' && Boolean(baseRecipe.kitMode);
+  const recipe = useMemo(() => recipeForTable(baseRecipe, guests, hub.defaultUnit), [baseRecipe, guests, hub.defaultUnit]);
   const scale = guests / recipe.baseServings;
   const activeSteps = isKit && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
   const displayMinutes = isKit && recipe.kitMode ? recipe.kitMode.expressMinutes : recipe.totalMinutes;
@@ -137,7 +139,14 @@ export default function RecipeDetailScreen() {
               variant="secondary"
               label="Save list"
               onPress={() => {
-                const list = recipe.ingredients.map((ing) => ({
+                const list = isKit && recipe.kitMode
+                  ? recipe.kitMode.freshItemsNeeded.map(name => ({
+                      name,
+                      amountLabel: `For ${guests} guests`,
+                      marketSection: 'Produce' as const,
+                      sourceLabel: `${recipe.title} (Box Kit Fresh)`,
+                    }))
+                  : recipe.ingredients.map((ing) => ({
                   name: ing.name,
                   amountLabel:
                     hub.defaultUnit === 'us'

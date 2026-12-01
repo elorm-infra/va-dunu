@@ -62,7 +62,7 @@ export function HomeView({
   // Interactive Hero Meal Launcher state
   const [launcherDishId, setLauncherDishId] = useState('VD-009');
   const [launcherGuests, setLauncherGuests] = useState(6);
-  const [launcherMode, setLauncherMode] = useState<'scratch' | 'kit'>('kit');
+  const [launcherMode, setLauncherMode] = useState<'scratch' | 'kit'>('scratch');
 
   // Full Cook Engine filter state
   const [query, setQuery] = useState('');

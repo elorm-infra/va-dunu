@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { formatHubPrice, PRODUCT_BY_ID } from '../data/commerce';
 import { getProvidersForHub } from '../data/groceryProviders';
-import { RECIPE_BY_ID } from '../data/recipes';
+import { recipeForTable, RECIPE_BY_ID } from '../data/recipes';
 import type {
   CartItem,
   CookLogEntry,
@@ -50,7 +50,7 @@ interface RecipeDetailViewProps {
 }
 
 export function RecipeDetailView({
-  recipe,
+  recipe: baseRecipe,
   hub,
   initialGuests,
   initialPrepMode,
@@ -64,9 +64,10 @@ export function RecipeDetailView({
   savedCookLog,
   onSaveCookLog,
 }: RecipeDetailViewProps) {
-  const hasKit = Boolean(recipe.kitMode);
-  const [guests, setGuests] = useState<number>(initialGuests || recipe.baseServings);
+  const hasKit = Boolean(baseRecipe.kitMode);
+  const [guests, setGuests] = useState<number>(initialGuests || baseRecipe.baseServings);
   const [unitSystem, setUnitSystem] = useState<'us' | 'metric'>(hub.defaultUnit);
+  const recipe = useMemo(() => recipeForTable(baseRecipe, guests, unitSystem), [baseRecipe, guests, unitSystem]);
   const [prepMode, setPrepMode] = useState<'scratch' | 'kit'>(
     initialPrepMode === 'kit' && hasKit ? 'kit' : 'scratch'
   );

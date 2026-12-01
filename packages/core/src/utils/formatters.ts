@@ -3,6 +3,21 @@
 export function formatScaledAmount(amount: number | null, unit: string, scale: number): string {
   if (amount === null) return unit;
   const scaled = amount * scale;
+  if ((unit === 'cup' || unit === 'cups') && scaled > 0) {
+    const teaspoons = scaled * 48;
+    const fraction = scaled % 1;
+    const common = [0, 1/8, 1/4, 1/3, 1/2, 2/3, 3/4, 1];
+    if (scaled < 1/8 || !common.some(value => Math.abs(value - fraction) < 0.012)) {
+      const wholeCups = Math.floor(scaled);
+      const remainder = teaspoons - wholeCups * 48;
+      const divisible = Math.abs(remainder / 3 - Math.round(remainder / 3)) < 0.02;
+      const extra = divisible && remainder >= 2.95
+        ? `${toKitchenFraction(remainder / 3)} tbsp`
+        : `${toKitchenFraction(remainder)} tsp`;
+      return wholeCups ? `${wholeCups} ${wholeCups === 1 ? 'cup' : 'cups'} + ${extra}` : extra;
+    }
+    return `${toKitchenFraction(scaled)} ${scaled <= 1 ? 'cup' : 'cups'}`;
+  }
   if (unit === 'g' || unit === 'ml') {
     const rounded = scaled >= 100 ? Math.round(scaled / 5) * 5 : Math.round(scaled);
     if (unit === 'g' && rounded >= 1000) {

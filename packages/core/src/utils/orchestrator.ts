@@ -1,5 +1,5 @@
 import { PRODUCT_BY_ID } from '../data/commerce';
-import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
+import { ALL_RECIPES, recipeForTable, RECIPE_BY_ID } from '../data/recipes';
 import type { MarketSection, MethodStep, Recipe } from '../types/cookbook';
 import { formatScaledAmount, toKitchenFraction } from './formatters';
 
@@ -58,6 +58,7 @@ export interface OrchestratedDinnerPlan {
     kitProductId?: string;
   }[];
   collisions: string[];
+  preparedIngredients: string[];
   recommendedKitProductIds: string[];
   consolidatedIngredients: ConsolidatedIngredient[];
   mergedLinesCount: number;
@@ -70,10 +71,10 @@ export const DINNER_PRESETS: DinnerPreset[] = [
     tagline: 'Party Jollof, charred Chichinga skewers, crisp Kelewele, and chilled Ruby Sobolo hitting the table together.',
     defaultGuests: 8,
     dishes: [
-      { recipeId: 'VD-009', mode: 'kit' },
-      { recipeId: 'VD-031', mode: 'kit' },
+      { recipeId: 'VD-009', mode: 'scratch' },
+      { recipeId: 'VD-031', mode: 'scratch' },
       { recipeId: 'VD-029', mode: 'scratch' },
-      { recipeId: 'VD-035', mode: 'kit' },
+      { recipeId: 'VD-035', mode: 'scratch' },
     ],
   },
   {
@@ -373,21 +374,28 @@ export function formatMergedMeasurement(
   return `${toKitchenFraction(baseAmount)}${countLabel ? ` ${countLabel}` : ''}`;
 }
 
-function computeStepDurations(steps: MethodStep[], targetTotalMinutes: number): number[] {
-  const safeTotal = Math.max(15, targetTotalMinutes);
-  const rawWeights = steps.map((s) =>
-    typeof s.timerMinutes === 'number' && s.timerMinutes > 0
-      ? Math.max(4, Math.min(s.timerMinutes, safeTotal * 0.65))
-      : 7
-  );
-  const rawSum = rawWeights.reduce((acc, w) => acc + w, 0) || 1;
-  const scaled = rawWeights.map((w) => Math.max(4, Math.round((w / rawSum) * safeTotal)));
-  const currentSum = scaled.reduce((acc, v) => acc + v, 0);
-  const diff = safeTotal - currentSum;
-  if (scaled.length > 0 && scaled[scaled.length - 1] + diff >= 4) {
-    scaled[scaled.length - 1] += diff;
+function scheduleSteps(steps: MethodStep[], recipeMinutes: number) {
+  const timedMinutes = steps.reduce((sum, step) => sum + (step.timerMinutes ?? 0), 0);
+  const untimedCount = steps.filter(step => !step.timerMinutes).length;
+  const available = Math.max(untimedCount, recipeMinutes - timedMinutes);
+  const phases = [];
+  if (untimedCount === 0 && available > 0) {
+    phases.push({
+      step: { title: 'Get ready to cook', instruction: 'Gather the ingredients and equipment before starting the timed steps.' } as MethodStep,
+      minutes: available,
+      index: -1,
+    });
   }
-  return scaled;
+  let untimedIndex = 0;
+  for (const [index, step] of steps.entries()) {
+    let minutes = step.timerMinutes;
+    if (!minutes) {
+      minutes = Math.floor(available / untimedCount);
+      if (untimedIndex++ < available % untimedCount) minutes++;
+    }
+    phases.push({ step, minutes, index });
+  }
+  return phases;
 }
 
 export function buildOrchestratedDinnerPlan(
@@ -397,15 +405,21 @@ export function buildOrchestratedDinnerPlan(
 ): OrchestratedDinnerPlan {
   const resolvedDishes = selections
     .map((sel, laneIndex) => {
-      const recipe = RECIPE_BY_ID[sel.recipeId];
-      if (!recipe) return null;
+      const base = RECIPE_BY_ID[sel.recipeId];
+      if (!base) return null;
+      const recipe = recipeForTable(base, guests, unitSystem);
       const effectiveMode: 'kit' | 'scratch' = sel.mode === 'kit' && recipe.kitMode ? 'kit' : 'scratch';
-      const effectiveMinutes =
-        effectiveMode === 'kit' && recipe.kitMode ? recipe.kitMode.expressMinutes : recipe.totalMinutes;
+      const scratchSchedule = scheduleSteps(recipe.method, recipe.totalMinutes);
+      const kit = effectiveMode === 'kit' ? recipe.kitMode : undefined;
+      const schedule = kit ? scheduleSteps(kit.expressSteps, kit.expressMinutes) : scratchSchedule;
+      const finishOffset = recipe.part === 'The Bar' || recipe.part === 'Foundations' ? 12 : 0;
       return {
         recipe,
         mode: effectiveMode,
-        effectiveMinutes,
+        schedule,
+        finishOffset,
+        scratchLead: scratchSchedule.reduce((sum, phase) => sum + phase.minutes, finishOffset),
+        effectiveMinutes: schedule.reduce((sum, phase) => sum + phase.minutes, 0),
         laneIndex,
         kitProductId: effectiveMode === 'kit' ? recipe.kitMode?.kitProductId : undefined,
       };
@@ -415,16 +429,10 @@ export function buildOrchestratedDinnerPlan(
   const phases: ScheduledPhase[] = [];
 
   resolvedDishes.forEach((entry) => {
-    const { recipe, mode, effectiveMinutes, laneIndex } = entry;
-    const steps = mode === 'kit' && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
-    const durations = computeStepDurations(steps, effectiveMinutes);
-    const totalDishDuration = durations.reduce((a, b) => a + b, 0);
+    const { recipe, mode, effectiveMinutes, finishOffset, laneIndex } = entry;
+    let cursorBeforeServe = effectiveMinutes + finishOffset;
 
-    const finishOffset = recipe.part === 'The Bar' || recipe.part === 'Foundations' ? 12 : 0;
-    let cursorBeforeServe = totalDishDuration + finishOffset;
-
-    steps.forEach((step, idx) => {
-      const dur = durations[idx] || 6;
+    entry.schedule.forEach(({ step, minutes: dur, index: idx }) => {
       const startBeforeServe = cursorBeforeServe;
       const endBeforeServe = Math.max(0, cursorBeforeServe - dur);
       cursorBeforeServe = endBeforeServe;
@@ -450,16 +458,15 @@ export function buildOrchestratedDinnerPlan(
 
   phases.sort((a, b) => b.startBeforeServe - a.startBeforeServe || a.laneIndex - b.laneIndex);
 
-  const totalLeadMinutes = phases.reduce((max, p) => Math.max(max, p.startBeforeServe), 30);
-  const scratchLeadMinutes = resolvedDishes.reduce(
-    (max, d) => max + 0 + Math.max(0, d.recipe.totalMinutes + (d.recipe.part === 'The Bar' ? 12 : 0)),
-    0
-  );
-  const longestScratch = resolvedDishes.reduce(
-    (max, d) => Math.max(max, d.recipe.totalMinutes + (d.recipe.part === 'The Bar' ? 12 : 0)),
-    30
-  );
-  const minutesSavedByKits = Math.max(0, longestScratch - totalLeadMinutes);
+  const totalLeadMinutes = phases.reduce((max, phase) => Math.max(max, phase.startBeforeServe), 0);
+  const scratchLeadMinutes = resolvedDishes.reduce((max, dish) => Math.max(max, dish.scratchLead), 0);
+  const minutesSavedByKits = Math.max(0, scratchLeadMinutes - totalLeadMinutes);
+
+  const preparedIngredients = Array.from(new Set(resolvedDishes.flatMap(({ recipe, mode }) =>
+    mode === 'scratch'
+      ? recipe.ingredients.filter(item => item.dependencyRecipeId && !item.optional).map(item => item.name)
+      : []
+  )));
 
   const collisions: string[] = [];
   const liveFireDishes = resolvedDishes.filter((d) => d.recipe.liveFire);
@@ -468,10 +475,10 @@ export function buildOrchestratedDinnerPlan(
       `Two live-fire dishes detected (${liveFireDishes.map((d) => d.recipe.title).join(' and ')}). Hold one on indirect grill heat or switch one to a make-ahead braise.`
     );
   }
-  const activeFinishPhases = phases.filter((p) => p.endBeforeServe <= 10 && p.startBeforeServe > 0);
-  if (activeFinishPhases.length >= 4) {
+  const finishingDishes = resolvedDishes.filter(d => d.finishOffset < 10);
+  if (finishingDishes.length >= 4) {
     collisions.push(
-      `High stove density in the final 10 minutes (${activeFinishPhases.length} simultaneous finishes). Hold drinks chilled and condiments plated at T-20.`
+      `High stove density in the final 10 minutes (${finishingDishes.length} dishes to finish). Hold drinks chilled and condiments plated at T-20.`
     );
   }
 
@@ -601,11 +608,12 @@ export function buildOrchestratedDinnerPlan(
 
   return {
     totalLeadMinutes,
-    scratchLeadMinutes: Math.max(longestScratch, scratchLeadMinutes ? longestScratch : 30),
+    scratchLeadMinutes,
     minutesSavedByKits,
     phases,
     dishes: resolvedDishes,
     collisions,
+    preparedIngredients,
     recommendedKitProductIds: Array.from(kitIdSet),
     consolidatedIngredients,
     mergedLinesCount,
