@@ -3987,6 +3987,505 @@ body.has-active-timer .site-footer {
   }
 }
 
+/* ========================
+   VA DUNU V10: MEAL KITS STOREFRONT, 3-BOX BUNDLE & UNBOXING PDP
+   ======================== */
+.kit-shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 1.35rem;
+}
+
+.kit-shelf-card {
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: border-color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
+}
+
+.kit-shelf-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 8px 24px rgba(13, 36, 28, 0.08);
+}
+
+.kit-shelf-card.is-selected {
+  border-color: var(--accent);
+  box-shadow: 0 8px 28px rgba(212, 62, 28, 0.12);
+}
+
+.kit-shelf-media {
+  position: relative;
+  height: 210px;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background-color: var(--bg-forest);
+  overflow: hidden;
+  cursor: pointer;
+  display: block;
+}
+
+.kit-shelf-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 320ms var(--ease-out);
+}
+
+.kit-shelf-card:hover .kit-shelf-media img {
+  transform: scale(1.03);
+}
+
+.kit-shelf-media-top {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.kit-badge-forest {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  background-color: rgba(13, 36, 28, 0.9);
+  color: #f6f6f2;
+  font-size: 0.76rem;
+  font-weight: 700;
+  backdrop-filter: blur(6px);
+}
+
+.kit-badge-light {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  background-color: rgba(246, 246, 242, 0.92);
+  color: #0d241c;
+  font-size: 0.76rem;
+  font-weight: 700;
+  backdrop-filter: blur(6px);
+}
+
+.kit-shelf-media-bottom {
+  position: absolute;
+  bottom: 0.65rem;
+  left: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.24rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background-color: rgba(13, 36, 28, 0.85);
+  color: #f6f6f2;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.kit-shelf-body {
+  padding: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  flex: 1;
+}
+
+.kit-title-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.kit-title-btn:hover {
+  color: var(--accent);
+}
+
+.kit-inline-unbox {
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+  display: grid;
+  gap: 0.45rem;
+}
+
+.kit-inline-unbox-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.chef-wholesale-callout {
+  padding: 1.15rem 1.35rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  border: 1px dashed var(--border-strong);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* 3-Box Bundle Studio */
+.bundle-tray-forest {
+  padding: clamp(1.3rem, 2.5vw, 1.85rem);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
+  display: grid;
+  gap: 1.25rem;
+}
+
+.bundle-tray-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+.bundle-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.bundle-slot-tile {
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--radius-md);
+  border: 1.5px dashed var(--border-on-forest);
+  background-color: rgba(246, 246, 242, 0.04);
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.bundle-slot-tile.filled {
+  border-style: solid;
+  border-color: rgba(69, 179, 124, 0.55);
+  background-color: var(--bg-forest-elevated);
+}
+
+.bundle-slot-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.bundle-slot-remove {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--border-on-forest);
+  background-color: rgba(246, 246, 242, 0.08);
+  color: #f6f6f2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bundle-tray-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-on-forest);
+}
+
+/* Dedicated Kit Unboxing PDP */
+.kit-pdp-grid {
+  display: grid;
+  grid-template-columns: 1.18fr 0.92fr;
+  gap: 2rem;
+  align-items: start;
+}
+
+.kit-pdp-hero {
+  position: relative;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  height: 360px;
+  background-color: var(--bg-forest);
+}
+
+.kit-pdp-hero img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kit-pdp-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(13, 36, 28, 0.45) 0%, rgba(13, 36, 28, 0.05) 50%, rgba(13, 36, 28, 0.74) 100%);
+}
+
+.kit-pdp-hero-badges {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  right: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.kit-pdp-hero-bottom {
+  position: absolute;
+  bottom: 1rem;
+  left: 1rem;
+  right: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  color: #f6f6f2;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.kit-pdp-hero-bottom span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.how-box-works-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.how-box-step {
+  padding: 0.95rem 1rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  font-size: 0.85rem;
+}
+
+.how-step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: var(--bg-forest);
+  color: #f6f6f2;
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kit-unboxing-card,
+.kit-fresh-split-card {
+  padding: 1.35rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  display: grid;
+  gap: 1.1rem;
+}
+
+.kit-unboxing-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 0.85rem;
+}
+
+.kit-weight-pill {
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background-color: var(--bg-elevated);
+  font-size: 0.82rem;
+}
+
+.kit-component-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.kit-component-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+}
+
+.kit-component-row.is-bonus {
+  border-color: rgba(25, 106, 69, 0.35);
+  background-color: rgba(25, 106, 69, 0.06);
+}
+
+.kit-component-qty {
+  text-align: right;
+  flex-shrink: 0;
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.86rem;
+}
+
+.fresh-addition-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+}
+
+.kit-config-deck {
+  position: sticky;
+  top: 90px;
+  padding: 1.45rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  display: grid;
+  gap: 1.15rem;
+}
+
+.kit-value-banner {
+  padding: 1rem 1.15rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.kit-tier-selector {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.kit-tier-btn {
+  padding: 0.75rem 0.7rem;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-subtle);
+  background-color: var(--bg-page);
+  text-align: left;
+  display: grid;
+  gap: 0.28rem;
+  font-size: 0.84rem;
+  transition: border-color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out);
+}
+
+.kit-tier-btn.active {
+  border-color: var(--accent);
+  background-color: var(--bg-surface);
+  box-shadow: 0 4px 14px rgba(212, 62, 28, 0.1);
+}
+
+.kit-tier-chip {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 0.12rem 0.4rem;
+  border-radius: 999px;
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.cadence-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.cadence-tile {
+  padding: 0.8rem 0.85rem;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-subtle);
+  background-color: var(--bg-page);
+  text-align: left;
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.85rem;
+}
+
+.cadence-tile.active {
+  border-color: var(--bg-forest);
+  background-color: var(--bg-surface);
+  box-shadow: 0 3px 12px rgba(13, 36, 28, 0.09);
+}
+
+.kit-safety-box {
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  display: grid;
+  gap: 0.35rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 980px) {
+  .kit-pdp-grid,
+  .bundle-slots-grid,
+  .how-box-works-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .kit-config-deck {
+    position: static;
+  }
+}
+
+@media (max-width: 580px) {
+  .kit-shelf-grid,
+  .kit-tier-selector,
+  .cadence-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .kit-pdp-hero {
+    height: 250px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

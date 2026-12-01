@@ -45,6 +45,7 @@ interface RecipeDetailViewProps {
   onAddItemsToMarket: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onOrderGroceries: (req: GroceryOrderRequest) => void;
+  onSelectKit?: (kitId: string) => void;
   savedCookLog?: CookLogEntry;
   onSaveCookLog: (entry: CookLogEntry) => void;
 }
@@ -61,6 +62,7 @@ export function RecipeDetailView({
   onAddItemsToMarket,
   onAddToCart,
   onOrderGroceries,
+  onSelectKit,
   savedCookLog,
   onSaveCookLog,
 }: RecipeDetailViewProps) {
@@ -313,29 +315,20 @@ export function RecipeDetailView({
                 Short on time? Cook {recipe.title} in {recipe.kitMode.expressMinutes} minutes with the {kitProduct.name}
               </div>
               <p style={{ margin: '0.35rem 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-                Ships from our {hub.name} hub ({hub.leadTimeLabel}). Toggle Box Kit mode below to
-                preview the express steps before ordering.
+                {kitProduct.servingsOrSize} · {kitProduct.whatsInside.length} calibrated shelf-stable items inside · Ships from {hub.name} ({hub.leadTimeLabel}).
               </p>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() =>
-                  onAddToCart({
-                    productId: kitProduct.id,
-                    name: kitProduct.name,
-                    category: kitProduct.category,
-                    variantLabel: `${kitProduct.servingsOrSize} · ${hub.name}`,
-                    unitPriceUsd: kitProduct.priceUsd,
-                    quantity: 1,
-                    image: kitProduct.image,
-                  })
-                }
-              >
-                <ShoppingBag size={15} />
-                Order kit ({formatHubPrice(kitProduct.priceUsd, hub)})
-              </button>
+              {onSelectKit && (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => onSelectKit(kitProduct.id)}
+                >
+                  <Package size={15} />
+                  See what’s inside ({formatHubPrice(kitProduct.priceUsd, hub)})
+                </button>
+              )}
               <button
                 type="button"
                 className="btn-secondary"

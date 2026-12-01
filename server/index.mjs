@@ -699,6 +699,58 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    if (req.method === 'GET' && pathname.startsWith('/api/kits/') && pathname.endsWith('/reviews')) {
+      const kitId = decodeURIComponent(pathname.split('/')[3] || '');
+      const rows = db
+        .prepare('SELECT * FROM kit_reviews WHERE kit_id = ? ORDER BY created_at DESC LIMIT 30')
+        .all(kitId);
+      const reviews = rows.map((r) => ({
+        id: r.id,
+        cookName: r.cook_name,
+        city: r.city,
+        tierCooked: r.tier_cooked,
+        rating: r.rating,
+        quote: r.quote,
+        dateLabel: 'Verified cook',
+        firstTimeGhanaianCook: Boolean(r.first_time_cook),
+      }));
+      return sendJson(res, 200, { reviews });
+    }
+
+    if (req.method === 'POST' && pathname.startsWith('/api/kits/') && pathname.endsWith('/reviews')) {
+      const kitId = decodeURIComponent(pathname.split('/')[3] || '');
+      const body = await readBody(req);
+      const id = `KREV-${Math.floor(100000 + Math.random() * 900000)}`;
+      const now = new Date().toISOString();
+      const rating = Math.max(1, Math.min(5, Number(body.rating || 5)));
+      db.prepare(`
+        INSERT INTO kit_reviews (id, kit_id, cook_name, city, tier_cooked, rating, quote, first_time_cook, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        id,
+        kitId,
+        String(body.cookName || 'Home Cook'),
+        String(body.city || 'Verified Kitchen'),
+        String(body.tierCooked || 'Table Box (4–6)'),
+        rating,
+        String(body.quote || ''),
+        body.firstTimeGhanaianCook ? 1 : 0,
+        now
+      );
+      return sendJson(res, 201, {
+        review: {
+          id,
+          cookName: String(body.cookName || 'Home Cook'),
+          city: String(body.city || 'Verified Kitchen'),
+          tierCooked: String(body.tierCooked || 'Table Box (4–6)'),
+          rating,
+          quote: String(body.quote || ''),
+          dateLabel: 'Just now',
+          firstTimeGhanaianCook: Boolean(body.firstTimeGhanaianCook),
+        },
+      });
+    }
+
     return sendJson(res, 404, { error: `Unknown endpoint: ${req.method} ${pathname}` });
   } catch (err) {
     return sendJson(res, 500, { error: err instanceof Error ? err.message : 'Server error' });

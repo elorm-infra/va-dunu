@@ -9,7 +9,16 @@ import {
   ShoppingBag,
   SlidersHorizontal,
 } from 'lucide-react';
-import { formatHubPrice, GLOBAL_HUBS, PRODUCT_BY_ID, STORE_PRODUCTS } from '../data/commerce';
+import {
+  computePerPlateUsd,
+  formatHubExactPrice,
+  formatHubPrice,
+  getKitTier,
+  getScaledKitComponents,
+  GLOBAL_HUBS,
+  PRODUCT_BY_ID,
+  STORE_PRODUCTS,
+} from '../data/commerce';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import type {
   BookPart,
@@ -27,6 +36,7 @@ interface HomeViewProps {
   hub: GlobalHub;
   onLaunchMeal: (recipeId: string, guests: number, mode: 'scratch' | 'kit') => void;
   onSelectRecipe: (recipeId: string) => void;
+  onSelectKit: (kitId: string) => void;
   onNavigate: (section: AppSection) => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onOpenScanner: () => void;
@@ -55,6 +65,7 @@ export function HomeView({
   hub,
   onLaunchMeal,
   onSelectRecipe,
+  onSelectKit,
   onNavigate,
   onAddToCart,
   onOpenScanner,
@@ -259,69 +270,114 @@ export function HomeView({
           </div>
 
           <div className="product-grid">
-            {featuredCommerce.map((product) => (
-              <article key={product.id} className="product-item">
-                <div>
-                  <div className="product-media" style={{ marginBottom: '0.9rem' }}>
-                    <img src={product.image} alt={product.name} loading="lazy" />
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '1rem' }}>
-                    <h3 className="subheading">{product.name}</h3>
-                    <span className="product-price">{formatHubPrice(product.priceUsd, hub)}</span>
-                  </div>
-                  <div className="meta-line" style={{ marginTop: '0.2rem' }}>
-                    {product.category} · {product.timeSavedLabel || product.servingsOrSize}
-                  </div>
-                  <p className="recipe-row-desc" style={{ marginTop: '0.5rem' }}>
-                    {product.tagline}
-                  </p>
-                </div>
+            {featuredCommerce.map((product) => {
+              const isKit = product.category === 'Meal Kits' && Boolean(product.kitDetails);
+              const tableTier = isKit ? getKitTier(product, 'table') : undefined;
+              const kitParts = isKit ? getScaledKitComponents(product, 'table') : [];
+              const perPlate = tableTier ? computePerPlateUsd(tableTier.priceUsd, tableTier) : 0;
 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={() =>
-                      onAddToCart({
-                        productId: product.id,
-                        name: product.name,
-                        category: product.category,
-                        variantLabel: product.servingsOrSize,
-                        unitPriceUsd: product.priceUsd,
-                        quantity: 1,
-                        image: product.image,
-                      })
-                    }
-                  >
-                    <ShoppingBag size={14} />
-                    Add to bag
-                  </button>
-
-                  {product.linkedRecipeIds[0] && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onLaunchMeal(
-                          product.linkedRecipeIds[0],
-                          6,
-                          RECIPE_BY_ID[product.linkedRecipeIds[0]]?.kitMode ? 'kit' : 'scratch'
-                        )
-                      }
-                      style={{
-                        border: 0,
-                        background: 'transparent',
-                        padding: 0,
-                        color: 'var(--accent)',
-                        fontSize: 'var(--text-sm)',
-                        fontWeight: 600,
+              return (
+                <article key={product.id} className="product-item">
+                  <div>
+                    <div
+                      className="product-media"
+                      style={{ marginBottom: '0.9rem', position: 'relative', cursor: isKit ? 'pointer' : 'default' }}
+                      onClick={() => {
+                        if (isKit) onSelectKit(product.id);
                       }}
                     >
-                      Open cook flow
-                    </button>
-                  )}
-                </div>
-              </article>
-            ))}
+                      <img src={product.image} alt={product.name} loading="lazy" />
+                      {isKit && tableTier && (
+                        <div className="kit-shelf-media-top" style={{ pointerEvents: 'none' }}>
+                          <span className="kit-badge-forest">{tableTier.feedsLabel}</span>
+                          <span className="kit-badge-light">{kitParts.length} items inside</span>
+                        </div>
+                      )}
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '1rem' }}>
+                      <h3 className="subheading">{product.name}</h3>
+                      <span className="product-price">{formatHubPrice(product.priceUsd, hub)}</span>
+                    </div>
+                    <div className="meta-line tabular" style={{ marginTop: '0.2rem' }}>
+                      {isKit && tableTier
+                        ? `${tableTier.feedsLabel} · ~${formatHubExactPrice(perPlate, hub)}/plate · ${product.prepTimeLabel || product.timeSavedLabel}`
+                        : `${product.category} · ${product.servingsOrSize}`}
+                    </div>
+                    <p className="recipe-row-desc" style={{ marginTop: '0.5rem' }}>
+                      {product.tagline}
+                    </p>
+                    {isKit && kitParts.length > 0 && (
+                      <div className="chef-dish-tags" style={{ marginTop: '0.6rem' }}>
+                        {kitParts.slice(0, 2).map(({ item }) => (
+                          <span key={item.id} className="chef-tag-neutral">
+                            {item.name}
+                          </span>
+                        ))}
+                        {kitParts.length > 2 && (
+                          <span className="chef-tag-plant">+{kitParts.length - 2} more</span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+                    {isKit ? (
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        style={{ height: '38px', padding: '0 0.95rem', fontSize: 'var(--text-sm)' }}
+                        onClick={() => onSelectKit(product.id)}
+                      >
+                        Inspect box
+                        <ArrowRight size={14} />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() =>
+                          onAddToCart({
+                            productId: product.id,
+                            name: product.name,
+                            category: product.category,
+                            variantLabel: product.servingsOrSize,
+                            unitPriceUsd: product.priceUsd,
+                            quantity: 1,
+                            image: product.image,
+                          })
+                        }
+                      >
+                        <ShoppingBag size={14} />
+                        Add to bag
+                      </button>
+                    )}
+
+                    {product.linkedRecipeIds[0] && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onLaunchMeal(
+                            product.linkedRecipeIds[0],
+                            6,
+                            RECIPE_BY_ID[product.linkedRecipeIds[0]]?.kitMode ? 'kit' : 'scratch'
+                          )
+                        }
+                        style={{
+                          border: 0,
+                          background: 'transparent',
+                          padding: 0,
+                          color: 'var(--accent)',
+                          fontSize: 'var(--text-sm)',
+                          fontWeight: 600,
+                        }}
+                      >
+                        Open cook flow
+                      </button>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>

@@ -7,13 +7,14 @@ import { DinnerClockView } from './components/DinnerClockView';
 import { GroceryOrderModal, type GroceryOrderRequest } from './components/GroceryOrderModal';
 import { HomeView } from './components/HomeView';
 import { KitchenDock } from './components/KitchenDock';
+import { KitDetailView } from './components/KitDetailView';
 import { PantryView } from './components/PantryView';
 import { PartnersView } from './components/PartnersView';
 import { RecipeDetailView } from './components/RecipeDetailView';
 import { SiteHeader, type AppSection } from './components/SiteHeader';
 import { ShopView } from './components/ShopView';
 import { VaDunuMark } from './components/VaDunuMark';
-import { HUB_BY_ID } from './data/commerce';
+import { HUB_BY_ID, PRODUCT_BY_ID } from './data/commerce';
 import { RECIPE_BY_ID } from './data/recipes';
 import {
   checkBackendHealth,
@@ -47,6 +48,7 @@ function loadJSON<T>(key: string, fallback: T): T {
 export function App() {
   const [section, setSection] = useState<AppSection>('home');
   const [selectedRecipeId, setSelectedRecipeId] = useState<string>('VD-009');
+  const [selectedKitId, setSelectedKitId] = useState<string>('KIT-JOLLOF');
   const [selectedForgeSku, setSelectedForgeSku] = useState<string | undefined>(undefined);
   const [launchedGuests, setLaunchedGuests] = useState<number | undefined>(undefined);
   const [launchedPrepMode, setLaunchedPrepMode] = useState<'scratch' | 'kit' | undefined>(undefined);
@@ -187,6 +189,9 @@ export function App() {
       if (route === 'recipe' && param && RECIPE_BY_ID[param]) {
         setSelectedRecipeId(param);
         setSection('recipe');
+      } else if (route === 'kit' && param && PRODUCT_BY_ID[param]) {
+        setSelectedKitId(param);
+        setSection('kit');
       } else if (route === 'shop') {
         setSelectedForgeSku(param || undefined);
         setSection('shop');
@@ -209,7 +214,7 @@ export function App() {
   // Ensure every programmatic or hash-driven view change begins cleanly at the top
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-  }, [section, selectedRecipeId]);
+  }, [section, selectedRecipeId, selectedKitId]);
 
   // Multi-timer countdown ticker
   useEffect(() => {
@@ -240,6 +245,14 @@ export function App() {
     setSelectedForgeSku(forgeSku);
     setSection('shop');
     window.location.hash = forgeSku ? `#/shop/${forgeSku}` : '#/shop';
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, []);
+
+  const openKit = useCallback((kitId: string) => {
+    if (!PRODUCT_BY_ID[kitId]) return;
+    setSelectedKitId(kitId);
+    setSection('kit');
+    window.location.hash = `#/kit/${kitId}`;
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, []);
 
@@ -333,6 +346,7 @@ export function App() {
   }, []);
 
   const activeRecipe = RECIPE_BY_ID[selectedRecipeId] || RECIPE_BY_ID['VD-009'];
+  const activeKitProduct = PRODUCT_BY_ID[selectedKitId] || PRODUCT_BY_ID['KIT-JOLLOF'];
   const totalBagCount =
     cartItems.reduce((s, i) => s + i.quantity, 0) +
     marketItems.filter((i) => !i.checked).length;
@@ -356,6 +370,7 @@ export function App() {
           hub={activeHub}
           onLaunchMeal={launchMeal}
           onSelectRecipe={openRecipe}
+          onSelectKit={openKit}
           onNavigate={navigate}
           onAddToCart={handleAddToCart}
           onOpenScanner={() => setScannerOpen(true)}
@@ -384,6 +399,7 @@ export function App() {
           initialPrepMode={launchedPrepMode}
           onBack={() => navigate('home')}
           onSelectRecipe={openRecipe}
+          onSelectKit={openKit}
           onLaunchCookMode={(recipe, guests, unitSystem, prepMode) =>
             setCookModeState({ recipe, guests, unitSystem, prepMode })
           }
@@ -404,6 +420,21 @@ export function App() {
           hub={activeHub}
           initialForgeSku={selectedForgeSku}
           onAddToCart={handleAddToCart}
+          onSelectKit={openKit}
+          onLaunchMeal={launchMeal}
+          onOpenChefStudio={() => navigate('partners')}
+        />
+      )}
+
+      {section === 'kit' && activeKitProduct && (
+        <KitDetailView
+          key={`${activeKitProduct.id}-${hubId}`}
+          product={activeKitProduct}
+          hub={activeHub}
+          onBack={() => navigate('shop')}
+          onAddToCart={handleAddToCart}
+          onAddItemsToMarket={handleAddItemsToMarket}
+          onOrderGroceries={setGroceryRequest}
           onLaunchMeal={launchMeal}
         />
       )}

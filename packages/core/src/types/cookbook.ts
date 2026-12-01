@@ -156,6 +156,80 @@ export interface Recipe {
 
 export type ProductCategory = 'Meal Kits' | 'Pantry Bases' | 'Cookware';
 
+export type KitBoxSizeId = 'table' | 'gathering' | 'feast';
+export type KitPurchaseCadence = 'once' | 'monthly';
+export type BoxComponentRole =
+  | 'Stew Engine'
+  | 'Grain & Starch'
+  | 'Finishing Sauce'
+  | 'Spice Tin'
+  | 'Botanical Drink'
+  | 'Cook Guide';
+
+export interface BoxComponentItem {
+  id: string;
+  name: string;
+  role: BoxComponentRole;
+  /** Number of units in the base Table Box (4-6 servings); scaled cleanly across tiers unless fixedCount is true */
+  baseCount: number;
+  fixedCount?: boolean;
+  unitLabel: string;
+  netWeightUs: string;
+  netWeightMetric: string;
+  originNote: string;
+  shelfStable: boolean;
+  packedSeparately?: boolean;
+}
+
+export interface KitBoxTier {
+  id: KitBoxSizeId;
+  label: string;
+  badge?: string;
+  feedsMin: number;
+  feedsMax: number;
+  feedsLabel: string;
+  priceUsd: number;
+  takeoutCompareUsd: number;
+  totalWeightUs: string;
+  totalWeightMetric: string;
+  /** Scales countable components (pouches/grains) cleanly */
+  componentMultiplier: number;
+  bonusItems?: BoxComponentItem[];
+}
+
+export interface KitFreshAddition {
+  name: string;
+  amountUs: string;
+  amountMetric: string;
+  estimatedUsd: number;
+  optional?: boolean;
+  plantBasedSwap?: string;
+}
+
+export interface KitReview {
+  id: string;
+  cookName: string;
+  city: string;
+  tierCooked: string;
+  rating: number;
+  quote: string;
+  dateLabel: string;
+  firstTimeGhanaianCook?: boolean;
+}
+
+export interface MealKitDetails {
+  rating: number;
+  reviewCount: number;
+  dietaryTags: string[];
+  allergensLabel: string;
+  storageBadge: string;
+  heatControlNote: string;
+  tiers: KitBoxTier[];
+  components: BoxComponentItem[];
+  freshAdditions: KitFreshAddition[];
+  reviews: KitReview[];
+}
+
 export interface StoreProduct {
   id: string;
   slug: string;
@@ -167,11 +241,12 @@ export interface StoreProduct {
   prepTimeLabel?: string;
   timeSavedLabel?: string;
   shelfLife: string;
-  grossMarginLabel: string;
+  grossMarginLabel?: string;
   image: string;
   whatsInside: string[];
   specs: { label: string; value: string }[];
   linkedRecipeIds: string[];
+  kitDetails?: MealKitDetails;
   bulkAvailable?: boolean;
   bulkUnitLabel?: string;
   bulkPriceUsd?: number;

@@ -24,6 +24,12 @@ const {
   WHOLESALE_BULK_CATALOG,
   BRANDED_FRESHNESS_KITS,
   COMMISSARY_KITCHENS,
+  MEAL_KITS,
+  getKitTier,
+  getScaledKitComponents,
+  computeKitPriceUsd,
+  computePerPlateUsd,
+  computeThreeBoxBundle,
 } = await vite.ssrLoadModule('/packages/core/src/index.ts');
 
 test('elapsed wall time, pause, rehearsal, seek, completion and reset', () => {
@@ -227,4 +233,53 @@ test('host marketplace and chef studio datasets are complete and leak zero raw I
     'Freshness kits must include QR rebook viral loop kit'
   );
 });
+
+test('every meal kit defines live-scaled Table/Gathering/Feast tiers, unboxing contents, fresh items, and bundle math', () => {
+  assert.equal(MEAL_KITS.length, 6);
+
+  for (const kit of MEAL_KITS) {
+    assert.equal(kit.grossMarginLabel, undefined, `${kit.id} should not expose internal grossMarginLabel`);
+    assert.ok(kit.kitDetails, `${kit.id} must include structured kitDetails`);
+    assert.equal(kit.kitDetails.tiers.length, 3, `${kit.id} must define Table, Gathering, and Feast tiers`);
+    assert.ok(kit.kitDetails.components.length >= 4, `${kit.id} needs at least 4 itemized box components`);
+    assert.ok(kit.kitDetails.freshAdditions.length >= 2, `${kit.id} needs structured fresh additions`);
+    assert.ok(kit.kitDetails.reviews.length >= 1, `${kit.id} needs verified cook reviews`);
+
+    const table = getKitTier(kit, 'table');
+    const gathering = getKitTier(kit, 'gathering');
+    const feast = getKitTier(kit, 'feast');
+
+    assert.ok(table.feedsMax < gathering.feedsMax && gathering.feedsMax < feast.feedsMax);
+    assert.ok(table.priceUsd < gathering.priceUsd && gathering.priceUsd < feast.priceUsd);
+    assert.ok(computePerPlateUsd(table.priceUsd, table) < 10);
+
+    // Ensure scalable component quantities genuinely scale up from Table -> Gathering -> Feast
+    const tableParts = getScaledKitComponents(kit, 'table');
+    const gatheringParts = getScaledKitComponents(kit, 'gathering');
+    const feastParts = getScaledKitComponents(kit, 'feast');
+    const firstScalable = kit.kitDetails.components.find((c) => !c.fixedCount);
+    assert.ok(firstScalable, `${kit.id} must have scalable pouch/grain components`);
+    const tCount = tableParts.find((p) => p.item.id === firstScalable.id).count;
+    const gCount = gatheringParts.find((p) => p.item.id === firstScalable.id).count;
+    const fCount = feastParts.find((p) => p.item.id === firstScalable.id).count;
+    assert.ok(tCount < gCount && gCount < fCount, `${kit.id} component counts must scale across tiers`);
+
+    // Monthly Club 12% discount check
+    assert.equal(computeKitPriceUsd(table.priceUsd, 'once'), table.priceUsd);
+    assert.equal(computeKitPriceUsd(table.priceUsd, 'monthly'), Math.round(table.priceUsd * 0.88));
+  }
+
+  // 3-Box Bundle 15% savings + free shipping check
+  const partial = computeThreeBoxBundle(['KIT-JOLLOF', 'KIT-WAAKYE'], 'table');
+  assert.equal(partial.isComplete, false);
+  assert.equal(partial.savingsUsd, 0);
+
+  const complete = computeThreeBoxBundle(['KIT-JOLLOF', 'KIT-WAAKYE', 'KIT-SOUPS'], 'table');
+  assert.equal(complete.isComplete, true);
+  assert.equal(complete.retailTotalUsd, 29 + 34 + 39);
+  assert.equal(complete.bundlePriceUsd, Math.round(102 * 0.85));
+  assert.equal(complete.freeShippingUnlocked, true);
+  assert.ok(complete.savingsUsd >= 15);
+});
+
 

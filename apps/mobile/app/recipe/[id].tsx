@@ -168,21 +168,13 @@ export default function RecipeDetailScreen() {
               Cook {recipe.title} in {recipe.kitMode.expressMinutes} min with {kitProduct.name}
             </Text>
             <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13.5, color: t.textOnForestMuted }}>
-              Saves {formatMinutesReadable(recipe.kitMode.timeSavedMinutes)} · Ships from {hub.name} ({hub.leadTimeLabel})
+              {kitProduct.servingsOrSize} · {kitProduct.whatsInside.length} calibrated items inside · Saves {formatMinutesReadable(recipe.kitMode.timeSavedMinutes)}
             </Text>
             <AdaptiveButton
               fullWidth
-              label={`Order box kit (${formatHubPrice(kitProduct.priceUsd, hub)})`}
+              label={`See what’s inside (${formatHubPrice(kitProduct.priceUsd, hub)})`}
               onPress={() =>
-                addToCart({
-                  productId: kitProduct.id,
-                  name: kitProduct.name,
-                  category: kitProduct.category,
-                  variantLabel: kitProduct.servingsOrSize,
-                  unitPriceUsd: kitProduct.priceUsd,
-                  quantity: 1,
-                  image: kitProduct.image,
-                })
+                router.push({ pathname: '/kit/[id]', params: { id: kitProduct.id } })
               }
             />
           </AdaptiveCard>

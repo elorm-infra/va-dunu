@@ -4,7 +4,7 @@ import { GLOBAL_HUBS } from '../data/commerce';
 import type { GlobalHubId } from '../types/cookbook';
 import { VaDunuMark } from './VaDunuMark';
 
-export type AppSection = 'home' | 'dinner' | 'recipe' | 'shop' | 'partners' | 'atlas' | 'pantry';
+export type AppSection = 'home' | 'dinner' | 'recipe' | 'shop' | 'kit' | 'partners' | 'atlas' | 'pantry';
 
 interface SiteHeaderProps {
   activeSection: AppSection;
@@ -79,7 +79,8 @@ export function SiteHeader({
                 type="button"
                 className={`nav-link ${
                   activeSection === item.id ||
-                  (item.id === 'home' && activeSection === 'recipe')
+                  (item.id === 'home' && activeSection === 'recipe') ||
+                  (item.id === 'shop' && activeSection === 'kit')
                     ? 'active'
                     : ''
                 }`}

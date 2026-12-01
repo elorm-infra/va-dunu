@@ -164,6 +164,18 @@ export function initDatabase() {
       total_usd INTEGER NOT NULL,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS kit_reviews (
+      id TEXT PRIMARY KEY,
+      kit_id TEXT NOT NULL,
+      cook_name TEXT NOT NULL,
+      city TEXT NOT NULL,
+      tier_cooked TEXT NOT NULL,
+      rating INTEGER NOT NULL,
+      quote TEXT NOT NULL,
+      first_time_cook INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    );
   `);
 
   // Seed / migrate Va Dunu Forge Founding Batch #001 allocations (idempotent; keeps live reservation counts)

@@ -677,3 +677,59 @@ export async function submitCommissaryReservation(payload: {
     persistedToBackend: false,
   };
 }
+
+// ========================================================
+// MEAL KIT VERIFIED COOK REVIEWS
+// ========================================================
+
+export interface SubmittedKitReview {
+  id: string;
+  cookName: string;
+  city: string;
+  tierCooked: string;
+  rating: number;
+  quote: string;
+  dateLabel: string;
+  firstTimeGhanaianCook?: boolean;
+}
+
+const LOCAL_KIT_REVIEWS_KEY = 'va-dunu-v11-kit-reviews';
+
+export function loadLocalKitReviews(kitId: string): SubmittedKitReview[] {
+  const all = loadLocal<Record<string, SubmittedKitReview[]>>(LOCAL_KIT_REVIEWS_KEY, {});
+  return all[kitId] || [];
+}
+
+export async function submitKitReview(
+  kitId: string,
+  payload: {
+    cookName: string;
+    city: string;
+    tierCooked: string;
+    rating: number;
+    quote: string;
+    firstTimeGhanaianCook?: boolean;
+  }
+): Promise<SubmittedKitReview> {
+  const res = await apiFetch<{ review: SubmittedKitReview }>(
+    `/kits/${encodeURIComponent(kitId)}/reviews`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+  const review: SubmittedKitReview = res?.review || {
+    id: `KREV-${Math.floor(100000 + Math.random() * 900000)}`,
+    cookName: payload.cookName || 'Home Cook',
+    city: payload.city || 'Verified Kitchen',
+    tierCooked: payload.tierCooked || 'Table Box (4–6)',
+    rating: Math.max(1, Math.min(5, payload.rating)),
+    quote: payload.quote,
+    dateLabel: 'Just now',
+    firstTimeGhanaianCook: payload.firstTimeGhanaianCook,
+  };
+  const all = loadLocal<Record<string, SubmittedKitReview[]>>(LOCAL_KIT_REVIEWS_KEY, {});
+  saveLocal(LOCAL_KIT_REVIEWS_KEY, { ...all, [kitId]: [review, ...(all[kitId] || [])] });
+  return review;
+}
+
