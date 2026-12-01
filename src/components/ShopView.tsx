@@ -3,13 +3,10 @@ import {
   ArrowRight,
   Check,
   Minus,
-  Package,
   Plus,
   ShoppingBag,
-  Sparkles,
   Star,
   Truck,
-  Users,
 } from 'lucide-react';
 import {
   computeFreshEstimateUsd,
@@ -120,15 +117,13 @@ export function ShopView({
     <main className="page-top-offset">
       <div className="container" style={{ paddingBottom: '5rem' }}>
         <header style={{ marginBottom: '1.75rem' }}>
-          <div className="eyebrow-tag" style={{ marginBottom: '0.45rem' }}>
-            {hub.name} Fulfillment Hub · {hub.leadTimeLabel} · Free shipping above {formatHubPrice(hub.freeShippingUsd, hub)}
-          </div>
           <h1 className="section-heading" style={{ fontSize: 'clamp(2.15rem, 4vw, 3.35rem)' }}>
             Meal kits, pantry bases &amp; Va Dunu Forge
           </h1>
           <p className="section-intro">
-            Every meal kit shows exact feeding counts, itemized shelf-stable pouches, what fresh
-            ingredients to pick up, and live-scaled Table, Gathering, and Feast sizes.
+            Every meal kit lists exact feeding counts, itemized shelf-stable pouches, and fresh
+            additions across Table, Gathering, and Feast sizes. Ships from {hub.name} (
+            {hub.leadTimeLabel}, free above {formatHubPrice(hub.freeShippingUsd, hub)}).
           </p>
         </header>
 
@@ -177,34 +172,23 @@ export function ShopView({
             ================================================================ */}
         {activeTab === 'kits' && (
           <section style={{ display: 'grid', gap: '1.75rem' }} aria-label="Ghanaian meal kits">
-            <div className="marketplace-header-row" style={{ marginBottom: 0 }}>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
-                {[
-                  { id: 'all', label: 'All Meal Kits' },
-                  { id: 'plant', label: 'Plant-Based & Vegan' },
-                  { id: 'fast', label: '40 Min or Less' },
-                  { id: 'fire', label: 'Grill & Live-Fire' },
-                  { id: 'double', label: 'Sunday Feast & 2-Pot' },
-                ].map((chip) => (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    className={`filter-chip ${kitFilter === chip.id ? 'active' : ''}`}
-                    onClick={() => setKitFilter(chip.id as typeof kitFilter)}
-                  >
-                    {chip.label}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                className="btn-forest"
-                style={{ height: '38px', padding: '0 1rem' }}
-                onClick={() => setActiveTab('bundle')}
-              >
-                <Sparkles size={14} /> Build 3-Box Bundle (Save 15%)
-              </button>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+              {[
+                { id: 'all', label: 'All Meal Kits' },
+                { id: 'plant', label: 'Plant-Based & Vegan' },
+                { id: 'fast', label: '40 Min or Less' },
+                { id: 'fire', label: 'Grill & Live-Fire' },
+                { id: 'double', label: 'Sunday Feast & 2-Pot' },
+              ].map((chip) => (
+                <button
+                  key={chip.id}
+                  type="button"
+                  className={`filter-chip ${kitFilter === chip.id ? 'active' : ''}`}
+                  onClick={() => setKitFilter(chip.id as typeof kitFilter)}
+                >
+                  {chip.label}
+                </button>
+              ))}
             </div>
 
             <div className="kit-shelf-grid">
@@ -228,20 +212,6 @@ export function ShopView({
                       aria-label={`Inspect what is inside ${kit.name}`}
                     >
                       <img src={kit.image} alt={kit.name} loading="lazy" />
-                      <div className="chef-card-scrim" />
-                      <div className="kit-shelf-media-top">
-                        <span className="kit-badge-forest">
-                          <Users size={12} /> {tableTier.feedsLabel}
-                        </span>
-                        <span className="kit-badge-light">
-                          <Package size={12} /> {components.length} items inside
-                        </span>
-                      </div>
-                      <div className="kit-shelf-media-bottom tabular">
-                        <span>~{formatHubExactPrice(perPlate, hub)} / plate</span>
-                        <span>·</span>
-                        <span>{kit.prepTimeLabel}</span>
-                      </div>
                     </button>
 
                     <div className="kit-shelf-body">
@@ -254,21 +224,20 @@ export function ShopView({
                           >
                             {kit.name}
                           </button>
-                          <div className="meta-line" style={{ marginTop: '0.18rem', display: 'flex', gap: '0.45rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                            <span className="text-fresh" style={{ fontWeight: 600 }}>
-                              {kit.timeSavedLabel}
-                            </span>
-                            <span>·</span>
-                            <span>3 sizes (4–16 guests)</span>
+                          <div className="meta-line tabular" style={{ marginTop: '0.25rem', color: 'var(--state-fresh)', fontWeight: 600 }}>
+                            {tableTier.feedsLabel} · ~{formatHubExactPrice(perPlate, hub)}/plate · {components.length} items inside
+                          </div>
+                          <div className="meta-line tabular" style={{ marginTop: '0.15rem' }}>
+                            {kit.prepTimeLabel} ({kit.timeSavedLabel}) · 3 sizes (4–16 guests)
                           </div>
                         </div>
                         <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                          <div className="tabular" style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 700, color: 'var(--accent)' }}>
+                          <div className="tabular" style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', fontWeight: 700, color: 'var(--accent)' }}>
                             {formatHubPrice(tableTier.priceUsd, hub)}
                           </div>
                           {kit.kitDetails && (
-                            <div className="meta-line tabular" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontSize: '0.78rem' }}>
-                              <Star size={11} fill="currentColor" className="text-accent" />
+                            <div className="meta-line tabular" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
+                              <Star size={12} fill="currentColor" className="text-accent" />
                               {kit.kitDetails.rating.toFixed(1)} ({kit.kitDetails.reviewCount})
                             </div>
                           )}
@@ -279,32 +248,25 @@ export function ShopView({
                         {kit.tagline}
                       </p>
 
-                      {/* INLINE UNBOXING PREVIEW — ZERO MYSTERY */}
-                      <div className="kit-inline-unbox">
-                        <div className="kit-inline-unbox-label">Inside the Table Box ({hub.defaultUnit === 'metric' ? tableTier.totalWeightMetric : tableTier.totalWeightUs}):</div>
-                        <div className="chef-dish-tags">
-                          {components.slice(0, 3).map(({ item }) => (
-                            <span key={item.id} className="chef-tag-neutral">
-                              {item.name}
-                            </span>
-                          ))}
-                          {components.length > 3 && (
-                            <span className="chef-tag-plant">
-                              +{components.length - 3} more inside
-                            </span>
-                          )}
+                      <div className="kit-unbox-summary">
+                        <div>
+                          <strong>Inside ({hub.defaultUnit === 'metric' ? tableTier.totalWeightMetric : tableTier.totalWeightUs}):</strong>{' '}
+                          {components
+                            .slice(0, 3)
+                            .map(({ item }) => item.name)
+                            .join(', ')}
+                          {components.length > 3 ? ` + ${components.length - 3} more` : ''}
                         </div>
-                      </div>
-
-                      <div className="meta-line" style={{ fontSize: '0.82rem' }}>
-                        <strong>Just add fresh (~{formatHubPrice(freshEst, hub)}):</strong> {freshSummary}
+                        <div>
+                          <strong>Just add fresh (~{formatHubPrice(freshEst, hub)}):</strong> {freshSummary}
+                        </div>
                       </div>
 
                       <div className="chef-card-footer">
                         <button
                           type="button"
                           className="btn-primary"
-                          style={{ height: '38px', padding: '0 0.95rem', flex: 1 }}
+                          style={{ height: '40px', padding: '0 0.95rem', flex: 1 }}
                           onClick={() => onSelectKit(kit.id)}
                         >
                           Inspect box &amp; sizes
@@ -313,7 +275,7 @@ export function ShopView({
                         <button
                           type="button"
                           className="btn-secondary"
-                          style={{ height: '38px', padding: '0 0.85rem' }}
+                          style={{ height: '40px', padding: '0 0.85rem' }}
                           onClick={() =>
                             triggerAdd(
                               {
@@ -339,10 +301,10 @@ export function ShopView({
               })}
             </div>
 
-            {/* Clean Consumer → Chef Studio Bridge (No B2B clutter on consumer cards!) */}
+            {/* Clean Consumer -> Chef Studio Bridge */}
             <div className="chef-wholesale-callout">
               <div>
-                <strong>Cooking for 20–120 guests or catering commercially?</strong>
+                <strong>Cooking for 20 to 120 guests or catering commercially?</strong>
                 <div className="meta-line">
                   Order gallon stew pouches, 20-guest wholesale cases, thermal carriers, and commissary kitchen shifts inside Chef Studio.
                 </div>
@@ -365,14 +327,11 @@ export function ShopView({
             <div className="bundle-tray-forest">
               <div className="bundle-tray-top">
                 <div>
-                  <span className="quote-eyebrow">
-                    Save {THREE_BOX_BUNDLE_DISCOUNT_PCT}% + Free {hub.name} Shipping
-                  </span>
-                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.7rem', color: '#f6f6f2', margin: '0.25rem 0 0' }}>
+                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', color: '#f6f6f2', margin: 0 }}>
                     Build your 3-Box Ghana Feast Bundle
                   </h2>
-                  <p style={{ margin: '0.35rem 0 0', color: 'var(--text-on-forest-muted)', fontSize: 'var(--text-sm)' }}>
-                    Pick any 3 shelf-stable boxes (mix or repeat favorites) — stores in your pantry for 9–12 months.
+                  <p style={{ margin: '0.4rem 0 0', color: 'var(--text-on-forest-muted)', fontSize: 'var(--text-sm)' }}>
+                    Pick any 3 shelf-stable boxes to save {THREE_BOX_BUNDLE_DISCOUNT_PCT}% with free {hub.name} shipping. Stores in your pantry for 9 to 12 months.
                   </p>
                 </div>
 

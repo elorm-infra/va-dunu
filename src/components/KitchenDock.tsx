@@ -249,7 +249,7 @@ export function KitchenDock({
                         {orderPlaced.persistedToBackend && <span>Order reference: <strong>{orderPlaced.id}</strong></span>}
                         {orderPlaced.persistedToBackend && orderPlaced.split.partnerPayoutUsd > 0 && (
                           <span>
-                            Event dispatch confirmed — your chef and fresh kitchen allocation are reserved.
+                            Event dispatch confirmed: your chef and fresh kitchen allocation are reserved.
                           </span>
                         )}
                       </div>

@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import {
   ArrowRight,
   Calendar,
-  Compass,
   Flame,
   Globe2,
   HeartHandshake,
@@ -292,10 +291,6 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
       <div className="container" style={{ paddingBottom: '5rem' }}>
         {/* Editorial Header */}
         <header style={{ marginBottom: '2rem' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', color: 'var(--accent)', fontSize: 'var(--text-sm)', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '0.45rem' }}>
-            <Compass size={15} />
-            Interactive Cartography &amp; Culinary Field Guide
-          </div>
           <h1 className="section-heading" style={{ fontSize: 'clamp(2.25rem, 4.4vw, 3.6rem)' }}>
             Culinary atlas of Ghana
           </h1>
@@ -751,7 +746,7 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                     <line x1="0" y1="-3" x2="0" y2="3" stroke="rgba(246,246,242,0.5)" strokeWidth="1.5" />
                     <line x1="72" y1="-3" x2="72" y2="3" stroke="rgba(246,246,242,0.5)" strokeWidth="1.5" />
                     <text x="36" y="-6" textAnchor="middle" fontSize="8.5" fill="rgba(246,246,242,0.62)">
-                      0 — 150 km
+                      0 to 150 km
                     </text>
                   </g>
                 </g>
@@ -763,17 +758,17 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
               {mapLens === 'trails' ? (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
                   <div>
-                    <div style={{ fontSize: '0.75rem', fontWeight: 700, color: activeTrail.color, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    <div style={{ fontSize: '0.82rem', fontWeight: 700, color: activeTrail.color }}>
                       Active spice route · {activeTrail.originLabel} → {activeTrail.destinationLabel}
                     </div>
-                    <div style={{ fontSize: '0.84rem', color: '#F6F6F2', marginTop: '0.15rem' }}>
+                    <div style={{ fontSize: '0.875rem', color: '#F6F6F2', marginTop: '0.15rem' }}>
                       {activeTrail.name} ({activeTrail.localName})
                     </div>
                   </div>
                   <button
                     type="button"
                     className="btn-secondary"
-                    style={{ height: '32px', padding: '0 0.75rem', fontSize: '0.8rem', borderColor: 'var(--border-on-forest)', color: '#F6F6F2' }}
+                    style={{ height: '32px', padding: '0 0.75rem', fontSize: '0.82rem', borderColor: 'var(--border-on-forest)', color: '#F6F6F2' }}
                     onClick={() => onSelectRecipe(activeTrail.recipeId)}
                   >
                     Cook dish <ArrowRight size={13} />
@@ -781,25 +776,25 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                 </div>
               ) : mapLens === 'flavor' ? (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '0.82rem', color: 'var(--text-on-forest-muted)' }}>
+                  <span style={{ fontSize: '0.84rem', color: 'var(--text-on-forest-muted)' }}>
                     Choropleth intensity: <strong style={{ color: '#F6F6F2' }}>{activeFlavorMeta.label}</strong>
                   </span>
-                  <span className="tabular" style={{ fontSize: '0.82rem', fontWeight: 700, color: activeFlavorMeta.color }}>
+                  <span className="tabular" style={{ fontSize: '0.84rem', fontWeight: 700, color: activeFlavorMeta.color }}>
                     {activeProfile.name.split(' ')[0]}: {activeProfile.flavorProfile?.[flavorAxis] ?? 75}/100
                   </span>
                 </div>
               ) : hoveredCity ? (
                 <div>
-                  <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#F39A82', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#F39A82' }}>
                     Culinary pin · {hoveredCity.name}
                   </div>
-                  <div style={{ fontSize: '0.84rem', color: '#F6F6F2', marginTop: '0.1rem' }}>
+                  <div style={{ fontSize: '0.875rem', color: '#F6F6F2', marginTop: '0.1rem' }}>
                     {hoveredCity.culinaryRole}
                   </div>
                 </div>
               ) : (
-                <div style={{ fontSize: '0.82rem', color: 'var(--text-on-forest-muted)' }}>
-                  <strong style={{ color: '#F6F6F2' }}>{activeProfile.biomeLabel}</strong> —{' '}
+                <div style={{ fontSize: '0.84rem', color: 'var(--text-on-forest-muted)' }}>
+                  <strong style={{ color: '#F6F6F2' }}>{activeProfile.biomeLabel}</strong>:{' '}
                   {activeProfile.tradeHighlight || 'Tap any region or city pin to explore its pantry and signature dishes.'}
                 </div>
               )}
@@ -835,17 +830,11 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
               )}
               <div className="atlas-hero-scrim" />
               <div className="atlas-hero-overlay">
-                <span
-                  className="atlas-biome-pill"
-                  style={{ backgroundColor: activeProfile.accentColor }}
-                >
-                  {activeProfile.biomeLabel || 'Ghana Culinary Region'}
-                </span>
                 <h2 className="section-heading" style={{ color: '#FFFFFF', fontSize: 'clamp(1.65rem, 2.8vw, 2.25rem)', margin: 0 }}>
                   {activeProfile.name}
                 </h2>
-                <div style={{ fontSize: '0.84rem', color: 'rgba(246, 246, 242, 0.85)' }}>
-                  {activeProfile.peoples}
+                <div style={{ fontSize: '0.875rem', color: 'rgba(246, 246, 242, 0.92)', fontWeight: 500 }}>
+                  {activeProfile.biomeLabel || 'Ghana Culinary Region'} · {activeProfile.peoples}
                 </div>
 
                 {activeProfile.greeting && (
@@ -880,7 +869,7 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                     <h3 className="subheading" style={{ margin: 0 }}>
                       5-Axis flavor fingerprint
                     </h3>
-                    <span className="meta-line" style={{ fontSize: '0.76rem' }}>
+                    <span className="meta-line" style={{ fontSize: '0.82rem' }}>
                       Tap bar to map
                     </span>
                   </div>

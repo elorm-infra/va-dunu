@@ -4,18 +4,13 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
-  Clock,
   Flame,
   Leaf,
-  Package,
   QrCode,
   Repeat,
-  ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Star,
   Truck,
-  Users,
 } from 'lucide-react';
 import {
   computeFreshEstimateUsd,
@@ -198,26 +193,9 @@ export function KitDetailView({
         {/* TWO-COLUMN EDITORIAL UNBOXING PDP */}
         <section className="kit-pdp-grid" aria-label={`${product.name} unboxing and configuration`}>
           {/* LEFT COLUMN: HERO PHOTO, HOW IT WORKS, LIVE-SCALED UNBOXING MANIFEST & FRESH SPLIT */}
-          <div style={{ display: 'grid', gap: '1.65rem', alignContent: 'start' }}>
+          <div style={{ display: 'grid', gap: '1.65rem', alignContent: 'start', minWidth: 0 }}>
             <div className="kit-pdp-hero">
               <img src={product.image} alt={product.name} />
-              <div className="kit-pdp-hero-scrim" />
-              <div className="kit-pdp-hero-badges">
-                <span className="kit-badge-forest">
-                  <Users size={13} /> {tier.feedsLabel}
-                </span>
-                <span className="kit-badge-light">
-                  <Package size={13} /> {scaledComponents.length} items inside · {totalBoxWeight}
-                </span>
-              </div>
-              <div className="kit-pdp-hero-bottom">
-                <span>
-                  <Clock size={13} /> {product.prepTimeLabel}
-                </span>
-                {product.timeSavedLabel && (
-                  <span style={{ color: '#45b37c', fontWeight: 700 }}>{product.timeSavedLabel}</span>
-                )}
-              </div>
             </div>
 
             {/* 3-Step How Box Night Works Strip */}
@@ -226,21 +204,21 @@ export function KitDetailView({
                 <span className="how-step-num">1</span>
                 <div>
                   <strong>Open &amp; Scan QR</strong>
-                  <div className="meta-line">100% shelf-stable pouches — store in any pantry until dinner night.</div>
+                  <div className="meta-line">Shelf-stable pouches store in any pantry until dinner night.</div>
                 </div>
               </div>
               <div className="how-box-step">
                 <span className="how-step-num">2</span>
                 <div>
                   <strong>Follow Timed Steps</strong>
-                  <div className="meta-line">Hands-free timers &amp; sensory checkpoints guide you from start to steam.</div>
+                  <div className="meta-line">Hands-free timers and sensory cues guide you from start to steam.</div>
                 </div>
               </div>
               <div className="how-box-step">
                 <span className="how-step-num">3</span>
                 <div>
                   <strong>Serve Authentic Ghana</strong>
-                  <div className="meta-line">Restaurant-grade depth for ~{formatHubExactPrice(perPlateUsd, hub)} per plate.</div>
+                  <div className="meta-line">Deep homemade flavor for ~{formatHubExactPrice(perPlateUsd, hub)} per plate.</div>
                 </div>
               </div>
             </div>
@@ -248,14 +226,11 @@ export function KitDetailView({
             {/* LIVE-SCALED UNBOXING MANIFEST */}
             <div className="kit-unboxing-card">
               <div className="kit-unboxing-header">
-                <div>
-                  <span className="eyebrow-tag">Exact Unboxing Manifest</span>
-                  <h2 className="subheading" style={{ fontSize: '1.4rem', marginTop: '0.2rem' }}>
-                    What’s inside your {tier.label} ({tier.feedsLabel})
-                  </h2>
-                </div>
-                <div className="kit-weight-pill tabular">
-                  <strong>{scaledComponents.length} items</strong> · {totalBoxWeight}
+                <h2 className="subheading" style={{ fontSize: '1.4rem', margin: 0 }}>
+                  What’s inside your {tier.label} ({tier.feedsLabel})
+                </h2>
+                <div className="meta-line tabular" style={{ fontWeight: 600 }}>
+                  {scaledComponents.length} items · {totalBoxWeight}
                 </div>
               </div>
 
@@ -265,17 +240,10 @@ export function KitDetailView({
                     key={`${item.id}-${sizeId}`}
                     className={`kit-component-row ${isBonus ? 'is-bonus' : ''}`}
                   >
-                    <div style={{ display: 'grid', gap: '0.25rem' }}>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
-                        <span className="chef-tag-neutral">{item.role}</span>
-                        {isBonus && (
-                          <span className="repeat-host-pill">
-                            <Sparkles size={11} /> Included with {tier.label}
-                          </span>
-                        )}
-                        {item.packedSeparately && (
-                          <span className="chef-tag-fire">Packed separately</span>
-                        )}
+                    <div style={{ display: 'grid', gap: '0.22rem', minWidth: 0 }}>
+                      <div className="meta-line" style={{ fontWeight: 600, color: isBonus ? 'var(--state-fresh)' : 'var(--accent)' }}>
+                        {isBonus ? `Bonus included with ${tier.label} · ${item.role}` : item.role}
+                        {item.packedSeparately ? ' · Packed separately' : ''}
                       </div>
                       <strong style={{ fontSize: '0.98rem' }}>{item.name}</strong>
                       <span className="meta-line">{item.originNote}</span>
@@ -300,16 +268,18 @@ export function KitDetailView({
               <div className="kit-fresh-split-card">
                 <div className="kit-unboxing-header">
                   <div>
-                    <span className="eyebrow-tag">Zero Surprises on Dinner Night</span>
-                    <h2 className="subheading" style={{ fontSize: '1.3rem', marginTop: '0.2rem' }}>
+                    <h2 className="subheading" style={{ fontSize: '1.35rem', margin: 0 }}>
                       Just add fresh ({details.freshAdditions.length} local items · ~{formatHubPrice(freshEstimateUsd, hub)})
                     </h2>
+                    <p className="meta-line" style={{ margin: '0.2rem 0 0' }}>
+                      Everything shelf-stable arrives in your box. Pick up these fresh items locally on cook day.
+                    </p>
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                     <button
                       type="button"
                       className="btn-secondary"
-                      style={{ height: '36px', padding: '0 0.85rem' }}
+                      style={{ height: '38px', padding: '0 0.85rem' }}
                       onClick={handleSendFreshToList}
                     >
                       {freshAdded ? <Check size={14} /> : <ShoppingBag size={14} />}
@@ -318,7 +288,7 @@ export function KitDetailView({
                     <button
                       type="button"
                       className="btn-secondary"
-                      style={{ height: '36px', padding: '0 0.85rem' }}
+                      style={{ height: '38px', padding: '0 0.85rem' }}
                       onClick={handleOrderFreshGroceries}
                     >
                       <Truck size={14} />
@@ -330,10 +300,10 @@ export function KitDetailView({
                 <div style={{ display: 'grid', gap: '0.65rem' }}>
                   {details.freshAdditions.map((fresh) => (
                     <div key={fresh.name} className="fresh-addition-row">
-                      <div style={{ display: 'grid', gap: '0.2rem' }}>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
+                      <div style={{ display: 'grid', gap: '0.2rem', minWidth: 0 }}>
+                        <div>
                           <strong>{fresh.name}</strong>
-                          {fresh.optional && <span className="chef-tag-neutral">Optional</span>}
+                          {fresh.optional && <span className="meta-line"> (optional)</span>}
                         </div>
                         {fresh.plantBasedSwap && (
                           <span className="meta-line" style={{ color: 'var(--state-fresh)' }}>
@@ -341,14 +311,14 @@ export function KitDetailView({
                           </span>
                         )}
                       </div>
-                      <div style={{ textAlign: 'right' }} className="tabular">
+                      <div className="kit-component-qty tabular">
                         <strong style={{ fontSize: '0.9rem' }}>
                           {hub.defaultUnit === 'metric' ? fresh.amountMetric : fresh.amountUs}
                           {tier.componentMultiplier > 1 ? ` × ${tier.componentMultiplier}` : ''}
                         </strong>
-                        <div className="meta-line">
+                        <span className="meta-line">
                           ~{formatHubPrice(fresh.estimatedUsd * tier.componentMultiplier, hub)} est.
-                        </div>
+                        </span>
                       </div>
                     </div>
                   ))}
@@ -359,40 +329,38 @@ export function KitDetailView({
 
           {/* RIGHT COLUMN: STICKY CONFIGURATION & PURCHASE DECK */}
           <aside className="kit-config-deck">
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-              <div className="chef-rating-pill tabular">
-                <Star size={13} fill="currentColor" />
-                <strong>{(details?.rating || 4.9).toFixed(1)}</strong>
-                <span>({totalReviewCount} verified cooks)</span>
-              </div>
-              <span className="verified-badge-pill">
-                <ShieldCheck size={12} /> No refrigeration needed
-              </span>
-            </div>
-
             <div>
               <h1 className="section-heading" style={{ fontSize: 'clamp(1.75rem, 2.8vw, 2.35rem)', margin: 0 }}>
                 {product.name}
               </h1>
-              <p className="prose-muted" style={{ margin: '0.5rem 0 0', fontSize: '0.95rem' }}>
+              <div className="meta-line tabular" style={{ marginTop: '0.4rem', display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', color: 'var(--accent)', fontWeight: 700 }}>
+                  <Star size={13} fill="currentColor" /> {(details?.rating || 4.9).toFixed(1)} ({totalReviewCount} cooks)
+                </span>
+                <span>·</span>
+                <span>{product.prepTimeLabel}</span>
+                {product.timeSavedLabel && (
+                  <>
+                    <span>·</span>
+                    <span className="text-fresh" style={{ fontWeight: 600 }}>{product.timeSavedLabel}</span>
+                  </>
+                )}
+              </div>
+              <p className="prose-muted" style={{ margin: '0.6rem 0 0', fontSize: '0.95rem' }}>
                 {product.tagline}
               </p>
             </div>
 
             {details && (
-              <div className="chef-dish-tags">
-                {details.dietaryTags.map((tag) => (
-                  <span key={tag} className="chef-tag-plant">
-                    {tag}
-                  </span>
-                ))}
+              <div className="meta-line" style={{ color: 'var(--state-fresh)', fontWeight: 600 }}>
+                {details.dietaryTags.join(' · ')}
               </div>
             )}
 
             {/* TRANSPARENT PER-PLATE & TAKEOUT VALUE CALLOUT */}
             <div className="kit-value-banner tabular">
               <div>
-                <div style={{ fontSize: '0.78rem', color: 'var(--text-on-forest-muted)' }}>
+                <div style={{ fontSize: '0.825rem', color: 'var(--text-on-forest-muted)' }}>
                   Your box price ({tier.feedsLabel})
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem' }}>
@@ -410,7 +378,7 @@ export function KitDetailView({
                 <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#f39a82' }}>
                   ~{formatHubExactPrice(perPlateUsd, hub)} / plate
                 </div>
-                <div style={{ fontSize: '0.78rem', color: '#45b37c', fontWeight: 600 }}>
+                <div style={{ fontSize: '0.825rem', color: '#45b37c', fontWeight: 600 }}>
                   Saves ~{formatHubPrice(takeoutSavingsUsd, hub)} vs. takeout
                 </div>
               </div>
@@ -432,17 +400,15 @@ export function KitDetailView({
                         className={`kit-tier-btn ${active ? 'active' : ''}`}
                         onClick={() => setSizeId(opt.id)}
                       >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                          <strong>{opt.label}</strong>
-                          {opt.badge && <span className="kit-tier-chip">{opt.badge}</span>}
-                        </div>
+                        <strong>{opt.label}</strong>
                         <div className="meta-line" style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
                           {opt.feedsLabel}
                         </div>
-                        <div className="tabular" style={{ display: 'flex', justifyContent: 'space-between', width: '100%', fontSize: '0.82rem' }}>
+                        <div className="tabular" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0.2rem', width: '100%', fontSize: '0.825rem' }}>
                           <strong className="text-accent">{formatHubPrice(optPrice, hub)}</strong>
                           <span className="meta-line">{formatHubExactPrice(optPerPlate, hub)}/plate</span>
                         </div>
+                        {opt.badge && <span className="kit-tier-chip">{opt.badge}</span>}
                       </button>
                     );
                   })}

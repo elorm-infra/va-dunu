@@ -182,7 +182,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       { label: 'Feeds', value: '4–6 people (Table) · 8–10 (Gathering) · 14–16 (Feast)' },
       { label: 'Just add fresh', value: 'Water or stock + chicken, beef, or mushrooms' },
       { label: 'Heat control', value: 'Mild, House Medium, or Accra Fire finishing jar' },
-      { label: 'Storage', value: '100% shelf-stable — no refrigeration required' },
+      { label: 'Storage', value: '100% shelf-stable, no refrigeration required' },
     ],
     linkedRecipeIds: ['VD-009', 'VD-003'],
     kitDetails: {
@@ -327,7 +327,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
           tierCooked: 'Gathering Box (Feeds 8–10)',
           rating: 5,
           quote:
-            'Every grain came out separate with that true smoky bottom crust. Fed 9 hungry friends with lunch leftovers for Monday — and took exactly 58 minutes.',
+            'Every grain came out separate with that true smoky bottom crust. Fed 9 hungry friends with lunch leftovers for Monday, taking exactly 58 minutes.',
           dateLabel: '1 week ago',
           firstTimeGhanaianCook: true,
         },
@@ -369,7 +369,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       { label: 'Feeds', value: '4–6 people (Table) · 8–10 (Gathering) · 14–16 (Feast)' },
       { label: 'Just add fresh', value: 'Water + optional avocado, boiled eggs, or plantain' },
       { label: 'Dietary note', value: '100% plant-based base (shito jar packed separately)' },
-      { label: 'Storage', value: '12 months ambient — zero refrigeration needed' },
+      { label: 'Storage', value: '12 months ambient, zero refrigeration needed' },
     ],
     linkedRecipeIds: ['VD-010', 'VD-001'],
     kitDetails: {
@@ -379,7 +379,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       allergensLabel: 'Rice, beans, leaves, gari & stew base are allergen-free. Shellfish/fish only in separate Black Shito jar.',
       storageBadge: '12 months ambient · Ships dry nationwide',
       heatControlNote:
-        'Waakye itself is gently earthy and savory — your heat selection calibrates the separate Black Shito jar and dry chile finishing pack.',
+        'Waakye itself is gently earthy and savory. Your heat selection calibrates the separate Black Shito jar and dry chile finishing pack.',
       tiers: [
         {
           id: 'table',
@@ -531,7 +531,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
           tierCooked: 'Feast Box (Feeds 14–16)',
           rating: 5,
           quote:
-            'Made Sunday Waakye brunch for 14 family members — zero bean soaking drama and the Sobolo bonus bottles disappeared first.',
+            'Made Sunday Waakye brunch for 14 family members with zero bean soaking drama and the Sobolo bonus bottles disappeared first.',
           dateLabel: '2 weeks ago',
         },
       ],
@@ -562,7 +562,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       { label: 'Feeds', value: '4–6 people (24 skewers + kelewele + drinks)' },
       { label: 'Just add fresh', value: 'Beef sirloin or mushrooms, red onion, ripe plantains' },
       { label: 'Allergens', value: 'Peanuts (in crust tin); shellfish in separate shito jar' },
-      { label: 'Storage', value: '6 months ambient — ready for any weekend grill night' },
+      { label: 'Storage', value: '6 months ambient, ready for any weekend grill night' },
     ],
     linkedRecipeIds: ['VD-031', 'VD-029', 'VD-035'],
     kitDetails: {
@@ -702,7 +702,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
           tierCooked: 'Gathering Box (Feeds 8–10)',
           rating: 5,
           quote:
-            'Hosted Friday patio night — 48 beef & mushroom skewers, crisp kelewele, and cold sparkling Sobolo on the table in half an hour.',
+            'Hosted Friday patio night: 48 beef & mushroom skewers, crisp kelewele, and cold sparkling Sobolo on the table in half an hour.',
           dateLabel: '1 week ago',
         },
       ],
@@ -733,7 +733,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       { label: 'Feeds', value: '4–6 people (Table) · 8–10 (Gathering) · 14–16 (Feast)' },
       { label: 'Dietary note', value: 'Naturally 100% plant-based, vegan & gluten-free' },
       { label: 'Just add fresh', value: '3 ripe yellow plantains + optional avocado' },
-      { label: 'Storage', value: '12 months ambient — zero refrigeration needed' },
+      { label: 'Storage', value: '12 months ambient, zero refrigeration needed' },
     ],
     linkedRecipeIds: ['VD-012'],
     kitDetails: {
@@ -820,7 +820,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
           unitLabel: '150 ml amber glass bottle',
           netWeightUs: '5 fl oz',
           netWeightMetric: '150 ml',
-          originNote: 'Infused with Volta shallots & ginger — drizzled hot over beans & gari',
+          originNote: 'Infused with Volta shallots & ginger, drizzled hot over beans & gari',
           shelfStable: true,
         },
         {
@@ -902,7 +902,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       { label: 'Feeds', value: '4–6 people (Table) · 8–10 (Gathering) · 14–16 (Feast)' },
       { label: 'Just add fresh', value: 'Whole tilapia or snapper, fresh lime & tomatoes' },
       { label: 'Texture guarantee', value: 'Pre-balanced 2:1 fermented corn-to-cassava ratio' },
-      { label: 'Storage', value: '10 months ambient — zero refrigeration needed' },
+      { label: 'Storage', value: '10 months ambient, zero refrigeration needed' },
     ],
     linkedRecipeIds: ['VD-015', 'VD-032', 'VD-004'],
     kitDetails: {
@@ -964,7 +964,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
           unitLabel: '2.2 lb calibrated bag',
           netWeightUs: '2.2 lbs',
           netWeightMetric: '1 kg',
-          originNote: 'Sun-dried fermented white maize & cassava — authentic sour Ga tang',
+          originNote: 'Sun-dried fermented white maize & cassava for authentic sour Ga tang',
           shelfStable: true,
         },
         {
@@ -1037,7 +1037,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
           tierCooked: 'Table Box (Feeds 4–6)',
           rating: 5,
           quote:
-            'Grilled fresh Sydney snapper with the herb marinade and drove silky Banku on the first try — zero lumps!',
+            'Grilled fresh Sydney snapper with the herb marinade and drove silky Banku on the first try with zero lumps!',
           dateLabel: '2 weeks ago',
         },
       ],
@@ -1068,7 +1068,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       { label: 'Feeds', value: '6–8 people (Table · 2 pots) · 10–12 (Gathering) · 16–20 (Feast)' },
       { label: 'Just add fresh', value: 'Chicken, goat, or mushrooms + plum tomatoes & onion' },
       { label: 'Allergens', value: 'Peanuts (groundnut jar); shellfish in optional separate sachet' },
-      { label: 'Storage', value: '12 months ambient — cook both pots Sunday or save one for later' },
+      { label: 'Storage', value: '12 months ambient; cook both pots Sunday or save one for later' },
     ],
     linkedRecipeIds: ['VD-025', 'VD-024', 'VD-018', 'VD-019'],
     kitDetails: {
@@ -1078,7 +1078,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       allergensLabel: 'Contains peanuts (separate roasted groundnut jar). Optional dried shrimp sachet packed separately.',
       storageBadge: '12 months ambient · Cook 1 pot now & 1 next Sunday',
       heatControlNote:
-        'Both soup bases arrive mild and richly aromatic — drop whole Scotch bonnet peppers or the included chile sachet during simmer to taste.',
+        'Both soup bases arrive mild and richly aromatic. Drop whole Scotch bonnet peppers or the included chile sachet during simmer to taste.',
       tiers: [
         {
           id: 'table',
@@ -1133,7 +1133,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
           unitLabel: '28 oz heritage tin',
           netWeightUs: '28 oz',
           netWeightMetric: '800 g',
-          originNote: 'Single-origin Ghanaian palm nut extract — zero pounding or straining',
+          originNote: 'Single-origin Ghanaian palm nut extract with zero pounding or straining',
           shelfStable: true,
         },
         {
@@ -1206,7 +1206,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
           tierCooked: 'Table Box (Feeds 6–8)',
           rating: 5,
           quote:
-            'Real whole prekese pods AND zero-sugar Ghanaian peanut paste in one $39 box — we cooked Palm-Nut Soup this Sunday and saved Groundnut Soup + Omo Tuo for next weekend!',
+            'Real whole prekese pods AND zero-sugar Ghanaian peanut paste in one $39 box. We cooked Palm-Nut Soup this Sunday and saved Groundnut Soup + Omo Tuo for next weekend!',
           dateLabel: '4 days ago',
         },
         {

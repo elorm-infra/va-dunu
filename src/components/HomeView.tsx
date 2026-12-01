@@ -281,42 +281,34 @@ export function HomeView({
                   <div>
                     <div
                       className="product-media"
-                      style={{ marginBottom: '0.9rem', position: 'relative', cursor: isKit ? 'pointer' : 'default' }}
+                      style={{ marginBottom: '0.9rem', cursor: isKit ? 'pointer' : 'default' }}
                       onClick={() => {
                         if (isKit) onSelectKit(product.id);
                       }}
                     >
                       <img src={product.image} alt={product.name} loading="lazy" />
-                      {isKit && tableTier && (
-                        <div className="kit-shelf-media-top" style={{ pointerEvents: 'none' }}>
-                          <span className="kit-badge-forest">{tableTier.feedsLabel}</span>
-                          <span className="kit-badge-light">{kitParts.length} items inside</span>
-                        </div>
-                      )}
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '1rem' }}>
                       <h3 className="subheading">{product.name}</h3>
                       <span className="product-price">{formatHubPrice(product.priceUsd, hub)}</span>
                     </div>
-                    <div className="meta-line tabular" style={{ marginTop: '0.2rem' }}>
+                    <div className="meta-line tabular" style={{ marginTop: '0.25rem', color: isKit ? 'var(--state-fresh)' : 'var(--text-muted)', fontWeight: isKit ? 600 : 400 }}>
                       {isKit && tableTier
-                        ? `${tableTier.feedsLabel} · ~${formatHubExactPrice(perPlate, hub)}/plate · ${product.prepTimeLabel || product.timeSavedLabel}`
+                        ? `${tableTier.feedsLabel} · ~${formatHubExactPrice(perPlate, hub)}/plate · ${kitParts.length} items inside`
                         : `${product.category} · ${product.servingsOrSize}`}
                     </div>
                     <p className="recipe-row-desc" style={{ marginTop: '0.5rem' }}>
                       {product.tagline}
                     </p>
                     {isKit && kitParts.length > 0 && (
-                      <div className="chef-dish-tags" style={{ marginTop: '0.6rem' }}>
-                        {kitParts.slice(0, 2).map(({ item }) => (
-                          <span key={item.id} className="chef-tag-neutral">
-                            {item.name}
-                          </span>
-                        ))}
-                        {kitParts.length > 2 && (
-                          <span className="chef-tag-plant">+{kitParts.length - 2} more</span>
-                        )}
-                      </div>
+                      <p className="meta-line" style={{ margin: '0.55rem 0 0', paddingTop: '0.55rem', borderTop: '1px solid var(--border-subtle)' }}>
+                        <strong>Inside:</strong>{' '}
+                        {kitParts
+                          .slice(0, 3)
+                          .map(({ item }) => item.name)
+                          .join(', ')}
+                        {kitParts.length > 3 ? ` + ${kitParts.length - 3} more` : ''}
+                      </p>
                     )}
                   </div>
 
@@ -662,7 +654,7 @@ export function HomeView({
               </h2>
               <p className="section-intro">
                 Browse rated chefs in your city for hot drop-off spreads or on-site live-fire
-                grilling — backed by Va Dunu’s freshness guarantee, standardized menus, and direct
+                grilling, backed by Va Dunu’s freshness guarantee, standardized menus, and direct
                 rebooking across six global hubs.
               </p>
             </div>

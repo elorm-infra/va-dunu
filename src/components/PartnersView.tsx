@@ -345,7 +345,7 @@ export function PartnersView({
       setReviewQuote('');
       setReviewRepeat(false);
       setReviewFormOpen(false);
-      setReviewNotice(`Thank you — your ${reviewRating}-star review for ${activeChef.name} is live.`);
+      setReviewNotice(`Thank you, your ${reviewRating}-star review for ${activeChef.name} is live.`);
       window.setTimeout(() => setReviewNotice(null), 4000);
     } finally {
       setReviewSubmitting(false);
@@ -545,11 +545,6 @@ export function PartnersView({
         {/* AUDIENCE ROLE SWITCHER HEADER */}
         <header className="partners-hero-bar">
           <div style={{ maxWidth: '680px' }}>
-            <div className="eyebrow-tag" style={{ marginBottom: '0.55rem' }}>
-              {audienceMode === 'host'
-                ? `${hub.name} · ${hub.partnerCount} Verified Ghanaian Kitchens`
-                : `Va Dunu Chef Studio · Partner Operating System`}
-            </div>
             <h1 className="section-heading" style={{ fontSize: 'clamp(2.15rem, 4vw, 3.35rem)' }}>
               {audienceMode === 'host'
                 ? 'Host a Ghanaian gathering without the guesswork'
@@ -557,8 +552,8 @@ export function PartnersView({
             </h1>
             <p className="section-intro" style={{ marginTop: '0.65rem' }}>
               {audienceMode === 'host'
-                ? `Book rated local Ghanaian chefs in ${hub.name} for hot drop-off spreads or live-fire grilling — or order standardized bulk bases and runbooks to cook yourself.`
-                : 'Manage repeat hosts, order wholesale stew bases & event cases, buy or rent Va Dunu freshness transport kits, and reserve licensed commercial commissary kitchens.'}
+                ? `Book rated local Ghanaian chefs across ${hub.partnerCount} verified kitchens in ${hub.name} for hot drop-off spreads or live-fire grilling, or order standardized bulk bases and runbooks to cook yourself.`
+                : 'Manage repeat hosts, order wholesale stew bases and event cases, buy or rent Va Dunu freshness transport kits, and reserve licensed commercial commissary kitchens.'}
             </p>
           </div>
 
@@ -585,7 +580,7 @@ export function PartnersView({
               onClick={() => setAudienceMode('studio')}
             >
               <ChefHat size={15} />
-              <span>Chef Studio · For Partners</span>
+              <span>Chef Studio</span>
             </button>
           </div>
         </header>
@@ -1093,7 +1088,7 @@ export function PartnersView({
                               <textarea
                                 className="input-control"
                                 rows={3}
-                                placeholder="Share what guests loved most — thermal arrival temp, favorite dishes, setup ease..."
+                                placeholder="Share what guests loved most: thermal arrival temp, favorite dishes, setup ease..."
                                 value={reviewQuote}
                                 onChange={(e) => setReviewQuote(e.target.value)}
                                 required
@@ -1154,24 +1149,21 @@ export function PartnersView({
                   <div className="host-quote-grid">
                     <div style={{ display: 'grid', gap: '1.15rem' }}>
                       <div>
-                        <span className="quote-eyebrow">
-                          {serviceMode === 'diy-bulk'
-                            ? 'DIY Bulk Ingredient Pack & Runbook'
-                            : `Booked with ${activeChef.name} · ${activeChef.kitchenName}`}
-                        </span>
                         <h2
                           style={{
                             fontFamily: 'var(--font-display)',
                             fontSize: 'clamp(1.65rem, 2.8vw, 2.25rem)',
                             color: '#f6f6f2',
-                            marginTop: '0.35rem',
+                            margin: 0,
                             lineHeight: 1.12,
                           }}
                         >
                           {playbook.title} for {guests} guests
                         </h2>
                         <p style={{ margin: '0.45rem 0 0', color: 'var(--text-on-forest-muted)', fontSize: 'var(--text-sm)' }}>
-                          {eventDate} · Serve at {arrivalTime} · {hub.name}
+                          {serviceMode === 'diy-bulk'
+                            ? 'DIY Bulk Ingredient Pack & Runbook'
+                            : `Booked with ${activeChef.name} (${activeChef.kitchenName})`} · {eventDate} · Serve at {arrivalTime} · {hub.name}
                         </p>
                       </div>
 
@@ -1641,8 +1633,7 @@ export function PartnersView({
             <section className="studio-context-banner" aria-label="Active partner workspace summary">
               <div className="studio-context-top">
                 <div>
-                  <span className="quote-eyebrow">Active Chef Studio Workspace</span>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.65rem', marginTop: '0.35rem' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.65rem' }}>
                     <h2
                       style={{
                         fontFamily: 'var(--font-display)',
@@ -1676,7 +1667,7 @@ export function PartnersView({
                   >
                     {CERTIFIED_PARTNERS.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.name} — {p.kitchenName} ({p.city})
+                        {p.name} · {p.kitchenName} ({p.city})
                       </option>
                     ))}
                   </select>

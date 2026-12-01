@@ -634,7 +634,7 @@ export function DinnerClockView({
                         <span className="gantt-step-dot" style={{ backgroundColor: color }} aria-hidden="true" />
                         <span className="gantt-step-clock tabular">{startClock}</span>
                         <span className="gantt-step-copy">
-                          <strong>{phase.recipeTitle}</strong> — {phase.stepTitle}
+                          <strong>{phase.recipeTitle}</strong> · {phase.stepTitle}
                         </span>
                         <span className="gantt-step-dur tabular">{phase.durationMinutes} min</span>
                       </button>

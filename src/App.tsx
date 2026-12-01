@@ -211,9 +211,20 @@ export function App() {
     return () => window.removeEventListener('hashchange', applyHash);
   }, []);
 
-  // Ensure every programmatic or hash-driven view change begins cleanly at the top
+  // Ensure every programmatic or hash-driven view change begins cleanly at the top + update SEO title
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    const titleMap: Record<AppSection, string> = {
+      home: 'Va Dunu | Cook Ghana Anywhere',
+      dinner: 'Synchronized Dinner Clock | Va Dunu',
+      recipe: `${RECIPE_BY_ID[selectedRecipeId]?.title || 'Recipe'} | Va Dunu`,
+      shop: 'Meal Kits, Pantry Bases & Va Dunu Forge | Va Dunu',
+      kit: `${PRODUCT_BY_ID[selectedKitId]?.name || 'Meal Kit'} | Va Dunu`,
+      partners: 'Host a Gathering & Chef Studio | Va Dunu',
+      atlas: 'Culinary Atlas of Ghana | Va Dunu',
+      pantry: 'Ghanaian Pantry & Techniques | Va Dunu',
+    };
+    document.title = titleMap[section] || 'Va Dunu | Cook Ghana Anywhere';
   }, [section, selectedRecipeId, selectedKitId]);
 
   // Multi-timer countdown ticker
