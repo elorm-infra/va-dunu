@@ -1,4 +1,4 @@
-const CACHE_NAME = 'va-dunu-os-v4';
+const CACHE_NAME = 'va-dunu-os-v6';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './va-dunu-mark.svg'];
 
 self.addEventListener('install', (event) => {
@@ -21,8 +21,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  // Always hit live network for backend API calls
-  if (url.pathname.startsWith('/api/')) return;
+  // Always hit live network for backend API calls and Expo mobile subpath
+  if (url.pathname.startsWith('/api/') || url.pathname.includes('/mobile')) return;
 
   event.respondWith(
     caches.match(event.request).then((cached) => {

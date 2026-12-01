@@ -1,0 +1,11 @@
+{
+  "name": "Va Dunu Mobile",
+  "short_name": "Va Dunu",
+  "description": "Software-defined Ghanaian culinary operating platform with Guided Cook OS, Dinner Clock, Forge cookware, and Two-Basket grocery delivery.",
+  "start_url": "/va-dunu/mobile/",
+  "scope": "/va-dunu/mobile/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0D241C",
+  "theme_color": "#0D241C"
+}

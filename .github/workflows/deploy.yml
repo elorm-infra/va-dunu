@@ -23,8 +23,19 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm run build
+      - name: Install & build Web PWA
+        run: |
+          npm ci
+          npm run build
+      - name: Install & export Expo Mobile App (/va-dunu/mobile)
+        working-directory: apps/mobile
+        env:
+          EXPO_WEB_BASE_URL: /va-dunu/mobile
+        run: |
+          npm ci
+          npx expo export --platform web
+      - name: Assemble combined Pages bundle
+        run: node scripts/assemble-pages.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
