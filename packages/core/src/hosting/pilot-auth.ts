@@ -43,3 +43,11 @@ export async function admitPilotSession(auth:ReturnType<typeof createPilotAuth>,
     return session;
   }catch(error){void auth.signOut(session);throw error;}
 }
+
+/** Expo web is admitted only at the exact HTTPS preview origin compiled into the bundle.
+ * Native device transport and deployment protection are not yet qualified. */
+export function nativeWebPilotConfig(input:{platform:string;buildHost:string;origin:string;projectUrl:unknown;key:unknown}){
+  if(input.platform!=='web'||!/^[a-z0-9-]+\.vercel\.app$/.test(input.buildHost)||input.origin!=='https://'+input.buildHost)return null;
+  const auth=pilotConfig({buildHost:input.buildHost,hostname:input.buildHost,protocol:'https:',projectUrl:input.projectUrl,key:input.key});
+  return auth?{auth,apiOrigin:input.origin}:null;
+}

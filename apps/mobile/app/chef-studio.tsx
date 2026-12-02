@@ -3,7 +3,14 @@ import {CHEF_STUDIO_CAPABILITIES} from '@va-dunu/core';
 import {AdaptiveCard,AdaptiveSectionHeader,AdaptiveStatus} from '@/src/components/NativePrimitives';
 import {BRAND_FONTS,useVaDunuTheme,designFoundations as f} from '@/src/theme/tokens';
 
+import {NativeHostingPilot,getNativeHostingPilotConfig} from '@/src/components/NativeHostingPilot';
+
 export default function ChefStudioAccess(){
+  const config=getNativeHostingPilotConfig();
+  return config?<NativeHostingPilot role="cook" config={config}/>:<ChefStudioPreview/>;
+}
+
+function ChefStudioPreview(){
   const t=useVaDunuTheme();
   return <ScrollView contentInsetAdjustmentBehavior="automatic" style={{flex:1,backgroundColor:t.bgPage}} contentContainerStyle={{alignItems:'center',padding:f.space.lg,paddingBottom:f.space.section}}>
     <View style={{width:'100%',maxWidth:760,gap:f.space.lg}}>

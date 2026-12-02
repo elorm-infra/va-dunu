@@ -25,3 +25,5 @@ export * from './hosting/client';
 export * from './hosting/directory';
 
 export * from './hosting/onboarding';
+
+export * from './hosting/pilot-auth';

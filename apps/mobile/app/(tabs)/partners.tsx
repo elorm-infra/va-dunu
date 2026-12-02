@@ -8,7 +8,14 @@ import { resolveDishImage } from '@/src/assets/dishImages';
 import { useAppState } from '@/src/state/AppStateContext';
 import { BRAND_FONTS, useVaDunuTheme, designFoundations as f } from '@/src/theme/tokens';
 
-export default function HostingScreen() {
+import {NativeHostingPilot,getNativeHostingPilotConfig} from '@/src/components/NativeHostingPilot';
+
+export default function HostingScreen(){
+  const config=getNativeHostingPilotConfig();
+  return config?<NativeHostingPilot role="host" config={config}/>:<HostingPlanningPreview/>;
+}
+
+function HostingPlanningPreview() {
   const router = useRouter();
   const t = useVaDunuTheme();
   const { hub, setHubId } = useAppState();
