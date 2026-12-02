@@ -12,9 +12,14 @@ const vite=await createServer({configFile:false,plugins:[react(),{
     // Register before Vite's HTML/404 middleware.
     server.middlewares.use(async(req,res,next)=>{
       if(!req.url?.startsWith('/api/hosting/v1/'))return next();
-      if(req.headers.host!=='127.0.0.1:'+port||(req.headers.origin&&req.headers.origin!==origin)){
+      // Allow only the explicitly enabled local Expo web dev origin (no LAN origins).
+      const expoOrigin=process.env.VA_DUNU_NATIVE_QUALIFICATION==='true'?'http://127.0.0.1:8081':null;
+      const allowedOrigin=req.headers.origin===origin||!!expoOrigin&&req.headers.origin===expoOrigin;
+      if(req.headers.host!=='127.0.0.1:'+port||(req.headers.origin&&!allowedOrigin)){
         res.writeHead(403);res.end();return;
       }
+      if(req.headers.origin&&allowedOrigin){res.setHeader('Access-Control-Allow-Origin',req.headers.origin);res.setHeader('Vary','Origin');res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type, Idempotency-Key, Accept');}
+      if(req.method==='OPTIONS'){res.writeHead(204);res.end();return;}
       if(!handler){res.writeHead(503);res.end();return;}
       try{
         const method=req.method||'GET';
