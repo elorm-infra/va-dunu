@@ -1,0 +1,34 @@
+import { createServer } from 'vite';
+import { DatabaseSync } from 'node:sqlite';
+import { Readable } from 'node:stream';
+
+// Explicit local-only entry point; never imported by the public app or deployment.
+const port=4178,origin='http://127.0.0.1:'+port;
+const vite=await createServer({configFile:false,server:{host:'127.0.0.1',port,strictPort:true},appType:'mpa'});
+const {initializeHostingRepository,createHostingService}=await vite.ssrLoadModule('/server/hosting/service.ts');
+const {createHostingRequestHandler}=await vite.ssrLoadModule('/server/hosting/http.ts');
+const db=new DatabaseSync(':memory:');
+initializeHostingRepository(db);
+db.prepare('INSERT INTO hosting_businesses VALUES (?,?,?,?,?)').run('qualification-business','Washington DC',100,1,1);
+db.prepare('INSERT INTO hosting_memberships VALUES (?,?,?)').run('qualification-business','qualification-cook',1);
+const identities={'fixture-host':'qualification-host','fixture-cook':'qualification-cook'};
+const service=createHostingService(db,{verifyIdentity:async token=>Object.hasOwn(identities,token)?{subject:identities[token]}:null,priceQuote:({subtotalCents})=>({feesCents:Math.round(subtotalCents*0.1),taxCents:Math.round(subtotalCents*0.06)})});
+const handler=createHostingRequestHandler(service,{enabled:true});
+vite.middlewares.use(async(req,res,next)=>{
+  if(!req.url?.startsWith('/api/hosting/v1/requests'))return next();
+  if(req.headers.host!=='127.0.0.1:'+port||(req.headers.origin&&req.headers.origin!==origin)){
+    res.writeHead(403);res.end();return;
+  }
+  try{
+    const method=req.method||'GET';
+    const headers=new Headers();
+    for(const [key,value] of Object.entries(req.headers))if(typeof value==='string')headers.set(key,value);
+    const response=await handler(new Request(origin+req.url,{method,headers,...(method==='GET'||method==='HEAD'?{}:{body:Readable.toWeb(req),duplex:'half'})}));
+    res.writeHead(response.status,Object.fromEntries(response.headers));
+    res.end(Buffer.from(await response.arrayBuffer()));
+  }catch{res.writeHead(503);res.end();}
+});
+await vite.listen();
+console.log('Local synthetic workspace: '+origin+'/qualification/hosting/');
+async function stop(){await vite.close();db.close();process.exit(0);}
+process.once('SIGINT',stop);process.once('SIGTERM',stop);

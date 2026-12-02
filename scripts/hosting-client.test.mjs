@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import { after,test } from 'node:test';
+import { DatabaseSync } from 'node:sqlite';
+import { createServer } from 'vite';
+const vite=await createServer({configFile:false,server:{middlewareMode:true,hmr:false}});
+after(()=>vite.close());
+const {createHostingClient}=await vite.ssrLoadModule('/packages/core/src/hosting/client.ts');
+const {initializeHostingRepository,createHostingService}=await vite.ssrLoadModule('/server/hosting/service.ts');
+const {createHostingRequestHandler}=await vite.ssrLoadModule('/server/hosting/http.ts');
+test('shared client completes the host/cook journey and preserves retry keys',async()=>{
+  const db=new DatabaseSync(':memory:');
+  try{
+    initializeHostingRepository(db);
+    db.exec("INSERT INTO hosting_businesses VALUES ('business-a','Washington DC',100,1,1); INSERT INTO hosting_memberships VALUES ('business-a','cook-a',1)");
+    const service=createHostingService(db,{verifyIdentity:async token=>({subject:token}),clock:()=>1000,priceQuote:()=>({feesCents:5000,taxCents:2500})});
+    const handler=createHostingRequestHandler(service,{enabled:true});
+    let interrupt=true;
+    const fetchImpl=async(url,options)=>{
+      const response=await handler(new Request(url,options));
+      if(interrupt&&options.method==='POST'){interrupt=false;throw Error('lost response');}
+      return response;
+    };
+    const client=who=>createHostingClient({apiOrigin:'https://qualification.invalid',token:async()=>who,fetchImpl});
+    const host=client('host-a'),cook=client('cook-a'),other=client('other');
+    const input={cookId:'business-a',city:'Washington DC',guests:24,eventDate:'2027-01-10',service:'dropoff'};
+    await assert.rejects(host.create(input,'create'),{status:0});
+    const r=await host.create(input,'create');
+    assert.equal(db.prepare('SELECT count(*) n FROM hosting_requests').get().n,1);
+    await assert.rejects(cook.read(r.id),{status:403});
+    const s=await host.act(r.id,0,{type:'submit'},'submit');
+    await assert.rejects(other.read(r.id),{status:403});
+    const q=await cook.act(r.id,s.version,{type:'quote',quote:{subtotalCents:45000,inclusions:'Dinner',cancellationTerms:'Refund terms',expiresAt:2000}},'quote');
+    assert.equal(q.quotes[0].totalCents,52500);
+    const a=await host.act(r.id,q.version,{type:'accept',quoteRevision:1},'accept');
+    assert.equal(a.status,'accepted');
+    await assert.rejects(host.act(r.id,q.version,{type:'accept',quoteRevision:1},'stale'),{status:409});
+    assert.equal((await host.read(r.id)).status,'accepted');
+    await assert.rejects(createHostingClient({token:async()=>'',fetchImpl}).read(r.id),{status:401});
+  }finally{db.close();}
+});
