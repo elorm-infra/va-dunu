@@ -1,6 +1,7 @@
 export const scope=Object.freeze({repo:'elorm-infra/va-dunu',branch:'integration/hosting-native-experience',project:'prj_i5xqIRUAWld0qWLoednvkHYNHs4x',team:'team_aPFwVeD8XnkMwfSh8NHwFoNM',auth:'https://anlqytozkwxhhyugffns.supabase.co'});
 export const roles=['host','cook','applicant','outsider'];
-export function requireValue(ok,code){if(!ok)throw new Error(code);}
+export class QualificationError extends Error {}
+export function requireValue(ok,code){if(!ok)throw new QualificationError(code);}
 export function configuration(env){
   requireValue(env.GITHUB_REPOSITORY===scope.repo&&env.GITHUB_REF==='refs/heads/'+scope.branch,'SCOPE_REFUSED');
   requireValue(/^[0-9a-f]{40}$/.test(env.GITHUB_SHA??''),'SHA_REQUIRED');

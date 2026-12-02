@@ -1,12 +1,12 @@
 import postgres from 'postgres';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {setTimeout as delay} from 'node:timers/promises';
-import {configuration,scope,roles,ownedUser,requireValue,deploymentOrigin,jsonRequest} from './config.mjs';
+import {configuration,scope,roles,ownedUser,requireValue,QualificationError,deploymentOrigin,jsonRequest} from './config.mjs';
 import {authAdmin} from './auth.mjs';
 import {qualifyHosted} from './hosted.mjs';
 
 const report={schema:1,sha:process.env.GITHUB_SHA,run:process.env.GITHUB_RUN_ID,phases:[],cleanup:false,qualified:false};
-let config,sql,auth,identities,tokens={},phase='preflight';
+let config,sql,auth,identities,origin,tokens={},phase='preflight';
 const evidence=name=>report.phases.push({name,status:'passed'});
 const vercel=(path,method='GET',body)=>jsonRequest('https://api.vercel.com'+path+(path.includes('?')?'&':'?')+'teamId='+scope.team,{method,headers:{authorization:'Bearer '+process.env.VA_DUNU_VERCEL_TOKEN,'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
 let cachedToken,tokenUntil=0;
@@ -62,22 +62,29 @@ try{
     requireValue(!['ERROR','CANCELED'].includes(deployment.readyState),'DEPLOYMENT_FAILED');await delay(5000);
   }
   requireValue(deployment.readyState==='READY','DEPLOYMENT_TIMEOUT');
-  const origin=deploymentOrigin(deployment,config.sha);report.preview=origin;
+  origin=deploymentOrigin(deployment,config.sha);report.preview=origin;
   evidence('exact-commit-protected-preview');phase='hosted-tests';
   await qualifyHosted({origin,identities,tokens,run:config.run,oidc,revokeCook:()=>sql`SELECT qualification_private.revoke_cook(${config.run})`,evidence});
   // These approved journey requirements are not implemented in the current domain.
   // Do not convert a partial marketplace journey into a release qualification pass.
   report.productGaps=['host-requested-revision','booking-state'];
-  throw Error('PRODUCT_JOURNEY_GAPS');
+  throw new QualificationError('PRODUCT_JOURNEY_GAPS');
 }catch(error){
   // Only our fixed error codes survive; never stringify arbitrary provider/SQL/Playwright errors.
-  const code=/^[A-Z][A-Z0-9_]{1,100}$/.test(error?.message??'')?error.message:'QUALIFICATION_FAILED';
+  const code=error instanceof QualificationError?error.message:'QUALIFICATION_FAILED';
   report.phases.push({name:phase,status:'failed',code});process.exitCode=1;
 }finally{
   if(config&&sql&&auth){
     let clean=true;
     for(const token of Object.values(tokens))try{await auth.signOut(token);}catch{/* deletion below is authoritative */}
-    try{await reconcile(config.run);}catch{clean=false;}
+    try{
+      await reconcile(config.run);
+      if(origin&&tokens.host){
+        const refused=await fetch(origin+'/api/hosting/v1/requests?scope=host',{redirect:'error',signal:AbortSignal.timeout(20000),headers:{authorization:'Bearer '+tokens.host,'x-vercel-trusted-oidc-idp-token':await oidc()}});
+        requireValue(refused.status===403&&refused.headers.get('content-type')?.includes('application/json'),'REVOKED_IDENTITY_STILL_ADMITTED');
+        evidence('removed-identity-refusal');
+      }
+    }catch{clean=false;}
     report.cleanup=clean;if(!clean){report.phases.push({name:'cleanup',status:'failed',code:'RECONCILIATION_REQUIRED'});process.exitCode=1;}
   }
   if(sql)await sql.end({timeout:3}).catch(()=>{process.exitCode=1;});
