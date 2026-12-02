@@ -40,3 +40,44 @@ jobs:
         run: npm run build:mobile-web
       - name: Assemble GitHub Pages bundle
         run: node scripts/assemble-pages.mjs
+
+  hosting-postgres:
+    name: Hosting Postgres authorization and concurrency
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: qualification-only
+          POSTGRES_DB: va_dunu_qualification
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d va_dunu_qualification"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: qualification-only
+      PGDATABASE: va_dunu_qualification
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          if ! command -v psql >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client
+          fi
+      - name: Initialize disposable roles and schema
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/hosting_roles.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/hosting_schema.sql
+      - name: Verify tenant isolation and constraints
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/hosting_authorization.test.sql
+      - name: Verify competing versioned transactions
+        run: bash supabase/qualification/hosting_concurrency.test.sh
