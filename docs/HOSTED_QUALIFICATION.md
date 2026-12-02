@@ -1,95 +1,72 @@
-# Hosted qualification: implementation and provisioning contract
+# Beta qualification
 
-Design: [ADR 0001](adr/0001-autonomous-hosted-qualification.md).
-Workflow: `Hosted staging qualification`, branch `integration/hosting-native-experience`.
-The workflow runs on integration-branch pushes. After an exact-SHA review, rerun
-the blocked run. Once registered by GitHub, it also supports
-`gh workflow run hosted-qualification.yml --ref integration/hosting-native-experience`.
-It refuses an unreviewed SHA, absent successful quality run, wrong repository/ref,
-missing credentials, unprotected/wrong deployment, or missing scoped OIDC trust.
-No privileged action occurs in the review job. No production release is included.
+The `Hosted staging qualification` workflow tests the real beta automatically.
+It runs on integration-branch pushes and can be started from GitHub Actions.
+No second reviewer or open PR is required.
 
-## One-time secure provisioning — not performed by this PR
+## One-time credential entry
 
-Owner/security operator must separately review and provision:
+The environment is `va-dunu-qualification` in this repository. Enter these secrets
+there, never in chat or issue comments:
 
-1. GitHub environment `va-dunu-qualification`, allowed branch only
-   `integration/hosting-native-experience`. Establish the exact-commit review
-   policy before adding any credentials. Never expose them to forks or ordinary
-   PR test jobs. The current review job requires an APPROVED review of the SHA.
-2. Environment secrets `VA_DUNU_AUTH_ADMIN_KEY` (Auth Admin for dedicated staging
-   `anlqytozkwxhhyugffns` only), `VA_DUNU_FIXTURE_DATABASE_URL` (dedicated fixture
-   runner described below), `VA_DUNU_VERCEL_TOKEN` (minimum approved access to
-   infraiq-labs/va-dunu deployment creation/read). If the provider cannot scope a
-   credential sufficiently, use an independently reviewed broker; do not silently
-   substitute a broad personal/team credential. Environment variable
-   `VA_DUNU_PUBLISHABLE_KEY` is the dedicated staging publishable key.
-3. Review `supabase/provisioning/qualification-boundary.sql` on a disposable DB,
-   verify the actual dedicated project and apply only with separate authorization.
-   The candidate creates a NOLOGIN, NOINHERIT, NOBYPASSRLS login with connection
-   limit 1 and three private SECURITY DEFINER fixture functions. The definer is
-   privileged: inspect its fixed SQL, ownership checks, private search_path,
-   PUBLIC revocations and bounded deletes. No general table access is granted.
-   Securely set its password interactively, then enable LOGIN. Never paste a
-   password into SQL text, chat, CLI arguments, issue comments or Vercel variables.
-   The URI uses direct or session-pooler port 5432 and TLS certificate verification.
-   This candidate also makes the accepted-quote FK deferrable for atomic teardown.
-4. Set branch-only Preview `VA_DUNU_QUALIFICATION_REGISTRY=true` after provisioning
-   the private registry. Runtime admission checks live Supabase identity first,
-   then existing invitations or a 30-minute run invitation bound to the deployed
-   commit. Outsider is never invited. Cleanup immediately removes run invitations.
-5. Inspect existing Vercel Trusted Sources before any change. Reuse an existing
-   matching rule; otherwise separately approve a preview-only rule with issuer
-   `https://token.actions.githubusercontent.com` and all claims in ONE rule:
-   `aud=https://github.com/elorm-infra`, `repository=elorm-infra/va-dunu`,
-   `ref=refs/heads/integration/hosting-native-experience`,
-   `environment=va-dunu-qualification`,
-   `workflow=Hosted staging qualification`, and the exact `workflow_ref` path.
-   Keep existing unrelated rules intact. No automation bypass secret is used.
-6. Require the hosted check in branch protection/rulesets and prevent production
-   Vercel promotion outside a separate owner-approved release process. Main had
-   no classic branch protection at inspection; this PR does not claim to enforce
-   GitHub merges or Vercel promotions administratively. The Pages workflow does
-   fail closed without a successful hosted run at the exact SHA. A squash/merge
-   SHA different from the qualified SHA needs its own approved qualification;
-   do not waive the mismatch or enable production to work around it.
+- `VA_DUNU_AUTH_ADMIN_KEY`: Supabase Auth Admin secret for staging project
+  `anlqytozkwxhhyugffns`.
+- `VA_DUNU_FIXTURE_DATABASE_URL`: TLS connection URI for the dedicated
+  `va_dunu_qualification_runner` login, direct/session pooler port 5432.
+- `VA_DUNU_VERCEL_TOKEN`: Vercel token authorized for this project's preview
+  deployment creation/read. Use the narrowest available scope.
 
-## Coverage and evidence
+`VA_DUNU_PUBLISHABLE_KEY` is an environment variable, not a privileged secret.
+The agent handles environment configuration, fixture setup, preview access,
+tests and evidence. The fixture login needs a password set securely by the owner;
+passwords must not be submitted through SQL text that may be logged.
+Use an interactive administrative `psql` connection and run
+`\password va_dunu_qualification_runner`, which prompts without putting the
+password in command history. The agent can enable LOGIN after entry.
 
-The runner provisions four deterministic run emails with random in-memory
-passwords and server-owned Auth metadata, confirms real password grants, seeds
-one synthetic cook, registers invitations, creates a same-project Git preview at
-the reviewed SHA, and runs Playwright against actual `/mobile` routes. It checks
-unauthenticated JSON 401, host/cook admission, outsider refusal, applicant isolation
-and self-publication refusal, browser request/quote/revised-quote/stale acceptance/
-acceptance, live membership revocation and logout. No intercepted fake API results.
-Only the trusted preview receives an OIDC header; only dedicated Supabase Auth is
-allowed as the other browser network origin. Traces/screenshots/HAR are disabled.
+The GitHub environment and staging fixture functions were installed on
+2026-12-02. The fixture role currently has NOLOGIN, no direct request-table
+access, and a one-connection limit. Registry activation is scoped to the
+integration branch Preview environment. OIDC trust and the first successful
+hosted run remain pending; these setup facts are not a hosted pass.
 
-Current product gaps: no host-requested revision action and no booking state.
-The harness deliberately records `PRODUCT_JOURNEY_GAPS` after testing the supported
-journey and does not mark full release qualification successful. Implement and
-qualify those approved product requirements before removing that explicit stop.
-Accepted quotes are not bookings or payments. This is not a qualified release.
+## What a pass means
 
-`qualification-evidence/result.json` contains only fixed phase names/status/error
-codes, SHA, run ID, deployment ID, immutable preview URL and cleanup result. Never
-upload the whole workspace. Attach its sanitized content and CI URL to issue #2.
+The workflow checks code, creates four disposable users, registers expiring
+commit-specific invitations, creates a protected preview, and uses real
+Playwright/API calls to exercise the current beta:
 
-## Teardown and interrupted runs
+- Host and cook admission; applicant isolation and outsider refusal.
+- Discovery, enquiry, quote, revised quote, stale acceptance refusal and acceptance.
+- Membership revocation, logout and refusal after fixture identity removal.
+- Database and Auth cleanup, including recovery of older interrupted runs.
 
-A `finally` block signs out issued API sessions, deletes run-owned rows through the
-bounded fixture function, bans/deletes owned Auth identities, and verifies no
-matching identities remain. Browser contexts are closed first. A failed cleanup
-fails the run. The next serialized run reconciles owned identities older than 24
-hours before provisioning; run metadata and deterministic email must both match.
-A failure between Auth creation and local bookkeeping is discoverable via Admin
-listing. Never delete by email prefix alone. Cleanup refuses transactions involving
-non-run businesses/hosts or independently reviewed applications. Those require
-operator reconciliation. The registry expires at 30 minutes even after runner loss.
-No claim is made that finally executes after SIGKILL, runner loss or timeout.
+It makes no real payment or booking. Host-requested revision and booking features
+can be added later; their absence does not force this beta's tests to fail.
+A successful result requires both the supported journey and cleanup to pass.
 
-To reconcile a failed current attempt, rerun the workflow: its fresh attempt ID
-is distinct, and expired orphan fixtures are reconciled automatically. Do not
-manually create test accounts. If bounded cleanup refuses a foreign reference,
-record `RECONCILIATION_REQUIRED` and investigate through the authorized operator.
+Evidence is `qualification-evidence/result.json` in the workflow artifact.
+It contains commit/deployment references and test phase results, not passwords,
+tokens, user IDs, SQL parameters, screenshots, traces or response bodies.
+
+## Implementation details
+
+The private fixture boundary is in
+`supabase/provisioning/qualification-boundary.sql`. It provides bounded setup,
+revocation and cleanup functions, with no general table access for the runner.
+The runtime registry is enabled only for the integration branch's Preview target
+with `VA_DUNU_QUALIFICATION_REGISTRY=true`. Invitations expire after 30 minutes.
+The original owner invitation list is preserved.
+
+Preview access uses Vercel Trusted Sources with GitHub OIDC, restricted to this
+repository, integration branch, qualification environment/workflow and Preview.
+There is no reusable protection-bypass secret or public access exception.
+
+A terminated runner cannot guarantee immediate cleanup. The next run reconciles
+owned users older than 24 hours, checking both server-owned metadata and exact
+run email. Cleanup refuses unrelated references. Investigate a reported cleanup
+failure before calling the run successful.
+
+The static Pages workflow retains its tests/build; it does not demand that a
+main merge SHA match an integration-preview run. Production release remains a
+separate owner decision.

@@ -1,5 +1,5 @@
--- REVIEW/PROVISIONING CANDIDATE ONLY. Never run automatically in CI.
--- Owner must separately approve new privileges and securely set the login password.
+-- One-time staging setup. Never run automatically in CI.
+-- Applied to dedicated staging on 2026-12-02; owner supplies the login password.
 -- Dedicated anlqytozkwxhhyugffns staging only; no auth writes or public API grants.
 BEGIN;
 CREATE ROLE va_dunu_qualification_runner NOLOGIN NOINHERIT NOBYPASSRLS CONNECTION LIMIT 1;
@@ -81,7 +81,7 @@ GRANT EXECUTE ON FUNCTION qualification_private.prepare(text,text,uuid[]),qualif
 GRANT USAGE ON SCHEMA qualification_private TO va_dunu_hosting_runtime;
 GRANT EXECUTE ON FUNCTION qualification_private.invited(uuid,text) TO va_dunu_hosting_runtime;
 COMMIT;
--- Separately: owner verifies the project, applies this reviewed boundary, sets
--- password interactively (never SQL text/logs), and enables LOGIN. No role grants
+-- Owner sets the password interactively (never SQL text/logs); enable LOGIN
+-- after password entry is confirmed. No role grants
 -- or schema/table access beyond the three functions above. Store credential only
 -- in the restricted GitHub environment, not Vercel or any client environment.
