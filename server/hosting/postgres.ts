@@ -1,8 +1,10 @@
+import { hostingPage, HOSTING_PAGE_SIZE } from '../../packages/core/src/hosting/directory.ts';
+import type { HostingBusinessCard, HostingRequestSummary, HostingPage } from '../../packages/core/src/hosting/directory.ts';
 import { randomUUID } from 'node:crypto';
 import type { Sql, TransactionSql } from 'postgres';
 import { createHostingRequest, transitionHostingRequest, HostingRuleError } from '../../packages/core/src/hosting/request.ts';
 import type { HostingActor, HostingAction, HostingRequest, HostingQuote } from '../../packages/core/src/hosting/request.ts';
-import { requireRule, obj, str, int, digest } from './service.ts';
+import { requireRule, obj, str, int, digest, directoryInput, listInput } from './service.ts';
 import type { HostingBoundary, HostingIdentity } from './service.ts';
 
 type RequestRow = {id:string;host_id:string;business_id:string;city:string;guests:number;event_date:string;service:HostingRequest['service'];status:HostingRequest['status'];version:number;accepted_quote_revision:number|null};
@@ -31,7 +33,7 @@ export function createPostgresHostingService(sql:Sql, boundary:HostingBoundary) 
     requireRule(identity&&typeof identity.subject==='string'&&UUID.test(identity.subject),'FORBIDDEN','Authentication required.');
     return identity.subject.toLowerCase();
   }
-  async function atomic(who:string, fn:(tx:TransactionSql)=>Promise<HostingRequest>):Promise<HostingRequest>{
+  async function atomic<T>(who:string, fn:(tx:TransactionSql)=>Promise<T>):Promise<T>{
     for(let attempt=0;attempt<3;attempt++){
       try{
         return await sql.begin('isolation level serializable',async tx=>{
@@ -40,7 +42,7 @@ export function createPostgresHostingService(sql:Sql, boundary:HostingBoundary) 
           await tx`SET LOCAL lock_timeout = '2s'`;
           await tx`SELECT set_config('va_dunu.subject',${who},true)`;
           return fn(tx);
-        });
+        }) as T;
       }catch(e){
         const error=sqlError(e);
         const retry=error.code==='40001'||error.code==='40P01'||(error.code==='23505'&&error.constraint_name==='idempotency_pkey');
@@ -87,6 +89,21 @@ export function createPostgresHostingService(sql:Sql, boundary:HostingBoundary) 
     return Number(row.now_ms);
   }
   return {
+    async discover(token:string,input:unknown):Promise<HostingPage<HostingBusinessCard>>{
+      const who=await subject(token),{city,guests,service,cursor}=directoryInput(input);
+      return atomic(who,async tx=>{
+        const rows=await tx<HostingBusinessCard[]>`SELECT b.id,p.display_name AS "displayName",b.city,b.capacity,b.livefire FROM hosting_private.businesses b JOIN hosting_private.profiles p ON p.business_id=b.id WHERE lower(b.city)=lower(${city}) AND b.capacity>=${guests} AND (${service}<>'livefire' OR b.livefire) AND b.id>${cursor} ORDER BY b.id LIMIT ${HOSTING_PAGE_SIZE+1}`;
+        return hostingPage(rows);
+      });
+    },
+    async list(token:string,scopeInput:unknown,cursorInput?:unknown):Promise<HostingPage<HostingRequestSummary>>{
+      const who=await subject(token),{scope,cursor}=listInput(scopeInput,cursorInput);
+      if(cursor)requestId(cursor);
+      return atomic(who,async tx=>{
+        const rows=await tx<HostingRequestSummary[]>`SELECT r.id,r.business_id AS "cookId",r.city,r.guests,r.event_date::text AS "eventDate",r.service,r.status,r.version FROM hosting_private.requests r WHERE r.id>coalesce(nullif(${cursor},'')::uuid,'00000000-0000-0000-0000-000000000000'::uuid) AND ((${scope}='host' AND r.host_id=${who}::uuid) OR (${scope}='cook' AND r.status<>'draft' AND EXISTS (SELECT 1 FROM hosting_private.memberships m WHERE m.business_id=r.business_id AND m.subject=${who}::uuid))) ORDER BY r.id LIMIT ${HOSTING_PAGE_SIZE+1}`;
+        return hostingPage(rows);
+      });
+    },
     async create(token:string,input:unknown,idempotencyKey:string):Promise<HostingRequest>{
       const who=await subject(token);
       const p=obj(input,['cookId','city','guests','eventDate','service']);

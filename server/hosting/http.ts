@@ -34,15 +34,23 @@ async function body(request: Request): Promise<unknown> {
 export function createHostingRequestHandler(service: HostingService, options: {enabled: boolean}) {
   return async (request: Request): Promise<Response> => {
     if (options.enabled !== true) return json(503,{error:'Hosting requests are unavailable.'});
-    const path = new URL(request.url).pathname;
+    const url=new URL(request.url), path=url.pathname;
+    const directory=path==='/api/hosting/v1/directory';
     const match = /^\/api\/hosting\/v1\/requests(?:\/([A-Za-z0-9_-]{1,128})(\/actions)?)?$/.exec(path);
-    if (!match) return json(404,{error:'Not found.'});
-    const [,id,actionPath] = match;
+    if (!match&&!directory) return json(404,{error:'Not found.'});
+    const [,id,actionPath] = match??[];
     const method = request.method;
-    if (!(method==='POST' && (!id || actionPath) || method==='GET' && id && !actionPath)) return json(405,{error:'Method not allowed.'});
+    if (!(directory?method==='GET':method==='POST' && (!id || actionPath) || method==='GET' && !actionPath)) return json(405,{error:'Method not allowed.'});
     const auth = /^Bearer ([A-Za-z0-9._-]{1,8192})$/i.exec(request.headers.get('authorization')??'');
     if (!auth) return json(401,{error:'Authentication required.'});
     try {
+      if(directory||method==='GET'&&!id){
+        const allowed=directory?['city','guests','service','cursor']:['scope','cursor'];
+        if([...url.searchParams.keys()].some(k=>!allowed.includes(k)||url.searchParams.getAll(k).length!==1))return json(400,{error:'Invalid query.'});
+        const cursor=url.searchParams.get('cursor')??undefined;
+        if(directory)return json(200,await service.discover(auth[1],{city:url.searchParams.get('city'),guests:Number(url.searchParams.get('guests')),service:url.searchParams.get('service'),cursor}));
+        return json(200,await service.list(auth[1],url.searchParams.get('scope'),cursor));
+      }
       if(method==='GET' && id) return json(200,{request:await service.read(auth[1],id)});
       const key=request.headers.get('idempotency-key')??'';
       if(!/^[A-Za-z0-9_-]{1,128}$/.test(key)) return json(400,{error:'Idempotency key required.'});

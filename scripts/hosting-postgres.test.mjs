@@ -19,6 +19,15 @@ const input={cookId:'pg-business',city:'Washington DC',guests:24,eventDate:'2027
 const quote={type:'quote',quote:{subtotalCents:45000,inclusions:'Dinner',cancellationTerms:'Refund before cutoff',expiresAt:Date.now()+3600000}};
 test('real Postgres HTTP journey, concurrent retries, tenant isolation and rollback',async()=>{
   await admin`INSERT INTO hosting_private.businesses VALUES ('pg-business','Washington DC',100,true,true)`;
+  await admin`INSERT INTO hosting_private.profiles VALUES ('pg-business','Qualification Kitchen',true)`;
+  await admin`INSERT INTO hosting_private.businesses VALUES ('hidden-business','Washington DC',100,true,true),('unverified-business','Washington DC',100,true,false),('small-business','Washington DC',10,false,true)`;
+  await admin`INSERT INTO hosting_private.profiles VALUES ('hidden-business','Hidden',false),('unverified-business','Unverified',true),('small-business','Small',true)`;
+  const directory='https://staging.invalid/api/hosting/v1/directory?city=Washington+DC&guests=24&service=dropoff';
+  const visible=await handler(req('GET',directory,'host'));
+  assert.equal(visible.status,200);
+  assert.deepEqual((await visible.json()).items.map(b=>b.id),['pg-business']);
+  assert.equal((await handler(req('GET',directory,'invalid'))).status,403);
+  const list=async who=>(await (await handler(req('GET',root+'?scope='+ (who==='host'?'host':'cook'),who))).json()).items;
   await admin`INSERT INTO hosting_private.memberships VALUES ('pg-business',${cook}::uuid,true)`;
   // Runtime login has no direct schema usage until it assumes its restricted role.
   await assert.rejects(runtime`SELECT * FROM hosting_private.requests`,{code:'42501'});
@@ -29,10 +38,13 @@ test('real Postgres HTTP journey, concurrent retries, tenant isolation and rollb
   const [receipt]=await admin`SELECT jsonb_typeof(response) AS kind FROM hosting_private.idempotency WHERE request_id=${a.id}::uuid`;
   assert.equal(receipt.kind,'object');
   const url=root+'/'+a.id;
+  assert.equal((await list('host')).length,1);assert.equal((await list('cook')).length,0);
   assert.equal((await handler(req('GET',url,'cook'))).status,403);
   assert.equal((await handler(req('GET',url,'other'))).status,403);
   assert.equal((await handler(req('POST',url+'/actions','host',{expectedVersion:0,action:{type:'submit'}},'submit'))).status,200);
   assert.equal((await handler(req('POST',url+'/actions','other',{expectedVersion:1,action:quote},'other-quote'))).status,403);
+  assert.equal((await list('cook'))[0].id,a.id);assert.equal((await list('other')).length,0);
+  assert.equal('hostId' in (await list('cook'))[0],false);
   const q=await handler(req('POST',url+'/actions','cook',{expectedVersion:1,action:quote},'quote'));
   assert.equal(q.status,200);
   assert.equal((await q.json()).request.quotes[0].totalCents,52500);
@@ -47,6 +59,7 @@ test('real Postgres HTTP journey, concurrent retries, tenant isolation and rollb
   assert.equal(audit.n,4);
   await admin`UPDATE hosting_private.memberships SET active=false WHERE business_id='pg-business'`;
   assert.equal((await handler(req('GET',url,'cook'))).status,403);
+  assert.equal((await list('cook')).length,0);
   assert.equal((await handler(req('GET',url,'host'))).status,200);
   // Reuse the pooled connection with another identity: transaction-local GUC must not leak.
   assert.equal((await handler(req('GET',url,'other'))).status,403);

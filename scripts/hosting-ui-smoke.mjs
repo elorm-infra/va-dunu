@@ -21,10 +21,16 @@ try{
   const input={cookId:'qualification-business',city:'Washington DC',guests:24,eventDate:'2027-01-10',service:'dropoff'};
   const send=(url,who,key,payload,extra={})=>fetch(url,{method:'POST',headers:{Authorization:'Bearer '+who,'Content-Type':'application/json','Idempotency-Key':key,...extra},body:JSON.stringify(payload)});
   assert.equal((await send(root,'fixture-host','cross-origin',input,{Origin:'https://untrusted.invalid'})).status,403);
+  const get=(url,who)=>fetch(url,{headers:{Authorization:'Bearer '+who}});
+  const directory=await get(origin+'/api/hosting/v1/directory?city=Washington+DC&guests=24&service=livefire','fixture-host');
+  assert.equal(directory.status,200);
+  assert.deepEqual((await directory.json()).items.map(b=>b.id),['qualification-business']);
   const created=await send(root,'fixture-host','create',input);
   assert.equal(created.status,201);const {request}=await created.json();
   const url=root+'/'+request.id+'/actions';
+  assert.equal((await (await get(root+'?scope=cook','fixture-cook')).json()).items.length,0);
   assert.equal((await send(url,'fixture-host','submit',{expectedVersion:0,action:{type:'submit'}})).status,200);
+  assert.equal((await (await get(root+'?scope=cook','fixture-cook')).json()).items[0].id,request.id);
   const q=await send(url,'fixture-cook','quote',{expectedVersion:1,action:{type:'quote',quote:{subtotalCents:45000,inclusions:'Dinner',cancellationTerms:'Refund before cutoff',expiresAt:Date.now()+3600000}}});
   assert.equal(q.status,200);assert.equal((await q.json()).request.quotes[0].totalCents,52200);
   const accepted=await send(url,'fixture-host','accept',{expectedVersion:2,action:{type:'accept',quoteRevision:1}});

@@ -1,3 +1,4 @@
+import type { HostingDirectoryQuery,HostingBusinessCard,HostingRequestScope,HostingRequestSummary,HostingPage } from './directory';
 import type { HostingRequest, HostingQuote } from './request';
 
 export type HostingCreateInput = Pick<HostingRequest,'cookId'|'city'|'guests'|'eventDate'|'service'>;
@@ -38,8 +39,8 @@ export function createHostingClient(options:HostingClientOptions){
     const local=url.protocol==='http:'&&url.hostname==='127.0.0.1';
     if((url.protocol!=='https:'&&!local)||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw new Error('Invalid API origin.');
   }
-  const root=origin.replace(/\/$/,'')+'/api/hosting/v1/requests';
-  const request=async(method:'GET'|'POST',path:string,body?:unknown,key?:string):Promise<HostingRequest>=>{
+  const root=origin.replace(/\/$/,'')+'/api/hosting/v1';
+  const exchange=async(method:'GET'|'POST',path:string,body?:unknown,key?:string):Promise<unknown>=>{
     let token:string;
     try{token=await options.token();}catch{throw new HostingClientError(401,'Sign in to continue.');}
     if(!token)throw new HostingClientError(401,'Sign in to continue.');
@@ -57,6 +58,10 @@ export function createHostingClient(options:HostingClientOptions){
     }
     let payload:unknown;
     try{payload=await response.json();}catch{throw new HostingClientError(0,'The response could not be read. Retry the same action.');}
+    return payload;
+  };
+  const request=async(method:'GET'|'POST',path:string,body?:unknown,key?:string):Promise<HostingRequest>=>{
+    const payload=await exchange(method,'/requests'+path,body,key);
     const value=(payload as {request?:unknown}|null)?.request;
     if(!validResponse(value))throw new HostingClientError(0,'The response could not be verified. Retry the same action.');
     return value;
@@ -69,7 +74,22 @@ export function createHostingClient(options:HostingClientOptions){
     if(!/^[A-Za-z0-9_-]{1,128}$/.test(key))throw new HostingClientError(400,'Invalid action reference.');
     return key;
   };
+  async function page<T>(path:string,valid:(item:unknown)=>item is T):Promise<HostingPage<T>>{
+    const p=await exchange('GET',path) as Partial<HostingPage<T>>|null;
+    if(!p||!Array.isArray(p.items)||p.items.length>20||!p.items.every(valid)||!(p.nextCursor===null||typeof p.nextCursor==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(p.nextCursor)))throw new HostingClientError(0,'The response could not be verified.');
+    return {items:p.items,nextCursor:p.nextCursor};
+  }
+  function validBusiness(v:unknown):v is HostingBusinessCard{
+    const b=v as Partial<HostingBusinessCard>|null;
+    return !!b&&typeof b.id==='string'&&typeof b.displayName==='string'&&typeof b.city==='string'&&Number.isInteger(b.capacity)&&typeof b.livefire==='boolean';
+  }
+  function validSummary(v:unknown):v is HostingRequestSummary{
+    const r=v as Partial<HostingRequestSummary>|null;
+    return !!r&&typeof r.id==='string'&&typeof r.cookId==='string'&&typeof r.city==='string'&&Number.isInteger(r.guests)&&typeof r.eventDate==='string'&&(r.service==='dropoff'||r.service==='livefire')&&['draft','submitted','quoted','accepted','declined','cancelled','expired'].includes(r.status??'')&&Number.isInteger(r.version);
+  }
   return {
+    discover:(query:HostingDirectoryQuery)=>page('/directory?'+new URLSearchParams({city:query.city,guests:String(query.guests),service:query.service,...(query.cursor?{cursor:query.cursor}:{})}),validBusiness),
+    list:(scope:HostingRequestScope,cursor?:string)=>page('/requests?'+new URLSearchParams({scope,...(cursor?{cursor}:{})}),validSummary),
     create:(input:HostingCreateInput,key:string)=>request('POST','',input,keyCheck(key)),
     read:(id:string)=>request('GET',path(id)),
     act:(id:string,expectedVersion:number,action:HostingClientAction,key:string)=>request('POST',path(id)+'/actions',{expectedVersion,action},keyCheck(key))

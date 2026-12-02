@@ -11,7 +11,7 @@ const vite=await createServer({configFile:false,plugins:[react(),{
   configureServer(server){
     // Register before Vite's HTML/404 middleware.
     server.middlewares.use(async(req,res,next)=>{
-      if(!req.url?.startsWith('/api/hosting/v1/requests'))return next();
+      if(!req.url?.startsWith('/api/hosting/v1/'))return next();
       if(req.headers.host!=='127.0.0.1:'+port||(req.headers.origin&&req.headers.origin!==origin)){
         res.writeHead(403);res.end();return;
       }
@@ -32,6 +32,8 @@ const {createHostingRequestHandler}=await vite.ssrLoadModule('/server/hosting/ht
 const db=new DatabaseSync(':memory:');
 initializeHostingRepository(db);
 db.prepare('INSERT INTO hosting_businesses VALUES (?,?,?,?,?)').run('qualification-business','Washington DC',100,1,1);
+db.prepare('INSERT INTO hosting_profiles VALUES (?,?,?)').run('qualification-business','Sample — Accra Table Kitchen',1);
+db.exec("INSERT INTO hosting_businesses VALUES ('qualification-dropoff','Washington DC',30,0,1),('qualification-hidden','Washington DC',100,1,1),('qualification-unverified','Washington DC',100,1,0); INSERT INTO hosting_profiles VALUES ('qualification-dropoff','Sample — Coast & Spice',1),('qualification-hidden','Hidden example',0),('qualification-unverified','Unverified example',1)");
 db.prepare('INSERT INTO hosting_memberships VALUES (?,?,?)').run('qualification-business','qualification-cook',1);
 const identities={'fixture-host':'qualification-host','fixture-cook':'qualification-cook'};
 const service=createHostingService(db,{verifyIdentity:async token=>Object.hasOwn(identities,token)?{subject:identities[token]}:null,priceQuote:({subtotalCents})=>({feesCents:Math.round(subtotalCents*0.1),taxCents:Math.round(subtotalCents*0.06)})});

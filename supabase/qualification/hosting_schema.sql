@@ -12,6 +12,11 @@ CREATE TABLE hosting_private.businesses (
   livefire boolean NOT NULL DEFAULT false,
   verified boolean NOT NULL DEFAULT false
 );
+CREATE TABLE hosting_private.profiles (
+  business_id text PRIMARY KEY REFERENCES hosting_private.businesses(id),
+  display_name text NOT NULL CHECK(length(trim(display_name)) BETWEEN 1 AND 100),
+  published boolean NOT NULL DEFAULT false
+);
 CREATE TABLE hosting_private.memberships (
   business_id text NOT NULL REFERENCES hosting_private.businesses(id),
   subject uuid NOT NULL,
@@ -73,6 +78,7 @@ $$;
 REVOKE ALL ON FUNCTION hosting_private.actor_subject() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION hosting_private.actor_subject() TO va_dunu_hosting_runtime;
 ALTER TABLE hosting_private.businesses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE hosting_private.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE hosting_private.memberships ENABLE ROW LEVEL SECURITY;
 ALTER TABLE hosting_private.requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE hosting_private.quotes ENABLE ROW LEVEL SECURITY;
@@ -81,6 +87,9 @@ ALTER TABLE hosting_private.audit ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY business_read ON hosting_private.businesses FOR SELECT TO va_dunu_hosting_runtime
   USING (verified AND hosting_private.actor_subject() IS NOT NULL);
+CREATE POLICY profile_read ON hosting_private.profiles FOR SELECT TO va_dunu_hosting_runtime
+  USING (published AND EXISTS (SELECT 1 FROM hosting_private.businesses b WHERE b.id=business_id));
+CREATE POLICY operator_profiles ON hosting_private.profiles FOR ALL TO va_dunu_hosting_operator USING(true) WITH CHECK(true);
 CREATE POLICY membership_read ON hosting_private.memberships FOR SELECT TO va_dunu_hosting_runtime
   USING (subject=hosting_private.actor_subject() AND active
     AND EXISTS (SELECT 1 FROM hosting_private.businesses b WHERE b.id=business_id));
@@ -116,12 +125,12 @@ CREATE POLICY audit_create ON hosting_private.audit FOR INSERT TO va_dunu_hostin
 );
 
 REVOKE ALL ON ALL TABLES IN SCHEMA hosting_private FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT ON hosting_private.businesses,hosting_private.memberships TO va_dunu_hosting_runtime;
+GRANT SELECT ON hosting_private.businesses,hosting_private.profiles,hosting_private.memberships TO va_dunu_hosting_runtime;
 GRANT SELECT, INSERT ON hosting_private.requests TO va_dunu_hosting_runtime;
 GRANT UPDATE(status,version,accepted_quote_revision) ON hosting_private.requests TO va_dunu_hosting_runtime;
 GRANT SELECT, INSERT ON hosting_private.quotes,hosting_private.idempotency TO va_dunu_hosting_runtime;
 GRANT INSERT ON hosting_private.audit TO va_dunu_hosting_runtime;
-GRANT SELECT, INSERT, UPDATE ON hosting_private.businesses,hosting_private.memberships TO va_dunu_hosting_operator;
+GRANT SELECT, INSERT, UPDATE ON hosting_private.businesses,hosting_private.profiles,hosting_private.memberships TO va_dunu_hosting_operator;
 -- Protect lifecycle invariants even if a trusted server accidentally issues a bad update.
 CREATE FUNCTION hosting_private.enforce_request_transition() RETURNS trigger
 LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $body$

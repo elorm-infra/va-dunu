@@ -1,3 +1,6 @@
+import { hostingPage, HOSTING_PAGE_SIZE } from '../../packages/core/src/hosting/directory.ts';
+import type { HostingBusinessCard, HostingRequestSummary, HostingPage } from '../../packages/core/src/hosting/directory.ts';
+import { hostingRequestSummary } from '../../packages/core/src/hosting/directory.ts';
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { createHostingRequest, transitionHostingRequest, HostingRuleError } from '../../packages/core/src/hosting/request.ts';
@@ -11,6 +14,11 @@ export function initializeHostingRepository(db: DatabaseSync): void {
       id TEXT PRIMARY KEY, city TEXT NOT NULL, capacity INTEGER NOT NULL CHECK(capacity > 0),
       livefire INTEGER NOT NULL CHECK(livefire IN (0,1)),
       verified INTEGER NOT NULL CHECK(verified IN (0,1))
+    );
+    CREATE TABLE IF NOT EXISTS hosting_profiles (
+      business_id TEXT PRIMARY KEY REFERENCES hosting_businesses(id),
+      display_name TEXT NOT NULL CHECK(length(trim(display_name)) BETWEEN 1 AND 100),
+      published INTEGER NOT NULL DEFAULT 0 CHECK(published IN (0,1))
     );
     CREATE TABLE IF NOT EXISTS hosting_memberships (
       business_id TEXT NOT NULL REFERENCES hosting_businesses(id), subject TEXT NOT NULL,
@@ -64,6 +72,22 @@ export function int(value: unknown, min: number, max: number): number {
   requireRule(typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max, 'INVALID', 'Invalid numeric field.');
   return value;
 }
+export function directoryInput(input:unknown){
+  const p=obj(input,['city','guests','service','cursor']);
+  const city=str(p.city,128),guests=int(p.guests,1,500);
+  requireRule(p.service==='dropoff'||p.service==='livefire','INVALID','Unsupported service.');
+  return {city,guests,service:p.service,cursor:pageCursor(p.cursor)};
+}
+export function pageCursor(value:unknown):string{
+  if(value===undefined||value==='')return '';
+  const cursor=str(value,128);
+  requireRule(/^[A-Za-z0-9_-]+$/.test(cursor),'INVALID','Invalid cursor.');
+  return cursor;
+}
+export function listInput(scope:unknown,cursor:unknown){
+  requireRule(scope==='host'||scope==='cook','INVALID','Invalid request list.');
+  return {scope,cursor:pageCursor(cursor)};
+}
 export function digest(value: unknown): string { return createHash('sha256').update(JSON.stringify(value)).digest('hex'); }
 function requestFrom(row: Row): HostingRequest {
   const r = JSON.parse(row.payload) as HostingRequest;
@@ -113,6 +137,23 @@ export function createHostingService(db: DatabaseSync, boundary: HostingBoundary
     db.prepare('INSERT INTO hosting_idempotency VALUES (?,?,?,?,?)').run(who,key,fingerprint,r.id,JSON.stringify(r));
   }
   return {
+    async discover(token:string,input:unknown):Promise<HostingPage<HostingBusinessCard>>{
+      await subject(token);
+      const {city,guests,service,cursor}=directoryInput(input);
+      return atomic(()=>{
+        const rows=db.prepare("SELECT b.id,p.display_name AS displayName,b.city,b.capacity,b.livefire FROM hosting_businesses b JOIN hosting_profiles p ON p.business_id=b.id WHERE b.verified=1 AND p.published=1 AND lower(b.city)=lower(?) AND b.capacity>=? AND (?<>'livefire' OR b.livefire=1) AND b.id>? ORDER BY b.id LIMIT ?").all(city,guests,service,cursor,HOSTING_PAGE_SIZE+1) as unknown as (Omit<HostingBusinessCard,'livefire'>&{livefire:number})[];
+        return hostingPage(rows.map(r=>({...r,livefire:r.livefire===1})));
+      });
+    },
+    async list(token:string,scopeInput:unknown,cursorInput?:unknown):Promise<HostingPage<HostingRequestSummary>>{
+      const who=await subject(token),{scope,cursor}=listInput(scopeInput,cursorInput);
+      return atomic(()=>{
+        const rows=(scope==='host'?
+          db.prepare("SELECT * FROM hosting_requests WHERE host_id=? AND id>? ORDER BY id LIMIT ?").all(who,cursor,HOSTING_PAGE_SIZE+1):
+          db.prepare("SELECT r.* FROM hosting_requests r JOIN hosting_memberships m ON m.business_id=r.business_id JOIN hosting_businesses b ON b.id=r.business_id WHERE m.subject=? AND m.active=1 AND b.verified=1 AND json_extract(r.payload,'$.status')<>'draft' AND r.id>? ORDER BY r.id LIMIT ?").all(who,cursor,HOSTING_PAGE_SIZE+1)) as unknown as Row[];
+        return hostingPage(rows.map(r=>hostingRequestSummary(requestFrom(r))));
+      });
+    },
     async create(token: string, input: unknown, idempotencyKey: string): Promise<HostingRequest> {
       const who = await subject(token);
       const p = obj(input,['cookId','city','guests','eventDate','service']);
