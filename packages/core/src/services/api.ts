@@ -421,6 +421,11 @@ export async function verifyQrBatchCode(code: string): Promise<QrBatchRecord | n
   return null;
 }
 
+export async function fetchCookLogs(): Promise<Record<string, CookLogEntry> | null> {
+  const data = await apiFetch<{ cookLogs: Record<string, CookLogEntry> }>('/cook-logs');
+  return data?.cookLogs || null;
+}
+
 export async function syncCookLogToBackend(entry: CookLogEntry): Promise<boolean> {
   const data = await apiFetch<{ saved: boolean }>(
     `/cook-logs/${encodeURIComponent(entry.recipeId)}`,

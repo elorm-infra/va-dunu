@@ -24,27 +24,29 @@ import {
 import type { CartItem, GlobalHub, KitBoxSizeId } from '../types/cookbook';
 import { ForgePreorderShowcase } from './ForgePreorderShowcase';
 
+export type StoreTab = 'kits' | 'bundle' | 'pantry' | 'forge';
+
 interface ShopViewProps {
   hub: GlobalHub;
+  initialTab?: StoreTab;
   initialForgeSku?: string;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onSelectKit: (kitId: string) => void;
-  onLaunchMeal: (recipeId: string, guests: number, mode: 'scratch' | 'kit') => void;
+  onLaunchMeal?: (recipeId: string, guests: number, mode: 'scratch' | 'kit') => void;
   onOpenChefStudio?: () => void;
 }
 
-type StoreTab = 'kits' | 'bundle' | 'pantry' | 'forge';
-
 export function ShopView({
   hub,
+  initialTab,
   initialForgeSku,
   onAddToCart,
   onSelectKit,
   onOpenChefStudio,
 }: ShopViewProps) {
-  // Lead with Meal Kits by default; automatically focus Va Dunu Forge when deep-linking a Forge SKU
+  // Lead with Meal Kits by default; automatically focus requested tab or Forge SKU on deep link
   const [activeTab, setActiveTab] = useState<StoreTab>(() =>
-    initialForgeSku ? 'forge' : 'kits'
+    initialForgeSku ? 'forge' : initialTab || 'kits'
   );
   const [kitFilter, setKitFilter] = useState<'all' | 'plant' | 'fast' | 'fire' | 'double'>('all');
   const [addedId, setAddedId] = useState<string | null>(null);

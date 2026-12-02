@@ -552,12 +552,27 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    if (req.method === 'GET' && pathname === '/api/bookings') {
+      const rows = db.prepare('SELECT * FROM host_bookings ORDER BY created_at DESC LIMIT 30').all();
+      return sendJson(res, 200, { bookings: rows });
+    }
+
     if (req.method === 'POST' && pathname === '/api/bookings') {
       const body = await readBody(req);
       const id = `BKG-${Math.floor(100000 + Math.random() * 900000)}`;
       const now = new Date().toISOString();
       const totalUsd = Math.round(Number(body.totalUsd || 0));
       const depositUsd = Math.round(Number(body.depositUsd || Math.round(totalUsd * 0.25)));
+      const serviceMode = String(body.serviceMode || 'partner-dropoff');
+      const guestsCount = Number(body.guests || 20);
+      const occasion = String(body.occasion || 'Gathering');
+      const partnerName = String(body.partnerName || '');
+      const hubId = String(body.hubId || 'us');
+      const city = String(body.city || '');
+      const eventDate = String(body.eventDate || 'Upcoming weekend');
+      const serveTime = String(body.serveTime || '18:30');
+      const hostName = String(body.hostName || 'Va Dunu Host');
+
       db.prepare(`
         INSERT INTO host_bookings (
           id, partner_id, partner_name, hub_id, city, occasion, service_mode,
@@ -566,29 +581,61 @@ const server = http.createServer(async (req, res) => {
       `).run(
         id,
         String(body.partnerId || ''),
-        String(body.partnerName || ''),
-        String(body.hubId || 'us'),
-        String(body.city || ''),
-        String(body.occasion || 'Gathering'),
-        String(body.serviceMode || 'partner-dropoff'),
-        Number(body.guests || 20),
-        String(body.eventDate || 'Upcoming weekend'),
-        String(body.serveTime || '18:30'),
-        String(body.hostName || 'Va Dunu Host'),
+        partnerName,
+        hubId,
+        city,
+        occasion,
+        serviceMode,
+        guestsCount,
+        eventDate,
+        serveTime,
+        hostName,
         String(body.hostEmail || ''),
         totalUsd,
         depositUsd,
         now
       );
+
+      // Sync chef-fulfilled bookings directly into Chef Studio live partner dispatch queue
+      if (serviceMode !== 'diy-bulk' && totalUsd > 0) {
+        const bulkSlice = Math.round(totalUsd * 0.30);
+        const opsSlice = Math.round(totalUsd * 0.12);
+        const partnerSlice = Math.max(0, totalUsd - bulkSlice - opsSlice);
+        const cleanPartnerName = partnerName.includes('·')
+          ? partnerName.split('·').slice(1).join('·').trim()
+          : partnerName || 'Matched Certified Partner';
+        db.prepare(`
+          INSERT INTO partner_dispatch (
+            id, event_name, hub_id, city, partner_name, guests, playbook_title, event_date_label,
+            stage, order_total_usd, bulk_supply_revenue_usd, platform_fee_usd, partner_payout_usd, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(
+          id,
+          `${hostName} ${guestsCount}-Guest ${occasion}`,
+          hubId,
+          city || `${hubId.toUpperCase()} Hub`,
+          cleanPartnerName,
+          guestsCount,
+          occasion,
+          `${eventDate} · ${serveTime}`,
+          'Bulk kit shipped',
+          totalUsd,
+          bulkSlice,
+          opsSlice,
+          partnerSlice,
+          now
+        );
+      }
+
       return sendJson(res, 201, {
         booking: {
           id,
           partnerId: String(body.partnerId || ''),
-          partnerName: String(body.partnerName || ''),
-          occasion: String(body.occasion || 'Gathering'),
-          guests: Number(body.guests || 20),
-          eventDate: String(body.eventDate || 'Upcoming weekend'),
-          serveTime: String(body.serveTime || '18:30'),
+          partnerName,
+          occasion,
+          guests: guestsCount,
+          eventDate,
+          serveTime,
           totalUsd,
           depositUsd,
           createdAt: now,

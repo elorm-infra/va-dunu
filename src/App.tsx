@@ -9,15 +9,16 @@ import { HomeView } from './components/HomeView';
 import { KitchenDock } from './components/KitchenDock';
 import { KitDetailView } from './components/KitDetailView';
 import { PantryView } from './components/PantryView';
-import { PartnersView } from './components/PartnersView';
+import { PartnersView, type PartnerStudioTab } from './components/PartnersView';
 import { RecipeDetailView } from './components/RecipeDetailView';
 import { SiteHeader, type AppSection } from './components/SiteHeader';
-import { ShopView } from './components/ShopView';
+import { ShopView, type StoreTab } from './components/ShopView';
 import { VaDunuMark } from './components/VaDunuMark';
 import { HUB_BY_ID, PRODUCT_BY_ID } from './data/commerce';
 import { RECIPE_BY_ID } from './data/recipes';
 import {
   checkBackendHealth,
+  fetchCookLogs,
   syncCookLogToBackend,
   type BackendHealth,
 } from './services/api';
@@ -49,10 +50,25 @@ export function App() {
   const [section, setSection] = useState<AppSection>('home');
   const [selectedRecipeId, setSelectedRecipeId] = useState<string>('VD-009');
   const [selectedKitId, setSelectedKitId] = useState<string>('KIT-JOLLOF');
-  const [selectedForgeSku, setSelectedForgeSku] = useState<string | undefined>(undefined);
+  const [shopTarget, setShopTarget] = useState<{
+    tab: StoreTab;
+    forgeSku?: string;
+    nonce: number;
+  }>({ tab: 'kits', nonce: 0 });
+  const [partnersTarget, setPartnersTarget] = useState<{
+    mode: 'host' | 'studio';
+    studioTab?: PartnerStudioTab;
+    chefId?: string;
+    nonce: number;
+  }>({ mode: 'host', nonce: 0 });
+  const [orderRefreshNonce, setOrderRefreshNonce] = useState(0);
   const [launchedGuests, setLaunchedGuests] = useState<number | undefined>(undefined);
   const [launchedPrepMode, setLaunchedPrepMode] = useState<'scratch' | 'kit' | undefined>(undefined);
-  const [dinnerPresetId, setDinnerPresetId] = useState<string | undefined>(undefined);
+  const [dinnerLaunch, setDinnerLaunch] = useState<{
+    presetId?: string;
+    initialDish?: { recipeId: string; guests: number; mode: 'kit' | 'scratch' };
+    nonce: number;
+  }>({ nonce: 0 });
   const [backendHealth, setBackendHealth] = useState<BackendHealth>({
     connected: false,
     engine: 'checking',
@@ -95,6 +111,11 @@ export function App() {
 
   useEffect(() => {
     void checkBackendHealth().then(setBackendHealth);
+    void fetchCookLogs().then((serverLogs) => {
+      if (serverLogs && Object.keys(serverLogs).length > 0) {
+        setCookLogs((prev) => ({ ...serverLogs, ...prev }));
+      }
+    });
     const onInstallPrompt = (e: Event) => {
       e.preventDefault();
       setInstallPrompt(e as BeforeInstallPromptEvent);
@@ -185,7 +206,10 @@ export function App() {
         window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
         return;
       }
-      const [route, param] = hash.split('/');
+      const [route, param, subParam] = hash.split('/');
+      if (route !== 'recipe') {
+        setCookModeState(null);
+      }
       if (route === 'recipe' && param && RECIPE_BY_ID[param]) {
         setSelectedRecipeId(param);
         setSection('recipe');
@@ -193,15 +217,52 @@ export function App() {
         setSelectedKitId(param);
         setSection('kit');
       } else if (route === 'shop') {
-        setSelectedForgeSku(param || undefined);
+        if (param === 'bundle' || param === 'pantry' || param === 'kits' || param === 'forge') {
+          setShopTarget((prev) => ({ tab: param, forgeSku: undefined, nonce: prev.nonce + 1 }));
+        } else if (param) {
+          setShopTarget((prev) => ({ tab: 'forge', forgeSku: param, nonce: prev.nonce + 1 }));
+        } else {
+          setShopTarget((prev) => ({ tab: 'kits', forgeSku: undefined, nonce: prev.nonce + 1 }));
+        }
         setSection('shop');
-      } else if (
-        route === 'dinner' ||
-        route === 'partners' ||
-        route === 'atlas' ||
-        route === 'pantry' ||
-        route === 'home'
-      ) {
+      } else if (route === 'partners') {
+        if (param === 'studio') {
+          const validStudioTab =
+            subParam === 'bookings' ||
+            subParam === 'wholesale' ||
+            subParam === 'kits' ||
+            subParam === 'kitchens' ||
+            subParam === 'tiers'
+              ? subParam
+              : 'bookings';
+          setPartnersTarget((prev) => ({
+            mode: 'studio',
+            studioTab: validStudioTab,
+            chefId: undefined,
+            nonce: prev.nonce + 1,
+          }));
+        } else if (param === 'chef' && subParam) {
+          setPartnersTarget((prev) => ({
+            mode: 'host',
+            studioTab: undefined,
+            chefId: subParam,
+            nonce: prev.nonce + 1,
+          }));
+        } else {
+          setPartnersTarget((prev) => ({
+            mode: 'host',
+            studioTab: undefined,
+            chefId: undefined,
+            nonce: prev.nonce + 1,
+          }));
+        }
+        setSection('partners');
+      } else if (route === 'dinner') {
+        if (param) {
+          setDinnerLaunch((prev) => ({ presetId: param, initialDish: undefined, nonce: prev.nonce + 1 }));
+        }
+        setSection('dinner');
+      } else if (route === 'atlas' || route === 'pantry' || route === 'home') {
         setSection(route);
       }
       window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
@@ -246,18 +307,56 @@ export function App() {
   }, [timers]);
 
   const navigate = useCallback((target: AppSection) => {
+    if (target === 'shop') {
+      setShopTarget((prev) => ({ tab: 'kits', forgeSku: undefined, nonce: prev.nonce + 1 }));
+    } else if (target === 'partners') {
+      setPartnersTarget((prev) => ({ mode: 'host', studioTab: undefined, chefId: undefined, nonce: prev.nonce + 1 }));
+    }
     setSection(target);
-    if (target !== 'shop') setSelectedForgeSku(undefined);
     window.location.hash = target === 'home' ? '' : `#/${target}`;
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, []);
 
-  const openForgeInShop = useCallback((forgeSku?: string) => {
-    setSelectedForgeSku(forgeSku);
+  const openShopTarget = useCallback((tab: StoreTab, forgeSku?: string) => {
+    setShopTarget((prev) => ({ tab: forgeSku ? 'forge' : tab, forgeSku, nonce: prev.nonce + 1 }));
     setSection('shop');
-    window.location.hash = forgeSku ? `#/shop/${forgeSku}` : '#/shop';
+    const hashTarget = forgeSku ? `#/shop/${forgeSku}` : tab === 'kits' ? '#/shop' : `#/shop/${tab}`;
+    window.location.hash = hashTarget;
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, []);
+
+  const openForgeInShop = useCallback(
+    (forgeSku?: string) => {
+      openShopTarget('forge', forgeSku);
+    },
+    [openShopTarget]
+  );
+
+  const openPartnersTarget = useCallback(
+    (
+      mode: 'host' | 'studio',
+      options?: { studioTab?: PartnerStudioTab; chefId?: string }
+    ) => {
+      setPartnersTarget((prev) => ({
+        mode,
+        studioTab: options?.studioTab,
+        chefId: options?.chefId,
+        nonce: prev.nonce + 1,
+      }));
+      setSection('partners');
+      if (mode === 'studio') {
+        window.location.hash = options?.studioTab
+          ? `#/partners/studio/${options.studioTab}`
+          : '#/partners/studio';
+      } else if (options?.chefId) {
+        window.location.hash = `#/partners/chef/${options.chefId}`;
+      } else {
+        window.location.hash = '#/partners';
+      }
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    },
+    []
+  );
 
   const openKit = useCallback((kitId: string) => {
     if (!PRODUCT_BY_ID[kitId]) return;
@@ -295,6 +394,7 @@ export function App() {
       setLaunchedGuests(guests);
       setLaunchedPrepMode('kit');
       setSection('recipe');
+      window.location.hash = `#/recipe/${recipeId}`;
       setCookModeState({
         recipe,
         guests,
@@ -306,11 +406,25 @@ export function App() {
   );
 
   const loadDinnerPreset = useCallback((presetId: string) => {
-    setDinnerPresetId(presetId);
+    setDinnerLaunch((prev) => ({ presetId, initialDish: undefined, nonce: prev.nonce + 1 }));
     setSection('dinner');
-    window.location.hash = '#/dinner';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.location.hash = `#/dinner/${presetId}`;
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, []);
+
+  const addRecipeToDinnerClock = useCallback(
+    (recipeId: string, guests: number, mode: 'kit' | 'scratch') => {
+      setDinnerLaunch((prev) => ({
+        presetId: undefined,
+        initialDish: { recipeId, guests, mode },
+        nonce: prev.nonce + 1,
+      }));
+      setSection('dinner');
+      window.location.hash = '#/dinner';
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    },
+    []
+  );
 
   const handleStartTimer = useCallback((label: string, recipeTitle: string, minutes: number) => {
     const totalSeconds = Math.max(60, Math.round(minutes * 60));
@@ -372,7 +486,14 @@ export function App() {
         hubId={hubId}
         onChangeHub={setHubId}
         bagCount={totalBagCount}
-        onOpenBag={() => setDrawerOpen(true)}
+        onOpenBag={() => {
+          if (cartItems.length === 0 && marketItems.some((i) => !i.checked)) {
+            setDrawerTab('market');
+          } else {
+            setDrawerTab('cart');
+          }
+          setDrawerOpen(true);
+        }}
         onOpenCommandPalette={() => setPaletteOpen(true)}
       />
 
@@ -388,12 +509,15 @@ export function App() {
         />
       )}
 
-      <div hidden={section !== 'dinner'}>
+      <div hidden={section !== 'dinner'} aria-hidden={section !== 'dinner'}>
         <DinnerClockView
-          key={dinnerPresetId || 'default-dinner'}
+          key={`dinner-${dinnerLaunch.nonce}`}
           hub={activeHub}
-          initialPresetId={dinnerPresetId}
+          isActive={section === 'dinner'}
+          initialPresetId={dinnerLaunch.presetId}
+          initialDish={dinnerLaunch.initialDish}
           onSelectRecipe={launchMeal}
+          onSelectKit={openKit}
           onStartTimer={handleStartTimer}
           onAddToCart={handleAddToCart}
           onAddItemsToMarket={handleAddItemsToMarket}
@@ -411,6 +535,8 @@ export function App() {
           onBack={() => navigate('home')}
           onSelectRecipe={openRecipe}
           onSelectKit={openKit}
+          onOpenForgeShop={openForgeInShop}
+          onAddToDinnerClock={addRecipeToDinnerClock}
           onLaunchCookMode={(recipe, guests, unitSystem, prepMode) =>
             setCookModeState({ recipe, guests, unitSystem, prepMode })
           }
@@ -428,12 +554,14 @@ export function App() {
 
       {section === 'shop' && (
         <ShopView
+          key={`shop-${shopTarget.nonce}`}
           hub={activeHub}
-          initialForgeSku={selectedForgeSku}
+          initialTab={shopTarget.tab}
+          initialForgeSku={shopTarget.forgeSku}
           onAddToCart={handleAddToCart}
           onSelectKit={openKit}
           onLaunchMeal={launchMeal}
-          onOpenChefStudio={() => navigate('partners')}
+          onOpenChefStudio={() => openPartnersTarget('studio', { studioTab: 'wholesale' })}
         />
       )}
 
@@ -447,12 +575,18 @@ export function App() {
           onAddItemsToMarket={handleAddItemsToMarket}
           onOrderGroceries={setGroceryRequest}
           onLaunchMeal={launchMeal}
+          onOpenBundle={() => openShopTarget('bundle')}
         />
       )}
 
       {section === 'partners' && (
         <PartnersView
+          key={`partners-${partnersTarget.nonce}`}
           hub={activeHub}
+          initialAudienceMode={partnersTarget.mode}
+          initialStudioTab={partnersTarget.studioTab}
+          initialChefId={partnersTarget.chefId}
+          orderRefreshNonce={orderRefreshNonce}
           onChangeHub={setHubId}
           onSelectRecipe={openRecipe}
           onAddToCart={handleAddToCart}
@@ -543,7 +677,8 @@ export function App() {
         }
         onRemoveTimer={(id) => setTimers((prev) => prev.filter((t) => t.id !== id))}
         drawerOpen={drawerOpen}
-        initialDrawerTab={drawerTab}
+        activeDrawerTab={drawerTab}
+        onChangeDrawerTab={setDrawerTab}
         onCloseDrawer={() => setDrawerOpen(false)}
         cartItems={cartItems}
         onUpdateCartQty={(id, delta) =>
@@ -557,6 +692,7 @@ export function App() {
         }
         onRemoveCartItem={(id) => setCartItems((prev) => prev.filter((item) => item.id !== id))}
         onClearCart={() => setCartItems([])}
+        onOrderPlaced={() => setOrderRefreshNonce((n) => n + 1)}
         marketItems={marketItems}
         onToggleMarketItem={(id) =>
           setMarketItems((prev) =>
@@ -589,6 +725,7 @@ export function App() {
           hub={activeHub}
           onClose={() => setScannerOpen(false)}
           onLaunchBoxCook={launchScannedBoxCook}
+          onSelectKit={openKit}
         />
       )}
 
@@ -598,6 +735,9 @@ export function App() {
           onClose={() => setPaletteOpen(false)}
           onNavigate={navigate}
           onSelectRecipe={openRecipe}
+          onSelectKit={openKit}
+          onOpenShopTarget={openShopTarget}
+          onOpenPartnersTarget={openPartnersTarget}
           onChangeHub={setHubId}
           onOpenScanner={() => setScannerOpen(true)}
           onLoadDinnerPreset={loadDinnerPreset}
@@ -609,6 +749,7 @@ export function App() {
           hub={activeHub}
           request={groceryRequest}
           onAddToCart={handleAddToCart}
+          onSelectKit={openKit}
           onClose={() => setGroceryRequest(null)}
         />
       )}

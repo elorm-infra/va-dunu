@@ -60,8 +60,14 @@ import type {
 } from '../types/cookbook';
 import { formatClockFromOffset, formatScaledAmount } from '../utils/formatters';
 
+export type PartnerStudioTab = 'bookings' | 'wholesale' | 'kits' | 'kitchens' | 'tiers';
+
 interface PartnersViewProps {
   hub: GlobalHub;
+  initialAudienceMode?: 'host' | 'studio';
+  initialStudioTab?: PartnerStudioTab;
+  initialChefId?: string;
+  orderRefreshNonce?: number;
   onChangeHub: (hubId: GlobalHubId) => void;
   onSelectRecipe: (id: string) => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
@@ -87,13 +93,21 @@ function loadSavedChefIds(): string[] {
 
 export function PartnersView({
   hub,
+  initialAudienceMode = 'host',
+  initialStudioTab = 'bookings',
+  initialChefId,
+  orderRefreshNonce = 0,
   onChangeHub,
   onSelectRecipe,
   onAddToCart,
   onAddItemsToMarket,
 }: PartnersViewProps) {
+  const initialChefMatch = initialChefId
+    ? CERTIFIED_PARTNERS.find((p) => p.id === initialChefId)
+    : undefined;
+
   // Primary audience separation: Consumer ("host") vs Partner OS ("studio")
-  const [audienceMode, setAudienceMode] = useState<'host' | 'studio'>('host');
+  const [audienceMode, setAudienceMode] = useState<'host' | 'studio'>(initialAudienceMode);
 
   // ========================================================
   // SURFACE 1: HOST A GATHERING (CONSUMER) STATE
@@ -110,9 +124,14 @@ export function PartnersView({
 
   // Verified local chefs marketplace filters, favorites & profile review panel
   const [chefFilter, setChefFilter] = useState<'all' | 'livefire' | 'large' | 'plant' | 'saved'>('all');
-  const [showAllHubChefs, setShowAllHubChefs] = useState(false);
+  const [showAllHubChefs, setShowAllHubChefs] = useState<boolean>(
+    Boolean(initialChefMatch && initialChefMatch.hubId !== hub.id)
+  );
   const [selectedChefId, setSelectedChefId] = useState<string>(
-    () => CERTIFIED_PARTNERS.find((p) => p.hubId === hub.id)?.id || CERTIFIED_PARTNERS[0].id
+    () =>
+      initialChefMatch?.id ||
+      CERTIFIED_PARTNERS.find((p) => p.hubId === hub.id)?.id ||
+      CERTIFIED_PARTNERS[0].id
   );
   const [savedChefIds, setSavedChefIds] = useState<string[]>(loadSavedChefIds);
   const [profileOpen, setProfileOpen] = useState(true);
@@ -159,11 +178,12 @@ export function PartnersView({
   // ========================================================
   // SURFACE 2: CHEF STUDIO (B2B PARTNER OS) STATE
   // ========================================================
-  const [studioTab, setStudioTab] = useState<'bookings' | 'wholesale' | 'kits' | 'kitchens' | 'tiers'>(
-    'bookings'
-  );
+  const [studioTab, setStudioTab] = useState<PartnerStudioTab>(initialStudioTab);
   const [studioChefId, setStudioChefId] = useState<string>(
-    () => CERTIFIED_PARTNERS.find((p) => p.hubId === hub.id)?.id || CERTIFIED_PARTNERS[0].id
+    () =>
+      initialChefMatch?.id ||
+      CERTIFIED_PARTNERS.find((p) => p.hubId === hub.id)?.id ||
+      CERTIFIED_PARTNERS[0].id
   );
   const [orders, setOrders] = useState<PartnerDispatchOrder[]>(LIVE_DISPATCH_ORDERS);
   const [ordersScope, setOrdersScope] = useState<'hub' | 'all'>('all');
@@ -195,7 +215,7 @@ export function PartnersView({
 
   useEffect(() => {
     void fetchDispatchQueue().then((liveOrders) => setOrders(liveOrders));
-  }, []);
+  }, [orderRefreshNonce]);
 
   const flashFeedback = (msg: string) => {
     setAddedFeedback(msg);
@@ -296,6 +316,32 @@ export function PartnersView({
         depositUsd: chargeTodayUsd,
       });
       setBookingReceipt(receipt);
+      if (serviceMode !== 'diy-bulk') {
+        if (receipt.persistedToBackend) {
+          void fetchDispatchQueue().then((liveOrders) => setOrders(liveOrders));
+        } else {
+          const bulkSlice = Math.round(totalGuestUsd * 0.30);
+          const opsSlice = Math.round(totalGuestUsd * 0.12);
+          setOrders((prev) => [
+            {
+              id: receipt.id,
+              eventName: `${hostName.trim() || 'Guest Host'} ${guests}-Guest ${playbook.title}`,
+              hubId: hub.id,
+              city: activeChef.city,
+              partnerName: activeChef.kitchenName,
+              guests,
+              playbookTitle: playbook.title,
+              eventDateLabel: `${eventDate} · ${arrivalTime}`,
+              stage: 'Bulk kit shipped',
+              orderTotalUsd: totalGuestUsd,
+              bulkSupplyRevenueUsd: bulkSlice,
+              platformFeeUsd: opsSlice,
+              partnerPayoutUsd: Math.max(0, totalGuestUsd - bulkSlice - opsSlice),
+            },
+            ...prev,
+          ]);
+        }
+      }
     } finally {
       setBookingSubmitting(false);
     }

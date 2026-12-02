@@ -38,8 +38,11 @@ import { DinnerClock } from '../../packages/core/src/utils/dinnerClock';
 
 interface DinnerClockViewProps {
   hub: GlobalHub;
+  isActive?: boolean;
   initialPresetId?: string;
+  initialDish?: { recipeId: string; guests: number; mode: 'kit' | 'scratch' };
   onSelectRecipe: (recipeId: string, guests: number, mode: 'kit' | 'scratch') => void;
+  onSelectKit?: (kitId: string) => void;
   onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onAddItemsToMarket: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
@@ -50,8 +53,11 @@ const LANE_COLORS = ['#d43e1c', '#2a8f63', '#c97a26', '#4a7ba7'];
 
 export function DinnerClockView({
   hub,
+  isActive = true,
   initialPresetId,
+  initialDish,
   onSelectRecipe,
+  onSelectKit,
   onStartTimer,
   onAddToCart,
   onAddItemsToMarket,
@@ -60,8 +66,20 @@ export function DinnerClockView({
   const initialPreset =
     DINNER_PRESETS.find((p) => p.id === initialPresetId) || DINNER_PRESETS[0];
 
-  const [selections, setSelections] = useState<DinnerDishSelection[]>(initialPreset.dishes);
-  const [guests, setGuests] = useState<number>(initialPreset.defaultGuests);
+  const [selections, setSelections] = useState<DinnerDishSelection[]>(() => {
+    if (!initialDish) return initialPreset.dishes;
+    const base = initialPreset.dishes;
+    if (base.some((d) => d.recipeId === initialDish.recipeId)) {
+      return base.map((d) =>
+        d.recipeId === initialDish.recipeId ? { ...d, mode: initialDish.mode } : d
+      );
+    }
+    return [
+      { recipeId: initialDish.recipeId, mode: initialDish.mode },
+      ...base.slice(0, 3),
+    ];
+  });
+  const [guests, setGuests] = useState<number>(initialDish?.guests || initialPreset.defaultGuests);
   const [serveTime, setServeTime] = useState<string>('19:00');
   const [addDishId, setAddDishId] = useState<string>('VD-026');
   const [selectedPhaseId, setSelectedPhaseId] = useState<string | null>(null);
@@ -221,8 +239,10 @@ export function DinnerClockView({
       ? Math.min(100, Math.max(0, ((totalClockSeconds - remainingSeconds) / totalClockSeconds) * 100))
       : 0;
 
+  const Wrapper = isActive ? 'main' : 'div';
+
   return (
-    <main className="page-top-offset">
+    <Wrapper className="page-top-offset">
       <div className="container" style={{ paddingBottom: '5rem' }}>
         <header style={{ marginBottom: '2rem' }}>
           <h1 className="section-heading" style={{ fontSize: 'clamp(2.2rem, 4vw, 3.4rem)' }}>
@@ -784,10 +804,33 @@ export function DinnerClockView({
                   {bundleProducts.map((product) => (
                     <li key={product.id} className="ingredient-row">
                       <div className="ingredient-main">
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontWeight: 600 }}>
-                          <Package size={15} className="text-accent" />
-                          {product.name}
-                        </span>
+                        {onSelectKit && product.category === 'Meal Kits' ? (
+                          <button
+                            type="button"
+                            onClick={() => onSelectKit(product.id)}
+                            style={{
+                              border: 0,
+                              background: 'transparent',
+                              padding: 0,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.45rem',
+                              fontWeight: 600,
+                              color: 'var(--text-primary)',
+                              textDecoration: 'underline',
+                              textUnderlineOffset: '3px',
+                              textDecorationColor: 'var(--border-strong)',
+                            }}
+                          >
+                            <Package size={15} className="text-accent" />
+                            {product.name}
+                          </button>
+                        ) : (
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontWeight: 600 }}>
+                            <Package size={15} className="text-accent" />
+                            {product.name}
+                          </span>
+                        )}
                         <span className="product-price">{formatHubPrice(product.priceUsd, hub)}</span>
                       </div>
                       <span className="meta-line">{product.timeSavedLabel || product.servingsOrSize}</span>
@@ -874,6 +917,6 @@ export function DinnerClockView({
           </section>
         </div>
       </div>
-    </main>
+    </Wrapper>
   );
 }

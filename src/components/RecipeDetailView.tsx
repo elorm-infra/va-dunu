@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Check,
   ChefHat,
+  Clock,
   Flame,
   Package,
   Printer,
@@ -41,11 +42,13 @@ interface RecipeDetailViewProps {
     unitSystem: 'us' | 'metric',
     prepMode: 'scratch' | 'kit'
   ) => void;
+  onAddToDinnerClock?: (recipeId: string, guests: number, mode: 'kit' | 'scratch') => void;
   onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
   onAddItemsToMarket: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onOrderGroceries: (req: GroceryOrderRequest) => void;
   onSelectKit?: (kitId: string) => void;
+  onOpenForgeShop?: (forgeSku?: string) => void;
   savedCookLog?: CookLogEntry;
   onSaveCookLog: (entry: CookLogEntry) => void;
 }
@@ -58,11 +61,13 @@ export function RecipeDetailView({
   onBack,
   onSelectRecipe,
   onLaunchCookMode,
+  onAddToDinnerClock,
   onStartTimer,
   onAddItemsToMarket,
   onAddToCart,
   onOrderGroceries,
   onSelectKit,
+  onOpenForgeShop,
   savedCookLog,
   onSaveCookLog,
 }: RecipeDetailViewProps) {
@@ -77,11 +82,15 @@ export function RecipeDetailView({
   const [addedToMarket, setAddedToMarket] = useState(false);
   const [activeTab, setActiveTab] = useState<'failures' | 'storage' | 'research' | 'log'>('failures');
 
-  // Personal cook log state
-  const [rating, setRating] = useState(savedCookLog?.rating || 5);
-  const [notes, setNotes] = useState(savedCookLog?.notes || '');
-  const [verdict, setVerdict] = useState<CookLogEntry['verdict']>(savedCookLog?.verdict || 'Saved');
+  // Personal cook log state (draft overrides async server-hydrated savedCookLog seamlessly)
+  const [draftRating, setDraftRating] = useState<number | null>(null);
+  const [draftNotes, setDraftNotes] = useState<string | null>(null);
+  const [draftVerdict, setDraftVerdict] = useState<CookLogEntry['verdict'] | null>(null);
   const [logSaved, setLogSaved] = useState(false);
+
+  const rating = draftRating ?? savedCookLog?.rating ?? 5;
+  const notes = draftNotes ?? savedCookLog?.notes ?? '';
+  const verdict = draftVerdict ?? savedCookLog?.verdict ?? 'Saved';
 
   const scale = useMemo(() => guests / recipe.baseServings, [guests, recipe.baseServings]);
   const isKitMode = prepMode === 'kit' && Boolean(recipe.kitMode);
@@ -258,6 +267,17 @@ export function RecipeDetailView({
                     ? 'Add fresh items to list'
                     : 'Add ingredients to list'}
               </button>
+
+              {onAddToDinnerClock && (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => onAddToDinnerClock(recipe.id, guests, isKitMode ? 'kit' : 'scratch')}
+                >
+                  <Clock size={15} />
+                  Add to dinner clock
+                </button>
+              )}
 
               <button type="button" className="btn-secondary" onClick={() => window.print()}>
                 <Printer size={15} />
@@ -542,44 +562,70 @@ export function RecipeDetailView({
                   Matched Va Dunu kits and cookware
                 </h3>
                 <div style={{ display: 'grid', gap: '0.9rem' }}>
-                  {recommendedProducts.map((prod) => (
-                    <div
-                      key={prod.id}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        gap: '0.75rem',
-                        paddingBottom: '0.85rem',
-                        borderBottom: '1px solid var(--border-subtle)',
-                      }}
-                    >
-                      <div>
-                        <div style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>{prod.name}</div>
-                        <div className="meta-line">
-                          {prod.category} · {formatHubPrice(prod.priceUsd, hub)}
+                  {recommendedProducts.map((prod) => {
+                    const isKit = prod.category === 'Meal Kits';
+                    const isGear = prod.category === 'Cookware';
+                    return (
+                      <div
+                        key={prod.id}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: '0.75rem',
+                          paddingBottom: '0.85rem',
+                          borderBottom: '1px solid var(--border-subtle)',
+                        }}
+                      >
+                        <div>
+                          <div style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>{prod.name}</div>
+                          <div className="meta-line">
+                            {prod.category} · {formatHubPrice(prod.priceUsd, hub)}
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', gap: '0.45rem', flexShrink: 0 }}>
+                          {isKit && onSelectKit && (
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              style={{ height: '34px', padding: '0 0.75rem' }}
+                              onClick={() => onSelectKit(prod.id)}
+                            >
+                              Unbox
+                            </button>
+                          )}
+                          {isGear && onOpenForgeShop && (
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              style={{ height: '34px', padding: '0 0.75rem' }}
+                              onClick={() => onOpenForgeShop()}
+                            >
+                              Forge
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            style={{ height: '34px', padding: '0 0.8rem' }}
+                            onClick={() =>
+                              onAddToCart({
+                                productId: prod.id,
+                                name: prod.name,
+                                category: prod.category,
+                                variantLabel: prod.servingsOrSize,
+                                unitPriceUsd: prod.priceUsd,
+                                quantity: 1,
+                                image: prod.image,
+                              })
+                            }
+                          >
+                            Add
+                          </button>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        style={{ height: '34px', padding: '0 0.8rem' }}
-                        onClick={() =>
-                          onAddToCart({
-                            productId: prod.id,
-                            name: prod.name,
-                            category: prod.category,
-                            variantLabel: prod.servingsOrSize,
-                            unitPriceUsd: prod.priceUsd,
-                            quantity: 1,
-                            image: prod.image,
-                          })
-                        }
-                      >
-                        Add
-                      </button>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -794,7 +840,7 @@ export function RecipeDetailView({
                     min={1}
                     max={5}
                     value={rating}
-                    onChange={(e) => setRating(Number(e.target.value))}
+                    onChange={(e) => setDraftRating(Number(e.target.value))}
                     style={{ accentColor: 'var(--accent)' }}
                   />
                   <strong className="tabular text-accent">{rating} / 5</strong>
@@ -808,7 +854,7 @@ export function RecipeDetailView({
                   className="search-input"
                   style={{ height: 'auto', padding: '0.75rem' }}
                   value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
+                  onChange={(e) => setDraftNotes(e.target.value)}
                   placeholder="Record notes for your next cook..."
                 />
               </label>
@@ -820,7 +866,7 @@ export function RecipeDetailView({
                       key={v}
                       type="button"
                       className={`segmented-option ${verdict === v ? 'active' : ''}`}
-                      onClick={() => setVerdict(v)}
+                      onClick={() => setDraftVerdict(v)}
                     >
                       {v}
                     </button>

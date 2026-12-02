@@ -77,6 +77,16 @@ const LOCAL_LID_BATCHES: QrBatchRecord[] = [
     fresh_date: 'Best through Oct 2027',
     heat_profile: 'Warm Savory Mild',
   },
+  {
+    code: 'VD-SUP-2622',
+    product_id: 'KIT-SOUPS',
+    recipe_id: 'VD-022',
+    default_guests: 6,
+    origin_trace: 'Single-origin Ghanaian palm nut cream, stone-milled roasted groundnut paste & whole prekese pods',
+    packed_at_hub: 'Double-pot ambient box · Eliminates palm fruit pounding',
+    fresh_date: 'Best through Dec 2027',
+    heat_profile: 'Rich Aromatic Mild + Scotch Bonnet Sachet',
+  },
 ];
 
 function extractCodeFromQrPayload(raw: string): string {
@@ -408,7 +418,7 @@ export default function ScanBoxKitScreen() {
               />
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <AdaptiveButton
-                  label="View Full Recipe"
+                  label="View Recipe"
                   variant="secondary"
                   style={{ flex: 1 }}
                   fullWidth
@@ -423,15 +433,30 @@ export default function ScanBoxKitScreen() {
                     });
                   }}
                 />
-                <AdaptiveButton
-                  label="Scan Another"
-                  variant="ghost"
-                  onPress={() => {
-                    setVerifiedBatch(null);
-                    setScanLocked(false);
-                  }}
-                />
+                {matchedProduct && matchedProduct.category === 'Meal Kits' && (
+                  <AdaptiveButton
+                    label="Unbox Kit"
+                    variant="secondary"
+                    style={{ flex: 1 }}
+                    fullWidth
+                    onPress={() => {
+                      router.replace({
+                        pathname: '/kit/[id]',
+                        params: { id: matchedProduct.id },
+                      });
+                    }}
+                  />
+                )}
               </View>
+              <AdaptiveButton
+                label="Scan Another Lid"
+                variant="ghost"
+                fullWidth
+                onPress={() => {
+                  setVerifiedBatch(null);
+                  setScanLocked(false);
+                }}
+              />
             </View>
           </AdaptiveCard>
         )}

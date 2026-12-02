@@ -25,6 +25,12 @@ const {
   BRANDED_FRESHNESS_KITS,
   COMMISSARY_KITCHENS,
   MEAL_KITS,
+  HUB_BY_ID,
+  DINNER_PRESETS,
+  GHANA_REGIONS,
+  INGREDIENT_TRAILS,
+  PANTRY_INGREDIENTS,
+  getProvidersForHub,
   getKitTier,
   getScaledKitComponents,
   computeKitPriceUsd,
@@ -280,6 +286,95 @@ test('every meal kit defines live-scaled Table/Gathering/Feast tiers, unboxing c
   assert.equal(complete.bundlePriceUsd, Math.round(102 * 0.85));
   assert.equal(complete.freeShippingUnlocked, true);
   assert.ok(complete.savingsUsd >= 15);
+});
+
+test('cross-platform referential integrity across Recipes, Kits, Forge, Dinner Clock, Atlas, Pantry, and Partners', () => {
+  const forgeSkus = new Set(FORGE_HARDWARE.map((f) => f.sku));
+
+  // 1. Every recipe's kitProductId, recommendedProductIds, and pairings must resolve
+  for (const recipe of ALL_RECIPES) {
+    if (recipe.kitMode) {
+      assert.ok(
+        PRODUCT_BY_ID[recipe.kitMode.kitProductId],
+        `Recipe ${recipe.id} references missing kitProductId ${recipe.kitMode.kitProductId}`
+      );
+    }
+    for (const prodId of recipe.recommendedProductIds || []) {
+      assert.ok(
+        PRODUCT_BY_ID[prodId],
+        `Recipe ${recipe.id} references missing recommendedProductId ${prodId}`
+      );
+    }
+    for (const pairId of recipe.pairings || []) {
+      assert.ok(
+        RECIPE_BY_ID[pairId],
+        `Recipe ${recipe.id} references missing pairing ${pairId}`
+      );
+    }
+  }
+
+  // 2. Every Meal Kit's linkedRecipeIds must resolve and have a valid primary recipe
+  for (const kit of MEAL_KITS) {
+    assert.ok(kit.linkedRecipeIds.length > 0, `Kit ${kit.id} must link at least one recipe`);
+    for (const rId of kit.linkedRecipeIds) {
+      assert.ok(RECIPE_BY_ID[rId], `Kit ${kit.id} references missing recipe ${rId}`);
+    }
+  }
+
+  // 3. Every Dinner Clock preset dish must resolve
+  for (const preset of DINNER_PRESETS) {
+    assert.ok(preset.dishes.length >= 2, `Dinner preset ${preset.id} must have >= 2 dishes`);
+    for (const d of preset.dishes) {
+      assert.ok(RECIPE_BY_ID[d.recipeId], `Dinner preset ${preset.id} references missing recipe ${d.recipeId}`);
+    }
+  }
+
+  // 4. Every Hosting Playbook menu item recipeId must resolve
+  for (const pb of HOSTING_PLAYBOOKS) {
+    assert.ok(pb.menu.length >= 3, `Playbook ${pb.id} must have >= 3 menu items`);
+    for (const item of pb.menu) {
+      if (item.recipeId) {
+        assert.ok(RECIPE_BY_ID[item.recipeId], `Playbook ${pb.id} references missing recipe ${item.recipeId}`);
+      }
+    }
+  }
+
+  // 5. Every Pantry equipment forgeSku and Atlas region vessel forgeSku must resolve in FORGE_HARDWARE
+  for (const eq of KITCHEN_EQUIPMENT) {
+    if (eq.forgeSku) {
+      assert.ok(forgeSkus.has(eq.forgeSku), `Equipment ${eq.name} references unknown forgeSku ${eq.forgeSku}`);
+    }
+  }
+  for (const region of GHANA_REGIONS) {
+    if (region.signatureVessel?.forgeSku) {
+      assert.ok(
+        forgeSkus.has(region.signatureVessel.forgeSku),
+        `Region ${region.id} references unknown forgeSku ${region.signatureVessel.forgeSku}`
+      );
+    }
+  }
+
+  // 6. Every Atlas spice trail recipeId and Pantry ingredient recipeId must resolve
+  for (const trail of INGREDIENT_TRAILS) {
+    assert.ok(RECIPE_BY_ID[trail.recipeId], `Spice trail ${trail.id} references missing recipe ${trail.recipeId}`);
+  }
+  for (const ing of PANTRY_INGREDIENTS) {
+    for (const rId of ing.usedInRecipeIds || []) {
+      assert.ok(RECIPE_BY_ID[rId], `Pantry ingredient ${ing.name} references missing recipe ${rId}`);
+    }
+  }
+
+  // 7. Every Partner & Commissary hubId resolves and every Global Hub has grocery providers
+  for (const p of CERTIFIED_PARTNERS) {
+    assert.ok(HUB_BY_ID[p.hubId], `Partner ${p.id} references unknown hub ${p.hubId}`);
+  }
+  for (const k of COMMISSARY_KITCHENS) {
+    assert.ok(HUB_BY_ID[k.hubId], `Commissary ${k.id} references unknown hub ${k.hubId}`);
+  }
+  for (const hub of GLOBAL_HUBS) {
+    const providers = getProvidersForHub(hub.id);
+    assert.ok(providers.length >= 1, `Hub ${hub.id} must have at least one grocery provider`);
+  }
 });
 
 

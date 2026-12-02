@@ -20,12 +20,14 @@ interface KitchenDockProps {
   onResetTimer: (id: string) => void;
   onRemoveTimer: (id: string) => void;
   drawerOpen: boolean;
-  initialDrawerTab: 'cart' | 'market';
+  activeDrawerTab: 'cart' | 'market';
+  onChangeDrawerTab: (tab: 'cart' | 'market') => void;
   onCloseDrawer: () => void;
   cartItems: CartItem[];
   onUpdateCartQty: (id: string, delta: number) => void;
   onRemoveCartItem: (id: string) => void;
   onClearCart: () => void;
+  onOrderPlaced?: (confirmation: OrderConfirmation) => void;
   marketItems: ShoppingItem[];
   onToggleMarketItem: (id: string) => void;
   onRemoveMarketItem: (id: string) => void;
@@ -48,12 +50,14 @@ export function KitchenDock({
   onResetTimer,
   onRemoveTimer,
   drawerOpen,
-  initialDrawerTab,
+  activeDrawerTab,
+  onChangeDrawerTab,
   onCloseDrawer,
   cartItems,
   onUpdateCartQty,
   onRemoveCartItem,
   onClearCart,
+  onOrderPlaced,
   marketItems,
   onToggleMarketItem,
   onRemoveMarketItem,
@@ -61,7 +65,8 @@ export function KitchenDock({
   onClearAllMarket,
   onOrderGroceries,
 }: KitchenDockProps) {
-  const [tab, setTab] = useState<'cart' | 'market'>(initialDrawerTab);
+  const tab = activeDrawerTab;
+  const setTab = onChangeDrawerTab;
   const [copied, setCopied] = useState(false);
   const [checkingOut, setCheckingOut] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState<OrderConfirmation | null>(null);
@@ -70,6 +75,7 @@ export function KitchenDock({
   const shippingUsd =
     subtotalUsd === 0 || subtotalUsd >= hub.freeShippingUsd ? 0 : hub.shippingFlatUsd;
   const totalUsd = subtotalUsd + shippingUsd;
+  const showOrderConfirmation = Boolean(orderPlaced && (cartItems.length === 0 || !orderPlaced.persistedToBackend));
 
   const handleCopyMarket = () => {
     const lines: string[] = [`VA DUNU FRESH MARKET LIST (${hub.name})`, ''];
@@ -98,7 +104,10 @@ export function KitchenDock({
         shippingUsd,
       });
       setOrderPlaced(confirmation);
-      if (confirmation.persistedToBackend) onClearCart();
+      if (confirmation.persistedToBackend) {
+        onClearCart();
+        onOrderPlaced?.(confirmation);
+      }
     } finally {
       setCheckingOut(false);
     }
@@ -227,7 +236,7 @@ export function KitchenDock({
                     Fulfillment hub: <strong>{hub.name}</strong> ({hub.leadTimeLabel})
                   </div>
 
-                  {orderPlaced ? (
+                  {showOrderConfirmation && orderPlaced ? (
                     <div
                       style={{
                         padding: '1.5rem',
@@ -331,7 +340,7 @@ export function KitchenDock({
                   )}
                 </div>
 
-                {cartItems.length > 0 && !orderPlaced && (
+                {cartItems.length > 0 && !showOrderConfirmation && (
                   <div className="drawer-footer">
                     <div style={{ display: 'grid', gap: '0.35rem', marginBottom: '1rem', fontSize: 'var(--text-sm)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>

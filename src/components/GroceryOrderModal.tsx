@@ -43,6 +43,7 @@ interface GroceryOrderModalProps {
   hub: GlobalHub;
   request: GroceryOrderRequest;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
+  onSelectKit?: (kitId: string) => void;
   onClose: () => void;
 }
 
@@ -50,6 +51,7 @@ export function GroceryOrderModal({
   hub,
   request,
   onAddToCart,
+  onSelectKit,
   onClose,
 }: GroceryOrderModalProps) {
   const providers = useMemo(() => getProvidersForHub(hub.id), [hub.id]);
@@ -198,7 +200,7 @@ export function GroceryOrderModal({
           </div>
 
           <div className="meta-line">
-            {activeProvider.integrationMode} · {activeProvider.deliveryEta}
+            {activeProvider.deliveryEta} · {activeProvider.retailersLabel}
           </div>
         </div>
 
@@ -267,14 +269,11 @@ export function GroceryOrderModal({
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#45b37c', fontWeight: 700, fontSize: 'var(--text-sm)' }}>
                   <ShieldCheck size={15} />
                   {handoff.idpMode === 'live_instacart_idp'
-                    ? 'Live Instacart Marketplace Recipe Page generated'
-                    : handoff.persistedToBackend
-                      ? `${handoff.providerName} cart payload validated & logged to SQLite`
-                      : `${handoff.providerName} shoppable cart ready`}
+                    ? 'Live Instacart shoppable cart ready'
+                    : `${handoff.providerName} shoppable cart ready`}
                 </div>
                 <div className="tabular" style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)', marginTop: '0.3rem' }}>
-                  Ref: <strong style={{ color: '#f6f6f2' }}>{handoff.id}</strong> · {handoff.itemCount} items · Est. Va Dunu affiliate rev:{' '}
-                  <strong style={{ color: '#45b37c' }}>{formatHubPrice(handoff.affiliateEstUsd, hub)}</strong>
+                  Ref: <strong style={{ color: '#f6f6f2' }}>{handoff.id}</strong> · {handoff.itemCount} fresh items mapped for {hub.name}
                 </div>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem', marginTop: '0.85rem' }}>
@@ -295,7 +294,7 @@ export function GroceryOrderModal({
                     onClick={() => setShowPayload((v) => !v)}
                   >
                     <Code2 size={14} />
-                    {showPayload ? 'Hide IDP JSON' : 'Inspect IDP payload'}
+                    {showPayload ? 'Hide cart payload' : 'View cart payload'}
                   </button>
                 </div>
 
@@ -320,8 +319,7 @@ export function GroceryOrderModal({
                     : `Send ${activeSupermarketItems.length} fresh items to ${activeProvider.name}`}
                 </button>
                 <div className="meta-line" style={{ fontSize: '0.8125rem' }}>
-                  {activeProvider.affiliateProgram} · Est. affiliate capture ~
-                  {formatHubPrice(Math.max(1, Math.round(estimatedActiveUsd * 0.03)), hub)}
+                  Paid partner link · Fulfilled by {activeProvider.name}. Va Dunu may earn a commission on completed orders at no extra cost to you.
                 </div>
               </div>
             )}
@@ -347,6 +345,7 @@ export function GroceryOrderModal({
             <div style={{ display: 'grid', gap: '0.75rem', marginTop: '1rem' }}>
               {split.recommendedVaDunuProducts.map(({ product, reason }) => {
                 const added = Boolean(addedSpecialtyIds[product.id]);
+                const isKit = product.category === 'Meal Kits';
                 return (
                   <div
                     key={product.id}
@@ -368,7 +367,7 @@ export function GroceryOrderModal({
                     <div style={{ fontSize: '0.8125rem', color: 'var(--text-on-forest-muted)' }}>
                       {reason}
                     </div>
-                    <div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                       <button
                         type="button"
                         className="btn-secondary"
@@ -383,6 +382,24 @@ export function GroceryOrderModal({
                         {added ? <Check size={14} /> : <ShoppingBag size={14} />}
                         {added ? 'Added to Va Dunu bag' : 'Add to Va Dunu bag'}
                       </button>
+                      {isKit && onSelectKit && (
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          style={{
+                            height: '32px',
+                            padding: '0 0.75rem',
+                            borderColor: 'var(--border-on-forest)',
+                            color: '#f6f6f2',
+                          }}
+                          onClick={() => {
+                            onClose();
+                            onSelectKit(product.id);
+                          }}
+                        >
+                          See what’s inside
+                        </button>
+                      )}
                     </div>
                   </div>
                 );

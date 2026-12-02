@@ -11,6 +11,7 @@ interface BoxScannerModalProps {
   hub: GlobalHub;
   onClose: () => void;
   onLaunchBoxCook: (recipeId: string, guests: number) => void;
+  onSelectKit?: (kitId: string) => void;
 }
 
 interface BoxBatch {
@@ -76,9 +77,19 @@ const SAMPLE_BATCHES: BoxBatch[] = [
     freshDate: 'Best through Oct 2027',
     heatProfile: 'Warm Savory Mild',
   },
+  {
+    code: 'VD-SUP-2622',
+    productId: 'KIT-SOUPS',
+    recipeId: 'VD-022',
+    defaultGuests: 6,
+    originTrace: 'Single-origin Ghanaian palm nut cream, stone-milled roasted groundnut paste & whole prekese pods',
+    packedAtHub: 'Double-pot ambient box · Eliminates palm fruit pounding',
+    freshDate: 'Best through Dec 2027',
+    heatProfile: 'Rich Aromatic Mild + Scotch Bonnet Sachet',
+  },
 ];
 
-export function BoxScannerModal({ hub, onClose, onLaunchBoxCook }: BoxScannerModalProps) {
+export function BoxScannerModal({ hub, onClose, onLaunchBoxCook, onSelectKit }: BoxScannerModalProps) {
   const [scanMode, setScanMode] = useState<'batch' | 'camera'>('batch');
   const [selectedBatch, setSelectedBatch] = useState<BoxBatch>(SAMPLE_BATCHES[0]);
   const [manualInput, setManualInput] = useState('');
@@ -413,20 +424,37 @@ export function BoxScannerModal({ hub, onClose, onLaunchBoxCook }: BoxScannerMod
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  className="btn-primary"
-                  style={{ width: '100%' }}
-                  onClick={() => {
-                    stopCamera();
-                    onLaunchBoxCook(recipe.id, guests);
-                    onClose();
-                  }}
-                >
-                  <Check size={16} />
-                  Unlock {recipe.kitMode?.expressMinutes || recipe.totalMinutes}-min express cook OS
-                  <ArrowRight size={16} />
-                </button>
+                <div style={{ display: 'grid', gap: '0.55rem' }}>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    style={{ width: '100%' }}
+                    onClick={() => {
+                      stopCamera();
+                      onLaunchBoxCook(recipe.id, guests);
+                      onClose();
+                    }}
+                  >
+                    <Check size={16} />
+                    Unlock {recipe.kitMode?.expressMinutes || recipe.totalMinutes}-min express cook OS
+                    <ArrowRight size={16} />
+                  </button>
+                  {onSelectKit && (
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      style={{ width: '100%' }}
+                      onClick={() => {
+                        stopCamera();
+                        onClose();
+                        onSelectKit(product.id);
+                      }}
+                    >
+                      <Package size={15} />
+                      View full box unboxing &amp; reorder sizes
+                    </button>
+                  )}
+                </div>
               </>
             )}
           </div>

@@ -221,23 +221,21 @@ export function initDatabase() {
     }
   }
 
-  // Seed authentic QR batch provenance codes if empty
-  const qrCount = db.prepare('SELECT COUNT(*) as c FROM qr_batches').get().c;
-  if (qrCount === 0) {
-    const insertQr = db.prepare(`
-      INSERT INTO qr_batches (code, product_id, recipe_id, default_guests, origin_trace, packed_at_hub, fresh_date, heat_profile)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-    const seedQr = [
-      ['VD-JLF-2604', 'KIT-JOLLOF', 'VD-009', 6, 'Volta shallots, plum tomato reduction & aged Golden Sella basmati', 'Ambient retort sealed · Ready for 45-min express cook', 'Best through Aug 2027', 'House Medium Scotch Bonnet'],
-      ['VD-WKY-2611', 'KIT-WAAKYE', 'VD-010', 6, 'Northern Ghana sun-dried sorghum leaves, black-eyed peas & roasted cassava gari', 'Ambient sealed · Ready for 50-min express cook', 'Best through Nov 2027', 'House Medium + Mahogany Shito jar'],
-      ['VD-CHX-2619', 'KIT-CHICHINGA', 'VD-031', 8, 'Tamale roasted groundnut suya crust, smoked hwentia & ruby hibiscus concentrate', 'Fire kit sealed · Ready for 30-min live grill', 'Best through Jun 2027', 'Smoky Peanut-Ginger Medium'],
-      ['VD-BNK-2608', 'KIT-BANKU', 'VD-015', 4, '2:1 calibrated fermented corn-cassava flour & coastal kpakpo herb paste', 'Ambient sealed · Saves 3 days fermentation', 'Best through Sep 2027', 'Coastal Aromatic Mild-Medium'],
-      ['VD-RDR-2614', 'KIT-REDRED', 'VD-012', 6, 'Single-origin Volta Zomi red palm oil, quick-cook cowpeas & toasted gari', '100% plant-based · Ready for 35-min express cook', 'Best through Oct 2027', 'Warm Savory Mild'],
-    ];
-    for (const row of seedQr) {
-      insertQr.run(...row);
-    }
+  // Seed authentic QR batch provenance codes idempotently across all 6 Meal Kits
+  const insertQr = db.prepare(`
+    INSERT OR IGNORE INTO qr_batches (code, product_id, recipe_id, default_guests, origin_trace, packed_at_hub, fresh_date, heat_profile)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const seedQr = [
+    ['VD-JLF-2604', 'KIT-JOLLOF', 'VD-009', 6, 'Volta shallots, plum tomato reduction & aged Golden Sella basmati', 'Ambient retort sealed · Ready for 45-min express cook', 'Best through Aug 2027', 'House Medium Scotch Bonnet'],
+    ['VD-WKY-2611', 'KIT-WAAKYE', 'VD-010', 6, 'Northern Ghana sun-dried sorghum leaves, black-eyed peas & roasted cassava gari', 'Ambient sealed · Ready for 50-min express cook', 'Best through Nov 2027', 'House Medium + Mahogany Shito jar'],
+    ['VD-CHX-2619', 'KIT-CHICHINGA', 'VD-031', 8, 'Tamale roasted groundnut suya crust, smoked hwentia & ruby hibiscus concentrate', 'Fire kit sealed · Ready for 30-min live grill', 'Best through Jun 2027', 'Smoky Peanut-Ginger Medium'],
+    ['VD-BNK-2608', 'KIT-BANKU', 'VD-015', 4, '2:1 calibrated fermented corn-cassava flour & coastal kpakpo herb paste', 'Ambient sealed · Saves 3 days fermentation', 'Best through Sep 2027', 'Coastal Aromatic Mild-Medium'],
+    ['VD-RDR-2614', 'KIT-REDRED', 'VD-012', 6, 'Single-origin Volta Zomi red palm oil, quick-cook cowpeas & toasted gari', '100% plant-based · Ready for 35-min express cook', 'Best through Oct 2027', 'Warm Savory Mild'],
+    ['VD-SUP-2622', 'KIT-SOUPS', 'VD-022', 6, 'Single-origin Ghanaian palm nut cream, stone-milled roasted groundnut paste & whole prekese pods', 'Double-pot ambient box · Eliminates palm fruit pounding', 'Best through Dec 2027', 'Rich Aromatic Mild + Scotch Bonnet Sachet'],
+  ];
+  for (const row of seedQr) {
+    insertQr.run(...row);
   }
 }
 

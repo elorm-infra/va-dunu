@@ -506,29 +506,42 @@ export default function GroceryOrderSheetScreen() {
                     </Text>
                   </View>
 
-                  <AdaptiveButton
-                    label={added ? 'Added to Va Dunu Bag' : 'Add to Va Dunu Bag'}
-                    variant={added ? 'secondary' : 'forest'}
-                    fullWidth
-                    icon={
-                      <Ionicons
-                        name={added ? 'checkmark' : 'bag-add-outline'}
-                        size={16}
-                        color={added ? t.fresh : '#FFFFFF'}
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <View style={{ flex: 1 }}>
+                      <AdaptiveButton
+                        label={added ? 'Added to Bag' : 'Add to Va Dunu Bag'}
+                        variant={added ? 'secondary' : 'forest'}
+                        fullWidth
+                        icon={
+                          <Ionicons
+                            name={added ? 'checkmark' : 'bag-add-outline'}
+                            size={16}
+                            color={added ? t.fresh : '#FFFFFF'}
+                          />
+                        }
+                        onPress={() => {
+                          addToCart({
+                            productId: product.id,
+                            name: product.name,
+                            category: product.category,
+                            unitPriceUsd: product.priceUsd,
+                            quantity: 1,
+                            variantLabel: product.servingsOrSize,
+                          });
+                          setAddedProducts((prev) => ({ ...prev, [product.id]: true }));
+                        }}
                       />
-                    }
-                    onPress={() => {
-                      addToCart({
-                        productId: product.id,
-                        name: product.name,
-                        category: product.category,
-                        unitPriceUsd: product.priceUsd,
-                        quantity: 1,
-                        variantLabel: product.servingsOrSize,
-                      });
-                      setAddedProducts((prev) => ({ ...prev, [product.id]: true }));
-                    }}
-                  />
+                    </View>
+                    {product.category === 'Meal Kits' && (
+                      <AdaptiveButton
+                        label="Unbox"
+                        variant="secondary"
+                        onPress={() =>
+                          router.push({ pathname: '/kit/[id]', params: { id: product.id } })
+                        }
+                      />
+                    )}
+                  </View>
                 </View>
               );
             })}

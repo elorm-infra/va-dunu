@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Clock, Globe, Package, QrCode, Search, UtensilsCrossed, X } from 'lucide-react';
+import { ChefHat, Clock, Flame, Globe, Package, QrCode, Search, UtensilsCrossed, X } from 'lucide-react';
 import { formatHubPrice, GLOBAL_HUBS, STORE_PRODUCTS } from '../data/commerce';
+import { FORGE_HARDWARE } from '../data/forge';
+import { CERTIFIED_PARTNERS } from '../data/partners';
 import { ALL_RECIPES } from '../data/recipes';
 import type { GlobalHub, GlobalHubId } from '../types/cookbook';
 import { DINNER_PRESETS } from '../utils/orchestrator';
@@ -11,6 +13,12 @@ interface CommandPaletteModalProps {
   onClose: () => void;
   onNavigate: (section: AppSection) => void;
   onSelectRecipe: (recipeId: string) => void;
+  onSelectKit: (kitId: string) => void;
+  onOpenShopTarget: (tab: 'kits' | 'bundle' | 'pantry' | 'forge', forgeSku?: string) => void;
+  onOpenPartnersTarget: (
+    mode: 'host' | 'studio',
+    options?: { studioTab?: 'bookings' | 'wholesale' | 'kits' | 'kitchens' | 'tiers'; chefId?: string }
+  ) => void;
   onChangeHub: (hubId: GlobalHubId) => void;
   onOpenScanner: () => void;
   onLoadDinnerPreset: (presetId: string) => void;
@@ -19,8 +27,10 @@ interface CommandPaletteModalProps {
 export function CommandPaletteModal({
   hub,
   onClose,
-  onNavigate,
   onSelectRecipe,
+  onSelectKit,
+  onOpenShopTarget,
+  onOpenPartnersTarget,
   onChangeHub,
   onOpenScanner,
   onLoadDinnerPreset,
@@ -51,12 +61,37 @@ export function CommandPaletteModal({
   }, [q]);
 
   const matchingProducts = useMemo(() => {
-    if (!q) return STORE_PRODUCTS.slice(0, 3);
+    if (!q) return STORE_PRODUCTS.slice(0, 4);
     return STORE_PRODUCTS.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
         p.category.toLowerCase().includes(q) ||
-        p.tagline.toLowerCase().includes(q)
+        p.tagline.toLowerCase().includes(q) ||
+        p.whatsInside.some((w) => w.toLowerCase().includes(q))
+    ).slice(0, 5);
+  }, [q]);
+
+  const matchingForge = useMemo(() => {
+    if (!q) return [];
+    return FORGE_HARDWARE.filter(
+      (f) =>
+        f.name.toLowerCase().includes(q) ||
+        f.sku.toLowerCase().includes(q) ||
+        f.category.toLowerCase().includes(q) ||
+        f.subtitle.toLowerCase().includes(q)
+    ).slice(0, 3);
+  }, [q]);
+
+  const matchingChefs = useMemo(() => {
+    if (!q) return [];
+    return CERTIFIED_PARTNERS.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.kitchenName.toLowerCase().includes(q) ||
+        c.city.toLowerCase().includes(q) ||
+        c.neighborhood.toLowerCase().includes(q) ||
+        c.specialty.toLowerCase().includes(q) ||
+        c.bio.toLowerCase().includes(q)
     ).slice(0, 4);
   }, [q]);
 
@@ -96,7 +131,7 @@ export function CommandPaletteModal({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Jump to any Ghanaian dish, kit, cookware, Sydney hub, or dinner clock..."
+            placeholder="Jump to any dish, meal kit, Forge cookware, verified chef, or hub..."
             style={{
               flex: 1,
               border: 0,
@@ -132,6 +167,34 @@ export function CommandPaletteModal({
                     <strong>Scan Va Dunu Box Kit QR code</strong>
                   </span>
                   <span className="meta-line">Instant express timers</span>
+                </button>
+                <button
+                  type="button"
+                  className="cmd-row"
+                  onClick={() => {
+                    onOpenShopTarget('bundle');
+                    onClose();
+                  }}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
+                    <Package size={15} className="text-accent" />
+                    <strong>Build a 3-Box Ghana Feast Bundle</strong>
+                  </span>
+                  <span className="meta-line">Save 15% + free shipping</span>
+                </button>
+                <button
+                  type="button"
+                  className="cmd-row"
+                  onClick={() => {
+                    onOpenPartnersTarget('studio', { studioTab: 'wholesale' });
+                    onClose();
+                  }}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
+                    <ChefHat size={15} className="text-accent" />
+                    <strong>Open Chef Studio (Wholesale, Kits &amp; Kitchens)</strong>
+                  </span>
+                  <span className="meta-line">Partner OS</span>
                 </button>
                 {DINNER_PRESETS.slice(0, 2).map((preset) => (
                   <button
@@ -185,11 +248,11 @@ export function CommandPaletteModal({
             </div>
           )}
 
-          {/* Kits & Cookware */}
+          {/* Kits & Pantry Bases */}
           {matchingProducts.length > 0 && (
             <div>
               <div className="meta-line" style={{ fontWeight: 600, marginBottom: '0.5rem' }}>
-                Box kits, pantry bases &amp; cookware
+                Meal kits &amp; pantry bases
               </div>
               <div style={{ display: 'grid', gap: '0.3rem' }}>
                 {matchingProducts.map((p) => (
@@ -198,15 +261,79 @@ export function CommandPaletteModal({
                     type="button"
                     className="cmd-row"
                     onClick={() => {
-                      onNavigate('shop');
+                      if (p.category === 'Meal Kits') {
+                        onSelectKit(p.id);
+                      } else if (p.category === 'Pantry Bases') {
+                        onOpenShopTarget('pantry');
+                      } else {
+                        onOpenShopTarget('forge');
+                      }
                       onClose();
                     }}
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
                       <Package size={14} className="text-accent" />
                       <strong>{p.name}</strong>
+                      <span className="meta-line">{p.servingsOrSize}</span>
                     </span>
                     <span className="meta-line tabular">{formatHubPrice(p.priceUsd, hub)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Va Dunu Forge Hardware */}
+          {matchingForge.length > 0 && (
+            <div>
+              <div className="meta-line" style={{ fontWeight: 600, marginBottom: '0.5rem' }}>
+                Va Dunu Forge cookware
+              </div>
+              <div style={{ display: 'grid', gap: '0.3rem' }}>
+                {matchingForge.map((f) => (
+                  <button
+                    key={f.sku}
+                    type="button"
+                    className="cmd-row"
+                    onClick={() => {
+                      onOpenShopTarget('forge', f.sku);
+                      onClose();
+                    }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
+                      <Flame size={14} className="text-accent" />
+                      <strong>{f.name}</strong>
+                    </span>
+                    <span className="meta-line tabular">{formatHubPrice(f.fullPriceUsd, hub)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Verified Ghanaian Chefs */}
+          {matchingChefs.length > 0 && (
+            <div>
+              <div className="meta-line" style={{ fontWeight: 600, marginBottom: '0.5rem' }}>
+                Verified Ghanaian chefs
+              </div>
+              <div style={{ display: 'grid', gap: '0.3rem' }}>
+                {matchingChefs.map((chef) => (
+                  <button
+                    key={chef.id}
+                    type="button"
+                    className="cmd-row"
+                    onClick={() => {
+                      onOpenPartnersTarget('host', { chefId: chef.id });
+                      onClose();
+                    }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
+                      <ChefHat size={14} className="text-accent" />
+                      <strong>{chef.kitchenName}</strong>
+                      <span className="meta-line">{chef.name} · {chef.city}</span>
+                    </span>
+                    <span className="meta-line tabular">★ {chef.rating.toFixed(1)}</span>
                   </button>
                 ))}
               </div>

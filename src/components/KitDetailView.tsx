@@ -47,6 +47,7 @@ interface KitDetailViewProps {
   onAddItemsToMarket: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
   onOrderGroceries: (req: GroceryOrderRequest) => void;
   onLaunchMeal: (recipeId: string, guests: number, mode: 'scratch' | 'kit') => void;
+  onOpenBundle?: () => void;
 }
 
 export function KitDetailView({
@@ -57,6 +58,7 @@ export function KitDetailView({
   onAddItemsToMarket,
   onOrderGroceries,
   onLaunchMeal,
+  onOpenBundle,
 }: KitDetailViewProps) {
   const details = product.kitDetails;
   const [sizeId, setSizeId] = useState<KitBoxSizeId>('table');
@@ -500,6 +502,17 @@ export function KitDetailView({
                   <QrCode size={15} />
                   Preview timed express cook flow
                   <ArrowRight size={15} />
+                </button>
+              )}
+
+              {onOpenBundle && (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  style={{ minHeight: '42px', height: 'auto', padding: '0.55rem 0.9rem', whiteSpace: 'normal', textAlign: 'center' }}
+                  onClick={onOpenBundle}
+                >
+                  Build a 3-Box Bundle (Save 15%)
                 </button>
               )}
             </div>
