@@ -50,12 +50,14 @@ function extractSampleRate(mimeType = '') {
 
 /**
  * Synthesizes expressive speech via Gemini 3.8 Flash TTS / Flash-Lite TTS.
+ * Separates literal transcript text from turn-level delivery style (`speechMetadata.style`)
+ * so stage directions are never spoken aloud.
  * Returns { audioBuffer: Buffer, contentType: string, model: string }.
  */
 export async function synthesizeGeminiSpeech({
   apiKey,
   text,
-  style = 'Speak warmly, calmly, and clearly as a Ghanaian home cook guiding a friend at the stove.',
+  style = 'warm, calm, encouraging home-cook guidance beside the stove',
   model = DEFAULT_TTS_MODEL,
   voiceName = DEFAULT_VOICE_NAME,
   voiceId = '',
@@ -70,27 +72,34 @@ export async function synthesizeGeminiSpeech({
     throw new Error('Text to synthesize cannot be empty.');
   }
 
-  const promptText = style ? `${style}\n\n${trimmedText}` : trimmedText;
-  const voiceConfig = voiceId
-    ? { voice: voiceId }
-    : { prebuiltVoiceConfig: { voiceName: voiceName || DEFAULT_VOICE_NAME } };
+  const part = style
+    ? { text: trimmedText, speechMetadata: { style } }
+    : { text: trimmedText };
+  const voiceRef = voiceId || voiceName || DEFAULT_VOICE_NAME;
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const res = await fetchImpl(endpoint, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
+    },
     body: JSON.stringify({
-      contents: [{ parts: [{ text: promptText }] }],
+      contents: [{ parts: [part] }],
       generationConfig: {
         responseModalities: ['AUDIO'],
-        speechConfig: { voiceConfig },
+        speechConfig: {
+          voiceConfig: {
+            voice: voiceRef,
+          },
+        },
       },
     }),
   });
 
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
-    throw new Error(`Gemini TTS request failed (${res.status}): ${errText.slice(0, 240)}`);
+    throw new Error(`Gemini TTS request failed (${res.status}): ${errText.slice(0, 280)}`);
   }
 
   const json = await res.json();
@@ -101,9 +110,14 @@ export async function synthesizeGeminiSpeech({
   }
 
   const rawBuf = Buffer.from(audioPart.inlineData.data, 'base64');
-  const mimeType = String(audioPart.inlineData.mimeType || 'audio/L16;codec=pcm;rate=24000');
+  const mimeType = String(audioPart.inlineData.mimeType || 'audio/wav');
+  const isAlreadyWav = rawBuf.length >= 12 && rawBuf.subarray(0, 4).toString('ascii') === 'RIFF';
 
-  // If Gemini returned raw PCM (audio/L16 or audio/pcm), wrap in a standard WAV container
+  if (isAlreadyWav) {
+    return { audioBuffer: rawBuf, contentType: 'audio/wav', model };
+  }
+
+  // If Gemini returned headerless PCM (audio/L16 or audio/pcm), wrap in a standard WAV container
   if (/pcm|l16/i.test(mimeType)) {
     const wavBuffer = pcmToWavBuffer(rawBuf, extractSampleRate(mimeType));
     return { audioBuffer: wavBuffer, contentType: 'audio/wav', model };
@@ -113,26 +127,36 @@ export async function synthesizeGeminiSpeech({
 }
 
 /**
- * Creates a reusable custom Va Dunu brand voice via Gemini 3.8 Voice Design (/v1beta/voices).
+ * Creates a reusable custom Va Dunu brand voice via Gemini 3.8 Voice Design (POST /v1beta/voices).
  */
 export async function designGeminiVoice({
   apiKey,
   prompt = VA_DUNU_VOICE_DESIGN_PROMPT,
-  sampleText = VA_DUNU_VOICE_DESIGN_SAMPLE,
+  displayName = 'Va Dunu Accra Chef',
+  gender = 'female',
+  baseVoice = '',
   fetchImpl = fetch,
 }) {
   if (!apiKey) throw new Error('GEMINI_API_KEY is required for Voice Design.');
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/voices?key=${encodeURIComponent(apiKey)}`;
+  const promptedPayload = baseVoice
+    ? { base_voice: baseVoice, input: prompt }
+    : { input: prompt };
+
+  const endpoint = 'https://generativelanguage.googleapis.com/v1beta/voices';
   const res = await fetchImpl(endpoint, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
+    },
     body: JSON.stringify({
+      store: true,
       voice: {
-        prompted: {
-          prompt,
-          sampleText,
-        },
+        type: 'prompted',
+        display_name: displayName,
+        gender,
+        prompted: promptedPayload,
       },
     }),
   });
@@ -143,8 +167,16 @@ export async function designGeminiVoice({
   }
 
   const json = await res.json();
-  const voiceId = json?.name || json?.id || json?.voice?.id || '';
-  const sampleBase64 = json?.sampleAudio?.data || json?.sampleAudio || '';
-  const sampleAudioBuffer = sampleBase64 ? Buffer.from(sampleBase64, 'base64') : null;
+  const voiceId = json?.id || json?.name || json?.voice?.id || '';
+  const sampleBase64 = json?.sample_audio?.data || json?.sampleAudio?.data || '';
+  const sampleMime = String(json?.sample_audio?.mime_type || json?.sampleAudio?.mimeType || 'audio/wav');
+  let sampleAudioBuffer = sampleBase64 ? Buffer.from(sampleBase64, 'base64') : null;
+  if (
+    sampleAudioBuffer &&
+    sampleAudioBuffer.subarray(0, 4).toString('ascii') !== 'RIFF' &&
+    /pcm|l16/i.test(sampleMime)
+  ) {
+    sampleAudioBuffer = pcmToWavBuffer(sampleAudioBuffer, extractSampleRate(sampleMime));
+  }
   return { voiceId, sampleAudioBuffer, raw: json };
 }

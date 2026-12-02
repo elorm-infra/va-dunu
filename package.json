@@ -19,7 +19,8 @@
     "build:vercel": "VITE_BASE_PATH=/ npm run build && EXPO_WEB_BASE_URL=/mobile npm --prefix apps/mobile run build:web && EXPO_WEB_BASE_URL=/mobile node scripts/assemble-pages.mjs",
     "voices:dry-run": "node scripts/generate-gemini-voices.mjs --dry-run",
     "voices:design": "node scripts/generate-gemini-voices.mjs --design-voice",
-    "voices:generate": "node scripts/generate-gemini-voices.mjs --scope all --resume"
+    "voices:generate": "node scripts/generate-gemini-voices.mjs --scope all --resume",
+    "voices:generate-batch": "node scripts/generate-gemini-batch-pack.mjs"
   },
   "dependencies": {
     "jsqr": "^1.4.0",

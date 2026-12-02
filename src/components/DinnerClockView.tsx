@@ -23,6 +23,7 @@ import {
   formatClockFromOffset,
   formatMinutesReadable,
   formatTimerSeconds,
+  makePhraseClipId,
   playTimerChime,
   speakPronunciation,
   stopSpeech,
@@ -108,7 +109,11 @@ export function DinnerClockView({
   useEffect(() => {
     if (remainingSeconds === 0 && !finished.current) {
       playTimerChime();
-      if (voiceAnnouncements) speakPronunciation('Dinner is ready to serve.');
+      if (voiceAnnouncements) {
+        speakPronunciation('Dinner is ready to serve.', {
+          clipId: makePhraseClipId('Dinner is ready to serve.'),
+        });
+      }
     }
     finished.current = remainingSeconds === 0;
   }, [remainingSeconds, voiceAnnouncements]);

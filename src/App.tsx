@@ -30,8 +30,14 @@ import type {
   Recipe,
   ShoppingItem,
 } from './types/cookbook';
-import { playTimerChime } from './utils/formatters';
+import { configureVoiceEngine, loadVoiceManifest, playTimerChime } from './utils/formatters';
 import { launchFlyToBag, runViewTransition } from './utils/motion';
+
+const webAudioBase = `${(import.meta.env.BASE_URL || './').replace(/\/$/, '')}/audio`;
+configureVoiceEngine({ audioBaseUrl: webAudioBase });
+if (typeof window !== 'undefined') {
+  void loadVoiceManifest();
+}
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;

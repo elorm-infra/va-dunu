@@ -623,9 +623,13 @@ test('voice engine & Gemini 3.8 Flash TTS pipeline: Ghanaian phonetics, neural v
 
   const fakePcm = Buffer.alloc(480, 0).toString('base64');
   const mockGeminiFetch = async (url, init) => {
-    assert.match(url, /models\/gemini-3\.8-flash-lite-tts:generateContent/);
+    assert.match(url, /models\/gemini-3\.8-flash-lite-tts:generateContent$/);
+    assert.equal(init.headers['x-goog-api-key'], 'test-gemini-key');
     const payload = JSON.parse(init.body);
     assert.deepEqual(payload.generationConfig.responseModalities, ['AUDIO']);
+    assert.equal(payload.generationConfig.speechConfig.voiceConfig.voice, 'Aoede');
+    assert.equal(payload.contents[0].parts[0].text, 'Va du nu, come and eat.');
+    assert.ok(payload.contents[0].parts[0].speechMetadata?.style, 'Expected speechMetadata.style on part');
     return {
       ok: true,
       status: 200,

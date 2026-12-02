@@ -159,6 +159,7 @@ export function CookModeOverlay({
         } else {
           setLastVoiceLog(`Heard "${rawCommand}" -> This step has no preset timer.`);
           speakPronunciation('This step has no preset timer.', {
+            clipId: 'phrase-this-step-has-no-preset-timer',
             onStart: () => setIsSpeaking(true),
             onEnd: () => setIsSpeaking(false),
           });

@@ -71,8 +71,18 @@ const isHostedWithApi =
 const apiBase =
   (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_API_URL) ||
   (isHostedWithApi ? '/api' : 'http://localhost:8787/api');
+const mobileAudioBase = (() => {
+  if (typeof window === 'undefined' || !window.location?.pathname) return '../audio';
+  const match = window.location.pathname.match(/^(.*?)\/mobile(?:\/|$)/);
+  if (match) {
+    const prefix = match[1].replace(/\/$/, '');
+    return `${prefix}/audio`;
+  }
+  return '/audio';
+})();
+
 configureVaDunuApi({ baseUrl: apiBase });
-configureVoiceEngine({ audioBaseUrl: '../audio', apiBaseUrl: apiBase });
+configureVoiceEngine({ audioBaseUrl: mobileAudioBase, apiBaseUrl: apiBase });
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [hubId, setHubIdState] = useState<GlobalHubId>('us');

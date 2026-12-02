@@ -1,4 +1,4 @@
-const CACHE_NAME = 'va-dunu-os-v16';
+const CACHE_NAME = 'va-dunu-os-v17';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './va-dunu-mark.svg'];
 
 self.addEventListener('install', (event) => {
@@ -23,6 +23,22 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   // Always hit live network for backend API calls and Expo mobile subpath
   if (url.pathname.startsWith('/api/') || url.pathname.includes('/mobile')) return;
+
+  // Network-first for voice pack manifest so newly generated clips take effect immediately
+  if (url.pathname.endsWith('/audio/manifest.json')) {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response && response.status === 200 && response.type === 'basic') {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(event.request).then((cached) => {

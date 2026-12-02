@@ -47,11 +47,12 @@ function parseArgs(argv) {
     resume: true,
     dryRun: false,
     designVoice: false,
-    delayMs: 350,
+    delayMs: 120,
+    concurrency: 4,
     model: process.env.GEMINI_TTS_MODEL || DEFAULT_TTS_MODEL,
     voiceName: process.env.GEMINI_VOICE_NAME || DEFAULT_VOICE_NAME,
     voiceId: process.env.GEMINI_VOICE_ID || '',
-    voiceLabel: process.env.GEMINI_VOICE_LABEL || 'Va Dunu Studio Voice',
+    voiceLabel: process.env.GEMINI_VOICE_LABEL || 'Va Dunu Accra Studio Voice',
   };
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -63,7 +64,8 @@ function parseArgs(argv) {
     else if (flag === '--scope' && argv[i + 1]) args.scope = argv[++i];
     else if (flag === '--recipe' && argv[i + 1]) args.recipe = argv[++i].toUpperCase();
     else if (flag === '--limit' && argv[i + 1]) args.limit = Number(argv[++i]) || 0;
-    else if (flag === '--delay-ms' && argv[i + 1]) args.delayMs = Number(argv[++i]) || 350;
+    else if (flag === '--delay-ms' && argv[i + 1]) args.delayMs = Number(argv[++i]) || 120;
+    else if (flag === '--concurrency' && argv[i + 1]) args.concurrency = Math.max(1, Math.min(8, Number(argv[++i]) || 4));
     else if (flag === '--model' && argv[i + 1]) args.model = argv[++i];
     else if (flag === '--voice' && argv[i + 1]) args.voiceName = argv[++i];
     else if (flag === '--voice-id' && argv[i + 1]) args.voiceId = argv[++i];
@@ -77,6 +79,64 @@ function hasFfmpeg() {
   return check.status === 0;
 }
 
+/**
+ * Expands culinary shorthand for natural studio speech while preserving authentic
+ * Ghanaian dish spellings (except edge cases like Gob3 -> Gobe and Waakye -> Wah-chay).
+ */
+function cleanStepTextForGemini(text) {
+  return String(text || '')
+    .replace(/(\d+)\s*°\s*F\b/gi, '$1 degrees Fahrenheit')
+    .replace(/(\d+)\s*°\s*C\b/gi, '$1 degrees Celsius')
+    .replace(/\b(\d+)\s*[–-]\s*(\d+)\s*(min|mins|minutes)\b/gi, '$1 to $2 minutes')
+    .replace(/\b(\d+)\s*[–-]\s*(\d+)\s*(hrs?|hours?)\b/gi, '$1 to $2 hours')
+    .replace(/\b(\d+(?:\.\d+)?)\s*tbsp\.?\b/gi, '$1 tablespoons')
+    .replace(/\b(\d+(?:\.\d+)?)\s*tsp\.?\b/gi, '$1 teaspoons')
+    .replace(/\b(\d+(?:\.\d+)?)\s*qt\.?\b/gi, '$1 quarts')
+    .replace(/\b(\d+(?:\.\d+)?)\s*oz\.?\b/gi, '$1 ounces')
+    .replace(/\b(\d+(?:\.\d+)?)\s*lbs?\.?\b/gi, '$1 pounds')
+    .replace(/\b(\d+(?:\.\d+)?)\s*mins?\b/gi, '$1 minutes')
+    .replace(/\b1\/2\b/g, 'half')
+    .replace(/\b1\/4\b/g, 'quarter')
+    .replace(/\b3\/4\b/g, 'three quarters')
+    .replace(/\b1\/3\b/g, 'one third')
+    .replace(/\b2\/3\b/g, 'two thirds')
+    .replace(/½/g, ' half ')
+    .replace(/¼/g, ' quarter ')
+    .replace(/¾/g, ' three quarters ')
+    .replace(/⅓/g, ' one third ')
+    .replace(/⅔/g, ' two thirds ')
+    .replace(/\bgob3\b/gi, 'Gobɛ')
+    .replace(/\bwaakye\b/gi, 'Wah-chay')
+    .replace(/\bkyinkyinga\b/gi, 'Chichinga')
+    .replace(/\s*[—–]\s*/g, ', ')
+    .replace(/\s*·\s*/g, ', ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Formats isolated Ghanaian dish/glossary terms cleanly so slashes, dots, or digits
+ * like "Gob3" or "Kom / Dokono" are spoken warmly and authentically.
+ */
+function formatPronunciationForGemini(rawPhrase) {
+  let out = String(rawPhrase || '')
+    .replace(/\bGob3\s*\(([^)]+)\)/gi, 'Gobɛ, <short pause> $1')
+    .replace(/\bgob3\b/gi, 'Gobɛ')
+    .replace(/\bTuo Zaafi\s*\(TZ\)/gi, 'Tuo Zaafi')
+    .replace(/\bKyinkyinga\s*\/\s*Chichinga\b/gi, 'Chichinga')
+    .replace(/\bSuya\s*\/\s*Kyinkyinga Spice\b/gi, 'Suya, <short pause> Chichinga Spice')
+    .replace(/\bWaakye\b/gi, 'Wah-chay')
+    .replace(/\s*\/\s*/g, ', <short pause> ')
+    .replace(/\s*·\s*/g, ', <short pause> ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (out && !/[.!?]$/.test(out)) {
+    out = `${out}.`;
+  }
+  return out;
+}
+
 function writeCompressedOrWav(wavBuffer, baseFilePath, useMp3) {
   if (!useMp3) {
     const outPath = `${baseFilePath}.wav`;
@@ -84,7 +144,7 @@ function writeCompressedOrWav(wavBuffer, baseFilePath, useMp3) {
     return `${baseFilePath.split('/public/audio/')[1]}.wav`;
   }
 
-  const tmpWav = `${baseFilePath}.tmp.wav`;
+  const tmpWav = `${baseFilePath}.tmp.${process.pid}.${Math.random().toString(36).slice(2, 7)}.wav`;
   const outMp3 = `${baseFilePath}.mp3`;
   writeFileSync(tmpWav, wavBuffer);
   const res = spawnSync(
@@ -137,8 +197,8 @@ async function buildClipQueue(args) {
         enqueue({
           clipId: makeDishClipId(r.id),
           folder: 'pronunciations',
-          text: r.pronunciation ? `${phrase}.` : phrase,
-          style: `Speak warmly as a Ghanaian chef pronouncing this ${r.language || 'Ghanaian'} dish clearly. Phonetic guide: ${r.pronunciation || phrase}. Say only the dish name naturally once.`,
+          text: formatPronunciationForGemini(phrase),
+          style: `Warm Ghanaian chef clearly pronouncing this ${r.language || 'Ghanaian'} dish once, unhurried${r.pronunciation ? `. Phonetic guide: ${r.pronunciation}` : ''}`,
         });
       }
 
@@ -149,8 +209,8 @@ async function buildClipQueue(args) {
           enqueue({
             clipId: makePhraseClipId(region.greeting.phrase),
             folder: 'pronunciations',
-            text: `${region.greeting.phrase}.`,
-            style: `Speak warmly as a welcoming Ghanaian host in ${region.greeting.language}. Phonetic guide: ${region.greeting.pronunciation}. Say only the greeting naturally once.`,
+            text: formatPronunciationForGemini(region.greeting.phrase),
+            style: `Warm, welcoming Ghanaian host speaking ${region.greeting.language} naturally once, unhurried. Phonetic guide: ${region.greeting.pronunciation}`,
           });
         }
 
@@ -159,10 +219,24 @@ async function buildClipQueue(args) {
           enqueue({
             clipId: makePhraseClipId(term.term),
             folder: 'pronunciations',
-            text: `${term.term}.`,
-            style: `Speak clearly and warmly in ${term.language} / Ghanaian English. Phonetic guide: ${term.pronunciation}. Say only the term naturally once.`,
+            text: formatPronunciationForGemini(term.term),
+            style: `Warm Ghanaian chef clearly pronouncing this ${term.language} term naturally once, unhurried. Phonetic guide: ${term.pronunciation}`,
           });
         }
+
+        // 4. Key Dinner Clock & Cook Mode static cues
+        enqueue({
+          clipId: makePhraseClipId('Dinner is ready to serve.'),
+          folder: 'pronunciations',
+          text: 'Dinner is ready to serve. <short pause> Va ɖu nu!',
+          style: 'Warm, joyful Ghanaian host announcing dinner is ready at the table',
+        });
+        enqueue({
+          clipId: makePhraseClipId('This step has no preset timer.'),
+          folder: 'pronunciations',
+          text: 'This step has no preset timer.',
+          style: 'Calm, helpful Ghanaian home cook guiding beside the stove',
+        });
       }
     }
 
@@ -172,9 +246,8 @@ async function buildClipQueue(args) {
           enqueue({
             clipId: makeStepClipId(r.id, 'scratch', idx),
             folder: 'steps',
-            text: `Step ${idx + 1}: ${step.title}. <short pause> ${step.instruction}`,
-            style:
-              'Speak warmly, calmly, and clearly as a Ghanaian home cook guiding a friend beside the stove. Use natural breathing pauses and authentic Ghanaian pronunciation for dish and ingredient names.',
+            text: `Step ${idx + 1}: ${cleanStepTextForGemini(step.title)}. <short pause> ${cleanStepTextForGemini(step.instruction)}`,
+            style: 'Warm, calm, encouraging Ghanaian home cook guiding a friend beside the stove, unhurried natural pacing',
           });
         });
 
@@ -183,9 +256,8 @@ async function buildClipQueue(args) {
             enqueue({
               clipId: makeStepClipId(r.id, 'kit', idx),
               folder: 'steps',
-              text: `Step ${idx + 1}: ${step.title}. <short pause> ${step.instruction}`,
-              style:
-                'Speak warmly, calmly, and clearly as a Ghanaian home cook guiding a friend cooking a Va Dunu meal kit. Natural cadence, never rushed.',
+              text: `Step ${idx + 1}: ${cleanStepTextForGemini(step.title)}. <short pause> ${cleanStepTextForGemini(step.instruction)}`,
+              style: 'Warm, calm, encouraging Ghanaian home cook guiding a friend cooking a Va Dunu meal kit, natural unhurried cadence',
             });
           });
         }
@@ -196,6 +268,25 @@ async function buildClipQueue(args) {
   } finally {
     await vite.close();
   }
+}
+
+async function synthesizeWithRetry(params, maxAttempts = 4) {
+  let lastErr;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      return await synthesizeGeminiSpeech(params);
+    } catch (err) {
+      lastErr = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      const retryable = /429|500|502|503|504|fetch failed|ECONNRESET|ETIMEDOUT|inline audio/i.test(msg);
+      if (!retryable || attempt === maxAttempts) {
+        throw err;
+      }
+      const backoffMs = Math.min(15000, 1200 * 2 ** (attempt - 1)) + Math.floor(Math.random() * 500);
+      await new Promise((r) => setTimeout(r, backoffMs));
+    }
+  }
+  throw lastErr;
 }
 
 async function main() {
@@ -232,6 +323,7 @@ async function main() {
     console.log(`Model:          ${args.model}`);
     console.log(`Voice:          ${args.voiceId ? `Custom (${args.voiceId})` : `Prebuilt (${args.voiceName})`}`);
     console.log(`Scope:          ${args.scope}${args.recipe ? ` (recipe ${args.recipe})` : ''}`);
+    console.log(`Concurrency:    ${args.concurrency}`);
     console.log(`Total clips:    ${queue.length} (${pronCount} pronunciations, ${stepCount} recipe steps)`);
     console.log(`Total chars:    ${totalChars.toLocaleString()} (~${estMinutes} min audio)`);
     console.log(`Est. cost:      $0 on AI Studio Free Tier | ~$${estPaidUsd2026.toFixed(2)} one-time on paid tier (2026 promo)`);
@@ -256,17 +348,14 @@ async function main() {
     provider: 'gemini-3.8-flash-tts',
     model: args.model,
     voiceLabel: args.voiceLabel,
+    ...(args.voiceId ? { voiceId: args.voiceId } : { voiceName: args.voiceName }),
     generatedAt: new Date().toISOString(),
     clips: { ...(existingManifest.clips || {}) },
   };
 
-  const useMp3 = hasFfmpeg();
-  let generated = 0;
+  const pending = [];
   let skipped = 0;
-
   for (const item of queue) {
-    if (args.limit > 0 && generated >= args.limit) break;
-
     if (args.resume && manifest.clips[item.clipId]) {
       const existingFile = join(audioRoot, manifest.clips[item.clipId]);
       if (existsSync(existingFile)) {
@@ -274,41 +363,70 @@ async function main() {
         continue;
       }
     }
-
-    process.stdout.write(`[${generated + skipped + 1}/${queue.length}] Generating ${item.clipId}... `);
-    try {
-      const { audioBuffer } = await synthesizeGeminiSpeech({
-        apiKey,
-        text: item.text,
-        style: item.style,
-        model: args.model,
-        voiceName: args.voiceName,
-        voiceId: args.voiceId,
-      });
-
-      const baseFilePath = join(audioRoot, item.folder, item.clipId);
-      const relPath = writeCompressedOrWav(audioBuffer, baseFilePath, useMp3);
-      manifest.clips[item.clipId] = relPath;
-      manifest.generatedAt = new Date().toISOString();
-      writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
-      generated += 1;
-      console.log(`OK (${relPath})`);
-    } catch (err) {
-      console.log(`ERROR: ${err instanceof Error ? err.message : String(err)}`);
-      // Persist progress so --resume picks up cleanly on next run
-      writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
-      if (String(err).includes('429')) {
-        console.error('Rate limit hit — progress saved. Re-run with --resume once quota resets.');
-        break;
-      }
-    }
-
-    if (args.delayMs > 0) {
-      await new Promise((r) => setTimeout(r, args.delayMs));
-    }
+    pending.push(item);
+    if (args.limit > 0 && pending.length >= args.limit) break;
   }
 
-  console.log(`\nDone! Generated: ${generated}, Skipped (cached): ${skipped}, Total in manifest: ${Object.keys(manifest.clips).length}`);
+  const useMp3 = hasFfmpeg();
+  let generated = 0;
+  let failed = 0;
+  let cursor = 0;
+
+  console.log(
+    `Starting Va Dunu voice pack generation: ${pending.length} pending, ${skipped} cached, concurrency=${args.concurrency}, format=${useMp3 ? 'MP3 48k' : 'WAV 24k'}`
+  );
+
+  const persistManifest = () => {
+    manifest.generatedAt = new Date().toISOString();
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+  };
+
+  const worker = async () => {
+    while (true) {
+      const idx = cursor;
+      cursor += 1;
+      if (idx >= pending.length) return;
+      const item = pending[idx];
+      try {
+        const { audioBuffer } = await synthesizeWithRetry({
+          apiKey,
+          text: item.text,
+          style: item.style,
+          model: args.model,
+          voiceName: args.voiceName,
+          voiceId: args.voiceId,
+        });
+
+        const baseFilePath = join(audioRoot, item.folder, item.clipId);
+        const relPath = writeCompressedOrWav(audioBuffer, baseFilePath, useMp3);
+        manifest.clips[item.clipId] = relPath;
+        generated += 1;
+        if (generated % 5 === 0 || generated === pending.length) {
+          persistManifest();
+        }
+        console.log(`[${generated + skipped}/${queue.length}] OK ${item.clipId} -> ${relPath}`);
+      } catch (err) {
+        failed += 1;
+        persistManifest();
+        console.error(`[FAIL] ${item.clipId}: ${err instanceof Error ? err.message : String(err)}`);
+      }
+
+      if (args.delayMs > 0) {
+        await new Promise((r) => setTimeout(r, args.delayMs));
+      }
+    }
+  };
+
+  const workerCount = Math.min(args.concurrency, Math.max(1, pending.length));
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+  persistManifest();
+
+  console.log(
+    `\nDone! Generated: ${generated}, Skipped (cached): ${skipped}, Failed: ${failed}, Total in manifest: ${Object.keys(manifest.clips).length}`
+  );
+  if (failed > 0) {
+    process.exitCode = 1;
+  }
 }
 
 main().catch((err) => {
