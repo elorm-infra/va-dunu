@@ -146,6 +146,7 @@ function RootNavigator() {
             headerLargeTitle: false,
           }}
         />
+        <Stack.Screen name="chef-studio" options={{ title: 'Chef Studio' }} />
         <Stack.Screen
           name="partner/[id]"
           options={{

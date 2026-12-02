@@ -553,3 +553,21 @@ test('Vercel + Supabase migration readiness: 12-table schema parity, vercel.json
 
 
 
+
+test('hosting preview matches only relevant examples and never projects operational claims', async () => {
+  const { hostingSamples, hostingSampleCities, hostingBriefSummary } = await vite.ssrLoadModule('/packages/core/src/hosting/preview.ts');
+  const city = hostingSampleCities('us')[0];
+  const brief = { hubId:'us', city, guests:1, menuId:'HP-01', service:'dropoff', plantForward:false, date:'' };
+  const matches=hostingSamples(brief);
+  assert.ok(matches.length > 0);
+  for(const p of matches) {
+    assert.equal(p.city,city);
+    assert.equal(p.kind,'example');
+    assert.deepEqual(Object.keys(p).sort(), ['capacity','city','dishes','id','image','kind','kitchenName'].sort());
+  }
+  assert.deepEqual(hostingSamples({...brief,city:''}),[]);
+  assert.deepEqual(hostingSamples({...brief,guests:10000}),[]);
+  assert.deepEqual(hostingSamples({...brief,service:'cook'}),[]);
+  assert.deepEqual(hostingSamples({...brief,hubId:'gh',city:'Not a city'}),[]);
+  assert.match(hostingBriefSummary(brief), /not a booking/);
+});
