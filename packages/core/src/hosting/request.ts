@@ -35,8 +35,10 @@ export type HostingAction =
   | { type: 'cancel' }
   | { type: 'expire' };
 export class HostingRuleError extends Error {
-  constructor(public readonly code: 'INVALID' | 'FORBIDDEN' | 'STALE' | 'TRANSITION' | 'EXPIRED', message: string) {
+  readonly code: 'INVALID' | 'FORBIDDEN' | 'STALE' | 'TRANSITION' | 'EXPIRED';
+  constructor(code: HostingRuleError['code'], message: string) {
     super(message);
+    this.code = code;
     this.name = 'HostingRuleError';
   }
 }
