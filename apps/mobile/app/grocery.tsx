@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Linking,
   Pressable,
   ScrollView,
@@ -362,14 +361,9 @@ export default function GroceryOrderSheetScreen() {
               }
               variant="primary"
               fullWidth
-              disabled={submitting || selectedSupermarketItems.length === 0}
-              icon={
-                submitting ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <Ionicons name="cart" size={17} color="#FFFFFF" />
-                )
-              }
+              loading={submitting}
+              disabled={selectedSupermarketItems.length === 0}
+              iconName="cart"
               onPress={() => void handleCreateCheckout()}
             />
           ) : (
@@ -401,7 +395,7 @@ export default function GroceryOrderSheetScreen() {
                 label={`Open ${handoff.providerName} Checkout`}
                 variant="forest"
                 fullWidth
-                icon={<Ionicons name="open-outline" size={16} color="#FFFFFF" />}
+                iconName="open-outline"
                 onPress={() => void handleOpenExternalGrocer(handoff.checkoutUrl)}
               />
             </View>
@@ -512,13 +506,7 @@ export default function GroceryOrderSheetScreen() {
                         label={added ? 'Added to Bag' : 'Add to Va Dunu Bag'}
                         variant={added ? 'secondary' : 'forest'}
                         fullWidth
-                        icon={
-                          <Ionicons
-                            name={added ? 'checkmark' : 'bag-add-outline'}
-                            size={16}
-                            color={added ? t.fresh : '#FFFFFF'}
-                          />
-                        }
+                        iconName={added ? 'checkmark' : 'bag-add-outline'}
                         onPress={() => {
                           addToCart({
                             productId: product.id,

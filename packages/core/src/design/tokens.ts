@@ -1,131 +1,242 @@
-// Canonical cross-platform Va Dunu identity. Keep this module dependency-free.
-// UI components consume semantic roles, not raw brand swatches.
-export const brandSwatches = { forest: '#0D241C', ivory: '#F6F6F2', scotchBonnet: '#D43E1C', gold: '#D4AA66' } as const;
+// Canonical cross-platform Va Dunu "Accra Atelier" design token contract (v2).
+// Keep this module 100% dependency-free so Web CSS, Node tests, and Expo Native share one truth.
+// UI components consume semantic roles, never raw brand swatches.
+
+export const brandSwatches = {
+  forest: '#0D241C',
+  ivory: '#F6F6F2',
+  paper: '#FAF9F5',
+  scotchBonnet: '#D43E1C',
+  clay: '#8C4A2F',
+  gold: '#D4AA66',
+} as const;
+
 export const designPalettes = {
-  "light": {
-    "bgPage": "#F6F6F2",
-    "bgSurface": "#FFFFFF",
-    "bgElevated": "#ECECE5",
-    "bgInteractive": "#E2E2D9",
-    "bgForest": "#0D241C",
-    "bgForestElevated": "#15352A",
-    "textPrimary": "#111614",
-    "textMuted": "#4E5853",
-    "textOnForest": "#F6F6F2",
-    "textOnForestMuted": "#B6C7BF",
-    "accent": "#BA3418",
-    "accentHover": "#A52D15",
-    "accentSoft": "rgba(186, 52, 24, 0.10)",
-    "accentInk": "#FFFFFF",
-    "accentOnForest": "#F39A82",
-    "fresh": "#196A45",
-    "fire": "#98500D",
-    "danger": "#A52D15",
-    "borderSubtle": "rgba(17, 22, 20, 0.11)",
-    "borderStrong": "rgba(17, 22, 20, 0.24)",
-    "borderOnForest": "rgba(246, 246, 242, 0.16)",
-    "headerScrolled": "rgba(246, 246, 242, 0.94)",
-    "ripple": "rgba(13, 36, 28, 0.12)"
+  light: {
+    bgPage: '#F6F6F2',
+    bgSurface: '#FFFFFF',
+    bgPaper: '#FAF9F5',
+    bgElevated: '#ECECE5',
+    surfaceTinted: '#EFEFE7',
+    bgInteractive: '#E2E2D9',
+    bgForest: '#0D241C',
+    bgForestElevated: '#15352A',
+    textPrimary: '#111614',
+    textMuted: '#4E5853',
+    textOnForest: '#F6F6F2',
+    textOnForestMuted: '#B6C7BF',
+    accent: '#BA3418',
+    accentHover: '#A52D15',
+    accentSoft: 'rgba(186, 52, 24, 0.10)',
+    accentInk: '#FFFFFF',
+    accentOnForest: '#F39A82',
+    fresh: '#196A45',
+    freshSoft: 'rgba(25, 106, 69, 0.09)',
+    freshOnForest: '#72D4A0',
+    fire: '#98500D',
+    fireSoft: 'rgba(152, 80, 13, 0.09)',
+    danger: '#A52D15',
+    dangerSoft: 'rgba(165, 45, 21, 0.09)',
+    clay: '#8C4A2F',
+    claySoft: 'rgba(140, 74, 47, 0.09)',
+    gold: '#845912',
+    goldSoft: 'rgba(132, 89, 18, 0.10)',
+    borderHairline: 'rgba(17, 22, 20, 0.07)',
+    borderSubtle: 'rgba(17, 22, 20, 0.11)',
+    borderStrong: 'rgba(17, 22, 20, 0.24)',
+    borderOnForest: 'rgba(246, 246, 242, 0.16)',
+    headerScrolled: 'rgba(246, 246, 242, 0.94)',
+    scrimDark: 'rgba(9, 23, 18, 0.82)',
+    ripple: 'rgba(13, 36, 28, 0.12)',
   },
-  "dark": {
-    "bgPage": "#091712",
-    "bgSurface": "#10251E",
-    "bgElevated": "#163329",
-    "bgInteractive": "#233F35",
-    "bgForest": "#06100D",
-    "bgForestElevated": "#132B23",
-    "textPrimary": "#F4F4EE",
-    "textMuted": "#A8BDB2",
-    "textOnForest": "#F4F4EE",
-    "textOnForestMuted": "#A8BDB2",
-    "accent": "#F17857",
-    "accentHover": "#FF987C",
-    "accentSoft": "rgba(241, 120, 87, 0.14)",
-    "accentInk": "#091712",
-    "accentOnForest": "#F39A82",
-    "fresh": "#72C99A",
-    "fire": "#F09C38",
-    "danger": "#FFA48D",
-    "borderSubtle": "rgba(244, 244, 238, 0.13)",
-    "borderStrong": "rgba(244, 244, 238, 0.26)",
-    "borderOnForest": "rgba(244, 244, 238, 0.16)",
-    "headerScrolled": "rgba(9, 23, 18, 0.94)",
-    "ripple": "rgba(244, 244, 238, 0.14)"
-  }
+  dark: {
+    bgPage: '#091712',
+    bgSurface: '#10251E',
+    bgPaper: '#122921',
+    bgElevated: '#163329',
+    surfaceTinted: '#142F26',
+    bgInteractive: '#233F35',
+    bgForest: '#06100D',
+    bgForestElevated: '#132B23',
+    textPrimary: '#F4F4EE',
+    textMuted: '#A8BDB2',
+    textOnForest: '#F4F4EE',
+    textOnForestMuted: '#A8BDB2',
+    accent: '#F17857',
+    accentHover: '#FF987C',
+    accentSoft: 'rgba(241, 120, 87, 0.14)',
+    accentInk: '#091712',
+    accentOnForest: '#F39A82',
+    fresh: '#72C99A',
+    freshSoft: 'rgba(114, 201, 154, 0.14)',
+    freshOnForest: '#72C99A',
+    fire: '#F09C38',
+    fireSoft: 'rgba(240, 156, 56, 0.15)',
+    danger: '#FFA48D',
+    dangerSoft: 'rgba(255, 164, 141, 0.14)',
+    clay: '#E4A88B',
+    claySoft: 'rgba(228, 168, 139, 0.14)',
+    gold: '#E4BA6F',
+    goldSoft: 'rgba(228, 186, 111, 0.15)',
+    borderHairline: 'rgba(244, 244, 238, 0.09)',
+    borderSubtle: 'rgba(244, 244, 238, 0.13)',
+    borderStrong: 'rgba(244, 244, 238, 0.26)',
+    borderOnForest: 'rgba(244, 244, 238, 0.16)',
+    headerScrolled: 'rgba(9, 23, 18, 0.94)',
+    scrimDark: 'rgba(6, 16, 13, 0.86)',
+    ripple: 'rgba(244, 244, 238, 0.14)',
+  },
 } as const;
+
 export type DesignPalette = { [K in keyof typeof designPalettes.light]: string };
+
+export type TypographyRole =
+  | 'hero'
+  | 'heading'
+  | 'title'
+  | 'body'
+  | 'bodyStrong'
+  | 'small'
+  | 'label'
+  | 'caption'
+  | 'numeric';
+
+export type ElevationLevel = 'flat' | 'raised' | 'floating' | 'sheet';
+
 export const designFoundations = {
-  "space": {
-    "xs": 4,
-    "sm": 8,
-    "md": 12,
-    "lg": 16,
-    "xl": 24,
-    "xxl": 32,
-    "section": 48
+  space: {
+    xs: 4,
+    sm: 8,
+    md: 12,
+    lg: 16,
+    xl: 24,
+    xxl: 32,
+    section: 48,
   },
-  "radius": {
-    "sm": 6,
-    "md": 10,
-    "lg": 14,
-    "xl": 24
+  radius: {
+    sm: 6,
+    md: 10,
+    lg: 14,
+    xl: 24,
   },
-  "type": {
-    "caption": 12,
-    "body": 16,
-    "small": 14,
-    "button": 15,
-    "title": 22,
-    "heading": 30
+  // Legacy numeric scale kept for backward compatibility
+  type: {
+    caption: 13,
+    body: 16,
+    small: 14,
+    button: 15,
+    title: 22,
+    heading: 30,
   },
-  "motion": {
-    "fast": 160,
-    "base": 220
+  // Canonical v2 editorial typographic ramp (2 font families + tabular-nums)
+  typography: {
+    hero: { size: 34, lineHeight: 38, letterSpacing: -0.7, font: 'displayBold', tabular: false },
+    heading: { size: 26, lineHeight: 31, letterSpacing: -0.5, font: 'displayBold', tabular: false },
+    title: { size: 20, lineHeight: 25, letterSpacing: -0.3, font: 'displaySemiBold', tabular: false },
+    body: { size: 16, lineHeight: 24, letterSpacing: 0, font: 'bodyRegular', tabular: false },
+    bodyStrong: { size: 16, lineHeight: 24, letterSpacing: 0, font: 'bodySemiBold', tabular: false },
+    small: { size: 14, lineHeight: 20, letterSpacing: 0, font: 'bodyRegular', tabular: false },
+    label: { size: 14, lineHeight: 18, letterSpacing: 0, font: 'bodySemiBold', tabular: false },
+    caption: { size: 13, lineHeight: 18, letterSpacing: 0.1, font: 'bodyMedium', tabular: false },
+    numeric: { size: 22, lineHeight: 26, letterSpacing: -0.3, font: 'displayBold', tabular: true },
   },
-  "layout": {
-    "max": 1280
-  },
-  "geometry": {
-    "ios": {
-      "cardRadius": 12,
-      "buttonRadius": 10,
-      "minTapHeight": 44
+  // Calibrated cross-platform Z-plane hierarchy
+  elevation: {
+    flat: {
+      ios: { offsetY: 0, radius: 0, opacityLight: 0, opacityDark: 0 },
+      android: 0,
+      webLight: 'none',
+      webDark: 'none',
     },
-    "android": {
-      "cardRadius": 16,
-      "buttonRadius": 24,
-      "minTapHeight": 48
+    raised: {
+      ios: { offsetY: 2, radius: 10, opacityLight: 0.05, opacityDark: 0.22 },
+      android: 2,
+      webLight: '0 2px 10px rgba(13, 36, 28, 0.05), 0 1px 2px rgba(13, 36, 28, 0.04)',
+      webDark: '0 4px 14px rgba(0, 0, 0, 0.28)',
     },
-    "web": {
-      "cardRadius": 14,
-      "buttonRadius": 10,
-      "minTapHeight": 44
-    }
-  }
+    floating: {
+      ios: { offsetY: 8, radius: 20, opacityLight: 0.09, opacityDark: 0.34 },
+      android: 5,
+      webLight: '0 10px 26px rgba(13, 36, 28, 0.09), 0 2px 6px rgba(13, 36, 28, 0.04)',
+      webDark: '0 12px 28px rgba(0, 0, 0, 0.42)',
+    },
+    sheet: {
+      ios: { offsetY: -6, radius: 26, opacityLight: 0.14, opacityDark: 0.45 },
+      android: 10,
+      webLight: '0 -8px 32px rgba(13, 36, 28, 0.14)',
+      webDark: '0 -10px 36px rgba(0, 0, 0, 0.56)',
+    },
+  },
+  motion: {
+    fast: 160,
+    base: 220,
+    slow: 360,
+    pressScale: 0.975,
+    cardPressScale: 0.985,
+    springTension: 280,
+    springFriction: 24,
+  },
+  layout: {
+    max: 1280,
+  },
+  geometry: {
+    ios: {
+      cardRadius: 14,
+      buttonRadius: 11,
+      minTapHeight: 44,
+    },
+    android: {
+      cardRadius: 16,
+      buttonRadius: 24,
+      minTapHeight: 48,
+    },
+    web: {
+      cardRadius: 14,
+      buttonRadius: 10,
+      minTapHeight: 44,
+    },
+  },
 } as const;
-export const designFonts = { display: 'Bricolage Grotesque', body: 'Plus Jakarta Sans' } as const;
+
+export const designFonts = {
+  display: 'Bricolage Grotesque',
+  body: 'Plus Jakarta Sans',
+} as const;
+
 export const cssColorNames = {
-  "bgPage": "bg-page",
-  "bgSurface": "bg-surface",
-  "bgElevated": "bg-elevated",
-  "bgInteractive": "bg-interactive",
-  "bgForest": "bg-forest",
-  "bgForestElevated": "bg-forest-elevated",
-  "textPrimary": "text-primary",
-  "textMuted": "text-muted",
-  "textOnForest": "text-on-forest",
-  "textOnForestMuted": "text-on-forest-muted",
-  "accent": "accent",
-  "accentHover": "accent-hover",
-  "accentSoft": "accent-soft",
-  "accentInk": "accent-ink",
-  "accentOnForest": "accent-on-forest",
-  "fresh": "state-fresh",
-  "fire": "state-fire",
-  "danger": "state-danger",
-  "borderSubtle": "border-subtle",
-  "borderStrong": "border-strong",
-  "borderOnForest": "border-on-forest",
-  "headerScrolled": "bg-header-scrolled",
-  "ripple": "ripple"
+  bgPage: 'bg-page',
+  bgSurface: 'bg-surface',
+  bgPaper: 'bg-paper',
+  bgElevated: 'bg-elevated',
+  surfaceTinted: 'surface-tinted',
+  bgInteractive: 'bg-interactive',
+  bgForest: 'bg-forest',
+  bgForestElevated: 'bg-forest-elevated',
+  textPrimary: 'text-primary',
+  textMuted: 'text-muted',
+  textOnForest: 'text-on-forest',
+  textOnForestMuted: 'text-on-forest-muted',
+  accent: 'accent',
+  accentHover: 'accent-hover',
+  accentSoft: 'accent-soft',
+  accentInk: 'accent-ink',
+  accentOnForest: 'accent-on-forest',
+  fresh: 'state-fresh',
+  freshSoft: 'state-fresh-soft',
+  freshOnForest: 'fresh-on-forest',
+  fire: 'state-fire',
+  fireSoft: 'state-fire-soft',
+  danger: 'state-danger',
+  dangerSoft: 'state-danger-soft',
+  clay: 'brand-clay',
+  claySoft: 'brand-clay-soft',
+  gold: 'brand-gold',
+  goldSoft: 'brand-gold-soft',
+  borderHairline: 'border-hairline',
+  borderSubtle: 'border-subtle',
+  borderStrong: 'border-strong',
+  borderOnForest: 'border-on-forest',
+  headerScrolled: 'bg-header-scrolled',
+  scrimDark: 'scrim-dark',
+  ripple: 'ripple',
 } as const;

@@ -205,7 +205,7 @@ export default function ForgeProductDetailScreen() {
                     width: i === galleryIndex ? 18 : 6,
                     height: 6,
                     borderRadius: 3,
-                    backgroundColor: i === galleryIndex ? '#F6F6F2' : 'rgba(246,246,242,0.4)',
+                    backgroundColor: i === galleryIndex ? t.textOnForest : t.borderOnForest,
                   }}
                 />
               ))}
@@ -250,12 +250,12 @@ export default function ForgeProductDetailScreen() {
           {/* Collection preview; availability is not substantiated */}
           <AdaptiveCard forest style={{ gap: 8, paddingVertical: 14 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: '#F6F6F2' }}>
+              <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: t.textOnForest }}>
                 Forge collection preview
               </Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Ionicons name="sparkles-outline" size={14} color="#45B37C" />
+              <Ionicons name="sparkles-outline" size={14} color={t.freshOnForest} />
               <Text style={{ flex: 1, fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12, color: t.textOnForestMuted }}>
                 Availability and product specifications are subject to confirmation.
               </Text>
@@ -422,10 +422,10 @@ export default function ForgeProductDetailScreen() {
                     gap: 4,
                   }}
                 >
-                  <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12.5, color: '#45B37C' }}>
+                  <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12.5, color: t.freshOnForest }}>
                     {cert.persistedToBackend ? 'Reservation recorded' : 'Offline preview · reservation unconfirmed'}
                   </Text>
-                  <Text style={[{ fontFamily: BRAND_FONTS.displayBold, fontSize: 18, color: '#F6F6F2' }, sharedNativeStyles.tabular]}>
+                  <Text style={[{ fontFamily: BRAND_FONTS.displayBold, fontSize: 18, color: t.textOnForest }, sharedNativeStyles.tabular]}>
                     {cert.sku} · {cert.persistedToBackend ? 'Serial' : 'Example serial'} #{cert.serialNumber} / {cert.totalAllocation}
                   </Text>
                   <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12, color: t.textOnForestMuted }}>
@@ -446,8 +446,8 @@ export default function ForgeProductDetailScreen() {
                       paddingHorizontal: 12,
                       borderRadius: 9,
                       borderWidth: 1,
-                      borderColor: t.borderStrong,
-                      backgroundColor: t.bgPage,
+                      borderColor: t.borderSubtle,
+                      backgroundColor: t.bgPaper,
                       color: t.textPrimary,
                       fontFamily: BRAND_FONTS.bodyRegular,
                       fontSize: 14,
@@ -459,7 +459,7 @@ export default function ForgeProductDetailScreen() {
                     disabled={submitting || !email.includes('@')}
                     label={submitting ? 'Issuing serial...' : `Issue Serial Certificate (${formatHubPrice(unitUsd, hub)})`}
                     onPress={() => void handleReserveSerial()}
-                    icon={<Ionicons name="shield-checkmark-outline" size={16} color="#F6F6F2" />}
+                    iconName="shield-checkmark-outline"
                   />
                 </View>
               )
@@ -469,23 +469,23 @@ export default function ForgeProductDetailScreen() {
           {/* FORGE 01 thermal architecture diagram */}
           {piece.sku === 'FORGE-01' ? (
             <AdaptiveCard forest style={{ gap: 8 }}>
-              <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12.5, color: '#F39A82', letterSpacing: 0.4 }}>
+              <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12.5, color: t.accentOnForest, letterSpacing: 0.4 }}>
                 THERMAL GEOMETRY · FORGE 01
               </Text>
               <Svg width="100%" height={95} viewBox="0 0 360 95">
-                <Path d="M 65 26 Q 180 8 295 26 L 304 32 L 56 32 Z" fill="rgba(246,246,242,0.08)" stroke="#F39A82" strokeWidth={1.5} />
-                <Rect x="166" y="10" width="28" height="8" rx={2} fill="#C97A26" />
-                <Path d="M 66 36 L 74 78 Q 77 84 85 84 L 275 84 Q 283 84 286 78 L 294 36" fill="rgba(246,246,242,0.05)" stroke="#F6F6F2" strokeWidth={2} />
-                <Line x1="80" y1="62" x2="280" y2="62" stroke="#45B37C" strokeWidth={1.2} strokeDasharray="4 4" />
+                <Path d="M 65 26 Q 180 8 295 26 L 304 32 L 56 32 Z" fill="rgba(246,246,242,0.08)" stroke={t.accentOnForest} strokeWidth={1.5} />
+                <Rect x="166" y="10" width="28" height="8" rx={2} fill={t.gold} />
+                <Path d="M 66 36 L 74 78 Q 77 84 85 84 L 275 84 Q 283 84 286 78 L 294 36" fill="rgba(246,246,242,0.05)" stroke={t.textOnForest} strokeWidth={2} />
+                <Line x1="80" y1="62" x2="280" y2="62" stroke={t.freshOnForest} strokeWidth={1.2} strokeDasharray="4 4" />
               </Svg>
-              <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12, color: '#45B37C', textAlign: 'center' }}>
+              <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12, color: t.freshOnForest, textAlign: 'center' }}>
                 12.2 in extra-wide tomato evaporation floor · 5.8 kg cast-iron thermal wall
               </Text>
             </AdaptiveCard>
           ) : null}
 
           {/* Accordions */}
-          <View style={{ borderTopWidth: t.separatorWidth, borderTopColor: t.borderStrong }}>
+          <View style={{ borderTopWidth: t.separatorWidth, borderTopColor: t.borderHairline }}>
             <Disclosure
               title="What's in the box"
               icon="cube-outline"
@@ -592,9 +592,9 @@ export default function ForgeProductDetailScreen() {
           left: 0,
           right: 0,
           bottom: 0,
-          backgroundColor: t.bgSurface,
-          borderTopWidth: t.separatorWidth,
-          borderTopColor: t.borderStrong,
+          backgroundColor: t.bgPaper,
+          borderTopWidth: Math.max(t.separatorWidth, 1),
+          borderTopColor: t.borderHairline,
           paddingTop: 12,
           paddingHorizontal: 16,
           paddingBottom: Math.max(14, insets.bottom + 8),
@@ -620,7 +620,7 @@ export default function ForgeProductDetailScreen() {
                     ? `Reserve · ${formatHubPrice(lineTotalUsd, hub)}`
                     : `Add to bag · ${formatHubPrice(lineTotalUsd, hub)}`
               }
-              icon={<Ionicons name={addedFeedback ? 'checkmark-circle' : 'bag-add-outline'} size={17} color="#FFFFFF" />}
+              iconName={addedFeedback ? 'checkmark-circle' : 'bag-add-outline'}
               onPress={handleAddToBag}
             />
           </View>

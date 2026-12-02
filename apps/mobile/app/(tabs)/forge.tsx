@@ -34,6 +34,8 @@ import {
   AdaptiveButton,
   AdaptiveCard,
   AdaptiveSegmentedControl,
+  AsankaGroovePattern,
+  VaGradientScrim,
   sharedNativeStyles,
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
@@ -133,8 +135,8 @@ export default function ForgeStorefrontScreen() {
               backgroundColor: t.bgForest,
             }}
           >
-            <Ionicons name="checkmark-circle" size={17} color="#45B37C" />
-            <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: '#F6F6F2' }}>
+            <Ionicons name="checkmark-circle" size={17} color={t.freshOnForest} />
+            <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: t.textOnForest }}>
               {toast}
             </Text>
           </View>
@@ -168,68 +170,26 @@ export default function ForgeStorefrontScreen() {
                   .join(' + ') || 'Water or stock';
 
               return (
-                <AdaptiveCard key={kit.id} style={{ padding: 0, overflow: 'hidden' }}>
+                <AdaptiveCard key={kit.id} padding="none" style={{ overflow: 'hidden' }}>
                   <Pressable
                     onPress={() => {
                       triggerHaptic('light');
                       openKit(kit.id);
                     }}
                   >
-                    <View style={{ position: 'relative', height: 168 }}>
+                    <View style={{ position: 'relative', overflow: 'hidden', height: 176, justifyContent: 'flex-end' }}>
                       <Image
                         source={resolveDishImage(kit.image)}
-                        style={{ width: '100%', height: '100%' }}
+                        style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, width: '100%', height: '100%' }}
                         resizeMode="cover"
                       />
-                      <View
-                        style={{
-                          position: 'absolute',
-                          top: 10,
-                          left: 10,
-                          right: 10,
-                          flexDirection: 'row',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                        }}
-                      >
-                        <View
-                          style={{
-                            backgroundColor: 'rgba(13, 36, 28, 0.9)',
-                            paddingHorizontal: 10,
-                            paddingVertical: 4,
-                            borderRadius: 999,
-                          }}
-                        >
-                          <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 11.5, color: '#F6F6F2' }}>
-                            {tableTier.feedsLabel}
-                          </Text>
-                        </View>
-                        <View
-                          style={{
-                            backgroundColor: 'rgba(246, 246, 242, 0.94)',
-                            paddingHorizontal: 10,
-                            paddingVertical: 4,
-                            borderRadius: 999,
-                          }}
-                        >
-                          <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 11.5, color: '#0D241C' }}>
-                            {components.length} items inside
-                          </Text>
-                        </View>
-                      </View>
-                      <View
-                        style={{
-                          position: 'absolute',
-                          bottom: 10,
-                          left: 10,
-                          backgroundColor: 'rgba(13, 36, 28, 0.86)',
-                          paddingHorizontal: 9,
-                          paddingVertical: 4,
-                          borderRadius: 6,
-                        }}
-                      >
-                        <Text style={[{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12, color: '#F6F6F2' }, sharedNativeStyles.tabular]}>
+                      <VaGradientScrim fromOpacity={0} midOpacity={0.28} toOpacity={0.86} />
+                      <View style={{ paddingHorizontal: 14, paddingBottom: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 10 }}>
+                        <Text style={[{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: t.textOnForest }, sharedNativeStyles.tabular]}>
                           ~{formatHubExactPrice(perPlate, hub)} / plate · {kit.prepTimeLabel}
+                        </Text>
+                        <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13, color: t.textOnForestMuted }}>
+                          {tableTier.feedsLabel} · {components.length} items
                         </Text>
                       </View>
                     </View>
@@ -332,12 +292,13 @@ export default function ForgeStorefrontScreen() {
             })}
 
             {/* Build Your 3-Box Bundle Card */}
-            <AdaptiveCard forest style={{ gap: 12 }}>
+            <AdaptiveCard forest style={{ gap: 12, overflow: 'hidden', position: 'relative' }}>
+              <AsankaGroovePattern opacity={0.08} align="right" />
               <View>
-                <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 11.5, letterSpacing: 0.8, color: '#F39A82' }}>
+                <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12, letterSpacing: 0.6, color: t.accentOnForest }}>
                   SAVE {THREE_BOX_BUNDLE_DISCOUNT_PCT}% + FREE SHIPPING
                 </Text>
-                <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 20, color: '#F6F6F2', marginTop: 3 }}>
+                <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 20, color: t.textOnForest, marginTop: 3 }}>
                   Build a 3-Box Feast Bundle ({bundleSummary.count}/3)
                 </Text>
                 <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13, color: t.textOnForestMuted, marginTop: 2 }}>
@@ -369,7 +330,7 @@ export default function ForgeStorefrontScreen() {
                         borderColor: count > 0 ? t.accent : t.borderOnForest,
                       }}
                     >
-                      <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 12.5, color: '#F6F6F2' }}>
+                      <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 12.5, color: count > 0 ? t.accentInk : t.textOnForest }}>
                         {kit.name.replace(/ Kit$| Box Kit$| Night Kit$| Double-Pot Kit$/, '')}
                         {count > 0 ? ` ×${count}` : ' +'}
                       </Text>
@@ -380,7 +341,7 @@ export default function ForgeStorefrontScreen() {
 
               {bundleIds.length > 0 && (
                 <Pressable onPress={() => setBundleIds([])}>
-                  <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 12, color: '#F39A82' }}>
+                  <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: t.accentOnForest }}>
                     Reset 3 slots
                   </Text>
                 </Pressable>
@@ -438,29 +399,32 @@ export default function ForgeStorefrontScreen() {
             >
               <Image
                 source={resolveDishImage('./images/forge-prep-duo.jpg')}
-                style={{ width: '100%', height: 220 }}
+                style={{ width: '100%', height: 224 }}
                 resizeMode="cover"
               />
-              <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: 0, backgroundColor: 'rgba(7,20,15,0.38)' }} />
+              <VaGradientScrim fromOpacity={0.05} midOpacity={0.4} toOpacity={0.92} />
               <View style={{ position: 'absolute', left: 16, right: 16, bottom: 16, gap: 6 }}>
-                <ProductBadge label="New · Prep Station" tone="light" />
-                <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 27, lineHeight: 30, color: '#F6F6F2' }}>
+                <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: t.accentOnForest }}>
+                  New · Prep Station
+                </Text>
+                <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 27, lineHeight: 30, color: t.textOnForest }}>
                   The edge Ghanaian{'\n'}cooking deserves.
                 </Text>
-                <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13.5, color: 'rgba(246,246,242,0.86)' }}>
+                <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13.5, color: t.textOnForestMuted }}>
                   Damascus chef knife + end-grain iroko board · from {formatHubPrice(board.fullPriceUsd, hub)}
                 </Text>
               </View>
             </Pressable>
 
-            <AdaptiveCard forest style={{ gap: 10, paddingVertical: 14 }}>
+            <AdaptiveCard forest style={{ gap: 10, paddingVertical: 14, overflow: 'hidden', position: 'relative' }}>
+              <AsankaGroovePattern opacity={0.07} align="right" />
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Ionicons name="flame" size={18} color="#F39A82" />
-                <Text style={{ flex: 1, fontFamily: BRAND_FONTS.bodyBold, fontSize: 14, color: '#F6F6F2' }}>
+                <Ionicons name="flame" size={18} color={t.accentOnForest} />
+                <Text style={{ flex: 1, fontFamily: BRAND_FONTS.bodyBold, fontSize: 14, color: t.textOnForest }}>
                   Forge collection preview
                 </Text>
               </View>
-              <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12, color: t.textOnForestMuted }}>
+              <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13, color: t.textOnForestMuted }}>
                 Product details and availability are subject to confirmation. No reservation counts are published.
               </Text>
             </AdaptiveCard>
@@ -491,11 +455,11 @@ export default function ForgeStorefrontScreen() {
                         alignItems: 'center',
                         gap: 4,
                         paddingHorizontal: 14,
-                        height: IS_ANDROID ? 32 : 34,
-                        borderRadius: IS_ANDROID ? 8 : 17,
-                        backgroundColor: active ? (IS_ANDROID ? t.accentSoft : t.textPrimary) : t.bgSurface,
-                        borderWidth: IS_ANDROID ? 1 : t.separatorWidth,
-                        borderColor: active ? (IS_ANDROID ? t.accent : t.textPrimary) : t.borderStrong,
+                        height: IS_ANDROID ? 34 : 36,
+                        borderRadius: IS_ANDROID ? 8 : 18,
+                        backgroundColor: active ? (IS_ANDROID ? t.accentSoft : t.textPrimary) : t.bgPaper,
+                        borderWidth: 1,
+                        borderColor: active ? (IS_ANDROID ? t.accent : t.textPrimary) : t.borderSubtle,
                       }}
                     >
                       <Text
@@ -534,7 +498,7 @@ export default function ForgeStorefrontScreen() {
                   Bundle &amp; save
                 </Text>
 
-                <AdaptiveCard style={{ padding: 0, overflow: 'hidden' }}>
+                <AdaptiveCard padding="none" style={{ overflow: 'hidden' }}>
                   <View style={{ flexDirection: 'row' }}>
                     <Image source={resolveDishImage(knife.image)} style={{ width: '50%', height: 125 }} resizeMode="cover" />
                     <Image source={resolveDishImage(board.image)} style={{ width: '50%', height: 125 }} resizeMode="cover" />
@@ -553,7 +517,7 @@ export default function ForgeStorefrontScreen() {
                     <AdaptiveButton
                       fullWidth
                       label={`Reserve duo · ${formatHubPrice(knife.depositUsd + board.depositUsd, hub)} deposit`}
-                      icon={<Ionicons name="bag-add-outline" size={16} color="#FFFFFF" />}
+                      iconName="bag-add-outline"
                       onPress={() =>
                         addToCart({
                           productId: 'FORGE-PREP-DUO-deposit',
@@ -576,11 +540,11 @@ export default function ForgeStorefrontScreen() {
                     openPiece('FORGE-SUITE');
                   }}
                 >
-                  <AdaptiveCard forest style={{ padding: 0, overflow: 'hidden' }}>
+                  <AdaptiveCard forest padding="none" style={{ overflow: 'hidden' }}>
                     <Image source={resolveDishImage(suite.image)} style={{ width: '100%', height: 145 }} resizeMode="cover" />
                     <View style={{ padding: 14, gap: 6 }}>
                       <ProductBadge label={suite.badge || 'Founder'} />
-                      <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: '#F6F6F2' }}>
+                      <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: t.textOnForest }}>
                         {suite.name}
                       </Text>
                       <PriceTag
@@ -588,10 +552,10 @@ export default function ForgeStorefrontScreen() {
                         compareAtUsd={suite.compareAtUsd}
                         hub={hub}
                         size={20}
-                        color="#F6F6F2"
+                        color={t.textOnForest}
                         mutedColor={t.textOnForestMuted}
                       />
-                      <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12.5, color: '#F39A82' }}>
+                      <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13, color: t.accentOnForest }}>
                         You save {formatHubPrice(forgeSavingsUsd(suite), hub)}
                       </Text>
                     </View>

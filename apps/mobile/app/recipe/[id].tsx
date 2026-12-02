@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -16,11 +16,13 @@ import {
   AdaptiveButton,
   AdaptiveCard,
   AdaptiveSegmentedControl,
-  sharedNativeStyles,
-  triggerHaptic,
+  AdaptiveStepper,
+  AsankaGroovePattern,
+  VaGradientScrim,
+  VaText,
 } from '@/src/components/NativePrimitives';
 import { useAppState } from '@/src/state/AppStateContext';
-import { BRAND_FONTS, useVaDunuTheme } from '@/src/theme/tokens';
+import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 export default function RecipeDetailScreen() {
   const { id, guests: guestsParam, mode: modeParam } = useLocalSearchParams<{
@@ -30,7 +32,7 @@ export default function RecipeDetailScreen() {
   }>();
   const router = useRouter();
   const t = useVaDunuTheme();
-  const { hub, addToCart, addMarketItems, startTimer, setPendingGroceryRequest } = useAppState();
+  const { hub, addMarketItems, startTimer, setPendingGroceryRequest } = useAppState();
 
   const baseRecipe = (id && RECIPE_BY_ID[id]) || RECIPE_BY_ID['VD-009'];
   const hasKit = Boolean(baseRecipe.kitMode);
@@ -91,31 +93,43 @@ export default function RecipeDetailScreen() {
       <Stack.Screen options={{ title: recipe.title }} />
       <ScrollView
         style={{ flex: 1, backgroundColor: t.bgPage }}
-        contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }}
+        contentContainerStyle={{ padding: f.space.lg, gap: f.space.lg, paddingBottom: f.space.section }}
       >
-        <Image
-          source={resolveDishImage(recipe.featuredImage)}
-          style={{ width: '100%', height: 220, borderRadius: t.cardRadius }}
-          resizeMode="cover"
-        />
-
-        <View style={{ gap: 6 }}>
-          <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 30, color: t.textPrimary, letterSpacing: -0.6 }}>
-            {recipe.title}
-          </Text>
-          <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13.5, color: t.textMuted }}>
-            {recipe.family} · {recipe.regionLabel}
-            {recipe.localName ? ` · ${recipe.localName}` : ''}
-          </Text>
-          <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 15, color: t.textPrimary, lineHeight: 22, marginTop: 4 }}>
-            {recipe.promise}
-          </Text>
+        <View
+          style={{
+            width: '100%',
+            height: 230,
+            borderRadius: t.cardRadius + 2,
+            overflow: 'hidden',
+            position: 'relative',
+          }}
+        >
+          <Image
+            source={resolveDishImage(recipe.featuredImage)}
+            style={StyleSheet.absoluteFill}
+            resizeMode="cover"
+          />
+          <VaGradientScrim fromOpacity={0} midOpacity={0.1} toOpacity={0.44} />
         </View>
 
-        {/* Primary "Start Workout-Grade Cook OS" CTA + Instacart Order */}
+        <View style={{ gap: 6 }}>
+          <VaText role="hero" tone="primary" accessibilityRole="header">
+            {recipe.title}
+          </VaText>
+          <VaText role="small" tone="muted" style={{ fontFamily: BRAND_FONTS.bodyMedium }}>
+            {recipe.family} · {recipe.regionLabel}
+            {recipe.localName ? ` · ${recipe.localName}` : ''}
+          </VaText>
+          <VaText role="body" tone="primary" style={{ marginTop: 4 }}>
+            {recipe.promise}
+          </VaText>
+        </View>
+
+        {/* Primary Cook Step-by-Step CTA + Grocer Order */}
         <View style={{ gap: 10 }}>
           <AdaptiveButton
             fullWidth
+            iconName="play"
             label={`Cook step-by-step (${formatMinutesReadable(displayMinutes)})`}
             onPress={() =>
               router.push({
@@ -123,7 +137,6 @@ export default function RecipeDetailScreen() {
                 params: { id: recipe.id, guests: String(guests), mode: isKit ? 'kit' : 'scratch' },
               })
             }
-            icon={<Ionicons name="play" size={17} color="#FFFFFF" />}
           />
 
           <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -131,85 +144,70 @@ export default function RecipeDetailScreen() {
               variant="secondary"
               style={{ flex: 1 }}
               fullWidth
+              iconName="cart-outline"
               label={`Order via ${primaryGrocer.name}`}
               onPress={handleOrderViaGrocer}
-              icon={<Ionicons name="cart-outline" size={16} color={t.textPrimary} />}
             />
             <AdaptiveButton
               variant="secondary"
               label="Save list"
               onPress={() => {
-                const list = isKit && recipe.kitMode
-                  ? recipe.kitMode.freshItemsNeeded.map(name => ({
-                      name,
-                      amountLabel: `For ${guests} guests`,
-                      marketSection: 'Produce' as const,
-                      sourceLabel: `${recipe.title} (Box Kit Fresh)`,
-                    }))
-                  : recipe.ingredients.map((ing) => ({
-                  name: ing.name,
-                  amountLabel:
-                    hub.defaultUnit === 'us'
-                      ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
-                      : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale),
-                  marketSection: ing.marketSection,
-                  sourceLabel: `${recipe.title} (${guests})`,
-                }));
+                const list =
+                  isKit && recipe.kitMode
+                    ? recipe.kitMode.freshItemsNeeded.map((name) => ({
+                        name,
+                        amountLabel: `For ${guests} guests`,
+                        marketSection: 'Produce' as const,
+                        sourceLabel: `${recipe.title} (Box Kit Fresh)`,
+                      }))
+                    : recipe.ingredients.map((ing) => ({
+                        name: ing.name,
+                        amountLabel:
+                          hub.defaultUnit === 'us'
+                            ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
+                            : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale),
+                        marketSection: ing.marketSection,
+                        sourceLabel: `${recipe.title} (${guests})`,
+                      }));
                 addMarketItems(list);
               }}
             />
           </View>
         </View>
 
-        {/* Box Kit Upsell Banner */}
+        {/* Box Kit Companion Banner */}
         {kitProduct && recipe.kitMode && (
-          <AdaptiveCard forest style={{ gap: 10 }}>
-            <Text style={{ fontFamily: BRAND_FONTS.displaySemiBold, fontSize: 17, color: '#F6F6F2' }}>
+          <AdaptiveCard
+            forest
+            style={{ gap: 10, overflow: 'hidden', position: 'relative' }}
+          >
+            <AsankaGroovePattern opacity={0.08} align="right" />
+            <VaText role="title" tone="onForest">
               Cook {recipe.title} in {recipe.kitMode.expressMinutes} min with {kitProduct.name}
-            </Text>
-            <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13.5, color: t.textOnForestMuted }}>
-              {kitProduct.servingsOrSize} · {kitProduct.whatsInside.length} pre-measured items inside · Saves {formatMinutesReadable(recipe.kitMode.timeSavedMinutes)}
-            </Text>
+            </VaText>
+            <VaText role="small" tone="onForestMuted">
+              {kitProduct.servingsOrSize} · {kitProduct.whatsInside.length} pre-measured items inside · Saves{' '}
+              {formatMinutesReadable(recipe.kitMode.timeSavedMinutes)}
+            </VaText>
             <AdaptiveButton
               fullWidth
               label={`See what’s inside (${formatHubPrice(kitProduct.priceUsd, hub)})`}
-              onPress={() =>
-                router.push({ pathname: '/kit/[id]', params: { id: kitProduct.id } })
-              }
+              onPress={() => router.push({ pathname: '/kit/[id]', params: { id: kitProduct.id } })}
             />
           </AdaptiveCard>
         )}
 
         {/* Guest Stepper + Track Toggle */}
-        <AdaptiveCard style={{ gap: 12 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 15, color: t.textPrimary }}>
-              Scale for guests ({hub.defaultUnit === 'metric' ? 'Metric' : 'U.S.'})
-            </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Pressable
-                onPress={() => {
-                  triggerHaptic('light');
-                  setGuests((g) => Math.max(1, g - 1));
-                }}
-                style={{ padding: 7, borderRadius: 8, backgroundColor: t.bgElevated }}
-              >
-                <Ionicons name="remove" size={18} color={t.textPrimary} />
-              </Pressable>
-              <Text style={[{ fontFamily: BRAND_FONTS.displayBold, fontSize: 17, color: t.textPrimary }, sharedNativeStyles.tabular]}>
-                {guests}
-              </Text>
-              <Pressable
-                onPress={() => {
-                  triggerHaptic('light');
-                  setGuests((g) => Math.min(40, g + 1));
-                }}
-                style={{ padding: 7, borderRadius: 8, backgroundColor: t.bgElevated }}
-              >
-                <Ionicons name="add" size={18} color={t.textPrimary} />
-              </Pressable>
-            </View>
-          </View>
+        <AdaptiveCard tone="paper" style={{ gap: f.space.md }}>
+          <AdaptiveStepper
+            label={`Scale for guests (${hub.defaultUnit === 'metric' ? 'Metric' : 'U.S.'})`}
+            unitLabel="guests"
+            value={guests}
+            min={1}
+            max={40}
+            onChange={setGuests}
+            formatValue={(n) => `${n} ${n === 1 ? 'guest' : 'guests'}`}
+          />
 
           {hasKit && (
             <AdaptiveSegmentedControl
@@ -235,17 +233,17 @@ export default function RecipeDetailScreen() {
                       flexDirection: 'row',
                       justifyContent: 'space-between',
                       gap: 10,
-                      paddingVertical: 8,
-                      borderBottomWidth: idx < arr.length - 1 ? t.separatorWidth : 0,
-                      borderBottomColor: t.borderSubtle,
+                      paddingVertical: 9,
+                      borderBottomWidth: idx < arr.length - 1 ? Math.max(t.separatorWidth, 1) : 0,
+                      borderBottomColor: t.borderHairline,
                     }}
                   >
-                    <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 14, color: t.textPrimary, flex: 1 }}>
+                    <VaText role="small" tone="primary" style={{ flex: 1 }}>
                       {row.label}
-                    </Text>
-                    <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12.5, color: row.tag === 'In box' ? t.fresh : t.accent }}>
+                    </VaText>
+                    <VaText role="caption" tone={row.tag === 'In box' ? 'fresh' : 'accent'} style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
                       {row.tag}
-                    </Text>
+                    </VaText>
                   </View>
                 ))
               : recipe.ingredients.map((ing, idx) => (
@@ -255,60 +253,61 @@ export default function RecipeDetailScreen() {
                       flexDirection: 'row',
                       justifyContent: 'space-between',
                       gap: 10,
-                      paddingVertical: 8,
-                      borderBottomWidth: idx < recipe.ingredients.length - 1 ? t.separatorWidth : 0,
-                      borderBottomColor: t.borderSubtle,
+                      paddingVertical: 9,
+                      borderBottomWidth: idx < recipe.ingredients.length - 1 ? Math.max(t.separatorWidth, 1) : 0,
+                      borderBottomColor: t.borderHairline,
                     }}
                   >
-                    <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 14, color: t.textPrimary, flex: 1 }}>
+                    <VaText role="small" tone="primary" style={{ flex: 1 }}>
                       {ing.name}
                       {ing.prep ? `, ${ing.prep}` : ''}
-                    </Text>
-                    <Text style={[{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 14, color: t.accent }, sharedNativeStyles.tabular]}>
+                    </VaText>
+                    <VaText role="label" tone="accent" tabular>
                       {hub.defaultUnit === 'us'
                         ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
                         : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale)}
-                    </Text>
+                    </VaText>
                   </View>
                 ))}
           </View>
         </AdaptiveCard>
 
         {/* Method Steps with 1-Tap Timers */}
-        <AdaptiveCard style={{ gap: 14 }}>
-          <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: t.textPrimary }}>
+        <AdaptiveCard tone="paper" style={{ gap: 14 }}>
+          <VaText role="title" tone="primary" accessibilityRole="header">
             Method ({activeSteps.length} steps)
-          </Text>
+          </VaText>
           {activeSteps.map((step, idx) => (
             <View
               key={step.title}
               style={{
                 gap: 5,
                 paddingBottom: 14,
-                borderBottomWidth: idx < activeSteps.length - 1 ? t.separatorWidth : 0,
-                borderBottomColor: t.borderSubtle,
+                borderBottomWidth: idx < activeSteps.length - 1 ? Math.max(t.separatorWidth, 1) : 0,
+                borderBottomColor: t.borderHairline,
               }}
             >
-              <Text style={{ fontFamily: BRAND_FONTS.displaySemiBold, fontSize: 15.5, color: t.textPrimary }}>
+              <VaText role="bodyStrong" tone="primary" style={{ fontFamily: BRAND_FONTS.displaySemiBold }}>
                 {idx + 1}. {step.title}
-              </Text>
-              <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 14, color: t.textMuted, lineHeight: 21 }}>
+              </VaText>
+              <VaText role="small" tone="muted">
                 {step.instruction}
-              </Text>
+              </VaText>
               {step.checkpoint && (
-                <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13, color: t.fresh, marginTop: 2 }}>
+                <VaText role="caption" tone="fresh" style={{ marginTop: 2 }}>
                   Sensory cue: {step.checkpoint}
-                </Text>
+                </VaText>
               )}
               {step.timerMinutes && (
                 <Pressable
+                  accessibilityRole="button"
                   onPress={() => startTimer(step.timerLabel || step.title, recipe.title, step.timerMinutes!)}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: 36 }}
                 >
-                  <Ionicons name="timer-outline" size={15} color={t.accent} />
-                  <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: t.accent }}>
+                  <Ionicons name="timer-outline" size={16} color={t.accent} />
+                  <VaText role="caption" tone="accent" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
                     Start {step.timerMinutes}m timer
-                  </Text>
+                  </VaText>
                 </Pressable>
               )}
             </View>

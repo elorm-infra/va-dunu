@@ -193,7 +193,7 @@ export default function ScanBoxKitScreen() {
             height: 290,
             borderRadius: t.cardRadius + 4,
             overflow: 'hidden',
-            backgroundColor: '#06100D',
+            backgroundColor: t.bgForest,
             borderWidth: 1,
             borderColor: t.borderOnForest,
             justifyContent: 'center',
@@ -217,7 +217,7 @@ export default function ScanBoxKitScreen() {
                   height: 188,
                   borderRadius: 20,
                   borderWidth: 2,
-                  borderColor: verifiedBatch ? '#45B37C' : '#F6F6F2',
+                  borderColor: verifiedBatch ? t.freshOnForest : t.textOnForest,
                   backgroundColor: 'rgba(6, 16, 13, 0.14)',
                 }}
               />
@@ -234,7 +234,7 @@ export default function ScanBoxKitScreen() {
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 6,
-                  backgroundColor: torchOn ? t.accent : 'rgba(6, 16, 13, 0.78)',
+                  backgroundColor: torchOn ? t.accent : t.scrimDark,
                   paddingHorizontal: 12,
                   paddingVertical: 8,
                   borderRadius: 999,
@@ -245,13 +245,13 @@ export default function ScanBoxKitScreen() {
                 <Ionicons
                   name={torchOn ? 'flashlight' : 'flashlight-outline'}
                   size={16}
-                  color="#FFFFFF"
+                  color={torchOn ? t.accentInk : t.textOnForest}
                 />
                 <Text
                   style={{
                     fontFamily: BRAND_FONTS.bodySemiBold,
                     fontSize: 12.5,
-                    color: '#FFFFFF',
+                    color: torchOn ? t.accentInk : t.textOnForest,
                   }}
                 >
                   {torchOn ? 'Torch On' : 'Torch'}
@@ -301,7 +301,7 @@ export default function ScanBoxKitScreen() {
                 <AdaptiveButton
                   label="Allow Camera Access"
                   variant="primary"
-                  icon={<Ionicons name="camera" size={16} color="#FFFFFF" />}
+                  iconName="camera"
                   onPress={() => void requestPermission()}
                 />
               )}
@@ -321,14 +321,14 @@ export default function ScanBoxKitScreen() {
         {errorMsg && (
           <View
             style={{
-              backgroundColor: 'rgba(212, 62, 28, 0.2)',
-              borderColor: t.accent,
+              backgroundColor: t.accentSoft,
+              borderColor: t.accentOnForest,
               borderWidth: 1,
               borderRadius: t.cardRadius,
               padding: 14,
             }}
           >
-            <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13.5, color: '#FFD8CE' }}>
+            <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13.5, color: t.textOnForest }}>
               {errorMsg}
             </Text>
           </View>
@@ -404,7 +404,7 @@ export default function ScanBoxKitScreen() {
                 label={`Start Guided Cook (${verifiedBatch.default_guests} guests)`}
                 variant="primary"
                 fullWidth
-                icon={<Ionicons name="flame" size={17} color="#FFFFFF" />}
+                iconName="flame"
                 onPress={() => {
                   router.replace({
                     pathname: '/cook/[id]',
