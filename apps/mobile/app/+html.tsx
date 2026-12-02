@@ -9,7 +9,7 @@ const spaRestoreScript = `
     var saved = sessionStorage.getItem('va_dunu_mobile_spa_path');
     if (saved) {
       sessionStorage.removeItem('va_dunu_mobile_spa_path');
-      if (saved.indexOf('/va-dunu/mobile') === 0) {
+      if (saved.indexOf('${basePath || '/mobile'}') === 0) {
         window.history.replaceState(null, '', saved);
       }
     }

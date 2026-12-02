@@ -14,10 +14,17 @@ import {
 } from 'lucide-react';
 import type { Recipe } from '../types/cookbook';
 import {
+  configureVoiceEngine,
   formatScaledAmount,
   formatTimerSeconds,
+  getNaturalWebVoices,
+  getVoiceEngineStatus,
+  loadVoiceManifest,
   playTimerChime,
   speakPronunciation,
+  speakRecipeStep,
+  stopSpeech,
+  type VoiceOptionInfo,
 } from '../utils/formatters';
 
 import { SENSORY_GUIDES } from '../../packages/core/src/data/sensoryGuides';
@@ -64,7 +71,10 @@ export function CookModeOverlay({
 
   // Two-way voice co-pilot state
   const [micListening, setMicListening] = useState(false);
-  const [lastVoiceLog, setLastVoiceLog] = useState<string>('Voice co-pilot ready. Say or tap "Next step", "Start timer", or "Pot rescue".');
+  const [lastVoiceLog, setLastVoiceLog] = useState<string>('Voice guide ready. Say or tap "Next step", "Start timer", or "Pot rescue".');
+  const [voiceOptions, setVoiceOptions] = useState<VoiceOptionInfo[]>(() => getNaturalWebVoices());
+  const [selectedVoiceUri, setSelectedVoiceUri] = useState<string>('');
+  const [voiceStatusLabel, setVoiceStatusLabel] = useState<string>(() => getVoiceEngineStatus().label);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
 
   // Embedded circular SVG step timer
@@ -164,12 +174,12 @@ export function CookModeOverlay({
       }
       if (cmd.includes('repeat') || cmd.includes('read')) {
         setLastVoiceLog(`Heard "${rawCommand}" -> Reading step ${stepIdx + 1} aloud.`);
-        speakPronunciation(`Step ${stepIdx + 1}. ${currentStep.title}. ${currentStep.instruction}`);
+        speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction);
         return;
       }
       setLastVoiceLog(`Heard "${rawCommand}" -> Try "Next step", "Start timer", "Read ingredients", or "Pot rescue".`);
     },
-    [currentStep, guests, handleStartStepTimer, isKit, recipe.kitMode, recipe.failureModes, recipe.ingredients, scale, stepIdx, steps.length, unitSystem]
+    [currentStep, guests, handleStartStepTimer, isKit, recipe.id, recipe.kitMode, recipe.failureModes, recipe.ingredients, scale, stepIdx, steps.length, unitSystem]
   );
 
   const toggleMicrophone = () => {
@@ -242,20 +252,35 @@ export function CookModeOverlay({
       if (e.key === 'ArrowRight') setStepIdx((i) => Math.min(i + 1, steps.length - 1));
       if (e.key === 'ArrowLeft') setStepIdx((i) => Math.max(i - 1, 0));
     };
+    const refreshVoices = () => {
+      setVoiceOptions(getNaturalWebVoices());
+      setVoiceStatusLabel(getVoiceEngineStatus().label);
+    };
+    void loadVoiceManifest().then(() => {
+      setVoiceStatusLabel(getVoiceEngineStatus().label);
+    });
+    refreshVoices();
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.addEventListener?.('voiceschanged', refreshVoices);
+    }
+
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.removeEventListener?.('voiceschanged', refreshVoices);
+      }
       sentinel?.release().catch(() => {});
       recognitionRef.current?.stop();
-      window.speechSynthesis?.cancel();
+      stopSpeech();
     };
   }, [onClose, steps.length]);
 
   useEffect(() => {
     if (voiceAuto && currentStep) {
-      speakPronunciation(`Step ${stepIdx + 1}. ${currentStep.title}. ${currentStep.instruction}`);
+      speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction);
     }
-  }, [stepIdx, voiceAuto, currentStep]);
+  }, [stepIdx, voiceAuto, currentStep, recipe.id, isKit]);
 
   const toggleItem = (idx: number) => {
     setCheckedItems((prev) => ({ ...prev, [idx]: !prev[idx] }));
@@ -313,9 +338,9 @@ export function CookModeOverlay({
               const next = !voiceAuto;
               setVoiceAuto(next);
               if (next && currentStep) {
-                speakPronunciation(`Step ${stepIdx + 1}. ${currentStep.title}. ${currentStep.instruction}`);
+                speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction);
               } else {
-                window.speechSynthesis?.cancel();
+                stopSpeech();
               }
             }}
           >
@@ -354,7 +379,7 @@ export function CookModeOverlay({
         <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
           {lastVoiceLog}
         </span>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
           {['Next step', 'Start timer', 'Read ingredients', 'Pot rescue', 'Repeat'].map((phrase) => (
             <button
               key={phrase}
@@ -365,6 +390,66 @@ export function CookModeOverlay({
               “{phrase}”
             </button>
           ))}
+          {voiceOptions.length > 0 && !voiceStatusLabel.includes('Studio') ? (
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                fontSize: '0.76rem',
+                color: 'var(--text-on-forest-muted)',
+              }}
+            >
+              <span className="sr-only">Choose reading voice</span>
+              <select
+                aria-label="Choose reading voice"
+                value={selectedVoiceUri}
+                onChange={(e) => {
+                  const uri = e.target.value;
+                  setSelectedVoiceUri(uri);
+                  configureVoiceEngine({ preferredVoiceURI: uri });
+                  setVoiceStatusLabel(getVoiceEngineStatus().label);
+                  if (currentStep) {
+                    speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction, {
+                      preferredVoiceURI: uri || undefined,
+                    });
+                  }
+                }}
+                style={{
+                  background: 'rgba(255,255,255,0.08)',
+                  color: 'var(--text-on-forest)',
+                  border: '1px solid var(--border-on-forest)',
+                  borderRadius: '999px',
+                  padding: '0.26rem 0.65rem',
+                  fontSize: '0.76rem',
+                  maxWidth: '175px',
+                  cursor: 'pointer',
+                }}
+              >
+                <option value="" style={{ color: '#0d241c' }}>
+                  Best natural voice
+                </option>
+                {voiceOptions.map((v) => (
+                  <option key={v.uri} value={v.uri} style={{ color: '#0d241c' }}>
+                    {v.name} ({v.lang})
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <span
+              style={{
+                fontSize: '0.75rem',
+                color: '#8de2b5',
+                border: '1px solid rgba(141, 226, 181, 0.35)',
+                borderRadius: '999px',
+                padding: '0.22rem 0.6rem',
+                fontWeight: 600,
+              }}
+            >
+              {voiceStatusLabel}
+            </span>
+          )}
         </div>
       </div>
 

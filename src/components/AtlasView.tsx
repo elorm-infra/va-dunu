@@ -25,7 +25,7 @@ import type {
   RegionFlavorAxes,
   RegionProfile,
 } from '../types/cookbook';
-import { formatMinutesReadable, speakPronunciation } from '../utils/formatters';
+import { formatMinutesReadable, makePhraseClipId, speakPronunciation } from '../utils/formatters';
 
 interface AtlasViewProps {
   onSelectRecipe: (id: string) => void;
@@ -243,12 +243,19 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
     });
   }, [selectedLanguage, glossaryQuery]);
 
-  const handleSpeak = (phrase: string) => {
+  const handleSpeak = (phrase: string, pronunciationHint?: string) => {
     setSpeakingTerm(phrase);
-    speakPronunciation(phrase);
+    speakPronunciation(phrase, {
+      clipId: makePhraseClipId(phrase),
+      pronunciationHint,
+      isShortPhrase: true,
+      onEnd: () => {
+        setSpeakingTerm((cur) => (cur === phrase ? null : cur));
+      },
+    });
     window.setTimeout(() => {
       setSpeakingTerm((cur) => (cur === phrase ? null : cur));
-    }, 1700);
+    }, 3200);
   };
 
   const selectTrail = (trail: IngredientOriginTrail) => {
@@ -841,7 +848,9 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                   <button
                     type="button"
                     className={`atlas-greeting-btn ${speakingTerm === activeProfile.greeting.phrase ? 'is-speaking' : ''}`}
-                    onClick={() => handleSpeak(activeProfile.greeting!.phrase)}
+                    onClick={() =>
+                      handleSpeak(activeProfile.greeting!.phrase, activeProfile.greeting!.pronunciation)
+                    }
                   >
                     <Volume2 size={15} />
                     <span>
@@ -1124,7 +1133,7 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                   key={phrase.term}
                   type="button"
                   className={`atlas-welcome-tile ${playing ? 'is-speaking' : ''}`}
-                  onClick={() => handleSpeak(phrase.term)}
+                  onClick={() => handleSpeak(phrase.term, phrase.pronunciation)}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
                     <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#F39A82' }}>
@@ -1192,7 +1201,7 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                         borderColor: playing ? 'var(--accent)' : undefined,
                         color: playing ? 'var(--accent)' : undefined,
                       }}
-                      onClick={() => handleSpeak(item.term)}
+                      onClick={() => handleSpeak(item.term, item.pronunciation)}
                       aria-label={`Pronounce ${item.term}`}
                     >
                       <Volume2 size={14} />

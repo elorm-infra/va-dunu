@@ -25,6 +25,7 @@ import type {
 import {
   formatMinutesReadable,
   formatScaledAmount,
+  makeDishClipId,
   speakPronunciation,
 } from '../utils/formatters';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
@@ -190,7 +191,13 @@ export function RecipeDetailView({
                     type="button"
                     className="icon-control"
                     style={{ height: '30px', padding: '0 0.6rem' }}
-                    onClick={() => speakPronunciation(recipe.localName || recipe.title)}
+                    onClick={() =>
+                      speakPronunciation(recipe.localName || recipe.title, {
+                        clipId: makeDishClipId(recipe.id),
+                        pronunciationHint: recipe.pronunciation,
+                        isShortPhrase: true,
+                      })
+                    }
                   >
                     <Volume2 size={14} />
                     Listen

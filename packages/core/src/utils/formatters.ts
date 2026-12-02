@@ -294,18 +294,28 @@ export function formatTimerSeconds(totalSeconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-export function speakPronunciation(text: string): void {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  try {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 0.85;
-    utterance.pitch = 1;
-    window.speechSynthesis.speak(utterance);
-  } catch {
-    // Graceful no-op when speech synthesis is unavailable
-  }
-}
+export {
+  configureVoiceEngine,
+  getNaturalWebVoices,
+  getVoiceEngineStatus,
+  loadVoiceManifest,
+  makeDishClipId,
+  makePhraseClipId,
+  makeStepClipId,
+  normalizeForSpeech,
+  pickBestWebVoice,
+  scoreWebVoice,
+  speakPronunciation,
+  speakRecipeStep,
+  splitIntoNaturalChunks,
+  stopSpeech,
+} from './voiceEngine';
+export type {
+  SpeakOptions,
+  VoiceEngineStatus,
+  VoiceManifest,
+  VoiceOptionInfo,
+} from './voiceEngine';
 
 export function playTimerChime(): void {
   if (typeof window === 'undefined') return;

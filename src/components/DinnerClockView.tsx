@@ -25,6 +25,7 @@ import {
   formatTimerSeconds,
   playTimerChime,
   speakPronunciation,
+  stopSpeech,
 } from '../utils/formatters';
 import {
   buildOrchestratedDinnerPlan,
@@ -111,6 +112,8 @@ export function DinnerClockView({
     }
     finished.current = remainingSeconds === 0;
   }, [remainingSeconds, voiceAnnouncements]);
+
+  useEffect(() => () => stopSpeech(), []);
 
   const currentMinutesBeforeServe = remainingSeconds / 60;
 

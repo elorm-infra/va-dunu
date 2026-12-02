@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "provider": "gemini-3.8-flash-tts",
+  "model": "gemini-3.8-flash-tts",
+  "voiceLabel": "Va Dunu Studio Voice",
+  "clips": {}
+}

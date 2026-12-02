@@ -36,6 +36,12 @@ const {
   computeKitPriceUsd,
   computePerPlateUsd,
   computeThreeBoxBundle,
+  normalizeForSpeech,
+  pickBestWebVoice,
+  splitIntoNaturalChunks,
+  makeStepClipId,
+  makeDishClipId,
+  makePhraseClipId,
 } = await vite.ssrLoadModule('/packages/core/src/index.ts');
 
 test('elapsed wall time, pause, rehearsal, seek, completion and reset', () => {
@@ -550,6 +556,103 @@ test('Vercel + Supabase migration readiness: 12-table schema parity, vercel.json
     'Supabase adapter must call atomic reserve_forge_preorder RPC with service-role auth headers'
   );
 });
+
+test('voice engine & Gemini 3.8 Flash TTS pipeline: Ghanaian phonetics, neural voice ranking, and /api/tts WAV synthesis', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { handleApiRequest } = await import('../server/handler.mjs');
+
+  // 1. Ghanaian phonetic normalization & culinary unit expansion
+  assert.equal(normalizeForSpeech('Waakye', 'WAH-chay'), 'wah-chay');
+  assert.equal(normalizeForSpeech('Fetri Detsi', 'FEH-tree DEH-tsee'), 'feh-tree deh-tsee');
+  const stepSpeech = normalizeForSpeech(
+    'Stir 2 tbsp Zomi palm oil with 1/2 tsp prekese at 375°F for 10-12 min alongside Kelewele and Waakye.'
+  );
+  assert.match(stepSpeech, /2 tablespoons/i);
+  assert.match(stepSpeech, /half teaspoons/i);
+  assert.match(stepSpeech, /375 degrees Fahrenheit/i);
+  assert.match(stepSpeech, /10 to 12 minutes/i);
+  assert.match(stepSpeech, /zoh-mee/i);
+  assert.match(stepSpeech, /preh-keh-seh/i);
+  assert.match(stepSpeech, /keh-leh-weh-leh/i);
+  assert.match(stepSpeech, /wah-chay/i);
+
+  // 2. Ranked neural voice selection prefers Natural/Premium voices over robotic defaults
+  const picked = pickBestWebVoice([
+    { name: 'Microsoft David', lang: 'en-US', voiceURI: 'david' },
+    { name: 'eSpeak English', lang: 'en-GB', voiceURI: 'espeak' },
+    { name: 'Microsoft Sonia Online (Natural)', lang: 'en-GB', voiceURI: 'sonia-neural' },
+    { name: 'Samantha', lang: 'en-US', voiceURI: 'samantha' },
+  ]);
+  assert.equal(picked?.voiceURI, 'sonia-neural');
+
+  // 3. Natural sentence chunking & deterministic clip IDs
+  const longStep =
+    'Heat your wide-floor pot over medium-high heat until shimmering. Add shallots and fry until translucent and sweet. Pour in the tomato reduction and cook until the oil separates cleanly along the rim. Fold in the washed rice and seal with foil.';
+  const chunks = splitIntoNaturalChunks(longStep);
+  assert.ok(chunks.length >= 2 && chunks.every((c) => c.length <= 185));
+  assert.equal(makeStepClipId('VD-009', 'scratch', 0), 'step-VD-009-scratch-0');
+  assert.equal(makeDishClipId('VD-009'), 'dish-VD-009');
+  assert.equal(makePhraseClipId('Va ɖu nu'), 'phrase-va-du-nu');
+
+  // 4. Static voice manifest exists and is valid JSON
+  const manifest = JSON.parse(readFileSync('public/audio/manifest.json', 'utf8'));
+  assert.equal(manifest.provider, 'gemini-3.8-flash-tts');
+  assert.equal(typeof manifest.clips, 'object');
+
+  // 5. POST /api/tts returns 503 cleanly when GEMINI_API_KEY is absent, and valid RIFF/WAV when configured
+  const runTts = async (env, body, fetchImpl) => {
+    let statusCode = 0;
+    let headers = {};
+    const chunksOut = [];
+    const req = { method: 'POST', url: '/api/tts', body };
+    const res = {
+      writeHead(code, hdrs = {}) {
+        statusCode = code;
+        headers = hdrs;
+      },
+      end(chunk) {
+        if (chunk) chunksOut.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      },
+    };
+    await handleApiRequest(req, res, { env, fetchImpl });
+    return { statusCode, headers, buffer: Buffer.concat(chunksOut) };
+  };
+
+  const disabledRes = await runTts({}, { text: 'Va du nu' });
+  assert.equal(disabledRes.statusCode, 503);
+
+  const fakePcm = Buffer.alloc(480, 0).toString('base64');
+  const mockGeminiFetch = async (url, init) => {
+    assert.match(url, /models\/gemini-3\.8-flash-lite-tts:generateContent/);
+    const payload = JSON.parse(init.body);
+    assert.deepEqual(payload.generationConfig.responseModalities, ['AUDIO']);
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        candidates: [
+          {
+            content: {
+              parts: [{ inlineData: { data: fakePcm, mimeType: 'audio/L16;codec=pcm;rate=24000' } }],
+            },
+          },
+        ],
+      }),
+    };
+  };
+
+  const wavRes = await runTts(
+    { GEMINI_API_KEY: 'test-gemini-key', GEMINI_VOICE_NAME: 'Aoede' },
+    { text: 'Va du nu, come and eat.' },
+    mockGeminiFetch
+  );
+  assert.equal(wavRes.statusCode, 200);
+  assert.equal(wavRes.headers['Content-Type'], 'audio/wav');
+  assert.equal(wavRes.buffer.subarray(0, 4).toString('ascii'), 'RIFF');
+  assert.equal(wavRes.buffer.subarray(8, 12).toString('ascii'), 'WAVE');
+  assert.equal(wavRes.buffer.length, 44 + 480);
+});
+
 
 
 

@@ -16,7 +16,10 @@
     "mobile:web": "npm --prefix apps/mobile run web",
     "typecheck:mobile": "npm --prefix apps/mobile run typecheck",
     "build:mobile-web": "npm --prefix apps/mobile run build:web",
-    "build:vercel": "VITE_BASE_PATH=/ npm run build && EXPO_WEB_BASE_URL=/mobile npm --prefix apps/mobile run build:web && EXPO_WEB_BASE_URL=/mobile node scripts/assemble-pages.mjs"
+    "build:vercel": "VITE_BASE_PATH=/ npm run build && EXPO_WEB_BASE_URL=/mobile npm --prefix apps/mobile run build:web && EXPO_WEB_BASE_URL=/mobile node scripts/assemble-pages.mjs",
+    "voices:dry-run": "node scripts/generate-gemini-voices.mjs --dry-run",
+    "voices:design": "node scripts/generate-gemini-voices.mjs --design-voice",
+    "voices:generate": "node scripts/generate-gemini-voices.mjs --scope all --resume"
   },
   "dependencies": {
     "jsqr": "^1.4.0",

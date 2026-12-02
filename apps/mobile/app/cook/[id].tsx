@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, SafeAreaView, ScrollView, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, Pressable, SafeAreaView, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as Speech from 'expo-speech';
@@ -8,9 +8,14 @@ import Svg, { Circle } from 'react-native-svg';
 import {
   formatScaledAmount,
   formatTimerSeconds,
+  normalizeForSpeech,
+  pickBestWebVoice,
   recipeForTable,
   RECIPE_BY_ID,
   SENSORY_GUIDES,
+  speakPronunciation,
+  speakRecipeStep,
+  stopSpeech,
 } from '@va-dunu/core';
 import {
   AdaptiveButton,
@@ -44,11 +49,30 @@ export default function FullScreenCookOSScreen() {
   const [voiceOn, setVoiceOn] = useState(false);
   const [panel, setPanel] = useState<'none' | 'ingredients' | 'rescue'>('none');
   const [selection, setSelection] = useState<{ step: number; id: string } | null>(null);
+  const bestNativeVoiceRef = useRef<string | undefined>(undefined);
 
   const currentStep = steps[stepIdx] || steps[0];
   const timerTotal = (currentStep.timerMinutes || 0) * 60;
   const [timerSec, setTimerSec] = useState(timerTotal);
   const [timerRunning, setTimerRunning] = useState(false);
+
+  // Pick the highest-quality Enhanced / Premium / Neural OS voice once on native iOS & Android
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    void Speech.getAvailableVoicesAsync()
+      .then((voices) => {
+        const rankedInput = voices.map((v) => ({
+          name: `${v.name || ''} ${v.quality === Speech.VoiceQuality.Enhanced ? 'Enhanced' : ''}`.trim(),
+          lang: v.language || 'en-US',
+          voiceURI: v.identifier,
+        }));
+        const chosen = pickBestWebVoice(rankedInput);
+        if (chosen) {
+          bestNativeVoiceRef.current = chosen.voiceURI;
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     setTimerSec((currentStep.timerMinutes || 0) * 60);
@@ -57,13 +81,27 @@ export default function FullScreenCookOSScreen() {
 
   useEffect(() => {
     if (voiceOn) {
+      if (Platform.OS === 'web') {
+        speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction);
+      } else {
+        Speech.stop();
+        const spoken = normalizeForSpeech(`Step ${stepIdx + 1}. ${currentStep.title}. ${currentStep.instruction}`);
+        Speech.speak(spoken, {
+          rate: 0.98,
+          pitch: 1.0,
+          voice: bestNativeVoiceRef.current,
+        });
+      }
+    } else if (Platform.OS === 'web') {
+      stopSpeech();
+    } else {
       Speech.stop();
-      Speech.speak(`Step ${stepIdx + 1}. ${currentStep.title}. ${currentStep.instruction}`, { rate: 0.92 });
     }
-  }, [stepIdx, currentStep, voiceOn]);
+  }, [stepIdx, currentStep, voiceOn, recipe.id, isKit]);
 
   useEffect(() => {
     return () => {
+      stopSpeech();
       Speech.stop();
     };
   }, []);
@@ -75,7 +113,15 @@ export default function FullScreenCookOSScreen() {
         if (prev <= 1) {
           setTimerRunning(false);
           triggerHaptic('success');
-          Speech.speak(`Timer finished for ${currentStep.title}. Check your sensory cue.`);
+          const msg = `Timer finished for ${currentStep.title}. Check your sensory cue.`;
+          if (Platform.OS === 'web') {
+            speakPronunciation(msg);
+          } else {
+            Speech.speak(normalizeForSpeech(msg), {
+              rate: 0.98,
+              voice: bestNativeVoiceRef.current,
+            });
+          }
           return 0;
         }
         return prev - 1;
