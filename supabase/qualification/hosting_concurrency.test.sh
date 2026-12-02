@@ -17,13 +17,16 @@ SET LOCAL va_dunu.subject = '11111111-1111-4111-8111-111111111111';
 WITH changed AS (
   UPDATE hosting_private.requests SET status='cancelled',version=2
   WHERE id='cccccccc-cccc-4ccc-8ccc-cccccccccccc' AND version=1
-  RETURNING id,version
-), logged AS (
-  INSERT INTO hosting_private.audit(request_id,version,subject,action)
-  SELECT id,version,'11111111-1111-4111-8111-111111111111','cancel' FROM changed RETURNING 1
+  RETURNING id
 )
-SELECT count(*) FROM logged;
+SELECT count(*) AS won FROM changed
+\gset
+\if :won
+INSERT INTO hosting_private.audit(request_id,version,subject,action)
+VALUES ('cccccccc-cccc-4ccc-8ccc-cccccccccccc',2,'11111111-1111-4111-8111-111111111111','cancel');
+\endif
 COMMIT;
+\echo :won
 SQL
 }
 run_attempt >"$dir/a" & a=$!
