@@ -46,6 +46,19 @@ jobs:
         run: npm run build:mobile-web
       - name: Assemble GitHub Pages bundle
         run: node scripts/assemble-pages.mjs
+      - name: Install isolated pinned browser test driver
+        run: npm install --prefix "$RUNNER_TEMP/va-dunu-browser" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
+      - name: Browser qualification — native and web marketplace
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
+        run: node scripts/hosting-browser-qualification.mjs
+      - name: Retain qualification screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hosting-browser-qualification
+          path: qualification-screenshots/
+          if-no-files-found: ignore
 
   hosting-postgres:
     name: Hosting Postgres authorization and concurrency
