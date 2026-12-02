@@ -15,7 +15,8 @@
     "mobile:android": "npm --prefix apps/mobile run android",
     "mobile:web": "npm --prefix apps/mobile run web",
     "typecheck:mobile": "npm --prefix apps/mobile run typecheck",
-    "build:mobile-web": "npm --prefix apps/mobile run build:web"
+    "build:mobile-web": "npm --prefix apps/mobile run build:web",
+    "build:vercel": "VITE_BASE_PATH=/ npm run build && EXPO_WEB_BASE_URL=/mobile npm --prefix apps/mobile run build:web && EXPO_WEB_BASE_URL=/mobile node scripts/assemble-pages.mjs"
   },
   "dependencies": {
     "jsqr": "^1.4.0",

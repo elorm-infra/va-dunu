@@ -1,0 +1,7 @@
+server/va-dunu.sqlite
+server/va-dunu.sqlite-shm
+server/va-dunu.sqlite-wal
+.git
+.github
+docs
+*.log

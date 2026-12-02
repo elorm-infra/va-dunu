@@ -2,7 +2,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
-  base: './',
+  // GitHub Pages uses relative './' under /va-dunu/; Vercel sets VITE_BASE_PATH='/'
+  base: process.env.VITE_BASE_PATH || './',
   plugins: [react()],
   server: {
     host: true,

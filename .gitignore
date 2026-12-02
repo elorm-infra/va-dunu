@@ -27,3 +27,9 @@ dist-ssr
 server/*.sqlite
 server/*.sqlite-shm
 server/*.sqlite-wal
+
+# Environment secrets & Vercel local state
+.env
+.env.*.local
+.vercel
+

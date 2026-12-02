@@ -59,10 +59,17 @@ const STORAGE_KEYS = {
   market: 'va-dunu-mobile-market',
 };
 
-// Configure shared @va-dunu/core API client for native/Expo runtime
+// Configure shared @va-dunu/core API client for native/Expo and Vercel web runtimes
+const isHostedWithApi =
+  typeof window !== 'undefined' &&
+  Boolean(window.location?.hostname) &&
+  window.location.hostname !== 'localhost' &&
+  window.location.hostname !== '127.0.0.1' &&
+  !window.location.hostname.endsWith('github.io');
+
 const apiBase =
   (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_API_URL) ||
-  'http://localhost:8787/api';
+  (isHostedWithApi ? '/api' : 'http://localhost:8787/api');
 configureVaDunuApi({ baseUrl: apiBase });
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {

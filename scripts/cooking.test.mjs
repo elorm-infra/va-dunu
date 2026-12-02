@@ -421,6 +421,7 @@ test('brand voice copy guardrail: zero software-defined, Cook OS, SQLite, or Saa
     'apps/mobile/app/scan.tsx',
     'apps/mobile/app/grocery.tsx',
     'apps/mobile/app/(tabs)/clock.tsx',
+    'apps/mobile/public/manifest.webmanifest',
   ];
   for (const file of files) {
     const content = readFileSync(file, 'utf8');
@@ -431,5 +432,124 @@ test('brand voice copy guardrail: zero software-defined, Cook OS, SQLite, or Saa
     }
   }
 });
+
+test('Vercel + Supabase migration readiness: 12-table schema parity, vercel.json routes, and Supabase REST adapter', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { createSupabaseStore, isSupabaseConfigured } = await import('../server/store.mjs');
+  const { handleApiRequest } = await import('../server/handler.mjs');
+
+  // 1. Verify every SQLite table in server/db.mjs exists in supabase/schema.sql with RLS enabled
+  const sqliteSql = readFileSync('server/db.mjs', 'utf8');
+  const postgresSql = readFileSync('supabase/schema.sql', 'utf8');
+  const sqliteTables = [...sqliteSql.matchAll(/CREATE TABLE IF NOT EXISTS\s+(\w+)/gi)].map((m) => m[1]);
+  assert.equal(sqliteTables.length, 12, 'Expected 12 SQLite tables in server/db.mjs');
+  for (const table of sqliteTables) {
+    assert.match(
+      postgresSql,
+      new RegExp(`create table if not exists public\\.${table}\\b`, 'i'),
+      `Missing table public.${table} in supabase/schema.sql`
+    );
+    assert.match(
+      postgresSql,
+      new RegExp(`alter table public\\.${table} enable row level security`, 'i'),
+      `Missing RLS on public.${table} in supabase/schema.sql`
+    );
+  }
+  assert.match(postgresSql, /create or replace function public\.reserve_forge_preorder/i);
+
+  // 2. Verify vercel.json configures build:vercel, outputDirectory dist, and /mobile + SPA rewrites
+  const vercelConfig = JSON.parse(readFileSync('vercel.json', 'utf8'));
+  assert.equal(vercelConfig.buildCommand, 'npm run build:vercel');
+  assert.equal(vercelConfig.outputDirectory, 'dist');
+  assert.ok(
+    vercelConfig.rewrites.some((r) => r.source === '/mobile' && r.destination === '/mobile/index.html'),
+    'vercel.json must route /mobile to /mobile/index.html'
+  );
+
+  // 3. Verify Supabase PostgREST + RPC adapter formats headers, count queries, and atomic reservations cleanly
+  assert.equal(isSupabaseConfigured({}), false);
+  assert.equal(
+    isSupabaseConfigured({ SUPABASE_URL: 'https://demo.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'srv-key' }),
+    true
+  );
+
+  const recordedCalls = [];
+  const mockFetch = async (url, init = {}) => {
+    recordedCalls.push({ url, method: init.method || 'GET', headers: init.headers, body: init.body });
+    if (init.method === 'HEAD') {
+      return { ok: true, status: 200, headers: new Headers({ 'content-range': '0-0/7' }), text: async () => '' };
+    }
+    if (url.endsWith('/rest/v1/rpc/reserve_forge_preorder')) {
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        text: async () =>
+          JSON.stringify({
+            id: 'FRG-US-0319',
+            sku: 'FORGE-01',
+            productName: 'FORGE 01: Wide-Floor Jollof Dutch Oven (7.5 qt)',
+            serialNumber: 319,
+            totalAllocation: 500,
+            finish: 'Volta Forest Matte',
+            paymentPlan: 'deposit',
+            amountChargedUsd: 45,
+            shipWindow: 'Ships Q2 2027',
+            stripeIntentId: 'pi_forge_us_test',
+            createdAt: '2026-12-02T00:00:00.000Z',
+            batch: { sku: 'FORGE-01', reserved_count: 319, total_allocation: 500 },
+          }),
+      };
+    }
+    return { ok: true, status: 200, headers: new Headers(), text: async () => '[]' };
+  };
+
+  const sbStore = createSupabaseStore({
+    url: 'https://demo.supabase.co/',
+    serviceRoleKey: 'secret-role-key',
+    fetchImpl: mockFetch,
+  });
+  assert.equal(sbStore.engine, 'supabase-postgres');
+
+  // Invoke shared Vercel/Node handler directly against the mocked Supabase store
+  const runRequest = async (method, url, body) => {
+    let statusCode = 0;
+    let payload = '';
+    const req = { method, url, body };
+    const res = {
+      writeHead(code) {
+        statusCode = code;
+      },
+      end(chunk = '') {
+        payload += chunk;
+      },
+    };
+    await handleApiRequest(req, res, { store: sbStore, env: {} });
+    return { statusCode, json: payload ? JSON.parse(payload) : null };
+  };
+
+  const healthRes = await runRequest('GET', '/api/health');
+  assert.equal(healthRes.statusCode, 200);
+  assert.equal(healthRes.json.engine, 'supabase-postgres');
+  assert.equal(healthRes.json.ordersCount, 7);
+
+  const reserveRes = await runRequest('POST', '/api/preorders', {
+    sku: 'FORGE-01',
+    customerEmail: 'cook@vadunu.com',
+    hubId: 'us',
+  });
+  assert.equal(reserveRes.statusCode, 201);
+  assert.equal(reserveRes.json.reservation.serialNumber, 319);
+  assert.ok(
+    recordedCalls.some(
+      (c) =>
+        c.url === 'https://demo.supabase.co/rest/v1/rpc/reserve_forge_preorder' &&
+        c.headers.apikey === 'secret-role-key' &&
+        c.headers.Authorization === 'Bearer secret-role-key'
+    ),
+    'Supabase adapter must call atomic reserve_forge_preorder RPC with service-role auth headers'
+  );
+});
+
 
 

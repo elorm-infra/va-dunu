@@ -12,8 +12,15 @@
             sessionStorage.setItem('va_dunu_mobile_spa_path', path);
           } catch (e) {}
           window.location.replace('/va-dunu/mobile/');
-        } else {
+        } else if (window.location.pathname.indexOf('/va-dunu/') === 0) {
           window.location.replace('/va-dunu/');
+        } else if (window.location.pathname.indexOf('/mobile') === 0) {
+          try {
+            sessionStorage.setItem('va_dunu_mobile_spa_path', path);
+          } catch (e) {}
+          window.location.replace('/mobile/');
+        } else {
+          window.location.replace('/');
         }
       })();
     </script>
