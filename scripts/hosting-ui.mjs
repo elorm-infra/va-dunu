@@ -31,7 +31,7 @@ const vite=await createServer({configFile:false,plugins:[react(),{
       }catch{res.writeHead(503);res.end();}
     });
   }
-}],server:{host:'127.0.0.1',port,strictPort:true},appType:'mpa'});
+}],server:{host:'127.0.0.1',port,strictPort:true,cors:false},appType:'mpa'});
 const {initializeHostingRepository,createHostingService}=await vite.ssrLoadModule('/server/hosting/service.ts');
 const {createHostingRequestHandler}=await vite.ssrLoadModule('/server/hosting/http.ts');
 const db=new DatabaseSync(':memory:');
