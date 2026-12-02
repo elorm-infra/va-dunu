@@ -1,0 +1,3 @@
+# Hosting + native design integration candidate
+
+Combines marketplace PR #9 and design PR #10 without merging or deploying either. Native Hosting preview adopts shared choice, field, heading, status and discovery patterns. Chef Studio uses shared tokens, headings, cards and access status. The sample route /design-reference demonstrates timeline and money breakdown with no real transactions. The public Hosting preview retains explicit sample/availability limitations, and professional access remains closed. No real auth/session or marketplace endpoint is wired into Expo. The CI workflow retains marketplace Postgres, web/mobile, local workspace and design token checks. Device, screenshot and actual staging journey qualification remain outstanding.

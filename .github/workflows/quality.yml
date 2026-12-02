@@ -28,6 +28,8 @@ jobs:
         run: npm test
       - name: Smoke-test local Hosting workspace
         run: node scripts/hosting-ui-smoke.mjs
+      - name: Design tokens and contrast qualification
+        run: npm run design:check
       - name: Lint
         run: npm run lint
       - name: Web typecheck and build

@@ -1,80 +1,79 @@
+/* Generated from packages/core/src/design/tokens.ts. Run npm run design:generate. */
 :root {
-  /* Va Dunu v2 Identity: Sunlit Architectural Stone + Deep Volta Forest + Scotch Bonnet Vermilion */
-  --bg-page: #f6f6f2;
-  --bg-surface: #ffffff;
-  --bg-elevated: #ecece5;
-  --bg-interactive: #e2e2d9;
-  --bg-header-scrolled: rgba(246, 246, 242, 0.94);
-
-  /* High-Contrast Architectural Forest Band */
-  --bg-forest: #0d241c;
-  --bg-forest-elevated: #15352a;
-  --text-on-forest: #f6f6f2;
-  --text-on-forest-muted: #b6c7bf;
-  --border-on-forest: rgba(246, 246, 242, 0.16);
-
+  --bg-page: #F6F6F2;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #ECECE5;
+  --bg-interactive: #E2E2D9;
+  --bg-forest: #0D241C;
+  --bg-forest-elevated: #15352A;
   --text-primary: #111614;
-  --text-muted: #4e5853;
-
+  --text-muted: #4E5853;
+  --text-on-forest: #F6F6F2;
+  --text-on-forest-muted: #B6C7BF;
+  --accent: #BA3418;
+  --accent-hover: #A52D15;
+  --accent-soft: rgba(186, 52, 24, 0.10);
+  --accent-ink: #FFFFFF;
+  --accent-on-forest: #F39A82;
+  --state-fresh: #196A45;
+  --state-fire: #98500D;
+  --state-danger: #A52D15;
   --border-subtle: rgba(17, 22, 20, 0.11);
   --border-strong: rgba(17, 22, 20, 0.24);
-
-  /* Deliberate Single Brand Accent: Scotch Bonnet Vermilion */
-  --accent: #d43e1c;
-  --accent-hover: #b83214;
-  --accent-soft: rgba(212, 62, 28, 0.1);
-  --accent-ink: #ffffff;
-
-  /* Semantic Status Only */
-  --state-fresh: #196a45;
-  --state-fire: #c46a10;
-
-  /* Typography: Strictly 2 Architectural Font Families */
+  --border-on-forest: rgba(246, 246, 242, 0.16);
+  --bg-header-scrolled: rgba(246, 246, 242, 0.94);
+  --ripple: rgba(13, 36, 28, 0.12);
   --font-display: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-
-  /* Strict 3-Size Body Scale (Hero H1 & Brand Wordmark Exempt) */
   --text-heading: clamp(1.75rem, 2.8vw, 2.45rem);
   --text-body: 1rem;
   --text-sm: 0.875rem;
-
-  /* Layout & Rhythm */
   --container-max: 1280px;
   --gutter: clamp(1.25rem, 4vw, 3rem);
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-xxl: 32px;
+  --space-section: 48px;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
-
-  /* Calibrated Motion */
+  --radius-xl: 24px;
+  --min-tap-height: 44px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --t-fast: 160ms;
   --t-base: 220ms;
 }
 
 [data-theme='dark'] {
-  --bg-page: #0b1713;
-  --bg-surface: #12231d;
-  --bg-elevated: #1a3028;
-  --bg-interactive: #233f35;
-  --bg-header-scrolled: rgba(11, 23, 19, 0.94);
+  --bg-page: #091712;
+  --bg-surface: #10251E;
+  --bg-elevated: #163329;
+  --bg-interactive: #233F35;
+  --bg-forest: #06100D;
+  --bg-forest-elevated: #132B23;
+  --text-primary: #F4F4EE;
+  --text-muted: #A8BDB2;
+  --text-on-forest: #F4F4EE;
+  --text-on-forest-muted: #A8BDB2;
+  --accent: #F17857;
+  --accent-hover: #FF987C;
+  --accent-soft: rgba(241, 120, 87, 0.14);
+  --accent-ink: #091712;
+  --accent-on-forest: #F39A82;
+  --state-fresh: #72C99A;
+  --state-fire: #F09C38;
+  --state-danger: #FFA48D;
+  --border-subtle: rgba(244, 244, 238, 0.13);
+  --border-strong: rgba(244, 244, 238, 0.26);
+  --border-on-forest: rgba(244, 244, 238, 0.16);
+  --bg-header-scrolled: rgba(9, 23, 18, 0.94);
+  --ripple: rgba(244, 244, 238, 0.14);
+}
 
-  --bg-forest: #08120e;
-  --bg-forest-elevated: #12231d;
-  --text-on-forest: #f3f5f3;
-  --text-on-forest-muted: #a6b9b0;
-  --border-on-forest: rgba(243, 245, 243, 0.14);
-
-  --text-primary: #f3f5f3;
-  --text-muted: #a6b9b0;
-
-  --border-subtle: rgba(243, 245, 243, 0.12);
-  --border-strong: rgba(243, 245, 243, 0.26);
-
-  --accent: #ef5734;
-  --accent-hover: #ff6e4d;
-  --accent-soft: rgba(239, 87, 52, 0.14);
-  --accent-ink: #ffffff;
-
-  --state-fresh: #45b37c;
-  --state-fire: #f09c38;
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: 0ms; --t-base: 0ms; }
+  html { scroll-behavior: auto !important; }
 }

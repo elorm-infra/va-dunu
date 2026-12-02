@@ -17,7 +17,9 @@
     "typecheck:mobile": "npm --prefix apps/mobile run typecheck",
     "build:mobile-web": "npm --prefix apps/mobile run build:web",
     "build:vercel": "VITE_BASE_PATH=/ npm run build && EXPO_WEB_BASE_URL=/mobile npm --prefix apps/mobile run build:web && EXPO_WEB_BASE_URL=/mobile node scripts/assemble-pages.mjs",
-    "qualify:hosting-ui": "node scripts/hosting-ui.mjs"
+    "qualify:hosting-ui": "node scripts/hosting-ui.mjs",
+    "design:generate": "node --experimental-strip-types scripts/generate-design-css.mjs",
+    "design:check": "node --experimental-strip-types scripts/generate-design-css.mjs --check && node --experimental-strip-types --test scripts/design-tokens.test.mjs"
   },
   "dependencies": {
     "jsqr": "^1.4.0",
