@@ -76,17 +76,53 @@ try{
   await shot(web,'03-web-cook-quote');
 
   await click(native,'Refresh request');
-  await visible(native.getByRole('button',{name:'Accept quote · $522.00',exact:true}));
+  const oldAccept=native.getByRole('button',{name:'Accept quote · $522.00',exact:true});
+  await visible(oldAccept);
   await shot(native,'04-native-quote');
-  await click(native,'Accept quote · $522.00');
+  await oldAccept.scrollIntoViewIfNeeded();
+  await shot(native,'04b-native-quote-action');
+
+  // Second native session represents the cook. Revise the web quote while the host
+  // still has the previous quote open; the host must not accept stale terms.
+  const nativeCook=await context.newPage();
+  nativeCook.setDefaultTimeout(30000);
+  await nativeCook.goto(expo+'/hosting-qualification',{waitUntil:'domcontentloaded'});
+  await visible(nativeCook.getByText('LOCAL SYNTHETIC ACCOUNTS',{exact:true}));
+  await click(nativeCook,'Cook account');await click(nativeCook,'Refresh list');
+  await click(nativeCook,/Quote received.*Washington DC/);
+  await nativeCook.getByLabel('Food and service (USD)',{exact:true}).fill('500.00');
+  await nativeCook.getByLabel('Inclusions',{exact:true}).fill('Revised menu: Jollof, grilled chicken and vegetables');
+  await nativeCook.getByLabel('Cancellation terms',{exact:true}).fill('Refund before agreed cutoff');
+  await click(nativeCook,'Send quote');
+  await visible(nativeCook.getByText('Quote 2',{exact:true}));
+  await shot(nativeCook,'04c-native-cook-revision');
+  await oldAccept.click();
+  await visible(native.getByText('Request changed',{exact:true}));
+  assert.equal(await oldAccept.isDisabled(),true);
+  await shot(native,'04d-native-stale-quote');
+  await click(native,'Refresh request');
+  const revisedAccept=native.getByRole('button',{name:'Accept quote · $580.00',exact:true});
+  await visible(revisedAccept);
+  await revisedAccept.scrollIntoViewIfNeeded();
+  await shot(native,'04e-native-revised-quote');
+  await revisedAccept.click();
   await visible(native.getByText('Quote accepted — not booked or paid',{exact:true}));
   await shot(native,'05-native-accepted');
+  await native.emulateMedia({colorScheme:'dark'});
+  await native.waitForFunction(()=>{
+    const title=[...document.querySelectorAll('div')].find(e=>e.textContent==='Quote 2'&&e.childElementCount===0);
+    return title&&getComputedStyle(title).color==='rgb(244, 244, 238)';
+  },{},{timeout:15000});
+  await shot(native,'05b-native-accepted-dark');
+  await native.emulateMedia({colorScheme:'light'});
   await click(native,'Cook account');await click(native,'Refresh list');
   await click(native,/Quote accepted — not booked or paid.*Washington DC/);
   await visible(native.getByText('Quote accepted — not booked or paid',{exact:true}));
   await shot(native,'06-native-cook-inbox');
   const list=await fetch(fixture+'/api/hosting/v1/requests?scope=host',{headers:{Authorization:'Bearer fixture-host'}}).then(r=>r.json());
   assert.equal(list.items.length,1);assert.equal(list.items[0].status,'accepted');
+  const detail=await fetch(fixture+'/api/hosting/v1/requests/'+list.items[0].id,{headers:{Authorization:'Bearer fixture-host'}}).then(r=>r.json());
+  assert.equal(detail.request.acceptedQuoteRevision,2);assert.equal(detail.request.quotes.length,2);assert.equal(detail.request.quotes[1].totalCents,58000);
 
   // Serve the actual assembled production export with a bounded mobile SPA fallback.
   const root=resolve('dist');
@@ -109,7 +145,7 @@ try{
   assert.equal(await prod.getByRole('button',{name:'Host account',exact:true}).count(),0);
   assert.equal(fixtureCalls,0);
   await shot(prod,'07-production-gate');
-  console.log('Browser-driven native host + web cook + native acceptance, lost-response retry, and production gate passed.');
+  console.log('Browser-driven cross-client journey, native quote revision, stale quote refusal, dark mode, lost-response retry, and production gate passed.');
 }finally{
   if(browser)await browser.close();
   if(staticServer)await new Promise(ok=>staticServer.close(ok));
