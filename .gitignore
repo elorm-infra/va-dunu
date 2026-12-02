@@ -33,3 +33,5 @@ server/*.sqlite-wal
 .env.*.local
 .vercel
 
+# Real qualification evidence is allowlisted and uploaded explicitly by CI.
+qualification-evidence/

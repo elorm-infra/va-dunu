@@ -1,0 +1,70 @@
+name: Hosted staging qualification
+on:
+  push:
+    branches: [integration/hosting-native-experience]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: va-dunu-hosted-qualification
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    steps:
+      - name: Require reviewed integration head and successful quality checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = elorm-infra/va-dunu
+          test "$GITHUB_REF" = refs/heads/integration/hosting-native-experience
+          test "$(gh api repos/elorm-infra/va-dunu/pulls/11 --jq .head.sha)" = "$CANDIDATE"
+          gh api --paginate --slurp repos/elorm-infra/va-dunu/pulls/11/reviews | jq 'add' > "$RUNNER_TEMP/reviews.json"
+          jq -e --arg sha "$CANDIDATE" 'map(select(.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR")) | group_by(.user.login) | map(sort_by(.submitted_at) | last) | (any(.state == "APPROVED" and .commit_id == $sha) and all(.state != "CHANGES_REQUESTED"))' "$RUNNER_TEMP/reviews.json" >/dev/null
+          gh api "repos/elorm-infra/va-dunu/actions/workflows/quality.yml/runs?head_sha=$CANDIDATE" --jq '.workflow_runs | any(.conclusion == "success")' | grep -qx true
+  hosted:
+    name: Hosted staging qualification
+    needs: review
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: va-dunu-qualification
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies without privileged credentials
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/va-dunu-browser" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/va-dunu-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Provision, deploy, qualify and reconcile
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
+          VA_DUNU_AUTH_ADMIN_KEY: ${{ secrets.VA_DUNU_AUTH_ADMIN_KEY }}
+          VA_DUNU_FIXTURE_DATABASE_URL: ${{ secrets.VA_DUNU_FIXTURE_DATABASE_URL }}
+          VA_DUNU_VERCEL_TOKEN: ${{ secrets.VA_DUNU_VERCEL_TOKEN }}
+          VA_DUNU_PUBLISHABLE_KEY: ${{ vars.VA_DUNU_PUBLISHABLE_KEY }}
+        run: node scripts/qualification/run.mjs
+      - name: Retain sanitized qualification result only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hosted-qualification-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: qualification-evidence/result.json
+          if-no-files-found: error
+          retention-days: 14
