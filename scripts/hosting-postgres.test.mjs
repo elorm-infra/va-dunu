@@ -26,6 +26,8 @@ test('real Postgres HTTP journey, concurrent retries, tenant isolation and rollb
   for(const response of created)assert.equal(response.status,201);
   const [a,b]=await Promise.all(created.map(async r=>(await r.json()).request));
   assert.equal(a.id,b.id);
+  const [receipt]=await admin`SELECT jsonb_typeof(response) AS kind FROM hosting_private.idempotency WHERE request_id=${a.id}::uuid`;
+  assert.equal(receipt.kind,'object');
   const url=root+'/'+a.id;
   assert.equal((await handler(req('GET',url,'cook'))).status,403);
   assert.equal((await handler(req('GET',url,'other'))).status,403);

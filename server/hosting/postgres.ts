@@ -80,7 +80,7 @@ export function createPostgresHostingService(sql:Sql, boundary:HostingBoundary) 
   }
   async function record(tx:TransactionSql,r:HostingRequest,who:string,key:string,fingerprint:string,action:string){
     await tx`INSERT INTO hosting_private.audit(request_id,version,subject,action) VALUES (${r.id}::uuid,${r.version},${who}::uuid,${action})`;
-    await tx`INSERT INTO hosting_private.idempotency(subject,key,fingerprint,request_id,response) VALUES (${who}::uuid,${key},${fingerprint},${r.id}::uuid,${JSON.stringify(r)}::jsonb)`;
+    await tx`INSERT INTO hosting_private.idempotency(subject,key,fingerprint,request_id,response) VALUES (${who}::uuid,${key},${fingerprint},${r.id}::uuid,${tx.json(JSON.parse(JSON.stringify(r)))}::jsonb)`;
   }
   async function dbClock(tx:TransactionSql):Promise<number>{
     const [row]=await tx<{now_ms:string|number}[]>`SELECT floor(extract(epoch FROM clock_timestamp())*1000)::bigint AS now_ms`;
