@@ -10,16 +10,20 @@ export function getHostingPilotConfig(){
 }
 type Role='host'|'cook'|'applicant';
 export function HostingPilot({config,role,onClose}:{config:NonNullable<ReturnType<typeof getHostingPilotConfig>>;role:Role;onClose:()=>void}){
-  const auth=useMemo(()=>createPilotAuth(config),[config]);
+  const auth=useMemo(()=>createPilotAuth(config),[config.projectUrl,config.key]);
   const [session,setSession]=useState<PilotSession|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const active=useRef<AbortController|null>(null);
+  const live=useRef<PilotSession|null>(null);
   const lock=useRef(false);
   const passwordRef=useRef<HTMLInputElement>(null);
-  const client=useMemo(()=>session?createHostingClient({token:async()=>{if(Date.now()>=session.expiresAt)throw Error('Session expired');return session.accessToken;}}):null,[session]);
-  useEffect(()=>()=>{active.current?.abort();},[]);
+  const client=useMemo(()=>session?createHostingClient({
+    token:async()=>{if(live.current!==session||Date.now()>=session.expiresAt)throw Error('Session expired');return session.accessToken;},
+    onAccessDenied:()=>{if(live.current===session)signOut('Access ended. Sign in again to check your invitation.');}
+  }):null,[session,auth]);
+  useEffect(()=>()=>{active.current?.abort();const previous=live.current;live.current=null;if(previous)void auth.signOut(previous);},[auth]);
   useEffect(()=>{
     if(!session)return;
-    const id=setTimeout(()=>{setSession(null);setError('Your session expired. Sign in again.');},Math.max(0,session.expiresAt-Date.now()));
+    const id=setTimeout(()=>{if(live.current===session)signOut('Your session expired. Sign in again.');},Math.max(0,session.expiresAt-Date.now()));
     return ()=>clearTimeout(id);
   },[session]);
   async function submit(event:React.FormEvent<HTMLFormElement>){
@@ -32,19 +36,19 @@ export function HostingPilot({config,role,onClose}:{config:NonNullable<ReturnTyp
       if(passwordRef.current)passwordRef.current.value='';
       next=await pending;
       if(controller.signal.aborted){void auth.signOut(next);return;}
-      setSession(next);
+      live.current=next;setSession(next);
     }catch{
       if(next)void auth.signOut(next);
       if(!controller.signal.aborted)setError('Unable to access the pilot. Check your credentials and invitation.');
     }finally{lock.current=false;setBusy(false);active.current=null;}
   }
-  function signOut(){
-    const previous=session;setSession(null);setError('');
+  function signOut(message=''){
+    const previous=live.current;live.current=null;setSession(null);setError(message);
     if(previous)void auth.signOut(previous);
   }
   function close(){signOut();active.current?.abort();onClose();}
   return <main className="page-top-offset"><div className="container" style={{maxWidth:760,paddingBottom:'4rem',display:'grid',gap:16}}>
-    <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}><button className="btn-secondary" type="button" onClick={close}>Back to Hosting</button>{session&&<button className="btn-secondary" type="button" onClick={signOut}>Sign out</button>}</div>
+    <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}><button className="btn-secondary" type="button" onClick={close}>Back to Hosting</button>{session&&<button className="btn-secondary" type="button" onClick={()=>signOut()}>Sign out</button>}</div>
     <section style={{background:'var(--bg-surface)',color:'var(--text-primary)',border:'1px solid var(--border-subtle)',borderRadius:'var(--radius-lg)',padding:24}}>
       <p style={{color:'var(--text-muted)',fontWeight:700,letterSpacing:1}}>VA DUNU · INVITATION ONLY</p>
       <h1>{role==='host'?'Hosting pilot':role==='cook'?'Chef Studio pilot':'Professional application'}</h1>

@@ -25,7 +25,7 @@ export function NativeHostingPilot({role,config}:{role:HostingRequestScope;confi
   const client=useMemo(()=>session?createHostingClient({apiOrigin:config.apiOrigin,token:async()=>{
     if(live.current!==session||Date.now()>=session.expiresAt)throw Error('Session expired');
     return session.accessToken;
-  }}):null,[session,config.apiOrigin]);
+  },onAccessDenied:()=>{if(live.current===session)signOut('Access ended. Sign in again to check your invitation.');}}):null,[session,config.apiOrigin,auth]);
   useEffect(()=>()=>{active.current?.abort();const previous=live.current;live.current=null;if(previous)void auth.signOut(previous);},[auth]);
   function signOut(message=''){
     active.current?.abort();
@@ -34,7 +34,7 @@ export function NativeHostingPilot({role,config}:{role:HostingRequestScope;confi
   }
   useEffect(()=>{
     if(!session)return;
-    const timer=setTimeout(()=>signOut('Your session expired. Sign in again.'),Math.max(0,session.expiresAt-Date.now()));
+    const timer=setTimeout(()=>{if(live.current===session)signOut('Your session expired. Sign in again.');},Math.max(0,session.expiresAt-Date.now()));
     return ()=>clearTimeout(timer);
   },[session]);
   async function submit(){

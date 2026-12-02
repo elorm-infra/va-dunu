@@ -20,6 +20,8 @@ interface HostingClientOptions {
   apiOrigin?:string;
   token:()=>Promise<string>;
   fetchImpl?:typeof fetch;
+  // Invite-only shells conservatively discard their session on access denial.
+  onAccessDenied?:()=>void;
 }
 function validResponse(value:unknown):value is HostingRequest {
   if(!value||typeof value!=='object')return false;
@@ -43,8 +45,8 @@ export function createHostingClient(options:HostingClientOptions){
   const root=origin.replace(/\/$/,'')+'/api/hosting/v1';
   const exchange=async(method:'GET'|'POST',path:string,body?:unknown,key?:string):Promise<unknown>=>{
     let token:string;
-    try{token=await options.token();}catch{throw new HostingClientError(401,'Sign in to continue.');}
-    if(!token)throw new HostingClientError(401,'Sign in to continue.');
+    try{token=await options.token();}catch{options.onAccessDenied?.();throw new HostingClientError(401,'Sign in to continue.');}
+    if(!token){options.onAccessDenied?.();throw new HostingClientError(401,'Sign in to continue.');}
     let response:Response;
     try{
       response=await (options.fetchImpl??fetch)(root+path,{
@@ -54,6 +56,7 @@ export function createHostingClient(options:HostingClientOptions){
     }catch{throw new HostingClientError(0,'Connection interrupted. You can retry the same action.');}
     if(!response.ok){
       const status=response.status;
+      if(status===401||status===403)options.onAccessDenied?.();
       const message=status===401||status===403?'You do not have access to this request.':status===409?'This request has changed or the quote is no longer available. Refresh before continuing.':status===400?'Check the request details.':'The service is unavailable. Retry the same action.';
       throw new HostingClientError(status,message);
     }

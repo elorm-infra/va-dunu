@@ -152,6 +152,14 @@ try{
   assert.equal(await prod.getByRole('button',{name:'Host account',exact:true}).count(),0);
   assert.equal(fixtureCalls,0);
   await shot(prod,'07-production-gate');
+  // Actual assembled public export must not render either invitation-only shell.
+  await prod.goto('http://127.0.0.1:4179/va-dunu/mobile/partners',{waitUntil:'domcontentloaded'});
+  await visible(prod.getByText('Good food. Great company.',{exact:true}));
+  assert.equal(await prod.getByRole('button',{name:'Sign in',exact:true}).count(),0);
+  await prod.goto('http://127.0.0.1:4179/va-dunu/mobile/chef-studio',{waitUntil:'domcontentloaded'});
+  await visible(prod.getByText('Professional access is not open yet',{exact:true}));
+  assert.equal(await prod.getByRole('button',{name:'Sign in',exact:true}).count(),0);
+  assert.equal(fixtureCalls,0);
   console.log('Browser-driven cross-client journey, native quote revision, stale quote refusal, dark mode, lost-response retry, and production gate passed.');
 }finally{
   if(browser)await browser.close();

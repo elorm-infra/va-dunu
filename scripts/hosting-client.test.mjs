@@ -38,3 +38,16 @@ test('shared client completes the host/cook journey and preserves retry keys',as
     await assert.rejects(createHostingClient({token:async()=>'',fetchImpl}).read(r.id),{status:401});
   }finally{db.close();}
 });
+
+test('pilot access denial invalidates the shell but transient errors do not',async()=>{
+  for(const status of [401,403,409,503]){
+    let denied=0;
+    const client=createHostingClient({token:async()=>'fixture',onAccessDenied:()=>denied++,fetchImpl:async()=>new Response(null,{status})});
+    await assert.rejects(client.list('host'),{status});
+    assert.equal(denied,status===401||status===403?1:0);
+  }
+  let denied=0,calls=0;
+  const expired=createHostingClient({token:async()=>{throw Error('Expired');},onAccessDenied:()=>denied++,fetchImpl:async()=>{calls++;return Response.json({});}});
+  await assert.rejects(expired.list('host'),{status:401});
+  assert.equal(denied,1);assert.equal(calls,0);
+});
