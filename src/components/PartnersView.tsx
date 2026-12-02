@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useMemo,useState } from 'react';
+import { HostingPilot,getHostingPilotConfig } from './hosting/HostingPilot';
 import { GLOBAL_HUBS } from '../data/commerce';
 import { HOSTING_PLAYBOOKS } from '../data/playbooks';
 import type { CartItem, GlobalHub, GlobalHubId, ShoppingItem } from '../types/cookbook';
@@ -18,6 +19,8 @@ interface PartnersViewProps {
 }
 
 export function PartnersView({ hub, initialAudienceMode = 'host', onChangeHub, onSelectRecipe }: PartnersViewProps) {
+  const pilotConfig=useMemo(getHostingPilotConfig,[]);
+  const [pilotRole,setPilotRole]=useState<'host'|'cook'|'applicant'|null>(null);
   const [city, setCity] = useState('');
   const [guests, setGuests] = useState(12);
   const [date, setDate] = useState('');
@@ -30,12 +33,14 @@ export function PartnersView({ hub, initialAudienceMode = 'host', onChangeHub, o
   const matches = hostingSamples(brief);
   const card = { border: '1px solid var(--border-subtle, #d5dbd3)', borderRadius: '16px', padding: '1.25rem', minWidth: 0 };
   const columns = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '1rem' };
+  if (pilotRole&&pilotConfig) return <HostingPilot key={pilotRole} config={pilotConfig} role={pilotRole} onClose={()=>setPilotRole(null)}/>;
   if (initialAudienceMode === 'studio') return (
     <main className="page-top-offset"><div className="container" style={{ paddingBottom: '4rem' }}>
       <a href="#/partners">← Back to Hosting</a>
       <h1 className="section-heading">Chef Studio</h1>
       <p className="section-intro">Build a thriving culinary business with Va Dunu.</p>
-      <p role="status">Professional access is not open yet. The workspace will require a verified business account.</p>
+      <p role="status">Professional access requires an invitation and verified business account.</p>
+      {pilotConfig&&<div style={{display:"flex",gap:12,flexWrap:"wrap"}}><button className="btn-primary" onClick={()=>setPilotRole("cook")}>Invited cook sign in</button><button className="btn-secondary" onClick={()=>setPilotRole("applicant")}>Invited applicant sign in</button></div>}
       <div style={columns}>{CHEF_STUDIO_CAPABILITIES.map(item => <article key={item.title} style={card}><h2 style={{fontSize:'1.15rem'}}>{item.title}</h2><p>{item.description}</p></article>)}</div>
     </div></main>
   );
@@ -47,6 +52,7 @@ export function PartnersView({ hub, initialAudienceMode = 'host', onChangeHub, o
           <h1 style={{ fontSize: 'clamp(2rem, 5vw, 3.5rem)', margin: '0.4rem 0' }}>Good food. Great company.</h1>
           <p style={{ maxWidth: 560 }}>From a family celebration to a backyard feast, plan a Ghanaian gathering that feels like home.</p>
           <p style={{ fontSize: '0.9rem', color: '#D5DFD5' }}>Planning preview · Example menus and cooks. Bookings are not open yet.</p>
+          {pilotConfig&&<button type="button" className="btn-primary" onClick={()=>setPilotRole("host")}>Invited host sign in</button>}
         </header>
         <section style={card} aria-labelledby="hosting-plan"><h2 id="hosting-plan">1. Tell us about your gathering</h2>
           <div style={columns}>
