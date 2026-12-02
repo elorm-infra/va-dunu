@@ -3,7 +3,7 @@ import {after,test} from 'node:test';
 import {createServer} from 'vite';
 const vite=await createServer({configFile:false,server:{middlewareMode:true,hmr:false}});
 after(()=>vite.close());
-const {pilotConfig,createPilotAuth}=await vite.ssrLoadModule('/src/services/hostingPilotAuth.ts');
+const {pilotConfig,createPilotAuth,admitPilotSession}=await vite.ssrLoadModule('/src/services/hostingPilotAuth.ts');
 const input={buildHost:'preview.vercel.app',hostname:'preview.vercel.app',protocol:'https:',projectUrl:'https://anlqytozkwxhhyugffns.supabase.co',key:'sb_publishable_fixture'};
 test('pilot requires exact build hostname, https, dedicated project and publishable key',()=>{
   assert.ok(pilotConfig(input));
@@ -24,4 +24,13 @@ test('provider errors and malformed tokens fail closed',async()=>{
     const auth=createPilotAuth(pilotConfig(input),async()=>response());
     await assert.rejects(auth.signIn('test@example.invalid','fixture'),/Unable to sign in/);
   }
+});
+
+test('provider sign-in alone never admits an uninvited account; logout attempted on refusal',async()=>{
+  let logout=0;
+  const auth=createPilotAuth(pilotConfig(input),async(url)=>{if(url.includes('/logout')){logout++;return new Response(null,{status:204});}return Response.json({access_token:'aaa.bbb.ccc',token_type:'bearer',expires_in:60});});
+  await assert.rejects(admitPilotSession(auth,'test@example.invalid','fixture',{fetchImpl:async()=>new Response(null,{status:403})}));
+  assert.equal(logout,1);
+  const session=await admitPilotSession(auth,'test@example.invalid','fixture',{fetchImpl:async(url,opts)=>{assert.equal(url,'/api/hosting/v1/requests?scope=host');assert.equal(opts.headers.Authorization,'Bearer aaa.bbb.ccc');return Response.json({items:[],nextCursor:null});}});
+  assert.equal(session.accessToken,'aaa.bbb.ccc');
 });

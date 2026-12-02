@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {createHostingClient} from '../../../packages/core/src/hosting/client';
-import {createPilotAuth,pilotConfig,type PilotSession} from '../../services/hostingPilotAuth';
+import {admitPilotSession,createPilotAuth,pilotConfig,type PilotSession} from '../../services/hostingPilotAuth';
 import {HostingRequestWorkspace} from './HostingRequestWorkspace';
 import {ProfessionalOnboarding} from './ProfessionalOnboarding';
 
@@ -28,12 +28,9 @@ export function HostingPilot({config,role,onClose}:{config:NonNullable<ReturnTyp
     const data=new FormData(event.currentTarget),controller=new AbortController();active.current=controller;
     let next:PilotSession|null=null;
     try{
-      const pending=auth.signIn(String(data.get('email')??''),String(data.get('password')??''),controller.signal);
+      const pending=admitPilotSession(auth,String(data.get('email')??''),String(data.get('password')??''),{signal:controller.signal});
       if(passwordRef.current)passwordRef.current.value='';
       next=await pending;
-      // A successful Auth login is not evidence of marketplace admission.
-      const check=createHostingClient({token:async()=>next!.accessToken});
-      await check.list('host');
       if(controller.signal.aborted){void auth.signOut(next);return;}
       setSession(next);
     }catch{

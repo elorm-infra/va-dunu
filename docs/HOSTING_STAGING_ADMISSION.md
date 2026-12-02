@@ -43,3 +43,7 @@ The Vercel catch-all now dispatches only `/api/hosting/*` to a staging-only Node
 ## Invitation-only PWA pilot sign-in
 
 Build-time admission requires Vercel preview, the exact integration branch, an explicit VITE_VA_DUNU_HOSTING_PILOT flag and the unique Vercel deployment hostname. Public/default builds show no pilot sign-in. The UI accepts only the dedicated project URL and publishable key, submits credentials directly to Supabase Auth over HTTPS, retains only access token in memory for at most one hour, discards refresh token and metadata, and separately tests marketplace admission via the authenticated list endpoint. Sign-out clears local state and attempts provider local logout; previously issued JWTs may remain valid until expiry. No sign-up, password reset, operator UI, public launch or storage of tokens. Real Auth accounts, Vercel variables, protected deployment and device/browser end-to-end testing are still outstanding. Native integration is a separate next step; PWA first for hosted qualification.
+
+## Shared pilot admission boundary
+
+Moved provider session and independent marketplace admission into shared core for reuse by the native shell. PWA now uses the shared admission function; provider success alone is insufficient. Added refusal/logout and successful admission tests. Native UI and device networking remain unqualified; no hosted configuration changed.
