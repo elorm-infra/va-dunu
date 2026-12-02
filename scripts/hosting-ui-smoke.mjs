@@ -14,7 +14,7 @@ try{
     await delay(250);
   }
   assert.ok(ready&&!exited,'Qualification server did not start');
-  for(const path of ['/qualification/hosting/main.tsx','/src/components/hosting/HostingRequestWorkspace.tsx']){
+  for(const path of ['/qualification/hosting/main.tsx','/src/components/hosting/HostingRequestWorkspace.tsx','/src/components/hosting/ProfessionalOnboarding.tsx']){
     const r=await fetch(origin+path);assert.equal(r.status,200);assert.match(r.headers.get('content-type')||'',/javascript/);
   }
   const root=origin+'/api/hosting/v1/requests';
@@ -25,6 +25,13 @@ try{
   const directory=await get(origin+'/api/hosting/v1/directory?city=Washington+DC&guests=24&service=livefire','fixture-host');
   assert.equal(directory.status,200);
   assert.deepEqual((await directory.json()).items.map(b=>b.id),['qualification-business']);
+  const application=origin+'/api/hosting/v1/professional/application';
+  const profile={displayName:'Sample new kitchen',city:'Washington DC',capacity:40,livefire:false,specialty:'Ghanaian catering',acknowledgesReview:true};
+  const submitted=await send(application,'fixture-applicant','application',profile);
+  assert.equal(submitted.status,201);
+  assert.equal((await submitted.json()).application.status,'submitted');
+  assert.equal((await (await get(application,'fixture-host')).json()).application,null);
+  assert.equal((await send(application,'fixture-applicant','application',{...profile,status:'published'})).status,400);
   const created=await send(root,'fixture-host','create',input);
   assert.equal(created.status,201);const {request}=await created.json();
   const url=root+'/'+request.id+'/actions';

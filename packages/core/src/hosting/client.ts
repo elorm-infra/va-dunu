@@ -1,3 +1,4 @@
+import type { ProfessionalApplication,ProfessionalApplicationInput } from './onboarding';
 import type { HostingDirectoryQuery,HostingBusinessCard,HostingRequestScope,HostingRequestSummary,HostingPage } from './directory';
 import type { HostingRequest, HostingQuote } from './request';
 
@@ -87,7 +88,20 @@ export function createHostingClient(options:HostingClientOptions){
     const r=v as Partial<HostingRequestSummary>|null;
     return !!r&&typeof r.id==='string'&&typeof r.cookId==='string'&&typeof r.city==='string'&&Number.isInteger(r.guests)&&typeof r.eventDate==='string'&&(r.service==='dropoff'||r.service==='livefire')&&['draft','submitted','quoted','accepted','declined','cancelled','expired'].includes(r.status??'')&&Number.isInteger(r.version);
   }
+  async function application(method:'GET'|'POST',input?:ProfessionalApplicationInput):Promise<ProfessionalApplication|null>{
+    const p=await exchange(method,'/professional/application',input) as {application?:unknown}|null;
+    if(p?.application===null&&method==='GET')return null;
+    const a=p?.application as Partial<ProfessionalApplication>|null|undefined;
+    if(!a||typeof a.id!=='string'||typeof a.displayName!=='string'||typeof a.city!=='string'||!Number.isInteger(a.capacity)||typeof a.livefire!=='boolean'||typeof a.specialty!=='string'||a.acknowledgesReview!==true||!['submitted','approved','rejected','published'].includes(a.status??'')||!Number.isInteger(a.version)||!(a.businessId===null||typeof a.businessId==='string'))throw new HostingClientError(0,'The application response could not be verified.');
+    return a as ProfessionalApplication;
+  }
   return {
+    getApplication:()=>application('GET'),
+    applyProfessional:async(input:ProfessionalApplicationInput)=>{
+      const result=await application('POST',input);
+      if(!result)throw new HostingClientError(0,'The application response could not be verified.');
+      return result;
+    },
     discover:(query:HostingDirectoryQuery)=>page('/directory?'+new URLSearchParams({city:query.city,guests:String(query.guests),service:query.service,...(query.cursor?{cursor:query.cursor}:{})}),validBusiness),
     list:(scope:HostingRequestScope,cursor?:string)=>page('/requests?'+new URLSearchParams({scope,...(cursor?{cursor}:{})}),validSummary),
     create:(input:HostingCreateInput,key:string)=>request('POST','',input,keyCheck(key)),

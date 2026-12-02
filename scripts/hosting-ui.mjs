@@ -35,7 +35,7 @@ db.prepare('INSERT INTO hosting_businesses VALUES (?,?,?,?,?)').run('qualificati
 db.prepare('INSERT INTO hosting_profiles VALUES (?,?,?)').run('qualification-business','Sample — Accra Table Kitchen',1);
 db.exec("INSERT INTO hosting_businesses VALUES ('qualification-dropoff','Washington DC',30,0,1),('qualification-hidden','Washington DC',100,1,1),('qualification-unverified','Washington DC',100,1,0); INSERT INTO hosting_profiles VALUES ('qualification-dropoff','Sample — Coast & Spice',1),('qualification-hidden','Hidden example',0),('qualification-unverified','Unverified example',1)");
 db.prepare('INSERT INTO hosting_memberships VALUES (?,?,?)').run('qualification-business','qualification-cook',1);
-const identities={'fixture-host':'qualification-host','fixture-cook':'qualification-cook'};
+const identities={'fixture-host':'qualification-host','fixture-cook':'qualification-cook','fixture-applicant':'qualification-applicant'};
 const service=createHostingService(db,{verifyIdentity:async token=>Object.hasOwn(identities,token)?{subject:identities[token]}:null,priceQuote:({subtotalCents})=>({feesCents:Math.round(subtotalCents*0.1),taxCents:Math.round(subtotalCents*0.06)})});
 handler=createHostingRequestHandler(service,{enabled:true});
 await vite.listen();
