@@ -30,6 +30,8 @@ DO $$ BEGIN
     RAISE EXCEPTION 'Unverified business allowed';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   BEGIN UPDATE hosting_private.requests SET host_id='33333333-3333-4333-8333-333333333333'; RAISE EXCEPTION 'Ownership change allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  BEGIN UPDATE hosting_private.requests SET status='quoted',version=1; RAISE EXCEPTION 'Host bypassed quote flow'; EXCEPTION WHEN check_violation THEN NULL; END;
+  BEGIN UPDATE hosting_private.requests SET status='submitted',version=2; RAISE EXCEPTION 'Version jump allowed'; EXCEPTION WHEN check_violation THEN NULL; END;
   IF (SELECT count(*) FROM hosting_private.requests)<>1 THEN RAISE EXCEPTION 'Host draft missing'; END IF;
 END $$;
 INSERT INTO hosting_private.audit(request_id,version,subject,action) VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',0,'11111111-1111-4111-8111-111111111111','create');
@@ -50,13 +52,17 @@ VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',1,45000,5000,2500,'Dinner','Refun
 UPDATE hosting_private.requests SET status='quoted',version=2 WHERE id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' AND version=1;
 INSERT INTO hosting_private.audit(request_id,version,subject,action) VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',2,'22222222-2222-4222-8222-222222222222','quote');
 DO $$ BEGIN
+  BEGIN UPDATE hosting_private.requests SET status='accepted',version=3,accepted_quote_revision=1; RAISE EXCEPTION 'Cook accepted own quote'; EXCEPTION WHEN check_violation THEN NULL; END;
+  BEGIN INSERT INTO hosting_private.quotes(request_id,revision,subtotal_cents,fees_cents,tax_cents,inclusions,cancellation_terms,expires_at)
+    VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',3,1,0,0,'Dinner','Terms',now()+interval '1 day');
+    RAISE EXCEPTION 'Quote revision skipped'; EXCEPTION WHEN check_violation THEN NULL; END;
   IF (SELECT total_cents FROM hosting_private.quotes)<>52500 THEN RAISE EXCEPTION 'Generated total incorrect'; END IF;
   BEGIN UPDATE hosting_private.quotes SET subtotal_cents=1; RAISE EXCEPTION 'Quote mutation allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
   BEGIN DELETE FROM hosting_private.quotes; RAISE EXCEPTION 'Quote deletion allowed'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
 SELECT set_config('va_dunu.subject','11111111-1111-4111-8111-111111111111',true);
 DO $$ BEGIN
-  BEGIN UPDATE hosting_private.requests SET status='accepted',version=3,accepted_quote_revision=99; RAISE EXCEPTION 'Missing quote accepted'; EXCEPTION WHEN foreign_key_violation THEN NULL; END;
+  BEGIN UPDATE hosting_private.requests SET status='accepted',version=3,accepted_quote_revision=99; RAISE EXCEPTION 'Missing quote accepted'; EXCEPTION WHEN check_violation OR foreign_key_violation THEN NULL; END;
   BEGIN INSERT INTO hosting_private.quotes(request_id,revision,subtotal_cents,fees_cents,tax_cents,inclusions,cancellation_terms,expires_at)
     VALUES ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',2,1,0,0,'Dinner','Terms',now()+interval '1 day');
     RAISE EXCEPTION 'Host issued quote'; EXCEPTION WHEN insufficient_privilege THEN NULL; END;

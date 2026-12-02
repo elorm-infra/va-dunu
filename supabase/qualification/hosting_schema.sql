@@ -122,5 +122,58 @@ GRANT UPDATE(status,version,accepted_quote_revision) ON hosting_private.requests
 GRANT SELECT, INSERT ON hosting_private.quotes,hosting_private.idempotency TO va_dunu_hosting_runtime;
 GRANT INSERT ON hosting_private.audit TO va_dunu_hosting_runtime;
 GRANT SELECT, INSERT, UPDATE ON hosting_private.businesses,hosting_private.memberships TO va_dunu_hosting_operator;
+-- Protect lifecycle invariants even if a trusted server accidentally issues a bad update.
+CREATE FUNCTION hosting_private.enforce_request_transition() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $
+DECLARE
+  actor uuid := hosting_private.actor_subject();
+  is_host boolean := actor IS NOT NULL AND OLD.host_id=actor;
+  is_cook boolean;
+  latest_revision integer;
+  latest_expiry timestamptz;
+BEGIN
+  SELECT EXISTS(SELECT 1 FROM hosting_private.memberships m WHERE m.business_id=OLD.business_id) INTO is_cook;
+  IF NEW.version <> OLD.version+1 THEN
+    RAISE EXCEPTION 'Invalid request version' USING ERRCODE='23514';
+  END IF;
+  IF NEW.status='submitted' AND OLD.status='draft' AND is_host THEN
+    RETURN NEW;
+  ELSIF NEW.status='quoted' AND OLD.status IN ('submitted','quoted') AND is_cook THEN
+    SELECT q.revision,q.expires_at INTO latest_revision,latest_expiry
+    FROM hosting_private.quotes q WHERE q.request_id=OLD.id ORDER BY q.revision DESC LIMIT 1;
+    IF latest_revision IS NOT NULL AND latest_expiry>statement_timestamp() THEN RETURN NEW; END IF;
+  ELSIF NEW.status='accepted' AND OLD.status='quoted' AND is_host THEN
+    SELECT q.revision,q.expires_at INTO latest_revision,latest_expiry
+    FROM hosting_private.quotes q WHERE q.request_id=OLD.id ORDER BY q.revision DESC LIMIT 1;
+    IF NEW.accepted_quote_revision=latest_revision AND latest_expiry>statement_timestamp() THEN RETURN NEW; END IF;
+  ELSIF NEW.status='declined' AND OLD.status IN ('submitted','quoted') AND is_cook THEN
+    RETURN NEW;
+  ELSIF NEW.status='cancelled' AND OLD.status IN ('draft','submitted','quoted') AND is_host THEN
+    RETURN NEW;
+  END IF;
+  -- Expiry is intentionally not enabled for the runtime role: add a dedicated worker boundary first.
+  RAISE EXCEPTION 'Invalid request transition' USING ERRCODE='23514';
+END
+$;
+REVOKE ALL ON FUNCTION hosting_private.enforce_request_transition() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION hosting_private.enforce_request_transition() TO va_dunu_hosting_runtime;
+CREATE TRIGGER request_transition BEFORE UPDATE ON hosting_private.requests
+FOR EACH ROW EXECUTE FUNCTION hosting_private.enforce_request_transition();
+
+CREATE FUNCTION hosting_private.enforce_quote_revision() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $
+DECLARE expected integer;
+BEGIN
+  SELECT coalesce(max(q.revision),0)+1 INTO expected
+  FROM hosting_private.quotes q WHERE q.request_id=NEW.request_id;
+  IF NEW.revision<>expected THEN RAISE EXCEPTION 'Invalid quote revision' USING ERRCODE='23514'; END IF;
+  RETURN NEW;
+END
+$;
+REVOKE ALL ON FUNCTION hosting_private.enforce_quote_revision() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION hosting_private.enforce_quote_revision() TO va_dunu_hosting_runtime;
+CREATE TRIGGER sequential_quote_revision BEFORE INSERT ON hosting_private.quotes
+FOR EACH ROW EXECUTE FUNCTION hosting_private.enforce_quote_revision();
+
 -- Both roles must remain NOBYPASSRLS, non-owner, NOLOGIN and inaccessible to API roles.
 COMMIT;
