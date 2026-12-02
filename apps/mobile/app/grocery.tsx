@@ -262,7 +262,7 @@ export default function GroceryOrderSheetScreen() {
           </ScrollView>
           {activeProvider && (
             <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textMuted }}>
-              {activeProvider.integrationMode} · {activeProvider.retailersLabel}
+              {activeProvider.deliveryEta} · {activeProvider.retailersLabel}
             </Text>
           )}
         </View>
@@ -391,11 +391,11 @@ export default function GroceryOrderSheetScreen() {
                   </Text>
                 </View>
                 <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 11.5, color: t.textMuted }}>
-                  {handoff.persistedToBackend ? 'IDP Synced' : 'IDP Preview'}
+                  {handoff.persistedToBackend ? 'Ready' : 'Cart Ready'}
                 </Text>
               </View>
               <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13, color: t.textMuted }}>
-                {handoff.itemCount} items mapped to {handoff.providerName} units ({handoff.idpMode}).
+                {handoff.itemCount} fresh items ready for {handoff.providerName}.
               </Text>
               <AdaptiveButton
                 label={`Open ${handoff.providerName} Checkout`}

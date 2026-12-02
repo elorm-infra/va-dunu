@@ -945,12 +945,12 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
               )}
             </div>
 
-            {/* Signature Forge Hardware Vessel Bridge */}
+            {/* Signature Va Dunu Forge Vessel Bridge */}
             {activeProfile.signatureVessel && (
               <div className="atlas-vessel-strip">
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: '0.74rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#F39A82' }}>
-                    Regional hardware match
+                  <div style={{ fontSize: '0.82rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#F39A82' }}>
+                    Regional cookware match
                   </div>
                   <div style={{ fontWeight: 700, fontSize: '0.96rem', color: '#F6F6F2', marginTop: '0.1rem' }}>
                     {activeProfile.signatureVessel.name}

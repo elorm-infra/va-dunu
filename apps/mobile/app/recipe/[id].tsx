@@ -116,7 +116,7 @@ export default function RecipeDetailScreen() {
         <View style={{ gap: 10 }}>
           <AdaptiveButton
             fullWidth
-            label={`Start guided cook OS (${formatMinutesReadable(displayMinutes)})`}
+            label={`Cook step-by-step (${formatMinutesReadable(displayMinutes)})`}
             onPress={() =>
               router.push({
                 pathname: '/cook/[id]',
@@ -168,7 +168,7 @@ export default function RecipeDetailScreen() {
               Cook {recipe.title} in {recipe.kitMode.expressMinutes} min with {kitProduct.name}
             </Text>
             <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13.5, color: t.textOnForestMuted }}>
-              {kitProduct.servingsOrSize} · {kitProduct.whatsInside.length} calibrated items inside · Saves {formatMinutesReadable(recipe.kitMode.timeSavedMinutes)}
+              {kitProduct.servingsOrSize} · {kitProduct.whatsInside.length} pre-measured items inside · Saves {formatMinutesReadable(recipe.kitMode.timeSavedMinutes)}
             </Text>
             <AdaptiveButton
               fullWidth

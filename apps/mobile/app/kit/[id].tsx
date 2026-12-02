@@ -304,7 +304,7 @@ export default function KitDetailScreen() {
 
             <View style={{ gap: 6 }}>
               <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 13.5, color: t.textPrimary }}>
-                2. Chile heat calibration
+                2. Spice level
               </Text>
               <AdaptiveSegmentedControl
                 value={heatPref}

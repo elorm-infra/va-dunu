@@ -39,7 +39,7 @@ export const GLOBAL_HUBS: GlobalHub[] = [
     freeShippingUsd: 85,
     leadTimeLabel: 'Next-day metro hub dispatch',
     localGrocersNote:
-      'Fresh ingredients calibrated for Woolworths, Coles, and local African grocers; Va Dunu supplies shelf-stable bases via Sydney & Melbourne partners.',
+      'Fresh ingredients tailored for Woolworths, Coles, and local African grocers; Va Dunu supplies shelf-stable bases via Sydney & Melbourne partners.',
     partnerCount: 7,
     bulkHubStatus: 'Partner network',
   },
@@ -88,7 +88,7 @@ export const GLOBAL_HUBS: GlobalHub[] = [
     shippingFlatUsd: 9,
     freeShippingUsd: 80,
     leadTimeLabel: '2 to 3 day EU corridor',
-    localGrocersNote: 'Metric-native recipes synced with Rotterdam and Berlin distribution hubs.',
+    localGrocersNote: 'Metric recipes paired with fresh grocers across Rotterdam, Berlin, and European cities.',
     partnerCount: 6,
     bulkHubStatus: 'Expansion ready',
   },
@@ -169,14 +169,14 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     servingsOrSize: 'Feeds 4 to 6',
     prepTimeLabel: '60 min box-to-table',
     timeSavedLabel: 'Saves 45 min',
-    shelfLife: '9 months ambient pantry',
+    shelfLife: '9 months in your pantry',
     image: './images/dish-party-jollof.jpg',
     whatsInside: [
       '2 × 16 oz pouches Va Dunu Slow-Reduced Tomato Stew Base',
       '2.2 lb (1 kg) aged Golden Sella basmati rice (pre-measured)',
       '1 tin Va Dunu Jollof Bay, Thyme & White Pepper Blend',
       '4 oz glass jar Small-Batch Black Shito (packed separately)',
-      'QR-linked Guided Cook OS express timer card',
+      'QR-linked step-by-step timer card',
     ],
     specs: [
       { label: 'Feeds', value: '4–6 people (Table) · 8–10 (Gathering) · 14–16 (Feast)' },
@@ -190,7 +190,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       reviewCount: 142,
       dietaryTags: ['Vegan-Adaptable', 'Dairy-Free', 'No Refrigeration Needed', 'Zero Artificial Bouillon'],
       allergensLabel: 'Stew base & rice are allergen-free. Shellfish/fish live ONLY in the separate sealed Black Shito jar.',
-      storageBadge: '9 months ambient · Ships dry nationwide',
+      storageBadge: '9 months in your pantry · Ships nationwide',
       heatControlNote:
         'Your stew base arrives balanced and aromatic. Heat choice tunes the included Black Shito jar & Scotch bonnet finishing sachet so every guest dials their own fire.',
       tiers: [
@@ -242,9 +242,9 @@ export const STORE_PRODUCTS: StoreProduct[] = [
         {
           id: 'jollof-stew',
           name: 'Slow-Reduced Tomato Stew Base',
-          role: 'Stew Engine',
+          role: 'Stew Base',
           baseCount: 2,
-          unitLabel: '16 oz retort pouches',
+          unitLabel: '16 oz sealed pouches',
           netWeightUs: '32 oz total',
           netWeightMetric: '900 g total',
           originNote: 'Oil-split plum tomato, caramelized onion, fresh ginger & bay leaf',
@@ -258,7 +258,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
           unitLabel: 'pre-measured grain pack',
           netWeightUs: '2.2 lbs',
           netWeightMetric: '1 kg',
-          originNote: 'Parboiled long-grain engineered to stay distinct under steam',
+          originNote: 'Parboiled long-grain chosen to stay separate and fluffy under steam',
           shelfStable: true,
         },
         {
@@ -293,7 +293,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
           unitLabel: 'wipe-clean kitchen card',
           netWeightUs: 'Included',
           netWeightMetric: 'Included',
-          originNote: 'Unlocks 60-min hands-free voice timers inside Va Dunu Cook OS',
+          originNote: 'Unlocks 60-min hands-free voice timers inside Va Dunu',
           shelfStable: true,
         },
       ],
@@ -356,7 +356,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     servingsOrSize: 'Feeds 4 to 6',
     prepTimeLabel: '50 min box-to-table',
     timeSavedLabel: 'Saves 1 hr 40 min',
-    shelfLife: '12 months ambient pantry',
+    shelfLife: '12 months in your pantry',
     image: './images/dish-waakye.jpg',
     whatsInside: [
       'Pre-sorted quick-simmer black-eyed peas + fragrant jasmine rice',
@@ -369,7 +369,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       { label: 'Feeds', value: '4–6 people (Table) · 8–10 (Gathering) · 14–16 (Feast)' },
       { label: 'Just add fresh', value: 'Water + optional avocado, boiled eggs, or plantain' },
       { label: 'Dietary note', value: '100% plant-based base (shito jar packed separately)' },
-      { label: 'Storage', value: '12 months ambient, zero refrigeration needed' },
+      { label: 'Storage', value: '12 months in your pantry, no fridge needed' },
     ],
     linkedRecipeIds: ['VD-010', 'VD-001'],
     kitDetails: {
@@ -377,7 +377,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       reviewCount: 118,
       dietaryTags: ['100% Plant-Based Base', 'Gluten-Free', 'No Refrigeration Needed'],
       allergensLabel: 'Rice, beans, leaves, gari & stew base are allergen-free. Shellfish/fish only in separate Black Shito jar.',
-      storageBadge: '12 months ambient · Ships dry nationwide',
+      storageBadge: '12 months in your pantry · Ships nationwide',
       heatControlNote:
         'Waakye itself is gently earthy and savory. Your heat selection calibrates the separate Black Shito jar and dry chile finishing pack.',
       tiers: [
@@ -431,7 +431,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
           name: 'Quick-Simmer Black-Eyed Peas & Jasmine Rice',
           role: 'Grain & Starch',
           baseCount: 1,
-          unitLabel: 'calibrated dual pouch',
+          unitLabel: 'pre-measured dual pouch',
           netWeightUs: '2.0 lbs',
           netWeightMetric: '900 g',
           originNote: 'Pre-sorted beans timed to soften alongside jasmine rice without mushiness',
@@ -451,9 +451,9 @@ export const STORE_PRODUCTS: StoreProduct[] = [
         {
           id: 'waakye-stew',
           name: 'Slow-Reduced Tomato Stew Base',
-          role: 'Stew Engine',
+          role: 'Stew Base',
           baseCount: 1,
-          unitLabel: '16 oz retort pouch',
+          unitLabel: '16 oz sealed pouch',
           netWeightUs: '16 oz',
           netWeightMetric: '450 g',
           originNote: 'Velvety onion-tomato sauce for drizzling over Waakye & gari',
@@ -549,7 +549,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     servingsOrSize: 'Feeds 4 to 6',
     prepTimeLabel: '30 min active fire',
     timeSavedLabel: 'Saves 1 hr 45 min',
-    shelfLife: '6 months ambient pantry',
+    shelfLife: '6 months in your pantry',
     image: './images/dish-chichinga-fire.jpg',
     whatsInside: [
       '7 oz (200 g) Roasted Peanut-Ginger Chichinga Suya Crust Tin',
@@ -562,7 +562,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       { label: 'Feeds', value: '4–6 people (24 skewers + kelewele + drinks)' },
       { label: 'Just add fresh', value: 'Beef sirloin or mushrooms, red onion, ripe plantains' },
       { label: 'Allergens', value: 'Peanuts (in crust tin); shellfish in separate shito jar' },
-      { label: 'Storage', value: '6 months ambient, ready for any weekend grill night' },
+      { label: 'Storage', value: '6 months in your pantry, ready for any weekend grill night' },
     ],
     linkedRecipeIds: ['VD-031', 'VD-029', 'VD-035'],
     kitDetails: {
@@ -570,7 +570,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       reviewCount: 94,
       dietaryTags: ['Grill or Oven Broiler', 'Dairy-Free', 'Includes Zero-Proof Bar'],
       allergensLabel: 'Contains peanuts (Chichinga suya crust). Shellfish/fish live ONLY in separate sealed Black Shito jar.',
-      storageBadge: '6 months ambient · Ready for patio or oven',
+      storageBadge: '6 months in your pantry · Ready for patio or oven',
       heatControlNote:
         'Heat selection sets the cayenne/Scotch bonnet ratio in your Chichinga crust and Kelewele spice pouch.',
       tiers: [
@@ -720,7 +720,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     servingsOrSize: 'Feeds 4 to 6',
     prepTimeLabel: '35 min box-to-table',
     timeSavedLabel: 'Saves 1 hr 15 min',
-    shelfLife: '12 months ambient pantry',
+    shelfLife: '12 months in your pantry',
     image: './images/dish-red-red.jpg',
     whatsInside: [
       '16 oz Va Dunu Zomi Red Palm & Tomato Stew Base pouch',
@@ -733,7 +733,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       { label: 'Feeds', value: '4–6 people (Table) · 8–10 (Gathering) · 14–16 (Feast)' },
       { label: 'Dietary note', value: 'Naturally 100% plant-based, vegan & gluten-free' },
       { label: 'Just add fresh', value: '3 ripe yellow plantains + optional avocado' },
-      { label: 'Storage', value: '12 months ambient, zero refrigeration needed' },
+      { label: 'Storage', value: '12 months in your pantry, no fridge needed' },
     ],
     linkedRecipeIds: ['VD-012'],
     kitDetails: {
@@ -741,7 +741,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       reviewCount: 87,
       dietaryTags: ['100% Vegan', 'Gluten-Free', 'Nut-Free', '35-Min Weeknight'],
       allergensLabel: 'Top-9 allergen free (no nuts, no dairy, no gluten, no shellfish).',
-      storageBadge: '12 months ambient · 100% plant-based',
+      storageBadge: '12 months in your pantry · 100% plant-based',
       heatControlNote:
         'Choose Mild for cozy comforting beans, House Medium for classic Accra chop-bar warmth, or Accra Fire with extra Scotch bonnet oil.',
       tiers: [
@@ -793,9 +793,9 @@ export const STORE_PRODUCTS: StoreProduct[] = [
         {
           id: 'rr-stew',
           name: 'Zomi Red Palm & Tomato Stew Base',
-          role: 'Stew Engine',
+          role: 'Stew Base',
           baseCount: 1,
-          unitLabel: '16 oz retort pouch',
+          unitLabel: '16 oz sealed pouch',
           netWeightUs: '16 oz',
           netWeightMetric: '450 g',
           originNote: 'Slow-fried onion, ginger & sustainably pressed Ghanaian palm oil',
@@ -889,10 +889,10 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     servingsOrSize: 'Feeds 4 to 6',
     prepTimeLabel: '40 min box-to-table',
     timeSavedLabel: 'Saves 3 days fermentation',
-    shelfLife: '10 months ambient pantry',
+    shelfLife: '10 months in your pantry',
     image: './images/dish-banku-tilapia.jpg',
     whatsInside: [
-      '2.2 lb (1 kg) calibrated Fermented Corn & Cassava Banku Mix',
+      '2.2 lb (1 kg) House-Blended Fermented Corn & Cassava Banku Mix',
       '5.3 oz (150 g) Coastal Ginger, Aniseed & Kpakpo Fish Marinade Paste',
       '6 oz glass jar Small-Batch Black Shito',
       '500 ml Ruby Sobolo Botanical Concentrate bottle',
@@ -902,7 +902,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       { label: 'Feeds', value: '4–6 people (Table) · 8–10 (Gathering) · 14–16 (Feast)' },
       { label: 'Just add fresh', value: 'Whole tilapia or snapper, fresh lime & tomatoes' },
       { label: 'Texture guarantee', value: 'Pre-balanced 2:1 fermented corn-to-cassava ratio' },
-      { label: 'Storage', value: '10 months ambient, zero refrigeration needed' },
+      { label: 'Storage', value: '10 months in your pantry, no fridge needed' },
     ],
     linkedRecipeIds: ['VD-015', 'VD-032', 'VD-004'],
     kitDetails: {
@@ -910,7 +910,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       reviewCount: 73,
       dietaryTags: ['Gluten-Free', 'Dairy-Free', 'Includes Zero-Proof Bar'],
       allergensLabel: 'Banku mix & herb marinade are allergen-free. Shellfish/fish live ONLY in separate Black Shito jar.',
-      storageBadge: '10 months ambient · Authentic coastal tang',
+      storageBadge: '10 months in your pantry · Authentic coastal tang',
       heatControlNote:
         'Your green coastal marinade arrives bright and fragrant; heat choice tunes the green pepper paste & Black Shito jar.',
       tiers: [
@@ -961,7 +961,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
           name: 'Calibrated Fermented Corn & Cassava Banku Mix',
           role: 'Grain & Starch',
           baseCount: 1,
-          unitLabel: '2.2 lb calibrated bag',
+          unitLabel: '2.2 lb house-blended bag',
           netWeightUs: '2.2 lbs',
           netWeightMetric: '1 kg',
           originNote: 'Sun-dried fermented white maize & cassava for authentic sour Ga tang',
@@ -970,7 +970,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
         {
           id: 'bnk-rub',
           name: 'Coastal Ginger, Aniseed & Kpakpo Fish Marinade',
-          role: 'Stew Engine',
+          role: 'Stew Base',
           baseCount: 1,
           unitLabel: '5.3 oz marinade jar',
           netWeightUs: '5.3 oz',
@@ -1055,7 +1055,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     servingsOrSize: 'Feeds 6 to 8 (2 full pots)',
     prepTimeLabel: '65 min box-to-table',
     timeSavedLabel: 'Eliminates palm fruit pounding',
-    shelfLife: '12 months ambient pantry',
+    shelfLife: '12 months in your pantry',
     image: './images/dish-soups-fufu.jpg',
     whatsInside: [
       '28 oz (800 g) strained Ghanaian Palm Fruit Cream concentrate (Pot 1: Abenkwan)',
@@ -1068,7 +1068,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       { label: 'Feeds', value: '6–8 people (Table · 2 pots) · 10–12 (Gathering) · 16–20 (Feast)' },
       { label: 'Just add fresh', value: 'Chicken, goat, or mushrooms + plum tomatoes & onion' },
       { label: 'Allergens', value: 'Peanuts (groundnut jar); shellfish in optional separate sachet' },
-      { label: 'Storage', value: '12 months ambient; cook both pots Sunday or save one for later' },
+      { label: 'Storage', value: '12 months in your pantry; cook both pots Sunday or save one for later' },
     ],
     linkedRecipeIds: ['VD-025', 'VD-024', 'VD-018', 'VD-019'],
     kitDetails: {
@@ -1076,7 +1076,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       reviewCount: 109,
       dietaryTags: ['2 Full Soup Pots', 'Gluten-Free', 'Vegan-Adaptable', 'Zero Refrigeration'],
       allergensLabel: 'Contains peanuts (separate roasted groundnut jar). Optional dried shrimp sachet packed separately.',
-      storageBadge: '12 months ambient · Cook 1 pot now & 1 next Sunday',
+      storageBadge: '12 months in your pantry · Cook 1 pot now & 1 next Sunday',
       heatControlNote:
         'Both soup bases arrive mild and richly aromatic. Drop whole Scotch bonnet peppers or the included chile sachet during simmer to taste.',
       tiers: [
@@ -1128,7 +1128,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
         {
           id: 'soup-palm',
           name: 'Strained Ghanaian Palm Fruit Cream (Abenkwan)',
-          role: 'Stew Engine',
+          role: 'Stew Base',
           baseCount: 1,
           unitLabel: '28 oz heritage tin',
           netWeightUs: '28 oz',
@@ -1139,7 +1139,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
         {
           id: 'soup-groundnut',
           name: '100% Roasted Unsweetened Groundnut Paste (Nkatenkwan)',
-          role: 'Stew Engine',
+          role: 'Stew Base',
           baseCount: 1,
           unitLabel: '12.3 oz glass jar',
           netWeightUs: '12.3 oz',
@@ -1233,7 +1233,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     name: 'Va Dunu Tomato Stew Base (32 oz)',
     category: 'Pantry Bases',
     tagline:
-      'Slow-fried onion, ginger, Scotch bonnet, and brick-red tomato reduction. The master engine behind Jollof, Egg Stew, and Gari Foto.',
+      'Slow-fried onion, ginger, Scotch bonnet, and brick-red tomato reduction. The slow-simmered heart behind Jollof, Egg Stew, and Gari Foto.',
     priceUsd: 16,
     servingsOrSize: '32 oz (4 cups) · Powers 2 full meals (8–10 servings)',
     shelfLife: '12 months sealed / 5 days opened',

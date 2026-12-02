@@ -121,7 +121,7 @@ export default function CookTabScreen() {
                 marginTop: 4,
               }}
             >
-              Calibrated for {hub.name} ({hub.defaultUnit === 'metric' ? 'Metric' : 'U.S.'} · {hub.currencyCode})
+              Measures for {hub.name} ({hub.defaultUnit === 'metric' ? 'Metric' : 'U.S.'} · {hub.currencyCode})
             </Text>
           </View>
         </View>

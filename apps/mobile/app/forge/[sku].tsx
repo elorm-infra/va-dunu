@@ -522,7 +522,7 @@ export default function ForgeProductDetailScreen() {
             </Disclosure>
 
             <Disclosure
-              title="Engineering specs & dimensions"
+              title="Materials & dimensions"
               icon="construct-outline"
               open={openSection === 'specs'}
               onToggle={() => setOpenSection(openSection === 'specs' ? null : 'specs')}

@@ -273,16 +273,16 @@ export function CookModeOverlay({
       className="cook-mode-overlay"
       role="dialog"
       aria-modal="true"
-      aria-label={`Guided Cook OS for ${recipe.title}`}
+      aria-label={`Guided Cook Mode for ${recipe.title}`}
     >
       <div className="cook-mode-header">
         <div>
           <div className="subheading" style={{ color: 'var(--text-on-forest)', fontSize: '1.15rem' }}>
-            {recipe.title} · {guests} {guests === 1 ? 'person' : 'people'} ({isKit ? 'Va Dunu Box Kit' : 'From scratch'})
+            {recipe.title} · {guests} {guests === 1 ? 'person' : 'people'} ({isKit ? 'Va Dunu Meal Kit' : 'From scratch'})
           </div>
           <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }} className="tabular">
             Step {stepIdx + 1} of {steps.length}
-            {wakeActive ? ' · Screen wake lock active' : ' · Arrow keys or voice navigate steps'}
+            {wakeActive ? ' · Screen stays awake while you cook' : ' · Use arrow keys or voice to move between steps'}
           </div>
         </div>
 
@@ -340,7 +340,7 @@ export function CookModeOverlay({
             onClick={onClose}
           >
             <X size={16} />
-            Exit cook OS
+            Exit cook mode
           </button>
         </div>
       </div>
@@ -349,7 +349,7 @@ export function CookModeOverlay({
         <div className="cook-progress-fill" style={{ width: `${progressPct}%` }} />
       </div>
 
-      {/* Hands-Free Voice Command Co-Pilot Bar */}
+      {/* Hands-Free Voice Command Bar */}
       <div className="voice-copilot-bar">
         <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
           {lastVoiceLog}
@@ -371,10 +371,10 @@ export function CookModeOverlay({
       <div className="cook-mode-body">
         <aside>
           <h2 className="subheading" style={{ color: 'var(--text-on-forest)', marginBottom: '0.35rem' }}>
-            {isKit ? 'Box kit + fresh checklist' : `Scaled ingredients (${guests} guests)`}
+            {isKit ? 'Meal kit + fresh checklist' : `Scaled ingredients (${guests} guests)`}
           </h2>
           <p style={{ marginTop: 0, fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-            Tap off each component as it hits the pot.
+            Check off each ingredient as it hits the pot.
           </p>
 
           {isKit && recipe.kitMode ? (

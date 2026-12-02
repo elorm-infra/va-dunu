@@ -377,4 +377,59 @@ test('cross-platform referential integrity across Recipes, Kits, Forge, Dinner C
   }
 });
 
+test('brand voice copy guardrail: zero software-defined, Cook OS, SQLite, or SaaS jargon in user-facing copy', async () => {
+  const { readFileSync } = await import('node:fs');
+  const banned = [
+    /software-defined/i,
+    /operating platform/i,
+    /operating system shortcuts/i,
+    /\bcook os\b/i,
+    /\blive sqlite\b/i,
+    /\bconnect_test_mode\b/i,
+    /\barithmetic unit merging\b/i,
+    /\bretort pouch/i,
+    /\bhardware kit\b/i,
+    /\bhardware suite\b/i,
+    /\bby va dunu cloud\b/i,
+    /\bidp synced\b/i,
+    /\bview cart payload\b/i,
+  ];
+  const files = [
+    'index.html',
+    'public/manifest.webmanifest',
+    'src/App.tsx',
+    'src/components/HomeView.tsx',
+    'src/components/RecipeDetailView.tsx',
+    'src/components/DinnerClockView.tsx',
+    'src/components/CookModeOverlay.tsx',
+    'src/components/BoxScannerModal.tsx',
+    'src/components/CommandPaletteModal.tsx',
+    'src/components/GroceryOrderModal.tsx',
+    'src/components/KitchenDock.tsx',
+    'src/components/ShopView.tsx',
+    'src/components/KitDetailView.tsx',
+    'src/components/ForgePreorderShowcase.tsx',
+    'src/components/PartnersView.tsx',
+    'src/components/AtlasView.tsx',
+    'src/components/PantryView.tsx',
+    'packages/core/src/data/commerce.ts',
+    'packages/core/src/data/forge.ts',
+    'packages/core/src/data/partners.ts',
+    'packages/core/src/data/principles.ts',
+    'apps/mobile/app/+html.tsx',
+    'apps/mobile/app/+not-found.tsx',
+    'apps/mobile/app/scan.tsx',
+    'apps/mobile/app/grocery.tsx',
+    'apps/mobile/app/(tabs)/clock.tsx',
+  ];
+  for (const file of files) {
+    const content = readFileSync(file, 'utf8');
+    // Strip code comments before scanning user-facing copy
+    const visible = content.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    for (const pattern of banned) {
+      assert.doesNotMatch(visible, pattern, `Banned jargon ${pattern} found in ${file}`);
+    }
+  }
+});
+
 

@@ -453,7 +453,7 @@ const server = http.createServer(async (req, res) => {
             cooking_time: Number(cookTimeMinutes) || 45,
             instructions: Array.isArray(instructions) && instructions.length > 0
               ? instructions.slice(0, 12)
-              : ['Follow guided timers inside the Va Dunu Cook OS.'],
+              : ['Follow step-by-step timers inside Va Dunu.'],
             ingredients: ingredients.map((ing) => ({
               name: String(ing.name || '').trim(),
               display_text: `${ing.displayAmount || ''} ${ing.name || ''}`.trim(),

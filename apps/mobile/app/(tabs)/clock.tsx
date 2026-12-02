@@ -325,10 +325,10 @@ export default function DinnerClockTabScreen() {
       <AdaptiveCard style={{ gap: 12 }}>
         <View style={{ gap: 4 }}>
           <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: t.textPrimary }}>
-            Unified fresh manifest ({guests} guests)
+            Combined grocery list ({guests} guests)
           </Text>
           <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13, color: t.textMuted }}>
-            Arithmetic unit merging in {hub.defaultUnit === 'metric' ? 'metric' : 'U.S.'} units
+            Shared ingredients combined in {hub.defaultUnit === 'metric' ? 'metric' : 'U.S.'} measures
             {plan.mergedLinesCount > 0 ? ` · ${plan.mergedLinesCount} shared lines summed` : ''}.
           </Text>
         </View>

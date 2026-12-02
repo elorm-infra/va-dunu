@@ -571,7 +571,7 @@ export default function PartnersTabScreen() {
               </View>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13, color: t.textOnForestMuted }}>
-                  {serviceMode === 'diy' ? 'Event runbook & timing' : 'Thermal carriers & setup'}
+                  {serviceMode === 'diy' ? 'Prep timeline & timing' : 'Thermal carriers & setup'}
                 </Text>
                 <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: '#45B37C' }}>
                   Included

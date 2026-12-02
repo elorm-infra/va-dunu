@@ -610,15 +610,14 @@ export function App() {
               <span className="brand-wordmark">Va Dunu</span>
             </div>
             <p className="meta-line" style={{ margin: 0 }}>
-              The software-defined Ghanaian culinary operating platform. Synchronized home cooking,
-              Va Dunu Forge architectural cookware, meal kits in a box, pantry foundations, and
-              certified local partner fulfillment worldwide.
+              Come and eat. Modern Ghanaian home cooking, slow-reduced meal kits, heirloom
+              cookware, and trusted local chefs for every table.
             </p>
             <div className="meta-line" style={{ marginTop: '0.75rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
               <span className={backendHealth.connected ? 'text-fresh' : ''}>
                 {backendHealth.connected
-                  ? `API connected (${backendHealth.engine} · Stripe ${backendHealth.stripeConnectMode} · Instacart IDP ready)`
-                  : 'Offline-capable PWA mode (local persistence active)'}
+                  ? `Connected · Shipping from ${activeHub.name}`
+                  : `Offline ready · Saved on this device (${activeHub.name})`}
               </span>
               {installPrompt && !pwaInstalled && (
                 <button
@@ -639,7 +638,7 @@ export function App() {
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.4rem' }}>
             <button type="button" className="nav-link" onClick={() => navigate('home')}>
-              Cook engine
+              Recipes
             </button>
             <button type="button" className="nav-link" onClick={() => navigate('dinner')}>
               Dinner clock

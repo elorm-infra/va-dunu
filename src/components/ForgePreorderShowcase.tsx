@@ -140,18 +140,18 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
           </h2>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', color: '#f39a82', fontSize: 'var(--text-sm)', fontWeight: 600, marginTop: '0.45rem' }}>
             <Flame size={15} />
-            Founding Batch #001 · 6 Architectural Pieces + Founder Suite
+            Founding Batch #001 · 6 Heirloom Pieces + Founder Suite
           </div>
           <p style={{ margin: '0.55rem 0 0', fontSize: 'var(--text-body)', color: 'var(--text-on-forest-muted)', maxWidth: '66ch' }}>
             Wider evaporation floors, Volta clay shear ridges, flat anti-spin skewers, hammered VG-10 Damascus steel,
-            and 2.25-inch end-grain iroko boards. Reserve a serialized Batch #001 piece with a refundable deposit or
+            and 2.25-inch end-grain iroko boards. Reserve a numbered Batch #001 piece with a refundable deposit or
             add straight to your bag.
           </p>
         </div>
 
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-            {liveSync ? 'Live SQLite allocation registry' : 'Founding batch registry'}
+            {liveSync ? 'Live Batch #001 availability' : 'Batch #001 availability'}
           </div>
           <div className="tabular" style={{ fontFamily: 'var(--font-display)', fontSize: '1.35rem', fontWeight: 700, color: '#45b37c' }}>
             {remaining} of {totalAlloc} left in Batch #001
@@ -159,8 +159,8 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
         </div>
       </div>
 
-      {/* Hardware Piece Selector Strip */}
-      <div className="forge-sku-strip" role="tablist" aria-label="Va Dunu Forge hardware pieces">
+      {/* Cookware Piece Selector Strip */}
+      <div className="forge-sku-strip" role="tablist" aria-label="Va Dunu Forge cookware pieces">
         {FORGE_HARDWARE.map((item) => {
           const b = batches.find((x) => x.sku === item.sku);
           const isSelected = item.sku === piece.sku;
@@ -673,7 +673,7 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
               <RotateCcw size={14} color="#45b37c" /> 30-day refundable deposits
             </span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-              <Lock size={14} color="#45b37c" /> Encrypted Stripe checkout
+              <Lock size={14} color="#45b37c" /> Secure checkout
             </span>
           </div>
         </div>

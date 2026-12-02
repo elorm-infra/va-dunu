@@ -40,7 +40,7 @@ export default function NotFoundScreen() {
             textAlign: 'center',
           }}
         >
-          Return to Va Dunu to pick a meal, launch Cook OS, or scan a Box Kit.
+          Return to Va Dunu to pick a dish, cook step-by-step, or scan a meal kit.
         </Text>
         <AdaptiveButton
           label="Return to Cook"

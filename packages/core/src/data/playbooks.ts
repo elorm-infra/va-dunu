@@ -75,7 +75,7 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
       'One live-fire hero: beef and mushroom chichinga.',
       'One cooked anchor: oven-finished party jollof.',
       'One pre-arrival fried item: kelewele.',
-      'One no-cook fresh salad and two calibrated condiments.',
+      'One crisp fresh salad and two house condiments.',
       'One zero-proof batch and one optional pre-batched cocktail.',
       'Zero additional hot appetizers, soup courses, or last-minute desserts.',
     ],
@@ -280,7 +280,7 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
     status: 'Verified Hosting Menu',
     image: './images/hero-ghana-table.jpg',
     purpose:
-      'Va Dunu at full evening splendor: architectural menu discipline scaled cleanly to 16+ friends with dramatic coastal whole-fish live fire and a curated zero-proof + mezcal botanical bar.',
+      'Va Dunu at full evening splendor: a balanced menu scaled effortlessly for 16+ friends with dramatic coastal whole-fish live fire and a curated zero-proof + mezcal botanical bar.',
     commandCard:
       'One dramatic fire hero. Two full Dutch ovens of Party Jollof. Pre-batched drinks. Every cold side done by noon. Welcome unhurried.',
     menu: [

@@ -50,7 +50,7 @@ export const SENSORY_GUIDES: Record<SensoryGuideId, SensoryGaugeConfig> = {
     ],
   },
   fire: {
-    title: 'Two-zone fire calibration',
+    title: 'Two-zone fire guide',
     subtitle: 'Match your grill bed before placing skewers or whole fish.',
     swatches: [
       {
@@ -77,7 +77,7 @@ export const SENSORY_GUIDES: Record<SensoryGuideId, SensoryGaugeConfig> = {
     ],
   },
   plantain: {
-    title: 'Plantain ripeness calibration',
+    title: 'Plantain ripeness guide',
     subtitle: 'Tap your plantain skin color to calibrate oil temperature and cut size.',
     swatches: [
       {

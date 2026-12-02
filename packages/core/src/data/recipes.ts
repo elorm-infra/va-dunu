@@ -143,14 +143,14 @@ const KIT_EXPRESS_OVERRIDES: Record<
       expressMinutes: 25,
       timeSavedMinutes: 4320,
       includedInBox: [
-        'Pre-calibrated 2:1 Fermented Corn & Cassava Banku Mix',
+        'House-Blended 2:1 Fermented Corn & Cassava Banku Mix',
         'Coastal Ginger, Aniseed & Kpakpo Fish Marinade Paste',
         'Small-Batch Black Shito & Sobolo Concentrate',
       ],
       freshItemsNeeded: ['4 cups filtered water', 'Whole tilapia or snapper'],
       expressSteps: [
         {
-          title: 'Whisk calibrated Banku Mix smoothly in cold water',
+          title: 'Whisk Banku Mix smoothly in cold water',
           instruction:
             'Whisk 3 cups Va Dunu Banku Mix with 4 cups cold salted water off the heat until completely lump-free.',
         },
@@ -216,7 +216,7 @@ const KIT_EXPRESS_OVERRIDES: Record<
       timeSavedMinutes: 45,
       includedInBox: [
         'Coastal Ginger, Aniseed & Kpakpo Fish Marinade Paste',
-        'Calibrated Banku Mix & Black Shito',
+        'House-Blended Banku Mix & Black Shito',
       ],
       freshItemsNeeded: ['4 whole gutted tilapia', 'Fresh lime, tomato, red onion'],
       expressSteps: [

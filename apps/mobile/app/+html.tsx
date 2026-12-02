@@ -29,7 +29,7 @@ export default function Root({ children }: { children: ReactNode }) {
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Va Dunu" />
         <link rel="manifest" href={`${basePath}/manifest.webmanifest`} />
-        <title>Va Dunu — Ghanaian Culinary Operating Platform</title>
+        <title>Va Dunu | Modern Ghanaian Cooking, Meal Kits &amp; Cookware</title>
         <script dangerouslySetInnerHTML={{ __html: spaRestoreScript }} />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: responsiveBackground }} />

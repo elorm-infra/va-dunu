@@ -33,7 +33,7 @@ const LOCAL_LID_BATCHES: QrBatchRecord[] = [
     recipe_id: 'VD-009',
     default_guests: 6,
     origin_trace: 'Volta shallots, plum tomato reduction & aged Golden Sella basmati',
-    packed_at_hub: 'Ambient retort sealed · Ready for 45-min express cook',
+    packed_at_hub: 'Pantry-stable sealed pouch · Ready for 45-min cook',
     fresh_date: 'Best through Aug 2027',
     heat_profile: 'House Medium Scotch Bonnet',
   },
@@ -43,7 +43,7 @@ const LOCAL_LID_BATCHES: QrBatchRecord[] = [
     recipe_id: 'VD-010',
     default_guests: 6,
     origin_trace: 'Northern Ghana sun-dried sorghum leaves, black-eyed peas & roasted cassava gari',
-    packed_at_hub: 'Ambient sealed · Ready for 50-min express cook',
+    packed_at_hub: 'Pantry-ready box · Ready for 50-min cook',
     fresh_date: 'Best through Nov 2027',
     heat_profile: 'House Medium + Mahogany Shito jar',
   },
@@ -62,8 +62,8 @@ const LOCAL_LID_BATCHES: QrBatchRecord[] = [
     product_id: 'KIT-BANKU',
     recipe_id: 'VD-015',
     default_guests: 4,
-    origin_trace: '2:1 calibrated fermented corn-cassava flour & coastal kpakpo herb paste',
-    packed_at_hub: 'Ambient sealed · Saves 3 days fermentation',
+    origin_trace: 'House-blended 2:1 fermented corn-cassava flour & coastal kpakpo herb paste',
+    packed_at_hub: 'Pantry-ready box · Saves 3 days of fermentation',
     fresh_date: 'Best through Sep 2027',
     heat_profile: 'Coastal Aromatic Mild-Medium',
   },
@@ -73,7 +73,7 @@ const LOCAL_LID_BATCHES: QrBatchRecord[] = [
     recipe_id: 'VD-012',
     default_guests: 6,
     origin_trace: 'Single-origin Volta Zomi red palm oil, quick-cook cowpeas & toasted gari',
-    packed_at_hub: '100% plant-based · Ready for 35-min express cook',
+    packed_at_hub: '100% plant-based · Ready for 35-min cook',
     fresh_date: 'Best through Oct 2027',
     heat_profile: 'Warm Savory Mild',
   },
@@ -83,7 +83,7 @@ const LOCAL_LID_BATCHES: QrBatchRecord[] = [
     recipe_id: 'VD-022',
     default_guests: 6,
     origin_trace: 'Single-origin Ghanaian palm nut cream, stone-milled roasted groundnut paste & whole prekese pods',
-    packed_at_hub: 'Double-pot ambient box · Eliminates palm fruit pounding',
+    packed_at_hub: 'Double-pot pantry box · No palm fruit pounding needed',
     fresh_date: 'Best through Dec 2027',
     heat_profile: 'Rich Aromatic Mild + Scotch Bonnet Sachet',
   },
@@ -294,7 +294,7 @@ export default function ScanBoxKitScreen() {
                 }}
               >
                 {isWeb
-                  ? 'Point your iPhone or Android camera at any Va Dunu Box Kit lid to verify origin provenance and launch Express Cook OS automatically. Test any batch code below right now.'
+                  ? 'Point your phone camera at any Va Dunu meal kit lid to verify batch freshness and open step-by-step timers automatically, or try a sample lid below.'
                   : 'Point directly at the QR code stamped inside your Va Dunu Box Kit lid to verify batch provenance and load timed express steps.'}
               </Text>
               {!isWeb && (
@@ -355,7 +355,7 @@ export default function ScanBoxKitScreen() {
                     color: t.fresh,
                   }}
                 >
-                  {verifiedBatch.verifiedByServer ? 'VERIFIED BY VA DUNU CLOUD' : 'VERIFIED BATCH LID'}
+                  {verifiedBatch.verifiedByServer ? 'AUTHENTIC BATCH VERIFIED' : 'VERIFIED BATCH LID'}
                 </Text>
               </View>
               <Text
@@ -401,7 +401,7 @@ export default function ScanBoxKitScreen() {
 
             <View style={{ gap: 10 }}>
               <AdaptiveButton
-                label={`Launch Express Cook OS (${verifiedBatch.default_guests} guests)`}
+                label={`Start Guided Cook (${verifiedBatch.default_guests} guests)`}
                 variant="primary"
                 fullWidth
                 icon={<Ionicons name="flame" size={17} color="#FFFFFF" />}

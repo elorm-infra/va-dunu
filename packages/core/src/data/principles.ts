@@ -107,7 +107,7 @@ export const VA_DUNU_PRINCIPLES: PrincipleItem[] = [
     id: 'VD-P018',
     title: 'Protect the defining character',
     description:
-      'Modernize presentation or workflow without erasing the dish’s essential taste and structure.',
+      'Modernize presentation or kitchen flow without erasing the dish’s essential taste and structure.',
   },
   {
     id: 'VD-P019',
@@ -149,7 +149,7 @@ export interface KitchenEquipmentItem {
 }
 
 export const EQUIPMENT_FTC_DISCLOSURE =
-  'Disclosure: Va Dunu designs and sells our Va Dunu Forge hardware line directly. For appliances and precision tools we do not manufacture yet, links marked "Paid link" are affiliate links (including Amazon Associates Kitchen and specialty kitchen retailers). As an Amazon Associate, Va Dunu earns from qualifying purchases at no extra cost to you.';
+  'Disclosure: Va Dunu designs and sells our Va Dunu Forge cookware directly. For appliances and tools we do not make ourselves, links marked "Paid link" are affiliate links (including Amazon Associates Kitchen and specialty kitchen retailers). As an Amazon Associate, Va Dunu earns from qualifying purchases at no extra cost to you.';
 
 /**
  * Build an Amazon Associates Kitchen-category URL (4.50% Kitchen rate vs. 3.00% Home)
@@ -202,10 +202,10 @@ export const KITCHEN_EQUIPMENT: KitchenEquipmentItem[] = [
   {
     id: 'EQ-03',
     slot: 'Live-Fire Skewers & Fish Basket',
-    name: 'Two-Zone Fire & Whole-Fish Hardware Kit',
+    name: 'Two-Zone Fire & Whole-Fish Grill Kit',
     purpose: 'For chichinga skewers that never spin and one-turn whole coastal tilapia or red snapper grilling.',
     monetization: 'own-brand',
-    recommendedProduct: 'FORGE 03: Two-Zone Fire & Whole-Fish Hardware Kit',
+    recommendedProduct: 'FORGE 03: Two-Zone Fire & Whole-Fish Grill Kit',
     forgeSku: 'FORGE-03',
     priceRangeLabel: '$94 · $25 refundable deposit',
     economicsNote: 'Va Dunu Own Brand · ~64.1% target gross margin',
@@ -331,7 +331,7 @@ export const KITCHEN_EQUIPMENT: KitchenEquipmentItem[] = [
     id: 'EQ-09',
     slot: 'Digital Kitchen Scale',
     name: 'Digital Kitchen Scale (11-lb / 5 kg)',
-    purpose: 'For repeatable rice-to-liquid ratios, spice calibration, and consistent scaling from 2 to 40 guests.',
+    purpose: 'For repeatable rice-to-liquid ratios, spice balance, and consistent scaling from 2 to 40 guests.',
     monetization: 'affiliate',
     recommendedProduct: 'OXO Good Grips 11-lb Stainless Scale',
     priceRangeLabel: '$55 – $60',

@@ -156,7 +156,7 @@ export function RecipeDetailView({
         <div style={{ marginBottom: '1.5rem' }}>
           <button type="button" className="btn-secondary" onClick={onBack}>
             <ArrowLeft size={15} />
-            Back to cook engine
+            Back to recipes
           </button>
         </div>
 
@@ -211,7 +211,7 @@ export function RecipeDetailView({
                 onClick={() => onLaunchCookMode(recipe, guests, unitSystem, isKitMode ? 'kit' : 'scratch')}
               >
                 <ChefHat size={18} />
-                Launch guided cook OS
+                Cook step-by-step
               </button>
 
               <button
@@ -226,7 +226,7 @@ export function RecipeDetailView({
                           unit: 'each',
                           displayAmount: `For ${guests} guests`,
                           marketSection: 'Produce' as const,
-                          sourceLabel: `${recipe.title} (Box Kit Fresh)`,
+                          sourceLabel: `${recipe.title} (Meal Kit Fresh)`,
                         }))
                       : recipe.ingredients.map((ing) => {
                           const rawAmt = unitSystem === 'us' ? ing.usAmount : ing.metricAmount;
@@ -294,9 +294,9 @@ export function RecipeDetailView({
         </header>
 
         {/* Live Specs Line */}
-        <section className="recipe-specs-grid" aria-label="Meal timing and specs">
+        <section className="recipe-specs-grid" aria-label="Dish timing and table details">
           <div>
-            <div className="spec-label">Cook time ({isKitMode ? 'Box Kit' : 'Scratch'})</div>
+            <div className="spec-label">Cook time ({isKitMode ? 'Meal Kit' : 'Scratch'})</div>
             <div className="spec-value">
               {formatMinutesReadable(displayTime)}
               {isKitMode && recipe.kitMode && (
@@ -319,23 +319,23 @@ export function RecipeDetailView({
             </div>
           </div>
           <div>
-            <div className="spec-label">Hub calibration</div>
+            <div className="spec-label">Region &amp; units</div>
             <div className="spec-value">
               {hub.name} ({unitSystem === 'metric' ? 'Metric' : 'U.S.'})
             </div>
           </div>
         </section>
 
-        {/* Express Box Kit Commerce Bridge */}
+        {/* Meal Kit Shortcut */}
         {kitProduct && recipe.kitMode && (
-          <section className="kit-upsell-strip" aria-label="Va Dunu Box Kit shortcut">
+          <section className="kit-upsell-strip" aria-label="Va Dunu Meal Kit shortcut">
             <div style={{ maxWidth: '640px' }}>
               <div className="subheading" style={{ color: 'var(--text-on-forest)', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <Package size={18} className="text-accent" />
                 Short on time? Cook {recipe.title} in {recipe.kitMode.expressMinutes} minutes with the {kitProduct.name}
               </div>
               <p style={{ margin: '0.35rem 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-                {kitProduct.servingsOrSize} · {kitProduct.whatsInside.length} calibrated shelf-stable items inside · Ships from {hub.name} ({hub.leadTimeLabel}).
+                {kitProduct.servingsOrSize} · {kitProduct.whatsInside.length} pre-measured pantry items inside · Ships from {hub.name} ({hub.leadTimeLabel}).
               </p>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
@@ -703,7 +703,7 @@ export function RecipeDetailView({
 
         {/* Bottom Operations Sheet */}
         <section style={{ marginTop: '3.5rem', paddingTop: '2rem', borderTop: '1px solid var(--border-subtle)' }}>
-          <div className="tab-strip" role="tablist" aria-label="Operational reference">
+          <div className="tab-strip" role="tablist" aria-label="Kitchen reference">
             <button
               type="button"
               role="tab"
@@ -848,7 +848,7 @@ export function RecipeDetailView({
               </label>
 
               <label style={{ display: 'grid', gap: '0.35rem', fontSize: 'var(--text-sm)' }}>
-                Kitchen notes (spice calibration, local brands, timing adjustments)
+                Kitchen notes (spice level, local brands, timing adjustments)
                 <textarea
                   rows={3}
                   className="search-input"

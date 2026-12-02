@@ -297,7 +297,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       variations:
         'Coastal cooks fry cured salted fish (momoni/koobi) into the oil; weeknight plates pair with corned beef, sardines, fried egg, and ground fresh pepper.',
       vaDunuChoice:
-        'Crisps half the onions for textural garnish while keeping oil quantity calibrated so grains gleam without greasiness.',
+        'Crisps half the onions for textural garnish while keeping oil balanced so grains gleam without greasiness.',
       sources: ['Va Dunu Culinary Standards', 'Ghanaian Home Cooking Canon'],
     },
   },
@@ -904,7 +904,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       variations:
         'Ga tables prefer slightly softer banku with more cassava dough; some households use pre-milled dry banku flour for fast diaspora prep.',
       vaDunuChoice:
-        'Exact 2:1 dough-to-water checkpoint with mid-cook covered steam phase calibrated for flat electric and gas U.S. cooktops.',
+        'Exact 2:1 dough-to-water checkpoint with mid-cook covered steam phase tailored for flat electric and gas cooktops.',
       sources: ['African Food Network', 'Va Dunu Culinary Standards'],
     },
   },

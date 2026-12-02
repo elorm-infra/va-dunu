@@ -855,14 +855,14 @@ export function DinnerClockView({
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
               <div>
                 <h2 className="section-heading" style={{ fontSize: '1.65rem' }}>
-                  Unified fresh manifest ({guests} guests)
+                  Combined grocery list ({guests} guests)
                 </h2>
                 <p className="meta-line" style={{ marginTop: '0.35rem', marginBottom: 0 }}>
-                  Arithmetic unit merging across {selections.length} dishes in{' '}
-                  {hub.defaultUnit === 'metric' ? 'metric' : 'U.S.'} units
+                  Shared ingredients automatically combined across {selections.length} dishes (
+                  {hub.defaultUnit === 'metric' ? 'metric' : 'U.S.'} measures
                   {plan.mergedLinesCount > 0
-                    ? ` · ${plan.mergedLinesCount} shared ingredient ${plan.mergedLinesCount === 1 ? 'line' : 'lines'} summed`
-                    : ''}.
+                    ? ` · ${plan.mergedLinesCount} shared ${plan.mergedLinesCount === 1 ? 'item' : 'items'} totaled`
+                    : ''}).
                 </p>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>

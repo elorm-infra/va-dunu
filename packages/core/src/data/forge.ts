@@ -145,7 +145,7 @@ export const FORGE_HARDWARE: ForgeHardwarePiece[] = [
   {
     sku: 'FORGE-03',
     code: 'FORGE 03',
-    name: 'Two-Zone Fire & Whole-Fish Hardware Kit',
+    name: 'Two-Zone Fire & Whole-Fish Grill Kit',
     subtitle: 'Commercial 304 stainless grilling baskets, anti-spin chichinga skewers, and instant probe.',
     fullPriceUsd: 94,
     depositUsd: 25,
@@ -294,7 +294,7 @@ export const FORGE_HARDWARE: ForgeHardwarePiece[] = [
   {
     sku: 'FORGE-SUITE',
     code: 'FORGE COMPLETE',
-    name: 'Founding Chef 6-Piece Hardware Suite',
+    name: 'Founding Chef 6-Piece Cookware Suite',
     subtitle: 'All six Va Dunu Forge pieces — oven, asanka, fire kit, paddle, knife & board — at 15% founder savings.',
     fullPriceUsd: 569,
     depositUsd: 135,
@@ -302,7 +302,7 @@ export const FORGE_HARDWARE: ForgeHardwarePiece[] = [
     image: './images/forge-prep-duo.jpg',
     finishes: [
       { name: 'Volta Forest Suite', hex: '#0D241C', note: 'Volta Forest Dutch Oven + Obsidian Asanka' },
-      { name: 'Smoked Obsidian Suite', hex: '#1F2322', note: 'Full matte-black architectural suite' },
+      { name: 'Smoked Obsidian Suite', hex: '#1F2322', note: 'Full matte-black heirloom suite' },
       { name: 'Accra Terracotta Suite', hex: '#9B3D24', note: 'Terracotta Dutch Oven + Raw Kpando Clay' },
     ],
     engineeringHighlights: [
@@ -312,7 +312,7 @@ export const FORGE_HARDWARE: ForgeHardwarePiece[] = [
       { label: 'Complimentary boxes', value: 'Party Jollof Box Kit + Black Shito included' },
     ],
     whyItMatters:
-      'Outfits any home or certified partner kitchen globally with the exact thermal vessels, grinding clay, two-zone fire tools, dough hardware, and the knife-and-board prep station designed around Ghanaian technique.',
+      'Outfits any home or certified partner kitchen globally with the exact heavy-bottom pots, grinding clay, two-zone fire tools, banku paddle, and knife-and-board prep station designed around Ghanaian technique.',
     founderBonus: 'Priority dispatch ahead of general release + 2 complimentary Va Dunu Box Kits.',
     linkedRecipeIds: ['VD-009', 'VD-015', 'VD-031', 'VD-025'],
     category: 'Bundle',

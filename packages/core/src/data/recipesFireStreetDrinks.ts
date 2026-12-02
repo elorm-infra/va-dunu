@@ -399,7 +399,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       variations:
         'Many Ghanaian cooks gently steam chicken in its marinade 15 minutes before grilling or frying so joints are guaranteed cooked through.',
       vaDunuChoice:
-        'Two-zone indirect-first grilling achieves smoky depth and shatteringly crisp skin in one clean workflow.',
+        'Two-zone indirect-first grilling achieves smoky depth and shatteringly crisp skin in one smooth pass.',
       sources: ['Va Dunu Culinary Standards'],
     },
   },
@@ -1261,7 +1261,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     promise:
       'Aromatic backyard embers in a rocks glass: crisp mineral mezcal, woody caramel prekese, sharp fresh ginger, bright pineapple, and a whisper of grains of paradise.',
     identityNote:
-      'Engineered for the Va Dunu Bar around Ghana’s aromatic prekese pod and grains of paradise to pair directly with live-fire chichinga and whole red snapper.',
+      'Crafted for the Va Dunu Bar around Ghana’s aromatic prekese pod and grains of paradise to pair directly with live-fire chichinga and whole red snapper.',
     ingredients: [
       {
         name: 'Espadín mezcal (or half mezcal, half reposado tequila)',
@@ -1376,7 +1376,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     promise:
       'Deep amber-mahogany, lightly tangy, malty-caramel refreshment served ice cold, often finished with a delicate cloud of evaporated milk.',
     identityNote:
-      'Called Asaana in Twi/Ga and Liha in Ewe. Traditionally sprouted and crushed whole dried maize is fermented 2 to 3 days before boiling and sweetening with deeply caramelized sugar. This home workflow uses coarse cracked corn or Ghanaian fermented corn dough for reliable results.',
+      'Called Asaana in Twi/Ga and Liha in Ewe. Traditionally sprouted and crushed whole dried maize is fermented 2 to 3 days before boiling and sweetening with deeply caramelized sugar. This home method uses coarse cracked corn or Ghanaian fermented corn dough for reliable results.',
     ingredients: [
       {
         name: 'Malted/crushed corn or fermented coarse corn dough',

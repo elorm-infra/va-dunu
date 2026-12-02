@@ -119,7 +119,7 @@ export const DEFAULT_FORGE_BATCHES: ForgeBatchStatus[] = [
   },
   {
     sku: 'FORGE-03',
-    name: 'FORGE 03: Two-Zone Fire & Whole-Fish Hardware Kit',
+    name: 'FORGE 03: Two-Zone Fire & Whole-Fish Grill Kit',
     batch_code: 'Batch #001',
     total_allocation: 250,
     reserved_count: 162,
@@ -484,7 +484,7 @@ export async function createGroceryCheckoutHandoff(payload: {
         author: 'Va Dunu',
         servings: payload.servings,
         cooking_time: payload.cookTimeMinutes,
-        instructions: payload.instructions?.slice(0, 8) || ['Follow guided timers inside Va Dunu Cook OS.'],
+        instructions: payload.instructions?.slice(0, 8) || ['Follow step-by-step timers inside Va Dunu.'],
         ingredients: payload.ingredients.map((ing) => ({
           name: ing.name,
           display_text: `${ing.displayAmount} ${ing.name}`.trim(),

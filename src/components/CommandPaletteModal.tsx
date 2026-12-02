@@ -147,11 +147,11 @@ export function CommandPaletteModal({
         </div>
 
         <div style={{ maxHeight: '70vh', overflowY: 'auto', padding: '1rem 1.25rem', display: 'grid', gap: '1.25rem' }}>
-          {/* Quick OS Actions */}
+          {/* Quick Actions */}
           {!q && (
             <div>
               <div className="meta-line" style={{ fontWeight: 600, marginBottom: '0.5rem' }}>
-                Operating system shortcuts
+                Quick actions
               </div>
               <div style={{ display: 'grid', gap: '0.35rem' }}>
                 <button
@@ -164,9 +164,9 @@ export function CommandPaletteModal({
                 >
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
                     <QrCode size={15} className="text-accent" />
-                    <strong>Scan Va Dunu Box Kit QR code</strong>
+                    <strong>Scan a Va Dunu meal kit lid</strong>
                   </span>
-                  <span className="meta-line">Instant express timers</span>
+                  <span className="meta-line">Jump straight to timers</span>
                 </button>
                 <button
                   type="button"
@@ -194,7 +194,7 @@ export function CommandPaletteModal({
                     <ChefHat size={15} className="text-accent" />
                     <strong>Open Chef Studio (Wholesale, Kits &amp; Kitchens)</strong>
                   </span>
-                  <span className="meta-line">Partner OS</span>
+                  <span className="meta-line">For chefs &amp; caterers</span>
                 </button>
                 {DINNER_PRESETS.slice(0, 2).map((preset) => (
                   <button
@@ -221,7 +221,7 @@ export function CommandPaletteModal({
           {matchingRecipes.length > 0 && (
             <div>
               <div className="meta-line" style={{ fontWeight: 600, marginBottom: '0.5rem' }}>
-                Ghanaian meals ({matchingRecipes.length})
+                Ghanaian dishes ({matchingRecipes.length})
               </div>
               <div style={{ display: 'grid', gap: '0.3rem' }}>
                 {matchingRecipes.map((r) => (
@@ -283,7 +283,7 @@ export function CommandPaletteModal({
             </div>
           )}
 
-          {/* Va Dunu Forge Hardware */}
+          {/* Va Dunu Forge Cookware */}
           {matchingForge.length > 0 && (
             <div>
               <div className="meta-line" style={{ fontWeight: 600, marginBottom: '0.5rem' }}>
@@ -340,11 +340,11 @@ export function CommandPaletteModal({
             </div>
           )}
 
-          {/* Global Hubs */}
+          {/* Regions & Currencies */}
           {matchingHubs.length > 0 && (
             <div>
               <div className="meta-line" style={{ fontWeight: 600, marginBottom: '0.5rem' }}>
-                Switch global distribution hub
+                Switch region &amp; currency
               </div>
               <div style={{ display: 'grid', gap: '0.3rem' }}>
                 {matchingHubs.map((h) => (

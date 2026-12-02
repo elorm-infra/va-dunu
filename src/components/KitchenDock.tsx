@@ -233,7 +233,7 @@ export function KitchenDock({
               <>
                 <div className="drawer-scroll">
                   <div className="meta-line" style={{ marginBottom: '1rem' }}>
-                    Fulfillment hub: <strong>{hub.name}</strong> ({hub.leadTimeLabel})
+                    Shipping from: <strong>{hub.name}</strong> ({hub.leadTimeLabel})
                   </div>
 
                   {showOrderConfirmation && orderPlaced ? (
@@ -252,20 +252,20 @@ export function KitchenDock({
                         {orderPlaced.persistedToBackend ? 'Received by Va Dunu' : 'Awaiting confirmation'}
                       </div>
                       <div className="subheading" style={{ color: 'var(--text-on-forest)', fontSize: '1.15rem' }}>
-                        {orderPlaced.persistedToBackend ? 'Order recorded' : 'Your bag is still saved'}
+                        {orderPlaced.persistedToBackend ? 'Order confirmed' : 'Your bag is still saved'}
                       </div>
                       <div className="tabular" style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)', display: 'grid', gap: '0.2rem' }}>
                         {orderPlaced.persistedToBackend && <span>Order reference: <strong>{orderPlaced.id}</strong></span>}
                         {orderPlaced.persistedToBackend && orderPlaced.split.partnerPayoutUsd > 0 && (
                           <span>
-                            Event dispatch confirmed: your chef and fresh kitchen allocation are reserved.
+                            Event confirmed: your local chef and kitchen date are reserved.
                           </span>
                         )}
                       </div>
                       <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
                         {orderPlaced.persistedToBackend
-                          ? 'Keep your order reference for fulfillment updates.'
-                          : 'The order service did not confirm receipt. Your items remain in your bag.'}
+                          ? 'Keep your order reference for delivery updates.'
+                          : 'We could not confirm receipt right now. Your items remain saved in your bag.'}
                       </p>
                       <button
                         type="button"
@@ -281,8 +281,8 @@ export function KitchenDock({
                     </div>
                   ) : cartItems.length === 0 ? (
                     <p className="prose-muted">
-                      Your Va Dunu store bag is empty. Add a Meal Kit in a Box, small-batch pantry
-                      foundation, cookware piece, or certified partner event allocation.
+                      Your Va Dunu bag is empty. Add a meal kit, small-batch pantry base, heirloom
+                      cookware piece, or hosted chef spread.
                     </p>
                   ) : (
                     <ul className="ingredient-list" style={{ marginTop: 0 }}>
@@ -349,7 +349,7 @@ export function KitchenDock({
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span className="meta-line">
-                          {hub.name} hub delivery {shippingUsd === 0 ? '(Free unlocked)' : ''}
+                          {hub.name} shipping {shippingUsd === 0 ? '(Free unlocked)' : ''}
                         </span>
                         <span className="tabular">
                           {shippingUsd === 0 ? 'Free' : formatHubPrice(shippingUsd, hub)}
@@ -376,7 +376,7 @@ export function KitchenDock({
                       disabled={checkingOut}
                       onClick={() => void handleCheckout()}
                     >
-                      {checkingOut ? 'Submitting order…' : `Place ${hub.name} fulfillment order`}
+                      {checkingOut ? 'Placing order…' : `Place order (${hub.name})`}
                     </button>
                   </div>
                 )}

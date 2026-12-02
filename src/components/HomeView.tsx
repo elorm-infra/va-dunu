@@ -141,7 +141,7 @@ export function HomeView({
   return (
     <main>
       {/* Monumental Volta Forest + Full-Bleed Culinary OS Hero with Wide Interactive Meal Launcher */}
-      <section className="hero-os" aria-label="Va Dunu culinary operating platform">
+      <section className="hero-os" aria-label="Va Dunu Ghanaian home kitchen">
         <div className="hero-os-backdrop">
           <img
             src="./images/hero-ghana-table.jpg"
@@ -154,8 +154,8 @@ export function HomeView({
           <div className="hero-copy-block">
             <h1 className="hero-title">Cook Ghana anywhere</h1>
             <p className="hero-lead">
-              Pick a meal, set your guest count, and cook with guided timers from scratch or with
-              Va Dunu box kits. Built to scale Ghanaian food worldwide.
+              Pick a dish, set your table size, and cook step-by-step from scratch or with a
+              Va Dunu meal kit, from smoky Party Jollof to Sunday palm-nut soup.
             </p>
           </div>
 
@@ -179,7 +179,7 @@ export function HomeView({
                 >
                   {ALL_RECIPES.map((r) => (
                     <option key={r.id} value={r.id}>
-                      {r.title} {r.kitMode ? '(Box Kit Ready)' : ''}
+                      {r.title} {r.kitMode ? '(Kit available)' : ''}
                     </option>
                   ))}
                 </select>
@@ -209,7 +209,7 @@ export function HomeView({
               </div>
 
               <div className="launcher-field">
-                <span className="launcher-label">Cooking track</span>
+                <span className="launcher-label">How you’re cooking</span>
                 <div className="launcher-mode-toggle" role="group" aria-label="Cooking mode">
                   <button
                     type="button"
@@ -218,7 +218,7 @@ export function HomeView({
                     style={{ opacity: kitAvailableForLauncher ? 1 : 0.45 }}
                     onClick={() => setLauncherMode('kit')}
                   >
-                    Box kit
+                    Meal kit
                   </button>
                   <button
                     type="button"
@@ -239,28 +239,28 @@ export function HomeView({
             <div className="hero-os-quicklinks">
               <button type="button" className="hero-utility-link" onClick={onOpenScanner}>
                 <QrCode size={15} />
-                Have a Va Dunu box? Scan QR to unlock express timers
+                Have a Va Dunu box? Scan the lid to start cooking
               </button>
               <button type="button" className="hero-utility-link" onClick={() => onNavigate('dinner')}>
                 <Clock size={15} />
-                Cooking multiple dishes? Open synchronized dinner clock
+                Cooking a full spread? Open the Dinner Clock
               </button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Pillar 2 Showcase: Meal Kits in a Box, Pantry Foundations & High-Margin Cookware */}
+      {/* Pillar 2 Showcase: Meal Kits, Pantry Bases & Heirloom Cookware */}
       <section className="section" aria-labelledby="kits-showcase-heading">
         <div className="container">
           <div className="section-header">
             <div>
               <h2 id="kits-showcase-heading" className="section-heading">
-                Meal kits, pantry bases, and engineered cookware
+                Meal kits, pantry bases &amp; heirloom cookware
               </h2>
               <p className="section-intro">
-                Skip three-hour reductions with shelf-stable Ghanaian stew bases, spice kits, and
-                cookware shipped through our {hub.name} distribution hub ({hub.currencyCode}).
+                Skip three-hour reductions with slow-simmered Ghanaian stew bases, spice kits, and
+                heirloom cookware shipped from {hub.name} ({hub.currencyCode}).
               </p>
             </div>
             <button type="button" className="btn-primary" onClick={() => onNavigate('shop')}>
@@ -320,7 +320,7 @@ export function HomeView({
                         style={{ height: '38px', padding: '0 0.95rem', fontSize: 'var(--text-sm)' }}
                         onClick={() => onSelectKit(product.id)}
                       >
-                        Inspect box
+                        See what’s inside
                         <ArrowRight size={14} />
                       </button>
                     ) : (
@@ -363,7 +363,7 @@ export function HomeView({
                           fontWeight: 600,
                         }}
                       >
-                        Open cook flow
+                        See the recipe
                       </button>
                     )}
                   </div>
@@ -374,7 +374,7 @@ export function HomeView({
         </div>
       </section>
 
-      {/* Pillar 1 Deep Catalog: Complete 47-Meal Interactive Cook Engine */}
+      {/* Complete 47-Dish Interactive Recipe Collection */}
       <section id="cook-catalog" className="section section-surface" aria-labelledby="engine-heading">
         <div className="container">
           <div className="section-header">
@@ -383,13 +383,13 @@ export function HomeView({
                 Turn any kitchen into a Ghanaian kitchen
               </h2>
               <p className="section-intro">
-                Every one of our forty-seven Ghanaian dishes scales cleanly to your guest count,
+                Every one of our forty-seven Ghanaian dishes scales cleanly to your table size,
                 converts automatically to {hub.defaultUnit === 'metric' ? 'metric' : 'U.S.'} measures
-                for {hub.name}, and pairs step-by-step timers with real-time rescue fixes.
+                for {hub.name}, and pairs step-by-step timers with instant kitchen rescues.
               </p>
             </div>
             <div className="meta-line tabular">
-              Showing {filteredRecipes.length} of {ALL_RECIPES.length} meals
+              Showing {filteredRecipes.length} of {ALL_RECIPES.length} dishes
             </div>
           </div>
 
@@ -625,7 +625,7 @@ export function HomeView({
                     <>
                       <span>·</span>
                       <span className="text-fresh" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                        <Package size={13} /> Box kit ready
+                        <Package size={13} /> Kit available
                       </span>
                     </>
                   )}
@@ -644,7 +644,7 @@ export function HomeView({
         </div>
       </section>
 
-      {/* Pillar 3 Chromatic Contrast Band: Global Certified Partner Fulfillment & Distribution OS */}
+      {/* Pillar 3: Local Ghanaian Chefs & Hosting Across Six Regions */}
       <section className="section section-forest" aria-labelledby="partners-heading">
         <div className="container">
           <div className="section-header">
@@ -654,8 +654,8 @@ export function HomeView({
               </h2>
               <p className="section-intro">
                 Browse rated chefs in your city for hot drop-off spreads or on-site live-fire
-                grilling, backed by Va Dunu’s freshness guarantee, standardized menus, and direct
-                rebooking across six global hubs.
+                grilling, backed by Va Dunu’s freshness guarantee, house menus, and easy rebooking
+                across six regions.
               </p>
             </div>
             <button type="button" className="btn-primary" onClick={() => onNavigate('partners')}>
@@ -668,11 +668,11 @@ export function HomeView({
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Global hub</th>
-                  <th>Metro corridors</th>
-                  <th>Certified kitchens</th>
-                  <th>Fulfillment lead time</th>
-                  <th>Network status</th>
+                  <th>Region</th>
+                  <th>Cities served</th>
+                  <th>Verified kitchens</th>
+                  <th>Delivery</th>
+                  <th>Availability</th>
                 </tr>
               </thead>
               <tbody>

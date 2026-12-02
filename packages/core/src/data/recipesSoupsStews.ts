@@ -518,7 +518,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       variations:
         'Volta cooks often tuck fresh okra and garden eggs into De Detsi; Ashanti celebrations combine goat, oxtail, cow foot, and smoked mushrooms.',
       vaDunuChoice:
-        'Conservative canned-base straining workflow delivering authentic Abenkwan depth reliably outside West Africa.',
+        'Reliable canned-base straining method delivering authentic Abenkwan depth reliably outside West Africa.',
       sources: ['The Kitchn', 'African Food Network', 'Tropical Sun Recipes'],
     },
   },

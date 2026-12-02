@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
-  Code2,
   ExternalLink,
   Package,
   ShieldCheck,
@@ -68,11 +67,10 @@ export function GroceryOrderModal({
     [request.items, request.defaultKitProductId]
   );
 
-  // Allow user to exclude items they already have in their pantry (Instacart enable_pantry_items)
+  // Allow user to exclude items they already have in their pantry
   const [excludedIds, setExcludedIds] = useState<Record<string, boolean>>({});
   const [submitting, setSubmitting] = useState(false);
   const [handoff, setHandoff] = useState<GroceryHandoffResult | null>(null);
-  const [showPayload, setShowPayload] = useState(false);
   const [addedSpecialtyIds, setAddedSpecialtyIds] = useState<Record<string, boolean>>({});
 
   const activeSupermarketItems = useMemo(
@@ -149,7 +147,7 @@ export function GroceryOrderModal({
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Two-basket grocery delivery checkout"
+      aria-label="Grocery delivery checkout"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -164,7 +162,7 @@ export function GroceryOrderModal({
               </h2>
             </div>
             <div className="meta-line" style={{ marginTop: '0.2rem' }}>
-              Two-basket smart split calibrated for {hub.name} ({hub.currencyCode}) · {request.servings}{' '}
+              Fresh supermarket items &amp; Ghanaian pantry split for {hub.name} ({hub.currencyCode}) · {request.servings}{' '}
               {request.servings === 1 ? 'person' : 'people'}
             </div>
           </div>
@@ -174,7 +172,7 @@ export function GroceryOrderModal({
           </button>
         </div>
 
-        {/* Provider Switcher Bar for Active Global Hub */}
+        {/* Provider Switcher Bar for Active Region */}
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.85rem', marginBottom: '1.35rem' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.65rem' }}>
             <span className="meta-line" style={{ fontWeight: 600 }}>
@@ -206,7 +204,7 @@ export function GroceryOrderModal({
 
         {/* Two-Basket Smart Split Grid */}
         <div className="two-basket-grid">
-          {/* BASKET 1: LOCAL SUPERMARKET DELIVERY (Instacart / Woolworths / Ocado / REWE) */}
+          {/* BASKET 1: LOCAL SUPERMARKET DELIVERY */}
           <section className="basket-column">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.75rem' }}>
               <div>
@@ -268,12 +266,10 @@ export function GroceryOrderModal({
               <div className="grocery-handoff-card">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#45b37c', fontWeight: 700, fontSize: 'var(--text-sm)' }}>
                   <ShieldCheck size={15} />
-                  {handoff.idpMode === 'live_instacart_idp'
-                    ? 'Live Instacart shoppable cart ready'
-                    : `${handoff.providerName} shoppable cart ready`}
+                  {handoff.providerName} fresh grocery cart ready
                 </div>
                 <div className="tabular" style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)', marginTop: '0.3rem' }}>
-                  Ref: <strong style={{ color: '#f6f6f2' }}>{handoff.id}</strong> · {handoff.itemCount} fresh items mapped for {hub.name}
+                  Ref: <strong style={{ color: '#f6f6f2' }}>{handoff.id}</strong> · {handoff.itemCount} fresh items ready for {hub.name}
                 </div>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem', marginTop: '0.85rem' }}>
@@ -287,22 +283,7 @@ export function GroceryOrderModal({
                     Open cart on {handoff.providerName}
                     <ExternalLink size={14} />
                   </a>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    style={{ height: '40px', borderColor: 'var(--border-on-forest)', color: '#f6f6f2' }}
-                    onClick={() => setShowPayload((v) => !v)}
-                  >
-                    <Code2 size={14} />
-                    {showPayload ? 'Hide cart payload' : 'View cart payload'}
-                  </button>
                 </div>
-
-                {showPayload && (
-                  <pre className="idp-json-preview">
-                    {`POST ${handoff.idpEndpoint}\n${JSON.stringify(handoff.idpPayload, null, 2)}`}
-                  </pre>
-                )}
               </div>
             ) : (
               <div style={{ marginTop: '1rem', display: 'grid', gap: '0.55rem' }}>

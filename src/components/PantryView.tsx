@@ -74,10 +74,10 @@ export function PantryView({ onSelectRecipe, onOpenForgeShop }: PantryViewProps)
             Build the Ghana kitchen
           </h1>
           <p className="section-intro">
-            The pantry should reduce friction and make the next meal easier. Explore{' '}
-            {PANTRY_INGREDIENTS.length} core Ghanaian ingredients with honest diaspora substitution
-            ladders, {TECHNIQUE_GUIDES.length} foundational techniques, and{' '}
-            {KITCHEN_EQUIPMENT.length} pieces of equipment that earn their counter space.
+            A thoughtful pantry makes every Ghanaian meal effortless. Explore{' '}
+            {PANTRY_INGREDIENTS.length} core Ghanaian ingredients with honest diaspora
+            substitutions, {TECHNIQUE_GUIDES.length} foundational techniques, and{' '}
+            {KITCHEN_EQUIPMENT.length} pieces of cookware and tools that earn their counter space.
           </p>
         </header>
 

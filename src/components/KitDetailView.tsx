@@ -421,7 +421,7 @@ export function KitDetailView({
             {/* STEP 2: HEAT CALIBRATION */}
             <div style={{ display: 'grid', gap: '0.45rem' }}>
               <div className="planner-label">
-                <Flame size={14} className="text-accent" /> 2. Choose chile heat calibration
+                <Flame size={14} className="text-accent" /> 2. Choose your spice level
               </div>
               <div className="segmented-control" role="radiogroup" aria-label="Chile heat preference">
                 {(['Mild', 'House Medium', 'Accra Fire'] as const).map((lvl) => (
@@ -500,7 +500,7 @@ export function KitDetailView({
                   }
                 >
                   <QrCode size={15} />
-                  Preview timed express cook flow
+                  Preview step-by-step recipe
                   <ArrowRight size={15} />
                 </button>
               )}

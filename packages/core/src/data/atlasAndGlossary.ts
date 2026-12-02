@@ -289,7 +289,7 @@ export const GHANA_REGIONS: RegionProfile[] = [
       name: 'Sunday Table & Naming Ceremonies',
       timing: 'Year-round · US, UK, CA, EU & AU Hubs',
       ceremonialDish: 'Covered-Oven Party Jollof, Chichinga & Ruby Sobolo',
-      note: 'Diaspora gatherings scale Ghanaian hospitality from 6 friends in an apartment to 100-guest celebrations via synchronized Dinner Clocks and Box Kits.',
+      note: 'Diaspora gatherings carry Ghanaian hospitality from 6 friends in an apartment to 100-guest celebrations, timed effortlessly with the Dinner Clock and meal kits.',
     },
     signatureVessel: {
       name: 'FORGE 01: Wide-Floor Jollof Dutch Oven (7.5 qt)',

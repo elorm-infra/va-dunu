@@ -33,7 +33,7 @@ const SAMPLE_BATCHES: BoxBatch[] = [
     recipeId: 'VD-009',
     defaultGuests: 6,
     originTrace: 'Volta shallots, plum tomato reduction & aged Golden Sella basmati',
-    packedAtHub: 'Ambient retort sealed · Ready for 45-min express cook',
+    packedAtHub: 'Pantry-stable sealed pouch · Ready for 45-min cook',
     freshDate: 'Best through Aug 2027',
     heatProfile: 'House Medium Scotch Bonnet',
   },
@@ -43,7 +43,7 @@ const SAMPLE_BATCHES: BoxBatch[] = [
     recipeId: 'VD-010',
     defaultGuests: 6,
     originTrace: 'Northern Ghana sun-dried sorghum leaves, black-eyed peas & roasted cassava gari',
-    packedAtHub: 'Ambient sealed · Ready for 50-min express cook',
+    packedAtHub: 'Pantry-ready box · Ready for 50-min cook',
     freshDate: 'Best through Nov 2027',
     heatProfile: 'House Medium + Mahogany Shito jar',
   },
@@ -62,8 +62,8 @@ const SAMPLE_BATCHES: BoxBatch[] = [
     productId: 'KIT-BANKU',
     recipeId: 'VD-015',
     defaultGuests: 4,
-    originTrace: '2:1 calibrated fermented corn-cassava flour & coastal kpakpo herb paste',
-    packedAtHub: 'Ambient sealed · Saves 3 days fermentation',
+    originTrace: 'House-blended 2:1 fermented corn-cassava flour & coastal kpakpo herb paste',
+    packedAtHub: 'Pantry-ready box · Saves 3 days of fermentation',
     freshDate: 'Best through Sep 2027',
     heatProfile: 'Coastal Aromatic Mild-Medium',
   },
@@ -73,7 +73,7 @@ const SAMPLE_BATCHES: BoxBatch[] = [
     recipeId: 'VD-012',
     defaultGuests: 6,
     originTrace: 'Single-origin Volta Zomi red palm oil, quick-cook cowpeas & toasted gari',
-    packedAtHub: '100% plant-based · Ready for 35-min express cook',
+    packedAtHub: '100% plant-based · Ready for 35-min cook',
     freshDate: 'Best through Oct 2027',
     heatProfile: 'Warm Savory Mild',
   },
@@ -83,7 +83,7 @@ const SAMPLE_BATCHES: BoxBatch[] = [
     recipeId: 'VD-022',
     defaultGuests: 6,
     originTrace: 'Single-origin Ghanaian palm nut cream, stone-milled roasted groundnut paste & whole prekese pods',
-    packedAtHub: 'Double-pot ambient box · Eliminates palm fruit pounding',
+    packedAtHub: 'Double-pot pantry box · No palm fruit pounding needed',
     freshDate: 'Best through Dec 2027',
     heatProfile: 'Rich Aromatic Mild + Scotch Bonnet Sachet',
   },
@@ -310,7 +310,7 @@ export function BoxScannerModal({ hub, onClose, onLaunchBoxCook, onSelectKit }: 
                     {scanning ? 'Authenticating batch...' : selectedBatch.code}
                   </div>
                   <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)', marginTop: '0.2rem' }}>
-                    {selectedBatch.verifiedByServer ? 'Live SQLite registry verified' : `Calibrated for ${hub.name}`} (
+                    {selectedBatch.verifiedByServer ? 'Batch verified' : `Measures for ${hub.name}`} (
                     {hub.defaultUnit === 'metric' ? 'Metric' : 'U.S.'})
                   </div>
                 </div>
@@ -380,7 +380,7 @@ export function BoxScannerModal({ hub, onClose, onLaunchBoxCook, onSelectKit }: 
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--state-fresh)', fontSize: 'var(--text-sm)', fontWeight: 600 }}>
                     <ShieldCheck size={15} />
-                    {selectedBatch.verifiedByServer ? 'Server batch authenticated' : 'Batch authenticated'} · {selectedBatch.freshDate}
+                    {selectedBatch.verifiedByServer ? 'Authentic batch verified' : 'Batch verified'} · {selectedBatch.freshDate}
                   </div>
                   <h3 className="section-heading" style={{ fontSize: '1.55rem', marginTop: '0.25rem' }}>
                     {product.name}
@@ -392,7 +392,7 @@ export function BoxScannerModal({ hub, onClose, onLaunchBoxCook, onSelectKit }: 
 
                 <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '0.85rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600, fontSize: 'var(--text-sm)', marginBottom: '0.45rem' }}>
-                    <Package size={15} className="text-accent" /> Pouches verified in this box
+                    <Package size={15} className="text-accent" /> Pouches inside this box
                   </div>
                   <ul style={{ margin: 0, paddingLeft: '1.1rem', display: 'grid', gap: '0.25rem', fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>
                     {product.whatsInside.slice(0, 4).map((line) => (
@@ -436,7 +436,7 @@ export function BoxScannerModal({ hub, onClose, onLaunchBoxCook, onSelectKit }: 
                     }}
                   >
                     <Check size={16} />
-                    Unlock {recipe.kitMode?.expressMinutes || recipe.totalMinutes}-min express cook OS
+                    Start {recipe.kitMode?.expressMinutes || recipe.totalMinutes}-min guided cook
                     <ArrowRight size={16} />
                   </button>
                   {onSelectKit && (

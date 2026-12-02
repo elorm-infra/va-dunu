@@ -159,7 +159,7 @@ export type ProductCategory = 'Meal Kits' | 'Pantry Bases' | 'Cookware';
 export type KitBoxSizeId = 'table' | 'gathering' | 'feast';
 export type KitPurchaseCadence = 'once' | 'monthly';
 export type BoxComponentRole =
-  | 'Stew Engine'
+  | 'Stew Base'
   | 'Grain & Starch'
   | 'Finishing Sauce'
   | 'Spice Tin'

@@ -598,7 +598,7 @@ export function PartnersView({
             </h1>
             <p className="section-intro" style={{ marginTop: '0.65rem' }}>
               {audienceMode === 'host'
-                ? `Book rated local Ghanaian chefs across ${hub.partnerCount} verified kitchens in ${hub.name} for hot drop-off spreads or live-fire grilling, or order standardized bulk bases and runbooks to cook yourself.`
+                ? `Book rated local Ghanaian chefs across ${hub.partnerCount} verified kitchens in ${hub.name} for hot drop-off spreads or live-fire grilling, or order small-batch kitchen bases with a step-by-step prep timeline to cook yourself.`
                 : 'Manage repeat hosts, order wholesale stew bases and event cases, buy or rent Va Dunu freshness transport kits, and reserve licensed commercial commissary kitchens.'}
             </p>
           </div>
@@ -669,7 +669,7 @@ export function PartnersView({
                 className={`tab-item ${hostSubTab === 'runbook' ? 'active' : ''}`}
                 onClick={() => setHostSubTab('runbook')}
               >
-                DIY runbook &amp; prep ({guests} guests)
+                DIY prep timeline ({guests} guests)
               </button>
             </div>
 
@@ -815,7 +815,7 @@ export function PartnersView({
                       </div>
                       <p>
                         Slow-reduced stew bases, spice tins &amp; scaled grain packs shipped to your
-                        door with an automated event runbook.
+                        door with a timed hosting schedule.
                       </p>
                     </button>
                   </div>
@@ -1208,7 +1208,7 @@ export function PartnersView({
                         </h2>
                         <p style={{ margin: '0.45rem 0 0', color: 'var(--text-on-forest-muted)', fontSize: 'var(--text-sm)' }}>
                           {serviceMode === 'diy-bulk'
-                            ? 'DIY Bulk Ingredient Pack & Runbook'
+                            ? 'DIY Bulk Ingredient Pack & Prep Timeline'
                             : `Booked with ${activeChef.name} (${activeChef.kitchenName})`} · {eventDate} · Serve at {arrivalTime} · {hub.name}
                         </p>
                       </div>
@@ -1232,7 +1232,7 @@ export function PartnersView({
                         <div className="guest-quote-row">
                           <span>
                             {serviceMode === 'diy-bulk'
-                              ? 'Synchronized Hosting Runbook & Grocery Checklist'
+                              ? 'Timed Hosting Schedule & Grocery Checklist'
                               : 'Thermal Freshness Carriers, Allergen Tents & Setup'}
                           </span>
                           <span style={{ color: '#45b37c', fontWeight: 600 }}>Included</span>
@@ -1544,10 +1544,10 @@ export function PartnersView({
                   <div className="section-header" style={{ marginBottom: '1rem' }}>
                     <div>
                       <h2 className="subheading" style={{ fontSize: '1.35rem' }}>
-                        Scaled ingredient manifest · {playbook.title} ({guests} guests)
+                        Scaled grocery list · {playbook.title} ({guests} guests)
                       </h2>
                       <p className="meta-line" style={{ marginTop: '0.2rem' }}>
-                        Calibrated in {hub.defaultUnit === 'metric' ? 'metric' : 'U.S.'} units with {playbook.leftoverTarget}.
+                        Measured in {hub.defaultUnit === 'metric' ? 'metric' : 'U.S.'} units with {playbook.leftoverTarget}.
                       </p>
                     </div>
                     <button type="button" className="btn-primary" onClick={handleExportBulkGroceryList}>
@@ -1596,7 +1596,7 @@ export function PartnersView({
 
                 <section className="host-planner-card">
                   <h2 className="subheading" style={{ fontSize: '1.35rem', marginBottom: '0.35rem' }}>
-                    Reverse-scheduled hosting runbook (Serve at {arrivalTime})
+                    Step-by-step hosting timeline (Serve at {arrivalTime})
                   </h2>
                   <p className="meta-line" style={{ marginBottom: '1rem' }}>
                     Check off milestones as you prep. Every high-effort dish finishes ahead of arrival.
