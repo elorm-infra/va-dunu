@@ -31,6 +31,7 @@ import type {
 import { formatMinutesReadable } from '../utils/formatters';
 import { QUICK_PANTRY_TOKENS, scoreRecipesByPantry } from '../utils/orchestrator';
 import type { AppSection } from './SiteHeader';
+import { RollingNumber } from './MotionPrimitives';
 
 interface HomeViewProps {
   hub: GlobalHub;
@@ -196,7 +197,7 @@ export function HomeView({
                     -
                   </button>
                   <span>
-                    {launcherGuests} {launcherGuests === 1 ? 'person' : 'people'}
+                    <RollingNumber value={launcherGuests} /> {launcherGuests === 1 ? 'person' : 'people'}
                   </span>
                   <button
                     type="button"
@@ -269,7 +270,7 @@ export function HomeView({
             </button>
           </div>
 
-          <div className="product-grid">
+          <div className="product-grid vd-editorial-stagger">
             {featuredCommerce.map((product) => {
               const isKit = product.category === 'Meal Kits' && Boolean(product.kitDetails);
               const tableTier = isKit ? getKitTier(product, 'table') : undefined;
@@ -281,7 +282,11 @@ export function HomeView({
                   <div>
                     <div
                       className="product-media"
-                      style={{ marginBottom: '0.9rem', cursor: isKit ? 'pointer' : 'default' }}
+                      style={{
+                        marginBottom: '0.9rem',
+                        cursor: isKit ? 'pointer' : 'default',
+                        ...(isKit ? { viewTransitionName: `kit-hero-${product.id}` } : {}),
+                      }}
                       onClick={() => {
                         if (isKit) onSelectKit(product.id);
                       }}

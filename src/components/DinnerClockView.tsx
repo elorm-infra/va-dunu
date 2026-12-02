@@ -576,26 +576,31 @@ export function DinnerClockView({
 
                     <div className="gantt-bar-lane">
                       <div className="gantt-lane-playhead" style={{ left: `${elapsedPct}%` }} />
-                      {lanePhases.map((phase) => {
+                      {lanePhases.map((phase, pIdx) => {
                         const leftPct =
                           ((plan.totalLeadMinutes - phase.startBeforeServe) / plan.totalLeadMinutes) * 100;
                         const widthPct = (phase.durationMinutes / plan.totalLeadMinutes) * 100;
                         const isActive =
                           currentMinutesBeforeServe <= phase.startBeforeServe + 0.01 &&
                           currentMinutesBeforeServe > phase.endBeforeServe;
+                        const isUpcoming =
+                          !isActive &&
+                          currentMinutesBeforeServe > phase.startBeforeServe &&
+                          currentMinutesBeforeServe - phase.startBeforeServe <= 5;
                         const isDone = currentMinutesBeforeServe <= phase.endBeforeServe;
                         const isSelected = selectedPhase?.id === phase.id;
 
                         return (
                           <button
-                            key={phase.id}
+                            key={`${plan.totalLeadMinutes}-${phase.id}`}
                             type="button"
-                            className={`gantt-phase-bar ${isActive ? 'is-active' : ''} ${isSelected ? 'is-selected' : ''}`}
+                            className={`gantt-phase-bar ${isActive ? 'is-active' : ''} ${isUpcoming ? 'is-upcoming' : ''} ${isSelected ? 'is-selected' : ''}`}
                             style={{
                               left: `${leftPct}%`,
                               width: `${widthPct}%`,
                               backgroundColor: isDone ? 'rgba(246, 246, 242, 0.16)' : color,
-                              opacity: isDone ? 0.55 : isActive ? 1 : 0.78,
+                              opacity: isDone ? 0.55 : isActive ? 1 : isUpcoming ? 0.94 : 0.78,
+                              animationDelay: `${laneIdx * 55 + pIdx * 35}ms`,
                             }}
                             onClick={() => setSelectedPhaseId(phase.id)}
                             title={`${formatClockFromOffset(serveHour, serveMinute, -phase.startBeforeServe)}–${formatClockFromOffset(serveHour, serveMinute, -phase.endBeforeServe)} · ${phase.recipeTitle}: ${phase.stepTitle} (${phase.durationMinutes} min)`}

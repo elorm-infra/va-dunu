@@ -29,6 +29,7 @@ import {
 
 import { SENSORY_GUIDES } from '../../packages/core/src/data/sensoryGuides';
 import { recipeForTable } from '../data/recipes';
+import { AcousticWaveform } from './MotionPrimitives';
 
 interface CookModeOverlayProps {
   recipe: Recipe;
@@ -64,10 +65,20 @@ export function CookModeOverlay({
   const scale = guests / recipe.baseServings;
 
   const [stepIdx, setStepIdx] = useState(0);
+  const [stepDirection, setStepDirection] = useState<'next' | 'prev'>('next');
   const [checkedItems, setCheckedItems] = useState<Record<number, boolean>>({});
   const [wakeActive, setWakeActive] = useState(false);
   const [voiceAuto, setVoiceAuto] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const [rescueOpen, setRescueOpen] = useState(false);
+
+  const goToStep = useCallback(
+    (delta: number) => {
+      setStepDirection(delta >= 0 ? 'next' : 'prev');
+      setStepIdx((i) => Math.max(0, Math.min(steps.length - 1, i + delta)));
+    },
+    [steps.length]
+  );
 
   // Two-way voice co-pilot state
   const [micListening, setMicListening] = useState(false);
@@ -128,12 +139,12 @@ export function CookModeOverlay({
     (rawCommand: string) => {
       const cmd = rawCommand.toLowerCase().trim();
       if (cmd.includes('next') || cmd.includes('forward')) {
-        setStepIdx((i) => Math.min(steps.length - 1, i + 1));
+        goToStep(1);
         setLastVoiceLog(`Heard "${rawCommand}" -> Advanced to next step.`);
         return;
       }
       if (cmd.includes('previous') || cmd.includes('back')) {
-        setStepIdx((i) => Math.max(0, i - 1));
+        goToStep(-1);
         setLastVoiceLog(`Heard "${rawCommand}" -> Returned to previous step.`);
         return;
       }
@@ -141,10 +152,16 @@ export function CookModeOverlay({
         if (currentStep.timerMinutes) {
           handleStartStepTimer();
           setLastVoiceLog(`Heard "${rawCommand}" -> Started ${currentStep.timerMinutes}-minute timer.`);
-          speakPronunciation(`Starting ${currentStep.timerMinutes} minute timer for ${currentStep.title}.`);
+          speakPronunciation(`Starting ${currentStep.timerMinutes} minute timer for ${currentStep.title}.`, {
+            onStart: () => setIsSpeaking(true),
+            onEnd: () => setIsSpeaking(false),
+          });
         } else {
           setLastVoiceLog(`Heard "${rawCommand}" -> This step has no preset timer.`);
-          speakPronunciation('This step has no preset timer.');
+          speakPronunciation('This step has no preset timer.', {
+            onStart: () => setIsSpeaking(true),
+            onEnd: () => setIsSpeaking(false),
+          });
         }
         return;
       }
@@ -153,7 +170,10 @@ export function CookModeOverlay({
         const firstFix = recipe.failureModes[0];
         setLastVoiceLog(`Heard "${rawCommand}" -> Opened Pot Rescue matrix.`);
         if (firstFix) {
-          speakPronunciation(`Pot rescue opened. ${firstFix.failure}: ${firstFix.countermeasure}`);
+          speakPronunciation(`Pot rescue opened. ${firstFix.failure}: ${firstFix.countermeasure}`, {
+            onStart: () => setIsSpeaking(true),
+            onEnd: () => setIsSpeaking(false),
+          });
         }
         return;
       }
@@ -169,17 +189,23 @@ export function CookModeOverlay({
           })
           .join(', ');
         setLastVoiceLog(`Heard "${rawCommand}" -> Read scaled quantities for ${guests} guests.`);
-        speakPronunciation(`For ${guests} guests: ${previewList}.`);
+        speakPronunciation(`For ${guests} guests: ${previewList}.`, {
+          onStart: () => setIsSpeaking(true),
+          onEnd: () => setIsSpeaking(false),
+        });
         return;
       }
       if (cmd.includes('repeat') || cmd.includes('read')) {
         setLastVoiceLog(`Heard "${rawCommand}" -> Reading step ${stepIdx + 1} aloud.`);
-        speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction);
+        speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction, {
+          onStart: () => setIsSpeaking(true),
+          onEnd: () => setIsSpeaking(false),
+        });
         return;
       }
       setLastVoiceLog(`Heard "${rawCommand}" -> Try "Next step", "Start timer", "Read ingredients", or "Pot rescue".`);
     },
-    [currentStep, guests, handleStartStepTimer, isKit, recipe.id, recipe.kitMode, recipe.failureModes, recipe.ingredients, scale, stepIdx, steps.length, unitSystem]
+    [currentStep, goToStep, guests, handleStartStepTimer, isKit, recipe.id, recipe.kitMode, recipe.failureModes, recipe.ingredients, scale, stepIdx, unitSystem]
   );
 
   const toggleMicrophone = () => {
@@ -249,8 +275,8 @@ export function CookModeOverlay({
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowRight') setStepIdx((i) => Math.min(i + 1, steps.length - 1));
-      if (e.key === 'ArrowLeft') setStepIdx((i) => Math.max(i - 1, 0));
+      if (e.key === 'ArrowRight') goToStep(1);
+      if (e.key === 'ArrowLeft') goToStep(-1);
     };
     const refreshVoices = () => {
       setVoiceOptions(getNaturalWebVoices());
@@ -273,12 +299,16 @@ export function CookModeOverlay({
       sentinel?.release().catch(() => {});
       recognitionRef.current?.stop();
       stopSpeech();
+      setIsSpeaking(false);
     };
-  }, [onClose, steps.length]);
+  }, [goToStep, onClose]);
 
   useEffect(() => {
     if (voiceAuto && currentStep) {
-      speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction);
+      speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction, {
+        onStart: () => setIsSpeaking(true),
+        onEnd: () => setIsSpeaking(false),
+      });
     }
   }, [stepIdx, voiceAuto, currentStep, recipe.id, isKit]);
 
@@ -324,6 +354,7 @@ export function CookModeOverlay({
           >
             {micListening ? <Mic size={15} /> : <MicOff size={15} />}
             {micListening ? 'Listening hands-free' : 'Hands-free mic'}
+            {micListening && <AcousticWaveform active color="#ffffff" label="Microphone listening" />}
           </button>
 
           <button
@@ -338,14 +369,19 @@ export function CookModeOverlay({
               const next = !voiceAuto;
               setVoiceAuto(next);
               if (next && currentStep) {
-                speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction);
+                speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction, {
+                  onStart: () => setIsSpeaking(true),
+                  onEnd: () => setIsSpeaking(false),
+                });
               } else {
                 stopSpeech();
+                setIsSpeaking(false);
               }
             }}
           >
             <Volume2 size={15} />
             {voiceAuto ? 'Auto-read on' : 'Read steps aloud'}
+            {isSpeaking && <AcousticWaveform active color="#F39A82" label="Reading step aloud" />}
           </button>
 
           <button
@@ -471,7 +507,7 @@ export function CookModeOverlay({
                 <li
                   key={entry.label}
                   className="ingredient-row"
-                  style={{ borderBottomColor: 'var(--border-on-forest)', opacity: checkedItems[idx] ? 0.42 : 1 }}
+                  style={{ borderBottomColor: 'var(--border-on-forest)' }}
                 >
                   <label style={{ display: 'flex', gap: '0.65rem', cursor: 'pointer', alignItems: 'flex-start' }}>
                     <input
@@ -480,7 +516,7 @@ export function CookModeOverlay({
                       onChange={() => toggleItem(idx)}
                       style={{ marginTop: '0.28rem', accentColor: 'var(--accent)' }}
                     />
-                    <span style={{ fontSize: 'var(--text-sm)', textDecoration: checkedItems[idx] ? 'line-through' : 'none' }}>
+                    <span className={`cook-ing-text ${checkedItems[idx] ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
                       <strong style={{ color: '#f39a82' }}>{entry.tag}:</strong> {entry.label}
                     </span>
                   </label>
@@ -498,7 +534,7 @@ export function CookModeOverlay({
                   <li
                     key={ing.name}
                     className="ingredient-row"
-                    style={{ borderBottomColor: 'var(--border-on-forest)', opacity: checkedItems[idx] ? 0.42 : 1 }}
+                    style={{ borderBottomColor: 'var(--border-on-forest)' }}
                   >
                     <label style={{ display: 'flex', gap: '0.65rem', cursor: 'pointer', alignItems: 'flex-start' }}>
                       <input
@@ -507,7 +543,7 @@ export function CookModeOverlay({
                         onChange={() => toggleItem(idx)}
                         style={{ marginTop: '0.28rem', accentColor: 'var(--accent)' }}
                       />
-                      <span style={{ fontSize: 'var(--text-sm)', textDecoration: checkedItems[idx] ? 'line-through' : 'none' }}>
+                      <span className={`cook-ing-text ${checkedItems[idx] ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
                         <strong className="tabular" style={{ color: '#f39a82' }}>
                           {qty}
                         </strong>{' '}
@@ -547,7 +583,10 @@ export function CookModeOverlay({
               </div>
             )}
 
-            <div className="cook-step-main-grid">
+            <div
+              key={`step-${stepIdx}-${isKit ? 'kit' : 'scratch'}`}
+              className={`cook-step-main-grid cook-step-stage dir-${stepDirection}`}
+            >
               <div>
                 <div className="tabular" style={{ fontSize: 'var(--text-sm)', color: '#f39a82', marginBottom: '0.55rem', fontWeight: 600 }}>
                   Step {stepIdx + 1} of {steps.length}
@@ -575,40 +614,52 @@ export function CookModeOverlay({
               {/* Embedded Live Circular SVG Step Timer Ring */}
               {currentStep.timerMinutes && (
                 <div className="cook-ring-card">
-                  <svg width="108" height="108" viewBox="0 0 108 108" aria-label="Step countdown timer">
-                    <circle
-                      cx="54"
-                      cy="54"
-                      r={ringRadius}
-                      fill="none"
-                      stroke="rgba(246, 246, 242, 0.14)"
-                      strokeWidth="6"
-                    />
-                    <circle
-                      cx="54"
-                      cy="54"
-                      r={ringRadius}
-                      fill="none"
-                      stroke={localTimerSec === 0 ? '#45b37c' : '#d43e1c'}
-                      strokeWidth="6"
-                      strokeLinecap="round"
-                      strokeDasharray={ringCircumference}
-                      strokeDashoffset={ringOffset}
-                      transform="rotate(-90 54 54)"
-                      style={{ transition: 'stroke-dashoffset 280ms linear' }}
-                    />
-                    <text
-                      x="54"
-                      y="58"
-                      textAnchor="middle"
-                      fill="#f6f6f2"
-                      fontSize="18"
-                      fontWeight="700"
-                      fontFamily="Plus Jakarta Sans, sans-serif"
-                    >
-                      {formatTimerSeconds(localTimerSec)}
-                    </text>
-                  </svg>
+                  <div
+                    className={`cook-timer-ring-wrap ${
+                      localTimerSec === 0
+                        ? 'is-complete'
+                        : localTimerRunning && localTimerSec <= 10
+                          ? 'is-urgent'
+                          : localTimerRunning
+                            ? 'is-running'
+                            : ''
+                    }`}
+                  >
+                    <svg width="108" height="108" viewBox="0 0 108 108" aria-label="Step countdown timer">
+                      <circle
+                        cx="54"
+                        cy="54"
+                        r={ringRadius}
+                        fill="none"
+                        stroke="rgba(246, 246, 242, 0.14)"
+                        strokeWidth="6"
+                      />
+                      <circle
+                        cx="54"
+                        cy="54"
+                        r={ringRadius}
+                        fill="none"
+                        stroke={localTimerSec === 0 ? '#45b37c' : localTimerRunning && localTimerSec <= 10 ? '#f39a82' : '#d43e1c'}
+                        strokeWidth="6"
+                        strokeLinecap="round"
+                        strokeDasharray={ringCircumference}
+                        strokeDashoffset={ringOffset}
+                        transform="rotate(-90 54 54)"
+                        style={{ transition: 'stroke-dashoffset 280ms linear, stroke 240ms ease-out' }}
+                      />
+                      <text
+                        x="54"
+                        y="58"
+                        textAnchor="middle"
+                        fill="#f6f6f2"
+                        fontSize="18"
+                        fontWeight="700"
+                        fontFamily="Plus Jakarta Sans, sans-serif"
+                      >
+                        {formatTimerSeconds(localTimerSec)}
+                      </text>
+                    </svg>
+                  </div>
 
                   <div style={{ display: 'flex', gap: '0.45rem', marginTop: '0.5rem' }}>
                     <button
@@ -705,7 +756,7 @@ export function CookModeOverlay({
               type="button"
               className="btn-secondary"
               disabled={stepIdx === 0}
-              onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
+              onClick={() => goToStep(-1)}
               style={{
                 borderColor: 'var(--border-on-forest)',
                 color: 'var(--text-on-forest)',
@@ -724,7 +775,7 @@ export function CookModeOverlay({
               <button
                 type="button"
                 className="btn-primary"
-                onClick={() => setStepIdx((i) => Math.min(steps.length - 1, i + 1))}
+                onClick={() => goToStep(1)}
               >
                 Next step
                 <ChevronRight size={16} />

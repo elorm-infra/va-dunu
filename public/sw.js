@@ -1,4 +1,4 @@
-const CACHE_NAME = 'va-dunu-os-v15';
+const CACHE_NAME = 'va-dunu-os-v16';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './va-dunu-mark.svg'];
 
 self.addEventListener('install', (event) => {

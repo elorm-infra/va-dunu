@@ -193,7 +193,7 @@ export function ShopView({
               ))}
             </div>
 
-            <div className="kit-shelf-grid">
+            <div className="kit-shelf-grid vd-editorial-stagger">
               {visibleKits.map((kit) => {
                 const tableTier = getKitTier(kit, 'table');
                 const components = getScaledKitComponents(kit, 'table');
@@ -210,6 +210,7 @@ export function ShopView({
                     <button
                       type="button"
                       className="kit-shelf-media"
+                      style={{ viewTransitionName: `kit-hero-${kit.id}` }}
                       onClick={() => onSelectKit(kit.id)}
                       aria-label={`Inspect what is inside ${kit.name}`}
                     >

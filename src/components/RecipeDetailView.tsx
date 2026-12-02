@@ -29,6 +29,7 @@ import {
   speakPronunciation,
 } from '../utils/formatters';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
+import { RollingNumber } from './MotionPrimitives';
 
 interface RecipeDetailViewProps {
   recipe: Recipe;
@@ -294,7 +295,10 @@ export function RecipeDetailView({
           </div>
 
           {recipe.featuredImage && (
-            <div className="recipe-detail-media">
+            <div
+              className="recipe-detail-media"
+              style={{ viewTransitionName: `recipe-hero-${recipe.id}` }}
+            >
               <img src={recipe.featuredImage} alt={recipe.title} />
             </div>
           )}
@@ -316,7 +320,7 @@ export function RecipeDetailView({
           <div>
             <div className="spec-label">Scaled for</div>
             <div className="spec-value">
-              {guests} {guests === 1 ? 'person' : 'people'}
+              <RollingNumber value={guests} /> {guests === 1 ? 'person' : 'people'}
             </div>
           </div>
           <div>

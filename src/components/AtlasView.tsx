@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Calendar,
@@ -26,6 +26,7 @@ import type {
   RegionProfile,
 } from '../types/cookbook';
 import { formatMinutesReadable, makePhraseClipId, speakPronunciation } from '../utils/formatters';
+import { prefersReducedMotion } from '../utils/motion';
 
 interface AtlasViewProps {
   onSelectRecipe: (id: string) => void;
@@ -123,7 +124,7 @@ const SHORT_REGION_NAMES: Record<GhanaRegionId, string> = {
 
 const WELCOME_PHRASE_TERMS = new Set(['Va ɖu nu!', 'Eɖunu a?', 'Nuɖuɖu bi!', 'Woezor', 'Akwaaba']);
 
-/** 5-axis SVG Flavor Pentagon Radar */
+/** 5-axis SVG Flavor Pentagon Radar with smooth vertex morphing across regions */
 function FlavorPentagonRadar({
   profile,
   accentColor,
@@ -141,7 +142,38 @@ function FlavorPentagonRadar({
   const polygonStr = (ratios: number[]) =>
     ratios.map((r, i) => pointFor(i, r).map((v) => v.toFixed(1)).join(',')).join(' ');
 
-  const dataRatios = FLAVOR_AXES.map((a) => (profile[a.key] ?? 50) / 100);
+  const targetRatios = useMemo(
+    () => FLAVOR_AXES.map((a) => (profile[a.key] ?? 50) / 100),
+    [profile]
+  );
+  const [renderedRatios, setRenderedRatios] = useState<number[]>(targetRatios);
+  const currentRef = useRef<number[]>(targetRatios);
+
+  useEffect(() => {
+    if (prefersReducedMotion()) {
+      currentRef.current = targetRatios;
+      setRenderedRatios(targetRatios);
+      return;
+    }
+    const startRatios = [...currentRef.current];
+    const startTime = performance.now();
+    const duration = 380;
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const next = startRatios.map((s, i) => s + (targetRatios[i] - s) * eased);
+      currentRef.current = next;
+      setRenderedRatios(next);
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [targetRatios]);
 
   return (
     <svg
@@ -180,14 +212,15 @@ function FlavorPentagonRadar({
         );
       })}
       <polygon
-        points={polygonStr(dataRatios)}
+        points={polygonStr(renderedRatios)}
         fill={accentColor}
         fillOpacity="0.24"
         stroke={accentColor}
         strokeWidth="2.2"
         strokeLinejoin="round"
+        style={{ transition: 'fill 320ms ease-out, stroke 320ms ease-out' }}
       />
-      {dataRatios.map((r, i) => {
+      {renderedRatios.map((r, i) => {
         const [x, y] = pointFor(i, r);
         return (
           <circle
@@ -557,14 +590,28 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                       const isCurrent = trail.id === activeTrail.id;
                       const mx = (trail.from[0] + trail.to[0]) / 2 + (trail.from[0] < 220 ? -24 : 26);
                       const my = (trail.from[1] + trail.to[1]) / 2 - 14;
+                      const dPath = `M ${trail.from[0]} ${trail.from[1]} Q ${mx} ${my} ${trail.to[0]} ${trail.to[1]}`;
                       return (
                         <g
                           key={trail.id}
                           style={{ cursor: 'pointer' }}
                           onClick={() => selectTrail(trail)}
                         >
+                          {isCurrent && (
+                            <path
+                              key={`draw-${trail.id}`}
+                              d={dPath}
+                              pathLength={100}
+                              fill="none"
+                              stroke={trail.color}
+                              strokeWidth="5.5"
+                              strokeOpacity="0.26"
+                              strokeLinecap="round"
+                              className="atlas-trail-draw"
+                            />
+                          )}
                           <path
-                            d={`M ${trail.from[0]} ${trail.from[1]} Q ${mx} ${my} ${trail.to[0]} ${trail.to[1]}`}
+                            d={dPath}
                             fill="none"
                             stroke={trail.color}
                             strokeWidth={isCurrent ? 3.2 : 1.6}
@@ -573,6 +620,11 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                             className={isCurrent ? 'atlas-flow-dash' : undefined}
                             filter={isCurrent ? 'url(#atlas-glow)' : undefined}
                           />
+                          {isCurrent && (
+                            <circle r="4.2" fill="#FFF4DE" stroke={trail.color} strokeWidth="1.5" filter="url(#atlas-glow)">
+                              <animateMotion dur="2.4s" repeatCount="indefinite" path={dPath} />
+                            </circle>
+                          )}
                           <circle
                             cx={trail.from[0]}
                             cy={trail.from[1]}

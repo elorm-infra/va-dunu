@@ -14,6 +14,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { formatHubPrice } from '../data/commerce';
+import { RollingNumber } from './MotionPrimitives';
 import {
   FORGE_FREE_SHIPPING_THRESHOLD_USD,
   FORGE_HARDWARE,
@@ -214,8 +215,10 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
           <div style={{ display: 'grid', gap: '0.65rem' }}>
             <div style={{ position: 'relative', aspectRatio: '16 / 10', borderRadius: 'var(--radius-md)', overflow: 'hidden', border: '1px solid var(--border-on-forest)' }}>
               <img
+                key={`${piece.sku}-${selectedFinish}-${galleryIndex}`}
                 src={activePhoto}
                 alt={piece.name}
+                className="forge-photo-wipe"
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               />
               {piece.badge && (
@@ -411,7 +414,7 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-sm)', marginBottom: '0.35rem' }}>
               <span style={{ color: 'var(--text-on-forest-muted)' }}>Founding Batch #001 progress</span>
               <strong className="tabular" style={{ color: '#f39a82' }}>
-                {reservedCount} / {totalAlloc} reserved ({fillPct}%)
+                <RollingNumber value={reservedCount} /> / {totalAlloc} reserved (<RollingNumber value={fillPct} />%)
               </strong>
             </div>
             <div style={{ height: '7px', borderRadius: '999px', backgroundColor: 'rgba(246, 246, 242, 0.14)', overflow: 'hidden' }}>
@@ -504,7 +507,7 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
 
           {/* Direct Serial Certificate Reservation */}
           {confirmation ? (
-            <div className="forge-certificate">
+            <div className="forge-certificate forge-cert-sheen">
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#45b37c', fontWeight: 700, fontSize: 'var(--text-sm)' }}>
                 <ShieldCheck size={16} />
                 {confirmation.persistedToBackend ? 'Reservation recorded' : 'Offline preview · reservation unconfirmed'}

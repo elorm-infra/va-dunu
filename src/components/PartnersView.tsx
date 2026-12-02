@@ -25,6 +25,7 @@ import {
   Users,
 } from 'lucide-react';
 import { formatHubPrice, GLOBAL_HUBS } from '../data/commerce';
+import { RollingNumber } from './MotionPrimitives';
 import {
   BRANDED_FRESHNESS_KITS,
   CERTIFIED_PARTNERS,
@@ -1240,10 +1241,10 @@ export function PartnersView({
                         <div className="guest-quote-total-row">
                           <div>
                             <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-                              All-in guest total ({formatHubPrice(menuPerGuestUsd, hub)} / guest)
+                              All-in guest total (<RollingNumber value={menuPerGuestUsd} format={(v) => formatHubPrice(Math.round(v), hub)} /> / guest)
                             </div>
                             <strong style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', color: '#f6f6f2' }}>
-                              {formatHubPrice(totalGuestUsd, hub)}
+                              <RollingNumber value={totalGuestUsd} format={(v) => formatHubPrice(Math.round(v), hub)} />
                             </strong>
                           </div>
 
