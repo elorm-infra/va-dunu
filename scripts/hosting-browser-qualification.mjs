@@ -108,13 +108,20 @@ try{
   await revisedAccept.click();
   await visible(native.getByText('Quote accepted — not booked or paid',{exact:true}));
   await shot(native,'05-native-accepted');
-  await native.emulateMedia({colorScheme:'dark'});
-  await native.waitForFunction(()=>{
-    const title=[...document.querySelectorAll('div')].find(e=>e.textContent==='Quote 2'&&e.childElementCount===0);
-    return title&&getComputedStyle(title).color==='rgb(244, 244, 238)';
-  },{},{timeout:15000});
-  await shot(native,'05b-native-accepted-dark');
-  await native.emulateMedia({colorScheme:'light'});
+  const darkContext=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,colorScheme:'dark',reducedMotion:'reduce'});
+  try{
+    const dark=await darkContext.newPage();
+    await dark.goto(expo+'/hosting-qualification',{waitUntil:'domcontentloaded'});
+    await visible(dark.getByText('LOCAL SYNTHETIC ACCOUNTS',{exact:true}));
+    assert.equal(await dark.evaluate(()=>matchMedia('(prefers-color-scheme: dark)').matches),true);
+    await click(dark,'Refresh list');
+    await click(dark,/Quote accepted — not booked or paid.*Washington DC/);
+    const title=dark.getByText('Quote 2',{exact:true});
+    await visible(title);
+    const color=await title.evaluate(element=>getComputedStyle(element).color);
+    await shot(dark,'05b-native-accepted-dark');
+    assert.equal(color,'rgb(244, 244, 238)','Dark palette foreground must be rendered on quote heading');
+  }finally{await darkContext.close();}
   await click(native,'Cook account');await click(native,'Refresh list');
   await click(native,/Quote accepted — not booked or paid.*Washington DC/);
   await visible(native.getByText('Quote accepted — not booked or paid',{exact:true}));
