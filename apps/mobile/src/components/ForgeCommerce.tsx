@@ -176,7 +176,7 @@ export function ForgeProductCard({
     >
       <View>
         <Image source={resolveDishImage(piece.image)} style={{ width: '100%', height: width * 0.92 }} resizeMode="cover" />
-        {piece.badge ? (
+        {piece.badge && piece.badge !== 'Bestseller' ? (
           <View style={{ position: 'absolute', top: 8, left: 8 }}>
             <ProductBadge label={piece.badge} tone={piece.category === 'Bundle' ? 'forest' : 'accent'} />
           </View>
@@ -215,7 +215,6 @@ export function ForgeProductCard({
         <Text numberOfLines={2} style={{ fontFamily: BRAND_FONTS.displaySemiBold, fontSize: 14, lineHeight: 17, color: t.textPrimary, minHeight: 34 }}>
           {piece.name}
         </Text>
-        <StarRating rating={piece.rating} count={piece.reviewCount} size={11} />
         <PriceTag amountUsd={piece.fullPriceUsd} compareAtUsd={piece.compareAtUsd} hub={hub} size={15} />
         <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 11, color: t.textMuted }}>
           {formatHubPrice(piece.depositUsd, hub)} deposit
