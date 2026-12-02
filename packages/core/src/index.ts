@@ -23,3 +23,5 @@ export * from './hosting/request';
 export * from './hosting/client';
 
 export * from './hosting/directory';
+
+export * from './hosting/onboarding';

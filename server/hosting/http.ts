@@ -36,14 +36,19 @@ export function createHostingRequestHandler(service: HostingService, options: {e
     if (options.enabled !== true) return json(503,{error:'Hosting requests are unavailable.'});
     const url=new URL(request.url), path=url.pathname;
     const directory=path==='/api/hosting/v1/directory';
+    const onboarding=path==='/api/hosting/v1/professional/application';
     const match = /^\/api\/hosting\/v1\/requests(?:\/([A-Za-z0-9_-]{1,128})(\/actions)?)?$/.exec(path);
-    if (!match&&!directory) return json(404,{error:'Not found.'});
+    if (!match&&!directory&&!onboarding) return json(404,{error:'Not found.'});
     const [,id,actionPath] = match??[];
     const method = request.method;
-    if (!(directory?method==='GET':method==='POST' && (!id || actionPath) || method==='GET' && !actionPath)) return json(405,{error:'Method not allowed.'});
+    if (!(onboarding?(method==='GET'||method==='POST'):directory?method==='GET':method==='POST' && (!id || actionPath) || method==='GET' && !actionPath)) return json(405,{error:'Method not allowed.'});
     const auth = /^Bearer ([A-Za-z0-9._-]{1,8192})$/i.exec(request.headers.get('authorization')??'');
     if (!auth) return json(401,{error:'Authentication required.'});
     try {
+      if(onboarding){
+        if(url.search)return json(400,{error:'Invalid query.'});
+        return method==='GET'?json(200,{application:await service.getApplication(auth[1])}):json(201,{application:await service.applyProfessional(auth[1],await body(request))});
+      }
       if(directory||method==='GET'&&!id){
         const allowed=directory?['city','guests','service','cursor']:['scope','cursor'];
         if([...url.searchParams.keys()].some(k=>!allowed.includes(k)||url.searchParams.getAll(k).length!==1))return json(400,{error:'Invalid query.'});

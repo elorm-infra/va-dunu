@@ -1,3 +1,4 @@
+import type { ProfessionalApplication,ProfessionalApplicationInput } from '../../packages/core/src/hosting/onboarding.ts';
 import { hostingPage, HOSTING_PAGE_SIZE } from '../../packages/core/src/hosting/directory.ts';
 import type { HostingBusinessCard, HostingRequestSummary, HostingPage } from '../../packages/core/src/hosting/directory.ts';
 import { hostingRequestSummary } from '../../packages/core/src/hosting/directory.ts';
@@ -19,6 +20,10 @@ export function initializeHostingRepository(db: DatabaseSync): void {
       business_id TEXT PRIMARY KEY REFERENCES hosting_businesses(id),
       display_name TEXT NOT NULL CHECK(length(trim(display_name)) BETWEEN 1 AND 100),
       published INTEGER NOT NULL DEFAULT 0 CHECK(published IN (0,1))
+    );
+    CREATE TABLE IF NOT EXISTS hosting_applications (
+      id TEXT PRIMARY KEY, applicant TEXT NOT NULL UNIQUE,
+      fingerprint TEXT NOT NULL, payload TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS hosting_memberships (
       business_id TEXT NOT NULL REFERENCES hosting_businesses(id), subject TEXT NOT NULL,
@@ -71,6 +76,11 @@ export function str(value: unknown, max: number): string {
 export function int(value: unknown, min: number, max: number): number {
   requireRule(typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max, 'INVALID', 'Invalid numeric field.');
   return value;
+}
+export function applicationInput(input:unknown):ProfessionalApplicationInput{
+  const p=obj(input,['displayName','city','capacity','livefire','specialty','acknowledgesReview']);
+  requireRule(typeof p.livefire==='boolean'&&p.acknowledgesReview===true,'INVALID','Review acknowledgement required.');
+  return {displayName:str(p.displayName,100),city:str(p.city,128),capacity:int(p.capacity,1,500),livefire:p.livefire,specialty:str(p.specialty,500),acknowledgesReview:true};
 }
 export function directoryInput(input:unknown){
   const p=obj(input,['city','guests','service','cursor']);
@@ -137,6 +147,23 @@ export function createHostingService(db: DatabaseSync, boundary: HostingBoundary
     db.prepare('INSERT INTO hosting_idempotency VALUES (?,?,?,?,?)').run(who,key,fingerprint,r.id,JSON.stringify(r));
   }
   return {
+    async getApplication(token:string):Promise<ProfessionalApplication|null>{
+      const who=await subject(token);
+      return atomic(()=>{
+        const row=db.prepare('SELECT payload FROM hosting_applications WHERE applicant=?').get(who) as {payload:string}|undefined;
+        return row?JSON.parse(row.payload) as ProfessionalApplication:null;
+      });
+    },
+    async applyProfessional(token:string,raw:unknown):Promise<ProfessionalApplication>{
+      const who=await subject(token),input=applicationInput(raw),fingerprint=digest(input);
+      return atomic(()=>{
+        const existing=db.prepare('SELECT payload,fingerprint FROM hosting_applications WHERE applicant=?').get(who) as {payload:string;fingerprint:string}|undefined;
+        if(existing){requireRule(existing.fingerprint===fingerprint,'STALE','An application already exists.');return JSON.parse(existing.payload) as ProfessionalApplication;}
+        const r:ProfessionalApplication={...input,id:newId(),status:'submitted',version:0,businessId:null};
+        db.prepare('INSERT INTO hosting_applications VALUES (?,?,?,?)').run(r.id,who,fingerprint,JSON.stringify(r));
+        return r;
+      });
+    },
     async discover(token:string,input:unknown):Promise<HostingPage<HostingBusinessCard>>{
       await subject(token);
       const {city,guests,service,cursor}=directoryInput(input);

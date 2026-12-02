@@ -17,6 +17,29 @@ CREATE TABLE hosting_private.profiles (
   display_name text NOT NULL CHECK(length(trim(display_name)) BETWEEN 1 AND 100),
   published boolean NOT NULL DEFAULT false
 );
+CREATE TABLE hosting_private.applications (
+  id uuid PRIMARY KEY,
+  applicant uuid NOT NULL UNIQUE,
+  display_name text NOT NULL CHECK(length(trim(display_name)) BETWEEN 1 AND 100),
+  city text NOT NULL CHECK(length(trim(city)) BETWEEN 1 AND 128),
+  capacity integer NOT NULL CHECK(capacity BETWEEN 1 AND 500),
+  livefire boolean NOT NULL,
+  specialty text NOT NULL CHECK(length(trim(specialty)) BETWEEN 1 AND 500),
+  fingerprint text NOT NULL CHECK(fingerprint ~ '^[0-9a-f]{64}$'),
+  status text NOT NULL DEFAULT 'submitted' CHECK(status IN ('submitted','approved','rejected','published')),
+  version integer NOT NULL DEFAULT 0 CHECK(version>=0),
+  business_id text UNIQUE REFERENCES hosting_private.businesses(id),
+  CHECK((status='published')=(business_id IS NOT NULL))
+);
+CREATE TABLE hosting_private.application_reviews (
+  application_id uuid NOT NULL REFERENCES hosting_private.applications(id),
+  version integer NOT NULL CHECK(version>0),
+  reviewer uuid NOT NULL,
+  decision text NOT NULL CHECK(decision IN ('approved','rejected','published')),
+  review_reference text NOT NULL CHECK(length(trim(review_reference)) BETWEEN 1 AND 200),
+  occurred_at timestamptz NOT NULL DEFAULT statement_timestamp(),
+  PRIMARY KEY(application_id,version)
+);
 CREATE TABLE hosting_private.memberships (
   business_id text NOT NULL REFERENCES hosting_private.businesses(id),
   subject uuid NOT NULL,
@@ -79,6 +102,8 @@ REVOKE ALL ON FUNCTION hosting_private.actor_subject() FROM PUBLIC, anon, authen
 GRANT EXECUTE ON FUNCTION hosting_private.actor_subject() TO va_dunu_hosting_runtime;
 ALTER TABLE hosting_private.businesses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE hosting_private.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE hosting_private.applications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE hosting_private.application_reviews ENABLE ROW LEVEL SECURITY;
 ALTER TABLE hosting_private.memberships ENABLE ROW LEVEL SECURITY;
 ALTER TABLE hosting_private.requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE hosting_private.quotes ENABLE ROW LEVEL SECURITY;
@@ -90,6 +115,13 @@ CREATE POLICY business_read ON hosting_private.businesses FOR SELECT TO va_dunu_
 CREATE POLICY profile_read ON hosting_private.profiles FOR SELECT TO va_dunu_hosting_runtime
   USING (published AND EXISTS (SELECT 1 FROM hosting_private.businesses b WHERE b.id=business_id));
 CREATE POLICY operator_profiles ON hosting_private.profiles FOR ALL TO va_dunu_hosting_operator USING(true) WITH CHECK(true);
+CREATE POLICY application_read ON hosting_private.applications FOR SELECT TO va_dunu_hosting_runtime
+  USING (applicant=hosting_private.actor_subject());
+CREATE POLICY application_submit ON hosting_private.applications FOR INSERT TO va_dunu_hosting_runtime
+  WITH CHECK (applicant=hosting_private.actor_subject() AND status='submitted' AND version=0 AND business_id IS NULL);
+CREATE POLICY operator_application_read ON hosting_private.applications FOR SELECT TO va_dunu_hosting_operator USING(true);
+CREATE POLICY operator_application_update ON hosting_private.applications FOR UPDATE TO va_dunu_hosting_operator USING(true) WITH CHECK(true);
+CREATE POLICY operator_review_insert ON hosting_private.application_reviews FOR INSERT TO va_dunu_hosting_operator WITH CHECK(true);
 CREATE POLICY membership_read ON hosting_private.memberships FOR SELECT TO va_dunu_hosting_runtime
   USING (subject=hosting_private.actor_subject() AND active
     AND EXISTS (SELECT 1 FROM hosting_private.businesses b WHERE b.id=business_id));
@@ -131,6 +163,23 @@ GRANT UPDATE(status,version,accepted_quote_revision) ON hosting_private.requests
 GRANT SELECT, INSERT ON hosting_private.quotes,hosting_private.idempotency TO va_dunu_hosting_runtime;
 GRANT INSERT ON hosting_private.audit TO va_dunu_hosting_runtime;
 GRANT SELECT, INSERT, UPDATE ON hosting_private.businesses,hosting_private.profiles,hosting_private.memberships TO va_dunu_hosting_operator;
+GRANT SELECT ON hosting_private.applications TO va_dunu_hosting_runtime;
+GRANT INSERT(id,applicant,display_name,city,capacity,livefire,specialty,fingerprint) ON hosting_private.applications TO va_dunu_hosting_runtime;
+GRANT SELECT ON hosting_private.applications TO va_dunu_hosting_operator;
+GRANT UPDATE(status,version,business_id) ON hosting_private.applications TO va_dunu_hosting_operator;
+GRANT INSERT ON hosting_private.application_reviews TO va_dunu_hosting_operator;
+CREATE FUNCTION hosting_private.enforce_application_transition() RETURNS trigger
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $application$
+BEGIN
+  IF NEW.version=OLD.version+1 AND ((OLD.status='submitted' AND NEW.status IN ('approved','rejected')) OR (OLD.status='approved' AND NEW.status='published')) THEN
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION 'Invalid application transition' USING ERRCODE='23514';
+END
+$application$;
+REVOKE ALL ON FUNCTION hosting_private.enforce_application_transition() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION hosting_private.enforce_application_transition() TO va_dunu_hosting_operator;
+CREATE TRIGGER application_transition BEFORE UPDATE ON hosting_private.applications FOR EACH ROW EXECUTE FUNCTION hosting_private.enforce_application_transition();
 -- Protect lifecycle invariants even if a trusted server accidentally issues a bad update.
 CREATE FUNCTION hosting_private.enforce_request_transition() RETURNS trigger
 LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $body$

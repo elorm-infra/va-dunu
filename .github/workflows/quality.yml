@@ -92,6 +92,6 @@ jobs:
         run: npm ci
       - name: Create restricted disposable application login
         run: |
-          psql -X -v ON_ERROR_STOP=1 -c "CREATE ROLE va_dunu_qualification_login LOGIN NOINHERIT NOBYPASSRLS PASSWORD 'qualification-runtime-only'; GRANT va_dunu_hosting_runtime TO va_dunu_qualification_login;"
+          psql -X -v ON_ERROR_STOP=1 -c "CREATE ROLE va_dunu_qualification_login LOGIN NOINHERIT NOBYPASSRLS PASSWORD 'qualification-runtime-only'; GRANT va_dunu_hosting_runtime TO va_dunu_qualification_login; CREATE ROLE va_dunu_qualification_operator LOGIN NOINHERIT NOBYPASSRLS PASSWORD 'qualification-operator-only'; GRANT va_dunu_hosting_operator TO va_dunu_qualification_operator;"
       - name: Verify HTTP journey through real Postgres
-        run: node --test scripts/hosting-postgres.test.mjs
+        run: node --test scripts/hosting-postgres.test.mjs scripts/hosting-onboarding.test.mjs

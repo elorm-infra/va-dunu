@@ -1,10 +1,11 @@
+import type { ProfessionalApplication } from '../../packages/core/src/hosting/onboarding.ts';
 import { hostingPage, HOSTING_PAGE_SIZE } from '../../packages/core/src/hosting/directory.ts';
 import type { HostingBusinessCard, HostingRequestSummary, HostingPage } from '../../packages/core/src/hosting/directory.ts';
 import { randomUUID } from 'node:crypto';
 import type { Sql, TransactionSql } from 'postgres';
 import { createHostingRequest, transitionHostingRequest, HostingRuleError } from '../../packages/core/src/hosting/request.ts';
 import type { HostingActor, HostingAction, HostingRequest, HostingQuote } from '../../packages/core/src/hosting/request.ts';
-import { requireRule, obj, str, int, digest, directoryInput, listInput } from './service.ts';
+import { requireRule, obj, str, int, digest, directoryInput, listInput, applicationInput } from './service.ts';
 import type { HostingBoundary, HostingIdentity } from './service.ts';
 
 type RequestRow = {id:string;host_id:string;business_id:string;city:string;guests:number;event_date:string;service:HostingRequest['service'];status:HostingRequest['status'];version:number;accepted_quote_revision:number|null};
@@ -45,7 +46,7 @@ export function createPostgresHostingService(sql:Sql, boundary:HostingBoundary) 
         }) as T;
       }catch(e){
         const error=sqlError(e);
-        const retry=error.code==='40001'||error.code==='40P01'||(error.code==='23505'&&error.constraint_name==='idempotency_pkey');
+        const retry=error.code==='40001'||error.code==='40P01'||(error.code==='23505'&&(error.constraint_name==='idempotency_pkey'||error.constraint_name==='applications_applicant_key'));
         if(retry&&attempt<2)continue;
         if(retry)throw new HostingRuleError('STALE','Concurrent request; retry with the same key.');
         if(error.code==='42501')throw new HostingRuleError('FORBIDDEN','Request unavailable.');
@@ -88,7 +89,30 @@ export function createPostgresHostingService(sql:Sql, boundary:HostingBoundary) 
     const [row]=await tx<{now_ms:string|number}[]>`SELECT floor(extract(epoch FROM clock_timestamp())*1000)::bigint AS now_ms`;
     return Number(row.now_ms);
   }
+  type ApplicationRow={id:string;displayName:string;city:string;capacity:number;livefire:boolean;specialty:string;status:ProfessionalApplication['status'];version:number;businessId:string|null;fingerprint:string};
+  function projectApplication(row:ApplicationRow):ProfessionalApplication{
+    const {id,displayName,city,capacity,livefire,specialty,status,version,businessId}=row;
+    return {id,displayName,city,capacity,livefire,specialty,status,version,businessId,acknowledgesReview:true};
+  }
+  async function application(tx:TransactionSql,who:string){
+    const [row]=await tx<ApplicationRow[]>`SELECT id,display_name AS "displayName",city,capacity,livefire,specialty,status,version,business_id AS "businessId",fingerprint FROM hosting_private.applications WHERE applicant=${who}::uuid`;
+    return row;
+  }
   return {
+    async getApplication(token:string):Promise<ProfessionalApplication|null>{
+      const who=await subject(token);
+      return atomic(who,async tx=>{const row=await application(tx,who);return row?projectApplication(row):null;});
+    },
+    async applyProfessional(token:string,raw:unknown):Promise<ProfessionalApplication>{
+      const who=await subject(token),input=applicationInput(raw),fingerprint=digest(input);
+      return atomic(who,async tx=>{
+        const existing=await application(tx,who);
+        if(existing){requireRule(existing.fingerprint===fingerprint,'STALE','An application already exists.');return projectApplication(existing);}
+        const r:ProfessionalApplication={...input,id:requestId(newId()),status:'submitted',version:0,businessId:null};
+        await tx`INSERT INTO hosting_private.applications(id,applicant,display_name,city,capacity,livefire,specialty,fingerprint) VALUES (${r.id}::uuid,${who}::uuid,${r.displayName},${r.city},${r.capacity},${r.livefire},${r.specialty},${fingerprint})`;
+        return r;
+      });
+    },
     async discover(token:string,input:unknown):Promise<HostingPage<HostingBusinessCard>>{
       const who=await subject(token),{city,guests,service,cursor}=directoryInput(input);
       return atomic(who,async tx=>{
