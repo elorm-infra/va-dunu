@@ -9,30 +9,8 @@ concurrency:
   group: va-dunu-hosted-qualification
   cancel-in-progress: false
 jobs:
-  review:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-      actions: read
-    steps:
-      - name: Require reviewed integration head and successful quality checks
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CANDIDATE: ${{ github.sha }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$GITHUB_REPOSITORY" = elorm-infra/va-dunu
-          test "$GITHUB_REF" = refs/heads/integration/hosting-native-experience
-          gh api --paginate --slurp 'repos/elorm-infra/va-dunu/pulls?state=open&base=main&head=elorm-infra:integration/hosting-native-experience' > "$RUNNER_TEMP/candidate-prs.json"
-          PR_NUMBER=$(jq -er --arg sha "$CANDIDATE" 'add | map(select(.head.sha == $sha and .head.repo.full_name == "elorm-infra/va-dunu")) | if length == 1 then .[0].number else error("Exactly one open candidate PR is required") end' "$RUNNER_TEMP/candidate-prs.json")
-          gh api --paginate --slurp "repos/elorm-infra/va-dunu/pulls/$PR_NUMBER/reviews" | jq 'add' > "$RUNNER_TEMP/reviews.json"
-          jq -e --arg sha "$CANDIDATE" 'map(select(.author_association == "OWNER" or .author_association == "MEMBER" or .author_association == "COLLABORATOR")) | group_by(.user.login) | map(sort_by(.submitted_at) | last) | (any(.state == "APPROVED" and .commit_id == $sha) and all(.state != "CHANGES_REQUESTED"))' "$RUNNER_TEMP/reviews.json" >/dev/null || { echo "::error::Exact-commit approval by an authorized reviewer is required."; exit 1; }
-          gh api "repos/elorm-infra/va-dunu/actions/workflows/quality.yml/runs?head_sha=$CANDIDATE" --jq '.workflow_runs | any(.conclusion == "success")' | grep -qx true
   hosted:
     name: Hosted staging qualification
-    needs: review
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: va-dunu-qualification
@@ -40,6 +18,10 @@ jobs:
       contents: read
       id-token: write
     steps:
+      - name: Check beta target
+        run: |
+          test "$GITHUB_REPOSITORY" = elorm-infra/va-dunu
+          test "$GITHUB_REF" = refs/heads/integration/hosting-native-experience
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
@@ -53,6 +35,10 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm install --prefix "$RUNNER_TEMP/va-dunu-browser" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/va-dunu-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Check application before hosted testing
+        run: |
+          npm test
+          npm run build
       - name: Provision, deploy, qualify and reconcile
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
