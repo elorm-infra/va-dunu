@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -17,6 +17,9 @@ import {
 import {
   AdaptiveButton,
   AdaptiveCard,
+  AdaptiveField,
+  AdaptiveSectionHeader,
+  AdaptiveStatus,
   AdaptiveSegmentedControl,
   sharedNativeStyles,
   triggerHaptic,
@@ -111,32 +114,27 @@ export default function DinnerClockTabScreen() {
       </ScrollView>
 
       <AdaptiveCard style={{ gap: 10 }}>
-        <Text style={{ color: t.textPrimary, fontFamily: BRAND_FONTS.bodySemiBold }}>People eating</Text>
+        <AdaptiveSectionHeader title="People eating" />
         <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-          <AdaptiveButton label="−" variant="secondary" disabled={guests <= 1} onPress={() => setGuests(guests - 1)} />
+          <AdaptiveButton label="−" accessibilityLabel="Decrease guest count" variant="secondary" disabled={guests <= 1} onPress={() => setGuests(guests - 1)} />
           <Text style={{ color: t.textPrimary }}>{guests} {guests === 1 ? 'person' : 'people'}</Text>
-          <AdaptiveButton label="+" variant="secondary" disabled={guests >= 40} onPress={() => setGuests(guests + 1)} />
+          <AdaptiveButton label="+" accessibilityLabel="Increase guest count" variant="secondary" disabled={guests >= 40} onPress={() => setGuests(guests + 1)} />
         </View>
-        <Text style={{ color: t.textPrimary, fontFamily: BRAND_FONTS.bodySemiBold }}>Serve at (24-hour time)</Text>
-        <TextInput
+        <AdaptiveField
+          label="Serve at (24-hour time)"
           value={draftTime}
-          accessibilityLabel="Serve at (24-hour time)"
+          error={!validTime ? 'Enter a time from 00:00 to 23:59.' : undefined}
           placeholder="19:00"
           maxLength={5}
           onChangeText={value => {
             setDraftTime(value);
             if (CLOCK_TIME.test(value)) setServeTime(value);
           }}
-          style={{ color: t.textPrimary, borderColor: t.borderSubtle, borderWidth: 1, padding: 10, borderRadius: 8 }}
         />
-        {!validTime && <Text style={{ color: t.textMuted }}>Enter a time from 00:00 to 23:59.</Text>}
       </AdaptiveCard>
 
       {plan.preparedIngredients.length > 0 && (
-        <Text style={{ color: t.textMuted }}>
-          Before starting the clock, have {plan.preparedIngredients.join(', ')} ready.
-          Their preparation time is outside this schedule.
-        </Text>
+        <AdaptiveStatus title="Before you start" detail={`Have ${plan.preparedIngredients.join(', ')} ready. Their preparation time is outside this schedule.`} />
       )}
 
       {/* Live Master Dinner Clock Deck */}

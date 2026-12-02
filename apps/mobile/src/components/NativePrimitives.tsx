@@ -5,7 +5,9 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
+  type TextInputProps,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -47,6 +49,7 @@ interface AdaptiveButtonProps {
   disabled?: boolean;
   loading?: boolean;
   accessibilityHint?: string;
+  accessibilityLabel?: string;
   icon?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   fullWidth?: boolean;
@@ -64,6 +67,7 @@ export function AdaptiveButton({
   disabled = false,
   loading = false,
   accessibilityHint,
+  accessibilityLabel,
   icon,
   style,
   fullWidth = false,
@@ -106,7 +110,7 @@ export function AdaptiveButton({
       <Pressable
         disabled={unavailable}
         accessibilityRole="button"
-        accessibilityLabel={label}
+        accessibilityLabel={accessibilityLabel ?? label}
         accessibilityHint={accessibilityHint}
         accessibilityState={{ disabled: unavailable, busy: loading }}
         android_ripple={IS_ANDROID ? { color: variant === 'primary' ? 'rgba(255,255,255,0.24)' : t.ripple } : undefined}
@@ -208,7 +212,7 @@ export function AdaptiveSegmentedControl<T extends string>({
               }}
             >
               <Text
-                                style={{
+                style={{
                   fontFamily: active ? BRAND_FONTS.bodySemiBold : BRAND_FONTS.bodyMedium,
                   fontSize: 13.5,
                   color: active
@@ -267,12 +271,12 @@ export function AdaptiveSegmentedControl<T extends string>({
             }}
           >
             <Text
-                            style={{
+              style={{
                 fontFamily: active ? BRAND_FONTS.bodySemiBold : BRAND_FONTS.bodyMedium,
                 fontSize: 13.5,
                 color: active
                   ? inverted
-                    ? '#FFFFFF'
+                    ? t.accentInk
                     : t.textPrimary
                   : inverted
                     ? t.textOnForestMuted
@@ -314,6 +318,44 @@ export function AdaptiveCard({
       {children}
     </View>
   );
+}
+
+
+/** Shared heading and description; use on the page or inside a card. */
+export function AdaptiveSectionHeader({ title, description, forest = false }: { title: string; description?: string; forest?: boolean }) {
+  const t=useVaDunuTheme();
+  return <View style={{gap:designFoundations.space.xs}}>
+    <Text accessibilityRole="header" style={{fontFamily:BRAND_FONTS.displayBold,fontSize:designFoundations.type.title,color:forest?t.textOnForest:t.textPrimary}}>{title}</Text>
+    {description ? <Text style={{fontFamily:BRAND_FONTS.bodyRegular,fontSize:designFoundations.type.small,color:forest?t.textOnForestMuted:t.textMuted}}>{description}</Text> : null}
+  </View>;
+}
+
+type AdaptiveFieldProps=Omit<TextInputProps,'style'|'accessibilityLabel'|'accessibilityHint'|'placeholderTextColor'> & {
+  label: string; helper?: string; error?: string; style?: StyleProp<ViewStyle>;
+};
+/** Visible label, accessible hint, intrinsic touch height, and non-color-only validation. */
+export function AdaptiveField({label,helper,error,style,editable=true,onFocus,onBlur,...props}:AdaptiveFieldProps){
+  const t=useVaDunuTheme();
+  const [focused,setFocused]=React.useState(false);
+  const supporting=error??helper;
+  return <View style={[{gap:designFoundations.space.xs},style]}>
+    <Text style={{fontFamily:BRAND_FONTS.bodySemiBold,fontSize:designFoundations.type.small,color:t.textPrimary}}>{label}</Text>
+    <TextInput {...props} editable={editable} accessibilityLabel={label} accessibilityHint={supporting}
+      accessibilityState={{disabled:!editable}} placeholderTextColor={t.textMuted}
+      onFocus={e=>{setFocused(true);onFocus?.(e);}} onBlur={e=>{setFocused(false);onBlur?.(e);}}
+      style={{minHeight:t.minTapHeight,paddingHorizontal:designFoundations.space.md,paddingVertical:designFoundations.space.sm,
+        fontFamily:BRAND_FONTS.bodyRegular,fontSize:designFoundations.type.body,color:t.textPrimary,backgroundColor:editable?t.bgSurface:t.bgElevated,
+        borderWidth:focused||error?2:1,borderColor:error?t.danger:focused?t.accent:t.borderStrong,borderRadius:designFoundations.radius.md}}/>
+    {supporting?<Text accessibilityLiveRegion={error?'polite':'none'} style={{fontFamily:BRAND_FONTS.bodyRegular,fontSize:designFoundations.type.small,color:error?t.danger:t.textMuted}}>{error?'Error: ':''}{supporting}</Text>:null}
+  </View>;
+}
+export function AdaptiveStatus({title,detail,tone='neutral'}:{title:string;detail?:string;tone?:'neutral'|'success'|'warning'|'error'}){
+  const t=useVaDunuTheme();
+  const color=tone==='success'?t.fresh:tone==='warning'?t.fire:tone==='error'?t.danger:t.textPrimary;
+  return <View accessibilityLiveRegion="polite" style={{gap:designFoundations.space.xs,borderRadius:designFoundations.radius.md,borderWidth:1,borderColor:t.borderStrong,backgroundColor:t.bgSurface,padding:designFoundations.space.md}}>
+    <Text style={{fontFamily:BRAND_FONTS.bodySemiBold,fontSize:designFoundations.type.small,color}}>{title}</Text>
+    {detail?<Text style={{fontFamily:BRAND_FONTS.bodyRegular,fontSize:designFoundations.type.small,color:t.textMuted}}>{detail}</Text>:null}
+  </View>;
 }
 
 export const sharedNativeStyles = StyleSheet.create({
