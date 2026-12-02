@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
+const child=spawn(process.execPath,['scripts/hosting-ui.mjs'],{stdio:'inherit'});
+const origin='http://127.0.0.1:4178';
+let exited=false;
+child.once('exit',()=>{exited=true;});
+try{
+  let ready=false;
+  for(let i=0;i<60&&!exited;i++){
+    try{const r=await fetch(origin+'/qualification/hosting/index.html');if(r.ok){assert.match(await r.text(),/Va Dunu/);ready=true;break;}}
+    catch{}
+    await delay(250);
+  }
+  assert.ok(ready&&!exited,'Qualification server did not start');
+  for(const path of ['/qualification/hosting/main.tsx','/src/components/hosting/HostingRequestWorkspace.tsx']){
+    const r=await fetch(origin+path);assert.equal(r.status,200);assert.match(r.headers.get('content-type')||'',/javascript/);
+  }
+  const root=origin+'/api/hosting/v1/requests';
+  const input={cookId:'qualification-business',city:'Washington DC',guests:24,eventDate:'2027-01-10',service:'dropoff'};
+  const send=(url,who,key,payload,extra={})=>fetch(url,{method:'POST',headers:{Authorization:'Bearer '+who,'Content-Type':'application/json','Idempotency-Key':key,...extra},body:JSON.stringify(payload)});
+  assert.equal((await send(root,'fixture-host','cross-origin',input,{Origin:'https://untrusted.invalid'})).status,403);
+  const created=await send(root,'fixture-host','create',input);
+  assert.equal(created.status,201);const {request}=await created.json();
+  const url=root+'/'+request.id+'/actions';
+  assert.equal((await send(url,'fixture-host','submit',{expectedVersion:0,action:{type:'submit'}})).status,200);
+  const q=await send(url,'fixture-cook','quote',{expectedVersion:1,action:{type:'quote',quote:{subtotalCents:45000,inclusions:'Dinner',cancellationTerms:'Refund before cutoff',expiresAt:Date.now()+3600000}}});
+  assert.equal(q.status,200);assert.equal((await q.json()).request.quotes[0].totalCents,52200);
+  const accepted=await send(url,'fixture-host','accept',{expectedVersion:2,action:{type:'accept',quoteRevision:1}});
+  assert.equal(accepted.status,200);assert.equal((await accepted.json()).request.status,'accepted');
+  console.log('Loopback workspace startup, module transforms and two-party HTTP journey passed.');
+}finally{
+  if(!exited){const stopped=once(child,'exit');child.kill('SIGTERM');await Promise.race([stopped,delay(3000)]);if(!exited)child.kill('SIGKILL');}
+}

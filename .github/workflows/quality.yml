@@ -26,6 +26,8 @@ jobs:
         run: npm ci
       - name: Unit and domain regression tests
         run: npm test
+      - name: Smoke-test local Hosting workspace
+        run: node scripts/hosting-ui-smoke.mjs
       - name: Lint
         run: npm run lint
       - name: Web typecheck and build
