@@ -1,6 +1,6 @@
 import { showCommercePreviewNotice } from '@/src/components/commercePreview';
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -144,7 +144,7 @@ export default function BagAndFreshListScreen() {
             {confirmation && (
               <AdaptiveCard forest style={{ gap: 10 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Ionicons name="checkmark-circle" size={22} color="#45B37C" />
+                  <Ionicons name="checkmark-circle" size={22} color={t.freshOnForest} />
                   <Text
                     style={{
                       fontFamily: BRAND_FONTS.displayBold,
@@ -179,7 +179,7 @@ export default function BagAndFreshListScreen() {
                       style={{
                         fontFamily: BRAND_FONTS.bodyMedium,
                         fontSize: 12.5,
-                        color: '#45B37C',
+                        color: t.freshOnForest,
                       }}
                     >
                       Event dispatch confirmed — your chef and fresh kitchen allocation are reserved.
@@ -414,14 +414,8 @@ export default function BagAndFreshListScreen() {
                     }
                     variant="primary"
                     fullWidth
-                    disabled={submitting}
-                    icon={
-                      submitting ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
-                      ) : (
-                        <Ionicons name="lock-closed" size={16} color="#FFFFFF" />
-                      )
-                    }
+                    loading={submitting}
+                    iconName="lock-closed"
                     onPress={() => void handlePlaceOrder()}
                   />
                 </AdaptiveCard>
@@ -460,7 +454,7 @@ export default function BagAndFreshListScreen() {
                   label={`Order ${uncheckedMarketItems.length || marketItems.length} Items via ${primaryGrocer?.name || 'Instacart'}`}
                   variant="primary"
                   fullWidth
-                  icon={<Ionicons name="cart" size={17} color="#FFFFFF" />}
+                  iconName="cart"
                   onPress={handleOrderMarketViaGrocer}
                 />
 

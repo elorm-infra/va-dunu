@@ -25,6 +25,8 @@ import {
   AdaptiveButton,
   AdaptiveCard,
   AdaptiveSegmentedControl,
+  AsankaGroovePattern,
+  VaGradientScrim,
   sharedNativeStyles,
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
@@ -169,47 +171,28 @@ export default function KitDetailScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Full-Bleed Dish Hero */}
-        <View style={{ position: 'relative', height: 235 }}>
+        <View style={{ position: 'relative', overflow: 'hidden', height: 245, justifyContent: 'flex-end' }}>
           <Image
             source={resolveDishImage(product.image)}
-            style={{ width: '100%', height: '100%' }}
+            style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, width: '100%', height: '100%' }}
             resizeMode="cover"
           />
+          <VaGradientScrim fromOpacity={0} midOpacity={0.28} toOpacity={0.86} />
           <View
             style={{
-              position: 'absolute',
-              top: 12,
-              left: 14,
-              right: 14,
+              paddingHorizontal: 16,
+              paddingBottom: 14,
               flexDirection: 'row',
               justifyContent: 'space-between',
               alignItems: 'center',
             }}
           >
-            <View
-              style={{
-                backgroundColor: 'rgba(13, 36, 28, 0.9)',
-                paddingHorizontal: 11,
-                paddingVertical: 5,
-                borderRadius: 999,
-              }}
-            >
-              <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12, color: '#F6F6F2' }}>
-                {tier.feedsLabel}
-              </Text>
-            </View>
-            <View
-              style={{
-                backgroundColor: 'rgba(246, 246, 242, 0.94)',
-                paddingHorizontal: 11,
-                paddingVertical: 5,
-                borderRadius: 999,
-              }}
-            >
-              <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12, color: '#0D241C' }}>
-                {scaledComponents.length} items · {totalBoxWeight}
-              </Text>
-            </View>
+            <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: t.textOnForest }}>
+              {tier.feedsLabel}
+            </Text>
+            <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13, color: t.textOnForestMuted }}>
+              {scaledComponents.length} items · {totalBoxWeight}
+            </Text>
           </View>
         </View>
 
@@ -226,8 +209,8 @@ export default function KitDetailScreen() {
                 backgroundColor: t.bgForest,
               }}
             >
-              <Ionicons name="checkmark-circle" size={18} color="#45B37C" />
-              <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: '#F6F6F2' }}>
+              <Ionicons name="checkmark-circle" size={18} color={t.freshOnForest} />
+              <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: t.textOnForest }}>
                 {addedToast}
               </Text>
             </View>
@@ -253,18 +236,19 @@ export default function KitDetailScreen() {
           </View>
 
           {/* Transparent Per-Plate Value Banner */}
-          <AdaptiveCard forest style={{ gap: 6 }}>
+          <AdaptiveCard forest style={{ gap: 6, overflow: 'hidden', position: 'relative' }}>
+            <AsankaGroovePattern opacity={0.08} align="right" />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
               <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12.5, color: t.textOnForestMuted }}>
                 {tier.label} · {tier.feedsLabel}
               </Text>
-              <Text style={[{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 13.5, color: '#F39A82' }, sharedNativeStyles.tabular]}>
+              <Text style={[{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 13.5, color: t.accentOnForest }, sharedNativeStyles.tabular]}>
                 ~{formatHubExactPrice(perPlateUsd, hub)} / plate
               </Text>
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-                <Text style={[{ fontFamily: BRAND_FONTS.displayBold, fontSize: 28, color: '#F6F6F2' }, sharedNativeStyles.tabular]}>
+                <Text style={[{ fontFamily: BRAND_FONTS.displayBold, fontSize: 28, color: t.textOnForest }, sharedNativeStyles.tabular]}>
                   {formatHubPrice(unitPriceUsd, hub)}
                 </Text>
                 {cadence === 'monthly' && (
@@ -283,7 +267,7 @@ export default function KitDetailScreen() {
                   </Text>
                 )}
               </View>
-              <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 12.5, color: '#45B37C' }}>
+              <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 12.5, color: t.freshOnForest }}>
                 Saves ~{formatHubPrice(takeoutSavingsUsd, hub)} vs takeout
               </Text>
             </View>
@@ -571,9 +555,9 @@ export default function KitDetailScreen() {
           left: 0,
           right: 0,
           bottom: 0,
-          backgroundColor: t.bgSurface,
-          borderTopWidth: t.separatorWidth,
-          borderTopColor: t.borderSubtle,
+          backgroundColor: t.bgPaper,
+          borderTopWidth: Math.max(t.separatorWidth, 1),
+          borderTopColor: t.borderHairline,
           paddingHorizontal: 16,
           paddingTop: 12,
           paddingBottom: Math.max(14, insets.bottom + 6),
@@ -587,7 +571,7 @@ export default function KitDetailScreen() {
           <Text style={[{ fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: t.textPrimary }, sharedNativeStyles.tabular]}>
             {formatHubPrice(unitPriceUsd, hub)}
           </Text>
-          <Text style={[{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 11.5, color: t.fresh }, sharedNativeStyles.tabular]}>
+          <Text style={[{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12, color: t.fresh }, sharedNativeStyles.tabular]}>
             {tier.feedsLabel} · {formatHubExactPrice(perPlateUsd, hub)}/plate
           </Text>
         </View>
@@ -596,7 +580,7 @@ export default function KitDetailScreen() {
             fullWidth
             label={`Add ${tier.label} to Bag`}
             onPress={handleAddBox}
-            icon={<Ionicons name="bag-add-outline" size={17} color="#FFFFFF" />}
+            iconName="bag-add-outline"
           />
         </View>
       </View>

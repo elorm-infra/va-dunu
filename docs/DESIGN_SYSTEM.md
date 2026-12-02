@@ -1,11 +1,76 @@
-# Va Dunu Design System — foundation v1
+# Va Dunu Design System v2: "Accra Atelier"
 
-Architecture: one dependency-free canonical semantic token module in packages/core/src/design/tokens.ts, generated web CSS retaining existing variable names, and an Expo adapter retaining the existing theme API. Preserve the established Bricolage Grotesque and Plus Jakarta Sans typography, forest and ivory identity, and Scotch Bonnet brand swatch. Accessible semantic action colors are deliberately darker in light mode and lighter with dark ink in dark mode. Gold is reserved as a brand swatch, not a second primary action color.
+One dependency-free semantic token contract powering the Web PWA (`src/styles/tokens.css`), Expo Mobile App (`apps/mobile/`), and automated contrast & hygiene tests (`scripts/design-tokens.test.mjs`).
 
-Use semantic tokens for new components; no hard-coded product UI colors. Platform geometry preserves iOS 44pt and Android 48dp touch target minimums; native controls expose explicit roles, state and loading semantics. Long segmented labels wrap rather than truncate. Web motion respects reduced-motion preference; native launch overlay defaults to no animation until the preference is known. Existing screens will be migrated incrementally, not wholesale.
+## 1. Material Palette & Contrast Contract
 
-Run npm run design:generate after editing shared tokens, npm run design:check to check generated CSS and semantic contrast pairs. These tests validate token pairs, not every possible screen or custom component. Existing hard-coded colors and layouts still need an audit. Reference implementation: native primitives and existing shell first; Hosting and Chef Studio integrate after the independent marketplace PR is reconciled. Next: field, state, section, list and sheet primitives; native reference screens and browser/device accessibility and visual regression. No new design dependency, live deployment, or marketplace behavior change.
+Canonical source: [`packages/core/src/design/tokens.ts`](../packages/core/src/design/tokens.ts)
 
-The second slice introduces AdaptiveField, AdaptiveSectionHeader and AdaptiveStatus and adopts them in Dinner Clock. The guest stepper also gains descriptive accessibility labels. Existing clock state and time validation are retained. This is a real native reference screen, not a device-tested visual certification.
+| Material | Semantic Token | Light Mode | Dark Mode | Purpose |
+| --- | --- | --- | --- | --- |
+| Sunlit Limestone | `bgPage` / `--bg-page` | `#F6F6F2` | `#091712` | Primary page canvas |
+| Warm Recipe Paper | `bgPaper` / `--bg-paper` | `#FAF9F5` | `#122921` | Interactive cards, sheets, and grouped lists |
+| Inset Stone | `surfaceTinted` / `--surface-tinted` | `#EFEFE7` | `#142F26` | Supporting bands, receipts, and segmented tracks |
+| Deep Volta Forest | `bgForest` / `--bg-forest` | `#0D241C` | `#06100D` | Editorial mastheads, Cook Mode, Dinner Clock deck |
+| Scotch Bonnet Vermilion | `accent` / `--accent` | `#BA3418` | `#F17857` | Single primary action & stove-focus accent (`accentInk` auto-flips to `#091712` in dark mode) |
+| Kpando Clay | `clay` / `--brand-clay` | `#8C4A2F` | `#E4A88B` | Warm earthenware provenance & step accents |
+| Ashanti Brass | `gold` / `--brand-gold` | `#845912` | `#E4BA6F` | Heirloom accents & star ratings (never a second primary CTA) |
+| Kontomire Fresh | `fresh` / `freshOnForest` | `#196A45` / `#72D4A0` | `#72C99A` | Completion, sensory checkpoints, and kit savings |
 
-Third slice: shared choice, discovery card, timeline and formatted-money components, with a read-only sample route `/design-reference` in the Expo app. The route has no backend calls or real marketplace actions. Components accept presentation data only, never infer verification, booking or payment status. No device or visual regression certification yet.
+Every foreground/background pair (including all five `*Soft` tinted status surfaces alpha-composited over `bgSurface`) is automatically verified at **≥ 4.5:1 WCAG AA** in both Light and Dark Mode via `npm run design:check`.
+
+## 2. Typography Ramp & Discipline
+
+Two font families only (`Bricolage Grotesque` for editorial authority + `Plus Jakarta Sans` for scannable kitchen legibility), paired with `font-variant-numeric: tabular-nums` for timers, prices, and scaled measurements:
+
+| Role | Size / Line Height | Tracking | Weight / Font |
+| --- | --- | --- | --- |
+| `hero` | `34 / 38` | `-0.7px` | Bricolage Grotesque Bold |
+| `heading` | `26 / 31` | `-0.5px` | Bricolage Grotesque Bold |
+| `title` | `20 / 25` | `-0.3px` | Bricolage Grotesque SemiBold |
+| `body` / `bodyStrong` | `16 / 24` | `0` | Plus Jakarta Sans Regular / SemiBold |
+| `small` / `label` | `14 / 20` · `14 / 18` | `0` | Plus Jakarta Sans Regular / SemiBold |
+| `caption` | `13 / 18` | `+0.1px` | Plus Jakarta Sans Medium (`13px` minimum floor) |
+| `numeric` | `22 / 26` | `-0.3px` | Bricolage Grotesque Bold + `tabular-nums` |
+
+## 3. Elevation Ladder & Surface Rhythm
+
+Defined in `designFoundations.elevation` and consumed via `getElevationStyle(level, mode)` on native / `--shadow-*` on web:
+
+- **`flat`**: Inset Stone (`surfaceTinted`) and Volta Forest bands.
+- **`raised`**: Warm Paper interactive cards, controls, and inset-grouped lists.
+- **`floating`**: Photographic editorial cards, sticky Hosting brief rail, and active stove decks.
+- **`sheet`**: Cross-platform bottom sheets (`AdaptiveSheet`).
+
+Organize pages through Volta Forest bands, open Limestone canvas, Warm Paper cards, and `VaDunuDivider` hairlines rather than stacked bordered boxes.
+
+## 4. Motion & Accessibility Physics
+
+Implemented with zero extra dependencies in [`apps/mobile/src/theme/motion.tsx`](../apps/mobile/src/theme/motion.tsx) and CSS variables in [`src/styles/tokens.css`](../src/styles/tokens.css):
+
+- `useReducedMotion()`: reactive hook listening to `AccessibilityInfo` (iOS/Android) and `prefers-reduced-motion: reduce` (Web).
+- `usePressScale()`: spring compression (`0.975` buttons, `0.985` editorial cards) using GPU-composited `transform`, degrading cleanly to instant no-op under Reduce Motion.
+- `VaRollingCounter`: animated `tabular-nums` counter for steppers, guest counts, and batch values.
+- Touch targets strictly enforce **≥ 44pt** (iOS/Web) and **≥ 48dp** (Android).
+
+## 5. Component Catalog
+
+### Shared Native Primitives ([`apps/mobile/src/components/NativePrimitives.tsx`](../apps/mobile/src/components/NativePrimitives.tsx))
+- Typography & Motifs: `VaText`, `VaDunuMarkNative` (theme-aware), `AsankaGroovePattern` (pure SVG concentric clay grooves), `VaGradientScrim` (multi-stop SVG photographic clearing), `VaDunuDivider`.
+- Controls & Surfaces: `AdaptiveButton` (spring press + auto-tinted `iconName` / `trailingIconName`), `AdaptiveSegmentedControl` (measured spring-sliding pill on iOS/Web, Material 3 tonal strip on Android), `AdaptiveCard` (`paper | surface | tinted | forest`), `AdaptiveSectionHeader`, `AdaptiveField`, `AdaptiveStatus`, `AdaptiveBadge`, `AdaptiveStepper`, `AdaptiveListGroup` + `AdaptiveListRow`, `AdaptiveSheet`, `VaCulinaryProgressBar`.
+
+### Shared Native Patterns ([`apps/mobile/src/components/NativePatterns.tsx`](../apps/mobile/src/components/NativePatterns.tsx))
+- `AdaptiveChoice`, `AdaptiveDiscoveryCard`, `AdaptiveEditorialCard`, `AdaptiveTimeline`, `AdaptiveMoneyBreakdown`, `VaSensorySwatchBar`.
+
+### Interactive Design Specimen
+- Open **`/design-reference`** in the Expo app (or `/mobile/design-reference` on web) for a live, zero-backend interactive showcase featuring an inline **Sunlit Light / Volta Dark** switcher (`VaDunuThemeOverrideProvider`).
+
+## 6. Verification & Hygiene Commands
+
+```bash
+npm run design:generate   # Regenerate src/styles/tokens.css from canonical TS tokens
+npm run design:check      # Verify CSS sync, WCAG AA & alpha-composite contrast, and zero-hex native primitives
+npm run typecheck:mobile  # Type-check Expo app & shared primitives
+npm run lint              # ESLint across Web & shared core
+npm test                  # Full test suite (55+ tests including hosting & qualification)
+```

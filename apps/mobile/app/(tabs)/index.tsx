@@ -3,7 +3,7 @@ import {
   Image,
   Pressable,
   ScrollView,
-  Text,
+  StyleSheet,
   TextInput,
   View,
 } from 'react-native';
@@ -21,11 +21,21 @@ import {
   AdaptiveButton,
   AdaptiveCard,
   AdaptiveSegmentedControl,
-  sharedNativeStyles,
+  AdaptiveStepper,
+  AsankaGroovePattern,
+  VaDunuDivider,
+  VaGradientScrim,
+  VaText,
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
 import { useAppState } from '@/src/state/AppStateContext';
-import { BRAND_FONTS, IS_ANDROID, useVaDunuTheme } from '@/src/theme/tokens';
+import {
+  BRAND_FONTS,
+  IS_ANDROID,
+  designFoundations as f,
+  getElevationStyle,
+  useVaDunuTheme,
+} from '@/src/theme/tokens';
 
 const FEATURED_LAUNCHER_IDS = ['VD-009', 'VD-010', 'VD-015', 'VD-012', 'VD-031', 'VD-025'];
 
@@ -65,68 +75,61 @@ export default function CookTabScreen() {
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       style={{ flex: 1, backgroundColor: t.bgPage }}
-      contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 40 }}
+      contentContainerStyle={{ padding: f.space.lg, gap: f.space.xl, paddingBottom: f.space.section }}
     >
       {/* Active Kitchen Timers Banner when timers are running */}
       {timers.length > 0 && (
-        <AdaptiveCard forest style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12 }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, color: t.textOnForest, fontSize: 14 }}>
+        <AdaptiveCard
+          forest
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingVertical: f.space.md,
+          }}
+        >
+          <View style={{ flex: 1, gap: 2 }}>
+            <VaText role="label" tone="onForest">
               {timers[0].label}
-            </Text>
-            <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, color: t.textOnForestMuted, fontSize: 12.5 }}>
+            </VaText>
+            <VaText role="caption" tone="onForestMuted">
               {timers[0].recipeTitle} · {timers.length} active {timers.length === 1 ? 'timer' : 'timers'}
-            </Text>
+            </VaText>
           </View>
-          <Text style={[{ fontFamily: BRAND_FONTS.displayBold, color: '#F39A82', fontSize: 20 }, sharedNativeStyles.tabular]}>
-            {Math.floor(timers[0].remainingSeconds / 60)}:{String(timers[0].remainingSeconds % 60).padStart(2, '0')}
-          </Text>
+          <VaText role="numeric" tone="accentOnForest" tabular>
+            {Math.floor(timers[0].remainingSeconds / 60)}:
+            {String(timers[0].remainingSeconds % 60).padStart(2, '0')}
+          </VaText>
         </AdaptiveCard>
       )}
 
       {/* Hero Editorial Card + Meal Launcher */}
-      <AdaptiveCard forest style={{ padding: 0, overflow: 'hidden' }}>
-        <View style={{ height: 185, position: 'relative' }}>
+      <AdaptiveCard
+        forest
+        elevation="floating"
+        padding="none"
+        style={{ overflow: 'hidden' }}
+      >
+        <View style={{ height: 205, position: 'relative', overflow: 'hidden', justifyContent: 'flex-end' }}>
           <Image
             source={resolveDishImage(selectedLauncher.featuredImage)}
-            style={{ width: '100%', height: '100%' }}
+            style={StyleSheet.absoluteFill}
             resizeMode="cover"
           />
-          <View
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              bottom: 0,
-              padding: 16,
-              backgroundColor: 'rgba(13, 36, 28, 0.78)',
-            }}
-          >
-            <Text
-              style={{
-                fontFamily: BRAND_FONTS.displayBold,
-                fontSize: 28,
-                lineHeight: 30,
-                color: '#F6F6F2',
-                letterSpacing: -0.6,
-              }}
-            >
+          <VaGradientScrim fromOpacity={0} midOpacity={0.38} toOpacity={0.94} />
+          <View style={{ paddingHorizontal: f.space.lg, paddingBottom: f.space.lg, gap: 4 }}>
+            <VaText role="heading" tone="onForest" accessibilityRole="header">
               Cook Ghana anywhere
-            </Text>
-            <Text
-              style={{
-                fontFamily: BRAND_FONTS.bodyRegular,
-                fontSize: 13.5,
-                color: t.textOnForestMuted,
-                marginTop: 4,
-              }}
-            >
+            </VaText>
+            <VaText role="small" tone="onForestMuted">
               Measures for {hub.name} ({hub.defaultUnit === 'metric' ? 'Metric' : 'U.S.'} · {hub.currencyCode})
-            </Text>
+            </VaText>
           </View>
         </View>
 
-        <View style={{ padding: 16, gap: 12 }}>
+        <View style={{ padding: f.space.lg, gap: f.space.md, position: 'relative', overflow: 'hidden', backgroundColor: t.bgForest }}>
+          <AsankaGroovePattern opacity={0.07} align="right" />
+
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {FEATURED_LAUNCHER_IDS.map((id) => {
               const r = RECIPE_BY_ID[id];
@@ -135,80 +138,52 @@ export default function CookTabScreen() {
               return (
                 <Pressable
                   key={id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
                   onPress={() => {
                     triggerHaptic('light');
                     setLauncherId(id);
                     if (!r.kitMode) setTrack('scratch');
                   }}
                   style={{
-                    paddingHorizontal: 12,
-                    paddingVertical: 8,
-                    borderRadius: IS_ANDROID ? 20 : 9,
+                    minHeight: 38,
+                    justifyContent: 'center',
+                    paddingHorizontal: 13,
+                    paddingVertical: 7,
+                    borderRadius: IS_ANDROID ? 20 : 10,
                     backgroundColor: active ? t.accent : t.bgForestElevated,
                     borderWidth: 1,
                     borderColor: active ? t.accent : t.borderOnForest,
                   }}
                 >
-                  <Text
-                    style={{
-                      fontFamily: BRAND_FONTS.bodySemiBold,
-                      fontSize: 13,
-                      color: '#F6F6F2',
-                    }}
+                  <VaText
+                    role="caption"
+                    tone={active ? 'accentInk' : 'onForest'}
+                    style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
                   >
                     {r.title}
-                  </Text>
+                  </VaText>
                 </Pressable>
               );
             })}
           </ScrollView>
 
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12.5, color: t.textOnForestMuted, marginBottom: 6 }}>
-                People eating
-              </Text>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  borderRadius: IS_ANDROID ? 20 : 10,
-                  borderWidth: 1,
-                  borderColor: t.borderOnForest,
-                  backgroundColor: t.bgForestElevated,
-                  height: 40,
-                  paddingHorizontal: 8,
-                }}
-              >
-                <Pressable
-                  onPress={() => {
-                    triggerHaptic('light');
-                    setGuests((g) => Math.max(1, g - 1));
-                  }}
-                  style={{ padding: 6 }}
-                >
-                  <Ionicons name="remove" size={18} color="#F6F6F2" />
-                </Pressable>
-                <Text style={[{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 14, color: '#F6F6F2' }, sharedNativeStyles.tabular]}>
-                  {guests} {guests === 1 ? 'person' : 'people'}
-                </Text>
-                <Pressable
-                  onPress={() => {
-                    triggerHaptic('light');
-                    setGuests((g) => Math.min(40, g + 1));
-                  }}
-                  style={{ padding: 6 }}
-                >
-                  <Ionicons name="add" size={18} color="#F6F6F2" />
-                </Pressable>
-              </View>
-            </View>
+          <View style={{ gap: f.space.md }}>
+            <AdaptiveStepper
+              forest
+              label="People eating"
+              unitLabel="people"
+              value={guests}
+              min={1}
+              max={40}
+              onChange={setGuests}
+              formatValue={(n) => `${n} ${n === 1 ? 'person' : 'people'}`}
+            />
 
-            <View style={{ flex: 1.15 }}>
-              <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12.5, color: t.textOnForestMuted, marginBottom: 6 }}>
+            <View style={{ gap: f.space.xs }}>
+              <VaText role="label" tone="onForest">
                 Cooking track
-              </Text>
+              </VaText>
               <AdaptiveSegmentedControl
                 inverted
                 value={hasKit ? track : 'scratch'}
@@ -218,7 +193,7 @@ export default function CookTabScreen() {
                 }}
                 options={[
                   { value: 'kit', label: 'Box kit' },
-                  { value: 'scratch', label: 'Scratch' },
+                  { value: 'scratch', label: 'From scratch' },
                 ]}
               />
             </View>
@@ -227,6 +202,7 @@ export default function CookTabScreen() {
           <AdaptiveButton
             fullWidth
             label={`Cook ${selectedLauncher.title}`}
+            trailingIconName="arrow-forward"
             onPress={() =>
               router.push({
                 pathname: '/recipe/[id]',
@@ -237,10 +213,10 @@ export default function CookTabScreen() {
                 },
               })
             }
-            icon={<Ionicons name="arrow-forward" size={17} color="#FFFFFF" />}
           />
 
           <Pressable
+            accessibilityRole="button"
             onPress={() => {
               triggerHaptic('light');
               router.push('/scan');
@@ -249,35 +225,40 @@ export default function CookTabScreen() {
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: 6,
-              paddingTop: 4,
+              gap: 7,
+              minHeight: 36,
+              paddingTop: 2,
             }}
           >
-            <Ionicons name="qr-code-outline" size={15} color="#F39A82" />
-            <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13, color: t.textOnForestMuted }}>
-              Have a Va Dunu box? Scan QR for instant express timers
-            </Text>
+            <Ionicons name="qr-code-outline" size={16} color={t.accentOnForest} />
+            <VaText role="caption" tone="onForestMuted">
+              Have a Va Dunu box? Scan QR for express timers
+            </VaText>
           </Pressable>
         </View>
       </AdaptiveCard>
 
       {/* Search + Smart Fridge Matcher */}
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: f.space.sm + 2 }}>
         <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 8,
-            backgroundColor: t.bgSurface,
-            borderRadius: IS_ANDROID ? 24 : 10,
-            borderWidth: 1,
-            borderColor: t.borderSubtle,
-            paddingHorizontal: 14,
-            height: 46,
-          }}
+          style={[
+            {
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              backgroundColor: t.bgPaper,
+              borderRadius: IS_ANDROID ? 24 : 11,
+              borderWidth: 1,
+              borderColor: t.borderSubtle,
+              paddingHorizontal: 14,
+              minHeight: Math.max(t.minTapHeight + 2, 48),
+            },
+            getElevationStyle('raised', t.mode),
+          ]}
         >
           <Ionicons name="search" size={18} color={t.textMuted} />
           <TextInput
+            accessibilityLabel="Search 47 Ghanaian meals or ingredients"
             placeholder="Search 47 Ghanaian meals or ingredients..."
             placeholderTextColor={t.textMuted}
             value={query}
@@ -290,7 +271,12 @@ export default function CookTabScreen() {
             }}
           />
           {query.length > 0 && (
-            <Pressable onPress={() => setQuery('')}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Clear recipe search"
+              onPress={() => setQuery('')}
+              hitSlop={8}
+            >
               <Ionicons name="close-circle" size={18} color={t.textMuted} />
             </Pressable>
           )}
@@ -299,21 +285,23 @@ export default function CookTabScreen() {
         <AdaptiveButton
           variant={matcherOpen ? 'forest' : 'secondary'}
           label={matcherOpen ? 'Hide fridge matcher' : 'Cook with what you have'}
+          iconName="options-outline"
           onPress={() => setMatcherOpen((o) => !o)}
-          icon={<Ionicons name="options-outline" size={16} color={matcherOpen ? '#FFFFFF' : t.textPrimary} />}
         />
 
         {matcherOpen && (
-          <AdaptiveCard style={{ gap: 12 }}>
-            <Text style={{ fontFamily: BRAND_FONTS.displaySemiBold, fontSize: 16, color: t.textPrimary }}>
+          <AdaptiveCard tone="paper" style={{ gap: f.space.md }}>
+            <VaText role="bodyStrong" tone="primary">
               Tap ingredients in your kitchen
-            </Text>
+            </VaText>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {QUICK_PANTRY_TOKENS.map((tok) => {
                 const active = pantryIds.includes(tok.id);
                 return (
                   <Pressable
                     key={tok.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
                     onPress={() => {
                       triggerHaptic('light');
                       setPantryIds((prev) =>
@@ -321,45 +309,55 @@ export default function CookTabScreen() {
                       );
                     }}
                     style={{
-                      paddingHorizontal: 12,
-                      paddingVertical: 8,
-                      borderRadius: IS_ANDROID ? 18 : 9,
-                      backgroundColor: active ? t.bgForest : t.bgElevated,
+                      minHeight: 38,
+                      justifyContent: 'center',
+                      paddingHorizontal: 13,
+                      paddingVertical: 7,
+                      borderRadius: IS_ANDROID ? 19 : 9,
+                      backgroundColor: active ? t.bgForest : t.surfaceTinted,
+                      borderWidth: 1,
+                      borderColor: active ? t.bgForest : t.borderHairline,
                     }}
                   >
-                    <Text
-                      style={{
-                        fontFamily: BRAND_FONTS.bodyMedium,
-                        fontSize: 13,
-                        color: active ? '#FFFFFF' : t.textPrimary,
-                      }}
+                    <VaText
+                      role="caption"
+                      tone={active ? 'onForest' : 'primary'}
+                      style={{ fontFamily: BRAND_FONTS.bodyMedium }}
                     >
                       {tok.label}
-                    </Text>
+                    </VaText>
                   </Pressable>
                 );
               })}
             </View>
 
             {pantryMatches.length > 0 && (
-              <View style={{ gap: 8, paddingTop: 8, borderTopWidth: t.separatorWidth, borderTopColor: t.borderSubtle }}>
+              <View style={{ gap: 8 }}>
+                <VaDunuDivider />
                 {pantryMatches.map((m) => (
                   <Pressable
                     key={m.recipe.id}
+                    accessibilityRole="button"
                     onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: m.recipe.id } })}
-                    style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 }}
+                    style={{
+                      flexDirection: 'row',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      paddingVertical: 6,
+                      minHeight: 44,
+                    }}
                   >
                     <View style={{ flex: 1, paddingRight: 8 }}>
-                      <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 14.5, color: t.textPrimary }}>
+                      <VaText role="label" tone="primary">
                         {m.recipe.title}
-                      </Text>
-                      <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textMuted }}>
+                      </VaText>
+                      <VaText role="caption" tone="muted">
                         Uses {m.matchedLabels.join(', ')}
-                      </Text>
+                      </VaText>
                     </View>
-                    <Text style={[{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 13.5, color: t.fresh }, sharedNativeStyles.tabular]}>
+                    <VaText role="label" tone="fresh" tabular>
                       {m.matchPercent}% match
-                    </Text>
+                    </VaText>
                   </Pressable>
                 ))}
               </View>
@@ -369,20 +367,21 @@ export default function CookTabScreen() {
       </View>
 
       {/* Full 47-Meal Architectural List */}
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: f.space.md }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-          <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 20, color: t.textPrimary }}>
+          <VaText role="title" tone="primary" accessibilityRole="header">
             All Ghanaian meals
-          </Text>
-          <Text style={[{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13, color: t.textMuted }, sharedNativeStyles.tabular]}>
+          </VaText>
+          <VaText role="caption" tone="muted" tabular>
             {filteredRecipes.length} dishes
-          </Text>
+          </VaText>
         </View>
 
-        <AdaptiveCard style={{ padding: 0, overflow: 'hidden' }}>
+        <AdaptiveCard tone="paper" padding="none" style={{ overflow: 'hidden' }}>
           {filteredRecipes.map((recipe, idx) => (
             <Pressable
               key={recipe.id}
+              accessibilityRole="button"
               android_ripple={IS_ANDROID ? { color: t.ripple } : undefined}
               onPress={() => {
                 triggerHaptic('light');
@@ -391,31 +390,36 @@ export default function CookTabScreen() {
               style={({ pressed }) => ({
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 12,
+                gap: 13,
                 padding: 14,
-                borderBottomWidth: idx < filteredRecipes.length - 1 ? t.separatorWidth : 0,
-                borderBottomColor: t.borderSubtle,
-                opacity: !IS_ANDROID && pressed ? 0.65 : 1,
+                borderBottomWidth: idx < filteredRecipes.length - 1 ? Math.max(t.separatorWidth, 1) : 0,
+                borderBottomColor: t.borderHairline,
+                backgroundColor: pressed ? t.surfaceTinted : 'transparent',
               })}
             >
               <Image
                 source={resolveDishImage(recipe.featuredImage)}
-                style={{ width: 62, height: 62, borderRadius: IS_ANDROID ? 12 : 8 }}
+                style={{ width: 64, height: 64, borderRadius: IS_ANDROID ? 12 : 9 }}
                 resizeMode="cover"
               />
               <View style={{ flex: 1, gap: 2 }}>
-                <Text style={{ fontFamily: BRAND_FONTS.displaySemiBold, fontSize: 15.5, color: t.textPrimary }}>
+                <VaText role="bodyStrong" tone="primary" style={{ fontFamily: BRAND_FONTS.displaySemiBold }}>
                   {recipe.title}
-                </Text>
-                <Text numberOfLines={1} style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13, color: t.textMuted }}>
+                </VaText>
+                <VaText role="caption" tone="muted" numberOfLines={1}>
                   {recipe.descriptor}
-                </Text>
-                <Text style={[{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12, color: recipe.kitMode ? t.fresh : t.textMuted }, sharedNativeStyles.tabular]}>
+                </VaText>
+                <VaText
+                  role="caption"
+                  tone={recipe.kitMode ? 'fresh' : 'muted'}
+                  tabular
+                  style={{ fontFamily: BRAND_FONTS.bodyMedium }}
+                >
                   {recipe.part} ·{' '}
                   {recipe.kitMode
                     ? `${recipe.kitMode.expressMinutes} min box kit / ${formatMinutesReadable(recipe.totalMinutes)} scratch`
                     : formatMinutesReadable(recipe.totalMinutes)}
-                </Text>
+                </VaText>
               </View>
               <Ionicons name="chevron-forward" size={18} color={t.textMuted} />
             </Pressable>

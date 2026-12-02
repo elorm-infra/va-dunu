@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Platform, StyleSheet, Text, View } from 'react-native';
+import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -14,43 +14,42 @@ import {
   PlusJakartaSans_600SemiBold,
   PlusJakartaSans_700Bold,
 } from '@expo-google-fonts/plus-jakarta-sans';
-import { VaDunuMarkNative } from '@/src/components/NativePrimitives';
+import { AsankaGroovePattern, VaDunuMarkNative } from '@/src/components/NativePrimitives';
 import { AppStateProvider } from '@/src/state/AppStateContext';
-import { BRAND_FONTS, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
+import { useReducedMotion } from '@/src/theme/motion';
+import { BRAND_FONTS, IS_IOS, designFoundations, useVaDunuTheme } from '@/src/theme/tokens';
 
 if (Platform.OS !== 'web') {
   void SplashScreen.preventAutoHideAsync();
 }
 
 function BrandedLaunchOverlay({ ready }: { ready: boolean }) {
+  const t = useVaDunuTheme();
+  const reduceMotion = useReducedMotion();
   const [visible, setVisible] = useState(true);
-  const [reduceMotion, setReduceMotion] = useState(true);
-  useEffect(() => {
-    let active = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if(active) setReduceMotion(value); }).catch(() => {});
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
-    return () => { active = false; subscription.remove(); };
-  }, []);
   const opacity = useRef(new Animated.Value(1)).current;
   const scale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     if (!ready) return;
-    if (reduceMotion) { setVisible(false); return; }
+    if (reduceMotion) {
+      setVisible(false);
+      return;
+    }
     const timer = setTimeout(() => {
       Animated.parallel([
         Animated.timing(opacity, {
           toValue: 0,
-          duration: 360,
+          duration: designFoundations.motion.slow,
           useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.timing(scale, {
-          toValue: 1.06,
-          duration: 360,
+          toValue: 1.05,
+          duration: designFoundations.motion.slow,
           useNativeDriver: Platform.OS !== 'web',
         }),
       ]).start(() => setVisible(false));
-    }, 320);
+    }, 280);
     return () => clearTimeout(timer);
   }, [ready, opacity, scale, reduceMotion]);
 
@@ -62,7 +61,7 @@ function BrandedLaunchOverlay({ ready }: { ready: boolean }) {
       style={[
         StyleSheet.absoluteFill,
         {
-          backgroundColor: '#0D241C',
+          backgroundColor: t.bgForest,
           alignItems: 'center',
           justifyContent: 'center',
           zIndex: 999,
@@ -70,15 +69,16 @@ function BrandedLaunchOverlay({ ready }: { ready: boolean }) {
         },
       ]}
     >
+      <AsankaGroovePattern opacity={0.11} align="center" />
       <Animated.View style={{ alignItems: 'center', gap: 14, transform: [{ scale }] }}>
         <View
           style={{
             width: 88,
             height: 88,
             borderRadius: 24,
-            backgroundColor: '#133529',
+            backgroundColor: t.bgForestElevated,
             borderWidth: 1,
-            borderColor: 'rgba(246, 246, 242, 0.14)',
+            borderColor: t.borderOnForest,
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -91,7 +91,7 @@ function BrandedLaunchOverlay({ ready }: { ready: boolean }) {
               fontFamily: BRAND_FONTS.displayBold,
               fontSize: 28,
               letterSpacing: 3.5,
-              color: '#F6F6F2',
+              color: t.textOnForest,
             }}
           >
             VA DUNU
@@ -100,11 +100,11 @@ function BrandedLaunchOverlay({ ready }: { ready: boolean }) {
             style={{
               fontFamily: BRAND_FONTS.bodyMedium,
               fontSize: 13,
-              letterSpacing: 1.1,
-              color: '#F39A82',
+              letterSpacing: 1.4,
+              color: t.accentOnForest,
             }}
           >
-            GHANAIAN CULINARY OS
+            THE GHANA TABLE
           </Text>
         </View>
       </Animated.View>
@@ -116,7 +116,7 @@ function RootNavigator() {
   const t = useVaDunuTheme();
 
   return (
-    <>
+    <View style={{ flex: 1, backgroundColor: t.bgPage }}>
       <StatusBar style={t.mode === 'dark' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
@@ -197,7 +197,7 @@ function RootNavigator() {
           }}
         />
       </Stack>
-    </>
+    </View>
   );
 }
 
@@ -225,7 +225,7 @@ export default function RootLayout() {
 
   return (
     <AppStateProvider>
-      <View style={{ flex: 1, backgroundColor: '#0D241C' }}>
+      <View style={{ flex: 1 }}>
         <RootNavigator />
         <BrandedLaunchOverlay ready={ready} />
       </View>

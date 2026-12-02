@@ -1,16 +1,28 @@
 import React from 'react';
-import { Image, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Image, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatHubPrice, type ForgeHardwarePiece, type GlobalHub } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
-import { sharedNativeStyles, triggerHaptic } from '@/src/components/NativePrimitives';
-import { BRAND_FONTS, IS_ANDROID, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
+import {
+  VaGradientScrim,
+  VaText,
+  sharedNativeStyles,
+  triggerHaptic,
+} from '@/src/components/NativePrimitives';
+import {
+  BRAND_FONTS,
+  IS_ANDROID,
+  designFoundations,
+  getElevationStyle,
+  useVaDunuTheme,
+} from '@/src/theme/tokens';
+import { usePressScale } from '@/src/theme/motion';
 
-/** Five-star rating row with half-star precision (SF Symbols-style on iOS, Material icons on Android). */
+/** Five-star rating row with half-star precision tinted in Ashanti Brass (`t.gold`). */
 export function StarRating({
   rating,
   count,
-  size = 12,
+  size = 13,
   color,
   mutedColor,
 }: {
@@ -21,12 +33,12 @@ export function StarRating({
   mutedColor?: string;
 }) {
   const t = useVaDunuTheme();
-  const starColor = color || '#E8A33D';
+  const starColor = color || t.gold;
   return (
     <View
       accessible
       accessibilityLabel={`Rated ${rating.toFixed(1)} out of 5${count ? `, ${count} reviews` : ''}`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
     >
       <View style={{ flexDirection: 'row', gap: 1 }}>
         {[0, 1, 2, 3, 4].map((i) => {
@@ -35,7 +47,16 @@ export function StarRating({
           return <Ionicons key={i} name={name} size={size} color={starColor} />;
         })}
       </View>
-      <Text style={[{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: size, color: mutedColor || t.textMuted }, sharedNativeStyles.tabular]}>
+      <Text
+        style={[
+          {
+            fontFamily: BRAND_FONTS.bodySemiBold,
+            fontSize: Math.max(size, 13),
+            color: mutedColor || t.textMuted,
+          },
+          sharedNativeStyles.tabular,
+        ]}
+      >
         {rating.toFixed(1)}
         {count !== undefined ? ` (${count.toLocaleString()})` : ''}
       </Text>
@@ -62,7 +83,12 @@ export function PriceTag({
   const t = useVaDunuTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
-      <Text style={[{ fontFamily: BRAND_FONTS.displayBold, fontSize: size, color: color || t.textPrimary }, sharedNativeStyles.tabular]}>
+      <Text
+        style={[
+          { fontFamily: BRAND_FONTS.displayBold, fontSize: size, color: color || t.textPrimary },
+          sharedNativeStyles.tabular,
+        ]}
+      >
         {formatHubPrice(amountUsd, hub)}
       </Text>
       {compareAtUsd && compareAtUsd > amountUsd ? (
@@ -70,7 +96,7 @@ export function PriceTag({
           style={[
             {
               fontFamily: BRAND_FONTS.bodyMedium,
-              fontSize: size * 0.78,
+              fontSize: Math.max(Math.round(size * 0.78), 13),
               color: mutedColor || t.textMuted,
               textDecorationLine: 'line-through',
             },
@@ -84,13 +110,36 @@ export function PriceTag({
   );
 }
 
-export function ProductBadge({ label, tone = 'accent' }: { label: string; tone?: 'accent' | 'forest' | 'light' }) {
+export function ProductBadge({
+  label,
+  tone = 'accent',
+}: {
+  label: string;
+  tone?: 'accent' | 'forest' | 'light';
+}) {
   const t = useVaDunuTheme();
-  const bg = tone === 'accent' ? t.accent : tone === 'forest' ? t.bgForest : 'rgba(246,246,242,0.92)';
-  const fg = tone === 'light' ? '#0D241C' : '#FFFFFF';
+  const bg = tone === 'accent' ? t.accent : tone === 'forest' ? t.bgForest : t.bgPaper;
+  const fg = tone === 'accent' ? t.accentInk : tone === 'forest' ? t.textOnForest : t.textPrimary;
   return (
-    <View style={{ alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: IS_ANDROID ? 8 : 6, backgroundColor: bg }}>
-      <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 10.5, letterSpacing: 0.4, color: fg, textTransform: 'uppercase' }}>
+    <View
+      style={{
+        alignSelf: 'flex-start',
+        paddingHorizontal: 9,
+        paddingVertical: 3,
+        borderRadius: IS_ANDROID ? 8 : 6,
+        backgroundColor: bg,
+        borderWidth: tone === 'light' ? 1 : 0,
+        borderColor: t.borderSubtle,
+      }}
+    >
+      <Text
+        style={{
+          fontFamily: BRAND_FONTS.bodySemiBold,
+          fontSize: 12,
+          letterSpacing: 0.2,
+          color: fg,
+        }}
+      >
         {label}
       </Text>
     </View>
@@ -111,25 +160,41 @@ export function TrustStrip({ hub, style }: { hub: GlobalHub; style?: StyleProp<V
       {items.map((it) => (
         <View
           key={it.title}
-          style={{
-            flexBasis: '47%',
-            flexGrow: 1,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 10,
-            padding: 12,
-            borderRadius: t.cardRadius,
-            backgroundColor: t.bgSurface,
-            borderWidth: t.separatorWidth,
-            borderColor: t.borderSubtle,
-          }}
+          style={[
+            {
+              flexBasis: '47%',
+              flexGrow: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              padding: 12,
+              borderRadius: t.cardRadius,
+              backgroundColor: t.bgPaper,
+              borderWidth: 1,
+              borderColor: t.borderSubtle,
+            },
+            getElevationStyle('raised', t.mode),
+          ]}
         >
-          <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: t.accentSoft }}>
+          <View
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: 17,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: t.accentSoft,
+            }}
+          >
             <Ionicons name={it.icon} size={17} color={t.accent} />
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12.5, color: t.textPrimary }}>{it.title}</Text>
-            <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 11.5, color: t.textMuted }}>{it.sub}</Text>
+          <View style={{ flex: 1, gap: 1 }}>
+            <VaText role="caption" tone="primary" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+              {it.title}
+            </VaText>
+            <VaText role="caption" tone="muted">
+              {it.sub}
+            </VaText>
           </View>
         </View>
       ))}
@@ -154,77 +219,108 @@ export function ForgeProductCard({
   onQuickAdd?: () => void;
 }) {
   const t = useVaDunuTheme();
+  const { animatedStyle, onPressIn, onPressOut } = usePressScale(
+    designFoundations.motion.cardPressScale
+  );
+
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${piece.name}, ${formatHubPrice(piece.fullPriceUsd, hub)}`}
-      android_ripple={IS_ANDROID ? { color: t.ripple } : undefined}
-      onPress={() => {
-        triggerHaptic('light');
-        onPress();
-      }}
-      style={({ pressed }) => ({
-        width,
-        borderRadius: t.cardRadius,
-        backgroundColor: t.bgSurface,
-        borderWidth: t.separatorWidth,
-        borderColor: t.borderSubtle,
-        overflow: 'hidden',
-        opacity: IS_IOS && pressed ? 0.8 : 1,
-        transform: [{ scale: IS_IOS && pressed ? 0.98 : 1 }],
-      })}
-    >
-      <View>
-        <Image source={resolveDishImage(piece.image)} style={{ width: '100%', height: width * 0.92 }} resizeMode="cover" />
-        {piece.badge && piece.badge !== 'Bestseller' ? (
-          <View style={{ position: 'absolute', top: 8, left: 8 }}>
-            <ProductBadge label={piece.badge} tone={piece.category === 'Bundle' ? 'forest' : 'accent'} />
-          </View>
-        ) : null}
-        {onQuickAdd ? (
-          <Pressable
-            accessibilityLabel={`Quick add ${piece.name} deposit to bag`}
-            hitSlop={8}
-            onPress={() => {
-              onQuickAdd();
-            }}
-            style={({ pressed }) => ({
-              position: 'absolute',
-              right: 8,
-              bottom: 8,
-              width: 34,
-              height: 34,
-              borderRadius: 17,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: 'rgba(246,246,242,0.95)',
-              opacity: pressed ? 0.7 : 1,
-              shadowColor: '#000',
-              shadowOpacity: 0.18,
-              shadowRadius: 6,
-              shadowOffset: { width: 0, height: 2 },
-              elevation: 3,
-            })}
-          >
-            <Ionicons name="add" size={20} color="#0D241C" />
-          </Pressable>
-        ) : null}
-      </View>
-      <View style={{ padding: 10, gap: 4 }}>
-        <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 10.5, letterSpacing: 0.6, color: t.accent }}>{piece.code}</Text>
-        <Text numberOfLines={2} style={{ fontFamily: BRAND_FONTS.displaySemiBold, fontSize: 14, lineHeight: 17, color: t.textPrimary, minHeight: 34 }}>
-          {piece.name}
-        </Text>
-        <PriceTag amountUsd={piece.fullPriceUsd} compareAtUsd={piece.compareAtUsd} hub={hub} size={15} />
-        <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 11, color: t.textMuted }}>
-          {formatHubPrice(piece.depositUsd, hub)} deposit
-          {remaining !== undefined ? ` · ` : ''}
-          {remaining !== undefined ? (
-            <Text style={{ color: remaining < 120 ? t.accent : t.fresh, fontFamily: BRAND_FONTS.bodySemiBold }}>{remaining} left</Text>
+    <Animated.View style={[{ width }, animatedStyle]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${piece.name}, ${formatHubPrice(piece.fullPriceUsd, hub)}`}
+        android_ripple={IS_ANDROID ? { color: t.ripple } : undefined}
+        onPressIn={onPressIn}
+        onPressOut={onPressOut}
+        onPress={() => {
+          triggerHaptic('light');
+          onPress();
+        }}
+        style={[
+          {
+            width,
+            borderRadius: t.cardRadius,
+            backgroundColor: t.bgPaper,
+            borderWidth: 1,
+            borderColor: t.borderSubtle,
+            overflow: 'hidden',
+          },
+          getElevationStyle('raised', t.mode),
+        ]}
+      >
+        <View style={{ position: 'relative' }}>
+          <Image
+            source={resolveDishImage(piece.image)}
+            style={{ width: '100%', height: width * 0.9 }}
+            resizeMode="cover"
+          />
+          <VaGradientScrim fromOpacity={0} midOpacity={0.05} toOpacity={0.34} />
+          {onQuickAdd ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Quick add ${piece.name} deposit to bag`}
+              hitSlop={8}
+              onPress={() => {
+                triggerHaptic('light');
+                onQuickAdd();
+              }}
+              style={({ pressed }) => [
+                {
+                  position: 'absolute',
+                  right: 8,
+                  bottom: 8,
+                  width: 36,
+                  height: 36,
+                  borderRadius: 18,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: t.bgPaper,
+                  borderWidth: 1,
+                  borderColor: t.borderSubtle,
+                  opacity: pressed ? 0.78 : 1,
+                },
+                getElevationStyle('raised', t.mode),
+              ]}
+            >
+              <Ionicons name="add" size={20} color={t.textPrimary} />
+            </Pressable>
           ) : null}
-        </Text>
-      </View>
-    </Pressable>
+        </View>
+        <View style={{ padding: 12, gap: 4 }}>
+          <VaText
+            role="caption"
+            tone="clay"
+            style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
+            numberOfLines={1}
+          >
+            {piece.code}
+            {piece.badge && piece.badge !== 'Bestseller' ? ` · ${piece.badge}` : ''}
+          </VaText>
+          <VaText
+            role="label"
+            tone="primary"
+            numberOfLines={2}
+            style={{ fontFamily: BRAND_FONTS.displaySemiBold, minHeight: 36 }}
+          >
+            {piece.name}
+          </VaText>
+          <PriceTag amountUsd={piece.fullPriceUsd} compareAtUsd={piece.compareAtUsd} hub={hub} size={15} />
+          <VaText role="caption" tone="muted">
+            {formatHubPrice(piece.depositUsd, hub)} deposit
+            {remaining !== undefined ? ' · ' : ''}
+            {remaining !== undefined ? (
+              <Text
+                style={{
+                  color: remaining < 120 ? t.accent : t.fresh,
+                  fontFamily: BRAND_FONTS.bodySemiBold,
+                }}
+              >
+                {remaining} left
+              </Text>
+            ) : null}
+          </VaText>
+        </View>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -244,7 +340,7 @@ export function Disclosure({
 }) {
   const t = useVaDunuTheme();
   return (
-    <View style={{ borderBottomWidth: t.separatorWidth, borderBottomColor: t.borderStrong }}>
+    <View style={{ borderBottomWidth: Math.max(t.separatorWidth, 1), borderBottomColor: t.borderHairline }}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -253,10 +349,18 @@ export function Disclosure({
           triggerHaptic('light');
           onToggle();
         }}
-        style={{ minHeight: t.minTapHeight + 6, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}
+        style={{
+          minHeight: t.minTapHeight + 6,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          paddingVertical: 10,
+        }}
       >
         <Ionicons name={icon} size={19} color={t.textPrimary} />
-        <Text style={{ flex: 1, fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 15, color: t.textPrimary }}>{title}</Text>
+        <VaText role="bodyStrong" tone="primary" style={{ flex: 1 }}>
+          {title}
+        </VaText>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={t.textMuted} />
       </Pressable>
       {open ? <View style={{ paddingBottom: 14, gap: 8 }}>{children}</View> : null}

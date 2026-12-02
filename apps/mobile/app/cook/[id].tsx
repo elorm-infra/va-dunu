@@ -19,11 +19,15 @@ import {
 } from '@va-dunu/core';
 import {
   AdaptiveButton,
+  AsankaGroovePattern,
+  VaCulinaryProgressBar,
+  VaText,
   sharedNativeStyles,
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
 import { useAppState } from '@/src/state/AppStateContext';
-import { BRAND_FONTS, useVaDunuTheme } from '@/src/theme/tokens';
+import { useReducedMotion } from '@/src/theme/motion';
+import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 export default function FullScreenCookOSScreen() {
   // Keep phone screen awake while hands are busy at the stove
@@ -131,38 +135,43 @@ export default function FullScreenCookOSScreen() {
   }, [timerRunning, timerSec, currentStep.title]);
 
   const guide = currentStep.sensoryGuide && SENSORY_GUIDES[currentStep.sensoryGuide];
-  const activeSwatch = selection?.step === stepIdx ? guide?.swatches.find(sw => sw.id === selection.id) : undefined;
+  const activeSwatch = selection?.step === stepIdx ? guide?.swatches.find((sw) => sw.id === selection.id) : undefined;
 
   const ringRadius = 46;
   const ringCirc = 2 * Math.PI * ringRadius;
   const ringOffset = timerTotal > 0 ? ringCirc * (1 - timerSec / timerTotal) : 0;
-  const progressPct = ((stepIdx + 1) / steps.length) * 100;
+  const progressFraction = (stepIdx + 1) / Math.max(1, steps.length);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.bgForest }}>
-      {/* Instinctive Workout-Style Top Controls: Always know how to operate & leave */}
+      <AsankaGroovePattern opacity={0.05} align="right" />
+
+      {/* Stove-Ready Top Controls: Always know how to operate & leave */}
       <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          paddingHorizontal: 16,
-          paddingVertical: 12,
+          paddingHorizontal: f.space.lg,
+          paddingVertical: f.space.md,
           borderBottomWidth: 1,
           borderBottomColor: t.borderOnForest,
         }}
       >
         <View style={{ flex: 1, paddingRight: 10 }}>
-          <Text numberOfLines={1} style={{ fontFamily: BRAND_FONTS.displaySemiBold, fontSize: 16.5, color: '#F6F6F2' }}>
+          <VaText role="bodyStrong" tone="onForest" numberOfLines={1} style={{ fontFamily: BRAND_FONTS.displaySemiBold }}>
             {recipe.title}
-          </Text>
-          <Text style={[{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textOnForestMuted }, sharedNativeStyles.tabular]}>
+          </VaText>
+          <VaText role="caption" tone="onForestMuted" tabular>
             Step {stepIdx + 1} of {steps.length} · {guests} guests · Screen awake
-          </Text>
+          </VaText>
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Toggle voice guide"
+            accessibilityState={{ selected: voiceOn }}
             onPress={() => {
               triggerHaptic('light');
               const next = !voiceOn;
@@ -172,116 +181,173 @@ export default function FullScreenCookOSScreen() {
               }
             }}
             style={{
-              padding: 9,
+              minWidth: 40,
+              minHeight: 40,
+              alignItems: 'center',
+              justifyContent: 'center',
               borderRadius: 10,
               backgroundColor: voiceOn ? t.accent : t.bgForestElevated,
+              borderWidth: 1,
+              borderColor: voiceOn ? t.accent : t.borderOnForest,
             }}
-            accessibilityLabel="Toggle voice guide"
           >
-            <Ionicons name={voiceOn ? 'volume-high' : 'volume-mute'} size={18} color="#FFFFFF" />
+            <Ionicons
+              name={voiceOn ? 'volume-high' : 'volume-mute'}
+              size={18}
+              color={voiceOn ? t.accentInk : t.textOnForest}
+            />
           </Pressable>
 
           <Pressable
+            accessibilityRole="button"
             onPress={() => {
               triggerHaptic('light');
               Speech.stop();
               router.back();
             }}
             style={{
-              paddingHorizontal: 12,
-              paddingVertical: 8,
+              minHeight: 40,
+              justifyContent: 'center',
+              paddingHorizontal: 14,
               borderRadius: 10,
               backgroundColor: t.bgForestElevated,
               borderWidth: 1,
               borderColor: t.borderOnForest,
             }}
           >
-            <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13.5, color: '#F6F6F2' }}>
+            <VaText role="label" tone="onForest">
               Done
-            </Text>
+            </VaText>
           </Pressable>
         </View>
       </View>
 
-      {/* Progress Bar */}
-      <View style={{ height: 4, backgroundColor: 'rgba(246,246,242,0.14)' }}>
-        <View style={{ height: '100%', width: `${progressPct}%`, backgroundColor: t.accent }} />
+      {/* Glowing Ember Progress Track */}
+      <View style={{ paddingHorizontal: f.space.lg, paddingTop: 10 }}>
+        <VaCulinaryProgressBar
+          forest
+          progress={progressFraction}
+          accessibilityLabel={`Step ${stepIdx + 1} of ${steps.length}`}
+        />
       </View>
 
       {/* Quick Overlay Drawer Toggles (Ingredients / Pot Rescue) */}
-      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 12 }}>
+      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: f.space.lg, paddingTop: 10 }}>
         <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ selected: panel === 'ingredients' }}
           onPress={() => {
             triggerHaptic('light');
             setPanel((p) => (p === 'ingredients' ? 'none' : 'ingredients'));
           }}
           style={{
             flex: 1,
+            minHeight: 40,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
             gap: 6,
-            paddingVertical: 9,
+            paddingVertical: 8,
             borderRadius: 10,
             backgroundColor: panel === 'ingredients' ? t.accent : t.bgForestElevated,
+            borderWidth: 1,
+            borderColor: panel === 'ingredients' ? t.accent : t.borderOnForest,
           }}
         >
-          <Ionicons name="list" size={15} color="#FFFFFF" />
-          <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: '#FFFFFF' }}>
+          <Ionicons
+            name="list"
+            size={16}
+            color={panel === 'ingredients' ? t.accentInk : t.textOnForest}
+          />
+          <VaText role="caption" tone={panel === 'ingredients' ? 'accentInk' : 'onForest'} style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
             Ingredients
-          </Text>
+          </VaText>
         </Pressable>
 
         <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ selected: panel === 'rescue' }}
           onPress={() => {
             triggerHaptic('light');
             setPanel((p) => (p === 'rescue' ? 'none' : 'rescue'));
           }}
           style={{
             flex: 1,
+            minHeight: 40,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
             gap: 6,
-            paddingVertical: 9,
+            paddingVertical: 8,
             borderRadius: 10,
             backgroundColor: panel === 'rescue' ? t.accent : t.bgForestElevated,
+            borderWidth: 1,
+            borderColor: panel === 'rescue' ? t.accent : t.borderOnForest,
           }}
         >
-          <Ionicons name="warning-outline" size={15} color="#FFFFFF" />
-          <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: '#FFFFFF' }}>
+          <Ionicons
+            name="warning-outline"
+            size={16}
+            color={panel === 'rescue' ? t.accentInk : t.textOnForest}
+          />
+          <VaText role="caption" tone={panel === 'rescue' ? 'accentInk' : 'onForest'} style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
             Pot rescue
-          </Text>
+          </VaText>
         </Pressable>
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 32 }}>
         {panel === 'ingredients' && (
-          <View style={{ padding: 14, borderRadius: 12, backgroundColor: t.bgForestElevated, gap: 6 }}>
-            <Text style={{ fontFamily: BRAND_FONTS.displaySemiBold, fontSize: 15, color: '#F39A82' }}>
+          <View
+            style={{
+              padding: 14,
+              borderRadius: 12,
+              backgroundColor: t.bgForestElevated,
+              borderWidth: 1,
+              borderColor: t.borderOnForest,
+              gap: 6,
+            }}
+          >
+            <VaText role="label" tone="accentOnForest">
               Scaled for {guests} guests
-            </Text>
-            {isKit && recipe.kitMode ? [...recipe.kitMode.includedInBox, ...recipe.kitMode.freshItemsNeeded].map(item => (
-              <Text key={item} style={{ color: t.textOnForest }}>• {item}</Text>
-            )) : recipe.ingredients.map((ing) => (
-              <Text key={ing.name} style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13.5, color: '#F6F6F2' }}>
-                •{' '}
-                {hub.defaultUnit === 'us'
-                  ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
-                  : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale)}{' '}
-                {ing.name}
-              </Text>
-            ))}
+            </VaText>
+            {isKit && recipe.kitMode
+              ? [...recipe.kitMode.includedInBox, ...recipe.kitMode.freshItemsNeeded].map((item) => (
+                  <VaText key={item} role="small" tone="onForest">
+                    • {item}
+                  </VaText>
+                ))
+              : recipe.ingredients.map((ing) => (
+                  <VaText key={ing.name} role="small" tone="onForest">
+                    •{' '}
+                    {hub.defaultUnit === 'us'
+                      ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
+                      : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale)}{' '}
+                    {ing.name}
+                  </VaText>
+                ))}
           </View>
         )}
 
         {panel === 'rescue' && (
-          <View style={{ padding: 14, borderRadius: 12, backgroundColor: t.bgForestElevated, gap: 8 }}>
-            <Text style={{ fontFamily: BRAND_FONTS.displaySemiBold, fontSize: 15, color: '#F39A82' }}>
+          <View
+            style={{
+              padding: 14,
+              borderRadius: 12,
+              backgroundColor: t.bgForestElevated,
+              borderWidth: 1,
+              borderColor: t.borderOnForest,
+              gap: 8,
+            }}
+          >
+            <VaText role="label" tone="accentOnForest">
               Instant pot rescue matrix
-            </Text>
+            </VaText>
             {recipe.failureModes.map((fm) => (
-              <Text key={fm.failure} style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13.5, color: '#F6F6F2', lineHeight: 19 }}>
+              <Text
+                key={fm.failure}
+                style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 14, color: t.textOnForest, lineHeight: 20 }}
+              >
                 <Text style={{ fontFamily: BRAND_FONTS.bodyBold }}>{fm.failure}: </Text>
                 {fm.countermeasure}
               </Text>
@@ -289,27 +355,27 @@ export default function FullScreenCookOSScreen() {
           </View>
         )}
 
-        {/* Active Step Hero Typography with smooth spring entrance */}
+        {/* Active Step Hero Typography with reduced-motion-aware entrance */}
         <AnimatedStepStage stepKey={stepIdx}>
-          <Text style={[{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 13.5, color: '#F39A82' }, sharedNativeStyles.tabular]}>
-            STEP {stepIdx + 1} OF {steps.length}
-          </Text>
-          <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 28, lineHeight: 33, color: '#F6F6F2', letterSpacing: -0.5 }}>
+          <VaText role="label" tone="accentOnForest" tabular>
+            Step {stepIdx + 1} of {steps.length}
+          </VaText>
+          <VaText role="heading" tone="onForest">
             {currentStep.title}
-          </Text>
-          <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 18, lineHeight: 28, color: '#F6F6F2' }}>
+          </VaText>
+          <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 18, lineHeight: 28, color: t.textOnForest }}>
             {currentStep.instruction}
           </Text>
         </AnimatedStepStage>
 
         {currentStep.checkpoint && (
-          <View style={{ paddingLeft: 14, borderLeftWidth: 3, borderLeftColor: '#45B37C' }}>
-            <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 14, color: '#45B37C' }}>
+          <View style={{ paddingLeft: 14, borderLeftWidth: 3, borderLeftColor: t.freshOnForest }}>
+            <VaText role="label" tone="freshOnForest">
               Sensory checkpoint
-            </Text>
-            <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 15, color: t.textOnForestMuted, marginTop: 2 }}>
+            </VaText>
+            <VaText role="body" tone="onForestMuted" style={{ marginTop: 2 }}>
               {currentStep.checkpoint}
-            </Text>
+            </VaText>
           </View>
         )}
 
@@ -329,12 +395,19 @@ export default function FullScreenCookOSScreen() {
           >
             <View style={{ width: 108, height: 108, alignItems: 'center', justifyContent: 'center' }}>
               <Svg width={108} height={108} viewBox="0 0 108 108">
-                <Circle cx={54} cy={54} r={ringRadius} stroke="rgba(246,246,242,0.14)" strokeWidth={6} fill="none" />
                 <Circle
                   cx={54}
                   cy={54}
                   r={ringRadius}
-                  stroke={timerSec === 0 ? '#45B37C' : t.accent}
+                  stroke={t.borderOnForest}
+                  strokeWidth={6}
+                  fill="none"
+                />
+                <Circle
+                  cx={54}
+                  cy={54}
+                  r={ringRadius}
+                  stroke={timerSec === 0 ? t.freshOnForest : t.accentOnForest}
                   strokeWidth={6}
                   strokeLinecap="round"
                   strokeDasharray={ringCirc}
@@ -346,7 +419,7 @@ export default function FullScreenCookOSScreen() {
               </Svg>
               <Text
                 style={[
-                  { position: 'absolute', fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: '#F6F6F2' },
+                  { position: 'absolute', fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: t.textOnForest },
                   sharedNativeStyles.tabular,
                 ]}
               >
@@ -355,11 +428,12 @@ export default function FullScreenCookOSScreen() {
             </View>
 
             <View style={{ flex: 1, paddingLeft: 16, gap: 10 }}>
-              <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 14, color: '#F6F6F2' }}>
+              <VaText role="label" tone="onForest">
                 {currentStep.timerLabel || `${currentStep.timerMinutes}-minute target`}
-              </Text>
+              </VaText>
               <AdaptiveButton
                 fullWidth
+                iconName={timerRunning ? 'pause' : 'play'}
                 label={timerRunning ? 'Pause timer' : 'Start timer'}
                 onPress={() => {
                   if (!timerRunning && timerSec === timerTotal) {
@@ -373,47 +447,63 @@ export default function FullScreenCookOSScreen() {
         )}
 
         {/* Ghanaian Visual Sensory Calibration Dial */}
-        {guide && <View style={{ padding: 14, borderRadius: 12, backgroundColor: t.bgForestElevated, gap: 10 }}>
-          <Text style={{ fontFamily: BRAND_FONTS.displaySemiBold, fontSize: 15, color: '#F6F6F2' }}>
-            {guide.title}
-          </Text>
-          <Text style={{ color: t.textOnForestMuted }}>{guide.subtitle}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {guide.swatches.map((sw) => {
-              const active = sw.id === activeSwatch?.id;
-              return (
-                <Pressable
-                  key={sw.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => {
-                    triggerHaptic('light');
-                    setSelection({ step: stepIdx, id: sw.id });
-                  }}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 6,
-                    paddingHorizontal: 10,
-                    paddingVertical: 7,
-                    borderRadius: 8,
-                    borderWidth: 1,
-                    borderColor: active ? '#F39A82' : t.borderOnForest,
-                    backgroundColor: active ? 'rgba(212,62,28,0.22)' : 'transparent',
-                  }}
-                >
-                  <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: sw.color }} />
-                  <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12.5, color: '#F6F6F2' }}>
-                    {sw.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
+        {guide && (
+          <View
+            style={{
+              padding: 14,
+              borderRadius: 12,
+              backgroundColor: t.bgForestElevated,
+              borderWidth: 1,
+              borderColor: t.borderOnForest,
+              gap: 10,
+            }}
+          >
+            <VaText role="bodyStrong" tone="onForest" style={{ fontFamily: BRAND_FONTS.displaySemiBold }}>
+              {guide.title}
+            </VaText>
+            <VaText role="small" tone="onForestMuted">
+              {guide.subtitle}
+            </VaText>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {guide.swatches.map((sw) => {
+                const active = sw.id === activeSwatch?.id;
+                return (
+                  <Pressable
+                    key={sw.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    onPress={() => {
+                      triggerHaptic('light');
+                      setSelection({ step: stepIdx, id: sw.id });
+                    }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 7,
+                      minHeight: 38,
+                      paddingHorizontal: 11,
+                      paddingVertical: 7,
+                      borderRadius: 9,
+                      borderWidth: 1,
+                      borderColor: active ? t.accentOnForest : t.borderOnForest,
+                      backgroundColor: active ? t.accentSoft : 'transparent',
+                    }}
+                  >
+                    <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: sw.color }} />
+                    <VaText role="caption" tone="onForest" style={{ fontFamily: BRAND_FONTS.bodyMedium }}>
+                      {sw.label}
+                    </VaText>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {activeSwatch && (
+              <VaText role="small" tone="onForestMuted" accessibilityLiveRegion="polite">
+                {activeSwatch.status}. {activeSwatch.guidance}
+              </VaText>
+            )}
           </View>
-          {activeSwatch && <Text accessibilityLiveRegion="polite" style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13.5, color: t.textOnForestMuted, lineHeight: 19 }}>
-            {activeSwatch.status}. {activeSwatch.guidance}
-          </Text>}
-        </View>}
+        )}
       </ScrollView>
 
       {/* Bottom Thumb-Zone Step Navigation */}
@@ -421,7 +511,7 @@ export default function FullScreenCookOSScreen() {
         style={{
           flexDirection: 'row',
           gap: 12,
-          paddingHorizontal: 16,
+          paddingHorizontal: f.space.lg,
           paddingVertical: 14,
           borderTopWidth: 1,
           borderTopColor: t.borderOnForest,
@@ -437,6 +527,7 @@ export default function FullScreenCookOSScreen() {
         />
         <AdaptiveButton
           label={stepIdx < steps.length - 1 ? 'Next step' : 'Finish dish'}
+          trailingIconName={stepIdx < steps.length - 1 ? 'arrow-forward' : 'checkmark'}
           onPress={() => {
             if (stepIdx < steps.length - 1) {
               setStepIdx((i) => i + 1);
@@ -455,6 +546,7 @@ export default function FullScreenCookOSScreen() {
 }
 
 function AnimatedStepStage({ stepKey, children }: { stepKey: number; children: React.ReactNode }) {
+  const reducedMotion = useReducedMotion();
   const opacity = useRef(new Animated.Value(1)).current;
   const translateX = useRef(new Animated.Value(0)).current;
   const prevKey = useRef(stepKey);
@@ -463,23 +555,28 @@ function AnimatedStepStage({ stepKey, children }: { stepKey: number; children: R
     if (prevKey.current === stepKey) return;
     const dir = stepKey > prevKey.current ? 1 : -1;
     prevKey.current = stepKey;
+    if (reducedMotion) {
+      opacity.setValue(1);
+      translateX.setValue(0);
+      return;
+    }
     opacity.setValue(0.15);
     translateX.setValue(dir * 22);
     Animated.parallel([
       Animated.timing(opacity, {
         toValue: 1,
-        duration: 240,
+        duration: f.motion.base,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: Platform.OS !== 'web',
       }),
       Animated.timing(translateX, {
         toValue: 0,
-        duration: 260,
+        duration: f.motion.base,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: Platform.OS !== 'web',
       }),
     ]).start();
-  }, [stepKey, opacity, translateX]);
+  }, [stepKey, reducedMotion, opacity, translateX]);
 
   return (
     <Animated.View style={{ gap: 10, opacity, transform: [{ translateX }] }}>
@@ -487,4 +584,3 @@ function AnimatedStepStage({ stepKey, children }: { stepKey: number; children: R
     </Animated.View>
   );
 }
-

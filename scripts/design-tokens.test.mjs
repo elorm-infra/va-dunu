@@ -1,23 +1,137 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { designPalettes,designFoundations as f,cssColorNames } from '../packages/core/src/design/tokens.ts';
-function luminance(hex){
-  const [r,g,b]=hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
-  return .2126*r+.7152*g+.0722*b;
+import {
+  designPalettes,
+  designFoundations as f,
+  cssColorNames,
+} from '../packages/core/src/design/tokens.ts';
+
+function parseRgb(color) {
+  if (color.startsWith('#')) {
+    const [r, g, b] = color.slice(1).match(/../g).map((x) => parseInt(x, 16));
+    return { r, g, b, a: 1 };
+  }
+  const match = color.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+  if (!match) throw new Error(`Unsupported color format: ${color}`);
+  return {
+    r: Number(match[1]),
+    g: Number(match[2]),
+    b: Number(match[3]),
+    a: match[4] !== undefined ? Number(match[4]) : 1,
+  };
 }
-function contrast(a,b){const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
-test('semantic text and action pairs meet 4.5:1 contrast in both modes',()=>{
-  for(const [mode,p] of Object.entries(designPalettes)){
-    for(const [foreground,background] of [['textPrimary','bgPage'],['textMuted','bgPage'],['textPrimary','bgSurface'],['textMuted','bgSurface'],['accentInk','accent'],['accentInk','accentHover'],['accent','bgPage'],['accent','bgSurface'],['textOnForest','bgForest'],['textOnForestMuted','bgForest'],['accentOnForest','bgForest'],['fresh','bgPage'],['fresh','bgSurface'],['danger','bgSurface'],['fire','bgSurface']]){
-      assert.ok(contrast(p[foreground],p[background])>=4.5,mode+': '+foreground+' on '+background+' = '+contrast(p[foreground],p[background]));
+
+function compositeOver(fgColor, bgColor) {
+  const fg = parseRgb(fgColor);
+  const bg = parseRgb(bgColor);
+  const a = fg.a;
+  return {
+    r: Math.round(fg.r * a + bg.r * (1 - a)),
+    g: Math.round(fg.g * a + bg.g * (1 - a)),
+    b: Math.round(fg.b * a + bg.b * (1 - a)),
+    a: 1,
+  };
+}
+
+function relativeLuminance(rgb) {
+  const [r, g, b] = [rgb.r, rgb.g, rgb.b]
+    .map((x) => x / 255)
+    .map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatio(fgColor, bgColor, backdrop = '#FFFFFF') {
+  const bg = bgColor.startsWith('rgba') ? compositeOver(bgColor, backdrop) : parseRgb(bgColor);
+  const fg = fgColor.startsWith('rgba') ? compositeOver(fgColor, bgColor) : parseRgb(fgColor);
+  const x = relativeLuminance(fg);
+  const y = relativeLuminance(bg);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+test('semantic text, action, and tinted status pairs meet 4.5:1 WCAG AA contrast in both modes', () => {
+  const solidPairs = [
+    ['textPrimary', 'bgPage'],
+    ['textMuted', 'bgPage'],
+    ['textPrimary', 'bgSurface'],
+    ['textMuted', 'bgSurface'],
+    ['textPrimary', 'bgPaper'],
+    ['textMuted', 'bgPaper'],
+    ['textPrimary', 'surfaceTinted'],
+    ['textMuted', 'surfaceTinted'],
+    ['accentInk', 'accent'],
+    ['accentInk', 'accentHover'],
+    ['accent', 'bgPage'],
+    ['accent', 'bgSurface'],
+    ['textOnForest', 'bgForest'],
+    ['textOnForestMuted', 'bgForest'],
+    ['accentOnForest', 'bgForest'],
+    ['freshOnForest', 'bgForest'],
+    ['fresh', 'bgPage'],
+    ['fresh', 'bgSurface'],
+    ['danger', 'bgSurface'],
+    ['fire', 'bgSurface'],
+    ['clay', 'bgPage'],
+    ['clay', 'bgSurface'],
+    ['gold', 'bgPage'],
+    ['gold', 'bgSurface'],
+  ];
+
+  const tintedPairs = [
+    ['fresh', 'freshSoft'],
+    ['fire', 'fireSoft'],
+    ['danger', 'dangerSoft'],
+    ['clay', 'claySoft'],
+    ['gold', 'goldSoft'],
+  ];
+
+  for (const [mode, p] of Object.entries(designPalettes)) {
+    for (const [foreground, background] of solidPairs) {
+      const ratio = contrastRatio(p[foreground], p[background]);
+      assert.ok(ratio >= 4.5, `${mode}: ${foreground} on ${background} = ${ratio.toFixed(2)}`);
     }
-    assert.deepEqual(Object.keys(p).sort(),Object.keys(cssColorNames).sort());
+    for (const [foreground, softBg] of tintedPairs) {
+      const ratio = contrastRatio(p[foreground], p[softBg], p.bgSurface);
+      assert.ok(ratio >= 4.5, `${mode}: ${foreground} on ${softBg} over bgSurface = ${ratio.toFixed(2)}`);
+    }
+    assert.deepEqual(Object.keys(p).sort(), Object.keys(cssColorNames).sort());
   }
 });
-test('native touch targets, scale and motion are bounded',()=>{
-  assert.ok(f.geometry.ios.minTapHeight>=44);
-  assert.ok(f.geometry.android.minTapHeight>=48);
-  assert.ok(f.geometry.web.minTapHeight>=44);
-  assert.ok(f.type.body>=16);
-  assert.ok(f.motion.fast<=f.motion.base);
+
+test('native touch targets, typography ramp, elevation ladder, and motion bounds are enforced', () => {
+  assert.ok(f.geometry.ios.minTapHeight >= 44);
+  assert.ok(f.geometry.android.minTapHeight >= 48);
+  assert.ok(f.geometry.web.minTapHeight >= 44);
+  assert.ok(f.type.body >= 16);
+  assert.ok(f.motion.fast <= f.motion.base);
+  assert.ok(f.motion.base <= f.motion.slow);
+  assert.ok(f.motion.pressScale > 0.9 && f.motion.pressScale < 1);
+
+  for (const [role, spec] of Object.entries(f.typography)) {
+    assert.ok(spec.size >= 13, `Typography role ${role} must be >= 13px (got ${spec.size})`);
+    assert.ok(spec.lineHeight >= spec.size, `Typography role ${role} lineHeight must be >= size`);
+  }
+
+  for (const level of ['flat', 'raised', 'floating', 'sheet']) {
+    assert.ok(f.elevation[level], `Missing elevation tier: ${level}`);
+  }
+});
+
+test('shared native design-system components use semantic tokens instead of hard-coded hex colors', () => {
+  const guardedFiles = [
+    'apps/mobile/src/components/NativePrimitives.tsx',
+    'apps/mobile/src/components/NativePatterns.tsx',
+    'apps/mobile/src/components/ForgeCommerce.tsx',
+  ];
+  for (const file of guardedFiles) {
+    const src = readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+    const hexMatches = src.match(/#[0-9A-Fa-f]{3,8}\b/g) || [];
+    assert.equal(
+      hexMatches.length,
+      0,
+      `Hard-coded hex color(s) found in ${file}: ${hexMatches.join(', ')}`
+    );
+  }
 });
