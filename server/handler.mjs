@@ -49,10 +49,10 @@ function readBody(req) {
   });
 }
 
-function createStripeSplitReference(prefix, totalUsd, hubId, env) {
+function createStripeSplitReference(prefix, totalUsd, hubId) {
   const token = crypto.randomBytes(6).toString('hex');
   return {
-    stripeMode: env.STRIPE_SECRET_KEY ? 'live' : 'connect_test_mode',
+    stripeMode: 'connect_test_mode',
     stripeIntentId: `pi_${prefix}_${hubId}_${token}`,
     stripeTransferGroup: `grp_vadunu_${token}`,
     amountCents: Math.round(totalUsd * 100),
@@ -61,7 +61,10 @@ function createStripeSplitReference(prefix, totalUsd, hubId, env) {
 
 export async function handleApiRequest(req, res, options = {}) {
   const env = options.env || process.env;
-  const STRIPE_SECRET_KEY = env.STRIPE_SECRET_KEY || '';
+  // Existing transactional endpoints are prototype-only until authorization and payment integration ship.
+  const localDemo = env.VA_DUNU_ENABLE_LOCAL_DEMO_API === 'true' &&
+    env.NODE_ENV !== 'production' && !env.VERCEL && !env.VERCEL_ENV && !env.VERCEL_URL &&
+    !env.SUPABASE_URL && !env.SUPABASE_SERVICE_ROLE_KEY && !env.STRIPE_SECRET_KEY;
   const INSTACART_API_KEY = env.INSTACART_API_KEY || '';
   const INSTACART_API_BASE = env.INSTACART_API_BASE || 'https://connect.instacart.com';
   const PUBLIC_SITE_URL = (
@@ -84,6 +87,13 @@ export async function handleApiRequest(req, res, options = {}) {
     ? parsedUrl.pathname
     : `/api${parsedUrl.pathname.startsWith('/') ? '' : '/'}${parsedUrl.pathname}`;
 
+  if (!localDemo) {
+    if (req.method === 'GET' && pathname === '/api/health') {
+      return sendJson(res, 200, { status: 'ok', service: 'va-dunu-api', engine: 'disabled', stripeConnectMode: 'disabled', commerceEnabled: false });
+    }
+    return sendJson(res, 503, { error: 'Prototype API unavailable. Live commerce has not been enabled.', code: 'COMMERCE_DISABLED' });
+  }
+
   try {
     const store = options.store || (await getStore(env));
 
@@ -94,7 +104,9 @@ export async function handleApiRequest(req, res, options = {}) {
         status: 'ok',
         service: 'va-dunu-api',
         engine: store.engine,
-        stripeConnectMode: STRIPE_SECRET_KEY ? 'live' : 'connect_test_mode',
+        stripeConnectMode: 'connect_test_mode',
+        commerceEnabled: false,
+        demoMode: true,
         instacartIdpMode: INSTACART_API_KEY ? 'live_idp' : 'idp_sandbox_ready',
         ordersCount: counts.ordersCount,
         preordersCount: counts.preordersCount,
@@ -141,7 +153,7 @@ export async function handleApiRequest(req, res, options = {}) {
         return sendJson(res, 400, { error: 'Valid cookware SKU and email address are required.' });
       }
 
-      const stripeRef = createStripeSplitReference('forge', 0, hubId, env);
+      const stripeRef = createStripeSplitReference('forge', 0, hubId);
       const { reservation, batch } = await store.reserveForgePreorder({
         sku,
         finish,
@@ -199,7 +211,7 @@ export async function handleApiRequest(req, res, options = {}) {
         }
       }
 
-      const stripeRef = createStripeSplitReference('ord', totalUsd, hubId, env);
+      const stripeRef = createStripeSplitReference('ord', totalUsd, hubId);
       const orderId = `VD-${hubId.toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
       const now = new Date().toISOString();
 

@@ -1,3 +1,4 @@
+import { showCommercePreviewNotice } from '@/src/components/commercePreview';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Image,
@@ -15,14 +16,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Line, Path, Rect } from 'react-native-svg';
 import {
-  fetchForgeBatchStats,
   FORGE_FREE_SHIPPING_THRESHOLD_USD,
   FORGE_HARDWARE,
   forgePieceBySku,
   forgeSavingsUsd,
   formatHubPrice,
   submitForgePreorder,
-  type ForgeBatchStatus,
   type ForgeReservationResult,
 } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
@@ -38,7 +37,6 @@ import {
   ForgeProductCard,
   PriceTag,
   ProductBadge,
-  StarRating,
   TrustStrip,
 } from '@/src/components/ForgeCommerce';
 import { useAppState } from '@/src/state/AppStateContext';
@@ -57,7 +55,6 @@ export default function ForgeProductDetailScreen() {
   const piece = forgePieceBySku(String(sku || 'FORGE-01')) || FORGE_HARDWARE[0];
   const galleryWidth = Math.min(width, MAX_CONTENT_WIDTH);
 
-  const [batches, setBatches] = useState<ForgeBatchStatus[]>([]);
   const [galleryIndex, setGalleryIndex] = useState(0);
   const [finish, setFinish] = useState(piece.finishes[0].name);
   const [plan, setPlan] = useState<'deposit' | 'full'>('deposit');
@@ -78,16 +75,6 @@ export default function ForgeProductDetailScreen() {
     setAddedFeedback(false);
     galleryRef.current?.scrollTo({ x: 0, animated: false });
   }, [piece.sku]);
-
-  useEffect(() => {
-    void fetchForgeBatchStats().then(({ batches: b }) => setBatches(b));
-  }, []);
-
-  const liveBatch = batches.find((b) => b.sku === piece.sku);
-  const reserved = liveBatch?.reserved_count ?? 211;
-  const total = liveBatch?.total_allocation ?? 350;
-  const remaining = Math.max(0, total - reserved);
-  const pct = Math.min(100, Math.round((reserved / total) * 100));
 
   const unitUsd = plan === 'full' ? piece.fullPriceUsd : piece.depositUsd;
   const lineTotalUsd = unitUsd * qty;
@@ -123,7 +110,7 @@ export default function ForgeProductDetailScreen() {
     if (!email.includes('@')) return;
     setSubmitting(true);
     try {
-      const { reservation, batches: nextBatches } = await submitForgePreorder({
+      const { reservation } = await submitForgePreorder({
         sku: piece.sku,
         finish,
         paymentPlan: plan,
@@ -134,8 +121,9 @@ export default function ForgeProductDetailScreen() {
         city: hub.cities[0] || hub.name,
       });
       triggerHaptic('success');
-      setBatches(nextBatches);
       setCert(reservation);
+    } catch {
+      showCommercePreviewNotice();
     } finally {
       setSubmitting(false);
     }
@@ -185,7 +173,7 @@ export default function ForgeProductDetailScreen() {
             ))}
           </ScrollView>
 
-          {piece.badge ? (
+          {piece.badge && piece.badge !== 'Bestseller' ? (
             <View style={{ position: 'absolute', top: 14, left: 16 }}>
               <ProductBadge label={piece.badge} tone={piece.category === 'Bundle' ? 'forest' : 'accent'} />
             </View>
@@ -241,7 +229,6 @@ export default function ForgeProductDetailScreen() {
               {piece.name}
             </Text>
 
-            <StarRating rating={piece.rating} count={piece.reviewCount} size={13} />
 
             <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 2 }}>
               <PriceTag
@@ -260,23 +247,17 @@ export default function ForgeProductDetailScreen() {
             </Text>
           </View>
 
-          {/* Live Batch #001 scarcity card */}
+          {/* Collection preview; availability is not substantiated */}
           <AdaptiveCard forest style={{ gap: 8, paddingVertical: 14 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: '#F6F6F2' }}>
-                Founding Batch #001
+                Forge collection preview
               </Text>
-              <Text style={[{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12.5, color: '#F39A82' }, sharedNativeStyles.tabular]}>
-                Only {remaining} of {total} left ({pct}% claimed)
-              </Text>
-            </View>
-            <View style={{ height: 6, borderRadius: 4, backgroundColor: 'rgba(246,246,242,0.16)', overflow: 'hidden' }}>
-              <View style={{ width: `${pct}%`, height: '100%', backgroundColor: t.accent }} />
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Ionicons name="sparkles-outline" size={14} color="#45B37C" />
               <Text style={{ flex: 1, fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12, color: t.textOnForestMuted }}>
-                {piece.founderBonus}
+                Availability and product specifications are subject to confirmation.
               </Text>
             </View>
           </AdaptiveCard>
@@ -570,40 +551,6 @@ export default function ForgeProductDetailScreen() {
           </View>
 
           <TrustStrip hub={hub} />
-
-          {/* Verified Reviews */}
-          <View style={{ gap: 10 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 20, color: t.textPrimary }}>
-                Reviews
-              </Text>
-              <StarRating rating={piece.rating} count={piece.reviewCount} size={13} />
-            </View>
-            {piece.reviews.map((rev, i) => (
-              <AdaptiveCard key={`${rev.name}-${i}`} style={{ gap: 6 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <StarRating rating={rev.rating} size={12} />
-                  {rev.verified ? (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                      <Ionicons name="checkmark-circle" size={13} color={t.fresh} />
-                      <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 11.5, color: t.fresh }}>
-                        Verified founder
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
-                <Text style={{ fontFamily: BRAND_FONTS.displaySemiBold, fontSize: 15, color: t.textPrimary }}>
-                  {rev.title}
-                </Text>
-                <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13.5, lineHeight: 20, color: t.textMuted }}>
-                  “{rev.quote}”
-                </Text>
-                <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 12, color: t.textPrimary }}>
-                  {rev.name} · {rev.city}
-                </Text>
-              </AdaptiveCard>
-            ))}
-          </View>
 
           {/* Pairs well with */}
           {pairedPieces.length > 0 ? (

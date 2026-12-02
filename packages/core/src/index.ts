@@ -15,3 +15,5 @@ export * from './utils/orchestrator';
 export * from './utils/dinnerClock';
 export * from './services/api';
 export * from './data/sensoryGuides';
+
+export * from './hosting/preview';

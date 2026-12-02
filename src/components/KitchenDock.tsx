@@ -108,6 +108,8 @@ export function KitchenDock({
         onClearCart();
         onOrderPlaced?.(confirmation);
       }
+    } catch {
+      window.alert('Va Dunu is in preview. This action is not available yet; nothing was submitted or charged.');
     } finally {
       setCheckingOut(false);
     }
