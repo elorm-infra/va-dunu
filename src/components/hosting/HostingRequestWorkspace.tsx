@@ -1,17 +1,20 @@
+import type { HostingBusinessCard,HostingPage,HostingRequestSummary } from '../../../packages/core/src/hosting/directory';
 import { useRef,useState } from 'react';
 import type { HostingRequest } from '../../../packages/core/src/hosting/request';
 import { HostingClientError } from '../../../packages/core/src/hosting/client';
 import type { HostingClient,HostingClientAction } from '../../../packages/core/src/hosting/client';
 
-type Props={role:'host'|'cook';client:HostingClient;businessId:string;initialRequestId?:string;onRequestCreated?:(id:string)=>void};
+type Props={role:'host'|'cook';client:HostingClient};
 const dollars=(cents:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
 const panel={border:'1px solid #d2ddd4',borderRadius:16,padding:20,display:'grid',gap:12};
 const control={font:'inherit',padding:'10px 12px',border:'1px solid #b7c6ba',borderRadius:8,width:'100%',boxSizing:'border-box' as const};
 const button={...control,background:'#153b29',color:'#fff',cursor:'pointer',fontWeight:600};
 const field={display:'grid',gap:5,fontWeight:600};
 
-export function HostingRequestWorkspace({role,client,businessId,initialRequestId='',onRequestCreated}:Props){
-  const [reference,setReference]=useState(initialRequestId);
+export function HostingRequestWorkspace({role,client}:Props){
+  const [directory,setDirectory]=useState<HostingPage<HostingBusinessCard>|null>(null);
+  const [inbox,setInbox]=useState<HostingPage<HostingRequestSummary>|null>(null);
+  const [selected,setSelected]=useState<HostingBusinessCard|null>(null);
   const [request,setRequest]=useState<HostingRequest|null>(null);
   const [city,setCity]=useState('Washington DC');
   const [guests,setGuests]=useState(24);
@@ -34,14 +37,13 @@ export function HostingRequestWorkspace({role,client,businessId,initialRequestId
     if(mutation)pending.current=task;
     try{
       const next=await task();
-      setRequest(next);setReference(next.id);setRetryable(false);setRefreshNeeded(false);pending.current=null;
-      onRequestCreated?.(next.id);
+      setRequest(next);setInbox(null);setRetryable(false);setRefreshNeeded(false);pending.current=null;
     }catch(e){
       const status=e instanceof HostingClientError?e.status:0;
       setError(e instanceof HostingClientError?e.message:'The action could not be completed.');
       const uncertain=mutation&&(status===0||status>=500);
       setRetryable(uncertain);
-      setRefreshNeeded(status===409||(!mutation&&status!==400));
+      setRefreshNeeded(status===409&&!!request);
       if(!uncertain)pending.current=null;
       if(!mutation||status===401||status===403){setRequest(null);}
     }finally{lock.current=false;setBusy(false);}
@@ -52,9 +54,27 @@ export function HostingRequestWorkspace({role,client,businessId,initialRequestId
     void run(()=>client.act(id,version,action,key),true);
   }
   function create(){
-    if(!editable)return;
-    const key=crypto.randomUUID(),input={cookId:businessId,city,guests,eventDate:date,service};
+    if(!editable||!selected)return;
+    const key=crypto.randomUUID(),input={cookId:selected.id,city,guests,eventDate:date,service};
     void run(()=>client.create(input,key),true);
+  }
+  function resetDirectory(){setDirectory(null);setSelected(null);}
+  async function browse(kind:'directory'|'inbox',cursor?:string){
+    if(lock.current||retryable)return;
+    lock.current=true;setBusy(true);setError('');
+    try{
+      if(kind==='directory'){
+        const result=await client.discover({city,guests,service,cursor});
+        setDirectory(previous=>cursor&&previous?{items:[...previous.items,...result.items],nextCursor:result.nextCursor}:result);
+        if(!cursor)setSelected(null);
+      }else{
+        const result=await client.list(role,cursor);
+        setInbox(previous=>cursor&&previous?{items:[...previous.items,...result.items],nextCursor:result.nextCursor}:result);
+      }
+    }catch(e){
+      if(kind==='directory'){setDirectory(null);setSelected(null);}else setInbox(null);
+      setError(e instanceof HostingClientError?e.message:'Unable to load results.');
+    }finally{lock.current=false;setBusy(false);}
   }
   function issueQuote(){
     if(!/^\d{1,6}(\.\d{1,2})?$/.test(price)||Number(price)<=0||!inclusions.trim()||!terms.trim()){
@@ -68,16 +88,26 @@ export function HostingRequestWorkspace({role,client,businessId,initialRequestId
     <header><p style={{color:'#53745d',margin:0,fontSize:13,fontWeight:700,letterSpacing:1}}>{role==='host'?'HOSTING':'CHEF STUDIO'}</p><h1 style={{fontSize:30,margin:'6px 0'}}>{role==='host'?'Your gathering':'Your enquiries'}</h1><p>Plan and agree a quote. No payment or booking is made here.</p></header>
     {role==='host'&&!request&&<form style={panel} onSubmit={e=>{e.preventDefault();create();}}>
       <h2 style={{margin:0,fontSize:20}}>Create a request</h2>
-      <label style={field}>City<input required style={control} value={city} onChange={e=>setCity(e.target.value)}/></label>
-      <label style={field}>Guests<input required type="number" min={1} max={500} style={control} value={guests} onChange={e=>setGuests(Number(e.target.value))}/></label>
+      <label style={field}>City<input required style={control} value={city} disabled={busy||retryable} onChange={e=>{setCity(e.target.value);resetDirectory();}}/></label>
+      <label style={field}>Guests<input required type="number" min={1} max={500} style={control} value={guests} disabled={busy||retryable} onChange={e=>{setGuests(Number(e.target.value));resetDirectory();}}/></label>
       <label style={field}>Event date<input required type="date" style={control} value={date} onChange={e=>setDate(e.target.value)}/></label>
-      <label style={field}>Service<select style={control} value={service} onChange={e=>setService(e.target.value as 'dropoff'|'livefire')}><option value="dropoff">Chef-prepared delivery</option><option value="livefire">Cook at my event</option></select></label>
-      <button style={button} disabled={!editable}>Create draft</button>
+      <label style={field}>Service<select style={control} value={service} disabled={busy||retryable} onChange={e=>{setService(e.target.value as 'dropoff'|'livefire');resetDirectory();}}><option value="dropoff">Chef-prepared delivery</option><option value="livefire">Cook at my event</option></select></label>
+      <button type="button" style={button} disabled={busy||retryable} onClick={()=>void browse('directory')}>Find eligible cooks</button>
+      {directory&&<div style={panel}><h3 style={{margin:0}}>Available profiles</h3><p>Matching service and capacity, not a guarantee of availability on your date.</p>
+        {!directory.items.length&&<p>No matching profiles yet.</p>}
+        {directory.items.map(b=><button type="button" key={b.id} aria-pressed={selected?.id===b.id} style={{...control,textAlign:'left',background:selected?.id===b.id?'#dfece0':'#fff'}} disabled={busy||retryable} onClick={()=>setSelected(b)}><strong>{b.displayName}</strong><br/>{b.city} · Up to {b.capacity} guests</button>)}
+        {directory.nextCursor&&<button type="button" style={control} disabled={busy||retryable} onClick={()=>void browse('directory',directory.nextCursor??undefined)}>More cooks</button>}
+      </div>}
+      <button style={button} disabled={!editable||!selected}>Create draft{selected?' with '+selected.displayName:''}</button>
     </form>}
-    <form style={panel} onSubmit={e=>{e.preventDefault();const id=reference.trim();void run(()=>client.read(id),false);}}>
-      <label style={field}>Request reference<input required style={control} value={reference} onChange={e=>setReference(e.target.value)} disabled={busy||retryable}/></label>
-      <button style={button} disabled={busy||retryable}>Open / refresh request</button>
-    </form>
+    <section style={panel}>
+      <h2 style={{margin:0,fontSize:20}}>{role==='host'?'My requests':'Enquiry inbox'}</h2>
+      <button style={button} disabled={busy||retryable} onClick={()=>void browse('inbox')}>Refresh {role==='host'?'requests':'enquiries'}</button>
+      {inbox&&(!inbox.items.length?<p>No requests to show.</p>:inbox.items.map(item=><button key={item.id} style={{...control,textAlign:'left'}} disabled={busy||retryable} onClick={()=>void run(()=>client.read(item.id),false)}><strong>{item.city} · {item.guests} guests</strong><br/>{item.eventDate} · {item.status==='accepted'?'Quote accepted — not booked':item.status}</button>))}
+      {inbox?.nextCursor&&<button style={control} disabled={busy||retryable} onClick={()=>void browse('inbox',inbox.nextCursor??undefined)}>More requests</button>}
+      {request&&<button style={control} disabled={busy||retryable} onClick={()=>void run(()=>client.read(request.id),false)}>Refresh open request</button>}
+      {request&&role==='host'&&<button style={control} disabled={busy||retryable} onClick={()=>{setRequest(null);setRefreshNeeded(false);setError('');resetDirectory();}}>Plan another gathering</button>}
+    </section>
     {error&&<p role="alert" style={{color:'#9a3025'}}>{error}</p>}
     {retryable&&<button style={button} disabled={busy} onClick={()=>{if(pending.current)void run(pending.current,true);}}>Retry the same action</button>}
     {refreshNeeded&&<p role="status">Refresh the request before making another change.</p>}

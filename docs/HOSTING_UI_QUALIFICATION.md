@@ -1,10 +1,10 @@
 # Local Hosting workspace qualification
 
-Run npm ci then npm run qualify:hosting-ui. Open http://127.0.0.1:4178/qualification/hosting/ on the same computer. This standalone Vite entry is not a production app route and is not part of the production bundle. It binds only to loopback and uses an in-memory SQLite fixture with two synthetic accounts and illustrative prices.
+Run npm ci then npm run qualify:hosting-ui. Open http://127.0.0.1:4178/qualification/hosting/ on the same computer. This standalone loopback Vite entry is outside the production bundle and uses an in-memory SQLite fixture and two synthetic identities. Pricing is illustrative.
 
-1. Host: choose a date, create a draft, send the request.
-2. Switch to Cook account, open/refresh the request, enter price, inclusions and terms, send quote.
-3. Switch to Host, open/refresh, inspect the total and accept the quote. The accepted state explicitly means no booking or payment.
-4. Check retry and stale-conflict messaging. The client uses the same mutation key on uncertain network errors and requires refresh on a conflict.
+1. Host: choose date, city, guest count and service; find eligible cooks; select Sample — Accra Table Kitchen, create draft and submit.
+2. Cook: switch account, refresh enquiry inbox, open the submitted request, enter price, inclusions and terms, send quote.
+3. Host: switch account, refresh requests, open the request, review the total and accept. No booking or payment occurs.
+4. Verify hidden/unverified profiles are absent, drafts are not in the cook inbox, and stale conflicts require refresh. Uncertain mutation responses retain their retry key within the mounted workspace; switching accounts/reloading is not a durable retry mechanism.
 
-The reusable client and web workspace are intentionally separate from public Hosting and Chef Studio. A production route must obtain a real verified identity and qualified business selection through dedicated staging; request discovery/listing, verified directory, professional onboarding, mobile workflow, menu and dietary details, real pricing and booking/payment still need implementation. The UI is not claimed visually/device-qualified.
+The UI remains local and synthetic, and is not browser/device-qualified. The new directory checks verification, publication, city, capacity and service; it does not check the event calendar. The production app must obtain real verified identity, approved listing data and pricing in dedicated staging. Mobile workspace, notifications, onboarding, event-day availability, payments and booking fulfillment are outstanding.
