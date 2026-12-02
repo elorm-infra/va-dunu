@@ -553,3 +553,20 @@ test('Vercel + Supabase migration readiness: 12-table schema parity, vercel.json
 
 
 
+
+test('preview commerce writes never contact the backend or manufacture receipts', async () => {
+  const api = await vite.ssrLoadModule('/packages/core/src/services/api.ts');
+  const oldFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error('Unexpected network call'); };
+  try {
+    for (const [name, args] of [['submitForgePreorder', [{}]], ['submitCheckoutOrder', [{}]], ['submitHostBooking', [{}]], ['submitChefReview', ['chef', {}]], ['submitKitReview', ['kit', {}]], ['submitCommissaryReservation', [{}]], ['submitPartnerApplication', [{}]], ['advanceDispatchOrderStage', ['id', []]]]) {
+      await assert.rejects(() => api[name](...args), { name: 'CommercePreviewError', message: api.COMMERCE_PREVIEW_MESSAGE });
+    }
+    assert.equal(calls, 0);
+    assert.deepEqual(api.loadLocalChefReviews('chef'), []);
+    assert.deepEqual(api.loadLocalKitReviews('kit'), []);
+  } finally {
+    globalThis.fetch = oldFetch;
+  }
+});

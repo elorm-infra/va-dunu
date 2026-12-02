@@ -1,3 +1,4 @@
+import { showCommercePreviewNotice } from '@/src/components/commercePreview';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -161,7 +162,6 @@ export default function PartnersTabScreen() {
   };
 
   const handleReserveKitchen = async (kitchen: CommissaryKitchen) => {
-    triggerHaptic('success');
     const shift = kitchen.shifts[0];
     const totalUsd =
       commissaryPlan === 'monthly-pass'
@@ -172,7 +172,8 @@ export default function PartnersTabScreen() {
         ? `Monthly Pro Pass (${kitchen.monthlyPassHours} hrs)`
         : shift.label;
 
-    const confirmation = await submitCommissaryReservation({
+    try {
+      const confirmation = await submitCommissaryReservation({
       kitchenId: kitchen.id,
       kitchenName: kitchen.name,
       hubId: kitchen.hubId,
@@ -192,7 +193,11 @@ export default function PartnersTabScreen() {
       quantity: 1,
       image: kitchen.image,
     });
-    showToast(`Reserved ${kitchen.city} bay · ${confirmation.id}`);
+      triggerHaptic('success');
+      showToast(`Reserved ${kitchen.city} bay · ${confirmation.id}`);
+    } catch {
+      showCommercePreviewNotice();
+    }
   };
 
   return (
@@ -742,8 +747,12 @@ export default function PartnersTabScreen() {
                     <Pressable
                       onPress={async () => {
                         triggerHaptic('light');
-                        const updated = await advanceDispatchOrderStage(ord.id, dispatchOrders);
-                        setDispatchOrders(updated);
+                        try {
+                          const updated = await advanceDispatchOrderStage(ord.id, dispatchOrders);
+                          setDispatchOrders(updated);
+                        } catch {
+                          showCommercePreviewNotice();
+                        }
                       }}
                       style={{
                         flex: 1,

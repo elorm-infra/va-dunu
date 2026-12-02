@@ -1,3 +1,4 @@
+import { showCommercePreviewNotice } from '@/src/components/commercePreview';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Image,
@@ -136,6 +137,8 @@ export default function ForgeProductDetailScreen() {
       triggerHaptic('success');
       setBatches(nextBatches);
       setCert(reservation);
+    } catch {
+      showCommercePreviewNotice();
     } finally {
       setSubmitting(false);
     }

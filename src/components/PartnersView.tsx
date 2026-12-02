@@ -342,6 +342,8 @@ export function PartnersView({
           ]);
         }
       }
+    } catch {
+      window.alert('Va Dunu is in preview. This action is not available yet; nothing was submitted or charged.');
     } finally {
       setBookingSubmitting(false);
     }
@@ -393,6 +395,8 @@ export function PartnersView({
       setReviewFormOpen(false);
       setReviewNotice(`Thank you, your ${reviewRating}-star review for ${activeChef.name} is live.`);
       window.setTimeout(() => setReviewNotice(null), 4000);
+    } catch {
+      window.alert('Va Dunu is in preview. This action is not available yet; nothing was submitted or charged.');
     } finally {
       setReviewSubmitting(false);
     }
@@ -433,8 +437,12 @@ export function PartnersView({
   );
 
   const handleAdvanceOrder = async (orderId: string) => {
-    const updated = await advanceDispatchOrderStage(orderId, orders);
-    setOrders(updated);
+    try {
+      const updated = await advanceDispatchOrderStage(orderId, orders);
+      setOrders(updated);
+    } catch {
+      window.alert('Va Dunu is in preview. This action is not available yet; nothing was submitted or charged.');
+    }
   };
 
   const handleAutoLoadBulkForOrder = (ord: PartnerDispatchOrder) => {
@@ -544,6 +552,8 @@ export function PartnersView({
         image: kitchen.image,
       });
       flashFeedback(`Reserved ${kitchen.name} (${shiftLabel})`);
+    } catch {
+      window.alert('Va Dunu is in preview. This action is not available yet; nothing was submitted or charged.');
     } finally {
       setReservingKitchenId(null);
     }
@@ -2310,13 +2320,17 @@ export function PartnersView({
                       onSubmit={async (e) => {
                         e.preventDefault();
                         if (!partnerAppName.trim()) return;
-                        const res = await submitPartnerApplication({
+                        try {
+                          const res = await submitPartnerApplication({
                           kitchenName: partnerAppName.trim(),
                           city: partnerAppCity.trim() || hub.cities[0] || hub.name,
                           hubId: hub.id,
                           email: partnerAppEmail.trim() || undefined,
                         });
-                        setPartnerAppSubmitted(res.id);
+                          setPartnerAppSubmitted(res.id);
+                        } catch {
+                          window.alert('Va Dunu is in preview. This action is not available yet; nothing was submitted or charged.');
+                        }
                       }}
                     >
                       <label className="planner-field">

@@ -1,3 +1,4 @@
+import { showCommercePreviewNotice } from '@/src/components/commercePreview';
 import React, { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -65,6 +66,8 @@ export default function PartnerProfileScreen() {
       setHostName('');
       setQuote('');
       setComposerOpen(false);
+    } catch {
+      showCommercePreviewNotice();
     } finally {
       setSubmitting(false);
     }

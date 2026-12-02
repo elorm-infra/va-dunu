@@ -1,3 +1,4 @@
+import { showCommercePreviewNotice } from '@/src/components/commercePreview';
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
@@ -67,6 +68,8 @@ export default function BagAndFreshListScreen() {
       if (res.persistedToBackend) triggerHaptic('success');
       setConfirmation(res);
       if (res.persistedToBackend) clearCart();
+    } catch {
+      showCommercePreviewNotice();
     } finally {
       setSubmitting(false);
     }
