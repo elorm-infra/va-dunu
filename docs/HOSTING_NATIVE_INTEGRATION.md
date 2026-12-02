@@ -11,3 +11,5 @@ CI now installs an isolated exact-version Playwright driver (not an application 
 Run #30 passed browser qualification on cecab7a, including the production gate and single-request lost-response recovery. Seven screenshots were retained (artifact 15566068231). The follow-on browser scenario adds a native cook quote revision, stale host acceptance refusal, exact revised quote acceptance and dark-mode rendering, with separate screenshots for acceptance controls. These additions require their own green CI run before qualification is claimed.
 
 Run #31 reached revised quote acceptance but timed out at the live dark-mode DOM assertion. The next run uses a fresh dark-preference browser context and the exact visible quote heading's computed color; capture precedes assertion for diagnostics. Live theme switching is a separate behavior and is not claimed by this test.
+
+Staging admission is defined in HOSTING_STAGING_ADMISSION.md, with a read-only catalog preflight in disposable Postgres CI. This does not provision or change a hosted database.
