@@ -124,7 +124,7 @@ GRANT INSERT ON hosting_private.audit TO va_dunu_hosting_runtime;
 GRANT SELECT, INSERT, UPDATE ON hosting_private.businesses,hosting_private.memberships TO va_dunu_hosting_operator;
 -- Protect lifecycle invariants even if a trusted server accidentally issues a bad update.
 CREATE FUNCTION hosting_private.enforce_request_transition() RETURNS trigger
-LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $body$
 DECLARE
   actor uuid := hosting_private.actor_subject();
   is_host boolean := actor IS NOT NULL AND OLD.host_id=actor;
@@ -154,14 +154,14 @@ BEGIN
   -- Expiry is intentionally not enabled for the runtime role: add a dedicated worker boundary first.
   RAISE EXCEPTION 'Invalid request transition' USING ERRCODE='23514';
 END
-$;
+$body$;
 REVOKE ALL ON FUNCTION hosting_private.enforce_request_transition() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION hosting_private.enforce_request_transition() TO va_dunu_hosting_runtime;
 CREATE TRIGGER request_transition BEFORE UPDATE ON hosting_private.requests
 FOR EACH ROW EXECUTE FUNCTION hosting_private.enforce_request_transition();
 
 CREATE FUNCTION hosting_private.enforce_quote_revision() RETURNS trigger
-LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $
+LANGUAGE plpgsql SECURITY INVOKER SET search_path=pg_catalog AS $body$
 DECLARE expected integer;
 BEGIN
   SELECT coalesce(max(q.revision),0)+1 INTO expected
@@ -169,7 +169,7 @@ BEGIN
   IF NEW.revision<>expected THEN RAISE EXCEPTION 'Invalid quote revision' USING ERRCODE='23514'; END IF;
   RETURN NEW;
 END
-$;
+$body$;
 REVOKE ALL ON FUNCTION hosting_private.enforce_quote_revision() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION hosting_private.enforce_quote_revision() TO va_dunu_hosting_runtime;
 CREATE TRIGGER sequential_quote_revision BEFORE INSERT ON hosting_private.quotes
