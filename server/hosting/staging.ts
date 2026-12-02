@@ -42,12 +42,15 @@ export function stagingIdentity(config:Config,fetchImpl?:typeof fetch){
 export async function assertStagingRuntime(sql:Sql){
   const [r]=await sql`SELECT session_user::text AS login, current_user::text AS actor,
     NOT (rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolreplication OR rolinherit) AND rolcanlogin AS restricted,
-    pg_has_role(session_user,'va_dunu_hosting_runtime','MEMBER') AS runtime_member,
+    pg_has_role(session_user,'va_dunu_hosting_runtime','SET') AS runtime_member,
+    pg_has_role(session_user,'va_dunu_hosting_runtime','USAGE') AS inherits_runtime,
+    rolconnlimit BETWEEN 1 AND 2 AS bounded_connections,
+    EXISTS(SELECT 1 FROM pg_auth_members m JOIN pg_roles g ON g.oid=m.roleid WHERE m.member=pg_roles.oid AND g.rolname='va_dunu_hosting_runtime' AND (m.admin_option OR m.inherit_option OR NOT m.set_option)) AS unsafe_grant,
     pg_has_role(session_user,'va_dunu_hosting_operator','MEMBER') AS operator_member,
     has_schema_privilege(session_user,'hosting_private','USAGE,CREATE') AS direct_access,
     NOT EXISTS(SELECT 1 FROM pg_roles other WHERE other.rolname NOT IN (session_user,'va_dunu_hosting_runtime') AND pg_has_role(session_user,other.oid,'MEMBER')) AS only_runtime
     FROM pg_roles WHERE rolname=session_user`;
-  if(!r||r.login!==LOGIN||r.actor!==LOGIN||r.restricted!==true||r.runtime_member!==true||r.operator_member!==false||r.direct_access!==false||r.only_runtime!==true)throw new Error('Staging runtime privilege check failed.');
+  if(!r||r.login!==LOGIN||r.actor!==LOGIN||r.restricted!==true||r.runtime_member!==true||r.inherits_runtime!==false||r.bounded_connections!==true||r.unsafe_grant!==false||r.operator_member!==false||r.direct_access!==false||r.only_runtime!==true)throw new Error('Staging runtime privilege check failed.');
   await sql.begin(async tx=>{
     await tx`SET LOCAL ROLE va_dunu_hosting_runtime`;
     const [check]=await tx`SELECT current_user::text AS role, count(*)::int AS visible FROM hosting_private.businesses`;

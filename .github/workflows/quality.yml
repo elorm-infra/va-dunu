@@ -112,5 +112,11 @@ jobs:
       - name: Create restricted disposable application login
         run: |
           psql -X -v ON_ERROR_STOP=1 -c "CREATE ROLE va_dunu_qualification_login LOGIN NOINHERIT NOBYPASSRLS PASSWORD 'qualification-runtime-only'; GRANT va_dunu_hosting_runtime TO va_dunu_qualification_login; CREATE ROLE va_dunu_qualification_operator LOGIN NOINHERIT NOBYPASSRLS PASSWORD 'qualification-operator-only'; GRANT va_dunu_hosting_operator TO va_dunu_qualification_operator;"
+      - name: Apply hosted dormant-principal migration to disposable database
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202042734_hosting_staging_dormant_principals.sql
+          psql -X -v ON_ERROR_STOP=1 -c "ALTER ROLE va_dunu_staging_runtime LOGIN PASSWORD 'qualification-staging-runtime-only'; ALTER ROLE va_dunu_staging_operator LOGIN PASSWORD 'qualification-staging-operator-only';"
+      - name: Verify actual staging-role sessions and runtime refusal
+        run: node --test scripts/hosting-staging-postgres.test.mjs
       - name: Verify HTTP journey through real Postgres
         run: node --test scripts/hosting-postgres.test.mjs scripts/hosting-onboarding.test.mjs
