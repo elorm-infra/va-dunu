@@ -27,7 +27,9 @@ jobs:
       - name: Unit and domain regression tests
         run: npm test
       - name: Smoke-test local Hosting workspace
-        run: node scripts/hosting-ui-smoke.mjs
+        run: |
+          node scripts/hosting-ui-smoke.mjs
+          node scripts/hosting-ui-smoke.mjs --native
       - name: Design tokens and contrast qualification
         run: npm run design:check
       - name: Lint

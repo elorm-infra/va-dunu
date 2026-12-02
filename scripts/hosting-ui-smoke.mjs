@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
-const child=spawn(process.execPath,['scripts/hosting-ui.mjs'],{stdio:'inherit'});
+const native=process.argv.includes('--native');
+const child=spawn(process.execPath,['scripts/hosting-ui.mjs'],{stdio:'inherit',env:{...process.env,VA_DUNU_NATIVE_QUALIFICATION:native?'true':'false'}});
 const origin='http://127.0.0.1:4178';
 let exited=false;
 child.once('exit',()=>{exited=true;});
@@ -21,6 +22,17 @@ try{
   const input={cookId:'qualification-business',city:'Washington DC',guests:24,eventDate:'2027-01-10',service:'dropoff'};
   const send=(url,who,key,payload,extra={})=>fetch(url,{method:'POST',headers:{Authorization:'Bearer '+who,'Content-Type':'application/json','Idempotency-Key':key,...extra},body:JSON.stringify(payload)});
   assert.equal((await send(root,'fixture-host','cross-origin',input,{Origin:'https://untrusted.invalid'})).status,403);
+  const expoOrigin='http://127.0.0.1:8081';
+  const preflight=await fetch(root,{method:'OPTIONS',headers:{Origin:expoOrigin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,content-type,idempotency-key'}});
+  assert.equal(preflight.status,native?204:403);
+  assert.equal(preflight.headers.get('access-control-allow-origin'),native?expoOrigin:null);
+  const hostile=await fetch(root,{method:'OPTIONS',headers:{Origin:'https://untrusted.invalid','Access-Control-Request-Method':'POST'}});
+  assert.equal(hostile.status,403);assert.equal(hostile.headers.get('access-control-allow-origin'),null);
+  if(native){
+    const browserRead=await fetch(root+'?scope=host',{headers:{Origin:expoOrigin,Authorization:'Bearer fixture-host'}});
+    assert.equal(browserRead.status,200);assert.equal(browserRead.headers.get('access-control-allow-origin'),expoOrigin);
+    assert.equal((await fetch(root+'?scope=host',{headers:{Origin:expoOrigin}})).status,401);
+  }
   const get=(url,who)=>fetch(url,{headers:{Authorization:'Bearer '+who}});
   const directory=await get(origin+'/api/hosting/v1/directory?city=Washington+DC&guests=24&service=livefire','fixture-host');
   assert.equal(directory.status,200);
