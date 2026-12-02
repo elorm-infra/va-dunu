@@ -17,3 +17,5 @@ export * from './services/api';
 export * from './data/sensoryGuides';
 
 export * from './hosting/preview';
+
+export * from './hosting/request';
