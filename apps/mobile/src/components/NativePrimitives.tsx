@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  ActivityIndicator,
   Platform,
   Pressable,
   StyleSheet,
@@ -10,7 +11,7 @@ import {
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
-import { BRAND_FONTS, IS_ANDROID, IS_IOS, useVaDunuTheme } from '../theme/tokens';
+import { BRAND_FONTS, IS_ANDROID, IS_IOS, useVaDunuTheme, designFoundations } from '../theme/tokens';
 
 export function triggerHaptic(type: 'light' | 'medium' | 'success' = 'light') {
   if (Platform.OS === 'web') return;
@@ -44,6 +45,8 @@ interface AdaptiveButtonProps {
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'forest' | 'ghost';
   disabled?: boolean;
+  loading?: boolean;
+  accessibilityHint?: string;
   icon?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   fullWidth?: boolean;
@@ -59,11 +62,14 @@ export function AdaptiveButton({
   onPress,
   variant = 'primary',
   disabled = false,
+  loading = false,
+  accessibilityHint,
   icon,
   style,
   fullWidth = false,
 }: AdaptiveButtonProps) {
   const t = useVaDunuTheme();
+  const unavailable = disabled || loading;
 
   const bg =
     variant === 'primary'
@@ -92,13 +98,17 @@ export function AdaptiveButton({
           borderRadius: t.buttonRadius,
           overflow: 'hidden',
           alignSelf: fullWidth ? 'stretch' : 'flex-start',
-          opacity: disabled ? 0.45 : 1,
+          opacity: unavailable ? 0.55 : 1,
         },
         style,
       ]}
     >
       <Pressable
-        disabled={disabled}
+        disabled={unavailable}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint={accessibilityHint}
+        accessibilityState={{ disabled: unavailable, busy: loading }}
         android_ripple={IS_ANDROID ? { color: variant === 'primary' ? 'rgba(255,255,255,0.24)' : t.ripple } : undefined}
         onPress={() => {
           triggerHaptic('light');
@@ -107,8 +117,8 @@ export function AdaptiveButton({
         style={({ pressed }) => [
           {
             minHeight: t.minTapHeight,
-            paddingHorizontal: 18,
-            paddingVertical: 10,
+            paddingHorizontal: designFoundations.space.xl,
+            paddingVertical: designFoundations.space.sm,
             backgroundColor: bg,
             borderRadius: t.buttonRadius,
             borderWidth: variant === 'secondary' ? 1 : 0,
@@ -121,11 +131,13 @@ export function AdaptiveButton({
           },
         ]}
       >
-        {icon}
+        {loading ? <ActivityIndicator color={fg} /> : icon}
         <Text
           style={{
             fontFamily: BRAND_FONTS.bodySemiBold,
-            fontSize: 15,
+            fontSize: designFoundations.type.button,
+            flexShrink: 1,
+            textAlign: 'center',
             color: fg,
           }}
         >
@@ -165,7 +177,7 @@ export function AdaptiveSegmentedControl<T extends string>({
           borderWidth: 1,
           borderColor: inverted ? t.borderOnForest : t.borderStrong,
           overflow: 'hidden',
-          minHeight: 42,
+          minHeight: t.minTapHeight,
         }}
       >
         {options.map((opt, idx) => {
@@ -173,6 +185,8 @@ export function AdaptiveSegmentedControl<T extends string>({
           return (
             <Pressable
               key={opt.value}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
               android_ripple={{ color: t.ripple }}
               onPress={() => {
                 triggerHaptic('light');
@@ -194,12 +208,11 @@ export function AdaptiveSegmentedControl<T extends string>({
               }}
             >
               <Text
-                numberOfLines={1}
-                style={{
+                                style={{
                   fontFamily: active ? BRAND_FONTS.bodySemiBold : BRAND_FONTS.bodyMedium,
                   fontSize: 13.5,
                   color: active
-                    ? '#FFFFFF'
+                    ? inverted ? t.accentInk : t.textOnForest
                     : inverted
                       ? t.textOnForestMuted
                       : t.textPrimary,
@@ -229,13 +242,15 @@ export function AdaptiveSegmentedControl<T extends string>({
         return (
           <Pressable
             key={opt.value}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
             onPress={() => {
               triggerHaptic('light');
               onChange(opt.value);
             }}
             style={{
               flex: 1,
-              minHeight: 34,
+              minHeight: t.minTapHeight,
               borderRadius: 8,
               alignItems: 'center',
               justifyContent: 'center',
@@ -252,8 +267,7 @@ export function AdaptiveSegmentedControl<T extends string>({
             }}
           >
             <Text
-              numberOfLines={1}
-              style={{
+                            style={{
                 fontFamily: active ? BRAND_FONTS.bodySemiBold : BRAND_FONTS.bodyMedium,
                 fontSize: 13.5,
                 color: active
@@ -292,7 +306,7 @@ export function AdaptiveCard({
           backgroundColor: forest ? t.bgForest : t.bgSurface,
           borderWidth: IS_ANDROID || !forest ? 1 : 0,
           borderColor: forest ? t.borderOnForest : t.borderSubtle,
-          padding: 16,
+          padding: designFoundations.space.lg,
         },
         style,
       ]}

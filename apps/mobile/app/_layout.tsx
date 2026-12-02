@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -24,11 +24,19 @@ if (Platform.OS !== 'web') {
 
 function BrandedLaunchOverlay({ ready }: { ready: boolean }) {
   const [visible, setVisible] = useState(true);
+  const [reduceMotion, setReduceMotion] = useState(true);
+  useEffect(() => {
+    let active = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if(active) setReduceMotion(value); }).catch(() => {});
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    return () => { active = false; subscription.remove(); };
+  }, []);
   const opacity = useRef(new Animated.Value(1)).current;
   const scale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     if (!ready) return;
+    if (reduceMotion) { setVisible(false); return; }
     const timer = setTimeout(() => {
       Animated.parallel([
         Animated.timing(opacity, {
@@ -44,7 +52,7 @@ function BrandedLaunchOverlay({ ready }: { ready: boolean }) {
       ]).start(() => setVisible(false));
     }, 320);
     return () => clearTimeout(timer);
-  }, [ready, opacity, scale]);
+  }, [ready, opacity, scale, reduceMotion]);
 
   if (!visible) return null;
 
@@ -109,7 +117,7 @@ function RootNavigator() {
 
   return (
     <>
-      <StatusBar style={t.bgPage === '#091712' ? 'light' : 'dark'} />
+      <StatusBar style={t.mode === 'dark' ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: t.bgPage },
