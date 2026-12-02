@@ -38,7 +38,7 @@ test('real Postgres HTTP journey, concurrent retries, tenant isolation and rollb
   const [receipt]=await admin`SELECT jsonb_typeof(response) AS kind FROM hosting_private.idempotency WHERE request_id=${a.id}::uuid`;
   assert.equal(receipt.kind,'object');
   const url=root+'/'+a.id;
-  assert.equal((await list('host')).length,1);assert.equal((await list('cook')).length,0);
+  assert.deepEqual((await list('host')).filter(r=>r.cookId==='pg-business').map(r=>r.id),[a.id]);assert.equal((await list('cook')).length,0);
   assert.equal((await handler(req('GET',url,'cook'))).status,403);
   assert.equal((await handler(req('GET',url,'other'))).status,403);
   assert.equal((await handler(req('POST',url+'/actions','host',{expectedVersion:0,action:{type:'submit'}},'submit'))).status,200);

@@ -1,4 +1,4 @@
-import type { HostingRequest } from './request';
+import type { HostingRequest } from './request.ts';
 export interface HostingDirectoryQuery {city:string;guests:number;service:HostingRequest['service'];cursor?:string}
 export interface HostingBusinessCard {id:string;displayName:string;city:string;capacity:number;livefire:boolean}
 export type HostingRequestScope='host'|'cook';
