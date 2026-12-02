@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {Readable} from 'node:stream';
 import {createHostingNodeAdapter,isHostingPath} from '../server/hosting/node-adapter.mjs';
-import actualEntry from '../api/[...route].mjs';
+import actualEntry from '../api/index.mjs';
 const preview={VA_DUNU_HOSTING_STAGING:'true',VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'integration/hosting-native-experience',VERCEL_URL:'va-dunu-preview.vercel.app'};
 const root='/api/hosting/v1/requests';
 const auth={authorization:'Bearer aaa.bbb.ccc'};
@@ -48,4 +48,19 @@ test('preview adapter forwards bounded request, credentials and query, but not u
   assert.equal(a.status,201);assert.equal(a.metadata['Set-Cookie'],undefined);assert.equal(a.metadata['Access-Control-Allow-Origin'],undefined);
   await invoke(handle,{url:root+'?scope=host'});
   assert.equal(loads,1);assert.deepEqual(seen,[{url:'https://hosting.invalid'+root,method:'POST',authorization:auth.authorization,key:'create',body:{guests:24}},{url:'https://hosting.invalid'+root+'?scope=host',method:'GET',authorization:auth.authorization,key:null,body:null}]);
+});
+
+test('deployment explicitly routes nested API URLs to the shared function before SPA fallbacks',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const config=JSON.parse(await readFile(new URL('../vercel.json',import.meta.url),'utf8'));
+  assert.deepEqual(config.rewrites[0],{source:'/api/:path*',destination:'/api'});
+  assert.equal(config.functions['api/index.mjs'].maxDuration,15);
+  // The adapter must receive the original URL, including the query; hosted smoke
+  // independently checks Vercel's rewrite behavior on the immutable deployment.
+  for(const url of [root+'?scope=host',root+'/fixture/actions','/api/hosting/v1/professional/application']){
+    const req={url,method:'GET',headers:{},rawHeaders:[]};
+    let status,body;
+    await actualEntry(req,{writeHead:s=>{status=s;},end:b=>{body=JSON.parse(b);}});
+    assert.equal(status,503);assert.equal(body.error,'Hosting requests are unavailable.');
+  }
 });
