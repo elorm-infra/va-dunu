@@ -133,7 +133,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="partners"
         options={{
-          title: 'Host & Chefs',
+          title: 'Hosting',
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'people' : 'people-outline'} size={23} color={String(color)} />
           ),

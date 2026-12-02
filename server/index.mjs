@@ -8,7 +8,7 @@ const server = http.createServer((req, res) => {
   void handleApiRequest(req, res);
 });
 
-server.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, '127.0.0.1', () => {
   const engine = isSupabaseConfigured() ? 'supabase-postgres' : 'node-sqlite';
-  console.log(`Va Dunu API running on http://0.0.0.0:${PORT} (engine: ${engine})`);
+  console.log(`Va Dunu API running on http://127.0.0.1:${PORT} (engine: ${engine})`);
 });

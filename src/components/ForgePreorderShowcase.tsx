@@ -126,6 +126,8 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
       });
       setBatches(nextBatches);
       setConfirmation(reservation);
+    } catch {
+      window.alert('Va Dunu is in preview. This action is not available yet; nothing was submitted or charged.');
     } finally {
       setSubmitting(false);
     }

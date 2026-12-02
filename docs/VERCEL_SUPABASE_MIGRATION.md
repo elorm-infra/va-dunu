@@ -1,3 +1,7 @@
+# Current release gate
+
+**Do not activate production commerce using this historical migration runbook.** The API now defaults to disabled, and its prototype routes are available only with `VA_DUNU_ENABLE_LOCAL_DEMO_API=true` in local, non-production mode without Vercel, Supabase, or Stripe credentials. The local development listener is loopback-only. Hosted `/api/health` reports commerce disabled. Existing static clients may still show local prototype interactions; frontend transaction gating is a separate required release gate. Production requires verified identity, role authorization, server pricing, real payment reconciliation, and data isolation. The instructions below describe the previous intended deployment architecture, not authorization to launch.
+
 # Vercel + Supabase Migration Runbook
 
 Va Dunu runs identically on **GitHub Pages (static prototype)** and **Vercel + Supabase (live production)** with zero code changes between environments. When `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are configured, the shared API handler (`server/handler.mjs` via `api/[...route].mjs`) switches automatically from local SQLite to Supabase Postgres.

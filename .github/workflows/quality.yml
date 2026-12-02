@@ -26,6 +26,12 @@ jobs:
         run: npm ci
       - name: Unit and domain regression tests
         run: npm test
+      - name: Smoke-test local Hosting workspace
+        run: |
+          node scripts/hosting-ui-smoke.mjs
+          node scripts/hosting-ui-smoke.mjs --native
+      - name: Design tokens and contrast qualification
+        run: npm run design:check
       - name: Lint
         run: npm run lint
       - name: Web typecheck and build
@@ -40,3 +46,87 @@ jobs:
         run: npm run build:mobile-web
       - name: Assemble GitHub Pages bundle
         run: node scripts/assemble-pages.mjs
+      - name: Install isolated pinned browser test driver
+        run: npm install --prefix "$RUNNER_TEMP/va-dunu-browser" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
+      - name: Browser qualification — native and web marketplace
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
+        run: node scripts/hosting-browser-qualification.mjs
+      - name: Browser qualification — invitation-only Expo shell
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
+        run: node scripts/hosting-expo-pilot-browser.mjs
+      - name: Retain qualification screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hosting-browser-qualification
+          path: qualification-screenshots/
+          if-no-files-found: ignore
+
+  hosting-postgres:
+    name: Hosting Postgres authorization and concurrency
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: qualification-only
+          POSTGRES_DB: va_dunu_qualification
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d va_dunu_qualification"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: qualification-only
+      PGDATABASE: va_dunu_qualification
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          if ! command -v psql >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client
+          fi
+      - name: Initialize disposable roles and schema
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/hosting_roles.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/hosting_schema.sql
+      - name: Check private schema and least-privilege catalog
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/hosting_preflight.sql
+      - name: Verify tenant isolation and constraints
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/hosting_authorization.test.sql
+      - name: Verify competing versioned transactions
+        run: bash supabase/qualification/hosting_concurrency.test.sh
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked application dependencies
+        run: npm ci
+      - name: Create restricted disposable application login
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -c "CREATE ROLE va_dunu_qualification_login LOGIN NOINHERIT NOBYPASSRLS PASSWORD 'qualification-runtime-only'; GRANT va_dunu_hosting_runtime TO va_dunu_qualification_login; CREATE ROLE va_dunu_qualification_operator LOGIN NOINHERIT NOBYPASSRLS PASSWORD 'qualification-operator-only'; GRANT va_dunu_hosting_operator TO va_dunu_qualification_operator;"
+      - name: Apply hosted dormant-principal migration to disposable database
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261202042734_hosting_staging_dormant_principals.sql
+          psql -X -v ON_ERROR_STOP=1 -c "ALTER ROLE va_dunu_staging_runtime LOGIN PASSWORD 'qualification-staging-runtime-only'; ALTER ROLE va_dunu_staging_operator LOGIN PASSWORD 'qualification-staging-operator-only';"
+      - name: Verify actual staging-role sessions and runtime refusal
+        run: node --test scripts/hosting-staging-postgres.test.mjs
+      - name: Verify HTTP journey through real Postgres
+        run: node --test scripts/hosting-postgres.test.mjs scripts/hosting-onboarding.test.mjs
+
+      - name: Verify bounded qualification fixture boundary in disposable database
+        run: |
+          createdb va_dunu_fixture_qualification
+          PGDATABASE=va_dunu_fixture_qualification psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/hosting_schema.sql
+          PGDATABASE=va_dunu_fixture_qualification node --test scripts/qualification/database.test.mjs

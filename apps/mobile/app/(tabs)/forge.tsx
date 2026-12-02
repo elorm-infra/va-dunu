@@ -1,9 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Image,
   Linking,
   Pressable,
-  RefreshControl,
   ScrollView,
   Text,
   useWindowDimensions,
@@ -16,7 +15,6 @@ import {
   computePerPlateUsd,
   computeThreeBoxBundle,
   EQUIPMENT_FTC_DISCLOSURE,
-  fetchForgeBatchStats,
   FORGE_HARDWARE,
   formatHubExactPrice,
   formatHubPrice,
@@ -28,7 +26,6 @@ import {
   PANTRY_BASES,
   PRODUCT_BY_ID,
   THREE_BOX_BUNDLE_DISCOUNT_PCT,
-  type ForgeBatchStatus,
   type ForgeCategory,
   type ForgeHardwarePiece,
 } from '@va-dunu/core';
@@ -44,7 +41,6 @@ import {
   ForgeProductCard,
   PriceTag,
   ProductBadge,
-  StarRating,
   TrustStrip,
 } from '@/src/components/ForgeCommerce';
 import { useAppState } from '@/src/state/AppStateContext';
@@ -63,37 +59,16 @@ export default function ForgeStorefrontScreen() {
 
   // Lead with Meal Kits as the primary storefront tab
   const [segment, setSegment] = useState<StoreSegment>('kits');
-  const [batches, setBatches] = useState<ForgeBatchStatus[]>([]);
   const [filter, setFilter] = useState<ForgeFilter>('All');
-  const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   // Mobile 3-Box Bundle builder state
   const [bundleIds, setBundleIds] = useState<string[]>(['KIT-JOLLOF', 'KIT-WAAKYE']);
   const bundleSummary = useMemo(() => computeThreeBoxBundle(bundleIds, 'table'), [bundleIds]);
 
-  const load = useCallback(async () => {
-    const { batches: b } = await fetchForgeBatchStats();
-    setBatches(b);
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 2200);
-  };
-
-  const onRefresh = async () => {
-    setRefreshing(true);
-    triggerHaptic('light');
-    try {
-      await load();
-    } finally {
-      setRefreshing(false);
-    }
   };
 
   const contentWidth = Math.min(width, MAX_CONTENT_WIDTH) - 32;
@@ -111,15 +86,6 @@ export default function ForgeStorefrontScreen() {
       ),
     [filter]
   );
-
-  const remainingFor = (sku: string) => {
-    const b = batches.find((x) => x.sku === sku);
-    return b ? Math.max(0, b.total_allocation - b.reserved_count) : undefined;
-  };
-
-  const totalReserved = batches.reduce((s, b) => s + b.reserved_count, 0);
-  const totalAllocation = batches.reduce((s, b) => s + b.total_allocation, 0);
-  const batchPct = totalAllocation ? Math.round((totalReserved / totalAllocation) * 100) : 63;
 
   const quickAddDeposit = (piece: ForgeHardwarePiece) => {
     addToCart({
@@ -142,14 +108,6 @@ export default function ForgeStorefrontScreen() {
       contentInsetAdjustmentBehavior="automatic"
       style={{ flex: 1, backgroundColor: t.bgPage }}
       contentContainerStyle={{ paddingBottom: 48, alignItems: 'center' }}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={() => void onRefresh()}
-          tintColor={t.accent}
-          colors={[t.accent]}
-        />
-      }
     >
       <View style={{ width: '100%', maxWidth: MAX_CONTENT_WIDTH, padding: 16, gap: 18 }}>
         {/* TOP STOREFRONT SEGMENT SWITCHER (MEAL KITS FIRST) */}
@@ -499,17 +457,11 @@ export default function ForgeStorefrontScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <Ionicons name="flame" size={18} color="#F39A82" />
                 <Text style={{ flex: 1, fontFamily: BRAND_FONTS.bodyBold, fontSize: 14, color: '#F6F6F2' }}>
-                  Founding Batch #001 · {batchPct}% reserved
+                  Forge collection preview
                 </Text>
-                <Text style={[{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 12, color: '#F39A82' }, sharedNativeStyles.tabular]}>
-                  {Math.max(0, totalAllocation - totalReserved) || '—'} serials left
-                </Text>
-              </View>
-              <View style={{ height: 6, borderRadius: 4, backgroundColor: 'rgba(246,246,242,0.14)', overflow: 'hidden' }}>
-                <View style={{ width: `${batchPct}%`, height: '100%', backgroundColor: t.accent }} />
               </View>
               <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12, color: t.textOnForestMuted }}>
-                Reserve with a refundable deposit. Every piece is serial-numbered and ships Q2 2027.
+                Product details and availability are subject to confirmation. No reservation counts are published.
               </Text>
             </AdaptiveCard>
 
@@ -569,7 +521,6 @@ export default function ForgeStorefrontScreen() {
                     piece={piece}
                     hub={hub}
                     width={cardWidth}
-                    remaining={remainingFor(piece.sku)}
                     onPress={() => openPiece(piece.sku)}
                     onQuickAdd={() => quickAddDeposit(piece)}
                   />
@@ -632,7 +583,6 @@ export default function ForgeStorefrontScreen() {
                       <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: '#F6F6F2' }}>
                         {suite.name}
                       </Text>
-                      <StarRating rating={suite.rating} count={suite.reviewCount} mutedColor={t.textOnForestMuted} />
                       <PriceTag
                         amountUsd={suite.fullPriceUsd}
                         compareAtUsd={suite.compareAtUsd}
@@ -642,7 +592,7 @@ export default function ForgeStorefrontScreen() {
                         mutedColor={t.textOnForestMuted}
                       />
                       <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12.5, color: '#F39A82' }}>
-                        You save {formatHubPrice(forgeSavingsUsd(suite), hub)} · {remainingFor('FORGE-SUITE') ?? 36} left
+                        You save {formatHubPrice(forgeSavingsUsd(suite), hub)}
                       </Text>
                     </View>
                   </AdaptiveCard>

@@ -8,7 +8,7 @@
     "api": "node server/index.mjs",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "test": "node --test scripts/cooking.test.mjs",
+    "test": "node --test scripts/cooking.test.mjs scripts/hosting-request.test.mjs scripts/hosting-service.test.mjs scripts/hosting-http.test.mjs scripts/hosting-client.test.mjs scripts/hosting-presentation.test.mjs scripts/hosting-staging.test.mjs scripts/hosting-node-adapter.test.mjs scripts/hosting-pilot-auth.test.mjs scripts/qualification/config.test.mjs scripts/qualification/auth.test.mjs",
     "preview": "vite preview",
     "mobile": "npm --prefix apps/mobile run start",
     "mobile:ios": "npm --prefix apps/mobile run ios",
@@ -16,7 +16,10 @@
     "mobile:web": "npm --prefix apps/mobile run web",
     "typecheck:mobile": "npm --prefix apps/mobile run typecheck",
     "build:mobile-web": "npm --prefix apps/mobile run build:web",
-    "build:vercel": "VITE_BASE_PATH=/ npm run build && EXPO_WEB_BASE_URL=/mobile npm --prefix apps/mobile run build:web && EXPO_WEB_BASE_URL=/mobile node scripts/assemble-pages.mjs",
+    "build:vercel": "VITE_BASE_PATH=/ npm run build && node scripts/build-mobile-vercel.mjs && EXPO_WEB_BASE_URL=/mobile node scripts/assemble-pages.mjs",
+    "qualify:hosting-ui": "node scripts/hosting-ui.mjs",
+    "design:generate": "node --experimental-strip-types scripts/generate-design-css.mjs",
+    "design:check": "node --experimental-strip-types scripts/generate-design-css.mjs --check && node --experimental-strip-types --test scripts/design-tokens.test.mjs",
     "voices:dry-run": "node scripts/generate-gemini-voices.mjs --dry-run",
     "voices:design": "node scripts/generate-gemini-voices.mjs --design-voice",
     "voices:generate": "node scripts/generate-gemini-voices.mjs --scope all --resume",
@@ -26,7 +29,8 @@
     "jsqr": "^1.4.0",
     "lucide-react": "^1.85.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "postgres": "3.4.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

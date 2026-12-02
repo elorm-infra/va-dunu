@@ -1,0 +1,7 @@
+# Hosting authentication and HTTP boundary
+
+This candidate uses the dedicated project's Auth user endpoint with a publishable API key and each user's bearer token, following https://supabase.com/docs/guides/auth/jwts. The adapter rejects anonymous, unconfirmed, malformed, banned or unavailable identities and ignores role/business metadata. It is not yet configured against a real Va Dunu project. No existing project was selected or altered.
+
+The isolated versioned Fetch handler supports POST /api/hosting/v1/requests, GET /api/hosting/v1/requests/:id and POST /api/hosting/v1/requests/:id/actions. It is not registered in the public server/router. The explicit enabled flag defaults to refusal unless a caller supplies true; the integration tests inject a mocked Auth response and an isolated SQLite database. No tokens or provider responses are logged. Responses are non-cacheable and mutations require idempotency keys and expected versions. Accepted quotes still do not create bookings or payments.
+
+Staging gates: provision a Va Dunu-specific project (separate from other applications), configure invitation-based permanent identities, exercise real tokens and sign-out/revocation behavior, implement active-session verification where strict immediate revocation is required, establish least-privilege Postgres persistence with atomic transactions and real database authorization tests, validate tax/fee and scheduling policies, apply staging-only routing and rate limits, and qualify two actual test accounts. No production activation until these gates pass.

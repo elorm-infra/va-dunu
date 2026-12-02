@@ -15,3 +15,15 @@ export * from './utils/orchestrator';
 export * from './utils/dinnerClock';
 export * from './services/api';
 export * from './data/sensoryGuides';
+
+export * from './hosting/preview';
+
+export * from './hosting/request';
+
+export * from './hosting/client';
+
+export * from './hosting/directory';
+
+export * from './hosting/onboarding';
+
+export * from './hosting/pilot-auth';

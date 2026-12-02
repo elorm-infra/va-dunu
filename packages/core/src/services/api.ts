@@ -88,6 +88,15 @@ export interface GroceryHandoffResult {
   persistedToBackend: boolean;
 }
 
+// A reachable prototype API is not evidence of authorization or settlement.
+export const COMMERCE_PREVIEW_MESSAGE = 'Va Dunu is in preview. This action is not available yet; nothing was submitted or charged.';
+export class CommercePreviewError extends Error {
+  constructor() {
+    super(COMMERCE_PREVIEW_MESSAGE);
+    this.name = 'CommercePreviewError';
+  }
+}
+
 // Pluggable base URL & in-memory/web storage adapter for Web PWA + React Native (iOS/Android)
 let configuredApiBase = '/api';
 const memoryCache = new Map<string, string>();
@@ -271,46 +280,8 @@ export async function submitForgePreorder(payload: {
   customerEmail: string;
   city: string;
 }): Promise<{ reservation: ForgeReservationResult; batches: ForgeBatchStatus[] }> {
-  const data = await apiFetch<{
-    reservation: Omit<ForgeReservationResult, 'persistedToBackend'>;
-    batch: ForgeBatchStatus;
-  }>('/preorders', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-
-  if (data?.reservation) {
-    const refreshed = await fetchForgeBatchStats();
-    return {
-      reservation: { ...data.reservation, persistedToBackend: true },
-      batches: refreshed.batches,
-    };
-  }
-
-  const localBatches = loadLocal<ForgeBatchStatus[]>(LOCAL_PREORDER_KEY, DEFAULT_FORGE_BATCHES);
-  const target = localBatches.find((b) => b.sku === payload.sku) || localBatches[0];
-  const nextSerial = Math.min(target.total_allocation, target.reserved_count + 1);
-  const amountChargedUsd =
-    payload.paymentPlan === 'full' ? target.full_price_usd : target.deposit_usd;
-
-  return {
-    reservation: {
-      id: `FRG-${payload.hubId.toUpperCase()}-${String(nextSerial).padStart(4, '0')}`,
-      sku: target.sku,
-      productName: target.name,
-      serialNumber: nextSerial,
-      totalAllocation: target.total_allocation,
-      finish: payload.finish,
-      paymentPlan: payload.paymentPlan,
-      amountChargedUsd,
-      shipWindow: target.ship_window,
-      stripeIntentId: `pi_forge_local_${Math.floor(100000 + Math.random() * 899999)}`,
-      stripeMode: 'local_offline_mode',
-      createdAt: new Date().toISOString(),
-      persistedToBackend: false,
-    },
-    batches: localBatches,
-  };
+  void payload;
+  throw new CommercePreviewError();
 }
 
 export async function submitCheckoutOrder(payload: {
@@ -319,47 +290,8 @@ export async function submitCheckoutOrder(payload: {
   items: CartItem[];
   shippingUsd: number;
 }): Promise<OrderConfirmation> {
-  const data = await apiFetch<{ order: Omit<OrderConfirmation, 'persistedToBackend'> }>('/orders', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-
-  if (data?.order) {
-    return { ...data.order, persistedToBackend: true };
-  }
-
-  const subtotalUsd = payload.items.reduce((sum, i) => sum + i.unitPriceUsd * i.quantity, 0);
-  const totalUsd = subtotalUsd + payload.shippingUsd;
-  let bulkSupplyUsd = 0;
-  let platformFeeUsd = 0;
-  let partnerPayoutUsd = 0;
-  for (const item of payload.items) {
-    const lineTotal = item.unitPriceUsd * item.quantity;
-    if (item.category === 'Event Fulfillment') {
-      const bulk = Math.round(lineTotal * 0.34);
-      const fee = Math.round(lineTotal * 0.12);
-      bulkSupplyUsd += bulk;
-      platformFeeUsd += fee;
-      partnerPayoutUsd += Math.max(0, lineTotal - bulk - fee);
-    } else {
-      bulkSupplyUsd += lineTotal;
-    }
-  }
-
-  return {
-    id: `VD-${payload.hubId.toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
-    hubId: payload.hubId,
-    currencyCode: payload.currencyCode,
-    subtotalUsd,
-    shippingUsd: payload.shippingUsd,
-    totalUsd,
-    split: { bulkSupplyUsd, platformFeeUsd, partnerPayoutUsd },
-    stripeIntentId: `pi_ord_local_${Math.floor(100000 + Math.random() * 899999)}`,
-    stripeTransferGroup: `grp_local_${Math.floor(1000 + Math.random() * 8999)}`,
-    stripeMode: 'local_offline_mode',
-    createdAt: new Date().toISOString(),
-    persistedToBackend: false,
-  };
+  void payload;
+  throw new CommercePreviewError();
 }
 
 export async function fetchDispatchQueue(): Promise<PartnerDispatchOrder[]> {
@@ -383,25 +315,9 @@ export async function advanceDispatchOrderStage(
   orderId: string,
   currentOrders: PartnerDispatchOrder[]
 ): Promise<PartnerDispatchOrder[]> {
-  const STAGES: PartnerDispatchOrder['stage'][] = [
-    'Bulk kit shipped',
-    'Prep in progress',
-    'Temp check verified',
-    'Dispatched',
-  ];
-  const data = await apiFetch<{ id: string; stage: PartnerDispatchOrder['stage'] }>(
-    `/partners/dispatch/${encodeURIComponent(orderId)}/stage`,
-    { method: 'PATCH' }
-  );
-
-  const updated = currentOrders.map((ord) => {
-    if (ord.id !== orderId) return ord;
-    const nextStage =
-      data?.stage || STAGES[(STAGES.indexOf(ord.stage) + 1) % STAGES.length];
-    return { ...ord, stage: nextStage };
-  });
-  saveLocal(LOCAL_DISPATCH_KEY, updated);
-  return updated;
+  void orderId;
+  void currentOrders;
+  throw new CommercePreviewError();
 }
 
 export async function submitPartnerApplication(payload: {
@@ -410,17 +326,8 @@ export async function submitPartnerApplication(payload: {
   hubId: GlobalHubId;
   email?: string;
 }): Promise<{ id: string; persistedToBackend: boolean }> {
-  const data = await apiFetch<{ application: { id: string } }>('/partners/applications', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-  if (data?.application?.id) {
-    return { id: data.application.id, persistedToBackend: true };
-  }
-  return {
-    id: `APP-${payload.hubId.toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
-    persistedToBackend: false,
-  };
+  void payload;
+  throw new CommercePreviewError();
 }
 
 export async function verifyQrBatchCode(code: string): Promise<QrBatchRecord | null> {
@@ -572,25 +479,8 @@ export async function submitHostBooking(payload: {
   totalUsd: number;
   depositUsd: number;
 }): Promise<HostBookingConfirmation> {
-  const res = await apiFetch<{ booking: HostBookingConfirmation }>('/bookings', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-  if (res?.booking) return res.booking;
-
-  return {
-    id: `BKG-${Math.floor(100000 + Math.random() * 900000)}`,
-    partnerId: payload.partnerId,
-    partnerName: payload.partnerName,
-    occasion: payload.occasion,
-    guests: payload.guests,
-    eventDate: payload.eventDate,
-    serveTime: payload.serveTime,
-    totalUsd: payload.totalUsd,
-    depositUsd: payload.depositUsd,
-    createdAt: new Date().toISOString(),
-    persistedToBackend: false,
-  };
+  void payload;
+  throw new CommercePreviewError();
 }
 
 export interface SubmittedChefReview {
@@ -605,11 +495,10 @@ export interface SubmittedChefReview {
   repeatHost?: boolean;
 }
 
-const LOCAL_REVIEWS_KEY = 'va-dunu-v8-chef-reviews';
-
 export function loadLocalChefReviews(partnerId: string): SubmittedChefReview[] {
-  const all = loadLocal<Record<string, SubmittedChefReview[]>>(LOCAL_REVIEWS_KEY, {});
-  return all[partnerId] || [];
+  void partnerId;
+  // Legacy prototype reviews have no verified transaction provenance.
+  return [];
 }
 
 export async function submitChefReview(
@@ -624,27 +513,9 @@ export async function submitChefReview(
     repeatHost?: boolean;
   }
 ): Promise<SubmittedChefReview> {
-  const res = await apiFetch<{ review: SubmittedChefReview }>(
-    `/partners/${encodeURIComponent(partnerId)}/reviews`,
-    {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }
-  );
-  const review: SubmittedChefReview = res?.review || {
-    id: `REV-${Math.floor(100000 + Math.random() * 900000)}`,
-    hostName: payload.hostName || 'Verified Host',
-    city: payload.city,
-    occasion: payload.occasion,
-    guests: payload.guests,
-    rating: payload.rating,
-    quote: payload.quote,
-    dateLabel: 'Just now',
-    repeatHost: payload.repeatHost,
-  };
-  const all = loadLocal<Record<string, SubmittedChefReview[]>>(LOCAL_REVIEWS_KEY, {});
-  saveLocal(LOCAL_REVIEWS_KEY, { ...all, [partnerId]: [review, ...(all[partnerId] || [])] });
-  return review;
+  void partnerId;
+  void payload;
+  throw new CommercePreviewError();
 }
 
 export interface CommissaryReservationConfirmation {
@@ -672,28 +543,8 @@ export async function submitCommissaryReservation(payload: {
   walkInBulkDrop: boolean;
   totalUsd: number;
 }): Promise<CommissaryReservationConfirmation> {
-  const res = await apiFetch<{ reservation: CommissaryReservationConfirmation }>(
-    '/commissary/reservations',
-    {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }
-  );
-  if (res?.reservation) return res.reservation;
-
-  return {
-    id: `COM-${Math.floor(100000 + Math.random() * 900000)}`,
-    kitchenId: payload.kitchenId,
-    kitchenName: payload.kitchenName,
-    partnerName: payload.partnerName,
-    planType: payload.planType,
-    shiftLabel: payload.shiftLabel,
-    shiftDate: payload.shiftDate,
-    walkInBulkDrop: payload.walkInBulkDrop,
-    totalUsd: payload.totalUsd,
-    createdAt: new Date().toISOString(),
-    persistedToBackend: false,
-  };
+  void payload;
+  throw new CommercePreviewError();
 }
 
 // ========================================================
@@ -711,11 +562,10 @@ export interface SubmittedKitReview {
   firstTimeGhanaianCook?: boolean;
 }
 
-const LOCAL_KIT_REVIEWS_KEY = 'va-dunu-v11-kit-reviews';
-
 export function loadLocalKitReviews(kitId: string): SubmittedKitReview[] {
-  const all = loadLocal<Record<string, SubmittedKitReview[]>>(LOCAL_KIT_REVIEWS_KEY, {});
-  return all[kitId] || [];
+  void kitId;
+  // Legacy prototype reviews have no verified transaction provenance.
+  return [];
 }
 
 export async function submitKitReview(
@@ -729,25 +579,8 @@ export async function submitKitReview(
     firstTimeGhanaianCook?: boolean;
   }
 ): Promise<SubmittedKitReview> {
-  const res = await apiFetch<{ review: SubmittedKitReview }>(
-    `/kits/${encodeURIComponent(kitId)}/reviews`,
-    {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }
-  );
-  const review: SubmittedKitReview = res?.review || {
-    id: `KREV-${Math.floor(100000 + Math.random() * 900000)}`,
-    cookName: payload.cookName || 'Home Cook',
-    city: payload.city || 'Verified Kitchen',
-    tierCooked: payload.tierCooked || 'Table Box (4–6)',
-    rating: Math.max(1, Math.min(5, payload.rating)),
-    quote: payload.quote,
-    dateLabel: 'Just now',
-    firstTimeGhanaianCook: payload.firstTimeGhanaianCook,
-  };
-  const all = loadLocal<Record<string, SubmittedKitReview[]>>(LOCAL_KIT_REVIEWS_KEY, {});
-  saveLocal(LOCAL_KIT_REVIEWS_KEY, { ...all, [kitId]: [review, ...(all[kitId] || [])] });
-  return review;
+  void kitId;
+  void payload;
+  throw new CommercePreviewError();
 }
 

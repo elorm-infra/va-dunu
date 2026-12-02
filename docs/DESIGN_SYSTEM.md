@@ -1,0 +1,11 @@
+# Va Dunu Design System — foundation v1
+
+Architecture: one dependency-free canonical semantic token module in packages/core/src/design/tokens.ts, generated web CSS retaining existing variable names, and an Expo adapter retaining the existing theme API. Preserve the established Bricolage Grotesque and Plus Jakarta Sans typography, forest and ivory identity, and Scotch Bonnet brand swatch. Accessible semantic action colors are deliberately darker in light mode and lighter with dark ink in dark mode. Gold is reserved as a brand swatch, not a second primary action color.
+
+Use semantic tokens for new components; no hard-coded product UI colors. Platform geometry preserves iOS 44pt and Android 48dp touch target minimums; native controls expose explicit roles, state and loading semantics. Long segmented labels wrap rather than truncate. Web motion respects reduced-motion preference; native launch overlay defaults to no animation until the preference is known. Existing screens will be migrated incrementally, not wholesale.
+
+Run npm run design:generate after editing shared tokens, npm run design:check to check generated CSS and semantic contrast pairs. These tests validate token pairs, not every possible screen or custom component. Existing hard-coded colors and layouts still need an audit. Reference implementation: native primitives and existing shell first; Hosting and Chef Studio integrate after the independent marketplace PR is reconciled. Next: field, state, section, list and sheet primitives; native reference screens and browser/device accessibility and visual regression. No new design dependency, live deployment, or marketplace behavior change.
+
+The second slice introduces AdaptiveField, AdaptiveSectionHeader and AdaptiveStatus and adopts them in Dinner Clock. The guest stepper also gains descriptive accessibility labels. Existing clock state and time validation are retained. This is a real native reference screen, not a device-tested visual certification.
+
+Third slice: shared choice, discovery card, timeline and formatted-money components, with a read-only sample route `/design-reference` in the Expo app. The route has no backend calls or real marketplace actions. Components accept presentation data only, never infer verification, booking or payment status. No device or visual regression certification yet.

@@ -530,7 +530,7 @@ test('Vercel + Supabase migration readiness: 12-table schema parity, vercel.json
         payload += chunk;
       },
     };
-    await handleApiRequest(req, res, { store: sbStore, env: {} });
+    await handleApiRequest(req, res, { store: sbStore, env: { VA_DUNU_ENABLE_LOCAL_DEMO_API: 'true' } });
     return { statusCode, json: payload ? JSON.parse(payload) : null };
   };
 
@@ -660,3 +660,57 @@ test('voice engine & Gemini 3.8 Flash TTS pipeline: Ghanaian phonetics, neural v
 
 
 
+
+test('prototype API fails closed without an isolated local demo opt-in', async () => {
+  const { handleApiRequest } = await import('../server/handler.mjs');
+  const configurations = [{}, { NODE_ENV: 'production', VA_DUNU_ENABLE_LOCAL_DEMO_API: 'true' }, { VERCEL: '1', VA_DUNU_ENABLE_LOCAL_DEMO_API: 'true' }, { VERCEL_ENV: 'preview', VA_DUNU_ENABLE_LOCAL_DEMO_API: 'true' }, { SUPABASE_URL: 'https://example.invalid', VA_DUNU_ENABLE_LOCAL_DEMO_API: 'true' }, { SUPABASE_SERVICE_ROLE_KEY: 'test', VA_DUNU_ENABLE_LOCAL_DEMO_API: 'true' }, { STRIPE_SECRET_KEY: 'test', VA_DUNU_ENABLE_LOCAL_DEMO_API: 'true' }];
+  for (const env of configurations) {
+    for (const [method, url] of [['GET', '/api/orders'], ['GET', '/api/bookings'], ['GET', '/api/preorders/stats'], ['GET', '/api/partners/dispatch'], ['POST', '/api/orders'], ['POST', '/api/preorders'], ['POST', '/api/bookings'], ['POST', '/api/partners/example/reviews'], ['PATCH', '/api/partners/dispatch/example/stage'], ['GET', '/api/cook-logs']]) {
+      let status, payload;
+      const store = new Proxy({}, { get() { throw new Error('Disabled API must not access storage'); } });
+      await handleApiRequest({ method, url, body: {} }, { writeHead(code) { status = code; }, end(body) { payload = JSON.parse(body); } }, { env, store });
+      assert.equal(status, 503, method + ' ' + url);
+      assert.equal(payload.code, 'COMMERCE_DISABLED');
+    }
+    let status, payload;
+    await handleApiRequest({ method: 'GET', url: '/api/health' }, { writeHead(code) { status = code; }, end(body) { payload = JSON.parse(body); } }, { env });
+    assert.equal(status, 200);
+    assert.equal(payload.commerceEnabled, false);
+    assert.equal(payload.stripeConnectMode, 'disabled');
+  }
+});
+
+test('preview commerce writes never contact the backend or manufacture receipts', async () => {
+  const api = await vite.ssrLoadModule('/packages/core/src/services/api.ts');
+  const oldFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error('Unexpected network call'); };
+  try {
+    for (const [name, args] of [['submitForgePreorder', [{}]], ['submitCheckoutOrder', [{}]], ['submitHostBooking', [{}]], ['submitChefReview', ['chef', {}]], ['submitKitReview', ['kit', {}]], ['submitCommissaryReservation', [{}]], ['submitPartnerApplication', [{}]], ['advanceDispatchOrderStage', ['id', []]]]) {
+      await assert.rejects(() => api[name](...args), { name: 'CommercePreviewError', message: api.COMMERCE_PREVIEW_MESSAGE });
+    }
+    assert.equal(calls, 0);
+    assert.deepEqual(api.loadLocalChefReviews('chef'), []);
+    assert.deepEqual(api.loadLocalKitReviews('kit'), []);
+  } finally {
+    globalThis.fetch = oldFetch;
+  }
+});
+
+test('hosting preview matches only relevant examples and never projects operational claims', async () => {
+  const { hostingSamples, hostingSampleCities, hostingBriefSummary } = await vite.ssrLoadModule('/packages/core/src/hosting/preview.ts');
+  const city = hostingSampleCities('us')[0];
+  const brief = { hubId:'us', city, guests:1, menuId:'HP-01', service:'dropoff', plantForward:false, date:'' };
+  const matches=hostingSamples(brief);
+  assert.ok(matches.length > 0);
+  for(const p of matches) {
+    assert.equal(p.city,city);
+    assert.equal(p.kind,'example');
+    assert.deepEqual(Object.keys(p).sort(), ['capacity','city','dishes','id','image','kind','kitchenName'].sort());
+  }
+  assert.deepEqual(hostingSamples({...brief,city:''}),[]);
+  assert.deepEqual(hostingSamples({...brief,guests:10000}),[]);
+  assert.deepEqual(hostingSamples({...brief,service:'cook'}),[]);
+  assert.deepEqual(hostingSamples({...brief,hubId:'gh',city:'Not a city'}),[]);
+  assert.match(hostingBriefSummary(brief), /not a booking/);
+});

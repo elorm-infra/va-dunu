@@ -177,6 +177,8 @@ export function KitDetailView({
       setComposerOpen(false);
       setReviewNotice('Your verified cook review is now live.');
       window.setTimeout(() => setReviewNotice(null), 3500);
+    } catch {
+      window.alert('Va Dunu is in preview. This action is not available yet; nothing was submitted or charged.');
     } finally {
       setSubmittingReview(false);
     }
