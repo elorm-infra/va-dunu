@@ -81,3 +81,15 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/hosting_authorization.test.sql
       - name: Verify competing versioned transactions
         run: bash supabase/qualification/hosting_concurrency.test.sh
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked application dependencies
+        run: npm ci
+      - name: Create restricted disposable application login
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -c "CREATE ROLE va_dunu_qualification_login LOGIN NOINHERIT NOBYPASSRLS PASSWORD 'qualification-runtime-only'; GRANT va_dunu_hosting_runtime TO va_dunu_qualification_login;"
+      - name: Verify HTTP journey through real Postgres
+        run: node --test scripts/hosting-postgres.test.mjs

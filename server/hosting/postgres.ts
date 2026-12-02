@@ -1,0 +1,147 @@
+import { randomUUID } from 'node:crypto';
+import type { Sql, TransactionSql } from 'postgres';
+import { createHostingRequest, transitionHostingRequest, HostingRuleError } from '../../packages/core/src/hosting/request.ts';
+import type { HostingActor, HostingAction, HostingRequest, HostingQuote } from '../../packages/core/src/hosting/request.ts';
+import { requireRule, obj, str, int, digest } from './service.ts';
+import type { HostingBoundary, HostingIdentity } from './service.ts';
+
+type RequestRow = {id:string;host_id:string;business_id:string;city:string;guests:number;event_date:string;service:HostingRequest['service'];status:HostingRequest['status'];version:number;accepted_quote_revision:number|null};
+type QuoteRow = {revision:number;subtotal_cents:string|number;fees_cents:string|number;tax_cents:string|number;total_cents:string|number;currency:'USD';inclusions:string;cancellation_terms:string;expires_at:Date|string};
+type Business = {city:string;capacity:number;livefire:boolean;verified:boolean};
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function requestId(value:unknown):string {
+  const id=str(value,36);
+  requireRule(UUID.test(id),'INVALID','Invalid request ID.');
+  return id.toLowerCase();
+}
+function sqlError(e:unknown):{code?:string;constraint_name?:string}{
+  return e && typeof e==='object'?e as {code?:string;constraint_name?:string}:{};
+}
+
+// Connection must use the dedicated non-owner login with permission to assume only
+// va_dunu_hosting_runtime. Never give this pool to a browser or use service-role credentials.
+// No route or deployed database connection is created by this module.
+export function createPostgresHostingService(sql:Sql, boundary:HostingBoundary) {
+  const newId=boundary.newId??randomUUID;
+  async function subject(token:string):Promise<string>{
+    requireRule(typeof token==='string'&&token.length>0,'FORBIDDEN','Authentication required.');
+    let identity:HostingIdentity|null;
+    try{identity=await boundary.verifyIdentity(token);}
+    catch{throw new HostingRuleError('FORBIDDEN','Authentication unavailable.');}
+    requireRule(identity&&typeof identity.subject==='string'&&UUID.test(identity.subject),'FORBIDDEN','Authentication required.');
+    return identity.subject.toLowerCase();
+  }
+  async function atomic(who:string, fn:(tx:TransactionSql)=>Promise<HostingRequest>):Promise<HostingRequest>{
+    for(let attempt=0;attempt<3;attempt++){
+      try{
+        return await sql.begin('isolation level serializable',async tx=>{
+          await tx`SET LOCAL ROLE va_dunu_hosting_runtime`;
+          await tx`SET LOCAL statement_timeout = '5s'`;
+          await tx`SET LOCAL lock_timeout = '2s'`;
+          await tx`SELECT set_config('va_dunu.subject',${who},true)`;
+          return fn(tx);
+        });
+      }catch(e){
+        const error=sqlError(e);
+        const retry=error.code==='40001'||error.code==='40P01'||(error.code==='23505'&&error.constraint_name==='idempotency_pkey');
+        if(retry&&attempt<2)continue;
+        if(retry)throw new HostingRuleError('STALE','Concurrent request; retry with the same key.');
+        if(error.code==='42501')throw new HostingRuleError('FORBIDDEN','Request unavailable.');
+        if(error.code==='23514'||error.code==='23503'||error.code==='23505')throw new HostingRuleError('TRANSITION','Database rejected this transition.');
+        throw e;
+      }
+    }
+    throw new HostingRuleError('STALE','Concurrent request.');
+  }
+  async function business(tx:TransactionSql,id:string,city:string,guests:number,service:HostingRequest['service']){
+    const [b]=await tx<Business[]>`SELECT city,capacity,livefire,verified FROM hosting_private.businesses WHERE id=${id}`;
+    requireRule(b?.verified&&b.city.toLowerCase()===city.toLowerCase()&&b.capacity>=guests&&(service!=='livefire'||b.livefire),'FORBIDDEN','Business unavailable.');
+  }
+  async function member(tx:TransactionSql,businessId:string,who:string):Promise<boolean>{
+    const rows=await tx`SELECT 1 FROM hosting_private.memberships WHERE business_id=${businessId} AND subject=${who}::uuid AND active`;
+    return rows.length===1;
+  }
+  async function load(tx:TransactionSql,id:string,lock=false):Promise<HostingRequest>{
+    const rows=lock?
+      await tx<RequestRow[]>`SELECT id,host_id,business_id,city,guests,event_date::text,service,status,version,accepted_quote_revision FROM hosting_private.requests WHERE id=${id}::uuid FOR UPDATE`:
+      await tx<RequestRow[]>`SELECT id,host_id,business_id,city,guests,event_date::text,service,status,version,accepted_quote_revision FROM hosting_private.requests WHERE id=${id}::uuid`;
+    const r=rows[0];
+    requireRule(r,'FORBIDDEN','Request unavailable.');
+    const quotes=await tx<QuoteRow[]>`SELECT revision,subtotal_cents,fees_cents,tax_cents,total_cents,currency,inclusions,cancellation_terms,expires_at FROM hosting_private.quotes WHERE request_id=${id}::uuid ORDER BY revision`;
+    const history:HostingQuote[]=quotes.map(q=>({revision:q.revision,subtotalCents:Number(q.subtotal_cents),feesCents:Number(q.fees_cents),taxCents:Number(q.tax_cents),totalCents:Number(q.total_cents),currency:q.currency,inclusions:q.inclusions,cancellationTerms:q.cancellation_terms,expiresAt:new Date(q.expires_at).valueOf()}));
+    return {id:r.id,hostId:r.host_id,cookId:r.business_id,city:r.city,guests:r.guests,eventDate:r.event_date,service:r.service,status:r.status,version:r.version,quotes:history,...(r.accepted_quote_revision===null?{}:{acceptedQuoteRevision:r.accepted_quote_revision})};
+  }
+  async function replay(tx:TransactionSql,who:string,key:string,fingerprint:string,id?:string):Promise<HostingRequest|undefined>{
+    const [saved]=await tx<{fingerprint:string;request_id:string;response:HostingRequest}[]>`SELECT fingerprint,request_id,response FROM hosting_private.idempotency WHERE subject=${who}::uuid AND key=${key}`;
+    if(!saved)return undefined;
+    requireRule(saved.fingerprint===fingerprint&&(!id||id===saved.request_id),'STALE','Idempotency key already used for another command.');
+    await load(tx,saved.request_id);
+    return saved.response;
+  }
+  async function record(tx:TransactionSql,r:HostingRequest,who:string,key:string,fingerprint:string,action:string){
+    await tx`INSERT INTO hosting_private.audit(request_id,version,subject,action) VALUES (${r.id}::uuid,${r.version},${who}::uuid,${action})`;
+    await tx`INSERT INTO hosting_private.idempotency(subject,key,fingerprint,request_id,response) VALUES (${who}::uuid,${key},${fingerprint},${r.id}::uuid,${JSON.stringify(r)}::jsonb)`;
+  }
+  async function dbClock(tx:TransactionSql):Promise<number>{
+    const [row]=await tx<{now_ms:string|number}[]>`SELECT floor(extract(epoch FROM clock_timestamp())*1000)::bigint AS now_ms`;
+    return Number(row.now_ms);
+  }
+  return {
+    async create(token:string,input:unknown,idempotencyKey:string):Promise<HostingRequest>{
+      const who=await subject(token);
+      const p=obj(input,['cookId','city','guests','eventDate','service']);
+      const cookId=str(p.cookId,128),city=str(p.city,128),guests=int(p.guests,1,500),eventDate=str(p.eventDate,10);
+      requireRule(p.service==='dropoff'||p.service==='livefire','INVALID','Unsupported service.');
+      const service=p.service as HostingRequest['service'];
+      const key=str(idempotencyKey,128),fingerprint=digest(['create',cookId,city,guests,eventDate,service]);
+      return atomic(who,async tx=>{
+        await business(tx,cookId,city,guests,service);
+        const saved=await replay(tx,who,key,fingerprint);
+        if(saved)return saved;
+        const r=createHostingRequest({id:requestId(newId()),hostId:who,cookId,city,guests,eventDate,service},{role:'host',id:who});
+        await tx`INSERT INTO hosting_private.requests(id,host_id,business_id,city,guests,event_date,service) VALUES (${r.id}::uuid,${who}::uuid,${cookId},${city},${guests},${eventDate}::date,${service})`;
+        await record(tx,r,who,key,fingerprint,'create');
+        return r;
+      });
+    },
+    async read(token:string,id:string):Promise<HostingRequest>{
+      const who=await subject(token);
+      return atomic(who,tx=>load(tx,requestId(id)));
+    },
+    async act(token:string,request:string,raw:unknown,expected:number,idempotencyKey:string):Promise<HostingRequest>{
+      const who=await subject(token),id=requestId(request),version=int(expected,0,2147483646),key=str(idempotencyKey,128);
+      const type=obj(raw,['type','quote','quoteRevision']).type;
+      requireRule(type==='submit'||type==='quote'||type==='accept'||type==='decline'||type==='cancel','INVALID','Unsupported action.');
+      const command=obj(raw,type==='quote'?['type','quote']:type==='accept'?['type','quoteRevision']:['type']);
+      const q=type==='quote'?obj(command.quote,['subtotalCents','inclusions','cancellationTerms','expiresAt']):undefined;
+      const proposal=q?{subtotalCents:int(q.subtotalCents,1,100000000),inclusions:str(q.inclusions,4000),cancellationTerms:str(q.cancellationTerms,4000),expiresAt:int(q.expiresAt,1,8640000000000000)}:undefined;
+      const revision=type==='accept'?int(command.quoteRevision,1,2147483647):undefined;
+      const fingerprint=digest(['act',id,version,type,proposal,revision]);
+      return atomic(who,async tx=>{
+        const current=await load(tx,id,true);
+        const isCook=type==='quote'||type==='decline';
+        requireRule(isCook?current.status!=='draft'&&await member(tx,current.cookId,who):current.hostId===who,'FORBIDDEN','Request unavailable.');
+        if(type==='submit'||type==='quote'||type==='accept')await business(tx,current.cookId,current.city,current.guests,current.service);
+        const saved=await replay(tx,who,key,fingerprint,id);
+        if(saved)return saved;
+        const actor:HostingActor=isCook?{role:'cook',id:current.cookId}:{role:'host',id:who};
+        let action:HostingAction;
+        if(type==='quote'&&proposal){
+          const price=boundary.priceQuote({subtotalCents:proposal.subtotalCents,city:current.city,guests:current.guests});
+          action={type:'quote',quote:{...proposal,feesCents:price.feesCents,taxCents:price.taxCents,currency:'USD'}};
+        }else if(type==='accept'&&revision!==undefined)action={type:'accept',quoteRevision:revision};
+        else if(type==='submit'||type==='decline'||type==='cancel')action={type};
+        else throw new HostingRuleError('INVALID','Invalid action.');
+        const next=transitionHostingRequest(current,actor,action,version,await dbClock(tx));
+        if(type==='quote'){
+          const quote=next.quotes[next.quotes.length-1];
+          await tx`INSERT INTO hosting_private.quotes(request_id,revision,subtotal_cents,fees_cents,tax_cents,currency,inclusions,cancellation_terms,expires_at) VALUES (${id}::uuid,${quote.revision},${quote.subtotalCents},${quote.feesCents},${quote.taxCents},${quote.currency},${quote.inclusions},${quote.cancellationTerms},${new Date(quote.expiresAt).toISOString()}::timestamptz)`;
+        }
+        const changed=await tx`UPDATE hosting_private.requests SET status=${next.status},version=${next.version},accepted_quote_revision=${next.acceptedQuoteRevision??null} WHERE id=${id}::uuid AND version=${version} RETURNING id`;
+        requireRule(changed.length===1,'STALE','Request changed; reload before continuing.');
+        await record(tx,next,who,key,fingerprint,type);
+        return next;
+      });
+    }
+  };
+}

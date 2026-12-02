@@ -47,24 +47,24 @@ type Row = { id: string; host_id: string; business_id: string; version: number; 
 type Business = { id: string; city: string; capacity: number; livefire: number; verified: number };
 type Replay = { fingerprint: string; request_id: string; response: string };
 type PublicAction = Exclude<HostingAction, { type: 'expire' }>;
-function requireRule(ok: unknown, code: HostingRuleError['code'], message: string): asserts ok {
+export function requireRule(ok: unknown, code: HostingRuleError['code'], message: string): asserts ok {
   if (!ok) throw new HostingRuleError(code, message);
 }
-function obj(value: unknown, allowed: string[]): Record<string, unknown> {
+export function obj(value: unknown, allowed: string[]): Record<string, unknown> {
   requireRule(value && typeof value === 'object' && !Array.isArray(value), 'INVALID', 'Invalid command.');
   const record = value as Record<string, unknown>;
   requireRule(Object.keys(record).every(k => allowed.includes(k)), 'INVALID', 'Unexpected command fields.');
   return record;
 }
-function str(value: unknown, max: number): string {
+export function str(value: unknown, max: number): string {
   requireRule(typeof value === 'string' && value.trim().length > 0 && value.trim().length <= max, 'INVALID', 'Invalid text field.');
   return value.trim();
 }
-function int(value: unknown, min: number, max: number): number {
+export function int(value: unknown, min: number, max: number): number {
   requireRule(typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max, 'INVALID', 'Invalid numeric field.');
   return value;
 }
-function digest(value: unknown): string { return createHash('sha256').update(JSON.stringify(value)).digest('hex'); }
+export function digest(value: unknown): string { return createHash('sha256').update(JSON.stringify(value)).digest('hex'); }
 function requestFrom(row: Row): HostingRequest {
   const r = JSON.parse(row.payload) as HostingRequest;
   requireRule(r.id === row.id && r.hostId === row.host_id && r.cookId === row.business_id && r.version === row.version, 'INVALID', 'Inconsistent stored request.');
