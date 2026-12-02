@@ -29,11 +29,11 @@ export function stagingConfig(env:Env):Config|null{
   return {projectUrl,publishableKey,databaseUrl,subjects:new Set(subjects)};
 }
 
-export function stagingIdentity(config:Config,fetchImpl?:typeof fetch){
+export function stagingIdentity(config:Config,fetchImpl?:typeof fetch, invited?:(subject:string)=>Promise<boolean>){
   const verify=createSupabaseIdentityVerifier({projectUrl:config.projectUrl,publishableKey:config.publishableKey,fetchImpl});
   return async(token:string)=>{
     const identity=await verify(token);
-    return identity&&config.subjects.has(identity.subject)?identity:null;
+    return identity&&(config.subjects.has(identity.subject)||await invited?.(identity.subject)===true)?identity:null;
   };
 }
 
@@ -67,7 +67,15 @@ export function createStagingHostingRuntime(env:Env){
   if(!config)return {handle:async(_request:Request)=>unavailable(),close:async()=>{}};
   const sql=postgres(config.databaseUrl,{ssl:{rejectUnauthorized:true},max:2,prepare:false,connect_timeout:5,idle_timeout:15});
   let readiness:Promise<void>|undefined;
-  const service=createPostgresHostingService(sql,{verifyIdentity:stagingIdentity(config),priceQuote:()=>({feesCents:0,taxCents:0})});
+  const service=createPostgresHostingService(sql,{verifyIdentity:stagingIdentity(config,undefined,env.VA_DUNU_QUALIFICATION_REGISTRY==='true'?async subject=>{
+    const sha=env.VERCEL_GIT_COMMIT_SHA;
+    if(!sha||!/^[0-9a-f]{40}$/.test(sha))return false;
+    return sql.begin(async tx=>{
+      await tx`SET LOCAL ROLE va_dunu_hosting_runtime`;
+      const [row]=await tx`SELECT qualification_private.invited(${subject}::uuid,${sha}) AS invited`;
+      return row?.invited===true;
+    });
+  }:undefined),priceQuote:()=>({feesCents:0,taxCents:0})});
   const handler=createHostingRequestHandler(service,{enabled:true});
   return {
     async handle(request:Request){

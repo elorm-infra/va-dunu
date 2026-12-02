@@ -32,3 +32,14 @@ test('disabled runtime refuses without connecting even when database credentials
   assert.equal(r.status,503);assert.equal(r.headers.get('cache-control'),'no-store');
   await runtime.close();
 });
+
+test('qualification invitations require independently verified identity and a live registry grant',async()=>{
+  const config={projectUrl:'https://anlqytozkwxhhyugffns.supabase.co',publishableKey:'sb_publishable_fixture',databaseUrl:'unused',subjects:new Set()};
+  const subject='55555555-5555-4555-8555-555555555555';
+  let invited=true,calls=0;
+  const verify=stagingIdentity(config,async()=>Response.json({id:subject,aud:'authenticated',role:'authenticated',is_anonymous:false,email_confirmed_at:'2026-01-01T00:00:00Z'}),async id=>{calls++;assert.equal(id,subject);return invited;});
+  assert.deepEqual(await verify('a.b.c'),{subject});
+  invited=false;assert.equal(await verify('a.b.c'),null);assert.equal(calls,2);
+  const refused=stagingIdentity(config,async()=>new Response('',{status:401}),async()=>{throw Error('must not query registry');});
+  assert.equal(await refused('a.b.c'),null);
+});

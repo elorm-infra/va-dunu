@@ -124,3 +124,9 @@ jobs:
         run: node --test scripts/hosting-staging-postgres.test.mjs
       - name: Verify HTTP journey through real Postgres
         run: node --test scripts/hosting-postgres.test.mjs scripts/hosting-onboarding.test.mjs
+
+      - name: Verify bounded qualification fixture boundary in disposable database
+        run: |
+          createdb va_dunu_fixture_qualification
+          PGDATABASE=va_dunu_fixture_qualification psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/hosting_schema.sql
+          PGDATABASE=va_dunu_fixture_qualification node --test scripts/qualification/database.test.mjs
