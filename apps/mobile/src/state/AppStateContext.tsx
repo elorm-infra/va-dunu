@@ -27,6 +27,10 @@ export interface MobileGroceryRequest {
     displayAmount: string;
     marketSection: MarketSection;
     sourceLabel: string;
+    weightGrams?: number;
+    volumeMl?: number;
+    countAmount?: number;
+    countUnit?: string;
   }[];
 }
 

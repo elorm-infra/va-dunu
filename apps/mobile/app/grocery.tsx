@@ -1,9 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Linking,
   Pressable,
   ScrollView,
-  Text,
   View,
 } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
@@ -12,20 +11,23 @@ import {
   classifyTwoBasket,
   createGroceryCheckoutHandoff,
   formatHubPrice,
+  formatRetailPackLabel,
   formatScaledAmount,
   getProvidersForHub,
   RECIPE_BY_ID,
-  toInstacartUnit,
+  toInstacartPackLine,
   type GroceryHandoffResult,
 } from '@va-dunu/core';
 import {
+  AdaptiveBadge,
   AdaptiveButton,
   AdaptiveCard,
-  sharedNativeStyles,
+  AsankaGroovePattern,
+  VaText,
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
 import { useAppState, type MobileGroceryRequest } from '@/src/state/AppStateContext';
-import { BRAND_FONTS, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
+import { BRAND_FONTS, IS_IOS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 export default function GroceryOrderSheetScreen() {
   const router = useRouter();
@@ -62,48 +64,70 @@ export default function GroceryOrderSheetScreen() {
   const providers = useMemo(() => getProvidersForHub(hub.id), [hub.id]);
   const [selectedProviderId, setSelectedProviderId] = useState(providers[0]?.id || 'instacart-us');
 
-  useEffect(() => {
-    if (!providers.some((p) => p.id === selectedProviderId) && providers[0]) {
-      setSelectedProviderId(providers[0].id);
-    }
-  }, [providers, selectedProviderId]);
-
   const activeProvider =
     providers.find((p) => p.id === selectedProviderId) || providers[0];
 
   const split = useMemo(
-    () => classifyTwoBasket(request.items, request.defaultKitProductId),
-    [request]
+    () => classifyTwoBasket(request.items, request.defaultKitProductId, hub.defaultUnit),
+    [request, hub.defaultUnit]
   );
 
-  const [excludedIds, setExcludedIds] = useState<Record<string, boolean>>({});
+  const [excludedOverrides, setExcludedOverrides] = useState<Record<string, boolean>>({});
+  const [packOverrides, setPackOverrides] = useState<Record<string, number>>({});
   const [submitting, setSubmitting] = useState(false);
   const [handoff, setHandoff] = useState<GroceryHandoffResult | null>(null);
   const [addedProducts, setAddedProducts] = useState<Record<string, boolean>>({});
 
   const selectedSupermarketItems = useMemo(
-    () => split.supermarketItems.filter((item) => !excludedIds[item.id]),
-    [excludedIds, split.supermarketItems]
+    () =>
+      split.supermarketItems.filter((item) => {
+        const override = excludedOverrides[item.id];
+        return override !== undefined ? !override : item.selected;
+      }),
+    [excludedOverrides, split.supermarketItems]
   );
 
   const estimatedActiveUsd = useMemo(
-    () => Math.round(selectedSupermarketItems.reduce((sum, i) => sum + i.estimatedUsd, 0)),
-    [selectedSupermarketItems]
+    () =>
+      Math.round(
+        selectedSupermarketItems.reduce((sum, item) => {
+          const count = Math.max(1, packOverrides[item.id] ?? item.packCount);
+          return sum + count * item.unitPackPriceUsd;
+        }, 0)
+      ),
+    [selectedSupermarketItems, packOverrides]
   );
 
-  const toggleExclude = (id: string) => {
+  const toggleExclude = (id: string, defaultSelected: boolean) => {
     triggerHaptic('light');
-    setExcludedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+    setExcludedOverrides((prev) => {
+      const currentlyExcluded = prev[id] !== undefined ? prev[id] : !defaultSelected;
+      return { ...prev, [id]: !currentlyExcluded };
+    });
     setHandoff(null);
+  };
+
+  const adjustPackCount = (id: string, fallback: number, delta: number) => {
+    triggerHaptic('light');
+    setHandoff(null);
+    setPackOverrides((prev) => {
+      const current = prev[id] ?? fallback;
+      const next = Math.max(1, Math.min(20, current + delta));
+      return { ...prev, [id]: next };
+    });
+    if (delta > 0) {
+      setExcludedOverrides((prev) => ({ ...prev, [id]: false }));
+    }
   };
 
   const handleCreateCheckout = async () => {
     if (!activeProvider || selectedSupermarketItems.length === 0) return;
     setSubmitting(true);
     try {
-      const fallbackUrl = activeProvider.buildSearchUrl(
-        selectedSupermarketItems.map((i) => i.name)
+      const packLines = selectedSupermarketItems.map((item) =>
+        toInstacartPackLine(item, Math.max(1, packOverrides[item.id] ?? item.packCount))
       );
+      const fallbackUrl = activeProvider.buildSearchUrl(packLines.map((line) => line.name));
       const result = await createGroceryCheckoutHandoff({
         mode: request.mode,
         hubId: hub.id,
@@ -113,11 +137,12 @@ export default function GroceryOrderSheetScreen() {
         servings: request.servings,
         cookTimeMinutes: request.cookTimeMinutes,
         instructions: request.instructions,
-        ingredients: selectedSupermarketItems.map((item) => ({
-          name: item.name,
-          quantity: item.quantity,
-          idpUnit: toInstacartUnit(item.unit),
-          displayAmount: item.displayAmount,
+        ingredients: packLines.map((line) => ({
+          name: line.name,
+          quantity: line.quantity,
+          idpUnit: line.idpUnit,
+          displayAmount: line.displayAmount,
+          displayText: line.displayText,
         })),
         fallbackUrl,
         estimatedGroceryUsd: estimatedActiveUsd,
@@ -144,22 +169,16 @@ export default function GroceryOrderSheetScreen() {
     <>
       <Stack.Screen
         options={{
-          title: 'Order Ingredients',
+          title: 'Order Groceries',
           headerRight: () => (
             <Pressable
               onPress={() => router.back()}
               hitSlop={10}
               style={{ paddingHorizontal: 8, paddingVertical: 4 }}
             >
-              <Text
-                style={{
-                  fontFamily: BRAND_FONTS.bodySemiBold,
-                  fontSize: 15,
-                  color: t.accent,
-                }}
-              >
+              <VaText role="label" tone="accent">
                 {IS_IOS ? 'Done' : 'Close'}
-              </Text>
+              </VaText>
             </Pressable>
           ),
         }}
@@ -167,197 +186,247 @@ export default function GroceryOrderSheetScreen() {
 
       <ScrollView
         style={{ flex: 1, backgroundColor: t.bgPage }}
-        contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 48 }}
+        contentContainerStyle={{ padding: f.space.lg, gap: f.space.lg, paddingBottom: f.space.section }}
       >
         {/* Header Summary */}
-        <AdaptiveCard forest style={{ gap: 8 }}>
-          <Text
-            style={{
-              fontFamily: BRAND_FONTS.bodyBold,
-              fontSize: 11.5,
-              letterSpacing: 0.8,
-              color: t.textOnForestMuted,
-              textTransform: 'uppercase',
-            }}
-          >
-            TWO-BASKET FULFILLMENT · {hub.name.toUpperCase()}
-          </Text>
-          <Text
-            style={{
-              fontFamily: BRAND_FONTS.displayBold,
-              fontSize: 22,
-              color: t.textOnForest,
-            }}
-          >
+        <AdaptiveCard
+          forest
+          elevation="floating"
+          style={{ gap: f.space.sm, overflow: 'hidden', position: 'relative' }}
+        >
+          <AsankaGroovePattern opacity={0.08} align="right" />
+          <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+            Store-ready two-basket split · {hub.name}
+          </VaText>
+          <VaText role="title" tone="onForest">
             {request.title}
-          </Text>
-          <Text
-            style={{
-              fontFamily: BRAND_FONTS.bodyRegular,
-              fontSize: 13.5,
-              color: t.textOnForestMuted,
-              lineHeight: 19,
-            }}
-          >
-            Everyday produce and meats route to your local supermarket via {activeProvider?.name}.
-            Hard-to-find Ghanaian spices and bases route to Va Dunu Direct.
-          </Text>
+          </VaText>
+          <VaText role="small" tone="onForestMuted">
+            Recipe measures are converted into real store pack sizes for {activeProvider?.name}.
+            Hard-to-find Ghanaian bases route to Va Dunu Direct.
+          </VaText>
         </AdaptiveCard>
 
         {/* Provider Selector Chips */}
-        <View style={{ gap: 8 }}>
-          <Text
-            style={{
-              fontFamily: BRAND_FONTS.bodyBold,
-              fontSize: 12,
-              letterSpacing: 0.7,
-              color: t.textMuted,
-              textTransform: 'uppercase',
-            }}
-          >
-            Select Delivery Partner ({hub.country})
-          </Text>
+        <View style={{ gap: f.space.sm }}>
+          <VaText role="label" tone="muted">
+            Delivery partner ({hub.country})
+          </VaText>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {providers.map((provider) => {
               const active = provider.id === activeProvider?.id;
               return (
                 <Pressable
                   key={provider.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
                   onPress={() => {
                     triggerHaptic('light');
                     setSelectedProviderId(provider.id);
                     setHandoff(null);
                   }}
                   style={{
+                    minHeight: 46,
                     paddingHorizontal: 14,
                     paddingVertical: 10,
                     borderRadius: t.buttonRadius,
-                    backgroundColor: active ? t.bgForest : t.bgSurface,
+                    backgroundColor: active ? t.bgForest : t.bgPaper,
                     borderWidth: 1,
-                    borderColor: active ? t.bgForest : t.borderStrong,
+                    borderColor: active ? t.bgForest : t.borderSubtle,
+                    justifyContent: 'center',
                   }}
                 >
-                  <Text
-                    style={{
-                      fontFamily: BRAND_FONTS.bodySemiBold,
-                      fontSize: 14,
-                      color: active ? t.textOnForest : t.textPrimary,
-                    }}
-                  >
+                  <VaText role="label" tone={active ? 'onForest' : 'primary'}>
                     {provider.name}
-                  </Text>
-                  <Text
-                    style={{
-                      fontFamily: BRAND_FONTS.bodyRegular,
-                      fontSize: 11.5,
-                      color: active ? t.textOnForestMuted : t.textMuted,
-                    }}
-                  >
+                  </VaText>
+                  <VaText role="caption" tone={active ? 'onForestMuted' : 'muted'}>
                     {provider.deliveryEta}
-                  </Text>
+                  </VaText>
                 </Pressable>
               );
             })}
           </ScrollView>
           {activeProvider && (
-            <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textMuted }}>
+            <VaText role="caption" tone="muted">
               {activeProvider.deliveryEta} · {activeProvider.retailersLabel}
-            </Text>
+            </VaText>
           )}
         </View>
 
-        {/* Basket 1: Supermarket Fresh & Meat */}
-        <AdaptiveCard style={{ gap: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <View>
-              <Text
-                style={{
-                  fontFamily: BRAND_FONTS.bodyBold,
-                  fontSize: 11.5,
-                  letterSpacing: 0.7,
-                  color: t.fresh,
-                  textTransform: 'uppercase',
-                }}
-              >
-                BASKET 1 · LOCAL SUPERMARKET
-              </Text>
-              <Text
-                style={{
-                  fontFamily: BRAND_FONTS.displayBold,
-                  fontSize: 19,
-                  color: t.textPrimary,
-                }}
-              >
-                {selectedSupermarketItems.length} of {split.supermarketItems.length} items selected
-              </Text>
+        {/* Basket 1: Supermarket Store Packs */}
+        <AdaptiveCard tone="paper" style={{ gap: f.space.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <VaText role="caption" tone="fresh" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+                Basket 1 · {activeProvider?.name || 'Local supermarket'} store packs
+              </VaText>
+              <VaText role="heading" tone="primary">
+                {selectedSupermarketItems.length} of {split.supermarketItems.length} store items
+              </VaText>
             </View>
-            <Text
-              style={[
-                sharedNativeStyles.tabular,
-                { fontFamily: BRAND_FONTS.displayBold, fontSize: 18, color: t.textPrimary },
-              ]}
-            >
+            <VaText role="heading" tone="primary" tabular>
               ~{formatHubPrice(estimatedActiveUsd, hub)}
-            </Text>
+            </VaText>
           </View>
 
-          <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textMuted }}>
-            Uncheck pantry staples you already have at home before generating your cart.
-          </Text>
+          <VaText role="caption" tone="muted">
+            Adjust pack counts or uncheck items you already have.
+            {split.pantryStapleCount > 0
+              ? ` ${split.pantryStapleCount} pantry ${split.pantryStapleCount === 1 ? 'staple' : 'staples'} unchecked by default.`
+              : ''}
+          </VaText>
 
-          <View style={{ gap: 2 }}>
-            {split.supermarketItems.map((item) => {
-              const checked = !excludedIds[item.id];
+          <View>
+            {split.supermarketItems.map((item, idx) => {
+              const override = excludedOverrides[item.id];
+              const checked = override !== undefined ? !override : item.selected;
+              const count = Math.max(1, packOverrides[item.id] ?? item.packCount);
+              const liveSummary = formatRetailPackLabel(count, item.packUnit, item.packSizeLabel);
+              const linePrice = Math.max(1, Math.round(count * item.unitPackPriceUsd));
+              const isStaple = item.pantryStatus === 'pantry_staple';
+
               return (
-                <Pressable
+                <View
                   key={item.id}
-                  onPress={() => toggleExclude(item.id)}
                   style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 12,
-                    paddingVertical: 10,
-                    borderTopWidth: t.separatorWidth,
-                    borderTopColor: t.borderSubtle,
+                    paddingVertical: 12,
+                    borderTopWidth: idx === 0 ? 1 : Math.max(t.separatorWidth, 1),
+                    borderTopColor: t.borderHairline,
+                    gap: 8,
+                    opacity: checked ? 1 : 0.52,
                   }}
                 >
-                  <Ionicons
-                    name={checked ? 'checkbox' : 'square-outline'}
-                    size={22}
-                    color={checked ? t.fresh : t.textMuted}
-                  />
-                  <View style={{ flex: 1 }}>
-                    <Text
-                      style={{
-                        fontFamily: BRAND_FONTS.bodySemiBold,
-                        fontSize: 14.5,
-                        color: checked ? t.textPrimary : t.textMuted,
-                        textDecorationLine: checked ? 'none' : 'line-through',
-                      }}
+                  <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+                    <Pressable
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked }}
+                      onPress={() => toggleExclude(item.id, item.selected)}
+                      hitSlop={8}
+                      style={{ paddingTop: 1 }}
                     >
-                      {item.name}
-                    </Text>
-                    <Text
-                      style={{
-                        fontFamily: BRAND_FONTS.bodyRegular,
-                        fontSize: 12.5,
-                        color: t.textMuted,
-                      }}
+                      <Ionicons
+                        name={checked ? 'checkbox' : 'square-outline'}
+                        size={22}
+                        color={checked ? t.fresh : t.textMuted}
+                      />
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() => toggleExclude(item.id, item.selected)}
+                      style={{ flex: 1, gap: 3 }}
                     >
-                      {item.displayAmount} · {item.marketSection}
-                    </Text>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                        <VaText
+                          role="label"
+                          tone={checked ? 'primary' : 'muted'}
+                          style={{
+                            flex: 1,
+                            textDecorationLine: checked ? 'none' : 'line-through',
+                          }}
+                        >
+                          {item.retailName}
+                        </VaText>
+                        <VaText role="caption" tone="muted" tabular>
+                          ~{formatHubPrice(linePrice, hub)}
+                        </VaText>
+                      </View>
+
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                        <VaText role="caption" tone="muted">
+                          Recipe needs {item.recipeNeedLabel}
+                        </VaText>
+                        {isStaple && <AdaptiveBadge label="Pantry staple" tone="neutral" />}
+                      </View>
+                    </Pressable>
                   </View>
-                </Pressable>
+
+                  {/* Tactile retail pack stepper */}
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      paddingLeft: 32,
+                      gap: 10,
+                    }}
+                  >
+                    <VaText role="caption" tone="muted" style={{ flex: 1 }}>
+                      {!isStaple && item.leftoverNote ? item.leftoverNote : item.marketSection}
+                    </VaText>
+
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        borderRadius: f.radius.md,
+                        borderWidth: 1,
+                        borderColor: t.borderSubtle,
+                        backgroundColor: t.surfaceTinted,
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Decrease ${item.retailName} pack count`}
+                        disabled={count <= 1}
+                        onPress={() => adjustPackCount(item.id, item.packCount, -1)}
+                        style={{
+                          width: 34,
+                          height: 34,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          opacity: count <= 1 ? 0.35 : 1,
+                        }}
+                      >
+                        <Ionicons name="remove" size={16} color={t.textPrimary} />
+                      </Pressable>
+                      <View style={{ paddingHorizontal: 10 }}>
+                        <VaText role="caption" tone="primary" tabular style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+                          {liveSummary}
+                        </VaText>
+                      </View>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Increase ${item.retailName} pack count`}
+                        onPress={() => adjustPackCount(item.id, item.packCount, 1)}
+                        style={{
+                          width: 34,
+                          height: 34,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Ionicons name="add" size={16} color={t.textPrimary} />
+                      </Pressable>
+                    </View>
+                  </View>
+                </View>
               );
             })}
           </View>
+
+          {split.excludedTapItems.length > 0 && (
+            <View
+              style={{
+                padding: f.space.md,
+                borderRadius: f.radius.md,
+                backgroundColor: t.surfaceTinted,
+                borderWidth: 1,
+                borderColor: t.borderHairline,
+              }}
+            >
+              <VaText role="caption" tone="muted">
+                Excluded from cart: {split.excludedTapItems.map((i) => i.retailName).join(', ')} (from your kitchen tap)
+              </VaText>
+            </View>
+          )}
 
           {!handoff ? (
             <AdaptiveButton
               label={
                 submitting
-                  ? 'Building Cart...'
-                  : `Build ${activeProvider?.name || 'Grocer'} Cart (${selectedSupermarketItems.length} items)`
+                  ? 'Building cart...'
+                  : `Send ${selectedSupermarketItems.length} store items to ${activeProvider?.name || 'Grocer'}`
               }
               variant="primary"
               fullWidth
@@ -369,31 +438,28 @@ export default function GroceryOrderSheetScreen() {
           ) : (
             <View
               style={{
-                backgroundColor: t.bgPage,
-                borderRadius: 12,
-                padding: 14,
+                backgroundColor: t.bgForest,
+                borderRadius: f.radius.md,
+                padding: f.space.lg,
                 borderWidth: 1,
-                borderColor: t.fresh,
-                gap: 10,
+                borderColor: t.freshOnForest,
+                gap: f.space.sm,
               }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Ionicons name="checkmark-circle" size={18} color={t.fresh} />
-                  <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 13, color: t.fresh }}>
-                    Shoppable Cart Ready · {handoff.id}
-                  </Text>
+                  <Ionicons name="checkmark-circle" size={18} color={t.freshOnForest} />
+                  <VaText role="label" tone="freshOnForest">
+                    Store cart ready · {handoff.id}
+                  </VaText>
                 </View>
-                <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 11.5, color: t.textMuted }}>
-                  {handoff.persistedToBackend ? 'Ready' : 'Cart Ready'}
-                </Text>
               </View>
-              <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13, color: t.textMuted }}>
-                {handoff.itemCount} fresh items ready for {handoff.providerName}.
-              </Text>
+              <VaText role="small" tone="onForestMuted">
+                {handoff.itemCount} store packs ready for {handoff.providerName}.
+              </VaText>
               <AdaptiveButton
                 label={`Open ${handoff.providerName} Checkout`}
-                variant="forest"
+                variant="primary"
                 fullWidth
                 iconName="open-outline"
                 onPress={() => void handleOpenExternalGrocer(handoff.checkoutUrl)}
@@ -403,28 +469,19 @@ export default function GroceryOrderSheetScreen() {
         </AdaptiveCard>
 
         {/* Basket 2: Va Dunu Direct Specialty */}
-        <AdaptiveCard style={{ gap: 12 }}>
-          <View>
-            <Text
-              style={{
-                fontFamily: BRAND_FONTS.bodyBold,
-                fontSize: 11.5,
-                letterSpacing: 0.7,
-                color: t.accent,
-                textTransform: 'uppercase',
-              }}
-            >
-              BASKET 2 · VA DUNU DIRECT SPECIALTY
-            </Text>
-            <Text
-              style={{
-                fontFamily: BRAND_FONTS.displayBold,
-                fontSize: 19,
-                color: t.textPrimary,
-              }}
-            >
-              Authentic Ghanaian Pantry & Kits
-            </Text>
+        <AdaptiveCard forest style={{ gap: f.space.md }}>
+          <View style={{ gap: 4 }}>
+            <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+              Basket 2 · Va Dunu Direct specialty
+            </VaText>
+            <VaText role="heading" tone="onForest">
+              Authentic Ghanaian pantry &amp; kits
+            </VaText>
+            {split.specialtyItems.length > 0 && (
+              <VaText role="small" tone="onForestMuted">
+                Routed out of {activeProvider?.name} so authentic bases are never substituted.
+              </VaText>
+            )}
           </View>
 
           {split.specialtyItems.length > 0 && (
@@ -436,18 +493,14 @@ export default function GroceryOrderSheetScreen() {
                     paddingHorizontal: 10,
                     paddingVertical: 5,
                     borderRadius: 999,
-                    backgroundColor: t.accentSoft,
+                    backgroundColor: t.bgForestElevated,
+                    borderWidth: 1,
+                    borderColor: t.borderOnForest,
                   }}
                 >
-                  <Text
-                    style={{
-                      fontFamily: BRAND_FONTS.bodySemiBold,
-                      fontSize: 12,
-                      color: t.accent,
-                    }}
-                  >
-                    {spec.name}
-                  </Text>
+                  <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+                    {spec.retailName}
+                  </VaText>
                 </View>
               ))}
             </View>
@@ -460,51 +513,33 @@ export default function GroceryOrderSheetScreen() {
                 <View
                   key={product.id}
                   style={{
-                    padding: 12,
-                    borderRadius: 12,
-                    backgroundColor: t.bgPage,
+                    padding: f.space.md,
+                    borderRadius: f.radius.md,
+                    backgroundColor: t.bgForestElevated,
                     borderWidth: 1,
-                    borderColor: t.borderSubtle,
-                    gap: 8,
+                    borderColor: t.borderOnForest,
+                    gap: f.space.sm,
                   }}
                 >
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-                    <View style={{ flex: 1 }}>
-                      <Text
-                        style={{
-                          fontFamily: BRAND_FONTS.bodyBold,
-                          fontSize: 15,
-                          color: t.textPrimary,
-                        }}
-                      >
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <VaText role="label" tone="onForest">
                         {product.name}
-                      </Text>
-                      <Text
-                        style={{
-                          fontFamily: BRAND_FONTS.bodyRegular,
-                          fontSize: 12.5,
-                          color: t.textMuted,
-                          marginTop: 2,
-                        }}
-                      >
+                      </VaText>
+                      <VaText role="caption" tone="onForestMuted">
                         {reason}
-                      </Text>
+                      </VaText>
                     </View>
-                    <Text
-                      style={[
-                        sharedNativeStyles.tabular,
-                        { fontFamily: BRAND_FONTS.displayBold, fontSize: 16, color: t.textPrimary },
-                      ]}
-                    >
+                    <VaText role="label" tone="accentOnForest" tabular>
                       {formatHubPrice(product.priceUsd, hub)}
-                    </Text>
+                    </VaText>
                   </View>
 
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     <View style={{ flex: 1 }}>
                       <AdaptiveButton
                         label={added ? 'Added to Bag' : 'Add to Va Dunu Bag'}
-                        variant={added ? 'secondary' : 'forest'}
+                        variant={added ? 'secondary' : 'primary'}
                         fullWidth
                         iconName={added ? 'checkmark' : 'bag-add-outline'}
                         onPress={() => {

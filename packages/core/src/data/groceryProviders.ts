@@ -1,4 +1,11 @@
 import { PRODUCT_BY_ID } from '../data/commerce';
+import {
+  buildInstacartDisplayText,
+  convertToRetailPack,
+  formatRetailPackLabel,
+  type PantryStatus,
+  type RetailPackUnit,
+} from './retailPacks';
 import type { GlobalHubId, MarketSection, StoreProduct } from '../types/cookbook';
 
 export interface GroceryProvider {
@@ -15,9 +22,20 @@ export interface GroceryProvider {
 export interface GroceryBasketItem {
   id: string;
   name: string;
+  retailName: string;
   quantity: number | null;
   unit: string;
   displayAmount: string;
+  recipeNeedLabel: string;
+  packCount: number;
+  packUnit: RetailPackUnit;
+  packSizeLabel: string;
+  retailSummary: string;
+  leftoverNote?: string;
+  pantryStatus: PantryStatus;
+  unitPackPriceUsd: number;
+  idpUnitMultiplier: number;
+  idpUnit: string;
   marketSection: MarketSection;
   sourceLabel: string;
   estimatedUsd: number;
@@ -33,6 +51,8 @@ export interface SpecialtySuggestion {
 export interface TwoBasketSplitResult {
   supermarketItems: GroceryBasketItem[];
   specialtyItems: GroceryBasketItem[];
+  excludedTapItems: GroceryBasketItem[];
+  pantryStapleCount: number;
   recommendedVaDunuProducts: SpecialtySuggestion[];
   estimatedSupermarketUsd: number;
   estimatedAffiliateCommissionUsd: number;
@@ -185,6 +205,14 @@ export function toInstacartUnit(rawUnit: string): string {
     cloves: 'clove',
     can: 'can',
     cans: 'can',
+    tin: 'can',
+    bag: 'bag',
+    bottle: 'bottle',
+    jar: 'jar',
+    box: 'box',
+    carton: 'carton',
+    pack: 'package',
+    package: 'package',
     bunch: 'bunch',
     bunches: 'bunch',
     head: 'head',
@@ -194,6 +222,34 @@ export function toInstacartUnit(rawUnit: string): string {
     sprigs: 'sprig',
   };
   return map[u] || 'each';
+}
+
+export interface InstacartPackLinePayload {
+  name: string;
+  quantity: number;
+  idpUnit: string;
+  displayAmount: string;
+  displayText: string;
+}
+
+/**
+ * Produces a store-buyable Instacart Developer Platform line item using the
+ * retail pack count (respecting any user stepper override) rather than raw recipe cups/spoons.
+ */
+export function toInstacartPackLine(
+  item: GroceryBasketItem,
+  packCountOverride?: number
+): InstacartPackLinePayload {
+  const count = Math.max(1, Math.round(packCountOverride ?? item.packCount));
+  const summary = formatRetailPackLabel(count, item.packUnit, item.packSizeLabel);
+  const idpQuantity = Number((count * item.idpUnitMultiplier).toFixed(2));
+  return {
+    name: item.retailName,
+    quantity: idpQuantity > 0 ? idpQuantity : count,
+    idpUnit: item.idpUnit || 'each',
+    displayAmount: summary,
+    displayText: buildInstacartDisplayText(summary, item.retailName),
+  };
 }
 
 const SPECIALTY_KEYWORD_TO_PRODUCT: { pattern: RegExp; productId: string; reason: string }[] = [
@@ -208,7 +264,7 @@ const SPECIALTY_KEYWORD_TO_PRODUCT: { pattern: RegExp; productId: string; reason
     reason: 'Single-origin spiced Volta Zomi red palm oil shipped fresh from origin cooperatives.',
   },
   {
-    pattern: /\b(prekese|hwentia|dawadawa|grains\s+of\s+paradise|famwisa|calabash\s+nutmeg|pepe)\b/i,
+    pattern: /\b(prekese|hwentia|dawadawa|grains\s+of\s+paradise|famwisa|calabash\s+nutmeg|pepe|house\s+seasoning\s+base)\b/i,
     productId: 'PANTRY-SPICEVAULT',
     reason: 'Core West African aromatics missing from mainstream aisles.',
   },
@@ -238,58 +294,94 @@ const SPECIALTY_KEYWORD_TO_PRODUCT: { pattern: RegExp; productId: string; reason
     reason: 'Strained Ghanaian palm fruit cream, roasted groundnut paste, prekese & fufu flour.',
   },
   {
-    pattern: /\b(suya|chichinga|kyinkyinga|kuli-kuli)\b/i,
+    pattern: /\b(suya|chichinga|kyinkyinga|kuli-kuli|kelewele\s+spice)\b/i,
     productId: 'KIT-CHICHINGA',
     reason: 'Roasted Tamale groundnut-ginger chichinga crust & kelewele spice pouch.',
   },
 ];
 
-function estimateIngredientUsd(name: string, section: MarketSection): number {
-  const lower = name.toLowerCase();
-  if (section === 'Butcher & Fishmonger') {
-    if (lower.includes('tilapia') || lower.includes('snapper') || lower.includes('beef') || lower.includes('goat')) {
-      return 12;
-    }
-    return 9;
-  }
-  if (lower.includes('rice') || lower.includes('plantain') || lower.includes('oil') || lower.includes('peanut')) {
-    return 5;
-  }
-  if (section === 'Produce') return 3.5;
-  return 3;
+/**
+ * Va Dunu proprietary kitchen bases & spice blends are always routed to Basket 2
+ * even when listed under Supermarket Pantry in a recipe ingredient table.
+ */
+const VA_DUNU_HOUSE_BASE_PATTERN =
+  /\b(ghana\s+tomato\s+stew\s+base|tomato\s+stew\s+base|sobolo\s+concentrate|chichinga\s+(dry\s+seasoning|basting\s+oil)|kelewele\s+spice\s+paste|va\s+dunu\s+house\s+seasoning|black\s+shito|green\s+kpakpo\s+shito)\b/i;
+
+export interface ClassifyTwoBasketItemInput {
+  name: string;
+  quantity: number | null;
+  unit: string;
+  displayAmount: string;
+  marketSection: MarketSection;
+  sourceLabel: string;
+  weightGrams?: number;
+  volumeMl?: number;
+  countAmount?: number;
+  countUnit?: string;
 }
 
 export function classifyTwoBasket(
-  rawItems: {
-    name: string;
-    quantity: number | null;
-    unit: string;
-    displayAmount: string;
-    marketSection: MarketSection;
-    sourceLabel: string;
-  }[],
-  defaultKitProductId?: string
+  rawItems: ClassifyTwoBasketItemInput[],
+  defaultKitProductId?: string,
+  unitSystem: 'us' | 'metric' = 'us'
 ): TwoBasketSplitResult {
   const supermarketItems: GroceryBasketItem[] = [];
   const specialtyItems: GroceryBasketItem[] = [];
+  const excludedTapItems: GroceryBasketItem[] = [];
   const productMap = new Map<string, SpecialtySuggestion>();
 
   rawItems.forEach((item, idx) => {
     const matchedRule = SPECIALTY_KEYWORD_TO_PRODUCT.find((r) => r.pattern.test(item.name));
+    const isHouseBase = VA_DUNU_HOUSE_BASE_PATTERN.test(item.name);
     const isSpecialty =
-      item.marketSection === 'African & International Grocer' &&
-      Boolean(matchedRule || /yam|dried\s+shrimp|smoked\s+herring|momoni|koobi|egusi|agushie|kontomire|garden\s+egg/i.test(item.name));
+      isHouseBase ||
+      (item.marketSection === 'African & International Grocer' &&
+        Boolean(
+          matchedRule ||
+            /yam|dried\s+shrimp|smoked\s+herring|momoni|koobi|egusi|agushie|kontomire|garden\s+egg/i.test(
+              item.name
+            )
+        ));
 
-    const entry: GroceryBasketItem = {
-      id: `gb-${idx}-${item.name.slice(0, 12).toLowerCase()}`,
+    const pack = convertToRetailPack({
       name: item.name,
       quantity: item.quantity,
       unit: item.unit,
       displayAmount: item.displayAmount,
       marketSection: item.marketSection,
+      weightGrams: item.weightGrams,
+      volumeMl: item.volumeMl,
+      countAmount: item.countAmount,
+      countUnit: item.countUnit,
+      unitSystem,
+    });
+
+    const estimatedUsd =
+      pack.pantryStatus === 'tap_water'
+        ? 0
+        : Number((pack.packCount * pack.unitPackPriceUsd).toFixed(2));
+
+    const entry: GroceryBasketItem = {
+      id: `gb-${idx}-${item.name.slice(0, 12).toLowerCase()}`,
+      name: item.name,
+      retailName: pack.retailName,
+      quantity: pack.packCount,
+      unit: pack.packUnit,
+      displayAmount: pack.retailSummary,
+      recipeNeedLabel: pack.recipeNeedLabel,
+      packCount: pack.packCount,
+      packUnit: pack.packUnit,
+      packSizeLabel: pack.packSizeLabel,
+      retailSummary: pack.retailSummary,
+      leftoverNote: pack.leftoverNote,
+      pantryStatus: pack.pantryStatus,
+      unitPackPriceUsd: pack.unitPackPriceUsd,
+      idpUnitMultiplier: pack.idpUnitMultiplier,
+      idpUnit: pack.idpUnit,
+      marketSection: item.marketSection,
       sourceLabel: item.sourceLabel,
-      estimatedUsd: estimateIngredientUsd(item.name, item.marketSection),
-      selected: true,
+      estimatedUsd,
+      selected: pack.pantryStatus === 'buy',
     };
 
     if (isSpecialty) {
@@ -301,9 +393,19 @@ export function classifyTwoBasket(
           reason: matchedRule.reason,
         });
       }
+    } else if (pack.pantryStatus === 'tap_water') {
+      excludedTapItems.push(entry);
     } else {
       supermarketItems.push(entry);
     }
+  });
+
+  // Sort Basket 1 so active fresh buys appear first and auto-unchecked pantry staples sit neatly at the bottom
+  supermarketItems.sort((a, b) => {
+    if (a.pantryStatus !== b.pantryStatus) {
+      return a.pantryStatus === 'buy' ? -1 : 1;
+    }
+    return 0;
   });
 
   // Always offer the recipe's flagship Box Kit or Pantry Base when relevant
@@ -334,14 +436,19 @@ export function classifyTwoBasket(
     }
   }
 
+  const pantryStapleCount = supermarketItems.filter((i) => i.pantryStatus === 'pantry_staple').length;
   const estimatedSupermarketUsd = Math.round(
-    supermarketItems.reduce((sum, i) => sum + i.estimatedUsd, 0)
+    supermarketItems
+      .filter((i) => i.selected)
+      .reduce((sum, i) => sum + i.estimatedUsd, 0)
   );
   const estimatedAffiliateCommissionUsd = Number((estimatedSupermarketUsd * 0.03).toFixed(2));
 
   return {
     supermarketItems,
     specialtyItems,
+    excludedTapItems,
+    pantryStapleCount,
     recommendedVaDunuProducts: Array.from(productMap.values()),
     estimatedSupermarketUsd,
     estimatedAffiliateCommissionUsd,
