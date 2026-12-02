@@ -25,9 +25,11 @@ import type {
 import {
   formatMinutesReadable,
   formatScaledAmount,
+  makeDishClipId,
   speakPronunciation,
 } from '../utils/formatters';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
+import { RollingNumber } from './MotionPrimitives';
 
 interface RecipeDetailViewProps {
   recipe: Recipe;
@@ -190,7 +192,13 @@ export function RecipeDetailView({
                     type="button"
                     className="icon-control"
                     style={{ height: '30px', padding: '0 0.6rem' }}
-                    onClick={() => speakPronunciation(recipe.localName || recipe.title)}
+                    onClick={() =>
+                      speakPronunciation(recipe.localName || recipe.title, {
+                        clipId: makeDishClipId(recipe.id),
+                        pronunciationHint: recipe.pronunciation,
+                        isShortPhrase: true,
+                      })
+                    }
                   >
                     <Volume2 size={14} />
                     Listen
@@ -287,7 +295,10 @@ export function RecipeDetailView({
           </div>
 
           {recipe.featuredImage && (
-            <div className="recipe-detail-media">
+            <div
+              className="recipe-detail-media"
+              style={{ viewTransitionName: `recipe-hero-${recipe.id}` }}
+            >
               <img src={recipe.featuredImage} alt={recipe.title} />
             </div>
           )}
@@ -309,7 +320,7 @@ export function RecipeDetailView({
           <div>
             <div className="spec-label">Scaled for</div>
             <div className="spec-value">
-              {guests} {guests === 1 ? 'person' : 'people'}
+              <RollingNumber value={guests} /> {guests === 1 ? 'person' : 'people'}
             </div>
           </div>
           <div>

@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Flame,
   Leaf,
+  Package,
   QrCode,
   Repeat,
   ShoppingBag,
@@ -38,6 +39,7 @@ import type {
   StoreProduct,
 } from '../types/cookbook';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
+import { RollingNumber } from './MotionPrimitives';
 
 interface KitDetailViewProps {
   product: StoreProduct;
@@ -62,6 +64,7 @@ export function KitDetailView({
 }: KitDetailViewProps) {
   const details = product.kitDetails;
   const [sizeId, setSizeId] = useState<KitBoxSizeId>('table');
+  const [boxOpened, setBoxOpened] = useState<boolean>(true);
   const [heatPref, setHeatPref] = useState<'Mild' | 'House Medium' | 'Accra Fire'>('House Medium');
   const [cadence, setCadence] = useState<KitPurchaseCadence>('once');
   const [addedToBag, setAddedToBag] = useState(false);
@@ -198,7 +201,10 @@ export function KitDetailView({
         <section className="kit-pdp-grid" aria-label={`${product.name} unboxing and configuration`}>
           {/* LEFT COLUMN: HERO PHOTO, HOW IT WORKS, LIVE-SCALED UNBOXING MANIFEST & FRESH SPLIT */}
           <div style={{ display: 'grid', gap: '1.65rem', alignContent: 'start', minWidth: 0 }}>
-            <div className="kit-pdp-hero">
+            <div
+              className="kit-pdp-hero"
+              style={{ viewTransitionName: `kit-hero-${product.id}` }}
+            >
               <img src={product.image} alt={product.name} />
             </div>
 
@@ -222,7 +228,78 @@ export function KitDetailView({
                 <span className="how-step-num">3</span>
                 <div>
                   <strong>Serve Authentic Ghana</strong>
-                  <div className="meta-line">Deep homemade flavor for ~{formatHubExactPrice(perPlateUsd, hub)} per plate.</div>
+                  <div className="meta-line">
+                    Deep homemade flavor for ~<RollingNumber value={perPlateUsd} format={(v) => formatHubExactPrice(v, hub)} /> per plate.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* INTERACTIVE VA DUNU BOX UNBOXING STAGE */}
+            <div className={`kit-unbox-stage ${boxOpened ? 'is-open' : ''}`} aria-label="Interactive box unboxing view">
+              <div className="kit-unbox-stage-bar">
+                <div>
+                  <strong style={{ fontSize: '0.96rem', color: '#f6f6f2' }}>
+                    {product.name} · {tier.label} ({tier.feedsLabel})
+                  </strong>
+                  <div className="tabular" style={{ fontSize: '0.825rem', color: 'rgba(246, 246, 242, 0.76)' }}>
+                    {scaledComponents.length} sealed components · {totalBoxWeight} net
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="kit-unbox-toggle-btn"
+                  aria-expanded={boxOpened}
+                  onClick={() => setBoxOpened((o) => !o)}
+                >
+                  <Package size={14} />
+                  {boxOpened ? 'Close box lid' : 'Slide open box'}
+                </button>
+              </div>
+
+              <div className="kit-unbox-theatre">
+                <button
+                  type="button"
+                  className="kit-box-lid"
+                  onClick={() => setBoxOpened(true)}
+                  aria-label="Slide open the Va Dunu meal kit box"
+                >
+                  <span style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 700, letterSpacing: '-0.02em', color: '#f6f6f2' }}>
+                    Va Dunu
+                  </span>
+                  <span className="kit-box-seal" aria-hidden="true" />
+                  <span style={{ fontSize: '0.875rem', color: 'rgba(246, 246, 242, 0.88)' }}>
+                    {product.name} · {tier.feedsLabel}
+                  </span>
+                  <span style={{ fontSize: '0.825rem', color: '#f39a82', fontWeight: 600 }}>
+                    Tap to lift the lid and inspect every pouch
+                  </span>
+                </button>
+
+                <div className="kit-pouch-tray">
+                  {scaledComponents.map(({ item, count, displayQtyLabel, isBonus }, idx) => (
+                    <div
+                      key={`tray-${item.id}-${sizeId}`}
+                      className={`kit-pouch-card ${isBonus ? 'is-bonus' : ''}`}
+                      style={{ transitionDelay: boxOpened ? `${idx * 55}ms` : '0ms' }}
+                    >
+                      <div className="kit-pouch-badge">
+                        <span>{item.role}</span>
+                        <span
+                          key={`cnt-${item.id}-${count}`}
+                          className={`kit-pouch-count tabular ${sizeId !== 'table' ? 'is-scaled' : ''}`}
+                        >
+                          {count}×
+                        </span>
+                      </div>
+                      <strong style={{ fontSize: '0.875rem', lineHeight: 1.3, color: '#f6f6f2' }}>
+                        {item.name}
+                      </strong>
+                      <span className="tabular" style={{ fontSize: '0.8125rem', color: 'rgba(246, 246, 242, 0.74)' }}>
+                        {displayQtyLabel} · {hub.defaultUnit === 'metric' ? item.netWeightMetric : item.netWeightUs}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
@@ -369,7 +446,7 @@ export function KitDetailView({
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem' }}>
                   <strong style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', color: '#f6f6f2' }}>
-                    {formatHubPrice(unitPriceUsd, hub)}
+                    <RollingNumber value={unitPriceUsd} format={(v) => formatHubPrice(Math.round(v), hub)} />
                   </strong>
                   {cadence === 'monthly' && (
                     <span style={{ textDecoration: 'line-through', color: 'var(--text-on-forest-muted)', fontSize: '0.95rem' }}>
@@ -380,10 +457,10 @@ export function KitDetailView({
               </div>
               <div style={{ textAlign: 'right' }}>
                 <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#f39a82' }}>
-                  ~{formatHubExactPrice(perPlateUsd, hub)} / plate
+                  ~<RollingNumber value={perPlateUsd} format={(v) => formatHubExactPrice(v, hub)} /> / plate
                 </div>
                 <div style={{ fontSize: '0.825rem', color: '#45b37c', fontWeight: 600 }}>
-                  Saves ~{formatHubPrice(takeoutSavingsUsd, hub)} vs. takeout
+                  Saves ~<RollingNumber value={takeoutSavingsUsd} format={(v) => formatHubPrice(Math.round(v), hub)} /> vs. takeout
                 </div>
               </div>
             </div>

@@ -1,5 +1,13 @@
 import crypto from 'node:crypto';
 import { getStore, HttpError } from './store.mjs';
+import {
+  DEFAULT_LIVE_TTS_MODEL,
+  DEFAULT_VOICE_NAME,
+  synthesizeGeminiSpeech,
+} from './geminiTts.mjs';
+
+const ttsCache = new Map();
+const TTS_CACHE_LIMIT = 120;
 
 const DISPATCH_STAGES = [
   'Bulk kit shipped',
@@ -67,6 +75,7 @@ export async function handleApiRequest(req, res, options = {}) {
     !env.SUPABASE_URL && !env.SUPABASE_SERVICE_ROLE_KEY && !env.STRIPE_SECRET_KEY;
   const INSTACART_API_KEY = env.INSTACART_API_KEY || '';
   const INSTACART_API_BASE = env.INSTACART_API_BASE || 'https://connect.instacart.com';
+  const GEMINI_API_KEY = env.GEMINI_API_KEY || '';
   const PUBLIC_SITE_URL = (
     env.PUBLIC_SITE_URL ||
     (env.VERCEL_URL ? `https://${env.VERCEL_URL}` : 'https://elorm-infra.github.io/va-dunu')
@@ -87,17 +96,67 @@ export async function handleApiRequest(req, res, options = {}) {
     ? parsedUrl.pathname
     : `/api${parsedUrl.pathname.startsWith('/') ? '' : '/'}${parsedUrl.pathname}`;
 
-  if (!localDemo) {
-    if (req.method === 'GET' && pathname === '/api/health') {
-      return sendJson(res, 200, { status: 'ok', service: 'va-dunu-api', engine: 'disabled', stripeConnectMode: 'disabled', commerceEnabled: false });
-    }
-    return sendJson(res, 503, { error: 'Prototype API unavailable. Live commerce has not been enabled.', code: 'COMMERCE_DISABLED' });
-  }
-
   try {
+    // 0. Live Gemini 3.8 TTS synthesis (non-commerce, optional, cached in memory; works without DB)
+    if (req.method === 'POST' && pathname === '/api/tts') {
+      if (!GEMINI_API_KEY) {
+        return sendJson(res, 503, { error: 'Gemini live TTS is not configured on this server.' });
+      }
+      const body = await readBody(req);
+      const text = String(body.text || '').trim();
+      const style = String(body.style || '').trim();
+      if (!text || text.length > 900) {
+        return sendJson(res, 400, { error: 'Text must be between 1 and 900 characters.' });
+      }
+      const model = env.GEMINI_TTS_LIVE_MODEL || DEFAULT_LIVE_TTS_MODEL;
+      const voiceName = env.GEMINI_VOICE_NAME || DEFAULT_VOICE_NAME;
+      const voiceId = env.GEMINI_VOICE_ID || '';
+      const cacheKey = `${model}|${voiceId || voiceName}|${style}|${text}`;
+
+      let cached = ttsCache.get(cacheKey);
+      if (!cached) {
+        cached = await synthesizeGeminiSpeech({
+          apiKey: GEMINI_API_KEY,
+          text,
+          style: style || undefined,
+          model,
+          voiceName,
+          voiceId,
+          fetchImpl: options.fetchImpl || fetch,
+        });
+        if (ttsCache.size >= TTS_CACHE_LIMIT) {
+          const oldestKey = ttsCache.keys().next().value;
+          if (oldestKey) ttsCache.delete(oldestKey);
+        }
+        ttsCache.set(cacheKey, cached);
+      }
+
+      res.writeHead(200, {
+        'Content-Type': cached.contentType,
+        'Content-Length': String(cached.audioBuffer.length),
+        'Cache-Control': 'public, max-age=86400',
+        'Access-Control-Allow-Origin': '*',
+      });
+      return res.end(cached.audioBuffer);
+    }
+
+    if (!localDemo) {
+      if (req.method === 'GET' && pathname === '/api/health') {
+        return sendJson(res, 200, {
+          status: 'ok',
+          service: 'va-dunu-api',
+          engine: 'disabled',
+          stripeConnectMode: 'disabled',
+          commerceEnabled: false,
+          geminiTtsEnabled: Boolean(GEMINI_API_KEY),
+        });
+      }
+      return sendJson(res, 503, { error: 'Prototype API unavailable. Live commerce has not been enabled.', code: 'COMMERCE_DISABLED' });
+    }
+
     const store = options.store || (await getStore(env));
 
-    // 1. Health, Stripe Connect & Instacart IDP Status
+    // 1. Health, Stripe Connect, Instacart IDP & Gemini TTS Status
     if (req.method === 'GET' && pathname === '/api/health') {
       const counts = await store.getHealthCounts();
       return sendJson(res, 200, {
@@ -108,6 +167,7 @@ export async function handleApiRequest(req, res, options = {}) {
         commerceEnabled: false,
         demoMode: true,
         instacartIdpMode: INSTACART_API_KEY ? 'live_idp' : 'idp_sandbox_ready',
+        geminiTtsEnabled: Boolean(GEMINI_API_KEY),
         ordersCount: counts.ordersCount,
         preordersCount: counts.preordersCount,
         groceryHandoffsCount: counts.groceryHandoffsCount,

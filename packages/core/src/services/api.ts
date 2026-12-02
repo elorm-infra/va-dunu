@@ -5,6 +5,7 @@ import type {
   PartnerDispatchOrder,
 } from '../types/cookbook';
 import { LIVE_DISPATCH_ORDERS } from '../data/partners';
+import { configureVoiceEngine } from '../utils/voiceEngine';
 
 export interface ForgeBatchStatus {
   sku: string;
@@ -68,6 +69,7 @@ export interface BackendHealth {
   connected: boolean;
   engine: string;
   stripeConnectMode: string;
+  geminiTtsEnabled?: boolean;
 }
 
 export interface GroceryHandoffResult {
@@ -102,6 +104,7 @@ const memoryCache = new Map<string, string>();
 export function configureVaDunuApi(options: { baseUrl?: string }): void {
   if (options.baseUrl) {
     configuredApiBase = options.baseUrl.replace(/\/$/, '');
+    configureVoiceEngine({ apiBaseUrl: configuredApiBase });
   }
 }
 
@@ -227,18 +230,28 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T | null> 
 }
 
 export async function checkBackendHealth(): Promise<BackendHealth> {
-  const data = await apiFetch<{ status: string; engine: string; stripeConnectMode: string }>('/health');
+  const data = await apiFetch<{
+    status: string;
+    engine: string;
+    stripeConnectMode: string;
+    geminiTtsEnabled?: boolean;
+  }>('/health');
   if (data && data.status === 'ok') {
+    const geminiTtsEnabled = Boolean(data.geminiTtsEnabled);
+    configureVoiceEngine({ apiBaseUrl: configuredApiBase, liveTtsEnabled: geminiTtsEnabled });
     return {
       connected: true,
       engine: data.engine || 'node-sqlite',
       stripeConnectMode: data.stripeConnectMode || 'connect_test_mode',
+      geminiTtsEnabled,
     };
   }
+  configureVoiceEngine({ liveTtsEnabled: false });
   return {
     connected: false,
     engine: 'local-offline-cache',
     stripeConnectMode: 'offline_preview',
+    geminiTtsEnabled: false,
   };
 }
 

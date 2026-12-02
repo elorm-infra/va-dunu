@@ -30,7 +30,14 @@ import type {
   Recipe,
   ShoppingItem,
 } from './types/cookbook';
-import { playTimerChime } from './utils/formatters';
+import { configureVoiceEngine, loadVoiceManifest, playTimerChime } from './utils/formatters';
+import { launchFlyToBag, runViewTransition } from './utils/motion';
+
+const webAudioBase = `${(import.meta.env.BASE_URL || './').replace(/\/$/, '')}/audio`;
+configureVoiceEngine({ audioBaseUrl: webAudioBase });
+if (typeof window !== 'undefined') {
+  void loadVoiceManifest();
+}
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -307,22 +314,26 @@ export function App() {
   }, [timers]);
 
   const navigate = useCallback((target: AppSection) => {
-    if (target === 'shop') {
-      setShopTarget((prev) => ({ tab: 'kits', forgeSku: undefined, nonce: prev.nonce + 1 }));
-    } else if (target === 'partners') {
-      setPartnersTarget((prev) => ({ mode: 'host', studioTab: undefined, chefId: undefined, nonce: prev.nonce + 1 }));
-    }
-    setSection(target);
-    window.location.hash = target === 'home' ? '' : `#/${target}`;
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    runViewTransition(() => {
+      if (target === 'shop') {
+        setShopTarget((prev) => ({ tab: 'kits', forgeSku: undefined, nonce: prev.nonce + 1 }));
+      } else if (target === 'partners') {
+        setPartnersTarget((prev) => ({ mode: 'host', studioTab: undefined, chefId: undefined, nonce: prev.nonce + 1 }));
+      }
+      setSection(target);
+      window.location.hash = target === 'home' ? '' : `#/${target}`;
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    });
   }, []);
 
   const openShopTarget = useCallback((tab: StoreTab, forgeSku?: string) => {
-    setShopTarget((prev) => ({ tab: forgeSku ? 'forge' : tab, forgeSku, nonce: prev.nonce + 1 }));
-    setSection('shop');
-    const hashTarget = forgeSku ? `#/shop/${forgeSku}` : tab === 'kits' ? '#/shop' : `#/shop/${tab}`;
-    window.location.hash = hashTarget;
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    runViewTransition(() => {
+      setShopTarget((prev) => ({ tab: forgeSku ? 'forge' : tab, forgeSku, nonce: prev.nonce + 1 }));
+      setSection('shop');
+      const hashTarget = forgeSku ? `#/shop/${forgeSku}` : tab === 'kits' ? '#/shop' : `#/shop/${tab}`;
+      window.location.hash = hashTarget;
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    });
   }, []);
 
   const openForgeInShop = useCallback(
@@ -337,53 +348,61 @@ export function App() {
       mode: 'host' | 'studio',
       options?: { studioTab?: PartnerStudioTab; chefId?: string }
     ) => {
-      setPartnersTarget((prev) => ({
-        mode,
-        studioTab: options?.studioTab,
-        chefId: options?.chefId,
-        nonce: prev.nonce + 1,
-      }));
-      setSection('partners');
-      if (mode === 'studio') {
-        window.location.hash = options?.studioTab
-          ? `#/partners/studio/${options.studioTab}`
-          : '#/partners/studio';
-      } else if (options?.chefId) {
-        window.location.hash = `#/partners/chef/${options.chefId}`;
-      } else {
-        window.location.hash = '#/partners';
-      }
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      runViewTransition(() => {
+        setPartnersTarget((prev) => ({
+          mode,
+          studioTab: options?.studioTab,
+          chefId: options?.chefId,
+          nonce: prev.nonce + 1,
+        }));
+        setSection('partners');
+        if (mode === 'studio') {
+          window.location.hash = options?.studioTab
+            ? `#/partners/studio/${options.studioTab}`
+            : '#/partners/studio';
+        } else if (options?.chefId) {
+          window.location.hash = `#/partners/chef/${options.chefId}`;
+        } else {
+          window.location.hash = '#/partners';
+        }
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      });
     },
     []
   );
 
   const openKit = useCallback((kitId: string) => {
     if (!PRODUCT_BY_ID[kitId]) return;
-    setSelectedKitId(kitId);
-    setSection('kit');
-    window.location.hash = `#/kit/${kitId}`;
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    runViewTransition(() => {
+      setSelectedKitId(kitId);
+      setSection('kit');
+      window.location.hash = `#/kit/${kitId}`;
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    });
   }, []);
 
   const openRecipe = useCallback((recipeId: string) => {
     if (!RECIPE_BY_ID[recipeId]) return;
-    setSelectedRecipeId(recipeId);
-    setLaunchedGuests(undefined);
-    setLaunchedPrepMode(undefined);
-    setSection('recipe');
-    window.location.hash = `#/recipe/${recipeId}`;
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    runViewTransition(() => {
+      setSelectedRecipeId(recipeId);
+      setLaunchedGuests(undefined);
+      setLaunchedPrepMode(undefined);
+      setSection('recipe');
+      window.location.hash = `#/recipe/${recipeId}`;
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    });
   }, []);
 
   const launchMeal = useCallback((recipeId: string, guests: number, mode: 'scratch' | 'kit') => {
     if (!RECIPE_BY_ID[recipeId]) return;
-    setSelectedRecipeId(recipeId);
-    setLaunchedGuests(guests);
-    setLaunchedPrepMode(mode);
-    setSection('recipe');
-    window.location.hash = `#/recipe/${recipeId}`;
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    runViewTransition(() => {
+      setSelectedRecipeId(recipeId);
+      setLaunchedGuests(guests);
+      setLaunchedPrepMode(mode);
+      setSection('recipe');
+      window.location.hash = `#/recipe/${recipeId}`;
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    });
   }, []);
 
   const launchScannedBoxCook = useCallback(
@@ -406,22 +425,26 @@ export function App() {
   );
 
   const loadDinnerPreset = useCallback((presetId: string) => {
-    setDinnerLaunch((prev) => ({ presetId, initialDish: undefined, nonce: prev.nonce + 1 }));
-    setSection('dinner');
-    window.location.hash = `#/dinner/${presetId}`;
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    runViewTransition(() => {
+      setDinnerLaunch((prev) => ({ presetId, initialDish: undefined, nonce: prev.nonce + 1 }));
+      setSection('dinner');
+      window.location.hash = `#/dinner/${presetId}`;
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    });
   }, []);
 
   const addRecipeToDinnerClock = useCallback(
     (recipeId: string, guests: number, mode: 'kit' | 'scratch') => {
-      setDinnerLaunch((prev) => ({
-        presetId: undefined,
-        initialDish: { recipeId, guests, mode },
-        nonce: prev.nonce + 1,
-      }));
-      setSection('dinner');
-      window.location.hash = '#/dinner';
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      runViewTransition(() => {
+        setDinnerLaunch((prev) => ({
+          presetId: undefined,
+          initialDish: { recipeId, guests, mode },
+          nonce: prev.nonce + 1,
+        }));
+        setSection('dinner');
+        window.location.hash = '#/dinner';
+        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      });
     },
     []
   );
@@ -444,6 +467,12 @@ export function App() {
   }, []);
 
   const handleAddToCart = useCallback((item: Omit<CartItem, 'id'>) => {
+    const activeTrigger =
+      typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    launchFlyToBag(activeTrigger, item.image || PRODUCT_BY_ID[item.productId]?.image);
+
     setCartItems((prev) => {
       const existing = prev.find(
         (x) => x.productId === item.productId && x.variantLabel === item.variantLabel

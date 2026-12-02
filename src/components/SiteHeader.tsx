@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Menu, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
 import { GLOBAL_HUBS } from '../data/commerce';
 import type { GlobalHubId } from '../types/cookbook';
@@ -40,6 +40,13 @@ export function SiteHeader({
 }: SiteHeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const navRef = useRef<HTMLElement | null>(null);
+  const itemRefs = useRef<Partial<Record<AppSection, HTMLButtonElement | null>>>({});
+  const [indicator, setIndicator] = useState<{ left: number; width: number; ready: boolean }>({
+    left: 0,
+    width: 0,
+    ready: false,
+  });
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 32);
@@ -47,6 +54,20 @@ export function SiteHeader({
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  const activeNavId: AppSection =
+    activeSection === 'recipe' ? 'home' : activeSection === 'kit' ? 'shop' : activeSection;
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const btn = itemRefs.current[activeNavId];
+      if (!btn) return;
+      setIndicator({ left: btn.offsetLeft, width: btn.offsetWidth, ready: true });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [activeNavId]);
 
   const isOverHero = activeSection === 'home' && !scrolled && !mobileOpen;
 
@@ -72,23 +93,29 @@ export function SiteHeader({
             <span className="brand-wordmark">Va Dunu</span>
           </button>
 
-          <nav className="nav-links" aria-label="Main platform views">
+          <nav ref={navRef} className="nav-links" aria-label="Main platform views">
             {NAV_ITEMS.map((item) => (
               <button
                 key={item.id}
+                ref={(el) => {
+                  itemRefs.current[item.id] = el;
+                }}
                 type="button"
-                className={`nav-link ${
-                  activeSection === item.id ||
-                  (item.id === 'home' && activeSection === 'recipe') ||
-                  (item.id === 'shop' && activeSection === 'kit')
-                    ? 'active'
-                    : ''
-                }`}
+                className={`nav-link ${activeNavId === item.id ? 'active' : ''}`}
                 onClick={() => handleNav(item.id)}
               >
                 {item.label}
               </button>
             ))}
+            <span
+              className="nav-sliding-indicator"
+              aria-hidden="true"
+              style={{
+                width: `${indicator.width}px`,
+                transform: `translate3d(${indicator.left}px, 0, 0)`,
+                opacity: indicator.ready ? 1 : 0,
+              }}
+            />
           </nav>
 
           <div className="header-actions">
@@ -123,6 +150,7 @@ export function SiteHeader({
             <button
               type="button"
               className="icon-control"
+              data-bag-target="true"
               onClick={onOpenBag}
               aria-label={`Open cart and market bag (${bagCount} items)`}
             >
