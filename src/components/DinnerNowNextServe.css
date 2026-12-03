@@ -1,0 +1,151 @@
+.dinner-live-plan,
+.dinner-live-plan__side {
+  display: grid;
+  gap: var(--space-md);
+  min-inline-size: 0;
+}
+
+.dinner-live-plan {
+  margin-block: var(--space-lg);
+}
+
+.dinner-live-plan__card {
+  padding: clamp(0.8rem, 3vw, 1.3rem);
+  min-inline-size: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-paper);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.dinner-live-plan__now {
+  border-color: var(--border-strong);
+}
+
+.dinner-live-plan__card h2,
+.dinner-live-plan__card h3,
+.dinner-live-plan__card p {
+  margin: 0;
+}
+
+.dinner-live-plan__card h2 {
+  margin-block-end: var(--space-sm);
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  line-height: 1.2;
+}
+
+.dinner-live-plan__card h3 {
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+
+.dinner-live-plan__steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dinner-live-plan__step + .dinner-live-plan__step {
+  border-block-start: 1px solid var(--border-subtle);
+  margin-block-start: var(--space-sm);
+  padding-block-start: var(--space-sm);
+}
+
+.dinner-live-plan__card .dinner-live-plan__dish,
+.dinner-live-plan__clock-label {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.dinner-live-plan__card .dinner-live-plan__instruction {
+  margin-block-start: var(--space-xs);
+  font-size: var(--text-body);
+  line-height: 1.6;
+}
+
+.dinner-live-plan__inspect {
+  display: grid;
+  gap: var(--space-xs);
+  place-content: center start;
+  inline-size: 100%;
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.dinner-live-plan__step-title {
+  font-weight: 650;
+}
+
+.dinner-live-plan__card .dinner-live-plan__serve-target,
+.dinner-live-plan__card .dinner-live-plan__clock {
+  margin-block-end: var(--space-sm);
+}
+
+.dinner-live-plan__clock {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-sm);
+}
+
+.dinner-live-plan__clock [role="timer"] {
+  font-size: 1.45rem;
+  font-weight: 700;
+}
+
+.dinner-live-plan__control,
+.dinner-live-plan__inspect {
+  box-sizing: border-box;
+  min-block-size: var(--min-tap-height, 44px);
+  min-inline-size: var(--min-tap-height, 44px);
+  max-inline-size: 100%;
+  white-space: normal;
+}
+
+.dinner-live-plan__delay:not([hidden]) {
+  display: grid;
+  gap: var(--space-sm);
+  margin-block-start: var(--space-sm);
+  padding-block-start: var(--space-sm);
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+.dinner-live-plan__delay-times {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-sm);
+  margin: 0;
+}
+
+.dinner-live-plan__delay-times dt {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.dinner-live-plan__delay-times dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.dinner-live-plan__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+@media (min-width: 750px) {
+  .dinner-live-plan {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}

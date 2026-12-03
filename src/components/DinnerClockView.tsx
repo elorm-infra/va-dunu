@@ -20,6 +20,8 @@ import {
 import { formatHubPrice, PRODUCT_BY_ID } from '../data/commerce';
 import { toFreshListItem, type GroceryListLine } from '../data/freshList';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
+import { DinnerNowNextServe } from './DinnerNowNextServe';
+import { dinnerRunOfShow, formatShiftedServeTime } from '../utils/dinnerRunOfShow';
 import type { CartItem, GlobalHub, ShoppingItem } from '../types/cookbook';
 import {
   formatClockFromOffset,
@@ -95,6 +97,12 @@ export function DinnerClockView({
   const [marketExported, setMarketExported] = useState(false);
   const [kitsAdded, setKitsAdded] = useState(false);
   const [voiceAnnouncements, setVoiceAnnouncements] = useState(false);
+  const [runStarted, setRunStarted] = useState(false);
+  const [delayOpen, setDelayOpen] = useState(false);
+  const [delayMinutes, setDelayMinutes] = useState<5 | 10 | 15>(5);
+  const [serveShift, setServeShift] = useState(0);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const liveSummary = useRef<HTMLDivElement>(null);
 
   const plan = useMemo(
     () => buildOrchestratedDinnerPlan(selections, guests, hub.defaultUnit),
@@ -114,6 +122,10 @@ export function DinnerClockView({
   function resetClock() {
     announcedIdsRef.current.clear();
     setInspectedPhaseId(null);
+    setRunStarted(false);
+    setServeShift(0);
+    setDelayOpen(false);
+    setConfirmReset(false);
     clock.reset();
   }
 
@@ -121,8 +133,8 @@ export function DinnerClockView({
     if (remainingSeconds === 0 && !finished.current) {
       playTimerChime();
       if (voiceAnnouncements) {
-        speakPronunciation('Dinner is ready to serve.', {
-          clipId: makePhraseClipId('Dinner is ready to serve.'),
+        speakPronunciation('The planned serving time has arrived. Check each dish before serving.', {
+          clipId: makePhraseClipId('The planned serving time has arrived. Check each dish before serving.'),
         });
       }
     }
@@ -154,8 +166,36 @@ export function DinnerClockView({
 
   const [serveHour, serveMinute] = useMemo(() => {
     const [h, m] = serveTime.split(':').map(Number);
-    return [Number.isFinite(h) ? h : 19, Number.isFinite(m) ? m : 0];
-  }, [serveTime]);
+    const baseMinutes = (Number.isFinite(h) && serveTime ? h : 19) * 60 + (Number.isFinite(m) ? m : 0) + serveShift;
+    return [Math.floor(baseMinutes / 60), baseMinutes % 60];
+  }, [serveTime, serveShift]);
+
+  const showLiveSummary = runStarted && speedMultiplier === 1;
+  const flow = useMemo(() => dinnerRunOfShow(plan.phases, remainingSeconds), [plan.phases, remainingSeconds]);
+  const serveLabel = formatShiftedServeTime(serveTime, serveShift);
+
+  useEffect(() => {
+    if (!showLiveSummary || !isActive) return;
+    const frame = requestAnimationFrame(() => {
+      liveSummary.current?.focus({ preventScroll: true });
+      liveSummary.current?.scrollIntoView({ block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [showLiveSummary, isActive]);
+
+  function toggleRun() {
+    if (remainingSeconds > 0 && totalClockSeconds > 0) {
+      setRunStarted(true);
+      clock.toggle();
+    }
+  }
+
+  function applyDelay() {
+    if (!runStarted || remainingSeconds <= 0 || !delayOpen) return;
+    if (clock.getSnapshot().running) clock.toggle();
+    setServeShift((shift) => shift + delayMinutes);
+    setDelayOpen(false);
+  }
 
   const activePhases = useMemo(
     () =>
@@ -172,9 +212,8 @@ export function DinnerClockView({
     if (!inspectedPhaseId) return undefined;
     const found = plan.phases.find((p) => p.id === inspectedPhaseId);
     if (!found) return undefined;
-    const alreadyLive = activePhases.some((a) => a.id === found.id);
-    return alreadyLive ? undefined : found;
-  }, [inspectedPhaseId, plan.phases, activePhases]);
+    return found;
+  }, [inspectedPhaseId, plan.phases]);
 
   const bundleProducts = useMemo(
     () =>
@@ -186,6 +225,7 @@ export function DinnerClockView({
   const bundleTotalUsd = bundleProducts.reduce((sum, p) => sum + p.priceUsd, 0);
 
   const loadPreset = (presetId: string) => {
+    if (runStarted) return;
     const found = DINNER_PRESETS.find((p) => p.id === presetId);
     if (!found) return;
     resetClock();
@@ -194,6 +234,7 @@ export function DinnerClockView({
   };
 
   const toggleDishMode = (recipeId: string) => {
+    if (runStarted) return;
     resetClock();
     setSelections((prev) =>
       prev.map((sel) => {
@@ -206,12 +247,14 @@ export function DinnerClockView({
   };
 
   const removeDish = (recipeId: string) => {
+    if (runStarted) return;
     if (selections.length <= 1) return;
     resetClock();
     setSelections((prev) => prev.filter((s) => s.recipeId !== recipeId));
   };
 
   const addDish = () => {
+    if (runStarted) return;
     if (selections.length >= 4 || selections.some((s) => s.recipeId === addDishId)) return;
     const recipe = RECIPE_BY_ID[addDishId];
     if (!recipe) return;
@@ -289,6 +332,33 @@ export function DinnerClockView({
 
   return (
     <Wrapper className="page-top-offset clock-page">
+      {showLiveSummary && (
+        <div className="container" tabIndex={-1} ref={liveSummary} style={{ scrollMarginTop: '6rem', paddingBlock: '1rem' }}>
+          <DinnerNowNextServe
+            now={flow.now}
+            next={flow.next}
+            status={remainingSeconds === 0 ? 'finished' : clockRunning ? 'running' : 'paused'}
+            remainingSeconds={remainingSeconds}
+            serveLabel={serveLabel}
+            proposedServeLabel={delayOpen && remainingSeconds > 0 ? formatShiftedServeTime(serveTime, serveShift + delayMinutes) : null}
+            delayMinutes={delayMinutes}
+            onDelayMinutesChange={setDelayMinutes}
+            onOpenDelay={() => setDelayOpen(true)}
+            onCancelDelay={() => setDelayOpen(false)}
+            onConfirmDelay={applyDelay}
+            onInspect={(phase) => {
+              setInspectedPhaseId(phase.id);
+              requestAnimationFrame(() => document.getElementById('dinner-clock-inspector')?.scrollIntoView({ block: 'center' }));
+            }}
+          />
+          {remainingSeconds > 0 && (
+            <button type="button" className="btn-primary" style={{ minHeight: 44, marginBlockStart: '0.75rem' }} onClick={toggleRun}>
+              {clockRunning ? <Pause size={16} /> : <Play size={16} />}
+              {clockRunning ? 'Pause clock' : 'Resume clock'}
+            </button>
+          )}
+        </div>
+      )}
       {/* Volta Forest Editorial Masthead */}
       <section className="clock-hero-band">
         <svg
@@ -325,6 +395,7 @@ export function DinnerClockView({
                   key={preset.id}
                   type="button"
                   className={`clock-blueprint-pill ${isMatch ? 'is-active' : ''}`}
+                  disabled={runStarted}
                   onClick={() => loadPreset(preset.id)}
                 >
                   {preset.name}
@@ -350,7 +421,7 @@ export function DinnerClockView({
                 </strong>{' '}
                 so everything lands hot at{' '}
                 <strong className="tabular">
-                  {formatClockFromOffset(serveHour, serveMinute, 0)}
+                  {serveLabel}
                 </strong>
                 .
               </p>
@@ -364,7 +435,7 @@ export function DinnerClockView({
                     type="button"
                     className="clock-stepper-btn"
                     aria-label="Fewer guests"
-                    disabled={guests <= 2}
+                    disabled={runStarted || guests <= 2}
                     onClick={() => setGuests((g) => Math.max(2, g - 2))}
                   >
                     <Minus size={14} />
@@ -374,7 +445,7 @@ export function DinnerClockView({
                     type="button"
                     className="clock-stepper-btn"
                     aria-label="More guests"
-                    disabled={guests >= 30}
+                    disabled={runStarted || guests >= 30}
                     onClick={() => setGuests((g) => Math.min(30, g + 2))}
                   >
                     <Plus size={14} />
@@ -388,6 +459,7 @@ export function DinnerClockView({
                   type="time"
                   className="clock-time-input tabular"
                   value={serveTime}
+                  disabled={runStarted}
                   onChange={(e) => setServeTime(e.target.value)}
                 />
               </label>
@@ -438,6 +510,7 @@ export function DinnerClockView({
                       <button
                         type="button"
                         className="clock-dish-remove"
+                        disabled={runStarted}
                         onClick={() => removeDish(entry.recipe.id)}
                         aria-label={`Remove ${entry.recipe.title}`}
                       >
@@ -452,6 +525,7 @@ export function DinnerClockView({
                         <button
                           type="button"
                           className={`clock-mode-btn ${entry.mode === 'kit' ? 'is-active' : ''}`}
+                          disabled={runStarted}
                           onClick={() => entry.mode !== 'kit' && toggleDishMode(entry.recipe.id)}
                         >
                           Box kit
@@ -459,6 +533,7 @@ export function DinnerClockView({
                         <button
                           type="button"
                           className={`clock-mode-btn ${entry.mode === 'scratch' ? 'is-active' : ''}`}
+                          disabled={runStarted}
                           onClick={() => entry.mode !== 'scratch' && toggleDishMode(entry.recipe.id)}
                         >
                           Scratch
@@ -489,6 +564,7 @@ export function DinnerClockView({
                     className="select-control"
                     style={{ flex: 1, height: '40px' }}
                     value={addDishId}
+                    disabled={runStarted}
                     onChange={(e) => setAddDishId(e.target.value)}
                   >
                     {ALL_RECIPES.filter((r) => !selections.some((s) => s.recipeId === r.id)).map((r) => (
@@ -497,7 +573,7 @@ export function DinnerClockView({
                       </option>
                     ))}
                   </select>
-                  <button type="button" className="btn-secondary" style={{ height: '40px' }} onClick={addDish}>
+                  <button type="button" className="btn-secondary" style={{ height: '40px' }} onClick={addDish} disabled={runStarted}>
                     <Plus size={15} /> Add
                   </button>
                 </div>
@@ -535,10 +611,10 @@ export function DinnerClockView({
                 Start cooking at{' '}
                 <strong>{formatClockFromOffset(serveHour, serveMinute, -plan.totalLeadMinutes)}</strong>{' '}
                 · Serve hot at{' '}
-                <strong>{formatClockFromOffset(serveHour, serveMinute, 0)}</strong>
+                <strong>{serveLabel}</strong>
               </div>
               <div className="live-clock-readout tabular">
-                {remainingSeconds === 0 ? 'SERVE HOT' : `T-${formatTimerSeconds(remainingSeconds)}`}
+                {remainingSeconds === 0 ? 'SERVING WINDOW' : `T-${formatTimerSeconds(remainingSeconds)}`}
               </div>
               {plan.minutesSavedByKits > 0 && (
                 <div className="live-clock-savings">
@@ -548,33 +624,28 @@ export function DinnerClockView({
             </div>
 
             <div className="live-clock-actions">
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() => {
-                  if (remainingSeconds === 0) {
-                    announcedIdsRef.current.clear();
-                  }
-                  clock.toggle();
-                }}
-              >
-                {clockRunning ? <Pause size={16} /> : <Play size={16} />}
-                {clockRunning
-                  ? 'Pause clock'
-                  : remainingSeconds > 0 && remainingSeconds < totalClockSeconds
-                    ? 'Resume clock'
-                    : speedMultiplier === 1
-                      ? 'Start live dinner clock'
-                      : 'Start rehearsal'}
-              </button>
+              {!showLiveSummary && (
+                <button type="button" className="btn-primary" onClick={toggleRun} disabled={remainingSeconds === 0}>
+                  {clockRunning ? <Pause size={16} /> : <Play size={16} />}
+                  {clockRunning ? 'Pause clock' : runStarted ? 'Resume clock' : speedMultiplier === 1
+                    ? 'Start live dinner clock' : 'Start rehearsal'}
+                </button>
+              )}
 
               <button
                 type="button"
                 className="btn-secondary clock-deck-secondary-btn"
-                onClick={resetClock}
+                onClick={() => runStarted ? setConfirmReset(true) : resetClock()}
               >
                 <RotateCcw size={15} /> Reset
               </button>
+              {confirmReset && (
+                <div role="group" aria-label="Confirm reset" style={{ display: 'grid', gap: '0.5rem' }}>
+                  <p>Reset the schedule and return to planning? Individual timers you started stay in the Kitchen Dock.</p>
+                  <button type="button" className="btn-secondary" onClick={resetClock}>Reset dinner plan</button>
+                  <button type="button" className="btn-secondary" onClick={() => setConfirmReset(false)}>Keep dinner plan</button>
+                </div>
+              )}
 
               <button
                 type="button"
@@ -591,6 +662,7 @@ export function DinnerClockView({
                     key={spd}
                     type="button"
                     className={`clock-speed-btn ${speedMultiplier === spd ? 'is-active' : ''}`}
+                    disabled={runStarted}
                     onClick={() => clock.setSpeed(spd)}
                     title={spd === 1 ? 'Real-time kitchen clock' : `Fast-forward rehearsal (${spd}x)`}
                   >
@@ -609,7 +681,7 @@ export function DinnerClockView({
                 {formatClockFromOffset(serveHour, serveMinute, -Math.round(plan.totalLeadMinutes * 0.5))}
               </span>
               <span className="gantt-axis-serve">
-                {formatClockFromOffset(serveHour, serveMinute, 0)} · Serve hot
+                {serveLabel} · Target
               </span>
             </div>
 
@@ -679,6 +751,7 @@ export function DinnerClockView({
                 min={0}
                 max={totalClockSeconds}
                 step={30}
+                disabled={showLiveSummary}
                 value={totalClockSeconds - remainingSeconds}
                 onChange={(e) => {
                   const elapsed = Number(e.target.value);
@@ -692,7 +765,7 @@ export function DinnerClockView({
 
           {/* Unified 60/40 Focus Split: Live Stage OR Step Inspector on Left, Calm Run-of-Show Timeline on Right */}
           <div className="clock-focus-split">
-            <div className="clock-stage-panel">
+            <div className="clock-stage-panel" id="dinner-clock-inspector">
               {inspectedPhase ? (
                 <>
                   <div className="clock-stage-head">
@@ -755,7 +828,7 @@ export function DinnerClockView({
                     <div className="active-burner-card clock-stage-card">
                       <p className="clock-stage-instruction" style={{ margin: 0 }}>
                         {remainingSeconds === 0
-                          ? 'Service window reached. Plate hot dishes with black and green shito.'
+                          ? 'Planned service window reached. Check each dish before serving.'
                           : 'Press Start live dinner clock or tap any timeline block to inspect a step.'}
                       </p>
                     </div>
