@@ -1,5 +1,6 @@
 import './VoltaMagazine.css';
-import { useMemo, useState } from 'react';
+import './RecipeReading.css';
+import { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Check,
@@ -97,6 +98,12 @@ export function RecipeDetailView({
   const [logSaved, setLogSaved] = useState(false);
 
   const rating = draftRating ?? savedCookLog?.rating ?? 5;
+  const ingredientsHeading = useRef<HTMLHeadingElement>(null);
+  const methodHeading = useRef<HTMLHeadingElement>(null);
+  const jumpToReading = (heading: HTMLHeadingElement | null) => {
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: 'start' });
+  };
   const notes = draftNotes ?? savedCookLog?.notes ?? '';
   const verdict = draftVerdict ?? savedCookLog?.verdict ?? 'Saved';
 
@@ -170,7 +177,7 @@ export function RecipeDetailView({
   };
 
   return (
-    <main className={`page-top-offset${recipe.id === 'VD-026' ? ' volta-recipe-spread' : ''}`}>
+    <main className={`page-top-offset recipe-reading${recipe.id === 'VD-026' ? ' volta-recipe-spread' : ''}`}>
       <div className="container" style={{ paddingBottom: '5rem' }}>
         <div style={{ marginBottom: '1.5rem' }}>
           <button type="button" className="btn-secondary" onClick={onBack}>
@@ -181,22 +188,9 @@ export function RecipeDetailView({
 
         {/* Hero Split */}
         <header className="recipe-detail-hero">
-          <div>
-            <h1
-              style={{
-                margin: 0,
-                fontFamily: 'var(--font-display)',
-                fontSize: 'clamp(2.2rem, 4vw, 3.5rem)',
-                fontWeight: 700,
-                lineHeight: 1.03,
-                letterSpacing: '-0.03em',
-              }}
-            >
-              {recipe.title}
-            </h1>
-            <div className="meta-line tabular" style={{ marginTop: '0.55rem' }}>
-              {recipe.family} · {recipe.regionLabel}
-            </div>
+          <div className="recipe-reading-intro">
+            <p className="recipe-reading-kicker">{recipe.part} · {recipe.regionLabel}</p>
+            <h1>{recipe.title}</h1>
 
             {recipe.localName && (
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.7rem', marginTop: '0.7rem' }}>
@@ -224,7 +218,7 @@ export function RecipeDetailView({
               </div>
             )}
 
-            <p className="prose" style={{ marginTop: '1.1rem', marginBottom: '1.45rem' }}>
+            <p className="recipe-reading-dek">
               {recipe.promise}
             </p>
 
@@ -235,8 +229,7 @@ export function RecipeDetailView({
                 <button type="button" className="btn-secondary" onClick={resumeCook.onResume}>Resume saved cook</button>
               </div>
             )}
-            {/* Primary Action Row */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.7rem', alignItems: 'center' }}>
+            <div className="recipe-reading-actions">
               <button
                 type="button"
                 className="btn-primary"
@@ -246,6 +239,12 @@ export function RecipeDetailView({
                 Cook step-by-step
               </button>
 
+              <div role="group" aria-label="Read the recipe" className="recipe-reading-jumps">
+                <button type="button" onClick={() => jumpToReading(ingredientsHeading.current)}>Jump to ingredients</button>
+                <button type="button" onClick={() => jumpToReading(methodHeading.current)}>Read the method</button>
+              </div>
+            </div>
+            <div className="recipe-reading-tools" role="group" aria-label="Grocery tools">
               <button
                 type="button"
                 className="btn-secondary"
@@ -277,22 +276,21 @@ export function RecipeDetailView({
                     : 'Add ingredients to list'}
               </button>
 
-              {onAddToDinnerClock && (
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => onAddToDinnerClock(recipe.id, guests, isKitMode ? 'kit' : 'scratch')}
-                >
-                  <Clock size={15} />
-                  Add to dinner clock
-                </button>
-              )}
-
-              <button type="button" className="btn-secondary" onClick={() => window.print()}>
-                <Printer size={15} />
-                Print
-              </button>
             </div>
+            <details className="recipe-reading-more">
+              <summary>More recipe actions</summary>
+              <div className="recipe-reading-tools">
+                {onAddToDinnerClock && (
+                  <button type="button" className="btn-secondary"
+                    onClick={() => onAddToDinnerClock(recipe.id, guests, isKitMode ? 'kit' : 'scratch')}>
+                    <Clock size={15} aria-hidden="true" /> Add to dinner clock
+                  </button>
+                )}
+                <button type="button" className="btn-secondary" onClick={() => window.print()}>
+                  <Printer size={15} aria-hidden="true" /> Print
+                </button>
+              </div>
+            </details>
           </div>
 
           {recipe.featuredImage && (
@@ -338,54 +336,20 @@ export function RecipeDetailView({
           </div>
         </section>
 
-        {/* Meal Kit Shortcut */}
-        {kitProduct && recipe.kitMode && (
-          <section className="kit-upsell-strip" aria-label="Va Dunu Meal Kit shortcut">
-            <div style={{ maxWidth: '640px' }}>
-              <div className="subheading" style={{ color: 'var(--text-on-forest)', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Package size={18} className="text-accent" />
-                Short on time? Cook {recipe.title} in {recipe.kitMode.expressMinutes} minutes with the {kitProduct.name}
-              </div>
-              <p style={{ margin: '0.35rem 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-                {kitProduct.servingsOrSize} · {kitProduct.whatsInside.length} proposed pantry items · Not available to buy.
-              </p>
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
-              {onSelectKit && (
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={() => onSelectKit(kitProduct.id)}
-                >
-                  <Package size={15} />
-                  See what’s inside
-                </button>
-              )}
-              <button
-                type="button"
-                className="btn-secondary"
-                style={{ borderColor: 'var(--border-on-forest)', color: 'var(--text-on-forest)' }}
-                onClick={() => setPrepMode(isKitMode ? 'scratch' : 'kit')}
-              >
-                {isKitMode ? 'Switch to from scratch' : 'Preview box kit steps'}
-              </button>
-            </div>
-          </section>
-        )}
-
         {/* Main Workbench: Live Scaled Ingredients + Guided Timed Steps */}
         <section className="recipe-workbench">
           {/* Left Column: Guest Scaler, Mode Switch & Ingredients */}
           <div>
             <div style={{ display: 'grid', gap: '0.9rem', marginBottom: '1.25rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
-                <h2 className="section-heading" style={{ fontSize: '1.6rem' }}>
+                <h2 ref={ingredientsHeading} tabIndex={-1} className="recipe-reading-section-title">
                   Ingredients
                 </h2>
                 <div className="segmented-control" role="group" aria-label="Unit system">
                   <button
                     type="button"
                     className={`segmented-option ${unitSystem === 'us' ? 'active' : ''}`}
+                    aria-pressed={unitSystem === 'us'}
                     onClick={() => setUnitSystem('us')}
                   >
                     U.S.
@@ -393,6 +357,7 @@ export function RecipeDetailView({
                   <button
                     type="button"
                     className={`segmented-option ${unitSystem === 'metric' ? 'active' : ''}`}
+                    aria-pressed={unitSystem === 'metric'}
                     onClick={() => setUnitSystem('metric')}
                   >
                     Metric
@@ -649,7 +614,7 @@ export function RecipeDetailView({
 
           {/* Right Column: Guided Method + Live Timers */}
           <div>
-            <h2 className="section-heading" style={{ fontSize: '1.6rem', marginBottom: '0.35rem' }}>
+            <h2 ref={methodHeading} tabIndex={-1} className="recipe-reading-section-title">
               {isKitMode ? 'Express box kit walkthrough' : 'Step-by-step method'}
             </h2>
             <p className="meta-line" style={{ marginTop: 0 }}>
@@ -724,6 +689,41 @@ export function RecipeDetailView({
             </div>
           </div>
         </section>
+
+        {/* Meal Kit Shortcut */}
+        {kitProduct && recipe.kitMode && (
+          <section className="kit-upsell-strip" aria-label="Va Dunu Meal Kit shortcut">
+            <div style={{ maxWidth: '640px' }}>
+              <div className="subheading" style={{ color: 'var(--text-on-forest)', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Package size={18} className="text-accent" />
+                See the box-kit preview
+              </div>
+              <p style={{ margin: '0.35rem 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
+                {kitProduct.servingsOrSize} · {kitProduct.whatsInside.length} proposed pantry items · Not available to buy.
+              </p>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
+              {onSelectKit && (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => onSelectKit(kitProduct.id)}
+                >
+                  <Package size={15} />
+                  See what’s inside
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{ borderColor: 'var(--border-on-forest)', color: 'var(--text-on-forest)' }}
+                onClick={() => setPrepMode(isKitMode ? 'scratch' : 'kit')}
+              >
+                {isKitMode ? 'Switch to from scratch' : 'Preview box kit steps'}
+              </button>
+            </div>
+          </section>
+        )}
 
         {/* Bottom Operations Sheet */}
         <section style={{ marginTop: '3.5rem', paddingTop: '2rem', borderTop: '1px solid var(--border-subtle)' }}>
