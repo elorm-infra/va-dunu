@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import './CookModeOverlay.css';
 import {
   AlertTriangle,
   ChevronLeft,
@@ -71,6 +72,46 @@ export function CookModeOverlay({
   const [voiceAuto, setVoiceAuto] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [rescueOpen, setRescueOpen] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const stepTitleRef = useRef<HTMLHeadingElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const rescueButtonRef = useRef<HTMLButtonElement>(null);
+  const rescueTitleRef = useRef<HTMLHeadingElement>(null);
+  const lastStepRef = useRef(0);
+  const recipeLabelId = useId();
+  const rescueId = useId();
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const opener = document.activeElement;
+    dialog.showModal();
+    stepTitleRef.current?.focus({ preventScroll: true });
+    return () => {
+      dialog.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, []);
+
+  useEffect(() => {
+    if (lastStepRef.current === stepIdx) return;
+    lastStepRef.current = stepIdx;
+    if (bodyRef.current) bodyRef.current.scrollTop = 0;
+    if (!rescueOpen) stepTitleRef.current?.focus({ preventScroll: true });
+  }, [stepIdx, rescueOpen]);
+
+  useEffect(() => {
+    if (rescueOpen) {
+      rescueTitleRef.current?.focus({ preventScroll: true });
+      if (bodyRef.current) bodyRef.current.scrollTop = 0;
+    }
+  }, [rescueOpen]);
+
+  function toggleRescue() {
+    if (rescueOpen) rescueButtonRef.current?.focus({ preventScroll: true });
+    setRescueOpen(!rescueOpen);
+  }
+
 
   const goToStep = useCallback(
     (delta: number) => {
@@ -80,6 +121,43 @@ export function CookModeOverlay({
     [steps.length]
   );
 
+  function handleDialogKeys(event: ReactKeyboardEvent<HTMLDialogElement>) {
+    // Keep the app's global palette from opening behind the native cook dialog.
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    if (event.key === 'Tab') {
+      const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], summary, [tabindex="0"]'
+      )).filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
+      const index = focusable.findIndex((element) => element === document.activeElement);
+      // Preserve the native DOM tab order after a programmatically focused heading.
+      const active = document.activeElement;
+      if (index < 0 && active && event.currentTarget.contains(active) && active !== event.currentTarget) {
+        const preceding = focusable.filter((element) =>
+          Boolean(active.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_PRECEDING)
+        );
+        const next = event.shiftKey ? preceding.at(-1) ?? focusable.at(-1) : focusable[preceding.length] ?? focusable[0];
+        if (next) {
+          event.preventDefault();
+          next.focus();
+        }
+      } else if (index < 0 || (event.shiftKey ? index === 0 : index === focusable.length - 1)) {
+        event.preventDefault();
+        (event.shiftKey ? focusable.at(-1) : focusable[0])?.focus();
+      }
+      return;
+    }
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    if (rescueOpen || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const target = event.target;
+    if (target instanceof HTMLElement && target.closest('input, select, textarea, summary, [contenteditable]')) return;
+    event.preventDefault();
+    goToStep(event.key === 'ArrowRight' ? 1 : -1);
+  }
+
   // Two-way voice co-pilot state
   const [micListening, setMicListening] = useState(false);
   const [lastVoiceLog, setLastVoiceLog] = useState<string>('Voice guide ready. Say or tap "Next step", "Start timer", or "Pot rescue".');
@@ -87,6 +165,7 @@ export function CookModeOverlay({
   const [selectedVoiceUri, setSelectedVoiceUri] = useState<string>('');
   const [voiceStatusLabel, setVoiceStatusLabel] = useState<string>(() => getVoiceEngineStatus().label);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const lastAutoSpoken = useRef('');
 
   // Embedded circular SVG step timer
   const currentStep = steps[stepIdx] || steps[0];
@@ -209,6 +288,11 @@ export function CookModeOverlay({
     [currentStep, goToStep, guests, handleStartStepTimer, isKit, recipe.id, recipe.kitMode, recipe.failureModes, recipe.ingredients, scale, stepIdx, unitSystem]
   );
 
+  const voiceCommandRef = useRef(executeVoiceCommand);
+  useEffect(() => {
+    voiceCommandRef.current = executeVoiceCommand;
+  }, [executeVoiceCommand]);
+
   const toggleMicrophone = () => {
     if (micListening) {
       recognitionRef.current?.stop();
@@ -237,7 +321,7 @@ export function CookModeOverlay({
         const last = event.results[event.results.length - 1];
         const transcript = last?.[0]?.transcript;
         if (transcript) {
-          executeVoiceCommand(transcript);
+          voiceCommandRef.current(transcript);
         }
       };
       rec.onerror = () => {
@@ -259,41 +343,41 @@ export function CookModeOverlay({
 
   useEffect(() => {
     let sentinel: { release: () => Promise<void> } | null = null;
+    let disposed = false;
     const requestWake = async () => {
       try {
         const nav = navigator as Navigator & {
           wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
         };
         if (nav.wakeLock) {
-          sentinel = await nav.wakeLock.request('screen');
+          const acquired = await nav.wakeLock.request('screen');
+          if (disposed) {
+            void acquired.release().catch(() => {});
+            return;
+          }
+          sentinel = acquired;
           setWakeActive(true);
         }
       } catch {
-        setWakeActive(false);
+        if (!disposed) setWakeActive(false);
       }
     };
     requestWake();
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowRight') goToStep(1);
-      if (e.key === 'ArrowLeft') goToStep(-1);
-    };
     const refreshVoices = () => {
       setVoiceOptions(getNaturalWebVoices());
       setVoiceStatusLabel(getVoiceEngineStatus().label);
     };
     void loadVoiceManifest().then(() => {
-      setVoiceStatusLabel(getVoiceEngineStatus().label);
+      if (!disposed) setVoiceStatusLabel(getVoiceEngineStatus().label);
     });
     refreshVoices();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.addEventListener?.('voiceschanged', refreshVoices);
     }
 
-    window.addEventListener('keydown', onKeyDown);
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
+      disposed = true;
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.removeEventListener?.('voiceschanged', refreshVoices);
       }
@@ -302,16 +386,21 @@ export function CookModeOverlay({
       stopSpeech();
       setIsSpeaking(false);
     };
-  }, [goToStep, onClose]);
+  }, []);
+
+  const readStepAutomatically = useCallback(() => {
+    const key = `${recipe.id}:${isKit ? 'kit' : 'scratch'}:${stepIdx}`;
+    if (lastAutoSpoken.current === key) return;
+    lastAutoSpoken.current = key;
+    speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction, {
+      onStart: () => setIsSpeaking(true),
+      onEnd: () => setIsSpeaking(false),
+    });
+  }, [stepIdx, currentStep, recipe.id, isKit]);
 
   useEffect(() => {
-    if (voiceAuto && currentStep) {
-      speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction, {
-        onStart: () => setIsSpeaking(true),
-        onEnd: () => setIsSpeaking(false),
-      });
-    }
-  }, [stepIdx, voiceAuto, currentStep, recipe.id, isKit]);
+    if (voiceAuto) readStepAutomatically();
+  }, [voiceAuto, readStepAutomatically]);
 
   const toggleItem = (idx: number) => {
     setCheckedItems((prev) => ({ ...prev, [idx]: !prev[idx] }));
@@ -325,470 +414,416 @@ export function CookModeOverlay({
   const ringOffset = ringCircumference * (1 - ringProgress);
 
   return (
-    <div
-      className="cook-mode-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Guided Cook Mode for ${recipe.title}`}
+    <dialog
+      ref={dialogRef}
+      className="cook-mode-overlay cook-step-first"
+      aria-labelledby={recipeLabelId}
+      onKeyDown={handleDialogKeys}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
     >
-      <div className="cook-mode-header">
-        <div>
-          <div className="subheading" style={{ color: 'var(--text-on-forest)', fontSize: '1.15rem' }}>
-            {recipe.title} · {guests} {guests === 1 ? 'person' : 'people'} ({isKit ? 'Va Dunu Meal Kit' : 'From scratch'})
-          </div>
-          <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }} className="tabular">
-            Step {stepIdx + 1} of {steps.length}
-            {wakeActive ? ' · Screen stays awake while you cook' : ' · Use arrow keys or voice to move between steps'}
+      <header className="cook-mode-header">
+        <div className="cook-header-recipe">
+          <div id={recipeLabelId} className="cook-recipe-label">{recipe.title}</div>
+          <div className="cook-header-detail">
+            {guests} {guests === 1 ? 'person' : 'people'} · {isKit ? 'Meal kit' : 'From scratch'}
+            {wakeActive && ' · Screen awake'}
           </div>
         </div>
-
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem', alignItems: 'center' }}>
+        <div className="cook-header-actions">
           <button
+            ref={rescueButtonRef}
             type="button"
-            className="btn-secondary"
-            style={{
-              borderColor: 'var(--border-on-forest)',
-              color: micListening ? '#ffffff' : 'var(--text-on-forest)',
-              backgroundColor: micListening ? 'var(--accent)' : 'transparent',
-            }}
-            onClick={toggleMicrophone}
+            className="cook-action-secondary cook-rescue-btn"
+            aria-expanded={rescueOpen}
+            aria-controls={rescueId}
+            onClick={toggleRescue}
           >
-            {micListening ? <Mic size={15} /> : <MicOff size={15} />}
-            {micListening ? 'Listening hands-free' : 'Hands-free mic'}
-            {micListening && <AcousticWaveform active color="#ffffff" label="Microphone listening" />}
+            <AlertTriangle size={17} aria-hidden="true" />
+            Pot rescue
           </button>
-
-          <button
-            type="button"
-            className="btn-secondary"
-            style={{
-              borderColor: 'var(--border-on-forest)',
-              color: voiceAuto ? '#ffffff' : 'var(--text-on-forest)',
-              backgroundColor: voiceAuto ? 'var(--bg-forest-elevated)' : 'transparent',
-            }}
-            onClick={() => {
-              const next = !voiceAuto;
-              setVoiceAuto(next);
-              if (next && currentStep) {
-                speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction, {
-                  onStart: () => setIsSpeaking(true),
-                  onEnd: () => setIsSpeaking(false),
-                });
-              } else {
-                stopSpeech();
-                setIsSpeaking(false);
-              }
-            }}
-          >
-            <Volume2 size={15} />
-            {voiceAuto ? 'Auto-read on' : 'Read steps aloud'}
-            {isSpeaking && <AcousticWaveform active color="#F39A82" label="Reading step aloud" />}
-          </button>
-
-          <button
-            type="button"
-            className={`btn-secondary cook-rescue-btn ${rescueOpen ? 'is-active' : ''}`}
-            aria-pressed={rescueOpen}
-            onClick={() => setRescueOpen((open) => !open)}
-          >
-            <AlertTriangle size={15} />
-            {rescueOpen ? 'Hide rescue' : 'Pot rescue'}
-          </button>
-
-          <button
-            type="button"
-            className="btn-secondary"
-            style={{ borderColor: 'var(--border-on-forest)', color: 'var(--text-on-forest)' }}
-            onClick={onClose}
-          >
-            <X size={16} />
-            Exit cook mode
+          <button type="button" className="cook-action-secondary cook-exit-btn" aria-label="Exit cook mode" onClick={onClose}>
+            <X size={22} aria-hidden="true" />
           </button>
         </div>
-      </div>
+      </header>
 
-      <div className="cook-progress-track">
+      <div className="cook-progress-track" aria-hidden="true">
         <div className="cook-progress-fill" style={{ width: `${progressPct}%` }} />
       </div>
 
-      {/* Hands-Free Voice Command Bar */}
-      <div className="voice-copilot-bar">
-        <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-          {lastVoiceLog}
-        </span>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
-          {['Next step', 'Start timer', 'Read ingredients', 'Pot rescue', 'Repeat'].map((phrase) => (
-            <button
-              key={phrase}
-              type="button"
-              className="voice-trigger-btn"
-              onClick={() => executeVoiceCommand(phrase)}
-            >
-              “{phrase}”
-            </button>
-          ))}
-          {voiceOptions.length > 0 && !voiceStatusLabel.includes('Studio') ? (
-            <label
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                fontSize: '0.76rem',
-                color: 'var(--text-on-forest-muted)',
-              }}
-            >
-              <span className="sr-only">Choose reading voice</span>
-              <select
-                aria-label="Choose reading voice"
-                value={selectedVoiceUri}
-                onChange={(e) => {
-                  const uri = e.target.value;
-                  setSelectedVoiceUri(uri);
-                  configureVoiceEngine({ preferredVoiceURI: uri });
-                  setVoiceStatusLabel(getVoiceEngineStatus().label);
-                  if (currentStep) {
-                    speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction, {
-                      preferredVoiceURI: uri || undefined,
-                    });
-                  }
-                }}
-                style={{
-                  background: 'rgba(255,255,255,0.08)',
-                  color: 'var(--text-on-forest)',
-                  border: '1px solid var(--border-on-forest)',
-                  borderRadius: '999px',
-                  padding: '0.26rem 0.65rem',
-                  fontSize: '0.76rem',
-                  maxWidth: '175px',
-                  cursor: 'pointer',
-                }}
-              >
-                <option value="" style={{ color: '#0d241c' }}>
-                  Best natural voice
-                </option>
-                {voiceOptions.map((v) => (
-                  <option key={v.uri} value={v.uri} style={{ color: '#0d241c' }}>
-                    {v.name} ({v.lang})
-                  </option>
+      <div ref={bodyRef} className="cook-step-scroll">
+        <main className="cook-step-main">
+          <section id={rescueId} className="cook-rescue-panel" hidden={!rescueOpen}>
+            <div className="cook-rescue-heading">
+              <h2 ref={rescueTitleRef} tabIndex={-1}>Pot rescue</h2>
+              <button type="button" className="cook-action-secondary" onClick={toggleRescue}>Close rescue</button>
+            </div>
+            {recipe.failureModes.length ? (
+              <ul>
+                {recipe.failureModes.map((fm) => (
+                  <li key={fm.failure}><strong>{fm.failure}:</strong> {fm.countermeasure}</li>
                 ))}
-              </select>
-            </label>
-          ) : (
-            <span
-              style={{
-                fontSize: '0.75rem',
-                color: '#8de2b5',
-                border: '1px solid rgba(141, 226, 181, 0.35)',
-                borderRadius: '999px',
-                padding: '0.22rem 0.6rem',
-                fontWeight: 600,
-              }}
-            >
-              {voiceStatusLabel}
-            </span>
-          )}
-        </div>
-      </div>
-
-      <div className="cook-mode-body">
-        <aside>
-          <h2 className="subheading" style={{ color: 'var(--text-on-forest)', marginBottom: '0.35rem' }}>
-            {isKit ? 'Meal kit + fresh checklist' : `Scaled ingredients (${guests} guests)`}
+              </ul>
+            ) : <p>No rescue tips are available for this dish.</p>}
+          </section>
+          <div className="cook-step-index tabular" id={`${recipeLabelId}-step`}>Step {stepIdx + 1} of {steps.length}</div>
+          <h2 className="cook-step-title" ref={stepTitleRef} tabIndex={-1} aria-describedby={`${recipeLabelId}-step`}>
+            {currentStep.title}
           </h2>
-          <p style={{ marginTop: 0, fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-            Check off each ingredient as it hits the pot.
-          </p>
-
-          {isKit && recipe.kitMode ? (
-            <ul className="ingredient-list">
-              {[
-                ...recipe.kitMode.includedInBox.map((x) => ({ label: x, tag: 'In box' })),
-                ...recipe.kitMode.freshItemsNeeded.map((x) => ({ label: x, tag: 'Fresh' })),
-              ].map((entry, idx) => (
-                <li
-                  key={entry.label}
-                  className="ingredient-row"
-                  style={{ borderBottomColor: 'var(--border-on-forest)' }}
-                >
-                  <label style={{ display: 'flex', gap: '0.65rem', cursor: 'pointer', alignItems: 'flex-start' }}>
-                    <input
-                      type="checkbox"
-                      checked={Boolean(checkedItems[idx])}
-                      onChange={() => toggleItem(idx)}
-                      style={{ marginTop: '0.28rem', accentColor: 'var(--accent)' }}
-                    />
-                    <span className={`cook-ing-text ${checkedItems[idx] ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
-                      <strong style={{ color: '#f39a82' }}>{entry.tag}:</strong> {entry.label}
-                    </span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <ul className="ingredient-list">
-              {recipe.ingredients.map((ing, idx) => {
-                const qty =
-                  unitSystem === 'us'
-                    ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
-                    : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale);
-                return (
-                  <li
-                    key={ing.name}
-                    className="ingredient-row"
-                    style={{ borderBottomColor: 'var(--border-on-forest)' }}
-                  >
-                    <label style={{ display: 'flex', gap: '0.65rem', cursor: 'pointer', alignItems: 'flex-start' }}>
-                      <input
-                        type="checkbox"
-                        checked={Boolean(checkedItems[idx])}
-                        onChange={() => toggleItem(idx)}
-                        style={{ marginTop: '0.28rem', accentColor: 'var(--accent)' }}
-                      />
-                      <span className={`cook-ing-text ${checkedItems[idx] ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
-                        <strong className="tabular" style={{ color: '#f39a82' }}>
-                          {qty}
-                        </strong>{' '}
-                        {ing.name}
-                        {ing.prep ? `, ${ing.prep}` : ''}
-                      </span>
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </aside>
-
-        <div className="cook-step-display">
-          <div>
-            {rescueOpen && (
-              <div
-                style={{
-                  marginBottom: '1.5rem',
-                  padding: '1.25rem',
-                  borderRadius: 'var(--radius-md)',
-                  backgroundColor: 'var(--bg-forest-elevated)',
-                  border: '1px solid var(--border-on-forest)',
-                }}
-              >
-                <div className="subheading" style={{ color: '#f39a82', marginBottom: '0.65rem' }}>
-                  Instant pot rescue matrix
-                </div>
-                <div style={{ display: 'grid', gap: '0.6rem', fontSize: 'var(--text-sm)' }}>
-                  {recipe.failureModes.map((fm) => (
-                    <div key={fm.failure}>
-                      <strong>{fm.failure}:</strong> {fm.countermeasure}
-                    </div>
-                  ))}
-                </div>
-              </div>
+          <div key={`step-${stepIdx}-${isKit ? 'kit' : 'scratch'}`} className={`cook-step-stage dir-${stepDirection}`}>
+            <p className="cook-step-text">{currentStep.instruction}</p>
+            {currentStep.checkpoint && (
+              <p className="cook-checkpoint"><strong>Sensory checkpoint:</strong> {currentStep.checkpoint}</p>
             )}
-
-            <div
-              key={`step-${stepIdx}-${isKit ? 'kit' : 'scratch'}`}
-              className={`cook-step-main-grid cook-step-stage dir-${stepDirection}`}
-            >
-              <div>
-                <div className="tabular" style={{ fontSize: 'var(--text-sm)', color: '#f39a82', marginBottom: '0.55rem', fontWeight: 600 }}>
-                  Step {stepIdx + 1} of {steps.length}
+            {Boolean(currentStep.timerMinutes) && (
+              <div className="cook-ring-card">
+                <div
+                  className={`cook-timer-ring-wrap ${
+                    localTimerSec === 0
+                      ? 'is-complete'
+                      : localTimerRunning && localTimerSec <= 10
+                        ? 'is-urgent'
+                        : localTimerRunning
+                          ? 'is-running'
+                          : ''
+                  }`}
+                >
+                  <svg width="108" height="108" viewBox="0 0 108 108" aria-label="Step countdown timer">
+                    <circle
+                      cx="54"
+                      cy="54"
+                      r={ringRadius}
+                      fill="none"
+                      stroke="rgba(246, 246, 242, 0.14)"
+                      strokeWidth="6"
+                    />
+                    <circle
+                      cx="54"
+                      cy="54"
+                      r={ringRadius}
+                      fill="none"
+                      stroke={localTimerSec === 0 ? '#45b37c' : localTimerRunning && localTimerSec <= 10 ? '#f39a82' : '#d43e1c'}
+                      strokeWidth="6"
+                      strokeLinecap="round"
+                      strokeDasharray={ringCircumference}
+                      strokeDashoffset={ringOffset}
+                      transform="rotate(-90 54 54)"
+                      style={{ transition: 'stroke-dashoffset 280ms linear, stroke 240ms ease-out' }}
+                    />
+                    <text
+                      x="54"
+                      y="58"
+                      textAnchor="middle"
+                      fill="#f6f6f2"
+                      fontSize="18"
+                      fontWeight="700"
+                      fontFamily="Plus Jakarta Sans, sans-serif"
+                    >
+                      {formatTimerSeconds(localTimerSec)}
+                    </text>
+                  </svg>
                 </div>
-                <h2 className="section-heading" style={{ color: 'var(--text-on-forest)', marginBottom: '1.15rem' }}>
-                  {currentStep.title}
-                </h2>
-                <p className="cook-step-text">{currentStep.instruction}</p>
 
-                {currentStep.checkpoint && (
-                  <div
-                    style={{
-                      marginTop: '1.35rem',
-                      paddingLeft: '1rem',
-                      borderLeft: '3px solid #45b37c',
-                      fontSize: 'var(--text-body)',
-                      color: 'var(--text-on-forest-muted)',
+                <div style={{ display: 'flex', gap: '0.45rem', marginTop: '0.5rem' }}>
+                  <button
+                    type="button"
+                    className="cook-action-secondary cook-timer-action"
+                    onClick={() => {
+                      if (!localTimerRunning && (localTimerSec === stepTimerTotal || localTimerSec === 0)) {
+                        handleStartStepTimer();
+                      } else {
+                        setLocalTimerRunning((r) => !r);
+                      }
                     }}
                   >
-                    <strong style={{ color: '#f6f6f2' }}>Sensory checkpoint:</strong> {currentStep.checkpoint}
-                  </div>
-                )}
-              </div>
-
-              {/* Embedded Live Circular SVG Step Timer Ring */}
-              {currentStep.timerMinutes && (
-                <div className="cook-ring-card">
-                  <div
-                    className={`cook-timer-ring-wrap ${
-                      localTimerSec === 0
-                        ? 'is-complete'
-                        : localTimerRunning && localTimerSec <= 10
-                          ? 'is-urgent'
-                          : localTimerRunning
-                            ? 'is-running'
-                            : ''
-                    }`}
+                    {localTimerRunning ? <Pause size={14} /> : <Play size={14} />}
+                    {localTimerRunning ? 'Pause timer' : localTimerSec > 0 && localTimerSec < stepTimerTotal ? 'Resume timer' : 'Start timer'}
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-control"
+                    style={{
+                      borderColor: 'var(--border-on-forest)',
+                      color: 'var(--text-on-forest)',
+                    }}
+                    onClick={() => {
+                      setLocalTimerRunning(false);
+                      setLocalTimerSec(stepTimerTotal);
+                    }}
+                    aria-label="Reset step timer"
                   >
-                    <svg width="108" height="108" viewBox="0 0 108 108" aria-label="Step countdown timer">
-                      <circle
-                        cx="54"
-                        cy="54"
-                        r={ringRadius}
-                        fill="none"
-                        stroke="rgba(246, 246, 242, 0.14)"
-                        strokeWidth="6"
-                      />
-                      <circle
-                        cx="54"
-                        cy="54"
-                        r={ringRadius}
-                        fill="none"
-                        stroke={localTimerSec === 0 ? '#45b37c' : localTimerRunning && localTimerSec <= 10 ? '#f39a82' : '#d43e1c'}
-                        strokeWidth="6"
-                        strokeLinecap="round"
-                        strokeDasharray={ringCircumference}
-                        strokeDashoffset={ringOffset}
-                        transform="rotate(-90 54 54)"
-                        style={{ transition: 'stroke-dashoffset 280ms linear, stroke 240ms ease-out' }}
-                      />
-                      <text
-                        x="54"
-                        y="58"
-                        textAnchor="middle"
-                        fill="#f6f6f2"
-                        fontSize="18"
-                        fontWeight="700"
-                        fontFamily="Plus Jakarta Sans, sans-serif"
-                      >
-                        {formatTimerSeconds(localTimerSec)}
-                      </text>
-                    </svg>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '0.45rem', marginTop: '0.5rem' }}>
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      style={{ height: '36px', padding: '0 0.85rem', fontSize: 'var(--text-sm)' }}
-                      onClick={() => {
-                        if (!localTimerRunning && localTimerSec === stepTimerTotal) {
-                          handleStartStepTimer();
-                        } else {
-                          setLocalTimerRunning((r) => !r);
-                        }
-                      }}
-                    >
-                      {localTimerRunning ? <Pause size={14} /> : <Play size={14} />}
-                      {localTimerRunning ? 'Pause' : 'Start'}
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-control"
-                      style={{
-                        height: '36px',
-                        borderColor: 'var(--border-on-forest)',
-                        color: 'var(--text-on-forest)',
-                      }}
-                      onClick={() => {
-                        setLocalTimerRunning(false);
-                        setLocalTimerSec(stepTimerTotal);
-                      }}
-                      aria-label="Reset step timer"
-                    >
-                      <RotateCcw size={14} />
-                    </button>
-                  </div>
-                  <div style={{ fontSize: '0.8125rem', color: 'var(--text-on-forest-muted)', marginTop: '0.35rem', textAlign: 'center' }}>
-                    <Timer size={12} style={{ display: 'inline', verticalAlign: '-2px', marginRight: '0.25rem' }} />
-                    {currentStep.timerLabel || `${currentStep.timerMinutes} min target`}
-                  </div>
+                    <RotateCcw size={14} />
+                  </button>
                 </div>
-              )}
-            </div>
-
-            {/* Interactive Ghanaian Visual Sensory Calibration Dial */}
-            {sensoryGauge && <div className="sensory-dial-panel">
-              <div style={{ marginBottom: '0.75rem' }}>
-                <div className="subheading" style={{ color: '#f6f6f2' }}>
-                  {sensoryGauge.title}
-                </div>
-                <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-                  {sensoryGauge.subtitle}
+                <div style={{ fontSize: '0.8125rem', color: 'var(--text-on-forest-muted)', marginTop: '0.35rem', textAlign: 'center' }}>
+                  <Timer size={12} style={{ display: 'inline', verticalAlign: '-2px', marginRight: '0.25rem' }} />
+                  {currentStep.timerLabel || `${currentStep.timerMinutes} min target`}
                 </div>
               </div>
-
-              <div className="sensory-swatch-row">
-                {sensoryGauge.swatches.map((swatch) => {
-                  const isActive = swatch.id === activeSwatch?.id;
-                  return (
-                    <button
-                      key={swatch.id}
-                      type="button"
-                      className={`sensory-swatch-btn ${isActive ? 'active' : ''}`}
-                      aria-pressed={isActive}
-                      onClick={() => setSelection({ step: stepIdx, id: swatch.id })}
-                    >
-                      <span
-                        className="sensory-color-dot"
-                        style={{ backgroundColor: swatch.color }}
-                      />
-                      <span>{swatch.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {activeSwatch && <div aria-live="polite" style={{ marginTop: '0.85rem', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest)' }}>
-                <strong style={{ color: '#45b37c' }}>{activeSwatch.status}:</strong>{' '}
-                <span style={{ color: 'var(--text-on-forest-muted)' }}>{activeSwatch.guidance}</span>
-              </div>}
-            </div>}
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '1rem',
-              paddingTop: '1.5rem',
-              borderTop: '1px solid var(--border-on-forest)',
-            }}
-          >
-            <button
-              type="button"
-              className="btn-secondary"
-              disabled={stepIdx === 0}
-              onClick={() => goToStep(-1)}
-              style={{
-                borderColor: 'var(--border-on-forest)',
-                color: 'var(--text-on-forest)',
-                opacity: stepIdx === 0 ? 0.35 : 1,
-              }}
-            >
-              <ChevronLeft size={16} />
-              Previous step
-            </button>
-
-            <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-              Confirm color and aroma before advancing
-            </span>
-
-            {stepIdx < steps.length - 1 ? (
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() => goToStep(1)}
-              >
-                Next step
-                <ChevronRight size={16} />
-              </button>
-            ) : (
-              <button type="button" className="btn-primary" onClick={onClose}>
-                Complete dish
-              </button>
             )}
           </div>
-        </div>
+          {sensoryGauge && <div className="sensory-dial-panel">
+            <div style={{ marginBottom: '0.75rem' }}>
+              <div className="subheading" style={{ color: '#f6f6f2' }}>
+                {sensoryGauge.title}
+              </div>
+              <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
+                {sensoryGauge.subtitle}
+              </div>
+            </div>
+
+            <div className="sensory-swatch-row">
+              {sensoryGauge.swatches.map((swatch) => {
+                const isActive = swatch.id === activeSwatch?.id;
+                return (
+                  <button
+                    key={swatch.id}
+                    type="button"
+                    className={`sensory-swatch-btn ${isActive ? 'active' : ''}`}
+                    aria-pressed={isActive}
+                    onClick={() => setSelection({ step: stepIdx, id: swatch.id })}
+                  >
+                    <span
+                      className="sensory-color-dot"
+                      style={{ backgroundColor: swatch.color }}
+                    />
+                    <span>{swatch.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeSwatch && <div aria-live="polite" style={{ marginTop: '0.85rem', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest)' }}>
+              <strong style={{ color: '#45b37c' }}>{activeSwatch.status}:</strong>{' '}
+              <span style={{ color: 'var(--text-on-forest-muted)' }}>{activeSwatch.guidance}</span>
+            </div>}
+            </div>}
+
+          <div className="cook-extras">
+            <details className="cook-extra">
+              <summary>{isKit ? 'Meal kit checklist' : 'Ingredients checklist'}</summary>
+              <div className="cook-extra-content">
+                  <h2 className="subheading" style={{ color: 'var(--text-on-forest)', marginBottom: '0.35rem' }}>
+                    {isKit ? 'Meal kit + fresh checklist' : `Scaled ingredients (${guests} guests)`}
+                  </h2>
+                  <p style={{ marginTop: 0, fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
+                    Check off each ingredient as it hits the pot.
+                  </p>
+
+                  {isKit && recipe.kitMode ? (
+                    <ul className="ingredient-list">
+                      {[
+                        ...recipe.kitMode.includedInBox.map((x) => ({ label: x, tag: 'In box' })),
+                        ...recipe.kitMode.freshItemsNeeded.map((x) => ({ label: x, tag: 'Fresh' })),
+                      ].map((entry, idx) => (
+                        <li
+                          key={entry.label}
+                          className="ingredient-row"
+                          style={{ borderBottomColor: 'var(--border-on-forest)' }}
+                        >
+                          <label className="cook-check-label">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(checkedItems[idx])}
+                              onChange={() => toggleItem(idx)}
+                              style={{ marginTop: '0.28rem', accentColor: 'var(--accent)' }}
+                            />
+                            <span className={`cook-ing-text ${checkedItems[idx] ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
+                              <strong style={{ color: '#f39a82' }}>{entry.tag}:</strong> {entry.label}
+                            </span>
+                          </label>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <ul className="ingredient-list">
+                      {recipe.ingredients.map((ing, idx) => {
+                        const qty =
+                          unitSystem === 'us'
+                            ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
+                            : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale);
+                        return (
+                          <li
+                            key={ing.name}
+                            className="ingredient-row"
+                            style={{ borderBottomColor: 'var(--border-on-forest)' }}
+                          >
+                            <label className="cook-check-label">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(checkedItems[idx])}
+                                onChange={() => toggleItem(idx)}
+                                style={{ marginTop: '0.28rem', accentColor: 'var(--accent)' }}
+                              />
+                              <span className={`cook-ing-text ${checkedItems[idx] ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
+                                <strong className="tabular" style={{ color: '#f39a82' }}>
+                                  {qty}
+                                </strong>{' '}
+                                {ing.name}
+                                {ing.prep ? `, ${ing.prep}` : ''}
+                              </span>
+                            </label>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+              </div>
+            </details>
+            <details className="cook-extra">
+              <summary>Voice & hands-free controls</summary>
+              <div className="cook-extra-content">
+                <div className="cook-voice-actions">
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{
+                      borderColor: 'var(--border-on-forest)',
+                      color: micListening ? '#ffffff' : 'var(--text-on-forest)',
+                      backgroundColor: micListening ? 'var(--accent)' : 'transparent',
+                    }}
+                    aria-pressed={micListening}
+                    onClick={toggleMicrophone}
+                  >
+                    {micListening ? <Mic size={15} /> : <MicOff size={15} />}
+                    {micListening ? 'Listening hands-free' : 'Hands-free mic'}
+                    {micListening && <AcousticWaveform active color="#ffffff" label="Microphone listening" />}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{
+                      borderColor: 'var(--border-on-forest)',
+                      color: voiceAuto ? '#ffffff' : 'var(--text-on-forest)',
+                      backgroundColor: voiceAuto ? 'var(--bg-forest-elevated)' : 'transparent',
+                    }}
+                    aria-pressed={voiceAuto}
+                    onClick={() => {
+                      const next = !voiceAuto;
+                      setVoiceAuto(next);
+                      if (next) {
+                        // Start playback during the tap so browsers grant audio activation.
+                        readStepAutomatically();
+                      } else {
+                        lastAutoSpoken.current = '';
+                        stopSpeech();
+                        setIsSpeaking(false);
+                      }
+                    }}
+                  >
+                    <Volume2 size={15} />
+                    {voiceAuto ? 'Auto-read on' : 'Read steps aloud'}
+                    {isSpeaking && <AcousticWaveform active color="#F39A82" label="Reading step aloud" />}
+                  </button>
+
+                </div>
+                <div className="voice-copilot-bar">
+                  <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
+                    {lastVoiceLog}
+                  </span>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
+                    {['Next step', 'Start timer', 'Read ingredients', 'Pot rescue', 'Repeat'].map((phrase) => (
+                      <button
+                        key={phrase}
+                        type="button"
+                        className="voice-trigger-btn"
+                        onClick={() => executeVoiceCommand(phrase)}
+                      >
+                        “{phrase}”
+                      </button>
+                    ))}
+                    {voiceOptions.length > 0 && !voiceStatusLabel.includes('Studio') ? (
+                      <label
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.35rem',
+                          fontSize: '0.76rem',
+                          color: 'var(--text-on-forest-muted)',
+                        }}
+                      >
+                        <span className="sr-only">Choose reading voice</span>
+                        <select
+                          aria-label="Choose reading voice"
+                          value={selectedVoiceUri}
+                          onChange={(e) => {
+                            const uri = e.target.value;
+                            setSelectedVoiceUri(uri);
+                            configureVoiceEngine({ preferredVoiceURI: uri });
+                            setVoiceStatusLabel(getVoiceEngineStatus().label);
+                            if (currentStep) {
+                              speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction, {
+                                preferredVoiceURI: uri || undefined,
+                              });
+                            }
+                          }}
+                          style={{
+                            background: 'rgba(255,255,255,0.08)',
+                            color: 'var(--text-on-forest)',
+                            border: '1px solid var(--border-on-forest)',
+                            borderRadius: '999px',
+                            padding: '0.26rem 0.65rem',
+                            fontSize: '0.76rem',
+                            maxWidth: '175px',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <option value="" style={{ color: '#0d241c' }}>
+                            Best natural voice
+                          </option>
+                          {voiceOptions.map((v) => (
+                            <option key={v.uri} value={v.uri} style={{ color: '#0d241c' }}>
+                              {v.name} ({v.lang})
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ) : (
+                      <span
+                        style={{
+                          fontSize: '0.75rem',
+                          color: '#8de2b5',
+                          border: '1px solid rgba(141, 226, 181, 0.35)',
+                          borderRadius: '999px',
+                          padding: '0.22rem 0.6rem',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {voiceStatusLabel}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </details>
+          </div>
+        </main>
       </div>
-    </div>
+
+      <footer className="cook-step-footer">
+        <nav aria-label="Cook steps" className="cook-step-navigation">
+          <button
+            type="button"
+            className="cook-action-secondary"
+            disabled={stepIdx === 0}
+            onClick={() => goToStep(-1)}
+          >
+            <ChevronLeft size={18} aria-hidden="true" />
+            Back
+          </button>
+          {stepIdx < steps.length - 1 ? (
+            <button type="button" className="btn-primary" onClick={() => goToStep(1)}>
+              Next step <ChevronRight size={18} aria-hidden="true" />
+            </button>
+          ) : (
+            <button type="button" className="btn-primary" onClick={onClose}>Complete dish</button>
+          )}
+        </nav>
+      </footer>
+    </dialog>
   );
 }
