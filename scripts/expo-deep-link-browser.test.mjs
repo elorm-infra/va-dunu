@@ -87,6 +87,25 @@ test('Expo export recovers from invalid detail links and opens only the requeste
     await directCook.getByText('12 guests', { exact: true }).first().waitFor();
     await directCook.close();
 
+    await open('/cook/VD-023?guests=12');
+    await page.getByText('Steam-braise the seasoned goat first', { exact: true }).first().waitFor();
+    await page.getByRole('button', { name: 'Start timer', exact: true }).click();
+    await page.getByRole('button', { name: 'Next step', exact: true }).click();
+    await page.getByText('Timer running on step 1', { exact: true }).waitFor();
+    await page.reload();
+    await page.getByText('Poach whole vegetables directly in the pot', { exact: true }).first().waitFor();
+    await page.getByRole('button', { name: 'Previous', exact: true }).click();
+    await page.getByRole('button', { name: 'Pause timer', exact: true }).click();
+    await page.reload();
+    await page.getByRole('button', { name: 'Resume timer', exact: true }).click();
+    const now = Date.now();
+    await page.clock.setSystemTime(now + 16 * 60000);
+    await page.getByText('Timer finished. Check the food before moving on.', { exact: true }).waitFor();
+    for (let step = 0; step < 3; step++) await page.getByRole('button', { name: 'Next step', exact: true }).click();
+    await page.getByRole('button', { name: 'Finish dish', exact: true }).click();
+    assert.equal(await page.evaluate(() => localStorage.getItem('va-dunu-native-cook-v1:VD-023:12:scratch')), null);
+
+
     await open('/kit/KIT-JOLLOF');
     await page.getByText(/Party Jollof Box Kit/i).first().waitFor();
     await open('/forge/FORGE-01');
