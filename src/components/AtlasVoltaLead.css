@@ -1,0 +1,136 @@
+.atlas-volta {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: stretch;
+  overflow: hidden;
+  margin-bottom: clamp(2rem, 5vw, 4rem);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+.atlas-volta-copy {
+  padding: clamp(1rem, 4vw, 3rem);
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 0.65rem;
+}
+
+.atlas-volta-copy h2,
+.atlas-volta-copy p,
+.atlas-volta-visual {
+  margin: 0;
+}
+
+.atlas-volta-copy h2 {
+  font: 700 clamp(1.65rem, 3.7vw, 3rem) / 1.05 var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+.atlas-volta-kicker {
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.atlas-volta-copy > p:not(.atlas-volta-kicker, .atlas-volta-time) {
+  max-width: 41ch;
+  line-height: 1.45;
+}
+
+.atlas-volta-welcome {
+  padding: 0.65rem 0;
+  display: grid;
+  gap: 0.45rem;
+  justify-items: start;
+}
+
+.atlas-volta-time,
+.atlas-volta-welcome span,
+.atlas-volta-audio-status:not(:empty) {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.atlas-volta-welcome .btn-secondary,
+.atlas-volta-cook,
+.atlas-volta-map-link {
+  min-height: 44px;
+}
+
+.atlas-volta-cook {
+  white-space: normal;
+  text-align: start;
+}
+
+.atlas-volta-visual {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: var(--bg-elevated);
+}
+
+.atlas-volta-visual img {
+  width: 100%;
+  height: 100%;
+  min-height: 180px;
+  object-fit: cover;
+}
+
+.atlas-volta-visual figcaption {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.9rem;
+}
+
+.atlas-volta-outline {
+  fill: var(--border-subtle);
+  stroke: var(--text-muted);
+  stroke-width: 3;
+}
+
+.atlas-volta-outline.is-volta {
+  fill: var(--accent);
+}
+
+.atlas-volta-map-link {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-primary);
+  text-align: start;
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .atlas-volta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .atlas-volta-visual {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    grid-template-rows: auto;
+  }
+
+  .atlas-volta-visual img {
+    min-height: 0;
+    aspect-ratio: 4 / 3;
+  }
+
+  .atlas-volta-visual figcaption {
+    gap: 0.45rem;
+    padding: 0.5rem;
+  }
+
+  .atlas-volta-visual figcaption svg {
+    flex-shrink: 0;
+    width: 32px;
+  }
+}
+
+.atlas-map-heading {
+  scroll-margin-top: 88px;
+}
