@@ -146,10 +146,36 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
 
       await page.goto(base + '/#/pantry');
       const pantry = page.getByRole('searchbox', { name: 'Search pantry ingredients' });
+      const fieldGuide = page.locator('.pantry-page');
+      const searchBox = await pantry.boundingBox();
+      assert(searchBox && searchBox.height >= 44 && searchBox.y + searchBox.height <= viewportHeight,
+        `search must fit in the first viewport at ${width}px`);
+      assert.equal(await fieldGuide.locator('img, picture').count(), 0);
+      await page.getByRole('button', { name: 'Prekese', exact: true }).click();
+      assert.equal(await pantry.inputValue(), 'Prekese');
+      const prekeseEntry = fieldGuide.locator('article').first();
+      assert.match(await prekeseEntry.getByRole('heading', { level: 2 }).innerText(), /Prekese/);
+      const fallback = prekeseEntry.getByRole('region', { name: 'Substitutions for Prekese (Aidan fruit)' });
+      assert.match(await fallback.innerText(), /Prekese powder/);
+      if (width === 390) {
+        const box = await fallback.boundingBox();
+        assert(box && box.y + box.height <= viewportHeight, 'the closest swap fits on the first phone screen');
+      }
+      const more = prekeseEntry.getByText('Buying, using & storing', { exact: true });
+      await more.press('Enter');
+      assert.equal(await prekeseEntry.locator('details').getAttribute('open'), '');
+      await more.press('Enter');
+      assert.equal(await prekeseEntry.locator('details').getAttribute('open'), null);
+      await pantry.fill('no-such-ingredient-here');
+      await fieldGuide.getByRole('heading', { name: 'No ingredients match' }).waitFor();
+      await fieldGuide.getByRole('button', { name: 'Clear search and filters' }).click();
+      assert.equal(await focused(pantry), true);
+      assert.equal(await pantry.inputValue(), '');
+      assert(await noPageOverflow());
       await pantry.fill('black cardamom');
       await page.getByRole('heading', { name: 'Prekese (Aidan fruit)', exact: true }).waitFor();
-      await page.getByRole('button', { name: /Equipment \(/ }).click();
-      await page.getByRole('button', { name: /Ingredients \(/ }).click();
+      await page.getByRole('button', { name: 'Equipment', exact: true }).click();
+      await page.getByRole('button', { name: 'Ingredients', exact: true }).click();
       await page.getByRole('heading', { name: 'Prekese (Aidan fruit)', exact: true }).waitFor();
       await page.getByRole('link', { name: /Light Soup/ }).first().click();
       await swap.waitFor();

@@ -26,6 +26,8 @@ const PANTRY_CATEGORIES: ('All' | PantryIngredient['category'])[] = [
   'Beverage Botanicals',
 ];
 
+const PANTRY_SHORTCUTS = ['Prekese', 'Zomi', 'Kontomire'] as const;
+
 const AMAZON_ASSOCIATE_TAG =
   (import.meta as unknown as { env?: Record<string, string | undefined> }).env
     ?.VITE_AMAZON_AFFILIATE_TAG || 'vadunu-20';
@@ -38,18 +40,20 @@ export function PantryView({ onSelectRecipe, onOpenForgeShop }: PantryViewProps)
 
   const filteredIngredients = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return PANTRY_INGREDIENTS.filter((item) => {
+    const directMatch = (item: PantryIngredient) =>
+      item.name.toLowerCase().includes(q) || item.localNames.toLowerCase().includes(q);
+    const matches = PANTRY_INGREDIENTS.filter((item) => {
       if (category !== 'All' && item.category !== category) return false;
       if (!q) return true;
       return (
-        item.name.toLowerCase().includes(q) ||
-        item.localNames.toLowerCase().includes(q) ||
+        directMatch(item) ||
         item.description.toLowerCase().includes(q) ||
         item.flavorProfile.toLowerCase().includes(q) ||
         Object.values(item.substitutions).some((swap) => swap.toLowerCase().includes(q)) ||
         item.usedInIds.some((id) => RECIPE_BY_ID[id]?.title.toLowerCase().includes(q))
       );
     });
+    return q ? matches.sort((a, b) => Number(directMatch(b)) - Number(directMatch(a))) : matches;
   }, [category, query]);
 
   const ownBrandCount = useMemo(
@@ -69,18 +73,40 @@ export function PantryView({ onSelectRecipe, onOpenForgeShop }: PantryViewProps)
   );
 
   return (
-    <main className="page-top-offset">
-      <div className="container" style={{ paddingBottom: '5rem' }}>
-        <header style={{ marginBottom: '2rem' }}>
-          <h1 className="section-heading" style={{ fontSize: 'clamp(2.25rem, 4vw, 3.4rem)' }}>
-            Build the Ghana kitchen
-          </h1>
-          <p className="section-intro">
-            A thoughtful pantry makes every Ghanaian meal effortless. Explore{' '}
-            {PANTRY_INGREDIENTS.length} core Ghanaian ingredients with honest diaspora
-            substitutions, {TECHNIQUE_GUIDES.length} foundational techniques, and{' '}
-            {KITCHEN_EQUIPMENT.length} pieces of cookware and tools that earn their counter space.
-          </p>
+    <main className="page-top-offset pantry-page">
+      <div className="container pantry-container">
+        <header className="pantry-masthead">
+          <div className="pantry-title">
+            <p className="pantry-kicker">The kitchen field guide</p>
+            <h1>Ghanaian Pantry</h1>
+            <p>What to look for, what to swap, and how to cook with it.</p>
+          </div>
+          {section === 'encyclopedia' && (
+            <div className="pantry-lookup">
+              <label htmlFor="pantry-search">Search pantry ingredients</label>
+              <div className="pantry-search">
+                <Search size={19} aria-hidden="true" />
+                <input
+                  id="pantry-search"
+                  type="search"
+                  value={query}
+                  placeholder="Ingredient, swap, or dish"
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              </div>
+              <div className="pantry-shortcuts" aria-label="Quick searches" role="group">
+                {PANTRY_SHORTCUTS.map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => { setCategory('All'); setQuery(name); }}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </header>
 
         <div className="tab-strip pantry-sections" role="group" aria-label="Kitchen handbook sections">
@@ -90,7 +116,7 @@ export function PantryView({ onSelectRecipe, onOpenForgeShop }: PantryViewProps)
             className={`tab-item ${section === 'encyclopedia' ? 'active' : ''}`}
             onClick={() => setSection('encyclopedia')}
           >
-            Ingredients ({PANTRY_INGREDIENTS.length})
+            Ingredients
           </button>
           <button
             type="button"
@@ -98,7 +124,7 @@ export function PantryView({ onSelectRecipe, onOpenForgeShop }: PantryViewProps)
             className={`tab-item ${section === 'techniques' ? 'active' : ''}`}
             onClick={() => setSection('techniques')}
           >
-            Techniques ({TECHNIQUE_GUIDES.length})
+            Techniques
           </button>
           <button
             type="button"
@@ -106,28 +132,17 @@ export function PantryView({ onSelectRecipe, onOpenForgeShop }: PantryViewProps)
             className={`tab-item ${section === 'equipment' ? 'active' : ''}`}
             onClick={() => setSection('equipment')}
           >
-            Equipment ({KITCHEN_EQUIPMENT.length})
+            Equipment
           </button>
         </div>
 
         {section === 'encyclopedia' && (
           <>
-            <div className="filter-bar">
-              <div className="search-field">
-                <Search size={16} />
-                <label htmlFor="pantry-search" className="sr-only">
-                  Search pantry ingredients
-                </label>
-                <input
-                  id="pantry-search"
-                  type="search"
-                  className="search-input"
-                  placeholder="Search prekese, hwentia, zomi, dawadawa, kontomire..."
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-              </div>
-
+            <div className="pantry-results-bar">
+              <p role="status">
+                {filteredIngredients.length} {filteredIngredients.length === 1 ? 'ingredient' : 'ingredients'}
+                {query.trim() ? <> for <strong>“{query.trim()}”</strong></> : null}
+              </p>
               <select
                 aria-label="Filter ingredient category"
                 className="select-control"
@@ -142,70 +157,59 @@ export function PantryView({ onSelectRecipe, onOpenForgeShop }: PantryViewProps)
               </select>
             </div>
 
-            <p className="sr-only" role="status">{filteredIngredients.length} {filteredIngredients.length === 1 ? 'ingredient' : 'ingredients'} found</p>
             {filteredIngredients.length === 0 && (
-              <p className="prose-muted">No ingredients match. Try another name, substitution, or recipe.</p>
-            )}
-            <div className="recipe-index">
-              {filteredIngredients.map((item) => (
-                <article
-                  key={item.id}
-                  style={{
-                    paddingBlock: '1.5rem',
-                    borderBottom: '1px solid var(--border-subtle)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.55rem',
+              <div className="pantry-empty">
+                <h2>No ingredients match</h2>
+                <p>Try another name, substitution, or dish, or clear your filters.</p>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => {
+                    setQuery('');
+                    setCategory('All');
+                    document.getElementById('pantry-search')?.focus();
                   }}
                 >
-                  <div className="recipe-row-head">
-                    <h2 className="subheading" style={{ fontSize: '1.15rem' }}>
-                      {item.name}
-                    </h2>
-                    <span className="recipe-row-id">{item.category}</span>
-                  </div>
-
-                  <div className="meta-line">
-                    {item.localNames}
-                    {item.botanicalName ? ` · ${item.botanicalName}` : ''}
+                  Clear search and filters
+                </button>
+              </div>
+            )}
+            <div className="pantry-entries">
+              {filteredIngredients.map((item) => (
+                <article key={item.id} className="pantry-entry">
+                  <div className="pantry-entry-head">
+                    <p className="pantry-entry-category">{item.category}</p>
+                    <h2>{item.name}</h2>
+                    <p className="pantry-entry-names">{item.localNames}</p>
                   </div>
 
                   <section className="pantry-swaps" aria-label={`Substitutions for ${item.name}`}>
                     <h3>Can’t find it?</h3>
-                    <dl>
-                      <div><dt>Preferred</dt><dd>{item.substitutions.preferred}</dd></div>
-                      <div><dt>Acceptable</dt><dd>{item.substitutions.acceptable}</dd></div>
-                      <div><dt>Emergency</dt><dd>{item.substitutions.emergency}</dd></div>
-                    </dl>
+                    <p>{item.substitutions.acceptable}</p>
                   </section>
 
-                  <p className="prose" style={{ margin: 0 }}>
-                    {item.description}
-                  </p>
+                  <details className="pantry-entry-details">
+                    <summary>Buying, using &amp; storing</summary>
+                    <p>{item.description}</p>
+                    <dl>
+                      <div><dt>Look for</dt><dd>{item.substitutions.preferred}</dd></div>
+                      <div><dt>Last resort</dt><dd>{item.substitutions.emergency}</dd></div>
+                      <div><dt>How to use it</dt><dd>{item.workingNote}</dd></div>
+                      <div><dt>Flavor</dt><dd>{item.flavorProfile}</dd></div>
+                      <div><dt>Store it</dt><dd>{item.storage}</dd></div>
+                      {item.botanicalName && <div><dt>Botanical name</dt><dd><i>{item.botanicalName}</i></dd></div>}
+                    </dl>
+                  </details>
 
-                  <div className="meta-line">
-                    <strong>Flavor:</strong> {item.flavorProfile}
-                  </div>
-                  <div className="meta-line">
-                    <strong>Storage:</strong> {item.storage}
-                  </div>
-                  <div className="meta-line">
-                    <strong>Working note:</strong> {item.workingNote}
-                  </div>
-
-                  {item.usedInIds.length > 0 && (
-                    <div className="meta-line" style={{ marginTop: '0.35rem' }}>
-                      Used in:{' '}
-                      {item.usedInIds.slice(0, 5).map((rId, idx) => {
-                        const r = RECIPE_BY_ID[rId];
-                        if (!r) return null;
-                        return (
-                          <span key={rId}>
-                            {idx > 0 ? ', ' : ''}
-                            <a className="pantry-recipe-link" href={`#/recipe/${r.id}`}>{r.title}</a>
-                          </span>
-                        );
-                      })}
+                  {item.usedInIds.some((rId) => RECIPE_BY_ID[rId]) && (
+                    <div className="pantry-used-in">
+                      <p>Cook with it</p>
+                      <ul>
+                        {item.usedInIds.slice(0, 5).map((rId) => {
+                          const r = RECIPE_BY_ID[rId];
+                          return r ? <li key={rId}><a className="pantry-recipe-link" href={`#/recipe/${r.id}`}>{r.title}</a></li> : null;
+                        })}
+                      </ul>
                     </div>
                   )}
                 </article>
