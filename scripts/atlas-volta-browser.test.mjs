@@ -68,6 +68,30 @@ test('Atlas offers a first-screen Volta recipe, welcome and keyboard map', { tim
       const mapTitle = page.getByRole('heading', { name: 'Explore Ghana’s culinary regions' });
       await start.getByRole('button', { name: 'Explore the map' }).press('Enter');
       assert(await mapTitle.evaluate(heading => heading === document.activeElement));
+      const boundaryMap = page.getByRole('region', { name: 'Ghana administrative geography' });
+      const findRegion = boundaryMap.getByRole('combobox', { name: 'Find a region' });
+      assert.equal(await boundaryMap.locator('path[data-region-code]').count(), 16);
+      assert.equal(await findRegion.inputValue(), 'GH14', 'story opens with Volta highlighted');
+      assert.equal(await findRegion.locator('option').filter({ hasText: /^North East$/ }).count(), 1);
+      assert.equal(await boundaryMap.locator('.ghana-region.is-highlighted').getAttribute('data-region-code'), 'GH14');
+      assert(await boundaryMap.getByRole('link', { name: /Ghana Statistical Service/ }).isVisible());
+      await context.setOffline(true);
+      await findRegion.selectOption({ label: 'Oti' });
+      assert.equal(await boundaryMap.locator('.ghana-region.is-highlighted').getAttribute('data-region-code'), 'GH10');
+      const accraPin = boundaryMap.getByRole('button', { name: 'Open Accra food story' });
+      await accraPin.press('Enter');
+      assert.equal(await accraPin.getAttribute('aria-pressed'), 'true');
+      assert(await accraPin.evaluate(pin => pin === document.activeElement), 'pin keeps focus after changing stories');
+      assert.equal(await findRegion.inputValue(), 'GH07');
+      await context.setOffline(false);
+      await page.getByRole('button', { name: 'Spice Trails', exact: true }).press('Enter');
+      assert(await page.getByText(/Illustrated food stories · not an administrative map/).isVisible());
+      await page.getByRole('button', { name: 'Regions', exact: true }).press('Enter');
+      await boundaryMap.waitFor();
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+      if (process.env.ATLAS_SCREENSHOT_DIR && width !== 320) {
+        await boundaryMap.screenshot({ path: `${process.env.ATLAS_SCREENSHOT_DIR}/atlas-boundaries-${width}.png` });
+      }
       const switches = page.getByRole('group', { name: 'Regions quick switch' });
       await switches.getByRole('button', { name: 'Accra', exact: true }).press('Enter');
       assert.equal(await switches.getByRole('button', { name: 'Accra', exact: true }).getAttribute('aria-pressed'), 'true');
