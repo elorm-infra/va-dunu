@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="560" viewBox="0 0 760 560" fill="none">
+  <defs>
+    <radialGradient id="room" gradientTransform="translate(.46 .39) rotate(65) scale(.72 .82)" cx="0" cy="0" r="1">
+      <stop stop-color="#38564a"/><stop offset=".56" stop-color="#203c32"/><stop offset="1" stop-color="#0e241d"/>
+    </radialGradient>
+    <linearGradient id="body">
+      <stop stop-color="#17382d"/><stop offset=".22" stop-color="#375f4a"/><stop offset=".46" stop-color="#2b5544"/><stop offset=".77" stop-color="#193b31"/><stop offset="1" stop-color="#112d25"/>
+    </linearGradient>
+    <linearGradient id="lid" x1=".2" y1="0" x2=".83" y2="1">
+      <stop stop-color="#739486"/><stop offset=".43" stop-color="#49745e"/><stop offset=".76" stop-color="#305645"/><stop offset="1" stop-color="#173830"/>
+    </linearGradient>
+    <linearGradient id="handle" x1="0" y1="0" x2=".75" y2="1">
+      <stop stop-color="#7d9b87"/><stop offset=".55" stop-color="#345b46"/><stop offset="1" stop-color="#142d24"/>
+    </linearGradient>
+    <linearGradient id="knob" x1="0" y1="0" x2=".9" y2="1">
+      <stop stop-color="#daba77"/><stop offset=".42" stop-color="#b2874d"/><stop offset=".78" stop-color="#795333"/><stop offset="1" stop-color="#614024"/>
+    </linearGradient>
+    <radialGradient id="shadow">
+      <stop stop-color="#050f0c" stop-opacity=".88"/><stop offset="1" stop-color="#050f0c" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M0 32V0H32" stroke="#b2c3a9" stroke-opacity=".13"/>
+    </pattern>
+  </defs>
+  <path fill="url(#room)" d="M0 0h760v560H0z"/>
+  <path fill="url(#grid)" opacity=".46" d="M0 0h760v560H0z"/>
+  <path d="M80 141V85h56m488 0h56v56M80 422v55h56m488 0h56v-55" stroke="#e1b98a" stroke-opacity=".47" stroke-width="1.25"/>
+  <path d="M380 63v52m0 336v48M64 282h48m536 0h48" stroke="#e1b98a" stroke-opacity=".3" stroke-dasharray="4 8"/>
+  <ellipse cx="381" cy="435" rx="288" ry="52" fill="url(#shadow)"/>
+  <ellipse cx="381" cy="408" rx="237" ry="39" fill="url(#shadow)"/>
+  <path d="M185 267c-19-13-70-22-96-15-18 5-24 20-16 33 15 27 52 40 112 43l12-23c-49-1-83-8-92-23-3-5 1-9 8-10 20-3 44 1 76 13l-4-18Z" fill="url(#handle)" stroke="#172d25" stroke-width="4"/>
+  <path d="M575 267c19-13 70-22 96-15 18 5 24 20 16 33-15 27-52 40-112 43l-12-23c49-1 83-8 92-23 3-5-1-9-8-10-20-3-44 1-76 13l4-18Z" fill="url(#handle)" stroke="#172d25" stroke-width="4"/>
+  <path d="M147 279c4 43 12 78 24 100 20 38 107 55 209 55s189-17 209-55c12-22 20-57 24-100H147Z" fill="url(#body)" stroke="#112c24" stroke-width="4"/>
+  <path d="M152 292c7 31 20 71 32 82 25 24 99 37 196 37 73 0 140-5 174-20" stroke="#78a28a" stroke-opacity=".22" stroke-width="2"/>
+  <path d="M170 363c11 29 62 55 210 55 119 0 165-13 205-40" stroke="#0d2b23" stroke-opacity=".58" stroke-width="3"/>
+  <ellipse cx="380" cy="282" rx="235" ry="70" fill="#23443a" stroke="#122f27" stroke-width="5"/>
+  <ellipse cx="380" cy="276" rx="233" ry="67" fill="url(#lid)" stroke="#759582" stroke-width="2.6"/>
+  <ellipse cx="380" cy="274" rx="208" ry="49" stroke="#abc0a7" stroke-opacity=".32" stroke-width="2"/>
+  <ellipse cx="380" cy="270" rx="181" ry="36" stroke="#203f33" stroke-opacity=".45" stroke-width="1.5"/>
+  <path d="M152 278c13 37 112 65 228 65 118 0 210-28 228-62" stroke="#acc2ac" stroke-opacity=".46" stroke-width="2"/>
+  <ellipse cx="384" cy="248" rx="47" ry="13" fill="#17352b" opacity=".54"/>
+  <path d="M365 213h30l-2 23c-1 10-25 10-26 0l-2-23Z" fill="url(#knob)" stroke="#6f512f" stroke-width="2"/>
+  <path d="M349 193c0-11 14-18 31-18s31 7 31 18v14c0 11-14 18-31 18s-31-7-31-18v-14Z" fill="url(#knob)" stroke="#725435" stroke-width="2"/>
+  <ellipse cx="380" cy="193" rx="30" ry="15" fill="#c5a768" stroke="#edcf8c" stroke-opacity=".62" stroke-width="1.5"/>
+  <ellipse cx="380" cy="193" rx="20" ry="9" stroke="#8b673f" stroke-opacity=".56"/>
+</svg>

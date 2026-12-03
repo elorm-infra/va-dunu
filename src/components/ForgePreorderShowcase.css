@@ -1,0 +1,155 @@
+.forge-pot-page {
+  --forge-paper: #fbf1e4;
+  --forge-ink: #122a23;
+  --forge-muted: #415b50;
+  --forge-accent: #952f1c;
+  display: grid;
+  gap: clamp(1.75rem, 5vw, 3.75rem);
+  padding: clamp(1rem, 4vw, 3.5rem);
+  border: 1px solid #d8c9b6;
+  border-radius: var(--radius-lg);
+  background: var(--forge-paper);
+  color: var(--forge-ink);
+}
+
+.forge-pot-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+  grid-template-areas: 'story figure' 'offer figure';
+  column-gap: clamp(1rem, 4vw, 3.25rem);
+  align-items: center;
+}
+
+.forge-pot-story { grid-area: story; min-width: 0; align-self: end; }
+.forge-pot-offer { grid-area: offer; min-width: 0; align-self: start; }
+.forge-pot-kicker {
+  margin: 0 0 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.095em;
+  text-transform: uppercase;
+  color: var(--forge-accent);
+}
+.forge-pot-kicker span { margin-inline: 0.3rem; }
+
+.forge-pot-page h1,
+.forge-pot-page h2 {
+  font-family: var(--font-display);
+  margin: 0;
+  color: var(--forge-ink);
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+
+.forge-pot-page h1 {
+  font-size: clamp(2.35rem, 5.4vw, 4.85rem);
+  max-width: 12ch;
+  text-wrap: balance;
+}
+
+.forge-pot-lede {
+  font-size: clamp(1.1rem, 2vw, 1.35rem);
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 1rem 0 0.4rem;
+}
+
+.forge-pot-intent, .forge-pot-archive > p:not(.forge-pot-kicker) {
+  max-width: 40ch;
+  color: var(--forge-muted);
+  margin: 0;
+}
+
+.forge-pot-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 0.6rem;
+  margin: 1rem 0 0.85rem;
+}
+.forge-pot-price strong { font-size: 1.15rem; }
+.forge-pot-price span { color: var(--forge-muted); font-size: 0.86rem; }
+
+.forge-pot-save, .forge-pot-return {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 48px;
+  padding: 0.6rem 0.9rem;
+  border: 2px solid var(--forge-ink);
+  border-radius: 0.55rem;
+  background-color: var(--forge-ink);
+  color: #fffcf5;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: start;
+}
+
+.forge-pot-save svg, .forge-pot-return svg { flex: none; }
+.forge-pot-save:hover, .forge-pot-return:hover { background: #25473b; }
+.forge-pot-save[aria-pressed="true"] { background: transparent; color: var(--forge-ink); }
+.forge-pot-save[aria-pressed="true"]:hover { background: #e8dfcc; }
+.forge-pot-save:focus-visible, .forge-pot-return:focus-visible {
+  outline: 3px solid var(--forge-accent);
+  outline-offset: 3px;
+}
+
+.forge-pot-action p { margin: 0.45rem 0 0; font-size: 0.82rem; line-height: 1.4; color: var(--forge-muted); }
+.forge-pot-action .forge-pot-save-status { min-height: 1.25em; color: var(--forge-ink); font-weight: 700; }
+
+.forge-pot-figure { grid-area: figure; margin: 0; min-width: 0; }
+.forge-pot-canvas { overflow: hidden; border-radius: var(--radius-md); background: #112920; }
+.forge-pot-canvas img { display: block; width: 100%; height: auto; }
+.forge-pot-figure figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.2rem 0.8rem;
+  flex-wrap: wrap;
+  color: var(--forge-muted);
+  margin-top: 0.55rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+.forge-pot-figure figcaption span:first-child { font-weight: 700; }
+
+.forge-pot-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.25rem clamp(1.25rem, 4vw, 3.5rem);
+  border-top: 1px solid #c9bca7;
+  padding-top: 1.2rem;
+}
+.forge-pot-page h2 { font-size: clamp(1.35rem, 2.5vw, 1.7rem); margin-bottom: 0.6rem; }
+.forge-pot-details p { margin: 0; color: var(--forge-muted); max-width: 42ch; }
+.forge-pot-details dl { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; margin: 0; }
+.forge-pot-details dt { color: var(--forge-muted); font-size: 0.82rem; }
+.forge-pot-details dd { margin: 0; font-weight: 700; }
+.forge-pot-archive { justify-items: start; gap: 0.75rem; }
+.forge-pot-archive h1 { max-width: 24ch; font-size: clamp(2rem, 4.5vw, 3.75rem); }
+
+@media (max-width: 730px) {
+  .forge-pot-hero, .forge-pot-details { grid-template-columns: minmax(0, 1fr); }
+  .forge-pot-hero { grid-template-areas: 'story' 'figure' 'offer'; gap: 0.85rem; }
+  .forge-pot-price { margin-top: 0; }
+  .forge-pot-save { width: 100%; justify-content: center; }
+}
+
+@media (max-width: 520px) {
+  .tab-strip.forge-shop-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.25rem;
+  }
+  .forge-shop-tabs .tab-item {
+    text-align: center;
+    min-height: 44px;
+    font-size: 0.82rem;
+  }
+  .forge-shop-tabs .forge-tab-long { display: none; }
+}
+
+@media (min-width: 521px) {
+  .forge-shop-tabs .forge-tab-short { display: none; }
+}
