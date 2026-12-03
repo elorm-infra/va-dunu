@@ -1,0 +1,103 @@
+.ghana-map {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.ghana-map-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-lg);
+  padding: var(--space-sm);
+}
+
+.ghana-map-heading h3,
+.ghana-map-heading p,
+.ghana-map-source { margin: 0; }
+
+.ghana-map-heading h3 {
+  font: 750 1.35rem / 1.15 var(--font-display);
+  color: var(--text-on-forest);
+}
+
+.ghana-map-heading p,
+.ghana-map-source {
+  color: var(--text-on-forest-muted);
+  font-size: var(--text-sm);
+}
+
+.ghana-map-heading label {
+  display: grid;
+  gap: var(--space-xs);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.ghana-map-heading select {
+  min-block-size: var(--min-tap-height);
+  max-inline-size: 100%;
+  padding-inline: var(--space-sm);
+  background: var(--bg-forest-elevated);
+  color: var(--text-on-forest);
+  border: 1px solid var(--border-on-forest);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+
+.ghana-map-plate {
+  display: block;
+  inline-size: 100%;
+  max-block-size: 450px;
+  border: 1px solid var(--border-on-forest);
+  border-radius: var(--radius-md);
+  background: var(--bg-forest);
+}
+
+.ghana-region {
+  fill: var(--bg-forest-elevated);
+  stroke: var(--text-on-forest-muted);
+  stroke-opacity: .52;
+  stroke-width: 1;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+}
+
+.ghana-region:hover { stroke-opacity: 1; }
+
+.ghana-region.is-highlighted {
+  fill: var(--state-fresh);
+  stroke: var(--text-on-forest);
+  stroke-opacity: 1;
+}
+
+.ghana-story-pin { cursor: pointer; }
+.ghana-pin-hit { fill: transparent; }
+.ghana-pin-dot { fill: var(--text-on-forest); stroke: var(--bg-forest); stroke-width: 1.8; }
+.ghana-story-pin[aria-pressed='true'] .ghana-pin-dot { fill: var(--accent-on-forest); }
+
+.ghana-story-pin text {
+  font-size: 13px;
+  font-weight: 750;
+  paint-order: stroke;
+  stroke: var(--bg-forest);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  fill: var(--text-on-forest);
+}
+
+.ghana-story-pin:focus-visible .ghana-pin-hit {
+  stroke: var(--accent-on-forest);
+  stroke-width: 2;
+}
+
+.ghana-map-sea {
+  fill: var(--text-on-forest-muted);
+  font: 650 12px var(--font-body);
+  letter-spacing: .12em;
+}
+
+.ghana-map-source { padding-inline: var(--space-sm); }
+.ghana-map-source a { color: inherit; text-decoration: underline; }
+.atlas-diagram-note { color: var(--text-on-forest-muted); font-size: var(--text-sm); margin: 0; }

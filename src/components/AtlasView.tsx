@@ -21,13 +21,13 @@ import { RECIPE_BY_ID } from '../data/recipes';
 import type {
   GhanaRegionId,
   GlossaryTerm,
-  RegionCityPin,
   RegionFlavorAxes,
   RegionProfile,
 } from '../types/cookbook';
 import { formatMinutesReadable, makePhraseClipId, speakPronunciation } from '../utils/formatters';
 import { prefersReducedMotion } from '../utils/motion';
 import { AtlasVoltaLead } from './AtlasVoltaLead';
+import { GhanaAtlasMap } from './GhanaAtlasMap';
 
 interface AtlasViewProps {
   onSelectRecipe: (id: string) => void;
@@ -54,7 +54,7 @@ const FLAVOR_AXES: { key: FlavorAxisKey; label: string; shortLabel: string; colo
   { key: 'spice', label: 'Botanical Spice', shortLabel: 'Spice', color: '#45B37C' },
 ];
 
-/** Anatomically faithful, edge-to-edge joined Ghana culinary region polygons (viewBox 0 0 420 530). */
+/** Deliberately schematic culinary zones for the editorial trail, flavor and festival diagrams. */
 const REGION_GEOMETRY: {
   id: Exclude<GhanaRegionId, 'global-hub' | 'national'>;
   path: string;
@@ -245,7 +245,6 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
   const [mapLens, setMapLens] = useState<MapLens>('regions');
   const [flavorAxis, setFlavorAxis] = useState<FlavorAxisKey>('umami');
   const [activeTrailId, setActiveTrailId] = useState<string>(INGREDIENT_TRAILS[2].id);
-  const [hoveredCity, setHoveredCity] = useState<RegionCityPin | null>(null);
   const [selectedLanguage, setSelectedLanguage] = useState<'All' | GlossaryTerm['language']>('All');
   const [glossaryQuery, setGlossaryQuery] = useState('');
   const [speakingTerm, setSpeakingTerm] = useState<string | null>(null);
@@ -318,14 +317,6 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
   const regionStroke = (id: GhanaRegionId): string =>
     selectedRegion === id ? '#F6F6F2' : 'rgba(246, 246, 242, 0.28)';
 
-  const allGhanaCities = useMemo(
-    () =>
-      GHANA_REGIONS.filter((r) => r.id !== 'global-hub').flatMap((r) =>
-        (r.cities || []).map((c) => ({ ...c, regionId: r.id, color: r.accentColor }))
-      ),
-    []
-  );
-
   const activeFlavorMeta = FLAVOR_AXES.find((a) => a.key === flavorAxis)!;
 
   return (
@@ -338,7 +329,7 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
           </h1>
         </header>
 
-        <AtlasVoltaLead geometry={REGION_GEOMETRY} onSelectRecipe={onSelectRecipe} onExploreMap={() => {
+        <AtlasVoltaLead onSelectRecipe={onSelectRecipe} onExploreMap={() => {
           mapHeading.current?.focus({ preventScroll: true });
           mapHeading.current?.scrollIntoView({ block: 'start' });
         }} />
@@ -404,12 +395,15 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
               </div>
             )}
 
-            {/* Topographic SVG Map of Ghana */}
+            {mapLens === 'regions' && selectedRegion !== 'global-hub' ? (
+              <GhanaAtlasMap story={selectedRegion} onSelectStory={setSelectedRegion} />
+            ) : (<>
+            <p className="atlas-diagram-note">Illustrated food stories · not an administrative map or measured routes</p>
             <div className="atlas-svg-wrap">
               <svg
                 viewBox="0 0 420 530"
                 role="img"
-                aria-label="Interactive topographic culinary map of Ghana showing five culinary regions, Lake Volta, the 0 degree Prime Meridian, culinary cities, and spice trade routes"
+                aria-label="Illustrated culinary diagram, not to scale"
                 className="atlas-svg"
               >
                 <defs>
@@ -490,7 +484,7 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                   </text>
                 </g>
 
-                {/* Five Anatomically Joined Ghana Culinary Regions */}
+                {/* Schematic culinary zones for this editorial diagram */}
                 {REGION_GEOMETRY.map((reg) => {
                   const isSelected = selectedRegion === reg.id;
                   const profile = regionById[reg.id];
@@ -689,58 +683,6 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                   </g>
                 )}
 
-                {/* LENS: Culinary City Pins (shown cleanly on Regions lens) */}
-                {mapLens === 'regions' && selectedRegion !== 'global-hub' && (
-                  <g>
-                    {allGhanaCities.map((city) => {
-                      const inSelected = city.regionId === selectedRegion;
-                      const isHovered = hoveredCity?.name === city.name;
-                      return (
-                        <g
-                          key={city.name}
-                          style={{ cursor: 'pointer' }}
-                          onMouseEnter={() => setHoveredCity(city)}
-                          onMouseLeave={() => setHoveredCity(null)}
-                          onClick={() => {
-                            setSelectedRegion(city.regionId);
-                            setHoveredCity(city);
-                          }}
-                        >
-                          {inSelected && (
-                            <circle
-                              cx={city.x}
-                              cy={city.y}
-                              r={isHovered ? 11 : 8}
-                              fill="rgba(246, 246, 242, 0.22)"
-                            />
-                          )}
-                          <circle
-                            cx={city.x}
-                            cy={city.y}
-                            r={inSelected ? 4.2 : 2.8}
-                            fill={inSelected ? '#F6F6F2' : 'rgba(246, 246, 242, 0.6)'}
-                            stroke="#0D241C"
-                            strokeWidth="1.2"
-                          />
-                          {(inSelected || isHovered) && (
-                            <text
-                              x={city.x + (city.x > 295 ? -7 : 7)}
-                              y={city.y + 3}
-                              textAnchor={city.x > 295 ? 'end' : 'start'}
-                              fontSize="9.5"
-                              fontWeight="600"
-                              fill="#F6F6F2"
-                              style={{ pointerEvents: 'none', textShadow: '0 1px 3px rgba(0,0,0,0.85)' }}
-                            >
-                              {city.name}
-                            </text>
-                          )}
-                        </g>
-                      );
-                    })}
-                  </g>
-                )}
-
                 {/* GLOBAL DIASPORA BRIDGE OVERLAY */}
                 {selectedRegion === 'global-hub' && (
                   <g style={{ pointerEvents: 'none' }}>
@@ -799,15 +741,6 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                       N
                     </text>
                   </g>
-                  {/* Scale bar (bottom right) */}
-                  <g transform="translate(328, 514)">
-                    <line x1="0" y1="0" x2="72" y2="0" stroke="rgba(246,246,242,0.5)" strokeWidth="1.5" />
-                    <line x1="0" y1="-3" x2="0" y2="3" stroke="rgba(246,246,242,0.5)" strokeWidth="1.5" />
-                    <line x1="72" y1="-3" x2="72" y2="3" stroke="rgba(246,246,242,0.5)" strokeWidth="1.5" />
-                    <text x="36" y="-6" textAnchor="middle" fontSize="8.5" fill="rgba(246,246,242,0.62)">
-                      0 to 150 km
-                    </text>
-                  </g>
                 </g>
               </svg>
             </div>
@@ -842,15 +775,6 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                     {activeProfile.name.split(' ')[0]}: {activeProfile.flavorProfile?.[flavorAxis] ?? 75}/100
                   </span>
                 </div>
-              ) : hoveredCity ? (
-                <div>
-                  <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#F39A82' }}>
-                    Culinary pin · {hoveredCity.name}
-                  </div>
-                  <div style={{ fontSize: '0.875rem', color: '#F6F6F2', marginTop: '0.1rem' }}>
-                    {hoveredCity.culinaryRole}
-                  </div>
-                </div>
               ) : (
                 <div style={{ fontSize: '0.84rem', color: 'var(--text-on-forest-muted)' }}>
                   <strong style={{ color: '#F6F6F2' }}>{activeProfile.biomeLabel}</strong>:{' '}
@@ -858,6 +782,7 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                 </div>
               )}
             </div>
+            </>)}
           </div>
 
           {/* RIGHT: Editorial Regional Field Dossier */}

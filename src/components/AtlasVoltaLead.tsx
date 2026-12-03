@@ -3,6 +3,7 @@ import { ArrowRight, Pause, Volume2 } from 'lucide-react';
 import { GHANA_REGIONS } from '../data/atlasAndGlossary';
 import { RECIPE_BY_ID } from '../data/recipes';
 import { formatMinutesReadable, stopSpeech } from '../utils/formatters';
+import { GhanaVoltaInset } from './GhanaAtlasMap';
 import './AtlasVoltaLead.css';
 
 const place = GHANA_REGIONS.find(region => region.id === 'volta-ewe');
@@ -10,12 +11,11 @@ const dish = RECIPE_BY_ID['VD-026'];
 const audioPath = `${import.meta.env.BASE_URL}audio/pronunciations/phrase-woezor-va-du-nu.mp3`;
 
 interface Props {
-  geometry: readonly { id: string; path: string }[];
   onSelectRecipe: (id: string) => void;
   onExploreMap: () => void;
 }
 
-export function AtlasVoltaLead({ geometry, onSelectRecipe, onExploreMap }: Props) {
+export function AtlasVoltaLead({ onSelectRecipe, onExploreMap }: Props) {
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [audioError, setAudioError] = useState(false);
@@ -66,11 +66,7 @@ export function AtlasVoltaLead({ geometry, onSelectRecipe, onExploreMap }: Props
       <figure className="atlas-volta-visual">
         {place.heroImage && <img src={place.heroImage} alt="Fetri detsi served with akple" />}
         <figcaption>
-          <svg viewBox="50 25 300 455" width="42" height="60" aria-hidden="true">
-            {geometry.map(({ id, path }) => (
-              <path key={id} d={path} className={id === place.id ? 'atlas-volta-outline is-volta' : 'atlas-volta-outline'} />
-            ))}
-          </svg>
+          <GhanaVoltaInset />
           <div><strong>Volta Region, Ghana</strong><button type="button" className="atlas-volta-map-link" onClick={onExploreMap}>Explore the map <ArrowRight size={15} aria-hidden="true" /></button></div>
         </figcaption>
       </figure>
