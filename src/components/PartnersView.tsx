@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { HostingPilot, getHostingPilotConfig } from './hosting/HostingPilot';
 import { GLOBAL_HUBS } from '../data/commerce';
 import { CERTIFIED_PARTNERS } from '../data/partners';
@@ -15,6 +15,8 @@ import {
   type HostingBrief,
   type HostingService,
 } from '../../packages/core/src/hosting/preview';
+
+import './PartnersEditorial.css';
 
 export type PartnerStudioTab = RouteStudioTab;
 const studioPreviewLabels: Record<PartnerStudioTab, string> = {
@@ -79,6 +81,7 @@ export function PartnersView({
   const [service, setService] = useState<HostingService>('dropoff');
   const [plantForward, setPlantForward] = useState(false);
   const [showPlan, setShowPlan] = useState(false);
+  const planHeading = useRef<HTMLHeadingElement>(null);
 
   const brief: HostingBrief = { hubId: hub.id, city, guests, date, menuId, service, plantForward };
   const menu = hostingMenu(menuId);
@@ -100,7 +103,7 @@ export function PartnersView({
   if (initialAudienceMode === 'studio') {
     return (
       <main className="page-top-offset hosting-page">
-        <section className="hosting-hero-band">
+        <section className="hosting-hero-band partners-studio-front">
           <div className="container hosting-hero-inner">
             <AsankaGroovesSvg />
             <a href="#/partners" className="hosting-back-link">
@@ -109,10 +112,10 @@ export function PartnersView({
             <p className="hosting-kicker">Va Dunu · Chef Studio</p>
             <h1 className="hosting-hero-title">Chef Studio</h1>
             <p className="hosting-hero-lead">
-              Build a thriving culinary business with Va Dunu.
+              A place for independent cooks to manage enquiries, plan service, and bring customers back to the table.
             </p>
-            <p role="status" className="hosting-hero-note">
-              Professional access requires an invitation and verified business account.
+            <p className="hosting-hero-note">
+              {pilotConfig ? 'Access is by invitation.' : 'Professional access isn’t open to the public.'}
             </p>
             {pilotConfig && (
               <div className="hosting-hero-actions">
@@ -142,14 +145,18 @@ export function PartnersView({
               <p className="hosting-card-copy">This is an overview. These tools are not open to the public.</p>
             </section>
           )}
-          <div className="hosting-capability-grid">
-            {CHEF_STUDIO_CAPABILITIES.map((item) => (
-              <article key={item.title} className="hosting-paper-card">
-                <h2 className="hosting-card-title">{item.title}</h2>
-                <p className="hosting-card-copy">{item.description}</p>
-              </article>
-            ))}
-          </div>
+          <section aria-labelledby="studio-intent-title">
+            <p className="partners-edition-label">For independent cooks</p>
+            <h2 id="studio-intent-title" className="hosting-section-title">What we’re building</h2>
+            <ol className="partners-studio-index">
+              {CHEF_STUDIO_CAPABILITIES.map((item, index) => (
+                <li key={item.title}>
+                  <span aria-hidden="true">0{index + 1}</span>
+                  <div><h3 className="hosting-card-title">{item.title}</h3><p className="hosting-card-copy">{item.description}</p></div>
+                </li>
+              ))}
+            </ol>
+          </section>
         </div>
       </main>
     );
@@ -157,31 +164,36 @@ export function PartnersView({
 
   return (
     <main className="page-top-offset hosting-page">
-      {/* Full-bleed Volta Forest Opening Band with Kpando Asanka Grooves */}
-      <section className="hosting-hero-band">
-        <div className="container hosting-hero-inner">
-          <AsankaGroovesSvg />
-          <p className="hosting-kicker">Va Dunu Hosting</p>
-          <h1 className="hosting-hero-title">{linkedCook?.kitchenName || 'Good food. Great company.'}</h1>
-          <p className="hosting-hero-lead">
-            {linkedCook
-              ? `Example kitchen · ${linkedCook.city} · ${linkedCook.featuredDishes.join(' · ')}`
-              : 'From a family celebration to a backyard feast, plan a Ghanaian gathering that feels like home.'}
-          </p>
-          <p className="hosting-hero-note">
-            Planning preview · Example menus and cooks. Bookings are not open yet.
-          </p>
-          {pilotConfig && (
-            <div className="hosting-hero-actions">
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() => setPilotRole('host')}
-              >
-                Invited host sign in
-              </button>
+      <section className="partners-front-door container" aria-labelledby="partners-host-title">
+        <div className="partners-feature">
+          <div className="partners-feature-copy">
+            <AsankaGroovesSvg />
+            {linkedCook && <a href="#/partners" className="hosting-back-link">← Back to Hosting</a>}
+            <p className="partners-edition-label">Va Dunu / At the table</p>
+            <h1 id="partners-host-title">{linkedCook?.kitchenName || 'Good food. Great company.'}</h1>
+            <p className="partners-feature-lead">
+              {linkedCook
+                ? `Example kitchen · ${linkedCook.city} · ${linkedCook.featuredDishes.join(' · ')}`
+                : 'Start with the occasion. Build a Ghanaian menu for the people you’re bringing together.'}
+            </p>
+            <p className="partners-preview-note">Planning preview · Bookings aren’t open.</p>
+            <div className="partners-feature-actions">
+              <button type="button" className="btn-primary" onClick={() => {
+                planHeading.current?.focus({ preventScroll: true });
+                planHeading.current?.scrollIntoView({ block: 'start' });
+              }}>Plan a gathering <span aria-hidden="true">↓</span></button>
+              {pilotConfig && <button type="button" className="hosting-hero-secondary-btn btn-secondary" onClick={() => setPilotRole('host')}>Invited host sign in</button>}
             </div>
-          )}
+          </div>
+          <figure className="partners-feature-photo">
+            <img src={`${import.meta.env.BASE_URL}images/hero-ghana-table.jpg`} alt="A spread of Ghanaian dishes on a shared table" />
+            <figcaption>Gathering inspiration · Not a bookable menu</figcaption>
+          </figure>
+        </div>
+        <div className="partners-cook-entry">
+          <div><p className="partners-edition-label">For independent cooks</p><h2>Chef Studio</h2></div>
+          <p>See what we’re building for the cooks who make the gathering happen.</p>
+          <a className="btn-secondary" href="#/partners/studio">Explore Chef Studio <span aria-hidden="true">→</span></a>
         </div>
       </section>
 
@@ -193,8 +205,8 @@ export function PartnersView({
             <div className="hosting-section-head">
               <span className="hosting-step-num" aria-hidden="true">01</span>
               <div>
-                <h2 id="hosting-plan" className="hosting-section-title">
-                  Tell us about your gathering
+                <h2 ref={planHeading} tabIndex={-1} id="hosting-plan" className="hosting-section-title">
+                  Start with the gathering
                 </h2>
                 <p className="hosting-section-sub">
                   Set your region, table size, and preferred hosting format.
@@ -307,7 +319,7 @@ export function PartnersView({
                   Set your table
                 </h2>
                 <p className="hosting-section-sub">
-                  Pick a curated menu blueprint and inspect any dish recipe directly.
+                  Choose an example menu and open the recipes you want to cook.
                 </p>
               </div>
             </div>
@@ -382,7 +394,7 @@ export function PartnersView({
                       Explore what a cook could offer
                     </h2>
                     <p className="hosting-section-sub">
-                      Illustrative profiles only. Availability, pricing and credentials are not verified.
+                      Example kitchens, not available suppliers.
                     </p>
                   </div>
                 </div>
@@ -420,12 +432,12 @@ export function PartnersView({
         </div>
 
         {/* Sticky Gathering Brief & Chef Studio Rail */}
-        <aside className="hosting-workbench-rail" aria-label="Gathering brief and Chef Studio">
+        <aside className="hosting-workbench-rail" aria-label="Gathering brief">
           <section className="hosting-brief-card">
             <p className="hosting-rail-kicker">Gathering brief</p>
             <h2 className="hosting-rail-title">Your gathering plan</h2>
             <p className="hosting-rail-copy">
-              Keep a planning brief for your own use. Nothing is sent to a cook and no booking is made.
+              Check your details before you copy the plan. It stays with you.
             </p>
 
             <dl className="hosting-brief-summary">
@@ -456,12 +468,14 @@ export function PartnersView({
             <button
               className="btn-primary hosting-full-btn"
               type="button"
+              aria-expanded={showPlan}
+              aria-controls="hosting-plan-text"
               onClick={() => setShowPlan((v) => !v)}
             >
               {showPlan ? 'Hide plan' : 'View my plan'}
             </button>
 
-            {showPlan && (
+            <div id="hosting-plan-text" hidden={!showPlan}>
               <textarea
                 aria-label="Gathering plan"
                 readOnly
@@ -469,18 +483,9 @@ export function PartnersView({
                 className="input-control hosting-brief-textarea"
                 value={hostingBriefSummary(brief)}
               />
-            )}
+            </div>
           </section>
 
-          <section className="hosting-studio-card">
-            <h2 className="hosting-rail-title">Cook professionally?</h2>
-            <p className="hosting-rail-copy">
-              Discover how Chef Studio will help independent cooks grow their business.
-            </p>
-            <a href="#/partners/studio" className="btn-secondary hosting-full-btn">
-              Explore Chef Studio
-            </a>
-          </section>
         </aside>
       </div>
     </main>
