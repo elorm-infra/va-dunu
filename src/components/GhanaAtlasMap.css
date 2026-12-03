@@ -100,4 +100,79 @@
 
 .ghana-map-source { padding-inline: var(--space-sm); }
 .ghana-map-source a { color: inherit; text-decoration: underline; }
-.atlas-diagram-note { color: var(--text-on-forest-muted); font-size: var(--text-sm); margin: 0; }
+
+/* Editorial lenses sit alongside the common map; their notes are not layers of data. */
+.atlas-map-plate:has(.atlas-lens-note) { position: static; }
+
+.atlas-lens-note {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border: 1px solid var(--border-on-forest);
+  border-radius: var(--radius-md);
+  background: var(--bg-forest);
+  color: var(--text-on-forest);
+}
+
+.atlas-lens-note :is(p, h3, dl, dd, ul) { margin: 0; }
+
+.atlas-lens-note h3 { font: 750 1.3rem / 1.15 var(--font-display); }
+.atlas-lens-kicker, .atlas-lens-disclaimer {
+  color: var(--text-on-forest-muted);
+  font-size: var(--text-sm);
+}
+.atlas-lens-kicker { font-weight: 750; letter-spacing: .045em; text-transform: uppercase; }
+.atlas-lens-disclaimer { border-block-start: 1px solid var(--border-on-forest); padding-block-start: var(--space-sm); }
+
+.atlas-lens-select {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--space-xs);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.atlas-lens-select select {
+  inline-size: 100%;
+  min-block-size: var(--min-tap-height);
+  padding-inline: var(--space-sm);
+  border: 1px solid var(--border-on-forest);
+  border-radius: var(--radius-sm);
+  background: var(--bg-forest-elevated);
+  color: var(--text-on-forest);
+  font: inherit;
+}
+.atlas-lens-route {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-md);
+}
+.atlas-lens-route dt { color: var(--text-on-forest-muted); font-size: var(--text-sm); }
+.atlas-lens-route dd { font-weight: 700; }
+.atlas-lens-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding: 0;
+  list-style: none;
+}
+.atlas-lens-places li {
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--border-on-forest);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+.atlas-lens-action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  justify-self: start;
+  min-block-size: var(--min-tap-height);
+  padding-inline: var(--space-md);
+  border: 1px solid var(--border-on-forest);
+  border-radius: var(--radius-sm);
+  background: var(--bg-forest-elevated);
+  color: var(--text-on-forest);
+  font: inherit;
+  cursor: pointer;
+}
