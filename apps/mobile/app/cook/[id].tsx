@@ -11,7 +11,6 @@ import {
   normalizeForSpeech,
   pickBestWebVoice,
   recipeForTable,
-  RECIPE_BY_ID,
   SENSORY_GUIDES,
   speakPronunciation,
   speakRecipeStep,
@@ -29,22 +28,27 @@ import { useAppState } from '@/src/state/AppStateContext';
 import { useReducedMotion } from '@/src/theme/motion';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
+import { MissingDestination } from '@/src/components/MissingDestination';
+import { resolveRecipeLink, type RecipeLink } from '@/src/navigation/recipeLink';
+
 export default function FullScreenCookOSScreen() {
-  // Keep phone screen awake while hands are busy at the stove
+  const { id, guests, mode } = useLocalSearchParams();
+  const link = resolveRecipeLink(id, guests, mode);
+  if (!link) return <MissingDestination message="This recipe link is no longer available. Pick a dish in Cook." />;
+  return <FullScreenCookOS key={[link.recipe.id, link.guests, link.mode].join(':')} link={link} />;
+}
+
+function FullScreenCookOS({ link }: { link: RecipeLink }) {
+  // Keep the display awake only while a valid recipe is open.
   useKeepAwake();
 
-  const { id, guests: guestsParam, mode: modeParam } = useLocalSearchParams<{
-    id: string;
-    guests?: string;
-    mode?: string;
-  }>();
   const router = useRouter();
   const t = useVaDunuTheme();
   const { hub, startTimer } = useAppState();
 
-  const baseRecipe = (id && RECIPE_BY_ID[id]) || RECIPE_BY_ID['VD-009'];
-  const isKit = modeParam === 'kit' && Boolean(baseRecipe.kitMode);
-  const guests = guestsParam ? Math.max(1, Number(guestsParam) || baseRecipe.baseServings) : baseRecipe.baseServings;
+  const baseRecipe = link.recipe;
+  const isKit = link.mode === 'kit' && Boolean(baseRecipe.kitMode);
+  const guests = link.guests;
   const recipe = useMemo(() => recipeForTable(baseRecipe, guests, hub.defaultUnit), [baseRecipe, guests, hub.defaultUnit]);
   const scale = guests / recipe.baseServings;
   const steps = isKit && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
@@ -203,7 +207,8 @@ export default function FullScreenCookOSScreen() {
             onPress={() => {
               triggerHaptic('light');
               Speech.stop();
-              router.back();
+              if (router.canGoBack()) router.back();
+              else router.replace({ pathname: '/recipe/[id]', params: { id: baseRecipe.id, guests: String(guests), mode: link.mode } });
             }}
             style={{
               minHeight: 40,
@@ -534,7 +539,8 @@ export default function FullScreenCookOSScreen() {
             } else {
               triggerHaptic('success');
               Speech.stop();
-              router.back();
+              if (router.canGoBack()) router.back();
+              else router.replace({ pathname: '/recipe/[id]', params: { id: baseRecipe.id, guests: String(guests), mode: link.mode } });
             }
           }}
           style={{ flex: 1.4 }}

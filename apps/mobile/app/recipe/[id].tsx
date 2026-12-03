@@ -8,7 +8,6 @@ import {
   formatScaledAmount,
   PRODUCT_BY_ID,
   recipeForTable,
-  RECIPE_BY_ID,
   toFreshListItem,
   type GroceryListLine,
 } from '@va-dunu/core';
@@ -25,25 +24,26 @@ import {
 import { useAppState } from '@/src/state/AppStateContext';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
+import { MissingDestination } from '@/src/components/MissingDestination';
+import { resolveRecipeLink, type RecipeLink } from '@/src/navigation/recipeLink';
+
 export default function RecipeDetailScreen() {
-  const { id, guests: guestsParam, mode: modeParam } = useLocalSearchParams<{
-    id: string;
-    guests?: string;
-    mode?: string;
-  }>();
+  const { id, guests, mode } = useLocalSearchParams();
+  const link = resolveRecipeLink(id, guests, mode);
+  if (!link) return <MissingDestination message="This recipe link is no longer available. Pick a dish in Cook." />;
+  return <RecipeDetail key={[link.recipe.id, link.guests, link.mode].join(':')} link={link} />;
+}
+
+function RecipeDetail({ link }: { link: RecipeLink }) {
   const router = useRouter();
   const t = useVaDunuTheme();
   const { hub, addMarketItems, startTimer, prepareGroceryRequest } = useAppState();
 
-  const baseRecipe = (id && RECIPE_BY_ID[id]) || RECIPE_BY_ID['VD-009'];
+  const baseRecipe = link.recipe;
   const hasKit = Boolean(baseRecipe.kitMode);
 
-  const [guests, setGuests] = useState(
-    guestsParam ? Math.max(1, Number(guestsParam) || baseRecipe.baseServings) : baseRecipe.baseServings
-  );
-  const [prepMode, setPrepMode] = useState<'kit' | 'scratch'>(
-    modeParam === 'kit' && hasKit ? 'kit' : 'scratch'
-  );
+  const [guests, setGuests] = useState(link.guests);
+  const [prepMode, setPrepMode] = useState<'kit' | 'scratch'>(link.mode);
 
   const isKit = prepMode === 'kit' && Boolean(baseRecipe.kitMode);
   const recipe = useMemo(() => recipeForTable(baseRecipe, guests, hub.defaultUnit), [baseRecipe, guests, hub.defaultUnit]);

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Image,
   NativeScrollEvent,
@@ -13,10 +13,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Line, Path, Rect } from 'react-native-svg';
-import {
-  FORGE_HARDWARE,
-  forgePieceBySku,
-} from '@va-dunu/core';
+import { forgePieceBySku } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
 import {
   AdaptiveCard,
@@ -30,29 +27,30 @@ import {
 import { useAppState } from '@/src/state/AppStateContext';
 import { BRAND_FONTS, IS_ANDROID, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
 
+import { MissingDestination } from '@/src/components/MissingDestination';
+
 const MAX_CONTENT_WIDTH = 760;
 
 export default function ForgeProductDetailScreen() {
-  const { sku } = useLocalSearchParams<{ sku: string }>();
+  const { sku } = useLocalSearchParams();
+  const piece = typeof sku === 'string' ? forgePieceBySku(sku) : undefined;
+  if (!piece) return <MissingDestination message="This Forge link is no longer available. Return to Cook to browse Va Dunu." />;
+  return <ForgeProductDetail key={piece.sku} piece={piece} />;
+}
+
+function ForgeProductDetail({ piece }: { piece: NonNullable<ReturnType<typeof forgePieceBySku>> }) {
   const router = useRouter();
   const t = useVaDunuTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { hub } = useAppState();
 
-  const piece = forgePieceBySku(String(sku || 'FORGE-01')) || FORGE_HARDWARE[0];
   const galleryWidth = Math.min(width, MAX_CONTENT_WIDTH);
 
   const [galleryIndex, setGalleryIndex] = useState(0);
   const [finish, setFinish] = useState(piece.finishes[0].name);
   const [openSection, setOpenSection] = useState<string | null>('box');
   const galleryRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-
-  useEffect(() => {
-    setFinish(piece.finishes[0].name);
-    setGalleryIndex(0);
-    galleryRef.current?.scrollTo({ x: 0, animated: false });
-  }, [piece.sku]);
 
   const activeFinishObj = piece.finishes.find((f) => f.name === finish) || piece.finishes[0];
   const pairedPieces = piece.pairsWith
