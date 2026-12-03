@@ -87,6 +87,10 @@ jobs:
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
         run: node --test scripts/partners-editorial-browser.test.mjs
+      - name: Browser qualification — recipe-first Home
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+        run: node --test scripts/home-recipe-first-browser.test.mjs
       - name: Browser qualification — Volta editorial cover
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
