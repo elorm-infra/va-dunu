@@ -66,6 +66,20 @@ try{
 
   // Cross-client journey: the web cook discovers and quotes the native host's request.
   await web.goto(fixture+'/qualification/hosting/',{waitUntil:'domcontentloaded'});
+  await click(web,'New professional');
+  await web.getByLabel('Business / kitchen name',{exact:true}).fill('Synthetic Yam Kitchen');
+  await web.getByLabel('Culinary specialty',{exact:true}).fill('Synthetic small gatherings');
+  await web.getByRole('checkbox',{name:/I understand that identity/}).check();
+  await click(web,'Submit for review');
+  await visible(web.getByRole('heading',{name:'Submitted for review'}));
+  await click(web,'Edit application');
+  const applicantName=web.getByLabel('Business / kitchen name',{exact:true});
+  assert.equal(await applicantName.inputValue(),'Synthetic Yam Kitchen');
+  await applicantName.fill('Synthetic Yam Kitchen Revised');
+  await click(web,'Save changes for review');
+  await visible(web.getByText('Synthetic Yam Kitchen Revised',{exact:true}));
+  await click(web,'Refresh application status');
+  await visible(web.getByText('Synthetic Yam Kitchen Revised',{exact:true}));
   await click(web,'Cook account');await click(web,'Refresh enquiries');
   await click(web,/Washington DC · 24 guests/);
   await web.getByLabel('Food and service (USD)',{exact:true}).fill('450.00');

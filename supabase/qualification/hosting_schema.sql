@@ -235,3 +235,6 @@ FOR EACH ROW EXECUTE FUNCTION hosting_private.enforce_quote_revision();
 
 -- Both roles must remain NOBYPASSRLS, non-owner, NOLOGIN and inaccessible to API roles.
 COMMIT;
+
+-- Apply the same additive cook profile lifecycle migration in qualification.
+\ir ../migrations/20261203202854_hosting_cook_profile_lifecycle.sql

@@ -43,7 +43,7 @@ export function createHostingClient(options:HostingClientOptions){
     if((url.protocol!=='https:'&&!local)||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw new Error('Invalid API origin.');
   }
   const root=origin.replace(/\/$/,'')+'/api/hosting/v1';
-  const exchange=async(method:'GET'|'POST',path:string,body?:unknown,key?:string):Promise<unknown>=>{
+  const exchange=async(method:'GET'|'POST'|'PATCH',path:string,body?:unknown,key?:string):Promise<unknown>=>{
     let token:string;
     try{token=await options.token();}catch{options.onAccessDenied?.();throw new HostingClientError(401,'Sign in to continue.');}
     if(!token){options.onAccessDenied?.();throw new HostingClientError(401,'Sign in to continue.');}
@@ -91,17 +91,22 @@ export function createHostingClient(options:HostingClientOptions){
     const r=v as Partial<HostingRequestSummary>|null;
     return !!r&&typeof r.id==='string'&&typeof r.cookId==='string'&&typeof r.city==='string'&&Number.isInteger(r.guests)&&typeof r.eventDate==='string'&&(r.service==='dropoff'||r.service==='livefire')&&['draft','submitted','quoted','accepted','declined','cancelled','expired'].includes(r.status??'')&&Number.isInteger(r.version);
   }
-  async function application(method:'GET'|'POST',input?:ProfessionalApplicationInput):Promise<ProfessionalApplication|null>{
+  async function application(method:'GET'|'POST'|'PATCH',input?:ProfessionalApplicationInput|{expectedVersion:number;application:ProfessionalApplicationInput}):Promise<ProfessionalApplication|null>{
     const p=await exchange(method,'/professional/application',input) as {application?:unknown}|null;
     if(p?.application===null&&method==='GET')return null;
     const a=p?.application as Partial<ProfessionalApplication>|null|undefined;
-    if(!a||typeof a.id!=='string'||typeof a.displayName!=='string'||typeof a.city!=='string'||!Number.isInteger(a.capacity)||typeof a.livefire!=='boolean'||typeof a.specialty!=='string'||a.acknowledgesReview!==true||!['submitted','approved','rejected','published'].includes(a.status??'')||!Number.isInteger(a.version)||!(a.businessId===null||typeof a.businessId==='string'))throw new HostingClientError(0,'The application response could not be verified.');
+    if(!a||typeof a.id!=='string'||typeof a.displayName!=='string'||typeof a.city!=='string'||!Number.isInteger(a.capacity)||typeof a.livefire!=='boolean'||typeof a.specialty!=='string'||a.acknowledgesReview!==true||!['submitted','approved','rejected','published','revoked'].includes(a.status??'')||!Number.isInteger(a.version)||!(a.businessId===null||typeof a.businessId==='string'))throw new HostingClientError(0,'The application response could not be verified.');
     return a as ProfessionalApplication;
   }
   return {
     getApplication:()=>application('GET'),
     applyProfessional:async(input:ProfessionalApplicationInput)=>{
       const result=await application('POST',input);
+      if(!result)throw new HostingClientError(0,'The application response could not be verified.');
+      return result;
+    },
+    editProfessional:async(expectedVersion:number,input:ProfessionalApplicationInput)=>{
+      const result=await application('PATCH',{expectedVersion,application:input});
       if(!result)throw new HostingClientError(0,'The application response could not be verified.');
       return result;
     },

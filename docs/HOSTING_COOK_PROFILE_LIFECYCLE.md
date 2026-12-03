@@ -1,0 +1,11 @@
+# Cook profile lifecycle
+The protected Chef Studio application is the private source of a cook's listing. It is not a public profile and does not collect identity documents. Applicants may correct their own submitted application before review. Edits increment the revision so an operator cannot publish or approve a stale view. Approved, published, rejected and withdrawn applications cannot be edited through the applicant route.
+
+An independently authenticated operator reviews against the current version and, after approval, makes a separate publication decision. The operator service is server-only and not exposed through the public API. The authenticated host directory receives only listing ID, business name, city, capacity and live-fire availability, not applicant identity, private specialty notes or review data.
+
+Withdrawal hides a listing and stops new drafts and submission of unsent drafts. It does not revoke verified status or membership, erase audit history, or cancel enquiries already sent. The host and cook can still access and handle those existing enquiries under the normal rules. A withdrawn listing cannot be republished by the current workflow. Post-approval changes and reconsideration require a separately reviewed workflow.
+
+## Qualification and rollout boundary
+- Run the existing disposable PostgreSQL authorization and profile lifecycle suites. They apply the same additive migration used in staging, verify the narrower column grants and owner policy, and exercise independent approval, explicit publication, withdrawal, and existing-enquiry continuity.
+- The browser qualification uses only synthetic accounts and a local SQLite fixture. It proves the applicant can submit, edit, and refresh without introducing an operator UI or bypassing qualification.
+- Keep production and consumer preview gates unchanged. No migration apply, operator activation, actual applicant review or real listing publication is implied by this change. Before any future rollout, replay the migration and current Hosting role/session checks in approved protected staging and qualify the exact candidate with distinct synthetic users. Do not drop the migration while withdrawn records exist; any future rollback needs an explicit data-preservation decision.
