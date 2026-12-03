@@ -2,28 +2,14 @@ import { useMemo, useState } from 'react';
 import {
   ArrowRight,
   Clock,
-  Flame,
-  Package,
   QrCode,
   Search,
-  ShoppingBag,
   SlidersHorizontal,
 } from 'lucide-react';
-import {
-  computePerPlateUsd,
-  formatHubExactPrice,
-  formatHubPrice,
-  getKitTier,
-  getScaledKitComponents,
-  PRODUCT_BY_ID,
-  STORE_PRODUCTS,
-} from '../data/commerce';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import type {
   BookPart,
-  CartItem,
   GhanaRegionId,
-  GlobalHub,
   HeatLevel,
   RecipeFamily,
 } from '../types/cookbook';
@@ -32,14 +18,12 @@ import { QUICK_PANTRY_TOKENS, scoreRecipesByPantry } from '../utils/orchestrator
 import type { AppSection } from './SiteHeader';
 import { RollingNumber } from './MotionPrimitives';
 import { VoltaMagazine } from './VoltaMagazine';
+import './HomeEditorial.css';
 
 interface HomeViewProps {
-  hub: GlobalHub;
   onLaunchMeal: (recipeId: string, guests: number, mode: 'scratch' | 'kit') => void;
   onSelectRecipe: (recipeId: string) => void;
-  onSelectKit: (kitId: string) => void;
   onNavigate: (section: AppSection) => void;
-  onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onOpenScanner: () => void;
 }
 
@@ -62,13 +46,13 @@ const FAMILIES: ('All' | RecipeFamily)[] = [
   'Va Dunu Signature',
 ];
 
+const PICK_IDS = ['VD-012', 'VD-010', 'VD-032', 'VD-029'] as const;
+const RECIPE_PAGE_SIZE = 8;
+
 export function HomeView({
-  hub,
   onLaunchMeal,
   onSelectRecipe,
-  onSelectKit,
   onNavigate,
-  onAddToCart,
   onOpenScanner,
 }: HomeViewProps) {
   // Interactive Hero Meal Launcher state
@@ -83,6 +67,9 @@ export function HomeView({
   const [selectedRegion, setSelectedRegion] = useState<'all' | GhanaRegionId>('all');
   const [selectedHeat, setSelectedHeat] = useState<'all' | HeatLevel>('all');
   const [kitOnly, setKitOnly] = useState(false);
+  const [expanded, setExpanded] = useState<{ key: string; limit: number }>();
+  const filterKey = JSON.stringify([query, selectedPart, selectedFamily, selectedRegion, selectedHeat, kitOnly]);
+  const limit = expanded?.key === filterKey ? expanded.limit : RECIPE_PAGE_SIZE;
 
   // Smart "Cook With What You Have" Fridge & Pantry Matcher state
   const [matcherOpen, setMatcherOpen] = useState(false);
@@ -101,19 +88,6 @@ export function HomeView({
       prev.includes(tokenId) ? prev.filter((id) => id !== tokenId) : [...prev, tokenId]
     );
   };
-
-  // Showcase 6 distinct products with unique photographs (3 Kits + 1 Pantry + 2 High-Margin Cookware)
-  const featuredCommerce = useMemo(
-    () => [
-      STORE_PRODUCTS.find((p) => p.id === 'KIT-JOLLOF')!,
-      STORE_PRODUCTS.find((p) => p.id === 'KIT-WAAKYE')!,
-      STORE_PRODUCTS.find((p) => p.id === 'KIT-CHICHINGA')!,
-      STORE_PRODUCTS.find((p) => p.id === 'GEAR-ASANKA')!,
-      STORE_PRODUCTS.find((p) => p.id === 'PANTRY-SOBOLO')!,
-      STORE_PRODUCTS.find((p) => p.id === 'GEAR-BANKUTA')!,
-    ],
-    []
-  );
 
   const filteredRecipes = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -253,125 +227,23 @@ export function HomeView({
 
       <VoltaMagazine />
 
-      {/* Pillar 2 Showcase: Meal Kits, Pantry Bases & Heirloom Cookware */}
-      <section className="section" aria-labelledby="kits-showcase-heading">
+      <section className="section home-picks" aria-labelledby="home-picks-title">
         <div className="container">
-          <div className="section-header">
-            <div>
-              <h2 id="kits-showcase-heading" className="section-heading">
-                Meal kits, pantry bases &amp; heirloom cookware
-              </h2>
-              <p className="section-intro">
-                Explore sample meal kits, pantry bases, and cookware concepts. They’re not available to buy yet.
-              </p>
-            </div>
-            <button type="button" className="btn-primary" onClick={() => onNavigate('shop')}>
-              Shop all kits and cookware
-              <ArrowRight size={16} />
-            </button>
+          <p className="home-editorial-kicker">From the recipe collection</p>
+          <div className="home-picks-heading">
+            <h2 id="home-picks-title">Tonight’s picks</h2>
+            <p>Start with a dish. Build the rest of the table around it.</p>
           </div>
-
-          <div className="product-grid vd-editorial-stagger">
-            {featuredCommerce.map((product) => {
-              const isKit = product.category === 'Meal Kits' && Boolean(product.kitDetails);
-              const tableTier = isKit ? getKitTier(product, 'table') : undefined;
-              const kitParts = isKit ? getScaledKitComponents(product, 'table') : [];
-              const perPlate = tableTier ? computePerPlateUsd(tableTier.priceUsd, tableTier) : 0;
-
+          <div className="home-picks-grid">
+            {PICK_IDS.map((id) => {
+              const recipe = RECIPE_BY_ID[id];
               return (
-                <article key={product.id} className="product-item">
+                <article key={id}>
+                  <img src={recipe.featuredImage} alt="" loading="lazy" />
                   <div>
-                    <div
-                      className="product-media"
-                      style={{
-                        marginBottom: '0.9rem',
-                        cursor: isKit ? 'pointer' : 'default',
-                        ...(isKit ? { viewTransitionName: `kit-hero-${product.id}` } : {}),
-                      }}
-                      onClick={() => {
-                        if (isKit) onSelectKit(product.id);
-                      }}
-                    >
-                      <img src={product.image} alt={product.name} loading="lazy" />
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '1rem' }}>
-                      <h3 className="subheading">{product.name}</h3>
-                      <span className="product-price">{formatHubPrice(product.priceUsd, hub)}</span>
-                    </div>
-                    <div className="meta-line tabular" style={{ marginTop: '0.25rem', color: isKit ? 'var(--state-fresh)' : 'var(--text-muted)', fontWeight: isKit ? 600 : 400 }}>
-                      {isKit && tableTier
-                        ? `${tableTier.feedsLabel} · ~${formatHubExactPrice(perPlate, hub)}/plate · ${kitParts.length} items inside`
-                        : `${product.category} · ${product.servingsOrSize}`}
-                    </div>
-                    <p className="recipe-row-desc" style={{ marginTop: '0.5rem' }}>
-                      {product.whatsInside[0]}
-                    </p>
-                    {isKit && kitParts.length > 0 && (
-                      <p className="meta-line" style={{ margin: '0.55rem 0 0', paddingTop: '0.55rem', borderTop: '1px solid var(--border-subtle)' }}>
-                        <strong>Inside:</strong>{' '}
-                        {kitParts
-                          .slice(0, 3)
-                          .map(({ item }) => item.name)
-                          .join(', ')}
-                        {kitParts.length > 3 ? ` + ${kitParts.length - 3} more` : ''}
-                      </p>
-                    )}
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
-                    {isKit ? (
-                      <button
-                        type="button"
-                        className="btn-primary"
-                        style={{ height: '38px', padding: '0 0.95rem', fontSize: 'var(--text-sm)' }}
-                        onClick={() => onSelectKit(product.id)}
-                      >
-                        See what’s inside
-                        <ArrowRight size={14} />
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        onClick={() =>
-                          onAddToCart({
-                            productId: product.id,
-                            name: product.name,
-                            category: product.category,
-                            variantLabel: product.servingsOrSize,
-                            unitPriceUsd: product.priceUsd,
-                            quantity: 1,
-                            image: product.image,
-                          })
-                        }
-                      >
-                        <ShoppingBag size={14} />
-                        Save to preview bag
-                      </button>
-                    )}
-
-                    {product.linkedRecipeIds[0] && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onLaunchMeal(
-                            product.linkedRecipeIds[0],
-                            6,
-                            RECIPE_BY_ID[product.linkedRecipeIds[0]]?.kitMode ? 'kit' : 'scratch'
-                          )
-                        }
-                        style={{
-                          border: 0,
-                          background: 'transparent',
-                          padding: 0,
-                          color: 'var(--accent)',
-                          fontSize: 'var(--text-sm)',
-                          fontWeight: 600,
-                        }}
-                      >
-                        See the recipe
-                      </button>
-                    )}
+                    <p className="home-editorial-kicker">{recipe.part}</p>
+                    <h3><a href={`#/recipe/${id}`}>{recipe.title} <ArrowRight size={16} aria-hidden="true" /></a></h3>
+                    <p>{formatMinutesReadable(recipe.totalMinutes)}</p>
                   </div>
                 </article>
               );
@@ -386,35 +258,16 @@ export function HomeView({
           <div className="section-header">
             <div>
               <h2 id="engine-heading" className="section-heading">
-                Turn any kitchen into a Ghanaian kitchen
+                Browse the recipes
               </h2>
               <p className="section-intro">
-                Every one of our forty-seven Ghanaian dishes scales cleanly to your table size,
-                converts automatically to {hub.defaultUnit === 'metric' ? 'metric' : 'U.S.'} measures
-                for {hub.name}, and pairs step-by-step timers with instant kitchen rescues.
+                Search by dish or ingredient. Narrow by category, or see what you can make with what’s on hand.
               </p>
             </div>
-            <div className="meta-line tabular">
-              Showing {filteredRecipes.length} of {ALL_RECIPES.length} dishes
-            </div>
+
           </div>
 
-          <div className="tab-strip" role="tablist" aria-label="Meal categories">
-            {BOOK_PARTS.map((part) => (
-              <button
-                key={part}
-                type="button"
-                role="tab"
-                aria-selected={selectedPart === part}
-                className={`tab-item ${selectedPart === part ? 'active' : ''}`}
-                onClick={() => setSelectedPart(part)}
-              >
-                {part}
-              </button>
-            ))}
-          </div>
-
-          <div className="filter-bar">
+          <div className="home-catalog-controls">
             <div className="search-field">
               <Search size={16} />
               <label htmlFor="meal-search" className="sr-only">
@@ -424,18 +277,29 @@ export function HomeView({
                 id="meal-search"
                 type="search"
                 className="search-input"
-                placeholder="Search jollof, waakye, banku, tilapia, shito, sobolo..."
+                placeholder="Try jollof, banku, or smoked fish"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
             </div>
 
+            <label className="home-category">
+              Category
+              <select className="select-control" value={selectedPart} onChange={(event) => setSelectedPart(event.target.value as typeof selectedPart)}>
+                {BOOK_PARTS.map((part) => <option key={part} value={part}>{part === 'All' ? 'All categories' : part}</option>)}
+              </select>
+            </label>
+          </div>
+          <details className="home-catalog-details">
+            <summary>More recipe filters</summary>
+            <div className="filter-bar">
             <div className="segmented-control" role="group" aria-label="Culinary classification">
               {FAMILIES.map((fam) => (
                 <button
                   key={fam}
                   type="button"
                   className={`segmented-option ${selectedFamily === fam ? 'active' : ''}`}
+                  aria-pressed={selectedFamily === fam}
                   onClick={() => setSelectedFamily(fam)}
                 >
                   {fam === 'Va Dunu Standard' ? 'Standard' : fam === 'Va Dunu Signature' ? 'Signature' : fam}
@@ -452,6 +316,7 @@ export function HomeView({
               <option value="all">All regions</option>
               <option value="national">National</option>
               <option value="coastal-ga">Greater Accra & Ga</option>
+              <option value="central-fante">Central & Fante Coast</option>
               <option value="volta-ewe">Volta & Ewe</option>
               <option value="forest-akan">Ashanti & Forest</option>
               <option value="northern-savannah">Northern Savannah</option>
@@ -489,6 +354,10 @@ export function HomeView({
               />
               Box kit express only
             </label>
+            </div>
+          </details>
+          <div className="home-catalog-tools">
+            <p role="status">Showing {Math.min(limit, filteredRecipes.length)} of {filteredRecipes.length} {filteredRecipes.length === 1 ? 'matching recipe' : 'matching recipes'}</p>
             <button
               type="button"
               className="btn-secondary"
@@ -497,6 +366,7 @@ export function HomeView({
                 color: matcherOpen ? 'var(--text-on-forest)' : 'var(--text-primary)',
                 borderColor: matcherOpen ? 'var(--bg-forest)' : 'var(--border-strong)',
               }}
+              aria-expanded={matcherOpen}
               onClick={() => setMatcherOpen((open) => !open)}
             >
               <SlidersHorizontal size={14} />
@@ -512,7 +382,7 @@ export function HomeView({
                     What is in your kitchen right now?
                   </h3>
                   <p className="meta-line" style={{ margin: '0.2rem 0 0' }}>
-                    Select ingredients on hand to rank all 47 Ghanaian meals and see which single Va Dunu jar or kit completes dinner.
+                    Select ingredients you have on hand to find a recipe that uses them.
                   </p>
                 </div>
                 {selectedPantryIds.length > 0 && (
@@ -534,6 +404,7 @@ export function HomeView({
                       key={tok.id}
                       type="button"
                       className={`pantry-token-btn ${active ? 'active' : ''}`}
+                      aria-pressed={active}
                       onClick={() => togglePantryToken(tok.id)}
                     >
                       {tok.label}
@@ -544,130 +415,70 @@ export function HomeView({
 
               {pantryMatches.length > 0 && (
                 <div className="pantry-match-grid">
-                  {pantryMatches.map((m) => {
-                    const bridgeProd = m.bridgeProductId ? PRODUCT_BY_ID[m.bridgeProductId] : undefined;
-                    return (
-                      <div key={m.recipe.id} className="pantry-match-card">
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.5rem' }}>
-                          <button
-                            type="button"
-                            onClick={() => onSelectRecipe(m.recipe.id)}
-                            style={{ border: 0, background: 'transparent', padding: 0, textAlign: 'left' }}
-                          >
-                            <span className="subheading">{m.recipe.title}</span>
-                          </button>
-                          <span className="tabular text-fresh" style={{ fontWeight: 700, fontSize: 'var(--text-sm)' }}>
-                            {m.matchPercent}% match
-                          </span>
-                        </div>
-                        <div className="meta-line" style={{ marginTop: '0.25rem' }}>
-                          Uses your {m.matchedLabels.join(', ')}
-                        </div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginTop: '0.75rem' }}>
-                          <button
-                            type="button"
-                            onClick={() => onSelectRecipe(m.recipe.id)}
-                            style={{ border: 0, background: 'transparent', padding: 0, color: 'var(--accent)', fontSize: 'var(--text-sm)', fontWeight: 600 }}
-                          >
-                            Cook now
-                          </button>
-                          {bridgeProd && (
-                            <button
-                              type="button"
-                              className="btn-secondary"
-                              style={{ height: '32px', padding: '0 0.7rem' }}
-                              onClick={() =>
-                                onAddToCart({
-                                  productId: bridgeProd.id,
-                                  name: bridgeProd.name,
-                                  category: bridgeProd.category,
-                                  variantLabel: bridgeProd.servingsOrSize,
-                                  unitPriceUsd: bridgeProd.priceUsd,
-                                  quantity: 1,
-                                  image: bridgeProd.image,
-                                })
-                              }
-                            >
-                              + {bridgeProd.category === 'Meal Kits' ? 'Box kit' : 'Base'} (save to preview bag)
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
+                  {pantryMatches.map(({ recipe, matchedLabels }) => (
+                    <article key={recipe.id} className="pantry-match-card">
+                      <h4><a className="home-recipe-link" href={`#/recipe/${recipe.id}`}>{recipe.title}</a></h4>
+                      <p className="meta-line">{matchedLabels.length ? `Uses your ${matchedLabels.join(', ')}` : 'See the recipe for the full ingredient list.'}</p>
+                    </article>
+                  ))}
                 </div>
               )}
             </div>
           )}
 
-          <div className="recipe-index">
-            {filteredRecipes.map((recipe) => (
-              <button
-                key={recipe.id}
-                type="button"
-                className="recipe-row"
-                onClick={() => onSelectRecipe(recipe.id)}
-              >
-                <div className="recipe-row-head">
-                  <span className="recipe-row-title">
-                    {recipe.title}
-                    {recipe.localName &&
-                    !recipe.title.toLowerCase().includes(recipe.localName.toLowerCase())
-                      ? ` (${recipe.localName})`
-                      : ''}
-                  </span>
-                  <span className="recipe-row-id">{recipe.regionLabel}</span>
-                </div>
-                <p className="recipe-row-desc">{recipe.descriptor}</p>
-                <div className="recipe-row-meta tabular">
+          <div className="home-recipe-index">
+            {filteredRecipes.slice(0, limit).map((recipe) => (
+              <article key={recipe.id}>
+                <h3><a className="home-recipe-link" href={`#/recipe/${recipe.id}`} onClick={(event) => {
+                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  onSelectRecipe(recipe.id);
+                }}>{recipe.title}</a></h3>
+                <p>{recipe.descriptor}</p>
+                <div className="home-recipe-meta">
                   <span>{recipe.part}</span>
-                  <span>·</span>
-                  <span>
-                    {recipe.kitMode
-                      ? `${recipe.kitMode.expressMinutes} min kit / ${formatMinutesReadable(recipe.totalMinutes)} scratch`
-                      : formatMinutesReadable(recipe.totalMinutes)}
-                  </span>
-                  {recipe.kitMode && (
-                    <>
-                      <span>·</span>
-                      <span className="text-fresh" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                        <Package size={13} /> Kit available
-                      </span>
-                    </>
-                  )}
-                  {recipe.liveFire && (
-                    <>
-                      <span>·</span>
-                      <span className="text-fire" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                        <Flame size={13} /> Live fire
-                      </span>
-                    </>
-                  )}
+                  <span>{formatMinutesReadable(recipe.totalMinutes)}</span>
+                  {recipe.liveFire && <span>Live fire</span>}
                 </div>
-              </button>
+              </article>
             ))}
           </div>
+          {!filteredRecipes.length && (
+            <div className="home-catalog-empty">
+              <h3>No recipes match</h3>
+              <p>Try a shorter search or clear your filters.</p>
+              <button type="button" className="btn-secondary" onClick={() => {
+                setQuery(''); setSelectedPart('All'); setSelectedFamily('All');
+                setSelectedRegion('all'); setSelectedHeat('all'); setKitOnly(false);
+                setExpanded(undefined);
+                document.getElementById('meal-search')?.focus();
+              }}>Clear search and filters</button>
+            </div>
+          )}
+          {limit < filteredRecipes.length && (
+            <button type="button" className="btn-secondary home-more-recipes" onClick={() => {
+              const lastVisible = filteredRecipes[limit - 1];
+              setExpanded({ key: filterKey, limit: limit + RECIPE_PAGE_SIZE });
+              document.querySelector<HTMLAnchorElement>(`a[href="#/recipe/${lastVisible.id}"].home-recipe-link`)?.focus();
+            }}>Show {Math.min(RECIPE_PAGE_SIZE, filteredRecipes.length - limit)} more recipes</button>
+          )}
         </div>
       </section>
 
-      {/* Pillar 3: Local Ghanaian Chefs & Hosting Across Six Regions */}
-      <section className="section section-forest" aria-labelledby="partners-heading">
+      <section className="section home-outro" aria-label="Shop and hosting previews">
         <div className="container">
-          <div className="section-header">
-            <div>
-              <h2 id="partners-heading" className="section-heading">
-                Plan a Ghanaian gathering
-              </h2>
-              <p className="section-intro">
-                Explore example menus for drop-off or on-site cooking and draft a gathering plan. Bookings are not open yet.
-              </p>
-            </div>
-            <button type="button" className="btn-primary" onClick={() => onNavigate('partners')}>
-              Explore Host &amp; Chefs
-              <ArrowRight size={17} />
-            </button>
-          </div>
-
+          <article>
+            <p className="home-editorial-kicker">For the kitchen</p>
+            <h2>Shop the previews</h2>
+            <p>Browse meal kits, pantry bases, and Forge concepts. Ordering isn’t open.</p>
+            <a href="#/shop">Explore Shop <ArrowRight size={15} aria-hidden="true" /></a>
+          </article>
+          <article>
+            <p className="home-editorial-kicker">Around the table</p>
+            <h2>Plan a Ghanaian gathering</h2>
+            <p>Explore example menus and make a plan for your guests. Bookings aren’t open.</p>
+            <a href="#/partners">Explore Hosting <ArrowRight size={15} aria-hidden="true" /></a>
+          </article>
         </div>
       </section>
     </main>

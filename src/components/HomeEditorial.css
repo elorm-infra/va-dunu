@@ -1,0 +1,92 @@
+.home-picks { background: var(--bg-page); }
+.home-editorial-kicker {
+  margin: 0;
+  color: var(--brand-clay);
+  font-size: var(--text-sm);
+  font-weight: 750;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.home-picks-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-xl);
+  margin-block: var(--space-sm) var(--space-xl);
+}
+.home-picks-heading :is(h2,p), .home-picks-grid :is(h3,p), .home-outro :is(h2,p) { margin: 0; }
+.home-picks-heading h2, .home-outro h2 {
+  font: 700 clamp(2rem, 4vw, 3.6rem) / 1 Georgia, serif;
+  letter-spacing: -.035em;
+}
+.home-picks-heading p, .home-outro article > p:not(.home-editorial-kicker) { color: var(--text-muted); }
+.home-picks-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-lg); }
+.home-picks-grid article {
+  min-inline-size: 0;
+  background: var(--bg-paper);
+  border-block-end: 1px solid var(--border-subtle);
+}
+.home-picks-grid img { display: block; inline-size: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.home-picks-grid article > div { padding: var(--space-md); }
+.home-picks-grid h3 { font: 700 1.3rem / 1.18 var(--font-display); }
+.home-picks-grid a, .home-outro a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-block-size: var(--min-tap-height);
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.home-picks-grid a svg, .home-outro a svg { flex: none; }
+.home-picks-grid article div > p:last-child { color: var(--text-muted); font-size: var(--text-sm); }
+.home-catalog-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-md);
+}
+.home-catalog-controls .search-field { min-width: 0; }
+.home-catalog-controls input, .home-catalog-controls select { min-block-size: var(--min-tap-height); }
+.home-category { display: grid; gap: var(--space-xs); font-weight: 700; font-size: var(--text-sm); }
+.home-catalog-details summary {
+  align-content: center;
+  min-block-size: var(--min-tap-height);
+  cursor: pointer;
+  font-size: var(--text-sm);
+}
+.home-catalog-details .filter-bar { margin-block-end: var(--space-sm); }
+.home-catalog-details .segmented-control { flex-wrap: wrap; }
+.home-catalog-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-lg);
+  margin-block: var(--space-md);
+}
+.home-catalog-tools p { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
+.home-catalog-tools button, .home-more-recipes, .home-catalog-empty button { min-block-size: var(--min-tap-height); white-space: normal; }
+.home-recipe-index { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-xl); }
+.home-recipe-index article { padding-block: var(--space-md); border-block-start: 1px solid var(--border-subtle); }
+.home-recipe-index :is(h3,p) { margin: 0; }
+.home-recipe-index h3 { font: 750 1.25rem / 1.18 var(--font-display); }
+.home-recipe-link { display: inline-flex; align-items: center; min-block-size: var(--min-tap-height); color: var(--text-primary); text-decoration: underline; text-underline-offset: .18em; }
+.home-recipe-index p { color: var(--text-muted); font-size: var(--text-sm); }
+.home-recipe-meta { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-md); margin-block-start: var(--space-sm); color: var(--brand-clay); font-size: var(--text-sm); font-weight: 650; }
+.home-more-recipes { margin-block-start: var(--space-md); }
+.home-catalog-empty { padding-block: var(--space-md); }
+.home-outro .container { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); }
+.home-outro article { display: grid; gap: var(--space-sm); justify-items: start; padding: clamp(var(--space-md), 4vw, var(--space-xl)); border-block-start: 1px solid var(--border-strong); background: var(--bg-paper); }
+.home-outro h2 { font-size: clamp(1.75rem, 3vw, 2.75rem); }
+@media (max-width: 900px) {
+  .home-picks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .home-recipe-index, .home-outro .container, .home-catalog-controls { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 360px) {
+  .home-picks-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.pantry-matcher-panel .pantry-match-card :is(h4,p) { margin: 0; }

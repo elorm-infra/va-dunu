@@ -471,12 +471,9 @@ export function App() {
 
       {section === 'home' && (
         <HomeView
-          hub={activeHub}
           onLaunchMeal={launchMeal}
           onSelectRecipe={openRecipe}
-          onSelectKit={openKit}
           onNavigate={navigate}
-          onAddToCart={handleAddToCart}
           onOpenScanner={() => setScannerOpen(true)}
         />
       )}
