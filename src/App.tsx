@@ -17,10 +17,8 @@ import { VaDunuMark } from './components/VaDunuMark';
 import { HUB_BY_ID, PRODUCT_BY_ID } from './data/commerce';
 import { RECIPE_BY_ID } from './data/recipes';
 import {
-  checkBackendHealth,
   fetchCookLogs,
   syncCookLogToBackend,
-  type BackendHealth,
 } from './services/api';
 import type {
   CartItem,
@@ -68,7 +66,6 @@ export function App() {
     chefId?: string;
     nonce: number;
   }>({ mode: 'host', nonce: 0 });
-  const [orderRefreshNonce, setOrderRefreshNonce] = useState(0);
   const [launchedGuests, setLaunchedGuests] = useState<number | undefined>(undefined);
   const [launchedPrepMode, setLaunchedPrepMode] = useState<'scratch' | 'kit' | undefined>(undefined);
   const [dinnerLaunch, setDinnerLaunch] = useState<{
@@ -76,11 +73,6 @@ export function App() {
     initialDish?: { recipeId: string; guests: number; mode: 'kit' | 'scratch' };
     nonce: number;
   }>({ nonce: 0 });
-  const [backendHealth, setBackendHealth] = useState<BackendHealth>({
-    connected: false,
-    engine: 'checking',
-    stripeConnectMode: 'checking',
-  });
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [pwaInstalled, setPwaInstalled] = useState(false);
 
@@ -117,7 +109,6 @@ export function App() {
   const activeHub = HUB_BY_ID[hubId] || HUB_BY_ID.us;
 
   useEffect(() => {
-    void checkBackendHealth().then(setBackendHealth);
     void fetchCookLogs().then((serverLogs) => {
       if (serverLogs && Object.keys(serverLogs).length > 0) {
         setCookLogs((prev) => ({ ...serverLogs, ...prev }));
@@ -615,7 +606,6 @@ export function App() {
           initialAudienceMode={partnersTarget.mode}
           initialStudioTab={partnersTarget.studioTab}
           initialChefId={partnersTarget.chefId}
-          orderRefreshNonce={orderRefreshNonce}
           onChangeHub={setHubId}
           onSelectRecipe={openRecipe}
           onAddToCart={handleAddToCart}
@@ -639,15 +629,11 @@ export function App() {
               <span className="brand-wordmark">Va Dunu</span>
             </div>
             <p className="meta-line" style={{ margin: 0 }}>
-              Come and eat. Modern Ghanaian home cooking, slow-reduced meal kits, heirloom
-              cookware, and trusted local chefs for every table.
+              Come and eat. Ghanaian recipes and tools for planning and cooking together. Kits, cookware, and Hosting are previews.
             </p>
             <div className="meta-line" style={{ marginTop: '0.75rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
-              <span className={backendHealth.connected ? 'text-fresh' : ''}>
-                {backendHealth.connected
-                  ? `Connected · Shipping from ${activeHub.name}`
-                  : `Offline ready · Saved on this device (${activeHub.name})`}
-              </span>
+              <span>Preview · Current cooking market: {activeHub.name}</span>
+              <a href={`${import.meta.env.BASE_URL}about-preview.html`}>Preview help &amp; privacy</a>
               {installPrompt && !pwaInstalled && (
                 <button
                   type="button"
@@ -719,8 +705,6 @@ export function App() {
           )
         }
         onRemoveCartItem={(id) => setCartItems((prev) => prev.filter((item) => item.id !== id))}
-        onClearCart={() => setCartItems([])}
-        onOrderPlaced={() => setOrderRefreshNonce((n) => n + 1)}
         marketItems={marketItems}
         onToggleMarketItem={(id) =>
           setMarketItems((prev) =>

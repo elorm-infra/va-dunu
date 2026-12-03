@@ -1,3 +1,4 @@
+import NotFoundScreen from './+not-found';
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Stack } from 'expo-router';
@@ -65,6 +66,8 @@ const STEW_STAGES: readonly SensoryStage[] = [
 // Sample-only interactive design showcase; zero backend calls, zero customer state.
 export default function DesignReference() {
   const [previewTheme, setPreviewTheme] = useState<'light' | 'dark'>('light');
+
+  if (!__DEV__) return <NotFoundScreen />;
 
   return (
     <VaDunuThemeOverrideProvider mode={previewTheme}>

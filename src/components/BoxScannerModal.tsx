@@ -181,6 +181,8 @@ export function BoxScannerModal({ hub, onClose, onLaunchBoxCook, onSelectKit }: 
           </div>
         </div>
 
+        <p className="meta-line" style={{ margin: '0.75rem 1rem 0' }}>Scanner preview. Live lid verification is not open.</p>
+
         <div className="modal-body-grid">
           {/* Left: Native PWA Camera Stream OR Lid Batch Selector */}
           <div style={{ display: 'grid', gap: '1rem', alignContent: 'start' }}>

@@ -1,13 +1,13 @@
 {
   "name": "Va Dunu: Modern Ghanaian Cooking & Table",
   "short_name": "Va Dunu",
-  "description": "Step-by-step Ghanaian recipes, slow-reduced meal kits, heirloom cookware, and trusted local chefs for every table.",
+  "description": "Ghanaian recipes, step-by-step cooking, and meal planning. Kits, cookware, and hosting are previews.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0d241c",
   "theme_color": "#0d241c",
   "orientation": "portrait-primary",
-  "categories": ["food", "lifestyle", "shopping"],
+  "categories": ["food", "lifestyle"],
   "icons": [
     {
       "src": "./icons/icon-192.png",
@@ -36,14 +36,14 @@
       "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Meal Kits & Cookware",
+      "name": "Kit & Cookware Preview",
       "short_name": "Kits & Forge",
       "url": "./#/shop",
       "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Host a Gathering & Local Chefs",
-      "short_name": "Host & Chefs",
+      "name": "Hosting Preview",
+      "short_name": "Hosting",
       "url": "./#/partners",
       "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }

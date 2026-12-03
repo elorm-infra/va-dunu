@@ -1,13 +1,9 @@
-import { showCommercePreviewNotice } from '@/src/components/commercePreview';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
   formatHubPrice,
-  getProvidersForHub,
-  submitCheckoutOrder,
-  type OrderConfirmation,
 } from '@va-dunu/core';
 import {
   AdaptiveButton,
@@ -27,7 +23,6 @@ export default function BagAndFreshListScreen() {
     cartItems,
     updateCartQty,
     removeCartItem,
-    clearCart,
     marketItems,
     toggleMarketItem,
     clearMarket,
@@ -37,43 +32,15 @@ export default function BagAndFreshListScreen() {
   const [tab, setTab] = useState<'bag' | 'market'>(
     cartItems.length === 0 && marketItems.length > 0 ? 'market' : 'bag'
   );
-  const [submitting, setSubmitting] = useState(false);
-  const [confirmation, setConfirmation] = useState<OrderConfirmation | null>(null);
-
-  const primaryGrocer = useMemo(() => getProvidersForHub(hub.id)[0], [hub.id]);
   const subtotalUsd = useMemo(
     () => cartItems.reduce((sum, item) => sum + item.unitPriceUsd * item.quantity, 0),
     [cartItems]
   );
-  const qualifiesFreeShipping = subtotalUsd >= hub.freeShippingUsd || subtotalUsd === 0;
-  const shippingUsd = qualifiesFreeShipping ? 0 : hub.shippingFlatUsd;
-  const totalUsd = subtotalUsd + shippingUsd;
-  const remainingForFreeUsd = Math.max(0, hub.freeShippingUsd - subtotalUsd);
 
   const uncheckedMarketItems = useMemo(
     () => marketItems.filter((i) => !i.checked),
     [marketItems]
   );
-
-  const handlePlaceOrder = async () => {
-    if (cartItems.length === 0) return;
-    setSubmitting(true);
-    try {
-      const res = await submitCheckoutOrder({
-        hubId: hub.id,
-        currencyCode: hub.currencyCode,
-        items: cartItems,
-        shippingUsd,
-      });
-      if (res.persistedToBackend) triggerHaptic('success');
-      setConfirmation(res);
-      if (res.persistedToBackend) clearCart();
-    } catch {
-      showCommercePreviewNotice();
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   const handleOrderMarketViaGrocer = () => {
     const itemsToOrder = uncheckedMarketItems.length > 0 ? uncheckedMarketItems : marketItems;
@@ -141,54 +108,6 @@ export default function BagAndFreshListScreen() {
 
         {tab === 'bag' ? (
           <View style={{ gap: 14 }}>
-            {confirmation && (
-              <AdaptiveCard forest style={{ gap: 10 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Ionicons name="checkmark-circle" size={22} color={t.freshOnForest} />
-                  <Text
-                    style={{
-                      fontFamily: BRAND_FONTS.displayBold,
-                      fontSize: 19,
-                      color: t.textOnForest,
-                    }}
-                  >
-                    {confirmation.persistedToBackend ? `Order recorded · ${confirmation.id}` : 'Awaiting order confirmation'}
-                  </Text>
-                </View>
-                <Text
-                  style={{
-                    fontFamily: BRAND_FONTS.bodyRegular,
-                    fontSize: 13.5,
-                    color: t.textOnForestMuted,
-                    lineHeight: 19,
-                  }}
-                >
-                  Total {formatHubPrice(confirmation.totalUsd, hub)} · Hub: {hub.name} (
-                  {confirmation.persistedToBackend ? 'Order received' : 'Items remain in your bag'})
-                </Text>
-                {confirmation.persistedToBackend && confirmation.split.partnerPayoutUsd > 0 && (
-                  <View
-                    style={{
-                      backgroundColor: t.bgForestElevated,
-                      borderRadius: 10,
-                      padding: 12,
-                      gap: 4,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontFamily: BRAND_FONTS.bodyMedium,
-                        fontSize: 12.5,
-                        color: t.freshOnForest,
-                      }}
-                    >
-                      Event dispatch confirmed — your chef and fresh kitchen allocation are reserved.
-                    </Text>
-                  </View>
-                )}
-              </AdaptiveCard>
-            )}
-
             {cartItems.length === 0 ? (
               <AdaptiveCard style={{ alignItems: 'center', paddingVertical: 32, gap: 10 }}>
                 <Ionicons name="bag-outline" size={34} color={t.textMuted} />
@@ -199,7 +118,7 @@ export default function BagAndFreshListScreen() {
                     color: t.textPrimary,
                   }}
                 >
-                  Your Va Dunu bag is empty
+                  Your Va Dunu preview bag is empty
                 </Text>
                 <Text
                   style={{
@@ -209,7 +128,7 @@ export default function BagAndFreshListScreen() {
                     textAlign: 'center',
                   }}
                 >
-                  Add Box Kits, slow-reduced Pantry Bases, or Va Dunu Forge Batch #001 cookware from
+                  Add Box Kits, slow-reduced Pantry Bases, or browse Va Dunu Forge concepts from
                   the Forge & Kits tab.
                 </Text>
                 <AdaptiveButton
@@ -223,32 +142,6 @@ export default function BagAndFreshListScreen() {
             ) : (
               <>
                 <AdaptiveCard style={{ gap: 12 }}>
-                  {remainingForFreeUsd > 0 ? (
-                    <Text
-                      style={{
-                        fontFamily: BRAND_FONTS.bodyMedium,
-                        fontSize: 12.5,
-                        color: t.textMuted,
-                      }}
-                    >
-                      Add {formatHubPrice(remainingForFreeUsd, hub)} more for free {hub.name}{' '}
-                      courier shipping ({hub.leadTimeLabel}).
-                    </Text>
-                  ) : (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      <Ionicons name="checkmark-circle" size={16} color={t.fresh} />
-                      <Text
-                        style={{
-                          fontFamily: BRAND_FONTS.bodySemiBold,
-                          fontSize: 12.5,
-                          color: t.fresh,
-                        }}
-                      >
-                        Free {hub.name} shipping unlocked · {hub.leadTimeLabel}
-                      </Text>
-                    </View>
-                  )}
-
                   {cartItems.map((item) => (
                     <View
                       key={item.id}
@@ -360,7 +253,7 @@ export default function BagAndFreshListScreen() {
                 <AdaptiveCard style={{ gap: 10 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                     <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 14, color: t.textMuted }}>
-                      Subtotal ({hub.currencyCode})
+                      Item estimate ({hub.currencyCode})
                     </Text>
                     <Text
                       style={[
@@ -371,53 +264,7 @@ export default function BagAndFreshListScreen() {
                       {formatHubPrice(subtotalUsd, hub)}
                     </Text>
                   </View>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 14, color: t.textMuted }}>
-                      Courier Shipping
-                    </Text>
-                    <Text
-                      style={[
-                        sharedNativeStyles.tabular,
-                        { fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 14, color: t.textPrimary },
-                      ]}
-                    >
-                      {shippingUsd === 0 ? 'Free' : formatHubPrice(shippingUsd, hub)}
-                    </Text>
-                  </View>
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                      paddingTop: 10,
-                      borderTopWidth: t.separatorWidth,
-                      borderTopColor: t.borderSubtle,
-                    }}
-                  >
-                    <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 18, color: t.textPrimary }}>
-                      Total
-                    </Text>
-                    <Text
-                      style={[
-                        sharedNativeStyles.tabular,
-                        { fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: t.textPrimary },
-                      ]}
-                    >
-                      {formatHubPrice(totalUsd, hub)}
-                    </Text>
-                  </View>
-
-                  <AdaptiveButton
-                    label={
-                      submitting
-                        ? 'Processing Order...'
-                        : `Place Order · ${formatHubPrice(totalUsd, hub)}`
-                    }
-                    variant="primary"
-                    fullWidth
-                    loading={submitting}
-                    iconName="lock-closed"
-                    onPress={() => void handlePlaceOrder()}
-                  />
+                  <Text style={{ color: t.textMuted }}>Bag preview only. Items are saved on this device. Checkout is not available.</Text>
                 </AdaptiveCard>
               </>
             )}
@@ -445,13 +292,13 @@ export default function BagAndFreshListScreen() {
                   }}
                 >
                   Send merged ingredients from any Recipe or the Synchronized Dinner Clock here,
-                  then check out in one tap via {primaryGrocer?.name || 'Instacart'}.
+                  then review the list before searching for products.
                 </Text>
               </AdaptiveCard>
             ) : (
               <>
                 <AdaptiveButton
-                  label={`Order ${uncheckedMarketItems.length || marketItems.length} Items via ${primaryGrocer?.name || 'Instacart'}`}
+                  label="Build grocery list"
                   variant="primary"
                   fullWidth
                   iconName="cart"

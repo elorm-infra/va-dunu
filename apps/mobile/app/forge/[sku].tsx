@@ -1,4 +1,3 @@
-import { showCommercePreviewNotice } from '@/src/components/commercePreview';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Image,
@@ -7,7 +6,6 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -18,16 +16,10 @@ import Svg, { Line, Path, Rect } from 'react-native-svg';
 import {
   FORGE_HARDWARE,
   forgePieceBySku,
-  formatHubPrice,
-  submitForgePreorder,
-  type ForgeReservationResult,
 } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
 import {
-  AdaptiveButton,
   AdaptiveCard,
-  AdaptiveSegmentedControl,
-  sharedNativeStyles,
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
 import {
@@ -46,34 +38,22 @@ export default function ForgeProductDetailScreen() {
   const t = useVaDunuTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { hub, addToCart } = useAppState();
+  const { hub } = useAppState();
 
   const piece = forgePieceBySku(String(sku || 'FORGE-01')) || FORGE_HARDWARE[0];
   const galleryWidth = Math.min(width, MAX_CONTENT_WIDTH);
 
   const [galleryIndex, setGalleryIndex] = useState(0);
   const [finish, setFinish] = useState(piece.finishes[0].name);
-  const [plan, setPlan] = useState<'deposit' | 'full'>('deposit');
-  const [qty, setQty] = useState(1);
   const [openSection, setOpenSection] = useState<string | null>('box');
-  const [showSerialForm, setShowSerialForm] = useState(false);
-  const [email, setEmail] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [cert, setCert] = useState<ForgeReservationResult | null>(null);
-  const [addedFeedback, setAddedFeedback] = useState(false);
   const galleryRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   useEffect(() => {
     setFinish(piece.finishes[0].name);
     setGalleryIndex(0);
-    setQty(1);
-    setCert(null);
-    setAddedFeedback(false);
     galleryRef.current?.scrollTo({ x: 0, animated: false });
   }, [piece.sku]);
 
-  const unitUsd = plan === 'full' ? piece.fullPriceUsd : piece.depositUsd;
-  const lineTotalUsd = unitUsd * qty;
   const activeFinishObj = piece.finishes.find((f) => f.name === finish) || piece.finishes[0];
   const pairedPieces = piece.pairsWith
     .map((id) => forgePieceBySku(id))
@@ -83,43 +63,6 @@ export default function ForgeProductDetailScreen() {
     const idx = Math.round(e.nativeEvent.contentOffset.x / Math.max(1, galleryWidth));
     if (idx !== galleryIndex && idx >= 0 && idx < piece.gallery.length) {
       setGalleryIndex(idx);
-    }
-  };
-
-  const handleAddToBag = () => {
-    addToCart({
-      productId: `${piece.sku}-${plan}`,
-      name: `${piece.code} · ${piece.name}`,
-      category: 'Cookware',
-      variantLabel: `${finish} · ${plan === 'deposit' ? 'Batch #001 Deposit' : 'Full Pre-Order'}`,
-      unitPriceUsd: unitUsd,
-      quantity: qty,
-      image: piece.image,
-    });
-    setAddedFeedback(true);
-    setTimeout(() => setAddedFeedback(false), 2200);
-  };
-
-  const handleReserveSerial = async () => {
-    if (!email.includes('@')) return;
-    setSubmitting(true);
-    try {
-      const { reservation } = await submitForgePreorder({
-        sku: piece.sku,
-        finish,
-        paymentPlan: plan,
-        hubId: hub.id,
-        currencyCode: hub.currencyCode,
-        customerName: 'Mobile Founder',
-        customerEmail: email.trim(),
-        city: hub.cities[0] || hub.name,
-      });
-      triggerHaptic('success');
-      setCert(reservation);
-    } catch {
-      showCommercePreviewNotice();
-    } finally {
-      setSubmitting(false);
     }
   };
 
@@ -145,7 +88,7 @@ export default function ForgeProductDetailScreen() {
 
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={{ alignItems: 'center', paddingBottom: 132 + insets.bottom }}
+        contentContainerStyle={{ alignItems: 'center', paddingBottom: 24 + insets.bottom }}
       >
         {/* Swipeable photo gallery */}
         <View style={{ width: galleryWidth, position: 'relative', backgroundColor: t.bgForest }}>
@@ -298,153 +241,6 @@ export default function ForgeProductDetailScreen() {
             </Text>
           </View>
 
-          {/* Payment Plan & Quantity */}
-          <AdaptiveCard style={{ gap: 14 }}>
-            <View style={{ gap: 8 }}>
-              <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 14, color: t.textPrimary }}>
-                Reservation option
-              </Text>
-              <AdaptiveSegmentedControl
-                value={plan}
-                onChange={setPlan}
-                options={[
-                  { value: 'deposit', label: `Deposit (${formatHubPrice(piece.depositUsd, hub)})` },
-                  { value: 'full', label: `Pay Full (${formatHubPrice(piece.fullPriceUsd, hub)})` },
-                ]}
-              />
-              <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12, color: t.textMuted }}>
-                {plan === 'deposit'
-                  ? `Deposit option: ${formatHubPrice(piece.depositUsd, hub)}. Remaining ${formatHubPrice(piece.fullPriceUsd - piece.depositUsd, hub)} would be due before dispatch.`
-                  : 'Full preorder option. Nothing is charged in preview.'}
-              </Text>
-            </View>
-
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                paddingTop: 10,
-                borderTopWidth: t.separatorWidth,
-                borderTopColor: t.borderSubtle,
-              }}
-            >
-              <View>
-                <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 14, color: t.textPrimary }}>Quantity</Text>
-
-              </View>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  borderRadius: IS_ANDROID ? 20 : 10,
-                  borderWidth: 1,
-                  borderColor: t.borderStrong,
-                  backgroundColor: t.bgPage,
-                }}
-              >
-                <Pressable
-                  accessibilityLabel="Decrease quantity"
-                  onPress={() => {
-                    triggerHaptic('light');
-                    setQty((n) => Math.max(1, n - 1));
-                  }}
-                  style={{ width: 38, height: 38, alignItems: 'center', justifyContent: 'center' }}
-                >
-                  <Ionicons name="remove" size={18} color={t.textPrimary} />
-                </Pressable>
-                <Text
-                  style={[
-                    { minWidth: 28, textAlign: 'center', fontFamily: BRAND_FONTS.bodyBold, fontSize: 15, color: t.textPrimary },
-                    sharedNativeStyles.tabular,
-                  ]}
-                >
-                  {qty}
-                </Text>
-                <Pressable
-                  accessibilityLabel="Increase quantity"
-                  onPress={() => {
-                    triggerHaptic('light');
-                    setQty((n) => Math.min(6, n + 1));
-                  }}
-                  style={{ width: 38, height: 38, alignItems: 'center', justifyContent: 'center' }}
-                >
-                  <Ionicons name="add" size={18} color={t.textPrimary} />
-                </Pressable>
-              </View>
-            </View>
-
-            {/* Optional direct serial reservation certificate */}
-            <Pressable
-              onPress={() => {
-                triggerHaptic('light');
-                setShowSerialForm((v) => !v);
-              }}
-              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 4 }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Ionicons name="ribbon-outline" size={16} color={t.accent} />
-                <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13.5, color: t.accent }}>
-                  Preview a founding-batch reservation
-                </Text>
-              </View>
-              <Ionicons name={showSerialForm ? 'chevron-up' : 'chevron-down'} size={16} color={t.accent} />
-            </Pressable>
-
-            {showSerialForm ? (
-              cert ? (
-                <View
-                  style={{
-                    padding: 12,
-                    borderRadius: 10,
-                    backgroundColor: t.bgForest,
-                    gap: 4,
-                  }}
-                >
-                  <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12.5, color: t.freshOnForest }}>
-                    {cert.persistedToBackend ? 'Reservation recorded' : 'Offline preview · reservation unconfirmed'}
-                  </Text>
-                  <Text style={[{ fontFamily: BRAND_FONTS.displayBold, fontSize: 18, color: t.textOnForest }, sharedNativeStyles.tabular]}>
-                    {cert.sku} · {cert.persistedToBackend ? 'Serial' : 'Example serial'} #{cert.serialNumber} / {cert.totalAllocation}
-                  </Text>
-                  <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12, color: t.textOnForestMuted }}>
-                    {cert.finish} · {cert.shipWindow} · {cert.id}
-                  </Text>
-                </View>
-              ) : (
-                <View style={{ gap: 8 }}>
-                  <TextInput
-                    placeholder="Email for reservation preview"
-                    placeholderTextColor={t.textMuted}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    value={email}
-                    onChangeText={setEmail}
-                    style={{
-                      height: 44,
-                      paddingHorizontal: 12,
-                      borderRadius: 9,
-                      borderWidth: 1,
-                      borderColor: t.borderSubtle,
-                      backgroundColor: t.bgPaper,
-                      color: t.textPrimary,
-                      fontFamily: BRAND_FONTS.bodyRegular,
-                      fontSize: 14,
-                    }}
-                  />
-                  <AdaptiveButton
-                    variant="forest"
-                    fullWidth
-                    disabled={submitting || !email.includes('@')}
-                    label={submitting ? 'Checking availability…' : `Preview Reservation (${formatHubPrice(unitUsd, hub)})`}
-                    onPress={() => void handleReserveSerial()}
-                    iconName="shield-checkmark-outline"
-                  />
-                </View>
-              )
-            ) : null}
-          </AdaptiveCard>
-
           {/* FORGE 01 thermal architecture diagram */}
           {piece.sku === 'FORGE-01' ? (
             <AdaptiveCard forest style={{ gap: 8 }}>
@@ -543,17 +339,6 @@ export default function ForgeProductDetailScreen() {
                     hub={hub}
                     width={176}
                     onPress={() => router.push({ pathname: '/forge/[sku]', params: { sku: other.sku } })}
-                    onQuickAdd={() =>
-                      addToCart({
-                        productId: `${other.sku}-deposit`,
-                        name: `${other.code} · ${other.name}`,
-                        category: 'Cookware',
-                        variantLabel: `${other.finishes[0].name} · Deposit`,
-                        unitPriceUsd: other.depositUsd,
-                        quantity: 1,
-                        image: other.image,
-                      })
-                    }
                   />
                 ))}
               </ScrollView>
@@ -562,47 +347,6 @@ export default function ForgeProductDetailScreen() {
         </View>
       </ScrollView>
 
-      {/* Sticky native bottom action bar */}
-      <View
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: t.bgPaper,
-          borderTopWidth: Math.max(t.separatorWidth, 1),
-          borderTopColor: t.borderHairline,
-          paddingTop: 12,
-          paddingHorizontal: 16,
-          paddingBottom: Math.max(14, insets.bottom + 8),
-          alignItems: 'center',
-        }}
-      >
-        <View style={{ width: '100%', maxWidth: MAX_CONTENT_WIDTH, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ minWidth: 92 }}>
-            <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 11.5, color: t.textMuted }}>
-              {plan === 'deposit' ? 'Deposit due today' : 'Full pre-order'}
-            </Text>
-            <Text style={[{ fontFamily: BRAND_FONTS.displayBold, fontSize: 20, color: t.textPrimary }, sharedNativeStyles.tabular]}>
-              {formatHubPrice(lineTotalUsd, hub)}
-            </Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <AdaptiveButton
-              fullWidth
-              label={
-                addedFeedback
-                  ? 'Added to bag'
-                  : plan === 'deposit'
-                    ? `Reserve · ${formatHubPrice(lineTotalUsd, hub)}`
-                    : `Add to bag · ${formatHubPrice(lineTotalUsd, hub)}`
-              }
-              iconName={addedFeedback ? 'checkmark-circle' : 'bag-add-outline'}
-              onPress={handleAddToBag}
-            />
-          </View>
-        </View>
-      </View>
     </View>
   );
 }

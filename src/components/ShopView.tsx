@@ -5,11 +5,8 @@ import {
   Minus,
   Plus,
   ShoppingBag,
-  Star,
-  Truck,
 } from 'lucide-react';
 import {
-  computeFreshEstimateUsd,
   computePerPlateUsd,
   computeThreeBoxBundle,
   formatHubExactPrice,
@@ -19,7 +16,6 @@ import {
   MEAL_KITS,
   PANTRY_BASES,
   PRODUCT_BY_ID,
-  THREE_BOX_BUNDLE_DISCOUNT_PCT,
 } from '../data/commerce';
 import type { CartItem, GlobalHub, KitBoxSizeId } from '../types/cookbook';
 import { ForgePreorderShowcase } from './ForgePreorderShowcase';
@@ -104,10 +100,10 @@ export function ShopView({
     triggerAdd(
       {
         productId: `BUNDLE-3BOX-${bundleSize}-${bundleKitIds.join('-')}`,
-        name: `3-Box Ghana Feast Bundle (-${THREE_BOX_BUNDLE_DISCOUNT_PCT}%)`,
+        name: '3-Box Ghana Feast Bundle Preview',
         category: 'Meal Kits',
         variantLabel: `${names} · ${sizeLabel} · ${bundleHeat}`,
-        unitPriceUsd: bundleSummary.bundlePriceUsd,
+        unitPriceUsd: bundleSummary.retailTotalUsd,
         quantity: 1,
         image: PRODUCT_BY_ID[bundleKitIds[0]]?.image || './images/hero-ghana-table.jpg',
       },
@@ -123,9 +119,7 @@ export function ShopView({
             Meal kits, pantry bases &amp; Va Dunu Forge
           </h1>
           <p className="section-intro">
-            Every meal kit lists exact feeding counts, itemized shelf-stable pouches, and fresh
-            additions across Table, Gathering, and Feast sizes. Ships from {hub.name} (
-            {hub.leadTimeLabel}, free above {formatHubPrice(hub.freeShippingUsd, hub)}).
+            Browse proposed meal kits, pantry bases and cookware. Product details and prices are examples. Ordering is not open.
           </p>
         </header>}
 
@@ -151,9 +145,9 @@ export function ShopView({
             onClick={() => setActiveTab('bundle')}
           >
             {activeTab === 'forge' ? (<>
-              <span className="forge-tab-long">Build a 3-Box Bundle · Save {THREE_BOX_BUNDLE_DISCOUNT_PCT}%</span>
+              <span className="forge-tab-long">Build a 3-Box Bundle</span>
               <span className="forge-tab-short">3-box bundle</span>
-            </>) : <>Build a 3-Box Bundle · Save {THREE_BOX_BUNDLE_DISCOUNT_PCT}%</>}
+            </>) : <>Build a 3-Box Bundle</>}
           </button>
           <button
             type="button"
@@ -213,7 +207,6 @@ export function ShopView({
                 const tableTier = getKitTier(kit, 'table');
                 const components = getScaledKitComponents(kit, 'table');
                 const perPlate = computePerPlateUsd(tableTier.priceUsd, tableTier);
-                const freshEst = computeFreshEstimateUsd(kit, 'table');
                 const freshSummary =
                   kit.kitDetails?.freshAdditions
                     .slice(0, 2)
@@ -246,19 +239,13 @@ export function ShopView({
                             {tableTier.feedsLabel} · ~{formatHubExactPrice(perPlate, hub)}/plate · {components.length} items inside
                           </div>
                           <div className="meta-line tabular" style={{ marginTop: '0.15rem' }}>
-                            {kit.prepTimeLabel} ({kit.timeSavedLabel}) · 3 sizes (4–16 guests)
+                            {kit.prepTimeLabel} · 3 sizes (4–16 guests)
                           </div>
                         </div>
                         <div style={{ textAlign: 'right', flexShrink: 0 }}>
                           <div className="tabular" style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', fontWeight: 700, color: 'var(--accent)' }}>
                             {formatHubPrice(tableTier.priceUsd, hub)}
                           </div>
-                          {kit.kitDetails && (
-                            <div className="meta-line tabular" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
-                              <Star size={12} fill="currentColor" className="text-accent" />
-                              {kit.kitDetails.rating.toFixed(1)} ({kit.kitDetails.reviewCount})
-                            </div>
-                          )}
                         </div>
                       </div>
 
@@ -276,7 +263,7 @@ export function ShopView({
                           {components.length > 3 ? ` + ${components.length - 3} more` : ''}
                         </div>
                         <div>
-                          <strong>Just add fresh (~{formatHubPrice(freshEst, hub)}):</strong> {freshSummary}
+                          <strong>Just add fresh:</strong> {freshSummary}
                         </div>
                       </div>
 
@@ -310,7 +297,7 @@ export function ShopView({
                           }
                         >
                           {addedId === kit.id ? <Check size={14} /> : <ShoppingBag size={14} />}
-                          {addedId === kit.id ? 'Added' : 'Quick add'}
+                          {addedId === kit.id ? 'Added' : 'Save to preview bag'}
                         </button>
                       </div>
                     </div>
@@ -324,7 +311,7 @@ export function ShopView({
               <div>
                 <strong>Cooking for 20 to 120 guests or catering commercially?</strong>
                 <div className="meta-line">
-                  Order gallon stew pouches, 20-guest wholesale cases, thermal carriers, and commissary kitchen shifts inside Chef Studio.
+                  Explore ideas for wholesale, equipment, and kitchen space. These services are not open.
                 </div>
               </div>
               {onOpenChefStudio && (
@@ -338,7 +325,7 @@ export function ShopView({
         )}
 
         {/* ================================================================
-            TAB 2: BUILD YOUR 3-BOX GHANA FEAST BUNDLE (SAVE 15% + FREE SHIPPING)
+            TAB 2: PREVIEW YOUR 3-BOX GHANA FEAST BUNDLE
             ================================================================ */}
         {activeTab === 'bundle' && (
           <section style={{ display: 'grid', gap: '1.75rem' }} aria-label="Build a 3-box Ghanaian meal kit bundle">
@@ -349,7 +336,7 @@ export function ShopView({
                     Build your 3-Box Ghana Feast Bundle
                   </h2>
                   <p style={{ margin: '0.4rem 0 0', color: 'var(--text-on-forest-muted)', fontSize: 'var(--text-sm)' }}>
-                    Pick any 3 shelf-stable boxes to save {THREE_BOX_BUNDLE_DISCOUNT_PCT}% with free {hub.name} shipping. Stores in your pantry for 9 to 12 months.
+                    Pick three example boxes and compare the proposed contents. Nothing is ordered or shipped.
                   </p>
                 </div>
 
@@ -428,18 +415,15 @@ export function ShopView({
                   {bundleSummary.isComplete ? (
                     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0.6rem' }}>
                       <strong style={{ fontFamily: 'var(--font-display)', fontSize: '1.8rem', color: '#f6f6f2' }}>
-                        {formatHubPrice(bundleSummary.bundlePriceUsd, hub)}
-                      </strong>
-                      <span style={{ textDecoration: 'line-through', color: 'var(--text-on-forest-muted)' }}>
                         {formatHubPrice(bundleSummary.retailTotalUsd, hub)}
-                      </span>
+                      </strong>
                       <span style={{ color: '#45b37c', fontWeight: 700, fontSize: 'var(--text-sm)' }}>
-                        You save {formatHubPrice(bundleSummary.savingsUsd, hub)} + Free Shipping · Feeds {bundleSummary.totalFeedsMin}–{bundleSummary.totalFeedsMax} total
+                        Example total · Feeds {bundleSummary.totalFeedsMin}–{bundleSummary.totalFeedsMax} total
                       </span>
                     </div>
                   ) : (
                     <span style={{ color: '#f39a82', fontWeight: 600 }}>
-                      Add {3 - bundleSummary.count} more box{3 - bundleSummary.count > 1 ? 'es' : ''} to unlock {THREE_BOX_BUNDLE_DISCOUNT_PCT}% off + free {hub.name} shipping
+                      Add {3 - bundleSummary.count} more box{3 - bundleSummary.count > 1 ? 'es' : ''} to finish the preview
                     </span>
                   )}
                 </div>
@@ -453,8 +437,8 @@ export function ShopView({
                 >
                   {addedId === 'BUNDLE' ? <Check size={16} /> : <ShoppingBag size={16} />}
                   {addedId === 'BUNDLE'
-                    ? 'Bundle Added to Bag'
-                    : `Add 3-Box Bundle · ${formatHubPrice(bundleSummary.bundlePriceUsd, hub)}`}
+                    ? 'Bundle saved to preview bag'
+                    : 'Save bundle to preview bag'}
                 </button>
               </div>
             </div>
@@ -538,9 +522,6 @@ export function ShopView({
                   Stock your cupboard with slow-reduced Tomato Stew Base, Black Shito, Volta Zomi oil, Ruby Sobolo, and whole Ghanaian spices.
                 </p>
               </div>
-              <span className="meta-line">
-                <Truck size={14} style={{ verticalAlign: 'middle' }} /> Free shipping above {formatHubPrice(hub.freeShippingUsd, hub)}
-              </span>
             </div>
 
             <div className="product-grid">
@@ -555,18 +536,11 @@ export function ShopView({
                       <span className="product-price">{formatHubPrice(product.priceUsd, hub)}</span>
                     </div>
                     <div className="meta-line" style={{ marginTop: '0.2rem' }}>
-                      {product.servingsOrSize} · {product.shelfLife}
+                      {product.servingsOrSize}
                     </div>
                     <p className="recipe-row-desc" style={{ marginTop: '0.5rem' }}>
-                      {product.tagline}
+                      {product.whatsInside[0]}
                     </p>
-                    <div style={{ marginTop: '0.65rem', display: 'grid', gap: '0.25rem' }}>
-                      {product.specs.map((s) => (
-                        <div key={s.label} className="meta-line">
-                          <strong>{s.label}:</strong> {s.value}
-                        </div>
-                      ))}
-                    </div>
                   </div>
 
                   <button
@@ -589,7 +563,7 @@ export function ShopView({
                     }
                   >
                     {addedId === product.id ? <Check size={14} /> : <ShoppingBag size={14} />}
-                    {addedId === product.id ? 'Added to bag' : `Add to bag · ${formatHubPrice(product.priceUsd, hub)}`}
+                    {addedId === product.id ? 'Saved to preview bag' : 'Save to preview bag'}
                   </button>
                 </article>
               ))}

@@ -9,14 +9,11 @@ import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
   classifyTwoBasket,
-  createGroceryCheckoutHandoff,
   formatHubPrice,
   formatRetailPackLabel,
   formatScaledAmount,
   getProvidersForHub,
   RECIPE_BY_ID,
-  toInstacartPackLine,
-  type GroceryHandoffResult,
 } from '@va-dunu/core';
 import {
   AdaptiveBadge,
@@ -74,8 +71,6 @@ export default function GroceryOrderSheetScreen() {
 
   const [excludedOverrides, setExcludedOverrides] = useState<Record<string, boolean>>({});
   const [packOverrides, setPackOverrides] = useState<Record<string, number>>({});
-  const [submitting, setSubmitting] = useState(false);
-  const [handoff, setHandoff] = useState<GroceryHandoffResult | null>(null);
   const [addedProducts, setAddedProducts] = useState<Record<string, boolean>>({});
 
   const selectedSupermarketItems = useMemo(
@@ -104,12 +99,10 @@ export default function GroceryOrderSheetScreen() {
       const currentlyExcluded = prev[id] !== undefined ? prev[id] : !defaultSelected;
       return { ...prev, [id]: !currentlyExcluded };
     });
-    setHandoff(null);
   };
 
   const adjustPackCount = (id: string, fallback: number, delta: number) => {
     triggerHaptic('light');
-    setHandoff(null);
     setPackOverrides((prev) => {
       const current = prev[id] ?? fallback;
       const next = Math.max(1, Math.min(20, current + delta));
@@ -120,48 +113,14 @@ export default function GroceryOrderSheetScreen() {
     }
   };
 
-  const handleCreateCheckout = async () => {
-    if (!activeProvider || selectedSupermarketItems.length === 0) return;
-    setSubmitting(true);
+  const [providerError, setProviderError] = useState(false);
+  const handleOpenProviderSearch = async () => {
+    if (!activeProvider || !selectedSupermarketItems.length) return;
+    setProviderError(false);
     try {
-      const packLines = selectedSupermarketItems.map((item) =>
-        toInstacartPackLine(item, Math.max(1, packOverrides[item.id] ?? item.packCount))
-      );
-      const fallbackUrl = activeProvider.buildSearchUrl(packLines.map((line) => line.name));
-      const result = await createGroceryCheckoutHandoff({
-        mode: request.mode,
-        hubId: hub.id,
-        providerId: activeProvider.id,
-        providerName: activeProvider.name,
-        title: request.title,
-        servings: request.servings,
-        cookTimeMinutes: request.cookTimeMinutes,
-        instructions: request.instructions,
-        ingredients: packLines.map((line) => ({
-          name: line.name,
-          quantity: line.quantity,
-          idpUnit: line.idpUnit,
-          displayAmount: line.displayAmount,
-          displayText: line.displayText,
-        })),
-        fallbackUrl,
-        estimatedGroceryUsd: estimatedActiveUsd,
-      });
-      triggerHaptic('success');
-      setHandoff(result);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleOpenExternalGrocer = async (url: string) => {
-    try {
-      const supported = await Linking.canOpenURL(url);
-      if (supported) {
-        await Linking.openURL(url);
-      }
+      await Linking.openURL(activeProvider.buildSearchUrl(selectedSupermarketItems.map((item) => item.retailName)));
     } catch {
-      // Ignore simulator URL handler absence
+      setProviderError(true);
     }
   };
 
@@ -169,7 +128,7 @@ export default function GroceryOrderSheetScreen() {
     <>
       <Stack.Screen
         options={{
-          title: 'Order Groceries',
+          title: 'Grocery list',
           headerRight: () => (
             <Pressable
               onPress={() => router.back()}
@@ -223,7 +182,6 @@ export default function GroceryOrderSheetScreen() {
                   onPress={() => {
                     triggerHaptic('light');
                     setSelectedProviderId(provider.id);
-                    setHandoff(null);
                   }}
                   style={{
                     minHeight: 46,
@@ -416,56 +374,23 @@ export default function GroceryOrderSheetScreen() {
               }}
             >
               <VaText role="caption" tone="muted">
-                Excluded from cart: {split.excludedTapItems.map((i) => i.retailName).join(', ')} (from your kitchen tap)
+                Not included in store list: {split.excludedTapItems.map((i) => i.retailName).join(', ')} (from your kitchen tap)
               </VaText>
             </View>
           )}
 
-          {!handoff ? (
-            <AdaptiveButton
-              label={
-                submitting
-                  ? 'Building cart...'
-                  : `Send ${selectedSupermarketItems.length} store items to ${activeProvider?.name || 'Grocer'}`
-              }
-              variant="primary"
-              fullWidth
-              loading={submitting}
-              disabled={selectedSupermarketItems.length === 0}
-              iconName="cart"
-              onPress={() => void handleCreateCheckout()}
-            />
-          ) : (
-            <View
-              style={{
-                backgroundColor: t.bgForest,
-                borderRadius: f.radius.md,
-                padding: f.space.lg,
-                borderWidth: 1,
-                borderColor: t.freshOnForest,
-                gap: f.space.sm,
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Ionicons name="checkmark-circle" size={18} color={t.freshOnForest} />
-                  <VaText role="label" tone="freshOnForest">
-                    Store cart ready · {handoff.id}
-                  </VaText>
-                </View>
-              </View>
-              <VaText role="small" tone="onForestMuted">
-                {handoff.itemCount} store packs ready for {handoff.providerName}.
-              </VaText>
-              <AdaptiveButton
-                label={`Open ${handoff.providerName} Checkout`}
-                variant="primary"
-                fullWidth
-                iconName="open-outline"
-                onPress={() => void handleOpenExternalGrocer(handoff.checkoutUrl)}
-              />
-            </View>
-          )}
+          <VaText role="small" tone="muted">
+            This opens a store search. Nothing is added to a cart. Check products and quantities at the store.
+          </VaText>
+          <AdaptiveButton
+            label={`Search ${activeProvider?.name || 'grocery store'}`}
+            variant="primary"
+            fullWidth
+            disabled={!activeProvider || selectedSupermarketItems.length === 0}
+            iconName="open-outline"
+            onPress={() => void handleOpenProviderSearch()}
+          />
+          {providerError && <VaText role="small" tone="muted">The store search could not open. You can still use this list.</VaText>}
         </AdaptiveCard>
 
         {/* Basket 2: Va Dunu Direct Specialty */}
