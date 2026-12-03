@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { createServer } from 'vite';
 import { handleApiRequest } from '../server/handler.mjs';
+import { DEVELOPMENT_ROUTE, DEVELOPMENT_UPSTREAM, createInstacartDevelopmentHandler,
+  createInstacartDevelopmentTransport } from '../server/instacartDevelopment.mjs';
 import {
   INSTACART_SHOPPING_LIST_PATH, prepareInstacartShoppingList, qualifyInstacartShoppingList,
 } from '../packages/core/src/services/instacartShoppingList.ts';
@@ -413,4 +415,171 @@ test('legacy grocery endpoints cannot send or persist grocery data in production
   }
   assert.equal((await call('GET', '/api/health', env)).body.instacartIdpMode, 'disabled');
   assert.equal(fetch.mock.callCount(), 0);
+});
+
+const devOrigin = 'https://grocery-qualification.example';
+const devListUrl = 'https://www.instacart.com/store/shopping_lists/12345';
+const fixture = (id = 'party-jollof', { origin = devOrigin, url = devOrigin + DEVELOPMENT_ROUTE,
+  auth = 'subject-001', method = 'POST', body = JSON.stringify({ fixtureId: id }), type = 'application/json' } = {}) =>
+  new Request(url, { method, headers: { origin, 'content-type': type, authorization: auth },
+    ...(method === 'POST' ? { body } : {}) });
+const upstreamResponse = (data = { products_link_url: devListUrl }, options = {}) => {
+  const r = Response.json(data, { status: options.status ?? 200 });
+  Object.defineProperties(r, {
+    url: { value: options.url ?? DEVELOPMENT_UPSTREAM },
+    redirected: { value: options.redirected ?? false },
+  });
+  return r;
+};
+const options = (overrides = {}) => ({
+  enabled: true, environment: 'development', privateOrigin: devOrigin,
+  authenticate: async req => req.headers.get('authorization'),
+  consumeSharedBudget: async () => true,
+  getSyntheticFixture: async () => list,
+  transport: { createShoppingList: async () => ({ products_link_url: devListUrl }) },
+  ...overrides,
+});
+
+test('development shopping-list qualification is unregistered and fails closed on each missing boundary', async () => {
+  const noCall = async () => assert.fail('Admission should not have run');
+  for (const override of [{ enabled: false }, { enabled: 'true' }, { environment: 'production' },
+    { privateOrigin: 'http://qualification.example' }, { privateOrigin: 'https://theghanatable.com' },
+    { consumeSharedBudget: null }, { transport: null }]) {
+    const handle = createInstacartDevelopmentHandler(options({ authenticate: noCall, ...override }));
+    const r = await handle(fixture());
+    assert.equal(r.status, 503);
+    assert.deepEqual(await r.json(), { state: 'disabled' });
+  }
+  const handle = createInstacartDevelopmentHandler(options({ authenticate: noCall }));
+  assert.equal((await handle(fixture(undefined, { origin: 'https://other.example' }))).status, 404);
+  assert.equal((await handle(fixture(undefined, { url: 'https://other.example' + DEVELOPMENT_ROUTE }))).status, 404);
+  assert.equal((await handle(fixture(undefined, { url: devOrigin + DEVELOPMENT_ROUTE + '?fixtureId=x' }))).status, 404);
+  assert.equal((await handle(fixture(undefined, { method: 'GET' }))).status, 405);
+  const res = { writeHead(status) { this.status = status; }, end() {} };
+  await handleApiRequest({ method: 'POST', url: DEVELOPMENT_ROUTE }, res, {
+    env: { NODE_ENV: 'production', VA_DUNU_ENABLE_LOCAL_DEMO_API: 'true' },
+    store: { createGroceryHandoff: noCall },
+  });
+  assert.equal(res.status, 503);
+});
+
+test('development handler never uses caller ingredients, origin or unauthenticated subjects', async () => {
+  let transported = 0;
+  const handle = createInstacartDevelopmentHandler(options({
+    consumeSharedBudget: async () => assert.fail('Bad requests must not consume budget'),
+    transport: { createShoppingList: async () => { transported++; return null; } },
+  }));
+  assert.equal((await handle(fixture(undefined, { auth: 'spoof!' }))).status, 403);
+  for (const invalid of [
+    fixture('surprise'),
+    fixture(undefined, { type: 'application/x-www-form-urlencoded' }),
+    fixture(undefined, { body: '{}' }),
+    fixture(undefined, { body: '{"fixtureId":"party-jollof","ingredients":["private notes"]}' }),
+    fixture(undefined, { body: '{"fixtureId":"party-jollof","notes":"' + 'x'.repeat(600) + '"}' }),
+  ]) {
+    const r = await handle(invalid);
+    assert.equal(r.status, 400);
+    assert.equal(r.headers.get('Cache-Control'), 'private, no-store');
+    assert.deepEqual(await r.json(), { state: 'invalid_fixture' });
+  }
+  assert.equal(transported, 0);
+});
+
+test('development endpoint deduplicates same verified subject/fixture and refuses exhausted shared or local budgets', async () => {
+  let calls = 0;
+  let budget = 0;
+  let clock = 0;
+  const handle = createInstacartDevelopmentHandler(options({
+    now: () => clock,
+    consumeSharedBudget: async subject => { budget++; return subject !== 'subject-999'; },
+    transport: { createShoppingList: async () => {
+      calls++;
+      await new Promise(resolve => setImmediate(resolve));
+      return calls < 3 ? { products_link_url: devListUrl } : null;
+    } },
+  }));
+  const both = await Promise.all([handle(fixture()), handle(fixture())]);
+  for (const r of both) assert.deepEqual(await r.json(), { state: 'shopping_list_ready', shoppingListUrl: devListUrl });
+  assert.equal(calls, 1);
+  assert.equal(budget, 1);
+  assert.equal((await handle(fixture())).status, 200);
+  assert.equal(calls, 1, 'same subject reuses unexpired link');
+  assert.equal((await handle(fixture(undefined, { auth: 'subject-002' }))).status, 200);
+  assert.equal(calls, 2, 'no cross-subject cache reuse');
+  assert.equal((await handle(fixture(undefined, { auth: 'subject-999' }))).status, 429);
+  for (let i = 0; i < 3; i++) {
+    const r = await handle(fixture('light-soup', { auth: 'subject-111' }));
+    assert.equal(r.status, 503);
+  }
+  assert.equal((await handle(fixture('groundnut-stew', { auth: 'subject-111' }))).status, 429);
+  clock += 60001;
+  assert.equal((await handle(fixture('groundnut-stew', { auth: 'subject-111' }))).status, 503);
+  assert.equal(calls, 6);
+});
+
+test('development transport pins the host and method, rejects redirects and bounds provider JSON without any real fetch', async () => {
+  const outbound = [];
+  let reply = upstreamResponse();
+  const transport = createInstacartDevelopmentTransport({ developmentKey: 'synthetic-fake-key', fetchImpl: async (url, init) => {
+    outbound.push({ url, init });
+    return reply;
+  } });
+  assert.equal(createInstacartDevelopmentTransport({ developmentKey: 'synthetic-fake-key' }), null);
+  const handle = createInstacartDevelopmentHandler(options({ transport }));
+  assert.equal((await handle(fixture())).status, 200);
+  assert.equal(outbound.length, 1);
+  const [{ url, init }] = outbound;
+  assert.equal(url, DEVELOPMENT_UPSTREAM);
+  assert.equal(init.method, 'POST');
+  assert.ok(init.signal instanceof AbortSignal);
+  assert.equal(init.redirect, 'error');
+  assert.equal(init.credentials, 'omit');
+  assert.equal(init.headers.Authorization, 'Bearer synthetic-fake-key');
+  assert.deepEqual(JSON.parse(init.body), prepareInstacartShoppingList(list, 'us').payload);
+  await assert.rejects(transport.createShoppingList('/idp/v1/orders', {}));
+  assert.equal(outbound.length, 1);
+
+  for (const [i, invalid] of [
+    upstreamResponse(undefined, { redirected: true }),
+    upstreamResponse(undefined, { url: 'https://connect.instacart.com' + INSTACART_SHOPPING_LIST_PATH }),
+    upstreamResponse({ products_link_url: 'https://www.instacart.com/store/cart' }),
+    upstreamResponse({ products_link_url: devListUrl, excess: 'x'.repeat(4500) }),
+    upstreamResponse(undefined, { status: 429 }),
+  ].entries()) {
+    reply = invalid;
+    const r = await handle(fixture(undefined, { auth: 'subject-90' + i }));
+    assert.equal(r.status, 503);
+    assert.deepEqual(await r.json(), { state: 'provider_unavailable' });
+  }
+});
+
+test('development qualification also bounds global attempts and concurrent upstream calls', async () => {
+  let calls = 0;
+  const global = createInstacartDevelopmentHandler(options({
+    consumeSharedBudget: async (_subject, policy) => {
+      assert.deepEqual(policy, { namespace: 'va-dunu-instacart-development', windowMs: 60000,
+        globalAttempts: 12, subjectAttempts: 3 });
+      return true;
+    },
+    transport: { createShoppingList: async () => { calls++; return null; } },
+  }));
+  for (let i = 0; i < 12; i++) {
+    assert.equal((await global(fixture(undefined, { auth: 'tester-' + i }))).status, 503);
+  }
+  assert.equal((await global(fixture(undefined, { auth: 'tester-999' }))).status, 429);
+  assert.equal(calls, 12);
+
+  const active = new Map();
+  const limited = createInstacartDevelopmentHandler(options({
+    getSyntheticFixture: async (_id, subject) => {
+      await new Promise(resolve => active.set(subject, resolve));
+      return list;
+    },
+  }));
+  const requests = Array.from({ length: 4 }, (_, i) => limited(fixture(undefined, { auth: 'tester-' + i })));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(active.size, 4);
+  assert.equal((await limited(fixture(undefined, { auth: 'tester-999' }))).status, 429);
+  for (const resolve of active.values()) resolve();
+  assert.deepEqual((await Promise.all(requests)).map(r => r.status), [200, 200, 200, 200]);
 });
