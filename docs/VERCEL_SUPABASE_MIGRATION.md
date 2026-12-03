@@ -32,8 +32,8 @@ Va Dunu runs identically on **GitHub Pages (static prototype)** and **Vercel + S
 3. Add Environment Variables in **Vercel Project Settings → Environment Variables** (see [`.env.example`](../.env.example)):
    - `SUPABASE_URL`
    - `SUPABASE_SERVICE_ROLE_KEY`
-   - `PUBLIC_SITE_URL` (e.g., `https://vadunu.com`)
-   - Optional when ready for live billing, groceries, or live Gemini studio TTS: `STRIPE_SECRET_KEY`, `INSTACART_API_KEY`, `GEMINI_API_KEY`, `GEMINI_VOICE_ID`, `VITE_AMAZON_AFFILIATE_TAG`
+   - Optional for live Gemini studio TTS: `GEMINI_API_KEY`, `GEMINI_VOICE_ID`.
+   - Instacart is not connected. Do not configure grocery API credentials on a deployment based on this guide; see the [separate qualification plan](INSTACART_SHOPPING_LIST.md).
 4. Click **Deploy**.
 
 > **Zero-cost studio voice pack:** Run `GEMINI_API_KEY=... npm run voices:design` and `GEMINI_API_KEY=... npm run voices:generate` once locally to pre-render all 276 clips into `public/audio/` (`manifest.json`) for \$0/month ongoing on both Vercel and GitHub Pages.

@@ -12,10 +12,6 @@ export interface GroceryProvider {
   id: string;
   name: string;
   hubIds: GlobalHubId[];
-  deliveryEta: string;
-  integrationMode: 'Instacart IDP API' | 'Multi-Retailer API' | 'Retailer Deep-Link';
-  retailersLabel: string;
-  affiliateProgram: string;
   buildSearchUrl: (items: string[]) => string;
 }
 
@@ -63,10 +59,6 @@ export const GROCERY_PROVIDERS: GroceryProvider[] = [
     id: 'instacart-us',
     name: 'Instacart',
     hubIds: ['us'],
-    deliveryEta: 'As fast as 1 hr',
-    integrationMode: 'Instacart IDP API',
-    retailersLabel: 'Whole Foods, Costco, Kroger, Wegmans, H Mart & 1,500+ grocers',
-    affiliateProgram: 'Instacart Impact Affiliate (3% est.)',
     buildSearchUrl: (items) =>
       `https://www.instacart.com/store/s?k=${encodeURIComponent(items.slice(0, 4).join(' '))}`,
   },
@@ -74,10 +66,6 @@ export const GROCERY_PROVIDERS: GroceryProvider[] = [
     id: 'walmart-us',
     name: 'Walmart Grocery',
     hubIds: ['us'],
-    deliveryEta: 'Same-day 2 hr window',
-    integrationMode: 'Multi-Retailer API',
-    retailersLabel: 'Walmart Supercenter & Neighborhood Market',
-    affiliateProgram: 'Walmart Creator Affiliate',
     buildSearchUrl: (items) =>
       `https://www.walmart.com/search?q=${encodeURIComponent(items[0] || 'plum tomatoes')}`,
   },
@@ -85,10 +73,6 @@ export const GROCERY_PROVIDERS: GroceryProvider[] = [
     id: 'amazon-fresh-us',
     name: 'Amazon Fresh',
     hubIds: ['us'],
-    deliveryEta: '2-hr Prime delivery',
-    integrationMode: 'Retailer Deep-Link',
-    retailersLabel: 'Amazon Fresh & Whole Foods Market',
-    affiliateProgram: 'Amazon Associates Fresh',
     buildSearchUrl: (items) =>
       `https://www.amazon.com/s?i=amazonfresh&k=${encodeURIComponent(items[0] || 'roma tomatoes')}`,
   },
@@ -96,10 +80,6 @@ export const GROCERY_PROVIDERS: GroceryProvider[] = [
     id: 'instacart-ca',
     name: 'Instacart Canada',
     hubIds: ['ca'],
-    deliveryEta: 'As fast as 1 hr',
-    integrationMode: 'Instacart IDP API',
-    retailersLabel: 'Loblaws, Metro, Costco, Real Canadian Superstore & T&T',
-    affiliateProgram: 'Instacart Canada Impact Affiliate',
     buildSearchUrl: (items) =>
       `https://www.instacart.ca/store/s?k=${encodeURIComponent(items.slice(0, 4).join(' '))}`,
   },
@@ -107,10 +87,6 @@ export const GROCERY_PROVIDERS: GroceryProvider[] = [
     id: 'woolworths-au',
     name: 'Woolworths Online',
     hubIds: ['au'],
-    deliveryEta: 'Same-day Sydney, Melbourne, Brisbane & Perth',
-    integrationMode: 'Multi-Retailer API',
-    retailersLabel: 'Woolworths Supermarkets & Metro60',
-    affiliateProgram: 'Woolworths Partner Affiliate',
     buildSearchUrl: (items) =>
       `https://www.woolworths.com.au/shop/search/products?searchTerm=${encodeURIComponent(items[0] || 'roma tomatoes')}`,
   },
@@ -118,10 +94,6 @@ export const GROCERY_PROVIDERS: GroceryProvider[] = [
     id: 'coles-au',
     name: 'Coles Online',
     hubIds: ['au'],
-    deliveryEta: 'Same-day & Rapid 60 min',
-    integrationMode: 'Multi-Retailer API',
-    retailersLabel: 'Coles Supermarkets Australia',
-    affiliateProgram: 'Coles Online Partner',
     buildSearchUrl: (items) =>
       `https://www.coles.com.au/search/products?q=${encodeURIComponent(items[0] || 'roma tomatoes')}`,
   },
@@ -129,10 +101,6 @@ export const GROCERY_PROVIDERS: GroceryProvider[] = [
     id: 'ocado-uk',
     name: 'Ocado',
     hubIds: ['uk'],
-    deliveryEta: 'Next-day & Zoom 60 min London',
-    integrationMode: 'Multi-Retailer API',
-    retailersLabel: 'Ocado & M&S Food UK',
-    affiliateProgram: 'Ocado UK Affiliate',
     buildSearchUrl: (items) =>
       `https://www.ocado.com/search?entry=${encodeURIComponent(items[0] || 'plum tomatoes')}`,
   },
@@ -140,10 +108,6 @@ export const GROCERY_PROVIDERS: GroceryProvider[] = [
     id: 'tesco-uk',
     name: 'Tesco Whoosh',
     hubIds: ['uk'],
-    deliveryEta: 'Under 60 min UK metro',
-    integrationMode: 'Multi-Retailer API',
-    retailersLabel: 'Tesco UK Superstores',
-    affiliateProgram: 'Tesco Partner Network',
     buildSearchUrl: (items) =>
       `https://www.tesco.com/groceries/en-GB/search?query=${encodeURIComponent(items[0] || 'plum tomatoes')}`,
   },
@@ -151,10 +115,6 @@ export const GROCERY_PROVIDERS: GroceryProvider[] = [
     id: 'rewe-eu',
     name: 'REWE Lieferdienst',
     hubIds: ['eu'],
-    deliveryEta: 'Same-day Berlin & German metro',
-    integrationMode: 'Multi-Retailer API',
-    retailersLabel: 'REWE & Picnic EU Corridors',
-    affiliateProgram: 'EU Grocery Partner',
     buildSearchUrl: (items) =>
       `https://shop.rewe.de/productList?search=${encodeURIComponent(items[0] || 'tomaten')}`,
   },
@@ -162,10 +122,6 @@ export const GROCERY_PROVIDERS: GroceryProvider[] = [
     id: 'hubtel-gh',
     name: 'Hubtel Express Market',
     hubIds: ['gh'],
-    deliveryEta: '45 min Accra & Kumasi delivery',
-    integrationMode: 'Retailer Deep-Link',
-    retailersLabel: 'Makola Fresh, Shoprite & Accra Local Markets',
-    affiliateProgram: 'Va Dunu Origin Network',
     buildSearchUrl: (items) =>
       `https://hubtel.com/?q=${encodeURIComponent(items[0] || 'tomatoes')}`,
   },

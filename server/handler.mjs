@@ -74,13 +74,7 @@ export async function handleApiRequest(req, res, options = {}) {
   const localDemo = env.VA_DUNU_ENABLE_LOCAL_DEMO_API === 'true' &&
     env.NODE_ENV !== 'production' && !env.VERCEL && !env.VERCEL_ENV && !env.VERCEL_URL &&
     !env.SUPABASE_URL && !env.SUPABASE_SERVICE_ROLE_KEY && !env.STRIPE_SECRET_KEY;
-  const INSTACART_API_KEY = env.INSTACART_API_KEY || '';
-  const INSTACART_API_BASE = env.INSTACART_API_BASE || 'https://connect.instacart.com';
   const GEMINI_API_KEY = env.GEMINI_API_KEY || '';
-  const PUBLIC_SITE_URL = (
-    env.PUBLIC_SITE_URL ||
-    (env.VERCEL_URL ? `https://${env.VERCEL_URL}` : 'https://elorm-infra.github.io/va-dunu')
-  ).replace(/\/$/, '');
 
   if (!req.url) return sendJson(res, 400, { error: 'Missing URL' });
   if (req.method === 'OPTIONS') {
@@ -141,6 +135,13 @@ export async function handleApiRequest(req, res, options = {}) {
       return res.end(cached.audioBuffer);
     }
 
+    // This legacy API never represents a customer cart or an Instacart order.
+    // Keep public and local runtimes closed while the new contract is qualified.
+    if (pathname === '/api/grocery/checkout-link' || pathname === '/api/grocery/handoffs') {
+      return sendJson(res, 503, { code: 'GROCERY_PROVIDER_DISABLED', error: 'Use your local grocery list.' },
+        { 'Cache-Control': 'no-store' });
+    }
+
     if (!localDemo) {
       if (req.method === 'GET' && pathname === '/api/health') {
         return sendJson(res, 200, {
@@ -170,7 +171,7 @@ export async function handleApiRequest(req, res, options = {}) {
         stripeConnectMode: 'connect_test_mode',
         commerceEnabled: false,
         demoMode: true,
-        instacartIdpMode: INSTACART_API_KEY ? 'live_idp' : 'idp_sandbox_ready',
+        instacartIdpMode: 'disabled',
         geminiTtsEnabled: Boolean(GEMINI_API_KEY),
         ordersCount: counts.ordersCount,
         preordersCount: counts.preordersCount,
@@ -444,152 +445,6 @@ export async function handleApiRequest(req, res, options = {}) {
         updated_at: now,
       });
       return sendJson(res, 200, { saved: true, recipeId });
-    }
-
-    // 8. Instacart Developer Platform & Global Grocery Cart Handoff
-    if (req.method === 'GET' && pathname === '/api/grocery/handoffs') {
-      const rows = await store.listGroceryHandoffs();
-      return sendJson(res, 200, { handoffs: rows });
-    }
-
-    if (req.method === 'POST' && pathname === '/api/grocery/checkout-link') {
-      const body = await readBody(req);
-      const {
-        mode = 'recipe',
-        hubId = 'us',
-        providerId = 'instacart-us',
-        providerName = 'Instacart',
-        title = 'Va Dunu Ghanaian Meal',
-        servings = 6,
-        cookTimeMinutes = 45,
-        imageUrl = `${PUBLIC_SITE_URL}/images/hero-ghana-table.jpg`,
-        instructions = [],
-        ingredients = [],
-        fallbackUrl = 'https://www.instacart.com/',
-        partnerLinkbackUrl = `${PUBLIC_SITE_URL}/`,
-        estimatedGroceryUsd = 28,
-      } = body;
-
-      if (!Array.isArray(ingredients) || ingredients.length === 0) {
-        return sendJson(res, 400, { error: 'At least one grocery ingredient is required.' });
-      }
-
-      const isRecipeMode = mode === 'recipe';
-      const idpEndpoint = isRecipeMode
-        ? `${INSTACART_API_BASE}/idp/v1/products/recipe`
-        : `${INSTACART_API_BASE}/idp/v1/products/products_link`;
-
-      const formatLineDisplay = (ing) => {
-        if (ing.displayText && String(ing.displayText).trim()) {
-          return String(ing.displayText).trim();
-        }
-        const amt = String(ing.displayAmount || '').trim();
-        const nm = String(ing.name || '').trim();
-        if (amt && nm && amt.toLowerCase().includes(nm.toLowerCase())) return amt;
-        return `${amt} ${nm}`.trim();
-      };
-
-      const idpPayload = isRecipeMode
-        ? {
-            title,
-            image_url: imageUrl,
-            author: 'Va Dunu',
-            servings: Number(servings) || 6,
-            cooking_time: Number(cookTimeMinutes) || 45,
-            instructions:
-              Array.isArray(instructions) && instructions.length > 0
-                ? instructions.slice(0, 12)
-                : ['Follow step-by-step timers inside Va Dunu.'],
-            ingredients: ingredients.map((ing) => ({
-              name: String(ing.name || '').trim(),
-              display_text: formatLineDisplay(ing),
-              measurements: [
-                {
-                  quantity: Number(ing.quantity) > 0 ? Number(ing.quantity) : 1,
-                  unit: String(ing.idpUnit || 'each'),
-                },
-              ],
-            })),
-            landing_page_configuration: {
-              partner_linkback_url: partnerLinkbackUrl,
-              enable_pantry_items: true,
-            },
-          }
-        : {
-            title,
-            link_type: 'shopping_list',
-            line_items: ingredients.map((ing) => ({
-              name: String(ing.name || '').trim(),
-              display_text: formatLineDisplay(ing),
-              quantity: Number(ing.quantity) > 0 ? Number(ing.quantity) : 1,
-              unit: String(ing.idpUnit || 'each'),
-            })),
-            landing_page_configuration: {
-              partner_linkback_url: partnerLinkbackUrl,
-            },
-          };
-
-      let checkoutUrl = fallbackUrl;
-      let idpMode = 'idp_sandbox_ready';
-
-      if (INSTACART_API_KEY && String(providerId).startsWith('instacart')) {
-        try {
-          const idpRes = await fetch(idpEndpoint, {
-            method: 'POST',
-            headers: {
-              Accept: 'application/json',
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${INSTACART_API_KEY}`,
-            },
-            body: JSON.stringify(idpPayload),
-          });
-          if (idpRes.ok) {
-            const idpJson = await idpRes.json();
-            if (idpJson?.products_link_url) {
-              checkoutUrl = idpJson.products_link_url;
-              idpMode = 'live_instacart_idp';
-            }
-          }
-        } catch {
-          // Graceful fallback to retail deep-link if upstream unreachable
-        }
-      }
-
-      const id = `GRC-${hubId.toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
-      const affiliateEstUsd = Number((Number(estimatedGroceryUsd || 0) * 0.03).toFixed(2));
-      const now = new Date().toISOString();
-
-      await store.createGroceryHandoff({
-        id,
-        mode,
-        provider_id: providerId,
-        provider_name: providerName,
-        hub_id: hubId,
-        title,
-        item_count: ingredients.length,
-        estimated_grocery_usd: Math.round(Number(estimatedGroceryUsd || 0)),
-        affiliate_est_usd: affiliateEstUsd,
-        idp_mode: idpMode,
-        checkout_url: checkoutUrl,
-        created_at: now,
-      });
-
-      return sendJson(res, 201, {
-        handoff: {
-          id,
-          providerId,
-          providerName,
-          hubId,
-          itemCount: ingredients.length,
-          estimatedGroceryUsd: Math.round(Number(estimatedGroceryUsd || 0)),
-          affiliateEstUsd,
-          idpMode,
-          idpEndpoint,
-          idpPayload,
-          checkoutUrl,
-          createdAt: now,
-        },
-      });
     }
 
     // 9. Host Bookings (closed-loop synced into Partner Dispatch)
