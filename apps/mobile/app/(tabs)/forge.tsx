@@ -18,7 +18,6 @@ import {
   FORGE_HARDWARE,
   formatHubExactPrice,
   formatHubPrice,
-  forgeSavingsUsd,
   getKitTier,
   getScaledKitComponents,
   KITCHEN_EQUIPMENT,
@@ -42,8 +41,6 @@ import {
 import {
   ForgeProductCard,
   PriceTag,
-  ProductBadge,
-  TrustStrip,
 } from '@/src/components/ForgeCommerce';
 import { useAppState } from '@/src/state/AppStateContext';
 import { BRAND_FONTS, IS_ANDROID, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
@@ -405,7 +402,7 @@ export default function ForgeStorefrontScreen() {
               <VaGradientScrim fromOpacity={0.05} midOpacity={0.4} toOpacity={0.92} />
               <View style={{ position: 'absolute', left: 16, right: 16, bottom: 16, gap: 6 }}>
                 <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: t.accentOnForest }}>
-                  New · Prep Station
+                  Forge · Prep Station
                 </Text>
                 <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 27, lineHeight: 30, color: t.textOnForest }}>
                   The edge Ghanaian{'\n'}cooking deserves.
@@ -425,7 +422,7 @@ export default function ForgeStorefrontScreen() {
                 </Text>
               </View>
               <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13, color: t.textOnForestMuted }}>
-                Product details and availability are subject to confirmation. No reservation counts are published.
+                Founding Batch #001 preview. Product details and availability are subject to confirmation. Live checkout and reservations are not available.
               </Text>
             </AdaptiveCard>
 
@@ -495,7 +492,7 @@ export default function ForgeStorefrontScreen() {
             {(filter === 'All' || filter === 'Bundle' || filter === 'Prep') && (
               <View style={{ gap: 12 }}>
                 <Text accessibilityRole="header" style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: t.textPrimary }}>
-                  Bundle &amp; save
+                  Cookware bundles
                 </Text>
 
                 <AdaptiveCard padding="none" style={{ overflow: 'hidden' }}>
@@ -504,19 +501,17 @@ export default function ForgeStorefrontScreen() {
                     <Image source={resolveDishImage(board.image)} style={{ width: '50%', height: 125 }} resizeMode="cover" />
                   </View>
                   <View style={{ padding: 14, gap: 8 }}>
-                    <ProductBadge label={`Save ${formatHubPrice(36, hub)}`} />
                     <Text style={{ fontFamily: BRAND_FONTS.displaySemiBold, fontSize: 17, color: t.textPrimary }}>
                       The Prep Station Duo
                     </Text>
                     <PriceTag
                       amountUsd={knife.fullPriceUsd + board.fullPriceUsd - 36}
-                      compareAtUsd={knife.fullPriceUsd + board.fullPriceUsd}
                       hub={hub}
                       size={18}
                     />
                     <AdaptiveButton
                       fullWidth
-                      label={`Reserve duo · ${formatHubPrice(knife.depositUsd + board.depositUsd, hub)} deposit`}
+                      label={`Add duo to bag · ${formatHubPrice(knife.depositUsd + board.depositUsd, hub)} deposit`}
                       iconName="bag-add-outline"
                       onPress={() =>
                         addToCart({
@@ -543,28 +538,21 @@ export default function ForgeStorefrontScreen() {
                   <AdaptiveCard forest padding="none" style={{ overflow: 'hidden' }}>
                     <Image source={resolveDishImage(suite.image)} style={{ width: '100%', height: 145 }} resizeMode="cover" />
                     <View style={{ padding: 14, gap: 6 }}>
-                      <ProductBadge label={suite.badge || 'Founder'} />
                       <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: t.textOnForest }}>
                         {suite.name}
                       </Text>
                       <PriceTag
                         amountUsd={suite.fullPriceUsd}
-                        compareAtUsd={suite.compareAtUsd}
                         hub={hub}
                         size={20}
                         color={t.textOnForest}
-                        mutedColor={t.textOnForestMuted}
                       />
-                      <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13, color: t.accentOnForest }}>
-                        You save {formatHubPrice(forgeSavingsUsd(suite), hub)}
-                      </Text>
                     </View>
                   </AdaptiveCard>
                 </Pressable>
               </View>
             )}
 
-            <TrustStrip hub={hub} />
           </View>
         )}
 

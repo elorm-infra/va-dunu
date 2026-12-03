@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -16,7 +16,10 @@ import {
   PRODUCT_BY_ID,
   RECIPE_BY_ID,
   verifyQrBatchCode,
-  type QrBatchRecord,
+  createLidScan,
+  lidCode,
+  lidScanMessage,
+  type LidScanState,
 } from '@va-dunu/core';
 import {
   AdaptiveButton,
@@ -26,130 +29,40 @@ import {
 } from '@/src/components/NativePrimitives';
 import { BRAND_FONTS, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
 
-const LOCAL_LID_BATCHES: QrBatchRecord[] = [
-  {
-    code: 'VD-JLF-2604',
-    product_id: 'KIT-JOLLOF',
-    recipe_id: 'VD-009',
-    default_guests: 6,
-    origin_trace: 'Volta shallots, plum tomato reduction & aged Golden Sella basmati',
-    packed_at_hub: 'Pantry-stable sealed pouch · Ready for 45-min cook',
-    fresh_date: 'Best through Aug 2027',
-    heat_profile: 'House Medium Scotch Bonnet',
-  },
-  {
-    code: 'VD-WKY-2611',
-    product_id: 'KIT-WAAKYE',
-    recipe_id: 'VD-010',
-    default_guests: 6,
-    origin_trace: 'Northern Ghana sun-dried sorghum leaves, black-eyed peas & roasted cassava gari',
-    packed_at_hub: 'Pantry-ready box · Ready for 50-min cook',
-    fresh_date: 'Best through Nov 2027',
-    heat_profile: 'House Medium + Mahogany Shito jar',
-  },
-  {
-    code: 'VD-CHX-2619',
-    product_id: 'KIT-CHICHINGA',
-    recipe_id: 'VD-031',
-    default_guests: 8,
-    origin_trace: 'Tamale roasted groundnut suya crust, smoked hwentia & ruby hibiscus concentrate',
-    packed_at_hub: 'Fire kit sealed · Ready for 30-min live grill',
-    fresh_date: 'Best through Jun 2027',
-    heat_profile: 'Smoky Peanut-Ginger Medium',
-  },
-  {
-    code: 'VD-BNK-2608',
-    product_id: 'KIT-BANKU',
-    recipe_id: 'VD-015',
-    default_guests: 4,
-    origin_trace: 'House-blended 2:1 fermented corn-cassava flour & coastal kpakpo herb paste',
-    packed_at_hub: 'Pantry-ready box · Saves 3 days of fermentation',
-    fresh_date: 'Best through Sep 2027',
-    heat_profile: 'Coastal Aromatic Mild-Medium',
-  },
-  {
-    code: 'VD-RDR-2614',
-    product_id: 'KIT-REDRED',
-    recipe_id: 'VD-012',
-    default_guests: 6,
-    origin_trace: 'Single-origin Volta Zomi red palm oil, quick-cook cowpeas & toasted gari',
-    packed_at_hub: '100% plant-based · Ready for 35-min cook',
-    fresh_date: 'Best through Oct 2027',
-    heat_profile: 'Warm Savory Mild',
-  },
-  {
-    code: 'VD-SUP-2622',
-    product_id: 'KIT-SOUPS',
-    recipe_id: 'VD-022',
-    default_guests: 6,
-    origin_trace: 'Single-origin Ghanaian palm nut cream, stone-milled roasted groundnut paste & whole prekese pods',
-    packed_at_hub: 'Double-pot pantry box · No palm fruit pounding needed',
-    fresh_date: 'Best through Dec 2027',
-    heat_profile: 'Rich Aromatic Mild + Scotch Bonnet Sachet',
-  },
-];
-
-function extractCodeFromQrPayload(raw: string): string {
-  const cleaned = raw.trim().toUpperCase();
-  const match = cleaned.match(/VD-[A-Z]{3}-\d{4}/);
-  return match ? match[0] : cleaned;
-}
-
 export default function ScanBoxKitScreen() {
   const router = useRouter();
   const t = useVaDunuTheme();
   const [permission, requestPermission] = useCameraPermissions();
   const [torchOn, setTorchOn] = useState(false);
   const [manualCode, setManualCode] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [verifiedBatch, setVerifiedBatch] = useState<QrBatchRecord | null>(null);
+  const [scan, setScan] = useState<LidScanState>({ status: 'idle' });
+  const scanner = useMemo(() => createLidScan(verifyQrBatchCode, setScan), []);
   const [scanLocked, setScanLocked] = useState(false);
+  const cameraArmed = useRef(true);
+  const verifiedBatch = scan.status === 'verified' ? scan.batch : undefined;
+  const loading = scan.status === 'checking';
 
-  const resolveBatchCode = useCallback(async (rawInput: string) => {
-    const code = extractCodeFromQrPayload(rawInput);
-    if (!code) return;
-    setLoading(true);
-    setErrorMsg(null);
+  const pauseCameraScanning = useCallback(() => {
+    cameraArmed.current = false;
     setScanLocked(true);
-
-    try {
-      const serverBatch = await verifyQrBatchCode(code);
-      if (serverBatch) {
-        triggerHaptic('success');
-        setVerifiedBatch(serverBatch);
-        return;
-      }
-
-      const localMatch = LOCAL_LID_BATCHES.find((b) => b.code === code);
-      if (localMatch) {
-        triggerHaptic('success');
-        setVerifiedBatch({ ...localMatch, verifiedByServer: false });
-      } else {
-        triggerHaptic('medium');
-        setErrorMsg(
-          `Code "${code}" was not found in Va Dunu Batch Registry. Try a sample lid code below.`
-        );
-        setScanLocked(false);
-      }
-    } finally {
-      setLoading(false);
-    }
   }, []);
 
-  const handleBarcodeScanned = useCallback(
-    (result: BarcodeScanningResult) => {
-      if (scanLocked || loading || !result?.data) return;
-      void resolveBatchCode(result.data);
-    },
-    [loading, resolveBatchCode, scanLocked]
-  );
+  const resolveBatchCode = useCallback((rawInput: string) => {
+    pauseCameraScanning();
+    void scanner.submit(rawInput);
+  }, [pauseCameraScanning, scanner]);
 
+  const handleBarcodeScanned = useCallback((result: BarcodeScanningResult) => {
+    if (!cameraArmed.current || !result?.data) return;
+    pauseCameraScanning();
+    setManualCode(lidCode(result.data, true) || '');
+    void scanner.submit(result.data, true);
+  }, [pauseCameraScanning, scanner]);
+
+  useEffect(() => () => scanner.cancel(), [scanner]);
   useEffect(() => {
-    return () => {
-      setTorchOn(false);
-    };
-  }, []);
+    if (scan.status === 'verified') triggerHaptic('success');
+  }, [scan]);
 
   const matchedRecipe = verifiedBatch ? RECIPE_BY_ID[verifiedBatch.recipe_id] : undefined;
   const matchedProduct = verifiedBatch ? PRODUCT_BY_ID[verifiedBatch.product_id] : undefined;
@@ -164,7 +77,7 @@ export default function ScanBoxKitScreen() {
           title: 'Scan Box Kit',
           headerRight: () => (
             <Pressable
-              onPress={() => router.back()}
+              onPress={() => { scanner.cancel(); router.back(); }}
               hitSlop={10}
               style={{ paddingHorizontal: 8, paddingVertical: 4 }}
             >
@@ -294,8 +207,8 @@ export default function ScanBoxKitScreen() {
                 }}
               >
                 {isWeb
-                  ? 'Point your phone camera at any Va Dunu meal kit lid to verify batch freshness and open step-by-step timers automatically, or try a sample lid below.'
-                  : 'Point directly at the QR code stamped inside your Va Dunu Box Kit lid to verify batch provenance and load timed express steps.'}
+                  ? 'Enter your printed lid code below to check the Va Dunu batch registry.'
+                  : 'Point at the QR code printed inside your Va Dunu Box Kit lid, or enter the code below.'}
               </Text>
               {!isWeb && (
                 <AdaptiveButton
@@ -309,30 +222,12 @@ export default function ScanBoxKitScreen() {
           )}
         </View>
 
-        {loading && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 }}>
-            <ActivityIndicator color={t.accent} />
-            <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 14, color: t.textOnForest }}>
-              Verifying batch lid against Va Dunu registry...
-            </Text>
-          </View>
-        )}
-
-        {errorMsg && (
-          <View
-            style={{
-              backgroundColor: t.accentSoft,
-              borderColor: t.accentOnForest,
-              borderWidth: 1,
-              borderRadius: t.cardRadius,
-              padding: 14,
-            }}
-          >
-            <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13.5, color: t.textOnForest }}>
-              {errorMsg}
-            </Text>
-          </View>
-        )}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 }}>
+          {loading && <ActivityIndicator color={t.accent} />}
+          <Text accessibilityLiveRegion="polite" style={{ flex: 1, fontFamily: BRAND_FONTS.bodyMedium, fontSize: 14, color: t.textOnForest }}>
+            {lidScanMessage(scan)}
+          </Text>
+        </View>
 
         {/* Verified Provenance Result */}
         {verifiedBatch && matchedRecipe && (
@@ -355,7 +250,7 @@ export default function ScanBoxKitScreen() {
                     color: t.fresh,
                   }}
                 >
-                  {verifiedBatch.verifiedByServer ? 'AUTHENTIC BATCH VERIFIED' : 'VERIFIED BATCH LID'}
+                  BATCH VERIFIED
                 </Text>
               </View>
               <Text
@@ -448,15 +343,7 @@ export default function ScanBoxKitScreen() {
                   />
                 )}
               </View>
-              <AdaptiveButton
-                label="Scan Another Lid"
-                variant="ghost"
-                fullWidth
-                onPress={() => {
-                  setVerifiedBatch(null);
-                  setScanLocked(false);
-                }}
-              />
+
             </View>
           </AdaptiveCard>
         )}
@@ -484,8 +371,12 @@ export default function ScanBoxKitScreen() {
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <TextInput
               value={manualCode}
-              onChangeText={setManualCode}
-              placeholder="e.g. VD-JLF-2604"
+              onChangeText={(value) => {
+                pauseCameraScanning();
+                scanner.reset();
+                setManualCode(value);
+              }}
+              placeholder="VD-ABC-1234"
               placeholderTextColor={t.textOnForestMuted}
               autoCapitalize="characters"
               autoCorrect={false}
@@ -513,86 +404,19 @@ export default function ScanBoxKitScreen() {
           </View>
         </View>
 
-        {/* Quick Tap Sample Lid Codes */}
-        <View style={{ gap: 10 }}>
-          <Text
-            style={{
-              fontFamily: BRAND_FONTS.bodyBold,
-              fontSize: 12,
-              letterSpacing: 0.7,
-              color: t.textOnForestMuted,
-              textTransform: 'uppercase',
+        {(scanLocked || manualCode) && (
+          <AdaptiveButton
+            label={isWeb ? 'Clear Lid Code' : 'Scan Another Lid'}
+            variant="ghost"
+            fullWidth
+            onPress={() => {
+              scanner.reset();
+              setManualCode('');
+              cameraArmed.current = true;
+              setScanLocked(false);
             }}
-          >
-            Test Verified Box Kit Lids
-          </Text>
-          <View style={{ gap: 8 }}>
-            {LOCAL_LID_BATCHES.map((batch) => {
-              const prod = PRODUCT_BY_ID[batch.product_id];
-              const active = verifiedBatch?.code === batch.code;
-              return (
-                <Pressable
-                  key={batch.code}
-                  onPress={() => void resolveBatchCode(batch.code)}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    paddingHorizontal: 14,
-                    paddingVertical: 12,
-                    borderRadius: t.cardRadius,
-                    backgroundColor: active ? t.accentSoft : t.bgForestElevated,
-                    borderWidth: 1,
-                    borderColor: active ? t.accent : t.borderOnForest,
-                  }}
-                >
-                  <View style={{ flex: 1, paddingRight: 12 }}>
-                    <Text
-                      style={{
-                        fontFamily: BRAND_FONTS.bodySemiBold,
-                        fontSize: 14.5,
-                        color: t.textOnForest,
-                      }}
-                    >
-                      {prod?.name || batch.product_id}
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      style={{
-                        fontFamily: BRAND_FONTS.bodyRegular,
-                        fontSize: 12.5,
-                        color: t.textOnForestMuted,
-                      }}
-                    >
-                      {batch.packed_at_hub}
-                    </Text>
-                  </View>
-                  <View
-                    style={{
-                      paddingHorizontal: 10,
-                      paddingVertical: 5,
-                      borderRadius: 999,
-                      backgroundColor: 'rgba(6, 16, 13, 0.5)',
-                    }}
-                  >
-                    <Text
-                      style={[
-                        sharedNativeStyles.tabular,
-                        {
-                          fontFamily: BRAND_FONTS.bodyBold,
-                          fontSize: 12,
-                          color: t.textOnForest,
-                        },
-                      ]}
-                    >
-                      {batch.code}
-                    </Text>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
+          />
+        )}
       </ScrollView>
     </>
   );

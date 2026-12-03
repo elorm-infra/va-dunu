@@ -16,8 +16,9 @@ const DISPATCH_STAGES = [
   'Dispatched',
 ];
 
-function sendJson(res, statusCode, payload) {
+function sendJson(res, statusCode, payload, headers = {}) {
   res.writeHead(statusCode, {
+    ...headers,
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, OPTIONS',
@@ -151,6 +152,9 @@ export async function handleApiRequest(req, res, options = {}) {
           geminiTtsEnabled: Boolean(GEMINI_API_KEY),
         });
       }
+      if (req.method === 'GET' && (pathname === '/api/batches' || pathname.startsWith('/api/batches/'))) {
+        return sendJson(res, 503, { status: 'unavailable' }, { 'Cache-Control': 'no-store' });
+      }
       return sendJson(res, 503, { error: 'Prototype API unavailable. Live commerce has not been enabled.', code: 'COMMERCE_DISABLED' });
     }
 
@@ -175,19 +179,23 @@ export async function handleApiRequest(req, res, options = {}) {
       });
     }
 
-    // 2. Meal Kit QR Batch Provenance Verification
+    // These routes are reachable only in the local demo; seeded rows are not registry evidence.
     if (req.method === 'GET' && pathname === '/api/batches') {
       const rows = await store.listQrBatches();
-      return sendJson(res, 200, { batches: rows });
+      return sendJson(res, 200, { batches: rows, demoMode: true, verifiedByServer: false }, { 'Cache-Control': 'no-store' });
     }
 
     if (req.method === 'GET' && pathname.startsWith('/api/batches/')) {
-      const code = decodeURIComponent(pathname.replace('/api/batches/', '')).trim().toUpperCase();
+      const code = decodeURIComponent(pathname.slice('/api/batches/'.length)).trim().toUpperCase();
+      const noStore = { 'Cache-Control': 'no-store' };
+      if (!/^VD-[A-Z]{3}-\d{4}$/.test(code)) return sendJson(res, 400, { status: 'invalid' }, noStore);
       const row = await store.getQrBatch(code);
-      if (!row) {
-        return sendJson(res, 404, { error: `Batch code ${code} not found in Va Dunu registry.` });
-      }
-      return sendJson(res, 200, { batch: row, verifiedByServer: true });
+      return sendJson(res, row ? 200 : 404, {
+        code,
+        status: 'demo',
+        demoMode: true,
+        verifiedByServer: false,
+      }, noStore);
     }
 
     // 3. Va Dunu Forge Cookware Pre-Order Batches & Serial Reservations

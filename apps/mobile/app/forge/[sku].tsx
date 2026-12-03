@@ -16,10 +16,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Line, Path, Rect } from 'react-native-svg';
 import {
-  FORGE_FREE_SHIPPING_THRESHOLD_USD,
   FORGE_HARDWARE,
   forgePieceBySku,
-  forgeSavingsUsd,
   formatHubPrice,
   submitForgePreorder,
   type ForgeReservationResult,
@@ -36,8 +34,6 @@ import {
   Disclosure,
   ForgeProductCard,
   PriceTag,
-  ProductBadge,
-  TrustStrip,
 } from '@/src/components/ForgeCommerce';
 import { useAppState } from '@/src/state/AppStateContext';
 import { BRAND_FONTS, IS_ANDROID, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
@@ -78,8 +74,6 @@ export default function ForgeProductDetailScreen() {
 
   const unitUsd = plan === 'full' ? piece.fullPriceUsd : piece.depositUsd;
   const lineTotalUsd = unitUsd * qty;
-  const qualifiesFreeShip = piece.fullPriceUsd * qty >= FORGE_FREE_SHIPPING_THRESHOLD_USD;
-  const savings = forgeSavingsUsd(piece);
   const activeFinishObj = piece.finishes.find((f) => f.name === finish) || piece.finishes[0];
   const pairedPieces = piece.pairsWith
     .map((id) => forgePieceBySku(id))
@@ -173,12 +167,6 @@ export default function ForgeProductDetailScreen() {
             ))}
           </ScrollView>
 
-          {piece.badge && piece.badge !== 'Bestseller' ? (
-            <View style={{ position: 'absolute', top: 14, left: 16 }}>
-              <ProductBadge label={piece.badge} tone={piece.category === 'Bundle' ? 'forest' : 'accent'} />
-            </View>
-          ) : null}
-
           {piece.gallery.length > 1 ? (
             <View
               style={{
@@ -214,14 +202,14 @@ export default function ForgeProductDetailScreen() {
         </View>
 
         <View style={{ width: '100%', maxWidth: MAX_CONTENT_WIDTH, padding: 16, gap: 18 }}>
-          {/* Title, rating & pricing */}
+          {/* Title & pricing */}
           <View style={{ gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12, letterSpacing: 0.7, color: t.accent }}>
                 {piece.code} · {piece.category.toUpperCase()}
               </Text>
               <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 12, color: t.fresh }}>
-                {piece.shipWindow}
+                Planned: {piece.shipWindow}
               </Text>
             </View>
 
@@ -229,17 +217,12 @@ export default function ForgeProductDetailScreen() {
               {piece.name}
             </Text>
 
-
             <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 2 }}>
               <PriceTag
                 amountUsd={piece.fullPriceUsd}
-                compareAtUsd={piece.compareAtUsd}
                 hub={hub}
                 size={24}
               />
-              {savings > 0 ? (
-                <ProductBadge label={`Save ${formatHubPrice(savings, hub)}`} tone="forest" />
-              ) : null}
             </View>
 
             <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 14.5, lineHeight: 21, color: t.textMuted }}>
@@ -257,7 +240,7 @@ export default function ForgeProductDetailScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Ionicons name="sparkles-outline" size={14} color={t.freshOnForest} />
               <Text style={{ flex: 1, fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12, color: t.textOnForestMuted }}>
-                Availability and product specifications are subject to confirmation.
+                Founding Batch #001 preview. Availability and product specifications are subject to confirmation. No payments or reservations are collected.
               </Text>
             </View>
           </AdaptiveCard>
@@ -331,8 +314,8 @@ export default function ForgeProductDetailScreen() {
               />
               <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12, color: t.textMuted }}>
                 {plan === 'deposit'
-                  ? `Pay ${formatHubPrice(piece.depositUsd, hub)} now to lock your Batch #001 serial. Remaining ${formatHubPrice(piece.fullPriceUsd - piece.depositUsd, hub)} due before dispatch.`
-                  : 'Priority dispatch queue + Founder bonus included at zero extra charge.'}
+                  ? `Deposit option: ${formatHubPrice(piece.depositUsd, hub)}. Remaining ${formatHubPrice(piece.fullPriceUsd - piece.depositUsd, hub)} would be due before dispatch.`
+                  : 'Full preorder option. Nothing is charged in preview.'}
               </Text>
             </View>
 
@@ -348,11 +331,7 @@ export default function ForgeProductDetailScreen() {
             >
               <View>
                 <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 14, color: t.textPrimary }}>Quantity</Text>
-                <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12, color: qualifiesFreeShip ? t.fresh : t.textMuted }}>
-                  {qualifiesFreeShip
-                    ? 'Qualifies for free tracked delivery'
-                    : `Add ${formatHubPrice(FORGE_FREE_SHIPPING_THRESHOLD_USD - piece.fullPriceUsd * qty, hub)} for free shipping`}
-                </Text>
+
               </View>
               <View
                 style={{
@@ -406,7 +385,7 @@ export default function ForgeProductDetailScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Ionicons name="ribbon-outline" size={16} color={t.accent} />
                 <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13.5, color: t.accent }}>
-                  Lock a numbered serial certificate right now
+                  Preview a founding-batch reservation
                 </Text>
               </View>
               <Ionicons name={showSerialForm ? 'chevron-up' : 'chevron-down'} size={16} color={t.accent} />
@@ -435,7 +414,7 @@ export default function ForgeProductDetailScreen() {
               ) : (
                 <View style={{ gap: 8 }}>
                   <TextInput
-                    placeholder="Email for serial certificate (you@domain.com)"
+                    placeholder="Email for reservation preview"
                     placeholderTextColor={t.textMuted}
                     keyboardType="email-address"
                     autoCapitalize="none"
@@ -457,7 +436,7 @@ export default function ForgeProductDetailScreen() {
                     variant="forest"
                     fullWidth
                     disabled={submitting || !email.includes('@')}
-                    label={submitting ? 'Issuing serial...' : `Issue Serial Certificate (${formatHubPrice(unitUsd, hub)})`}
+                    label={submitting ? 'Checking availability…' : `Preview Reservation (${formatHubPrice(unitUsd, hub)})`}
                     onPress={() => void handleReserveSerial()}
                     iconName="shield-checkmark-outline"
                   />
@@ -545,12 +524,10 @@ export default function ForgeProductDetailScreen() {
                 {piece.care}
               </Text>
               <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13.5, color: t.fresh }}>
-                {piece.warranty}
+                Proposed warranty: {piece.warranty}
               </Text>
             </Disclosure>
           </View>
-
-          <TrustStrip hub={hub} />
 
           {/* Pairs well with */}
           {pairedPieces.length > 0 ? (

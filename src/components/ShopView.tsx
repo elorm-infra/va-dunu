@@ -118,7 +118,7 @@ export function ShopView({
   return (
     <main className="page-top-offset">
       <div className="container" style={{ paddingBottom: '5rem' }}>
-        <header style={{ marginBottom: '1.75rem' }}>
+        {activeTab !== 'forge' && <header style={{ marginBottom: '1.75rem' }}>
           <h1 className="section-heading" style={{ fontSize: 'clamp(2.15rem, 4vw, 3.35rem)' }}>
             Meal kits, pantry bases &amp; Va Dunu Forge
           </h1>
@@ -127,10 +127,10 @@ export function ShopView({
             additions across Table, Gathering, and Feast sizes. Ships from {hub.name} (
             {hub.leadTimeLabel}, free above {formatHubPrice(hub.freeShippingUsd, hub)}).
           </p>
-        </header>
+        </header>}
 
         {/* STOREFRONT LEAD TAB NAVIGATION (MEAL KITS FIRST) */}
-        <div className="tab-strip" role="tablist" aria-label="Storefront sections">
+        <div className={`tab-strip${activeTab === 'forge' ? ' forge-shop-tabs' : ''}`} role="tablist" aria-label="Storefront sections">
           <button
             type="button"
             role="tab"
@@ -138,7 +138,10 @@ export function ShopView({
             className={`tab-item ${activeTab === 'kits' ? 'active' : ''}`}
             onClick={() => setActiveTab('kits')}
           >
-            Meal Kits ({MEAL_KITS.length})
+            {activeTab === 'forge' ? (<>
+              <span className="forge-tab-long">Meal Kits ({MEAL_KITS.length})</span>
+              <span className="forge-tab-short">Meal kits</span>
+            </>) : <>Meal Kits ({MEAL_KITS.length})</>}
           </button>
           <button
             type="button"
@@ -147,7 +150,10 @@ export function ShopView({
             className={`tab-item ${activeTab === 'bundle' ? 'active' : ''}`}
             onClick={() => setActiveTab('bundle')}
           >
-            Build a 3-Box Bundle · Save {THREE_BOX_BUNDLE_DISCOUNT_PCT}%
+            {activeTab === 'forge' ? (<>
+              <span className="forge-tab-long">Build a 3-Box Bundle · Save {THREE_BOX_BUNDLE_DISCOUNT_PCT}%</span>
+              <span className="forge-tab-short">3-box bundle</span>
+            </>) : <>Build a 3-Box Bundle · Save {THREE_BOX_BUNDLE_DISCOUNT_PCT}%</>}
           </button>
           <button
             type="button"
@@ -156,16 +162,25 @@ export function ShopView({
             className={`tab-item ${activeTab === 'pantry' ? 'active' : ''}`}
             onClick={() => setActiveTab('pantry')}
           >
-            Pantry Bases ({PANTRY_BASES.length})
+            {activeTab === 'forge' ? (<>
+              <span className="forge-tab-long">Pantry Bases ({PANTRY_BASES.length})</span>
+              <span className="forge-tab-short">Pantry</span>
+            </>) : <>Pantry Bases ({PANTRY_BASES.length})</>}
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'forge'}
             className={`tab-item ${activeTab === 'forge' ? 'active' : ''}`}
-            onClick={() => setActiveTab('forge')}
+            onClick={() => {
+              setActiveTab('forge');
+              if (initialForgeSku) window.location.hash = '#/shop/forge';
+            }}
           >
-            Va Dunu Forge Cookware
+            {activeTab === 'forge' ? (<>
+              <span className="forge-tab-long">Va Dunu Forge Cookware</span>
+              <span className="forge-tab-short">Forge</span>
+            </>) : <>Va Dunu Forge Cookware</>}
           </button>
         </div>
 
@@ -586,7 +601,7 @@ export function ShopView({
             TAB 4: VA DUNU FORGE ARCHITECTURAL COOKWARE
             ================================================================ */}
         {activeTab === 'forge' && (
-          <ForgePreorderShowcase hub={hub} initialSku={initialForgeSku} onAddToCart={onAddToCart} />
+          <ForgePreorderShowcase initialSku={initialForgeSku} />
         )}
       </div>
     </main>
