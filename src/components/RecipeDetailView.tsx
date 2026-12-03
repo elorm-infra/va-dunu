@@ -1,3 +1,4 @@
+import './VoltaMagazine.css';
 import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
@@ -169,7 +170,7 @@ export function RecipeDetailView({
   };
 
   return (
-    <main className="page-top-offset">
+    <main className={`page-top-offset${recipe.id === 'VD-026' ? ' volta-recipe-spread' : ''}`}>
       <div className="container" style={{ paddingBottom: '5rem' }}>
         <div style={{ marginBottom: '1.5rem' }}>
           <button type="button" className="btn-secondary" onClick={onBack}>
@@ -582,6 +583,7 @@ export function RecipeDetailView({
                     return (
                       <div
                         key={prod.id}
+                        className="recipe-recommended-row"
                         style={{
                           display: 'flex',
                           justifyContent: 'space-between',
@@ -597,7 +599,7 @@ export function RecipeDetailView({
                             {prod.category} concept
                           </div>
                         </div>
-                        <div style={{ display: 'flex', gap: '0.45rem', flexShrink: 0 }}>
+                        <div className="recipe-recommended-actions" style={{ display: 'flex', gap: '0.45rem', flexShrink: 0 }}>
                           {isKit && onSelectKit && (
                             <button
                               type="button"
@@ -655,40 +657,48 @@ export function RecipeDetailView({
             </p>
 
             <ol className="method-list">
-              {activeSteps.map((step, idx) => (
-                <li key={step.title} className="method-step">
-                  <div className="step-header">
-                    <h3 className="step-title">
-                      {idx + 1}. {step.title}
-                    </h3>
-                    {step.timerMinutes && (
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        style={{ height: '34px', padding: '0 0.8rem' }}
-                        onClick={() =>
-                          onStartTimer(
-                            step.timerLabel || step.title,
-                            recipe.title,
-                            step.timerMinutes!
-                          )
-                        }
-                      >
-                        <Timer size={14} />
-                        Start {step.timerMinutes} min timer
-                      </button>
-                    )}
-                  </div>
-                  <p className="prose" style={{ margin: 0 }}>
-                    {step.instruction}
-                  </p>
-                  {step.checkpoint && (
-                    <div className="step-checkpoint">
-                      <strong>Sensory checkpoint:</strong> {step.checkpoint}
+              {activeSteps.map((step, idx) => {
+                const featureNote = recipe.id === 'VD-026' && !isKitMode && step.timerLabel === 'Simmer okra until bright and drawing';
+                return (
+                  <li key={step.title} className={`method-step${featureNote ? ' volta-note-step' : ''}`}>
+                    <div className="step-header">
+                      <h3 className="step-title">
+                        {idx + 1}. {step.title}
+                      </h3>
+                      {step.timerMinutes && (
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          style={{ height: '34px', padding: '0 0.8rem' }}
+                          onClick={() =>
+                            onStartTimer(
+                              step.timerLabel || step.title,
+                              recipe.title,
+                              step.timerMinutes!
+                            )
+                          }
+                        >
+                          <Timer size={14} />
+                          Start {step.timerMinutes} min timer
+                        </button>
+                      )}
                     </div>
-                  )}
-                </li>
-              ))}
+                    <p className="prose" style={{ margin: 0 }}>
+                      {step.instruction}
+                    </p>
+                    {step.checkpoint && (featureNote ? (
+                      <aside className="volta-recipe-note" aria-label="Cook’s margin note">
+                        <span>The Ghana Table / Cook’s note</span>
+                        <p>{step.checkpoint}</p>
+                      </aside>
+                    ) : (
+                      <div className="step-checkpoint">
+                        <strong>Sensory checkpoint:</strong> {step.checkpoint}
+                      </div>
+                    ))}
+                  </li>
+                );
+              })}
             </ol>
 
             {/* Overall Success Checkpoints */}

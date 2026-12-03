@@ -31,6 +31,7 @@ import { formatMinutesReadable } from '../utils/formatters';
 import { QUICK_PANTRY_TOKENS, scoreRecipesByPantry } from '../utils/orchestrator';
 import type { AppSection } from './SiteHeader';
 import { RollingNumber } from './MotionPrimitives';
+import { VoltaMagazine } from './VoltaMagazine';
 
 interface HomeViewProps {
   hub: GlobalHub;
@@ -249,6 +250,8 @@ export function HomeView({
           </div>
         </div>
       </section>
+
+      <VoltaMagazine />
 
       {/* Pillar 2 Showcase: Meal Kits, Pantry Bases & Heirloom Cookware */}
       <section className="section" aria-labelledby="kits-showcase-heading">

@@ -1,0 +1,194 @@
+.volta-issue {
+  background: var(--bg-paper);
+  color: var(--text-primary);
+}
+
+.volta-issue-masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  border-block: 1px solid var(--border-strong);
+  padding-block: var(--space-sm);
+}
+
+.volta-issue-masthead p { margin: 0; }
+.volta-issue-masthead p:first-child {
+  font: 700 clamp(1.6rem, 3.8vw, 3rem) / 1.05 Georgia, serif;
+  letter-spacing: -.045em;
+}
+.volta-issue-masthead p:last-child,
+.volta-issue-kicker {
+  color: var(--brand-clay);
+  font-size: var(--text-sm);
+  font-weight: 750;
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+
+.volta-issue-cover {
+  display: grid;
+  grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
+  align-items: stretch;
+  gap: clamp(var(--space-lg), 4vw, 4rem);
+  padding-block: var(--space-xl);
+}
+
+.volta-issue-copy {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  min-inline-size: 0;
+  gap: var(--space-md);
+  padding-block: var(--space-sm);
+}
+
+.volta-issue-copy h2,
+.volta-issue-copy p,
+.volta-issue-figure { margin: 0; }
+
+.volta-issue-copy h2 {
+  font: 700 clamp(2.35rem, 5.6vw, 5.5rem) / .97 Georgia, serif;
+  letter-spacing: -.055em;
+  overflow-wrap: break-word;
+}
+
+.volta-issue-dek { max-inline-size: 35ch; }
+.volta-issue-cook { min-block-size: var(--min-tap-height); white-space: normal; }
+.volta-issue-welcome { color: var(--text-muted); font-size: var(--text-sm); }
+.volta-issue-welcome button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-block-size: var(--min-tap-height);
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+  padding: 0;
+  cursor: pointer;
+}
+
+.volta-issue-figure {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-inline-size: 0;
+}
+.volta-issue-image {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-forest);
+  min-block-size: 15rem;
+  isolation: isolate;
+  container-type: inline-size;
+}
+.volta-issue-image img {
+  display: block;
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: 52% 60%;
+}
+.volta-issue-image::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, var(--scrim-dark) 0%, transparent 55%);
+}
+.volta-issue-image > span {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: .04em;
+  inset-inline-start: -.055em;
+  color: var(--text-on-forest);
+  font: 800 35cqi / .8 var(--font-display);
+  letter-spacing: -.085em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.volta-issue-figure figcaption {
+  display: flex;
+  gap: var(--space-md);
+  align-items: center;
+  padding-block-start: var(--space-sm);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.volta-issue-figure .ghana-boundary-inset { flex: none; inline-size: 26px; block-size: 36px; }
+.volta-issue-figure .atlas-volta-outline { fill: var(--bg-interactive); stroke: var(--text-muted); }
+.volta-issue-figure .atlas-volta-outline.is-volta { fill: var(--accent); }
+
+.volta-issue-index {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block: 1px solid var(--border-strong);
+}
+.volta-issue-index a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-block-size: var(--min-tap-height);
+  padding: var(--space-md);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+.volta-issue-index a + a { border-inline-start: 1px solid var(--border-subtle); }
+.volta-issue-index a > span:first-child {
+  font: 700 1.65rem / 1 Georgia, serif;
+  color: var(--brand-clay);
+}
+.volta-issue-index strong { display: block; color: var(--text-primary); }
+.volta-issue-index a:hover strong { text-decoration: underline; }
+
+.volta-recipe-note {
+  margin-block-start: var(--space-md);
+  padding: var(--space-md);
+  border-inline-start: 2px solid var(--brand-clay);
+  background: var(--bg-paper);
+  color: var(--text-primary);
+}
+.volta-recipe-note span {
+  display: block;
+  margin-block-end: var(--space-xs);
+  color: var(--brand-clay);
+  font-size: var(--text-sm);
+  font-weight: 750;
+  letter-spacing: .045em;
+}
+.volta-recipe-note p {
+  margin: 0;
+  font: 600 clamp(1.1rem, 2.2vw, 1.45rem) / 1.25 Georgia, serif;
+}
+
+@media (min-width: 1100px) {
+  .volta-note-step {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    gap: var(--space-sm) var(--space-xl);
+    align-items: start;
+  }
+  .volta-note-step .step-header { grid-column: 1 / -1; }
+  .volta-note-step .volta-recipe-note { margin: 0; }
+}
+
+@media (max-width: 720px) {
+  .volta-issue-cover,
+  .volta-issue-index { grid-template-columns: minmax(0, 1fr); }
+  .volta-issue-cover { gap: var(--space-md); }
+  .volta-issue-copy { padding-block: 0; }
+  .volta-issue-image { min-block-size: 0; aspect-ratio: 4 / 3; }
+  .volta-issue-index a + a { border-inline-start: 0; border-block-start: 1px solid var(--border-subtle); }
+}
+
+@media (max-width: 640px) {
+  .volta-recipe-spread .recipe-workbench > div { min-inline-size: 0; }
+  .volta-recipe-spread :is(.recipe-recommended-row, .recipe-recommended-actions) { flex-wrap: wrap; }
+  .volta-recipe-spread .ingredient-main { flex-wrap: wrap; gap: var(--space-xs) var(--space-sm); }
+}
