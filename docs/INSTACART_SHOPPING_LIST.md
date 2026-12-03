@@ -20,10 +20,20 @@ the entire local list usable rather than returning a guessed or empty basket.
 
 1. Verify access to Instacart Developer Platform and obtain approval for a narrow
    development test. Neither development access nor a hosted flow was verified here.
-2. Review an authenticated, rate-limited endpoint for the documented [development host][contract].
-   Keep any credential server-side, allow no caller-supplied endpoint or redirects, and
-   avoid provider writes on page load or refresh. Reuse unexpired links only for the same
-   authorized list.
+2. Review and mount the unregistered development handler only on a dedicated protected
+   qualification deployment. It refuses calls unless explicitly enabled as development,
+   with an exact private HTTPS origin and independent authentication and budget adapters.
+   Use a dedicated tester audience and allowlist; do not accept client identity headers or
+   reuse Hosting admission/roles. Authenticate with a server-verified session or bearer
+   token and require the exact same-page Origin. Supply an atomic multi-instance budget with
+   short timeouts: at most 3 attempts per verified tester and 12 globally per rolling minute.
+   Consume both scopes atomically and fail closed if the budget is unavailable. Bound incoming
+   body reads at the deployment edge before handing the request to the module. Instance-local
+   throttles are not an entitlement check or a distributed budget. Keep the scoped development credential
+   server-side. The transport pins the documented [development host][contract] and rejects
+   redirects and unexpected response locations. Do not mount the handler on any public site.
+   Link reuse is scoped to the same verified tester and immutable synthetic fixture inside a
+   warm process; no live receipts, provider traffic or keys were used to verify the handler.
 3. Use synthetic lists for Party Jollof, Light Soup and a third dish in one authorized market.
    Check product matching, unavailable items and substitutions, retained manual lines, link
    expiry, and return to Va Dunu. Do not submit an order or payment.
