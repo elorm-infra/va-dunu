@@ -1,0 +1,166 @@
+.shop-edit, .kit-edit {
+  --shop-headline: clamp(2.15rem, 4.6vw, 4.4rem);
+}
+.shop-edit, .kit-edit .container, .kit-edit-contents {
+  display: grid;
+  gap: var(--space-xl);
+}
+.kit-edit .container { padding-block-end: 5rem; }
+.shop-edit-hero, .kit-edit-hero {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--bg-forest);
+  color: var(--text-on-forest);
+}
+.shop-edit-hero > div, .kit-edit-hero > div {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--space-md);
+  padding: clamp(var(--space-lg), 4.5vw, 4rem);
+}
+.shop-edit-hero :is(h1,p), .kit-edit-hero :is(h1,p) { margin: 0; }
+.shop-edit-hero h1, .kit-edit-hero h1 {
+  font: 750 var(--shop-headline) / 1.03 var(--font-display);
+  letter-spacing: -0.035em;
+}
+.shop-edit-hero p, .kit-edit-hero p { max-inline-size: 50ch; color: var(--text-on-forest-muted); }
+.shop-edit-eyebrow { font-size: var(--text-sm); font-weight: 750; letter-spacing: .045em; }
+.shop-edit-feature-link { min-block-size: var(--min-tap-height); white-space: normal; }
+.shop-edit-hero figure, .kit-edit-hero figure {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-inline-size: 0;
+  margin: 0;
+  background: var(--bg-forest-elevated);
+}
+.shop-edit-hero img, .kit-edit-hero img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  max-block-size: 360px;
+  object-fit: cover;
+}
+.shop-edit-hero figcaption, .kit-edit-hero figcaption {
+  padding: var(--space-sm) var(--space-md);
+  color: var(--text-on-forest-muted);
+  font-size: var(--text-sm);
+}
+.shop-edit-shelf-head { display: grid; gap: var(--space-sm); }
+.shop-edit-shelf-head :is(h2,p), .shop-edit-card :is(h3,p) { margin: 0; }
+.shop-edit-shelf-head h2, .kit-edit-layout h2 { font: 700 var(--text-heading) / 1.12 var(--font-display); }
+.shop-edit-filters, .kit-edit-list-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+.shop-edit-filters button {
+  min-block-size: var(--min-tap-height);
+  white-space: normal;
+}
+.shop-edit-filters button[aria-pressed='true'] {
+  border-color: var(--border-strong);
+  background: var(--bg-interactive);
+  color: var(--text-primary);
+  font-weight: 750;
+}
+.shop-edit-shelf { display: grid; gap: var(--space-lg); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.shop-edit-card {
+  display: grid;
+  align-content: start;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-paper);
+}
+.shop-edit-card img { display: block; inline-size: 100%; aspect-ratio: 16 / 8; object-fit: cover; }
+.shop-edit-card > div { display: grid; gap: var(--space-sm); padding: var(--space-lg); }
+.shop-edit-card h3 { font: 700 1.25rem / 1.15 var(--font-display); }
+.shop-edit-card p { color: var(--text-muted); font-size: var(--text-sm); }
+.shop-edit-card a {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--space-sm);
+  min-block-size: var(--min-tap-height);
+  color: var(--text-primary);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.kit-edit-back { justify-self: start; min-block-size: var(--min-tap-height); }
+.kit-edit-layout { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.2fr); gap: var(--space-xl); align-items: start; }
+.kit-edit-options, .kit-edit-contents > * {
+  display: grid;
+  gap: var(--space-md);
+  min-inline-size: 0;
+  padding: clamp(var(--space-lg), 3vw, var(--space-xl));
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-paper);
+}
+.kit-edit-layout :is(h2,p) { margin: 0; }
+.kit-edit-options fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.kit-edit-options legend, .kit-edit-heat { font-weight: 700; }
+.kit-edit-sizes, .kit-edit-heat { display: grid; gap: var(--space-sm); }
+.kit-edit-sizes { margin-block-start: var(--space-sm); }
+.kit-edit-sizes label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-block-size: var(--min-tap-height);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding-inline: var(--space-md);
+  cursor: pointer;
+}
+.kit-edit-sizes label:has(:checked) { background: var(--surface-tinted); border-color: var(--border-strong); }
+.kit-edit-sizes small { color: var(--text-muted); font-size: var(--text-sm); }
+.kit-edit-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-sm);
+  padding-block: var(--space-sm);
+  color: var(--text-muted);
+  border-block: 1px solid var(--border-subtle);
+}
+.kit-edit-price strong { font-size: 1.4rem; color: var(--text-primary); }
+.kit-edit-layout :is(.btn-primary,.btn-secondary,.select-control) { min-block-size: var(--min-tap-height); white-space: normal; }
+.kit-edit-text-action {
+  min-block-size: var(--min-tap-height);
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  text-decoration: underline;
+  font: inherit;
+  cursor: pointer;
+}
+.kit-edit-contents ul { margin: 0; padding: 0; list-style: none; }
+.kit-edit-contents li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding-block: var(--space-sm);
+  border-block-start: 1px solid var(--border-subtle);
+}
+.kit-edit-contents li > div { display: grid; }
+.kit-edit-contents li span { color: var(--text-muted); font-size: var(--text-sm); }
+.kit-edit-allergens p { color: var(--text-muted); }
+@media (max-width: 850px) {
+  .shop-edit-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .shop-edit-hero, .kit-edit-hero, .kit-edit-layout { grid-template-columns: minmax(0, 1fr); }
+  .shop-edit-hero img, .kit-edit-hero img { block-size: auto; aspect-ratio: 16 / 8; }
+  .shop-edit-hero > div, .kit-edit-hero > div { gap: var(--space-sm); }
+  .shop-edit-shelf { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
+}
+
+.shop-edit-tabs {
+  flex-wrap: wrap;
+  gap: 0 var(--space-lg);
+  margin-block-end: var(--space-lg);
+}
+
+.shop-edit-tabs .tab-item { min-block-size: var(--min-tap-height); }
+.kit-edit-sizes input { accent-color: var(--accent); }
