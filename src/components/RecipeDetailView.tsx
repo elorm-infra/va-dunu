@@ -36,6 +36,8 @@ interface RecipeDetailViewProps {
   hub: GlobalHub;
   initialGuests?: number;
   initialPrepMode?: 'scratch' | 'kit';
+  resumeCook?: { step: number; guests: number; onResume: () => void };
+  dishComplete?: boolean;
   onBack: () => void;
   onSelectRecipe: (id: string) => void;
   onLaunchCookMode: (
@@ -60,6 +62,8 @@ export function RecipeDetailView({
   hub,
   initialGuests,
   initialPrepMode,
+  resumeCook,
+  dishComplete,
   onBack,
   onSelectRecipe,
   onLaunchCookMode,
@@ -222,6 +226,13 @@ export function RecipeDetailView({
               {recipe.promise}
             </p>
 
+            {dishComplete && <p className="meta-line" role="status">Dish complete. You can add a note in your cook log below.</p>}
+            {resumeCook && (
+              <div aria-label="Saved cook progress" style={{ marginBottom: '0.85rem' }}>
+                <p className="meta-line">Saved here · Step {resumeCook.step} · {resumeCook.guests} {resumeCook.guests === 1 ? 'guest' : 'guests'}</p>
+                <button type="button" className="btn-secondary" onClick={resumeCook.onResume}>Resume saved cook</button>
+              </div>
+            )}
             {/* Primary Action Row */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.7rem', alignItems: 'center' }}>
               <button

@@ -56,6 +56,15 @@ jobs:
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
         run: node --test scripts/web-recovery-browser.test.mjs
+      - name: Browser qualification — cooking progress and timers
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+        run: |
+          node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4181 --strictPort >/tmp/va-dunu-cook-preview.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do curl -fsS http://127.0.0.1:4181/ >/dev/null && break; sleep 0.5; done
+          node --test scripts/cook-mode-browser.test.mjs
       - name: Browser qualification — native and web marketplace
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs

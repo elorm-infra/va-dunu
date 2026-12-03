@@ -25,12 +25,13 @@ import type {
   CartItem,
   CookLogEntry,
   GlobalHubId,
-  KitchenTimer,
   Recipe,
   ShoppingItem,
 } from './types/cookbook';
 import { configureVoiceEngine, loadVoiceManifest, playTimerChime } from './utils/formatters';
 import { launchFlyToBag, runViewTransition } from './utils/motion';
+import { COOK_PROGRESS_KEY, COOK_TIMERS_KEY, cookSessionKey, readCookProgress, type CookProgress } from './utils/cookSessions';
+import { makeWebTimer, readWebTimers, resetWebTimer, tickWebTimer, toggleWebTimer } from './utils/cookTimers';
 import { parseWebRoute, webAppRoot, type WebRoute } from './utils/routes';
 
 const webAudioBase = `${(import.meta.env.BASE_URL || './').replace(/\/$/, '')}/audio`;
@@ -119,7 +120,10 @@ export function App() {
   const [cookLogs, setCookLogs] = useState<Record<string, CookLogEntry>>(() =>
     loadJSON<Record<string, CookLogEntry>>('va-dunu-v2-cooklogs', {})
   );
-  const [timers, setTimers] = useState<KitchenTimer[]>([]);
+  const [timers, setTimers] = useState(() => readWebTimers(loadJSON<unknown>(COOK_TIMERS_KEY, []), Date.now()));
+  const [savedCooks, setSavedCooks] = useState(() => readCookProgress(loadJSON<unknown>(COOK_PROGRESS_KEY, [])));
+  const [completedRecipe, setCompletedRecipe] = useState<string | null>(null);
+  const previousTimers = useRef<typeof timers | null>(null);
   const [cookModeState, setCookModeState] = useState<{
     recipe: Recipe;
     guests: number;
@@ -260,23 +264,46 @@ export function App() {
     if (route.section === 'not-found') notFoundHeading.current?.focus({ preventScroll: true });
   }, [page, route]);
 
-  // Multi-timer countdown ticker
+  const hasLiveTimers = timers.some((timer) => timer.running);
   useEffect(() => {
-    if (!timers.some((t) => t.running && !t.completed)) return;
-    const interval = window.setInterval(() => {
-      setTimers((prev) =>
-        prev.map((timer) => {
-          if (!timer.running || timer.completed) return timer;
-          if (timer.remainingSeconds <= 1) {
-            playTimerChime();
-            return { ...timer, remainingSeconds: 0, running: false, completed: true };
-          }
-          return { ...timer, remainingSeconds: timer.remainingSeconds - 1 };
-        })
-      );
-    }, 1000);
-    return () => window.clearInterval(interval);
+    if (!hasLiveTimers) return;
+    const sync = () => {
+      const now = Date.now();
+      setTimers((previous) => {
+        const next = previous.map((timer) => tickWebTimer(timer, now));
+        return next.every((timer, index) => timer === previous[index]) ? previous : next;
+      });
+    };
+    sync();
+    const interval = window.setInterval(sync, 250);
+    window.addEventListener('pageshow', sync);
+    window.addEventListener('focus', sync);
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('pageshow', sync);
+      window.removeEventListener('focus', sync);
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, [hasLiveTimers]);
+
+  useEffect(() => {
+    if (timers.some(timer => timer.completed && previousTimers.current?.some(prior => prior.id === timer.id && !prior.completed))) {
+      playTimerChime();
+    }
+    const old = previousTimers.current;
+    previousTimers.current = timers;
+    if (!old || old.length !== timers.length || timers.some((timer, index) =>
+      old[index]?.id !== timer.id || old[index]?.deadlineAt !== timer.deadlineAt ||
+      old[index]?.remainingSeconds !== timer.remainingSeconds || old[index]?.running !== timer.running ||
+      old[index]?.completed !== timer.completed)) {
+      try { localStorage.setItem(COOK_TIMERS_KEY, JSON.stringify(timers)); } catch { /* Local storage may be unavailable. */ }
+    }
   }, [timers]);
+
+  useEffect(() => {
+    try { localStorage.setItem(COOK_PROGRESS_KEY, JSON.stringify(savedCooks)); } catch { /* Local storage may be unavailable. */ }
+  }, [savedCooks]);
 
   const pushPage = useCallback((hash: string, launch: RouteLaunch = {}) => {
     const { pathname, search } = window.location;
@@ -342,22 +369,47 @@ export function App() {
     runViewTransition(() => pushPage('#/dinner', { dinner: { recipeId, guests, mode } }));
   }, [pushPage]);
 
-  const handleStartTimer = useCallback((label: string, recipeTitle: string, minutes: number) => {
-    const totalSeconds = Math.max(60, Math.round(minutes * 60));
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    setTimers((prev) => [
-      ...prev,
-      {
-        id,
-        label,
-        recipeTitle,
-        totalSeconds,
-        remainingSeconds: totalSeconds,
-        running: true,
-        completed: false,
-      },
-    ]);
+  const handleStartTimer = useCallback((label: string, recipeTitle: string, minutes: number, timerId?: string) => {
+    if (!Number.isFinite(minutes) || minutes <= 0) return;
+    const totalSeconds = Math.max(1, Math.round(minutes * 60));
+    const now = Date.now();
+    const id = timerId ?? `${now}-${Math.random().toString(36).slice(2, 9)}`;
+    const timer = makeWebTimer(id, label, recipeTitle, totalSeconds, now);
+    setTimers((previous) => {
+      const existing = previous.find(entry => entry.id === id);
+      if (existing?.running) return previous;
+      if (existing) return previous.map(entry => entry.id === id ? timer : entry);
+      // Reclaim finished entries only; never silently evict a running timer.
+      const retained = previous.length < 64 ? previous : previous.filter(entry => !entry.completed);
+      return retained.length < 64 ? [...retained, timer] : previous;
+    });
   }, []);
+
+  const toggleTimer = useCallback((id: string) => {
+    const now = Date.now();
+    setTimers(previous => previous.map(timer => timer.id === id ? toggleWebTimer(timer, now) : timer));
+  }, []);
+
+  const resetTimer = useCallback((id: string) => {
+    setTimers(previous => previous.map(timer => timer.id === id ? resetWebTimer(timer) : timer));
+  }, []);
+
+  const currentSession = cookModeState && { ...cookModeState, recipeId: cookModeState.recipe.id };
+  const currentCookKey = currentSession ? cookSessionKey(currentSession) : null;
+  const currentProgress = currentCookKey ? savedCooks.find(cook => cookSessionKey(cook) === currentCookKey) : null;
+  const saveCookProgress = (stepIndex: number, checkedIndices: number[]) => {
+    if (!currentSession || !currentCookKey) return;
+    const { recipeId, guests, prepMode, unitSystem } = currentSession;
+    const entry: CookProgress = { recipeId, guests, prepMode, unitSystem, stepIndex, checkedIndices, savedAt: Date.now() };
+    setSavedCooks((previous) => [entry, ...previous.filter(cook => cookSessionKey(cook) !== currentCookKey)].slice(0, 12));
+  };
+  const completeCook = () => {
+    if (!currentSession || !currentCookKey) return;
+    setSavedCooks(previous => previous.filter(cook => cookSessionKey(cook) !== currentCookKey));
+    setTimers(previous => previous.filter(timer => !timer.id.startsWith(currentCookKey + ':step:')));
+    setCompletedRecipe(currentSession.recipeId);
+    setCookModeState(null);
+  };
 
   const handleAddToCart = useCallback((item: Omit<CartItem, 'id'>) => {
     const activeTrigger =
@@ -386,6 +438,7 @@ export function App() {
   }, []);
 
   const activeRecipe = route.section === 'recipe' ? RECIPE_BY_ID[route.recipeId] : undefined;
+  const resumableCook = activeRecipe && savedCooks.find(cook => cook.recipeId === activeRecipe.id);
   const activeKitProduct = route.section === 'kit' ? PRODUCT_BY_ID[route.kitId] : undefined;
   const launchedGuests = page.launch.recipe?.guests;
   const launchedPrepMode = page.launch.recipe?.mode;
@@ -456,9 +509,19 @@ export function App() {
           onSelectKit={openKit}
           onOpenForgeShop={openForgeInShop}
           onAddToDinnerClock={addRecipeToDinnerClock}
-          onLaunchCookMode={(recipe, guests, unitSystem, prepMode) =>
-            setCookModeState({ recipe, guests, unitSystem, prepMode })
-          }
+          onLaunchCookMode={(recipe, guests, unitSystem, prepMode) => {
+            setCompletedRecipe(null);
+            setCookModeState({ recipe, guests, unitSystem, prepMode });
+          }}
+          resumeCook={resumableCook && {
+            step: resumableCook.stepIndex + 1, guests: resumableCook.guests,
+            onResume: () => {
+              setCompletedRecipe(null);
+              setCookModeState({ recipe: activeRecipe, guests: resumableCook.guests,
+                prepMode: resumableCook.prepMode, unitSystem: resumableCook.unitSystem });
+            },
+          }}
+          dishComplete={completedRecipe === activeRecipe.id}
           onStartTimer={handleStartTimer}
           onAddItemsToMarket={handleAddItemsToMarket}
           onAddToCart={handleAddToCart}
@@ -595,18 +658,8 @@ export function App() {
       <KitchenDock
         hub={activeHub}
         timers={timers}
-        onToggleTimer={(id) =>
-          setTimers((prev) => prev.map((t) => (t.id === id ? { ...t, running: !t.running } : t)))
-        }
-        onResetTimer={(id) =>
-          setTimers((prev) =>
-            prev.map((t) =>
-              t.id === id
-                ? { ...t, remainingSeconds: t.totalSeconds, running: false, completed: false }
-                : t
-            )
-          )
-        }
+        onToggleTimer={toggleTimer}
+        onResetTimer={resetTimer}
         onRemoveTimer={(id) => setTimers((prev) => prev.filter((t) => t.id !== id))}
         drawerOpen={drawerOpen}
         activeDrawerTab={drawerTab}
@@ -639,13 +692,25 @@ export function App() {
         onOrderGroceries={setGroceryRequest}
       />
 
-      {cookModeState && (
+      {cookModeState && currentCookKey && (
         <CookModeOverlay
+          key={currentCookKey}
+          sessionKey={currentCookKey}
+          stepIndex={currentProgress?.stepIndex ?? 0}
+          checkedIndices={currentProgress?.checkedIndices ?? []}
+          onProgressChange={saveCookProgress}
+          timers={timers}
+          onToggleTimer={toggleTimer}
+          onResetTimer={resetTimer}
+          onComplete={completeCook}
           recipe={cookModeState.recipe}
           guests={cookModeState.guests}
           unitSystem={cookModeState.unitSystem}
           prepMode={cookModeState.prepMode}
-          onStartTimer={handleStartTimer}
+          onStartTimer={(timerId, label, minutes) => {
+            saveCookProgress(currentProgress?.stepIndex ?? 0, currentProgress?.checkedIndices ?? []);
+            handleStartTimer(label, cookModeState.recipe.title, minutes, timerId);
+          }}
           onClose={() => setCookModeState(null)}
         />
       )}

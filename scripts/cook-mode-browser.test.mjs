@@ -11,10 +11,9 @@ test('390px guided cook: step first, keyboard modal, rescue, checklist, timer an
   assert.equal(origin.hostname, '127.0.0.1');
   const require = createRequire(import.meta.url);
   const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-  const browser = await chromium.launch({
-    executablePath: process.env.VA_DUNU_CHROMIUM,
-    args: ['--no-sandbox', '--disable-dev-shm-usage'],
-  });
+  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
+    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
+    : { channel: 'chrome', headless: true });
   try {
     const page = await browser.newPage({
       viewport: { width: 390, height: 844 },
@@ -133,6 +132,95 @@ test('390px guided cook: step first, keyboard modal, rescue, checklist, timer an
     assert.equal(await focused(opener), true);
     assert.equal(await page.getByText('My cook log', { exact: true }).count(), 1, 'completion leaves the recipe and cook log available');
     console.log(JSON.stringify({ viewport: [390, 844], openingInstruction: visibleAtLoad }));
+  } finally {
+    await browser.close();
+  }
+});
+
+test('cook step, checklist and one wall-clock timer recover after background and reload', { timeout: 60000 }, async () => {
+  const origin = new URL(process.env.VA_DUNU_COOK_TEST_ORIGIN || 'http://127.0.0.1:4181/');
+  assert.equal(origin.hostname, '127.0.0.1');
+  assert.equal(origin.protocol, 'http:');
+  const require = createRequire(import.meta.url);
+  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
+  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
+    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
+    : { channel: 'chrome', headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true,
+      hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' });
+    const writes = [];
+    await page.route('**/*', (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (request.method() !== 'GET') writes.push(request.method() + ' ' + url.pathname);
+      if (url.origin !== origin.origin) return route.abort();
+      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Public preview' } });
+      return route.continue();
+    });
+    // Change the tab's observed wall time without waiting real minutes or touching OS time.
+    await page.addInitScript(() => {
+      const originalNow = Date.now.bind(Date);
+      Date.now = () => originalNow() + Number(sessionStorage.getItem('cook-test-clock-offset') || 0);
+    });
+    const shiftClock = (delta) => page.evaluate((ms) => {
+      const key = 'cook-test-clock-offset';
+      sessionStorage.setItem(key, String(Number(sessionStorage.getItem(key) || 0) + ms));
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, delta);
+    await page.goto(origin.href + '#/recipe/VD-009');
+    await page.getByRole('button', { name: 'Cook step-by-step', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    const checklist = dialog.getByText('Ingredients checklist', { exact: true });
+    await checklist.click();
+    await dialog.getByRole('checkbox').first().check();
+    const next = dialog.getByRole('button', { name: 'Next step', exact: true });
+    const timer = dialog.getByRole('button', { name: 'Start timer', exact: true });
+    while (!(await timer.count())) {
+      assert.equal(await next.count(), 1, 'the test recipe has a timed step');
+      await next.click();
+    }
+    const stepOnTimer = await dialog.locator('.cook-step-index').innerText();
+    const countdown = dialog.getByLabel('Step countdown timer').locator('text');
+    const initial = await countdown.textContent();
+    const seconds = (value) => value.split(':').reduce((sum, part) => 60 * sum + Number(part), 0);
+    await timer.click();
+    await dialog.getByRole('button', { name: 'Pause timer' }).waitFor();
+    const storedTimers = () => page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-web-cook-timers-v1') || '[]'));
+    assert.equal((await storedTimers()).length, 1);
+    await dialog.getByRole('button', { name: 'Exit cook mode' }).click();
+    const dock = page.getByLabel('Active kitchen timers');
+    await dock.waitFor();
+    assert.equal(await dock.locator('.timer-card').count(), 1);
+    await shiftClock(2 * 60 * 1000);
+    await page.reload();
+    const resume = page.getByRole('button', { name: 'Resume saved cook' });
+    await resume.click();
+    assert.equal(await dialog.locator('.cook-step-index').innerText(), stepOnTimer);
+    assert(seconds(await countdown.textContent()) <= seconds(initial) - 119);
+    await checklist.click();
+    assert.equal(await dialog.getByRole('checkbox').first().isChecked(), true);
+
+    await dialog.getByRole('button', { name: 'Pause timer' }).click();
+    const paused = await countdown.textContent();
+    await shiftClock(2 * 60 * 1000);
+    await page.reload();
+    await resume.click();
+    assert.equal(await countdown.textContent(), paused);
+    await dialog.getByRole('button', { name: 'Resume timer' }).click();
+    await shiftClock(24 * 60 * 60 * 1000);
+    await page.reload();
+    await resume.click();
+    assert.equal(seconds(await countdown.textContent()), 0);
+    assert.equal((await storedTimers()).filter(t => t.completed).length, 1);
+    while (await next.count()) await next.click();
+    await dialog.getByRole('button', { name: 'Complete dish' }).click();
+    await page.getByRole('status').filter({ hasText: 'Dish complete' }).waitFor();
+    assert.equal(await resume.count(), 0);
+    assert.equal((await storedTimers()).length, 0);
+    assert.deepEqual(writes, [], 'progress and timer actions stay local');
+    await page.reload();
+    assert.equal(await resume.count(), 0);
   } finally {
     await browser.close();
   }
