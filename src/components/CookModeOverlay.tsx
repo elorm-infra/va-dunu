@@ -13,7 +13,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import type { Recipe } from '../types/cookbook';
+import type { KitchenTimer, Recipe } from '../types/cookbook';
 import {
   configureVoiceEngine,
   formatScaledAmount,
@@ -21,7 +21,6 @@ import {
   getNaturalWebVoices,
   getVoiceEngineStatus,
   loadVoiceManifest,
-  playTimerChime,
   speakPronunciation,
   speakRecipeStep,
   stopSpeech,
@@ -37,7 +36,15 @@ interface CookModeOverlayProps {
   guests: number;
   unitSystem: 'us' | 'metric';
   prepMode: 'scratch' | 'kit';
-  onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
+  sessionKey: string;
+  stepIndex: number;
+  checkedIndices: number[];
+  onProgressChange: (stepIndex: number, checkedIndices: number[]) => void;
+  timers: KitchenTimer[];
+  onStartTimer: (timerId: string, label: string, minutes: number) => void;
+  onToggleTimer: (timerId: string) => void;
+  onResetTimer: (timerId: string) => void;
+  onComplete: () => void;
   onClose: () => void;
 }
 
@@ -57,7 +64,15 @@ export function CookModeOverlay({
   guests,
   unitSystem,
   prepMode,
+  sessionKey,
+  stepIndex,
+  checkedIndices,
+  onProgressChange,
+  timers,
   onStartTimer,
+  onToggleTimer,
+  onResetTimer,
+  onComplete,
   onClose,
 }: CookModeOverlayProps) {
   const recipe = useMemo(() => recipeForTable(baseRecipe, guests, unitSystem), [baseRecipe, guests, unitSystem]);
@@ -65,9 +80,9 @@ export function CookModeOverlay({
   const steps = isKit && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
   const scale = guests / recipe.baseServings;
 
-  const [stepIdx, setStepIdx] = useState(0);
+  const stepIdx = Math.max(0, Math.min(steps.length - 1, stepIndex));
   const [stepDirection, setStepDirection] = useState<'next' | 'prev'>('next');
-  const [checkedItems, setCheckedItems] = useState<Record<number, boolean>>({});
+  const checkedItems = useMemo(() => new Set(checkedIndices), [checkedIndices]);
   const [wakeActive, setWakeActive] = useState(false);
   const [voiceAuto, setVoiceAuto] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -115,10 +130,12 @@ export function CookModeOverlay({
 
   const goToStep = useCallback(
     (delta: number) => {
+      const nextIndex = Math.max(0, Math.min(steps.length - 1, stepIdx + delta));
+      if (nextIndex === stepIdx) return;
       setStepDirection(delta >= 0 ? 'next' : 'prev');
-      setStepIdx((i) => Math.max(0, Math.min(steps.length - 1, i + delta)));
+      onProgressChange(nextIndex, checkedIndices);
     },
-    [steps.length]
+    [checkedIndices, onProgressChange, stepIdx, steps.length]
   );
 
   function handleDialogKeys(event: ReactKeyboardEvent<HTMLDialogElement>) {
@@ -170,8 +187,13 @@ export function CookModeOverlay({
   // Embedded circular SVG step timer
   const currentStep = steps[stepIdx] || steps[0];
   const stepTimerTotal = (currentStep.timerMinutes || 0) * 60;
-  const [localTimerSec, setLocalTimerSec] = useState<number>(stepTimerTotal);
-  const [localTimerRunning, setLocalTimerRunning] = useState<boolean>(false);
+  const stepTimerId = `${sessionKey}:step:${stepIdx}`;
+  const stepTimer = timers.find((timer) => timer.id === stepTimerId);
+  const stepTimerSec = stepTimer?.remainingSeconds ?? stepTimerTotal;
+  const stepTimerRunning = Boolean(stepTimer?.running);
+  const canResumeStepTimer = Boolean(stepTimer && !stepTimer.completed);
+  const stepTimerMinutes = currentStep.timerMinutes;
+  const stepTimerLabel = currentStep.timerLabel || currentStep.title;
 
   // Sensory calibration gauge
   const sensoryGauge = currentStep.sensoryGuide && SENSORY_GUIDES[currentStep.sensoryGuide];
@@ -182,37 +204,14 @@ export function CookModeOverlay({
 
   const progressPct = ((stepIdx + 1) / steps.length) * 100;
 
-  useEffect(() => {
-    setLocalTimerSec((currentStep.timerMinutes || 0) * 60);
-    setLocalTimerRunning(false);
-  }, [stepIdx, currentStep.timerMinutes]);
-
-  useEffect(() => {
-    if (!localTimerRunning || localTimerSec <= 0) return;
-    const id = window.setInterval(() => {
-      setLocalTimerSec((prev) => {
-        if (prev <= 1) {
-          setLocalTimerRunning(false);
-          playTimerChime();
-          speakPronunciation(`Timer finished for ${currentStep.title}. Check your sensory cue.`);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [localTimerRunning, localTimerSec, currentStep.title]);
-
   const handleStartStepTimer = useCallback(() => {
-    if (!currentStep.timerMinutes) return;
-    setLocalTimerSec(currentStep.timerMinutes * 60);
-    setLocalTimerRunning(true);
-    onStartTimer(
-      currentStep.timerLabel || currentStep.title,
-      recipe.title,
-      currentStep.timerMinutes
-    );
-  }, [currentStep, onStartTimer, recipe.title]);
+    if (!stepTimerMinutes || stepTimerRunning) return;
+    if (canResumeStepTimer) {
+      onToggleTimer(stepTimerId);
+    } else {
+      onStartTimer(stepTimerId, stepTimerLabel, stepTimerMinutes);
+    }
+  }, [canResumeStepTimer, onStartTimer, onToggleTimer, stepTimerId, stepTimerLabel, stepTimerMinutes, stepTimerRunning]);
 
   const executeVoiceCommand = useCallback(
     (rawCommand: string) => {
@@ -228,7 +227,9 @@ export function CookModeOverlay({
         return;
       }
       if (cmd.includes('timer') || cmd.includes('clock')) {
-        if (currentStep.timerMinutes) {
+        if (stepTimerRunning) {
+          setLastVoiceLog(`Heard "${rawCommand}" -> This step’s timer is already running.`);
+        } else if (currentStep.timerMinutes) {
           handleStartStepTimer();
           setLastVoiceLog(`Heard "${rawCommand}" -> Started ${currentStep.timerMinutes}-minute timer.`);
           speakPronunciation(`Starting ${currentStep.timerMinutes} minute timer for ${currentStep.title}.`, {
@@ -285,7 +286,7 @@ export function CookModeOverlay({
       }
       setLastVoiceLog(`Heard "${rawCommand}" -> Try "Next step", "Start timer", "Read ingredients", or "Pot rescue".`);
     },
-    [currentStep, goToStep, guests, handleStartStepTimer, isKit, recipe.id, recipe.kitMode, recipe.failureModes, recipe.ingredients, scale, stepIdx, unitSystem]
+    [currentStep, goToStep, guests, handleStartStepTimer, isKit, recipe.id, recipe.kitMode, recipe.failureModes, recipe.ingredients, scale, stepIdx, stepTimerRunning, unitSystem]
   );
 
   const voiceCommandRef = useRef(executeVoiceCommand);
@@ -403,14 +404,14 @@ export function CookModeOverlay({
   }, [voiceAuto, readStepAutomatically]);
 
   const toggleItem = (idx: number) => {
-    setCheckedItems((prev) => ({ ...prev, [idx]: !prev[idx] }));
+    onProgressChange(stepIdx, checkedItems.has(idx) ? checkedIndices.filter((item) => item !== idx) : [...checkedIndices, idx]);
   };
 
   // Circular SVG ring math
   const ringRadius = 42;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const ringProgress =
-    stepTimerTotal > 0 ? Math.max(0, Math.min(1, localTimerSec / stepTimerTotal)) : 1;
+    stepTimerTotal > 0 ? Math.max(0, Math.min(1, stepTimerSec / stepTimerTotal)) : 1;
   const ringOffset = ringCircumference * (1 - ringProgress);
 
   return (
@@ -482,11 +483,11 @@ export function CookModeOverlay({
               <div className="cook-ring-card">
                 <div
                   className={`cook-timer-ring-wrap ${
-                    localTimerSec === 0
+                    stepTimerSec === 0
                       ? 'is-complete'
-                      : localTimerRunning && localTimerSec <= 10
+                      : stepTimerRunning && stepTimerSec <= 10
                         ? 'is-urgent'
-                        : localTimerRunning
+                        : stepTimerRunning
                           ? 'is-running'
                           : ''
                   }`}
@@ -505,7 +506,7 @@ export function CookModeOverlay({
                       cy="54"
                       r={ringRadius}
                       fill="none"
-                      stroke={localTimerSec === 0 ? '#45b37c' : localTimerRunning && localTimerSec <= 10 ? '#f39a82' : '#d43e1c'}
+                      stroke={stepTimerSec === 0 ? '#45b37c' : stepTimerRunning && stepTimerSec <= 10 ? '#f39a82' : '#d43e1c'}
                       strokeWidth="6"
                       strokeLinecap="round"
                       strokeDasharray={ringCircumference}
@@ -522,7 +523,7 @@ export function CookModeOverlay({
                       fontWeight="700"
                       fontFamily="Plus Jakarta Sans, sans-serif"
                     >
-                      {formatTimerSeconds(localTimerSec)}
+                      {formatTimerSeconds(stepTimerSec)}
                     </text>
                   </svg>
                 </div>
@@ -532,15 +533,12 @@ export function CookModeOverlay({
                     type="button"
                     className="cook-action-secondary cook-timer-action"
                     onClick={() => {
-                      if (!localTimerRunning && (localTimerSec === stepTimerTotal || localTimerSec === 0)) {
-                        handleStartStepTimer();
-                      } else {
-                        setLocalTimerRunning((r) => !r);
-                      }
+                      if (stepTimerRunning) onToggleTimer(stepTimerId);
+                      else handleStartStepTimer();
                     }}
                   >
-                    {localTimerRunning ? <Pause size={14} /> : <Play size={14} />}
-                    {localTimerRunning ? 'Pause timer' : localTimerSec > 0 && localTimerSec < stepTimerTotal ? 'Resume timer' : 'Start timer'}
+                    {stepTimerRunning ? <Pause size={14} /> : <Play size={14} />}
+                    {stepTimerRunning ? 'Pause timer' : stepTimerSec > 0 && stepTimerSec < stepTimerTotal ? 'Resume timer' : 'Start timer'}
                   </button>
                   <button
                     type="button"
@@ -549,10 +547,8 @@ export function CookModeOverlay({
                       borderColor: 'var(--border-on-forest)',
                       color: 'var(--text-on-forest)',
                     }}
-                    onClick={() => {
-                      setLocalTimerRunning(false);
-                      setLocalTimerSec(stepTimerTotal);
-                    }}
+                    disabled={!stepTimer}
+                    onClick={() => onResetTimer(stepTimerId)}
                     aria-label="Reset step timer"
                   >
                     <RotateCcw size={14} />
@@ -627,11 +623,11 @@ export function CookModeOverlay({
                           <label className="cook-check-label">
                             <input
                               type="checkbox"
-                              checked={Boolean(checkedItems[idx])}
+                              checked={Boolean(checkedItems.has(idx))}
                               onChange={() => toggleItem(idx)}
                               style={{ marginTop: '0.28rem', accentColor: 'var(--accent)' }}
                             />
-                            <span className={`cook-ing-text ${checkedItems[idx] ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
+                            <span className={`cook-ing-text ${checkedItems.has(idx) ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
                               <strong style={{ color: '#f39a82' }}>{entry.tag}:</strong> {entry.label}
                             </span>
                           </label>
@@ -654,11 +650,11 @@ export function CookModeOverlay({
                             <label className="cook-check-label">
                               <input
                                 type="checkbox"
-                                checked={Boolean(checkedItems[idx])}
+                                checked={Boolean(checkedItems.has(idx))}
                                 onChange={() => toggleItem(idx)}
                                 style={{ marginTop: '0.28rem', accentColor: 'var(--accent)' }}
                               />
-                              <span className={`cook-ing-text ${checkedItems[idx] ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
+                              <span className={`cook-ing-text ${checkedItems.has(idx) ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
                                 <strong className="tabular" style={{ color: '#f39a82' }}>
                                   {qty}
                                 </strong>{' '}
@@ -820,7 +816,7 @@ export function CookModeOverlay({
               Next step <ChevronRight size={18} aria-hidden="true" />
             </button>
           ) : (
-            <button type="button" className="btn-primary" onClick={onClose}>Complete dish</button>
+            <button type="button" className="btn-primary" onClick={onComplete}>Complete dish</button>
           )}
         </nav>
       </footer>
