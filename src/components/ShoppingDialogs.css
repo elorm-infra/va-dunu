@@ -1,0 +1,78 @@
+/* The native top layer supplies background inertness; the existing classes
+   still own the Va Dunu drawer and grocery layouts. */
+dialog.va-dunu-shopping-dialog {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+dialog.va-dunu-shopping-dialog:not([open]) {
+  display: none;
+}
+
+dialog.va-dunu-shopping-dialog::backdrop {
+  background: transparent;
+}
+
+dialog.va-dunu-shopping-dialog.drawer-backdrop {
+  padding: 0;
+}
+
+body:has(dialog.va-dunu-shopping-dialog[open]) {
+  overflow: hidden;
+}
+
+.va-dunu-shopping-dialog :is(button, a.btn-primary, a.btn-secondary, .retail-pack-check, .fresh-list-item-check) {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.va-dunu-shopping-dialog :is(button, a[href], textarea):focus-visible,
+.va-dunu-shopping-dialog :is(.retail-pack-check, .fresh-list-item-check):has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.va-dunu-shopping-dialog .retail-pack-stepper {
+  min-height: 44px;
+}
+
+.va-dunu-shopping-dialog .retail-pack-step-btn {
+  flex: 0 0 44px;
+}
+
+.va-dunu-shopping-dialog .drawer-head {
+  gap: .5rem;
+}
+
+.va-dunu-shopping-dialog .drawer-head .segmented-control {
+  flex-wrap: wrap;
+}
+
+.va-dunu-fresh-panel:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+@media (max-width: 480px) {
+  .va-dunu-shopping-dialog.modal-backdrop {
+    padding: 0.65rem;
+  }
+
+  .va-dunu-shopping-dialog .modal-shell {
+    padding-inline: 0.85rem;
+  }
+
+  .va-dunu-shopping-dialog .drawer-head {
+    padding-inline: 0.85rem;
+  }
+}

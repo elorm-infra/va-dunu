@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChefHat, Clock, Flame, Globe, Package, QrCode, Search, UtensilsCrossed, X } from 'lucide-react';
 import { GLOBAL_HUBS, STORE_PRODUCTS } from '../data/commerce';
 import { FORGE_HARDWARE } from '../data/forge';
@@ -7,6 +7,7 @@ import { ALL_RECIPES } from '../data/recipes';
 import type { GlobalHub, GlobalHubId } from '../types/cookbook';
 import { DINNER_PRESETS } from '../utils/orchestrator';
 import type { AppSection } from './SiteHeader';
+import './CommandPaletteWayfinding.css';
 
 interface CommandPaletteModalProps {
   hub: GlobalHub;
@@ -37,15 +38,30 @@ export function CommandPaletteModal({
 }: CommandPaletteModalProps) {
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
-  useEffect(() => {
-    inputRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialog.showModal();
+    inputRef.current?.focus({ preventScroll: true });
+    return () => {
+      dialog.close();
+      queueMicrotask(() => {
+        if (dialog.open) return;
+        const focused = document.activeElement;
+        if (focused !== document.body && focused !== trigger && focused && !dialog.contains(focused)) return;
+        const canFocus = (element: HTMLElement | null) => element?.isConnected && element.getClientRects().length > 0;
+        if (trigger && trigger !== document.body && canFocus(trigger)) {
+          trigger.focus({ preventScroll: true });
+        } else {
+          const headerTrigger = [...document.querySelectorAll<HTMLElement>('[data-search-trigger]')].find(canFocus);
+          headerTrigger?.focus({ preventScroll: true });
+        }
+      });
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
 
   const q = query.trim().toLowerCase();
 
@@ -106,47 +122,58 @@ export function CommandPaletteModal({
   }, [q, hub.id]);
 
   return (
-    <div
-      className="modal-backdrop"
-      role="dialog"
+    <dialog
+      ref={dialogRef}
+      className="modal-backdrop command-palette-dialog"
       aria-modal="true"
       aria-label="Va Dunu command palette"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          onClose();
+          return;
+        }
+        if (event.key !== 'Tab') return;
+        const controls = [...event.currentTarget.querySelectorAll<HTMLElement>(
+          'input:not(:disabled), button:not(:disabled), a[href], select:not(:disabled), [tabindex="0"]'
+        )].filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
+        const first = controls[0];
+        const last = controls.at(-1);
+        if (event.shiftKey && document.activeElement === first && last) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last && first) {
+          event.preventDefault();
+          first.focus();
+        }
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal-shell" style={{ maxWidth: '660px', padding: 0, overflow: 'hidden' }}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.75rem',
-            padding: '1rem 1.25rem',
-            borderBottom: '1px solid var(--border-subtle)',
-          }}
-        >
+      <div className="modal-shell command-palette-shell">
+        <div className="command-palette-head">
           <Search size={18} className="text-accent" />
           <input
             ref={inputRef}
             type="search"
+            aria-label="Search recipes and previews"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Find a recipe, kit preview, Forge concept or cooking market…"
-            style={{
-              flex: 1,
-              border: 0,
-              background: 'transparent',
-              outline: 'none',
-              fontSize: 'var(--text-body)',
-              color: 'var(--text-primary)',
-            }}
+            className="command-palette-input"
           />
-          <button type="button" className="icon-control" onClick={onClose} aria-label="Close search">
+          <button type="button" className="icon-control command-palette-close" onClick={onClose} aria-label="Close search">
             <X size={16} />
           </button>
         </div>
 
-        <div style={{ maxHeight: '70vh', overflowY: 'auto', padding: '1rem 1.25rem', display: 'grid', gap: '1.25rem' }}>
+        <div className="command-palette-results">
           {/* Quick Actions */}
           {!q && (
             <div>
@@ -372,6 +399,6 @@ export function CommandPaletteModal({
           )}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

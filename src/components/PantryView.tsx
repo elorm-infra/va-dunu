@@ -8,6 +8,7 @@ import {
 } from '../data/principles';
 import { RECIPE_BY_ID } from '../data/recipes';
 import type { PantryIngredient } from '../types/cookbook';
+import './PantryView.css';
 
 interface PantryViewProps {
   onSelectRecipe: (id: string) => void;
@@ -44,7 +45,9 @@ export function PantryView({ onSelectRecipe, onOpenForgeShop }: PantryViewProps)
         item.name.toLowerCase().includes(q) ||
         item.localNames.toLowerCase().includes(q) ||
         item.description.toLowerCase().includes(q) ||
-        item.flavorProfile.toLowerCase().includes(q)
+        item.flavorProfile.toLowerCase().includes(q) ||
+        Object.values(item.substitutions).some((swap) => swap.toLowerCase().includes(q)) ||
+        item.usedInIds.some((id) => RECIPE_BY_ID[id]?.title.toLowerCase().includes(q))
       );
     });
   }, [category, query]);
@@ -80,33 +83,30 @@ export function PantryView({ onSelectRecipe, onOpenForgeShop }: PantryViewProps)
           </p>
         </header>
 
-        <div className="tab-strip" role="tablist" aria-label="Kitchen handbook sections">
+        <div className="tab-strip pantry-sections" role="group" aria-label="Kitchen handbook sections">
           <button
             type="button"
-            role="tab"
-            aria-selected={section === 'encyclopedia'}
+            aria-pressed={section === 'encyclopedia'}
             className={`tab-item ${section === 'encyclopedia' ? 'active' : ''}`}
             onClick={() => setSection('encyclopedia')}
           >
-            Ingredient encyclopedia ({PANTRY_INGREDIENTS.length})
+            Ingredients ({PANTRY_INGREDIENTS.length})
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={section === 'techniques'}
+            aria-pressed={section === 'techniques'}
             className={`tab-item ${section === 'techniques' ? 'active' : ''}`}
             onClick={() => setSection('techniques')}
           >
-            Technique handbook ({TECHNIQUE_GUIDES.length})
+            Techniques ({TECHNIQUE_GUIDES.length})
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={section === 'equipment'}
+            aria-pressed={section === 'equipment'}
             className={`tab-item ${section === 'equipment' ? 'active' : ''}`}
             onClick={() => setSection('equipment')}
           >
-            Equipment that earns its place ({KITCHEN_EQUIPMENT.length})
+            Equipment ({KITCHEN_EQUIPMENT.length})
           </button>
         </div>
 
@@ -142,6 +142,10 @@ export function PantryView({ onSelectRecipe, onOpenForgeShop }: PantryViewProps)
               </select>
             </div>
 
+            <p className="sr-only" role="status">{filteredIngredients.length} {filteredIngredients.length === 1 ? 'ingredient' : 'ingredients'} found</p>
+            {filteredIngredients.length === 0 && (
+              <p className="prose-muted">No ingredients match. Try another name, substitution, or recipe.</p>
+            )}
             <div className="recipe-index">
               {filteredIngredients.map((item) => (
                 <article
@@ -166,6 +170,15 @@ export function PantryView({ onSelectRecipe, onOpenForgeShop }: PantryViewProps)
                     {item.botanicalName ? ` · ${item.botanicalName}` : ''}
                   </div>
 
+                  <section className="pantry-swaps" aria-label={`Substitutions for ${item.name}`}>
+                    <h3>Can’t find it?</h3>
+                    <dl>
+                      <div><dt>Preferred</dt><dd>{item.substitutions.preferred}</dd></div>
+                      <div><dt>Acceptable</dt><dd>{item.substitutions.acceptable}</dd></div>
+                      <div><dt>Emergency</dt><dd>{item.substitutions.emergency}</dd></div>
+                    </dl>
+                  </section>
+
                   <p className="prose" style={{ margin: 0 }}>
                     {item.description}
                   </p>
@@ -180,28 +193,6 @@ export function PantryView({ onSelectRecipe, onOpenForgeShop }: PantryViewProps)
                     <strong>Working note:</strong> {item.workingNote}
                   </div>
 
-                  <div
-                    style={{
-                      marginTop: '0.35rem',
-                      paddingLeft: '0.9rem',
-                      borderLeft: '2px solid var(--accent)',
-                      fontSize: 'var(--text-sm)',
-                      color: 'var(--text-muted)',
-                      display: 'grid',
-                      gap: '0.25rem',
-                    }}
-                  >
-                    <div>
-                      <strong>Preferred:</strong> {item.substitutions.preferred}
-                    </div>
-                    <div>
-                      <strong>Acceptable:</strong> {item.substitutions.acceptable}
-                    </div>
-                    <div>
-                      <strong>Emergency:</strong> {item.substitutions.emergency}
-                    </div>
-                  </div>
-
                   {item.usedInIds.length > 0 && (
                     <div className="meta-line" style={{ marginTop: '0.35rem' }}>
                       Used in:{' '}
@@ -211,20 +202,7 @@ export function PantryView({ onSelectRecipe, onOpenForgeShop }: PantryViewProps)
                         return (
                           <span key={rId}>
                             {idx > 0 ? ', ' : ''}
-                            <button
-                              type="button"
-                              onClick={() => onSelectRecipe(r.id)}
-                              style={{
-                                border: 0,
-                                background: 'transparent',
-                                padding: 0,
-                                color: 'var(--accent)',
-                                textDecoration: 'underline',
-                                fontSize: 'var(--text-sm)',
-                              }}
-                            >
-                              {r.title}
-                            </button>
+                            <a className="pantry-recipe-link" href={`#/recipe/${r.id}`}>{r.title}</a>
                           </span>
                         );
                       })}

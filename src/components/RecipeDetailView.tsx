@@ -30,6 +30,7 @@ import {
 } from '../utils/formatters';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { RollingNumber } from './MotionPrimitives';
+import { PrekeseSubstitutions } from './PrekeseSubstitutions';
 
 interface RecipeDetailViewProps {
   recipe: Recipe;
@@ -486,6 +487,7 @@ export function RecipeDetailView({
                       ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
                       : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale);
                   const isSubOpen = expandedSubIdx === idx;
+                  const showPrekeseHelp = recipe.id === 'VD-023' && ing.pantryId === 'VD-I005';
                   return (
                     <li key={ing.name} className="ingredient-row">
                       <div className="ingredient-main">
@@ -515,7 +517,9 @@ export function RecipeDetailView({
 
                       {ing.prep && <div className="meta-line">{ing.prep}</div>}
 
-                      {ing.substitution && (
+                      {showPrekeseHelp && <PrekeseSubstitutions />}
+
+                      {!showPrekeseHelp && ing.substitution && (
                         <div>
                           <button
                             type="button"

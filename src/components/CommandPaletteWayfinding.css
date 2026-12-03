@@ -1,0 +1,80 @@
+.command-palette-dialog {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  overflow: hidden;
+}
+
+.command-palette-dialog:not([open]) {
+  display: none;
+}
+
+.command-palette-dialog::backdrop {
+  background: transparent;
+}
+
+.command-palette-dialog .command-palette-shell {
+  display: flex;
+  flex-direction: column;
+  max-width: 660px;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.command-palette-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.command-palette-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  font-size: var(--text-body);
+  color: var(--text-primary);
+}
+
+.command-palette-close {
+  flex: 0 0 44px;
+  min-height: 44px;
+}
+
+.command-palette-results {
+  max-height: 70dvh;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem 1.25rem;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.command-palette-results .cmd-row {
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+.command-palette-results .cmd-row > span:first-child {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 480px) {
+  .command-palette-dialog.modal-backdrop {
+    padding: 0.5rem;
+  }
+
+  .command-palette-head,
+  .command-palette-results {
+    padding-inline: 0.75rem;
+  }
+}

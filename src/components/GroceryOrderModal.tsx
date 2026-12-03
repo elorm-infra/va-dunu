@@ -18,6 +18,8 @@ import {
 } from '../data/groceryProviders';
 import { convertToRetailPack, formatRetailPackLabel } from '../data/retailPacks';
 import type { CartItem, GlobalHub } from '../types/cookbook';
+import { useModalFocus } from '../utils/useModalFocus';
+import './ShoppingDialogs.css';
 
 export interface GroceryOrderRequest {
   mode: 'recipe' | 'shopping_list';
@@ -45,6 +47,7 @@ export function GroceryOrderModal({
   onSelectKit,
   onClose,
 }: GroceryOrderModalProps) {
+  const { dialogRef, closeButtonRef, onKeyDown } = useModalFocus(true, onClose);
   const providers = useMemo(() => getProvidersForHub(hub.id), [hub.id]);
   const [providerId, setProviderId] = useState<string>(providers[0].id);
 
@@ -168,11 +171,12 @@ export function GroceryOrderModal({
   };
 
   return (
-    <div
-      className="modal-backdrop"
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
+      className="modal-backdrop va-dunu-shopping-dialog"
       aria-label="Grocery shopping list"
+      onKeyDown={onKeyDown}
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -192,7 +196,7 @@ export function GroceryOrderModal({
             </div>
           </div>
 
-          <button type="button" className="icon-control" onClick={onClose} aria-label="Close grocery shopping list">
+          <button type="button" className="icon-control" ref={closeButtonRef} onClick={onClose} aria-label="Close grocery shopping list">
             <X size={17} />
           </button>
         </div>
@@ -462,6 +466,6 @@ export function GroceryOrderModal({
           </section>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

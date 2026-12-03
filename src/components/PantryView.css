@@ -1,0 +1,51 @@
+.pantry-sections {
+  flex-wrap: wrap;
+}
+
+.pantry-sections .tab-item {
+  min-block-size: 44px;
+  white-space: normal;
+}
+
+.pantry-swaps {
+  margin-block: .25rem;
+  padding: .75rem 1rem;
+  border-inline-start: 2px solid var(--accent);
+  background: var(--surface-tinted);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+
+.pantry-swaps h3 {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.pantry-swaps dl {
+  margin: .4rem 0 0;
+  display: grid;
+  gap: .35rem;
+}
+
+.pantry-swaps dt, .pantry-swaps dd {
+  display: inline;
+  margin: 0;
+}
+
+.pantry-swaps dt {
+  font-weight: 700;
+}
+
+.pantry-swaps dt::after {
+  content: ': ';
+}
+
+.pantry-recipe-link {
+  display: inline-flex;
+  min-block-size: 44px;
+  align-items: center;
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}

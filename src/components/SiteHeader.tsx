@@ -3,6 +3,7 @@ import { Menu, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
 import { GLOBAL_HUBS } from '../data/commerce';
 import type { GlobalHubId } from '../types/cookbook';
 import { VaDunuMark } from './VaDunuMark';
+import './SiteHeaderWayfinding.css';
 
 export type AppSection = 'home' | 'dinner' | 'recipe' | 'shop' | 'kit' | 'partners' | 'atlas' | 'pantry';
 
@@ -40,6 +41,7 @@ export function SiteHeader({
 }: SiteHeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileMenuRef = useRef<HTMLButtonElement>(null);
   const navRef = useRef<HTMLElement | null>(null);
   const itemRefs = useRef<Partial<Record<AppSection, HTMLButtonElement | null>>>({});
   const [indicator, setIndicator] = useState<{ left: number; width: number; ready: boolean }>({
@@ -103,6 +105,7 @@ export function SiteHeader({
                 type="button"
                 className={`nav-link ${activeNavId === item.id ? 'active' : ''}`}
                 onClick={() => handleNav(item.id)}
+                aria-current={activeNavId === item.id ? 'page' : undefined}
               >
                 {item.label}
               </button>
@@ -122,7 +125,11 @@ export function SiteHeader({
             <button
               type="button"
               className="icon-control desktop-only-control"
-              onClick={onOpenCommandPalette}
+              onClick={(event) => {
+                event.currentTarget.focus({ preventScroll: true });
+                onOpenCommandPalette();
+              }}
+              data-search-trigger="desktop"
               aria-label="Open command search (Cmd+K)"
               title="Quick search (⌘K)"
             >
@@ -135,7 +142,7 @@ export function SiteHeader({
             </label>
             <select
               id="global-hub-select"
-              className="hub-select"
+              className="hub-select header-main-hub"
               value={hubId}
               title={GLOBAL_HUBS.find((h) => h.id === hubId)?.name}
               onChange={(e) => onChangeHub(e.target.value as GlobalHubId)}
@@ -171,6 +178,9 @@ export function SiteHeader({
             <button
               type="button"
               className="icon-control mobile-menu-btn"
+              ref={mobileMenuRef}
+              data-search-trigger="mobile"
+              aria-controls={mobileOpen ? 'primary-mobile-nav' : undefined}
               onClick={() => setMobileOpen((open) => !open)}
               aria-expanded={mobileOpen}
               aria-label="Toggle navigation menu"
@@ -182,23 +192,57 @@ export function SiteHeader({
       </header>
 
       {mobileOpen && (
-        <nav className="mobile-nav-panel" aria-label="Mobile navigation">
+        <nav
+          id="primary-mobile-nav"
+          className="mobile-nav-panel header-wayfinding-panel"
+          aria-label="Mobile navigation"
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            setMobileOpen(false);
+            mobileMenuRef.current?.focus({ preventScroll: true });
+          }}
+        >
+          <button
+            type="button"
+            className="nav-link header-mobile-search"
+            aria-haspopup="dialog"
+            onClick={() => {
+              mobileMenuRef.current?.focus({ preventScroll: true });
+              setMobileOpen(false);
+              onOpenCommandPalette();
+            }}
+          >
+            <Search size={17} aria-hidden="true" />
+            Search Va Dunu
+          </button>
           {NAV_ITEMS.map((item) => (
             <button
               key={item.id}
               type="button"
               className={`nav-link ${
-                activeSection === item.id ||
-                (item.id === 'home' && activeSection === 'recipe')
+                activeNavId === item.id
                   ? 'active'
                   : ''
               }`}
-              style={{ textAlign: 'left', paddingBlock: '0.55rem', fontSize: 'var(--text-body)' }}
+              aria-current={activeNavId === item.id ? 'page' : undefined}
               onClick={() => handleNav(item.id)}
             >
               {item.label}
             </button>
           ))}
+          <label className="header-mobile-hub">
+            <span>Market and currency</span>
+            <select
+              className="hub-select"
+              value={hubId}
+              onChange={(event) => onChangeHub(event.target.value as GlobalHubId)}
+            >
+              {GLOBAL_HUBS.map((hub) => (
+                <option key={hub.id} value={hub.id}>{hub.id.toUpperCase()} · {hub.currencyCode}</option>
+              ))}
+            </select>
+          </label>
         </nav>
       )}
     </>
