@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { dinnerRunOfShow, formatShiftedServeTime } from '../src/utils/dinnerRunOfShow.ts';
+
+const phase = (id, laneIndex, startBeforeServe, endBeforeServe, stepIndex = 0) => ({
+  id, recipeId: id, recipeTitle: id, stepIndex, stepTitle: id, instruction: '',
+  mode: 'scratch', startBeforeServe, endBeforeServe, laneIndex,
+  durationMinutes: startBeforeServe - endBeforeServe, liveFire: false,
+});
+
+test('a phase starts inclusively and leaves Now exactly at its end; elapsed is not completion', () => {
+  const first = phase('prep', 0, 30, 20);
+  const second = phase('cook', 0, 20, 0, 1);
+  const phases = [first, second];
+  assert.deepEqual(dinnerRunOfShow(phases, 1800.1), { now: [], next: [first] });
+  assert.deepEqual(dinnerRunOfShow(phases, 1800), { now: [first], next: [second] });
+  assert.deepEqual(dinnerRunOfShow(phases, 1200.1), { now: [first], next: [second] });
+  assert.deepEqual(dinnerRunOfShow(phases, 1200), { now: [second], next: [] });
+  assert.deepEqual(dinnerRunOfShow(phases, 0.1), { now: [second], next: [] });
+  assert.deepEqual(dinnerRunOfShow(phases, 0), { now: [], next: [] });
+});
+
+test('Next is the nearest T-minus start group including ties in lane order', () => {
+  const nearB = phase('near B', 2, 18, 10);
+  const far = phase('far', 3, 8, 0);
+  const live = phase('live', 0, 24, 3);
+  const nearA = phase('near A', 1, 18, 4);
+  const elapsed = phase('elapsed', 4, 35, 20);
+  const inputs = [nearB, far, live, nearA, elapsed];
+
+  assert.deepEqual(dinnerRunOfShow(inputs, 60 * 19), { now: [live], next: [nearA, nearB] });
+  assert.deepEqual(dinnerRunOfShow(inputs, 60 * 18), { now: [live, nearA, nearB], next: [far] });
+  assert.deepEqual(inputs, [nearB, far, live, nearA, elapsed], 'input order is not mutated');
+});
+
+test('invalid phase or wall-clock values cannot produce phantom steps', () => {
+  const invalid = [phase('inverted', 0, 10, 12), phase('zero', 0, 10, 10), phase('infinite', 0, Infinity, 0)];
+  assert.deepEqual(dinnerRunOfShow(invalid, 1000), { now: [], next: [] });
+  assert.deepEqual(dinnerRunOfShow([phase('valid', 0, 2, 0)], NaN), { now: [], next: [] });
+});
+
+test('serve time is deterministic and announces midnight and day rollover', () => {
+  assert.equal(formatShiftedServeTime('19:00', 5), '7:05 PM');
+  assert.equal(formatShiftedServeTime('11:55', 5), '12:00 PM');
+  assert.equal(formatShiftedServeTime('23:59', 1), '12:00 AM (next day)');
+  assert.equal(formatShiftedServeTime('23:55', 10), '12:05 AM (next day)');
+  assert.equal(formatShiftedServeTime('23:55', 1450), '12:05 AM (2 days later)');
+  assert.equal(formatShiftedServeTime('00:00', 0), '12:00 AM');
+  assert.equal(formatShiftedServeTime('24:00', 15), '7:15 PM');
+  assert.equal(formatShiftedServeTime('n/a', Infinity), '7:00 PM');
+});

@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { test } from 'node:test';
+
+const require = createRequire(import.meta.url);
+
+test('four-dish live plan shows its next step and changes the serve target only on confirmation', { timeout: 45000 }, async () => {
+  const origin = new URL(process.env.VA_DUNU_DINNER_TEST_ORIGIN || 'http://127.0.0.1:4181/');
+  assert.equal(origin.hostname, '127.0.0.1');
+  assert.equal(origin.protocol, 'http:');
+  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
+  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
+    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
+    : { channel: 'chrome', headless: true });
+  try {
+    for (const width of [320, 390]) {
+      const page = await browser.newPage({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true,
+        reducedMotion: 'reduce', serviceWorkers: 'block' });
+      page.setDefaultTimeout(8000);
+      const writes = [];
+      await page.route('**/*', route => {
+        const request = route.request();
+        const url = new URL(request.url());
+        if (request.method() !== 'GET') writes.push(request.method() + ' ' + url.pathname);
+        if (url.origin !== origin.origin) return route.abort();
+        if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
+        return route.continue();
+      });
+      await page.addInitScript(() => {
+        const now = Date.now.bind(Date);
+        Date.now = () => now() + Number(sessionStorage.getItem('dinner-test-shift') || 0);
+      });
+      await page.goto(origin.href + '#/dinner/friday-jollof-fire');
+      const main = page.getByRole('main');
+      await main.getByRole('heading', { name: 'Table lineup (4 of 4 dishes)', exact: true }).waitFor();
+      const time = main.getByLabel('Serve hot at', { exact: true });
+      await time.fill('23:55');
+      const gantt = main.getByRole('slider', { name: 'Scrub synchronized dinner timeline' });
+      assert.equal(await gantt.isEnabled(), true);
+
+      await main.getByRole('button', { name: 'Start live dinner clock', exact: true }).click();
+      const live = main.getByRole('region', { name: 'Live dinner plan', exact: true });
+      await live.waitFor();
+      for (const label of ['Now', 'Next', 'Serve']) await live.getByRole('heading', { name: label, exact: true }).waitFor();
+      assert(await gantt.isDisabled());
+      assert(await time.isDisabled());
+      await main.getByRole('button', { name: 'Pause clock', exact: true }).waitFor();
+      assert.match(await live.innerText(), /11:55 PM/);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+
+      const late = live.getByRole('button', { name: 'Running late?', exact: true });
+      await late.click();
+      await live.getByLabel('Delay serve time').selectOption({ label: '10 minutes' });
+      assert.match(await live.innerText(), /11:55 PM/);
+      assert.match(await live.innerText(), /12:05 AM \(next day\)/);
+      await live.getByRole('button', { name: 'Keep current plan', exact: true }).click();
+      assert.doesNotMatch(await live.innerText(), /12:05 AM/);
+      assert.equal(await main.getByRole('button', { name: 'Pause clock', exact: true }).count(), 1);
+
+      await late.click();
+      await live.getByLabel('Delay serve time').selectOption({ label: '10 minutes' });
+      await live.getByRole('button', { name: 'Apply delay', exact: true }).click();
+      assert.match(await live.innerText(), /12:05 AM \(next day\)/);
+      const resume = main.getByRole('button', { name: 'Resume clock', exact: true });
+      await resume.waitFor();
+      const readout = live.getByLabel('Time to planned serve');
+      const paused = await readout.textContent();
+      await page.evaluate(() => sessionStorage.setItem('dinner-test-shift', String(5 * 60 * 1000)));
+      assert.equal(await readout.textContent(), paused);
+      await resume.click();
+      await page.evaluate(() => sessionStorage.setItem('dinner-test-shift', String(24 * 60 * 60 * 1000)));
+      await main.getByText('SERVING WINDOW', { exact: true }).waitFor();
+      assert.doesNotMatch(await live.innerText(), /dinner is ready|ready to serve/i);
+      assert.deepEqual(writes, []);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
