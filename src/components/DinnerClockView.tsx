@@ -593,13 +593,24 @@ export function DinnerClockView({
           )}
 
           {plan.preparedIngredients.length > 0 && (
-            <div className="clock-callout clock-callout-prep">
-              <strong>Before starting the clock</strong>
-              <span>
-                Have {plan.preparedIngredients.join(', ')} ready on your counter. Their base prep
-                time sits outside this live countdown.
-              </span>
-            </div>
+            <fieldset
+              key={JSON.stringify([selections, guests, plan.preparedIngredients])}
+              className="clock-callout clock-callout-prep"
+              aria-describedby="dinner-prep-explanation"
+            >
+              <legend>Before starting the clock</legend>
+              <p id="dinner-prep-explanation">Have these ready. Their prep time is not included in the countdown.</p>
+              <ul className="clock-prep-list">
+                {plan.preparedIngredients.map((ingredient) => (
+                  <li key={ingredient}>
+                    <label>
+                      <input type="checkbox" />
+                      <span>{ingredient}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
           )}
         </section>
 
@@ -674,7 +685,7 @@ export function DinnerClockView({
           </div>
 
           {/* Spacious Synchronized Horizontal Multi-Track Gantt Timeline */}
-          <div className="gantt-shell">
+          <div className={runStarted ? "gantt-shell" : "gantt-shell is-planning"}>
             <div className="gantt-axis tabular">
               <span>{formatClockFromOffset(serveHour, serveMinute, -plan.totalLeadMinutes)} · Start</span>
               <span>
@@ -730,6 +741,7 @@ export function DinnerClockView({
                               animationDelay: `${laneIdx * 55 + pIdx * 35}ms`,
                             }}
                             onClick={() => setInspectedPhaseId(phase.id)}
+                            aria-label={`${phase.recipeTitle}: ${phase.stepTitle}`}
                             title={`${formatClockFromOffset(serveHour, serveMinute, -phase.startBeforeServe)} to ${formatClockFromOffset(serveHour, serveMinute, -phase.endBeforeServe)} · ${phase.recipeTitle}: ${phase.stepTitle} (${phase.durationMinutes} min)`}
                           >
                             <span className="gantt-bar-text">{phase.stepTitle}</span>
@@ -737,6 +749,23 @@ export function DinnerClockView({
                         );
                       })}
                     </div>
+                    {!runStarted && (
+                      <details className="gantt-mobile-schedule">
+                        <summary aria-label={`Step times for ${entry.recipe.title}`}>Step times <span>({lanePhases.length})</span></summary>
+                        <ol>
+                          {lanePhases.map((phase) => (
+                            <li key={phase.id}>
+                              <strong>{phase.stepTitle}</strong>
+                              <span className="tabular">
+                                {formatClockFromOffset(serveHour, serveMinute, -phase.startBeforeServe)} to{' '}
+                                {formatClockFromOffset(serveHour, serveMinute, -phase.endBeforeServe)} ·{' '}
+                                {phase.durationMinutes} min
+                              </span>
+                            </li>
+                          ))}
+                        </ol>
+                      </details>
+                    )}
                   </div>
                 );
               })}
