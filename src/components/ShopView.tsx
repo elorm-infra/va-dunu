@@ -7,12 +7,9 @@ import {
   ShoppingBag,
 } from 'lucide-react';
 import {
-  computePerPlateUsd,
   computeThreeBoxBundle,
-  formatHubExactPrice,
   formatHubPrice,
   getKitTier,
-  getScaledKitComponents,
   MEAL_KITS,
   PANTRY_BASES,
   PRODUCT_BY_ID,
@@ -20,6 +17,7 @@ import {
 import type { CartItem, GlobalHub, KitBoxSizeId } from '../types/cookbook';
 import { ForgePreorderShowcase } from './ForgePreorderShowcase';
 import type { RouteShopTab } from '../utils/routes';
+import './ShopEditorial.css';
 
 export type StoreTab = RouteShopTab;
 
@@ -31,7 +29,6 @@ interface ShopViewProps {
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onSelectKit: (kitId: string) => void;
   onLaunchMeal?: (recipeId: string, guests: number, mode: 'scratch' | 'kit') => void;
-  onOpenChefStudio?: () => void;
 }
 
 export function ShopView({
@@ -41,7 +38,6 @@ export function ShopView({
   initialForgeSku,
   onAddToCart,
   onSelectKit,
-  onOpenChefStudio,
 }: ShopViewProps) {
   const [kitFilter, setKitFilter] = useState<'all' | 'plant' | 'fast' | 'fire' | 'double'>('all');
   const [addedId, setAddedId] = useState<string | null>(null);
@@ -62,7 +58,8 @@ export function ShopView({
         return kit.kitDetails?.dietaryTags.some((t) => /vegan|plant-based/i.test(t));
       }
       if (kitFilter === 'fast') {
-        return kit.id === 'KIT-REDRED' || kit.id === 'KIT-CHICHINGA' || kit.id === 'KIT-BANKU';
+        const advertisedMinutes = Number(kit.prepTimeLabel?.match(/^(\d+) min box-to-table$/)?.[1]);
+        return Number.isFinite(advertisedMinutes) && advertisedMinutes <= 40;
       }
       if (kitFilter === 'fire') {
         return kit.id === 'KIT-CHICHINGA' || kit.id === 'KIT-BANKU';
@@ -113,7 +110,7 @@ export function ShopView({
   return (
     <main className="page-top-offset">
       <div className="container" style={{ paddingBottom: '5rem' }}>
-        {activeTab !== 'forge' && <header style={{ marginBottom: '1.75rem' }}>
+        {activeTab !== 'forge' && activeTab !== 'kits' && <header style={{ marginBottom: '1.75rem' }}>
           <h1 className="section-heading" style={{ fontSize: 'clamp(2.15rem, 4vw, 3.35rem)' }}>
             Meal kits, pantry bases &amp; Va Dunu Forge
           </h1>
@@ -123,7 +120,7 @@ export function ShopView({
         </header>}
 
         {/* STOREFRONT LEAD TAB NAVIGATION (MEAL KITS FIRST) */}
-        <div className={`tab-strip${activeTab === 'forge' ? ' forge-shop-tabs' : ''}`} role="tablist" aria-label="Storefront sections">
+        <div className={`tab-strip${activeTab === 'forge' ? ' forge-shop-tabs' : ' shop-edit-tabs'}`} role="tablist" aria-label="Storefront sections">
           <button
             type="button"
             role="tab"
@@ -146,7 +143,7 @@ export function ShopView({
             {activeTab === 'forge' ? (<>
               <span className="forge-tab-long">Build a 3-Box Bundle</span>
               <span className="forge-tab-short">3-box bundle</span>
-            </>) : <>Build a 3-Box Bundle</>}
+            </>) : <>Bundles</>}
           </button>
           <button
             type="button"
@@ -158,19 +155,20 @@ export function ShopView({
             {activeTab === 'forge' ? (<>
               <span className="forge-tab-long">Pantry Bases ({PANTRY_BASES.length})</span>
               <span className="forge-tab-short">Pantry</span>
-            </>) : <>Pantry Bases ({PANTRY_BASES.length})</>}
+            </>) : <>Pantry Bases</>}
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'forge'}
+            aria-label="Va Dunu Forge Cookware"
             className={`tab-item ${activeTab === 'forge' ? 'active' : ''}`}
             onClick={() => onChangeTab('forge')}
           >
             {activeTab === 'forge' ? (<>
               <span className="forge-tab-long">Va Dunu Forge Cookware</span>
               <span className="forge-tab-short">Forge</span>
-            </>) : <>Va Dunu Forge Cookware</>}
+            </>) : <>Forge</>}
           </button>
         </div>
 
@@ -178,144 +176,61 @@ export function ShopView({
             TAB 1: MEAL KITS IN A BOX (AT-A-GLANCE TRANSPARENCY)
             ================================================================ */}
         {activeTab === 'kits' && (
-          <section style={{ display: 'grid', gap: '1.75rem' }} aria-label="Ghanaian meal kits">
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
-              {[
-                { id: 'all', label: 'All Meal Kits' },
-                { id: 'plant', label: 'Plant-Based & Vegan' },
-                { id: 'fast', label: '40 Min or Less' },
-                { id: 'fire', label: 'Grill & Live-Fire' },
-                { id: 'double', label: 'Sunday Feast & 2-Pot' },
-              ].map((chip) => (
-                <button
-                  key={chip.id}
-                  type="button"
-                  className={`filter-chip ${kitFilter === chip.id ? 'active' : ''}`}
-                  onClick={() => setKitFilter(chip.id as typeof kitFilter)}
-                >
-                  {chip.label}
-                </button>
-              ))}
+          <section className="shop-edit" aria-label="Ghanaian meal kit previews">
+            <header className="shop-edit-hero">
+              <div className="shop-edit-lead">
+                <p className="shop-edit-eyebrow">Va Dunu shop · Preview</p>
+                <h1>Ghanaian supper starts here.</h1>
+                <p>Explore our proposed meal kits. Ordering isn’t open.</p>
+                <a className="btn-primary shop-edit-feature-link" href="#/kit/KIT-JOLLOF"
+                  onClick={(event) => {
+                    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    event.preventDefault();
+                    onSelectKit('KIT-JOLLOF');
+                  }}>
+                  Explore the Party Jollof kit <ArrowRight size={16} aria-hidden="true" />
+                </a>
+              </div>
+              <figure>
+                <img src={PRODUCT_BY_ID['KIT-JOLLOF'].image} alt="A serving of Ghanaian Party Jollof rice" />
+                <figcaption>Party Jollof · Serving inspiration</figcaption>
+              </figure>
+            </header>
+            <div className="shop-edit-shelf-head">
+              <h2>Meal kit collection</h2>
+              <div className="shop-edit-filters" role="group" aria-label="Filter meal kit previews">
+                {([
+                  { id: 'all', label: 'All kits' },
+                  { id: 'plant', label: 'Plant-based' },
+                  { id: 'fast', label: '40 min or less' },
+                  { id: 'fire', label: 'Grill & fire' },
+                  { id: 'double', label: 'Sunday feast' },
+                ] as const).map(({ id, label }) => (
+                  <button key={id} type="button" className="filter-chip" aria-pressed={kitFilter === id} onClick={() => setKitFilter(id)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p role="status" className="meta-line">{visibleKits.length} {visibleKits.length === 1 ? 'kit' : 'kits'}</p>
             </div>
-
-            <div className="kit-shelf-grid vd-editorial-stagger">
+            <div className="shop-edit-shelf">
               {visibleKits.map((kit) => {
-                const tableTier = getKitTier(kit, 'table');
-                const components = getScaledKitComponents(kit, 'table');
-                const perPlate = computePerPlateUsd(tableTier.priceUsd, tableTier);
-                const freshSummary =
-                  kit.kitDetails?.freshAdditions
-                    .slice(0, 2)
-                    .map((f) => f.name.split('(')[0].trim())
-                    .join(' + ') || 'Water or stock';
-
+                const tier = getKitTier(kit, 'table');
                 return (
-                  <article key={kit.id} className="kit-shelf-card">
-                    <button
-                      type="button"
-                      className="kit-shelf-media"
-                      style={{ viewTransitionName: `kit-hero-${kit.id}` }}
-                      onClick={() => onSelectKit(kit.id)}
-                      aria-label={`Inspect what is inside ${kit.name}`}
-                    >
-                      <img src={kit.image} alt={kit.name} loading="lazy" />
-                    </button>
-
-                    <div className="kit-shelf-body">
-                      <div className="chef-card-title-row">
-                        <div>
-                          <button
-                            type="button"
-                            className="kit-title-btn"
-                            onClick={() => onSelectKit(kit.id)}
-                          >
-                            {kit.name}
-                          </button>
-                          <div className="meta-line tabular" style={{ marginTop: '0.25rem', color: 'var(--state-fresh)', fontWeight: 600 }}>
-                            {tableTier.feedsLabel} · ~{formatHubExactPrice(perPlate, hub)}/plate · {components.length} items inside
-                          </div>
-                          <div className="meta-line tabular" style={{ marginTop: '0.15rem' }}>
-                            {kit.prepTimeLabel} · 3 sizes (4–16 guests)
-                          </div>
-                        </div>
-                        <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                          <div className="tabular" style={{ fontFamily: 'var(--font-display)', fontSize: '1.3rem', fontWeight: 700, color: 'var(--accent)' }}>
-                            {formatHubPrice(tableTier.priceUsd, hub)}
-                          </div>
-                        </div>
-                      </div>
-
-                      <p className="prose-muted" style={{ margin: 0, fontSize: 'var(--text-sm)' }}>
-                        {kit.tagline}
-                      </p>
-
-                      <div className="kit-unbox-summary">
-                        <div>
-                          <strong>Inside ({hub.defaultUnit === 'metric' ? tableTier.totalWeightMetric : tableTier.totalWeightUs}):</strong>{' '}
-                          {components
-                            .slice(0, 3)
-                            .map(({ item }) => item.name)
-                            .join(', ')}
-                          {components.length > 3 ? ` + ${components.length - 3} more` : ''}
-                        </div>
-                        <div>
-                          <strong>Just add fresh:</strong> {freshSummary}
-                        </div>
-                      </div>
-
-                      <div className="chef-card-footer">
-                        <button
-                          type="button"
-                          className="btn-primary"
-                          style={{ height: '40px', padding: '0 0.95rem', flex: 1 }}
-                          onClick={() => onSelectKit(kit.id)}
-                        >
-                          Inspect box &amp; sizes
-                          <ArrowRight size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-secondary"
-                          style={{ height: '40px', padding: '0 0.85rem' }}
-                          onClick={() =>
-                            triggerAdd(
-                              {
-                                productId: `${kit.id}-table-once`,
-                                name: `${kit.name} (${tableTier.label} · ${tableTier.feedsLabel})`,
-                                category: 'Meal Kits',
-                                variantLabel: `House Medium · One-Time Box · ${components.length} items inside`,
-                                unitPriceUsd: tableTier.priceUsd,
-                                quantity: 1,
-                                image: kit.image,
-                              },
-                              kit.id
-                            )
-                          }
-                        >
-                          {addedId === kit.id ? <Check size={14} /> : <ShoppingBag size={14} />}
-                          {addedId === kit.id ? 'Added' : 'Save to preview bag'}
-                        </button>
-                      </div>
+                  <article key={kit.id} className="shop-edit-card">
+                    <img src={kit.image} alt="" loading="lazy" />
+                    <div>
+                      <h3>{kit.name}</h3>
+                      <p>{tier.feedsLabel} · {kit.prepTimeLabel}</p>
+                      <a href={`#/kit/${kit.id}`} onClick={(event) => {
+                        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                        event.preventDefault();
+                        onSelectKit(kit.id);
+                      }}>See what’s inside<span className="sr-only"> {kit.name}</span> <ArrowRight size={15} aria-hidden="true" /></a>
                     </div>
                   </article>
                 );
               })}
-            </div>
-
-            {/* Clean Consumer -> Chef Studio Bridge */}
-            <div className="chef-wholesale-callout">
-              <div>
-                <strong>Cooking for 20 to 120 guests or catering commercially?</strong>
-                <div className="meta-line">
-                  Explore ideas for wholesale, equipment, and kitchen space. These services are not open.
-                </div>
-              </div>
-              {onOpenChefStudio && (
-                <button type="button" className="btn-secondary" onClick={onOpenChefStudio}>
-                  Open Chef Studio Wholesale
-                  <ArrowRight size={14} />
-                </button>
-              )}
             </div>
           </section>
         )}

@@ -71,6 +71,10 @@ jobs:
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
         run: node --test scripts/beta-accessibility-browser.test.mjs
+      - name: Browser qualification — meal kit storefront and detail
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+        run: node --test scripts/shop-meal-kits-browser.test.mjs
       - name: Browser qualification — Pantry equipment and techniques
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright

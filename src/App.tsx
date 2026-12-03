@@ -543,7 +543,6 @@ export function App() {
           onAddToCart={handleAddToCart}
           onSelectKit={openKit}
           onLaunchMeal={launchMeal}
-          onOpenChefStudio={() => openPartnersTarget('studio', { studioTab: 'wholesale' })}
         />
       )}
 
