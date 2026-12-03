@@ -1,0 +1,35 @@
+name: Hosting runner preflight
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/hosted-qualification.yml'
+      - '.github/workflows/hosting-runner-preflight.yml'
+      - 'scripts/qualification/browser.mjs'
+      - 'scripts/qualification/config.mjs'
+      - 'scripts/qualification/setup-evidence*.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    name: Pinned Chromium and redacted evidence (no credentials)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned Playwright and Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/va-dunu-browser" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/va-dunu-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Smoke-test launcher and fallback artifact
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
+        run: |
+          node scripts/qualification/browser.mjs
+          node --test scripts/qualification/setup-evidence.test.mjs

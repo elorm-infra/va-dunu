@@ -1,11 +1,10 @@
-import {pathToFileURL} from 'node:url';
+import {launchQualificationBrowser} from './browser.mjs';
 import {scope,requireValue} from './config.mjs';
 
 // Never enable Playwright tracing, HAR, screenshots, video, storage-state export,
 // console forwarding or request logging in this real-credential suite.
 export async function qualifyHosted({origin,identities,tokens,run,oidc,revokeCook,evidence}){
-  const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href);
-  const browser=await chromium.launch({headless:true,env:Object.fromEntries(['PATH','HOME','TMPDIR','DISPLAY'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]))});
+  const browser=await launchQualificationBrowser();
   const contexts=[];
   async function api(role,path,method='GET',body){
     const response=await fetch(origin+'/api/hosting/v1/'+path,{method,redirect:'error',signal:AbortSignal.timeout(20000),headers:{

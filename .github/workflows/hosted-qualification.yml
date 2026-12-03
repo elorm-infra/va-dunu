@@ -11,7 +11,8 @@ concurrency:
 jobs:
   hosted:
     name: Hosted staging qualification
-    runs-on: ubuntu-latest
+    # Playwright 1.56.1 does not support the Ubuntu 26.04 runner image.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: va-dunu-qualification
     permissions:
@@ -35,11 +36,16 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm install --prefix "$RUNNER_TEMP/va-dunu-browser" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
           "$RUNNER_TEMP/va-dunu-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Smoke-test pinned Chromium without privileged credentials
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
+        run: node scripts/qualification/browser.mjs
       - name: Check application before hosted testing
         run: |
           npm test
           npm run build
       - name: Provision, deploy, qualify and reconcile
+        id: qualify
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
           VA_DUNU_AUTH_ADMIN_KEY: ${{ secrets.VA_DUNU_AUTH_ADMIN_KEY }}
@@ -47,6 +53,11 @@ jobs:
           VA_DUNU_VERCEL_TOKEN: ${{ secrets.VA_DUNU_VERCEL_TOKEN }}
           VA_DUNU_PUBLISHABLE_KEY: ${{ vars.VA_DUNU_PUBLISHABLE_KEY }}
         run: node scripts/qualification/run.mjs
+      - name: Record missing report without replacing real evidence
+        if: always()
+        env:
+          HOSTED_STEP_OUTCOME: ${{ steps.qualify.outcome }}
+        run: node scripts/qualification/setup-evidence.mjs
       - name: Retain sanitized qualification result only
         if: always()
         uses: actions/upload-artifact@v4

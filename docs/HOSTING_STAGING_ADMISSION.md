@@ -68,3 +68,20 @@ Do not paste a password, database URI, privileged API key, deployment-protection
 7. At the end of the test or on any failure, turn both preview switches off, rebuild a disabled preview, and disable the runtime LOGIN when no longer needed. An older deployment may retain the previous environment snapshot: disabling the database login and revoking pilot sessions are independent containment measures. Do not assume editing Vercel environment variables changes an already deployed bundle. Preserve evidence without secrets.
 
 No automatic secret transfer or Auth-admin account creation is available in the current connected tools. The owner or an authorized operator must complete the credential and identity steps through the provider's secure interfaces. Until then, keep hosted admission disabled.
+
+### Runner setup evidence
+
+The protected workflow pins Ubuntu 24.04 for its locked Playwright 1.56.1 browser. The
+[failed runner attempt](https://github.com/elorm-infra/va-dunu/actions/runs/46961900724) stopped
+on unsupported Ubuntu 26.04 before hosted testing. Chromium must open a blank page
+without privileged credentials before qualification can begin. This does not change the
+workflow's branch, environment approval, trusted source, or fixture role.
+
+If setup stops before the hosted script runs, the artifact says `HOSTED_RUN_NOT_STARTED`
+and `qualified: false`. If the hosted script starts but leaves no report, the artifact
+says `HOSTED_REPORT_MISSING`; treat cleanup as unverified. The fallback never replaces a
+real report and never includes provider bodies, environment values, URLs or traces.
+Neither fallback clears the protected launch gate.
+
+Runner-related PRs also get a separate credential-free Ubuntu 24.04 check for the
+pinned Chromium launcher and setup-report contract before they reach the protected branch.
