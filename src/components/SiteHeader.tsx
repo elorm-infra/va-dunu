@@ -152,10 +152,10 @@ export function SiteHeader({
               className="icon-control"
               data-bag-target="true"
               onClick={onOpenBag}
-              aria-label={`Open cart and market bag (${bagCount} items)`}
+              aria-label={`Open preview bag and fresh list (${bagCount} items)`}
             >
               <ShoppingBag size={15} strokeWidth={1.85} />
-              <span className="action-label">Bag</span>
+              <span className="action-label">Preview bag</span>
               {bagCount > 0 && <span className="tabular text-accent">({bagCount})</span>}
             </button>
 

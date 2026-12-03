@@ -1,3 +1,4 @@
+import NotFoundScreen from './+not-found';
 import React,{useMemo,useState} from 'react';
 import {Platform,View} from 'react-native';
 import {Stack} from 'expo-router';
@@ -15,7 +16,7 @@ export default function NativeHostingQualification(){
   const t=useVaDunuTheme();
   const [role,setRole]=useState<HostingRequestScope>('host'),[busy,setBusy]=useState(false);
   const client=useMemo(()=>createHostingClient({apiOrigin:'http://127.0.0.1:4178',token:async()=>role==='host'?'fixture-host':'fixture-cook'}),[role]);
-  if(!ENABLED||Platform.OS==='android')return <View style={{flex:1,backgroundColor:t.bgPage,padding:f.space.lg}}><Stack.Screen options={{title:'Hosting qualification'}}/><AdaptiveStatus title="Qualification workspace unavailable" detail="This route is limited to explicitly enabled local development on iOS simulator or web."/></View>;
+  if(!ENABLED||Platform.OS==='android')return <NotFoundScreen />;
   return <View style={{flex:1,backgroundColor:t.bgPage}}>
     <Stack.Screen options={{title:'Hosting qualification'}}/>
     <View style={{padding:f.space.md,gap:f.space.sm}}>

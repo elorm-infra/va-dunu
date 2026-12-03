@@ -1,14 +1,14 @@
 {
   "name": "Va Dunu",
   "short_name": "Va Dunu",
-  "description": "Come and eat. Modern Ghanaian home cooking, slow-reduced meal kits, heirloom cookware, and trusted local chefs for every table.",
+  "description": "Ghanaian recipes, step-by-step cooking, and meal planning. Kits, cookware, and hosting are previews.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0D241C",
   "theme_color": "#0D241C",
-  "categories": ["food", "lifestyle", "shopping"],
+  "categories": ["food", "lifestyle"],
   "icons": [
     {
       "src": "./icons/icon-192.png",

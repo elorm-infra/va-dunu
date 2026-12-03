@@ -15,7 +15,6 @@ import {
   formatHubPrice,
   getKitTier,
   getScaledKitComponents,
-  GLOBAL_HUBS,
   PRODUCT_BY_ID,
   STORE_PRODUCTS,
 } from '../data/commerce';
@@ -240,7 +239,7 @@ export function HomeView({
             <div className="hero-os-quicklinks">
               <button type="button" className="hero-utility-link" onClick={onOpenScanner}>
                 <QrCode size={15} />
-                Have a Va Dunu box? Scan the lid to start cooking
+                Preview the kit lid scanner
               </button>
               <button type="button" className="hero-utility-link" onClick={() => onNavigate('dinner')}>
                 <Clock size={15} />
@@ -260,8 +259,7 @@ export function HomeView({
                 Meal kits, pantry bases &amp; heirloom cookware
               </h2>
               <p className="section-intro">
-                Skip three-hour reductions with slow-simmered Ghanaian stew bases, spice kits, and
-                heirloom cookware shipped from {hub.name} ({hub.currencyCode}).
+                Explore sample meal kits, pantry bases, and cookware concepts. They’re not available to buy yet.
               </p>
             </div>
             <button type="button" className="btn-primary" onClick={() => onNavigate('shop')}>
@@ -303,7 +301,7 @@ export function HomeView({
                         : `${product.category} · ${product.servingsOrSize}`}
                     </div>
                     <p className="recipe-row-desc" style={{ marginTop: '0.5rem' }}>
-                      {product.tagline}
+                      {product.whatsInside[0]}
                     </p>
                     {isKit && kitParts.length > 0 && (
                       <p className="meta-line" style={{ margin: '0.55rem 0 0', paddingTop: '0.55rem', borderTop: '1px solid var(--border-subtle)' }}>
@@ -345,7 +343,7 @@ export function HomeView({
                         }
                       >
                         <ShoppingBag size={14} />
-                        Add to bag
+                        Save to preview bag
                       </button>
                     )}
 
@@ -587,7 +585,7 @@ export function HomeView({
                                 })
                               }
                             >
-                              + {bridgeProd.category === 'Meal Kits' ? 'Box kit' : 'Base'} ({formatHubPrice(bridgeProd.priceUsd, hub)})
+                              + {bridgeProd.category === 'Meal Kits' ? 'Box kit' : 'Base'} (save to preview bag)
                             </button>
                           )}
                         </div>
@@ -655,12 +653,10 @@ export function HomeView({
           <div className="section-header">
             <div>
               <h2 id="partners-heading" className="section-heading">
-                Host 10 to 120 guests with verified local Ghanaian chefs
+                Plan a Ghanaian gathering
               </h2>
               <p className="section-intro">
-                Browse rated chefs in your city for hot drop-off spreads or on-site live-fire
-                grilling, backed by Va Dunu’s freshness guarantee, house menus, and easy rebooking
-                across six regions.
+                Explore example menus for drop-off or on-site cooking and draft a gathering plan. Bookings are not open yet.
               </p>
             </div>
             <button type="button" className="btn-primary" onClick={() => onNavigate('partners')}>
@@ -669,34 +665,6 @@ export function HomeView({
             </button>
           </div>
 
-          <div className="data-table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Region</th>
-                  <th>Cities served</th>
-                  <th>Verified kitchens</th>
-                  <th>Delivery</th>
-                  <th>Availability</th>
-                </tr>
-              </thead>
-              <tbody>
-                {GLOBAL_HUBS.map((h) => (
-                  <tr key={h.id}>
-                    <td>
-                      <strong>{h.name}</strong> ({h.currencyCode})
-                    </td>
-                    <td>{h.cities.join(', ')}</td>
-                    <td className="tabular">{h.partnerCount} kitchens</td>
-                    <td>{h.leadTimeLabel}</td>
-                    <td style={{ color: h.bulkHubStatus === 'Live hub' ? '#45b37c' : '#f39a82', fontWeight: 600 }}>
-                      {h.bulkHubStatus}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         </div>
       </section>
     </main>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChefHat, Clock, Flame, Globe, Package, QrCode, Search, UtensilsCrossed, X } from 'lucide-react';
-import { formatHubPrice, GLOBAL_HUBS, STORE_PRODUCTS } from '../data/commerce';
+import { GLOBAL_HUBS, STORE_PRODUCTS } from '../data/commerce';
 import { FORGE_HARDWARE } from '../data/forge';
 import { CERTIFIED_PARTNERS } from '../data/partners';
 import { ALL_RECIPES } from '../data/recipes';
@@ -131,7 +131,7 @@ export function CommandPaletteModal({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Jump to any dish, meal kit, Forge cookware, verified chef, or hub..."
+            placeholder="Find a recipe, kit preview, Forge concept or cooking market…"
             style={{
               flex: 1,
               border: 0,
@@ -166,7 +166,7 @@ export function CommandPaletteModal({
                     <QrCode size={15} className="text-accent" />
                     <strong>Scan a Va Dunu meal kit lid</strong>
                   </span>
-                  <span className="meta-line">Jump straight to timers</span>
+                  <span className="meta-line">Live lid verification is not open</span>
                 </button>
                 <button
                   type="button"
@@ -180,7 +180,7 @@ export function CommandPaletteModal({
                     <Package size={15} className="text-accent" />
                     <strong>Build a 3-Box Ghana Feast Bundle</strong>
                   </span>
-                  <span className="meta-line">Save 15% + free shipping</span>
+                  <span className="meta-line">Plan three sample boxes</span>
                 </button>
                 <button
                   type="button"
@@ -276,7 +276,7 @@ export function CommandPaletteModal({
                       <strong>{p.name}</strong>
                       <span className="meta-line">{p.servingsOrSize}</span>
                     </span>
-                    <span className="meta-line tabular">{formatHubPrice(p.priceUsd, hub)}</span>
+                    <span className="meta-line">Preview</span>
                   </button>
                 ))}
               </div>
@@ -304,18 +304,18 @@ export function CommandPaletteModal({
                       <Flame size={14} className="text-accent" />
                       <strong>{f.name}</strong>
                     </span>
-                    <span className="meta-line tabular">{formatHubPrice(f.fullPriceUsd, hub)}</span>
+                    <span className="meta-line">Concept</span>
                   </button>
                 ))}
               </div>
             </div>
           )}
 
-          {/* Verified Ghanaian Chefs */}
+          {/* Example cooks */}
           {matchingChefs.length > 0 && (
             <div>
               <div className="meta-line" style={{ fontWeight: 600, marginBottom: '0.5rem' }}>
-                Verified Ghanaian chefs
+                Example cooks · Bookings closed
               </div>
               <div style={{ display: 'grid', gap: '0.3rem' }}>
                 {matchingChefs.map((chef) => (
@@ -333,7 +333,7 @@ export function CommandPaletteModal({
                       <strong>{chef.kitchenName}</strong>
                       <span className="meta-line">{chef.name} · {chef.city}</span>
                     </span>
-                    <span className="meta-line tabular">★ {chef.rating.toFixed(1)}</span>
+                    <span className="meta-line">Illustrative</span>
                   </button>
                 ))}
               </div>

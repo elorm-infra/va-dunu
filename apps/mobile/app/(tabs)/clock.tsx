@@ -10,7 +10,6 @@ import {
   formatClockFromOffset,
   formatMinutesReadable,
   formatTimerSeconds,
-  getProvidersForHub,
   RECIPE_BY_ID,
   type DinnerDishSelection,
 } from '@va-dunu/core';
@@ -82,7 +81,6 @@ export default function DinnerClockTabScreen() {
     return found;
   }, [inspectedPhaseId, plan.phases, activePhases]);
 
-  const primaryGrocer = getProvidersForHub(hub.id)[0];
 
   const buyableManifest = useMemo(
     () => plan.consolidatedIngredients.filter((ing) => ing.retailPack.pantryStatus !== 'tap_water'),
@@ -671,7 +669,7 @@ export default function DinnerClockTabScreen() {
 
         <AdaptiveButton
           fullWidth
-          label={`Order store packs via ${primaryGrocer.name}`}
+          label="Build grocery list"
           iconName="cart-outline"
           onPress={() => {
             setPendingGroceryRequest({

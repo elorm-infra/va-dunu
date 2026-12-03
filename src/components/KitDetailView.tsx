@@ -3,38 +3,25 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  CheckCircle2,
   Flame,
   Leaf,
   Package,
   QrCode,
-  Repeat,
   ShoppingBag,
-  Star,
   Truck,
 } from 'lucide-react';
 import {
-  computeFreshEstimateUsd,
-  computeKitPriceUsd,
   computePerPlateUsd,
   formatHubExactPrice,
   formatHubPrice,
   getKitTier,
   getScaledKitComponents,
-  MONTHLY_CLUB_DISCOUNT_PCT,
 } from '../data/commerce';
-import { getProvidersForHub } from '../data/groceryProviders';
 import { RECIPE_BY_ID } from '../data/recipes';
-import {
-  loadLocalKitReviews,
-  submitKitReview,
-  type SubmittedKitReview,
-} from '../services/api';
 import type {
   CartItem,
   GlobalHub,
   KitBoxSizeId,
-  KitPurchaseCadence,
   ShoppingItem,
   StoreProduct,
 } from '../types/cookbook';
@@ -66,22 +53,8 @@ export function KitDetailView({
   const [sizeId, setSizeId] = useState<KitBoxSizeId>('table');
   const [boxOpened, setBoxOpened] = useState<boolean>(true);
   const [heatPref, setHeatPref] = useState<'Mild' | 'House Medium' | 'Accra Fire'>('House Medium');
-  const [cadence, setCadence] = useState<KitPurchaseCadence>('once');
   const [addedToBag, setAddedToBag] = useState(false);
   const [freshAdded, setFreshAdded] = useState(false);
-
-  // Cook reviews state
-  const [extraReviews, setExtraReviews] = useState<SubmittedKitReview[]>(() =>
-    loadLocalKitReviews(product.id)
-  );
-  const [composerOpen, setComposerOpen] = useState(false);
-  const [cookName, setCookName] = useState('');
-  const [cookCity, setCookCity] = useState(hub.cities[0] || hub.name);
-  const [rating, setRating] = useState(5);
-  const [quote, setQuote] = useState('');
-  const [firstTimeCook, setFirstTimeCook] = useState(false);
-  const [submittingReview, setSubmittingReview] = useState(false);
-  const [reviewNotice, setReviewNotice] = useState<string | null>(null);
 
   const tier = useMemo(() => getKitTier(product, sizeId), [product, sizeId]);
   const scaledComponents = useMemo(
@@ -89,32 +62,19 @@ export function KitDetailView({
     [product, sizeId]
   );
 
-  const unitPriceUsd = computeKitPriceUsd(tier.priceUsd, cadence);
+  const unitPriceUsd = tier.priceUsd;
   const perPlateUsd = computePerPlateUsd(unitPriceUsd, tier);
-  const takeoutSavingsUsd = Math.max(0, tier.takeoutCompareUsd - unitPriceUsd);
-  const freshEstimateUsd = computeFreshEstimateUsd(product, sizeId);
   const totalBoxWeight =
     hub.defaultUnit === 'metric' ? tier.totalWeightMetric : tier.totalWeightUs;
 
-  const primaryGrocer = useMemo(() => getProvidersForHub(hub.id)[0], [hub.id]);
   const primaryRecipeId = product.linkedRecipeIds[0];
 
-  const allReviews = useMemo(
-    () => [...extraReviews, ...(details?.reviews || [])],
-    [extraReviews, details]
-  );
-  const totalReviewCount = (details?.reviewCount || allReviews.length) + extraReviews.length;
-
   const handleAddBoxToBag = () => {
-    const cadenceLabel =
-      cadence === 'monthly'
-        ? `Monthly Table Club (-${MONTHLY_CLUB_DISCOUNT_PCT}%)`
-        : 'One-Time Box';
     onAddToCart({
-      productId: `${product.id}-${sizeId}-${cadence}-${heatPref.toLowerCase().replace(/\s+/g, '')}`,
+      productId: `${product.id}-${sizeId}-once-${heatPref.toLowerCase().replace(/\s+/g, '')}`,
       name: `${product.name} (${tier.label} · ${tier.feedsLabel})`,
       category: 'Meal Kits',
-      variantLabel: `${heatPref} · ${cadenceLabel} · ${scaledComponents.length} items inside`,
+      variantLabel: `${heatPref} · Box preview · ${scaledComponents.length} items inside`,
       unitPriceUsd,
       quantity: 1,
       image: product.image,
@@ -157,33 +117,6 @@ export function KitDetailView({
     });
   };
 
-  const handleSubmitReview = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!quote.trim() || submittingReview) return;
-    setSubmittingReview(true);
-    try {
-      const created = await submitKitReview(product.id, {
-        cookName: cookName.trim() || 'Home Cook',
-        city: cookCity.trim() || hub.name,
-        tierCooked: `${tier.label} (${tier.feedsLabel})`,
-        rating,
-        quote: quote.trim(),
-        firstTimeGhanaianCook: firstTimeCook,
-      });
-      setExtraReviews((prev) => [created, ...prev]);
-      setCookName('');
-      setQuote('');
-      setFirstTimeCook(false);
-      setComposerOpen(false);
-      setReviewNotice('Your verified cook review is now live.');
-      window.setTimeout(() => setReviewNotice(null), 3500);
-    } catch {
-      window.alert('Va Dunu is in preview. This action is not available yet; nothing was submitted or charged.');
-    } finally {
-      setSubmittingReview(false);
-    }
-  };
-
   return (
     <main className="page-top-offset">
       <div className="container" style={{ paddingBottom: '5rem' }}>
@@ -193,7 +126,7 @@ export function KitDetailView({
             Back to Meal Kits
           </button>
           <span className="meta-line tabular">
-            Ships from {hub.name} ({hub.leadTimeLabel}) · Free shipping above {formatHubPrice(hub.freeShippingUsd, hub)}
+            Meal kit preview · Not available to buy
           </span>
         </div>
 
@@ -214,7 +147,7 @@ export function KitDetailView({
                 <span className="how-step-num">1</span>
                 <div>
                   <strong>Open &amp; Scan QR</strong>
-                  <div className="meta-line">Shelf-stable pouches store in any pantry until dinner night.</div>
+                  <div className="meta-line">Explore the proposed contents and follow the linked recipe.</div>
                 </div>
               </div>
               <div className="how-box-step">
@@ -229,7 +162,7 @@ export function KitDetailView({
                 <div>
                   <strong>Serve Authentic Ghana</strong>
                   <div className="meta-line">
-                    Deep homemade flavor for ~<RollingNumber value={perPlateUsd} format={(v) => formatHubExactPrice(v, hub)} /> per plate.
+                    Serve the finished dish following the recipe’s sensory checks.
                   </div>
                 </div>
               </div>
@@ -243,7 +176,7 @@ export function KitDetailView({
                     {product.name} · {tier.label} ({tier.feedsLabel})
                   </strong>
                   <div className="tabular" style={{ fontSize: '0.825rem', color: 'rgba(246, 246, 242, 0.76)' }}>
-                    {scaledComponents.length} sealed components · {totalBoxWeight} net
+                    {scaledComponents.length} proposed components · {totalBoxWeight} net
                   </div>
                 </div>
                 <button
@@ -324,10 +257,9 @@ export function KitDetailView({
                     <div style={{ display: 'grid', gap: '0.22rem', minWidth: 0 }}>
                       <div className="meta-line" style={{ fontWeight: 600, color: isBonus ? 'var(--state-fresh)' : 'var(--accent)' }}>
                         {isBonus ? `Bonus included with ${tier.label} · ${item.role}` : item.role}
-                        {item.packedSeparately ? ' · Packed separately' : ''}
+
                       </div>
                       <strong style={{ fontSize: '0.98rem' }}>{item.name}</strong>
-                      <span className="meta-line">{item.originNote}</span>
                     </div>
 
                     <div className="kit-component-qty tabular">
@@ -350,10 +282,10 @@ export function KitDetailView({
                 <div className="kit-unboxing-header">
                   <div>
                     <h2 className="subheading" style={{ fontSize: '1.35rem', margin: 0 }}>
-                      Just add fresh ({details.freshAdditions.length} local items · ~{formatHubPrice(freshEstimateUsd, hub)})
+                      Just add fresh ({details.freshAdditions.length} local items)
                     </h2>
                     <p className="meta-line" style={{ margin: '0.2rem 0 0' }}>
-                      Everything shelf-stable arrives in your box. Pick up these fresh items locally on cook day.
+                      These fresh ingredients are not part of the proposed kit.
                     </p>
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
@@ -373,7 +305,7 @@ export function KitDetailView({
                       onClick={handleOrderFreshGroceries}
                     >
                       <Truck size={14} />
-                      Order via {primaryGrocer.name}
+                      Build grocery list
                     </button>
                   </div>
                 </div>
@@ -415,52 +347,28 @@ export function KitDetailView({
                 {product.name}
               </h1>
               <div className="meta-line tabular" style={{ marginTop: '0.4rem', display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', color: 'var(--accent)', fontWeight: 700 }}>
-                  <Star size={13} fill="currentColor" /> {(details?.rating || 4.9).toFixed(1)} ({totalReviewCount} cooks)
-                </span>
-                <span>·</span>
                 <span>{product.prepTimeLabel}</span>
-                {product.timeSavedLabel && (
-                  <>
-                    <span>·</span>
-                    <span className="text-fresh" style={{ fontWeight: 600 }}>{product.timeSavedLabel}</span>
-                  </>
-                )}
               </div>
               <p className="prose-muted" style={{ margin: '0.6rem 0 0', fontSize: '0.95rem' }}>
                 {product.tagline}
               </p>
             </div>
 
-            {details && (
-              <div className="meta-line" style={{ color: 'var(--state-fresh)', fontWeight: 600 }}>
-                {details.dietaryTags.join(' · ')}
-              </div>
-            )}
-
             {/* TRANSPARENT PER-PLATE & TAKEOUT VALUE CALLOUT */}
             <div className="kit-value-banner tabular">
               <div>
                 <div style={{ fontSize: '0.825rem', color: 'var(--text-on-forest-muted)' }}>
-                  Your box price ({tier.feedsLabel})
+                  Estimated concept price ({tier.feedsLabel})
                 </div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.55rem' }}>
                   <strong style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', color: '#f6f6f2' }}>
                     <RollingNumber value={unitPriceUsd} format={(v) => formatHubPrice(Math.round(v), hub)} />
                   </strong>
-                  {cadence === 'monthly' && (
-                    <span style={{ textDecoration: 'line-through', color: 'var(--text-on-forest-muted)', fontSize: '0.95rem' }}>
-                      {formatHubPrice(tier.priceUsd, hub)}
-                    </span>
-                  )}
                 </div>
               </div>
               <div style={{ textAlign: 'right' }}>
                 <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#f39a82' }}>
                   ~<RollingNumber value={perPlateUsd} format={(v) => formatHubExactPrice(v, hub)} /> / plate
-                </div>
-                <div style={{ fontSize: '0.825rem', color: '#45b37c', fontWeight: 600 }}>
-                  Saves ~<RollingNumber value={takeoutSavingsUsd} format={(v) => formatHubPrice(Math.round(v), hub)} /> vs. takeout
                 </div>
               </div>
             </div>
@@ -472,7 +380,7 @@ export function KitDetailView({
                 <div className="kit-tier-selector">
                   {details.tiers.map((opt) => {
                     const active = opt.id === sizeId;
-                    const optPrice = computeKitPriceUsd(opt.priceUsd, cadence);
+                    const optPrice = opt.priceUsd;
                     const optPerPlate = computePerPlateUsd(optPrice, opt);
                     return (
                       <button
@@ -489,7 +397,6 @@ export function KitDetailView({
                           <strong className="text-accent">{formatHubPrice(optPrice, hub)}</strong>
                           <span className="meta-line">{formatHubExactPrice(optPerPlate, hub)}/plate</span>
                         </div>
-                        {opt.badge && <span className="kit-tier-chip">{opt.badge}</span>}
                       </button>
                     );
                   })}
@@ -521,48 +428,13 @@ export function KitDetailView({
               )}
             </div>
 
-            {/* STEP 3: ONE-TIME vs MONTHLY GHANA TABLE CLUB (-12%) */}
-            <div style={{ display: 'grid', gap: '0.45rem' }}>
-              <div className="planner-label">
-                <Repeat size={14} className="text-accent" /> 3. Delivery cadence
-              </div>
-              <div className="cadence-grid" role="radiogroup" aria-label="Purchase cadence">
-                <button
-                  type="button"
-                  className={`cadence-tile ${cadence === 'once' ? 'active' : ''}`}
-                  onClick={() => setCadence('once')}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
-                    <strong>One-Time Box</strong>
-                    <span className="tabular">{formatHubPrice(tier.priceUsd, hub)}</span>
-                  </div>
-                  <span className="meta-line">Order whenever dinner calls</span>
-                </button>
-                <button
-                  type="button"
-                  className={`cadence-tile ${cadence === 'monthly' ? 'active' : ''}`}
-                  onClick={() => setCadence('monthly')}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
-                    <strong>Monthly Table Club</strong>
-                    <span className="tabular text-fresh">
-                      {formatHubPrice(computeKitPriceUsd(tier.priceUsd, 'monthly'), hub)}
-                    </span>
-                  </div>
-                  <span className="meta-line">
-                    Save {MONTHLY_CLUB_DISCOUNT_PCT}% · Swap dishes or pause anytime
-                  </span>
-                </button>
-              </div>
-            </div>
-
             {/* PRIMARY & SECONDARY CTAs */}
             <div style={{ display: 'grid', gap: '0.6rem' }}>
               <button type="button" className="btn-primary" style={{ height: '48px' }} onClick={handleAddBoxToBag}>
                 {addedToBag ? <Check size={17} /> : <ShoppingBag size={17} />}
                 {addedToBag
-                  ? `Added ${tier.label} to Bag`
-                  : `Add ${tier.label} (${tier.feedsLabel}) · ${formatHubPrice(unitPriceUsd, hub)}`}
+                  ? `Added ${tier.label} to preview bag`
+                  : `Save ${tier.label} to preview bag`}
               </button>
 
               {primaryRecipeId && (
@@ -591,147 +463,18 @@ export function KitDetailView({
                   style={{ minHeight: '42px', height: 'auto', padding: '0.55rem 0.9rem', whiteSpace: 'normal', textAlign: 'center' }}
                   onClick={onOpenBundle}
                 >
-                  Build a 3-Box Bundle (Save 15%)
+                  Preview a 3-box bundle
                 </button>
               )}
             </div>
 
-            {/* ALLERGENS & STORAGE CLARITY */}
-            {details && (
-              <div className="kit-safety-box">
-                <div>
-                  <strong>Allergens:</strong> {details.allergensLabel}
-                </div>
-                <div>
-                  <strong>Shelf life &amp; storage:</strong> {details.storageBadge}
-                </div>
-              </div>
-            )}
+            <div className="kit-safety-box">
+              <strong>Ingredients and allergies</strong>
+              <p style={{ margin: '0.35rem 0 0' }}>This is a concept ingredient list, not a verified product label. Check the actual labels of every ingredient you use for allergens, cross-contact warnings, and storage instructions.</p>
+            </div>
           </aside>
         </section>
 
-        {/* VERIFIED HOME-COOK REVIEWS */}
-        <section className="chef-profile-panel" style={{ marginTop: '2.5rem' }} aria-label="Verified home cook reviews">
-          <div className="chef-profile-header">
-            <div>
-              <h2 className="subheading" style={{ fontSize: '1.4rem' }}>
-                Verified home-cook reviews ({totalReviewCount})
-              </h2>
-              <p className="meta-line" style={{ marginTop: '0.2rem' }}>
-                Real kitchens cooking {product.name} across all six hubs.
-              </p>
-            </div>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => setComposerOpen((v) => !v)}
-            >
-              {composerOpen ? 'Close review form' : 'Write a cook review'}
-            </button>
-          </div>
-
-          {reviewNotice && (
-            <div className="inline-toast-banner" role="status" style={{ marginBottom: 0 }}>
-              <CheckCircle2 size={15} />
-              <span>{reviewNotice}</span>
-            </div>
-          )}
-
-          {composerOpen && (
-            <form className="review-composer-form" onSubmit={handleSubmitReview}>
-              <div className="review-composer-grid">
-                <label className="planner-field">
-                  <span className="planner-label">Your name</span>
-                  <input
-                    type="text"
-                    className="input-control"
-                    placeholder="e.g. Samuel & Maya K."
-                    value={cookName}
-                    onChange={(e) => setCookName(e.target.value)}
-                    required
-                  />
-                </label>
-                <label className="planner-field">
-                  <span className="planner-label">City</span>
-                  <input
-                    type="text"
-                    className="input-control"
-                    value={cookCity}
-                    onChange={(e) => setCookCity(e.target.value)}
-                  />
-                </label>
-                <div className="planner-field">
-                  <span className="planner-label">Rating</span>
-                  <div style={{ display: 'flex', gap: '0.3rem', alignItems: 'center', height: '42px' }}>
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <button
-                        key={n}
-                        type="button"
-                        className={`star-pick-btn ${n <= rating ? 'active' : ''}`}
-                        aria-label={`${n} stars`}
-                        onClick={() => setRating(n)}
-                      >
-                        <Star size={16} fill={n <= rating ? 'currentColor' : 'none'} />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-              <label className="planner-field">
-                <span className="planner-label">How many people did it feed and how did it taste?</span>
-                <textarea
-                  className="input-control"
-                  rows={3}
-                  placeholder="Share how many people ate, how long it took, and what everyone loved..."
-                  value={quote}
-                  onChange={(e) => setQuote(e.target.value)}
-                  required
-                  style={{ height: 'auto', padding: '0.7rem 0.85rem' }}
-                />
-              </label>
-              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: 'var(--text-sm)', cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    checked={firstTimeCook}
-                    onChange={(e) => setFirstTimeCook(e.target.checked)}
-                  />
-                  <span>First time cooking this Ghanaian dish</span>
-                </label>
-                <button type="submit" className="btn-primary" disabled={submittingReview}>
-                  {submittingReview ? 'Publishing...' : 'Publish cook review'}
-                </button>
-              </div>
-            </form>
-          )}
-
-          <div className="reviews-grid">
-            {allReviews.map((rev) => (
-              <blockquote key={rev.id} className="host-review-card">
-                <div className="host-review-head">
-                  <div>
-                    <strong>{rev.cookName}</strong>
-                    <span className="meta-line"> · {rev.tierCooked}</span>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                    {rev.firstTimeGhanaianCook && (
-                      <span className="repeat-host-pill">First-Time Cook</span>
-                    )}
-                    <span className="tabular text-accent" style={{ fontWeight: 700, fontSize: 'var(--text-sm)' }}>
-                      ★ {rev.rating}.0
-                    </span>
-                  </div>
-                </div>
-                <p className="prose-muted" style={{ margin: 0, fontSize: 'var(--text-sm)' }}>
-                  “{rev.quote}”
-                </p>
-                <div className="meta-line" style={{ fontSize: '0.78rem' }}>
-                  {rev.city} · {rev.dateLabel}
-                </div>
-              </blockquote>
-            ))}
-          </div>
-        </section>
       </div>
     </main>
   );

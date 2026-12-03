@@ -148,10 +148,13 @@ try{
   const prod=await context.newPage();let fixtureCalls=0;
   prod.on('request',r=>{if(r.url().includes('/api/hosting/v1/'))fixtureCalls++;});
   await prod.goto('http://127.0.0.1:4179/va-dunu/mobile/hosting-qualification',{waitUntil:'domcontentloaded'});
-  await visible(prod.getByText('Qualification workspace unavailable',{exact:true}));
+  await visible(prod.getByText('Screen not found',{exact:true}));
   assert.equal(await prod.getByRole('button',{name:'Host account',exact:true}).count(),0);
   assert.equal(fixtureCalls,0);
   await shot(prod,'07-production-gate');
+  await prod.goto('http://127.0.0.1:4179/va-dunu/mobile/design-reference',{waitUntil:'domcontentloaded'});
+  await visible(prod.getByText('Screen not found',{exact:true}));
+  assert.equal(fixtureCalls,0);
   // Actual assembled public export must not render either invitation-only shell.
   await prod.goto('http://127.0.0.1:4179/va-dunu/mobile/partners',{waitUntil:'domcontentloaded'});
   await visible(prod.getByText('Good food. Great company.',{exact:true}));

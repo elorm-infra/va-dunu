@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { ArrowRight, ExternalLink, Flame, Info, Search, ShieldCheck } from 'lucide-react';
 import { PANTRY_INGREDIENTS, TECHNIQUE_GUIDES } from '../data/pantryAndTechniques';
 import {
-  EQUIPMENT_FTC_DISCLOSURE,
   KITCHEN_EQUIPMENT,
   resolveEquipmentAffiliateUrl,
   type EquipmentMonetizationPath,
@@ -310,10 +309,10 @@ export function PantryView({ onSelectRecipe, onOpenForgeShop }: PantryViewProps)
               <Info size={18} style={{ flexShrink: 0, marginTop: '2px', color: 'var(--accent)' }} />
               <div style={{ display: 'grid', gap: '0.25rem' }}>
                 <strong style={{ fontSize: 'var(--text-sm)', color: 'var(--text-primary)' }}>
-                  How we curate &amp; fund this equipment guide (FTC Disclosure)
+                  About our equipment links
                 </strong>
                 <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-muted)', lineHeight: 1.55 }}>
-                  {EQUIPMENT_FTC_DISCLOSURE}
+                  Forge equipment is shown as concept previews and isn’t available to buy. Retailer links go to third-party sites, with their own prices and terms. We may earn a commission on links marked “Paid link.”
                 </p>
               </div>
             </aside>
@@ -344,7 +343,7 @@ export function PantryView({ onSelectRecipe, onOpenForgeShop }: PantryViewProps)
                 </button>
               </div>
               <span className="meta-line">
-                Own-brand cookware ships direct · Third-party links clearly labeled <strong>Paid link</strong>
+                Forge concepts are not for sale · Third-party links marked <strong>Paid link</strong>
               </span>
             </div>
 
@@ -401,7 +400,7 @@ export function PantryView({ onSelectRecipe, onOpenForgeShop }: PantryViewProps)
                             }
                           }}
                         >
-                          Reserve in Va Dunu Forge <ArrowRight size={15} />
+                          View Forge concept <ArrowRight size={15} />
                         </button>
                       ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', width: '100%' }}>

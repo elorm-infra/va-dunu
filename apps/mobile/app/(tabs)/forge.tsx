@@ -24,9 +24,7 @@ import {
   MEAL_KITS,
   PANTRY_BASES,
   PRODUCT_BY_ID,
-  THREE_BOX_BUNDLE_DISCOUNT_PCT,
   type ForgeCategory,
-  type ForgeHardwarePiece,
 } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
 import {
@@ -85,19 +83,6 @@ export default function ForgeStorefrontScreen() {
       ),
     [filter]
   );
-
-  const quickAddDeposit = (piece: ForgeHardwarePiece) => {
-    addToCart({
-      productId: `${piece.sku}-deposit`,
-      name: `${piece.code} · ${piece.name}`,
-      category: 'Cookware',
-      variantLabel: `${piece.finishes[0].name} · Deposit`,
-      unitPriceUsd: piece.depositUsd,
-      quantity: 1,
-      image: piece.image,
-    });
-    showToast(`Added ${piece.code} deposit to Bag`);
-  };
 
   const openPiece = (sku: string) => router.push({ pathname: '/forge/[sku]', params: { sku } });
   const openKit = (id: string) => router.push({ pathname: '/kit/[id]', params: { id } });
@@ -205,11 +190,6 @@ export default function ForgeStorefrontScreen() {
                           <Text style={[{ fontFamily: BRAND_FONTS.displayBold, fontSize: 18, color: t.accent }, sharedNativeStyles.tabular]}>
                             {formatHubPrice(tableTier.priceUsd, hub)}
                           </Text>
-                          {kit.kitDetails && (
-                            <Text style={[{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 11.5, color: t.textMuted }, sharedNativeStyles.tabular]}>
-                              ★ {kit.kitDetails.rating.toFixed(1)} ({kit.kitDetails.reviewCount})
-                            </Text>
-                          )}
                         </View>
                       </View>
 
@@ -265,7 +245,7 @@ export default function ForgeStorefrontScreen() {
                           <AdaptiveButton
                             variant="secondary"
                             fullWidth
-                            label={`Quick Add`}
+                            label={`Save preview`}
                             onPress={() => {
                               triggerHaptic('success');
                               addToCart({
@@ -277,7 +257,7 @@ export default function ForgeStorefrontScreen() {
                                 quantity: 1,
                                 image: kit.image,
                               });
-                              showToast(`Added ${kit.name} to Bag`);
+                              showToast(`Saved ${kit.name} to this device`);
                             }}
                           />
                         </View>
@@ -293,13 +273,13 @@ export default function ForgeStorefrontScreen() {
               <AsankaGroovePattern opacity={0.08} align="right" />
               <View>
                 <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12, letterSpacing: 0.6, color: t.accentOnForest }}>
-                  SAVE {THREE_BOX_BUNDLE_DISCOUNT_PCT}% + FREE SHIPPING
+                  BUNDLE PREVIEW
                 </Text>
                 <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 20, color: t.textOnForest, marginTop: 3 }}>
                   Build a 3-Box Feast Bundle ({bundleSummary.count}/3)
                 </Text>
                 <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13, color: t.textOnForestMuted, marginTop: 2 }}>
-                  Tap any 3 shelf-stable boxes below to unlock {THREE_BOX_BUNDLE_DISCOUNT_PCT}% off and free {hub.name} shipping.
+                  Choose any three boxes to save a preview on this device. Ordering is not available.
                 </Text>
               </View>
 
@@ -349,8 +329,8 @@ export default function ForgeStorefrontScreen() {
                 disabled={!bundleSummary.isComplete}
                 label={
                   bundleSummary.isComplete
-                    ? `Add 3-Box Bundle · ${formatHubPrice(bundleSummary.bundlePriceUsd, hub)} (Save ${formatHubPrice(bundleSummary.savingsUsd, hub)})`
-                    : `Pick ${3 - bundleSummary.count} more box${3 - bundleSummary.count > 1 ? 'es' : ''} to unlock 15% off`
+                    ? `Save bundle preview · ${formatHubPrice(bundleSummary.bundlePriceUsd, hub)}`
+                    : `Pick ${3 - bundleSummary.count} more box${3 - bundleSummary.count > 1 ? 'es' : ''}`
                 }
                 onPress={() => {
                   if (!bundleSummary.isComplete) return;
@@ -360,14 +340,14 @@ export default function ForgeStorefrontScreen() {
                     .join(' + ');
                   addToCart({
                     productId: `BUNDLE-3BOX-table-${bundleIds.join('-')}`,
-                    name: `3-Box Ghana Feast Bundle (-${THREE_BOX_BUNDLE_DISCOUNT_PCT}%)`,
+                    name: '3-Box Ghana Feast Bundle (preview)',
                     category: 'Meal Kits',
                     variantLabel: `${names} · Table Boxes (4–6 ea)`,
                     unitPriceUsd: bundleSummary.bundlePriceUsd,
                     quantity: 1,
                     image: PRODUCT_BY_ID[bundleIds[0]]?.image || './images/hero-ghana-table.jpg',
                   });
-                  showToast('Added 3-Box Bundle to Bag');
+                  showToast('Saved bundle preview to this device');
                 }}
               />
             </AdaptiveCard>
@@ -483,7 +463,6 @@ export default function ForgeStorefrontScreen() {
                     hub={hub}
                     width={cardWidth}
                     onPress={() => openPiece(piece.sku)}
-                    onQuickAdd={() => quickAddDeposit(piece)}
                   />
                 ))}
               </View>
@@ -508,22 +487,6 @@ export default function ForgeStorefrontScreen() {
                       amountUsd={knife.fullPriceUsd + board.fullPriceUsd - 36}
                       hub={hub}
                       size={18}
-                    />
-                    <AdaptiveButton
-                      fullWidth
-                      label={`Add duo to bag · ${formatHubPrice(knife.depositUsd + board.depositUsd, hub)} deposit`}
-                      iconName="bag-add-outline"
-                      onPress={() =>
-                        addToCart({
-                          productId: 'FORGE-PREP-DUO-deposit',
-                          name: 'Prep Station Duo · FORGE 05 + 06',
-                          category: 'Cookware',
-                          variantLabel: 'Wenge & Brass · Iroko & Walnut · Deposit',
-                          unitPriceUsd: knife.depositUsd + board.depositUsd,
-                          quantity: 1,
-                          image: './images/forge-prep-duo.jpg',
-                        })
-                      }
                     />
                   </View>
                 </AdaptiveCard>
@@ -593,7 +556,7 @@ export default function ForgeStorefrontScreen() {
                 <AdaptiveButton
                   variant="secondary"
                   fullWidth
-                  label={`Add to bag · ${formatHubPrice(prod.priceUsd, hub)}`}
+                  label="Save to preview bag"
                   onPress={() => {
                     triggerHaptic('success');
                     addToCart({
@@ -605,7 +568,7 @@ export default function ForgeStorefrontScreen() {
                       quantity: 1,
                       image: prod.image,
                     });
-                    showToast(`Added ${prod.name} to Bag`);
+                    showToast(`Saved ${prod.name} to this device`);
                   }}
                   icon={<Ionicons name="bag-add-outline" size={16} color={t.textPrimary} />}
                 />

@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import {
   Check,
+  Copy,
   ExternalLink,
   Minus,
   Package,
   Plus,
-  ShieldCheck,
   ShoppingBag,
   Truck,
   X,
@@ -14,13 +14,8 @@ import { formatHubPrice } from '../data/commerce';
 import {
   classifyTwoBasket,
   getProvidersForHub,
-  toInstacartPackLine,
 } from '../data/groceryProviders';
 import { formatRetailPackLabel } from '../data/retailPacks';
-import {
-  createGroceryCheckoutHandoff,
-  type GroceryHandoffResult,
-} from '../services/api';
 import type { CartItem, GlobalHub, MarketSection } from '../types/cookbook';
 
 export interface GroceryOrderRequest {
@@ -73,8 +68,8 @@ export function GroceryOrderModal({
   // Override maps keyed by item id; defaults come straight from split (auto-unchecking pantry staples)
   const [excludedOverrides, setExcludedOverrides] = useState<Record<string, boolean>>({});
   const [packOverrides, setPackOverrides] = useState<Record<string, number>>({});
-  const [submitting, setSubmitting] = useState(false);
-  const [handoff, setHandoff] = useState<GroceryHandoffResult | null>(null);
+  const [copyStatus, setCopyStatus] = useState('');
+  const [showList, setShowList] = useState(false);
   const [addedSpecialtyIds, setAddedSpecialtyIds] = useState<Record<string, boolean>>({});
 
   const activeSupermarketItems = useMemo(
@@ -98,7 +93,7 @@ export function GroceryOrderModal({
   );
 
   const toggleItem = (id: string, defaultSelected: boolean) => {
-    setHandoff(null);
+    setCopyStatus('');
     setExcludedOverrides((prev) => {
       const currentlyExcluded = prev[id] !== undefined ? prev[id] : !defaultSelected;
       return { ...prev, [id]: !currentlyExcluded };
@@ -106,7 +101,7 @@ export function GroceryOrderModal({
   };
 
   const adjustPackCount = (id: string, fallback: number, delta: number) => {
-    setHandoff(null);
+    setCopyStatus('');
     setPackOverrides((prev) => {
       const current = prev[id] ?? fallback;
       const next = Math.max(1, Math.min(20, current + delta));
@@ -117,37 +112,22 @@ export function GroceryOrderModal({
     }
   };
 
-  const handleGenerateCart = async () => {
-    if (activeSupermarketItems.length === 0 || submitting) return;
-    setSubmitting(true);
+  // This public preview never creates a store cart or sends the list to a backend.
+  const shoppingList = [request.title, ...activeSupermarketItems.map((item) => {
+    const count = Math.max(1, packOverrides[item.id] ?? item.packCount);
+    return `- ${item.retailName}: ${formatRetailPackLabel(count, item.packUnit, item.packSizeLabel)}`;
+  })].join('\n');
+  const providerSearchUrl = activeSupermarketItems.length
+    ? activeProvider.buildSearchUrl(activeSupermarketItems.map((item) => item.retailName))
+    : null;
+  const handleCopyList = async () => {
+    if (!activeSupermarketItems.length) return;
     try {
-      const packLines = activeSupermarketItems.map((item) =>
-        toInstacartPackLine(item, Math.max(1, packOverrides[item.id] ?? item.packCount))
-      );
-      const fallbackUrl = activeProvider.buildSearchUrl(packLines.map((line) => line.name));
-      const res = await createGroceryCheckoutHandoff({
-        mode: request.mode,
-        hubId: hub.id,
-        providerId: activeProvider.id,
-        providerName: activeProvider.name,
-        title: request.title,
-        servings: request.servings,
-        cookTimeMinutes: request.cookTimeMinutes,
-        imageUrl: request.imageUrl,
-        instructions: request.instructions,
-        ingredients: packLines.map((line) => ({
-          name: line.name,
-          quantity: line.quantity,
-          idpUnit: line.idpUnit,
-          displayAmount: line.displayAmount,
-          displayText: line.displayText,
-        })),
-        fallbackUrl,
-        estimatedGroceryUsd: estimatedActiveUsd,
-      });
-      setHandoff(res);
-    } finally {
-      setSubmitting(false);
+      await navigator.clipboard.writeText(shoppingList);
+      setCopyStatus('Grocery list copied.');
+    } catch {
+      setShowList(true);
+      setCopyStatus('Automatic copy isn’t available. Select and copy the list below.');
     }
   };
 
@@ -178,7 +158,7 @@ export function GroceryOrderModal({
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Grocery delivery checkout"
+      aria-label="Grocery shopping list"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -189,16 +169,16 @@ export function GroceryOrderModal({
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
               <Truck size={18} className="text-accent" />
               <h2 className="subheading" style={{ fontSize: '1.25rem' }}>
-                Order store-ready groceries: {request.title}
+                Grocery shopping list: {request.title}
               </h2>
             </div>
             <div className="meta-line" style={{ marginTop: '0.25rem' }}>
-              Converted to real store pack sizes for {hub.name} ({hub.currencyCode}) · {request.servings}{' '}
+              Suggested pack sizes for {hub.name} ({hub.currencyCode}) · {request.servings}{' '}
               {request.servings === 1 ? 'person' : 'people'}
             </div>
           </div>
 
-          <button type="button" className="icon-control" onClick={onClose} aria-label="Close grocery checkout">
+          <button type="button" className="icon-control" onClick={onClose} aria-label="Close grocery shopping list">
             <X size={17} />
           </button>
         </div>
@@ -207,19 +187,18 @@ export function GroceryOrderModal({
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.85rem', marginBottom: '1.35rem' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.65rem' }}>
             <span className="meta-line" style={{ fontWeight: 600 }}>
-              Local delivery partner ({hub.name}):
+              Look up groceries ({hub.name}):
             </span>
-            <div className="segmented-control" role="tablist" aria-label="Local grocery delivery providers">
+            <div className="segmented-control" role="group" aria-label="Grocery search websites">
               {providers.map((prov) => (
                 <button
                   key={prov.id}
                   type="button"
-                  role="tab"
-                  aria-selected={prov.id === activeProvider.id}
+                  aria-pressed={prov.id === activeProvider.id}
                   className={`segmented-option ${prov.id === activeProvider.id ? 'active' : ''}`}
                   onClick={() => {
                     setProviderId(prov.id);
-                    setHandoff(null);
+                    setCopyStatus('');
                   }}
                 >
                   {prov.name}
@@ -229,7 +208,7 @@ export function GroceryOrderModal({
           </div>
 
           <div className="meta-line">
-            {activeProvider.deliveryEta} · {activeProvider.retailersLabel}
+            Stock, pack sizes and prices can vary by retailer.
           </div>
         </div>
 
@@ -240,7 +219,7 @@ export function GroceryOrderModal({
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.75rem' }}>
               <div>
                 <h3 className="subheading" style={{ fontSize: '1.08rem' }}>
-                  Basket 1: {activeProvider.name} store packs
+                  Basket 1: Supermarket groceries
                 </h3>
                 <div className="meta-line" style={{ marginTop: '0.18rem' }}>
                   {activeSupermarketItems.length} of {split.supermarketItems.length} store items selected
@@ -259,7 +238,7 @@ export function GroceryOrderModal({
                 All ingredients for this table are Ghanaian specialty staples covered in Basket 2.
               </p>
             ) : (
-              <ul className="retail-pack-list" aria-label="Store-ready grocery pack list">
+              <ul className="retail-pack-list" aria-label="Suggested grocery packs">
                 {split.supermarketItems.map((item) => {
                   const override = excludedOverrides[item.id];
                   const excluded = override !== undefined ? override : !item.selected;
@@ -332,54 +311,27 @@ export function GroceryOrderModal({
 
             {split.excludedTapItems.length > 0 && (
               <div className="retail-excluded-note">
-                Excluded from cart:{' '}
+                Not on the grocery list:{' '}
                 <strong>{split.excludedTapItems.map((i) => i.retailName).join(', ')}</strong> (from your kitchen tap)
               </div>
             )}
 
-            {/* Handoff Result OR Generate Cart Action */}
-            {handoff ? (
-              <div className="grocery-handoff-card">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--fresh-on-forest)', fontWeight: 700, fontSize: 'var(--text-sm)' }}>
-                  <ShieldCheck size={15} />
-                  {handoff.providerName} store-ready cart prepared
-                </div>
-                <div className="tabular" style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)', marginTop: '0.3rem' }}>
-                  Ref: <strong style={{ color: 'var(--text-on-forest)' }}>{handoff.id}</strong> · {handoff.itemCount} store packs ready for {hub.name}
-                </div>
-
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem', marginTop: '0.85rem' }}>
-                  <a
-                    href={handoff.checkoutUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn-primary"
-                    style={{ height: '40px', fontSize: 'var(--text-sm)' }}
-                  >
-                    Open cart on {handoff.providerName}
-                    <ExternalLink size={14} />
-                  </a>
-                </div>
-              </div>
-            ) : (
-              <div style={{ marginTop: '1rem', display: 'grid', gap: '0.55rem' }}>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  style={{ width: '100%' }}
-                  disabled={activeSupermarketItems.length === 0 || submitting}
-                  onClick={() => void handleGenerateCart()}
-                >
-                  <Truck size={16} />
-                  {submitting
-                    ? `Building ${activeProvider.name} cart...`
-                    : `Send ${activeSupermarketItems.length} store items to ${activeProvider.name}`}
+            <div style={{ marginTop: '1rem', display: 'grid', gap: '0.55rem' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>
+                <button type="button" className="btn-primary" disabled={!activeSupermarketItems.length} onClick={() => void handleCopyList()}>
+                  <Copy size={16} aria-hidden="true" /> Copy supermarket list
                 </button>
-                <div className="meta-line" style={{ fontSize: '0.8125rem' }}>
-                  Paid partner link · Fulfilled by {activeProvider.name}. Va Dunu may earn a commission on completed orders at no extra cost to you.
-                </div>
+                <button type="button" className="btn-secondary" disabled={!activeSupermarketItems.length} aria-expanded={showList && activeSupermarketItems.length > 0} onClick={() => setShowList((visible) => !visible)}>
+                  {showList ? 'Hide text list' : 'Show text list'}
+                </button>
+                {providerSearchUrl && <a href={providerSearchUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary">
+                  Search on {activeProvider.name} <ExternalLink size={14} aria-hidden="true" />
+                </a>}
               </div>
-            )}
+              <p className="meta-line" style={{ margin: 0 }}>The search may show only some ingredients. Nothing is added to a cart or ordered.</p>
+              {copyStatus && <p className="meta-line" role="status" style={{ margin: 0 }}>{copyStatus}</p>}
+              {showList && activeSupermarketItems.length > 0 && <textarea aria-label="Grocery list text" readOnly value={shoppingList} rows={Math.min(10, activeSupermarketItems.length + 1)} style={{ width: '100%', resize: 'vertical' }} />}
+            </div>
           </section>
 
           {/* BASKET 2: VA DUNU DIRECT SPECIALTY GHANAIAN BASES & BOX KITS */}
@@ -387,20 +339,20 @@ export function GroceryOrderModal({
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--accent-on-forest)', fontSize: 'var(--text-sm)', fontWeight: 600 }}>
                 <Package size={15} />
-                Va Dunu Direct · Hard-to-find Ghanaian essentials
+                Va Dunu product preview · Not available to order
               </div>
               <h3 className="subheading" style={{ fontSize: '1.08rem', color: 'var(--text-on-forest)', marginTop: '0.25rem' }}>
-                Basket 2: Specialty bases supermarkets miss
+                Basket 2: Specialty bases and kits
               </h3>
               <p style={{ margin: '0.35rem 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)', lineHeight: 1.5 }}>
                 {split.specialtyItems.length > 0
-                  ? `Routed ${split.specialtyItems.length} Ghanaian ${split.specialtyItems.length === 1 ? 'base' : 'bases & spices'} (${split.specialtyItems.map((s) => s.retailName).slice(0, 3).join(', ')}) out of ${activeProvider.name} so nothing gets substituted.`
-                  : 'Pair your fresh supermarket delivery with slow-reduced Va Dunu bases to cut hours off stovetop prep.'}
+                  ? `Listed ${split.specialtyItems.length} Ghanaian ${split.specialtyItems.length === 1 ? 'base' : 'bases & spices'} (${split.specialtyItems.map((s) => s.retailName).slice(0, 3).join(', ')}) separately from the supermarket list.`
+                  : 'Explore ingredients and kits shown in the shop preview.'}
               </p>
             </div>
 
             <div style={{ display: 'grid', gap: '0.8rem', marginTop: '1rem' }}>
-              {split.recommendedVaDunuProducts.map(({ product, reason }) => {
+              {split.recommendedVaDunuProducts.map(({ product }) => {
                 const added = Boolean(addedSpecialtyIds[product.id]);
                 const isKit = product.category === 'Meal Kits';
                 return (
@@ -422,7 +374,7 @@ export function GroceryOrderModal({
                       </span>
                     </div>
                     <div style={{ fontSize: '0.8125rem', color: 'var(--text-on-forest-muted)', lineHeight: 1.45 }}>
-                      {reason}
+                      Product concept. Availability and final details are not confirmed.
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.15rem' }}>
                       <button
@@ -437,7 +389,7 @@ export function GroceryOrderModal({
                         onClick={() => handleAddSpecialtyProduct(product.id)}
                       >
                         {added ? <Check size={14} /> : <ShoppingBag size={14} />}
-                        {added ? 'Added to Va Dunu bag' : 'Add to Va Dunu bag'}
+                        {added ? 'Saved to preview bag' : 'Save to preview bag'}
                       </button>
                       {isKit && onSelectKit && (
                         <button
@@ -471,7 +423,7 @@ export function GroceryOrderModal({
                 onClick={handleAddAllSpecialty}
               >
                 <ShoppingBag size={15} />
-                Add all {split.recommendedVaDunuProducts.length} specialty bases to Va Dunu bag
+                Save all {split.recommendedVaDunuProducts.length} specialty bases to preview bag
               </button>
             )}
           </section>

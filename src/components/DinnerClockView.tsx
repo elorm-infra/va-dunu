@@ -18,7 +18,6 @@ import {
   X,
 } from 'lucide-react';
 import { formatHubPrice, PRODUCT_BY_ID } from '../data/commerce';
-import { getProvidersForHub } from '../data/groceryProviders';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import type { CartItem, GlobalHub, ShoppingItem } from '../types/cookbook';
 import {
@@ -279,7 +278,6 @@ export function DinnerClockView({
       ? Math.min(100, Math.max(0, ((totalClockSeconds - remainingSeconds) / totalClockSeconds) * 100))
       : 0;
 
-  const primaryGrocer = getProvidersForHub(hub.id)[0];
   const buyableManifestItems = useMemo(
     () => plan.consolidatedIngredients.filter((ing) => ing.retailPack.pantryStatus !== 'tap_water'),
     [plan.consolidatedIngredients]
@@ -854,7 +852,7 @@ export function DinnerClockView({
           <section className="clock-paper-panel">
             <h2 className="clock-section-title">Box kits powering this table</h2>
             <p className="clock-section-sub">
-              Shipped from our {hub.name} hub ({hub.leadTimeLabel}).
+              Kit concepts for this menu. Ordering is not open.
             </p>
 
             {bundleProducts.length === 0 ? (
@@ -904,11 +902,11 @@ export function DinnerClockView({
 
                 <div className="clock-bundle-footer">
                   <div className="tabular" style={{ fontWeight: 700, fontSize: '1.1rem' }}>
-                    Bundle total: {formatHubPrice(bundleTotalUsd, hub)}
+                    Example total: {formatHubPrice(bundleTotalUsd, hub)}
                   </div>
                   <button type="button" className="btn-primary" onClick={handleOrderBundleKits}>
                     {kitsAdded ? <Check size={16} /> : <ShoppingBag size={16} />}
-                    {kitsAdded ? 'Added kit bundle to bag' : `Order ${bundleProducts.length} kits for this dinner`}
+                    {kitsAdded ? 'Kits saved to preview bag' : `Save ${bundleProducts.length} kits to preview bag`}
                   </button>
                 </div>
               </>
@@ -936,7 +934,7 @@ export function DinnerClockView({
                   onClick={handleOpenGrocerModal}
                 >
                   <Truck size={15} />
-                  Order via {primaryGrocer.name}
+                  Build grocery list
                 </button>
                 <button type="button" className="btn-secondary" style={{ height: '40px' }} onClick={handleExportMergedMarket}>
                   {marketExported ? <Check size={15} /> : <Clock size={15} />}

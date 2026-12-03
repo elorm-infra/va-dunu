@@ -6,7 +6,6 @@ import {
   formatHubPrice,
   formatMinutesReadable,
   formatScaledAmount,
-  getProvidersForHub,
   PRODUCT_BY_ID,
   recipeForTable,
   RECIPE_BY_ID,
@@ -50,7 +49,6 @@ export default function RecipeDetailScreen() {
   const activeSteps = isKit && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
   const displayMinutes = isKit && recipe.kitMode ? recipe.kitMode.expressMinutes : recipe.totalMinutes;
   const kitProduct = recipe.kitMode ? PRODUCT_BY_ID[recipe.kitMode.kitProductId] : undefined;
-  const primaryGrocer = useMemo(() => getProvidersForHub(hub.id)[0], [hub.id]);
 
   const handleOrderViaGrocer = () => {
     const items =
@@ -145,7 +143,7 @@ export default function RecipeDetailScreen() {
               style={{ flex: 1 }}
               fullWidth
               iconName="cart-outline"
-              label={`Order via ${primaryGrocer.name}`}
+              label="Build grocery list"
               onPress={handleOrderViaGrocer}
             />
             <AdaptiveButton

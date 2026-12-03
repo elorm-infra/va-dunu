@@ -1,6 +1,5 @@
-import { showCommercePreviewNotice } from '@/src/components/commercePreview';
 import React, { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,13 +11,9 @@ import {
   formatHubPrice,
   getKitTier,
   getScaledKitComponents,
-  loadLocalKitReviews,
-  MONTHLY_CLUB_DISCOUNT_PCT,
   PRODUCT_BY_ID,
-  submitKitReview,
   type KitBoxSizeId,
   type KitPurchaseCadence,
-  type SubmittedKitReview,
 } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
 import {
@@ -51,15 +46,6 @@ export default function KitDetailScreen() {
   const [cadence, setCadence] = useState<KitPurchaseCadence>('once');
   const [addedToast, setAddedToast] = useState<string | null>(null);
 
-  const [extraReviews, setExtraReviews] = useState<SubmittedKitReview[]>(() =>
-    loadLocalKitReviews(product.id)
-  );
-  const [composerOpen, setComposerOpen] = useState(false);
-  const [cookName, setCookName] = useState('');
-  const [quote, setQuote] = useState('');
-  const [rating, setRating] = useState(5);
-  const [submitting, setSubmitting] = useState(false);
-
   const tier = useMemo(() => getKitTier(product, sizeId), [product, sizeId]);
   const scaledComponents = useMemo(
     () => getScaledKitComponents(product, sizeId),
@@ -68,15 +54,9 @@ export default function KitDetailScreen() {
 
   const unitPriceUsd = computeKitPriceUsd(tier.priceUsd, cadence);
   const perPlateUsd = computePerPlateUsd(unitPriceUsd, tier);
-  const takeoutSavingsUsd = Math.max(0, tier.takeoutCompareUsd - unitPriceUsd);
   const freshEstimateUsd = computeFreshEstimateUsd(product, sizeId);
   const totalBoxWeight =
     hub.defaultUnit === 'metric' ? tier.totalWeightMetric : tier.totalWeightUs;
-
-  const allReviews = useMemo(
-    () => [...extraReviews, ...(details?.reviews || [])],
-    [extraReviews, details]
-  );
 
   const flashToast = (msg: string) => {
     setAddedToast(msg);
@@ -87,7 +67,7 @@ export default function KitDetailScreen() {
     triggerHaptic('success');
     const cadenceLabel =
       cadence === 'monthly'
-        ? `Monthly Club (-${MONTHLY_CLUB_DISCOUNT_PCT}%)`
+        ? 'Monthly estimate'
         : 'One-Time Box';
     addToCart({
       productId: `${product.id}-${sizeId}-${cadence}-${heatPref.toLowerCase().replace(/\s+/g, '')}`,
@@ -98,7 +78,7 @@ export default function KitDetailScreen() {
       quantity: 1,
       image: product.image,
     });
-    flashToast(`Added ${tier.label} to Bag`);
+    flashToast(`Saved ${tier.label} to this device`);
   };
 
   const handleAddFreshItems = () => {
@@ -136,30 +116,6 @@ export default function KitDetailScreen() {
       })),
     });
     router.push('/grocery');
-  };
-
-  const handlePublishReview = async () => {
-    if (!quote.trim() || submitting) return;
-    setSubmitting(true);
-    try {
-      const created = await submitKitReview(product.id, {
-        cookName: cookName.trim() || 'Home Cook',
-        city: hub.cities[0] || hub.name,
-        tierCooked: `${tier.label} (${tier.feedsLabel})`,
-        rating,
-        quote: quote.trim(),
-        firstTimeGhanaianCook: true,
-      });
-      triggerHaptic('success');
-      setExtraReviews((prev) => [created, ...prev]);
-      setCookName('');
-      setQuote('');
-      setComposerOpen(false);
-    } catch {
-      showCommercePreviewNotice();
-    } finally {
-      setSubmitting(false);
-    }
   };
 
   return (
@@ -219,9 +175,6 @@ export default function KitDetailScreen() {
           {/* Header & Value Anchor */}
           <View style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text style={[{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 13, color: t.accent }, sharedNativeStyles.tabular]}>
-                ★ {(details?.rating || 4.9).toFixed(1)} ({(details?.reviewCount || 80) + extraReviews.length} cooks)
-              </Text>
               <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 12.5, color: t.fresh }}>
                 {product.prepTimeLabel} · {product.timeSavedLabel}
               </Text>
@@ -268,7 +221,7 @@ export default function KitDetailScreen() {
                 )}
               </View>
               <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 12.5, color: t.freshOnForest }}>
-                Saves ~{formatHubPrice(takeoutSavingsUsd, hub)} vs takeout
+                Preview pricing. No checkout or subscription is available.
               </Text>
             </View>
           </AdaptiveCard>
@@ -311,14 +264,14 @@ export default function KitDetailScreen() {
 
             <View style={{ gap: 6 }}>
               <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 13.5, color: t.textPrimary }}>
-                3. Delivery cadence
+                3. Compare preview prices
               </Text>
               <AdaptiveSegmentedControl
                 value={cadence}
                 onChange={setCadence}
                 options={[
-                  { value: 'once', label: 'One-Time' },
-                  { value: 'monthly', label: `Monthly (-${MONTHLY_CLUB_DISCOUNT_PCT}%)` },
+                  { value: 'once', label: 'One box' },
+                  { value: 'monthly', label: `Monthly estimate` },
                 ]}
               />
             </View>
@@ -414,7 +367,7 @@ export default function KitDetailScreen() {
                   <AdaptiveButton
                     variant="forest"
                     fullWidth
-                    label="Order Groceries"
+                    label="Review grocery list"
                     onPress={handleOrderFreshGroceries}
                   />
                 </View>
@@ -426,8 +379,8 @@ export default function KitDetailScreen() {
           {details && (
             <AdaptiveCard style={{ gap: 8 }}>
               <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textMuted, lineHeight: 18 }}>
-                <Text style={{ fontFamily: BRAND_FONTS.bodyBold, color: t.textPrimary }}>Allergens: </Text>
-                {details.allergensLabel}
+                <Text style={{ fontFamily: BRAND_FONTS.bodyBold, color: t.textPrimary }}>Ingredient note: </Text>
+                Check product and ingredient labels for allergens and cross-contact.
               </Text>
               <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textMuted, lineHeight: 18 }}>
                 <Text style={{ fontFamily: BRAND_FONTS.bodyBold, color: t.textPrimary }}>Storage: </Text>
@@ -437,7 +390,7 @@ export default function KitDetailScreen() {
                 <AdaptiveButton
                   variant="secondary"
                   fullWidth
-                  label="Preview Timed Express Cook Flow"
+                  label="View linked recipe"
                   icon={<Ionicons name="timer-outline" size={16} color={t.textPrimary} />}
                   onPress={() => router.push(`/recipe/${product.linkedRecipeIds[0]}`)}
                 />
@@ -445,106 +398,6 @@ export default function KitDetailScreen() {
             </AdaptiveCard>
           )}
 
-          {/* Verified Home-Cook Reviews */}
-          <View style={{ gap: 10 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 18, color: t.textPrimary }}>
-                Cook reviews ({allReviews.length})
-              </Text>
-              <Pressable
-                onPress={() => {
-                  triggerHaptic('light');
-                  setComposerOpen((v) => !v);
-                }}
-              >
-                <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13.5, color: t.accent }}>
-                  {composerOpen ? 'Cancel' : '+ Write review'}
-                </Text>
-              </Pressable>
-            </View>
-
-            {composerOpen && (
-              <AdaptiveCard style={{ gap: 10 }}>
-                <TextInput
-                  placeholder="Your name"
-                  placeholderTextColor={t.textMuted}
-                  value={cookName}
-                  onChangeText={setCookName}
-                  style={{
-                    borderWidth: 1,
-                    borderColor: t.borderSubtle,
-                    borderRadius: 10,
-                    paddingHorizontal: 12,
-                    paddingVertical: 10,
-                    color: t.textPrimary,
-                    fontFamily: BRAND_FONTS.bodyRegular,
-                  }}
-                />
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <Pressable
-                      key={n}
-                      onPress={() => setRating(n)}
-                      style={{
-                        padding: 8,
-                        borderRadius: 8,
-                        backgroundColor: n <= rating ? t.accentSoft : t.bgElevated,
-                      }}
-                    >
-                      <Ionicons
-                        name={n <= rating ? 'star' : 'star-outline'}
-                        size={18}
-                        color={n <= rating ? t.accent : t.textMuted}
-                      />
-                    </Pressable>
-                  ))}
-                </View>
-                <TextInput
-                  placeholder="How many people did it feed and how did it taste?"
-                  placeholderTextColor={t.textMuted}
-                  multiline
-                  numberOfLines={3}
-                  value={quote}
-                  onChangeText={setQuote}
-                  style={{
-                    borderWidth: 1,
-                    borderColor: t.borderSubtle,
-                    borderRadius: 10,
-                    paddingHorizontal: 12,
-                    paddingVertical: 10,
-                    minHeight: 74,
-                    color: t.textPrimary,
-                    fontFamily: BRAND_FONTS.bodyRegular,
-                    textAlignVertical: 'top',
-                  }}
-                />
-                <AdaptiveButton
-                  fullWidth
-                  label={submitting ? 'Publishing...' : 'Publish Cook Review'}
-                  onPress={() => void handlePublishReview()}
-                />
-              </AdaptiveCard>
-            )}
-
-            {allReviews.map((rev) => (
-              <AdaptiveCard key={rev.id} style={{ gap: 6 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 14, color: t.textPrimary }}>
-                    {rev.cookName}
-                  </Text>
-                  <Text style={[{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 13, color: t.accent }, sharedNativeStyles.tabular]}>
-                    ★ {rev.rating}.0
-                  </Text>
-                </View>
-                <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13.5, color: t.textPrimary, lineHeight: 20 }}>
-                  “{rev.quote}”
-                </Text>
-                <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12, color: t.textMuted }}>
-                  {rev.tierCooked} · {rev.city} · {rev.dateLabel}
-                </Text>
-              </AdaptiveCard>
-            ))}
-          </View>
         </View>
       </ScrollView>
 
@@ -578,7 +431,7 @@ export default function KitDetailScreen() {
         <View style={{ flex: 1 }}>
           <AdaptiveButton
             fullWidth
-            label={`Add ${tier.label} to Bag`}
+            label={`Save ${tier.label} to preview bag`}
             onPress={handleAddBox}
             iconName="bag-add-outline"
           />

@@ -12,8 +12,7 @@ import {
   Truck,
   Volume2,
 } from 'lucide-react';
-import { formatHubPrice, PRODUCT_BY_ID } from '../data/commerce';
-import { getProvidersForHub } from '../data/groceryProviders';
+import { PRODUCT_BY_ID } from '../data/commerce';
 import { recipeForTable, RECIPE_BY_ID } from '../data/recipes';
 import type {
   CartItem,
@@ -264,7 +263,7 @@ export function RecipeDetailView({
                 }}
               >
                 <Truck size={15} />
-                Order via {getProvidersForHub(hub.id)[0].name}
+                Build grocery list
               </button>
 
               <button type="button" className="btn-secondary" onClick={handleAddFreshIngredients}>
@@ -346,7 +345,7 @@ export function RecipeDetailView({
                 Short on time? Cook {recipe.title} in {recipe.kitMode.expressMinutes} minutes with the {kitProduct.name}
               </div>
               <p style={{ margin: '0.35rem 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-                {kitProduct.servingsOrSize} · {kitProduct.whatsInside.length} pre-measured pantry items inside · Ships from {hub.name} ({hub.leadTimeLabel}).
+                {kitProduct.servingsOrSize} · {kitProduct.whatsInside.length} proposed pantry items · Not available to buy.
               </p>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
@@ -357,7 +356,7 @@ export function RecipeDetailView({
                   onClick={() => onSelectKit(kitProduct.id)}
                 >
                   <Package size={15} />
-                  See what’s inside ({formatHubPrice(kitProduct.priceUsd, hub)})
+                  See what’s inside
                 </button>
               )}
               <button
@@ -591,7 +590,7 @@ export function RecipeDetailView({
                         <div>
                           <div style={{ fontSize: 'var(--text-sm)', fontWeight: 600 }}>{prod.name}</div>
                           <div className="meta-line">
-                            {prod.category} · {formatHubPrice(prod.priceUsd, hub)}
+                            {prod.category} concept
                           </div>
                         </div>
                         <div style={{ display: 'flex', gap: '0.45rem', flexShrink: 0 }}>
@@ -631,7 +630,7 @@ export function RecipeDetailView({
                               })
                             }
                           >
-                            Add
+                            Save to preview bag
                           </button>
                         </div>
                       </div>
