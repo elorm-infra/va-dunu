@@ -225,16 +225,13 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                   <VaText role="label" tone={active ? 'onForest' : 'primary'}>
                     {provider.name}
                   </VaText>
-                  <VaText role="caption" tone={active ? 'onForestMuted' : 'muted'}>
-                    {provider.deliveryEta}
-                  </VaText>
                 </Pressable>
               );
             })}
           </ScrollView>
           {activeProvider && (
             <VaText role="caption" tone="muted">
-              {activeProvider.deliveryEta} · {activeProvider.retailersLabel}
+              Opens a retailer search. Store availability and delivery times are not verified.
             </VaText>
           )}
         </View>
@@ -244,7 +241,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
             <View style={{ flex: 1, gap: 2 }}>
               <VaText role="caption" tone="fresh" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-                Basket 1 · {activeProvider?.name || 'Local supermarket'} store packs
+                Basket 1 · Estimated supermarket packs
               </VaText>
               <VaText role="heading" tone="primary">
                 {selectedSupermarketItems.length} of {split.supermarketItems.length} store items

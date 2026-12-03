@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { createServer } from 'vite';
+import { handleApiRequest } from '../server/handler.mjs';
+import {
+  INSTACART_SHOPPING_LIST_PATH, prepareInstacartShoppingList, qualifyInstacartShoppingList,
+} from '../packages/core/src/services/instacartShoppingList.ts';
 
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
 after(() => vite.close());
@@ -295,4 +299,118 @@ test('every ingredient across all recipes converts cleanly to a retail pack', ()
       assert.ok(pack.pantryStatus === 'tap_water' ? pack.packCount === 0 : pack.packCount >= 1);
     }
   }
+});
+
+function fixtureLine(name, quantity, unit, sourceLabel, options = {}) {
+  return { name, quantity, unit, marketSection: 'Produce', displayAmount: 'Keep this local note', sourceLabel, ...options };
+}
+
+const list = [
+  fixtureLine('Tomatoes', 4, 'each', 'Party Jollof'),
+  fixtureLine('Goat', null, '', 'Light Soup', { weightGrams: 850 }),
+  fixtureLine('Chickpeas', 2, 'cans', 'Groundnut Stew'),
+  fixtureLine('Water', 1, 'liter', 'Party Jollof'),
+  fixtureLine('Prekese', 2, 'each', 'Light Soup', { marketSection: 'African & International Grocer' }),
+  fixtureLine('Stock', 1, 'ladle', 'Groundnut Stew'),
+  fixtureLine('Salt', 1, 'tsp', 'Groundnut Stew', { quantityNeedsReview: true }),
+];
+
+test('Instacart handoff uses current line_item_measurements without guessing unknown amounts', () => {
+  const prepared = prepareInstacartShoppingList(list, 'us');
+  assert.deepEqual(prepared.payload, {
+    title: 'Va Dunu shopping list', link_type: 'shopping_list', expires_in: 1,
+    line_items: [
+      { name: 'Tomatoes', line_item_measurements: [{ quantity: 4, unit: 'each' }] },
+      { name: 'Goat', line_item_measurements: [{ quantity: 850, unit: 'gram' }] },
+      { name: 'Chickpeas', line_item_measurements: [{ quantity: 2, unit: 'can' }] },
+    ],
+    landing_page_configuration: { partner_linkback_url: 'https://theghanatable.com/' },
+  });
+  assert.deepEqual(prepared.manualLines.map(({ row, reason }) => [row.name, reason]), [
+    ['Water', 'onsite_water'], ['Prekese', 'specialty'],
+    ['Stock', 'quantity_review'], ['Salt', 'quantity_review'],
+  ]);
+  assert.equal(prepared.manualLines[2].row.displayAmount, 'Keep this local note');
+
+  const friday = DINNER_PRESETS[0];
+  const plan = buildOrchestratedDinnerPlan(friday.dishes, friday.defaultGuests, 'us');
+  const combined = plan.consolidatedIngredients.map(ing =>
+    fixtureLine(ing.name, ing.countAmount ?? null, ing.countUnit ?? '', ing.sourceDishes.join(' + '), {
+      weightGrams: ing.weightGrams, volumeMl: ing.volumeMl, countAmount: ing.countAmount,
+      countUnit: ing.countUnit, marketSection: ing.marketSection, displayAmount: ing.amountSummary,
+    }));
+  const realRecipesFixture = prepareInstacartShoppingList(combined, 'us');
+  assert.ok(friday.dishes.length >= 3);
+  assert.ok(realRecipesFixture.payload.line_items.length > 5);
+  assert.equal(realRecipesFixture.payload.line_items.length + realRecipesFixture.manualLines.length, combined.length);
+  assert.ok(realRecipesFixture.payload.line_items.every(line =>
+    !Object.hasOwn(line, 'quantity') && !Object.hasOwn(line, 'unit') &&
+    line.line_item_measurements.every(m => Number.isFinite(m.quantity) && m.quantity > 0)));
+});
+
+test('disabled, unknown-quantity and unavailable-store states never invoke the provider', async () => {
+  let calls = 0;
+  const transport = { createShoppingList: async () => { calls++; throw new Error('should not run'); } };
+  assert.deepEqual(await qualifyInstacartShoppingList(list, 'us'), { state: 'disabled', manualLines: list });
+  assert.deepEqual(await qualifyInstacartShoppingList(list, 'us', { storeAvailable: false, transport }),
+    { state: 'store_unavailable', manualLines: list });
+  assert.deepEqual(await qualifyInstacartShoppingList(list, 'ca', { transport }),
+    { state: 'store_unavailable', manualLines: list });
+  assert.deepEqual(await qualifyInstacartShoppingList(list.slice(3), 'us', { transport }),
+    { state: 'manual_only', manualLines: list.slice(3) });
+  assert.equal(calls, 0);
+});
+
+test('mock transport accepts only Instacart shopping-list pages and never loses the local list on failure', async () => {
+  const url = 'https://www.instacart.com/store/shopping_lists/12345?utm_source=instacart_idp';
+  const success = await qualifyInstacartShoppingList(list, 'us', { transport: {
+    createShoppingList: async (path, body) => {
+      assert.equal(path, INSTACART_SHOPPING_LIST_PATH);
+      assert.equal(body.line_items.length, 3);
+      return { products_link_url: url };
+    },
+  } });
+  assert.deepEqual(success, { state: 'shopping_list_ready', shoppingListUrl: url, manualLines: list.slice(3) });
+  const rejected = [
+    'https://www.instacart.com/store/cart', 'https://www.instacart.com/store/recipes/12345',
+    'https://www.instacart.com/store/shopping_lists/12345?redirect=https%3A%2F%2Fexample.com',
+    'https://www.instacart.com.example.com/store/shopping_lists/12345',
+    'https://example.com@www.instacart.com/store/shopping_lists/12345',
+    'http://www.instacart.com/store/shopping_lists/12345',
+    'https://www.instacart.com/store/shopping_lists/abc',
+    'https://www.instacart.com/store/s?k=tomatoes',
+  ];
+  for (const products_link_url of rejected) {
+    const result = await qualifyInstacartShoppingList(list, 'us', { transport: {
+      createShoppingList: async () => ({ products_link_url }),
+    } });
+    assert.deepEqual(result, { state: 'provider_unavailable', manualLines: list });
+  }
+  assert.deepEqual(await qualifyInstacartShoppingList(list, 'us', { transport: {
+    createShoppingList: async () => { throw new Error('offline'); },
+  } }), { state: 'provider_unavailable', manualLines: list });
+});
+
+test('legacy grocery endpoints cannot send or persist grocery data in production or local demo', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => { throw Error('Unexpected outbound request'); });
+  const counts = { ordersCount: 0, preordersCount: 0, groceryHandoffsCount: 0 };
+  const store = { getHealthCounts: async () => counts, listGroceryHandoffs: () => assert.fail(),
+    createGroceryHandoff: () => assert.fail() };
+  const env = { VA_DUNU_ENABLE_LOCAL_DEMO_API: 'true', INSTACART_API_KEY: 'synthetic-not-a-credential' };
+  async function call(method, url, settings) {
+    const response = { writeHead(status, headers) { this.status = status; this.headers = headers; },
+      end(body) { this.body = JSON.parse(body); } };
+    await handleApiRequest({ method, url, body: { ingredients: list } }, response, { env: settings, store });
+    return response;
+  }
+  for (const settings of [env, { ...env, NODE_ENV: 'production' }]) {
+    for (const [method, url] of [['POST', '/api/grocery/checkout-link'], ['GET', '/api/grocery/handoffs']]) {
+      const response = await call(method, url, settings);
+      assert.equal(response.status, 503);
+      assert.equal(response.headers['Cache-Control'], 'no-store');
+      assert.deepEqual(response.body, { code: 'GROCERY_PROVIDER_DISABLED', error: 'Use your local grocery list.' });
+    }
+  }
+  assert.equal((await call('GET', '/api/health', env)).body.instacartIdpMode, 'disabled');
+  assert.equal(fetch.mock.callCount(), 0);
 });

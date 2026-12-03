@@ -62,22 +62,6 @@ export interface BackendHealth {
   geminiTtsEnabled?: boolean;
 }
 
-export interface GroceryHandoffResult {
-  id: string;
-  providerId: string;
-  providerName: string;
-  hubId: GlobalHubId;
-  itemCount: number;
-  estimatedGroceryUsd: number;
-  affiliateEstUsd: number;
-  idpMode: string;
-  idpEndpoint: string;
-  idpPayload: Record<string, unknown>;
-  checkoutUrl: string;
-  createdAt: string;
-  persistedToBackend: boolean;
-}
-
 // A reachable prototype API is not evidence of authorization or settlement.
 export const COMMERCE_PREVIEW_MESSAGE = 'Va Dunu is in preview. This action is not available yet; nothing was submitted or charged.';
 export class CommercePreviewError extends Error {
@@ -339,108 +323,6 @@ export async function syncCookLogToBackend(entry: CookLogEntry): Promise<boolean
   );
   return Boolean(data?.saved);
 }
-
-export async function createGroceryCheckoutHandoff(payload: {
-  mode: 'recipe' | 'shopping_list';
-  hubId: GlobalHubId;
-  providerId: string;
-  providerName: string;
-  title: string;
-  servings: number;
-  cookTimeMinutes: number;
-  imageUrl?: string;
-  instructions?: string[];
-  ingredients: {
-    name: string;
-    quantity: number | null;
-    idpUnit: string;
-    displayAmount: string;
-    displayText?: string;
-  }[];
-  fallbackUrl: string;
-  estimatedGroceryUsd: number;
-  partnerLinkbackUrl?: string;
-}): Promise<GroceryHandoffResult> {
-  const linkback = payload.partnerLinkbackUrl || 'https://elorm-infra.github.io/va-dunu/';
-  const data = await apiFetch<{ handoff: Omit<GroceryHandoffResult, 'persistedToBackend'> }>(
-    '/grocery/checkout-link',
-    {
-      method: 'POST',
-      body: JSON.stringify({
-        ...payload,
-        partnerLinkbackUrl: linkback,
-      }),
-    }
-  );
-
-  if (data?.handoff) {
-    return { ...data.handoff, persistedToBackend: true };
-  }
-
-  const isRecipe = payload.mode === 'recipe';
-  const idpEndpoint = isRecipe
-    ? 'https://connect.instacart.com/idp/v1/products/recipe'
-    : 'https://connect.instacart.com/idp/v1/products/products_link';
-
-  const formatLineDisplay = (ing: { name: string; displayAmount: string; displayText?: string }) => {
-    if (ing.displayText && ing.displayText.trim()) return ing.displayText.trim();
-    const amt = (ing.displayAmount || '').trim();
-    const nm = (ing.name || '').trim();
-    if (amt && nm && amt.toLowerCase().includes(nm.toLowerCase())) return amt;
-    return `${amt} ${nm}`.trim();
-  };
-
-  const idpPayload = isRecipe
-    ? {
-        title: payload.title,
-        author: 'Va Dunu',
-        servings: payload.servings,
-        cooking_time: payload.cookTimeMinutes,
-        instructions: payload.instructions?.slice(0, 8) || ['Follow step-by-step timers inside Va Dunu.'],
-        ingredients: payload.ingredients.map((ing) => ({
-          name: ing.name,
-          display_text: formatLineDisplay(ing),
-          measurements: [{ quantity: ing.quantity && ing.quantity > 0 ? ing.quantity : 1, unit: ing.idpUnit }],
-        })),
-        landing_page_configuration: {
-          partner_linkback_url: linkback,
-          enable_pantry_items: true,
-        },
-      }
-    : {
-        title: payload.title,
-        link_type: 'shopping_list',
-        line_items: payload.ingredients.map((ing) => ({
-          name: ing.name,
-          display_text: formatLineDisplay(ing),
-          quantity: ing.quantity && ing.quantity > 0 ? ing.quantity : 1,
-          unit: ing.idpUnit,
-        })),
-        landing_page_configuration: {
-          partner_linkback_url: linkback,
-        },
-      };
-
-  return {
-    id: `GRC-${payload.hubId.toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
-    providerId: payload.providerId,
-    providerName: payload.providerName,
-    hubId: payload.hubId,
-    itemCount: payload.ingredients.length,
-    estimatedGroceryUsd: payload.estimatedGroceryUsd,
-    affiliateEstUsd: Number((payload.estimatedGroceryUsd * 0.03).toFixed(2)),
-    idpMode: 'idp_client_preview',
-    idpEndpoint,
-    idpPayload,
-    checkoutUrl: payload.fallbackUrl,
-    createdAt: new Date().toISOString(),
-    persistedToBackend: false,
-  };
-}
-
-// ========================================================
-// HOST BOOKINGS, CHEF REVIEWS & COMMISSARY RESERVATIONS
-// ========================================================
 
 export interface HostBookingConfirmation {
   id: string;
