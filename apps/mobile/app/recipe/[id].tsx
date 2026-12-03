@@ -9,6 +9,8 @@ import {
   PRODUCT_BY_ID,
   recipeForTable,
   RECIPE_BY_ID,
+  toFreshListItem,
+  type GroceryListLine,
 } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
 import {
@@ -31,7 +33,7 @@ export default function RecipeDetailScreen() {
   }>();
   const router = useRouter();
   const t = useVaDunuTheme();
-  const { hub, addMarketItems, startTimer, setPendingGroceryRequest } = useAppState();
+  const { hub, addMarketItems, startTimer, prepareGroceryRequest } = useAppState();
 
   const baseRecipe = (id && RECIPE_BY_ID[id]) || RECIPE_BY_ID['VD-009'];
   const hasKit = Boolean(baseRecipe.kitMode);
@@ -50,40 +52,41 @@ export default function RecipeDetailScreen() {
   const displayMinutes = isKit && recipe.kitMode ? recipe.kitMode.expressMinutes : recipe.totalMinutes;
   const kitProduct = recipe.kitMode ? PRODUCT_BY_ID[recipe.kitMode.kitProductId] : undefined;
 
-  const handleOrderViaGrocer = () => {
-    const items =
-      isKit && recipe.kitMode
-        ? recipe.kitMode.freshItemsNeeded.map((fresh) => ({
-            name: fresh,
-            quantity: 1,
-            unit: 'each',
-            displayAmount: `For ${guests} guests`,
-            marketSection: 'Produce' as const,
-            sourceLabel: `${recipe.title} (Box Kit Fresh)`,
-          }))
-        : recipe.ingredients.map((ing) => {
-            const rawAmt = hub.defaultUnit === 'us' ? ing.usAmount : ing.metricAmount;
-            const rawUnit = hub.defaultUnit === 'us' ? ing.usUnit : ing.metricUnit;
-            return {
-              name: ing.name,
-              quantity: rawAmt !== null ? Number((rawAmt * scale).toFixed(2)) : 1,
-              unit: rawUnit,
-              displayAmount: formatScaledAmount(rawAmt, rawUnit, scale),
-              marketSection: ing.marketSection,
-              sourceLabel: `${recipe.title} (${guests} guests)`,
-            };
-          });
+  const groceryLines = useMemo<GroceryListLine[]>(() => {
+    const sourceLabel = `${recipe.title} (${guests} guests${isKit ? ', box kit' : ', scratch'})`;
+    // Express recipe copy can include compound quantities or alternatives. Keep the authored
+    // wording rather than inventing a pack. The Kit screen has separate structured additions.
+    if (isKit && recipe.kitMode) {
+      return recipe.kitMode.freshItemsNeeded.map((fresh, index) => ({
+        sourceRowKey: `recipe:${recipe.id}:${guests}:kit:${index}`,
+        name: fresh, quantity: null, unit: '', displayAmount: '',
+        marketSection: 'Produce', sourceLabel, quantityNeedsReview: true,
+      }));
+    }
+    return recipe.ingredients.map((ing, index) => {
+      const amount = hub.defaultUnit === 'us' ? ing.usAmount : ing.metricAmount;
+      const unit = hub.defaultUnit === 'us' ? ing.usUnit : ing.metricUnit;
+      return {
+        sourceRowKey: `recipe:${recipe.id}:${guests}:scratch:${index}`,
+        name: ing.name, quantity: amount === null ? null : amount * scale, unit,
+        displayAmount: formatScaledAmount(amount, unit, scale),
+        marketSection: ing.marketSection, sourceLabel,
+        quantityNeedsReview: amount === null || !Number.isFinite(amount) || amount <= 0,
+      };
+    });
+  }, [recipe, guests, isKit, hub.defaultUnit, scale]);
 
-    setPendingGroceryRequest({
+  const handleOrderViaGrocer = () => {
+    const requestId = prepareGroceryRequest({
       mode: 'recipe',
       title: `${recipe.title} (${guests} guests)`,
       servings: guests,
       cookTimeMinutes: displayMinutes,
       instructions: activeSteps.map((s) => `${s.title}: ${s.instruction}`),
-      defaultKitProductId: recipe.kitMode?.kitProductId,
-      items,
+      defaultKitProductId: isKit ? recipe.kitMode?.kitProductId : undefined,
+      items: groceryLines,
     });
-    router.push('/grocery');
+    router.push({ pathname: '/grocery', params: { requestId } });
   };
 
   return (
@@ -149,26 +152,7 @@ export default function RecipeDetailScreen() {
             <AdaptiveButton
               variant="secondary"
               label="Save list"
-              onPress={() => {
-                const list =
-                  isKit && recipe.kitMode
-                    ? recipe.kitMode.freshItemsNeeded.map((name) => ({
-                        name,
-                        amountLabel: `For ${guests} guests`,
-                        marketSection: 'Produce' as const,
-                        sourceLabel: `${recipe.title} (Box Kit Fresh)`,
-                      }))
-                    : recipe.ingredients.map((ing) => ({
-                        name: ing.name,
-                        amountLabel:
-                          hub.defaultUnit === 'us'
-                            ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
-                            : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale),
-                        marketSection: ing.marketSection,
-                        sourceLabel: `${recipe.title} (${guests})`,
-                      }));
-                addMarketItems(list);
-              }}
+              onPress={() => addMarketItems(groceryLines.map(toFreshListItem))}
             />
           </View>
         </View>

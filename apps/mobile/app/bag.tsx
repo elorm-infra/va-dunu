@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
   formatHubPrice,
+  freshListToGroceryLines,
 } from '@va-dunu/core';
 import {
   AdaptiveButton,
@@ -17,6 +18,7 @@ import { BRAND_FONTS, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
 
 export default function BagAndFreshListScreen() {
   const router = useRouter();
+  const { tab: initialTab } = useLocalSearchParams<{ tab?: string }>();
   const t = useVaDunuTheme();
   const {
     hub,
@@ -26,40 +28,29 @@ export default function BagAndFreshListScreen() {
     marketItems,
     toggleMarketItem,
     clearMarket,
-    setPendingGroceryRequest,
+    prepareGroceryRequest,
   } = useAppState();
 
   const [tab, setTab] = useState<'bag' | 'market'>(
-    cartItems.length === 0 && marketItems.length > 0 ? 'market' : 'bag'
+    initialTab === 'market' || (cartItems.length === 0 && marketItems.length > 0) ? 'market' : 'bag'
   );
   const subtotalUsd = useMemo(
     () => cartItems.reduce((sum, item) => sum + item.unitPriceUsd * item.quantity, 0),
     [cartItems]
   );
 
-  const uncheckedMarketItems = useMemo(
-    () => marketItems.filter((i) => !i.checked),
-    [marketItems]
-  );
+  const groceryLines = useMemo(() => freshListToGroceryLines(marketItems), [marketItems]);
 
   const handleOrderMarketViaGrocer = () => {
-    const itemsToOrder = uncheckedMarketItems.length > 0 ? uncheckedMarketItems : marketItems;
-    if (itemsToOrder.length === 0) return;
-    setPendingGroceryRequest({
+    if (!groceryLines.length) return;
+    const requestId = prepareGroceryRequest({
       mode: 'shopping_list',
-      title: `Va Dunu Fresh Market List (${itemsToOrder.length} items)`,
-      servings: 6,
-      cookTimeMinutes: 45,
-      items: itemsToOrder.map((item) => ({
-        name: item.name,
-        quantity: 1,
-        unit: 'each',
-        displayAmount: item.amountLabel,
-        marketSection: item.marketSection,
-        sourceLabel: item.sourceLabel,
-      })),
+      title: 'Va Dunu Fresh Market List',
+      servings: 0,
+      cookTimeMinutes: 0,
+      items: groceryLines,
     });
-    router.push('/grocery');
+    router.push({ pathname: '/grocery', params: { requestId } });
   };
 
   return (
@@ -101,7 +92,7 @@ export default function BagAndFreshListScreen() {
             },
             {
               value: 'market',
-              label: `Fresh List (${uncheckedMarketItems.length})`,
+              label: `Fresh List (${marketItems.filter((item) => !item.checked).length})`,
             },
           ]}
         />
@@ -298,7 +289,8 @@ export default function BagAndFreshListScreen() {
             ) : (
               <>
                 <AdaptiveButton
-                  label="Build grocery list"
+                  label={groceryLines.length ? "Build grocery list" : "All ingredients checked"}
+                  disabled={!groceryLines.length}
                   variant="primary"
                   fullWidth
                   iconName="cart"

@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
+  appendFreshListItems,
   configureVaDunuApi,
   configureVoiceEngine,
   HUB_BY_ID,
@@ -8,7 +9,7 @@ import {
   type GlobalHub,
   type GlobalHubId,
   type KitchenTimer,
-  type MarketSection,
+  type GroceryListLine,
   type ShoppingItem,
 } from '@va-dunu/core';
 import { triggerHaptic } from '../components/NativePrimitives';
@@ -20,18 +21,7 @@ export interface MobileGroceryRequest {
   cookTimeMinutes: number;
   instructions?: string[];
   defaultKitProductId?: string;
-  items: {
-    name: string;
-    quantity: number | null;
-    unit: string;
-    displayAmount: string;
-    marketSection: MarketSection;
-    sourceLabel: string;
-    weightGrams?: number;
-    volumeMl?: number;
-    countAmount?: number;
-    countUnit?: string;
-  }[];
+  items: GroceryListLine[];
 }
 
 interface AppStateValue {
@@ -51,8 +41,8 @@ interface AppStateValue {
   startTimer: (label: string, recipeTitle: string, minutes: number) => void;
   toggleTimer: (id: string) => void;
   removeTimer: (id: string) => void;
-  pendingGroceryRequest: MobileGroceryRequest | null;
-  setPendingGroceryRequest: (req: MobileGroceryRequest | null) => void;
+  pendingGroceryRequest: (MobileGroceryRequest & { requestId: string }) | null;
+  prepareGroceryRequest: (req: MobileGroceryRequest) => string;
   totalBagCount: number;
 }
 
@@ -94,7 +84,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [marketItems, setMarketItems] = useState<ShoppingItem[]>([]);
   const [timers, setTimers] = useState<KitchenTimer[]>([]);
   const [pendingGroceryRequest, setPendingGroceryRequest] =
-    useState<MobileGroceryRequest | null>(null);
+    useState<(MobileGroceryRequest & { requestId: string }) | null>(null);
+
+  const prepareGroceryRequest = useCallback((req: MobileGroceryRequest) => {
+    const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    setPendingGroceryRequest({ ...req, requestId });
+    return requestId;
+  }, []);
 
   useEffect(() => {
     void (async () => {
@@ -160,14 +156,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const addMarketItems = useCallback((items: Omit<ShoppingItem, 'id' | 'checked'>[]) => {
     triggerHaptic('light');
     setMarketItems((prev) => {
-      const next = [
-        ...prev,
-        ...items.map((item, idx) => ({
-          ...item,
-          id: `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
-          checked: false,
-        })),
-      ];
+      const next = appendFreshListItems(prev, items);
       void AsyncStorage.setItem(STORAGE_KEYS.market, JSON.stringify(next));
       return next;
     });
@@ -254,7 +243,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         toggleTimer,
         removeTimer,
         pendingGroceryRequest,
-        setPendingGroceryRequest,
+        prepareGroceryRequest,
         totalBagCount,
       }}
     >

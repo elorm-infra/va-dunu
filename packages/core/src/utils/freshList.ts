@@ -1,0 +1,163 @@
+import type { GroceryListLine, KitFreshAddition, ShoppingItem } from '../types/cookbook';
+import { formatScaledAmount } from './formatters';
+
+type DraftItem = Omit<ShoppingItem, 'id' | 'checked'>;
+
+const positive = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0;
+const key = (value: string) => value.trim().toLowerCase().replace(/\s+/g, ' ');
+const canonicalUnits: Record<string, readonly [string, number]> = {
+  g: ['g', 1], grams: ['g', 1], kg: ['g', 1000], oz: ['g', 28.3495],
+  lb: ['g', 453.592], lbs: ['g', 453.592], pound: ['g', 453.592], pounds: ['g', 453.592],
+  ml: ['ml', 1], l: ['ml', 1000], tsp: ['ml', 4.92892], tbsp: ['ml', 14.7868],
+  'fl oz': ['ml', 29.5735], cup: ['ml', 236.588], cups: ['ml', 236.588],
+  each: ['each', 1], whole: ['each', 1], plantain: ['each', 1], plantains: ['each', 1],
+};
+
+export function normalizeGroceryListLine(line: GroceryListLine): GroceryListLine {
+  const quantity = positive(line.quantity) ? line.quantity : null;
+  const weightGrams = positive(line.weightGrams) ? line.weightGrams : undefined;
+  const volumeMl = positive(line.volumeMl) ? line.volumeMl : undefined;
+  const countAmount = positive(line.countAmount) ? line.countAmount : undefined;
+  return {
+    ...line, quantity, weightGrams, volumeMl, countAmount,
+    quantityNeedsReview: Boolean(line.quantityNeedsReview ||
+      !(weightGrams || volumeMl || countAmount || (quantity !== null && line.unit.trim()))),
+  };
+}
+
+export function toFreshListItem(line: GroceryListLine): DraftItem {
+  const groceryLine = normalizeGroceryListLine(line);
+  return {
+    name: line.name,
+    amountLabel: line.displayAmount,
+    marketSection: line.marketSection,
+    sourceLabel: line.sourceLabel,
+    groceryLine,
+  };
+}
+
+function savedLine(item: DraftItem): GroceryListLine {
+  if (item.groceryLine) return normalizeGroceryListLine(item.groceryLine);
+  // Previously saved rows contain formatted notes, ranges or rounded estimates.
+  // Keep them readable rather than interpreting any string as a single unit.
+  return {
+    name: item.name,
+    quantity: null,
+    unit: '',
+    displayAmount: item.amountLabel,
+    marketSection: item.marketSection,
+    sourceLabel: item.sourceLabel,
+    quantityNeedsReview: true,
+  };
+}
+
+function signature(item: DraftItem): string {
+  const l = savedLine(item);
+  if (l.sourceRowKey) return JSON.stringify(['source-row', l.sourceRowKey]);
+  return JSON.stringify([
+    key(l.name), l.marketSection, key(l.sourceLabel), key(l.displayAmount),
+    l.quantity, key(l.unit), l.weightGrams, l.volumeMl, l.countAmount,
+    key(l.countUnit ?? ''), l.quantityNeedsReview ?? false,
+  ]);
+}
+
+export function appendFreshListItems(
+  prev: readonly ShoppingItem[], incoming: readonly DraftItem[],
+): ShoppingItem[] {
+  const seen = new Set(prev.map(signature));
+  const result = [...prev];
+  for (const item of incoming) {
+    const fingerprint = signature(item);
+    if (seen.has(fingerprint)) continue;
+    seen.add(fingerprint);
+    result.push({ ...item, id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, checked: false });
+  }
+  return result;
+}
+
+/** Keep dimensions separate: grams plus cups is not safe to add without a density. */
+function measure(line: GroceryListLine): readonly [string, number] | undefined {
+  const amounts = [
+    ['g', line.weightGrams],
+    ['ml', line.volumeMl],
+    [key(line.countUnit || 'each'), line.countAmount],
+  ] as const;
+  const active = amounts.filter(([, amount]) => positive(amount));
+  if (active.length > 1) return undefined;
+  if (active.length === 1) {
+    const [unit, amount] = active[0];
+    if (positive(amount)) return [canonicalUnits[unit]?.[0] ?? unit, amount];
+  }
+  if (!positive(line.quantity)) return undefined;
+  const unit = key(line.unit);
+  if (!unit || /[+/,]|\bor\b/.test(unit)) return undefined;
+  const [kind, factor] = canonicalUnits[unit] ?? [unit, 1];
+  return [kind, line.quantity * factor];
+}
+
+export function freshListToGroceryLines(items: readonly ShoppingItem[]): GroceryListLine[] {
+  const result: GroceryListLine[] = [];
+  const byMeasure = new Map<string, { index: number; amount: number; labels: Set<string> }>();
+  for (const item of items) {
+    if (item.checked) continue;
+    const line = savedLine(item);
+    const value = line.quantityNeedsReview ? undefined : measure(line);
+    if (!value) {
+      result.push(line);
+      continue;
+    }
+    const [unit, amount] = value;
+    const group = JSON.stringify([key(line.name), line.marketSection, unit]);
+    const previous = byMeasure.get(group);
+    if (!previous) {
+      byMeasure.set(group, { index: result.length, amount, labels: new Set([line.sourceLabel]) });
+      result.push(line);
+      continue;
+    }
+    const first = result[previous.index];
+    previous.amount += amount;
+    previous.labels.add(line.sourceLabel);
+    // Raw units such as 28-oz cans and packed cups still need the retail converter.
+    const explicitCount = unit !== 'g' && unit !== 'ml' &&
+      (positive(first.countAmount) || positive(line.countAmount) || unit === 'each');
+    result[previous.index] = {
+      ...first,
+      quantity: previous.amount,
+      unit,
+      weightGrams: unit === 'g' ? previous.amount : undefined,
+      volumeMl: unit === 'ml' ? previous.amount : undefined,
+      countAmount: explicitCount ? previous.amount : undefined,
+      countUnit: explicitCount ? unit : undefined,
+      displayAmount: `${first.displayAmount} + ${line.displayAmount}`,
+      sourceLabel: [...previous.labels].join(' + '),
+    };
+  }
+  return result;
+}
+
+export function kitFreshGroceryLine(
+  item: KitFreshAddition, multiplier: number, unitSystem: 'us' | 'metric', sourceLabel: string,
+): GroceryListLine {
+  const label = unitSystem === 'metric' ? item.amountMetric : item.amountUs;
+  const scale = positive(multiplier) ? multiplier : 1;
+  const manualLabel = scale === 1 ? label : `(${label}) × ${scale}`;
+  // Only unambiguous authored amounts are machine-readable. Ranges, alternatives,
+  // compound lines and lengths are handed to the cook unchanged for a decision.
+  const match = label.trim().match(/^(\d+(?:\.\d+)?)\s+(g|kg|oz|lbs?|ml|l|tsp|tbsp|cups?|plantains?)$/i);
+  const name = item.name.split(' (')[0];
+  const quantity = match ? Number(match[1]) * scale : null;
+  const unit = match?.[2] ?? '';
+  const manual = !positive(quantity) || /\bor\b|,|&|\+/.test(name) || /\bplus\b/i.test(item.name);
+  return normalizeGroceryListLine({
+    name: item.name,
+    quantity,
+    unit,
+    marketSection: 'Produce',
+    sourceLabel,
+    quantityNeedsReview: manual,
+    displayAmount: manual ? manualLabel : /plantain/i.test(unit)
+      ? `${quantity} ${quantity === 1 ? 'plantain' : 'plantains'}`
+      : formatScaledAmount(quantity, unit, 1),
+  });
+}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Copy, Minus, Pause, Play, Plus, RotateCcw, Trash2, Truck, X } from 'lucide-react';
+import { Copy, Minus, Pause, Play, Plus, RotateCcw, Trash2, Truck, X } from 'lucide-react';
 import type {
   CartItem,
   GlobalHub,
@@ -8,6 +8,7 @@ import type {
   ShoppingItem,
 } from '../types/cookbook';
 import { formatTimerSeconds } from '../utils/formatters';
+import { freshListToGroceryLines } from '../data/freshList';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 
 interface KitchenDockProps {
@@ -60,8 +61,9 @@ export function KitchenDock({
 }: KitchenDockProps) {
   const tab = activeDrawerTab;
   const setTab = onChangeDrawerTab;
-  const [copied, setCopied] = useState(false);
-  const handleCopyMarket = () => {
+  const [copyStatus, setCopyStatus] = useState('');
+  const [showCopyFallback, setShowCopyFallback] = useState(false);
+  const marketListText = () => {
     const lines: string[] = [`VA DUNU FRESH MARKET LIST (${hub.name})`, ''];
     for (const section of MARKET_SECTIONS) {
       const items = marketItems.filter((item) => item.marketSection === section);
@@ -72,9 +74,17 @@ export function KitchenDock({
       }
       lines.push('');
     }
-    navigator.clipboard?.writeText(lines.join('\n'));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    return lines.join('\n');
+  };
+  const handleCopyMarket = async () => {
+    try {
+      await navigator.clipboard.writeText(marketListText());
+      setShowCopyFallback(false);
+      setCopyStatus('Fresh list copied.');
+    } catch {
+      setShowCopyFallback(true);
+      setCopyStatus('Automatic copy isn’t available. Select and copy the list below.');
+    }
   };
 
   return (
@@ -268,9 +278,8 @@ export function KitchenDock({
                       borderBottom: '1px solid var(--border-subtle)',
                     }}
                   >
-                    <button type="button" className="btn-secondary" style={{ height: '34px' }} onClick={handleCopyMarket}>
-                      {copied ? <Check size={14} /> : <Copy size={14} />}
-                      {copied ? 'Copied' : 'Copy list'}
+                    <button type="button" className="btn-secondary" style={{ height: '34px' }} onClick={() => void handleCopyMarket()}>
+                      <Copy size={14} aria-hidden="true" /> Copy list
                     </button>
                     <button type="button" className="btn-secondary" style={{ height: '34px' }} onClick={onClearCheckedMarket}>
                       Clear checked
@@ -284,8 +293,10 @@ export function KitchenDock({
 
                 <div className="drawer-scroll">
                   <div className="meta-line" style={{ marginBottom: '1rem' }}>
-                    {hub.localGrocersNote}
+                    Shop from your Fresh List. Nothing will be sent to a retailer.
                   </div>
+                  {copyStatus && <p className="meta-line" role="status">{copyStatus}</p>}
+                  {showCopyFallback && marketItems.length > 0 && <textarea aria-label="Fresh list text" readOnly value={marketListText()} rows={5} style={{ width: '100%' }} />}
                   {marketItems.length === 0 ? (
                     <p className="prose-muted">
                       No fresh ingredients listed yet. Pick any meal and guest count to populate a
@@ -358,21 +369,12 @@ export function KitchenDock({
                       className="btn-primary"
                       style={{ width: '100%' }}
                       onClick={() => {
-                        const remaining = marketItems.filter((i) => !i.checked);
+                        const remaining = freshListToGroceryLines(marketItems);
                         onCloseDrawer();
                         onOrderGroceries({
                           mode: 'shopping_list',
                           title: `Va Dunu Fresh List (${remaining.length} items)`,
-                          servings: 6,
-                          cookTimeMinutes: 45,
-                          items: remaining.map((i) => ({
-                            name: i.name,
-                            quantity: 1,
-                            unit: 'each',
-                            displayAmount: i.amountLabel,
-                            marketSection: i.marketSection,
-                            sourceLabel: i.sourceLabel,
-                          })),
+                          items: remaining,
                         });
                       }}
                     >

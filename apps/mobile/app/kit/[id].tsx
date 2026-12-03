@@ -10,6 +10,8 @@ import {
   formatHubExactPrice,
   formatHubPrice,
   getKitTier,
+  kitFreshGroceryLine,
+  toFreshListItem,
   getScaledKitComponents,
   PRODUCT_BY_ID,
   type KitBoxSizeId,
@@ -33,7 +35,7 @@ export default function KitDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const t = useVaDunuTheme();
-  const { hub, addToCart, addMarketItems, setPendingGroceryRequest } = useAppState();
+  const { hub, addToCart, addMarketItems, prepareGroceryRequest } = useAppState();
 
   const product = useMemo(
     () => (id && PRODUCT_BY_ID[id]) || PRODUCT_BY_ID['KIT-JOLLOF'],
@@ -81,41 +83,30 @@ export default function KitDetailScreen() {
     flashToast(`Saved ${tier.label} to this device`);
   };
 
+  const freshLines = useMemo(() => (details?.freshAdditions ?? []).map((item, index) => ({
+    ...kitFreshGroceryLine(item, tier.componentMultiplier, hub.defaultUnit, `${product.name} (${tier.label})`),
+    sourceRowKey: `kit:${product.id}:${sizeId}:${index}`,
+  })), [details, hub.defaultUnit, product.id, product.name, sizeId, tier.componentMultiplier, tier.label]);
+
   const handleAddFreshItems = () => {
-    if (!details) return;
+    if (!freshLines.length) return;
     triggerHaptic('success');
-    addMarketItems(
-      details.freshAdditions.map((f) => ({
-        name: f.name,
-        amountLabel: `${hub.defaultUnit === 'metric' ? f.amountMetric : f.amountUs}${
-          tier.componentMultiplier > 1 ? ` × ${tier.componentMultiplier}` : ''
-        }`,
-        marketSection: 'Produce',
-        sourceLabel: `${product.name} (${tier.label})`,
-      }))
-    );
+    addMarketItems(freshLines.map(toFreshListItem));
     flashToast('Fresh items saved to your Fresh List');
   };
 
   const handleOrderFreshGroceries = () => {
-    if (!details) return;
+    if (!freshLines.length) return;
     triggerHaptic('light');
-    setPendingGroceryRequest({
+    const requestId = prepareGroceryRequest({
       mode: 'shopping_list',
       title: `Fresh Additions · ${product.name}`,
       servings: tier.feedsMax,
       cookTimeMinutes: 45,
       defaultKitProductId: product.id,
-      items: details.freshAdditions.map((f) => ({
-        name: f.name,
-        quantity: tier.componentMultiplier,
-        unit: 'each',
-        displayAmount: hub.defaultUnit === 'metric' ? f.amountMetric : f.amountUs,
-        marketSection: 'Produce',
-        sourceLabel: `${product.name} (${tier.label})`,
-      })),
+      items: freshLines,
     });
-    router.push('/grocery');
+    router.push({ pathname: '/grocery', params: { requestId } });
   };
 
   return (
