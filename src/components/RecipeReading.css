@@ -1,0 +1,56 @@
+.recipe-reading .recipe-detail-hero { align-items: start; }
+.recipe-reading-intro { min-inline-size: 0; }
+.recipe-reading-kicker {
+  margin: 0 0 var(--space-sm);
+  color: var(--brand-clay);
+  font-size: var(--text-sm);
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.recipe-reading-intro h1 {
+  margin: 0;
+  font: 700 clamp(2.45rem, 5vw, 4.7rem) / .98 Georgia, serif;
+  letter-spacing: -.045em;
+  overflow-wrap: break-word;
+}
+.recipe-reading-dek { margin-block: var(--space-lg); max-inline-size: 47ch; }
+.recipe-reading-actions, .recipe-reading-tools, .recipe-reading-jumps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+}
+.recipe-reading-actions { margin-block: var(--space-lg) var(--space-sm); }
+.recipe-reading-jumps button {
+  min-block-size: var(--min-tap-height);
+  background: transparent;
+  color: var(--text-primary);
+  border: 0;
+  padding: var(--space-xs) 0;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  cursor: pointer;
+}
+.recipe-reading :is(.recipe-reading-tools,.recipe-reading-actions) button { min-block-size: var(--min-tap-height); white-space: normal; }
+.recipe-reading-more summary { min-block-size: var(--min-tap-height); align-content: center; cursor: pointer; color: var(--text-muted); font-weight: 650; }
+.recipe-reading-section-title {
+  margin: 0 0 var(--space-sm);
+  font: 700 clamp(1.8rem, 3.1vw, 2.7rem) / 1.1 Georgia, serif;
+  letter-spacing: -.025em;
+  scroll-margin-block-start: 6rem;
+}
+.recipe-reading .recipe-workbench > div { min-inline-size: 0; }
+.recipe-reading .method-step .prose { max-inline-size: 66ch; }
+.recipe-reading .kit-upsell-strip { margin-block-start: var(--space-xl); }
+
+@media (max-width: 640px) {
+  .recipe-reading .recipe-detail-hero { gap: var(--space-lg); padding-block-end: var(--space-xl); }
+  .recipe-reading .recipe-detail-media { aspect-ratio: 16 / 10; }
+  .recipe-reading .recipe-specs-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--space-md); }
+  .recipe-reading .spec-value { overflow-wrap: anywhere; }
+  .recipe-reading .ingredient-main, .recipe-reading :is(.recipe-recommended-row,.recipe-recommended-actions) { flex-wrap: wrap; gap: var(--space-xs) var(--space-sm); }
+}

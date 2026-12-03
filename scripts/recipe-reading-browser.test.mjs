@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createRequire } from 'node:module';
+import { setTimeout as delay } from 'node:timers/promises';
+import test from 'node:test';
+
+const require = createRequire(import.meta.url);
+const origin = 'http://127.0.0.1:4212';
+
+test('Recipe reading separates cooking, groceries, and secondary actions', { timeout: 90000 }, async () => {
+  const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4212', '--strictPort'], { stdio: 'ignore' });
+  let browser;
+  try {
+    let ready = false;
+    for (let i = 0; i < 40 && vite.exitCode === null; i++) {
+      try { if ((await fetch(origin)).ok) { ready = true; break; } } catch { /* Preview is starting. */ }
+      await delay(250);
+    }
+    assert(ready && vite.exitCode === null);
+    const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
+    browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
+      ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
+      : { channel: 'chrome', headless: true });
+    for (const [width, theme] of [[320, 'light'], [390, 'dark'], [1440, 'light']]) {
+      const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+      page.setDefaultTimeout(9000);
+      await page.addInitScript(({ theme, width }) => {
+        localStorage.setItem('va-dunu-v2-theme', JSON.stringify(theme));
+        if (width === 320) document.documentElement.style.fontSize = '20px';
+      }, { width, theme });
+      const networkEffects = [];
+      await page.route('**/*', route => {
+        const req = route.request();
+        const url = new URL(req.url());
+        if (req.method() !== 'GET' || url.pathname.startsWith('/api/hosting/')) networkEffects.push(req.method() + ' ' + url.pathname);
+        if (url.origin !== origin || req.method() !== 'GET') return route.abort();
+        if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Local preview' } });
+        return route.continue();
+      });
+      await page.goto(origin + '/#/recipe/VD-023');
+      const reading = page.locator('.recipe-reading');
+      await reading.getByRole('heading', { name: /Light Soup/ }).first().waitFor();
+      const mainAction = reading.getByRole('button', { name: 'Cook step-by-step' });
+      assert.equal(await mainAction.count(), 1);
+      const print = reading.getByRole('button', { name: 'Print', exact: true });
+      assert.equal(await print.count(), 0);
+      await reading.getByText('More recipe actions', { exact: true }).press('Enter');
+      await print.waitFor();
+      await reading.getByText('More recipe actions', { exact: true }).press('Enter');
+      assert.equal(await print.count(), 0);
+      for (const [label, headingName] of [['Jump to ingredients','Ingredients'], ['Read the method','Step-by-step method']]) {
+        await reading.getByRole('button', { name: label }).press('Enter');
+        const target = reading.getByRole('heading', { name: headingName, exact: true });
+        assert(await target.evaluate(node => node === document.activeElement));
+      }
+      await reading.getByRole('button', { name: 'Metric', exact: true }).click();
+      assert.equal(await reading.getByRole('button', { name: 'Metric', exact: true }).getAttribute('aria-pressed'), 'true');
+      await reading.getByRole('button', { name: 'Build grocery list', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Grocery shopping list' });
+      await dialog.waitFor();
+      await page.getByRole('button', { name: 'Close grocery shopping list' }).click();
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `recipe overflow at ${width}px`);
+      await page.goto(origin + '/#/recipe/VD-026');
+      await reading.getByRole('complementary', { name: 'Cook’s margin note' }).waitFor();
+      assert.deepEqual(networkEffects, []);
+      await page.close();
+    }
+  } finally {
+    await browser?.close();
+    if (vite.exitCode === null) { vite.kill(); await once(vite, 'exit'); }
+  }
+});
