@@ -71,6 +71,10 @@ jobs:
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
         run: node --test scripts/beta-accessibility-browser.test.mjs
+      - name: Browser qualification — Expo deep-link recovery
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+        run: node --test scripts/expo-deep-link-browser.test.mjs
       - name: Browser qualification — native and web marketplace
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs

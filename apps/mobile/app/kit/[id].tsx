@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, ScrollView, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -30,17 +30,21 @@ import {
 import { useAppState } from '@/src/state/AppStateContext';
 import { BRAND_FONTS, useVaDunuTheme } from '@/src/theme/tokens';
 
+import { MissingDestination } from '@/src/components/MissingDestination';
+
 export default function KitDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id } = useLocalSearchParams();
+  const product = typeof id === 'string' && Object.hasOwn(PRODUCT_BY_ID, id) ? PRODUCT_BY_ID[id] : undefined;
+  if (!product?.kitDetails) return <MissingDestination message="This kit link is no longer available. Return to Cook to find a recipe." />;
+  return <KitDetail key={product.id} product={product} />;
+}
+
+function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const t = useVaDunuTheme();
   const { hub, addToCart, addMarketItems, prepareGroceryRequest } = useAppState();
 
-  const product = useMemo(
-    () => (id && PRODUCT_BY_ID[id]) || PRODUCT_BY_ID['KIT-JOLLOF'],
-    [id]
-  );
   const details = product.kitDetails;
 
   const [sizeId, setSizeId] = useState<KitBoxSizeId>('table');
