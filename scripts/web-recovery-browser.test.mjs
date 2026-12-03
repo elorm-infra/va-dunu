@@ -22,7 +22,13 @@ function appServer(base) {
   let legacy = false;
   let failEntry = false;
   let failedAssets = 0;
+  let dropNetwork = false;
+  let droppedRequests = 0;
   const server = createServer(async (req, res) => {
+    if (dropNetwork) {
+      droppedRequests++;
+      return req.socket.destroy();
+    }
     const pathname = new URL(req.url, 'http://127.0.0.1').pathname;
     let asset = pathname.startsWith(base) ? pathname.slice(base.length) : '';
     if (/\/api(?:\/|$)|\/mobile(?:\/|$)/.test(pathname)) {
@@ -60,7 +66,15 @@ function appServer(base) {
       res.writeHead(404); res.end();
     }
   });
-  return { server, release(next) { release = next; }, legacy(next) { legacy = next; }, failEntry(next) { failEntry = next; }, failedAssets() { return failedAssets; } };
+  return {
+    server,
+    release(next) { release = next; },
+    legacy(next) { legacy = next; },
+    failEntry(next) { failEntry = next; },
+    failedAssets() { return failedAssets; },
+    dropNetwork(next) { dropNetwork = next; },
+    droppedRequests() { return droppedRequests; },
+  };
 }
 
 async function withApp(base, run) {
@@ -136,7 +150,7 @@ const readRelease = (page) => page.locator('meta[name="fixture-release"]').getAt
 
 test('installed web app upgrades from v17, refreshes online, and keeps lists on a warm offline reopen', { timeout: 90000 }, async () => {
   for (const base of ['/', '/va-dunu/']) {
-    await withApp(base, async ({ app, context, page, origin, url }) => {
+    await withApp(base, async ({ app, page, origin, url }) => {
       const unrelatedName = 'another-app-cache';
       app.legacy(true);
       await page.goto(url);
@@ -183,21 +197,45 @@ test('installed web app upgrades from v17, refreshes online, and keeps lists on 
       // A partially delivered next build cannot displace the last complete one.
       app.failEntry(true);
       app.release('C');
-      await page.evaluate(async () => {
+      const candidateResult = await page.evaluate(async () => {
         const registration = await navigator.serviceWorker.getRegistration();
-        await registration.update();
+        const previous = navigator.serviceWorker.controller;
+        const finished = new Promise((resolve, reject) => {
+          const timeout = setTimeout(() => reject(new Error('Candidate did not settle')), 10000);
+          registration.addEventListener('updatefound', () => {
+            const candidate = registration.installing;
+            if (!candidate) {
+              clearTimeout(timeout);
+              reject(new Error('No installing candidate'));
+              return;
+            }
+            const inspect = () => {
+              if (!['redundant', 'activated'].includes(candidate.state)) return;
+              clearTimeout(timeout);
+              resolve({
+                state: candidate.state,
+                keptController: navigator.serviceWorker.controller === previous,
+                keptActive: registration.active === previous,
+              });
+            };
+            candidate.addEventListener('statechange', inspect);
+            inspect();
+          }, { once: true });
+        });
+        const [result] = await Promise.all([finished, registration.update()]);
+        return result;
       });
       for (let attempt = 0; attempt < 80 && app.failedAssets() === 0; attempt++) await delay(100);
       assert(app.failedAssets() > 0, 'candidate install attempted to fetch the failing bundle');
-      await page.waitForFunction(async () => {
-        const registration = await navigator.serviceWorker.getRegistration();
-        return !registration.installing && !registration.waiting;
-      }, null, { polling: 100, timeout: 10000 });
-      app.failEntry(false);
+      assert.deepEqual(candidateResult, { state: 'redundant', keptController: true, keptActive: true });
 
-      await context.setOffline(true);
+      // Let the real worker see a network error, even on Chrome versions that
+      // only apply Playwright's offline emulation to the page's own requests.
+      // Keep C incomplete: reloading can trigger a second worker update.
+      app.dropNetwork(true);
       await page.reload();
       await home(page).waitFor();
+      assert(app.droppedRequests() > 0, 'offline reopen exercised the network fallback');
       assert.equal(await readRelease(page), 'B');
       const data = await page.evaluate(() => ({
         list: JSON.parse(localStorage.getItem('va-dunu-v2-market')),
@@ -206,8 +244,9 @@ test('installed web app upgrades from v17, refreshes online, and keeps lists on 
       assert.equal(data.list[0].amountLabel, '4 tomatoes');
       assert.equal(data.log['VD-009'].notes, 'Kept through upgrade');
 
-      await context.setOffline(false);
       app.release('A');
+      app.failEntry(false);
+      app.dropNetwork(false);
       await page.reload();
       await home(page).waitFor();
       assert.equal(await readRelease(page), 'A', 'rollback must refresh from the network');
