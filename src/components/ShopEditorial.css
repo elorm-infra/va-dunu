@@ -162,5 +162,5 @@
   margin-block-end: var(--space-lg);
 }
 
-.shop-edit-tabs .tab-item { min-block-size: var(--min-tap-height); }
+.shop-edit-tabs .tab-item { min-block-size: var(--min-tap-height); text-decoration: none; }
 .kit-edit-sizes input { accent-color: var(--accent); }
