@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import jsQR from 'jsqr';
-import { ArrowRight, Camera, Check, Package, QrCode, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, Camera, Check, Package, QrCode, X } from 'lucide-react';
 import { PRODUCT_BY_ID } from '../data/commerce';
 import { RECIPE_BY_ID } from '../data/recipes';
 import { verifyQrBatchCode } from '../services/api';
+import { createLidScan, lidCode, lidScanMessage, type LidScanState } from '../../packages/core/src/services/lidVerification';
 import type { GlobalHub } from '../types/cookbook';
 import { playTimerChime } from '../utils/formatters';
 
@@ -14,87 +15,17 @@ interface BoxScannerModalProps {
   onSelectKit?: (kitId: string) => void;
 }
 
-interface BoxBatch {
-  code: string;
-  productId: string;
-  recipeId: string;
-  defaultGuests: number;
-  originTrace: string;
-  packedAtHub: string;
-  freshDate: string;
-  heatProfile: string;
-  verifiedByServer?: boolean;
-}
-
-const SAMPLE_BATCHES: BoxBatch[] = [
-  {
-    code: 'VD-JLF-2604',
-    productId: 'KIT-JOLLOF',
-    recipeId: 'VD-009',
-    defaultGuests: 6,
-    originTrace: 'Volta shallots, plum tomato reduction & aged Golden Sella basmati',
-    packedAtHub: 'Pantry-stable sealed pouch · Ready for 45-min cook',
-    freshDate: 'Best through Aug 2027',
-    heatProfile: 'House Medium Scotch Bonnet',
-  },
-  {
-    code: 'VD-WKY-2611',
-    productId: 'KIT-WAAKYE',
-    recipeId: 'VD-010',
-    defaultGuests: 6,
-    originTrace: 'Northern Ghana sun-dried sorghum leaves, black-eyed peas & roasted cassava gari',
-    packedAtHub: 'Pantry-ready box · Ready for 50-min cook',
-    freshDate: 'Best through Nov 2027',
-    heatProfile: 'House Medium + Mahogany Shito jar',
-  },
-  {
-    code: 'VD-CHX-2619',
-    productId: 'KIT-CHICHINGA',
-    recipeId: 'VD-031',
-    defaultGuests: 8,
-    originTrace: 'Tamale roasted groundnut suya crust, smoked hwentia & ruby hibiscus concentrate',
-    packedAtHub: 'Fire kit sealed · Ready for 30-min live grill',
-    freshDate: 'Best through Jun 2027',
-    heatProfile: 'Smoky Peanut-Ginger Medium',
-  },
-  {
-    code: 'VD-BNK-2608',
-    productId: 'KIT-BANKU',
-    recipeId: 'VD-015',
-    defaultGuests: 4,
-    originTrace: 'House-blended 2:1 fermented corn-cassava flour & coastal kpakpo herb paste',
-    packedAtHub: 'Pantry-ready box · Saves 3 days of fermentation',
-    freshDate: 'Best through Sep 2027',
-    heatProfile: 'Coastal Aromatic Mild-Medium',
-  },
-  {
-    code: 'VD-RDR-2614',
-    productId: 'KIT-REDRED',
-    recipeId: 'VD-012',
-    defaultGuests: 6,
-    originTrace: 'Single-origin Volta Zomi red palm oil, quick-cook cowpeas & toasted gari',
-    packedAtHub: '100% plant-based · Ready for 35-min cook',
-    freshDate: 'Best through Oct 2027',
-    heatProfile: 'Warm Savory Mild',
-  },
-  {
-    code: 'VD-SUP-2622',
-    productId: 'KIT-SOUPS',
-    recipeId: 'VD-022',
-    defaultGuests: 6,
-    originTrace: 'Single-origin Ghanaian palm nut cream, stone-milled roasted groundnut paste & whole prekese pods',
-    packedAtHub: 'Double-pot pantry box · No palm fruit pounding needed',
-    freshDate: 'Best through Dec 2027',
-    heatProfile: 'Rich Aromatic Mild + Scotch Bonnet Sachet',
-  },
-];
-
 export function BoxScannerModal({ hub, onClose, onLaunchBoxCook, onSelectKit }: BoxScannerModalProps) {
   const [scanMode, setScanMode] = useState<'batch' | 'camera'>('batch');
-  const [selectedBatch, setSelectedBatch] = useState<BoxBatch>(SAMPLE_BATCHES[0]);
+  const [scan, setScan] = useState<LidScanState>({ status: 'idle' });
+  const scanner = useMemo(() => createLidScan(verifyQrBatchCode, (state) => {
+    if (state.status === 'verified') setGuests(state.batch.default_guests);
+    setScan(state);
+  }), []);
+  const selectedBatch = scan.status === 'verified' ? scan.batch : undefined;
   const [manualInput, setManualInput] = useState('');
   const [guests, setGuests] = useState(6);
-  const [scanning, setScanning] = useState(false);
+  const scanning = scan.status === 'checking';
   const [cameraStatus, setCameraStatus] = useState<string>('Point your phone or laptop camera at any Va Dunu Box Kit QR lid code.');
   const [cameraActive, setCameraActive] = useState(false);
 
@@ -102,41 +33,7 @@ export function BoxScannerModal({ hub, onClose, onLaunchBoxCook, onSelectKit }: 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
-  const authenticateCode = useCallback(async (rawCode: string) => {
-    const extracted = rawCode.match(/VD-[A-Z]{3}-\d{4}/i)?.[0]?.toUpperCase() || rawCode.trim().toUpperCase();
-    setScanning(true);
-    setManualInput(extracted);
-
-    const serverBatch = await verifyQrBatchCode(extracted);
-    if (serverBatch) {
-      setSelectedBatch({
-        code: serverBatch.code,
-        productId: serverBatch.product_id,
-        recipeId: serverBatch.recipe_id,
-        defaultGuests: serverBatch.default_guests,
-        originTrace: serverBatch.origin_trace,
-        packedAtHub: serverBatch.packed_at_hub,
-        freshDate: serverBatch.fresh_date,
-        heatProfile: serverBatch.heat_profile,
-        verifiedByServer: true,
-      });
-      setGuests(serverBatch.default_guests);
-      setScanning(false);
-      return;
-    }
-
-    const fallback = SAMPLE_BATCHES.find((b) => b.code.toUpperCase() === extracted);
-    if (fallback) {
-      setSelectedBatch(fallback);
-      setGuests(fallback.defaultGuests);
-    }
-    window.setTimeout(() => setScanning(false), 320);
-  }, []);
-
-  // Verify initial default batch live against backend on mount
-  useEffect(() => {
-    void authenticateCode(SAMPLE_BATCHES[0].code);
-  }, [authenticateCode]);
+  useEffect(() => () => scanner.cancel(), [scanner]);
 
   const stopCamera = useCallback(() => {
     if (streamRef.current) {
@@ -158,7 +55,7 @@ export function BoxScannerModal({ hub, onClose, onLaunchBoxCook, onSelectKit }: 
 
     const startCamera = async () => {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setCameraStatus('Camera API unavailable in this browser context. Use a sample box or type your lid code.');
+        setCameraStatus('Camera API unavailable in this browser context. Type your printed lid code instead.');
         return;
       }
       try {
@@ -176,6 +73,7 @@ export function BoxScannerModal({ hub, onClose, onLaunchBoxCook, onSelectKit }: 
           videoRef.current.srcObject = stream;
           await videoRef.current.play().catch(() => {});
         }
+        if (cancelled) return;
         setCameraActive(true);
         setCameraStatus('Live camera active. Hold Va Dunu Box Kit QR code inside the frame.');
 
@@ -194,13 +92,15 @@ export function BoxScannerModal({ hub, onClose, onLaunchBoxCook, onSelectKit }: 
           const decoded = jsQR(imageData.data, w, h);
           if (decoded?.data) {
             playTimerChime();
-            setCameraStatus(`QR decoded: ${decoded.data}`);
-            void authenticateCode(decoded.data);
+            window.clearInterval(frameTimer);
+            setManualInput(lidCode(decoded.data, true) || '');
+            void scanner.submit(decoded.data, true);
             setScanMode('batch');
           }
         }, 180);
       } catch {
-        setCameraStatus('Camera permission denied or no camera attached. Switch back to Demo / Lid Code anytime.');
+        if (cancelled) return;
+        setCameraStatus('Camera not available. Switch to Lid code and enter it manually.');
         setCameraActive(false);
       }
     };
@@ -212,10 +112,15 @@ export function BoxScannerModal({ hub, onClose, onLaunchBoxCook, onSelectKit }: 
       if (frameTimer) window.clearInterval(frameTimer);
       stopCamera();
     };
-  }, [scanMode, stopCamera, authenticateCode]);
+  }, [scanMode, stopCamera, scanner]);
 
-  const product = PRODUCT_BY_ID[selectedBatch.productId];
-  const recipe = RECIPE_BY_ID[selectedBatch.recipeId];
+  const product = selectedBatch ? PRODUCT_BY_ID[selectedBatch.product_id] : undefined;
+  const recipe = selectedBatch ? RECIPE_BY_ID[selectedBatch.recipe_id] : undefined;
+  const close = () => {
+    scanner.cancel();
+    stopCamera();
+    onClose();
+  };
 
   return (
     <div
@@ -225,8 +130,7 @@ export function BoxScannerModal({ hub, onClose, onLaunchBoxCook, onSelectKit }: 
       aria-label="Scan Va Dunu Box Kit QR code"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
-          stopCamera();
-          onClose();
+          close();
         }
       }}
     >
@@ -249,7 +153,7 @@ export function BoxScannerModal({ hub, onClose, onLaunchBoxCook, onSelectKit }: 
                 style={{ padding: '0.35rem 0.75rem' }}
                 onClick={() => setScanMode('batch')}
               >
-                Lid code / sample
+                Lid code
               </button>
               <button
                 type="button"
@@ -257,7 +161,11 @@ export function BoxScannerModal({ hub, onClose, onLaunchBoxCook, onSelectKit }: 
                 aria-selected={scanMode === 'camera'}
                 className={`segmented-option ${scanMode === 'camera' ? 'active' : ''}`}
                 style={{ padding: '0.35rem 0.75rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
-                onClick={() => setScanMode('camera')}
+                onClick={() => {
+                  if (scanMode === 'camera') return;
+                  scanner.reset();
+                  setScanMode('camera');
+                }}
               >
                 <Camera size={14} /> Live camera
               </button>
@@ -265,10 +173,7 @@ export function BoxScannerModal({ hub, onClose, onLaunchBoxCook, onSelectKit }: 
             <button
               type="button"
               className="icon-control"
-              onClick={() => {
-                stopCamera();
-                onClose();
-              }}
+              onClick={close}
               aria-label="Close scanner"
             >
               <X size={17} />
@@ -307,19 +212,22 @@ export function BoxScannerModal({ hub, onClose, onLaunchBoxCook, onSelectKit }: 
                 <div style={{ position: 'relative', zIndex: 2, textAlign: 'center' }}>
                   <QrCode size={44} strokeWidth={1.4} style={{ color: '#f6f6f2', margin: '0 auto 0.65rem' }} />
                   <div className="tabular" style={{ fontWeight: 700, color: '#f6f6f2', fontSize: '1.05rem' }}>
-                    {scanning ? 'Authenticating batch...' : selectedBatch.code}
+                    {scanning ? 'Checking lid code…' : selectedBatch?.code || 'Lid verification'}
                   </div>
                   <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)', marginTop: '0.2rem' }}>
-                    {selectedBatch.verifiedByServer ? 'Batch verified' : `Measures for ${hub.name}`} (
+                    {`Measures for ${hub.name}`} (
                     {hub.defaultUnit === 'metric' ? 'Metric' : 'U.S.'})
                   </div>
                 </div>
               </div>
             )}
 
-            <div>
+            {scanMode === 'batch' && <form onSubmit={(event) => {
+              event.preventDefault();
+              void scanner.submit(manualInput);
+            }}>
               <label htmlFor="box-code-input" className="meta-line" style={{ display: 'block', marginBottom: '0.35rem' }}>
-                Enter printed lid code or tap a sample box below
+                Enter the printed lid code
               </label>
               <div style={{ display: 'flex', gap: '0.45rem' }}>
                 <input
@@ -327,47 +235,27 @@ export function BoxScannerModal({ hub, onClose, onLaunchBoxCook, onSelectKit }: 
                   type="text"
                   className="search-input"
                   style={{ paddingLeft: '0.85rem', flex: 1 }}
-                  placeholder="e.g. VD-JLF-2604"
+                  placeholder="VD-ABC-1234"
                   value={manualInput}
-                  onChange={(e) => setManualInput(e.target.value)}
+                  autoCapitalize="characters"
+                  autoCorrect="off"
+                  onChange={(e) => {
+                    scanner.reset();
+                    setManualInput(e.target.value);
+                  }}
                 />
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  style={{ height: '42px' }}
-                  onClick={() => void authenticateCode(manualInput)}
-                >
+                <button type="submit" className="btn-secondary" disabled={!manualInput.trim() || scanning} style={{ height: '42px' }}>
                   Verify
                 </button>
               </div>
-            </div>
+            </form>}
+            <p className="meta-line" role="status" aria-live="polite">{lidScanMessage(scan)}</p>
 
-            <div style={{ display: 'grid', gap: '0.4rem' }}>
-              {SAMPLE_BATCHES.map((batch) => {
-                const prod = PRODUCT_BY_ID[batch.productId];
-                const isSelected = batch.code === selectedBatch.code;
-                return (
-                  <button
-                    key={batch.code}
-                    type="button"
-                    onClick={() => void authenticateCode(batch.code)}
-                    className={`batch-pick-row ${isSelected ? 'active' : ''}`}
-                  >
-                    <span className="tabular" style={{ fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}>
-                      {batch.code}
-                    </span>
-                    <span style={{ fontSize: 'var(--text-sm)', opacity: 0.85, textAlign: 'right' }}>
-                      {prod?.name}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
           {/* Right: Authenticated Provenance & 1-Click Express Cook Unlock */}
           <div style={{ display: 'grid', gap: '1.1rem', alignContent: 'start' }}>
-            {product && recipe && (
+            {selectedBatch && product && recipe && (
               <>
                 <div style={{ aspectRatio: '16 / 9', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
                   <img
@@ -379,14 +267,13 @@ export function BoxScannerModal({ hub, onClose, onLaunchBoxCook, onSelectKit }: 
 
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--state-fresh)', fontSize: 'var(--text-sm)', fontWeight: 600 }}>
-                    <ShieldCheck size={15} />
-                    {selectedBatch.verifiedByServer ? 'Authentic batch verified' : 'Batch verified'} · {selectedBatch.freshDate}
+                    {selectedBatch.fresh_date}
                   </div>
                   <h3 className="section-heading" style={{ fontSize: '1.55rem', marginTop: '0.25rem' }}>
                     {product.name}
                   </h3>
                   <p className="meta-line" style={{ marginTop: '0.35rem', marginBottom: 0 }}>
-                    {selectedBatch.originTrace}
+                    {selectedBatch.origin_trace}
                   </p>
                 </div>
 
@@ -430,9 +317,8 @@ export function BoxScannerModal({ hub, onClose, onLaunchBoxCook, onSelectKit }: 
                     className="btn-primary"
                     style={{ width: '100%' }}
                     onClick={() => {
-                      stopCamera();
                       onLaunchBoxCook(recipe.id, guests);
-                      onClose();
+                      close();
                     }}
                   >
                     <Check size={16} />
@@ -445,8 +331,7 @@ export function BoxScannerModal({ hub, onClose, onLaunchBoxCook, onSelectKit }: 
                       className="btn-secondary"
                       style={{ width: '100%' }}
                       onClick={() => {
-                        stopCamera();
-                        onClose();
+                        close();
                         onSelectKit(product.id);
                       }}
                     >

@@ -3,28 +3,19 @@ import {
   ArrowRight,
   Check,
   Flame,
-  Lock,
   Minus,
   Package,
   Plus,
-  RotateCcw,
   ShieldCheck,
   ShoppingBag,
-  Star,
-  Truck,
 } from 'lucide-react';
 import { formatHubPrice } from '../data/commerce';
-import { RollingNumber } from './MotionPrimitives';
 import {
-  FORGE_FREE_SHIPPING_THRESHOLD_USD,
   FORGE_HARDWARE,
-  forgeSavingsUsd,
   type ForgeHardwarePiece,
 } from '../data/forge';
 import {
-  fetchForgeBatchStats,
   submitForgePreorder,
-  type ForgeBatchStatus,
   type ForgeReservationResult,
 } from '../services/api';
 import type { CartItem, GlobalHub } from '../types/cookbook';
@@ -38,8 +29,6 @@ interface ForgePreorderShowcaseProps {
 export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePreorderShowcaseProps) {
   const initialPiece =
     FORGE_HARDWARE.find((p) => p.sku === initialSku) || FORGE_HARDWARE[0];
-  const [batches, setBatches] = useState<ForgeBatchStatus[]>([]);
-  const [liveSync, setLiveSync] = useState<boolean>(false);
   const [selectedSku, setSelectedSku] = useState<ForgeHardwarePiece['sku']>(initialPiece.sku);
   const [selectedFinish, setSelectedFinish] = useState<string>(initialPiece.finishes[0].name);
   const [galleryIndex, setGalleryIndex] = useState<number>(0);
@@ -59,26 +48,11 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
     setCity(hub.cities[0] || hub.name);
   }, [hub]);
 
-  useEffect(() => {
-    void fetchForgeBatchStats().then(({ batches: b, live }) => {
-      setBatches(b);
-      setLiveSync(live);
-    });
-  }, []);
-
   const piece = FORGE_HARDWARE.find((p) => p.sku === selectedSku) || FORGE_HARDWARE[0];
   const knife = FORGE_HARDWARE.find((p) => p.sku === 'FORGE-05');
   const board = FORGE_HARDWARE.find((p) => p.sku === 'FORGE-06');
-  const liveBatch = batches.find((b) => b.sku === piece.sku);
-  const reservedCount = liveBatch?.reserved_count ?? 318;
-  const totalAlloc = liveBatch?.total_allocation ?? 500;
-  const remaining = Math.max(0, totalAlloc - reservedCount);
-  const fillPct = Math.min(100, Math.round((reservedCount / totalAlloc) * 100));
-
   const activeUnitUsd = paymentPlan === 'full' ? piece.fullPriceUsd : piece.depositUsd;
   const lineTotalUsd = activeUnitUsd * quantity;
-  const savings = forgeSavingsUsd(piece);
-  const qualifiesFreeShipping = piece.fullPriceUsd * quantity >= FORGE_FREE_SHIPPING_THRESHOLD_USD;
   const activePhoto = piece.gallery[galleryIndex] || piece.image;
 
   const handleSelectPiece = (next: ForgeHardwarePiece) => {
@@ -108,13 +82,13 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
   const handleReserve = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!customerEmail.trim() || !customerEmail.includes('@')) {
-      setErrorMsg('Enter a valid email address to issue your serialized Batch #001 reservation.');
+      setErrorMsg('Enter a valid email address.');
       return;
     }
     setErrorMsg(null);
     setSubmitting(true);
     try {
-      const { reservation, batches: nextBatches } = await submitForgePreorder({
+      const { reservation } = await submitForgePreorder({
         sku: piece.sku,
         finish: selectedFinish,
         paymentPlan,
@@ -124,7 +98,6 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
         customerEmail: customerEmail.trim(),
         city: city.trim() || hub.name,
       });
-      setBatches(nextBatches);
       setConfirmation(reservation);
     } catch {
       window.alert('Va Dunu is in preview. This action is not available yet; nothing was submitted or charged.');
@@ -135,7 +108,7 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
 
   return (
     <section id="va-dunu-forge" aria-labelledby="forge-heading" className="forge-stage">
-      {/* Forge Editorial Header + Live Batch Counter */}
+      {/* Forge collection */}
       <div className="forge-stage-head">
         <div style={{ minWidth: 0 }}>
           <h2 id="forge-heading" className="section-heading" style={{ color: '#f6f6f2', fontSize: 'clamp(1.75rem, 3.6vw, 2.85rem)' }}>
@@ -147,25 +120,16 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
           </div>
           <p style={{ margin: '0.55rem 0 0', fontSize: 'var(--text-body)', color: 'var(--text-on-forest-muted)', maxWidth: '66ch' }}>
             Wider evaporation floors, Volta clay shear ridges, flat anti-spin skewers, hammered VG-10 Damascus steel,
-            and 2.25-inch end-grain iroko boards. Reserve a numbered Batch #001 piece with a refundable deposit or
-            add straight to your bag.
+            and 2.25-inch end-grain iroko boards. Product details and availability are subject to confirmation.
+            Live checkout and reservations are not available in this preview.
           </p>
         </div>
 
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-            {liveSync ? 'Live Batch #001 availability' : 'Batch #001 availability'}
-          </div>
-          <div className="tabular" style={{ fontFamily: 'var(--font-display)', fontSize: '1.35rem', fontWeight: 700, color: '#45b37c' }}>
-            {remaining} of {totalAlloc} left in Batch #001
-          </div>
-        </div>
       </div>
 
       {/* Cookware Piece Selector Strip */}
       <div className="forge-sku-strip" role="tablist" aria-label="Va Dunu Forge cookware pieces">
         {FORGE_HARDWARE.map((item) => {
-          const b = batches.find((x) => x.sku === item.sku);
           const isSelected = item.sku === piece.sku;
           return (
             <button
@@ -180,37 +144,20 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
                 <span className="tabular" style={{ fontSize: '0.78rem', color: isSelected ? '#f39a82' : 'var(--text-on-forest-muted)', fontWeight: 700 }}>
                   {item.code}
                 </span>
-                {item.badge && (
-                  <span
-                    style={{
-                      fontSize: '0.68rem',
-                      fontWeight: 700,
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.04em',
-                      whiteSpace: 'nowrap',
-                      flexShrink: 0,
-                      padding: '0.12rem 0.45rem',
-                      borderRadius: '999px',
-                      backgroundColor: item.badge === 'New' ? '#d43e1c' : 'rgba(69, 179, 124, 0.2)',
-                      color: item.badge === 'New' ? '#fff' : '#7ae2ae',
-                    }}
-                  >
-                    {item.badge}
-                  </span>
-                )}
+
               </span>
               <span style={{ fontWeight: 600, fontSize: 'var(--text-sm)', color: '#f6f6f2' }}>
                 {item.name.replace(/^FORGE \d+:\s*/i, '').split('(')[0].trim()}
               </span>
               <span className="tabular" style={{ fontSize: '0.8125rem', color: 'var(--text-on-forest-muted)' }}>
-                {formatHubPrice(item.fullPriceUsd, hub)} · {b ? `${b.reserved_count}/${b.total_allocation}` : 'Batch #001'}
+                {formatHubPrice(item.fullPriceUsd, hub)}
               </span>
             </button>
           );
         })}
       </div>
 
-      {/* Main Split: Gallery + Engineering + Reviews LEFT | E-Commerce Configurator + Serial Form RIGHT */}
+      {/* Main Split: Gallery + Engineering LEFT | E-Commerce Configurator + Serial Form RIGHT */}
       <div className="forge-split">
         <div style={{ display: 'grid', gap: '1.25rem', alignContent: 'start' }}>
           {/* Main Gallery Image + Thumbnails */}
@@ -223,25 +170,7 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
                 className="forge-photo-wipe"
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
               />
-              {piece.badge && (
-                <span
-                  style={{
-                    position: 'absolute',
-                    top: '0.85rem',
-                    left: '0.85rem',
-                    padding: '0.28rem 0.65rem',
-                    borderRadius: '999px',
-                    backgroundColor: '#d43e1c',
-                    color: '#ffffff',
-                    fontSize: '0.75rem',
-                    fontWeight: 700,
-                    letterSpacing: '0.04em',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  {piece.badge}
-                </span>
-              )}
+
             </div>
 
             {piece.gallery.length > 1 && (
@@ -278,7 +207,7 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
                 {piece.sku === 'FORGE-01' ? 'FORGE 01 thermal cross-section' : `${piece.code} engineering profile`}
               </span>
               <span className="tabular" style={{ fontSize: '0.8125rem', color: '#45b37c' }}>
-                {piece.shipWindow}
+                Planned: {piece.shipWindow}
               </span>
             </div>
 
@@ -334,58 +263,16 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
                 ))}
               </ul>
               <div style={{ fontSize: '0.82rem', color: '#45b37c', marginTop: '0.2rem' }}>
-                {piece.warranty} · {piece.care}
+                Proposed warranty: {piece.warranty} · {piece.care}
               </div>
             </div>
           </div>
 
-          {/* Verified Founder Reviews */}
-          {piece.reviews.length > 0 && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
-              {piece.reviews.map((rev, idx) => (
-                <div
-                  key={`${rev.name}-${idx}`}
-                  style={{
-                    padding: '0.95rem',
-                    borderRadius: 'var(--radius-md)',
-                    backgroundColor: 'rgba(246, 246, 242, 0.04)',
-                    border: '1px solid var(--border-on-forest)',
-                    display: 'grid',
-                    gap: '0.35rem',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ display: 'inline-flex', gap: '2px', color: '#e8a33d' }}>
-                      {Array.from({ length: rev.rating }).map((_, i) => (
-                        <Star key={i} size={12} fill="#e8a33d" />
-                      ))}
-                    </span>
-                    <span style={{ fontSize: '0.75rem', color: '#45b37c' }}>Verified founder</span>
-                  </div>
-                  <div style={{ fontWeight: 600, fontSize: 'var(--text-sm)', color: '#f6f6f2' }}>{rev.title}</div>
-                  <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-on-forest-muted)', lineHeight: 1.45 }}>
-                    “{rev.quote}”
-                  </p>
-                  <div style={{ fontSize: '0.78rem', color: '#f39a82' }}>
-                    {rev.name} · {rev.city}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
 
-        {/* Right: Rating, Pricing, Finish, Qty, Direct Bag CTA & Serialized Pre-Order Form */}
+        {/* Right: Pricing, Finish, Qty, Direct Bag CTA & Serialized Pre-Order Form */}
         <div className="forge-config-panel">
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.35rem' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: '#e8a33d', fontSize: '0.84rem', fontWeight: 600 }}>
-                <Star size={14} fill="#e8a33d" />
-                {piece.rating.toFixed(1)} ({piece.reviewCount} reviews)
-              </span>
-              <span style={{ fontSize: '0.8rem', color: '#45b37c', fontWeight: 600 }}>{piece.shipWindow}</span>
-            </div>
-
             <h3 className="section-heading" style={{ color: '#f6f6f2', fontSize: '1.65rem' }}>
               {piece.name}
             </h3>
@@ -394,34 +281,12 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
               <span className="tabular" style={{ fontFamily: 'var(--font-display)', fontSize: '1.75rem', fontWeight: 700, color: '#f6f6f2' }}>
                 {formatHubPrice(piece.fullPriceUsd, hub)}
               </span>
-              {piece.compareAtUsd && (
-                <span className="tabular" style={{ fontSize: '1rem', color: 'var(--text-on-forest-muted)', textDecoration: 'line-through' }}>
-                  {formatHubPrice(piece.compareAtUsd, hub)}
-                </span>
-              )}
-              {savings > 0 && (
-                <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#45b37c' }}>
-                  Save {formatHubPrice(savings, hub)}
-                </span>
-              )}
+
             </div>
 
             <p style={{ margin: '0.4rem 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
               {piece.subtitle}
             </p>
-          </div>
-
-          {/* Batch Allocation Meter */}
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-sm)', marginBottom: '0.35rem' }}>
-              <span style={{ color: 'var(--text-on-forest-muted)' }}>Founding Batch #001 progress</span>
-              <strong className="tabular" style={{ color: '#f39a82' }}>
-                <RollingNumber value={reservedCount} /> / {totalAlloc} reserved (<RollingNumber value={fillPct} />%)
-              </strong>
-            </div>
-            <div style={{ height: '7px', borderRadius: '999px', backgroundColor: 'rgba(246, 246, 242, 0.14)', overflow: 'hidden' }}>
-              <div style={{ width: `${fillPct}%`, height: '100%', backgroundColor: '#d43e1c', transition: 'width 320ms var(--ease-out)' }} />
-            </div>
           </div>
 
           {/* Finish Swatches */}
@@ -501,9 +366,7 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
             </div>
 
             <div style={{ fontSize: '0.8125rem', color: '#45b37c' }}>
-              {qualifiesFreeShipping
-                ? `Free tracked delivery included · ${piece.founderBonus}`
-                : `${piece.founderBonus} (Free shipping over ${formatHubPrice(FORGE_FREE_SHIPPING_THRESHOLD_USD, hub)})`}
+              Planned founding edition extras: {piece.founderBonus}
             </div>
           </div>
 
@@ -552,7 +415,7 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
           ) : (
             <form onSubmit={handleReserve} style={{ display: 'grid', gap: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border-on-forest)' }}>
               <div style={{ fontSize: '0.84rem', fontWeight: 600, color: '#f6f6f2' }}>
-                Or lock a numbered Batch #001 serial certificate now
+                Reservation preview · No payment is collected
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.65rem' }}>
                 <label style={{ display: 'grid', gap: '0.25rem', fontSize: '0.8125rem', color: 'var(--text-on-forest-muted)' }}>
@@ -578,7 +441,7 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
               </div>
 
               <label style={{ display: 'grid', gap: '0.25rem', fontSize: '0.8125rem', color: 'var(--text-on-forest-muted)' }}>
-                Email for serial certificate &amp; dispatch updates
+                Email for reservation preview
                 <input
                   type="email"
                   required
@@ -594,8 +457,8 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
               <button type="submit" className="btn-secondary" disabled={submitting} style={{ borderColor: '#f39a82', color: '#f6f6f2' }}>
                 <Check size={16} />
                 {submitting
-                  ? 'Assigning serial number...'
-                  : `Lock Serial Certificate (${formatHubPrice(activeUnitUsd, hub)})`}
+                  ? 'Checking availability…'
+                  : `Preview reservation (${formatHubPrice(activeUnitUsd, hub)})`}
                 <ArrowRight size={15} />
               </button>
             </form>
@@ -622,16 +485,13 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
               />
               <div style={{ flex: '1 1 170px', minWidth: 0 }}>
                 <div style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#f39a82' }}>
-                  Bundle · Save {formatHubPrice(36, hub)}
+                  Cookware bundle
                 </div>
                 <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#f6f6f2' }}>
                   The Prep Station Duo (Knife + Board)
                 </div>
                 <div className="tabular" style={{ fontSize: '0.82rem', color: 'var(--text-on-forest-muted)' }}>
-                  {formatHubPrice(knife.fullPriceUsd + board.fullPriceUsd - 36, hub)}{' '}
-                  <span style={{ textDecoration: 'line-through' }}>
-                    {formatHubPrice(knife.fullPriceUsd + board.fullPriceUsd, hub)}
-                  </span>{' '}
+                  {formatHubPrice(knife.fullPriceUsd + board.fullPriceUsd - 36, hub)}
                   · {formatHubPrice(knife.depositUsd + board.depositUsd, hub)} deposit
                 </div>
               </div>
@@ -651,36 +511,11 @@ export function ForgePreorderShowcase({ hub, initialSku, onAddToCart }: ForgePre
                   })
                 }
               >
-                Reserve Duo
+                Add Duo deposit to bag
               </button>
             </div>
           )}
 
-          {/* E-Commerce Trust Bar */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-              gap: '0.6rem',
-              paddingTop: '0.65rem',
-              borderTop: '1px solid var(--border-on-forest)',
-              fontSize: '0.78rem',
-              color: 'var(--text-on-forest-muted)',
-            }}
-          >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-              <Truck size={14} color="#45b37c" /> Free shipping over {formatHubPrice(FORGE_FREE_SHIPPING_THRESHOLD_USD, hub)}
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-              <ShieldCheck size={14} color="#45b37c" /> Lifetime heirloom warranty
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-              <RotateCcw size={14} color="#45b37c" /> 30-day refundable deposits
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-              <Lock size={14} color="#45b37c" /> Secure checkout
-            </span>
-          </div>
         </div>
       </div>
     </section>

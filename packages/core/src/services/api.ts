@@ -6,6 +6,8 @@ import type {
 } from '../types/cookbook';
 import { LIVE_DISPATCH_ORDERS } from '../data/partners';
 import { configureVoiceEngine } from '../utils/voiceEngine';
+import { fetchLidVerification, type LidLookupResult } from './lidVerification';
+export type { QrBatchRecord } from './lidVerification';
 
 export interface ForgeBatchStatus {
   sku: string;
@@ -51,18 +53,6 @@ export interface OrderConfirmation {
   stripeMode: string;
   createdAt: string;
   persistedToBackend: boolean;
-}
-
-export interface QrBatchRecord {
-  code: string;
-  product_id: string;
-  recipe_id: string;
-  default_guests: number;
-  origin_trace: string;
-  packed_at_hub: string;
-  fresh_date: string;
-  heat_profile: string;
-  verifiedByServer?: boolean;
 }
 
 export interface BackendHealth {
@@ -330,15 +320,8 @@ export async function submitPartnerApplication(payload: {
   throw new CommercePreviewError();
 }
 
-export async function verifyQrBatchCode(code: string): Promise<QrBatchRecord | null> {
-  const normalized = code.trim().toUpperCase();
-  const data = await apiFetch<{ batch: QrBatchRecord; verifiedByServer: boolean }>(
-    `/batches/${encodeURIComponent(normalized)}`
-  );
-  if (data?.batch) {
-    return { ...data.batch, verifiedByServer: true };
-  }
-  return null;
+export function verifyQrBatchCode(code: string, signal?: AbortSignal): Promise<LidLookupResult> {
+  return fetchLidVerification(configuredApiBase, code, signal);
 }
 
 export async function fetchCookLogs(): Promise<Record<string, CookLogEntry> | null> {

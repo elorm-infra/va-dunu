@@ -15,6 +15,7 @@ export * from './utils/formatters';
 export * from './utils/orchestrator';
 export * from './utils/dinnerClock';
 export * from './services/api';
+export { createLidScan, lidCode, lidScanMessage, type LidScanState } from './services/lidVerification';
 export * from './data/sensoryGuides';
 
 export * from './hosting/preview';
