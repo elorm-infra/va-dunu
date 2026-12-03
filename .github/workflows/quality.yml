@@ -150,7 +150,8 @@ jobs:
       - name: Verify actual staging-role sessions and runtime refusal
         run: node --test scripts/hosting-staging-postgres.test.mjs
       - name: Verify HTTP journey through real Postgres
-        run: node --test scripts/hosting-postgres.test.mjs scripts/hosting-onboarding.test.mjs
+        # These files share one disposable database. Keep their internal race tests concurrent.
+        run: node --test --test-concurrency=1 scripts/hosting-postgres.test.mjs scripts/hosting-onboarding.test.mjs
 
       - name: Verify bounded qualification fixture boundary in disposable database
         run: |
