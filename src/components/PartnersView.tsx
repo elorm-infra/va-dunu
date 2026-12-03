@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { HostingPilot, getHostingPilotConfig } from './hosting/HostingPilot';
 import { GLOBAL_HUBS } from '../data/commerce';
+import { CERTIFIED_PARTNERS } from '../data/partners';
+import type { RouteStudioTab } from '../utils/routes';
 import { HOSTING_PLAYBOOKS } from '../data/playbooks';
 import type { CartItem, GlobalHub, GlobalHubId, ShoppingItem } from '../types/cookbook';
 import {
@@ -14,7 +16,14 @@ import {
   type HostingService,
 } from '../../packages/core/src/hosting/preview';
 
-export type PartnerStudioTab = 'bookings' | 'wholesale' | 'kits' | 'kitchens' | 'tiers';
+export type PartnerStudioTab = RouteStudioTab;
+const studioPreviewLabels: Record<PartnerStudioTab, string> = {
+  bookings: 'Bookings & customers',
+  wholesale: 'Wholesale & equipment',
+  kits: 'Freshness kits',
+  kitchens: 'Kitchen access',
+  tiers: 'Professional tiers',
+};
 
 interface PartnersViewProps {
   hub: GlobalHub;
@@ -56,6 +65,8 @@ function AsankaGroovesSvg() {
 export function PartnersView({
   hub,
   initialAudienceMode = 'host',
+  initialStudioTab,
+  initialChefId,
   onChangeHub,
   onSelectRecipe,
 }: PartnersViewProps) {
@@ -72,6 +83,7 @@ export function PartnersView({
   const brief: HostingBrief = { hubId: hub.id, city, guests, date, menuId, service, plantForward };
   const menu = hostingMenu(menuId);
   const matches = hostingSamples(brief);
+  const linkedCook = initialChefId ? CERTIFIED_PARTNERS.find(({ id }) => id === initialChefId) : undefined;
   const activeService = HOSTING_SERVICES.find((s) => s.id === service) ?? HOSTING_SERVICES[0];
 
   if (pilotRole && pilotConfig) {
@@ -124,6 +136,12 @@ export function PartnersView({
         </section>
 
         <div className="container hosting-studio-body">
+          {initialStudioTab && (
+            <section className="hosting-paper-card" aria-labelledby="linked-studio-area" style={{ marginBottom: '1rem' }}>
+              <h2 id="linked-studio-area" className="hosting-card-title">{studioPreviewLabels[initialStudioTab]} preview</h2>
+              <p className="hosting-card-copy">This is an overview. These tools are not open to the public.</p>
+            </section>
+          )}
           <div className="hosting-capability-grid">
             {CHEF_STUDIO_CAPABILITIES.map((item) => (
               <article key={item.title} className="hosting-paper-card">
@@ -144,9 +162,11 @@ export function PartnersView({
         <div className="container hosting-hero-inner">
           <AsankaGroovesSvg />
           <p className="hosting-kicker">Va Dunu Hosting</p>
-          <h1 className="hosting-hero-title">Good food. Great company.</h1>
+          <h1 className="hosting-hero-title">{linkedCook?.kitchenName || 'Good food. Great company.'}</h1>
           <p className="hosting-hero-lead">
-            From a family celebration to a backyard feast, plan a Ghanaian gathering that feels like home.
+            {linkedCook
+              ? `Example kitchen · ${linkedCook.city} · ${linkedCook.featuredDishes.join(' · ')}`
+              : 'From a family celebration to a backyard feast, plan a Ghanaian gathering that feels like home.'}
           </p>
           <p className="hosting-hero-note">
             Planning preview · Example menus and cooks. Bookings are not open yet.

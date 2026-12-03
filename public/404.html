@@ -3,29 +3,28 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Va Dunu</title>
+    <title>Page not found | Va Dunu</title>
+  </head>
+  <body style="background:#0D241C;color:#F6F6F2;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;">
+    <main style="margin:2rem;max-width:38rem">
+      <h1>Page not found</h1>
+      <p>This page may have moved, or the link may be incomplete. Your saved lists and notes have not changed.</p>
+      <p><a id="preview-home" href="/" style="color:#ffc6b7">Go to Va Dunu home</a></p>
+    </main>
     <script>
       (function () {
-        var path = window.location.pathname + window.location.search + window.location.hash;
-        if (window.location.pathname.indexOf('/va-dunu/mobile') === 0) {
+        var pathname = window.location.pathname;
+        var root = pathname === '/va-dunu' || pathname.indexOf('/va-dunu/') === 0 ? '/va-dunu/' : '/';
+        var home = document.getElementById('preview-home');
+        if (home) home.href = root;
+        var mobile = root + 'mobile';
+        if ((pathname === mobile || pathname.indexOf(mobile + '/') === 0) && pathname !== mobile + '/') {
           try {
-            sessionStorage.setItem('va_dunu_mobile_spa_path', path);
+            sessionStorage.setItem('va_dunu_mobile_spa_path', pathname + window.location.search + window.location.hash);
           } catch (e) {}
-          window.location.replace('/va-dunu/mobile/');
-        } else if (window.location.pathname.indexOf('/va-dunu/') === 0) {
-          window.location.replace('/va-dunu/');
-        } else if (window.location.pathname.indexOf('/mobile') === 0) {
-          try {
-            sessionStorage.setItem('va_dunu_mobile_spa_path', path);
-          } catch (e) {}
-          window.location.replace('/mobile/');
-        } else {
-          window.location.replace('/');
+          window.location.replace(mobile + '/');
         }
       })();
     </script>
-  </head>
-  <body style="background:#0D241C;color:#F6F6F2;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;">
-    <p>Opening Va Dunu...</p>
   </body>
 </html>

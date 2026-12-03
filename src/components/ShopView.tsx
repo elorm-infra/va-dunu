@@ -19,12 +19,14 @@ import {
 } from '../data/commerce';
 import type { CartItem, GlobalHub, KitBoxSizeId } from '../types/cookbook';
 import { ForgePreorderShowcase } from './ForgePreorderShowcase';
+import type { RouteShopTab } from '../utils/routes';
 
-export type StoreTab = 'kits' | 'bundle' | 'pantry' | 'forge';
+export type StoreTab = RouteShopTab;
 
 interface ShopViewProps {
   hub: GlobalHub;
-  initialTab?: StoreTab;
+  activeTab: StoreTab;
+  onChangeTab: (tab: StoreTab) => void;
   initialForgeSku?: string;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onSelectKit: (kitId: string) => void;
@@ -34,16 +36,13 @@ interface ShopViewProps {
 
 export function ShopView({
   hub,
-  initialTab,
+  activeTab,
+  onChangeTab,
   initialForgeSku,
   onAddToCart,
   onSelectKit,
   onOpenChefStudio,
 }: ShopViewProps) {
-  // Lead with Meal Kits by default; automatically focus requested tab or Forge SKU on deep link
-  const [activeTab, setActiveTab] = useState<StoreTab>(() =>
-    initialForgeSku ? 'forge' : initialTab || 'kits'
-  );
   const [kitFilter, setKitFilter] = useState<'all' | 'plant' | 'fast' | 'fire' | 'double'>('all');
   const [addedId, setAddedId] = useState<string | null>(null);
 
@@ -130,7 +129,7 @@ export function ShopView({
             role="tab"
             aria-selected={activeTab === 'kits'}
             className={`tab-item ${activeTab === 'kits' ? 'active' : ''}`}
-            onClick={() => setActiveTab('kits')}
+            onClick={() => onChangeTab('kits')}
           >
             {activeTab === 'forge' ? (<>
               <span className="forge-tab-long">Meal Kits ({MEAL_KITS.length})</span>
@@ -142,7 +141,7 @@ export function ShopView({
             role="tab"
             aria-selected={activeTab === 'bundle'}
             className={`tab-item ${activeTab === 'bundle' ? 'active' : ''}`}
-            onClick={() => setActiveTab('bundle')}
+            onClick={() => onChangeTab('bundle')}
           >
             {activeTab === 'forge' ? (<>
               <span className="forge-tab-long">Build a 3-Box Bundle</span>
@@ -154,7 +153,7 @@ export function ShopView({
             role="tab"
             aria-selected={activeTab === 'pantry'}
             className={`tab-item ${activeTab === 'pantry' ? 'active' : ''}`}
-            onClick={() => setActiveTab('pantry')}
+            onClick={() => onChangeTab('pantry')}
           >
             {activeTab === 'forge' ? (<>
               <span className="forge-tab-long">Pantry Bases ({PANTRY_BASES.length})</span>
@@ -166,10 +165,7 @@ export function ShopView({
             role="tab"
             aria-selected={activeTab === 'forge'}
             className={`tab-item ${activeTab === 'forge' ? 'active' : ''}`}
-            onClick={() => {
-              setActiveTab('forge');
-              if (initialForgeSku) window.location.hash = '#/shop/forge';
-            }}
+            onClick={() => onChangeTab('forge')}
           >
             {activeTab === 'forge' ? (<>
               <span className="forge-tab-long">Va Dunu Forge Cookware</span>

@@ -7,7 +7,7 @@ import { VaDunuMark } from './VaDunuMark';
 export type AppSection = 'home' | 'dinner' | 'recipe' | 'shop' | 'kit' | 'partners' | 'atlas' | 'pantry';
 
 interface SiteHeaderProps {
-  activeSection: AppSection;
+  activeSection?: AppSection;
   onNavigate: (section: AppSection) => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
@@ -55,12 +55,12 @@ export function SiteHeader({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const activeNavId: AppSection =
+  const activeNavId =
     activeSection === 'recipe' ? 'home' : activeSection === 'kit' ? 'shop' : activeSection;
 
   useLayoutEffect(() => {
     const measure = () => {
-      const btn = itemRefs.current[activeNavId];
+      const btn = activeNavId ? itemRefs.current[activeNavId] : undefined;
       if (!btn) return;
       setIndicator({ left: btn.offsetLeft, width: btn.offsetWidth, ready: true });
     };
@@ -113,7 +113,7 @@ export function SiteHeader({
               style={{
                 width: `${indicator.width}px`,
                 transform: `translate3d(${indicator.left}px, 0, 0)`,
-                opacity: indicator.ready ? 1 : 0,
+                opacity: activeNavId && indicator.ready ? 1 : 0,
               }}
             />
           </nav>

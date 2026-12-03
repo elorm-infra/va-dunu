@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AtlasView } from './components/AtlasView';
 import { BoxScannerModal } from './components/BoxScannerModal';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
@@ -31,6 +31,7 @@ import type {
 } from './types/cookbook';
 import { configureVoiceEngine, loadVoiceManifest, playTimerChime } from './utils/formatters';
 import { launchFlyToBag, runViewTransition } from './utils/motion';
+import { parseWebRoute, webAppRoot, type WebRoute } from './utils/routes';
 
 const webAudioBase = `${(import.meta.env.BASE_URL || './').replace(/\/$/, '')}/audio`;
 configureVoiceEngine({ audioBaseUrl: webAudioBase });
@@ -52,28 +53,47 @@ function loadJSON<T>(key: string, fallback: T): T {
   }
 }
 
+type LaunchDish = { recipeId: string; guests: number; mode: 'kit' | 'scratch' };
+type RouteLaunch = { recipe?: LaunchDish; dinner?: LaunchDish };
+type BrowserPage = { route: WebRoute; urlKey: string; launch: RouteLaunch };
+
+function validLaunch(value: unknown): value is LaunchDish {
+  if (!value || typeof value !== 'object') return false;
+  const item = value as Partial<LaunchDish>;
+  return typeof item.recipeId === 'string' && Object.hasOwn(RECIPE_BY_ID, item.recipeId)
+    && typeof item.guests === 'number' && Number.isInteger(item.guests)
+    && item.guests >= 1 && item.guests <= 500
+    && (item.mode === 'kit' || item.mode === 'scratch');
+}
+
+function readBrowserPage(): BrowserPage {
+  if (typeof window === 'undefined') return { route: { section: 'home' }, urlKey: '/', launch: {} };
+  const { pathname, hash } = window.location;
+  const route = parseWebRoute(pathname, hash, import.meta.env.BASE_URL);
+  const state = window.history.state?.vaDunuLaunch;
+  const launch: RouteLaunch = {};
+  if (route.section === 'recipe' && validLaunch(state?.recipe) && state.recipe.recipeId === route.recipeId) {
+    launch.recipe = state.recipe;
+  }
+  if (route.section === 'dinner' && !route.presetId && validLaunch(state?.dinner)) {
+    launch.dinner = state.dinner;
+  }
+  return { route, launch, urlKey: pathname + hash + JSON.stringify(launch) };
+}
+
+function dinnerForPage(page: BrowserPage) {
+  const presetId = page.route.section === 'dinner' ? page.route.presetId : undefined;
+  const initialDish = page.launch.dinner;
+  return { presetId, initialDish, key: JSON.stringify([presetId, initialDish]) };
+}
+
 export function App() {
-  const [section, setSection] = useState<AppSection>('home');
-  const [selectedRecipeId, setSelectedRecipeId] = useState<string>('VD-009');
-  const [selectedKitId, setSelectedKitId] = useState<string>('KIT-JOLLOF');
-  const [shopTarget, setShopTarget] = useState<{
-    tab: StoreTab;
-    forgeSku?: string;
-    nonce: number;
-  }>({ tab: 'kits', nonce: 0 });
-  const [partnersTarget, setPartnersTarget] = useState<{
-    mode: 'host' | 'studio';
-    studioTab?: PartnerStudioTab;
-    chefId?: string;
-    nonce: number;
-  }>({ mode: 'host', nonce: 0 });
-  const [launchedGuests, setLaunchedGuests] = useState<number | undefined>(undefined);
-  const [launchedPrepMode, setLaunchedPrepMode] = useState<'scratch' | 'kit' | undefined>(undefined);
-  const [dinnerLaunch, setDinnerLaunch] = useState<{
-    presetId?: string;
-    initialDish?: { recipeId: string; guests: number; mode: 'kit' | 'scratch' };
-    nonce: number;
-  }>({ nonce: 0 });
+  const [page, setPage] = useState(readBrowserPage);
+  const pageKey = useRef(page.urlKey);
+  const notFoundHeading = useRef<HTMLHeadingElement>(null);
+  const { route } = page;
+  const { section } = route;
+  const [dinnerLaunch, setDinnerLaunch] = useState(() => dinnerForPage(page));
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [pwaInstalled, setPwaInstalled] = useState(false);
 
@@ -196,96 +216,49 @@ export function App() {
     return () => window.removeEventListener('keydown', onGlobalKey);
   }, []);
 
-  // URL hash navigation + guaranteed scroll-to-top reset on every route transition
-  useEffect(() => {
-    const applyHash = () => {
-      const hash = window.location.hash.replace(/^#\/?/, '');
-      if (!hash) {
-        setSection('home');
-        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-        return;
-      }
-      const [route, param, subParam] = hash.split('/');
-      if (route !== 'recipe') {
-        setCookModeState(null);
-      }
-      if (route === 'recipe' && param && RECIPE_BY_ID[param]) {
-        setSelectedRecipeId(param);
-        setSection('recipe');
-      } else if (route === 'kit' && param && PRODUCT_BY_ID[param]) {
-        setSelectedKitId(param);
-        setSection('kit');
-      } else if (route === 'shop') {
-        if (param === 'bundle' || param === 'pantry' || param === 'kits' || param === 'forge') {
-          setShopTarget((prev) => ({ tab: param, forgeSku: undefined, nonce: prev.nonce + 1 }));
-        } else if (param) {
-          setShopTarget((prev) => ({ tab: 'forge', forgeSku: param, nonce: prev.nonce + 1 }));
-        } else {
-          setShopTarget((prev) => ({ tab: 'kits', forgeSku: undefined, nonce: prev.nonce + 1 }));
-        }
-        setSection('shop');
-      } else if (route === 'partners') {
-        if (param === 'studio') {
-          const validStudioTab =
-            subParam === 'bookings' ||
-            subParam === 'wholesale' ||
-            subParam === 'kits' ||
-            subParam === 'kitchens' ||
-            subParam === 'tiers'
-              ? subParam
-              : 'bookings';
-          setPartnersTarget((prev) => ({
-            mode: 'studio',
-            studioTab: validStudioTab,
-            chefId: undefined,
-            nonce: prev.nonce + 1,
-          }));
-        } else if (param === 'chef' && subParam) {
-          setPartnersTarget((prev) => ({
-            mode: 'host',
-            studioTab: undefined,
-            chefId: subParam,
-            nonce: prev.nonce + 1,
-          }));
-        } else {
-          setPartnersTarget((prev) => ({
-            mode: 'host',
-            studioTab: undefined,
-            chefId: undefined,
-            nonce: prev.nonce + 1,
-          }));
-        }
-        setSection('partners');
-      } else if (route === 'dinner') {
-        if (param) {
-          setDinnerLaunch((prev) => ({ presetId: param, initialDish: undefined, nonce: prev.nonce + 1 }));
-        }
-        setSection('dinner');
-      } else if (route === 'atlas' || route === 'pantry' || route === 'home') {
-        setSection(route);
-      }
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-    };
-    applyHash();
-    window.addEventListener('hashchange', applyHash);
-    return () => window.removeEventListener('hashchange', applyHash);
+  const applyBrowserPage = useCallback((next: BrowserPage) => {
+    if (pageKey.current === next.urlKey) return;
+    pageKey.current = next.urlKey;
+    setPage(next);
+    if (next.route.section === 'dinner') {
+      const dinner = dinnerForPage(next);
+      setDinnerLaunch((previous) => previous.key === dinner.key ? previous : dinner);
+    }
+    // Each changed location starts with its page, not an overlay from the prior route.
+    setCookModeState(null);
+    setDrawerOpen(false);
+    setScannerOpen(false);
+    setPaletteOpen(false);
+    setGroceryRequest(null);
   }, []);
 
-  // Ensure every programmatic or hash-driven view change begins cleanly at the top + update SEO title
+  useEffect(() => {
+    const onLocation = () => applyBrowserPage(readBrowserPage());
+    window.addEventListener('popstate', onLocation);
+    window.addEventListener('hashchange', onLocation);
+    onLocation();
+    return () => {
+      window.removeEventListener('popstate', onLocation);
+      window.removeEventListener('hashchange', onLocation);
+    };
+  }, [applyBrowserPage]);
+
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-    const titleMap: Record<AppSection, string> = {
+    const titles: Record<WebRoute['section'], string> = {
       home: 'Va Dunu | Cook Ghana Anywhere',
       dinner: 'Synchronized Dinner Clock | Va Dunu',
-      recipe: `${RECIPE_BY_ID[selectedRecipeId]?.title || 'Recipe'} | Va Dunu`,
+      recipe: route.section === 'recipe' ? `${RECIPE_BY_ID[route.recipeId].title} | Va Dunu` : 'Recipe | Va Dunu',
       shop: 'Meal Kits, Pantry Bases & Va Dunu Forge | Va Dunu',
-      kit: `${PRODUCT_BY_ID[selectedKitId]?.name || 'Meal Kit'} | Va Dunu`,
-      partners: 'Host a Gathering & Chef Studio | Va Dunu',
+      kit: route.section === 'kit' ? `${PRODUCT_BY_ID[route.kitId].name} | Va Dunu` : 'Meal Kit | Va Dunu',
+      partners: route.section === 'partners' && route.mode === 'studio' ? 'Chef Studio | Va Dunu' : 'Host a Gathering | Va Dunu',
       atlas: 'Culinary Atlas of Ghana | Va Dunu',
       pantry: 'Ghanaian Pantry & Techniques | Va Dunu',
+      'not-found': 'Page not found | Va Dunu',
     };
-    document.title = titleMap[section] || 'Va Dunu | Cook Ghana Anywhere';
-  }, [section, selectedRecipeId, selectedKitId]);
+    document.title = titles[route.section];
+    if (route.section === 'not-found') notFoundHeading.current?.focus({ preventScroll: true });
+  }, [page, route]);
 
   // Multi-timer countdown ticker
   useEffect(() => {
@@ -305,141 +278,69 @@ export function App() {
     return () => window.clearInterval(interval);
   }, [timers]);
 
+  const pushPage = useCallback((hash: string, launch: RouteLaunch = {}) => {
+    const { pathname, search } = window.location;
+    const root = webAppRoot(pathname, import.meta.env.BASE_URL);
+    // Keep the existing base path for recognized index aliases; recover bad paths at the app root.
+    const base = parseWebRoute(pathname, '', import.meta.env.BASE_URL).section === 'home' ? pathname : root;
+    const key = base + hash + JSON.stringify(launch);
+    if (pageKey.current === key) return;
+    window.history.pushState({ vaDunuLaunch: launch }, '', base + search + hash);
+    applyBrowserPage(readBrowserPage());
+  }, [applyBrowserPage]);
+
   const navigate = useCallback((target: AppSection) => {
-    runViewTransition(() => {
-      if (target === 'shop') {
-        setShopTarget((prev) => ({ tab: 'kits', forgeSku: undefined, nonce: prev.nonce + 1 }));
-      } else if (target === 'partners') {
-        setPartnersTarget((prev) => ({ mode: 'host', studioTab: undefined, chefId: undefined, nonce: prev.nonce + 1 }));
-      }
-      setSection(target);
-      window.location.hash = target === 'home' ? '' : `#/${target}`;
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-    });
-  }, []);
+    runViewTransition(() => pushPage(`#/${target}`));
+  }, [pushPage]);
 
   const openShopTarget = useCallback((tab: StoreTab, forgeSku?: string) => {
-    runViewTransition(() => {
-      setShopTarget((prev) => ({ tab: forgeSku ? 'forge' : tab, forgeSku, nonce: prev.nonce + 1 }));
-      setSection('shop');
-      const hashTarget = forgeSku ? `#/shop/${forgeSku}` : tab === 'kits' ? '#/shop' : `#/shop/${tab}`;
-      window.location.hash = hashTarget;
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-    });
-  }, []);
+    runViewTransition(() => pushPage(forgeSku
+      ? `#/shop/${encodeURIComponent(forgeSku)}`
+      : tab === 'kits' ? '#/shop' : `#/shop/${tab}`));
+  }, [pushPage]);
 
   const openForgeInShop = useCallback(
-    (forgeSku?: string) => {
-      openShopTarget('forge', forgeSku);
-    },
-    [openShopTarget]
+    (forgeSku?: string) => openShopTarget('forge', forgeSku),
+    [openShopTarget],
   );
 
-  const openPartnersTarget = useCallback(
-    (
-      mode: 'host' | 'studio',
-      options?: { studioTab?: PartnerStudioTab; chefId?: string }
-    ) => {
-      runViewTransition(() => {
-        setPartnersTarget((prev) => ({
-          mode,
-          studioTab: options?.studioTab,
-          chefId: options?.chefId,
-          nonce: prev.nonce + 1,
-        }));
-        setSection('partners');
-        if (mode === 'studio') {
-          window.location.hash = options?.studioTab
-            ? `#/partners/studio/${options.studioTab}`
-            : '#/partners/studio';
-        } else if (options?.chefId) {
-          window.location.hash = `#/partners/chef/${options.chefId}`;
-        } else {
-          window.location.hash = '#/partners';
-        }
-        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-      });
-    },
-    []
-  );
+  const openPartnersTarget = useCallback((
+    mode: 'host' | 'studio',
+    options?: { studioTab?: PartnerStudioTab; chefId?: string },
+  ) => {
+    const hash = mode === 'studio'
+      ? options?.studioTab ? `#/partners/studio/${options.studioTab}` : '#/partners/studio'
+      : options?.chefId ? `#/partners/chef/${encodeURIComponent(options.chefId)}` : '#/partners';
+    runViewTransition(() => pushPage(hash));
+  }, [pushPage]);
 
   const openKit = useCallback((kitId: string) => {
-    if (!PRODUCT_BY_ID[kitId]) return;
-    runViewTransition(() => {
-      setSelectedKitId(kitId);
-      setSection('kit');
-      window.location.hash = `#/kit/${kitId}`;
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-    });
-  }, []);
+    runViewTransition(() => pushPage(`#/kit/${encodeURIComponent(kitId)}`));
+  }, [pushPage]);
 
   const openRecipe = useCallback((recipeId: string) => {
-    if (!RECIPE_BY_ID[recipeId]) return;
-    runViewTransition(() => {
-      setSelectedRecipeId(recipeId);
-      setLaunchedGuests(undefined);
-      setLaunchedPrepMode(undefined);
-      setSection('recipe');
-      window.location.hash = `#/recipe/${recipeId}`;
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-    });
-  }, []);
+    runViewTransition(() => pushPage(`#/recipe/${encodeURIComponent(recipeId)}`));
+  }, [pushPage]);
 
   const launchMeal = useCallback((recipeId: string, guests: number, mode: 'scratch' | 'kit') => {
-    if (!RECIPE_BY_ID[recipeId]) return;
-    runViewTransition(() => {
-      setSelectedRecipeId(recipeId);
-      setLaunchedGuests(guests);
-      setLaunchedPrepMode(mode);
-      setSection('recipe');
-      window.location.hash = `#/recipe/${recipeId}`;
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-    });
-  }, []);
+    runViewTransition(() => pushPage(`#/recipe/${encodeURIComponent(recipeId)}`, { recipe: { recipeId, guests, mode } }));
+  }, [pushPage]);
 
-  const launchScannedBoxCook = useCallback(
-    (recipeId: string, guests: number) => {
-      const recipe = RECIPE_BY_ID[recipeId];
-      if (!recipe) return;
-      setSelectedRecipeId(recipeId);
-      setLaunchedGuests(guests);
-      setLaunchedPrepMode('kit');
-      setSection('recipe');
-      window.location.hash = `#/recipe/${recipeId}`;
-      setCookModeState({
-        recipe,
-        guests,
-        unitSystem: activeHub.defaultUnit,
-        prepMode: recipe.kitMode ? 'kit' : 'scratch',
-      });
-    },
-    [activeHub.defaultUnit]
-  );
+  const launchScannedBoxCook = useCallback((recipeId: string, guests: number) => {
+    const recipe = Object.hasOwn(RECIPE_BY_ID, recipeId) ? RECIPE_BY_ID[recipeId] : undefined;
+    if (!recipe) return;
+    const prepMode = recipe.kitMode ? 'kit' : 'scratch';
+    pushPage(`#/recipe/${encodeURIComponent(recipeId)}`, { recipe: { recipeId, guests, mode: prepMode } });
+    setCookModeState({ recipe, guests, unitSystem: activeHub.defaultUnit, prepMode });
+  }, [activeHub.defaultUnit, pushPage]);
 
   const loadDinnerPreset = useCallback((presetId: string) => {
-    runViewTransition(() => {
-      setDinnerLaunch((prev) => ({ presetId, initialDish: undefined, nonce: prev.nonce + 1 }));
-      setSection('dinner');
-      window.location.hash = `#/dinner/${presetId}`;
-      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-    });
-  }, []);
+    runViewTransition(() => pushPage(`#/dinner/${encodeURIComponent(presetId)}`));
+  }, [pushPage]);
 
-  const addRecipeToDinnerClock = useCallback(
-    (recipeId: string, guests: number, mode: 'kit' | 'scratch') => {
-      runViewTransition(() => {
-        setDinnerLaunch((prev) => ({
-          presetId: undefined,
-          initialDish: { recipeId, guests, mode },
-          nonce: prev.nonce + 1,
-        }));
-        setSection('dinner');
-        window.location.hash = '#/dinner';
-        window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-      });
-    },
-    []
-  );
+  const addRecipeToDinnerClock = useCallback((recipeId: string, guests: number, mode: 'kit' | 'scratch') => {
+    runViewTransition(() => pushPage('#/dinner', { dinner: { recipeId, guests, mode } }));
+  }, [pushPage]);
 
   const handleStartTimer = useCallback((label: string, recipeTitle: string, minutes: number) => {
     const totalSeconds = Math.max(60, Math.round(minutes * 60));
@@ -484,8 +385,12 @@ export function App() {
     setMarketItems((prev) => appendFreshListItems(prev, items));
   }, []);
 
-  const activeRecipe = RECIPE_BY_ID[selectedRecipeId] || RECIPE_BY_ID['VD-009'];
-  const activeKitProduct = PRODUCT_BY_ID[selectedKitId] || PRODUCT_BY_ID['KIT-JOLLOF'];
+  const activeRecipe = route.section === 'recipe' ? RECIPE_BY_ID[route.recipeId] : undefined;
+  const activeKitProduct = route.section === 'kit' ? PRODUCT_BY_ID[route.kitId] : undefined;
+  const launchedGuests = page.launch.recipe?.guests;
+  const launchedPrepMode = page.launch.recipe?.mode;
+  const recoveryRoot = section === 'not-found' ? webAppRoot(window.location.pathname, import.meta.env.BASE_URL) : '';
+  const recoveryLink = (hash: string) => recoveryRoot + hash;
   const totalBagCount =
     cartItems.reduce((s, i) => s + i.quantity, 0) +
     marketItems.filter((i) => !i.checked).length;
@@ -493,7 +398,7 @@ export function App() {
   return (
     <>
       <SiteHeader
-        activeSection={section}
+        activeSection={section === 'not-found' ? undefined : section}
         onNavigate={navigate}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
@@ -525,7 +430,7 @@ export function App() {
 
       <div hidden={section !== 'dinner'} aria-hidden={section !== 'dinner'}>
         <DinnerClockView
-          key={`dinner-${dinnerLaunch.nonce}`}
+          key={dinnerLaunch.key}
           hub={activeHub}
           isActive={section === 'dinner'}
           initialPresetId={dinnerLaunch.presetId}
@@ -566,12 +471,12 @@ export function App() {
         />
       )}
 
-      {section === 'shop' && (
+      {route.section === 'shop' && (
         <ShopView
-          key={`shop-${shopTarget.nonce}`}
           hub={activeHub}
-          initialTab={shopTarget.tab}
-          initialForgeSku={shopTarget.forgeSku}
+          activeTab={route.tab}
+          initialForgeSku={route.forgeSku}
+          onChangeTab={openShopTarget}
           onAddToCart={handleAddToCart}
           onSelectKit={openKit}
           onLaunchMeal={launchMeal}
@@ -593,13 +498,13 @@ export function App() {
         />
       )}
 
-      {section === 'partners' && (
+      {route.section === 'partners' && (
         <PartnersView
-          key={`partners-${partnersTarget.nonce}`}
+          key={page.urlKey}
           hub={activeHub}
-          initialAudienceMode={partnersTarget.mode}
-          initialStudioTab={partnersTarget.studioTab}
-          initialChefId={partnersTarget.chefId}
+          initialAudienceMode={route.mode}
+          initialStudioTab={route.mode === 'studio' ? route.studioTab : undefined}
+          initialChefId={route.mode === 'host' ? route.chefId : undefined}
           onChangeHub={setHubId}
           onSelectRecipe={openRecipe}
           onAddToCart={handleAddToCart}
@@ -613,6 +518,25 @@ export function App() {
 
       {section === 'pantry' && (
         <PantryView onSelectRecipe={openRecipe} onOpenForgeShop={openForgeInShop} />
+      )}
+
+      {section === 'not-found' && (
+        <main className="page-top-offset">
+          <div className="container" style={{ paddingBottom: '4rem' }}>
+            <h1 ref={notFoundHeading} tabIndex={-1} className="section-heading">Page not found</h1>
+            <p className="section-intro">This page may have moved, or the link may be incomplete. Your saved lists and notes have not changed.</p>
+            <nav aria-label="Page recovery" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginTop: '1.5rem' }}>
+              <a className="btn-primary" href={recoveryLink('#/home')}>Go to Va Dunu home</a>
+              <a className="btn-secondary" href={recoveryLink('#/home')} onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+                event.preventDefault();
+                pushPage('#/home');
+                window.requestAnimationFrame(() => document.getElementById('cook-catalog')?.scrollIntoView());
+              }}>Browse recipes</a>
+              <a className="btn-secondary" href={recoveryLink('#/dinner')}>Open Dinner Clock</a>
+            </nav>
+          </div>
+        </main>
       )}
 
       <footer className="site-footer">

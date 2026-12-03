@@ -52,6 +52,10 @@ jobs:
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
         run: node --test scripts/preview-boundaries-browser.test.mjs
+      - name: Browser qualification — broken links and offline recovery
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+        run: node --test scripts/web-recovery-browser.test.mjs
       - name: Browser qualification — native and web marketplace
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
