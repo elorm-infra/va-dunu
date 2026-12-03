@@ -13,6 +13,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { PRODUCT_BY_ID } from '../data/commerce';
+import { toFreshListItem, type GroceryListLine } from '../data/freshList';
 import { recipeForTable, RECIPE_BY_ID } from '../data/recipes';
 import type {
   CartItem,
@@ -109,29 +110,40 @@ export function RecipeDetailView({
 
   const kitProduct = recipe.kitMode ? PRODUCT_BY_ID[recipe.kitMode.kitProductId] : undefined;
 
-  const handleAddFreshIngredients = () => {
+  const groceryLines = (): GroceryListLine[] => {
     if (isKitMode && recipe.kitMode) {
-      const items: Omit<ShoppingItem, 'id' | 'checked'>[] = recipe.kitMode.freshItemsNeeded.map(
-        (fresh) => ({
-          name: fresh,
-          amountLabel: `${guests} guests`,
-          marketSection: 'Produce',
-          sourceLabel: `${recipe.title} (Box Kit Fresh)`,
-        })
-      );
-      onAddItemsToMarket(items);
-    } else {
-      const items: Omit<ShoppingItem, 'id' | 'checked'>[] = recipe.ingredients.map((ing) => ({
-        name: ing.name,
-        amountLabel:
-          unitSystem === 'us'
-            ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
-            : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale),
-        marketSection: ing.marketSection,
-        sourceLabel: `${recipe.title} (${guests} guests)`,
+      return recipe.kitMode.freshItemsNeeded.map((fresh, index) => ({
+        name: fresh,
+        sourceRowKey: `recipe:${recipe.id}:kit:${guests}:${index}`,
+        quantity: null,
+        unit: '',
+        displayAmount: 'Use the amount shown in the recipe',
+        marketSection: 'Produce',
+        sourceLabel: `${recipe.title} (box kit, ${guests} guests)`,
+        quantityNeedsReview: true,
       }));
-      onAddItemsToMarket(items);
     }
+    return recipe.ingredients.map((ing, index) => {
+      const baseAmount = unitSystem === 'us' ? ing.usAmount : ing.metricAmount;
+      const unit = unitSystem === 'us' ? ing.usUnit : ing.metricUnit;
+      const quantity = baseAmount === null ? null : baseAmount * scale;
+      const compoundUnit = /[+/,]|\bor\b|\s+each\b/i.test(unit);
+      const quantityNeedsReview = quantity === null || !Number.isFinite(quantity) || quantity <= 0 || compoundUnit;
+      return {
+        name: ing.name,
+        sourceRowKey: `recipe:${recipe.id}:scratch:${guests}:${index}`,
+        quantity: quantityNeedsReview ? null : quantity,
+        unit,
+        displayAmount: formatScaledAmount(baseAmount, unit, scale),
+        marketSection: ing.marketSection,
+        sourceLabel: `${recipe.title} (scratch, ${guests} guests)`,
+        quantityNeedsReview,
+      };
+    });
+  };
+
+  const handleAddFreshIngredients = () => {
+    onAddItemsToMarket(groceryLines().map(toFreshListItem));
     setAddedToMarket(true);
     setTimeout(() => setAddedToMarket(false), 2000);
   };
@@ -225,29 +237,6 @@ export function RecipeDetailView({
                 type="button"
                 className="btn-secondary"
                 onClick={() => {
-                  const items =
-                    isKitMode && recipe.kitMode
-                      ? recipe.kitMode.freshItemsNeeded.map((fresh) => ({
-                          name: fresh,
-                          quantity: 1,
-                          unit: 'each',
-                          displayAmount: `For ${guests} guests`,
-                          marketSection: 'Produce' as const,
-                          sourceLabel: `${recipe.title} (Meal Kit Fresh)`,
-                        }))
-                      : recipe.ingredients.map((ing) => {
-                          const rawAmt = unitSystem === 'us' ? ing.usAmount : ing.metricAmount;
-                          const rawUnit = unitSystem === 'us' ? ing.usUnit : ing.metricUnit;
-                          return {
-                            name: ing.name,
-                            quantity: rawAmt !== null ? Number((rawAmt * scale).toFixed(2)) : 1,
-                            unit: rawUnit,
-                            displayAmount: formatScaledAmount(rawAmt, rawUnit, scale),
-                            marketSection: ing.marketSection,
-                            sourceLabel: `${recipe.title} (${guests} guests)`,
-                          };
-                        });
-
                   onOrderGroceries({
                     mode: 'recipe',
                     title: `${recipe.title} (${guests} guests)`,
@@ -258,7 +247,7 @@ export function RecipeDetailView({
                       : undefined,
                     instructions: activeSteps.map((s) => `${s.title}: ${s.instruction}`),
                     defaultKitProductId: recipe.kitMode?.kitProductId,
-                    items,
+                    items: groceryLines(),
                   });
                 }}
               >

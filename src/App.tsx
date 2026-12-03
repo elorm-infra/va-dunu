@@ -15,6 +15,7 @@ import { SiteHeader, type AppSection } from './components/SiteHeader';
 import { ShopView, type StoreTab } from './components/ShopView';
 import { VaDunuMark } from './components/VaDunuMark';
 import { HUB_BY_ID, PRODUCT_BY_ID } from './data/commerce';
+import { appendFreshListItems } from './data/freshList';
 import { RECIPE_BY_ID } from './data/recipes';
 import {
   fetchCookLogs,
@@ -480,14 +481,7 @@ export function App() {
   }, []);
 
   const handleAddItemsToMarket = useCallback((items: Omit<ShoppingItem, 'id' | 'checked'>[]) => {
-    setMarketItems((prev) => [
-      ...prev,
-      ...items.map((item, idx) => ({
-        ...item,
-        id: `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
-        checked: false,
-      })),
-    ]);
+    setMarketItems((prev) => appendFreshListItems(prev, items));
   }, []);
 
   const activeRecipe = RECIPE_BY_ID[selectedRecipeId] || RECIPE_BY_ID['VD-009'];

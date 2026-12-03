@@ -11,33 +11,23 @@ import {
   X,
 } from 'lucide-react';
 import { formatHubPrice } from '../data/commerce';
+import { normalizeGroceryListLine, type GroceryListLine } from '../data/freshList';
 import {
   classifyTwoBasket,
   getProvidersForHub,
 } from '../data/groceryProviders';
-import { formatRetailPackLabel } from '../data/retailPacks';
-import type { CartItem, GlobalHub, MarketSection } from '../types/cookbook';
+import { convertToRetailPack, formatRetailPackLabel } from '../data/retailPacks';
+import type { CartItem, GlobalHub } from '../types/cookbook';
 
 export interface GroceryOrderRequest {
   mode: 'recipe' | 'shopping_list';
   title: string;
-  servings: number;
-  cookTimeMinutes: number;
+  servings?: number;
+  cookTimeMinutes?: number;
   imageUrl?: string;
   instructions?: string[];
   defaultKitProductId?: string;
-  items: {
-    name: string;
-    quantity: number | null;
-    unit: string;
-    displayAmount: string;
-    marketSection: MarketSection;
-    sourceLabel: string;
-    weightGrams?: number;
-    volumeMl?: number;
-    countAmount?: number;
-    countUnit?: string;
-  }[];
+  items: GroceryListLine[];
 }
 
 interface GroceryOrderModalProps {
@@ -60,10 +50,21 @@ export function GroceryOrderModal({
 
   const activeProvider = providers.find((p) => p.id === providerId) || providers[0];
 
-  const split = useMemo(
-    () => classifyTwoBasket(request.items, request.defaultKitProductId, hub.defaultUnit),
-    [request.items, request.defaultKitProductId, hub.defaultUnit]
-  );
+  const { split, manualLines } = useMemo(() => {
+    const unitSystem = hub.defaultUnit;
+    const known: GroceryListLine[] = [];
+    const manual: GroceryListLine[] = [];
+    for (const raw of request.items) {
+      const line = normalizeGroceryListLine(raw);
+      // Kitchen tap water and ice are excluded even when the authored amount is qualitative.
+      if (line.quantityNeedsReview && convertToRetailPack({ ...line, unitSystem }).pantryStatus !== 'tap_water') {
+        manual.push(line);
+      } else {
+        known.push(line);
+      }
+    }
+    return { split: classifyTwoBasket(known, request.defaultKitProductId, unitSystem), manualLines: manual };
+  }, [request.items, request.defaultKitProductId, hub.defaultUnit]);
 
   // Override maps keyed by item id; defaults come straight from split (auto-unchecking pantry staples)
   const [excludedOverrides, setExcludedOverrides] = useState<Record<string, boolean>>({});
@@ -113,15 +114,28 @@ export function GroceryOrderModal({
   };
 
   // This public preview never creates a store cart or sends the list to a backend.
-  const shoppingList = [request.title, ...activeSupermarketItems.map((item) => {
+  const formattedPackLines = activeSupermarketItems.map((item) => {
     const count = Math.max(1, packOverrides[item.id] ?? item.packCount);
-    return `- ${item.retailName}: ${formatRetailPackLabel(count, item.packUnit, item.packSizeLabel)}`;
-  })].join('\n');
+    return `- ${item.retailName}: ${formatRetailPackLabel(count, item.packUnit, item.packSizeLabel)} (Recipe needs ${item.recipeNeedLabel})`;
+  });
+  const formattedSpecialtyLines = split.specialtyItems.map((item) =>
+    `- ${item.name}: ${item.recipeNeedLabel}`,
+  );
+  const formattedManualLines = manualLines.map((item) =>
+    `- ${item.name}: ${item.displayAmount || 'Amount not provided'} (${item.sourceLabel}; confirm amount)`,
+  );
+  const hasShoppingLines = formattedPackLines.length + formattedSpecialtyLines.length + formattedManualLines.length > 0;
+  const shoppingList = [
+    request.title,
+    ...(formattedPackLines.length ? ['Supermarket groceries', ...formattedPackLines] : []),
+    ...(formattedSpecialtyLines.length ? ['Specialty groceries', ...formattedSpecialtyLines] : []),
+    ...(formattedManualLines.length ? ['Check these amounts before shopping', ...formattedManualLines] : []),
+  ].join('\n');
   const providerSearchUrl = activeSupermarketItems.length
     ? activeProvider.buildSearchUrl(activeSupermarketItems.map((item) => item.retailName))
     : null;
   const handleCopyList = async () => {
-    if (!activeSupermarketItems.length) return;
+    if (!hasShoppingLines) return;
     try {
       await navigator.clipboard.writeText(shoppingList);
       setCopyStatus('Grocery list copied.');
@@ -173,8 +187,8 @@ export function GroceryOrderModal({
               </h2>
             </div>
             <div className="meta-line" style={{ marginTop: '0.25rem' }}>
-              Suggested pack sizes for {hub.name} ({hub.currencyCode}) · {request.servings}{' '}
-              {request.servings === 1 ? 'person' : 'people'}
+              Suggested pack sizes for {hub.name} ({hub.currencyCode})
+              {request.servings ? ` · ${request.servings} ${request.servings === 1 ? 'person' : 'people'}` : ''}
             </div>
           </div>
 
@@ -229,13 +243,13 @@ export function GroceryOrderModal({
                 </div>
               </div>
               <span className="product-price tabular">
-                ~{formatHubPrice(estimatedActiveUsd, hub)}
+                {activeSupermarketItems.length > 0 ? `~${formatHubPrice(estimatedActiveUsd, hub)}` : ''}
               </span>
             </div>
 
             {split.supermarketItems.length === 0 ? (
               <p className="meta-line" style={{ marginTop: '0.85rem' }}>
-                All ingredients for this table are Ghanaian specialty staples covered in Basket 2.
+                No supermarket packs can be suggested for this list.
               </p>
             ) : (
               <ul className="retail-pack-list" aria-label="Suggested grocery packs">
@@ -309,6 +323,25 @@ export function GroceryOrderModal({
               </ul>
             )}
 
+            {manualLines.length > 0 && (
+              <section aria-label="Ingredients to check" style={{ marginTop: '1rem' }}>
+                <h4 className="subheading">Check these amounts before shopping</h4>
+                <p className="meta-line">
+                  These lines stay in your copyable list. No pack sizes, prices, or retailer searches are suggested for them.
+                </p>
+                <ul className="ingredient-list">
+                  {manualLines.map((item, index) => (
+                    <li key={index} className="ingredient-row">
+                      <div>
+                        <strong>{item.name}</strong>
+                        <div className="meta-line">{item.displayAmount || 'Amount not provided'} · {item.sourceLabel}</div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
             {split.excludedTapItems.length > 0 && (
               <div className="retail-excluded-note">
                 Not on the grocery list:{' '}
@@ -318,10 +351,10 @@ export function GroceryOrderModal({
 
             <div style={{ marginTop: '1rem', display: 'grid', gap: '0.55rem' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>
-                <button type="button" className="btn-primary" disabled={!activeSupermarketItems.length} onClick={() => void handleCopyList()}>
-                  <Copy size={16} aria-hidden="true" /> Copy supermarket list
+                <button type="button" className="btn-primary" disabled={!hasShoppingLines} onClick={() => void handleCopyList()}>
+                  <Copy size={16} aria-hidden="true" /> Copy grocery list
                 </button>
-                <button type="button" className="btn-secondary" disabled={!activeSupermarketItems.length} aria-expanded={showList && activeSupermarketItems.length > 0} onClick={() => setShowList((visible) => !visible)}>
+                <button type="button" className="btn-secondary" disabled={!hasShoppingLines} aria-expanded={showList && hasShoppingLines} onClick={() => setShowList((visible) => !visible)}>
                   {showList ? 'Hide text list' : 'Show text list'}
                 </button>
                 {providerSearchUrl && <a href={providerSearchUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary">
@@ -330,7 +363,7 @@ export function GroceryOrderModal({
               </div>
               <p className="meta-line" style={{ margin: 0 }}>The search may show only some ingredients. Nothing is added to a cart or ordered.</p>
               {copyStatus && <p className="meta-line" role="status" style={{ margin: 0 }}>{copyStatus}</p>}
-              {showList && activeSupermarketItems.length > 0 && <textarea aria-label="Grocery list text" readOnly value={shoppingList} rows={Math.min(10, activeSupermarketItems.length + 1)} style={{ width: '100%', resize: 'vertical' }} />}
+              {showList && hasShoppingLines && <textarea aria-label="Grocery list text" readOnly value={shoppingList} rows={Math.min(12, shoppingList.split('\n').length)} style={{ width: '100%', resize: 'vertical' }} />}
             </div>
           </section>
 

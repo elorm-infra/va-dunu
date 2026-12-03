@@ -547,6 +547,24 @@ export interface CookLogEntry {
   verdict: 'Retest' | 'Saved' | 'House Favorite';
 }
 
+/** Authored grocery need, before any store-pack rounding. */
+export interface GroceryListLine {
+  name: string;
+  quantity: number | null;
+  unit: string;
+  displayAmount: string;
+  marketSection: MarketSection;
+  sourceLabel: string;
+  weightGrams?: number;
+  volumeMl?: number;
+  countAmount?: number;
+  countUnit?: string;
+  /** Stable authored row and portion identity; independent of the display units. */
+  sourceRowKey?: string;
+  /** Visible as a manual item, never converted into a guessed store pack. */
+  quantityNeedsReview?: boolean;
+}
+
 export interface ShoppingItem {
   id: string;
   name: string;
@@ -554,4 +572,6 @@ export interface ShoppingItem {
   marketSection: MarketSection;
   sourceLabel: string;
   checked: boolean;
+  /** Older saved lists have only amountLabel and remain readable. */
+  groceryLine?: GroceryListLine;
 }

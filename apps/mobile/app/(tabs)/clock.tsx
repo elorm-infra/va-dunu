@@ -34,7 +34,7 @@ const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 export default function DinnerClockTabScreen() {
   const router = useRouter();
   const t = useVaDunuTheme();
-  const { hub, startTimer, setPendingGroceryRequest } = useAppState();
+  const { hub, startTimer, prepareGroceryRequest } = useAppState();
 
   const [presetId, setPresetId] = useState(DINNER_PRESETS[0].id);
   const [selections, setSelections] = useState<DinnerDishSelection[]>(DINNER_PRESETS[0].dishes);
@@ -672,7 +672,7 @@ export default function DinnerClockTabScreen() {
           label="Build grocery list"
           iconName="cart-outline"
           onPress={() => {
-            setPendingGroceryRequest({
+            const requestId = prepareGroceryRequest({
               mode: 'shopping_list',
               title: `Va Dunu Dinner Table (${selections.length} dishes · ${guests} guests)`,
               servings: guests,
@@ -689,9 +689,10 @@ export default function DinnerClockTabScreen() {
                 volumeMl: ing.volumeMl,
                 countAmount: ing.countAmount,
                 countUnit: ing.countUnit,
+                quantityNeedsReview: !(ing.weightGrams || ing.volumeMl || ing.countAmount),
               })),
             });
-            router.push('/grocery');
+            router.push({ pathname: '/grocery', params: { requestId } });
           }}
         />
 

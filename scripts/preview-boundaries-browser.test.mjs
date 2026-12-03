@@ -8,7 +8,7 @@ import { test } from 'node:test';
 const require = createRequire(import.meta.url);
 const forbidden = /verified home.cook reviews|allergen.free|free shipping|verified ghanaian chefs|store.ready cart prepared|open checkout|reserve your (?:pot|serial)/i;
 
-test('public pages explain preview limits and a recipe can produce a local grocery list without a write', { timeout: 90000 }, async () => {
+test('public pages explain preview limits and a recipe can produce a local grocery list without a write', { timeout: 140000 }, async () => {
   const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
   const origin = 'http://127.0.0.1:4186';
   const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4186', '--strictPort'], { stdio: 'ignore' });
@@ -27,6 +27,7 @@ test('public pages explain preview limits and a recipe can produce a local groce
       : { channel: 'chrome', headless: true });
     for (const width of [390, 1440]) {
       const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+      page.setDefaultTimeout(8000);
       const writes = [];
       await page.route('**/*', async (route) => {
         const req = route.request();
@@ -65,13 +66,64 @@ test('public pages explain preview limits and a recipe can produce a local groce
       await selected.getByRole('button', { name: /^Increase/ }).click();
       const name = await selected.locator('.retail-pack-name').innerText();
       const badge = await selected.locator('.retail-pack-badge').innerText();
-      await modal.getByRole('button', { name: 'Copy supermarket list' }).click();
+      await modal.getByRole('button', { name: 'Copy grocery list' }).click();
       const list = modal.getByRole('textbox', { name: 'Grocery list text' });
       await list.waitFor();
       assert((await list.inputValue()).includes(name + ': ' + badge));
       await selected.getByRole('checkbox').uncheck();
       assert(!(await list.inputValue()).includes(name + ': ' + badge));
       assert.match(await modal.getByRole('link', { name: /^Search on/ }).getAttribute('href'), /^https:\/\//);
+      if (width === 1440) {
+        const drawer = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
+        const openGrocery = (fromDrawer = false) => (fromDrawer ? drawer : page)
+          .getByRole('button', { name: 'Build grocery list', exact: true }).first().click();
+        const closeGroceries = () => modal.getByRole('button', { name: 'Close grocery shopping list' }).click();
+        const openFresh = async () => {
+          await page.getByRole('button', { name: /Open preview bag and fresh list/ }).click();
+          const fresh = page.getByRole('tab', { name: /^Fresh list/ });
+          await fresh.waitFor();
+          if (await fresh.getAttribute('aria-selected') !== 'true') await fresh.click();
+        };
+        const pack = async (pattern) => {
+          const target = modal.locator('.retail-pack-row').filter({ has: page.getByText(pattern) }).first();
+          await target.waitFor();
+          const values = await target.locator('.retail-pack-badge, .retail-pack-need').allInnerTexts();
+          assert.equal(values.length, 2);
+          return values;
+        };
+        for (const [hash, savedButton, savedStatus, item] of [
+          ['recipe/VD-009', 'Add ingredients to list', 'Added to fresh list', /basmati rice/i],
+          ['kit/KIT-JOLLOF', 'Add to Fresh List', 'Saved to Fresh List', /plantains/i],
+          ['dinner', 'Save to fresh list', 'Saved to list', /basmati rice/i],
+        ]) {
+          await page.goto(origin + '/#/' + hash);
+          await page.evaluate(() => localStorage.removeItem('va-dunu-v2-market'));
+          await page.reload();
+          const save = page.getByRole('button', { name: savedButton, exact: true });
+          await save.waitFor();
+          await openGrocery();
+          const expected = await pack(item);
+          await closeGroceries();
+          await save.click();
+          await page.getByRole('button', { name: savedStatus, exact: true }).waitFor();
+          await page.reload();
+          await openFresh();
+          await openGrocery(true);
+          assert.deepEqual(await pack(item), expected, `fresh list changed the ${hash} quantity`);
+          await closeGroceries();
+        }
+        // Legacy data remains readable but is never turned into a guessed store pack.
+        await page.evaluate(() => localStorage.setItem('va-dunu-v2-market', JSON.stringify([{
+          id: 'legacy', name: 'Old produce mix', amountLabel: '3 onions + 2 tomatoes',
+          marketSection: 'Produce', sourceLabel: 'Old list', checked: false,
+        }])));
+        await page.reload();
+        await openFresh();
+        await openGrocery(true);
+        await modal.getByText('3 onions + 2 tomatoes', { exact: false }).first().waitFor();
+        assert.equal(await modal.locator('.retail-pack-row').count(), 0);
+        assert.equal(await modal.getByRole('link', { name: /^Search on/ }).count(), 0);
+      }
       assert.deepEqual(writes, [], 'Preview must never send a write');
       await page.close();
     }

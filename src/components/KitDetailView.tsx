@@ -18,6 +18,7 @@ import {
   getScaledKitComponents,
 } from '../data/commerce';
 import { RECIPE_BY_ID } from '../data/recipes';
+import { kitFreshGroceryLine, toFreshListItem } from '../data/freshList';
 import type {
   CartItem,
   GlobalHub,
@@ -83,17 +84,14 @@ export function KitDetailView({
     window.setTimeout(() => setAddedToBag(false), 2000);
   };
 
+  const freshGroceryLines = () => (details?.freshAdditions ?? []).map((item, index) => ({
+    ...kitFreshGroceryLine(item, tier.componentMultiplier, hub.defaultUnit, `${product.name} (${tier.label})`),
+    sourceRowKey: `kit:${product.id}:${tier.id}:${index}`,
+  }));
+
   const handleSendFreshToList = () => {
     if (!details) return;
-    const items: Omit<ShoppingItem, 'id' | 'checked'>[] = details.freshAdditions.map((f) => ({
-      name: f.name,
-      amountLabel: `${hub.defaultUnit === 'metric' ? f.amountMetric : f.amountUs}${
-        tier.componentMultiplier > 1 ? ` (×${tier.componentMultiplier} for ${tier.feedsLabel})` : ''
-      }`,
-      marketSection: 'Produce',
-      sourceLabel: `${product.name} (${tier.label})`,
-    }));
-    onAddItemsToMarket(items);
+    onAddItemsToMarket(freshGroceryLines().map(toFreshListItem));
     setFreshAdded(true);
     window.setTimeout(() => setFreshAdded(false), 2200);
   };
@@ -106,14 +104,7 @@ export function KitDetailView({
       servings: tier.feedsMax,
       cookTimeMinutes: 45,
       defaultKitProductId: product.id,
-      items: details.freshAdditions.map((f) => ({
-        name: f.name,
-        quantity: tier.componentMultiplier,
-        unit: 'each',
-        displayAmount: hub.defaultUnit === 'metric' ? f.amountMetric : f.amountUs,
-        marketSection: 'Produce',
-        sourceLabel: `${product.name} (${tier.label})`,
-      })),
+      items: freshGroceryLines(),
     });
   };
 

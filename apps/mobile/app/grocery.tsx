@@ -3,17 +3,18 @@ import {
   Linking,
   Pressable,
   ScrollView,
+  Text,
   View,
 } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
   classifyTwoBasket,
+  convertToRetailPack,
   formatHubPrice,
   formatRetailPackLabel,
-  formatScaledAmount,
   getProvidersForHub,
-  RECIPE_BY_ID,
+  normalizeGroceryListLine,
 } from '@va-dunu/core';
 import {
   AdaptiveBadge,
@@ -29,44 +30,48 @@ import { BRAND_FONTS, IS_IOS, designFoundations as f, useVaDunuTheme } from '@/s
 export default function GroceryOrderSheetScreen() {
   const router = useRouter();
   const t = useVaDunuTheme();
-  const { hub, pendingGroceryRequest, addToCart } = useAppState();
+  const { requestId } = useLocalSearchParams<{ requestId?: string }>();
+  const { pendingGroceryRequest } = useAppState();
+  if (typeof requestId === 'string' && requestId === pendingGroceryRequest?.requestId && pendingGroceryRequest.items.length) {
+    return <ActiveGroceryList key={requestId} request={pendingGroceryRequest} />;
+  }
+  return (
+    <View style={{ flex: 1, backgroundColor: t.bgPage, padding: f.space.lg, gap: f.space.md }}>
+      <Stack.Screen options={{ title: 'Grocery list' }} />
+      <VaText role="title">No grocery list open</VaText>
+      <VaText role="body">Build a new list from a recipe, Dinner Clock, or your saved Fresh List.</VaText>
+      <AdaptiveButton label="Open Fresh List" onPress={() => router.replace({ pathname: '/bag', params: { tab: 'market' } })} />
+      <AdaptiveButton label="Find a recipe" variant="secondary" onPress={() => router.replace('/')} />
+    </View>
+  );
+}
 
-  const request: MobileGroceryRequest = useMemo(() => {
-    if (pendingGroceryRequest && pendingGroceryRequest.items.length > 0) {
-      return pendingGroceryRequest;
-    }
-    const fallback = RECIPE_BY_ID['VD-009'];
-    return {
-      mode: 'recipe',
-      title: `${fallback.title} (${fallback.baseServings} guests)`,
-      servings: fallback.baseServings,
-      cookTimeMinutes: fallback.totalMinutes,
-      instructions: fallback.method.map((s) => `${s.title}: ${s.instruction}`),
-      defaultKitProductId: fallback.kitMode?.kitProductId,
-      items: fallback.ingredients.map((ing) => {
-        const rawAmt = hub.defaultUnit === 'us' ? ing.usAmount : ing.metricAmount;
-        const rawUnit = hub.defaultUnit === 'us' ? ing.usUnit : ing.metricUnit;
-        return {
-          name: ing.name,
-          quantity: rawAmt !== null ? rawAmt : 1,
-          unit: rawUnit,
-          displayAmount: formatScaledAmount(rawAmt, rawUnit, 1),
-          marketSection: ing.marketSection,
-          sourceLabel: fallback.title,
-        };
-      }),
-    };
-  }, [hub.defaultUnit, pendingGroceryRequest]);
-
+function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
+  const router = useRouter();
+  const t = useVaDunuTheme();
+  const { hub, addToCart } = useAppState();
   const providers = useMemo(() => getProvidersForHub(hub.id), [hub.id]);
   const [selectedProviderId, setSelectedProviderId] = useState(providers[0]?.id || 'instacart-us');
 
   const activeProvider =
     providers.find((p) => p.id === selectedProviderId) || providers[0];
 
+  const normalized = useMemo(() => request.items.map(normalizeGroceryListLine), [request.items]);
+  const { knownItems, manualItems } = useMemo(() => {
+    const manualItems: MobileGroceryRequest['items'] = [];
+    const knownItems: MobileGroceryRequest['items'] = [];
+    for (const line of normalized) {
+      if (line.quantityNeedsReview && convertToRetailPack({ ...line, unitSystem: hub.defaultUnit }).pantryStatus !== 'tap_water') {
+        manualItems.push(line);
+      } else {
+        knownItems.push(line);
+      }
+    }
+    return { knownItems, manualItems };
+  }, [normalized, hub.defaultUnit]);
   const split = useMemo(
-    () => classifyTwoBasket(request.items, request.defaultKitProductId, hub.defaultUnit),
-    [request, hub.defaultUnit]
+    () => classifyTwoBasket(knownItems, request.defaultKitProductId, hub.defaultUnit),
+    [knownItems, request.defaultKitProductId, hub.defaultUnit]
   );
 
   const [excludedOverrides, setExcludedOverrides] = useState<Record<string, boolean>>({});
@@ -93,6 +98,13 @@ export default function GroceryOrderSheetScreen() {
     [selectedSupermarketItems, packOverrides]
   );
 
+  const manualLabels = manualItems.map((line) => [line.name, line.displayAmount].filter(Boolean).join(' · '));
+  const localList = [
+    ...selectedSupermarketItems.map((item) =>
+      `${item.retailName} · ${formatRetailPackLabel(Math.max(1, packOverrides[item.id] ?? item.packCount), item.packUnit, item.packSizeLabel)}`),
+    ...split.specialtyItems.map((item) => `${item.name} · ${item.recipeNeedLabel} (specialty ingredient)`),
+    ...manualLabels.map((label) => `${label} (check amount)`),
+  ];
   const toggleExclude = (id: string, defaultSelected: boolean) => {
     triggerHaptic('light');
     setExcludedOverrides((prev) => {
@@ -131,7 +143,7 @@ export default function GroceryOrderSheetScreen() {
           title: 'Grocery list',
           headerRight: () => (
             <Pressable
-              onPress={() => router.back()}
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
               hitSlop={10}
               style={{ paddingHorizontal: 8, paddingVertical: 4 }}
             >
@@ -155,21 +167,37 @@ export default function GroceryOrderSheetScreen() {
         >
           <AsankaGroovePattern opacity={0.08} align="right" />
           <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-            Store-ready two-basket split · {hub.name}
+            Grocery planning · {hub.name}
           </VaText>
           <VaText role="title" tone="onForest">
             {request.title}
           </VaText>
           <VaText role="small" tone="onForestMuted">
-            Recipe measures are converted into real store pack sizes for {activeProvider?.name}.
-            Hard-to-find Ghanaian bases route to Va Dunu Direct.
+            Measured ingredients show suggested pack sizes. Use the specialty and check-amount sections to finish your list.
           </VaText>
         </AdaptiveCard>
+
+        {manualItems.length > 0 && (
+          <AdaptiveCard style={{ gap: f.space.sm }}>
+            <VaText role="heading">Check these amounts</VaText>
+            <VaText role="small" tone="muted">These ingredients stay on your list, but aren’t included in store pack estimates or search.</VaText>
+            {manualItems.map((item, index) => (
+              <VaText key={`${item.name}-${index}`} role="body">{manualLabels[index]}</VaText>
+            ))}
+          </AdaptiveCard>
+        )}
+        {localList.length > 0 && (
+          <AdaptiveCard style={{ gap: f.space.sm }}>
+            <VaText role="heading">Copy grocery list</VaText>
+            <VaText role="small" tone="muted">Select the text to copy the list, including items you need to check.</VaText>
+            <Text selectable style={{ color: t.textPrimary }}>{localList.join(String.fromCharCode(10))}</Text>
+          </AdaptiveCard>
+        )}
 
         {/* Provider Selector Chips */}
         <View style={{ gap: f.space.sm }}>
           <VaText role="label" tone="muted">
-            Delivery partner ({hub.country})
+            Store search ({hub.country})
           </VaText>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {providers.map((provider) => {
@@ -397,14 +425,14 @@ export default function GroceryOrderSheetScreen() {
         <AdaptiveCard forest style={{ gap: f.space.md }}>
           <View style={{ gap: 4 }}>
             <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-              Basket 2 · Va Dunu Direct specialty
+              Specialty ingredients
             </VaText>
             <VaText role="heading" tone="onForest">
               Authentic Ghanaian pantry &amp; kits
             </VaText>
             {split.specialtyItems.length > 0 && (
               <VaText role="small" tone="onForestMuted">
-                Routed out of {activeProvider?.name} so authentic bases are never substituted.
+                Not included in store search. Check these separately.
               </VaText>
             )}
           </View>

@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatHubPrice, PRODUCT_BY_ID } from '../data/commerce';
+import { toFreshListItem, type GroceryListLine } from '../data/freshList';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import type { CartItem, GlobalHub, ShoppingItem } from '../types/cookbook';
 import {
@@ -237,15 +238,27 @@ export function DinnerClockView({
     setTimeout(() => setKitsAdded(false), 2200);
   };
 
+  const dinnerGroceryLines = (): GroceryListLine[] => plan.consolidatedIngredients.map((ingredient) => ({
+    name: ingredient.name,
+    quantity: ingredient.countAmount ?? null,
+    unit: ingredient.countUnit ?? '',
+    displayAmount: ingredient.amountSummary,
+    marketSection: ingredient.marketSection,
+    sourceLabel: `${ingredient.sourceDishes.join(' + ')} (${guests} guests)`,
+    weightGrams: ingredient.weightGrams,
+    volumeMl: ingredient.volumeMl,
+    countAmount: ingredient.countAmount,
+    countUnit: ingredient.countUnit,
+    // A retail size cannot safely treat grams plus liquid or count as one pack.
+    quantityNeedsReview: [ingredient.weightGrams, ingredient.volumeMl, ingredient.countAmount]
+      .filter((amount) => typeof amount === 'number' && amount > 0).length !== 1,
+  }));
+
   const handleExportMergedMarket = () => {
-    const items: Omit<ShoppingItem, 'id' | 'checked'>[] = plan.consolidatedIngredients
-      .filter((ing) => ing.retailPack.pantryStatus !== 'tap_water')
-      .map((ing) => ({
-        name: ing.retailPack.retailName,
-        amountLabel: `${ing.retailPack.retailSummary} (recipe: ${ing.amountSummary})`,
-        marketSection: ing.marketSection,
-        sourceLabel: `${ing.sourceDishes.join(' + ')} (${guests} guests)`,
-      }));
+    const ingredients = plan.consolidatedIngredients;
+    const items = dinnerGroceryLines()
+      .filter((_, index) => ingredients[index].retailPack.pantryStatus !== 'tap_water')
+      .map(toFreshListItem);
     onAddItemsToMarket(items);
     setMarketExported(true);
     setTimeout(() => setMarketExported(false), 2200);
@@ -258,18 +271,7 @@ export function DinnerClockView({
       servings: guests,
       cookTimeMinutes: plan.totalLeadMinutes,
       defaultKitProductId: plan.recommendedKitProductIds[0],
-      items: plan.consolidatedIngredients.map((ing) => ({
-        name: ing.name,
-        quantity: ing.countAmount ?? null,
-        unit: ing.countUnit ?? '',
-        displayAmount: ing.amountSummary,
-        marketSection: ing.marketSection,
-        sourceLabel: ing.sourceDishes.join(' + '),
-        weightGrams: ing.weightGrams,
-        volumeMl: ing.volumeMl,
-        countAmount: ing.countAmount,
-        countUnit: ing.countUnit,
-      })),
+      items: dinnerGroceryLines(),
     });
   };
 
