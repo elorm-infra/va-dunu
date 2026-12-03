@@ -1,13 +1,42 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Bookmark, BookmarkCheck } from 'lucide-react';
-import { forgePieceBySku } from '../data/forge';
+import { FORGE_HARDWARE, forgePieceBySku } from '../data/forge';
 import './ForgePreorderShowcase.css';
 
 const FIRST_POT_SKU = 'FORGE-01';
 const SAVED_BATCH_KEY = 'va-dunu:forge:wide-floor-pot:first-batch';
-const usd = new Intl.NumberFormat('en-US', {
-  style: 'currency', currency: 'USD', maximumFractionDigits: 0,
-});
+type OtherForgeSku = Exclude<(typeof FORGE_HARDWARE)[number]['sku'], 'FORGE-01'>;
+const archiveNotes: Record<OtherForgeSku, string> = {
+  'FORGE-02': 'A ribbed vessel for grinding and mixing by hand.',
+  'FORGE-03': 'An earlier take on grilling whole fish and skewers.',
+  'FORGE-04': 'One concept for stirring banku and resting fried plantain.',
+  'FORGE-05': 'An earlier knife concept for everyday prep.',
+  'FORGE-06': 'An earlier cutting board concept for the prep station.',
+  'FORGE-SUITE': 'An earlier collection proposal, not a current bundle.',
+};
+
+function ConceptArchive() {
+  return (
+    <section className="forge-archive-index" aria-labelledby="forge-archive-heading">
+      <header>
+        <p className="forge-pot-kicker">From the design archive</p>
+        <h2 id="forge-archive-heading">Earlier Forge concepts</h2>
+        <p>Explore what we’ve considered. These are not in the current preview and aren’t available to order.</p>
+      </header>
+      <ul>
+        {FORGE_HARDWARE.filter(({ sku }) => sku !== FIRST_POT_SKU).map(({ code, name, sku }) => (
+          <li key={sku}>
+            <a href={`#/shop/${sku}`}>
+              <span className="forge-archive-code">{code}</span>
+              <strong>{name}</strong>
+              <ArrowRight size={17} aria-hidden="true" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 function readSavedBatch() {
   try {
@@ -49,9 +78,9 @@ function FirstBatchSave() {
         }}
       >
         {saved ? <BookmarkCheck size={18} aria-hidden="true" /> : <Bookmark size={18} aria-hidden="true" />}
-        Save first batch on this device
+        Bookmark this concept
       </button>
-      <p id="forge-save-description">A bookmark in this browser only. No waitlist, reservation, or payment.</p>
+      <p id="forge-save-description">Saved on this device only. No waitlist, reservation, or payment.</p>
       <p className="forge-pot-save-status" role="status">
         {storageError
           ? 'Could not update your bookmark. Storage may be unavailable in this browser.'
@@ -63,12 +92,13 @@ function FirstBatchSave() {
 
 export function ForgePreorderShowcase({ initialSku }: { initialSku?: string }) {
   const legacyPiece = initialSku && initialSku !== FIRST_POT_SKU ? forgePieceBySku(initialSku) : undefined;
-  if (legacyPiece) {
+  if (legacyPiece && legacyPiece.sku !== FIRST_POT_SKU) {
     return (
       <section id="va-dunu-forge" aria-labelledby="forge-heading" className="forge-pot-page forge-pot-archive">
         <p className="forge-pot-kicker">{legacyPiece.code} · Archived Forge concept</p>
         <h1 id="forge-heading">{legacyPiece.name}</h1>
-        <p>This earlier concept is not part of the first-batch preview and is not available to order.</p>
+        <p>{archiveNotes[legacyPiece.sku]}</p>
+        <p>This earlier concept is not part of the current preview and is not available to order.</p>
         <a href="#/shop/forge" className="forge-pot-return">
           See the first Forge concept <ArrowRight size={17} aria-hidden="true" />
         </a>
@@ -81,14 +111,13 @@ export function ForgePreorderShowcase({ initialSku }: { initialSku?: string }) {
     return <section id="va-dunu-forge" className="forge-pot-page"><h1>Forge preview unavailable</h1></section>;
   }
   const finish = pot.finishes.find(({ name }) => name === 'Volta Forest Matte');
-  const base = pot.engineeringHighlights.find(({ label }) => label === 'Evaporation floor');
   return (
     <section id="va-dunu-forge" aria-labelledby="forge-heading" className="forge-pot-page">
       <div className="forge-pot-hero">
         <div className="forge-pot-story">
-          <p className="forge-pot-kicker">Forge 01 <span aria-hidden="true">/</span> First-batch concept</p>
+          <p className="forge-pot-kicker">Va Dunu Forge <span aria-hidden="true">/</span> Concept 01</p>
           <h1 id="forge-heading">A wider pot for party jollof</h1>
-          <p className="forge-pot-lede">Built for the part of jollof you can’t rush.</p>
+          <p className="forge-pot-lede">A cookware design in development, not yet for sale.</p>
           <p className="forge-pot-intent">
             The Wide-Floor Jollof Dutch Oven is designed to give the tomato base more room to reduce
             before the rice goes in.
@@ -112,7 +141,6 @@ export function ForgePreorderShowcase({ initialSku }: { initialSku?: string }) {
         </figure>
 
         <div className="forge-pot-offer">
-          <p className="forge-pot-price"><strong>{usd.format(pot.fullPriceUsd)} USD</strong> <span>Planned price</span></p>
           <FirstBatchSave />
         </div>
       </div>
@@ -120,19 +148,18 @@ export function ForgePreorderShowcase({ initialSku }: { initialSku?: string }) {
       <div className="forge-pot-details">
         <section aria-labelledby="forge-pot-proposed">
           <h2 id="forge-pot-proposed">The proposed design</h2>
-          <dl>
-            <div><dt>Pot</dt><dd>{pot.name}</dd></div>
-            {base && <div><dt>Base</dt><dd>{base.value}</dd></div>}
-          </dl>
+          <p>The broad base is the design focus. We haven’t confirmed final dimensions, materials, or capacity.</p>
         </section>
         <section aria-labelledby="forge-pot-stage">
           <h2 id="forge-pot-stage">Where it stands</h2>
           <p>
-            This is a design preview, not a tested performance claim. Final specifications,
-            price and availability aren’t confirmed. Preorders are not open.
+            This is a design preview, not a tested performance claim. Pricing and availability
+            aren’t confirmed. Preorders and live lid verification are not open.
           </p>
         </section>
       </div>
+
+      <ConceptArchive />
     </section>
   );
 }

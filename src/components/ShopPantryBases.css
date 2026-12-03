@@ -1,0 +1,159 @@
+.pantry-bases-edit {
+  display: grid;
+  gap: var(--space-xl);
+}
+
+.pantry-bases-edit-lead {
+  display: grid;
+  gap: var(--space-md);
+  padding: clamp(var(--space-lg), 4vw, 3rem);
+  border-radius: var(--radius-lg);
+  background: var(--bg-forest);
+  color: var(--text-on-forest);
+}
+
+.pantry-bases-edit :is(h1, h2, h3, p) {
+  margin: 0;
+}
+
+.pantry-bases-edit h1 {
+  max-inline-size: 19ch;
+  font: 750 clamp(2.15rem, 5vw, 4.1rem) / 1.04 var(--font-display);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.pantry-bases-edit-lead > p:last-child {
+  max-inline-size: 55ch;
+  color: var(--text-on-forest-muted);
+}
+
+.pantry-bases-kicker {
+  font-size: var(--text-sm);
+  font-weight: 750;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.pantry-bases-edit-lead .pantry-bases-kicker {
+  color: var(--accent-on-forest);
+}
+
+.pantry-bases-edit-shelf-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-lg);
+}
+
+.pantry-bases-edit-shelf-head h2 {
+  font: 700 var(--text-heading) / 1.1 var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.pantry-bases-edit-shelf-head p,
+.pantry-bases-edit-use {
+  color: var(--text-muted);
+}
+
+.pantry-bases-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-lg);
+}
+
+.pantry-bases-edit-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-inline-size: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-paper);
+}
+
+.pantry-bases-edit-card img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 5 / 3;
+  object-fit: cover;
+}
+
+.pantry-bases-edit-body,
+.pantry-bases-edit-copy {
+  display: grid;
+  gap: var(--space-md);
+  min-inline-size: 0;
+}
+
+.pantry-bases-edit-body {
+  grid-template-rows: 1fr auto auto;
+  padding: clamp(var(--space-lg), 3vw, var(--space-xl));
+}
+
+.pantry-bases-edit-copy {
+  align-content: start;
+  gap: var(--space-xs);
+}
+
+.pantry-bases-edit-copy .pantry-bases-kicker {
+  color: var(--brand-clay);
+}
+
+.pantry-bases-edit h3 {
+  font: 750 clamp(1.3rem, 2.4vw, 1.8rem) / 1.13 var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+.pantry-bases-edit-recipes,
+.pantry-bases-edit-spec {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs) var(--space-md);
+}
+
+.pantry-bases-edit-recipes a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-block-size: var(--min-tap-height);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.pantry-bases-edit-recipes a svg {
+  flex: none;
+}
+
+.pantry-bases-edit-spec {
+  justify-content: space-between;
+  padding-block-start: var(--space-md);
+  border-block-start: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.pantry-bases-edit-spec strong {
+  color: var(--text-primary);
+}
+
+.pantry-bases-edit-save {
+  min-block-size: var(--min-tap-height);
+  white-space: normal;
+}
+
+@media (max-width: 920px) {
+  .pantry-bases-edit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
+  .pantry-bases-edit-grid { grid-template-columns: minmax(0, 1fr); }
+  .pantry-bases-edit-card img { aspect-ratio: 2 / 1; }
+}
