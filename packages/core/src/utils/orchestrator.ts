@@ -1,5 +1,6 @@
 import { PRODUCT_BY_ID } from '../data/commerce';
 import { ALL_RECIPES, recipeForTable, RECIPE_BY_ID } from '../data/recipes';
+import { convertToRetailPack, type RetailPackConversion } from '../data/retailPacks';
 import type { MarketSection, MethodStep, Recipe } from '../types/cookbook';
 import {
   formatDiscreteCount,
@@ -49,6 +50,11 @@ export interface ConsolidatedIngredient {
   breakdownNote?: string;
   mergedAcrossDishes: boolean;
   coveredByKit: boolean;
+  weightGrams?: number;
+  volumeMl?: number;
+  countAmount?: number;
+  countUnit?: string;
+  retailPack: RetailPackConversion;
 }
 
 export interface OrchestratedDinnerPlan {
@@ -516,9 +522,15 @@ export function buildOrchestratedDinnerPlan(
           existing.sourceDishes.add(recipe.title);
           existing.rawPerDish.push(`${recipe.title}: ${fresh}`);
         } else {
+          const inferredSection: MarketSection =
+            /\b(beef|sirloin|chicken|goat|tilapia|snapper|fish|shrimp|crab|oxtail)\b/i.test(fresh)
+              ? 'Butcher & Fishmonger'
+              : /\b(oil|stock|broth|tequila|liqueur|water|peanut|egg|salt)\b/i.test(fresh)
+                ? 'Supermarket Pantry'
+                : 'Produce';
           buckets.set(key, {
             displayName: fresh,
-            marketSection: 'Produce',
+            marketSection: inferredSection,
             sourceDishes: new Set([recipe.title]),
             weightGrams: 0,
             volumeMl: 0,
@@ -586,8 +598,14 @@ export function buildOrchestratedDinnerPlan(
       if (bucket.volumeMl > 0) {
         parts.push(formatMergedMeasurement('volume', bucket.volumeMl, unitSystem));
       }
+      let primaryCountAmount: number | undefined;
+      let primaryCountUnit: string | undefined;
       for (const [cUnit, cVal] of bucket.countsByUnit.entries()) {
         parts.push(formatMergedMeasurement('count', cVal, unitSystem, cUnit));
+        if (primaryCountAmount === undefined) {
+          primaryCountAmount = cVal;
+          primaryCountUnit = cUnit;
+        }
       }
       if (parts.length === 0 && bucket.freeformAmounts.length > 0) {
         parts.push(Array.from(new Set(bucket.freeformAmounts)).join(' + '));
@@ -596,14 +614,36 @@ export function buildOrchestratedDinnerPlan(
       const mergedAcrossDishes = bucket.sourceDishes.size > 1;
       if (mergedAcrossDishes) mergedLinesCount += 1;
 
+      const amountSummary = parts.join(' + ') || 'To taste';
+      const weightGrams = bucket.weightGrams > 0 ? bucket.weightGrams : undefined;
+      const volumeMl = bucket.volumeMl > 0 ? bucket.volumeMl : undefined;
+
+      const retailPack = convertToRetailPack({
+        name: bucket.displayName,
+        quantity: primaryCountAmount ?? null,
+        unit: primaryCountUnit ?? '',
+        displayAmount: amountSummary,
+        marketSection: bucket.marketSection,
+        weightGrams,
+        volumeMl,
+        countAmount: primaryCountAmount,
+        countUnit: primaryCountUnit,
+        unitSystem,
+      });
+
       return {
         name: bucket.displayName,
         marketSection: bucket.marketSection,
         sourceDishes: Array.from(bucket.sourceDishes),
-        amountSummary: parts.join(' + ') || 'To taste',
+        amountSummary,
         breakdownNote: mergedAcrossDishes ? bucket.rawPerDish.join(' · ') : undefined,
         mergedAcrossDishes,
         coveredByKit: bucket.coveredByKit,
+        weightGrams,
+        volumeMl,
+        countAmount: primaryCountAmount,
+        countUnit: primaryCountUnit,
+        retailPack,
       };
     })
     .sort((a, b) => a.marketSection.localeCompare(b.marketSection) || a.name.localeCompare(b.name));

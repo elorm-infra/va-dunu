@@ -372,6 +372,7 @@ export async function createGroceryCheckoutHandoff(payload: {
     quantity: number | null;
     idpUnit: string;
     displayAmount: string;
+    displayText?: string;
   }[];
   fallbackUrl: string;
   estimatedGroceryUsd: number;
@@ -398,6 +399,14 @@ export async function createGroceryCheckoutHandoff(payload: {
     ? 'https://connect.instacart.com/idp/v1/products/recipe'
     : 'https://connect.instacart.com/idp/v1/products/products_link';
 
+  const formatLineDisplay = (ing: { name: string; displayAmount: string; displayText?: string }) => {
+    if (ing.displayText && ing.displayText.trim()) return ing.displayText.trim();
+    const amt = (ing.displayAmount || '').trim();
+    const nm = (ing.name || '').trim();
+    if (amt && nm && amt.toLowerCase().includes(nm.toLowerCase())) return amt;
+    return `${amt} ${nm}`.trim();
+  };
+
   const idpPayload = isRecipe
     ? {
         title: payload.title,
@@ -407,7 +416,7 @@ export async function createGroceryCheckoutHandoff(payload: {
         instructions: payload.instructions?.slice(0, 8) || ['Follow step-by-step timers inside Va Dunu.'],
         ingredients: payload.ingredients.map((ing) => ({
           name: ing.name,
-          display_text: `${ing.displayAmount} ${ing.name}`.trim(),
+          display_text: formatLineDisplay(ing),
           measurements: [{ quantity: ing.quantity && ing.quantity > 0 ? ing.quantity : 1, unit: ing.idpUnit }],
         })),
         landing_page_configuration: {
@@ -420,7 +429,7 @@ export async function createGroceryCheckoutHandoff(payload: {
         link_type: 'shopping_list',
         line_items: payload.ingredients.map((ing) => ({
           name: ing.name,
-          display_text: `${ing.displayAmount} ${ing.name}`.trim(),
+          display_text: formatLineDisplay(ing),
           quantity: ing.quantity && ing.quantity > 0 ? ing.quantity : 1,
           unit: ing.idpUnit,
         })),

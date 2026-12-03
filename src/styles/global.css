@@ -5739,6 +5739,1127 @@ body.has-active-timer .site-footer {
   }
 }
 
+/* ========================
+   ACCRA ATELIER v2: DINNER CLOCK ORCHESTRATOR & RETAIL PACK GROCERY MODAL
+   ======================== */
+:root {
+  --clock-lane-1-bg: var(--accent);
+  --clock-lane-1-ink: var(--accent-ink);
+  --clock-lane-2-bg: var(--fresh-on-forest);
+  --clock-lane-2-ink: var(--bg-forest);
+  --clock-lane-3-bg: var(--brand-gold);
+  --clock-lane-3-ink: var(--text-on-forest);
+  --clock-lane-4-bg: var(--brand-clay);
+  --clock-lane-4-ink: var(--text-on-forest);
+}
+
+[data-theme='dark'] {
+  --clock-lane-1-bg: var(--accent);
+  --clock-lane-1-ink: var(--accent-ink);
+  --clock-lane-2-bg: var(--fresh-on-forest);
+  --clock-lane-2-ink: var(--bg-forest);
+  --clock-lane-3-bg: var(--brand-gold);
+  --clock-lane-3-ink: var(--bg-forest);
+  --clock-lane-4-bg: var(--brand-clay);
+  --clock-lane-4-ink: var(--bg-forest);
+}
+
+.page-top-offset.clock-page {
+  padding-top: 72px;
+  padding-bottom: 5.5rem;
+}
+
+.clock-hero-band {
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
+  border-bottom: 1px solid var(--border-on-forest);
+  position: relative;
+  overflow: hidden;
+}
+
+.clock-asanka-grooves {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(460px, 75vw);
+  height: 100%;
+  color: var(--text-on-forest);
+  pointer-events: none;
+}
+
+.clock-hero-inner {
+  position: relative;
+  padding-block: clamp(2.25rem, 4.5vw, 3.75rem);
+  display: grid;
+  gap: 1.5rem;
+}
+
+.clock-hero-copy {
+  display: grid;
+  gap: 0.65rem;
+  max-width: 62ch;
+}
+
+.clock-hero-kicker {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--accent-on-forest);
+}
+
+.clock-hero-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.15rem, 4.4vw, 3.35rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--text-on-forest);
+}
+
+.clock-hero-lead {
+  margin: 0;
+  font-size: clamp(0.98rem, 1.3vw, 1.08rem);
+  line-height: 1.55;
+  color: var(--text-on-forest-muted);
+}
+
+.clock-blueprint-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.clock-blueprint-pill {
+  min-height: 40px;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-on-forest);
+  background-color: var(--bg-forest-elevated);
+  color: var(--text-on-forest);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-out),
+    border-color var(--t-fast) var(--ease-out),
+    color var(--t-fast) var(--ease-out);
+}
+
+.clock-blueprint-pill:hover {
+  border-color: var(--accent-on-forest);
+}
+
+.clock-blueprint-pill.is-active {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.clock-workbench {
+  margin-top: clamp(2rem, 3.5vw, 3rem);
+  display: grid;
+  gap: clamp(2rem, 3.5vw, 2.75rem);
+}
+
+.clock-lineup-section {
+  display: grid;
+  gap: 1.35rem;
+}
+
+.clock-lineup-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.clock-section-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2.1vw, 1.65rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.clock-section-sub {
+  margin: 0.28rem 0 0;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.clock-service-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.1rem;
+}
+
+.clock-control-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.clock-control-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.clock-stepper {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-paper);
+  overflow: hidden;
+  box-shadow: var(--shadow-raised);
+}
+
+.clock-stepper-btn {
+  width: 38px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-out);
+}
+
+.clock-stepper-btn:hover:not(:disabled) {
+  background-color: var(--surface-tinted);
+}
+
+.clock-stepper-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.clock-stepper-val {
+  min-width: 36px;
+  text-align: center;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.clock-time-input {
+  height: 40px;
+  padding: 0 0.8rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-paper);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  box-shadow: var(--shadow-raised);
+}
+
+[data-theme='dark'] .clock-time-input {
+  color-scheme: dark;
+}
+
+.clock-dish-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+  gap: 1.1rem;
+}
+
+.clock-dish-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-paper);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-raised);
+  min-width: 0;
+}
+
+.clock-dish-add-card {
+  justify-content: center;
+  border-style: dashed;
+  background-color: var(--surface-tinted);
+  box-shadow: none;
+}
+
+.clock-add-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.clock-dish-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.clock-dish-thumb {
+  width: 54px;
+  height: 54px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  flex-shrink: 0;
+  background-color: var(--bg-forest);
+  border: 1px solid var(--border-hairline);
+}
+
+.clock-dish-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.clock-dish-title-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  display: grid;
+  gap: 0.25rem;
+  cursor: pointer;
+}
+
+.clock-dish-name-row {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.clock-dish-name-row .clock-lane-dot {
+  margin-top: 0.4rem;
+}
+
+.clock-lane-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.clock-dish-name {
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.clock-dish-title-btn:hover .clock-dish-name {
+  color: var(--accent);
+}
+
+.clock-dish-meta {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.clock-dish-remove {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 0.25rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+}
+
+.clock-dish-remove:hover {
+  background-color: var(--surface-tinted);
+  color: var(--text-primary);
+}
+
+.clock-dish-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.clock-mode-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background-color: var(--surface-tinted);
+  border: 1px solid var(--border-hairline);
+}
+
+.clock-mode-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 0.34rem 0.72rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+}
+
+.clock-mode-btn.is-active {
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
+}
+
+.clock-track-tag {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.clock-fire-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--state-fire);
+}
+
+.clock-callout {
+  padding: 0.95rem 1.2rem;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 0.75rem;
+}
+
+.clock-callout-prep {
+  background-color: var(--surface-tinted);
+  border: 1px solid var(--border-hairline);
+  border-left: 3px solid var(--brand-clay);
+  color: var(--text-muted);
+}
+
+.clock-callout-prep strong {
+  color: var(--text-primary);
+}
+
+.clock-callout-warn {
+  background-color: var(--state-fire-soft);
+  border-left: 3px solid var(--accent);
+  color: var(--text-primary);
+  display: grid;
+  gap: 0.45rem;
+}
+
+.clock-callout-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+
+/* Upgraded Volta Forest Command Deck */
+.clock-page .live-clock-deck {
+  padding: clamp(1.5rem, 3.2vw, 2.5rem);
+  border-radius: var(--radius-xl);
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
+  box-shadow: var(--shadow-floating);
+  display: grid;
+  gap: 2rem;
+}
+
+.live-clock-headline {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.live-clock-caption {
+  font-size: var(--text-sm);
+  color: var(--text-on-forest-muted);
+}
+
+.live-clock-caption strong {
+  color: var(--text-on-forest);
+}
+
+.clock-page .live-clock-readout {
+  color: var(--text-on-forest);
+}
+
+.live-clock-savings {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--fresh-on-forest);
+  margin-top: 0.25rem;
+}
+
+.live-clock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.clock-deck-secondary-btn {
+  border-color: var(--border-on-forest);
+  color: var(--text-on-forest);
+  background-color: transparent;
+}
+
+.clock-deck-secondary-btn:hover,
+.clock-deck-secondary-btn.is-on {
+  background-color: var(--bg-forest-elevated);
+  color: var(--text-on-forest);
+}
+
+.clock-speed-group {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-on-forest);
+  background-color: var(--bg-forest-elevated);
+}
+
+.clock-speed-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-on-forest-muted);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 0.42rem 0.72rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+}
+
+.clock-speed-btn.is-active {
+  background-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Spacious 50px Gantt Tracks with Time-Tick Gridlines */
+.clock-page .gantt-shell {
+  gap: 0.85rem;
+}
+
+.clock-page .gantt-axis {
+  padding-left: 224px;
+}
+
+.gantt-axis-serve {
+  color: var(--accent-on-forest);
+  font-weight: 700;
+}
+
+.clock-page .gantt-tracks {
+  gap: 0.9rem;
+}
+
+.clock-page .gantt-row {
+  grid-template-columns: 210px 1fr;
+  gap: 14px;
+}
+
+.gantt-row-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 600;
+  color: var(--text-on-forest);
+  line-height: 1.3;
+}
+
+.gantt-row-meta {
+  font-size: 0.8125rem;
+  color: var(--text-on-forest-muted);
+  margin-top: 0.12rem;
+}
+
+.clock-page .gantt-bar-lane {
+  height: 50px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-forest-elevated);
+  background-image: linear-gradient(
+    to right,
+    transparent calc(25% - 1px),
+    var(--border-on-forest) 25%,
+    transparent calc(25% + 1px),
+    transparent calc(50% - 1px),
+    var(--border-on-forest) 50%,
+    transparent calc(50% + 1px),
+    transparent calc(75% - 1px),
+    var(--border-on-forest) 75%,
+    transparent calc(75% + 1px)
+  );
+  border: 1px solid var(--border-on-forest);
+}
+
+.clock-page .gantt-phase-bar {
+  top: 5px;
+  bottom: 5px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(6, 16, 13, 0.25);
+  padding: 0 0.65rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  opacity: 0.9;
+  cursor: pointer;
+}
+
+.clock-page .gantt-phase-bar:hover {
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+.clock-page .gantt-phase-bar.is-done {
+  background-color: rgba(246, 246, 242, 0.12);
+  color: var(--text-on-forest-muted);
+  opacity: 0.6;
+}
+
+.clock-page .gantt-phase-bar.is-active {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--text-on-forest);
+}
+
+.clock-page .gantt-phase-bar.is-selected {
+  opacity: 1;
+  outline: 2px solid var(--accent-on-forest);
+  outline-offset: 1px;
+}
+
+.gantt-scrub-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.gantt-scrub-label {
+  font-size: var(--text-sm);
+  color: var(--text-on-forest-muted);
+  white-space: nowrap;
+}
+
+.gantt-scrub-slider {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+/* Unified 60/40 Live Stage + Calm Run-of-Show Timeline */
+.clock-focus-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border-on-forest);
+  align-items: start;
+}
+
+.clock-stage-panel,
+.clock-run-of-show {
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.clock-stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.clock-stage-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-on-forest);
+}
+
+.clock-ros-hint {
+  font-size: 0.8125rem;
+  color: var(--text-on-forest-muted);
+}
+
+.clock-back-live-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 32px;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-on-forest);
+  background-color: var(--bg-forest-elevated);
+  color: var(--text-on-forest);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease-out);
+}
+
+.clock-back-live-btn:hover {
+  border-color: var(--accent-on-forest);
+}
+
+.clock-stage-list {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.clock-stage-card {
+  padding: 1.25rem 1.35rem;
+  border-radius: var(--radius-lg);
+}
+
+.clock-stage-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.clock-stage-dish {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-on-forest-muted);
+}
+
+.clock-stage-window {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--fresh-on-forest);
+}
+
+.clock-stage-dur {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--accent-on-forest);
+}
+
+.clock-stage-step-title {
+  margin-top: 0.45rem;
+  font-family: var(--font-display);
+  font-size: 1.22rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-on-forest);
+}
+
+.clock-stage-instruction {
+  margin: 0.5rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--text-on-forest-muted);
+}
+
+.clock-stage-checkpoint {
+  margin-top: 0.75rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--fresh-on-forest);
+  background-color: rgba(114, 212, 160, 0.08);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--text-on-forest);
+}
+
+.clock-ros-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 350px;
+  overflow-y: auto;
+  padding-right: 0.35rem;
+}
+
+.clock-ros-li {
+  border-bottom: 1px solid var(--border-on-forest);
+}
+
+.clock-ros-li:last-child {
+  border-bottom: 0;
+}
+
+.clock-ros-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.68rem 0.55rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-on-forest);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-out);
+}
+
+.clock-ros-row:hover {
+  background-color: var(--bg-forest-elevated);
+}
+
+.clock-ros-row.is-active {
+  background-color: rgba(186, 52, 24, 0.22);
+}
+
+.clock-ros-row.is-selected {
+  background-color: var(--bg-forest-elevated);
+  outline: 1px solid var(--accent-on-forest);
+}
+
+.clock-ros-row.is-done {
+  opacity: 0.55;
+}
+
+.clock-ros-time {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--accent-on-forest);
+  min-width: 62px;
+  flex-shrink: 0;
+}
+
+.clock-ros-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 0.1rem;
+  font-size: 0.84rem;
+  line-height: 1.3;
+}
+
+.clock-ros-copy strong {
+  color: var(--text-on-forest);
+  font-weight: 600;
+}
+
+.clock-ros-copy span {
+  color: var(--text-on-forest-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clock-ros-dur {
+  font-size: 0.8125rem;
+  color: var(--text-on-forest-muted);
+  flex-shrink: 0;
+}
+
+/* Bottom Split: Warm Paper Box Kits + Store-Ready Manifest */
+.clock-bottom-split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+  gap: 1.75rem;
+  align-items: start;
+}
+
+.clock-paper-panel {
+  padding: clamp(1.35rem, 2.5vw, 1.85rem);
+  border-radius: var(--radius-xl);
+  background-color: var(--bg-paper);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-raised);
+  min-width: 0;
+}
+
+.clock-bundle-footer {
+  margin-top: 1.35rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.clock-grocery-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.clock-grocery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.clock-manifest-list {
+  list-style: none;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  max-height: 410px;
+  overflow-y: auto;
+  padding-right: 0.35rem;
+}
+
+.clock-manifest-row {
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.clock-manifest-row:first-child {
+  border-top: 0;
+}
+
+.clock-manifest-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+}
+
+.clock-manifest-title-col {
+  display: grid;
+  gap: 0.18rem;
+  min-width: 0;
+}
+
+.clock-manifest-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.clock-manifest-sub {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.clock-manifest-pack {
+  padding: 0.28rem 0.68rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-tinted);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Retail Pack Grocery Modal Styles */
+.basket-column {
+  border-radius: var(--radius-lg);
+}
+
+.basket-column:not(.basket-specialty) {
+  background-color: var(--bg-paper);
+}
+
+.grocery-handoff-card {
+  border-color: var(--fresh-on-forest);
+}
+
+.retail-pack-list {
+  list-style: none;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  max-height: 390px;
+  overflow-y: auto;
+  padding-right: 0.35rem;
+}
+
+.retail-pack-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.55rem 0.85rem;
+  padding-block: 0.72rem;
+  border-top: 1px solid var(--border-hairline);
+  transition: opacity var(--t-fast) var(--ease-out);
+}
+
+.retail-pack-row:first-child {
+  border-top: 0;
+}
+
+.retail-pack-row.is-excluded {
+  opacity: 0.5;
+}
+
+.retail-pack-row.is-excluded .retail-pack-name {
+  text-decoration: line-through;
+}
+
+.retail-pack-info {
+  min-width: 0;
+}
+
+.retail-pack-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  cursor: pointer;
+}
+
+.retail-pack-check input {
+  margin-top: 0.22rem;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.retail-pack-title-wrap {
+  display: grid;
+  gap: 0.16rem;
+  min-width: 0;
+}
+
+.retail-pack-name {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.retail-pack-need {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.retail-pack-note {
+  color: var(--state-fresh);
+  font-weight: 500;
+}
+
+.retail-staple-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.48rem;
+  border-radius: 999px;
+  background-color: var(--surface-tinted);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.retail-pack-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+.retail-pack-stepper {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--surface-tinted);
+  overflow: hidden;
+}
+
+.retail-pack-step-btn {
+  width: 28px;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-out);
+}
+
+.retail-pack-step-btn:hover:not(:disabled) {
+  background-color: var(--bg-interactive);
+}
+
+.retail-pack-step-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.retail-pack-badge {
+  padding: 0 0.55rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.retail-pack-price {
+  min-width: 44px;
+  text-align: right;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.retail-excluded-note {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-tinted);
+  border: 1px solid var(--border-hairline);
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 960px) {
+  .clock-focus-split,
+  .clock-bottom-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 820px) {
+  .clock-page .gantt-axis {
+    padding-left: 0;
+  }
+
+  .clock-page .gantt-row {
+    grid-template-columns: 1fr;
+    gap: 0.4rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .retail-pack-row {
+    grid-template-columns: 1fr;
+  }
+
+  .retail-pack-controls {
+    justify-content: space-between;
+    padding-left: 1.6rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),

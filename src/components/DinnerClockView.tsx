@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
   Check,
   Clock,
   Flame,
+  Minus,
   Package,
   Pause,
   Play,
@@ -51,7 +53,12 @@ interface DinnerClockViewProps {
   onOrderGroceries: (req: GroceryOrderRequest) => void;
 }
 
-const LANE_COLORS = ['#d43e1c', '#2a8f63', '#c97a26', '#4a7ba7'];
+const LANE_TOKENS = [
+  { bg: 'var(--clock-lane-1-bg)', ink: 'var(--clock-lane-1-ink)' },
+  { bg: 'var(--clock-lane-2-bg)', ink: 'var(--clock-lane-2-ink)' },
+  { bg: 'var(--clock-lane-3-bg)', ink: 'var(--clock-lane-3-ink)' },
+  { bg: 'var(--clock-lane-4-bg)', ink: 'var(--clock-lane-4-ink)' },
+];
 
 export function DinnerClockView({
   hub,
@@ -84,10 +91,9 @@ export function DinnerClockView({
   const [guests, setGuests] = useState<number>(initialDish?.guests || initialPreset.defaultGuests);
   const [serveTime, setServeTime] = useState<string>('19:00');
   const [addDishId, setAddDishId] = useState<string>('VD-026');
-  const [selectedPhaseId, setSelectedPhaseId] = useState<string | null>(null);
+  const [inspectedPhaseId, setInspectedPhaseId] = useState<string | null>(null);
   const [marketExported, setMarketExported] = useState(false);
   const [kitsAdded, setKitsAdded] = useState(false);
-
   const [voiceAnnouncements, setVoiceAnnouncements] = useState(false);
 
   const plan = useMemo(
@@ -97,12 +103,17 @@ export function DinnerClockView({
 
   const totalClockSeconds = plan.totalLeadMinutes * 60;
   const clock = useMemo(() => new DinnerClock(totalClockSeconds), [totalClockSeconds]);
-  const { remainingSeconds, running: clockRunning, speed: speedMultiplier } = useSyncExternalStore(clock.subscribe, clock.getSnapshot);
+  const {
+    remainingSeconds,
+    running: clockRunning,
+    speed: speedMultiplier,
+  } = useSyncExternalStore(clock.subscribe, clock.getSnapshot);
   const announcedIdsRef = useRef<Set<string>>(new Set());
   const finished = useRef(false);
 
   function resetClock() {
     announcedIdsRef.current.clear();
+    setInspectedPhaseId(null);
     clock.reset();
   }
 
@@ -156,16 +167,14 @@ export function DinnerClockView({
     [plan.phases, currentMinutesBeforeServe]
   );
 
-  const upNextPhases = useMemo(
-    () =>
-      plan.phases
-        .filter((p) => p.startBeforeServe < currentMinutesBeforeServe)
-        .slice(0, 4),
-    [plan.phases, currentMinutesBeforeServe]
-  );
-
-  const selectedPhase: ScheduledPhase | undefined =
-    plan.phases.find((p) => p.id === selectedPhaseId) || activePhases[0] || plan.phases[0];
+  // Only show the dedicated Inspector view when the user taps a step that is NOT already active
+  const inspectedPhase: ScheduledPhase | undefined = useMemo(() => {
+    if (!inspectedPhaseId) return undefined;
+    const found = plan.phases.find((p) => p.id === inspectedPhaseId);
+    if (!found) return undefined;
+    const alreadyLive = activePhases.some((a) => a.id === found.id);
+    return alreadyLive ? undefined : found;
+  }, [inspectedPhaseId, plan.phases, activePhases]);
 
   const bundleProducts = useMemo(
     () =>
@@ -182,7 +191,6 @@ export function DinnerClockView({
     resetClock();
     setSelections(found.dishes);
     setGuests(found.defaultGuests);
-    setSelectedPhaseId(null);
   };
 
   const toggleDishMode = (recipeId: string) => {
@@ -231,15 +239,39 @@ export function DinnerClockView({
   };
 
   const handleExportMergedMarket = () => {
-    const items: Omit<ShoppingItem, 'id' | 'checked'>[] = plan.consolidatedIngredients.map((ing) => ({
-      name: ing.name,
-      amountLabel: ing.amountSummary,
-      marketSection: ing.marketSection,
-      sourceLabel: `${ing.sourceDishes.join(' + ')} (${guests} guests)`,
-    }));
+    const items: Omit<ShoppingItem, 'id' | 'checked'>[] = plan.consolidatedIngredients
+      .filter((ing) => ing.retailPack.pantryStatus !== 'tap_water')
+      .map((ing) => ({
+        name: ing.retailPack.retailName,
+        amountLabel: `${ing.retailPack.retailSummary} (recipe: ${ing.amountSummary})`,
+        marketSection: ing.marketSection,
+        sourceLabel: `${ing.sourceDishes.join(' + ')} (${guests} guests)`,
+      }));
     onAddItemsToMarket(items);
     setMarketExported(true);
     setTimeout(() => setMarketExported(false), 2200);
+  };
+
+  const handleOpenGrocerModal = () => {
+    onOrderGroceries({
+      mode: 'shopping_list',
+      title: `Va Dunu Dinner Table (${selections.length} dishes · ${guests} guests)`,
+      servings: guests,
+      cookTimeMinutes: plan.totalLeadMinutes,
+      defaultKitProductId: plan.recommendedKitProductIds[0],
+      items: plan.consolidatedIngredients.map((ing) => ({
+        name: ing.name,
+        quantity: ing.countAmount ?? null,
+        unit: ing.countUnit ?? '',
+        displayAmount: ing.amountSummary,
+        marketSection: ing.marketSection,
+        sourceLabel: ing.sourceDishes.join(' + '),
+        weightGrams: ing.weightGrams,
+        volumeMl: ing.volumeMl,
+        countAmount: ing.countAmount,
+        countUnit: ing.countUnit,
+      })),
+    });
   };
 
   const elapsedPct =
@@ -247,36 +279,43 @@ export function DinnerClockView({
       ? Math.min(100, Math.max(0, ((totalClockSeconds - remainingSeconds) / totalClockSeconds) * 100))
       : 0;
 
+  const primaryGrocer = getProvidersForHub(hub.id)[0];
+  const buyableManifestItems = useMemo(
+    () => plan.consolidatedIngredients.filter((ing) => ing.retailPack.pantryStatus !== 'tap_water'),
+    [plan.consolidatedIngredients]
+  );
+
   const Wrapper = isActive ? 'main' : 'div';
 
   return (
-    <Wrapper className="page-top-offset">
-      <div className="container" style={{ paddingBottom: '5rem' }}>
-        <header style={{ marginBottom: '2rem' }}>
-          <h1 className="section-heading" style={{ fontSize: 'clamp(2.2rem, 4vw, 3.4rem)' }}>
-            Synchronized dinner clock
-          </h1>
-          <p className="section-intro">
-            Cook two to four Ghanaian dishes in parallel so Jollof, grilled skewers, plantain, and
-            chilled sobolo land hot together on one master clock. Toggle Va Dunu box kits per dish
-            to compress hours off your lead time.
-          </p>
-        </header>
-
-        {/* Quick Curated Table Blueprints */}
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            gap: '0.65rem',
-            marginBottom: '1.5rem',
-          }}
+    <Wrapper className="page-top-offset clock-page">
+      {/* Volta Forest Editorial Masthead */}
+      <section className="clock-hero-band">
+        <svg
+          className="clock-asanka-grooves"
+          viewBox="0 0 420 260"
+          fill="none"
+          aria-hidden="true"
         >
-          <span className="meta-line" style={{ fontWeight: 600 }}>
-            Load table blueprint:
-          </span>
-          <div className="segmented-control" role="group" aria-label="Curated multi-dish dinner tables">
+          <path d="M 110 260 C 175 180, 260 118, 420 72" stroke="currentColor" strokeOpacity="0.09" strokeWidth="1.25" />
+          <path d="M 145 260 C 208 190, 286 136, 420 98" stroke="currentColor" strokeOpacity="0.09" strokeWidth="1.25" />
+          <path d="M 180 260 C 242 202, 314 156, 420 124" stroke="currentColor" strokeOpacity="0.09" strokeWidth="1.25" />
+          <path d="M 218 260 C 276 212, 342 174, 420 150" stroke="currentColor" strokeOpacity="0.09" strokeWidth="1.25" />
+          <path d="M 258 260 C 310 222, 368 192, 420 176" stroke="currentColor" strokeOpacity="0.09" strokeWidth="1.25" />
+        </svg>
+
+        <div className="container clock-hero-inner">
+          <div className="clock-hero-copy">
+            <p className="clock-hero-kicker">Kitchen orchestrator</p>
+            <h1 className="clock-hero-title">Synchronized dinner clock</h1>
+            <p className="clock-hero-lead">
+              Cook up to four Ghanaian dishes together so Jollof, charred skewers, crisp plantain,
+              and chilled sobolo land hot on one master timeline. Switch any dish to a Va Dunu Box
+              Kit to compress hours off your lead time.
+            </p>
+          </div>
+
+          <div className="clock-blueprint-strip" role="group" aria-label="Curated multi-dish dinner tables">
             {DINNER_PRESETS.map((preset) => {
               const isMatch =
                 preset.dishes.length === selections.length &&
@@ -285,7 +324,7 @@ export function DinnerClockView({
                 <button
                   key={preset.id}
                   type="button"
-                  className={`segmented-option ${isMatch ? 'active' : ''}`}
+                  className={`clock-blueprint-pill ${isMatch ? 'is-active' : ''}`}
                   onClick={() => loadPreset(preset.id)}
                 >
                   {preset.name}
@@ -294,207 +333,221 @@ export function DinnerClockView({
             })}
           </div>
         </div>
+      </section>
 
-        {/* Dish Lineup + Target Time Controls */}
-        <section className="orchestrator-setup">
-          <div style={{ display: 'grid', gap: '1rem' }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
-              <h2 className="subheading" style={{ fontSize: '1.15rem' }}>
+      <div className="container clock-workbench">
+        {/* Breathable Dish Lineup Section (no outer cage) */}
+        <section className="clock-lineup-section" aria-label="Table lineup and service settings">
+          <div className="clock-lineup-head">
+            <div>
+              <h2 className="clock-section-title">
                 Table lineup ({selections.length} of 4 dishes)
               </h2>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '1rem' }}>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', fontSize: 'var(--text-sm)', fontWeight: 600 }}>
-                  Guests
-                  <div className="segmented-control">
-                    <button
-                      type="button"
-                      className="segmented-option"
-                      onClick={() => setGuests((g) => Math.max(2, g - 2))}
-                    >
-                      -
-                    </button>
-                    <span className="tabular" style={{ padding: '0.45rem 0.85rem', fontSize: 'var(--text-sm)', fontWeight: 700 }}>
-                      {guests}
-                    </span>
-                    <button
-                      type="button"
-                      className="segmented-option"
-                      onClick={() => setGuests((g) => Math.min(30, g + 2))}
-                    >
-                      +
-                    </button>
-                  </div>
-                </label>
-
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', fontSize: 'var(--text-sm)', fontWeight: 600 }}>
-                  Serve hot at
-                  <input
-                    type="time"
-                    className="search-input"
-                    style={{ width: 'auto', paddingLeft: '0.75rem', height: '38px' }}
-                    value={serveTime}
-                    onChange={(e) => setServeTime(e.target.value)}
-                  />
-                </label>
-              </div>
+              <p className="clock-section-sub">
+                Start cooking at{' '}
+                <strong className="tabular">
+                  {formatClockFromOffset(serveHour, serveMinute, -plan.totalLeadMinutes)}
+                </strong>{' '}
+                so everything lands hot at{' '}
+                <strong className="tabular">
+                  {formatClockFromOffset(serveHour, serveMinute, 0)}
+                </strong>
+                .
+              </p>
             </div>
 
-            <div className="orchestrator-dish-grid">
-              {plan.dishes.map((entry, idx) => (
-                <div
-                  key={entry.recipe.id}
-                  className="orchestrator-dish-card"
-                  style={{ borderTop: `3px solid ${LANE_COLORS[idx % LANE_COLORS.length]}` }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', alignItems: 'flex-start' }}>
+            <div className="clock-service-controls">
+              <div className="clock-control-group">
+                <span className="clock-control-label">Guests</span>
+                <div className="clock-stepper" role="group" aria-label="Adjust guest count">
+                  <button
+                    type="button"
+                    className="clock-stepper-btn"
+                    aria-label="Fewer guests"
+                    disabled={guests <= 2}
+                    onClick={() => setGuests((g) => Math.max(2, g - 2))}
+                  >
+                    <Minus size={14} />
+                  </button>
+                  <span className="clock-stepper-val tabular">{guests}</span>
+                  <button
+                    type="button"
+                    className="clock-stepper-btn"
+                    aria-label="More guests"
+                    disabled={guests >= 30}
+                    onClick={() => setGuests((g) => Math.min(30, g + 2))}
+                  >
+                    <Plus size={14} />
+                  </button>
+                </div>
+              </div>
+
+              <label className="clock-control-group">
+                <span className="clock-control-label">Serve hot at</span>
+                <input
+                  type="time"
+                  className="clock-time-input tabular"
+                  value={serveTime}
+                  onChange={(e) => setServeTime(e.target.value)}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="clock-dish-grid">
+            {plan.dishes.map((entry, idx) => {
+              const lane = LANE_TOKENS[idx % LANE_TOKENS.length];
+              const finishOffset =
+                entry.recipe.part === 'The Bar' || entry.recipe.part === 'Foundations' ? 12 : 0;
+              const startClock = formatClockFromOffset(
+                serveHour,
+                serveMinute,
+                -(entry.effectiveMinutes + finishOffset)
+              );
+
+              return (
+                <article key={entry.recipe.id} className="clock-dish-card">
+                  <div className="clock-dish-top">
+                    <div className="clock-dish-thumb">
+                      <img
+                        src={entry.recipe.featuredImage || './images/hero-ghana-table.jpg'}
+                        alt={entry.recipe.title}
+                        loading="lazy"
+                      />
+                    </div>
+
                     <button
                       type="button"
+                      className="clock-dish-title-btn"
                       onClick={() => onSelectRecipe(entry.recipe.id, guests, entry.mode)}
-                      style={{
-                        border: 0,
-                        background: 'transparent',
-                        padding: 0,
-                        textAlign: 'left',
-                      }}
                     >
-                      <div className="subheading">{entry.recipe.title}</div>
-                      <div className="meta-line tabular">
-                        {formatMinutesReadable(entry.effectiveMinutes)} · Start{' '}
-                        {formatClockFromOffset(
-                          serveHour,
-                          serveMinute,
-                          -(entry.effectiveMinutes + (entry.recipe.part === 'The Bar' || entry.recipe.part === 'Foundations' ? 12 : 0))
-                        )}
-                      </div>
+                      <span className="clock-dish-name-row">
+                        <span
+                          className="clock-lane-dot"
+                          style={{ backgroundColor: lane.bg }}
+                          aria-hidden="true"
+                        />
+                        <span className="clock-dish-name">{entry.recipe.title}</span>
+                      </span>
+                      <span className="clock-dish-meta tabular">
+                        {formatMinutesReadable(entry.effectiveMinutes)} · Start {startClock}
+                      </span>
                     </button>
+
                     {selections.length > 1 && (
                       <button
                         type="button"
+                        className="clock-dish-remove"
                         onClick={() => removeDish(entry.recipe.id)}
                         aria-label={`Remove ${entry.recipe.title}`}
-                        style={{ border: 0, background: 'transparent', color: 'var(--text-muted)', padding: '0.15rem' }}
                       >
                         <X size={15} />
                       </button>
                     )}
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginTop: '0.75rem' }}>
+                  <div className="clock-dish-footer">
                     {entry.recipe.kitMode ? (
-                      <div className="segmented-control">
+                      <div className="clock-mode-toggle" role="group" aria-label={`Preparation mode for ${entry.recipe.title}`}>
                         <button
                           type="button"
-                          className={`segmented-option ${entry.mode === 'kit' ? 'active' : ''}`}
-                          style={{ padding: '0.3rem 0.65rem' }}
+                          className={`clock-mode-btn ${entry.mode === 'kit' ? 'is-active' : ''}`}
                           onClick={() => entry.mode !== 'kit' && toggleDishMode(entry.recipe.id)}
                         >
                           Box kit
                         </button>
                         <button
                           type="button"
-                          className={`segmented-option ${entry.mode === 'scratch' ? 'active' : ''}`}
-                          style={{ padding: '0.3rem 0.65rem' }}
+                          className={`clock-mode-btn ${entry.mode === 'scratch' ? 'is-active' : ''}`}
                           onClick={() => entry.mode !== 'scratch' && toggleDishMode(entry.recipe.id)}
                         >
                           Scratch
                         </button>
                       </div>
                     ) : (
-                      <span className="meta-line">Fresh prep track</span>
+                      <span className="clock-track-tag">Fresh prep track</span>
                     )}
 
                     {entry.recipe.liveFire && (
-                      <span className="meta-line text-fire" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontWeight: 600 }}>
-                        <Flame size={13} /> Fire
+                      <span className="clock-fire-tag">
+                        <Flame size={13} /> Live fire
                       </span>
                     )}
                   </div>
-                </div>
-              ))}
+                </article>
+              );
+            })}
 
-              {selections.length < 4 && (
-                <div className="orchestrator-dish-card" style={{ justifyContent: 'center', borderStyle: 'dashed' }}>
-                  <label htmlFor="add-dish-select" className="meta-line" style={{ fontWeight: 600, marginBottom: '0.45rem' }}>
-                    Add another dish
-                  </label>
-                  <div style={{ display: 'flex', gap: '0.45rem' }}>
-                    <select
-                      id="add-dish-select"
-                      className="select-control"
-                      style={{ flex: 1, height: '38px' }}
-                      value={addDishId}
-                      onChange={(e) => setAddDishId(e.target.value)}
-                    >
-                      {ALL_RECIPES.filter((r) => !selections.some((s) => s.recipeId === r.id)).map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.title} {r.kitMode ? '(Kit)' : ''}
-                        </option>
-                      ))}
-                    </select>
-                    <button type="button" className="btn-secondary" style={{ height: '38px' }} onClick={addDish}>
-                      <Plus size={15} /> Add
-                    </button>
-                  </div>
+            {selections.length < 4 && (
+              <div className="clock-dish-card clock-dish-add-card">
+                <label htmlFor="add-dish-select" className="clock-control-label">
+                  Add another dish ({selections.length}/4)
+                </label>
+                <div className="clock-add-row">
+                  <select
+                    id="add-dish-select"
+                    className="select-control"
+                    style={{ flex: 1, height: '40px' }}
+                    value={addDishId}
+                    onChange={(e) => setAddDishId(e.target.value)}
+                  >
+                    {ALL_RECIPES.filter((r) => !selections.some((s) => s.recipeId === r.id)).map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.title} {r.kitMode ? '(Kit)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                  <button type="button" className="btn-secondary" style={{ height: '40px' }} onClick={addDish}>
+                    <Plus size={15} /> Add
+                  </button>
                 </div>
-              )}
-            </div>
-
-            {plan.collisions.length > 0 && (
-              <div
-                style={{
-                  padding: '0.9rem 1.15rem',
-                  borderRadius: 'var(--radius-sm)',
-                  borderLeft: '3px solid var(--accent)',
-                  backgroundColor: 'var(--bg-elevated)',
-                  display: 'grid',
-                  gap: '0.35rem',
-                }}
-              >
-                {plan.collisions.map((warning) => (
-                  <div key={warning} style={{ display: 'flex', gap: '0.55rem', alignItems: 'flex-start', fontSize: 'var(--text-sm)' }}>
-                    <AlertTriangle size={16} className="text-accent" style={{ flexShrink: 0, marginTop: '0.15rem' }} />
-                    <span>{warning}</span>
-                  </div>
-                ))}
               </div>
             )}
           </div>
-        </section>
 
-        {plan.preparedIngredients.length > 0 && (
-          <p className="prose" style={{ marginBottom: '1rem' }}>
-            <strong>Before starting the clock</strong> · Have {plan.preparedIngredients.join(', ')} ready.
-            Their preparation time is outside this schedule.
-          </p>
-        )}
+          {plan.collisions.length > 0 && (
+            <div className="clock-callout clock-callout-warn" role="status">
+              {plan.collisions.map((warning) => (
+                <div key={warning} className="clock-callout-row">
+                  <AlertTriangle size={16} className="text-accent" style={{ flexShrink: 0, marginTop: '0.15rem' }} />
+                  <span>{warning}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {plan.preparedIngredients.length > 0 && (
+            <div className="clock-callout clock-callout-prep">
+              <strong>Before starting the clock</strong>
+              <span>
+                Have {plan.preparedIngredients.join(', ')} ready on your counter. Their base prep
+                time sits outside this live countdown.
+              </span>
+            </div>
+          )}
+        </section>
 
         {/* Live Synchronized Master Clock Console (Deep Volta Forest Command Deck) */}
         <section className="live-clock-deck" aria-label="Live synchronized multi-dish kitchen clock">
           <div className="live-clock-top">
-            <div>
-              <div className="meta-line" style={{ color: 'var(--text-on-forest-muted)' }}>
-                Master kitchen countdown · Start cooking at{' '}
-                <strong style={{ color: '#f6f6f2' }}>
-                  {formatClockFromOffset(serveHour, serveMinute, -plan.totalLeadMinutes)}
-                </strong>{' '}
-                for{' '}
-                <strong style={{ color: '#f6f6f2' }}>
-                  {formatClockFromOffset(serveHour, serveMinute, 0)}
-                </strong>{' '}
-                service
+            <div className="live-clock-headline">
+              <div className="live-clock-caption tabular">
+                Start cooking at{' '}
+                <strong>{formatClockFromOffset(serveHour, serveMinute, -plan.totalLeadMinutes)}</strong>{' '}
+                · Serve hot at{' '}
+                <strong>{formatClockFromOffset(serveHour, serveMinute, 0)}</strong>
               </div>
               <div className="live-clock-readout tabular">
                 {remainingSeconds === 0 ? 'SERVE HOT' : `T-${formatTimerSeconds(remainingSeconds)}`}
               </div>
               {plan.minutesSavedByKits > 0 && (
-                <div style={{ fontSize: 'var(--text-sm)', color: '#45b37c', fontWeight: 600, marginTop: '0.2rem' }}>
-                  Va Dunu Box Kits cut {formatMinutesReadable(plan.minutesSavedByKits)} off your total kitchen lead time
+                <div className="live-clock-savings">
+                  Va Dunu Box Kits cut {formatMinutesReadable(plan.minutesSavedByKits)} off your kitchen lead time
                 </div>
               )}
             </div>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', alignItems: 'center' }}>
+            <div className="live-clock-actions">
               <button
                 type="button"
                 className="btn-primary"
@@ -506,13 +559,18 @@ export function DinnerClockView({
                 }}
               >
                 {clockRunning ? <Pause size={16} /> : <Play size={16} />}
-                {clockRunning ? 'Pause dinner clock' : remainingSeconds > 0 && remainingSeconds < totalClockSeconds ? 'Resume clock' : speedMultiplier === 1 ? 'Start live dinner clock' : 'Start rehearsal'}
+                {clockRunning
+                  ? 'Pause clock'
+                  : remainingSeconds > 0 && remainingSeconds < totalClockSeconds
+                    ? 'Resume clock'
+                    : speedMultiplier === 1
+                      ? 'Start live dinner clock'
+                      : 'Start rehearsal'}
               </button>
 
               <button
                 type="button"
-                className="btn-secondary"
-                style={{ borderColor: 'var(--border-on-forest)', color: 'var(--text-on-forest)' }}
+                className="btn-secondary clock-deck-secondary-btn"
                 onClick={resetClock}
               >
                 <RotateCcw size={15} /> Reset
@@ -520,61 +578,53 @@ export function DinnerClockView({
 
               <button
                 type="button"
-                className="btn-secondary"
-                style={{
-                  borderColor: 'var(--border-on-forest)',
-                  color: voiceAnnouncements ? '#ffffff' : 'var(--text-on-forest)',
-                  backgroundColor: voiceAnnouncements ? 'var(--bg-forest-elevated)' : 'transparent',
-                }}
+                className={`btn-secondary clock-deck-secondary-btn ${voiceAnnouncements ? 'is-on' : ''}`}
                 onClick={() => setVoiceAnnouncements((v) => !v)}
               >
                 <Volume2 size={15} />
                 {voiceAnnouncements ? 'Voice cues on' : 'Voice cues'}
               </button>
 
-              <div className="segmented-control" style={{ borderColor: 'var(--border-on-forest)', backgroundColor: 'rgba(246, 246, 242, 0.08)' }}>
+              <div className="clock-speed-group" role="group" aria-label="Clock rehearsal speed">
                 {([1, 30, 120] as const).map((spd) => (
                   <button
                     key={spd}
                     type="button"
-                    className={`segmented-option ${speedMultiplier === spd ? 'active' : ''}`}
-                    style={{
-                      color: speedMultiplier === spd ? '#ffffff' : 'var(--text-on-forest-muted)',
-                      backgroundColor: speedMultiplier === spd ? 'var(--accent)' : 'transparent',
-                      borderRightColor: 'var(--border-on-forest)',
-                      padding: '0.45rem 0.65rem',
-                    }}
+                    className={`clock-speed-btn ${speedMultiplier === spd ? 'is-active' : ''}`}
                     onClick={() => clock.setSpeed(spd)}
-                    title={spd === 1 ? 'Real-time kitchen clock' : `Fast-forward simulation (${spd}x)`}
+                    title={spd === 1 ? 'Real-time kitchen clock' : `Fast-forward rehearsal (${spd}x)`}
                   >
-                    {spd === 1 ? 'Live · 1×' : `Rehearse · ${spd}×`}
+                    {spd === 1 ? 'Live 1×' : `${spd}×`}
                   </button>
                 ))}
               </div>
             </div>
           </div>
 
-          {/* Synchronized Horizontal Multi-Track Gantt Timeline */}
+          {/* Spacious Synchronized Horizontal Multi-Track Gantt Timeline */}
           <div className="gantt-shell">
             <div className="gantt-axis tabular">
-              <span>{formatClockFromOffset(serveHour, serveMinute, -plan.totalLeadMinutes)} (Start)</span>
+              <span>{formatClockFromOffset(serveHour, serveMinute, -plan.totalLeadMinutes)} · Start</span>
               <span>
-                {formatClockFromOffset(serveHour, serveMinute, -Math.round(plan.totalLeadMinutes / 2))}
+                {formatClockFromOffset(serveHour, serveMinute, -Math.round(plan.totalLeadMinutes * 0.5))}
               </span>
-              <span style={{ color: '#f39a82', fontWeight: 700 }}>
-                {formatClockFromOffset(serveHour, serveMinute, 0)} (Serve hot)
+              <span className="gantt-axis-serve">
+                {formatClockFromOffset(serveHour, serveMinute, 0)} · Serve hot
               </span>
             </div>
 
             <div className="gantt-tracks">
               {plan.dishes.map((entry, laneIdx) => {
                 const lanePhases = plan.phases.filter((p) => p.recipeId === entry.recipe.id);
-                const color = LANE_COLORS[laneIdx % LANE_COLORS.length];
+                const lane = LANE_TOKENS[laneIdx % LANE_TOKENS.length];
                 return (
                   <div key={entry.recipe.id} className="gantt-row">
                     <div className="gantt-row-label">
-                      <span style={{ fontWeight: 600, color: '#f6f6f2' }}>{entry.recipe.title}</span>
-                      <span className="tabular" style={{ fontSize: '0.8125rem', color: 'var(--text-on-forest-muted)' }}>
+                      <span className="gantt-row-title">
+                        <span className="clock-lane-dot" style={{ backgroundColor: lane.bg }} aria-hidden="true" />
+                        {entry.recipe.title}
+                      </span>
+                      <span className="tabular gantt-row-meta">
                         {entry.mode === 'kit' ? 'Box kit' : 'Scratch'} · {entry.effectiveMinutes} min
                       </span>
                     </div>
@@ -593,22 +643,22 @@ export function DinnerClockView({
                           currentMinutesBeforeServe > phase.startBeforeServe &&
                           currentMinutesBeforeServe - phase.startBeforeServe <= 5;
                         const isDone = currentMinutesBeforeServe <= phase.endBeforeServe;
-                        const isSelected = selectedPhase?.id === phase.id;
+                        const isSelected = inspectedPhase?.id === phase.id;
 
                         return (
                           <button
                             key={`${plan.totalLeadMinutes}-${phase.id}`}
                             type="button"
-                            className={`gantt-phase-bar ${isActive ? 'is-active' : ''} ${isUpcoming ? 'is-upcoming' : ''} ${isSelected ? 'is-selected' : ''}`}
+                            className={`gantt-phase-bar ${isActive ? 'is-active' : ''} ${isUpcoming ? 'is-upcoming' : ''} ${isSelected ? 'is-selected' : ''} ${isDone ? 'is-done' : ''}`}
                             style={{
                               left: `${leftPct}%`,
                               width: `${widthPct}%`,
-                              backgroundColor: isDone ? 'rgba(246, 246, 242, 0.16)' : color,
-                              opacity: isDone ? 0.55 : isActive ? 1 : isUpcoming ? 0.94 : 0.78,
+                              backgroundColor: isDone ? undefined : lane.bg,
+                              color: isDone ? undefined : lane.ink,
                               animationDelay: `${laneIdx * 55 + pIdx * 35}ms`,
                             }}
-                            onClick={() => setSelectedPhaseId(phase.id)}
-                            title={`${formatClockFromOffset(serveHour, serveMinute, -phase.startBeforeServe)}–${formatClockFromOffset(serveHour, serveMinute, -phase.endBeforeServe)} · ${phase.recipeTitle}: ${phase.stepTitle} (${phase.durationMinutes} min)`}
+                            onClick={() => setInspectedPhaseId(phase.id)}
+                            title={`${formatClockFromOffset(serveHour, serveMinute, -phase.startBeforeServe)} to ${formatClockFromOffset(serveHour, serveMinute, -phase.endBeforeServe)} · ${phase.recipeTitle}: ${phase.stepTitle} (${phase.durationMinutes} min)`}
                           >
                             <span className="gantt-bar-text">{phase.stepTitle}</span>
                           </button>
@@ -621,10 +671,8 @@ export function DinnerClockView({
             </div>
 
             {/* Interactive Scrub Bar */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '0.75rem' }}>
-              <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)', whiteSpace: 'nowrap' }}>
-                Scrub timeline
-              </span>
+            <div className="gantt-scrub-row">
+              <span className="gantt-scrub-label">Scrub timeline</span>
               <input
                 type="range"
                 aria-label="Scrub synchronized dinner timeline"
@@ -637,39 +685,161 @@ export function DinnerClockView({
                   announcedIdsRef.current.clear();
                   clock.seek(totalClockSeconds - elapsed);
                 }}
-                style={{ width: '100%', accentColor: 'var(--accent)' }}
+                className="gantt-scrub-slider"
               />
             </div>
+          </div>
 
-            {/* Compact Numbered Chronological Step List (ensures narrow Gantt blocks are always readable on mobile & desktop) */}
-            <div className="gantt-step-ledger" aria-label="Full chronological dinner steps">
-              <div className="gantt-step-ledger-head">
-                <span>Chronological step guide ({plan.phases.length} blocks)</span>
-                <span>Tap any step to inspect</span>
+          {/* Unified 60/40 Focus Split: Live Stage OR Step Inspector on Left, Calm Run-of-Show Timeline on Right */}
+          <div className="clock-focus-split">
+            <div className="clock-stage-panel">
+              {inspectedPhase ? (
+                <>
+                  <div className="clock-stage-head">
+                    <h3 className="clock-stage-heading">
+                      Inspecting step · {inspectedPhase.recipeTitle}
+                    </h3>
+                    <button
+                      type="button"
+                      className="clock-back-live-btn"
+                      onClick={() => setInspectedPhaseId(null)}
+                    >
+                      <ArrowLeft size={14} /> Back to live
+                    </button>
+                  </div>
+                  <div className="active-burner-card clock-stage-card">
+                    <div className="clock-stage-meta-row">
+                      <span className="clock-stage-window tabular">
+                        {formatClockFromOffset(serveHour, serveMinute, -inspectedPhase.startBeforeServe)} to{' '}
+                        {formatClockFromOffset(serveHour, serveMinute, -inspectedPhase.endBeforeServe)}
+                      </span>
+                      <span className="clock-stage-dur tabular">
+                        {inspectedPhase.durationMinutes} min block
+                      </span>
+                    </div>
+                    <div className="clock-stage-step-title">{inspectedPhase.stepTitle}</div>
+                    <p className="clock-stage-instruction">{inspectedPhase.instruction}</p>
+                    {inspectedPhase.checkpoint && (
+                      <div className="clock-stage-checkpoint">
+                        <strong>Sensory cue:</strong> {inspectedPhase.checkpoint}
+                      </div>
+                    )}
+                    {inspectedPhase.timerMinutes && (
+                      <button
+                        type="button"
+                        className="btn-secondary clock-deck-secondary-btn"
+                        style={{ marginTop: '0.85rem', height: '36px' }}
+                        onClick={() =>
+                          onStartTimer(
+                            inspectedPhase.stepTitle,
+                            inspectedPhase.recipeTitle,
+                            inspectedPhase.timerMinutes!
+                          )
+                        }
+                      >
+                        <Timer size={14} /> Start {inspectedPhase.timerMinutes}m timer
+                      </button>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="clock-stage-head">
+                    <h3 className="clock-stage-heading">
+                      Active right now ({activePhases.length}{' '}
+                      {activePhases.length === 1 ? 'burner' : 'burners'})
+                    </h3>
+                  </div>
+
+                  {activePhases.length === 0 ? (
+                    <div className="active-burner-card clock-stage-card">
+                      <p className="clock-stage-instruction" style={{ margin: 0 }}>
+                        {remainingSeconds === 0
+                          ? 'Service window reached. Plate hot dishes with black and green shito.'
+                          : 'Press Start live dinner clock or tap any timeline block to inspect a step.'}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="clock-stage-list">
+                      {activePhases.map((phase) => {
+                        const lane = LANE_TOKENS[phase.laneIndex % LANE_TOKENS.length];
+                        return (
+                          <div key={phase.id} className="active-burner-card clock-stage-card">
+                            <div className="clock-stage-meta-row">
+                              <span className="clock-stage-dish">
+                                <span
+                                  className="clock-lane-dot"
+                                  style={{ backgroundColor: lane.bg }}
+                                  aria-hidden="true"
+                                />
+                                {phase.recipeTitle}
+                              </span>
+                              <span className="clock-stage-dur tabular">
+                                {phase.durationMinutes} min block
+                              </span>
+                            </div>
+                            <div className="clock-stage-step-title">{phase.stepTitle}</div>
+                            <p className="clock-stage-instruction">{phase.instruction}</p>
+                            {phase.checkpoint && (
+                              <div className="clock-stage-checkpoint">
+                                <strong>Sensory cue:</strong> {phase.checkpoint}
+                              </div>
+                            )}
+                            {phase.timerMinutes && (
+                              <button
+                                type="button"
+                                className="btn-secondary clock-deck-secondary-btn"
+                                style={{ marginTop: '0.85rem', height: '36px' }}
+                                onClick={() =>
+                                  onStartTimer(phase.stepTitle, phase.recipeTitle, phase.timerMinutes!)
+                                }
+                              >
+                                <Timer size={14} /> Start {phase.timerMinutes}m timer
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            <div className="clock-run-of-show" aria-label="Chronological dinner run of show">
+              <div className="clock-stage-head">
+                <h3 className="clock-stage-heading">Run of show ({plan.phases.length} steps)</h3>
+                <span className="clock-ros-hint">Tap to inspect</span>
               </div>
-              <ol className="gantt-step-list">
-                {plan.phases.map((phase, idx) => {
-                  const color = LANE_COLORS[phase.laneIndex % LANE_COLORS.length];
+
+              <ol className="clock-ros-list">
+                {plan.phases.map((phase) => {
+                  const lane = LANE_TOKENS[phase.laneIndex % LANE_TOKENS.length];
                   const isActive =
                     currentMinutesBeforeServe <= phase.startBeforeServe + 0.01 &&
                     currentMinutesBeforeServe > phase.endBeforeServe;
                   const isDone = currentMinutesBeforeServe <= phase.endBeforeServe;
-                  const isSelected = selectedPhase?.id === phase.id;
+                  const isSelected = inspectedPhase?.id === phase.id;
                   const startClock = formatClockFromOffset(serveHour, serveMinute, -phase.startBeforeServe);
+
                   return (
-                    <li key={`legend-${phase.id}`}>
+                    <li key={`ros-${phase.id}`} className="clock-ros-li">
                       <button
                         type="button"
-                        className={`gantt-step-item ${isActive ? 'is-active' : ''} ${isSelected ? 'is-selected' : ''} ${isDone ? 'is-done' : ''}`}
-                        onClick={() => setSelectedPhaseId(phase.id)}
+                        className={`clock-ros-row ${isActive ? 'is-active' : ''} ${isSelected ? 'is-selected' : ''} ${isDone ? 'is-done' : ''}`}
+                        onClick={() => setInspectedPhaseId(phase.id)}
                       >
-                        <span className="gantt-step-num tabular">{idx + 1}</span>
-                        <span className="gantt-step-dot" style={{ backgroundColor: color }} aria-hidden="true" />
-                        <span className="gantt-step-clock tabular">{startClock}</span>
-                        <span className="gantt-step-copy">
-                          <strong>{phase.recipeTitle}</strong> · {phase.stepTitle}
+                        <span className="clock-ros-time tabular">{startClock}</span>
+                        <span
+                          className="clock-lane-dot"
+                          style={{ backgroundColor: lane.bg }}
+                          aria-hidden="true"
+                        />
+                        <span className="clock-ros-copy">
+                          <strong>{phase.recipeTitle}</strong>
+                          <span>{phase.stepTitle}</span>
                         </span>
-                        <span className="gantt-step-dur tabular">{phase.durationMinutes} min</span>
+                        <span className="clock-ros-dur tabular">{phase.durationMinutes}m</span>
                       </button>
                     </li>
                   );
@@ -677,143 +847,24 @@ export function DinnerClockView({
               </ol>
             </div>
           </div>
-
-          {/* Active Parallel Burners + Selected Phase Detail */}
-          <div className="orchestrator-live-grid">
-            <div>
-              <h3 className="subheading" style={{ color: '#f6f6f2', marginBottom: '0.75rem' }}>
-                Active right now ({activePhases.length} {activePhases.length === 1 ? 'pot' : 'pots'} in motion)
-              </h3>
-              {activePhases.length === 0 ? (
-                <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-                  {remainingSeconds === 0
-                    ? 'Service window reached. Plate hot dishes with black and green shito.'
-                    : 'Press Start live dinner clock or scrub the timeline to step through parallel tasks.'}
-                </p>
-              ) : (
-                <div style={{ display: 'grid', gap: '0.65rem' }}>
-                  {activePhases.map((phase) => (
-                    <div key={phase.id} className="active-burner-card">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'baseline' }}>
-                        <strong style={{ color: '#f6f6f2' }}>
-                          {phase.recipeTitle}: {phase.stepTitle}
-                        </strong>
-                        <span className="tabular" style={{ fontSize: 'var(--text-sm)', color: '#f39a82', fontWeight: 600 }}>
-                          {phase.durationMinutes} min block
-                        </span>
-                      </div>
-                      <p style={{ margin: '0.35rem 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-                        {phase.instruction}
-                      </p>
-                      {phase.timerMinutes && (
-                        <button
-                          type="button"
-                          className="btn-secondary"
-                          style={{
-                            marginTop: '0.65rem',
-                            height: '32px',
-                            borderColor: 'var(--border-on-forest)',
-                            color: '#f6f6f2',
-                          }}
-                          onClick={() =>
-                            onStartTimer(phase.stepTitle, phase.recipeTitle, phase.timerMinutes!)
-                          }
-                        >
-                          <Timer size={14} /> Start {phase.timerMinutes}m timer
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div>
-              <h3 className="subheading" style={{ color: '#f6f6f2', marginBottom: '0.75rem' }}>
-                {selectedPhase ? `Inspecting: ${selectedPhase.recipeTitle}` : 'Upcoming handoffs'}
-              </h3>
-              {selectedPhase && (
-                <div className="active-burner-card" style={{ marginBottom: '0.85rem' }}>
-                  <div className="tabular" style={{ fontSize: 'var(--text-sm)', color: '#45b37c', fontWeight: 600 }}>
-                    {formatClockFromOffset(serveHour, serveMinute, -selectedPhase.startBeforeServe)} to{' '}
-                    {formatClockFromOffset(serveHour, serveMinute, -selectedPhase.endBeforeServe)}
-                  </div>
-                  <div style={{ fontWeight: 700, color: '#f6f6f2', marginTop: '0.25rem' }}>
-                    {selectedPhase.stepTitle}
-                  </div>
-                  <p style={{ margin: '0.35rem 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-                    {selectedPhase.instruction}
-                  </p>
-                  {selectedPhase.checkpoint && (
-                    <div style={{ marginTop: '0.55rem', paddingLeft: '0.75rem', borderLeft: '2px solid #45b37c', fontSize: 'var(--text-sm)', color: '#f6f6f2' }}>
-                      Checkpoint: {selectedPhase.checkpoint}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {upNextPhases.length > 0 && (
-                <div style={{ display: 'grid', gap: '0.35rem' }}>
-                  <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)', fontWeight: 600 }}>
-                    Up next on the clock
-                  </div>
-                  {upNextPhases.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => setSelectedPhaseId(p.id)}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        gap: '0.75rem',
-                        border: 0,
-                        borderBottom: '1px solid var(--border-on-forest)',
-                        background: 'transparent',
-                        padding: '0.45rem 0',
-                        textAlign: 'left',
-                        color: 'var(--text-on-forest)',
-                        fontSize: 'var(--text-sm)',
-                      }}
-                    >
-                      <span>
-                        <strong>{p.recipeTitle}</strong> · {p.stepTitle}
-                      </span>
-                      <span className="tabular" style={{ color: '#f39a82' }}>
-                        {formatClockFromOffset(serveHour, serveMinute, -p.startBeforeServe)}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
         </section>
 
-        {/* Bottom Split: Consolidated Box Kit Bundle + Unified Deduplicated Grocery Manifest */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-            gap: '2.5rem',
-            marginTop: '3rem',
-          }}
-        >
-          <section>
-            <h2 className="section-heading" style={{ fontSize: '1.65rem' }}>
-              Box kits powering this table
-            </h2>
-            <p className="meta-line" style={{ marginTop: '0.35rem' }}>
+        {/* Bottom Split: Warm Paper Box Kits Panel + Store-Ready Combined Grocery Manifest */}
+        <div className="clock-bottom-split">
+          <section className="clock-paper-panel">
+            <h2 className="clock-section-title">Box kits powering this table</h2>
+            <p className="clock-section-sub">
               Shipped from our {hub.name} hub ({hub.leadTimeLabel}).
             </p>
 
             {bundleProducts.length === 0 ? (
-              <p className="prose-muted" style={{ marginTop: '1rem' }}>
-                All dishes are currently set to From Scratch mode. Switch Jollof, Waakye, Banku,
-                Chichinga, or Red Red to Box Kit above to compress prep time automatically.
+              <p className="prose-muted" style={{ marginTop: '1rem', marginBottom: 0 }}>
+                All dishes are currently set to From Scratch mode. Switch any kit-ready dish above
+                to Box Kit to compress prep time automatically.
               </p>
             ) : (
               <>
-                <ul className="ingredient-list">
+                <ul className="ingredient-list" style={{ marginTop: '1rem' }}>
                   {bundleProducts.map((product) => (
                     <li key={product.id} className="ingredient-row">
                       <div className="ingredient-main">
@@ -844,14 +895,14 @@ export function DinnerClockView({
                             {product.name}
                           </span>
                         )}
-                        <span className="product-price">{formatHubPrice(product.priceUsd, hub)}</span>
+                        <span className="product-price tabular">{formatHubPrice(product.priceUsd, hub)}</span>
                       </div>
                       <span className="meta-line">{product.timeSavedLabel || product.servingsOrSize}</span>
                     </li>
                   ))}
                 </ul>
 
-                <div style={{ marginTop: '1.25rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div className="clock-bundle-footer">
                   <div className="tabular" style={{ fontWeight: 700, fontSize: '1.1rem' }}>
                     Bundle total: {formatHubPrice(bundleTotalUsd, hub)}
                   </div>
@@ -864,66 +915,53 @@ export function DinnerClockView({
             )}
           </section>
 
-          <section>
-            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
+          <section className="clock-paper-panel">
+            <div className="clock-grocery-head">
               <div>
-                <h2 className="section-heading" style={{ fontSize: '1.65rem' }}>
-                  Combined grocery list ({guests} guests)
+                <h2 className="clock-section-title">
+                  Store-ready grocery list ({guests} guests)
                 </h2>
-                <p className="meta-line" style={{ marginTop: '0.35rem', marginBottom: 0 }}>
-                  Shared ingredients automatically combined across {selections.length} dishes (
-                  {hub.defaultUnit === 'metric' ? 'metric' : 'U.S.'} measures
+                <p className="clock-section-sub">
+                  Combined across {selections.length} dishes and converted to real store pack sizes
                   {plan.mergedLinesCount > 0
                     ? ` · ${plan.mergedLinesCount} shared ${plan.mergedLinesCount === 1 ? 'item' : 'items'} totaled`
-                    : ''}).
+                    : ''}.
                 </p>
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>
+              <div className="clock-grocery-actions">
                 <button
                   type="button"
                   className="btn-primary"
                   style={{ height: '40px', fontSize: 'var(--text-sm)' }}
-                  onClick={() =>
-                    onOrderGroceries({
-                      mode: 'shopping_list',
-                      title: `Va Dunu Dinner Table (${selections.length} dishes · ${guests} guests)`,
-                      servings: guests,
-                      cookTimeMinutes: plan.totalLeadMinutes,
-                      defaultKitProductId: plan.recommendedKitProductIds[0],
-                      items: plan.consolidatedIngredients.map((ing) => ({
-                        name: ing.name,
-                        quantity: 1,
-                        unit: 'each',
-                        displayAmount: ing.amountSummary,
-                        marketSection: ing.marketSection,
-                        sourceLabel: ing.sourceDishes.join(' + '),
-                      })),
-                    })
-                  }
+                  onClick={handleOpenGrocerModal}
                 >
                   <Truck size={15} />
-                  Order via {getProvidersForHub(hub.id)[0].name}
+                  Order via {primaryGrocer.name}
                 </button>
-                <button type="button" className="btn-secondary" onClick={handleExportMergedMarket}>
+                <button type="button" className="btn-secondary" style={{ height: '40px' }} onClick={handleExportMergedMarket}>
                   {marketExported ? <Check size={15} /> : <Clock size={15} />}
-                  {marketExported ? 'Sent to fresh list' : 'Save to fresh list'}
+                  {marketExported ? 'Saved to list' : 'Save to fresh list'}
                 </button>
               </div>
             </div>
 
-            <ul className="ingredient-list" style={{ maxHeight: '380px', overflowY: 'auto', paddingRight: '0.35rem' }}>
-              {plan.consolidatedIngredients.map((ing) => (
-                <li key={`${ing.marketSection}-${ing.name}`} className="ingredient-row">
-                  <div className="ingredient-main">
-                    <span style={{ fontWeight: ing.mergedAcrossDishes ? 600 : 500 }}>
-                      {ing.name}
+            <ul className="clock-manifest-list">
+              {buyableManifestItems.map((ing) => (
+                <li key={`${ing.marketSection}-${ing.name}`} className="clock-manifest-row">
+                  <div className="clock-manifest-main">
+                    <div className="clock-manifest-title-col">
+                      <span className="clock-manifest-name">
+                        {ing.retailPack.retailName}
+                      </span>
+                      <span className="clock-manifest-sub">
+                        Recipe needs {ing.amountSummary} · {ing.sourceDishes.join(', ')}
+                        {ing.retailPack.pantryStatus === 'pantry_staple' ? ' · Pantry staple' : ''}
+                      </span>
+                    </div>
+                    <span className="clock-manifest-pack tabular">
+                      {ing.retailPack.retailSummary}
                     </span>
-                    <span className="ingredient-qty">{ing.amountSummary}</span>
                   </div>
-                  <span className="meta-line">
-                    {ing.marketSection} · {ing.sourceDishes.join(', ')}
-                    {ing.mergedAcrossDishes && ing.breakdownNote ? ` · Summed (${ing.breakdownNote})` : ''}
-                  </span>
                 </li>
               ))}
             </ul>

@@ -471,6 +471,16 @@ export async function handleApiRequest(req, res, options = {}) {
         ? `${INSTACART_API_BASE}/idp/v1/products/recipe`
         : `${INSTACART_API_BASE}/idp/v1/products/products_link`;
 
+      const formatLineDisplay = (ing) => {
+        if (ing.displayText && String(ing.displayText).trim()) {
+          return String(ing.displayText).trim();
+        }
+        const amt = String(ing.displayAmount || '').trim();
+        const nm = String(ing.name || '').trim();
+        if (amt && nm && amt.toLowerCase().includes(nm.toLowerCase())) return amt;
+        return `${amt} ${nm}`.trim();
+      };
+
       const idpPayload = isRecipeMode
         ? {
             title,
@@ -484,7 +494,7 @@ export async function handleApiRequest(req, res, options = {}) {
                 : ['Follow step-by-step timers inside Va Dunu.'],
             ingredients: ingredients.map((ing) => ({
               name: String(ing.name || '').trim(),
-              display_text: `${ing.displayAmount || ''} ${ing.name || ''}`.trim(),
+              display_text: formatLineDisplay(ing),
               measurements: [
                 {
                   quantity: Number(ing.quantity) > 0 ? Number(ing.quantity) : 1,
@@ -502,7 +512,7 @@ export async function handleApiRequest(req, res, options = {}) {
             link_type: 'shopping_list',
             line_items: ingredients.map((ing) => ({
               name: String(ing.name || '').trim(),
-              display_text: `${ing.displayAmount || ''} ${ing.name || ''}`.trim(),
+              display_text: formatLineDisplay(ing),
               quantity: Number(ing.quantity) > 0 ? Number(ing.quantity) : 1,
               unit: String(ing.idpUnit || 'each'),
             })),
