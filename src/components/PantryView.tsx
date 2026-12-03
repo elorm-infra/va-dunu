@@ -1,17 +1,13 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, ExternalLink, Flame, Info, Search, ShieldCheck } from 'lucide-react';
-import { PANTRY_INGREDIENTS, TECHNIQUE_GUIDES } from '../data/pantryAndTechniques';
-import {
-  KITCHEN_EQUIPMENT,
-  resolveEquipmentAffiliateUrl,
-  type EquipmentMonetizationPath,
-} from '../data/principles';
+import { Search } from 'lucide-react';
+import { PANTRY_INGREDIENTS } from '../data/pantryAndTechniques';
+import { PantryEquipment } from './PantryEquipment';
+import { PantryTechniques } from './PantryTechniques';
 import { RECIPE_BY_ID } from '../data/recipes';
 import type { PantryIngredient } from '../types/cookbook';
 import './PantryView.css';
 
 interface PantryViewProps {
-  onSelectRecipe: (id: string) => void;
   onOpenForgeShop?: (forgeSku?: string) => void;
 }
 
@@ -28,14 +24,9 @@ const PANTRY_CATEGORIES: ('All' | PantryIngredient['category'])[] = [
 
 const PANTRY_SHORTCUTS = ['Prekese', 'Zomi', 'Kontomire'] as const;
 
-const AMAZON_ASSOCIATE_TAG =
-  (import.meta as unknown as { env?: Record<string, string | undefined> }).env
-    ?.VITE_AMAZON_AFFILIATE_TAG || 'vadunu-20';
-
-export function PantryView({ onSelectRecipe, onOpenForgeShop }: PantryViewProps) {
+export function PantryView({ onOpenForgeShop }: PantryViewProps) {
   const [section, setSection] = useState<'encyclopedia' | 'techniques' | 'equipment'>('encyclopedia');
   const [category, setCategory] = useState<'All' | PantryIngredient['category']>('All');
-  const [equipmentFilter, setEquipmentFilter] = useState<'all' | EquipmentMonetizationPath>('all');
   const [query, setQuery] = useState('');
 
   const filteredIngredients = useMemo(() => {
@@ -56,32 +47,16 @@ export function PantryView({ onSelectRecipe, onOpenForgeShop }: PantryViewProps)
     return q ? matches.sort((a, b) => Number(directMatch(b)) - Number(directMatch(a))) : matches;
   }, [category, query]);
 
-  const ownBrandCount = useMemo(
-    () => KITCHEN_EQUIPMENT.filter((e) => e.monetization === 'own-brand').length,
-    []
-  );
-  const affiliateCount = useMemo(
-    () => KITCHEN_EQUIPMENT.filter((e) => e.monetization === 'affiliate').length,
-    []
-  );
-  const filteredEquipment = useMemo(
-    () =>
-      equipmentFilter === 'all'
-        ? KITCHEN_EQUIPMENT
-        : KITCHEN_EQUIPMENT.filter((e) => e.monetization === equipmentFilter),
-    [equipmentFilter]
-  );
-
   return (
     <main className="page-top-offset pantry-page">
       <div className="container pantry-container">
-        <header className="pantry-masthead">
-          <div className="pantry-title">
-            <p className="pantry-kicker">The kitchen field guide</p>
-            <h1>Ghanaian Pantry</h1>
-            <p>What to look for, what to swap, and how to cook with it.</p>
-          </div>
-          {section === 'encyclopedia' && (
+        {section === 'encyclopedia' && (
+          <header className="pantry-masthead">
+            <div className="pantry-title">
+              <p className="pantry-kicker">The kitchen field guide</p>
+              <h1>Ghanaian Pantry</h1>
+              <p>What to look for, what to swap, and how to cook with it.</p>
+            </div>
             <div className="pantry-lookup">
               <label htmlFor="pantry-search">Search pantry ingredients</label>
               <div className="pantry-search">
@@ -106,8 +81,8 @@ export function PantryView({ onSelectRecipe, onOpenForgeShop }: PantryViewProps)
                 ))}
               </div>
             </div>
-          )}
-        </header>
+          </header>
+        )}
 
         <div className="tab-strip pantry-sections" role="group" aria-label="Kitchen handbook sections">
           <button
@@ -218,200 +193,9 @@ export function PantryView({ onSelectRecipe, onOpenForgeShop }: PantryViewProps)
           </>
         )}
 
-        {section === 'techniques' && (
-          <div className="recipe-index">
-            {TECHNIQUE_GUIDES.map((tech) => (
-              <article
-                key={tech.id}
-                style={{
-                  paddingBlock: '1.5rem',
-                  borderBottom: '1px solid var(--border-subtle)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.65rem',
-                }}
-              >
-                <div className="recipe-row-head">
-                  <h2 className="subheading" style={{ fontSize: '1.15rem' }}>
-                    {tech.title}
-                  </h2>
-                  <span className="recipe-row-id">{tech.category}</span>
-                </div>
-                <p className="prose-muted" style={{ margin: 0 }}>
-                  {tech.summary}
-                </p>
-                <ol style={{ margin: '0.25rem 0', paddingLeft: '1.25rem', display: 'grid', gap: '0.4rem' }}>
-                  {tech.steps.map((st) => (
-                    <li key={st} className="prose">
-                      {st}
-                    </li>
-                  ))}
-                </ol>
-                <div className="step-checkpoint" style={{ marginTop: '0.25rem' }}>
-                  <strong>Sensory readiness:</strong> {tech.sensoryCue}
-                </div>
-                <div className="meta-line">
-                  <strong>Avoid:</strong> {tech.commonMistake}
-                </div>
-                <div className="meta-line">
-                  Practice in:{' '}
-                  {tech.relatedRecipeIds.map((rId, idx) => {
-                    const r = RECIPE_BY_ID[rId];
-                    if (!r) return null;
-                    return (
-                      <span key={rId}>
-                        {idx > 0 ? ', ' : ''}
-                        <button
-                          type="button"
-                          onClick={() => onSelectRecipe(r.id)}
-                          style={{
-                            border: 0,
-                            background: 'transparent',
-                            padding: 0,
-                            color: 'var(--accent)',
-                            textDecoration: 'underline',
-                            fontSize: 'var(--text-sm)',
-                          }}
-                        >
-                          {r.title}
-                        </button>
-                      </span>
-                    );
-                  })}
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
+        {section === 'techniques' && <PantryTechniques />}
 
-        {section === 'equipment' && (
-          <section aria-label="Recommended kitchen equipment and affiliate disclosure" style={{ display: 'grid', gap: '1.5rem' }}>
-            {/* Unavoidable FTC 16 CFR Part 255 Plain-English Disclosure Banner */}
-            <aside className="ftc-disclosure-banner" role="note" aria-label="Affiliate and own-brand disclosure">
-              <Info size={18} style={{ flexShrink: 0, marginTop: '2px', color: 'var(--accent)' }} />
-              <div style={{ display: 'grid', gap: '0.25rem' }}>
-                <strong style={{ fontSize: 'var(--text-sm)', color: 'var(--text-primary)' }}>
-                  About our equipment links
-                </strong>
-                <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-muted)', lineHeight: 1.55 }}>
-                  Forge equipment is shown as concept previews and isn’t available to buy. Retailer links go to third-party sites, with their own prices and terms. We may earn a commission on links marked “Paid link.”
-                </p>
-              </div>
-            </aside>
-
-            {/* Hybrid Split Filter */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
-              <div className="segmented-control" role="group" aria-label="Filter equipment by source">
-                <button
-                  type="button"
-                  className={`segmented-option ${equipmentFilter === 'all' ? 'active' : ''}`}
-                  onClick={() => setEquipmentFilter('all')}
-                >
-                  All gear ({KITCHEN_EQUIPMENT.length})
-                </button>
-                <button
-                  type="button"
-                  className={`segmented-option ${equipmentFilter === 'own-brand' ? 'active' : ''}`}
-                  onClick={() => setEquipmentFilter('own-brand')}
-                >
-                  Va Dunu Forge ({ownBrandCount})
-                </button>
-                <button
-                  type="button"
-                  className={`segmented-option ${equipmentFilter === 'affiliate' ? 'active' : ''}`}
-                  onClick={() => setEquipmentFilter('affiliate')}
-                >
-                  Partner appliances &amp; tools ({affiliateCount})
-                </button>
-              </div>
-              <span className="meta-line">
-                Forge concepts are not for sale · Third-party links marked <strong>Paid link</strong>
-              </span>
-            </div>
-
-            {/* Hybrid Equipment Cards */}
-            <div className="equipment-grid">
-              {filteredEquipment.map((eq) => {
-                const isOwnBrand = eq.monetization === 'own-brand';
-                return (
-                  <article
-                    key={eq.id}
-                    className={`equipment-card ${isOwnBrand ? 'is-own-brand' : 'is-affiliate'}`}
-                  >
-                    <div className="equipment-card-head">
-                      <span className={`equipment-path-pill ${isOwnBrand ? 'own' : 'partner'}`}>
-                        {isOwnBrand ? (
-                          <>
-                            <Flame size={12} /> Va Dunu Own Brand
-                          </>
-                        ) : (
-                          <>
-                            <ShieldCheck size={12} /> Curated Partner Gear
-                          </>
-                        )}
-                      </span>
-                      <span className="tabular equipment-price-tag">{eq.priceRangeLabel}</span>
-                    </div>
-
-                    <div>
-                      <div className="meta-line" style={{ fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 600 }}>
-                        {eq.slot}
-                      </div>
-                      <h2 className="subheading" style={{ fontSize: '1.2rem', marginTop: '0.2rem', marginBottom: '0.35rem' }}>
-                        {eq.recommendedProduct}
-                      </h2>
-                      <p className="prose-muted" style={{ margin: 0, fontSize: 'var(--text-sm)' }}>
-                        {eq.purpose}
-                      </p>
-                    </div>
-
-                    <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-primary)', lineHeight: 1.5, borderLeft: '2px solid var(--border-strong)', paddingLeft: '0.75rem' }}>
-                      {eq.whyItEarnsItsPlace}
-                    </p>
-
-                    <div className="equipment-card-actions">
-                      {isOwnBrand ? (
-                        <button
-                          type="button"
-                          className="btn-primary"
-                          onClick={() => {
-                            if (onOpenForgeShop) {
-                              onOpenForgeShop(eq.forgeSku);
-                            } else {
-                              window.location.hash = eq.forgeSku ? `#/shop/${eq.forgeSku}` : '#/shop';
-                            }
-                          }}
-                        >
-                          View Forge concept <ArrowRight size={15} />
-                        </button>
-                      ) : (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', width: '100%' }}>
-                          {(eq.affiliateOffers || []).map((offer, idx) => (
-                            <div key={offer.retailer} className="affiliate-cta-row">
-                              <a
-                                href={resolveEquipmentAffiliateUrl(offer.url, AMAZON_ASSOCIATE_TAG)}
-                                target="_blank"
-                                rel="sponsored noopener noreferrer"
-                                className={idx === 0 ? 'btn-secondary' : 'affiliate-secondary-link'}
-                                style={idx === 0 ? { flex: '1 1 auto' } : undefined}
-                              >
-                                <span>{offer.label}</span>
-                                <ExternalLink size={14} />
-                              </a>
-                              <span className="paid-link-tag" title={`${offer.programNote} · ${offer.commissionNote}`}>
-                                Paid link
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </section>
-        )}
+        {section === 'equipment' && <PantryEquipment onOpenForgeShop={onOpenForgeShop} />}
       </div>
     </main>
   );

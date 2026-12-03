@@ -1,0 +1,114 @@
+import { useId, useRef, useState } from 'react';
+import { ArrowUpRight, Search } from 'lucide-react';
+import { TECHNIQUE_GUIDES } from '../data/pantryAndTechniques';
+import { RECIPE_BY_ID } from '../data/recipes';
+import type { TechniqueGuide } from '../types/cookbook';
+import './PantryTechniques.css';
+
+const categories = [
+  'All techniques',
+  'Aromatics & Stew',
+  'Starches & Frying',
+  'Heat & Fire',
+  'Hosting & Safety',
+] as const satisfies readonly ('All techniques' | TechniqueGuide['category'])[];
+
+function searchWords(text: string) {
+  return text.normalize('NFKD').replace(/\p{Mark}/gu, '').toLowerCase().split(/[^\p{Letter}\p{Number}]+/u).filter(Boolean);
+}
+
+function TechniqueCard({ guide }: { guide: TechniqueGuide }) {
+  const headingId = useId();
+
+  return (
+    <article className="pantry-technique" aria-labelledby={headingId}>
+      <div className="pantry-technique-title">
+        <p className="pantry-techniques-kicker">{guide.category}</p>
+        <h2 id={headingId}>{guide.title}</h2>
+        <p className="pantry-technique-description">{guide.summary}</p>
+      </div>
+
+      <div className="pantry-technique-cue">
+        <p className="pantry-techniques-kicker">{guide.category === 'Hosting & Safety' ? 'What it looks like' : 'What to look for'}</p>
+        <p>{guide.sensoryCue}</p>
+      </div>
+
+      <details className="pantry-technique-steps">
+        <summary>How to do it <span>{guide.steps.length} steps</span></summary>
+        <ol>
+          {guide.steps.map((step) => <li key={step}>{step}</li>)}
+        </ol>
+        <p className="pantry-technique-mistake"><strong>Common mistake</strong> {guide.commonMistake}</p>
+        {guide.relatedRecipeIds.length > 0 && (
+          <div className="pantry-technique-recipes">
+            <p className="pantry-techniques-kicker">Try it in a recipe</p>
+            <ul>
+              {guide.relatedRecipeIds.map((id) => {
+                const recipe = RECIPE_BY_ID[id];
+                if (!recipe) return null;
+                return <li key={id}><a href={`#/recipe/${encodeURIComponent(id)}`}>{recipe.title} <ArrowUpRight size={15} aria-hidden="true" /></a></li>;
+              })}
+            </ul>
+          </div>
+        )}
+      </details>
+    </article>
+  );
+}
+
+export function PantryTechniques() {
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<(typeof categories)[number]>('All techniques');
+  const inputId = useId();
+  const headingId = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const words = searchWords(query);
+
+  const guides = TECHNIQUE_GUIDES.filter((guide) => {
+    if (category !== 'All techniques' && guide.category !== category) return false;
+    if (!words.length) return true;
+    const haystack = searchWords([
+      guide.title, guide.category, guide.summary, guide.sensoryCue, guide.commonMistake, ...guide.steps,
+      ...guide.relatedRecipeIds.map((id) => RECIPE_BY_ID[id]?.title ?? ''),
+    ].join(' ')).join(' ');
+    return words.every((word) => haystack.includes(word));
+  });
+
+  return (
+    <section className="pantry-techniques" aria-labelledby={headingId}>
+      <header className="pantry-techniques-head">
+        <div>
+          <p className="pantry-techniques-kicker">At the stove</p>
+          <h1 id={headingId}>Kitchen techniques</h1>
+          <p>Learn what to look, listen, and smell for as you cook.</p>
+        </div>
+        <div className="pantry-techniques-search">
+          <label htmlFor={inputId}>Find a technique</label>
+          <div>
+            <Search size={19} aria-hidden="true" />
+            <input id={inputId} ref={input} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Try tomato paste or jollof" />
+          </div>
+        </div>
+      </header>
+
+      <div className="pantry-techniques-filters" role="group" aria-label="Filter techniques by category">
+        {categories.map((value) => (
+          <button type="button" key={value} aria-pressed={category === value} onClick={() => setCategory(value)}>{value}</button>
+        ))}
+      </div>
+
+      <p className="pantry-techniques-count" role="status">
+        {guides.length} {guides.length === 1 ? 'technique' : 'techniques'}
+      </p>
+      {guides.length ? (
+        <div className="pantry-technique-list">{guides.map((guide) => <TechniqueCard key={guide.id} guide={guide} />)}</div>
+      ) : (
+        <div className="pantry-techniques-empty">
+          <h2>No techniques match</h2>
+          <p>Try a dish, ingredient, or shorter search.</p>
+          <button type="button" className="btn-secondary" onClick={() => { setQuery(''); setCategory('All techniques'); input.current?.focus(); }}>Clear search and filters</button>
+        </div>
+      )}
+    </section>
+  );
+}

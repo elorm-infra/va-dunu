@@ -1,0 +1,208 @@
+.pantry-equipment {
+  display: grid;
+  gap: clamp(var(--space-xxl), 5vw, 4rem);
+}
+
+.gear-lead,
+.gear-forge {
+  padding: clamp(var(--space-xl), 4vw, 3.5rem);
+  border-radius: var(--radius-lg);
+  background: var(--bg-forest);
+  color: var(--text-on-forest);
+}
+
+.gear-lead {
+  border-block-start: 3px solid var(--accent-on-forest);
+}
+
+.pantry-equipment :is(h1, h2, h3, p) {
+  margin: 0;
+}
+
+.pantry-equipment h1 {
+  margin-block: var(--space-sm) var(--space-md);
+  font: 750 clamp(2.1rem, 5.5vw, 4.6rem) / 1 var(--font-display);
+  letter-spacing: -0.035em;
+}
+
+.pantry-equipment h2 {
+  font: 740 var(--text-heading) / 1.08 var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+.pantry-equipment h3 {
+  font: 700 clamp(1.25rem, 2.4vw, 1.7rem) / 1.15 var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+.pantry-equipment .gear-kicker {
+  color: var(--brand-clay);
+  font-size: var(--text-sm);
+  font-weight: 750;
+  letter-spacing: 0.065em;
+}
+
+.pantry-equipment .gear-lead .gear-kicker,
+.gear-lead > p:last-child,
+.gear-forge .gear-section-head p,
+.gear-forge .gear-kicker {
+  color: var(--text-on-forest-muted);
+}
+
+.gear-section-head {
+  display: grid;
+  gap: var(--space-sm);
+  margin-block-end: var(--space-lg);
+}
+
+.gear-section-head > p:not(.gear-kicker) {
+  max-inline-size: 68ch;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.gear-forge .gear-section-head > p:not(.gear-kicker) {
+  color: var(--text-on-forest-muted);
+}
+
+.gear-toolbar,
+.gear-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.gear-toolbar {
+  justify-content: space-between;
+  margin-block-end: var(--space-lg);
+}
+
+.gear-filters button {
+  min-block-size: var(--min-tap-height);
+  padding: var(--space-xs) var(--space-md);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-paper);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.gear-filters button:hover {
+  background: var(--bg-interactive);
+}
+
+.gear-filters button[aria-pressed='true'] {
+  background: var(--bg-forest);
+  color: var(--text-on-forest);
+}
+
+.gear-count {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.gear-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-lg);
+}
+
+.gear-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-inline-size: 0;
+  padding: var(--space-xl);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-paper);
+}
+
+.gear-card-copy {
+  display: grid;
+  gap: var(--space-sm);
+  flex: 1;
+  align-content: start;
+  margin-block-end: var(--space-sm);
+}
+
+.gear-card-copy > p:last-child {
+  color: var(--text-muted);
+}
+
+.gear-retailer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-xs) var(--space-sm);
+  min-block-size: var(--min-tap-height);
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-sm);
+  background: var(--surface-tinted);
+  color: var(--text-primary);
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.gear-retailer:hover {
+  background: var(--bg-interactive);
+  text-decoration: underline;
+}
+
+.gear-link-note {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.gear-alternatives summary {
+  min-block-size: var(--min-tap-height);
+  align-content: center;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.gear-forge-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-xl);
+}
+
+.gear-forge-item {
+  display: grid;
+  align-content: start;
+  gap: var(--space-xs);
+  padding-block: var(--space-lg);
+  border-block-start: 1px solid var(--border-on-forest);
+}
+
+.gear-forge-item a {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--space-sm);
+  min-block-size: var(--min-tap-height);
+  color: var(--text-on-forest);
+  text-underline-offset: 0.2em;
+}
+
+.gear-forge-item a:focus-visible {
+  outline-color: var(--accent-on-forest);
+}
+
+@media (max-width: 900px) {
+  .gear-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
+  .gear-grid, .gear-forge-list { grid-template-columns: minmax(0, 1fr); }
+  .pantry-equipment { gap: var(--space-xl); }
+  .gear-card, .gear-lead { padding: var(--space-lg); }
+  .gear-filters button { padding-inline: var(--space-sm); }
+}

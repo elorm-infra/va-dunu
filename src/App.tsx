@@ -580,7 +580,7 @@ export function App() {
       )}
 
       {section === 'pantry' && (
-        <PantryView onSelectRecipe={openRecipe} onOpenForgeShop={openForgeInShop} />
+        <PantryView onOpenForgeShop={openForgeInShop} />
       )}
 
       {section === 'not-found' && (

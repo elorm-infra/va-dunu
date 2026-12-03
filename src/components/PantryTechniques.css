@@ -1,0 +1,221 @@
+.pantry-techniques {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.pantry-techniques-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 21rem);
+  align-items: end;
+  gap: var(--space-lg) var(--space-section);
+  padding-block: var(--space-sm) var(--space-lg);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.pantry-techniques-head h1,
+.pantry-techniques-head p,
+.pantry-technique h2,
+.pantry-technique p,
+.pantry-techniques-empty h2 {
+  margin: 0;
+}
+
+.pantry-techniques-head h1 {
+  margin-block: var(--space-xs) var(--space-sm);
+  font: 750 var(--text-heading) / 1.08 var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+.pantry-techniques-head > div > p:last-child,
+.pantry-technique-description {
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.pantry-techniques-kicker {
+  font-size: var(--text-sm);
+  font-weight: 750;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.pantry-techniques-search {
+  display: grid;
+  gap: var(--space-xs);
+  min-inline-size: 0;
+}
+
+.pantry-techniques-search label {
+  font-size: var(--text-sm);
+  font-weight: 750;
+}
+
+.pantry-techniques-search > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-block-size: var(--min-tap-height);
+  padding-inline: var(--space-md);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+}
+
+.pantry-techniques-search > div:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pantry-techniques-search svg { flex: none; }
+
+.pantry-techniques-search input {
+  min-inline-size: 0;
+  inline-size: 100%;
+  min-block-size: var(--min-tap-height);
+  border: 0;
+  outline: none;
+  font: inherit;
+  color: var(--text-primary);
+  background: transparent;
+}
+
+.pantry-techniques-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.pantry-techniques-filters button {
+  min-block-size: var(--min-tap-height);
+  padding: var(--space-xs) var(--space-md);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.pantry-techniques-filters button:hover {
+  background: var(--bg-interactive);
+}
+
+.pantry-techniques-filters button[aria-pressed='true'] {
+  border-color: var(--text-primary);
+  background: var(--text-primary);
+  color: var(--bg-page);
+  font-weight: 750;
+}
+
+.pantry-techniques-count {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.pantry-technique-list {
+  display: grid;
+  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-lg);
+}
+
+.pantry-technique,
+.pantry-techniques-empty {
+  min-inline-size: 0;
+  padding: clamp(var(--space-lg), 3vw, var(--space-xl));
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-paper);
+}
+
+.pantry-technique {
+  display: grid;
+  gap: var(--space-lg);
+}
+
+.pantry-technique h2 {
+  margin-block: var(--space-xs);
+  font: 700 clamp(1.25rem, 2.25vw, 1.75rem) / 1.12 var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+.pantry-technique-cue {
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-md) var(--space-lg);
+  border-inline-start: 3px solid var(--state-fresh);
+  border-radius: var(--radius-sm);
+  background: var(--surface-tinted);
+  line-height: 1.5;
+}
+
+.pantry-technique-cue .pantry-techniques-kicker {
+  color: var(--state-fresh);
+}
+
+.pantry-technique-steps {
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+.pantry-technique-steps summary {
+  align-content: center;
+  min-block-size: var(--min-tap-height);
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.pantry-technique-steps summary span {
+  margin-inline-start: var(--space-sm);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.pantry-technique-steps ol {
+  display: grid;
+  gap: var(--space-sm);
+  margin-block: 0 var(--space-lg);
+  padding-inline-start: 1.4em;
+  line-height: 1.5;
+}
+
+.pantry-technique-mistake {
+  padding-block: var(--space-sm);
+  line-height: 1.5;
+}
+
+.pantry-technique-mistake strong {
+  display: block;
+  color: var(--brand-clay);
+}
+
+.pantry-technique-recipes ul {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pantry-technique-recipes a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-block-size: var(--min-tap-height);
+  color: var(--text-primary);
+  text-underline-offset: 0.2em;
+}
+
+.pantry-technique-recipes svg { flex: none; }
+
+@media (max-width: 700px) {
+  .pantry-techniques-head,
+  .pantry-technique-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
