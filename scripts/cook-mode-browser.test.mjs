@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 
 test('390px guided cook: step first, keyboard modal, rescue, checklist, timer and completion', async () => {
   const origin = new URL(process.env.VA_DUNU_COOK_TEST_ORIGIN || 'http://127.0.0.1:4181/');
@@ -104,12 +105,15 @@ test('390px guided cook: step first, keyboard modal, rescue, checklist, timer an
     assert(timerBox && timerBox.width >= 44 && timerBox.height >= 44);
     assert.notEqual(await background(timer), await background(next), 'timer and primary navigation use distinct fills');
     await timer.click();
-    // The countdown uses wall-clock intervals, not animation frames.
-    await page.waitForFunction((time) => {
-      const remaining = document.querySelector('svg[aria-label="Step countdown timer"] text')?.textContent;
-      const seconds = (value) => value.split(':').reduce((sum, part) => 60 * sum + Number(part), 0);
-      return remaining && seconds(remaining) > 0 && seconds(remaining) < seconds(time);
-    }, originalTime, { polling: 100, timeout: 7000 });
+    // Read the actual dialog text from the test runner; page-script polling can
+    // itself be throttled in headless Chromium while the countdown still advances.
+    const seconds = (value) => value.split(':').reduce((sum, part) => 60 * sum + Number(part), 0);
+    let observed = originalTime;
+    for (let attempt = 0; attempt < 35 && seconds(observed) >= seconds(originalTime); attempt++) {
+      await delay(200);
+      observed = await countdown.textContent();
+    }
+    assert(seconds(observed) > 0 && seconds(observed) < seconds(originalTime), 'visible countdown advances');
     await dialog.getByRole('button', { name: 'Pause timer', exact: true }).click();
     const paused = await countdown.textContent();
     await dialog.getByRole('button', { name: 'Resume timer', exact: true }).waitFor();
