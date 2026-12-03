@@ -77,6 +77,30 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       assert.equal(await focused(swap), true);
 
       const grocery = page.getByRole('button', { name: 'Build grocery list', exact: true }).first();
+      await swap.click();
+      // Native dialog.close() restores focus synchronously, then queues the
+      // close event. Move focus before that event can reach the React handler.
+      const nextControlKeptFocus = await grocery.evaluate(async (button, id) => {
+        const dialog = document.getElementById(id);
+        const closed = new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+        dialog.querySelector('button').click();
+        button.focus();
+        await closed;
+        return document.activeElement === button;
+      }, await swap.getAttribute('aria-controls'));
+      assert.equal(nextControlKeptFocus, true, 'late substitution close must not steal the next control’s focus');
+      await swap.click();
+      const fallbackRestored = await swap.evaluate(async (button, id) => {
+        const dialog = document.getElementById(id);
+        const closed = new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+        dialog.querySelector('button').click();
+        button.blur();
+        await closed;
+        return document.activeElement === button;
+      }, await swap.getAttribute('aria-controls'));
+      assert.equal(fallbackRestored, true, 'closing with no active control returns focus to substitutions');
+
+
       await grocery.focus();
       await page.keyboard.press('Enter');
       const shopping = page.getByRole('dialog', { name: 'Grocery shopping list' });

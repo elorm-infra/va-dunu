@@ -37,7 +37,16 @@ export function PrekeseSubstitutions() {
         className="prekese-swap-dialog"
         aria-labelledby={headingId}
         aria-describedby={guideId}
-        onClose={() => triggerRef.current?.focus({ preventScroll: true })}
+        onClose={(event) => {
+          const dialog = event.currentTarget;
+          const doc = dialog.ownerDocument;
+          const active = doc.activeElement;
+          // Native close restores focus synchronously. The queued close event
+          // is only a fallback if no other control or dialog has taken focus.
+          if (doc.querySelector('dialog[open]')) return;
+          if (active && active !== doc.body && active !== doc.documentElement && !dialog.contains(active)) return;
+          triggerRef.current?.focus({ preventScroll: true });
+        }}
         onKeyDown={(event) => {
           if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
             event.preventDefault();
