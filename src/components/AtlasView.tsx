@@ -27,6 +27,7 @@ import type {
 } from '../types/cookbook';
 import { formatMinutesReadable, makePhraseClipId, speakPronunciation } from '../utils/formatters';
 import { prefersReducedMotion } from '../utils/motion';
+import { AtlasVoltaLead } from './AtlasVoltaLead';
 
 interface AtlasViewProps {
   onSelectRecipe: (id: string) => void;
@@ -239,6 +240,7 @@ function FlavorPentagonRadar({
 }
 
 export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
+  const mapHeading = useRef<HTMLHeadingElement>(null);
   const [selectedRegion, setSelectedRegion] = useState<GhanaRegionId>('volta-ewe');
   const [mapLens, setMapLens] = useState<MapLens>('regions');
   const [flavorAxis, setFlavorAxis] = useState<FlavorAxisKey>('umami');
@@ -334,21 +336,20 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
           <h1 className="section-heading" style={{ fontSize: 'clamp(2.25rem, 4.4vw, 3.6rem)' }}>
             Culinary atlas of Ghana
           </h1>
-          <p className="section-intro">
-            From Tamale’s smoky savannah fires and Kumasi’s prekese rainforest to Kpando’s clay
-            asanka kilns, Accra’s Prime Meridian chop bars, and diaspora kitchens worldwide. Switch
-            map lenses to trace ingredients, compare 5-axis flavor fingerprints, and hear the
-            languages of the table.
-          </p>
         </header>
 
-        {/* Primary Interactive Atlas Stage */}
+        <AtlasVoltaLead geometry={REGION_GEOMETRY} onSelectRecipe={onSelectRecipe} onExploreMap={() => {
+          mapHeading.current?.focus({ preventScroll: true });
+          mapHeading.current?.scrollIntoView({ block: 'start' });
+        }} />
+
+        <h2 ref={mapHeading} tabIndex={-1} className="section-heading atlas-map-heading">Explore Ghana’s culinary regions</h2>
         <section className="atlas-stage-grid" aria-label="Interactive culinary map and regional dossier">
           {/* LEFT: Museum-Grade Dark Botanical Cartography Plate */}
           <div className="atlas-map-plate">
             {/* Map Lens Switcher */}
             <div className="atlas-plate-toolbar">
-              <div className="atlas-lens-strip" role="tablist" aria-label="Map cartography lens">
+              <div className="atlas-lens-strip" role="group" aria-label="Map cartography lens">
                 {(
                   [
                     { id: 'regions', label: 'Regions', icon: MapPin },
@@ -360,8 +361,7 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                   <button
                     key={id}
                     type="button"
-                    role="tab"
-                    aria-selected={mapLens === id}
+                    aria-pressed={mapLens === id}
                     className={`atlas-lens-btn ${mapLens === id ? 'active' : ''}`}
                     onClick={() => setMapLens(id)}
                   >
@@ -863,13 +863,12 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
           {/* RIGHT: Editorial Regional Field Dossier */}
           <div className="atlas-dossier">
             {/* Region Quick Switcher */}
-            <div className="segmented-control" role="tablist" aria-label="Regions quick switch">
+            <div className="segmented-control" role="group" aria-label="Regions quick switch">
               {GHANA_REGIONS.map((r) => (
                 <button
                   key={r.id}
                   type="button"
-                  role="tab"
-                  aria-selected={selectedRegion === r.id}
+                  aria-pressed={selectedRegion === r.id}
                   className={`segmented-option ${selectedRegion === r.id ? 'active' : ''}`}
                   onClick={() => setSelectedRegion(r.id)}
                 >
