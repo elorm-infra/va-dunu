@@ -15,6 +15,7 @@ function fixture(path=':memory:'){
   const db=new DatabaseSync(path);
   initializeHostingRepository(db);
   db.exec("INSERT INTO hosting_businesses VALUES ('business-a','Washington DC',100,1,1),('business-b','Washington DC',100,0,1),('business-unverified','Washington DC',100,1,0); INSERT INTO hosting_memberships VALUES ('business-a','cook-a',1),('business-b','cook-b',1)");
+  db.exec("INSERT INTO hosting_profiles VALUES ('business-a','Fixture A',1),('business-b','Fixture B',1)");
   return {db,api:createHostingService(db,boundary)};
 }
 const deny=(promise,code)=>assert.rejects(promise,{name:'HostingRuleError',code});

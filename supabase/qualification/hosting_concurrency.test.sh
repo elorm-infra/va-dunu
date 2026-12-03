@@ -2,10 +2,12 @@
 set -euo pipefail
 # Only for the disposable CI database.
 [[ "${PGDATABASE:-}" == "va_dunu_qualification" ]] || { echo "Refusing non-qualification DB"; exit 1; }
+# Keep this fixture out of the later Washington DC directory assertions.
 psql -X -v ON_ERROR_STOP=1 <<'SQL'
-INSERT INTO hosting_private.businesses VALUES ('race-business','Washington DC',100,true,true);
+INSERT INTO hosting_private.businesses VALUES ('race-business','Concurrency Fixture City',100,true,true);
+INSERT INTO hosting_private.profiles VALUES ('race-business','Race Fixture',true);
 INSERT INTO hosting_private.requests(id,host_id,business_id,city,guests,event_date,service,status,version)
-VALUES ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','11111111-1111-4111-8111-111111111111','race-business','Washington DC',12,'2027-01-10','dropoff','submitted',1);
+VALUES ('cccccccc-cccc-4ccc-8ccc-cccccccccccc','11111111-1111-4111-8111-111111111111','race-business','Concurrency Fixture City',12,'2027-01-10','dropoff','submitted',1);
 SQL
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT

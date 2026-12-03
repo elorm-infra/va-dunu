@@ -48,6 +48,7 @@ test('isolated HTTP adapter runs host-to-cook quote acceptance, with disabled an
   try{
     initializeHostingRepository(db);
     db.prepare('INSERT INTO hosting_businesses VALUES (?,?,?,?,?)').run('business-a','Washington DC',100,1,1);
+    db.prepare('INSERT INTO hosting_profiles VALUES (?,?,?)').run('business-a','Fixture A',1);
     db.prepare('INSERT INTO hosting_memberships VALUES (?,?,?)').run('business-a',cook,1);
     const verify=createSupabaseIdentityVerifier({...config,fetchImpl:async(_url,options)=>{
       const id={'Bearer aaa.host.ccc':host,'Bearer aaa.cook.ccc':cook,'Bearer aaa.other.ccc':stranger}[options.headers.Authorization];

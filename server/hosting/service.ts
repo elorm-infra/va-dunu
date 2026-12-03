@@ -124,6 +124,9 @@ export function createHostingService(db: DatabaseSync, boundary: HostingBoundary
   function business(id: string): Business | undefined {
     return db.prepare('SELECT * FROM hosting_businesses WHERE id = ?').get(id) as Business | undefined;
   }
+  function published(id:string):boolean {
+    return Boolean(db.prepare('SELECT 1 FROM hosting_profiles WHERE business_id=? AND published=1').get(id));
+  }
   function member(id: string, who: string): boolean {
     return Boolean(db.prepare('SELECT 1 FROM hosting_memberships m JOIN hosting_businesses b ON b.id=m.business_id WHERE m.business_id=? AND m.subject=? AND m.active=1 AND b.verified=1').get(id, who));
   }
@@ -164,6 +167,19 @@ export function createHostingService(db: DatabaseSync, boundary: HostingBoundary
         return r;
       });
     },
+    async editProfessional(token:string,expectedVersion:unknown,raw:unknown):Promise<ProfessionalApplication>{
+      const who=await subject(token),version=int(expectedVersion,0,2147483646),input=applicationInput(raw);
+      return atomic(()=>{
+        const row=db.prepare('SELECT payload FROM hosting_applications WHERE applicant=?').get(who) as {payload:string}|undefined;
+        requireRule(row,'FORBIDDEN','Application unavailable.');
+        const current=JSON.parse(row.payload) as ProfessionalApplication;
+        requireRule(current.version===version,'STALE','Application changed; refresh.');
+        requireRule(current.status==='submitted','TRANSITION','Applications can only be edited while awaiting review.');
+        const next={...current,...input,version:version+1};
+        db.prepare('UPDATE hosting_applications SET payload=?,fingerprint=? WHERE applicant=?').run(JSON.stringify(next),digest(input),who);
+        return next;
+      });
+    },
     async discover(token:string,input:unknown):Promise<HostingPage<HostingBusinessCard>>{
       await subject(token);
       const {city,guests,service,cursor}=directoryInput(input);
@@ -190,7 +206,7 @@ export function createHostingService(db: DatabaseSync, boundary: HostingBoundary
       const key = str(idempotencyKey,128), fingerprint = digest(['create',cookId,city,guests,eventDate,service]);
       return atomic(() => {
         const b = business(cookId);
-        requireRule(b?.verified === 1 && b.city.toLowerCase() === city.toLowerCase() && b.capacity >= guests && (service !== 'livefire' || b.livefire === 1), 'FORBIDDEN', 'Business unavailable for this request.');
+        requireRule(b?.verified === 1 && published(cookId) && b.city.toLowerCase() === city.toLowerCase() && b.capacity >= guests && (service !== 'livefire' || b.livefire === 1), 'FORBIDDEN', 'Business unavailable for this request.');
         const existing = replay(who,key,fingerprint);
         if (existing) return existing;
         const r = createHostingRequest({id:newId(),hostId:who,cookId,city,guests,eventDate,service},{role:'host',id:who});
@@ -228,7 +244,7 @@ export function createHostingService(db: DatabaseSync, boundary: HostingBoundary
         requireRule(isCook ? current.status !== 'draft' && member(current.cookId,who) : current.hostId === who, 'FORBIDDEN', 'Request unavailable.');
         if (type === 'submit' || type === 'quote' || type === 'accept') {
           const b=business(current.cookId);
-          requireRule(b?.verified === 1 && b.capacity >= current.guests && b.city.toLowerCase() === current.city.toLowerCase() && (current.service !== 'livefire' || b.livefire === 1),'FORBIDDEN','Business unavailable.');
+          requireRule(b?.verified === 1 && (type!=='submit'||published(current.cookId)) && b.capacity >= current.guests && b.city.toLowerCase() === current.city.toLowerCase() && (current.service !== 'livefire' || b.livefire === 1),'FORBIDDEN','Business unavailable.');
         }
         const existing = replay(who,key,fingerprint,id);
         if (existing) return existing;
