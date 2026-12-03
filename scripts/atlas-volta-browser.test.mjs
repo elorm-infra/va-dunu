@@ -10,7 +10,7 @@ const origin = 'http://127.0.0.1:4192';
 const atlas = origin + '/#/atlas';
 const clip = '/audio/pronunciations/phrase-woezor-va-du-nu.mp3';
 
-test('Atlas offers a first-screen Volta recipe, welcome and keyboard map', { timeout: 60000 }, async () => {
+test('Atlas keeps shared Ghana geography across all food stories, offline', { timeout: 60000 }, async () => {
   const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4192', '--strictPort'], { stdio: 'ignore' });
   let browser;
   try {
@@ -83,11 +83,41 @@ test('Atlas offers a first-screen Volta recipe, welcome and keyboard map', { tim
       assert.equal(await accraPin.getAttribute('aria-pressed'), 'true');
       assert(await accraPin.evaluate(pin => pin === document.activeElement), 'pin keeps focus after changing stories');
       assert.equal(await findRegion.inputValue(), 'GH07');
-      await context.setOffline(false);
+      const sourcePaths = await boundaryMap.locator('path[data-region-code]').evaluateAll(paths => paths.map(path => path.getAttribute('d')));
+      const assertSameMap = async () => {
+        assert.deepEqual(await boundaryMap.locator('path[data-region-code]').evaluateAll(paths => paths.map(path => path.getAttribute('d'))), sourcePaths);
+        assert.equal(await boundaryMap.getByRole('link', { name: /Ghana Statistical Service/ }).count(), 1);
+        assert.equal(await page.locator('svg.atlas-svg').count(), 0, 'no older sketch is rendered');
+      };
       await page.getByRole('button', { name: 'Spice Trails', exact: true }).press('Enter');
-      assert(await page.getByText(/Illustrated food stories · not an administrative map/).isVisible());
-      await page.getByRole('button', { name: 'Regions', exact: true }).press('Enter');
-      await boundaryMap.waitFor();
+      const trails = page.getByRole('region', { name: 'From harvest to pot' });
+      await trails.getByRole('combobox', { name: 'Choose an ingredient trail' }).selectOption('trail-dawadawa');
+      await trails.getByText('Tamale & Bolgatanga', { exact: true }).waitFor();
+      await trails.getByText(/not measured routes/).waitFor();
+      assert.equal(await findRegion.inputValue(), 'GH08');
+      await assertSameMap();
+
+      await page.getByRole('button', { name: 'Flavor Notes', exact: true }).press('Enter');
+      await page.getByText(/not a measurement or a flavor boundary/).waitFor();
+      assert.equal(await page.getByText(/Choropleth|Flavor fingerprint/).count(), 0);
+      await assertSameMap();
+
+      await page.getByRole('button', { name: 'Festivals', exact: true }).press('Enter');
+      await page.getByText(/not an event listing or a mapped venue/).waitFor();
+      await boundaryMap.getByRole('button', { name: 'Open Ho food story' }).press('Enter');
+      assert.equal(await findRegion.inputValue(), 'GH14');
+      await assertSameMap();
+
+      await page.getByRole('button', { name: 'Diaspora Bridge', exact: true }).press('Enter');
+      const diaspora = page.getByRole('region', { name: 'Ghanaian tables abroad' });
+      assert.equal(await diaspora.getByRole('listitem').count(), 5);
+      await diaspora.getByText(/not delivery areas or routes/).waitFor();
+      assert.equal(await findRegion.inputValue(), '');
+      await assertSameMap();
+      await page.getByRole('button', { name: 'Back to Ghana', exact: true }).press('Enter');
+      assert.equal(await findRegion.inputValue(), 'GH14');
+      await assertSameMap();
+      await context.setOffline(false);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
       if (process.env.ATLAS_SCREENSHOT_DIR && width !== 320) {
         await boundaryMap.screenshot({ path: `${process.env.ATLAS_SCREENSHOT_DIR}/atlas-boundaries-${width}.png` });

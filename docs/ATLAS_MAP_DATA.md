@@ -23,4 +23,4 @@ ATLAS_D3_GEO=/tmp/va-atlas-tooling/node_modules/d3-geo/src/index.js \
   node scripts/generate-atlas-geography.mjs gha_admin1-simplified.geojson gha_admincapitals.geojson src/data/ghanaAtlasGeography.ts
 ```
 
-Changes to the geography: shared-boundary simplification, fitted Mercator projection, SVG coordinates rounded to 0.1 units, display-name normalization, and selection of five existing city points. The trails, flavor, and festival lenses remain separately labeled editorial diagrams.
+Changes to the geography: shared-boundary simplification, fitted Mercator projection, SVG coordinates rounded to 0.1 units, display-name normalization, and selection of five existing city points. Every Atlas view shares the same administrative outlines and city story pins. Spice Trails, Flavor Notes, Festivals, and the Diaspora Bridge present editorial context beside the map: they do not draw routes, boundaries for flavors, festival sites, or delivery areas.
