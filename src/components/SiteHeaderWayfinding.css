@@ -1,0 +1,52 @@
+.header-wayfinding-panel {
+  gap: 0.35rem;
+  max-height: calc(100dvh - 72px);
+  overflow-y: auto;
+}
+
+.header-wayfinding-panel .nav-link {
+  min-height: 44px;
+  text-align: left;
+  padding-block: 0.55rem;
+  font-size: var(--text-body);
+}
+
+.header-wayfinding-panel .header-mobile-search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.header-mobile-hub {
+  display: none;
+}
+
+@media (max-width: 1040px) {
+  .site-header .header-actions .icon-control:not(.desktop-only-control),
+  .site-header .header-actions .hub-select {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .site-header .header-actions .header-main-hub {
+    display: none;
+  }
+
+  .header-mobile-hub {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    min-height: 44px;
+    padding-inline: 0.65rem;
+    font-size: var(--text-body);
+  }
+
+  .header-mobile-hub .hub-select {
+    min-height: 44px;
+    max-width: 120px;
+    background-position: calc(100% - 10px) center, calc(100% - 5px) center;
+  }
+}

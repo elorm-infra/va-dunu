@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useId, useLayoutEffect, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { Copy, Minus, Pause, Play, Plus, RotateCcw, Trash2, Truck, X } from 'lucide-react';
 import type {
   CartItem,
@@ -10,6 +11,8 @@ import type {
 import { formatTimerSeconds } from '../utils/formatters';
 import { freshListToGroceryLines } from '../data/freshList';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
+import { useModalFocus } from '../utils/useModalFocus';
+import './ShoppingDialogs.css';
 
 interface KitchenDockProps {
   hub: GlobalHub;
@@ -59,8 +62,32 @@ export function KitchenDock({
   onClearAllMarket,
   onOrderGroceries,
 }: KitchenDockProps) {
+  const { dialogRef, closeButtonRef, onKeyDown } = useModalFocus(drawerOpen, onCloseDrawer);
+  const panelPrefix = useId();
+  const cartTabId = `${panelPrefix}-cart-tab`;
+  const listTabId = `${panelPrefix}-list-tab`;
+  const cartPanelId = `${panelPrefix}-cart-panel`;
+  const listPanelId = `${panelPrefix}-list-panel`;
+  // If an action removes the control holding focus (for example, Clear all),
+  // keep the next keyboard step inside the drawer instead of on the page.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog?.open && !dialog.contains(document.activeElement)) {
+      closeButtonRef.current?.focus({ preventScroll: true });
+    }
+  }, [cartItems, marketItems, activeDrawerTab, dialogRef, closeButtonRef]);
+
   const tab = activeDrawerTab;
   const setTab = onChangeDrawerTab;
+  const onDrawerTabKeys = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? 'cart'
+      : event.key === 'End' ? 'market'
+      : tab === 'cart' ? 'market' : 'cart';
+    setTab(next);
+    document.getElementById(next === 'cart' ? cartTabId : listTabId)?.focus();
+  };
   const [copyStatus, setCopyStatus] = useState('');
   const [showCopyFallback, setShowCopyFallback] = useState(false);
   const marketListText = () => {
@@ -156,23 +183,25 @@ export function KitchenDock({
       )}
 
       {drawerOpen && (
-        <div
-          className="drawer-backdrop"
-          role="dialog"
-          aria-modal="true"
+        <dialog
+          ref={dialogRef}
+          className="drawer-backdrop va-dunu-shopping-dialog"
           aria-label="Preview bag and fresh grocery list"
+          onKeyDown={onKeyDown}
+          onCancel={(event) => { event.preventDefault(); onCloseDrawer(); }}
           onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              onCloseDrawer();
-            }
+            if (e.target === e.currentTarget) onCloseDrawer();
           }}
         >
           <div className="drawer-panel">
             <div className="drawer-head">
-              <div className="segmented-control" role="tablist">
+              <div className="segmented-control" role="tablist" aria-label="Shopping lists" onKeyDown={onDrawerTabKeys}>
                 <button
                   type="button"
                   role="tab"
+                  id={cartTabId}
+                  aria-controls={cartPanelId}
+                  tabIndex={tab === 'cart' ? 0 : -1}
                   aria-selected={tab === 'cart'}
                   className={`segmented-option ${tab === 'cart' ? 'active' : ''}`}
                   onClick={() => setTab('cart')}
@@ -182,6 +211,9 @@ export function KitchenDock({
                 <button
                   type="button"
                   role="tab"
+                  id={listTabId}
+                  aria-controls={listPanelId}
+                  tabIndex={tab === 'market' ? 0 : -1}
                   aria-selected={tab === 'market'}
                   className={`segmented-option ${tab === 'market' ? 'active' : ''}`}
                   onClick={() => setTab('market')}
@@ -192,17 +224,15 @@ export function KitchenDock({
               <button
                 type="button"
                 className="icon-control"
-                onClick={() => {
-                      onCloseDrawer();
-                }}
+                ref={closeButtonRef}
+                onClick={onCloseDrawer}
                 aria-label="Close drawer"
               >
                 <X size={18} />
               </button>
             </div>
 
-            {tab === 'cart' ? (
-              <>
+            <div id={cartPanelId} className="va-dunu-fresh-panel" role="tabpanel" aria-labelledby={cartTabId} hidden={tab !== 'cart'}>
                 <div className="drawer-scroll">
                   <div className="meta-line" style={{ marginBottom: '1rem' }}>
                     Saved on this device. Checkout is not open.
@@ -265,9 +295,8 @@ export function KitchenDock({
                   )}
                 </div>
 
-              </>
-            ) : (
-              <>
+            </div>
+            <div id={listPanelId} className="va-dunu-fresh-panel" role="tabpanel" aria-labelledby={listTabId} hidden={tab !== 'market'}>
                 {marketItems.length > 0 && (
                   <div
                     style={{
@@ -331,7 +360,7 @@ export function KitchenDock({
                                   opacity: item.checked ? 0.45 : 1,
                                 }}
                               >
-                                <label style={{ display: 'flex', gap: '0.65rem', cursor: 'pointer', flex: 1 }}>
+                                <label className="fresh-list-item-check" style={{ display: 'flex', gap: '0.65rem', cursor: 'pointer', flex: 1 }}>
                                   <input
                                     type="checkbox"
                                     checked={item.checked}
@@ -383,10 +412,9 @@ export function KitchenDock({
                     </button>
                   </div>
                 )}
-              </>
-            )}
+            </div>
           </div>
-        </div>
+        </dialog>
       )}
     </>
   );

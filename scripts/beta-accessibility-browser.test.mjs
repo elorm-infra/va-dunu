@@ -1,0 +1,143 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
+import { test } from 'node:test';
+
+const require = createRequire(import.meta.url);
+const base = 'http://127.0.0.1:4187';
+const viewportHeight = 844;
+
+test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists intact', { timeout: 90000 }, async () => {
+  const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4187', '--strictPort'], { stdio: 'ignore' });
+  let browser;
+  try {
+    let ready = false;
+    for (let attempt = 0; attempt < 40; attempt++) {
+      if (vite.exitCode !== null) break;
+      try { if ((await fetch(base)).ok) { ready = true; break; } } catch {}
+      await delay(250);
+    }
+    assert(ready && vite.exitCode === null, 'fresh Vite preview not available');
+    const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
+    browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
+      ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
+      : { channel: 'chrome', headless: true });
+
+    for (const width of [320, 390]) {
+      const page = await browser.newPage({ viewport: { width, height: viewportHeight }, isMobile: true, hasTouch: true,
+        reducedMotion: 'reduce', colorScheme: width === 320 ? 'light' : 'dark', serviceWorkers: 'block' });
+      page.setDefaultTimeout(9000);
+      await page.addInitScript(({ dark }) => {
+        localStorage.setItem('va-dunu-v2-theme', JSON.stringify(dark ? 'dark' : 'light'));
+        if (!dark) document.documentElement.style.fontSize = '20px';
+      }, { dark: width === 390 });
+      const writes = [];
+      await page.route('**/*', route => {
+        const request = route.request();
+        const url = new URL(request.url());
+        if (request.method() !== 'GET') writes.push(request.method() + ' ' + url.pathname);
+        if (url.origin !== base) return route.abort();
+        if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
+        return route.continue();
+      });
+      const focused = (locator) => locator.evaluate(element => document.activeElement === element);
+      const containsFocus = (locator) => locator.evaluate(element => element.contains(document.activeElement));
+      const noPageOverflow = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+      await page.goto(base + '/#/recipe/VD-023');
+      const swap = page.getByRole('button', { name: 'Can’t find prekese?', exact: true });
+      await swap.scrollIntoViewIfNeeded();
+      assert((await swap.boundingBox()).height >= 44);
+      const before = await page.evaluate(() => ({
+        hash: location.hash, list: localStorage.getItem('va-dunu-v2-market'), steps: localStorage.getItem('va-dunu-web-cook-progress-v1'),
+      }));
+      await swap.focus();
+      await page.keyboard.press('Enter');
+      const guide = page.getByRole('dialog', { name: 'Prekese substitutions', exact: true });
+      await guide.waitFor();
+      const closeSwap = guide.getByRole('button', { name: 'Close substitutions', exact: true });
+      assert(await containsFocus(guide));
+      assert.match(await guide.innerText(), /Prekese powder/);
+      assert.match(await guide.innerText(), /black cardamom/);
+      assert((await closeSwap.boundingBox()).height >= 44);
+      assert(await noPageOverflow());
+      const bounds = await guide.boundingBox();
+      assert(bounds.x >= 0 && bounds.x + bounds.width <= width && bounds.height <= viewportHeight);
+      await page.keyboard.press('Shift+Tab');
+      assert(await containsFocus(guide));
+      await page.keyboard.press('Escape');
+      await guide.waitFor({ state: 'hidden' });
+      assert.equal(await focused(swap), true);
+      assert.deepEqual(await page.evaluate(() => ({
+        hash: location.hash, list: localStorage.getItem('va-dunu-v2-market'), steps: localStorage.getItem('va-dunu-web-cook-progress-v1'),
+      })), before);
+      await swap.click();
+      await closeSwap.click();
+      assert.equal(await focused(swap), true);
+
+      const grocery = page.getByRole('button', { name: 'Build grocery list', exact: true }).first();
+      await grocery.focus();
+      await page.keyboard.press('Enter');
+      const shopping = page.getByRole('dialog', { name: 'Grocery shopping list' });
+      await shopping.waitFor();
+      assert(await containsFocus(shopping));
+      for (let index = 0; index < 20; index++) await page.keyboard.press(index < 10 ? 'Tab' : 'Shift+Tab');
+      assert(await containsFocus(shopping));
+      await page.keyboard.press('Escape');
+      await shopping.waitFor({ state: 'hidden' });
+      assert.equal(await focused(grocery), true);
+
+      const bagTrigger = page.getByRole('button', { name: /Open preview bag and fresh list/ });
+      await bagTrigger.click();
+      const bag = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
+      await bag.waitFor();
+      assert(await containsFocus(bag));
+      await page.keyboard.press('Escape');
+      await bag.waitFor({ state: 'hidden' });
+      assert.equal(await focused(bagTrigger), true);
+      await page.getByRole('button', { name: 'Add ingredients to list', exact: true }).click();
+      await bagTrigger.click();
+      const fresh = bag.getByRole('tab', { name: /^Fresh list/ });
+      if (await fresh.getAttribute('aria-selected') !== 'true') await fresh.click();
+      await bag.getByRole('button', { name: 'Build grocery list', exact: true }).click();
+      await shopping.waitFor();
+      assert(await containsFocus(shopping));
+      await page.keyboard.press('Escape');
+      await shopping.waitFor({ state: 'hidden' });
+      assert.equal(await focused(bagTrigger), true);
+
+      const menu = page.getByRole('button', { name: 'Toggle navigation menu' });
+      await menu.click();
+      await page.getByRole('button', { name: 'Search Va Dunu' }).click();
+      const palette = page.getByRole('dialog', { name: 'Va Dunu command palette' });
+      const find = palette.getByRole('searchbox', { name: 'Search recipes and previews' });
+      await palette.waitFor();
+      assert.equal(await focused(find), true);
+      await find.fill('Light Soup');
+      assert.match(await palette.innerText(), /Light Soup/i);
+      await page.keyboard.press('Escape');
+      await palette.waitFor({ state: 'hidden' });
+      assert.equal(await focused(menu), true);
+
+      await page.goto(base + '/#/pantry');
+      const pantry = page.getByRole('searchbox', { name: 'Search pantry ingredients' });
+      await pantry.fill('black cardamom');
+      await page.getByRole('heading', { name: 'Prekese (Aidan fruit)', exact: true }).waitFor();
+      await page.getByRole('button', { name: /Equipment \(/ }).click();
+      await page.getByRole('button', { name: /Ingredients \(/ }).click();
+      await page.getByRole('heading', { name: 'Prekese (Aidan fruit)', exact: true }).waitFor();
+      await page.getByRole('link', { name: /Light Soup/ }).first().click();
+      await swap.waitFor();
+      assert(await noPageOverflow());
+      await page.goto(base + '/#/recipe/VD-025');
+      await page.getByRole('heading', { name: /Palm.Nut Soup/i }).first().waitFor();
+      assert.equal(await swap.count(), 0);
+      assert.deepEqual(writes, []);
+      await page.close();
+    }
+  } finally {
+    if (browser) await browser.close();
+    if (vite.exitCode === null) { vite.kill('SIGTERM'); await once(vite, 'exit'); }
+  }
+});

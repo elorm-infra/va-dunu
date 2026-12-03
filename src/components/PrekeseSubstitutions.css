@@ -1,0 +1,68 @@
+.prekese-swap {
+  margin-block-start: 0.3rem;
+  max-inline-size: 100%;
+}
+
+.prekese-swap .prekese-swap-trigger,
+.prekese-swap-dialog .prekese-swap-close {
+  box-sizing: border-box;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  max-inline-size: 100%;
+  white-space: normal;
+}
+
+.prekese-swap-dialog {
+  box-sizing: border-box;
+  inline-size: min(33rem, calc(100% - 1.5rem));
+  max-block-size: calc(100% - 1.5rem);
+  max-block-size: calc(100dvh - 1.5rem);
+  margin: auto;
+  padding: clamp(1rem, 4vw, 1.65rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  color: var(--text-primary);
+  background: var(--bg-paper);
+}
+
+.prekese-swap-dialog::backdrop {
+  background: var(--scrim-dark, rgb(0 0 0 / 0.58));
+}
+
+.prekese-swap-dialog h2 {
+  font-size: var(--text-h3, 1.35rem);
+  line-height: 1.2;
+  margin: 0 0 0.75rem;
+}
+
+.prekese-swap-dialog h2:focus {
+  outline: none;
+}
+
+.prekese-swap-dialog p {
+  margin: 0 0 1rem;
+  color: var(--text-muted);
+}
+
+.prekese-swap-dialog dl {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+}
+
+.prekese-swap-dialog dt {
+  font-weight: 650;
+}
+
+.prekese-swap-dialog dd {
+  margin: 0;
+}
+
+@media print {
+  .prekese-swap {
+    display: none;
+  }
+}
