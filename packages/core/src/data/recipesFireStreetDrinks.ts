@@ -511,7 +511,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       {
         title: 'Season deeply and brown in batches',
         instruction:
-          'Toss goat with half the VD-002 Seasoning Base, thyme, and salt; rest 1 hour (or overnight). Sear in oil in a Dutch oven or pressure-cooker pot in uncrowded batches until deeply browned on edges.',
+          'Toss goat with half the VD-002 Seasoning Base, thyme, and salt; cover and refrigerate for 1 hour or overnight. Sear in oil in a Dutch oven or pressure-cooker pot in uncrowded batches until deeply browned on edges.',
       },
       {
         title: 'Braise until fork-tender',
@@ -534,7 +534,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       'Glossy mahogany-red pepper glaze clings cleanly to each piece.',
     ],
     holdingAndStorage:
-      'Make 1 to 2 days ahead; reheat covered at 325 F until steaming 165 F throughout. Freezes up to 3 months.',
+      'For make-ahead, portion into shallow containers and refrigerate within 2 hours, or within 1 hour above 90 F (32 C). Reheat covered until a food thermometer reads 165 F (74 C) throughout.',
     failureModes: [
       {
         failure: 'Chewy, tight goat meat',
@@ -981,12 +981,12 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     activeMinutes: 35,
     totalMinutes: 65,
     heat: 'Medium',
-    makeAhead: 'Peel beans overnight; fry koose hot to order',
+    makeAhead: 'Soak and peel the beans ahead; refrigerate until ready to use. Fry koose just before serving',
     allergens: 'Peanuts if served with roasted peanuts; milk if evaporated milk is added to the porridge.',
     promise:
       'Shatteringly crisp, airy golden bean fritters beside velvety spiced millet porridge warming the whole kitchen with fresh ginger, cloves, and smoky hwentia.',
     identityNote:
-      'Ghana’s most beloved morning street pairing, carrying centuries of Northern Ghanaian and Zongo culinary craft into every neighborhood by 6:00 AM.',
+      'Koose and spiced millet porridge are a breakfast pairing associated with northern Ghana and Zongo kitchens. This home version uses unfermented millet flour.',
     ingredients: [
       {
         name: 'Dried black-eyed peas (for Koose)',
@@ -1012,7 +1012,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 95,
         metricUnit: 'g',
-        prep: 'whisked with 1 cup cold water (ferment overnight for classic tang)',
+        prep: 'whisked with cold water just before cooking; use the recipe’s listed slurry water',
         marketSection: 'African & International Grocer',
       },
       {
@@ -1061,7 +1061,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       {
         title: 'Whisk millet slurry into silky porridge',
         instruction:
-          'Stream cold millet slurry slowly into simmering spiced water while whisking briskly so zero lumps form. Simmer on low 10 minutes until glossy and spoon-coating; keep warm and sweeten to taste at table.',
+          'Whisk the millet flour with the listed cold slurry water just before cooking. Stream it into the simmering spice water, whisking to prevent lumps. Simmer gently until thoroughly cooked and spoon-coating; follow the flour package’s cooking guidance if it calls for longer. Do not taste the uncooked slurry.',
         timerMinutes: 10,
         timerLabel: 'Simmer Hausa Koko',
       },
@@ -1098,7 +1098,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       agreement:
         'Removing black-eyed pea skins, whipping batter airy, and salting at the last second makes crisp koose; cold-slurried millet whisked into strained ginger-clove-hwentia tea makes silky Hausa Koko.',
       variations:
-        'Overnight fermentation of the millet slurry imparts authentic tangy street koko depth.',
+        'Some versions use fermented millet. This home recipe does not include a fermentation method.',
       vaDunuChoice:
         'Unifies both halves of Ghana’s iconic morning ritual into one coordinated 65-minute kitchen sequence.',
       sources: ['African Vibes', 'Ghanaian Zongo Culinary Tradition'],
@@ -1125,7 +1125,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     totalMinutes: 35,
     heat: 'Medium',
     makeAhead: 'Best pan-fried just before serving',
-    allergens: 'Wheat if using all-purpose flour (use cornmeal for gluten-free)',
+    allergens: 'Wheat if using all-purpose flour. For a gluten-free preparation, use labeled gluten-free cornmeal or corn flour, check the other packaged ingredients, and prevent cross-contact with shared utensils, pans, and work surfaces.',
     promise:
       'Sweet-savory, deeply caramelized griddle cakes with crisp lace edges and custardy ginger-spiced centers, Ghana’s brilliant answer to plantains too soft to fry as kelewele.',
     identityNote:

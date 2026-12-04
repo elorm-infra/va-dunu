@@ -30,7 +30,7 @@ export const PANTRY_INGREDIENTS: PantryIngredient[] = [
     substitutions: {
       preferred: 'Whole West African sun-dried shrimp ground fresh',
       acceptable: 'Asian market dried shrimp pulsed in a spice grinder',
-      emergency: 'Dried anchovy powder or roasted shiitake powder (shellfish-free kitchens)',
+      emergency: 'For flavor only: anchovy powder (contains fish) or roasted shiitake powder. Check labels and cross-contact if avoiding shellfish or fish.',
     },
     usedInIds: ['VD-001', 'VD-013', 'VD-025', 'VD-026'],
   },
@@ -457,11 +457,11 @@ export const PANTRY_INGREDIENTS: PantryIngredient[] = [
     description: 'Natural alkaline mineral lake salt used in tiny pinches to unlock Waakye’s burgundy color, tenderize beans, and amplify okra/ayoyo draw.',
     flavorProfile: 'Clean mineral alkalinity, never noticeable when properly dosed.',
     storage: 'Keep completely dry airtight.',
-    workingNote: 'Baking soda (sodium bicarbonate) performs the exact same food chemistry reliably in diaspora kitchens.',
+    workingNote: 'Food-grade baking soda may work as an alkaline alternative in some recipes, but it is not chemically identical. Use only the amount specified in the recipe.',
     substitutions: {
       preferred: 'Pinch of Ghanaian kanwe dissolved in water',
-      acceptable: 'Standard household baking soda (1/4 to 3/4 tsp)',
-      emergency: 'Omit (beans simply simmer 15 minutes longer)',
+      acceptable: 'Food-grade baking soda, only when the recipe gives an amount',
+      emergency: 'Omit when the recipe allows. Cook the beans until tender; the timing can vary.',
     },
     usedInIds: ['VD-010', 'VD-026', 'VD-041'],
   },
