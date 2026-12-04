@@ -258,29 +258,35 @@ export function KitchenDock({
                     </p>
                   ) : (
                     <ul className="ingredient-list" style={{ marginTop: 0 }}>
-                      {cartItems.map((item) => (
-                        <li key={item.id} className="ingredient-row" style={{ gap: '0.5rem' }}>
+                      {cartItems.map((item) => {
+                        const name = item.name.replace(/\s*\(-\d+%\)$/, '');
+                        const variant = item.variantLabel;
+                        const label = variant ? `${name}, ${variant}` : name;
+                        return <li key={item.id} className="ingredient-row" style={{ gap: '0.5rem' }}>
                           <div className="ingredient-main">
                             <div>
-                              <div className="subheading">{item.name.replace(/\s*\(-\d+%\)$/, '')}</div>
+                              <div className="subheading">{name}</div>
                               <div className="meta-line">
-                                {item.category}
+                                {variant || item.category}
                               </div>
                             </div>
                           </div>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <div className="preview-bag-item-actions">
                             <div className="segmented-control">
                               <button
                                 type="button"
                                 className="segmented-option"
                                 style={{ padding: '0.3rem 0.65rem' }}
-                                onClick={() => onUpdateCartQty(item.id, -1)}
-                                aria-label={`Decrease quantity of ${item.name}`}
+                                aria-disabled={item.quantity <= 1}
+                                onClick={() => { if (item.quantity > 1) onUpdateCartQty(item.id, -1); }}
+                                aria-label={`Decrease quantity of ${label}`}
                               >
                                 <Minus size={13} />
                               </button>
                               <span
                                 className="tabular"
+                                role="status"
+                                aria-label={`Quantity of ${label}`}
                                 style={{ padding: '0.3rem 0.75rem', fontSize: 'var(--text-sm)', fontWeight: 600 }}
                               >
                                 {item.quantity}
@@ -290,7 +296,7 @@ export function KitchenDock({
                                 className="segmented-option"
                                 style={{ padding: '0.3rem 0.65rem' }}
                                 onClick={() => onUpdateCartQty(item.id, 1)}
-                                aria-label={`Increase quantity of ${item.name}`}
+                                aria-label={`Increase quantity of ${label}`}
                               >
                                 <Plus size={13} />
                               </button>
@@ -298,13 +304,14 @@ export function KitchenDock({
                             <button
                               type="button"
                               onClick={() => onRemoveCartItem(item.id)}
+                              aria-label={`Remove ${label}`}
                               style={{ border: 0, background: 'transparent', color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}
                             >
                               Remove
                             </button>
                           </div>
-                        </li>
-                      ))}
+                        </li>;
+                      })}
                     </ul>
                   )}
                 </div>
