@@ -509,3 +509,47 @@ test('Expo three-box preview exposes keyboard actions and the full state', { tim
     await browser.close();
   }
 });
+
+test('Expo Forge galleries are named, sized and keyboard operable across all seven concept routes', { timeout: 90000 }, async () => {
+  const { browser, context, writes } = await openExpoBrowser({ width: 320, height: 640 }, 'dark');
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(4000);
+    for (const [sku, length] of [[1, 3], [2, 3], [3, 2], [4, 2], [5, 3], [6, 3], ['SUITE', 4]]) {
+      const id = typeof sku === 'number' ? '0' + sku : sku;
+      await page.goto(origin + mount + '/forge/FORGE-' + id);
+      await page.getByText('Design concept', { exact: true }).waitFor();
+      const buttons = page.getByRole('button', { name: /^Show gallery image / });
+      await buttons.first().waitFor();
+      assert.equal(await buttons.count(), length);
+      const first = page.getByRole('button', { name: 'Show gallery image 1 of ' + length, exact: true });
+      const last = page.getByRole('button', { name: 'Show gallery image ' + length + ' of ' + length, exact: true });
+      assert.equal(await first.getAttribute('aria-pressed'), 'true');
+      for (const button of await buttons.all()) {
+        const rect = await button.boundingBox();
+        assert.ok(rect && rect.height >= 44 && rect.width >= 44 && rect.x >= 0 && rect.x + rect.width <= 320, JSON.stringify(rect));
+      }
+      await last.press('Enter');
+      assert.equal(await last.getAttribute('aria-pressed'), 'true');
+      assert.equal(await first.getAttribute('aria-pressed'), 'false');
+      const strip = page.getByTestId('forge-gallery-strip');
+      await page.waitForFunction(() => {
+        const node = document.querySelector('[data-testid="forge-gallery-strip"]');
+        return node && node.scrollLeft > 0;
+      });
+      await first.press('Space');
+      assert.equal(await first.getAttribute('aria-pressed'), 'true');
+      await page.waitForFunction(() => document.querySelector('[data-testid="forge-gallery-strip"]')?.scrollLeft === 0);
+      assert.equal(await strip.count(), 1);
+      assert.equal(await page.getByRole('button', { name: /buy|reserve|checkout/i }).count(), 0);
+    }
+    await page.goto(origin + mount + '/forge/FORGE-01');
+    const swatch = page.getByRole('button', { name: 'Smoked Obsidian', exact: true });
+    await swatch.press('Enter');
+    await page.getByText('Proposed finish: Smoked Obsidian', { exact: true }).waitFor();
+    assert.equal(await swatch.getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(writes, []);
+  } finally {
+    await browser.close();
+  }
+});
