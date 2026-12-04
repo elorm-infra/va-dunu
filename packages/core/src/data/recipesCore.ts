@@ -1318,7 +1318,7 @@ export const CORE_RECIPES: Recipe[] = [
     totalMinutes: 105,
     heat: 'Medium',
     makeAhead: 'Best same day; tomato stew base made up to 3 days ahead',
-    allergens: 'Depends on stock',
+    allergens: 'Check packaged stock, bouillon, and seasonings for allergens. Black Shito contains fish and shrimp when served with this dish, including in kit mode.',
     promise:
       'Richly glazed, deeply aromatic separate grains of Golden Sella rice carrying full roasted-tomato savory depth that holds cleanly for 90 minutes without turning gummy.',
     identityNote:
@@ -1454,7 +1454,7 @@ export const CORE_RECIPES: Recipe[] = [
       'Rich savory tomato depth without raw paste tang.',
     ],
     holdingAndStorage:
-      'For gatherings, finish 45 to 60 minutes before meal service. Hold tightly covered at 150 to 170 F (66 to 77 C) for up to 90 minutes, venting brief excess condensation once. Cool leftovers in shallow trays; reheat covered with a splash of water.',
+      'For gatherings, keep the rice at 140 F (60 C) or hotter until serving. Divide leftovers into shallow containers and refrigerate promptly, ideally within 1 hour. Use within 24 hours or freeze once chilled. Reheat only once to 165 F (74 C) throughout.',
     failureModes: [
       {
         failure: 'Mushy rice',
@@ -1506,7 +1506,7 @@ export const CORE_RECIPES: Recipe[] = [
     totalMinutes: 45,
     heat: 'Medium-Hot',
     makeAhead: 'Season 20 min ahead; fry within 30 to 45 min of arrival',
-    allergens: 'None (peanuts optional for serving)',
+    allergens: 'Peanuts if served with the optional roasted peanuts; check packaged spice and oil labels.',
     promise:
       'Caramelized deep-mahogany edges giving way to tender sweet plantain centers perfumed with fresh ginger, smoky hwentia, clove, and Scotch bonnet heat.',
     identityNote:
@@ -1738,13 +1738,13 @@ export const CORE_RECIPES: Recipe[] = [
       {
         title: 'Thread with airflow gaps',
         instruction:
-          'Thread beef, red onion petals, and bell peppers onto skewers (keep mushroom skewers separate so vegetarian guests eat cleanly). Leave tiny breathing gaps between pieces for even heat circulation.',
+          'Thread beef, red onion petals, and bell peppers onto skewers. Put mushrooms on separate skewers, using clean tools that have not touched raw beef. Leave small gaps between pieces for even cooking.',
       },
       {
         title: 'Sear over a two-zone charcoal fire',
         sensoryGuide: 'fire',
         instruction:
-          'Build mature coals on one side of the grill (hot direct zone) and leave the opposite side open (safe cool zone). Oil the grate cleanly. Grill over direct heat, turning every 2 minutes, 7 to 10 minutes until deeply seared and cooked to desired doneness (135 F medium-rare or 145 F medium).',
+          'Build mature coals on one side of the grill (hot direct zone) and leave the opposite side open (safe cool zone). Oil the grate cleanly. Grill over direct heat, turning every 2 minutes. Start checking at 7 minutes. Cook until the center of the thickest beef piece reaches at least 145 F (63 C) on a food thermometer. Grill the separate mushroom skewers until browned and tender.',
         checkpoint: 'Blistered aromatic crust with charred onion edges and juicy centers.',
         timerMinutes: 8,
         timerLabel: 'Grill chichinga wave',
@@ -1752,7 +1752,7 @@ export const CORE_RECIPES: Recipe[] = [
       {
         title: 'Late baste and rest',
         instruction:
-          'Brush lightly with clean basting oil strictly during the final 2 to 3 minutes. Transfer to a clean cooked platter, dust sparingly with remaining dry seasoning, and rest 5 minutes.',
+          'Brush lightly with clean basting oil strictly during the final 2 to 3 minutes. Transfer the cooked skewers to a clean platter. Dust sparingly with unused dry seasoning and rest the beef at least 3 minutes before serving (the timer allows 5).',
         timerMinutes: 5,
         timerLabel: 'Rest grilled skewers',
       },

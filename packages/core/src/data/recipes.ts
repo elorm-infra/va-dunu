@@ -53,7 +53,7 @@ const KIT_EXPRESS_OVERRIDES: Record<
         {
           title: 'Rest 10 minutes, fluff, and finish with Black Shito',
           instruction:
-            'Rest covered off heat 10 minutes, fluff gently from outer edges inward, and serve with the included Black Shito jar.',
+            'Rest covered off heat 10 minutes and fluff gently. If serving the included Black Shito, note that it contains fish and shrimp; check the label. Check labels on any packaged stock and seasonings.',
           timerMinutes: 10,
           timerLabel: 'Rest jollof',
         },
@@ -187,20 +187,20 @@ const KIT_EXPRESS_OVERRIDES: Record<
       freshItemsNeeded: ['3 lb cubed beef sirloin or mushrooms', 'Red onion & bell peppers', 'Neutral oil'],
       expressSteps: [
         {
-          title: 'Coat beef with oil and Chichinga Crust Tin',
+          title: 'Coat beef or mushrooms with oil and Chichinga Crust Tin',
           instruction:
             'Toss cubed beef (or mushrooms) with 2 tbsp neutral oil and 1/3 cup Va Dunu Chichinga Crust. Mix 1/3 cup crust with 3/4 cup oil for clean basting.',
         },
         {
           title: 'Thread with airflow spacing',
           instruction:
-            'Thread meat, onion petals, and bell peppers onto soaked kit skewers leaving tiny gaps for crisp heat circulation.',
+            'Thread beef or mushrooms, onion petals, and peppers onto soaked kit skewers, leaving small gaps. If cooking both, keep mushroom skewers and their tools separate from raw beef.',
         },
         {
-          title: 'Sear over mature two-zone coals 8 minutes',
+          title: 'Grill over mature two-zone coals and check doneness',
           sensoryGuide: 'fire',
           instruction:
-            'Grill over direct white-hot coals turning every 2 minutes; brush clean basting oil only in final 2 minutes. Rest 5 minutes and serve with chilled kit Sobolo.',
+            'Grill over direct heat, turning every 2 minutes. Brush with clean basting oil near the end. Take the beef off the heat only after the center of the thickest piece reaches at least 145 F (63 C) on a food thermometer; rest at least 3 minutes. Cook separate mushroom skewers until browned and tender.',
           timerMinutes: 8,
           timerLabel: 'Sear chichinga wave',
         },
@@ -315,7 +315,7 @@ const KIT_EXPRESS_OVERRIDES: Record<
         {
           title: 'Combine with steamed chicken broth and simmer 35 minutes',
           instruction:
-            'Unite with steamed spiced chicken and strained tomato puree; simmer uncovered until rich amber oil crowns the pot. Serve over hot Omo Tuo.',
+            'Unite with steamed spiced chicken and strained tomato puree; simmer uncovered until rich amber oil crowns the pot. Before serving, check that the thickest piece of chicken reaches at least 165 F (74 C) on a food thermometer, away from the bone.',
           timerMinutes: 35,
           timerLabel: 'Finish groundnut soup',
         },

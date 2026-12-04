@@ -149,8 +149,27 @@ export function slugifyClipKey(input: string): string {
     .slice(0, 64);
 }
 
+// A changed safety cue must never play an older studio clip. Version the
+// individual keys so the current text is read until a new clip is produced.
+const REVISED_SAFETY_STEP_CLIPS = new Set([
+  'step-VD-009-kit-3',
+  'step-VD-018-scratch-0',
+  'step-VD-018-scratch-1',
+  'step-VD-023-scratch-3',
+  'step-VD-024-scratch-3',
+  'step-VD-024-kit-1',
+  'step-VD-031-scratch-1',
+  'step-VD-031-scratch-2',
+  'step-VD-031-scratch-3',
+  'step-VD-031-kit-0',
+  'step-VD-031-kit-1',
+  'step-VD-031-kit-2',
+  'step-VD-045-scratch-0',
+]);
+
 export function makeStepClipId(recipeId: string, mode: 'scratch' | 'kit', stepIndex: number): string {
-  return `step-${recipeId}-${mode}-${stepIndex}`;
+  const clipId = `step-${recipeId}-${mode}-${stepIndex}`;
+  return REVISED_SAFETY_STEP_CLIPS.has(clipId) ? `${clipId}-safety-v2` : clipId;
 }
 
 export function makeDishClipId(recipeId: string): string {

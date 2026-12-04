@@ -5,10 +5,10 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     id: 'VD-023',
     slug: 'light-soup',
     title: 'Light Soup (Nkrakra)',
-    localName: 'Aponkye / Akoko Nkrakra',
+    localName: 'Aponkye Nkrakra',
     pronunciation: 'n-KRAH-krah',
     language: 'Twi (Akan)',
-    descriptor: 'Bright, fiery-clean tomato, garden-egg, and Scotch bonnet broth simmered with tender goat or coastal fish.',
+    descriptor: 'Bright, fiery-clean tomato, garden-egg, and Scotch bonnet broth simmered with tender goat.',
     family: 'Ghana Canon',
     part: 'Soups & Stews',
     region: 'forest-akan',
@@ -22,14 +22,14 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     totalMinutes: 90,
     heat: 'Medium-Hot',
     makeAhead: 'Improves overnight; refrigerate 4 days or freeze 3 months',
-    allergens: 'Optional fish (use goat/chicken alone for fish-free)',
+    allergens: 'Check prepared seasoning labels and shared cookware for allergen cross-contact.',
     promise:
       'A deeply restorative, vibrant crimson broth, light on oil yet surging with roasted ginger, sweet garden-egg body, aromatic prekese, and bright Scotch bonnet fire.',
     identityNote:
       'The soul of Ghanaian soup culture. Boiling whole tomatoes, garden eggs, onions, and hot peppers directly inside the simmering meat broth before blending and straining back builds natural silky body without flour or heavy oil.',
     ingredients: [
       {
-        name: 'Bone-in goat meat (or bone-in chicken thighs/fresh snapper)',
+        name: 'Bone-in goat meat',
         usAmount: 2.5,
         usUnit: 'lb',
         metricAmount: 1130,
@@ -144,7 +144,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       {
         title: 'Simmer until goat yields and broth glows',
         instruction:
-          'Float the second whole Scotch bonnet and fresh basil/thyme atop the soup. Simmer partly covered 35 to 45 minutes until goat yields easily to a fork and a thin ruby-red sheen rings the surface. Remove prekese before ladling over Fufu (VD-018) or Banku (VD-015).',
+          'Float the second whole Scotch bonnet and fresh basil/thyme atop the soup. Simmer partly covered 35 to 45 minutes until goat yields easily to a fork and a thin ruby-red sheen rings the surface. Check that the thickest piece has reached at least 145 F (63 C), away from the bone, and wait at least 3 minutes before serving. Remove prekese before ladling over Fufu (VD-018) or Banku (VD-015).',
         checkpoint: 'Bright brick-crimson translucent soup, not thick like stew, never thin like watery stock.',
         timerMinutes: 40,
         timerLabel: 'Simmer light soup to tenderness',
@@ -155,7 +155,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       'Goat meat fork-tender without stringiness.',
     ],
     holdingAndStorage:
-      'Refrigerate up to 4 days; freeze up to 3 months. Skim excess cooled goat fat before reheating to a gentle boil.',
+      'Refrigerate in shallow containers within 2 hours (1 hour above 90 F / 32 C). Use within 4 days or freeze. Skim excess cooled goat fat if desired and reheat to 165 F (74 C) throughout.',
     failureModes: [
       {
         failure: 'Soup tastes watery and pale',
@@ -169,7 +169,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       agreement:
         'Steaming seasoned meat in its own juices before poaching whole tomatoes, garden eggs, and onions directly in the broth is the gold-standard Ghanaian light soup method.',
       variations:
-        'Coastal cooks swap goat for fresh snapper and smoked mackerel (cooking only 25 minutes total); Ashanti kitchens prize turkey berries (abeduru) and akokobesa basil.',
+        'Coastal versions can use fish; this method is written for goat. Ashanti versions can use turkey berries (abeduru) and akokobesa basil.',
       vaDunuChoice:
         'Uses VD-002 House Seasoning Base plus whole garden eggs and strained puree for silky, bright broth clarity.',
       sources: ['Va Dunu Culinary Standards', 'Ghanaian Culinary Canon'],
@@ -304,7 +304,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       {
         title: 'Simmer slowly until amber oil floats',
         instruction:
-          'Simmer partly uncovered on low heat 35 to 45 minutes, stirring gently along the bottom every 10 minutes so peanut solids never stick. Tuck in smoked fish during the final 15 minutes. Stop when a glossy amber-crimson oil ribbon floats evenly across the top.',
+          'Simmer partly uncovered on low heat 35 to 45 minutes, stirring gently along the bottom every 10 minutes so peanut solids never stick. Tuck in smoked fish during the final 15 minutes. Look for a glossy amber-crimson oil ribbon across the top. Check that the thickest piece of chicken reaches at least 165 F (74 C), away from the bone. If using goat, cook until fork-tender and at least 145 F (63 C), then wait at least 3 minutes before serving.',
         checkpoint: 'Oil floats clearly to the surface; soup coats a spoon velvety smooth without cloying heaviness.',
         timerMinutes: 40,
         timerLabel: 'Simmer groundnut soup until oil floats',
