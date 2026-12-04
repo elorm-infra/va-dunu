@@ -561,7 +561,6 @@ export function App() {
           initialAudienceMode={route.mode}
           initialStudioTab={route.mode === 'studio' ? route.studioTab : undefined}
           initialChefId={route.mode === 'host' ? route.chefId : undefined}
-          onChangeHub={setHubId}
           onSelectRecipe={openRecipe}
           onAddToCart={handleAddToCart}
           onAddItemsToMarket={handleAddItemsToMarket}

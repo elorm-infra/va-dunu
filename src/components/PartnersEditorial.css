@@ -151,3 +151,9 @@
   .partners-cook-entry a { justify-self: start; }
   .partners-feature-photo img { block-size: auto; aspect-ratio: 16 / 8; }
 }
+
+
+.hosting-plan-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-block-start: var(--space-md); }
+.hosting-plan-actions button { min-block-size: var(--min-tap-height); }
+.hosting-plan-notice { color: var(--text-muted); margin-block-end: 0; }
+.hosting-plan-notice:empty { display: none; }
