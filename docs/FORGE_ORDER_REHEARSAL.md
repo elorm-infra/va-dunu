@@ -126,3 +126,25 @@ to an empty localhost database named `va_dunu_forge_ci`, using the opt-in
 Supabase database. An expired capture is rejected and still needs a
 provider-side refund/reconciliation procedure and an authorized support owner.
 The idle hold release sweep is implemented but not scheduled or deployed.
+
+### Offline signed-payment fixture and manual review
+
+`server/forge/payment-fixture.mjs` generates a throwaway in-process signing
+key and accepts only the private fixture event format. It verifies bounded raw
+bytes, signature, timestamp and a strict synthetic envelope before invoking
+the inactive PostgreSQL reconciler. This **does not** verify Stripe or any
+other merchant protocol. It has no HTTP endpoint, outbound connection,
+credential loader, scheduled retry, or actual financial operation.
+
+The operator rehearsal returns a stable case key, fixture event/order IDs,
+reason and next action for a manual handoff to payment operations. No case is
+created in a support service by this code. For an unknown outcome, replay only
+the exact event ID and payload after the ledger is reachable. For an
+out-of-order event, verify the missing predecessor before an explicit replay.
+For mismatches or conflicting IDs, compare the provider ledger and immutable
+quote through authorized tools; do not adjust or resend changed content. For a
+late capture, verify the charge and route it for an approved manual decision.
+Never revive an expired hold or automatically issue a refund, even if the
+provider record shows a successful capture. Real sign-off still requires a
+verified merchant-specific protocol and independently authorized support/ledger
+reconciliation process.

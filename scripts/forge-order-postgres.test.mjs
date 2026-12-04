@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import postgres from 'postgres';
 import { createForgePostgresRepository } from '../server/forge/order-postgres.mjs';
+import { createForgePaymentFixture } from '../server/forge/payment-fixture.mjs';
 
 const ONLY_DATABASE = 'va_dunu_forge_ci';
 const actors = ['77777777-0000-4000-8000-000000000001', '77777777-0000-4000-8000-000000000002'];
@@ -125,4 +126,33 @@ test('Forge PostgreSQL: authorization, snapshots, concurrent inventory, event re
   const old = await repo.quote(a,{...sample,sku:'fixture-hold'});
   await db`update forge_ordering.quotes set expires_at=clock_timestamp()-interval '1 minute' where id=${old.id}`;
   await assert.rejects(repo.place(a,{quoteId:old.id,key:'quote-timeout'}),is('QUOTE_EXPIRED'));
+  const payment = createForgePaymentFixture();
+  const send = (order, action, eventId, over = {}) => payment.apply(payment.sign({
+    orderId: order.id, type: 'forge.fixture.payment.' + action, eventId,
+    currency: order.quote.currency, totalCents: order.quote.totalCents, ...over,
+  }), repo);
+  const signedQuote = await repo.quote(a,{...sample,sku:'fixture-hold'});
+  const signedOrder = (await repo.place(a,{quoteId:signedQuote.id,key:'signed-order'})).order;
+  const rejectedEarly = await send(signedOrder,'refunded','fixture_evt_refund_01');
+  assert.equal(rejectedEarly.reason,'out_of_sequence');
+  assert.equal(rejectedEarly.status,'needs_review');
+  assert.equal((await repo.get(a,signedOrder.id)).state,'pending_payment');
+  const wrong = await send(signedOrder,'captured','fixture_evt_mismatch_01',{currency:'EUR'});
+  assert.equal(wrong.reason,'amount_or_currency_mismatch');
+  assert.equal(wrong.owner,'payment_operations');
+  assert.equal((await repo.get(a,signedOrder.id)).state,'pending_payment');
+  const correctlySigned = await Promise.all([
+    send(signedOrder,'captured','fixture_evt_capture_01'),send(signedOrder,'captured','fixture_evt_capture_01'),
+  ]);
+  assert.deepEqual(correctlySigned.map(x=>x.status).sort(),['applied','duplicate']);
+  assert.equal((await send(signedOrder,'refunded','fixture_evt_capture_01')).reason,'conflicting_event_id');
+  assert.equal((await send(signedOrder,'refunded','fixture_evt_refund_01')).orderState,'refunded');
+  assert.equal((await send(signedOrder,'refunded','fixture_evt_refund_01')).status,'duplicate');
+  assert.deepEqual(await stock('fixture-hold'),{on_hand:1,held:0});
+  const signedLate = await send(held,'captured','fixture_evt_late_001');
+  assert.equal(signedLate.reason,'late_capture');
+  assert.equal(signedLate.caseKey,'forge-payment-fixture:fixture_evt_late_001');
+  assert.equal((await repo.get(a,held.id)).state,'expired');
+  assert.deepEqual(await stock('fixture-hold'),{on_hand:1,held:0});
+
 });
