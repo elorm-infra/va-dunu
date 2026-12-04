@@ -1,6 +1,6 @@
 // Qualification-only follow-up. The production review/availability model is held.
-import { HostingRuleError } from './request';
-import type { QualifiedService, ServiceActor } from './service-lifecycle';
+import { HostingRuleError } from './request.js';
+import type { QualifiedService, ServiceActor } from './service-lifecycle.js';
 export type ServiceReview = {
   serviceId: string; hostId: string; rating: number; note: string;
   status: 'pending' | 'approved' | 'rejected'; revision: number;

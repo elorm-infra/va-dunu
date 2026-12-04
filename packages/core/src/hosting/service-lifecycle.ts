@@ -1,6 +1,6 @@
 // Shared rules for the service lifecycle. Admission to a real paid booking is
 // not provided here. The only entry point in this slice is an explicit fixture.
-import { HostingRuleError, type HostingRequest } from './request';
+import { HostingRuleError, type HostingRequest } from './request.js';
 
 export type ServiceMilestone = 'schedule_confirmed' | 'in_preparation' | 'handed_off' | 'completed' | 'cancelled';
 export type ServiceActor = { role: 'host' | 'cook'; subject: string };
