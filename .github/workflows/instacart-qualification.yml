@@ -1,0 +1,54 @@
+name: Instacart private qualification
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/instacart-qualification.yml
+      - server/instacart*.mjs
+      - packages/core/src/services/instacartShoppingList.ts
+      - scripts/instacart/**
+      - supabase/qualification/instacart_admission.sql
+      - package.json
+      - package-lock.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instacart-qualification-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  postgres:
+    name: Disposable Postgres 17 admission and budget
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-instacart-admin
+          POSTGRES_DB: va_dunu_instacart_qualification
+        ports:
+          - 15479:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d va_dunu_instacart_qualification"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Rehearse synthetic handoff and verify signed admission
+        run: node --test scripts/instacart/rehearsal.test.mjs scripts/instacart/admission.test.mjs
+      - name: Test independent runtime connections and revoked tester
+        env:
+          VA_DUNU_INSTACART_DISPOSABLE_PG: '1'
+        run: node --test scripts/instacart/postgres.test.mjs
