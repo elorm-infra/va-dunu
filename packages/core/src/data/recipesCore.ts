@@ -14,7 +14,6 @@ export const CORE_RECIPES: Recipe[] = [
     region: 'coastal-ga',
     regionLabel: 'Coastal Ga & National',
     hostingRole: 'Condiment',
-    status: 'Va Dunu Verified',
     featuredImage: './images/dish-shito-foundations.jpg',
     
     baseServings: 24,
@@ -257,7 +256,6 @@ export const CORE_RECIPES: Recipe[] = [
     region: 'global-hub',
     regionLabel: 'Va Dunu Core Standard',
     hostingRole: 'Foundation',
-    status: 'Va Dunu Verified',
     featuredImage: './images/dish-shito-foundations.jpg',
     
     baseServings: 16,
@@ -413,7 +411,6 @@ export const CORE_RECIPES: Recipe[] = [
     region: 'national',
     regionLabel: 'National Standard',
     hostingRole: 'Foundation',
-    status: 'Va Dunu Verified',
     featuredImage: './images/dish-shito-foundations.jpg',
     
     baseServings: 16,
@@ -628,7 +625,6 @@ export const CORE_RECIPES: Recipe[] = [
     region: 'coastal-ga',
     regionLabel: 'Greater Accra & Coastal Ghana',
     hostingRole: 'Condiment',
-    status: 'Va Dunu Verified',
     featuredImage: './images/dish-shito-foundations.jpg',
     
     baseServings: 16,
@@ -803,7 +799,6 @@ export const CORE_RECIPES: Recipe[] = [
     region: 'national',
     regionLabel: 'National Street Food Standard',
     hostingRole: 'Foundation',
-    status: 'Va Dunu Verified',
     featuredImage: './images/dish-kelewele-street.jpg',
     
     baseServings: 8,
@@ -962,7 +957,6 @@ export const CORE_RECIPES: Recipe[] = [
     region: 'northern-savannah',
     regionLabel: 'Northern Zongo & Va Dunu Fire Table',
     hostingRole: 'Foundation',
-    status: 'Va Dunu Verified',
     featuredImage: './images/dish-chichinga-fire.jpg',
     
     baseServings: 12,
@@ -1114,7 +1108,6 @@ export const CORE_RECIPES: Recipe[] = [
     region: 'national',
     regionLabel: 'National Celebration Drink',
     hostingRole: 'Foundation',
-    status: 'Va Dunu Verified',
     featuredImage: './images/dish-sobolo-bar.jpg',
     
     baseServings: 16,
@@ -1309,7 +1302,6 @@ export const CORE_RECIPES: Recipe[] = [
     region: 'national',
     regionLabel: 'National Celebration Anchor',
     hostingRole: 'Anchor',
-    status: 'Va Dunu Verified',
     featuredImage: './images/dish-party-jollof.jpg',
     
     baseServings: 12,
@@ -1497,7 +1489,6 @@ export const CORE_RECIPES: Recipe[] = [
     region: 'coastal-ga',
     regionLabel: 'Accra Night Market & National',
     hostingRole: 'Arrival Bite',
-    status: 'Va Dunu Verified',
     featuredImage: './images/dish-kelewele-street.jpg',
     
     baseServings: 8,
@@ -1638,7 +1629,6 @@ export const CORE_RECIPES: Recipe[] = [
     region: 'northern-savannah',
     regionLabel: 'Zongo Street Grill & Va Dunu Fire Table',
     hostingRole: 'Hero',
-    status: 'Va Dunu Verified',
     featuredImage: './images/dish-chichinga-fire.jpg',
     
     baseServings: 10,
@@ -1800,7 +1790,6 @@ export const CORE_RECIPES: Recipe[] = [
     region: 'national',
     regionLabel: 'National Zero-Proof Welcome',
     hostingRole: 'Zero-Proof Drink',
-    status: 'Va Dunu Verified',
     featuredImage: './images/dish-sobolo-bar.jpg',
     
     baseServings: 12,
@@ -1922,7 +1911,6 @@ export const CORE_RECIPES: Recipe[] = [
     region: 'global-hub',
     regionLabel: 'The Va Dunu Bar',
     hostingRole: 'Cocktail',
-    status: 'Va Dunu Verified',
     featuredImage: './images/dish-sobolo-bar.jpg',
     
     baseServings: 12,

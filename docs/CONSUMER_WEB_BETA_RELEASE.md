@@ -16,6 +16,12 @@ The core journey is **find a recipe → adjust servings → resolve a missing in
 
 **Dinner Clock is optional for the first cohort.** Include it in invitations only after a real four-dish dinner on a phone, with an intentional delay. Verify the Clock shows Now and Next, never reports an elapsed task as confirmed done, and asks before moving serve time. Record what slipped, what the cook saw and whether the revised serve time was understood. If uncovered issues affect ordinary recipe users or mislead people who can still reach the Clock, resolve them before the core beta rather than relying on invitation wording alone.
 
+## Evidence for recipe verification and savings claims
+
+Listing a recipe means it is published, not that a specific variant was kitchen-tested. Before adding a verification label, record a full cook-through for the exact recipe version and mode, including serving size, equipment, key doneness and safety checks, deviations, and any remaining limits. A code review or passing build does not qualify a recipe.
+
+Before publishing minutes saved, compare the same dish, servings and equipment under the scratch and kit methods. Record active work, total elapsed time, and prior prep (soaking, fermentation, thawing, or making a base) separately. Do not turn an estimate or an unexplained difference into a savings claim.
+
 ## Go, hold, or roll back
 
 - **Go:** Exact candidate evidence and core real-device and accessibility checks all pass; no unresolved issue can block the core journey, lose progress, mislead about purchases or expose private data. The owner confirms the test surface, cohort, feedback owner and rollback owner. This document does not authorize deployment, access changes, invitations or purchases.

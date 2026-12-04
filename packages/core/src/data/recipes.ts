@@ -16,7 +16,6 @@ const KIT_EXPRESS_OVERRIDES: Record<
       kitName: 'Party Jollof Box Kit',
       portionServings: 8,
       expressMinutes: 60,
-      timeSavedMinutes: 45,
       includedInBox: [
         'Va Dunu Slow-Reduced Tomato Stew Base (2 x 16 oz pouches)',
         'Pre-measured 1 kg Golden Sella basmati rice',
@@ -66,7 +65,6 @@ const KIT_EXPRESS_OVERRIDES: Record<
       kitProductId: 'KIT-WAAKYE',
       kitName: 'Complete Waakye Feast Kit',
       expressMinutes: 50,
-      timeSavedMinutes: 100,
       includedInBox: [
         'Quick-simmer black-eyed peas & jasmine rice pair',
         'Sun-dried Ghanaian Sorghum Waakye leaves + measured alkaline sachet',
@@ -104,7 +102,6 @@ const KIT_EXPRESS_OVERRIDES: Record<
       kitProductId: 'KIT-REDRED',
       kitName: 'Red Red (Gob3) & Plantain Night Kit',
       expressMinutes: 35,
-      timeSavedMinutes: 75,
       includedInBox: [
         '16 oz Va Dunu Zomi Red Palm & Tomato Stew Base',
         'Quick-cook black-eyed peas pack',
@@ -141,7 +138,6 @@ const KIT_EXPRESS_OVERRIDES: Record<
       kitProductId: 'KIT-BANKU',
       kitName: 'Banku & Coastal Grill Kit',
       expressMinutes: 25,
-      timeSavedMinutes: 4320,
       includedInBox: [
         'House-Blended 2:1 Fermented Corn & Cassava Banku Mix',
         'Coastal Ginger, Aniseed & Kpakpo Fish Marinade Paste',
@@ -178,7 +174,6 @@ const KIT_EXPRESS_OVERRIDES: Record<
       kitProductId: 'KIT-CHICHINGA',
       kitName: 'Chichinga Live-Fire & Kelewele Kit',
       expressMinutes: 30,
-      timeSavedMinutes: 90,
       includedInBox: [
         'Va Dunu Roasted Peanut-Ginger Chichinga Crust Tin',
         '24 heavy bamboo skewers + two-zone fire chart',
@@ -213,7 +208,6 @@ const KIT_EXPRESS_OVERRIDES: Record<
       kitProductId: 'KIT-BANKU',
       kitName: 'Banku & Coastal Grill Kit',
       expressMinutes: 35,
-      timeSavedMinutes: 45,
       includedInBox: [
         'Coastal Ginger, Aniseed & Kpakpo Fish Marinade Paste',
         'House-Blended Banku Mix & Black Shito',
@@ -241,7 +235,6 @@ const KIT_EXPRESS_OVERRIDES: Record<
       kitProductId: 'KIT-CHICHINGA',
       kitName: 'Chichinga Live-Fire & Kelewele Kit',
       expressMinutes: 18,
-      timeSavedMinutes: 25,
       includedInBox: ['Va Dunu Fresh Ginger & Hwentia Kelewele Spice Pouch'],
       freshItemsNeeded: ['4 firm yellow speckled plantains', 'Frying oil', 'Roasted peanuts'],
       expressSteps: [
@@ -267,7 +260,6 @@ const KIT_EXPRESS_OVERRIDES: Record<
       kitProductId: 'KIT-SOUPS',
       kitName: 'Palm-Nut & Groundnut Sunday Soup Kit',
       expressMinutes: 65,
-      timeSavedMinutes: 120,
       includedInBox: [
         'Strained Ghanaian Palm Fruit Cream Concentrate (800 g)',
         'Whole Prekese pods + Dried Shrimp Sachet',
@@ -298,7 +290,6 @@ const KIT_EXPRESS_OVERRIDES: Record<
       kitProductId: 'KIT-SOUPS',
       kitName: 'Palm-Nut & Groundnut Sunday Soup Kit',
       expressMinutes: 55,
-      timeSavedMinutes: 45,
       includedInBox: [
         '350 g 100% Roasted Unsweetened Groundnut Paste',
         'Jasmine Omo Tuo pack',
@@ -328,7 +319,6 @@ const KIT_EXPRESS_OVERRIDES: Record<
       kitProductId: 'PANTRY-SOBOLO',
       kitName: 'Ruby Sobolo Botanical Concentrate',
       expressMinutes: 3,
-      timeSavedMinutes: 145,
       includedInBox: ['750 ml Ruby Sobolo Botanical Concentrate (off-heat steeped with ginger, pineapple & hwentia)'],
       freshItemsNeeded: ['750 ml cold still or sparkling water', 'Fresh lime & ice'],
       expressSteps: [
@@ -347,7 +337,6 @@ const KIT_EXPRESS_OVERRIDES: Record<
       kitProductId: 'PANTRY-SOBOLO',
       kitName: 'Ruby Sobolo Botanical Concentrate',
       expressMinutes: 5,
-      timeSavedMinutes: 145,
       includedInBox: ['750 ml Ruby Sobolo Botanical Concentrate'],
       freshItemsNeeded: ['Blanco tequila, fresh lime juice, orange liqueur, lime salt'],
       expressSteps: [
