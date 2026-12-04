@@ -1,0 +1,68 @@
+import type { GhanaRegionId } from '../types/cookbook';
+
+type Cover = { image: string; alt: string } | { illustration: true };
+type GhanaTableIssue = {
+  number: string;
+  regionLabel: string;
+  region: GhanaRegionId;
+  coverWord: string;
+  kicker: string;
+  title: string;
+  dek: string;
+  recipeId: string;
+  recipeLabel: string;
+  cookLabel: string;
+  caption: string;
+  cover: Cover;
+};
+
+export const GHANA_TABLE_ISSUES = [
+  {
+    number: '01', regionLabel: 'Volta', region: 'volta-ewe',
+    coverWord: 'VOLTA', kicker: 'Field notes from the Ghanaian kitchen',
+    title: 'Where the lagoon meets the table.',
+    dek: 'Okra, smoked fish, a little zomi. In this edition we start with a bowl of fetri detsi and a piece of akple to scoop it up.',
+    recipeId: 'VD-026', recipeLabel: 'Fetri detsi', cookLabel: 'Cook fetri detsi',
+    caption: 'Fetri detsi and akple', cover: { image: 'dish-fetri-akple.jpg', alt: 'Fetri detsi served with akple' },
+  },
+  {
+    number: '02', regionLabel: 'Greater Accra', region: 'coastal-ga',
+    coverWord: 'ACCRA', kicker: 'The grill edition',
+    title: 'Smoke, pepper, and the whole fish.',
+    dek: 'A blistered tilapia, soft banku to pull apart, and a sharp pepper sauce. This Accra table is built on the contrast between the three.',
+    recipeId: 'VD-032', recipeLabel: 'Whole charcoal-grilled tilapia', cookLabel: 'Grill the tilapia',
+    caption: 'Grilled tilapia and banku', cover: { image: 'dish-banku-tilapia.jpg', alt: 'Grilled whole tilapia served with banku' },
+  },
+  {
+    number: '03', regionLabel: 'Ashanti', region: 'forest-akan',
+    coverWord: 'ASHANTI', kicker: 'The greens edition',
+    title: 'The good green pot.',
+    dek: 'Kontomire is the point, not the side. Cocoyam leaves, agushie and red palm oil make a rich stew; plain boiled yam leaves room for every spoonful of it.',
+    recipeId: 'VD-027', recipeLabel: 'Kontomire stew', cookLabel: 'Cook kontomire stew',
+    caption: 'Kontomire and ampesi', cover: { image: 'dish-kontomire-ampesi.jpg', alt: 'Kontomire stew served with ampesi' },
+  },
+  {
+    number: '04', regionLabel: 'Northern Region', region: 'northern-savannah',
+    coverWord: 'TAMALE', kicker: 'The fire edition',
+    title: 'The skewer doesn’t need a plate.',
+    dek: 'Ginger, ground peanuts and the perfume of a hot grill. Take chichinga as a snack off the skewer or make it the center of dinner. Our version brings beef and mushrooms to the same table.',
+    recipeId: 'VD-031', recipeLabel: 'Beef and mushroom chichinga', cookLabel: 'Cook chichinga',
+    caption: 'Chichinga over the fire', cover: { image: 'dish-chichinga-fire.jpg', alt: 'Spiced chichinga skewers with charred edges' },
+  },
+  {
+    number: '05', regionLabel: 'Central Coast', region: 'central-fante',
+    coverWord: 'DOKONO', kicker: 'The coastal edition',
+    title: 'A table wrapped in leaves.',
+    dek: 'Unwrap a portion of dokono, the Fante style of kenkey, and give it pepper and fish. The leaf is one of the details that sets this coastal table apart.',
+    recipeId: 'VD-032', recipeLabel: 'Grilled tilapia to serve with dokono', cookLabel: 'Make the fish alongside',
+    caption: 'Cape Coast and Elmina · A dokono table', cover: { illustration: true },
+  },
+] as const satisfies readonly GhanaTableIssue[];
+
+// Reuse the authored checkpoints in recipe reading; do not change the guide or timer.
+export const GHANA_TABLE_NOTE_STEPS: Readonly<Partial<Record<string, string>>> = {
+  'VD-026': 'Add okra and second wave of fresh ginger base',
+  'VD-027': 'Set fluffy agushie curds untouched',
+  'VD-031': 'Sear over a two-zone charcoal fire',
+  'VD-032': 'Sear until natural skin release',
+};

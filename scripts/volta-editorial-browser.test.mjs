@@ -64,6 +64,41 @@ test('Volta editorial cover links to food, place and pantry without changing Coo
       }
       assert(clipRequests > 0);
       if (process.env.VOLTA_CAPTURE_DIR && width !== 320) await cover.screenshot({ path: `${process.env.VOLTA_CAPTURE_DIR}/volta-cover-${width}.png` });
+      const issueShelf = page.getByRole('group', { name: 'The Ghana Table issues' });
+      assert.equal(await issueShelf.getByRole('button').count(), 5);
+      const editions = [
+        ['02', 'Greater Accra', 'Smoke, pepper, and the whole fish.', 'VD-032', 'Grill the tilapia'],
+        ['03', 'Ashanti', 'The good green pot.', 'VD-027', 'Cook kontomire stew'],
+        ['04', 'Northern Region', 'The skewer doesn’t need a plate.', 'VD-031', 'Cook chichinga'],
+        ['05', 'Central Coast', 'A table wrapped in leaves.', 'VD-032', 'Make the fish alongside'],
+      ];
+      for (const [num, label, title, id, action] of editions) {
+        const choice = issueShelf.getByRole('button', { name: `Issue ${num} ${label}` });
+        await choice.press('Enter');
+        const edition = page.getByRole('region', { name: title });
+        await edition.waitFor();
+        assert.equal(await choice.getAttribute('aria-pressed'), 'true');
+        assert.equal(await issueShelf.locator('[aria-pressed="true"]').count(), 1);
+        const cook = edition.getByRole('link', { name: action });
+        assert.equal(await cook.getAttribute('href'), '#/recipe/' + id);
+        assert.deepEqual(await edition.getByRole('navigation').getByRole('link').evaluateAll((links) => links.map((link) => link.getAttribute('href'))), ['#/recipe/' + id, '#/atlas', '#/pantry']);
+        assert.equal(await edition.locator('.atlas-volta-outline.is-volta').count(), 1);
+        if (num === '05') {
+          assert.equal(await edition.locator('.ghana-issue-leaf').count(), 1);
+        } else {
+          const photo = edition.getByRole('img');
+          await photo.scrollIntoViewIfNeeded();
+          await page.waitForFunction(() => {
+            const img = document.querySelector('.volta-issue-image img');
+            return img instanceof HTMLImageElement && img.naturalWidth > 0;
+          });
+        }
+        assert(await noOverflow());
+        if (process.env.VOLTA_CAPTURE_DIR && width !== 320) {
+          await edition.screenshot({ path: `${process.env.VOLTA_CAPTURE_DIR}/issue-${num}-${width}.png` });
+        }
+      }
+      await issueShelf.getByRole('button', { name: 'Issue 01 Volta' }).press('Enter');
       await coverBody.press('Enter');
       await page.waitForURL((url) => url.hash === '#/recipe/VD-026');
       const note = page.getByRole('complementary', { name: 'Cook’s margin note' });
@@ -74,6 +109,11 @@ test('Volta editorial cover links to food, place and pantry without changing Coo
       assert.equal(await step.getByRole('button', { name: 'Start 6 min timer' }).count(), 1);
       assert(await noOverflow());
       if (process.env.VOLTA_CAPTURE_DIR && width !== 320) await step.screenshot({ path: `${process.env.VOLTA_CAPTURE_DIR}/volta-note-${width}.png` });
+      for (const [, , , id] of editions.slice(0, 3)) {
+        await page.goto(origin + '/#/recipe/' + id);
+        await page.getByRole('complementary', { name: 'Cook’s margin note' }).waitFor();
+        assert(await noOverflow());
+      }
       await page.goto(origin + '/#/recipe/VD-009');
       assert.equal(await page.getByRole('complementary', { name: 'Cook’s margin note' }).count(), 0);
       assert.deepEqual(writes, []);

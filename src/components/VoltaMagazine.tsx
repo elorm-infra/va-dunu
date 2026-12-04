@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { ArrowRight, Pause, Volume2 } from 'lucide-react';
+import { GHANA_TABLE_ISSUES } from '../data/ghanaTableIssues';
 import { GHANA_REGIONS } from '../data/atlasAndGlossary';
 import { GhanaVoltaInset } from './GhanaAtlasMap';
 import './VoltaMagazine.css';
@@ -11,6 +12,17 @@ export function VoltaMagazine() {
   const player = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [audioError, setAudioError] = useState(false);
+
+  const [selected, setSelected] = useState(0);
+  const issue = GHANA_TABLE_ISSUES[selected];
+  const recipeHref = `#/recipe/${issue.recipeId}`;
+
+  const selectIssue = (index: number) => {
+    player.current?.pause();
+    setPlaying(false);
+    setAudioError(false);
+    setSelected(index);
+  };
 
   const hearWelcome = async () => {
     const audio = player.current;
@@ -24,15 +36,25 @@ export function VoltaMagazine() {
     <section className="section volta-issue" aria-labelledby="volta-cover-title">
       <div className="container">
         <div className="volta-issue-masthead">
-          <p>The Ghana Table</p><p>Issue 01 <span aria-hidden="true">/</span> Volta</p>
+          <p>The Ghana Table</p><p>Issue {issue.number} <span aria-hidden="true">/</span> {issue.regionLabel}</p>
         </div>
-        <div className="volta-issue-cover">
+        <div className="ghana-issue-shelf" role="group" aria-label="The Ghana Table issues">
+          {GHANA_TABLE_ISSUES.map((edition, index) => (
+            <button key={edition.number} type="button" aria-pressed={index === selected}
+              onClick={() => selectIssue(index)}>
+              <span>Issue {edition.number}</span>
+              <strong>{edition.regionLabel}</strong>
+            </button>
+          ))}
+        </div>
+        <div className="sr-only" role="status">{`Issue ${issue.number}: ${issue.title}`}</div>
+        <div className="volta-issue-cover" data-issue={issue.number}>
           <div className="volta-issue-copy">
-            <p className="volta-issue-kicker">Field notes from the Ghanaian kitchen</p>
-            <h2 id="volta-cover-title">Where the lagoon meets the table.</h2>
-            <p className="volta-issue-dek">Okra, smoked fish, a little zomi. In this edition we start with a bowl of fetri detsi and a piece of akple to scoop it up.</p>
-            <a className="btn-primary volta-issue-cook" href="#/recipe/VD-026">Cook fetri detsi <ArrowRight size={18} aria-hidden="true" /></a>
-            {volta?.greeting && (
+            <p className="volta-issue-kicker">{issue.kicker}</p>
+            <h2 id="volta-cover-title">{issue.title}</h2>
+            <p className="volta-issue-dek">{issue.dek}</p>
+            <a className="btn-primary volta-issue-cook" href={recipeHref}>{issue.cookLabel} <ArrowRight size={18} aria-hidden="true" /></a>
+            {issue.number === '01' && volta?.greeting && (
               <div className="volta-issue-welcome">
                 <p><span lang="ee">{volta.greeting.phrase}</span> <span>· {volta.greeting.translation}</span></p>
                 <audio ref={player} src={welcomeClip} preload="none"
@@ -46,18 +68,23 @@ export function VoltaMagazine() {
               </div>
             )}
           </div>
-          {volta?.heroImage && (
-            <figure className="volta-issue-figure">
-              <div className="volta-issue-image">
-                <img src={volta.heroImage} alt="Fetri detsi served with akple" loading="lazy" />
-                <span aria-hidden="true">VOLTA</span>
-              </div>
-              <figcaption><GhanaVoltaInset /><span><strong>Volta Region, Ghana</strong><br />Fetri detsi and akple</span></figcaption>
-            </figure>
-          )}
+          <figure className="volta-issue-figure">
+            <div className="volta-issue-image">
+              {'image' in issue.cover ? (
+                <img src={`${import.meta.env.BASE_URL}images/${issue.cover.image}`} alt={issue.cover.alt} loading="lazy" />
+              ) : (
+                <svg className="ghana-issue-leaf" viewBox="0 0 600 450" aria-hidden="true">
+                  <path d="M-60 488C88 208 291 137 629 88 558 339 295 474-60 488Z" fill="none" stroke="currentColor" strokeWidth="2" />
+                  <path d="M-7 459 562 144M77 414l89-151m-36 117 208-39m-140-9 88-126m-13 83 189-36m-107-10 86-90m-22 58 129-26" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                </svg>
+              )}
+              <span aria-hidden="true">{issue.coverWord}</span>
+            </div>
+            <figcaption><GhanaVoltaInset story={issue.region} /><span><strong>{issue.number === '01' ? 'Volta Region, Ghana' : `${issue.regionLabel}, Ghana`}</strong><br />{issue.caption}</span></figcaption>
+          </figure>
         </div>
         <nav aria-label="In this edition" className="volta-issue-index">
-          <a href="#/recipe/VD-026"><span aria-hidden="true">01</span><span>The dish <strong>Fetri detsi</strong></span></a>
+          <a href={recipeHref}><span aria-hidden="true">01</span><span>The dish <strong>{issue.recipeLabel}</strong></span></a>
           <a href="#/atlas"><span aria-hidden="true">02</span><span>The place <strong>Open the Atlas</strong></span></a>
           <a href="#/pantry"><span aria-hidden="true">03</span><span>The pantry <strong>Explore the ingredients</strong></span></a>
         </nav>

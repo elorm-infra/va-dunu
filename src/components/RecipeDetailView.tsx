@@ -1,4 +1,5 @@
 import './VoltaMagazine.css';
+import { GHANA_TABLE_NOTE_STEPS } from '../data/ghanaTableIssues';
 import './RecipeReading.css';
 import { useMemo, useRef, useState } from 'react';
 import {
@@ -177,7 +178,7 @@ export function RecipeDetailView({
   };
 
   return (
-    <main className={`page-top-offset recipe-reading${recipe.id === 'VD-026' ? ' volta-recipe-spread' : ''}`}>
+    <main className={`page-top-offset recipe-reading${GHANA_TABLE_NOTE_STEPS[recipe.id] ? ' volta-recipe-spread' : ''}`}>
       <div className="container" style={{ paddingBottom: '5rem' }}>
         <div className="recipe-opening-back">
           <button type="button" className="btn-secondary" onClick={onBack}>
@@ -618,7 +619,7 @@ export function RecipeDetailView({
 
             <ol className="method-list">
               {activeSteps.map((step, idx) => {
-                const featureNote = recipe.id === 'VD-026' && !isKitMode && step.timerLabel === 'Simmer okra until bright and drawing';
+                const featureNote = !isKitMode && Boolean(step.checkpoint) && step.title === GHANA_TABLE_NOTE_STEPS[recipe.id];
                 return (
                   <li key={step.title} className={`method-step${featureNote ? ' volta-note-step' : ''}`}>
                     <div className="step-header">
