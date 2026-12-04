@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { extname, resolve, sep } from 'node:path';
 import { test } from 'node:test';
+import { createServer } from 'vite';
 
 const require = createRequire(import.meta.url);
 const root = resolve('apps/mobile/dist');
@@ -15,16 +16,18 @@ const mime = {
   '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.svg': 'image/svg+xml',
 };
 
-test('Expo export recovers from invalid detail links and opens only the requested items', { timeout: 90000 }, async () => {
+async function openExpoBrowser(viewport = { width: 390, height: 844 }, colorScheme = 'light') {
   const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
   const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
     ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
     : { channel: 'chrome', headless: true });
   try {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+    const context = await browser.newContext({ viewport, colorScheme, reducedMotion: 'reduce', serviceWorkers: 'block' });
+    const writes = [];
     await context.route('**/*', async (route) => {
       const request = route.request();
       const url = new URL(request.url());
+      if (request.method() !== 'GET') writes.push(request.method() + ' ' + url.pathname);
       if (request.method() !== 'GET' || url.origin !== origin ||
           (url.pathname !== mount && !url.pathname.startsWith(mount + '/'))) return route.abort();
       try {
@@ -43,6 +46,16 @@ test('Expo export recovers from invalid detail links and opens only the requeste
         return route.fulfill({ status: 404 });
       }
     });
+    return { browser, context, writes };
+  } catch (error) {
+    await browser.close();
+    throw error;
+  }
+}
+
+test('Expo export recovers from invalid detail links and opens only the requested items', { timeout: 90000 }, async () => {
+  const { browser, context, writes } = await openExpoBrowser();
+  try {
 
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
@@ -111,7 +124,72 @@ test('Expo export recovers from invalid detail links and opens only the requeste
     await open('/forge/FORGE-01');
     await page.getByText(/Wide-Floor Jollof Dutch Oven/i).first().waitFor();
     assert.equal(await unavailable.count(), 0);
+    assert.deepEqual(writes, []);
   } finally {
     await browser.close();
+  }
+});
+
+async function publicDestinations() {
+  const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
+  try {
+    const { ALL_RECIPES } = await vite.ssrLoadModule('/packages/core/src/data/recipes.ts');
+    const { STORE_PRODUCTS } = await vite.ssrLoadModule('/packages/core/src/data/commerce.ts');
+    const { FORGE_HARDWARE } = await vite.ssrLoadModule('/packages/core/src/data/forge.ts');
+    const { CERTIFIED_PARTNERS } = await vite.ssrLoadModule('/packages/core/src/data/partners.ts');
+    return [
+      ['/', 'Cook Ghana anywhere'],
+      ['/clock', 'Friday Party Jollof & Fire Table'],
+      ['/forge', 'Inspect Box & Sizes'],
+      ['/partners', 'Va Dunu Hosting'],
+      ['/bag', 'Your Va Dunu preview bag is empty'],
+      ['/grocery', 'No grocery list open'],
+      ['/scan', 'Enter Lid Batch Code Manually'],
+      ['/chef-studio', 'Professional access is not open yet'],
+      ['/design-reference', 'Screen not found'],
+      ['/hosting-qualification', 'Screen not found'],
+      ...ALL_RECIPES.map(r => ['/recipe/' + r.id, r.title, /^Cook step-by-step/]),
+      ...ALL_RECIPES.map(r => ['/cook/' + r.id, r.method[0].title]),
+      ...ALL_RECIPES.filter(r => r.kitMode).map(r => ['/cook/' + r.id + '?mode=kit', r.kitMode.expressSteps[0].title]),
+      ...STORE_PRODUCTS.filter(p => p.category === 'Meal Kits').map(p => ['/kit/' + p.id, p.name]),
+      ...FORGE_HARDWARE.map(p => ['/forge/' + p.sku, p.name]),
+      ...CERTIFIED_PARTNERS.map(p => ['/partner/' + p.id, p.kitchenName, 'Illustrative profile only']),
+    ];
+  } finally {
+    await vite.close();
+  }
+}
+
+test('Expo production web export resolves public screens and each authored detail link', { timeout: 360000 }, async (t) => {
+  const routes = await publicDestinations();
+  assert.equal(new Set(routes.map(([path]) => path)).size, routes.length);
+  for (const [width, height, theme] of [[320, 640, 'light'], [390, 844, 'dark']]) {
+    const { browser, context, writes } = await openExpoBrowser({ width, height }, theme);
+    try {
+      const page = await context.newPage();
+      page.setDefaultTimeout(7000);
+      page.setDefaultNavigationTimeout(15000);
+      const issues = [];
+      for (const [path, title, additional] of routes) {
+        try {
+          await page.goto(origin + mount + path, { waitUntil: 'domcontentloaded' });
+          await page.getByText(title, { exact: true }).first().waitFor();
+          if (additional instanceof RegExp) await page.getByRole('button', { name: additional }).first().waitFor();
+          else if (additional) await page.getByText(additional, { exact: true }).first().waitFor();
+          const actual = new URL(page.url());
+          const expected = new URL(origin + mount + path);
+          assert.equal(actual.pathname.replace(/\/$/, ''), expected.pathname.replace(/\/$/, ''));
+          assert.equal(actual.search, expected.search);
+          assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'horizontal document overflow');
+        } catch (error) {
+          issues.push(path + ': ' + error.message.split('\n')[0]);
+        }
+      }
+      assert.deepEqual(writes, []);
+      assert.deepEqual(issues, [], width + 'px ' + theme);
+      t.diagnostic(routes.length + ' production Expo web screens at ' + width + 'px ' + theme);
+    } finally {
+      await browser.close();
+    }
   }
 });
