@@ -11,10 +11,10 @@ const codeForStory: Partial<Record<GhanaRegionId, string>> = {
   'volta-ewe': 'GH14',
 };
 
-export function GhanaVoltaInset() {
+export function GhanaVoltaInset({ story = 'volta-ewe' }: { story?: GhanaRegionId } = {}) {
   return (
     <svg className="ghana-boundary-inset" viewBox={ghanaBoundaryViewBox} width="42" height="60" aria-hidden="true">
-      {ghanaBoundaries.map((region) => <path key={region.code} d={region.path} className={region.code === codeForStory['volta-ewe'] ? 'atlas-volta-outline is-volta' : 'atlas-volta-outline'} />)}
+      {ghanaBoundaries.map((region) => <path key={region.code} d={region.path} className={region.code === codeForStory[story] ? 'atlas-volta-outline is-volta' : 'atlas-volta-outline'} />)}
     </svg>
   );
 }
