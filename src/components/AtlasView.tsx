@@ -53,7 +53,21 @@ const SHORT_REGION_NAMES: Record<GhanaRegionId, string> = {
   national: 'National',
 };
 
-const WELCOME_PHRASE_TERMS = new Set(['Va ɖu nu!', 'Eɖunu a?', 'Nuɖuɖu bi!', 'Woezor', 'Akwaaba']);
+// One recorded example per represented language, in the same order as the filters.
+const LANGUAGE_OPENERS: Record<GlossaryTerm['language'], string> = {
+  Ewe: 'Va ɖu nu!',
+  'Twi (Akan)': 'Akwaaba',
+  Ga: 'Shito',
+  'Hausa / Northern': 'Waakye',
+  Fante: 'Bofrot / Togbei',
+};
+
+const glossaryOpeners = LANGUAGES.flatMap((language) =>
+  language === 'All' ? [] : CULINARY_GLOSSARY.filter(term =>
+    term.language === language && term.term === LANGUAGE_OPENERS[language]));
+
+const languageLabel = (language: 'All' | GlossaryTerm['language']) =>
+  language === 'Hausa / Northern' ? 'Hausa' : language === 'Twi (Akan)' ? 'Twi' : language;
 
 export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
   const mapHeading = useRef<HTMLHeadingElement>(null);
@@ -72,11 +86,6 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
   const activeProfile = regionById[selectedRegion] || GHANA_REGIONS[0];
   const activeTrail =
     INGREDIENT_TRAILS.find((t) => t.id === activeTrailId) || INGREDIENT_TRAILS[0];
-
-  const welcomeTerms = useMemo(
-    () => CULINARY_GLOSSARY.filter((item) => WELCOME_PHRASE_TERMS.has(item.term)),
-    []
-  );
 
   const filteredGlossary = useMemo(() => {
     const q = glossaryQuery.trim().toLowerCase();
@@ -484,14 +493,14 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
           </div>
         </section>
 
-        {/* Languages of the Ghana Table — Welcome Soundboard + Searchable Living Glossary */}
-        <section style={{ marginTop: '4.25rem', paddingTop: '3rem', borderTop: '1px solid var(--border-subtle)' }}>
+        {/* Languages of the Ghana Table */}
+        <section aria-labelledby="atlas-languages" style={{ marginTop: '4.25rem', paddingTop: '3rem', borderTop: '1px solid var(--border-subtle)' }}>
           <div className="section-header">
             <div>
-              <h2 className="section-heading">Languages of the Ghana table</h2>
+              <h2 className="section-heading" id="atlas-languages">Languages of the Ghana table</h2>
               <p className="section-intro">
-                Ewe, Twi, Ga, Fante, and Hausa culinary vocabulary with live audio pronunciation
-                and direct links to each dish.
+                Hear greetings and food words in Ewe, Twi, Ga, Hausa, and Fante. Explore the glossary
+                to find pronunciations, meanings, and recipe links where available.
               </p>
             </div>
             <div className="segmented-control" role="group" aria-label="Filter glossary by language">
@@ -500,41 +509,44 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                   key={lang}
                   type="button"
                   className={`segmented-option ${selectedLanguage === lang ? 'active' : ''}`}
+                  aria-pressed={selectedLanguage === lang}
                   onClick={() => setSelectedLanguage(lang)}
                 >
-                  {lang === 'Hausa / Northern' ? 'Hausa' : lang === 'Twi (Akan)' ? 'Twi' : lang}
+                  {languageLabel(lang)}
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Host's Welcome Audio Deck */}
-          <div className="atlas-welcome-deck" aria-label="Hospitality phrases audio deck">
-            {welcomeTerms.map((phrase) => {
-              const playing = speakingTerm === phrase.term;
-              return (
-                <button
-                  key={phrase.term}
-                  type="button"
-                  className={`atlas-welcome-tile ${playing ? 'is-speaking' : ''}`}
-                  onClick={() => handleSpeak(phrase.term, phrase.pronunciation)}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#F39A82' }}>
-                      {phrase.language}
-                    </span>
-                    <Volume2 size={15} color={playing ? '#45B37C' : '#F6F6F2'} />
-                  </div>
-                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 700, color: '#F6F6F2' }}>
-                    {phrase.term}
-                  </div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-on-forest-muted)' }}>
-                    “{phrase.meaning}” · {phrase.pronunciation}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+          {/* Keep the overview out of filtered results so it cannot contradict them. */}
+          {selectedLanguage === 'All' && !glossaryQuery.trim() && (
+            <div className="atlas-welcome-deck" role="group" aria-label="Five languages to hear">
+              {glossaryOpeners.map((phrase) => {
+                const playing = speakingTerm === phrase.term;
+                return (
+                  <button
+                    key={phrase.term}
+                    type="button"
+                    className={`atlas-welcome-tile ${playing ? 'is-speaking' : ''}`}
+                    onClick={() => handleSpeak(phrase.term, phrase.pronunciation)}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#F39A82' }}>
+                        {languageLabel(phrase.language)}
+                      </span>
+                      <Volume2 size={15} color={playing ? '#45B37C' : '#F6F6F2'} />
+                    </div>
+                    <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 700, color: '#F6F6F2' }}>
+                      {phrase.term}
+                    </div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-on-forest-muted)' }}>
+                      “{phrase.meaning}” · {phrase.pronunciation}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Glossary Search Bar */}
           <div className="filter-bar" style={{ marginTop: '1.5rem' }}>
@@ -552,10 +564,14 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                 onChange={(e) => setGlossaryQuery(e.target.value)}
               />
             </div>
-            <span className="meta-line tabular">
+            <span className="meta-line tabular" aria-live="polite">
               {filteredGlossary.length} of {CULINARY_GLOSSARY.length} terms
             </span>
           </div>
+
+          {filteredGlossary.length === 0 && (
+            <p>No terms match. Try a different word or choose another language.</p>
+          )}
 
           {/* Soundboard Cards Grid */}
           <div className="atlas-glossary-grid">
