@@ -118,6 +118,10 @@ jobs:
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
         run: node scripts/hosting-expo-pilot-browser.mjs
+      - name: Browser qualification — reviewed cook profile amendments
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
+        run: node scripts/hosting-profile-amendment-browser.mjs
       - name: Retain qualification screenshots
         if: always()
         uses: actions/upload-artifact@v4

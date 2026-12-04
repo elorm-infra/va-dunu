@@ -4,6 +4,7 @@ import { createServer } from 'vite';
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
 after(() => vite.close());
 const { createHostingRequest, transitionHostingRequest } = await vite.ssrLoadModule('/packages/core/src/hosting/request.ts');
+const {amendmentDirectoryCard,transitionProfileAmendment}=await vite.ssrLoadModule('/server/hosting/profile-amendment.ts');
 const host = { role:'host', id:'host-a' };
 const cook = { role:'cook', id:'cook-a' };
 const other = { role:'cook', id:'cook-b' };
@@ -53,4 +54,58 @@ test('invalid dates, guest counts, terms and money fail closed',()=>{
   for(const bad of [{subtotalCents:-1},{feesCents:1.5},{taxCents:NaN},{currency:'EUR'},{expiresAt:clock},{inclusions:''},{cancellationTerms:''},{subtotalCents:Number.MAX_SAFE_INTEGER}]) {
     refused(()=>apply(submitted(),cook,{type:'quote',quote:{...quote,...bad}}),'INVALID');
   }
+});
+
+const listed={businessId:'cook-a',ownerId:'cook-owner',visibility:'published',current:{displayName:'Current kitchen',city:'Accra',capacity:20,livefire:false,specialty:'Not public'},listingRevision:3,revision:10,amendment:null};
+const applicant={kind:'applicant',id:'cook-owner'};
+const operator={kind:'operator',id:'review-operator'};
+const details={displayName:'Updated kitchen',city:'Tema',capacity:28,livefire:true};
+const change={type:'submit',fields:details};
+const approval={type:'approve',reference:'qualification-review',checks:{business:true,foodSafety:true,insurance:true,serviceArea:true}};
+const publish={type:'publish',reference:'qualification-publish'};
+const amend=(state,actor,action,version=state.revision)=>transitionProfileAmendment(state,actor,action,version);
+
+test('a published cook can propose a revision; only explicit publication changes the directory',()=>{
+  const submitted=amend(listed,applicant,change);
+  const approved=amend(submitted,operator,approval);
+  const original={id:'cook-a',displayName:'Current kitchen',city:'Accra',capacity:20,livefire:false};
+  assert.deepEqual(amendmentDirectoryCard(submitted),original);
+  assert.deepEqual(amendmentDirectoryCard(approved),original);
+  assert.equal(approved.amendment.baseListingRevision,3);
+  const published=amend(approved,operator,publish);
+  assert.deepEqual(amendmentDirectoryCard(published),{id:'cook-a',...details});
+  assert.equal(published.listingRevision,4);
+  assert.equal(published.amendment.reviewed.reference,'qualification-review');
+  assert.equal(published.amendment.published.reference,'qualification-publish');
+  assert.deepEqual(amendmentDirectoryCard(listed),original);
+});
+
+test('profile amendment checks ownership, independent review, required evidence and newest revisions',()=>{
+  const active=amend(listed,applicant,change);
+  refused(()=>amend(listed,{kind:'applicant',id:'other-cook'},change),'FORBIDDEN');
+  refused(()=>amend(active,{kind:'operator',id:'COOK-OWNER'},approval),'FORBIDDEN');
+  refused(()=>amend(active,applicant,approval),'FORBIDDEN');
+  refused(()=>amend(active,{kind:'other',id:'host'},publish),'FORBIDDEN');
+  refused(()=>amend(active,operator,publish),'TRANSITION');
+  refused(()=>amend(active,operator,{...approval,checks:{...approval.checks,insurance:false}}),'INVALID');
+  refused(()=>amend(active,operator,approval,listed.revision),'STALE');
+  const approved=amend(active,operator,approval);
+  refused(()=>amend({...approved,listingRevision:4},operator,publish),'STALE');
+  refused(()=>amend(active,applicant,change),'TRANSITION');
+  refused(()=>amend(listed,applicant,{type:'submit',fields:{...details,operatorId:'forged'}}),'INVALID');
+});
+
+test('a rejected or withdrawn proposal leaves the public listing intact and cannot be published',()=>{
+  const active=amend(listed,applicant,change);
+  const rejected=amend(active,operator,{type:'reject',reference:'qualification-refusal'});
+  assert.deepEqual(amendmentDirectoryCard(rejected),amendmentDirectoryCard(listed));
+  refused(()=>amend(rejected,operator,publish),'TRANSITION');
+  const next=amend(rejected,applicant,change);
+  const approved=amend(next,operator,approval);
+  const cancelled=amend(approved,applicant,{type:'withdraw'});
+  assert.deepEqual(amendmentDirectoryCard(cancelled),amendmentDirectoryCard(listed));
+  refused(()=>amend(cancelled,operator,publish),'TRANSITION');
+  const hidden={...approved,visibility:'withdrawn'};
+  assert.equal(amendmentDirectoryCard(hidden),null);
+  refused(()=>amend(hidden,operator,publish),'TRANSITION');
 });

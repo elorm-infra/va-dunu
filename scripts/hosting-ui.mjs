@@ -5,8 +5,9 @@ import { Readable } from 'node:stream';
 
 // Explicit local-only entry point; never imported by the public app or deployment.
 const port=4178,origin='http://127.0.0.1:'+port;
-let handler;
-const vite=await createServer({configFile:false,plugins:[react(),{
+let handler,amendment;
+const amendmentsEnabled=process.env.VA_DUNU_PROFILE_AMENDMENT_QUALIFICATION==='true';
+const vite=await createServer({configFile:false,define:{__VA_DUNU_LOCAL_AMENDMENT__:JSON.stringify(amendmentsEnabled)},plugins:[react(),{
   name:'local-hosting-qualification',
   configureServer(server){
     // Register before Vite's HTML/404 middleware.
@@ -25,7 +26,8 @@ const vite=await createServer({configFile:false,plugins:[react(),{
         const method=req.method||'GET';
         const headers=new Headers();
         for(const [key,value] of Object.entries(req.headers))if(typeof value==='string')headers.set(key,value);
-        const response=await handler(new Request(origin+req.url,{method,headers,...(method==='GET'||method==='HEAD'?{}:{body:Readable.toWeb(req),duplex:'half'})}));
+        const request=new Request(origin+req.url,{method,headers,...(method==='GET'||method==='HEAD'?{}:{body:Readable.toWeb(req),duplex:'half'})});
+        const response=await amendment?.(request)??await handler(request);
         res.writeHead(response.status,Object.fromEntries(response.headers));
         res.end(Buffer.from(await response.arrayBuffer()));
       }catch{res.writeHead(503);res.end();}
@@ -43,6 +45,10 @@ db.prepare('INSERT INTO hosting_memberships VALUES (?,?,?)').run('qualification-
 const identities={'fixture-host':'qualification-host','fixture-cook':'qualification-cook','fixture-applicant':'qualification-applicant'};
 const service=createHostingService(db,{verifyIdentity:async token=>Object.hasOwn(identities,token)?{subject:identities[token]}:null,priceQuote:({subtotalCents})=>({feesCents:Math.round(subtotalCents*0.1),taxCents:Math.round(subtotalCents*0.06)})});
 handler=createHostingRequestHandler(service,{enabled:true});
+if(amendmentsEnabled){
+  const {createAmendmentFixture}=await vite.ssrLoadModule('/qualification/hosting/profile-amendment-fixture.ts');
+  amendment=createAmendmentFixture(db);
+}
 await vite.listen();
 console.log('Local synthetic workspace: '+origin+'/qualification/hosting/');
 async function stop(){await vite.close();db.close();process.exit(0);}
