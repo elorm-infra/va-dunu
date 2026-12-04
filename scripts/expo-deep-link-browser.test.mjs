@@ -132,6 +132,58 @@ test('Expo export recovers from invalid detail links and opens only the requeste
   }
 });
 
+test('Expo preview bag and Fresh List have keyboard-operable, named controls at 320px', { timeout: 90000 }, async () => {
+  const { browser, context, writes } = await openExpoBrowser({ width: 320, height: 640 });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    const open = (path) => page.goto(origin + mount + path);
+    const use = async (control, key = 'Enter') => {
+      await control.scrollIntoViewIfNeeded();
+      const box = await control.boundingBox();
+      assert.ok(box && box.width >= 44 && box.height >= 44 && box.x >= 0 && box.x + box.width <= 320, JSON.stringify(box));
+      await control.focus();
+      assert.equal(await control.evaluate(element => document.activeElement === element), true);
+      await page.keyboard.press(key);
+    };
+
+    await open('/kit/KIT-JOLLOF');
+    await page.getByRole('button', { name: /^Save .* to preview bag$/ }).click();
+    await page.getByRole('button', { name: 'Add Fresh List', exact: true }).click();
+    await open('/bag');
+    await use(page.getByRole('button', { name: /^Increase quantity of Party Jollof Box Kit.*currently 1$/ }));
+    await use(page.getByRole('button', { name: /^Decrease quantity of Party Jollof Box Kit.*currently 2$/ }));
+    await page.reload();
+    await page.getByRole('button', { name: /^Increase quantity of Party Jollof Box Kit.*currently 1$/ }).waitFor();
+    await use(page.getByRole('button', { name: /^Remove Party Jollof Box Kit.*from bag$/ }));
+    await page.getByText('Your Va Dunu preview bag is empty', { exact: true }).waitFor();
+
+    await open('/bag?tab=market');
+    const first = page.getByRole('checkbox').first();
+    const next = page.getByRole('checkbox').nth(1);
+    await next.waitFor();
+    assert.ok(await page.getByRole('checkbox').count() > 1);
+    assert.equal(await first.getAttribute('aria-checked'), 'false');
+    await use(first, 'Space');
+    assert.equal(await first.getAttribute('aria-checked'), 'true');
+    assert.equal(await next.getAttribute('aria-checked'), 'false');
+    await page.reload();
+    await first.waitFor();
+    assert.equal(await first.getAttribute('aria-checked'), 'true');
+    const items = page.getByRole('checkbox');
+    for (let i = 1; i < await items.count(); i++) await use(items.nth(i), 'Space');
+    assert.ok(await page.getByRole('button', { name: 'All ingredients checked', exact: true }).isDisabled());
+    await use(next, 'Space');
+    await page.getByRole('button', { name: 'Build grocery list', exact: true }).click();
+    await page.waitForURL(url => url.pathname === mount + '/grocery');
+    await page.getByText('Va Dunu Fresh Market List', { exact: true }).first().waitFor();
+    await page.getByText('Copy grocery list', { exact: true }).waitFor();
+    assert.deepEqual(writes, []);
+  } finally {
+    await browser.close();
+  }
+});
+
 async function publicDestinations() {
   const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
   try {

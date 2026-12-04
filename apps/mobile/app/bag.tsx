@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -53,6 +53,8 @@ export default function BagAndFreshListScreen() {
     router.push({ pathname: '/grocery', params: { requestId } });
   };
 
+  const tapSize = Math.max(t.minTapHeight, 44);
+
   return (
     <>
       <Stack.Screen
@@ -61,8 +63,8 @@ export default function BagAndFreshListScreen() {
           headerRight: () => (
             <Pressable
               onPress={() => router.back()}
-              hitSlop={10}
-              style={{ paddingHorizontal: 8, paddingVertical: 4 }}
+              accessibilityRole="button"
+              style={{ minHeight: tapSize, justifyContent: 'center', paddingHorizontal: 12 }}
             >
               <Text
                 style={{
@@ -139,6 +141,7 @@ export default function BagAndFreshListScreen() {
                       style={{
                         flexDirection: 'row',
                         alignItems: 'center',
+                        flexWrap: 'wrap',
                         justifyContent: 'space-between',
                         paddingTop: 12,
                         borderTopWidth: t.separatorWidth,
@@ -146,7 +149,7 @@ export default function BagAndFreshListScreen() {
                         gap: 10,
                       }}
                     >
-                      <View style={{ flex: 1 }}>
+                      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 130 }}>
                         <Text
                           style={{
                             fontFamily: BRAND_FONTS.bodyBold,
@@ -182,14 +185,16 @@ export default function BagAndFreshListScreen() {
 
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                         <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Decrease quantity of ${item.name}, currently ${item.quantity}`}
                           onPress={() => {
                             triggerHaptic('light');
                             updateCartQty(item.id, -1);
                           }}
                           style={{
-                            width: 34,
-                            height: 34,
-                            borderRadius: 17,
+                            width: tapSize,
+                            height: tapSize,
+                            borderRadius: tapSize / 2,
                             borderWidth: 1,
                             borderColor: t.borderStrong,
                             alignItems: 'center',
@@ -213,14 +218,16 @@ export default function BagAndFreshListScreen() {
                           {item.quantity}
                         </Text>
                         <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Increase quantity of ${item.name}, currently ${item.quantity}`}
                           onPress={() => {
                             triggerHaptic('light');
                             updateCartQty(item.id, 1);
                           }}
                           style={{
-                            width: 34,
-                            height: 34,
-                            borderRadius: 17,
+                            width: tapSize,
+                            height: tapSize,
+                            borderRadius: tapSize / 2,
                             borderWidth: 1,
                             borderColor: t.borderStrong,
                             alignItems: 'center',
@@ -230,9 +237,10 @@ export default function BagAndFreshListScreen() {
                           <Ionicons name="add" size={16} color={t.textPrimary} />
                         </Pressable>
                         <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Remove ${item.name} from bag`}
                           onPress={() => removeCartItem(item.id)}
-                          hitSlop={8}
-                          style={{ paddingLeft: 4 }}
+                          style={{ width: tapSize, height: tapSize, alignItems: 'center', justifyContent: 'center' }}
                         >
                           <Ionicons name="trash-outline" size={18} color={t.textMuted} />
                         </Pressable>
@@ -301,11 +309,23 @@ export default function BagAndFreshListScreen() {
                   {marketItems.map((item, idx) => (
                     <Pressable
                       key={item.id}
+                      accessibilityRole="checkbox"
+                      accessibilityLabel={`${item.name}, ${item.amountLabel}`}
+                      aria-checked={item.checked}
+                      {...(Platform.OS === 'web' ? {
+                        // RN Web only implements Space activation for button roles.
+                        onKeyDown: (event: Parameters<NonNullable<React.ComponentProps<typeof Pressable>["onKeyDown"]>>[0]) => {
+                          if (event.nativeEvent.key !== ' ') return;
+                          event.preventDefault();
+                          if (!event.nativeEvent.repeat) toggleMarketItem(item.id);
+                        },
+                      } : {})}
                       onPress={() => toggleMarketItem(item.id)}
                       style={{
                         flexDirection: 'row',
                         alignItems: 'center',
                         gap: 12,
+                        minHeight: tapSize,
                         paddingVertical: 11,
                         borderTopWidth: idx === 0 ? 0 : t.separatorWidth,
                         borderTopColor: t.borderSubtle,
