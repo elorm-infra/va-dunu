@@ -258,8 +258,8 @@ export default function CookTabScreen() {
         >
           <Ionicons name="search" size={18} color={t.textMuted} />
           <TextInput
-            accessibilityLabel="Search 47 Ghanaian meals or ingredients"
-            placeholder="Search 47 Ghanaian meals or ingredients..."
+            accessibilityLabel="Search Ghanaian meals or ingredients"
+            placeholder="Search Ghanaian meals or ingredients..."
             placeholderTextColor={t.textMuted}
             value={query}
             onChangeText={setQuery}

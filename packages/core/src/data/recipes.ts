@@ -474,7 +474,16 @@ export function recipeForTable(base: Recipe, guests: number, units: 'us' | 'metr
   };
 }
 
-export const ALL_RECIPES = recipeDefinitions.map((recipe) => recipeForTable(recipe, recipe.baseServings, 'us'));
+// Keep the authored record for review, but do not expose its unvalidated home method
+// through catalog, launchers, search, timers, grocery lists or direct recipe/cook links.
+const RECIPES_HELD_FOR_REVIEW = new Set(['VD-039']);
+
+export const ALL_RECIPES = recipeDefinitions
+  .filter((recipe) => !RECIPES_HELD_FOR_REVIEW.has(recipe.id))
+  .map((recipe) => {
+    const published = recipeForTable(recipe, recipe.baseServings, 'us');
+    return { ...published, pairings: published.pairings?.filter((id) => !RECIPES_HELD_FOR_REVIEW.has(id)) };
+  });
 
 export const RECIPE_BY_ID: Record<string, Recipe> = Object.fromEntries(
   ALL_RECIPES.map((recipe) => [recipe.id, recipe])

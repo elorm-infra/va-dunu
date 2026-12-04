@@ -62,6 +62,8 @@ test('Expo export recovers from invalid detail links and opens only the requeste
     const open = (path) => page.goto(origin + mount + path);
     const unavailable = page.getByRole('heading', { name: 'Screen not found', exact: true });
     for (const [path, reason] of [
+      ['/recipe/VD-039', 'recipe'],
+      ['/cook/VD-039', 'recipe'],
       ['/recipe/NO-SUCH-DISH', 'recipe'],
       ['/recipe/constructor', 'recipe'],
       ['/cook/KIT-JOLLOF', 'recipe'],

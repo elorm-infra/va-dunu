@@ -124,7 +124,7 @@ test('culinary unit normalizer eliminates awkward tsp overflows and fractional l
   assert.equal(formatScaledAmount(1, 'leaf', 0.4), '1 leaf');
   assert.equal(formatScaledAmount(2, 'tsp', 6), '1/4 cup');
 
-  // Sweep all 47 recipes across awkward guest counts (1, 3, 5, 7, 11, 17, 40)
+  // Sweep all published recipes across awkward guest counts (1, 3, 5, 7, 11, 17, 40)
   for (const recipe of ALL_RECIPES) {
     for (const guests of [1, 3, 5, 7, 11, 17, 40]) {
       const scaled = recipeForTable(recipe, guests, 'us');
@@ -713,4 +713,9 @@ test('hosting preview matches only relevant examples and never projects operatio
   assert.deepEqual(hostingSamples({...brief,service:'cook'}),[]);
   assert.deepEqual(hostingSamples({...brief,hubId:'gh',city:'Not a city'}),[]);
   assert.match(hostingBriefSummary(brief), /not a booking/);
+});
+
+test('recipes held for review are excluded from public discovery and direct recipe lookups', () => {
+  assert.equal(ALL_RECIPES.some(recipe => recipe.id === 'VD-039'), false);
+  assert.equal(Object.hasOwn(RECIPE_BY_ID, 'VD-039'), false);
 });

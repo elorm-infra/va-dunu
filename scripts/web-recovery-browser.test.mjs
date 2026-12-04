@@ -141,7 +141,7 @@ test('phone web: malformed or removed destinations recover without rendering a d
       await page.goBack();
       await page.getByRole('heading', { name: /Party Jollof/ }).first().waitFor();
       const bad = [
-        '#/recipe/%ZZ', '#/recipe/VD-009/extra', '#/recipe/KIT-JOLLOF', '#/kit/VD-009',
+        '#/recipe/VD-039', '#/recipe/%ZZ', '#/recipe/VD-009/extra', '#/recipe/KIT-JOLLOF', '#/kit/VD-009',
         '#/shop/FORGE-999', '#/dinner/no-preset', '#/partners/chef/wrong',
         '#/partners/studio/not-a-tab', '#/unknown', 'product-not-found',
       ];
