@@ -73,6 +73,7 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       assert.match(await roastNote.locator('..').getByRole('heading', { level: 3 }).innerText(), /Build and taste the simmering stew base/);
       assert.match(await toastNote.locator('..').getByRole('heading', { level: 3 }).innerText(), /Fold in rice once and calibrate liquid/);
       assert.equal(await toastNote.getByText(/hold back the stock/).count(), 1);
+      assert.equal(await toastNote.getByRole('link').count(), 0, 'the optional technique has no external reference link');
       assert.equal(await roastNote.getByRole('link').getAttribute('href'), '#/recipe/VD-003');
       assert.equal(await reading.getByRole('button', { name: 'Start 35 min timer' }).count(), 1);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `chef notes overflow at ${width}px`);
