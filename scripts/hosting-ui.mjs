@@ -8,12 +8,13 @@ import { join } from 'node:path';
 
 // Explicit local-only entry point; never imported by the public app or deployment.
 const port=4178,origin='http://127.0.0.1:'+port;
-let handler,amendment;
+let handler,amendment,booking,followup;
 const amendmentsEnabled=process.env.VA_DUNU_PROFILE_AMENDMENT_QUALIFICATION==='true';
+const bookingsEnabled=process.env.VA_DUNU_BOOKING_QUALIFICATION==='true';
 // Do not share a dependency optimization cache between isolated checkouts or
 // between the default-off and explicitly enabled browser test processes.
 const cacheDir=mkdtempSync(join(tmpdir(),'va-dunu-hosting-vite-'));
-const vite=await createServer({configFile:false,cacheDir,define:{__VA_DUNU_LOCAL_AMENDMENT__:JSON.stringify(amendmentsEnabled)},plugins:[react(),{
+const vite=await createServer({configFile:false,cacheDir,define:{__VA_DUNU_LOCAL_AMENDMENT__:JSON.stringify(amendmentsEnabled),__VA_DUNU_LOCAL_BOOKING__:JSON.stringify(bookingsEnabled)},plugins:[react(),{
   name:'local-hosting-qualification',
   configureServer(server){
     // Register before Vite's HTML/404 middleware.
@@ -33,7 +34,7 @@ const vite=await createServer({configFile:false,cacheDir,define:{__VA_DUNU_LOCAL
         const headers=new Headers();
         for(const [key,value] of Object.entries(req.headers))if(typeof value==='string')headers.set(key,value);
         const request=new Request(origin+req.url,{method,headers,...(method==='GET'||method==='HEAD'?{}:{body:Readable.toWeb(req),duplex:'half'})});
-        const response=await amendment?.(request)??await handler(request);
+        const response=await amendment?.(request)??await booking?.(request)??await followup?.(request)??await handler(request);
         res.writeHead(response.status,Object.fromEntries(response.headers));
         res.end(Buffer.from(await response.arrayBuffer()));
       }catch{res.writeHead(503);res.end();}
@@ -54,6 +55,12 @@ handler=createHostingRequestHandler(service,{enabled:true});
 if(amendmentsEnabled){
   const {createAmendmentFixture}=await vite.ssrLoadModule('/qualification/hosting/profile-amendment-fixture.ts');
   amendment=createAmendmentFixture(db);
+}
+if(bookingsEnabled){
+  const {createServiceLifecycleFixture}=await vite.ssrLoadModule('/qualification/hosting/service-lifecycle-fixture.ts');
+  booking=createServiceLifecycleFixture(db,service);
+  const {createServiceFollowupFixture}=await vite.ssrLoadModule('/qualification/hosting/service-followup-fixture.ts');
+  followup=createServiceFollowupFixture(db,service);
 }
 await vite.listen();
 console.log('Local synthetic workspace: '+origin+'/qualification/hosting/');
