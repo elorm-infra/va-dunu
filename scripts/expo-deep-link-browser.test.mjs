@@ -16,6 +16,63 @@ const mime = {
   '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.svg': 'image/svg+xml',
 };
 
+test('Expo scanner and closed Hosting preview explain next steps at 320px', { timeout: 60000 }, async () => {
+  const { browser, context, writes } = await openExpoBrowser({ width: 320, height: 640 });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    const open = (path) => page.goto(origin + mount + path);
+    await open('/scan');
+    const code = page.getByRole('textbox', { name: 'Lid batch code', exact: true });
+    await code.waitFor();
+    assert.ok((await code.boundingBox()).height >= 44);
+    assert.equal(await page.getByRole('button', { name: 'Verify', exact: true }).isDisabled(), true);
+    const scans = [];
+    await context.route('**/batches/**', async route => {
+      scans.push(new URL(route.request().url()).pathname);
+      await route.abort();
+    });
+    await code.fill('BAD');
+    await code.press('Enter');
+    await page.getByText('Enter the complete printed lid code, including both dashes.', { exact: true }).waitFor();
+    assert.equal(await code.getAttribute('aria-invalid'), 'true');
+    assert.deepEqual(scans, []);
+    await code.fill('VD-TST-0123');
+    await page.getByRole('button', { name: 'Verify', exact: true }).click();
+    await page.getByText('Unable to verify this lid right now. Check your connection or try again later.', { exact: true }).waitFor();
+    assert.equal(scans.length, 1);
+    await page.getByRole('button', { name: 'Clear Lid Code', exact: true }).click();
+    assert.equal(await code.inputValue(), '');
+    await page.getByText('Not yet verified. Scan your lid or enter its printed code.', { exact: true }).waitFor();
+
+    const directScan = await context.newPage();
+    await directScan.goto(origin + mount + '/scan');
+    await directScan.getByRole('button', { name: 'Close', exact: true }).click();
+    await directScan.waitForURL(url => url.pathname.replace(/\/$/, '') === mount);
+    await directScan.close();
+
+    await open('/partners');
+    await page.getByText('Choose a city', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Washington DC', exact: true }).click();
+    await page.getByText('Potomac Gold Kitchen', { exact: true }).click();
+    await page.waitForURL(url => url.pathname.startsWith(mount + '/partner/'));
+    await page.getByText('Illustrative profile only', { exact: true }).waitFor();
+    await page.goBack();
+    await page.waitForURL(url => url.pathname === mount + '/partners');
+    await page.getByRole('button', { name: 'Washington DC', exact: true }).click();
+    await page.getByRole('button', { name: 'Increase Guests', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Date (optional)', exact: true }).fill('2027-01-23');
+    await page.getByRole('button', { name: 'View my plan', exact: true }).click();
+    await page.getByText(/My Va Dunu gathering plan.*not a booking/s).filter({ hasText: '13 guests' }).filter({ hasText: '2027-01-23' }).waitFor();
+    await page.getByRole('button', { name: 'Explore Chef Studio', exact: true }).click();
+    await page.waitForURL(url => url.pathname === mount + '/chef-studio');
+    await page.getByText('Professional access is not open yet', { exact: true }).waitFor();
+    assert.deepEqual(writes, []);
+  } finally {
+    await browser.close();
+  }
+});
+
 async function openExpoBrowser(viewport = { width: 390, height: 844 }, colorScheme = 'light') {
   const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
   const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM

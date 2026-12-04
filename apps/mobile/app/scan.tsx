@@ -77,9 +77,13 @@ export default function ScanBoxKitScreen() {
           title: 'Scan Box Kit',
           headerRight: () => (
             <Pressable
-              onPress={() => { scanner.cancel(); router.back(); }}
-              hitSlop={10}
-              style={{ paddingHorizontal: 8, paddingVertical: 4 }}
+              accessibilityRole="button"
+              onPress={() => {
+                scanner.cancel();
+                if (router.canGoBack()) router.back();
+                else router.replace('/');
+              }}
+              style={{ minHeight: t.minTapHeight, justifyContent: 'center', paddingHorizontal: 12 }}
             >
               <Text
                 style={{
@@ -136,6 +140,9 @@ export default function ScanBoxKitScreen() {
               />
               {/* Hardware flashlight button */}
               <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Flashlight"
+                aria-pressed={torchOn}
                 onPress={() => {
                   triggerHaptic('light');
                   setTorchOn((v) => !v);
@@ -147,6 +154,7 @@ export default function ScanBoxKitScreen() {
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 6,
+                  minHeight: t.minTapHeight,
                   backgroundColor: torchOn ? t.accent : t.scrimDark,
                   paddingHorizontal: 12,
                   paddingVertical: 8,
@@ -224,7 +232,7 @@ export default function ScanBoxKitScreen() {
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 }}>
           {loading && <ActivityIndicator color={t.accent} />}
-          <Text accessibilityLiveRegion="polite" style={{ flex: 1, fontFamily: BRAND_FONTS.bodyMedium, fontSize: 14, color: t.textOnForest }}>
+          <Text aria-live="polite" style={{ flex: 1, fontFamily: BRAND_FONTS.bodyMedium, fontSize: 14, color: t.textOnForest }}>
             {lidScanMessage(scan)}
           </Text>
         </View>
@@ -370,6 +378,8 @@ export default function ScanBoxKitScreen() {
           </Text>
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <TextInput
+              accessibilityLabel="Lid batch code"
+              aria-invalid={scan.status === 'invalid'}
               value={manualCode}
               onChangeText={(value) => {
                 pauseCameraScanning();
