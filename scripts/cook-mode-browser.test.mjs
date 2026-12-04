@@ -225,3 +225,95 @@ test('cook step, checklist and one wall-clock timer recover after background and
     await browser.close();
   }
 });
+
+test('kitchen timer is glanceable and announces completion without ticking announcements', { timeout: 60000 }, async () => {
+  const origin = new URL(process.env.VA_DUNU_COOK_TEST_ORIGIN || 'http://127.0.0.1:4181/');
+  assert.equal(origin.protocol, 'http:');
+  assert.equal(origin.hostname, '127.0.0.1');
+  const require = createRequire(import.meta.url);
+  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
+  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
+    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
+    : { channel: 'chrome', headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 640 }, isMobile: true,
+      hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' });
+    await page.route('**/*', (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (url.origin !== origin.origin || request.method() !== 'GET') return route.abort();
+      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Public preview' } });
+      return route.continue();
+    });
+    await page.addInitScript(() => {
+      const originalNow = Date.now.bind(Date);
+      Date.now = () => originalNow() + Number(sessionStorage.getItem('dock-clock') || 0);
+    });
+    const shiftClock = (delta) => page.evaluate((ms) => {
+      sessionStorage.setItem('dock-clock', String(Number(sessionStorage.getItem('dock-clock') || 0) + ms));
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, delta);
+    const secs = (value) => value.split(':').reduce((sum, part) => 60 * sum + Number(part), 0);
+    await page.goto(origin.href + '#/recipe/VD-009');
+    await page.getByRole('button', { name: 'Cook step-by-step', exact: true }).click();
+    const cook = page.getByRole('dialog');
+    const start = cook.getByRole('button', { name: 'Start timer', exact: true });
+    while (!(await start.count())) await cook.getByRole('button', { name: 'Next step', exact: true }).click();
+    await start.click();
+    await cook.getByRole('button', { name: 'Exit cook mode' }).click();
+    const dock = page.getByLabel('Active kitchen timers');
+    const card = dock.locator('.timer-card');
+    const count = card.getByRole('timer');
+    await card.getByText('Running', { exact: true }).waitFor();
+    assert.equal(await count.getAttribute('aria-live'), 'off');
+    assert.ok(await count.evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 28));
+    assert.equal((await card.getByRole('status').textContent()).trim(), '');
+    for (const control of await card.getByRole('button').all()) {
+      const size = await control.boundingBox();
+      assert.ok(size.width >= 44 && size.height >= 44, 'controls are thumb-sized');
+    }
+    let before = secs(await count.textContent());
+    await shiftClock(15_000);
+    await page.waitForFunction((previous) => {
+      const text = document.querySelector('.timer-card [role="timer"]')?.textContent;
+      return text?.split(':').reduce((sum, part) => 60 * sum + Number(part), 0) <= previous - 14;
+    }, before);
+    await card.getByRole('button', { name: 'Pause timer' }).click();
+    await card.getByText('Paused', { exact: true }).waitFor();
+    before = await count.textContent();
+    await shiftClock(30_000);
+    assert.equal(await count.textContent(), before);
+    await card.getByRole('button', { name: 'Resume timer' }).click();
+    await card.getByText('Running', { exact: true }).waitFor();
+    await shiftClock(24 * 60 * 60 * 1000);
+    await card.getByText('Done', { exact: true }).waitFor();
+    await card.getByRole('status').filter({ hasText: 'Check the food before moving on.' }).waitFor();
+    assert.equal(secs(await count.textContent()), 0);
+    assert.equal(await card.evaluate(el => getComputedStyle(el).animationName), 'none', 'honor reduced motion');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    assert.equal(await card.evaluate(el => getComputedStyle(el).animationName), 'kitchen-timer-arrival');
+    await card.getByRole('button', { name: 'Reset timer' }).click();
+    await card.getByText('Paused', { exact: true }).waitFor();
+    assert.ok(secs(await count.textContent()) > 0);
+    assert.equal((await card.getByRole('status').textContent()).trim(), '');
+    const firstLabel = await card.getAttribute('aria-label');
+    await page.getByRole('button', { name: 'Resume saved cook' }).click();
+    await cook.getByRole('button', { name: 'Next step', exact: true }).click();
+    while (!(await start.count())) await cook.getByRole('button', { name: 'Next step', exact: true }).click();
+    await start.click();
+    await cook.getByRole('button', { name: 'Exit cook mode' }).click();
+    const cards = dock.getByRole('group');
+    assert.equal(await cards.count(), 2);
+    const dockSize = await dock.evaluate(el => ({ actual: el.clientHeight, content: el.scrollHeight, viewport: innerHeight }));
+    assert.ok(dockSize.actual <= dockSize.viewport * 0.39, 'timer dock leaves most of the phone visible');
+    assert.ok(dockSize.content > dockSize.actual, 'multiple timers can scroll');
+    const second = cards.nth(1);
+    assert.notEqual(await second.getAttribute('aria-label'), firstLabel);
+    await second.getByRole('button', { name: 'Dismiss timer' }).click();
+    assert.equal(await cards.count(), 1);
+    await dock.getByRole('group', { name: firstLabel, exact: true }).getByRole('button', { name: 'Dismiss timer' }).click();
+    await dock.waitFor({ state: 'hidden' });
+  } finally {
+    await browser.close();
+  }
+});
