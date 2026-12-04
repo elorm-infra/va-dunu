@@ -53,7 +53,7 @@ export function NativeHostingPilot({role,config}:{role:HostingRequestScope;confi
       <AdaptiveStatus title="INVITATION-ONLY PILOT" detail="Qualification quotes only. No payments or confirmed bookings." tone="warning"/>
       <AdaptiveButton label="Sign out" variant="secondary" onPress={()=>signOut()} />
     </View>
-    <NativeHostingWorkspace role={role} client={client} newKey={()=>globalThis.crypto.randomUUID()}/>
+    <NativeHostingWorkspace key={role} allowProfile={role==='cook'} role={role} client={client} newKey={()=>globalThis.crypto.randomUUID()}/>
   </View>;
   return <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" style={{flex:1,backgroundColor:t.bgPage}} contentContainerStyle={{alignItems:'center',padding:f.space.lg}}>
     <AdaptiveCard style={{width:'100%',maxWidth:720,gap:f.space.md}}>
