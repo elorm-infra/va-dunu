@@ -9,6 +9,21 @@ import { DINNER_PRESETS } from '../utils/orchestrator';
 import type { AppSection } from './SiteHeader';
 import './CommandPaletteWayfinding.css';
 
+// Compatibility catalog entries still support older links. In search, their
+// terms resolve to the corresponding Forge preview rather than a second card.
+const GEAR_SEARCH_ALIASES: Partial<Record<string, string>> = {
+  'FORGE-01': 'GEAR-DUTCHOVEN',
+  'FORGE-02': 'GEAR-ASANKA',
+  'FORGE-03': 'GEAR-FIREKIT',
+  'FORGE-04': 'GEAR-BANKUTA',
+  'FORGE-05': 'GEAR-KNIFE',
+  'FORGE-06': 'GEAR-BOARD',
+};
+
+const SEARCHABLE_PRODUCTS = STORE_PRODUCTS.filter(
+  (product) => product.category === 'Meal Kits' || product.category === 'Pantry Bases',
+);
+
 interface CommandPaletteModalProps {
   hub: GlobalHub;
   onClose: () => void;
@@ -77,8 +92,8 @@ export function CommandPaletteModal({
   }, [q]);
 
   const matchingProducts = useMemo(() => {
-    if (!q) return STORE_PRODUCTS.slice(0, 4);
-    return STORE_PRODUCTS.filter(
+    if (!q) return SEARCHABLE_PRODUCTS.slice(0, 4);
+    return SEARCHABLE_PRODUCTS.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
         p.category.toLowerCase().includes(q) ||
@@ -89,13 +104,13 @@ export function CommandPaletteModal({
 
   const matchingForge = useMemo(() => {
     if (!q) return [];
-    return FORGE_HARDWARE.filter(
-      (f) =>
-        f.name.toLowerCase().includes(q) ||
-        f.sku.toLowerCase().includes(q) ||
-        f.category.toLowerCase().includes(q) ||
-        f.subtitle.toLowerCase().includes(q)
-    ).slice(0, 3);
+    return FORGE_HARDWARE.filter((piece) => {
+      const alias = STORE_PRODUCTS.find((product) => product.id === GEAR_SEARCH_ALIASES[piece.sku]);
+      return [
+        piece.name, piece.sku, piece.category, piece.subtitle,
+        alias?.name, alias?.category, alias?.tagline, ...(alias?.whatsInside ?? []),
+      ].some((term) => term?.toLowerCase().includes(q));
+    }).slice(0, 3);
   }, [q]);
 
   const matchingChefs = useMemo(() => {
@@ -308,10 +323,8 @@ export function CommandPaletteModal({
                     onClick={() => {
                       if (p.category === 'Meal Kits') {
                         onSelectKit(p.id);
-                      } else if (p.category === 'Pantry Bases') {
-                        onOpenShopTarget('pantry');
                       } else {
-                        onOpenShopTarget('forge');
+                        onOpenShopTarget('pantry');
                       }
                       onClose();
                     }}
