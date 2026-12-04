@@ -38,7 +38,6 @@ import {
 } from '@/src/components/NativePrimitives';
 import {
   ForgeProductCard,
-  PriceTag,
 } from '@/src/components/ForgeCommerce';
 import { useAppState } from '@/src/state/AppStateContext';
 import { BRAND_FONTS, IS_ANDROID, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
@@ -362,7 +361,7 @@ export default function ForgeStorefrontScreen() {
             {/* Hero merchandising banner */}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Shop the new Prep Station: Damascus chef knife and end-grain board"
+              accessibilityLabel="Explore the Prep Station concept: Damascus chef knife and end-grain board"
               onPress={() => {
                 triggerHaptic('light');
                 openPiece('FORGE-05');
@@ -388,7 +387,7 @@ export default function ForgeStorefrontScreen() {
                   The edge Ghanaian{'\n'}cooking deserves.
                 </Text>
                 <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13.5, color: t.textOnForestMuted }}>
-                  Damascus chef knife + end-grain iroko board · from {formatHubPrice(board.fullPriceUsd, hub)}
+                  Knife and end-grain board · Design preview
                 </Text>
               </View>
             </Pressable>
@@ -402,14 +401,14 @@ export default function ForgeStorefrontScreen() {
                 </Text>
               </View>
               <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13, color: t.textOnForestMuted }}>
-                Founding Batch #001 preview. Product details and availability are subject to confirmation. Live checkout and reservations are not available.
+                Design concepts. Pricing, availability, and product details are not confirmed. Checkout and reservations are closed.
               </Text>
             </AdaptiveCard>
 
             <View style={{ gap: 12 }}>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
                 <Text accessibilityRole="header" style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 21, color: t.textPrimary }}>
-                  Shop the Forge
+                  Explore Forge concepts
                 </Text>
                 <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12.5, color: t.textMuted }}>
                   {visibleForge.length} pieces
@@ -460,7 +459,6 @@ export default function ForgeStorefrontScreen() {
                   <ForgeProductCard
                     key={piece.sku}
                     piece={piece}
-                    hub={hub}
                     width={cardWidth}
                     onPress={() => openPiece(piece.sku)}
                   />
@@ -471,7 +469,7 @@ export default function ForgeStorefrontScreen() {
             {(filter === 'All' || filter === 'Bundle' || filter === 'Prep') && (
               <View style={{ gap: 12 }}>
                 <Text accessibilityRole="header" style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: t.textPrimary }}>
-                  Cookware bundles
+                  Earlier collection concepts
                 </Text>
 
                 <AdaptiveCard padding="none" style={{ overflow: 'hidden' }}>
@@ -483,11 +481,7 @@ export default function ForgeStorefrontScreen() {
                     <Text style={{ fontFamily: BRAND_FONTS.displaySemiBold, fontSize: 17, color: t.textPrimary }}>
                       The Prep Station Duo
                     </Text>
-                    <PriceTag
-                      amountUsd={knife.fullPriceUsd + board.fullPriceUsd - 36}
-                      hub={hub}
-                      size={18}
-                    />
+                    <Text style={{ color: t.textMuted }}>Design concept · not for sale</Text>
                   </View>
                 </AdaptiveCard>
 
@@ -504,12 +498,7 @@ export default function ForgeStorefrontScreen() {
                       <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: t.textOnForest }}>
                         {suite.name}
                       </Text>
-                      <PriceTag
-                        amountUsd={suite.fullPriceUsd}
-                        hub={hub}
-                        size={20}
-                        color={t.textOnForest}
-                      />
+                      <Text style={{ color: t.textOnForestMuted }}>Earlier collection concept</Text>
                     </View>
                   </AdaptiveCard>
                 </Pressable>
