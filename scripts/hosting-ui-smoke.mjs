@@ -44,6 +44,21 @@ try{
   assert.equal((await submitted.json()).application.status,'submitted');
   assert.equal((await (await get(application,'fixture-host')).json()).application,null);
   assert.equal((await send(application,'fixture-applicant','application',{...profile,status:'published'})).status,400);
+  const editProfile=(actor,version,fields)=>fetch(application,{method:'PATCH',headers:{
+    Authorization:'Bearer '+actor,'Content-Type':'application/json',
+  },body:JSON.stringify({expectedVersion:version,application:fields})});
+  const changes={...profile,displayName:'Updated synthetic kitchen'};
+  assert.equal((await get(application,'fixture-outsider')).status,403);
+  assert.equal((await editProfile('fixture-outsider',0,changes)).status,403);
+  assert.equal((await editProfile('fixture-host',0,changes)).status,403);
+  const changed=await editProfile('fixture-applicant',0,changes);
+  assert.equal(changed.status,200);
+  assert.equal(changed.headers.get('cache-control'),'no-store');
+  assert.equal((await changed.json()).application.version,1);
+  assert.equal((await editProfile('fixture-applicant',0,profile)).status,409);
+  const current=(await (await get(application,'fixture-applicant')).json()).application;
+  assert.equal(current.displayName,changes.displayName);
+  assert.equal(current.status,'submitted');
   const created=await send(root,'fixture-host','create',input);
   assert.equal(created.status,201);const {request}=await created.json();
   const url=root+'/'+request.id+'/actions';
@@ -54,7 +69,7 @@ try{
   assert.equal(q.status,200);assert.equal((await q.json()).request.quotes[0].totalCents,52200);
   const accepted=await send(url,'fixture-host','accept',{expectedVersion:2,action:{type:'accept',quoteRevision:1}});
   assert.equal(accepted.status,200);assert.equal((await accepted.json()).request.status,'accepted');
-  console.log('Loopback workspace startup, module transforms and two-party HTTP journey passed.');
+  console.log('Loopback workspace startup, module transforms, profile isolation and versioning, and two-party HTTP journey passed.');
 }finally{
   if(!exited){const stopped=once(child,'exit');child.kill('SIGTERM');await Promise.race([stopped,delay(3000)]);if(!exited)child.kill('SIGKILL');}
 }

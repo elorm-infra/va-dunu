@@ -56,9 +56,13 @@ export function createPostgresHostingService(sql:Sql, boundary:HostingBoundary) 
     }
     throw new HostingRuleError('STALE','Concurrent request.');
   }
-  async function business(tx:TransactionSql,id:string,city:string,guests:number,service:HostingRequest['service']){
+  async function business(tx:TransactionSql,id:string,city:string,guests:number,service:HostingRequest['service'],newIntake=false){
     const [b]=await tx<Business[]>`SELECT city,capacity,livefire,verified FROM hosting_private.businesses WHERE id=${id}`;
     requireRule(b?.verified&&b.city.toLowerCase()===city.toLowerCase()&&b.capacity>=guests&&(service!=='livefire'||b.livefire),'FORBIDDEN','Business unavailable.');
+    if(newIntake){
+      const [listing]=await tx`SELECT 1 FROM hosting_private.profiles WHERE business_id=${id} AND published`;
+      requireRule(listing,'FORBIDDEN','Business unavailable.');
+    }
   }
   async function member(tx:TransactionSql,businessId:string,who:string):Promise<boolean>{
     const rows=await tx`SELECT 1 FROM hosting_private.memberships WHERE business_id=${businessId} AND subject=${who}::uuid AND active`;
@@ -113,10 +117,22 @@ export function createPostgresHostingService(sql:Sql, boundary:HostingBoundary) 
         return r;
       });
     },
+    async editProfessional(token:string,expectedVersion:unknown,raw:unknown):Promise<ProfessionalApplication>{
+      const who=await subject(token),version=int(expectedVersion,0,2147483646),input=applicationInput(raw);
+      return atomic(who,async tx=>{
+        const current=await application(tx,who);
+        requireRule(current,'FORBIDDEN','Application unavailable.');
+        requireRule(current.version===version,'STALE','Application changed; refresh.');
+        requireRule(current.status==='submitted','TRANSITION','Applications can only be edited while awaiting review.');
+        const changed=await tx`UPDATE hosting_private.applications SET display_name=${input.displayName},city=${input.city},capacity=${input.capacity},livefire=${input.livefire},specialty=${input.specialty},fingerprint=${digest(input)},version=${version+1} WHERE id=${current.id}::uuid AND applicant=${who}::uuid AND version=${version} AND status='submitted'`;
+        requireRule(changed.count===1,'STALE','Application changed; refresh.');
+        return {...projectApplication(current),...input,version:version+1};
+      });
+    },
     async discover(token:string,input:unknown):Promise<HostingPage<HostingBusinessCard>>{
       const who=await subject(token),{city,guests,service,cursor}=directoryInput(input);
       return atomic(who,async tx=>{
-        const rows=await tx<HostingBusinessCard[]>`SELECT b.id,p.display_name AS "displayName",b.city,b.capacity,b.livefire FROM hosting_private.businesses b JOIN hosting_private.profiles p ON p.business_id=b.id WHERE lower(b.city)=lower(${city}) AND b.capacity>=${guests} AND (${service}<>'livefire' OR b.livefire) AND b.id>${cursor} ORDER BY b.id LIMIT ${HOSTING_PAGE_SIZE+1}`;
+        const rows=await tx<HostingBusinessCard[]>`SELECT b.id,p.display_name AS "displayName",b.city,b.capacity,b.livefire FROM hosting_private.businesses b JOIN hosting_private.profiles p ON p.business_id=b.id WHERE b.verified AND p.published AND lower(b.city)=lower(${city}) AND b.capacity>=${guests} AND (${service}<>'livefire' OR b.livefire) AND b.id>${cursor} ORDER BY b.id LIMIT ${HOSTING_PAGE_SIZE+1}`;
         return hostingPage(rows);
       });
     },
@@ -136,7 +152,7 @@ export function createPostgresHostingService(sql:Sql, boundary:HostingBoundary) 
       const service=p.service as HostingRequest['service'];
       const key=str(idempotencyKey,128),fingerprint=digest(['create',cookId,city,guests,eventDate,service]);
       return atomic(who,async tx=>{
-        await business(tx,cookId,city,guests,service);
+        await business(tx,cookId,city,guests,service,true);
         const saved=await replay(tx,who,key,fingerprint);
         if(saved)return saved;
         const r=createHostingRequest({id:requestId(newId()),hostId:who,cookId,city,guests,eventDate,service},{role:'host',id:who});
@@ -162,7 +178,7 @@ export function createPostgresHostingService(sql:Sql, boundary:HostingBoundary) 
         const current=await load(tx,id,true);
         const isCook=type==='quote'||type==='decline';
         requireRule(isCook?current.status!=='draft'&&await member(tx,current.cookId,who):current.hostId===who,'FORBIDDEN','Request unavailable.');
-        if(type==='submit'||type==='quote'||type==='accept')await business(tx,current.cookId,current.city,current.guests,current.service);
+        if(type==='submit'||type==='quote'||type==='accept')await business(tx,current.cookId,current.city,current.guests,current.service,type==='submit');
         const saved=await replay(tx,who,key,fingerprint,id);
         if(saved)return saved;
         const actor:HostingActor=isCook?{role:'cook',id:current.cookId}:{role:'host',id:who};

@@ -4,6 +4,9 @@ import { createServer } from 'vite';
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
 after(() => vite.close());
 const { createHostingRequest, transitionHostingRequest } = await vite.ssrLoadModule('/packages/core/src/hosting/request.ts');
+const {amendmentDirectoryCard,transitionProfileAmendment}=await vite.ssrLoadModule('/server/hosting/profile-amendment.ts');
+const {confirmSyntheticService,advanceSyntheticService,serviceQualificationView}=await vite.ssrLoadModule('/packages/core/src/hosting/service-lifecycle.ts');
+const {createSyntheticReview,moderateSyntheticReview,syntheticReviewView,repeatServiceDraftInput}=await vite.ssrLoadModule('/packages/core/src/hosting/service-followup.ts');
 const host = { role:'host', id:'host-a' };
 const cook = { role:'cook', id:'cook-a' };
 const other = { role:'cook', id:'cook-b' };
@@ -53,4 +56,116 @@ test('invalid dates, guest counts, terms and money fail closed',()=>{
   for(const bad of [{subtotalCents:-1},{feesCents:1.5},{taxCents:NaN},{currency:'EUR'},{expiresAt:clock},{inclusions:''},{cancellationTerms:''},{subtotalCents:Number.MAX_SAFE_INTEGER}]) {
     refused(()=>apply(submitted(),cook,{type:'quote',quote:{...quote,...bad}}),'INVALID');
   }
+});
+
+const listed={businessId:'cook-a',ownerId:'cook-owner',visibility:'published',current:{displayName:'Current kitchen',city:'Accra',capacity:20,livefire:false,specialty:'Not public'},listingRevision:3,revision:10,amendment:null};
+const applicant={kind:'applicant',id:'cook-owner'};
+const operator={kind:'operator',id:'review-operator'};
+const details={displayName:'Updated kitchen',city:'Tema',capacity:28,livefire:true};
+const change={type:'submit',fields:details};
+const approval={type:'approve',reference:'qualification-review',checks:{business:true,foodSafety:true,insurance:true,serviceArea:true}};
+const publish={type:'publish',reference:'qualification-publish'};
+const amend=(state,actor,action,version=state.revision)=>transitionProfileAmendment(state,actor,action,version);
+
+test('a published cook can propose a revision; only explicit publication changes the directory',()=>{
+  const submitted=amend(listed,applicant,change);
+  const approved=amend(submitted,operator,approval);
+  const original={id:'cook-a',displayName:'Current kitchen',city:'Accra',capacity:20,livefire:false};
+  assert.deepEqual(amendmentDirectoryCard(submitted),original);
+  assert.deepEqual(amendmentDirectoryCard(approved),original);
+  assert.equal(approved.amendment.baseListingRevision,3);
+  const published=amend(approved,operator,publish);
+  assert.deepEqual(amendmentDirectoryCard(published),{id:'cook-a',...details});
+  assert.equal(published.listingRevision,4);
+  assert.equal(published.amendment.reviewed.reference,'qualification-review');
+  assert.equal(published.amendment.published.reference,'qualification-publish');
+  assert.deepEqual(amendmentDirectoryCard(listed),original);
+});
+
+test('profile amendment checks ownership, independent review, required evidence and newest revisions',()=>{
+  const active=amend(listed,applicant,change);
+  refused(()=>amend(listed,{kind:'applicant',id:'other-cook'},change),'FORBIDDEN');
+  refused(()=>amend(active,{kind:'operator',id:'COOK-OWNER'},approval),'FORBIDDEN');
+  refused(()=>amend(active,applicant,approval),'FORBIDDEN');
+  refused(()=>amend(active,{kind:'other',id:'host'},publish),'FORBIDDEN');
+  refused(()=>amend(active,operator,publish),'TRANSITION');
+  refused(()=>amend(active,operator,{...approval,checks:{...approval.checks,insurance:false}}),'INVALID');
+  refused(()=>amend(active,operator,approval,listed.revision),'STALE');
+  const approved=amend(active,operator,approval);
+  refused(()=>amend({...approved,listingRevision:4},operator,publish),'STALE');
+  refused(()=>amend(active,applicant,change),'TRANSITION');
+  refused(()=>amend(listed,applicant,{type:'submit',fields:{...details,operatorId:'forged'}}),'INVALID');
+});
+
+test('a rejected or withdrawn proposal leaves the public listing intact and cannot be published',()=>{
+  const active=amend(listed,applicant,change);
+  const rejected=amend(active,operator,{type:'reject',reference:'qualification-refusal'});
+  assert.deepEqual(amendmentDirectoryCard(rejected),amendmentDirectoryCard(listed));
+  refused(()=>amend(rejected,operator,publish),'TRANSITION');
+  const next=amend(rejected,applicant,change);
+  const approved=amend(next,operator,approval);
+  const cancelled=amend(approved,applicant,{type:'withdraw'});
+  assert.deepEqual(amendmentDirectoryCard(cancelled),amendmentDirectoryCard(listed));
+  refused(()=>amend(cancelled,operator,publish),'TRANSITION');
+  const hidden={...approved,visibility:'withdrawn'};
+  assert.equal(amendmentDirectoryCard(hidden),null);
+  refused(()=>amend(hidden,operator,publish),'TRANSITION');
+});
+
+test('synthetic schedule binds the approved quote and only explicit host confirmation can start',()=>{
+  const accepted=apply(quoted(),host,{type:'accept',quoteRevision:1});
+  const actor={role:'host',subject:host.id};
+  refused(()=>confirmSyntheticService(quoted(),actor,1,'fixture-consent',1000),'TRANSITION');
+  refused(()=>confirmSyntheticService(accepted,{role:'cook',subject:cook.id},1,'fixture-consent',1000),'FORBIDDEN');
+  refused(()=>confirmSyntheticService(accepted,actor,2,'fixture-consent',1000),'STALE');
+  refused(()=>confirmSyntheticService(accepted,actor,1,'fixture-consent',2000),'EXPIRED');
+  refused(()=>confirmSyntheticService(accepted,actor,1,'private note',1000),'INVALID');
+  const service=confirmSyntheticService(accepted,actor,1,'fixture-consent',1000);
+  assert.equal(service.status,'schedule_confirmed');
+  assert.equal(service.eventDate,accepted.eventDate);
+  assert.equal(serviceQualificationView(service).canPlanAgain,false);
+});
+test('synthetic service evidence requires the assigned party, a current revision, and monotonically ordered time',()=>{
+  const accepted=apply(quoted(),host,{type:'accept',quoteRevision:1});
+  const hostActor={role:'host',subject:host.id},cookActor={role:'cook',subject:'verified-member'};
+  const state=confirmSyntheticService(accepted,hostActor,1,'fixture-consent',1000);
+  const cmd=(type)=>({type,evidenceReference:'fixture-evidence'});
+  refused(()=>advanceSyntheticService(state,cookActor,'other-cook',cmd('prepare'),0,1001),'FORBIDDEN');
+  refused(()=>advanceSyntheticService(state,cookActor,cook.id,cmd('prepare'),0,999),'INVALID');
+  refused(()=>advanceSyntheticService(state,cookActor,cook.id,cmd('handoff'),0,1001),'TRANSITION');
+  const preparing=advanceSyntheticService(state,cookActor,cook.id,cmd('prepare'),0,1001);
+  refused(()=>advanceSyntheticService(preparing,cookActor,cook.id,cmd('handoff'),0,1002),'STALE');
+  const handed=advanceSyntheticService(preparing,cookActor,cook.id,cmd('handoff'),1,1002);
+  const done=advanceSyntheticService(handed,hostActor,null,cmd('complete'),2,1003);
+  const view=serviceQualificationView(done);
+  assert.equal(view.canPlanAgain,true);
+  assert.deepEqual(view.milestones.map(x=>x.actorRole),['host','cook','cook','host']);
+  assert(view.milestones.every(x=>!('subject' in x)));
+  refused(()=>advanceSyntheticService(done,hostActor,null,cmd('cancel'),3,1004),'TRANSITION');
+});
+
+test('completed service allows one eligible host review with no projection until moderation',()=>{
+  const accepted=apply(quoted(),host,{type:'accept',quoteRevision:1});
+  const owner={role:'host',subject:host.id},member={role:'cook',subject:cook.id};
+  const fixture=confirmSyntheticService(accepted,owner,1,'fixture-host-consent',1000);
+  refused(()=>createSyntheticReview(fixture,owner,5,'Fixture early review'),'TRANSITION');
+  const ready=advanceSyntheticService(fixture,member,cook.id,{type:'prepare',evidenceReference:'fixture-prep'},0,1001);
+  const handed=advanceSyntheticService(ready,member,cook.id,{type:'handoff',evidenceReference:'fixture-handoff'},1,1002);
+  const done=advanceSyntheticService(handed,owner,null,{type:'complete',evidenceReference:'fixture-confirmation'},2,1003);
+  refused(()=>createSyntheticReview(done,member,5,'Fixture false actor'),'FORBIDDEN');
+  refused(()=>createSyntheticReview(done,owner,0,'Fixture bad rating'),'INVALID');
+  const review=createSyntheticReview(done,owner,4,'Fixture safe review');
+  assert.deepEqual(syntheticReviewView(review,member),{ownStatus:null,published:null});
+  assert.equal(syntheticReviewView(review,owner).ownStatus,'pending');
+  const moderator={kind:'moderator',subject:'fixture-independent'};
+  refused(()=>moderateSyntheticReview(review,{...moderator,subject:owner.subject},'approved','fixture-self-approval',0),'FORBIDDEN');
+  const rejected=moderateSyntheticReview(review,moderator,'rejected','fixture-moderation',0);
+  assert.equal(syntheticReviewView(rejected,member).published,null);
+  refused(()=>moderateSyntheticReview(rejected,moderator,'approved','fixture-locked',1),'TRANSITION');
+  const approved=moderateSyntheticReview(review,moderator,'approved','fixture-moderation',0);
+  assert.deepEqual(syntheticReviewView(approved,member).published,{mode:'synthetic',rating:4,note:'Fixture safe review'});
+  refused(()=>repeatServiceDraftInput(done,owner,done.eventDate,'2026-12-04',3,'Washington DC'),'INVALID');
+  refused(()=>repeatServiceDraftInput(done,owner,'2027-02-20','2026-12-04',2,'Washington DC'),'STALE');
+  assert.deepEqual(repeatServiceDraftInput(done,owner,'2027-02-20','2026-12-04',3,'Washington DC'),
+    {cookId:cook.id,guests:24,city:'Washington DC',service:'dropoff',eventDate:'2027-02-20'});
 });

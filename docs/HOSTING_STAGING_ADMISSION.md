@@ -68,3 +68,9 @@ Do not paste a password, database URI, privileged API key, deployment-protection
 7. At the end of the test or on any failure, turn both preview switches off, rebuild a disabled preview, and disable the runtime LOGIN when no longer needed. An older deployment may retain the previous environment snapshot: disabling the database login and revoking pilot sessions are independent containment measures. Do not assume editing Vercel environment variables changes an already deployed bundle. Preserve evidence without secrets.
 
 No automatic secret transfer or Auth-admin account creation is available in the current connected tools. The owner or an authorized operator must complete the credential and identity steps through the provider's secure interfaces. Until then, keep hosted admission disabled.
+
+## Protected profile and service candidate
+
+The protected hosted run is separate from the loopback and disposable database tests. Its real provider identity journey currently ends at quote acceptance and invitation revocation. A pass does not prove service completion, review, repeat booking, operator authentication, or amendments on the hosted database.
+
+This candidate brings the reviewed Hosting changes from #28 and #79 into the protected branch, without importing unrelated storefront, content, or design work. The draft runs browser and PostgreSQL tests in isolated fixtures only. Its application migration is proposed, not applied by the workflow. Review the dedicated staging catalog and the restricted runtime session before applying that migration. The two additions under `supabase/qualification/` are disposable-only; do not apply them to the hosted project. Keep service, moderated review, and profile amendment actions unmounted until a separate protected staging path and independent operator authentication are reviewed. Never enable production or use live customer records for this run.

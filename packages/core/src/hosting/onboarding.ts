@@ -1,4 +1,4 @@
-export type ProfessionalApplicationStatus='submitted'|'approved'|'rejected'|'published';
+export type ProfessionalApplicationStatus='submitted'|'approved'|'rejected'|'published'|'revoked';
 export interface ProfessionalApplicationInput {
   displayName:string;
   city:string;

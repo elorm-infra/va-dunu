@@ -1,17 +1,17 @@
 import type { HostingBusinessCard,HostingPage,HostingRequestSummary } from '../../../packages/core/src/hosting/directory';
-import { useRef,useState } from 'react';
+import { useRef,useState,type ReactNode } from 'react';
 import type { HostingRequest } from '../../../packages/core/src/hosting/request';
 import { HostingClientError } from '../../../packages/core/src/hosting/client';
 import type { HostingClient,HostingClientAction } from '../../../packages/core/src/hosting/client';
 
-type Props={role:'host'|'cook';client:HostingClient};
+type Props={role:'host'|'cook';client:HostingClient;renderQualificationService?:(request:HostingRequest)=>ReactNode};
 const dollars=(cents:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
 const panel={border:'1px solid #d2ddd4',borderRadius:16,padding:20,display:'grid',gap:12};
 const control={font:'inherit',padding:'10px 12px',border:'1px solid #b7c6ba',borderRadius:8,width:'100%',boxSizing:'border-box' as const};
 const button={...control,background:'#153b29',color:'#fff',cursor:'pointer',fontWeight:600};
 const field={display:'grid',gap:5,fontWeight:600};
 
-export function HostingRequestWorkspace({role,client}:Props){
+export function HostingRequestWorkspace({role,client,renderQualificationService}:Props){
   const [directory,setDirectory]=useState<HostingPage<HostingBusinessCard>|null>(null);
   const [inbox,setInbox]=useState<HostingPage<HostingRequestSummary>|null>(null);
   const [selected,setSelected]=useState<HostingBusinessCard|null>(null);
@@ -132,6 +132,7 @@ export function HostingRequestWorkspace({role,client}:Props){
         <button style={button} disabled={!editable}>Send quote</button>
         <button type="button" style={control} disabled={!editable} onClick={()=>act({type:'decline'})}>Decline request</button>
       </form>}
+      {request.status==='accepted'&&renderQualificationService?.(request)}
       {role==='host'&&['draft','submitted','quoted'].includes(request.status)&&<button style={control} disabled={!editable} onClick={()=>act({type:'cancel'})}>Cancel request</button>}
     </article>}
   </section>;
