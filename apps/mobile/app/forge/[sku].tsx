@@ -22,14 +22,22 @@ import {
 import {
   Disclosure,
   ForgeProductCard,
-  PriceTag,
 } from '@/src/components/ForgeCommerce';
-import { useAppState } from '@/src/state/AppStateContext';
 import { BRAND_FONTS, IS_ANDROID, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
 
 import { MissingDestination } from '@/src/components/MissingDestination';
 
 const MAX_CONTENT_WIDTH = 760;
+
+const conceptIntent: Record<NonNullable<ReturnType<typeof forgePieceBySku>>['sku'], string> = {
+  'FORGE-01': 'A wide pot concept for reducing the tomato base and spreading out the rice.',
+  'FORGE-02': 'A ribbed bowl and pestle concept for grinding and mixing by hand.',
+  'FORGE-03': 'A grill kit concept for whole fish and skewers.',
+  'FORGE-04': 'A paddle and rack concept for stirring banku and resting fried plantain.',
+  'FORGE-05': 'A knife concept for everyday chopping and slicing.',
+  'FORGE-06': 'A prep board concept with space for meat and vegetables.',
+  'FORGE-SUITE': 'An earlier collection concept, not an available bundle.',
+};
 
 export default function ForgeProductDetailScreen() {
   const { sku } = useLocalSearchParams();
@@ -43,13 +51,12 @@ function ForgeProductDetail({ piece }: { piece: NonNullable<ReturnType<typeof fo
   const t = useVaDunuTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { hub } = useAppState();
 
   const galleryWidth = Math.min(width, MAX_CONTENT_WIDTH);
 
   const [galleryIndex, setGalleryIndex] = useState(0);
   const [finish, setFinish] = useState(piece.finishes[0].name);
-  const [openSection, setOpenSection] = useState<string | null>('box');
+  const [openSection, setOpenSection] = useState<string | null>('design');
   const galleryRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const activeFinishObj = piece.finishes.find((f) => f.name === finish) || piece.finishes[0];
@@ -150,7 +157,7 @@ function ForgeProductDetail({ piece }: { piece: NonNullable<ReturnType<typeof fo
                 {piece.code} · {piece.category.toUpperCase()}
               </Text>
               <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 12, color: t.fresh }}>
-                Planned: {piece.shipWindow}
+                Design concept
               </Text>
             </View>
 
@@ -158,16 +165,8 @@ function ForgeProductDetail({ piece }: { piece: NonNullable<ReturnType<typeof fo
               {piece.name}
             </Text>
 
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 2 }}>
-              <PriceTag
-                amountUsd={piece.fullPriceUsd}
-                hub={hub}
-                size={24}
-              />
-            </View>
-
             <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 14.5, lineHeight: 21, color: t.textMuted }}>
-              {piece.subtitle}
+              These images show the design direction and cooking inspiration, not a finished product.
             </Text>
           </View>
 
@@ -181,7 +180,7 @@ function ForgeProductDetail({ piece }: { piece: NonNullable<ReturnType<typeof fo
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Ionicons name="sparkles-outline" size={14} color={t.freshOnForest} />
               <Text style={{ flex: 1, fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12, color: t.textOnForestMuted }}>
-                Founding Batch #001 preview. Availability and product specifications are subject to confirmation. No payments or reservations are collected.
+                Pricing, materials, warranty and delivery are not confirmed. No payments or reservations are collected.
               </Text>
             </View>
           </AdaptiveCard>
@@ -190,7 +189,7 @@ function ForgeProductDetail({ piece }: { piece: NonNullable<ReturnType<typeof fo
           <View style={{ gap: 10 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
               <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 14, color: t.textPrimary }}>
-                Finish: <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, color: t.textMuted }}>{activeFinishObj.name}</Text>
+                Proposed finish: <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, color: t.textMuted }}>{activeFinishObj.name}</Text>
               </Text>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
@@ -234,16 +233,13 @@ function ForgeProductDetail({ piece }: { piece: NonNullable<ReturnType<typeof fo
                 );
               })}
             </View>
-            <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textMuted }}>
-              {activeFinishObj.note}
-            </Text>
           </View>
 
           {/* FORGE 01 thermal architecture diagram */}
           {piece.sku === 'FORGE-01' ? (
             <AdaptiveCard forest style={{ gap: 8 }}>
               <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12.5, color: t.accentOnForest, letterSpacing: 0.4 }}>
-                THERMAL GEOMETRY · FORGE 01
+                DESIGN SKETCH · FORGE 01
               </Text>
               <Svg width="100%" height={95} viewBox="0 0 360 95">
                 <Path d="M 65 26 Q 180 8 295 26 L 304 32 L 56 32 Z" fill="rgba(246,246,242,0.08)" stroke={t.accentOnForest} strokeWidth={1.5} />
@@ -252,7 +248,7 @@ function ForgeProductDetail({ piece }: { piece: NonNullable<ReturnType<typeof fo
                 <Line x1="80" y1="62" x2="280" y2="62" stroke={t.freshOnForest} strokeWidth={1.2} strokeDasharray="4 4" />
               </Svg>
               <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12, color: t.freshOnForest, textAlign: 'center' }}>
-                12.2 in extra-wide tomato evaporation floor · 5.8 kg cast-iron thermal wall
+                A wider base is the design goal. Dimensions and heat limits are not confirmed.
               </Text>
             </AdaptiveCard>
           ) : null}
@@ -260,65 +256,13 @@ function ForgeProductDetail({ piece }: { piece: NonNullable<ReturnType<typeof fo
           {/* Accordions */}
           <View style={{ borderTopWidth: t.separatorWidth, borderTopColor: t.borderHairline }}>
             <Disclosure
-              title="What's in the box"
-              icon="cube-outline"
-              open={openSection === 'box'}
-              onToggle={() => setOpenSection(openSection === 'box' ? null : 'box')}
-            >
-              {piece.inTheBox.map((item) => (
-                <View key={item} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Ionicons name="checkmark-circle" size={16} color={t.fresh} />
-                  <Text style={{ flex: 1, fontFamily: BRAND_FONTS.bodyRegular, fontSize: 14, color: t.textPrimary }}>
-                    {item}
-                  </Text>
-                </View>
-              ))}
-            </Disclosure>
-
-            <Disclosure
-              title="Materials & dimensions"
+              title="Design intent"
               icon="construct-outline"
-              open={openSection === 'specs'}
-              onToggle={() => setOpenSection(openSection === 'specs' ? null : 'specs')}
-            >
-              {piece.engineeringHighlights.map((h) => (
-                <View key={h.label} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-                  <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13.5, color: t.textMuted }}>{h.label}</Text>
-                  <Text style={{ flex: 1, textAlign: 'right', fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13.5, color: t.textPrimary }}>
-                    {h.value}
-                  </Text>
-                </View>
-              ))}
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, marginTop: 4 }}>
-                <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13.5, color: t.textMuted }}>Dimensions</Text>
-                <Text style={{ flex: 1, textAlign: 'right', fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13.5, color: t.textPrimary }}>
-                  {piece.dimensions}
-                </Text>
-              </View>
-            </Disclosure>
-
-            <Disclosure
-              title="Why it matters for Ghanaian technique"
-              icon="flame-outline"
-              open={openSection === 'why'}
-              onToggle={() => setOpenSection(openSection === 'why' ? null : 'why')}
-            >
-              <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 14, lineHeight: 21, color: t.textPrimary }}>
-                {piece.whyItMatters}
-              </Text>
-            </Disclosure>
-
-            <Disclosure
-              title="Care & heirloom warranty"
-              icon="shield-checkmark-outline"
-              open={openSection === 'care'}
-              onToggle={() => setOpenSection(openSection === 'care' ? null : 'care')}
+              open={openSection === 'design'}
+              onToggle={() => setOpenSection(openSection === 'design' ? null : 'design')}
             >
               <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 14, lineHeight: 20, color: t.textPrimary }}>
-                {piece.care}
-              </Text>
-              <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13.5, color: t.fresh }}>
-                Proposed warranty: {piece.warranty}
+                {conceptIntent[piece.sku]}
               </Text>
             </Disclosure>
           </View>
@@ -334,7 +278,6 @@ function ForgeProductDetail({ piece }: { piece: NonNullable<ReturnType<typeof fo
                   <ForgeProductCard
                     key={other.sku}
                     piece={other}
-                    hub={hub}
                     width={176}
                     onPress={() => router.push({ pathname: '/forge/[sku]', params: { sku: other.sku } })}
                   />

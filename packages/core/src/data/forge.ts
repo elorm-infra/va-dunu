@@ -34,7 +34,7 @@ export const FORGE_HARDWARE: ForgeHardwarePiece[] = [
   {
     sku: 'FORGE-01',
     code: 'FORGE 01',
-    name: 'Wide-Floor Jollof Dutch Oven (7.5 qt)',
+    name: 'Wide-Floor Jollof Dutch Oven',
     subtitle: 'Enameled cast iron re-proportioned for tomato reduction and separate-grain Jollof.',
     fullPriceUsd: 185,
     depositUsd: 45,
@@ -164,7 +164,7 @@ export const FORGE_HARDWARE: ForgeHardwarePiece[] = [
   {
     sku: 'FORGE-05',
     code: 'FORGE 05',
-    name: 'Volta Damascus Chef Knife (8 in)',
+    name: 'Volta Damascus Chef Knife',
     subtitle: '67-layer hammered Damascus with a VG-10 core, brass bolster and contoured wenge handle.',
     fullPriceUsd: 148,
     depositUsd: 35,

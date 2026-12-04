@@ -38,16 +38,12 @@ export function PriceTag({ amountUsd, hub, size = 16, color }: {
 /** Store-grid product card used in the Forge storefront and "Pairs well with" rails. */
 export function ForgeProductCard({
   piece,
-  hub,
   width,
   onPress,
-  onQuickAdd,
 }: {
   piece: ForgeHardwarePiece;
-  hub: GlobalHub;
   width: number;
   onPress: () => void;
-  onQuickAdd?: () => void;
 }) {
   const t = useVaDunuTheme();
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(
@@ -58,7 +54,7 @@ export function ForgeProductCard({
     <Animated.View style={[{ width }, animatedStyle]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${piece.name}, ${formatHubPrice(piece.fullPriceUsd, hub)}`}
+        accessibilityLabel={`${piece.name}, Forge design concept`}
         android_ripple={IS_ANDROID ? { color: t.ripple } : undefined}
         onPressIn={onPressIn}
         onPressOut={onPressOut}
@@ -85,36 +81,6 @@ export function ForgeProductCard({
             resizeMode="cover"
           />
           <VaGradientScrim fromOpacity={0} midOpacity={0.05} toOpacity={0.34} />
-          {onQuickAdd ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Quick add ${piece.name} deposit to bag`}
-              hitSlop={8}
-              onPress={() => {
-                triggerHaptic('light');
-                onQuickAdd();
-              }}
-              style={({ pressed }) => [
-                {
-                  position: 'absolute',
-                  right: 8,
-                  bottom: 8,
-                  width: 36,
-                  height: 36,
-                  borderRadius: 18,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: t.bgPaper,
-                  borderWidth: 1,
-                  borderColor: t.borderSubtle,
-                  opacity: pressed ? 0.78 : 1,
-                },
-                getElevationStyle('raised', t.mode),
-              ]}
-            >
-              <Ionicons name="add" size={20} color={t.textPrimary} />
-            </Pressable>
-          ) : null}
         </View>
         <View style={{ padding: 12, gap: 4 }}>
           <VaText
@@ -133,11 +99,7 @@ export function ForgeProductCard({
           >
             {piece.name}
           </VaText>
-          <PriceTag amountUsd={piece.fullPriceUsd} hub={hub} size={15} />
-          <VaText role="caption" tone="muted">
-            {formatHubPrice(piece.depositUsd, hub)} deposit
-
-          </VaText>
+          <VaText role="caption" tone="muted">Design concept · not for sale</VaText>
         </View>
       </Pressable>
     </Animated.View>

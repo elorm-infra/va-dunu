@@ -123,6 +123,9 @@ test('Expo export recovers from invalid detail links and opens only the requeste
 
     await open('/kit/KIT-JOLLOF');
     await page.getByText(/Party Jollof Box Kit/i).first().waitFor();
+    await open('/forge');
+    await page.getByRole('button', { name: 'Va Dunu Forge', exact: true }).click();
+    assert.doesNotMatch(await page.locator('body').innerText(), /\$\d|deposit|2027/i);
     await open('/forge/FORGE-01');
     await page.getByText(/Wide-Floor Jollof Dutch Oven/i).first().waitFor();
     assert.equal(await unavailable.count(), 0);
@@ -178,6 +181,12 @@ test('Expo production web export resolves public screens and each authored detai
           await page.getByText(title, { exact: true }).first().waitFor();
           if (additional instanceof RegExp) await page.getByRole('button', { name: additional }).first().waitFor();
           else if (additional) await page.getByText(additional, { exact: true }).first().waitFor();
+          if (/^\/forge\/FORGE-/.test(path)) {
+            const body = await page.locator('body').innerText();
+            assert.match(body, /Pricing, materials, warranty and delivery are not confirmed/);
+            assert.match(body, /No payments or reservations are collected/);
+            assert.doesNotMatch(body, /Q2 2027|lifetime|\d+-year|\$\d|deposit|260°C|500°F/i);
+          }
           const actual = new URL(page.url());
           const expected = new URL(origin + mount + path);
           assert.equal(actual.pathname.replace(/\/$/, ''), expected.pathname.replace(/\/$/, ''));
