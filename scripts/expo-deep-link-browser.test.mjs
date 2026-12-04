@@ -204,3 +204,35 @@ test('Expo production web export resolves public screens and each authored detai
     }
   }
 });
+
+test('Expo three-box preview exposes keyboard actions and the full state', { timeout: 60000 }, async () => {
+  const { browser, context, writes } = await openExpoBrowser({ width: 320, height: 640 }, 'dark');
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(9000);
+    await page.goto(origin + mount + '/forge');
+    const button = name => page.getByRole('button', { name });
+    const reset = button('Reset bundle');
+    await reset.press('Enter');
+    await button(/Pick 3 more boxes/).waitFor();
+    assert.equal(await reset.evaluate(el => el === document.activeElement), true);
+    assert((await reset.boundingBox()).height >= 44);
+    for (let i = 0; i < 3; i++) {
+      const add = button(new RegExp(`^Add Party Jollof, ${i} selected$`));
+      assert((await add.boundingBox()).height >= 44);
+      await add.press('Enter');
+    }
+    const remove = button(/^Remove one Party Jollof, 3 selected$/);
+    await remove.waitFor();
+    for (const unavailable of await button(/bundle is full/).all()) assert.equal(await unavailable.isDisabled(), true);
+    await remove.press('Enter');
+    await button(/^Add Party Jollof, 2 selected$/).press('Enter');
+    await button(/^Save bundle preview/).press('Enter');
+    await page.getByText('Saved bundle preview to this device').waitFor();
+    await page.goto(origin + mount + '/bag');
+    await page.getByText('3-Box Ghana Feast Bundle (preview)', { exact: true }).first().waitFor();
+    assert.deepEqual(writes, []);
+  } finally {
+    await browser.close();
+  }
+});

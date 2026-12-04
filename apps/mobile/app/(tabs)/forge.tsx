@@ -274,30 +274,39 @@ export default function ForgeStorefrontScreen() {
                 <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12, letterSpacing: 0.6, color: t.accentOnForest }}>
                   BUNDLE PREVIEW
                 </Text>
-                <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 20, color: t.textOnForest, marginTop: 3 }}>
+                <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 20, color: t.textOnForest, marginTop: 3 }}>
                   Build a 3-Box Feast Bundle ({bundleSummary.count}/3)
                 </Text>
                 <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13, color: t.textOnForestMuted, marginTop: 2 }}>
-                  Choose any three boxes to save a preview on this device. Ordering is not available.
+                  Choose three boxes to save a preview on this device. When full, select a chosen box to remove one. Ordering is not available.
                 </Text>
               </View>
 
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {MEAL_KITS.map((kit) => {
                   const count = bundleIds.filter((id) => id === kit.id).length;
+                  const full = bundleSummary.isComplete;
+                  const unavailable = full && count === 0;
+                  const name = kit.name.replace(/ Kit$| Box Kit$| Night Kit$| Double-Pot Kit$/, '');
                   return (
                     <Pressable
                       key={kit.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={unavailable ? `${name}: bundle is full` : `${full ? 'Remove one' : 'Add'} ${name}, ${count} selected`}
+                      accessibilityState={{ disabled: unavailable }}
+                      disabled={unavailable}
                       onPress={() => {
                         triggerHaptic('light');
-                        if (bundleIds.length < 3) {
-                          setBundleIds((prev) => [...prev, kit.id]);
-                        } else if (count > 0) {
-                          const idx = bundleIds.lastIndexOf(kit.id);
-                          setBundleIds((prev) => [...prev.slice(0, idx), ...prev.slice(idx + 1)]);
-                        }
+                        setBundleIds((prev) => {
+                          if (prev.length < 3) return [...prev, kit.id];
+                          const idx = prev.lastIndexOf(kit.id);
+                          return idx === -1 ? prev : [...prev.slice(0, idx), ...prev.slice(idx + 1)];
+                        });
                       }}
                       style={{
+                        minHeight: t.minTapHeight,
+                        justifyContent: 'center',
+                        opacity: unavailable ? .55 : 1,
                         paddingHorizontal: 11,
                         paddingVertical: 8,
                         borderRadius: 10,
@@ -307,21 +316,19 @@ export default function ForgeStorefrontScreen() {
                       }}
                     >
                       <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 12.5, color: count > 0 ? t.accentInk : t.textOnForest }}>
-                        {kit.name.replace(/ Kit$| Box Kit$| Night Kit$| Double-Pot Kit$/, '')}
-                        {count > 0 ? ` ×${count}` : ' +'}
+                        {name}{full ? count > 0 ? ` − ×${count}` : '' : count > 0 ? ` + ×${count}` : ' +'}
                       </Text>
                     </Pressable>
                   );
                 })}
               </View>
 
-              {bundleIds.length > 0 && (
-                <Pressable onPress={() => setBundleIds([])}>
-                  <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: t.accentOnForest }}>
-                    Reset 3 slots
-                  </Text>
-                </Pressable>
-              )}
+              <Pressable accessibilityRole="button" onPress={() => setBundleIds([])}
+                style={{ minHeight: t.minTapHeight, alignSelf: 'flex-start', justifyContent: 'center' }}>
+                <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: t.accentOnForest }}>
+                  Reset bundle
+                </Text>
+              </Pressable>
 
               <AdaptiveButton
                 fullWidth
