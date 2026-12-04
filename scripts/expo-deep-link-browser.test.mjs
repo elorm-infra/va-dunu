@@ -53,6 +53,56 @@ async function openExpoBrowser(viewport = { width: 390, height: 844 }, colorSche
   }
 }
 
+test('Expo grocery pack controls are operable without an external store request', { timeout: 60000 }, async () => {
+  const { browser, context, writes } = await openExpoBrowser({ width: 320, height: 640 });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    await page.goto(origin + mount + '/grocery?requestId=expired');
+    await page.getByText('No grocery list open', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Open Fresh List', exact: true }).click();
+    await page.waitForURL(url => url.pathname === mount + '/bag' && url.searchParams.get('tab') === 'market');
+    await page.goto(origin + mount + '/recipe/VD-023');
+    await page.getByRole('button', { name: 'Build grocery list', exact: true }).click();
+    await page.waitForURL(url => url.pathname === mount + '/grocery');
+    await page.getByText('Copy grocery list', { exact: true }).waitFor();
+
+    const use = async (control, key = 'Enter') => {
+      await control.scrollIntoViewIfNeeded();
+      const box = await control.boundingBox();
+      assert.ok(box && box.width >= 44 && box.height >= 44 && box.x >= 0 && box.x + box.width <= 320, JSON.stringify(box));
+      await control.press(key);
+    };
+    const included = page.getByRole('checkbox', { checked: true }).first();
+    await included.waitFor();
+    const name = (await included.getAttribute('aria-label')).slice('Include '.length);
+    const checkbox = page.getByRole('checkbox', { name: 'Include ' + name, exact: true });
+    await use(checkbox, 'Space');
+    assert.equal(await checkbox.getAttribute('aria-checked'), 'false');
+    await use(checkbox, 'Space');
+    assert.equal(await checkbox.getAttribute('aria-checked'), 'true');
+    const up = page.getByRole('button', { name: 'Increase ' + name + ' pack count, currently ' });
+    const count = Number((await up.getAttribute('aria-label')).split(' ').at(-1));
+    await use(up);
+    const down = page.getByRole('button', { name: 'Decrease ' + name + ' pack count, currently ' + (count + 1), exact: true });
+    await use(down);
+    assert.equal(await up.getAttribute('aria-label'), 'Increase ' + name + ' pack count, currently ' + count);
+
+    const provider = page.getByRole('button', { name: 'Walmart Grocery', exact: true });
+    await use(provider);
+    assert.equal(await provider.getAttribute('aria-pressed'), 'true');
+    await page.getByRole('button', { name: 'Search Walmart Grocery', exact: true }).waitFor();
+    const boxes = page.getByRole('checkbox', { checked: true });
+    const checkedCount = await boxes.count();
+    for (let i = 0; i < checkedCount; i++) await use(boxes.first(), 'Space');
+    assert.equal(await boxes.count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Search Walmart Grocery', exact: true }).isDisabled(), true);
+    assert.deepEqual(writes, []);
+  } finally {
+    await browser.close();
+  }
+});
+
 test('Expo export recovers from invalid detail links and opens only the requested items', { timeout: 90000 }, async () => {
   const { browser, context, writes } = await openExpoBrowser();
   try {
