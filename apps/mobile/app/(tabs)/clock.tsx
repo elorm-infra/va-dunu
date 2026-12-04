@@ -122,7 +122,7 @@ export default function DinnerClockTabScreen() {
             <Pressable
               key={p.id}
               accessibilityRole="button"
-              accessibilityState={{ selected: active }}
+              aria-pressed={active}
               onPress={() => {
                 triggerHaptic('light');
                 clock.reset();
@@ -132,7 +132,7 @@ export default function DinnerClockTabScreen() {
                 setGuests(p.defaultGuests);
               }}
               style={{
-                minHeight: 40,
+                minHeight: t.minTapHeight,
                 justifyContent: 'center',
                 paddingHorizontal: 14,
                 paddingVertical: 9,
@@ -177,6 +177,7 @@ export default function DinnerClockTabScreen() {
             </VaText>
             <TextInput
               accessibilityLabel="Serve time in 24-hour format"
+              aria-invalid={!validTime}
               value={draftTime}
               placeholder="19:00"
               placeholderTextColor={t.textMuted}
@@ -188,7 +189,7 @@ export default function DinnerClockTabScreen() {
               style={[
                 sharedNativeStyles.tabular,
                 {
-                  minHeight: 44,
+                  minHeight: t.minTapHeight,
                   paddingHorizontal: 10,
                   borderRadius: f.radius.md,
                   borderWidth: 1,
@@ -204,8 +205,8 @@ export default function DinnerClockTabScreen() {
           </View>
         </View>
         {!validTime && (
-          <VaText role="caption" tone="danger">
-            Enter a valid time from 00:00 to 23:59.
+          <VaText role="caption" tone="danger" aria-live="polite">
+            Enter a valid time from 00:00 to 23:59. The plan still uses {serveTime}.
           </VaText>
         )}
 
@@ -320,6 +321,7 @@ export default function DinnerClockTabScreen() {
       {plan.preparedIngredients.length > 0 && (
         <Pressable
           accessibilityRole="button"
+          aria-expanded={prepExpanded}
           onPress={() => {
             triggerHaptic('light');
             setPrepExpanded((v) => !v);
@@ -380,8 +382,13 @@ export default function DinnerClockTabScreen() {
               sharedNativeStyles.tabular,
             ]}
           >
-            {remainingSeconds === 0 ? 'SERVE HOT' : `T-${formatTimerSeconds(remainingSeconds)}`}
+            {remainingSeconds === 0 ? 'T-0:00' : `T-${formatTimerSeconds(remainingSeconds)}`}
           </Text>
+          {remainingSeconds === 0 && (
+            <VaText role="small" tone="onForest" aria-live="polite">
+              Planned serve time reached. Check each dish before serving.
+            </VaText>
+          )}
           {plan.minutesSavedByKits > 0 && (
             <VaText role="caption" tone="freshOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
               This plan estimates {formatMinutesReadable(plan.minutesSavedByKits)} less lead time than cooking from scratch
@@ -408,6 +415,7 @@ export default function DinnerClockTabScreen() {
                     ? 'Start dinner clock'
                     : 'Start rehearsal'
             }
+            disabled={!validTime && !running}
             iconName={running ? 'pause' : 'play'}
             onPress={() => clock.toggle()}
           />
@@ -485,13 +493,13 @@ export default function DinnerClockTabScreen() {
                     const leftPct =
                       ((plan.totalLeadMinutes - phase.startBeforeServe) / plan.totalLeadMinutes) * 100;
                     const widthPct = (phase.durationMinutes / plan.totalLeadMinutes) * 100;
-                    const isDone = minsBeforeServe <= phase.endBeforeServe;
+                    const isElapsed = minsBeforeServe <= phase.endBeforeServe;
                     const isSelected = inspectedPhase?.id === phase.id;
                     return (
                       <Pressable
                         key={phase.id}
                         accessibilityRole="button"
-                        accessibilityLabel={`${phase.recipeTitle}: ${phase.stepTitle}`}
+                        accessibilityLabel={`${phase.recipeTitle}: ${phase.stepTitle}${isElapsed ? ' (scheduled time passed)' : ''}`}
                         onPress={() => {
                           triggerHaptic('light');
                           setInspectedPhaseId(phase.id);
@@ -503,7 +511,7 @@ export default function DinnerClockTabScreen() {
                           left: `${leftPct}%`,
                           width: `${widthPct}%`,
                           borderRadius: 6,
-                          backgroundColor: isDone ? t.borderOnForest : lane.fill,
+                          backgroundColor: isElapsed ? t.borderOnForest : lane.fill,
                           borderWidth: isSelected ? 2 : 0,
                           borderColor: t.textOnForest,
                           paddingHorizontal: 6,
@@ -515,7 +523,7 @@ export default function DinnerClockTabScreen() {
                           style={{
                             fontFamily: BRAND_FONTS.bodySemiBold,
                             fontSize: 11.5,
-                            color: isDone ? t.textOnForestMuted : lane.ink,
+                            color: isElapsed ? t.textOnForestMuted : lane.ink,
                           }}
                         >
                           {phase.stepTitle}
@@ -554,6 +562,8 @@ export default function DinnerClockTabScreen() {
                 }}
                 style={{
                   paddingHorizontal: 10,
+                  minHeight: t.minTapHeight,
+                  justifyContent: 'center',
                   paddingVertical: 5,
                   borderRadius: 999,
                   backgroundColor: t.bgForestElevated,
@@ -600,7 +610,7 @@ export default function DinnerClockTabScreen() {
                   onPress={() =>
                     startTimer(inspectedPhase.stepTitle, inspectedPhase.recipeTitle, inspectedPhase.timerMinutes!)
                   }
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: 34 }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: t.minTapHeight }}
                 >
                   <Ionicons name="timer-outline" size={16} color={t.accentOnForest} />
                   <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
@@ -613,7 +623,7 @@ export default function DinnerClockTabScreen() {
         ) : activePhases.length > 0 ? (
           <View style={{ gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: t.borderOnForest }}>
             <VaText role="label" tone="freshOnForest">
-              Active right now ({activePhases.length} {activePhases.length === 1 ? 'burner' : 'burners'})
+              {running ? 'Scheduled now' : 'At this point in the plan'} ({activePhases.length})
             </VaText>
             {activePhases.map((phase) => (
               <View
@@ -644,7 +654,7 @@ export default function DinnerClockTabScreen() {
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => startTimer(phase.stepTitle, phase.recipeTitle, phase.timerMinutes!)}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: 34 }}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: t.minTapHeight }}
                   >
                     <Ionicons name="timer-outline" size={16} color={t.accentOnForest} />
                     <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
