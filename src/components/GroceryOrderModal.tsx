@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Copy,
@@ -72,8 +72,16 @@ export function GroceryOrderModal({
   // Override maps keyed by item id; defaults come straight from split (auto-unchecking pantry staples)
   const [excludedOverrides, setExcludedOverrides] = useState<Record<string, boolean>>({});
   const [packOverrides, setPackOverrides] = useState<Record<string, number>>({});
-  const [copyStatus, setCopyStatus] = useState('');
+  const [copyResult, setCopyResult] = useState<{ text: string; manual: boolean; attempt: number } | null>(null);
   const [showList, setShowList] = useState(false);
+  const listId = useId();
+  const listField = useRef<HTMLTextAreaElement>(null);
+  const manualAttempt = copyResult?.manual ? copyResult.attempt : 0;
+  useLayoutEffect(() => {
+    if (!manualAttempt) return;
+    listField.current?.focus();
+    listField.current?.select();
+  }, [manualAttempt]);
   const [addedSpecialtyIds, setAddedSpecialtyIds] = useState<Record<string, boolean>>({});
 
   const activeSupermarketItems = useMemo(
@@ -97,7 +105,7 @@ export function GroceryOrderModal({
   );
 
   const toggleItem = (id: string, defaultSelected: boolean) => {
-    setCopyStatus('');
+    setCopyResult(null);
     setExcludedOverrides((prev) => {
       const currentlyExcluded = prev[id] !== undefined ? prev[id] : !defaultSelected;
       return { ...prev, [id]: !currentlyExcluded };
@@ -105,7 +113,7 @@ export function GroceryOrderModal({
   };
 
   const adjustPackCount = (id: string, fallback: number, delta: number) => {
-    setCopyStatus('');
+    setCopyResult(null);
     setPackOverrides((prev) => {
       const current = prev[id] ?? fallback;
       const next = Math.max(1, Math.min(20, current + delta));
@@ -141,10 +149,10 @@ export function GroceryOrderModal({
     if (!hasShoppingLines) return;
     try {
       await navigator.clipboard.writeText(shoppingList);
-      setCopyStatus('Grocery list copied.');
+      setCopyResult({ text: shoppingList, manual: false, attempt: 0 });
     } catch {
       setShowList(true);
-      setCopyStatus('Automatic copy isn’t available. Select and copy the list below.');
+      setCopyResult(previous => ({ text: shoppingList, manual: true, attempt: (previous?.attempt ?? 0) + 1 }));
     }
   };
 
@@ -216,7 +224,7 @@ export function GroceryOrderModal({
                   className={`segmented-option ${prov.id === activeProvider.id ? 'active' : ''}`}
                   onClick={() => {
                     setProviderId(prov.id);
-                    setCopyStatus('');
+                    setCopyResult(null);
                   }}
                 >
                   {prov.name}
@@ -358,16 +366,28 @@ export function GroceryOrderModal({
                 <button type="button" className="btn-primary" disabled={!hasShoppingLines} onClick={() => void handleCopyList()}>
                   <Copy size={16} aria-hidden="true" /> Copy grocery list
                 </button>
-                <button type="button" className="btn-secondary" disabled={!hasShoppingLines} aria-expanded={showList && hasShoppingLines} onClick={() => setShowList((visible) => !visible)}>
+                <button type="button" className="btn-secondary" disabled={!hasShoppingLines} aria-expanded={showList && hasShoppingLines} aria-controls={listId} onClick={() => setShowList((visible) => !visible)}>
                   {showList ? 'Hide text list' : 'Show text list'}
                 </button>
                 {providerSearchUrl && <a href={providerSearchUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary">
                   Search on {activeProvider.name} <ExternalLink size={14} aria-hidden="true" />
                 </a>}
               </div>
-              <p className="meta-line" style={{ margin: 0 }}>The search may show only some ingredients. Nothing is added to a cart or ordered.</p>
-              {copyStatus && <p className="meta-line" role="status" style={{ margin: 0 }}>{copyStatus}</p>}
-              {showList && hasShoppingLines && <textarea aria-label="Grocery list text" readOnly value={shoppingList} rows={Math.min(12, shoppingList.split('\n').length)} style={{ width: '100%', resize: 'vertical' }} />}
+              <p className="meta-line" style={{ margin: 0 }}>{providerSearchUrl
+                ? 'The search may show only some ingredients. Nothing is added to a cart or ordered.'
+                : hasShoppingLines
+                  ? 'No retailer search is available for these items. You can still copy the list.'
+                  : 'Select items to build your list. Nothing will be ordered.'}</p>
+              <p className="meta-line grocery-copy-status" role="status" style={{ margin: 0 }}>
+                {hasShoppingLines && copyResult?.text === shoppingList ? copyResult.manual
+                  ? 'Automatic copy isn’t available. Copy the selected list manually.'
+                  : 'Grocery list copied.'
+                  : ''}
+              </p>
+              <div id={listId} hidden={!showList || !hasShoppingLines}>
+                <textarea ref={listField} aria-label="Grocery list text" readOnly value={shoppingList}
+                  rows={Math.min(12, shoppingList.split('\n').length)} style={{ width: '100%', resize: 'vertical' }} />
+              </div>
             </div>
           </section>
 
