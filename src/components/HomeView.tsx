@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Clock,
@@ -59,6 +59,8 @@ export function HomeView({
   const [launcherDishId, setLauncherDishId] = useState('VD-009');
   const [launcherGuests, setLauncherGuests] = useState(6);
   const [launcherMode, setLauncherMode] = useState<'scratch' | 'kit'>('scratch');
+  const [launcherExpanded, setLauncherExpanded] = useState(false);
+  const launcherChange = useRef<HTMLButtonElement>(null);
 
   // Full Cook Engine filter state
   const [query, setQuery] = useState('');
@@ -132,79 +134,99 @@ export function HomeView({
               Pick a dish, set your table size, and cook step-by-step from scratch or with a
               Va Dunu meal kit, from smoky Party Jollof to Sunday palm-nut soup.
             </p>
+            <p className="hero-mobile-lead">Ghanaian recipes for wherever you cook.</p>
           </div>
 
           <div>
-            <form className="cook-launcher-bar" onSubmit={handleLauncherSubmit}>
-              <div className="launcher-field">
-                <label htmlFor="launcher-dish" className="launcher-label">
-                  Choose a Ghanaian meal
-                </label>
-                <select
-                  id="launcher-dish"
-                  className="launcher-select"
-                  value={launcherDishId}
-                  onChange={(e) => {
-                    const nextId = e.target.value;
-                    setLauncherDishId(nextId);
-                    if (!RECIPE_BY_ID[nextId]?.kitMode) {
-                      setLauncherMode('scratch');
-                    }
-                  }}
-                >
-                  {ALL_RECIPES.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.title} {r.kitMode ? '(Kit available)' : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="launcher-field">
-                <span className="launcher-label">People eating</span>
-                <div className="launcher-stepper" role="group" aria-label="Number of people">
-                  <button
-                    type="button"
-                    onClick={() => setLauncherGuests((g) => Math.max(1, g - 1))}
-                    aria-label="Decrease guests"
-                  >
-                    -
-                  </button>
-                  <span>
-                    <RollingNumber value={launcherGuests} /> {launcherGuests === 1 ? 'person' : 'people'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setLauncherGuests((g) => Math.min(40, g + 1))}
-                    aria-label="Increase guests"
-                  >
-                    +
-                  </button>
+            <form className="cook-launcher-bar" onSubmit={handleLauncherSubmit} onKeyDown={(event) => {
+              if (event.key !== 'Escape' || !launcherExpanded) return;
+              event.stopPropagation();
+              setLauncherExpanded(false);
+              launcherChange.current?.focus({ preventScroll: true });
+            }}>
+              <div className="mobile-launcher-summary">
+                <div>
+                  <span>Tonight’s table</span>
+                  <strong>{selectedLauncherRecipe.title}</strong>
+                  <span>{launcherGuests} {launcherGuests === 1 ? 'person' : 'people'} · {launcherMode === 'kit' ? 'Meal kit' : 'From scratch'}</span>
                 </div>
+                <button ref={launcherChange} type="button" className="btn-secondary"
+                  aria-controls="launcher-fields" aria-expanded={launcherExpanded}
+                  onClick={() => setLauncherExpanded((value) => !value)}>
+                  {launcherExpanded ? 'Done' : 'Change'}
+                </button>
               </div>
-
-              <div className="launcher-field">
-                <span className="launcher-label">How you’re cooking</span>
-                <div className="launcher-mode-toggle" role="group" aria-label="Cooking mode">
-                  <button
-                    type="button"
-                    className={launcherMode === 'kit' && kitAvailableForLauncher ? 'active' : ''}
-                    disabled={!kitAvailableForLauncher}
-                    style={{ opacity: kitAvailableForLauncher ? 1 : 0.45 }}
-                    onClick={() => setLauncherMode('kit')}
+              <div id="launcher-fields" className="launcher-fields" data-expanded={launcherExpanded}>
+                <div className="launcher-field">
+                  <label htmlFor="launcher-dish" className="launcher-label">
+                    Choose a Ghanaian meal
+                  </label>
+                  <select
+                    id="launcher-dish"
+                    className="launcher-select"
+                    value={launcherDishId}
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      setLauncherDishId(nextId);
+                      if (!RECIPE_BY_ID[nextId]?.kitMode) {
+                        setLauncherMode('scratch');
+                      }
+                    }}
                   >
-                    Meal kit
-                  </button>
-                  <button
-                    type="button"
-                    className={launcherMode === 'scratch' || !kitAvailableForLauncher ? 'active' : ''}
-                    onClick={() => setLauncherMode('scratch')}
-                  >
-                    From scratch
-                  </button>
+                    {ALL_RECIPES.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.title} {r.kitMode ? '(Kit available)' : ''}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              </div>
 
+                <div className="launcher-field">
+                  <span className="launcher-label">People eating</span>
+                  <div className="launcher-stepper" role="group" aria-label="Number of people">
+                    <button
+                      type="button"
+                      onClick={() => setLauncherGuests((g) => Math.max(1, g - 1))}
+                      aria-label="Decrease guests"
+                    >
+                      -
+                    </button>
+                    <span>
+                      <RollingNumber value={launcherGuests} /> {launcherGuests === 1 ? 'person' : 'people'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setLauncherGuests((g) => Math.min(40, g + 1))}
+                      aria-label="Increase guests"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                <div className="launcher-field">
+                  <span className="launcher-label">How you’re cooking</span>
+                  <div className="launcher-mode-toggle" role="group" aria-label="Cooking mode">
+                    <button
+                      type="button"
+                      className={launcherMode === 'kit' && kitAvailableForLauncher ? 'active' : ''}
+                      disabled={!kitAvailableForLauncher}
+                      style={{ opacity: kitAvailableForLauncher ? 1 : 0.45 }}
+                      onClick={() => setLauncherMode('kit')}
+                    >
+                      Meal kit
+                    </button>
+                    <button
+                      type="button"
+                      className={launcherMode === 'scratch' || !kitAvailableForLauncher ? 'active' : ''}
+                      onClick={() => setLauncherMode('scratch')}
+                    >
+                      From scratch
+                    </button>
+                  </div>
+                </div>
+
+              </div>
               <button type="submit" className="btn-primary">
                 Start cooking
                 <ArrowRight size={17} />
@@ -249,6 +271,13 @@ export function HomeView({
               );
             })}
           </div>
+          <button type="button" className="btn-secondary mobile-scanner-link" data-scanner-trigger
+            aria-haspopup="dialog" onClick={(event) => {
+              event.currentTarget.focus({ preventScroll: true });
+              onOpenScanner();
+            }}>
+            <QrCode size={15} aria-hidden="true" /> Preview the kit lid scanner
+          </button>
         </div>
       </section>
 

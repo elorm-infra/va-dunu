@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Menu, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
 import { GLOBAL_HUBS } from '../data/commerce';
 import type { GlobalHubId } from '../types/cookbook';
+import { MobileBottomDock } from './MobileBottomDock';
 import { VaDunuMark } from './VaDunuMark';
 import './SiteHeaderWayfinding.css';
 
@@ -17,6 +18,7 @@ interface SiteHeaderProps {
   bagCount: number;
   onOpenBag: () => void;
   onOpenCommandPalette: () => void;
+  hideMobileDock?: boolean;
 }
 
 const NAV_ITEMS: { id: AppSection; label: string }[] = [
@@ -38,6 +40,7 @@ export function SiteHeader({
   bagCount,
   onOpenBag,
   onOpenCommandPalette,
+  hideMobileDock,
 }: SiteHeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -192,6 +195,10 @@ export function SiteHeader({
           </div>
         </div>
       </header>
+
+      {!hideMobileDock && (
+        <MobileBottomDock activeSection={activeSection} hubId={hubId} onNavigate={handleNav} onChangeHub={onChangeHub} />
+      )}
 
       {mobileOpen && (
         <nav
