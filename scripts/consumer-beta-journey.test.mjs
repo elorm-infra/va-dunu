@@ -30,7 +30,6 @@ test('invited web beta smoke: find, adapt, list, resume and finish one recipe', 
     });
 
     await page.goto(origin.href);
-    await page.getByRole('button', { name: 'Toggle navigation menu' }).click();
     await page.getByRole('button', { name: 'Search Va Dunu' }).click();
     const palette = page.getByRole('dialog', { name: 'Va Dunu command palette' });
     const search = palette.getByRole('searchbox', { name: 'Search recipes and previews' });

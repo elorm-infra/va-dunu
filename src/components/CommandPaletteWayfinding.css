@@ -44,7 +44,8 @@
   color: var(--text-primary);
 }
 
-.command-palette-close {
+.command-palette-close,
+.command-palette-clear {
   flex: 0 0 44px;
   min-height: 44px;
 }
@@ -53,6 +54,7 @@
   max-height: 70dvh;
   min-height: 0;
   overflow-y: auto;
+  align-content: start;
   padding: 1rem 1.25rem;
   display: grid;
   gap: 1.25rem;
@@ -68,9 +70,41 @@
   flex-wrap: wrap;
 }
 
+.command-palette-input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.command-palette-empty {
+  color: var(--text-muted);
+  margin: 0;
+}
+
+body:has(dialog.command-palette-dialog[open]) {
+  overflow: hidden;
+}
+
 @media (max-width: 480px) {
   .command-palette-dialog.modal-backdrop {
-    padding: 0.5rem;
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .command-palette-dialog .command-palette-shell {
+    width: 100%;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .command-palette-head {
+    gap: 0.35rem;
+    padding-top: max(0.75rem, env(safe-area-inset-top));
+  }
+
+  .command-palette-results {
+    flex: 1;
+    max-height: none;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
   }
 
   .command-palette-head,
