@@ -12,6 +12,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import {
+  atlasFestivals,
   CULINARY_GLOSSARY,
   GHANA_REGIONS,
   INGREDIENT_TRAILS,
@@ -53,13 +54,13 @@ const SHORT_REGION_NAMES: Record<GhanaRegionId, string> = {
   national: 'National',
 };
 
-// One recorded example per represented language, in the same order as the filters.
+// One example per represented language, in the same order as the filters.
 const LANGUAGE_OPENERS: Record<GlossaryTerm['language'], string> = {
   Ewe: 'Va ɖu nu!',
   'Twi (Akan)': 'Akwaaba',
   Ga: 'Shito',
   'Hausa / Northern': 'Waakye',
-  Fante: 'Bofrot / Togbei',
+  Fante: 'Dokono',
 };
 
 const glossaryOpeners = LANGUAGES.flatMap((language) =>
@@ -84,6 +85,7 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
   );
 
   const activeProfile = regionById[selectedRegion] || GHANA_REGIONS[0];
+  const festivals = atlasFestivals(activeProfile);
   const activeTrail =
     INGREDIENT_TRAILS.find((t) => t.id === activeTrailId) || INGREDIENT_TRAILS[0];
 
@@ -229,16 +231,18 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
             ) : mapLens === 'festivals' ? (
               <section className="atlas-lens-note" aria-labelledby="atlas-festival-notes">
                 <p className="atlas-lens-kicker">Festivals</p>
-                <h3 id="atlas-festival-notes">{activeProfile.festival?.name ?? 'At the festival table'}</h3>
-                {activeProfile.festival ? (
-                  <>
+                <h3 id="atlas-festival-notes">Festival notes</h3>
+                {festivals.length ? festivals.map((festival) => (
+                  <article key={festival.name}>
+                    <h4>{festival.name}</h4>
                     <dl className="atlas-lens-route">
-                      <div><dt>Traditional timing</dt><dd>{activeProfile.festival.timing}</dd></div>
-                      <div><dt>At the table</dt><dd>{activeProfile.festival.ceremonialDish}</dd></div>
+                      <div><dt>Traditional timing</dt><dd>{festival.timing}</dd></div>
+                      {festival.ceremonialDish && <div><dt>At the table</dt><dd>{festival.ceremonialDish}</dd></div>}
                     </dl>
-                    <p>{activeProfile.festival.note}</p>
-                  </>
-                ) : <p>Choose a nearby city pin or food story to explore its festival traditions.</p>}
+                    <p>{festival.note}</p>
+                    {festival.sourceUrl && <a href={festival.sourceUrl}>Source for {festival.name}</a>}
+                  </article>
+                )) : <p>Choose a nearby city pin or food story to explore its festival traditions.</p>}
                 <p className="atlas-lens-disclaimer">Cultural context, not an event listing or a mapped venue.</p>
               </section>
             ) : null}
@@ -330,20 +334,22 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                 </p>
               </div>
 
-              {activeProfile.festival && !isDiaspora && (
-                <div className="atlas-culture-card">
+              {!isDiaspora && festivals.map((festival) => (
+                <div className="atlas-culture-card" key={festival.name}>
                   <div className="atlas-culture-kicker">
                     <Calendar size={14} color="var(--accent)" />
-                    {activeProfile.festival.name}
+                    {festival.name}
                   </div>
                   <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                    {activeProfile.festival.timing} · {activeProfile.festival.ceremonialDish}
+                    {festival.timing}{festival.ceremonialDish && ` · ${festival.ceremonialDish}`}
                   </div>
                   <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                    {activeProfile.festival.note}
+                    {festival.note}
                   </p>
+                  {festival.sourceUrl && <a href={festival.sourceUrl}>Source for {festival.name}</a>}
                 </div>
-              )}
+              ))}
+
             </div>
 
             {/* Signature Va Dunu Forge Vessel Bridge */}
@@ -499,8 +505,8 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
             <div>
               <h2 className="section-heading" id="atlas-languages">Languages of the Ghana table</h2>
               <p className="section-intro">
-                Hear greetings and food words in Ewe, Twi, Ga, Hausa, and Fante. Explore the glossary
-                to find pronunciations, meanings, and recipe links where available.
+                Explore greetings and food words in Ewe, Twi, Ga, Hausa, and Fante. Audio, where available,
+                is a generated pronunciation guide.
               </p>
             </div>
             <div className="segmented-control" role="group" aria-label="Filter glossary by language">
@@ -520,29 +526,38 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
 
           {/* Keep the overview out of filtered results so it cannot contradict them. */}
           {selectedLanguage === 'All' && !glossaryQuery.trim() && (
-            <div className="atlas-welcome-deck" role="group" aria-label="Five languages to hear">
+            <div className="atlas-welcome-deck" role="group" aria-label="Five languages to explore">
               {glossaryOpeners.map((phrase) => {
                 const playing = speakingTerm === phrase.term;
-                return (
+                const contents = (
+                  <>
+                    <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#F39A82' }}>
+                        {languageLabel(phrase.language)}
+                      </span>
+                      {phrase.pronunciation && <Volume2 size={15} color={playing ? '#45B37C' : '#F6F6F2'} />}
+                    </span>
+                    <span style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 700, color: '#F6F6F2' }}>
+                      {phrase.term}
+                    </span>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--text-on-forest-muted)' }}>
+                      “{phrase.meaning}” · {phrase.pronunciation || 'Audio not available'}
+                    </span>
+                  </>
+                );
+                return phrase.pronunciation ? (
                   <button
                     key={phrase.term}
                     type="button"
                     className={`atlas-welcome-tile ${playing ? 'is-speaking' : ''}`}
                     onClick={() => handleSpeak(phrase.term, phrase.pronunciation)}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                      <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#F39A82' }}>
-                        {languageLabel(phrase.language)}
-                      </span>
-                      <Volume2 size={15} color={playing ? '#45B37C' : '#F6F6F2'} />
-                    </div>
-                    <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 700, color: '#F6F6F2' }}>
-                      {phrase.term}
-                    </div>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-on-forest-muted)' }}>
-                      “{phrase.meaning}” · {phrase.pronunciation}
-                    </div>
+                    {contents}
                   </button>
+                ) : (
+                  <div key={phrase.term} className="atlas-welcome-tile" style={{ cursor: 'default' }}>
+                    {contents}
+                  </div>
                 );
               })}
             </div>
@@ -589,24 +604,26 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                         {item.term}
                       </h3>
                       <div className="meta-line" style={{ fontSize: '0.82rem', marginTop: '0.15rem' }}>
-                        {item.pronunciation}
+                        {item.pronunciation || 'Audio not available'}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      className="icon-control"
-                      style={{
-                        height: '32px',
-                        padding: '0 0.65rem',
-                        borderColor: playing ? 'var(--accent)' : undefined,
-                        color: playing ? 'var(--accent)' : undefined,
-                      }}
-                      onClick={() => handleSpeak(item.term, item.pronunciation)}
-                      aria-label={`Pronounce ${item.term}`}
-                    >
-                      <Volume2 size={14} />
-                      <span style={{ fontSize: '0.78rem' }}>{playing ? 'Speaking' : 'Listen'}</span>
-                    </button>
+                    {item.pronunciation && (
+                      <button
+                        type="button"
+                        className="icon-control"
+                        style={{
+                          height: '32px',
+                          padding: '0 0.65rem',
+                          borderColor: playing ? 'var(--accent)' : undefined,
+                          color: playing ? 'var(--accent)' : undefined,
+                        }}
+                        onClick={() => handleSpeak(item.term, item.pronunciation)}
+                        aria-label={`Pronounce ${item.term}`}
+                      >
+                        <Volume2 size={14} />
+                        <span style={{ fontSize: '0.78rem' }}>{playing ? 'Speaking' : 'Listen'}</span>
+                      </button>
+                    )}
                   </div>
 
                   <div style={{ fontSize: 'var(--text-sm)', color: 'var(--accent)', fontWeight: 600 }}>

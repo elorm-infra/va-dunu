@@ -104,6 +104,19 @@ test('Atlas keeps shared Ghana geography across all food stories, offline', { ti
 
       await page.getByRole('button', { name: 'Festivals', exact: true }).press('Enter');
       await page.getByText(/not an event listing or a mapped venue/).waitFor();
+      const festivalNotes = page.getByRole('region', { name: 'Festival notes', exact: true });
+      const festivalSwitches = page.getByRole('group', { name: 'Regions quick switch' });
+      await festivalSwitches.getByRole('button', { name: 'Ashanti', exact: true }).press('Enter');
+      await festivalNotes.getByRole('heading', { name: 'Akwasidae', exact: true }).waitFor();
+      await festivalNotes.getByRole('heading', { name: 'Akuapem Odwira', exact: true }).waitFor();
+      await festivalNotes.getByText('Annual observance · Akuapem', { exact: true }).waitFor();
+      assert.equal(await festivalNotes.getByRole('link').count(), 2);
+      await festivalSwitches.getByRole('button', { name: 'Fante', exact: true }).press('Enter');
+      await festivalNotes.getByRole('heading', { name: 'Edina Bakatue', exact: true }).waitFor();
+      await festivalNotes.getByRole('heading', { name: 'Oguaa Fetu Afahye', exact: true }).waitFor();
+      await festivalNotes.getByText(/Benya Lagoon/).waitFor();
+      await festivalNotes.getByText(/Fosu Lagoon/).waitFor();
+      assert.equal(await festivalNotes.getByRole('link').count(), 2);
       await boundaryMap.getByRole('button', { name: 'Open Ho food story' }).press('Enter');
       assert.equal(await findRegion.inputValue(), 'GH14');
       await assertSameMap();
@@ -126,20 +139,23 @@ test('Atlas keeps shared Ghana geography across all food stories, offline', { ti
       await switches.getByRole('button', { name: 'Accra', exact: true }).press('Enter');
       assert.equal(await switches.getByRole('button', { name: 'Accra', exact: true }).getAttribute('aria-pressed'), 'true');
       await page.getByRole('heading', { name: 'Greater Accra & Ga Coast' }).waitFor();
+      await page.getByText(/Prime Meridian crosses nearby Tema, east of Accra/).waitFor();
       await cook.press('Enter');
       await page.waitForURL(url => url.hash === '#/recipe/VD-026');
       await page.getByRole('heading', { name: /Fetri Detsi/ }).first().waitFor();
       await page.goBack();
       await start.waitFor();
       const languages = page.getByRole('region', { name: 'Languages of the Ghana table' });
-      const soundboard = languages.getByRole('group', { name: 'Five languages to hear' });
+      const soundboard = languages.getByRole('group', { name: 'Five languages to explore' });
       const filters = languages.getByRole('group', { name: 'Filter glossary by language' });
       const query = languages.getByRole('searchbox', { name: 'Search Ghanaian culinary terms' });
       const examples = [['Ewe', 'Va ɖu nu!'], ['Twi', 'Akwaaba'], ['Ga', 'Shito'],
-        ['Hausa', 'Waakye'], ['Fante', 'Bofrot / Togbei']];
-      assert.equal(await soundboard.getByRole('button').count(), examples.length);
+        ['Hausa', 'Waakye'], ['Fante', 'Dokono']];
+      await languages.getByText(/generated pronunciation guide/).waitFor();
+      assert.equal(await soundboard.locator('.atlas-welcome-tile').count(), examples.length);
+      assert.equal(await soundboard.getByRole('button').count(), examples.length - 1);
       for (const [language, word] of examples) {
-        assert(await soundboard.getByRole('button').filter({ hasText: language }).getByText(word, { exact: true }).isVisible());
+        assert(await soundboard.locator('.atlas-welcome-tile').filter({ hasText: language }).getByText(word, { exact: true }).isVisible());
       }
       for (const [language, word] of examples) {
         const filter = filters.getByRole('button', { name: language, exact: true });
@@ -147,6 +163,12 @@ test('Atlas keeps shared Ghana geography across all food stories, offline', { ti
         assert.equal(await filter.getAttribute('aria-pressed'), 'true');
         assert.equal(await soundboard.count(), 0, 'overview does not override the filter');
         assert(await languages.getByRole('heading', { name: word, exact: true }).isVisible());
+        if (language === 'Fante') assert.equal(await languages.getByRole('button', { name: 'Pronounce Dokono' }).count(), 0);
+        if (language === 'Ga') {
+          await languages.getByRole('heading', { name: 'Komi', exact: true }).waitFor();
+          assert.equal(await languages.getByRole('heading', { name: 'Dokono', exact: true }).count(), 0);
+          assert.equal(await languages.getByRole('button', { name: 'Pronounce Komi' }).count(), 0);
+        }
         const otherWord = language === 'Ewe' ? 'Shito' : 'Va ɖu nu!';
         assert.equal(await languages.getByRole('heading', { name: otherWord, exact: true }).count(), 0);
       }
