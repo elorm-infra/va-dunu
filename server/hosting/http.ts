@@ -41,13 +41,16 @@ export function createHostingRequestHandler(service: HostingService, options: {e
     if (!match&&!directory&&!onboarding) return json(404,{error:'Not found.'});
     const [,id,actionPath] = match??[];
     const method = request.method;
-    if (!(onboarding?(method==='GET'||method==='POST'):directory?method==='GET':method==='POST' && (!id || actionPath) || method==='GET' && !actionPath)) return json(405,{error:'Method not allowed.'});
+    if (!(onboarding?(method==='GET'||method==='POST'||method==='PATCH'):directory?method==='GET':method==='POST' && (!id || actionPath) || method==='GET' && !actionPath)) return json(405,{error:'Method not allowed.'});
     const auth = /^Bearer ([A-Za-z0-9._-]{1,8192})$/i.exec(request.headers.get('authorization')??'');
     if (!auth) return json(401,{error:'Authentication required.'});
     try {
       if(onboarding){
         if(url.search)return json(400,{error:'Invalid query.'});
-        return method==='GET'?json(200,{application:await service.getApplication(auth[1])}):json(201,{application:await service.applyProfessional(auth[1],await body(request))});
+        if(method==='GET')return json(200,{application:await service.getApplication(auth[1])});
+        if(method==='POST')return json(201,{application:await service.applyProfessional(auth[1],await body(request))});
+        const payload=fieldObject(await body(request),['expectedVersion','application']);
+        return json(200,{application:await service.editProfessional(auth[1],payload.expectedVersion,payload.application)});
       }
       if(directory||method==='GET'&&!id){
         const allowed=directory?['city','guests','service','cursor']:['scope','cursor'];

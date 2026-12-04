@@ -1,7 +1,7 @@
 name: Pull request quality gates
 on:
   pull_request:
-    branches: [main]
+    branches: [main, integration/hosting-native-experience]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +11,7 @@ concurrency:
 jobs:
   qualify:
     name: Web and mobile qualification
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -56,6 +56,14 @@ jobs:
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
         run: node scripts/hosting-expo-pilot-browser.mjs
+      - name: Browser qualification — reviewed cook profile amendments
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
+        run: node scripts/hosting-profile-amendment-browser.mjs
+      - name: Browser qualification — synthetic Hosting service lifecycle
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
+        run: node scripts/hosting-booking-browser.mjs
       - name: Retain qualification screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -66,7 +74,7 @@ jobs:
 
   hosting-postgres:
     name: Hosting Postgres authorization and concurrency
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     services:
       postgres:
@@ -123,7 +131,18 @@ jobs:
       - name: Verify actual staging-role sessions and runtime refusal
         run: node --test scripts/hosting-staging-postgres.test.mjs
       - name: Verify HTTP journey through real Postgres
-        run: node --test scripts/hosting-postgres.test.mjs scripts/hosting-onboarding.test.mjs
+        # These files share one disposable database. Internal race tests remain concurrent.
+        run: node --test --test-concurrency=1 scripts/hosting-postgres.test.mjs scripts/hosting-onboarding.test.mjs
+
+      - name: Qualify held profile amendment schema and Postgres transaction
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/hosting_profile_amendment_candidate.sql
+          node --test scripts/hosting-profile-amendment-postgres.test.mjs
+
+      - name: Qualify held Hosting service and moderated review transactions
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/hosting_service_candidate.sql
+          node --test scripts/hosting-service-qualification-postgres.test.mjs
 
       - name: Verify bounded qualification fixture boundary in disposable database
         run: |

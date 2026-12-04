@@ -2,6 +2,7 @@
 BEGIN;
 SET LOCAL ROLE va_dunu_hosting_operator;
 INSERT INTO hosting_private.businesses VALUES ('business-a','Washington DC',100,true,true),('business-b','Washington DC',100,false,true),('business-unverified','Washington DC',100,true,false);
+INSERT INTO hosting_private.profiles VALUES ('business-a','Fixture A',true),('business-b','Fixture B',true);
 INSERT INTO hosting_private.memberships VALUES ('business-a','22222222-2222-4222-8222-222222222222',true),('business-b','33333333-3333-4333-8333-333333333333',true);
 RESET ROLE;
 DO $$ BEGIN

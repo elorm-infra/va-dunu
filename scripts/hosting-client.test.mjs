@@ -12,6 +12,7 @@ test('shared client completes the host/cook journey and preserves retry keys',as
   try{
     initializeHostingRepository(db);
     db.exec("INSERT INTO hosting_businesses VALUES ('business-a','Washington DC',100,1,1); INSERT INTO hosting_memberships VALUES ('business-a','cook-a',1)");
+    db.exec("INSERT INTO hosting_profiles VALUES ('business-a','Fixture A',1)");
     const service=createHostingService(db,{verifyIdentity:async token=>({subject:token}),clock:()=>1000,priceQuote:()=>({feesCents:5000,taxCents:2500})});
     const handler=createHostingRequestHandler(service,{enabled:true});
     let interrupt=true;

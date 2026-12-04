@@ -47,7 +47,8 @@ export function createHostingNodeAdapter({env=process.env,loadRuntime=()=>import
           if(!isHostingPath(url.pathname)||url.pathname!==raw.split('?')[0])reply=response(400,'Invalid request.');
           else{
             const method=req.method;
-            if(method!=='GET'&&method!=='POST')reply=response(405,'Method not allowed.');
+            const editableApplication=method==='PATCH'&&url.pathname===ROOT+'/professional/application';
+            if(method!=='GET'&&method!=='POST'&&!editableApplication)reply=response(405,'Method not allowed.');
             else{
               const origin=single(req,'origin');
               const allowed=env.VERCEL_URL&&/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(env.VERCEL_URL)?'https://'+env.VERCEL_URL:null;
@@ -61,7 +62,7 @@ export function createHostingNodeAdapter({env=process.env,loadRuntime=()=>import
                   if(type)headers.set('content-type',type);
                   if(key)headers.set('idempotency-key',key);
                   let body;
-                  if(method==='POST'){
+                  if(method!=='GET'){
                     if(type?.split(';')[0].trim().toLowerCase()!=='application/json')reply=response(400,'JSON required.');
                     else{
                       body=await boundedBody(req);
@@ -71,7 +72,7 @@ export function createHostingNodeAdapter({env=process.env,loadRuntime=()=>import
                   if(!reply){
                     runtimePromise??=Promise.resolve().then(loadRuntime).catch(error=>{runtimePromise=undefined;throw error;});
                     const runtime=await runtimePromise;
-                    reply=await runtime.handle(new Request(url,{method,headers,...(method==='POST'?{body}: {})}));
+                    reply=await runtime.handle(new Request(url,{method,headers,...(method!=='GET'?{body}: {})}));
                   }
                 }
               }

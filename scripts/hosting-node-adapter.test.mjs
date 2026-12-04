@@ -41,13 +41,16 @@ test('preview adapter rejects unauthenticated, cross-origin, malformed and overs
 test('preview adapter forwards bounded request, credentials and query, but not untrusted response headers',async()=>{
   let loads=0;const seen=[];
   const handle=createHostingNodeAdapter({env:preview,loadRuntime:()=>{loads++;return {handle:async req=>{
-    seen.push({url:req.url,method:req.method,authorization:req.headers.get('authorization'),key:req.headers.get('idempotency-key'),body:req.method==='POST'?await req.json():null});
+    seen.push({url:req.url,method:req.method,authorization:req.headers.get('authorization'),key:req.headers.get('idempotency-key'),body:req.method!=='GET'?await req.json():null});
     return Response.json({ok:true},{status:201,headers:{'set-cookie':'never-forward','access-control-allow-origin':'*'}});
   }}}});
   const a=await invoke(handle,{method:'POST',headers:{...auth,origin:'https://'+preview.VERCEL_URL,'content-type':'application/json','idempotency-key':'create'},body:{guests:24}});
   assert.equal(a.status,201);assert.equal(a.metadata['Set-Cookie'],undefined);assert.equal(a.metadata['Access-Control-Allow-Origin'],undefined);
+  const application='/api/hosting/v1/professional/application';
+  assert.equal((await invoke(handle,{url:application,method:'PATCH',headers:{...auth,'content-type':'application/json'},body:{expectedVersion:1,application:{displayName:'My kitchen'}}})).status,201);
+  assert.equal((await invoke(handle,{url:root,method:'PATCH',headers:{...auth,'content-type':'application/json'},body:{required:true}})).status,405);
   await invoke(handle,{url:root+'?scope=host'});
-  assert.equal(loads,1);assert.deepEqual(seen,[{url:'https://hosting.invalid'+root,method:'POST',authorization:auth.authorization,key:'create',body:{guests:24}},{url:'https://hosting.invalid'+root+'?scope=host',method:'GET',authorization:auth.authorization,key:null,body:null}]);
+  assert.equal(loads,1);assert.deepEqual(seen,[{url:'https://hosting.invalid'+root,method:'POST',authorization:auth.authorization,key:'create',body:{guests:24}},{url:'https://hosting.invalid'+application,method:'PATCH',authorization:auth.authorization,key:null,body:{expectedVersion:1,application:{displayName:'My kitchen'}}},{url:'https://hosting.invalid'+root+'?scope=host',method:'GET',authorization:auth.authorization,key:null,body:null}]);
 });
 
 test('deployment explicitly routes nested API URLs to the shared function before SPA fallbacks',async()=>{

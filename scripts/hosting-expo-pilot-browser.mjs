@@ -25,10 +25,14 @@ assert.equal(result.status,0,'Fixture Expo export failed');
 const root=resolve('apps/mobile/dist');
 const dir=resolve('qualification-screenshots');await mkdir(dir,{recursive:true});
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.png':'image/png','.jpeg':'image/jpeg','.jpg':'image/jpeg','.webp':'image/webp','.woff':'font/woff','.woff2':'font/woff2','.ttf':'font/ttf','.svg':'image/svg+xml','.ico':'image/x-icon'};
-const browser=await chromium.launch({channel:'chrome',headless:true});
+const browser=await chromium.launch(process.env.VA_DUNU_CHROMIUM
+  ? {executablePath:process.env.VA_DUNU_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage'],headless:true}
+  : {channel:'chrome',headless:true});
 try{
   const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block'});
   let providerCalls=0,logoutCalls=0,admissionCalls=0,denied=true;
+  let application=null, posts=0, denyApplication=false;
+  const profileCalls=[];
   const unexpected=[];
   const json=(route,status,payload,headers={})=>route.fulfill({status,contentType:'application/json',headers:{'cache-control':'no-store',...headers},body:JSON.stringify(payload)});
   await context.route('**/*',async route=>{
@@ -48,6 +52,24 @@ try{
         admissionCalls++;
         if(req.headers().authorization!=='Bearer '+token||!['host','cook'].includes(url.searchParams.get('scope')))return json(route,401,{});
         return denied?json(route,403,{error:'Request unavailable.'}):json(route,200,{items:[],nextCursor:null});
+      }
+      if(url.origin===origin&&url.pathname==='/api/hosting/v1/professional/application'){
+        profileCalls.push(req.method());
+        if(denied||denyApplication||req.headers().authorization!=='Bearer '+token)return json(route,403,{});
+        if(req.method()==='GET')return json(route,200,{application});
+        if(req.method()==='POST'){
+          posts++;
+          assert.equal(Object.keys(req.postDataJSON()).sort().join(','),'acknowledgesReview,capacity,city,displayName,livefire,specialty');
+          if(!application)application={...req.postDataJSON(),id:'synthetic-profile',status:'submitted',businessId:null,version:0};
+          if(posts===1)return route.abort('failed'); // Store the write but lose its response.
+          return json(route,201,{application});
+        }
+        if(req.method()==='PATCH'){
+          const request=req.postDataJSON();
+          if(application?.status!=='submitted'||request.expectedVersion!==application.version)return json(route,409,{});
+          application={...application,...request.application,version:application.version+1};
+          return json(route,200,{application});
+        }
       }
       if(req.method()==='GET'&&url.pathname.startsWith('/mobile')){
         try{
@@ -84,6 +106,8 @@ try{
   await signIn();
   await visible(button('Find eligible cooks'));
   assert.equal(providerCalls,2);assert.equal(admissionCalls,2);
+  assert.equal(await button('Manage cook profile').count(),0,'host UI does not request or display a cook application');
+  assert.deepEqual(profileCalls,[]);
   await page.screenshot({path:resolve(dir,'08-expo-pilot-admitted.png'),animations:'disabled',fullPage:true});
   // An access refusal after admission must unmount all private workspace content.
   denied=true;
@@ -96,16 +120,66 @@ try{
   await visible(text('Chef Studio pilot'));
   await signIn();
   await visible(text('Enquiry inbox'));
+  await button('Manage cook profile').click();
+  const field=name=>page.getByLabel(name,{exact:true});
+  await visible(field('Business / kitchen name'));
+  await button('Submit for review').click();
+  await visible(text('Application needs attention'));
+  assert.equal(posts,0,'empty submission is stopped before network');
+  await field('Business / kitchen name').fill('Synthetic Yam Kitchen');
+  await field('Service city').fill('Washington DC');
+  await field('Maximum guests').fill('32');
+  await field('Culinary specialty').fill('Synthetic gatherings');
+  const acknowledgement=page.getByRole('checkbox',{name:/I understand that identity/});
+  await acknowledgement.press('Space');
+  assert.equal(await acknowledgement.getAttribute('aria-checked'),'true');
+  await button('Submit for review').click();
+  await visible(button('Check application status'));
+  assert.equal(await field('Business / kitchen name').isEditable(),false,'unknown outcome cannot be edited');
+  await button('Check application status').click();
+  await visible(text('Submitted for review'));
+  assert.equal(posts,1,'a completed submission is reconciled without repeating the write');
+  await button('Edit application').click();
+  assert.equal(await field('Business / kitchen name').inputValue(),'Synthetic Yam Kitchen');
+  await field('Business / kitchen name').fill('Yam Kitchen Updated');
+  await button('Save changes for review').click();
+  await visible(text('Yam Kitchen Updated'));
+  assert.equal(application.version,1);
+  await button('Edit application').click();
+  await field('Business / kitchen name').fill('Stale update');
+  application={...application,displayName:'Already Reviewed Kitchen',version:2,status:'approved'};
+  await button('Save changes for review').click();
+  await visible(text('Application needs attention'));
+  assert.equal(await button('Save changes for review').isDisabled(),true);
+  await button('Refresh application status').click();
+  await visible(text('Approved, not published'));
+  await visible(text('Already Reviewed Kitchen'));
+  assert.equal(await button('Edit application').count(),0,'approved application is read-only');
+  assert.equal(application.displayName,'Already Reviewed Kitchen');
+  await page.screenshot({path:resolve(dir,'09-expo-cook-application.png'),animations:'disabled',fullPage:true});
   await button('Sign out').click();
   await visible(button('Sign in'));
   await waitForCount(()=>logoutCalls,3);
   assert.equal(await text('Enquiry inbox').count(),0);
   assert.equal(providerCalls,3);
+  assert.equal(await text('Already Reviewed Kitchen').count(),0,'sign-out removes application fields');
+  await signIn();
+  await visible(button('Manage cook profile'));
+  denyApplication=true;
+  await button('Manage cook profile').click();
+  await visible(text('Sign-in unavailable'));
+  await waitForCount(()=>logoutCalls,4);
+  assert.equal(await text('Already Reviewed Kitchen').count(),0);
+  assert.equal(await button('Manage cook profile').count(),0,'access refusal removes application controls');
+  assert.equal(providerCalls,4);
   // Same bundle on a different host must never expose the pilot.
   await page.goto(wrongOrigin+'/mobile/partners',{waitUntil:'domcontentloaded'});
   await visible(text('Good food. Great company.'));
   assert.equal(await button('Sign in').count(),0);
-  assert.equal(providerCalls,3);
+  assert.equal(providerCalls,4);
+  await page.goto(wrongOrigin+'/mobile/chef-studio',{waitUntil:'domcontentloaded'});
+  await visible(text('Professional access is not open yet'));
+  assert.equal(await button('Manage cook profile').count(),0);
   assert.deepEqual(unexpected,[],'Unexpected browser network target');
-  console.log('Synthetic Expo preview sign-in, independent invitation refusal, admitted workspace, access invalidation, logout and exact-origin refusal passed.');
+  console.log('Synthetic Expo preview sign-in, independent invitation refusal, application submit/reconcile, versioned edit and refusal after review, access invalidation, logout and exact-origin refusal passed.');
 }finally{await browser.close();}
