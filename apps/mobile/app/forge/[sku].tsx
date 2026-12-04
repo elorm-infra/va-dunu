@@ -3,6 +3,7 @@ import {
   Image,
   NativeScrollEvent,
   NativeSyntheticEvent,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -78,12 +79,13 @@ function ForgeProductDetail({ piece }: { piece: NonNullable<ReturnType<typeof fo
           title: piece.code,
           headerRight: () => (
             <Pressable
+              accessibilityRole="button"
               accessibilityLabel="Open bag"
               onPress={() => {
                 triggerHaptic('light');
                 router.push('/bag');
               }}
-              style={{ padding: 6 }}
+              style={{ minWidth: t.minTapHeight, minHeight: t.minTapHeight, alignItems: 'center', justifyContent: 'center' }}
             >
               <Ionicons name={IS_IOS ? 'bag-outline' : 'bag'} size={21} color={t.textPrimary} />
             </Pressable>
@@ -99,10 +101,12 @@ function ForgeProductDetail({ piece }: { piece: NonNullable<ReturnType<typeof fo
         <View style={{ width: galleryWidth, position: 'relative', backgroundColor: t.bgForest }}>
           <ScrollView
             ref={galleryRef}
+            testID="forge-gallery-strip"
             horizontal
             pagingEnabled
             showsHorizontalScrollIndicator={false}
             onMomentumScrollEnd={handleGalleryScroll}
+            onScroll={Platform.OS === 'web' ? handleGalleryScroll : undefined}
             scrollEventThrottle={16}
           >
             {piece.gallery.map((imgPath, i) => (
@@ -122,9 +126,8 @@ function ForgeProductDetail({ piece }: { piece: NonNullable<ReturnType<typeof fo
                 bottom: 12,
                 alignSelf: 'center',
                 flexDirection: 'row',
-                gap: 6,
-                paddingHorizontal: 10,
-                paddingVertical: 5,
+                paddingHorizontal: 4,
+                paddingVertical: 0,
                 borderRadius: 12,
                 backgroundColor: 'rgba(13, 36, 28, 0.72)',
               }}
@@ -132,18 +135,29 @@ function ForgeProductDetail({ piece }: { piece: NonNullable<ReturnType<typeof fo
               {piece.gallery.map((_, i) => (
                 <Pressable
                   key={i}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Show gallery image ${i + 1} of ${piece.gallery.length}`}
+                  accessibilityState={{ selected: i === galleryIndex }}
+                  aria-pressed={i === galleryIndex}
                   onPress={() => {
                     triggerHaptic('light');
                     setGalleryIndex(i);
-                    galleryRef.current?.scrollTo({ x: i * galleryWidth, animated: true });
+                    galleryRef.current?.scrollTo({ x: i * galleryWidth, animated: false });
                   }}
                   style={{
+                    width: t.minTapHeight,
+                    height: t.minTapHeight,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <View style={{
                     width: i === galleryIndex ? 18 : 6,
                     height: 6,
                     borderRadius: 3,
-                    backgroundColor: i === galleryIndex ? t.textOnForest : t.borderOnForest,
-                  }}
-                />
+                    backgroundColor: i === galleryIndex ? t.textOnForest : t.textOnForestMuted,
+                  }} />
+                </Pressable>
               ))}
             </View>
           ) : null}
@@ -200,6 +214,7 @@ function ForgeProductDetail({ piece }: { piece: NonNullable<ReturnType<typeof fo
                     key={fin.name}
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
+                    aria-pressed={active}
                     onPress={() => {
                       triggerHaptic('light');
                       setFinish(fin.name);
@@ -208,6 +223,7 @@ function ForgeProductDetail({ piece }: { piece: NonNullable<ReturnType<typeof fo
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: 8,
+                      minHeight: t.minTapHeight,
                       paddingHorizontal: 12,
                       paddingVertical: 10,
                       borderRadius: IS_ANDROID ? 12 : 10,
