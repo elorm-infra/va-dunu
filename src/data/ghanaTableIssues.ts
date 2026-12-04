@@ -66,3 +66,28 @@ export const GHANA_TABLE_NOTE_STEPS: Readonly<Partial<Record<string, string>>> =
   'VD-031': 'Sear over a two-zone charcoal fire',
   'VD-032': 'Sear until natural skin release',
 };
+
+type ChefNote = {
+  step: string;
+  title: string;
+  text: string;
+  link?: { label: string; href: string };
+};
+
+/** Optional scratch variations, separate from the recipe, audio and timer plan. */
+export const GHANA_TABLE_CHEF_NOTES: Readonly<Partial<Record<string, readonly ChefNote[]>>> = {
+  'VD-009': [
+    {
+      step: 'Build and taste the simmering stew base',
+      title: 'Roast before you blend',
+      text: 'If you’re making the stew base from scratch, roast the tomatoes, red pepper and onion until they soften and pick up browned edges. Blend them for the base, then reduce it as directed. This swaps in roasted vegetables; it doesn’t add another tray of vegetables to the pot.',
+      link: { label: 'Read the tomato stew base recipe', href: '#/recipe/VD-003' },
+    },
+    {
+      step: 'Fold in rice once and calibrate liquid',
+      title: 'Toast the rice before the stock',
+      text: 'For this variation, hold back the stock when you warm the tomato base in the previous step. Stir the well-drained rice into the thick base over medium heat until the grains are glossy and evenly coated. Keep it moving so the sauce doesn’t catch. Then add the hot stock using the recipe’s liquid-level cue and continue with the covered bake.',
+      link: { label: 'Technique reference: Eric Adjepong’s Jollof', href: 'https://www.youtube.com/watch?v=nkJL7EzmGO0' },
+    },
+  ],
+};
