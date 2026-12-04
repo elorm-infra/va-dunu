@@ -117,6 +117,7 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       const bag = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
       await bag.waitFor();
       assert(await containsFocus(bag));
+      await bag.getByRole('heading', { name: 'Saved Va Dunu previews' }).waitFor();
       await page.keyboard.press('Escape');
       await bag.waitFor({ state: 'hidden' });
       assert.equal(await focused(bagTrigger), true);
@@ -124,6 +125,7 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       await bagTrigger.click();
       const fresh = bag.getByRole('tab', { name: /^Fresh list/ });
       if (await fresh.getAttribute('aria-selected') !== 'true') await fresh.click();
+      await bag.getByRole('heading', { name: 'Groceries to buy elsewhere' }).waitFor();
       await bag.getByRole('button', { name: 'Build grocery list', exact: true }).click();
       await shopping.waitFor();
       assert(await containsFocus(shopping));
@@ -131,18 +133,27 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       await shopping.waitFor({ state: 'hidden' });
       assert.equal(await focused(bagTrigger), true);
 
-      const menu = page.getByRole('button', { name: 'Toggle navigation menu' });
-      await menu.click();
-      await page.getByRole('button', { name: 'Search Va Dunu' }).click();
+      const searchTrigger = page.getByRole('button', { name: 'Search Va Dunu', exact: true });
+      const triggerSize = await searchTrigger.boundingBox();
+      assert(triggerSize && triggerSize.height >= 44 && triggerSize.width >= 44);
+      assert(triggerSize.x >= 0 && triggerSize.x + triggerSize.width <= width);
+      await searchTrigger.click();
       const palette = page.getByRole('dialog', { name: 'Va Dunu command palette' });
       const find = palette.getByRole('searchbox', { name: 'Search recipes and previews' });
       await palette.waitFor();
       assert.equal(await focused(find), true);
+      const sheet = await palette.locator('.command-palette-shell').boundingBox();
+      assert(sheet && sheet.width === width && sheet.height >= viewportHeight - 1);
+      await find.fill('no-match-12345');
+      await palette.getByRole('status').filter({ hasText: 'No matches' }).waitFor();
+      await palette.getByRole('button', { name: 'Clear', exact: true }).click();
+      assert.equal(await focused(find), true);
+      assert.equal(await find.inputValue(), '');
       await find.fill('Light Soup');
       assert.match(await palette.innerText(), /Light Soup/i);
       await page.keyboard.press('Escape');
       await palette.waitFor({ state: 'hidden' });
-      assert.equal(await focused(menu), true);
+      assert.equal(await focused(searchTrigger), true);
 
       await page.goto(base + '/#/pantry');
       const pantry = page.getByRole('searchbox', { name: 'Search pantry ingredients' });

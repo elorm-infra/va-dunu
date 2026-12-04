@@ -232,12 +232,12 @@ export function GroceryOrderModal({
 
         {/* Two-Basket Smart Split Grid */}
         <div className="two-basket-grid">
-          {/* BASKET 1: LOCAL SUPERMARKET DELIVERY WITH RETAIL PACKS */}
+          {/* Groceries for the customer to buy independently. */}
           <section className="basket-column">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.75rem' }}>
               <div>
                 <h3 className="subheading" style={{ fontSize: '1.08rem' }}>
-                  Basket 1: Supermarket groceries
+                  Supermarket shopping list
                 </h3>
                 <div className="meta-line" style={{ marginTop: '0.18rem' }}>
                   {activeSupermarketItems.length} of {split.supermarketItems.length} store items selected
@@ -371,7 +371,7 @@ export function GroceryOrderModal({
             </div>
           </section>
 
-          {/* BASKET 2: VA DUNU DIRECT SPECIALTY GHANAIAN BASES & BOX KITS */}
+          {/* Va Dunu concepts are previews, not a second cart. */}
           <section className="basket-column basket-specialty">
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--accent-on-forest)', fontSize: 'var(--text-sm)', fontWeight: 600 }}>
@@ -379,7 +379,7 @@ export function GroceryOrderModal({
                 Va Dunu product preview · Not available to order
               </div>
               <h3 className="subheading" style={{ fontSize: '1.08rem', color: 'var(--text-on-forest)', marginTop: '0.25rem' }}>
-                Basket 2: Specialty bases and kits
+                Specialty bases and kits
               </h3>
               <p style={{ margin: '0.35rem 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)', lineHeight: 1.5 }}>
                 {split.specialtyItems.length > 0

@@ -234,13 +234,14 @@ export function KitchenDock({
 
             <div id={cartPanelId} className="va-dunu-fresh-panel" role="tabpanel" aria-labelledby={cartTabId} hidden={tab !== 'cart'}>
                 <div className="drawer-scroll">
-                  <div className="meta-line" style={{ marginBottom: '1rem' }}>
-                    Saved on this device. Checkout is not open.
+                  <div className="shopping-panel-intro">
+                    <h2 className="subheading">Saved Va Dunu previews</h2>
+                    <p>Saved on this device. This isn’t an order, and checkout isn’t open.</p>
                   </div>
 
                   {cartItems.length === 0 ? (
                     <p className="prose-muted">
-                      Your preview bag is empty. Browse the catalogue to save a concept here on this device.
+                      Nothing saved yet. Browse Shop to save a kit or cookware preview.
                     </p>
                   ) : (
                     <ul className="ingredient-list" style={{ marginTop: 0 }}>
@@ -261,7 +262,7 @@ export function KitchenDock({
                                 className="segmented-option"
                                 style={{ padding: '0.3rem 0.65rem' }}
                                 onClick={() => onUpdateCartQty(item.id, -1)}
-                                aria-label="Decrease quantity"
+                                aria-label={`Decrease quantity of ${item.name}`}
                               >
                                 <Minus size={13} />
                               </button>
@@ -276,7 +277,7 @@ export function KitchenDock({
                                 className="segmented-option"
                                 style={{ padding: '0.3rem 0.65rem' }}
                                 onClick={() => onUpdateCartQty(item.id, 1)}
-                                aria-label="Increase quantity"
+                                aria-label={`Increase quantity of ${item.name}`}
                               >
                                 <Plus size={13} />
                               </button>
@@ -321,15 +322,15 @@ export function KitchenDock({
                 )}
 
                 <div className="drawer-scroll">
-                  <div className="meta-line" style={{ marginBottom: '1rem' }}>
-                    Shop from your Fresh List. Nothing will be sent to a retailer.
+                  <div className="shopping-panel-intro">
+                    <h2 className="subheading">Groceries to buy elsewhere</h2>
+                    <p>Check off what you have, or copy what’s left. Nothing is sent to a retailer.</p>
                   </div>
                   {copyStatus && <p className="meta-line" role="status">{copyStatus}</p>}
                   {showCopyFallback && marketItems.length > 0 && <textarea aria-label="Fresh list text" readOnly value={marketListText()} rows={5} style={{ width: '100%' }} />}
                   {marketItems.length === 0 ? (
                     <p className="prose-muted">
-                      No fresh ingredients listed yet. Pick any meal and guest count to populate a
-                      sorted grocery run.
+                      No ingredients yet. Open a recipe and choose “Add ingredients to list”.
                     </p>
                   ) : (
                     MARKET_SECTIONS.map((section) => {

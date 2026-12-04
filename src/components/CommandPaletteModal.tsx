@@ -121,6 +121,14 @@ export function CommandPaletteModal({
     );
   }, [q, hub.id]);
 
+  const noMatches = Boolean(q) &&
+    [matchingRecipes, matchingProducts, matchingForge, matchingChefs, matchingHubs].every((group) => !group.length);
+
+  const clearSearch = () => {
+    setQuery('');
+    inputRef.current?.focus({ preventScroll: true });
+  };
+
   return (
     <dialog
       ref={dialogRef}
@@ -165,15 +173,25 @@ export function CommandPaletteModal({
             aria-label="Search recipes and previews"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Find a recipe, kit preview, Forge concept or cooking market…"
+            placeholder="Recipe, ingredient, or kit…"
             className="command-palette-input"
           />
+          {query && (
+            <button type="button" className="icon-control command-palette-clear" onClick={clearSearch}>
+              Clear
+            </button>
+          )}
           <button type="button" className="icon-control command-palette-close" onClick={onClose} aria-label="Close search">
             <X size={16} />
           </button>
         </div>
 
         <div className="command-palette-results">
+          {noMatches && (
+            <p className="command-palette-empty" role="status">
+              No matches. Try a dish or ingredient, like jollof or prekese.
+            </p>
+          )}
           {/* Quick Actions */}
           {!q && (
             <div>

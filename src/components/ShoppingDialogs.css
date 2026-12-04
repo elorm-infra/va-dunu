@@ -63,6 +63,16 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
   flex-direction: column;
 }
 
+.shopping-panel-intro {
+  margin-bottom: 1rem;
+}
+
+.shopping-panel-intro p {
+  margin: 0.3rem 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
 @media (max-width: 480px) {
   .va-dunu-shopping-dialog.modal-backdrop {
     padding: 0.65rem;

@@ -124,17 +124,20 @@ export function SiteHeader({
           <div className="header-actions">
             <button
               type="button"
-              className="icon-control desktop-only-control"
+              className="icon-control header-search-button"
               onClick={(event) => {
                 event.currentTarget.focus({ preventScroll: true });
+                setMobileOpen(false);
                 onOpenCommandPalette();
               }}
-              data-search-trigger="desktop"
-              aria-label="Open command search (Cmd+K)"
-              title="Quick search (⌘K)"
+              data-search-trigger
+              aria-label="Search Va Dunu"
+              aria-haspopup="dialog"
+              aria-keyshortcuts="Meta+K Control+K"
+              title="Search Va Dunu"
             >
-              <Search size={14} />
-              <span className="action-label tabular" style={{ opacity: 0.72 }}>⌘K</span>
+              <Search size={18} aria-hidden="true" />
+              <span className="action-label tabular header-search-shortcut" aria-hidden="true">⌘K</span>
             </button>
 
             <label htmlFor="global-hub-select" className="sr-only">
@@ -179,7 +182,6 @@ export function SiteHeader({
               type="button"
               className="icon-control mobile-menu-btn"
               ref={mobileMenuRef}
-              data-search-trigger="mobile"
               aria-controls={mobileOpen ? 'primary-mobile-nav' : undefined}
               onClick={() => setMobileOpen((open) => !open)}
               aria-expanded={mobileOpen}
@@ -203,19 +205,6 @@ export function SiteHeader({
             mobileMenuRef.current?.focus({ preventScroll: true });
           }}
         >
-          <button
-            type="button"
-            className="nav-link header-mobile-search"
-            aria-haspopup="dialog"
-            onClick={() => {
-              mobileMenuRef.current?.focus({ preventScroll: true });
-              setMobileOpen(false);
-              onOpenCommandPalette();
-            }}
-          >
-            <Search size={17} aria-hidden="true" />
-            Search Va Dunu
-          </button>
           {NAV_ITEMS.map((item) => (
             <button
               key={item.id}

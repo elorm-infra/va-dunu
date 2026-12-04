@@ -11,10 +11,8 @@
   font-size: var(--text-body);
 }
 
-.header-wayfinding-panel .header-mobile-search {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
+.header-search-shortcut {
+  opacity: 0.72;
 }
 
 .header-mobile-hub {
@@ -22,6 +20,10 @@
 }
 
 @media (max-width: 1040px) {
+  .site-header .header-actions .header-search-shortcut {
+    display: none;
+  }
+
   .site-header .header-actions .icon-control:not(.desktop-only-control),
   .site-header .header-actions .hub-select {
     min-width: 44px;
@@ -32,6 +34,10 @@
 @media (max-width: 480px) {
   .site-header .header-actions .header-main-hub {
     display: none;
+  }
+
+  .site-header .header-actions .icon-control {
+    padding-inline: 0.55rem;
   }
 
   .header-mobile-hub {
