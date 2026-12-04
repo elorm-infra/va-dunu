@@ -201,6 +201,11 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/hosting_profile_amendment_candidate.sql
           node --test scripts/hosting-profile-amendment-postgres.test.mjs
 
+      - name: Qualify held Hosting service and moderated review transactions
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/hosting_service_candidate.sql
+          node --test scripts/hosting-service-qualification-postgres.test.mjs
+
       - name: Verify bounded qualification fixture boundary in disposable database
         run: |
           createdb va_dunu_fixture_qualification
