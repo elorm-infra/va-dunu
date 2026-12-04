@@ -192,6 +192,11 @@ jobs:
         # These files share one disposable database. Keep their internal race tests concurrent.
         run: node --test --test-concurrency=1 scripts/hosting-postgres.test.mjs scripts/hosting-onboarding.test.mjs
 
+      - name: Qualify held profile amendment schema and Postgres transaction
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/hosting_profile_amendment_candidate.sql
+          node --test scripts/hosting-profile-amendment-postgres.test.mjs
+
       - name: Verify bounded qualification fixture boundary in disposable database
         run: |
           createdb va_dunu_fixture_qualification

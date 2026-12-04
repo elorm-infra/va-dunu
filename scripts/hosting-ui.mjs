@@ -2,12 +2,18 @@ import { createServer } from 'vite';
 import react from '@vitejs/plugin-react';
 import { DatabaseSync } from 'node:sqlite';
 import { Readable } from 'node:stream';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 // Explicit local-only entry point; never imported by the public app or deployment.
 const port=4178,origin='http://127.0.0.1:'+port;
 let handler,amendment;
 const amendmentsEnabled=process.env.VA_DUNU_PROFILE_AMENDMENT_QUALIFICATION==='true';
-const vite=await createServer({configFile:false,define:{__VA_DUNU_LOCAL_AMENDMENT__:JSON.stringify(amendmentsEnabled)},plugins:[react(),{
+// Do not share a dependency optimization cache between isolated checkouts or
+// between the default-off and explicitly enabled browser test processes.
+const cacheDir=mkdtempSync(join(tmpdir(),'va-dunu-hosting-vite-'));
+const vite=await createServer({configFile:false,cacheDir,define:{__VA_DUNU_LOCAL_AMENDMENT__:JSON.stringify(amendmentsEnabled)},plugins:[react(),{
   name:'local-hosting-qualification',
   configureServer(server){
     // Register before Vite's HTML/404 middleware.
@@ -51,5 +57,5 @@ if(amendmentsEnabled){
 }
 await vite.listen();
 console.log('Local synthetic workspace: '+origin+'/qualification/hosting/');
-async function stop(){await vite.close();db.close();process.exit(0);}
+async function stop(){await vite.close();db.close();rmSync(cacheDir,{recursive:true,force:true});process.exit(0);}
 process.once('SIGINT',stop);process.once('SIGTERM',stop);
