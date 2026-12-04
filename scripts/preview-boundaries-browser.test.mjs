@@ -25,7 +25,7 @@ test('public pages explain preview limits and a recipe can produce a local groce
     browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
       ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
       : { channel: 'chrome', headless: true });
-    for (const width of [390, 1440]) {
+    for (const width of [320, 390, 1440]) {
       const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
       page.setDefaultTimeout(8000);
       const writes = [];
@@ -63,6 +63,42 @@ test('public pages explain preview limits and a recipe can produce a local groce
       await page.getByRole('heading', { name: /Party Jollof/i }).first().waitFor();
       assert.doesNotMatch(await page.locator('body').innerText(), forbidden);
       await page.getByText(/concept ingredient list/i).waitFor();
+      const bagDrawer = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
+      const bagTrigger = page.getByRole('button', { name: /Open preview bag and fresh list/ });
+      const saveKit = page.getByRole('button', { name: /^Save .+ to preview bag$/ });
+      const spice = page.getByRole('combobox', { name: 'Spice level' });
+      await spice.selectOption('Mild');
+      await saveKit.click();
+      await bagDrawer.getByText('Mild · Box preview', { exact: false }).waitFor();
+      await bagDrawer.getByRole('button', { name: 'Close drawer' }).click();
+      await spice.selectOption('Accra Fire');
+      await saveKit.click();
+      const spicy = bagDrawer.getByRole('listitem').filter({ hasText: 'Accra Fire · Box preview' });
+      const mild = bagDrawer.getByRole('listitem').filter({ hasText: 'Mild · Box preview' });
+      const down = spicy.getByRole('button', { name: /Decrease.*Accra Fire/ });
+      const up = spicy.getByRole('button', { name: /Increase.*Accra Fire/ });
+      const quantity = spicy.getByRole('status', { name: /Quantity.*Accra Fire/ });
+      assert.equal(await down.getAttribute('aria-disabled'), 'true');
+      await down.press('Enter');
+      assert.equal(await quantity.innerText(), '1');
+      await up.press('Space');
+      assert.equal(await quantity.innerText(), '2');
+      await down.press('Enter');
+      assert.equal(await quantity.innerText(), '1');
+      assert.equal(await mild.getByRole('status').innerText(), '1');
+      assert((await up.boundingBox()).height >= 44);
+      assert.doesNotMatch(await bagDrawer.innerText(), /place order|proceed to checkout/i);
+      await page.reload();
+      await bagTrigger.click();
+      const bagTab = bagDrawer.getByRole('tab', { name: /^Preview bag/ });
+      if (await bagTab.getAttribute('aria-selected') !== 'true') await bagTab.click();
+      await spicy.getByRole('button', { name: /Remove.*Accra Fire/ }).press('Enter');
+      await spicy.waitFor({ state: 'detached' });
+      assert(await bagDrawer.evaluate(dialog => dialog.contains(document.activeElement)));
+      await mild.getByRole('button', { name: /Remove.*Mild/ }).press('Enter');
+      await bagDrawer.getByText(/Nothing saved yet/).waitFor();
+      await page.keyboard.press('Escape');
+      await bagDrawer.waitFor({ state: 'hidden' });
       await page.goto(origin + '/#/recipe/VD-009');
       await page.getByRole('button', { name: /build grocery list/i }).first().click();
       const modal = page.getByRole('dialog', { name: 'Grocery shopping list' });

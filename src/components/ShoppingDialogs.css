@@ -86,3 +86,16 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
     padding-inline: 0.85rem;
   }
 }
+
+
+.preview-bag-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+  justify-content: space-between;
+}
+.preview-bag-item-actions button[aria-disabled='true'] {
+  opacity: .55;
+  cursor: default;
+}
