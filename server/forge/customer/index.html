@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Forge order rehearsal</title>
+  <link rel="stylesheet" href="/forge-rehearsal/customer/customer.css">
+  <script type="module" src="/forge-rehearsal/customer/customer.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="flags">Forge / Local rehearsal</p>
+      <h1>Review a sample order.</h1>
+      <p>This is a local practice session. No item is for sale, no money moves, and nothing ships.</p>
+    </header>
+    <p id="feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+
+    <section id="unavailable" class="card" hidden aria-labelledby="unavailable-title">
+      <h2 id="unavailable-title" tabindex="-1">Rehearsal link required</h2>
+      <p>Open the local link from the rehearsal runner to start. This page is not available from the public shop.</p>
+    </section>
+
+    <section id="choose" class="card" hidden aria-labelledby="choose-title">
+      <h2 id="choose-title" tabindex="-1">Choose a quantity</h2>
+      <p>Sample Forge pot · Fixture matte finish</p>
+      <form id="quote-form">
+        <label for="quantity">Quantity</label>
+        <select id="quantity" name="quantity"><option value="1">1 sample pot</option><option value="2">2 sample pots</option></select>
+        <button type="submit">Get a sample quote</button>
+      </form>
+    </section>
+
+    <section id="review" class="card" hidden aria-labelledby="review-title">
+      <h2 id="review-title" tabindex="-1">Review your sample quote</h2>
+      <p id="quote-item"></p>
+      <dl id="quote-totals" aria-label="Sample quote totals"></dl>
+      <p>The quote expires after five minutes. Nothing is held until you confirm.</p>
+      <button id="confirm" type="button">Place sample order</button>
+      <button id="edit" class="secondary" type="button">Change quantity</button>
+    </section>
+
+    <section id="status" class="card" hidden aria-labelledby="status-title">
+      <h2 id="status-title" tabindex="-1">Sample order status</h2>
+      <p id="order-state" class="order-state"></p>
+      <p id="order-item"></p>
+      <dl id="order-totals" aria-label="Sample order totals"></dl>
+      <h3>Activity</h3>
+      <ol id="order-history"></ol>
+      <button id="refresh" type="button">Refresh order status</button>
+      <button id="cancel" class="secondary" type="button" hidden>Cancel sample order</button>
+      <button id="new" class="secondary" type="button" hidden>Start another rehearsal</button>
+    </section>
+  </main>
+</body>
+</html>

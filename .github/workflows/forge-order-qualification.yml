@@ -1,0 +1,67 @@
+name: Forge order qualification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/forge-order-qualification.yml
+      - server/forge/**
+      - scripts/forge-order*.test.mjs
+      - scripts/forge-customer-browser.test.mjs
+      - scripts/run-forge-customer-rehearsal.mjs
+      - package-lock.json
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: forge-order-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  forge-postgres:
+    name: Forge disposable Postgres authorization and concurrency
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: forge-qualification-only
+          POSTGRES_DB: va_dunu_forge_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d va_dunu_forge_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      VA_DUNU_FORGE_PG_QUALIFICATION: disposable
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: forge-qualification-only
+      PGDATABASE: va_dunu_forge_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node --test scripts/forge-order-postgres.test.mjs
+
+  forge-customer:
+    name: Forge customer localhost browser rehearsal
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install isolated pinned browser driver
+        run: npm install --prefix "$RUNNER_TEMP/va-dunu-forge-browser" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
+      - name: Run local phone-width rehearsal
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-forge-browser/node_modules/playwright
+        run: node --test scripts/forge-customer-browser.test.mjs
