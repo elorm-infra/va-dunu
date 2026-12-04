@@ -322,7 +322,7 @@ export const STAPLES_RECIPES: Recipe[] = [
     totalMinutes: 90,
     heat: 'Medium',
     makeAhead: 'Bean stew improves overnight; fry plantains near service',
-    allergens: 'Optional fish (omit for 100% plant-based)',
+    allergens: 'Fish if using smoked mackerel; crustacean shellfish if using dried shrimp. Check packaged seasoning labels.',
     promise:
       'Velvety, deeply savory black-eyed peas glazed in sunset-red zomi palm oil against crisp caramelized sweet fried plantains and nutty toasted gari.',
     identityNote:
@@ -1161,7 +1161,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       'Traditionally pounded rhythmically in a carved wooden mortar (waduro) with a long pestle (woma). This Va Dunu diaspora method honors the exact 60/40 cassava-to-plantain balance using a heavy food processor/blender + stovetop drive so any home cook can make real fresh-root fufu without a mortar.',
     ingredients: [
       {
-        name: 'Fresh cassava root (yuca)',
+        name: 'Sweet cassava root (yuca, sold for direct cooking)',
         usAmount: 1.5,
         usUnit: 'lb',
         metricAmount: 680,
@@ -1170,9 +1170,9 @@ export const STAPLES_RECIPES: Recipe[] = [
         marketSection: 'African & International Grocer',
         pantryId: 'VD-I011',
         substitution: {
-          preferred: 'Fresh peeled cassava + green plantain (60/40 ratio)',
+          preferred: 'Fresh peeled sweet cassava + green plantain (60/40 ratio)',
           acceptable: 'Commercial Ghanaian plantain/cocoyam fufu flour (for rapid weeknights)',
-          emergency: 'Frozen peeled yuca chunks + fresh green plantain',
+          emergency: 'Food-grade frozen sweet yuca labeled for boiling, plus fresh green plantain. Follow the package directions.',
           impact: 'Fresh roots deliver unmatched bounce and sweet aroma compared to powdered instant mixes.',
         },
       },
@@ -1187,7 +1187,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         pantryId: 'VD-I010',
       },
       {
-        name: 'Warm water (reserved from boiling or fresh)',
+        name: 'Fresh warm drinking water (not cassava cooking water)',
         usAmount: 0.75,
         usUnit: 'cup',
         metricAmount: 180,
@@ -1200,14 +1200,14 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Boil roots completely tender (unsalted)',
         instruction:
-          'Boil peeled, cored cassava and green plantain in plain unsalted water 20 to 25 minutes until completely soft when pierced. Traditional Ghanaian fufu is never salted so soup provides all seasoning.',
+          'Use only peeled sweet cassava sold for direct cooking. Do not use bitter cassava or roots of unknown variety. Boil the sweet cassava and green plantain in plain unsalted water until completely soft, about 20 to 25 minutes, or follow the package directions. Drain and discard the cooking water.',
         timerMinutes: 22,
         timerLabel: 'Boil cassava and plantain',
       },
       {
         title: 'Puree hot in batches with minimal water',
         instruction:
-          'Drain thoroughly. While piping hot, blend cassava and plantain in a high-powered blender or food processor (or pound in a mortar), pulsing with just enough warm water (1 to 2 tbsp at a time) to turn into a thick, stretchy paste.',
+          'While hot, pound the drained cassava and plantain in a mortar or blend in small batches in an appliance rated for hot food. Use only fresh warm drinking water (1 to 2 tbsp at a time) to make a thick, stretchy paste. Never use the cassava cooking water.',
       },
       {
         title: 'Drive briefly over low heat for elasticity',

@@ -286,7 +286,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     activeMinutes: 20,
     totalMinutes: 65,
     heat: 'Medium',
-    makeAhead: 'Marinate overnight; may par-roast in oven and crisp on grill for stress-free crowds',
+    makeAhead: 'Marinate overnight in the refrigerator. If using the oven before the grill, move chicken directly to the hot grill to finish; never chill partially cooked chicken for later.',
     allergens: 'None',
     liveFire: true,
     promise:
@@ -636,7 +636,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       {
         title: 'Braise tender first',
         instruction:
-          'Place cleaned gizzards, VD-002 Seasoning Base, thyme, bay leaf, salt, and 1.5 cups water in a pot (or pressure cooker). Simmer covered 45 to 55 minutes (or High Pressure 18 minutes) until a sharp paring knife pierces easily with a pleasant snap.',
+          'Place cleaned gizzards, VD-002 Seasoning Base, thyme, bay leaf, salt, and 1.5 cups water in a pot (or pressure cooker). Simmer covered 45 to 55 minutes (or High Pressure 18 minutes) until the thickest gizzard reaches at least 165 F (74 C) on a food thermometer and a sharp paring knife pierces it easily.',
         checkpoint: 'Tender and juicy when chewed, zero tough gristle bite.',
         timerMinutes: 45,
         timerLabel: 'Simmer gizzards tender',
@@ -658,7 +658,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       'Bite-tender interior beneath crisp charred exterior.',
       'No dry chewy chewiness from over-grilling.',
     ],
-    holdingAndStorage: 'Braised gizzards keep chilled 2 days before grilling; char right before serving.',
+    holdingAndStorage: 'Chill fully cooked gizzards in a shallow container within 2 hours (1 hour above 90 F / 32 C). Refrigerate up to 2 days and, if reheating on the grill, heat to 165 F (74 C) throughout.',
     failureModes: [
       {
         failure: 'Rubbery, chewy gizzards',
@@ -982,7 +982,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     totalMinutes: 65,
     heat: 'Medium',
     makeAhead: 'Peel beans overnight; fry koose hot to order',
-    allergens: 'None (optional evaporated milk for porridge)',
+    allergens: 'Peanuts if served with roasted peanuts; milk if evaporated milk is added to the porridge.',
     promise:
       'Shatteringly crisp, airy golden bean fritters beside velvety spiced millet porridge warming the whole kitchen with fresh ginger, cloves, and smoky hwentia.',
     identityNote:
@@ -1372,7 +1372,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     totalMinutes: 90,
     heat: 'None',
     makeAhead: 'Best chilled overnight; refrigerate cleanly up to 4 days',
-    allergens: 'None',
+    allergens: 'Milk if served with the optional evaporated milk.',
     promise:
       'Deep amber-mahogany, lightly tangy, malty-caramel refreshment served ice cold, often finished with a delicate cloud of evaporated milk.',
     identityNote:
