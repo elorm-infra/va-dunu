@@ -237,6 +237,7 @@ export default function ForgeStorefrontScreen() {
                           <AdaptiveButton
                             fullWidth
                             label="Inspect Box & Sizes"
+                            accessibilityLabel={`Inspect Box & Sizes for ${kit.name}`}
                             onPress={() => openKit(kit.id)}
                           />
                         </View>
@@ -244,7 +245,8 @@ export default function ForgeStorefrontScreen() {
                           <AdaptiveButton
                             variant="secondary"
                             fullWidth
-                            label={`Save preview`}
+                            label="Save preview"
+                            accessibilityLabel={`Save preview of ${kit.name}`}
                             onPress={() => {
                               triggerHaptic('success');
                               addToCart({
@@ -553,6 +555,7 @@ export default function ForgeStorefrontScreen() {
                   variant="secondary"
                   fullWidth
                   label="Save to preview bag"
+                  accessibilityLabel={`Save to preview bag: ${prod.name}`}
                   onPress={() => {
                     triggerHaptic('success');
                     addToCart({
@@ -623,6 +626,7 @@ export default function ForgeStorefrontScreen() {
                       <AdaptiveButton
                         variant="secondary"
                         label={`${primaryOffer.retailer} · Paid link`}
+                        accessibilityLabel={`${primaryOffer.retailer} · Paid link for ${eq.recommendedProduct}`}
                         icon={<Ionicons name="open-outline" size={14} color={t.textPrimary} />}
                         onPress={() => {
                           void Linking.openURL(primaryOffer.url);
