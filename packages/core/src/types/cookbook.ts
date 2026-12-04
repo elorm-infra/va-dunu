@@ -110,7 +110,6 @@ export interface KitExpressMode {
   kitProductId: string;
   kitName: string;
   expressMinutes: number;
-  timeSavedMinutes: number;
   includedInBox: string[];
   freshItemsNeeded: string[];
   expressSteps: MethodStep[];
@@ -129,7 +128,6 @@ export interface Recipe {
   region: GhanaRegionId;
   regionLabel: string;
   hostingRole: HostingRole;
-  status: string;
   featuredImage?: string;
   baseServings: number;
   yieldText: string;
