@@ -14,6 +14,7 @@ import { RecipeDetailView } from './components/RecipeDetailView';
 import { SiteHeader, type AppSection } from './components/SiteHeader';
 import { ShopView, type StoreTab } from './components/ShopView';
 import { VaDunuMark } from './components/VaDunuMark';
+import { WebRecoveryStatus } from './components/WebRecoveryStatus';
 import { HUB_BY_ID, PRODUCT_BY_ID } from './data/commerce';
 import { appendFreshListItems } from './data/freshList';
 import { RECIPE_BY_ID } from './data/recipes';
@@ -353,14 +354,6 @@ export function App() {
     runViewTransition(() => pushPage(`#/recipe/${encodeURIComponent(recipeId)}`, { recipe: { recipeId, guests, mode } }));
   }, [pushPage]);
 
-  const launchScannedBoxCook = useCallback((recipeId: string, guests: number) => {
-    const recipe = Object.hasOwn(RECIPE_BY_ID, recipeId) ? RECIPE_BY_ID[recipeId] : undefined;
-    if (!recipe) return;
-    const prepMode = recipe.kitMode ? 'kit' : 'scratch';
-    pushPage(`#/recipe/${encodeURIComponent(recipeId)}`, { recipe: { recipeId, guests, mode: prepMode } });
-    setCookModeState({ recipe, guests, unitSystem: activeHub.defaultUnit, prepMode });
-  }, [activeHub.defaultUnit, pushPage]);
-
   const loadDinnerPreset = useCallback((presetId: string) => {
     runViewTransition(() => pushPage(`#/dinner/${encodeURIComponent(presetId)}`));
   }, [pushPage]);
@@ -442,8 +435,9 @@ export function App() {
   const activeKitProduct = route.section === 'kit' ? PRODUCT_BY_ID[route.kitId] : undefined;
   const launchedGuests = page.launch.recipe?.guests;
   const launchedPrepMode = page.launch.recipe?.mode;
-  const recoveryRoot = section === 'not-found' ? webAppRoot(window.location.pathname, import.meta.env.BASE_URL) : '';
-  const recoveryLink = (hash: string) => recoveryRoot + hash;
+  const appRoot = webAppRoot(window.location.pathname, import.meta.env.BASE_URL);
+  const recoveryLink = (hash: string) => appRoot + hash;
+  const helpHref = appRoot + 'about-preview.html';
   const totalBagCount =
     cartItems.reduce((s, i) => s + i.quantity, 0) +
     marketItems.filter((i) => !i.checked).length;
@@ -580,25 +574,29 @@ export function App() {
       )}
 
       {section === 'not-found' && (
-        <main className="page-top-offset">
-          <div className="container" style={{ paddingBottom: '4rem' }}>
-            <h1 ref={notFoundHeading} tabIndex={-1} className="section-heading">Page not found</h1>
-            <p className="section-intro">This page may have moved, or the link may be incomplete. Your saved lists and notes have not changed.</p>
-            <nav aria-label="Page recovery" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginTop: '1.5rem' }}>
-              <a className="btn-primary" href={recoveryLink('#/home')}>Go to Va Dunu home</a>
-              <a className="btn-secondary" href={recoveryLink('#/home')} onClick={(event) => {
-                if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-                event.preventDefault();
-                pushPage('#/home');
-                window.requestAnimationFrame(() => document.getElementById('cook-catalog')?.scrollIntoView());
-              }}>Browse recipes</a>
-              <a className="btn-secondary" href={recoveryLink('#/dinner')}>Open Dinner Clock</a>
-            </nav>
+        <main className="page-top-offset recovery-page">
+          <div className="container">
+            <section className="recovery-card">
+              <span className="recovery-kicker">Va Dunu kitchen</span>
+              <h1 ref={notFoundHeading} tabIndex={-1} className="section-heading">Page not found</h1>
+              <p className="section-intro">This page may have moved, or the link may be incomplete. Your saved lists and notes have not changed.</p>
+              <nav aria-label="Page recovery" className="recovery-actions">
+                <a className="btn-primary" href={recoveryLink('#/home')}>Go to Va Dunu home</a>
+                <a className="btn-secondary" href={recoveryLink('#/home')} onClick={(event) => {
+                  if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+                  event.preventDefault();
+                  pushPage('#/home');
+                  window.requestAnimationFrame(() => document.getElementById('cook-catalog')?.scrollIntoView());
+                }}>Browse recipes</a>
+                <a className="btn-secondary" href={helpHref}>Preview help</a>
+              </nav>
+            </section>
           </div>
         </main>
       )}
 
       <footer className="site-footer">
+        <div className="container"><WebRecoveryStatus helpHref={helpHref} /></div>
         <div className="container footer-grid">
           <div style={{ maxWidth: '480px' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.65rem' }}>
@@ -610,7 +608,7 @@ export function App() {
             </p>
             <div className="meta-line" style={{ marginTop: '0.75rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
               <span>Preview · Current cooking market: {activeHub.name}</span>
-              <a href={`${import.meta.env.BASE_URL}about-preview.html`}>Preview help &amp; privacy</a>
+              <a href={helpHref}>Preview help &amp; privacy</a>
               {installPrompt && !pwaInstalled && (
                 <button
                   type="button"
@@ -713,10 +711,9 @@ export function App() {
 
       {scannerOpen && (
         <BoxScannerModal
-          hub={activeHub}
+          helpHref={helpHref}
           onClose={() => setScannerOpen(false)}
-          onLaunchBoxCook={launchScannedBoxCook}
-          onSelectKit={openKit}
+          onBrowseKits={() => openShopTarget('kits')}
         />
       )}
 

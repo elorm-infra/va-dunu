@@ -107,10 +107,36 @@ test('phone web: malformed or removed destinations recover without rendering a d
     await withApp(base, async ({ page, url }) => {
       await page.goto(url);
       await home(page).waitFor();
+      await page.evaluate(() => {
+        window.cameraRequests = 0;
+        Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+          value: () => { window.cameraRequests++; return Promise.reject(new Error('Camera must stay off')); },
+        });
+      });
+      const scannerTrigger = page.getByRole('button', { name: 'Preview the kit lid scanner', exact: true });
+      await scannerTrigger.click();
+      const scanner = page.getByRole('dialog', { name: 'Lid verification isn’t open yet' });
+      const closeScanner = scanner.getByRole('button', { name: 'Close scanner' });
+      await scanner.waitFor();
+      assert(await closeScanner.evaluate(button => document.activeElement === button));
+      assert.equal(await scanner.locator('input, video').count(), 0);
+      await page.keyboard.press('Shift+Tab');
+      assert(await scanner.evaluate(dialog => dialog.contains(document.activeElement)));
+      await page.keyboard.press('Escape');
+      await scanner.waitFor({ state: 'hidden' });
+      assert(await scannerTrigger.evaluate(button => document.activeElement === button));
+      await scannerTrigger.click();
+      assert.equal(await page.evaluate(() => window.cameraRequests), 0);
+      await scanner.getByRole('button', { name: 'Browse kit previews' }).click();
+      await page.waitForURL('**/#/shop');
+      await scanner.waitFor({ state: 'hidden' });
       await page.goto(url + '#/recipe/VD-009');
       await page.getByRole('heading', { name: /Party Jollof/ }).first().waitFor();
       await page.goto(url + '#/recipe/DOES-NOT-EXIST');
       await heading(page).waitFor();
+      assert(await heading(page).evaluate(element => element === document.activeElement));
+      const recoveryHelp = page.getByRole('navigation', { name: 'Page recovery' }).getByRole('link', { name: 'Preview help' });
+      assert.equal(await recoveryHelp.getAttribute('href'), base + 'about-preview.html');
       assert.equal(await page.getByRole('button', { name: 'Cook step-by-step' }).count(), 0);
       await page.goBack();
       await page.getByRole('heading', { name: /Party Jollof/ }).first().waitFor();
@@ -125,6 +151,8 @@ test('phone web: malformed or removed destinations recover without rendering a d
       }
       await page.getByRole('link', { name: 'Go to Va Dunu home', exact: true }).click();
       await home(page).waitFor();
+      await page.goto(url + 'about-preview.html#offline');
+      await page.getByRole('heading', { name: 'Cooking offline and updating' }).waitFor();
       await page.goto(url + '#/kit/KIT-JOLLOF');
       await page.getByText(/concept ingredient list/i).waitFor();
       await page.goto(url + '#/shop/FORGE-02');
@@ -150,7 +178,7 @@ const readRelease = (page) => page.locator('meta[name="fixture-release"]').getAt
 
 test('installed web app upgrades from v17, refreshes online, and keeps lists on a warm offline reopen', { timeout: 90000 }, async () => {
   for (const base of ['/', '/va-dunu/']) {
-    await withApp(base, async ({ app, page, origin, url }) => {
+    await withApp(base, async ({ app, context, page, origin, url }) => {
       const unrelatedName = 'another-app-cache';
       app.legacy(true);
       await page.goto(url);
@@ -178,11 +206,16 @@ test('installed web app upgrades from v17, refreshes online, and keeps lists on 
         await registration.update();
         await changed;
       });
+      await page.getByText('An update is ready.', { exact: true }).waitFor();
       assert.equal(await readRelease(page), 'A', 'upgrade must not reload a running tab');
       await page.reload();
       await home(page).waitFor();
       assert.equal(await readRelease(page), 'B', 'first refresh under the new worker');
       await cached(page, '/__va_dunu_offline_snapshot__');
+      await context.setOffline(true);
+      await page.getByText('You’re offline.', { exact: true }).waitFor();
+      await context.setOffline(false);
+      await page.getByText('You’re offline.', { exact: true }).waitFor({ state: 'hidden' });
 
       // Signed-in/API/private endpoints are intentionally simulated with no real data.
       const probe = [origin + '/api/audit-private', url + 'private-test/probe.txt', url + 'mobile/audit-probe'];

@@ -209,7 +209,7 @@ export function CommandPaletteModal({
                 >
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
                     <QrCode size={15} className="text-accent" />
-                    <strong>Scan a Va Dunu meal kit lid</strong>
+                    <strong>Preview the kit lid scanner</strong>
                   </span>
                   <span className="meta-line">Live lid verification is not open</span>
                 </button>

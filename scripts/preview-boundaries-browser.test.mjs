@@ -46,7 +46,13 @@ test('public pages explain preview limits and a recipe can produce a local groce
       await page.keyboard.press('Control+k');
       await page.getByText('Live lid verification is not open', { exact: true }).waitFor();
       assert.doesNotMatch(await page.locator('body').innerText(), forbidden);
+      const palette = page.getByRole('dialog', { name: 'Va Dunu command palette' });
+      await palette.getByRole('button', { name: /Preview the kit lid scanner/ }).click();
+      const scanner = page.getByRole('dialog', { name: 'Lid verification isn’t open yet' });
+      await scanner.waitFor();
+      await palette.waitFor({ state: 'hidden' });
       await page.keyboard.press('Escape');
+      await scanner.waitFor({ state: 'hidden' });
       await page.goto(origin + '/#/shop/pantry');
       await page.getByText('Black Shito', { exact: false }).first().waitFor();
       assert.doesNotMatch(await page.locator('body').innerText(), /lab.validated|sustainably harvested/i);
