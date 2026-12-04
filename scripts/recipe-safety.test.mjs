@@ -110,3 +110,11 @@ test('a stale studio pack falls back to the current spoken safety instruction', 
   assert.match(uttered.join(' '), /145/);
   assert.doesNotMatch(uttered.join(' '), /135/);
 });
+
+test('published cooked rice dishes share conservative storage and thermometer guidance', () => {
+  for (const id of ['VD-009', 'VD-010', 'VD-011', 'VD-019']) {
+    const recipe = RECIPE_BY_ID[id];
+    assert.match(recipe.holdingAndStorage, /140 F.*shallow containers.*1 hour.*24 hours.*165 F/, id);
+    assert.doesNotMatch(recipe.makeAhead, /hold covered|reheat gently/i, id);
+  }
+});

@@ -1,5 +1,8 @@
 import type { Recipe } from '../types/cookbook';
 
+const COOKED_RICE_STORAGE =
+  'Serve fresh, or hold hot at 140 F (60 C) or above until serving. Divide leftovers into shallow containers and refrigerate promptly, ideally within 1 hour. Use within 24 hours or freeze once chilled. Reheat only once to 165 F (74 C) throughout.';
+
 export const STAPLES_RECIPES: Recipe[] = [
   {
     id: 'VD-010',
@@ -21,7 +24,7 @@ export const STAPLES_RECIPES: Recipe[] = [
     activeMinutes: 25,
     totalMinutes: 85,
     heat: 'None',
-    makeAhead: 'Make up to 1 day ahead; steam gently to reheat',
+    makeAhead: 'Best fresh. If making ahead, chill promptly and use within 24 hours',
     allergens: 'None in base (check accompaniments)',
     promise:
       'Fluffy, nutty, deeply maroon-tinted grains of rice interlaced with tender intact black-eyed peas, carrying an earthy dried-leaf perfume built to anchor shito, stew, gari, plantain, and salad.',
@@ -137,8 +140,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       'Beans are creamy and whole rather than split into mush.',
       'No bitter soapy baking-soda aftertaste.',
     ],
-    holdingAndStorage:
-      'Holds tightly covered up to 90 minutes warm. Refrigerate leftovers up to 4 days; reheat covered with 2 tbsp water.',
+    holdingAndStorage: COOKED_RICE_STORAGE,
     failureModes: [
       {
         failure: 'Pale gray color',
@@ -282,7 +284,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       'Onions smell sweet and deeply toasted, never raw or acrid.',
       'Rice is glossy rather than oil-logged.',
     ],
-    holdingAndStorage: 'Refrigerate leftovers up to 3 days; reheat gently covered.',
+    holdingAndStorage: COOKED_RICE_STORAGE,
     failureModes: [
       {
         failure: 'Bland white rice taste',
@@ -1266,7 +1268,7 @@ export const STAPLES_RECIPES: Recipe[] = [
     activeMinutes: 15,
     totalMinutes: 40,
     heat: 'None',
-    makeAhead: 'Shape warm and hold covered up to 2 hours',
+    makeAhead: 'Shape while hot and serve immediately',
     allergens: 'None',
     promise:
       'Soft, pillowy, lightly salted rice spheres that hold their round shape cleanly in hot soup yet melt effortlessly with every bite.',
@@ -1325,7 +1327,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       'Holds a clean spherical shape in piping hot soup without crumbling.',
       'Velvety interior rather than dry or gummy.',
     ],
-    holdingAndStorage: 'Keep covered warm up to 2 hours; re-steam wrapped balls 10 minutes to refresh.',
+    holdingAndStorage: COOKED_RICE_STORAGE,
     failureModes: [
       {
         failure: 'Balls fall apart in soup',
