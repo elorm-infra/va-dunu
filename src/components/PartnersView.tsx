@@ -201,6 +201,14 @@ export function PartnersView({
         </section>
 
         <div className="container hosting-studio-body">
+          <nav className="partners-studio-previews" aria-label="Chef Studio previews">
+            <a href="#/partners/studio" aria-current={!initialStudioTab ? 'page' : undefined}>Overview</a>
+            {(Object.keys(studioPreviewLabels) as PartnerStudioTab[]).map(tab => (
+              <a key={tab} href={`#/partners/studio/${tab}`} aria-current={tab === initialStudioTab ? 'page' : undefined}>
+                {studioPreviewLabels[tab]}
+              </a>
+            ))}
+          </nav>
           {initialStudioTab && (
             <section className="hosting-paper-card" aria-labelledby="linked-studio-area" style={{ marginBottom: '1rem' }}>
               <h2 id="linked-studio-area" className="hosting-card-title">{studioPreviewLabels[initialStudioTab]} preview</h2>
