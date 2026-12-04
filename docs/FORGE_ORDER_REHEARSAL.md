@@ -148,3 +148,29 @@ Never revive an expired hold or automatically issue a refund, even if the
 provider record shows a successful capture. Real sign-off still requires a
 verified merchant-specific protocol and independently authorized support/ledger
 reconciliation process.
+
+### Default-off protected order HTTP contract
+
+`createProtectedForgeOrderHttp` is not registered by the public or local app
+routers and stays off without an explicit, fully wired trusted caller. Its
+customer-only interface accepts server-authenticated principals with bounded
+expiry, correct issuer, audience, shopper role, authoritative market, and
+separate order read/write scopes. A future deployment must supply a verified
+session authority and least-privilege runtime separately; the test signer is
+synthetic only. The current public catch-all still refuses the new paths.
+
+| Method and candidate path | Request data |
+| --- | --- |
+| POST `/api/forge/private/v1/quotes` | SKU and quantity only; market and shopper come from the session. |
+| POST `/api/forge/private/v1/orders` | Quote ID plus stable `Idempotency-Key` header. The database binds unplaced quotes and order retries to owner plus authenticated market. |
+| GET `/api/forge/private/v1/orders/:id` | Only orders owned by the authenticated shopper. |
+| POST `/api/forge/private/v1/orders/:id/cancel` | Empty JSON object; still subject to repository cancellation state. |
+
+The adapter does not expose provider callbacks, operations privileges, address
+capture, or an administrative read path. Shopper identity, market, amount,
+payment state, and status cannot be supplied as JSON. Requests with bad or
+missing bearer credentials, the wrong origin, unexpected keys, oversized or
+malformed body, or the wrong scope fail closed. Errors are short and no-store.
+A disposable PostgreSQL test runs signed synthetic shopper requests through the
+adapter through order replay, owner/market isolation, readback and cancellation;
+it is not an approved deployed authentication or public-route proof.

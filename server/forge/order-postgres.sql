@@ -107,11 +107,12 @@ begin
 end;
 $$;
 
-create function forge_ordering.place(p_owner uuid,p_quote uuid,p_key text) returns jsonb
+create function forge_ordering.place(p_owner uuid,p_quote uuid,p_key text,p_market text) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, forge_ordering as $$
 declare q forge_ordering.quotes; o forge_ordering.orders;
 begin
-  if p_owner is null or p_quote is null or coalesce(p_key,'') !~ '^[A-Za-z0-9_-]{8,80}$' then
+  if p_owner is null or p_quote is null or coalesce(p_key,'') !~ '^[A-Za-z0-9_-]{8,80}$'
+    or coalesce(p_market,'') !~ '^[A-Za-z0-9_-]{1,24}$' then
     raise exception 'INVALID_REQUEST';
   end if;
   -- Serialize retries for this owner/key before loading prior outcome. Any hash
@@ -120,9 +121,11 @@ begin
   select * into o from forge_ordering.orders where owner_id=p_owner and idempotency_key=p_key;
   if found then
     if o.quote_id<>p_quote then raise exception 'IDEMPOTENCY_CONFLICT'; end if;
+    perform 1 from forge_ordering.quotes where id=o.quote_id and market=p_market;
+    if not found then raise exception 'QUOTE_NOT_FOUND'; end if;
     return jsonb_build_object('replayed',true,'order',forge_ordering.public_order(o));
   end if;
-  select * into q from forge_ordering.quotes where id=p_quote and owner_id=p_owner for update;
+  select * into q from forge_ordering.quotes where id=p_quote and owner_id=p_owner and market=p_market for update;
   if not found then raise exception 'QUOTE_NOT_FOUND'; end if;
   if q.expires_at<=clock_timestamp() then raise exception 'QUOTE_EXPIRED'; end if;
   if exists(select 1 from forge_ordering.orders where quote_id=q.id) then raise exception 'QUOTE_USED'; end if;
@@ -233,7 +236,7 @@ $$;
 revoke all on all functions in schema forge_ordering from public;
 grant usage on schema forge_ordering to forge_customer_runtime,forge_ops_runtime;
 grant execute on function forge_ordering.quote(uuid,text,text,integer),
-  forge_ordering.place(uuid,uuid,text),forge_ordering.get_order(uuid,uuid),forge_ordering.cancel(uuid,uuid)
+  forge_ordering.place(uuid,uuid,text,text),forge_ordering.get_order(uuid,uuid),forge_ordering.cancel(uuid,uuid)
   to forge_customer_runtime;
 grant execute on function forge_ordering.reconcile(text,uuid,text,integer,text),forge_ordering.expire_holds(integer)
   to forge_ops_runtime;

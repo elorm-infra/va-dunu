@@ -22,8 +22,8 @@ export function createForgePostgresRepository({ customerSql, opsSql }) {
   return {
     quote: (actorId, { sku, market, quantity }) => result(() => customerSql`
       select forge_ordering.quote(${actorId}::uuid,${sku}::text,${market}::text,${quantity}::int) as result`),
-    place: (actorId, { quoteId, key }) => result(() => customerSql`
-      select forge_ordering.place(${actorId}::uuid,${quoteId}::uuid,${key}::text) as result`),
+    place: (actorId, { quoteId, key, market }) => result(() => customerSql`
+      select forge_ordering.place(${actorId}::uuid,${quoteId}::uuid,${key}::text,${market}::text) as result`),
     get: (actorId,id) => result(() => customerSql`
       select forge_ordering.get_order(${actorId}::uuid,${id}::uuid) as result`),
     cancel: (actorId,id) => result(() => customerSql`
