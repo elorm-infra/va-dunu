@@ -12,6 +12,7 @@ import { PantryView } from './components/PantryView';
 import { PartnersView, type PartnerStudioTab } from './components/PartnersView';
 import { RecipeDetailView } from './components/RecipeDetailView';
 import { SiteHeader, type AppSection } from './components/SiteHeader';
+import './components/FirstScreens.css';
 import { ShopView, type StoreTab } from './components/ShopView';
 import { VaDunuMark } from './components/VaDunuMark';
 import { HUB_BY_ID, PRODUCT_BY_ID } from './data/commerce';

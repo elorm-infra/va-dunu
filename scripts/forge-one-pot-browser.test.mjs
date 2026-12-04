@@ -64,7 +64,8 @@ test('Forge gives one locally saveable pot concept and keeps old web shop links 
       await get(page);
       await heading(page).waitFor();
       const forge = main(page);
-      assert.equal(await forge.getByRole('button').count(), 1);
+      const navigationJump = forge.getByRole('button', { name: 'See the proposed design', exact: true });
+      assert.equal(await forge.getByRole('button').count() - await navigationJump.count(), 1);
       const figure = forge.getByRole('img', { name: /Illustration of a wide, low forest-green pot/ });
       await figure.waitFor();
       assert.equal(await figure.evaluate((el) => el.complete && el.naturalWidth === 760), true);

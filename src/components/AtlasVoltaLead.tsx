@@ -42,7 +42,10 @@ export function AtlasVoltaLead({ onSelectRecipe, onExploreMap }: Props) {
       <div className="atlas-volta-copy">
         <p className="atlas-volta-kicker">Start in Volta</p>
         <h2 id="atlas-volta-title">Where the lagoon meets the table</h2>
-        <p>Fresh okra, lagoon seafood and zomi palm oil tell the story of this table. Start with fetri detsi, a silky okra soup to serve with akple.</p>
+        <p>Fresh okra and zomi palm oil tell the story of this lagoon table. Start with fetri detsi and akple.</p>
+        <button type="button" className="btn-secondary atlas-opening-map" onClick={onExploreMap}>
+          Open the map <ArrowRight size={15} aria-hidden="true" />
+        </button>
         <div className="atlas-volta-welcome">
           <p><strong lang="ee">{greeting.phrase}</strong><br />{greeting.translation} <span>({greeting.language})</span></p>
           <audio ref={audio} preload="none" src={audioPath}

@@ -179,7 +179,7 @@ export function RecipeDetailView({
   return (
     <main className={`page-top-offset recipe-reading${recipe.id === 'VD-026' ? ' volta-recipe-spread' : ''}`}>
       <div className="container" style={{ paddingBottom: '5rem' }}>
-        <div style={{ marginBottom: '1.5rem' }}>
+        <div className="recipe-opening-back">
           <button type="button" className="btn-secondary" onClick={onBack}>
             <ArrowLeft size={15} />
             Back to recipes
@@ -193,7 +193,7 @@ export function RecipeDetailView({
             <h1>{recipe.title}</h1>
 
             {recipe.localName && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.7rem', marginTop: '0.7rem' }}>
+              <div className="recipe-opening-language">
                 <span className="meta-line">
                   {recipe.language}: <strong>{recipe.localName}</strong>
                   {recipe.pronunciation ? ` (${recipe.pronunciation})` : ''}

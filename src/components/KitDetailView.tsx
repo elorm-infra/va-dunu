@@ -1,3 +1,4 @@
+import { FirstScreenJump } from './FirstScreenJump';
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import {
@@ -111,6 +112,7 @@ export function KitDetailView({
             <p>{product.id === 'KIT-JOLLOF'
               ? 'A proposed kit for separate-grain Ghanaian jollof, built around a slow-reduced tomato base.'
               : product.tagline}</p>
+          <FirstScreenJump target="kit-options-heading">Choose box size</FirstScreenJump>
           </div>
           <figure>
             <img src={product.image} alt="" />
@@ -120,7 +122,7 @@ export function KitDetailView({
 
         <div className="kit-edit-layout">
           <section className="kit-edit-options" aria-labelledby="kit-options-heading">
-            <h2 id="kit-options-heading">Configure a preview</h2>
+            <h2 id="kit-options-heading" tabIndex={-1} className="first-screen-target">Configure a preview</h2>
             {details && (
               <fieldset>
                 <legend>Box size</legend>

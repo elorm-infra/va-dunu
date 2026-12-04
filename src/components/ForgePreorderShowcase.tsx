@@ -1,3 +1,4 @@
+import { FirstScreenJump } from './FirstScreenJump';
 import { useEffect, useState } from 'react';
 import { ArrowRight, Bookmark, BookmarkCheck } from 'lucide-react';
 import { FORGE_HARDWARE, forgePieceBySku } from '../data/forge';
@@ -122,6 +123,7 @@ export function ForgePreorderShowcase({ initialSku }: { initialSku?: string }) {
             The Wide-Floor Jollof Dutch Oven is designed to give the tomato base more room to reduce
             before the rice goes in.
           </p>
+          <FirstScreenJump target="forge-pot-proposed">See the proposed design</FirstScreenJump>
         </div>
 
         <figure className="forge-pot-figure">
@@ -147,7 +149,7 @@ export function ForgePreorderShowcase({ initialSku }: { initialSku?: string }) {
 
       <div className="forge-pot-details">
         <section aria-labelledby="forge-pot-proposed">
-          <h2 id="forge-pot-proposed">The proposed design</h2>
+          <h2 id="forge-pot-proposed" tabIndex={-1} className="first-screen-target">The proposed design</h2>
           <p>The broad base is the design focus. We haven’t confirmed final dimensions, materials, or capacity.</p>
         </section>
         <section aria-labelledby="forge-pot-stage">

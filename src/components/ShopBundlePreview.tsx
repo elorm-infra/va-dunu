@@ -1,3 +1,4 @@
+import { FirstScreenJump } from './FirstScreenJump';
 import { useRef, useState } from 'react';
 import { computeThreeBoxBundle, formatHubPrice, getKitTier, MEAL_KITS, PRODUCT_BY_ID } from '../data/commerce';
 import type { CartItem, GlobalHub } from '../types/cookbook';
@@ -61,6 +62,7 @@ export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true
         <p className="bundle-edit-kicker">Va Dunu Shop · Preview</p>
         <h1 id="bundle-edit-title">Build a three-box feast.</h1>
         <p>Bring three Ghanaian dishes to one table. Mix and match or choose the same kit twice. Ordering isn’t open.</p>
+          <FirstScreenJump target="bundle-edit-picks">Pick your kits</FirstScreenJump>
       </header>
 
       <div className="bundle-edit-layout">
@@ -116,7 +118,7 @@ export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true
           </button>
         </section>
         <section className="bundle-edit-picker" aria-labelledby="bundle-edit-picks">
-          <h2 id="bundle-edit-picks" ref={pickHeading} tabIndex={-1}>Choose your boxes</h2>
+          <h2 id="bundle-edit-picks" ref={pickHeading} tabIndex={-1} className="first-screen-target">Choose your boxes</h2>
           <div className="bundle-edit-grid">
             {MEAL_KITS.map((kit) => {
               const tier = getKitTier(kit, size.id);
