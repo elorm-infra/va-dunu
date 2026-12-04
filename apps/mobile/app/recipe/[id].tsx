@@ -131,7 +131,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
           <AdaptiveButton
             fullWidth
             iconName="play"
-            label={`Cook step-by-step (${formatMinutesReadable(displayMinutes)})`}
+            label={`Cook step-by-step (est. ${formatMinutesReadable(displayMinutes)})`}
             onPress={() =>
               router.push({
                 pathname: '/cook/[id]',
@@ -165,11 +165,10 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
           >
             <AsankaGroovePattern opacity={0.08} align="right" />
             <VaText role="title" tone="onForest">
-              Cook {recipe.title} in {recipe.kitMode.expressMinutes} min with {kitProduct.name}
+              Cook {recipe.title} with {kitProduct.name}
             </VaText>
             <VaText role="small" tone="onForestMuted">
-              {kitProduct.servingsOrSize} · {kitProduct.whatsInside.length} pre-measured items inside · Saves{' '}
-              {formatMinutesReadable(recipe.kitMode.timeSavedMinutes)}
+              {kitProduct.servingsOrSize} · Est. {recipe.kitMode.expressMinutes} min
             </VaText>
             <AdaptiveButton
               fullWidth
@@ -196,7 +195,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
               value={prepMode}
               onChange={setPrepMode}
               options={[
-                { value: 'kit', label: `Box kit (${recipe.kitMode!.expressMinutes} min)` },
+                { value: 'kit', label: `Box kit (est. ${recipe.kitMode!.expressMinutes} min)` },
                 { value: 'scratch', label: `From scratch (${formatMinutesReadable(recipe.totalMinutes)})` },
               ]}
             />

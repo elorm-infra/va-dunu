@@ -171,7 +171,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
           <View style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 12.5, color: t.fresh }}>
-                {product.prepTimeLabel} · {product.timeSavedLabel}
+                Est. {product.prepTimeLabel}
               </Text>
             </View>
 

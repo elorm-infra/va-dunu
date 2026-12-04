@@ -35,8 +35,8 @@ export function ShopView({
         return kit.kitDetails?.dietaryTags.some((t) => /vegan|plant-based/i.test(t));
       }
       if (kitFilter === 'fast') {
-        const advertisedMinutes = Number(kit.prepTimeLabel?.match(/^(\d+) min box-to-table$/)?.[1]);
-        return Number.isFinite(advertisedMinutes) && advertisedMinutes <= 40;
+        const estimatedMinutes = Number(kit.prepTimeLabel?.match(/^(\d+) min box-to-table$/)?.[1]);
+        return Number.isFinite(estimatedMinutes) && estimatedMinutes <= 40;
       }
       if (kitFilter === 'fire') {
         return kit.id === 'KIT-CHICHINGA' || kit.id === 'KIT-BANKU';
@@ -98,7 +98,7 @@ export function ShopView({
                 {([
                   { id: 'all', label: 'All kits' },
                   { id: 'plant', label: 'Plant-based' },
-                  { id: 'fast', label: '40 min or less' },
+                  { id: 'fast', label: '40 min or less (est.)' },
                   { id: 'fire', label: 'Grill & fire' },
                   { id: 'double', label: 'Sunday feast' },
                 ] as const).map(({ id, label }) => (
@@ -117,7 +117,7 @@ export function ShopView({
                     <img src={kit.image} alt="" loading="lazy" />
                     <div>
                       <h3>{kit.name}</h3>
-                      <p>{tier.feedsLabel} · {kit.prepTimeLabel}</p>
+                      <p>{tier.feedsLabel} · Est. {kit.prepTimeLabel}</p>
                       <a href={`#/kit/${kit.id}`} onClick={(event) => {
                         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                         event.preventDefault();

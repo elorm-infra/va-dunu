@@ -384,7 +384,7 @@ export default function DinnerClockTabScreen() {
           </Text>
           {plan.minutesSavedByKits > 0 && (
             <VaText role="caption" tone="freshOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-              Box Kits shave {formatMinutesReadable(plan.minutesSavedByKits)} off dinner
+              This plan estimates {formatMinutesReadable(plan.minutesSavedByKits)} less lead time than cooking from scratch
             </VaText>
           )}
         </View>

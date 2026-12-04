@@ -631,7 +631,7 @@ export function DinnerClockView({
               </div>
               {plan.minutesSavedByKits > 0 && (
                 <div className="live-clock-savings">
-                  Va Dunu Box Kits cut {formatMinutesReadable(plan.minutesSavedByKits)} off your kitchen lead time
+                  This plan estimates {formatMinutesReadable(plan.minutesSavedByKits)} less lead time than the same menu from scratch
                 </div>
               )}
             </div>
@@ -1001,7 +1001,7 @@ export function DinnerClockView({
                         )}
                         <span className="product-price tabular">{formatHubPrice(product.priceUsd, hub)}</span>
                       </div>
-                      <span className="meta-line">{product.timeSavedLabel || product.servingsOrSize}</span>
+                      <span className="meta-line">{product.servingsOrSize}</span>
                     </li>
                   ))}
                 </ul>

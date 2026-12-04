@@ -300,7 +300,7 @@ export function CommandPaletteModal({
                       {r.localName && <span className="meta-line">({r.localName})</span>}
                     </span>
                     <span className="meta-line tabular">
-                      {r.kitMode ? `${r.kitMode.expressMinutes} min kit` : `${r.totalMinutes} min`}
+                      {r.kitMode ? `Est. ${r.kitMode.expressMinutes} min kit` : `Est. ${r.totalMinutes} min`}
                     </span>
                   </button>
                 ))}

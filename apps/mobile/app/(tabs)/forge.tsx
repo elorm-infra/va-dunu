@@ -168,7 +168,7 @@ export default function ForgeStorefrontScreen() {
                       <VaGradientScrim fromOpacity={0} midOpacity={0.28} toOpacity={0.86} />
                       <View style={{ paddingHorizontal: 14, paddingBottom: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 10 }}>
                         <Text style={[{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: t.textOnForest }, sharedNativeStyles.tabular]}>
-                          ~{formatHubExactPrice(perPlate, hub)} / plate · {kit.prepTimeLabel}
+                          ~{formatHubExactPrice(perPlate, hub)} / plate · Est. {kit.prepTimeLabel}
                         </Text>
                         <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13, color: t.textOnForestMuted }}>
                           {tableTier.feedsLabel} · {components.length} items
@@ -183,7 +183,7 @@ export default function ForgeStorefrontScreen() {
                             {kit.name}
                           </Text>
                           <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12.5, color: t.fresh, marginTop: 2 }}>
-                            {kit.timeSavedLabel} · 3 box sizes (4–16 guests)
+                            3 box sizes (4–16 guests)
                           </Text>
                         </View>
                         <View style={{ alignItems: 'flex-end' }}>
