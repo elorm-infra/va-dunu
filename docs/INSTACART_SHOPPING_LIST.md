@@ -97,7 +97,8 @@ recording both the per-tester and global rolling caps; the database clock
 controls expiration. Grant no public, Hosting or storefront-role access. Any
 database failure prevents provider submission.
 
-Normal `npm test` uses temporary signing keys and a stubbed database. To also
+The scoped Instacart workflow uses temporary signing keys and a stubbed
+database for the admission tests. To also
 exercise the manual SQL against a disposable in-memory PostgreSQL engine, set
 `VA_DUNU_PGLITE_TEST_MODULE` to the absolute JavaScript module path from a local
 `@electric-sql/pglite` installation and run

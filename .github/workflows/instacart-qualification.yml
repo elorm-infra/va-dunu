@@ -46,6 +46,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Rehearse synthetic handoff and verify signed admission
+        run: node --test scripts/instacart/rehearsal.test.mjs scripts/instacart/admission.test.mjs
       - name: Test independent runtime connections and revoked tester
         env:
           VA_DUNU_INSTACART_DISPOSABLE_PG: '1'
