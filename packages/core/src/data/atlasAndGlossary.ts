@@ -138,12 +138,6 @@ export const GHANA_REGIONS: RegionProfile[] = [
       translation: 'Welcome to the hearth',
       language: 'Twi (Akan)',
     },
-    festival: {
-      name: 'Akwasidae & Odwira',
-      timing: 'Every 42 days · Kumasi & Akuapem',
-      ceremonialDish: 'Pounded Fufu with Abenkwan (Palm-Nut Soup) & Etor',
-      note: 'Celebrating the harvest of new Pona yam with golden mashed plantain etor, hard-boiled eggs, and slow-simmered prekese soups.',
-    },
     signatureVessel: {
       name: 'FORGE 01: Wide-Floor Jollof & Soup Dutch Oven',
       note: 'Heavy 5.8 kg cast-iron thermal mass simmers palm-nut and groundnut soups until velvety crimson oil floats cleanly.',
@@ -183,7 +177,7 @@ export const GHANA_REGIONS: RegionProfile[] = [
     },
     signatureVessel: {
       name: 'FORGE 02: Kpando Ribbed Asanka & Tapoli',
-      note: 'Hand-thrown by Kpando Volta clay artisans with concentric shear ridges that release essential oils from raw green chiles.',
+      note: 'A proposed ribbed grinding vessel inspired by Kpando pottery.',
       forgeSku: 'FORGE-02',
     },
     flavorProfile: { smoke: 72, ferment: 58, heat: 76, umami: 98, spice: 74 },
@@ -198,13 +192,13 @@ export const GHANA_REGIONS: RegionProfile[] = [
     id: 'coastal-ga',
     name: 'Greater Accra & Ga Coast',
     peoples: 'Ga-Dangme & Cosmopolitan Accra',
-    geography: 'Atlantic fishing harbors, historic Jamestown and Osu shores, and Ghana’s bustling culinary capital sitting on the 0° Prime Meridian.',
+    geography: 'Atlantic fishing harbors and the historic shores of Jamestown and Osu frame Ghana’s capital. The 0° Prime Meridian crosses nearby Tema, east of Accra.',
     stapleCrops: ['Fermented white corn dough', 'Atlantic red snapper & herring', 'Kpakpo shito green peppers', 'Dried shrimp', 'Ripe plantains'],
     flavorSignature: 'Bold fermented sourdough maize (Ga Kenkey, Banku), deeply fried black shito, raw emerald kpakpo shito ground in ribbed clay asankas, and vibrant night-market kelewele.',
     hospitalityNote: 'During the annual Homowo festival ("hooting at hunger"), families gather over kpokpoi and palm-nut soup; year-round, evening chop bars glow with charcoal tilapia grills and cold sobolo.',
     signatureDishIds: ['VD-001', 'VD-004', 'VD-015', 'VD-020', 'VD-012', 'VD-029', 'VD-033', 'VD-048'],
     accentColor: '#D43E1C',
-    biomeLabel: 'Atlantic Coast · 0° Prime Meridian',
+    biomeLabel: 'Atlantic Coast · Accra and Tema',
     heroImage: './images/dish-banku-tilapia.jpg',
     greeting: {
       phrase: 'Ojekoo · Agoo!',
@@ -248,12 +242,6 @@ export const GHANA_REGIONS: RegionProfile[] = [
       translation: 'Welcome, come and eat!',
       language: 'Fante',
     },
-    festival: {
-      name: 'Bakatue & Fetu Afahye',
-      timing: 'July & September · Elmina & Cape Coast',
-      ceremonialDish: 'Fante Kenkey (Dokono) & Fante Fante Red Fish Stew',
-      note: 'Marks the opening of the Benya Lagoon fishing season with canoes, drumming, and gleaming red-palm fish stews.',
-    },
     signatureVessel: {
       name: 'FORGE 05 & 06: Volta Knife & Iroko Prep Board',
       note: 'Cleanly scores fresh ocean snapper, slices sweet plantain on the bias, and catches juicy coastal prep cleanly.',
@@ -265,7 +253,7 @@ export const GHANA_REGIONS: RegionProfile[] = [
       { name: 'Elmina', x: 170, y: 438, culinaryRole: 'Benya Lagoon boats & artisanal fish smoking' },
       { name: 'Takoradi', x: 136, y: 452, culinaryRole: 'Western coconut groves & plantain-leaf dokono' },
     ],
-    tradeHighlight: 'Renowned for plantain-leaf Fante Kenkey that keeps for days, fresh red snapper, and coconut confections.',
+    tradeHighlight: 'Known for plantain-leaf Fante kenkey, fresh red snapper, and coconut confections.',
   },
   {
     id: 'global-hub',
@@ -293,7 +281,7 @@ export const GHANA_REGIONS: RegionProfile[] = [
     },
     signatureVessel: {
       name: 'FORGE 01: Wide-Floor Jollof Dutch Oven (7.5 qt)',
-      note: 'Built for induction, gas, and electric ovens worldwide so diaspora Party Jollof achieves true brick-red oil-split every time.',
+      note: 'A wide-floor cookware concept for Party Jollof and soups.',
       forgeSku: 'FORGE-01',
     },
     flavorProfile: { smoke: 82, ferment: 65, heat: 84, umami: 88, spice: 88 },
@@ -305,6 +293,49 @@ export const GHANA_REGIONS: RegionProfile[] = [
     tradeHighlight: 'Connects Ghanaian origin harvests (Zomi, Kpando clay, prekese, shito) to kitchens across 5 continents.',
   },
 ];
+
+interface AtlasFestival {
+  name: string;
+  timing: string;
+  note: string;
+  ceremonialDish?: string;
+  sourceUrl?: string;
+}
+
+const SOURCED_FESTIVALS: Partial<Record<GhanaRegionId, AtlasFestival[]>> = {
+  'forest-akan': [
+    {
+      name: 'Akwasidae',
+      timing: 'Recurring Sunday observance · Kumasi',
+      note: 'The Asante observance follows the traditional Akan calendar at Manhyia Palace.',
+      sourceUrl: 'https://manhyiapalace.org/events',
+    },
+    {
+      name: 'Akuapem Odwira',
+      timing: 'Annual observance · Akuapem',
+      note: 'Odwira is an Akuapem festival of purification, remembrance and thanksgiving, celebrated in Akropong and other towns.',
+      sourceUrl: 'https://visitghana.com/odwira-festival/',
+    },
+  ],
+  'central-fante': [
+    {
+      name: 'Edina Bakatue',
+      timing: 'First Tuesday of July · Elmina',
+      note: 'Elmina’s traditional observance centers on the Benya Lagoon and marks the lifting of restrictions on lagoon fishing.',
+      sourceUrl: 'https://visitghana.com/edina-bakatue-festival/',
+    },
+    {
+      name: 'Oguaa Fetu Afahye',
+      timing: 'First Saturday of September · Cape Coast',
+      note: 'A separate Oguaa festival of cleansing and thanksgiving, with ceremonies at the Fosu Lagoon.',
+      sourceUrl: 'https://visitghana.com/oguaa-fetu-afahye-festival/',
+    },
+  ],
+};
+
+export function atlasFestivals(profile: RegionProfile): AtlasFestival[] {
+  return SOURCED_FESTIVALS[profile.id] ?? (profile.festival ? [profile.festival] : []);
+}
 
 export const CULINARY_GLOSSARY: GlossaryTerm[] = [
   {
@@ -396,13 +427,22 @@ export const CULINARY_GLOSSARY: GlossaryTerm[] = [
     culinaryContext: 'Elastic, refreshingly sour coastal staple driven smooth with a flat wooden paddle (banku ta).',
     relatedRecipeId: 'VD-015',
   },
+  // Ghana National Commission on Culture, “From Farm, Forest, Coast and Savannah”:
+  // https://ghanaculture.gov.gh/from-farm-forest-coast-and-savannah-the-cultural-foundations-of-ghanaian-cuisine/
   {
-    term: 'Kom / Dokono',
+    term: 'Komi',
     language: 'Ga',
-    pronunciation: 'KOHM / doh-KOH-noh',
-    meaning: 'Ga Kenkey / Fante Kenkey',
-    culinaryContext: 'Steamed sourdough fermented corn dough made via aflata; Ga wraps salted in corn husks, Fante wraps unsalted in plantain leaves.',
+    pronunciation: '',
+    meaning: 'Ga kenkey',
+    culinaryContext: 'A fermented maize staple, commonly salted and steamed in corn husks.',
     relatedRecipeId: 'VD-020',
+  },
+  {
+    term: 'Dokono',
+    language: 'Fante',
+    pronunciation: '',
+    meaning: 'Fante kenkey',
+    culinaryContext: 'A fermented maize staple, often made without added salt and steamed in plantain leaves.',
   },
   {
     term: 'Aflata',
@@ -516,12 +556,5 @@ export const CULINARY_GLOSSARY: GlossaryTerm[] = [
     culinaryContext: 'Caramelized mahogany-edged fried plantain cubes paired warm with dry-roasted peanuts.',
     relatedRecipeId: 'VD-029',
   },
-  {
-    term: 'Bofrot / Togbei',
-    language: 'Fante',
-    pronunciation: 'BOH-froht / TOHG-beh',
-    meaning: 'Nutmeg-scented yeast puff-puff',
-    culinaryContext: 'Pillowy golden fried doughnuts enjoyed at dawn with Hausa Koko or passed warm as a gathering dessert.',
-    relatedRecipeId: 'VD-030',
-  },
+
 ];
