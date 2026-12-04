@@ -90,3 +90,18 @@
   .home-picks-grid { grid-template-columns: minmax(0, 1fr); }
 }
 .pantry-matcher-panel .pantry-match-card :is(h4,p) { margin: 0; }
+
+
+.pantry-matcher-panel .pantry-token-btn { height: auto; min-block-size: var(--min-tap-height); padding-block: var(--space-xs); }
+.pantry-matcher-panel .pantry-match-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.pantry-matcher-clear {
+  min-block-size: var(--min-tap-height);
+  border: 0;
+  padding-inline: var(--space-xs);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.pantry-matcher-status { margin: 0; }

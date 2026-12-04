@@ -74,9 +74,10 @@ export function HomeView({
   const filterKey = JSON.stringify([query, selectedPart, selectedFamily, selectedRegion, selectedHeat, kitOnly]);
   const limit = expanded?.key === filterKey ? expanded.limit : RECIPE_PAGE_SIZE;
 
-  // Smart "Cook With What You Have" Fridge & Pantry Matcher state
+  // Pantry choices are explicit, never a guess about what someone has.
   const [matcherOpen, setMatcherOpen] = useState(false);
-  const [selectedPantryIds, setSelectedPantryIds] = useState<string[]>(['rice', 'tomatoes', 'plantain']);
+  const [selectedPantryIds, setSelectedPantryIds] = useState<string[]>([]);
+  const firstPantryToken = useRef<HTMLButtonElement>(null);
 
   const selectedLauncherRecipe = RECIPE_BY_ID[launcherDishId] || ALL_RECIPES[0];
   const kitAvailableForLauncher = Boolean(selectedLauncherRecipe?.kitMode);
@@ -407,6 +408,7 @@ export function HomeView({
                 borderColor: matcherOpen ? 'var(--bg-forest)' : 'var(--border-strong)',
               }}
               aria-expanded={matcherOpen}
+              aria-controls={matcherOpen ? "home-pantry-matcher" : undefined}
               onClick={() => setMatcherOpen((open) => !open)}
             >
               <SlidersHorizontal size={14} />
@@ -415,21 +417,21 @@ export function HomeView({
           </div>
 
           {matcherOpen && (
-            <div className="pantry-matcher-panel">
+            <section className="pantry-matcher-panel" id="home-pantry-matcher" aria-labelledby="home-pantry-matcher-title">
               <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.75rem' }}>
                 <div>
-                  <h3 className="subheading" style={{ fontSize: '1.15rem' }}>
+                  <h3 id="home-pantry-matcher-title" className="subheading" style={{ fontSize: '1.15rem' }}>
                     What is in your kitchen right now?
                   </h3>
                   <p className="meta-line" style={{ margin: '0.2rem 0 0' }}>
-                    Select ingredients you have on hand to find a recipe that uses them.
+                    Pick what you have. These ideas may still need other ingredients.
                   </p>
                 </div>
                 {selectedPantryIds.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => setSelectedPantryIds([])}
-                    style={{ border: 0, background: 'transparent', color: 'var(--accent)', fontSize: 'var(--text-sm)', fontWeight: 600 }}
+                    onClick={() => { setSelectedPantryIds([]); firstPantryToken.current?.focus(); }}
+                    className="pantry-matcher-clear"
                   >
                     Clear selection
                   </button>
@@ -437,11 +439,12 @@ export function HomeView({
               </div>
 
               <div className="pantry-token-grid">
-                {QUICK_PANTRY_TOKENS.map((tok) => {
+                {QUICK_PANTRY_TOKENS.map((tok, index) => {
                   const active = selectedPantryIds.includes(tok.id);
                   return (
                     <button
                       key={tok.id}
+                      ref={index === 0 ? firstPantryToken : undefined}
                       type="button"
                       className={`pantry-token-btn ${active ? 'active' : ''}`}
                       aria-pressed={active}
@@ -453,17 +456,22 @@ export function HomeView({
                 })}
               </div>
 
+              <p className="meta-line pantry-matcher-status" role="status">
+                {!selectedPantryIds.length ? 'Choose an ingredient to see recipe ideas.'
+                  : pantryMatches.length ? pantryMatches.length + (pantryMatches.length === 1 ? ' recipe idea' : ' recipe ideas') + '; check the full ingredient lists.'
+                  : 'No recipe ideas for that selection. Try another ingredient.'}
+              </p>
               {pantryMatches.length > 0 && (
                 <div className="pantry-match-grid">
                   {pantryMatches.map(({ recipe, matchedLabels }) => (
                     <article key={recipe.id} className="pantry-match-card">
                       <h4><a className="home-recipe-link" href={`#/recipe/${recipe.id}`}>{recipe.title}</a></h4>
-                      <p className="meta-line">{matchedLabels.length ? `Uses your ${matchedLabels.join(', ')}` : 'See the recipe for the full ingredient list.'}</p>
+                      <p className="meta-line">{matchedLabels.length ? `Approximate pantry match: ${matchedLabels.join(', ')}` : 'See the recipe for the full ingredient list.'}</p>
                     </article>
                   ))}
                 </div>
               )}
-            </div>
+            </section>
           )}
 
           <div className="home-recipe-index">
