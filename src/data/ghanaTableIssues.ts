@@ -87,7 +87,6 @@ export const GHANA_TABLE_CHEF_NOTES: Readonly<Partial<Record<string, readonly Ch
       step: 'Fold in rice once and calibrate liquid',
       title: 'Toast the rice before the stock',
       text: 'For this variation, hold back the stock when you warm the tomato base in the previous step. Stir the well-drained rice into the thick base over medium heat until the grains are glossy and evenly coated. Keep it moving so the sauce doesn’t catch. Then add the hot stock using the recipe’s liquid-level cue and continue with the covered bake.',
-      link: { label: 'Technique reference: Eric Adjepong’s Jollof', href: 'https://www.youtube.com/watch?v=nkJL7EzmGO0' },
     },
   ],
 };
