@@ -164,7 +164,9 @@ const REVISED_SAFETY_STEP_CLIPS = new Set([
   'step-VD-031-kit-0',
   'step-VD-031-kit-1',
   'step-VD-031-kit-2',
+  'step-VD-044-scratch-0',
   'step-VD-045-scratch-0',
+  'step-VD-047-scratch-1',
 ]);
 
 export function makeStepClipId(recipeId: string, mode: 'scratch' | 'kit', stepIndex: number): string {

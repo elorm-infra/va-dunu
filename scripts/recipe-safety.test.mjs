@@ -5,7 +5,7 @@ import { createServer } from 'vite';
 
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
 after(() => vite.close());
-const { RECIPE_BY_ID, makeStepClipId, speakRecipeStep } = await vite.ssrLoadModule('/packages/core/src/index.ts');
+const { RECIPE_BY_ID, makeStepClipId, speakRecipeStep, PANTRY_INGREDIENTS } = await vite.ssrLoadModule('/packages/core/src/index.ts');
 const steps = (id, mode = 'scratch') => (mode === 'kit' ? RECIPE_BY_ID[id].kitMode.expressSteps : RECIPE_BY_ID[id].method);
 const instructions = (id, mode) => steps(id, mode).map(s => s.instruction).join(' ');
 
@@ -40,6 +40,20 @@ test('allergen notes name conditional ingredients without declaring an allergen-
   assert.match(RECIPE_BY_ID['VD-047'].allergens, /Peanuts.*milk/);
 });
 
+test('scratch variants separate refrigeration, flour cooking, and cross-contact from estimates', () => {
+  assert.match(steps('VD-044')[0].instruction, /cover and refrigerate.*overnight/);
+  assert.match(RECIPE_BY_ID['VD-044'].holdingAndStorage, /shallow containers.*2 hours.*165 F/);
+  const koko = RECIPE_BY_ID['VD-047'];
+  assert.doesNotMatch(koko.ingredients.map(i => i.prep).join(' '), /ferment overnight/);
+  assert.match(steps('VD-047')[1].instruction, /just before cooking.*Do not taste the uncooked slurry/);
+  assert.match(RECIPE_BY_ID['VD-048'].allergens, /labeled gluten-free.*cross-contact/);
+  const shrimp = PANTRY_INGREDIENTS.find(i => i.id === 'VD-I002');
+  const kanwe = PANTRY_INGREDIENTS.find(i => i.id === 'VD-I028');
+  assert.match(shrimp.substitutions.emergency, /contains fish.*cross-contact/);
+  assert.match(kanwe.workingNote, /not chemically identical/);
+  assert.doesNotMatch(kanwe.substitutions.emergency, /15 minutes/);
+});
+
 test('fresh-root fufu is only for known sweet cassava and discards the cooking water', () => {
   const recipe = instructions('VD-018', 'scratch');
   assert.match(recipe, /Do not use bitter cassava or roots of unknown variety/);
@@ -52,7 +66,7 @@ test('updated safety steps cannot resolve the old packaged studio audio', async 
   for (const [recipeId, mode, indices] of [
     ['VD-009', 'kit', [3]], ['VD-018', 'scratch', [0, 1]],
     ['VD-023', 'scratch', [3]], ['VD-024', 'scratch', [3]], ['VD-024', 'kit', [1]],
-    ['VD-031', 'scratch', [1, 2, 3]], ['VD-031', 'kit', [0, 1, 2]], ['VD-045', 'scratch', [0]],
+    ['VD-031', 'scratch', [1, 2, 3]], ['VD-031', 'kit', [0, 1, 2]], ['VD-044', 'scratch', [0]], ['VD-045', 'scratch', [0]], ['VD-047', 'scratch', [1]],
   ]) {
     for (const index of indices) {
       const previousClip = clips[`step-${recipeId}-${mode}-${index}`];
