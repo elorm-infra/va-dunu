@@ -509,3 +509,40 @@ test('Expo three-box preview exposes keyboard actions and the full state', { tim
     await browser.close();
   }
 });
+
+test('Expo storefront controls distinguish kits and pantry products by name', { timeout: 45000 }, async () => {
+  const { browser, context, writes } = await openExpoBrowser({ width: 320, height: 640 }, 'dark');
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(7000);
+    await page.goto(origin + mount + '/forge');
+    await page.getByText('Inspect Box & Sizes', { exact: true }).first().waitFor();
+    const kitLinks = page.getByRole('button', { name: /^Inspect Box & Sizes for / });
+    const kitSaves = page.getByRole('button', { name: /^Save preview of / });
+    assert.equal(await kitLinks.count(), 6);
+    assert.equal(await kitSaves.count(), 6);
+    assert.equal(new Set(await kitLinks.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')))).size, 6);
+    assert.equal(new Set(await kitSaves.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')))).size, 6);
+    await page.getByRole('button', { name: 'Inspect Box & Sizes for Party Jollof Box Kit', exact: true }).press('Enter');
+    await page.waitForURL(url => url.pathname === mount + '/kit/KIT-JOLLOF');
+    await page.goto(origin + mount + '/forge');
+    await page.getByRole('button', { name: 'Pantry & Gear', exact: true }).press('Enter');
+    const saves = page.getByRole('button', { name: /^Save to preview bag: / });
+    await saves.first().waitFor();
+    assert.equal(await saves.count(), 5);
+    assert.equal(new Set(await saves.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')))).size, 5);
+    const stew = page.getByRole('button', { name: 'Save to preview bag: Va Dunu Tomato Stew Base (32 oz)', exact: true });
+    const box = await stew.boundingBox();
+    assert.ok(box && box.width >= 44 && box.height >= 44);
+    await stew.press('Enter');
+    await page.getByText(/Saved Va Dunu Tomato Stew Base/).waitFor();
+    const paid = page.getByRole('button', { name: /Paid link for / });
+    assert.ok(await paid.count() > 0);
+    assert.equal(new Set(await paid.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')))).size, await paid.count());
+    await page.goto(origin + mount + '/bag');
+    await page.getByRole('button', { name: /Remove Va Dunu Tomato Stew Base.*from bag/ }).waitFor();
+    assert.deepEqual(writes, []);
+  } finally {
+    await browser.close();
+  }
+});
