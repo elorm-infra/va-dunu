@@ -67,6 +67,7 @@ jobs:
           node --test scripts/cook-mode-browser.test.mjs
           node --test scripts/dinner-live-browser.test.mjs
           node --test scripts/consumer-beta-journey.test.mjs
+          node scripts/web-page-matrix-browser.mjs
       - name: Browser qualification — cooking accessibility
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
