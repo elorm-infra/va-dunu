@@ -38,7 +38,10 @@ test('public pages explain preview limits and a recipe can produce a local groce
         return route.continue();
       });
       await page.addInitScript(() => {
-        Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { throw new Error('Denied for test'); } } });
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => {
+          if (!window.allowCopyForTest) throw new Error('Denied for test');
+          window.copiedGroceryForTest = text;
+        } } });
       });
       await page.goto(origin);
       await page.getByRole('button', { name: 'Start cooking', exact: true }).waitFor();
@@ -111,10 +114,15 @@ test('public pages explain preview limits and a recipe can produce a local groce
       await modal.getByRole('button', { name: 'Copy grocery list' }).click();
       const list = modal.getByRole('textbox', { name: 'Grocery list text' });
       await list.waitFor();
+      assert(await list.evaluate(node => node === document.activeElement && node.selectionStart === 0 && node.selectionEnd === node.value.length));
+      await modal.getByRole('status').filter({ hasText: 'Copy the selected list manually' }).waitFor();
       assert((await list.inputValue()).includes(name + ': ' + badge));
       await selected.getByRole('checkbox').uncheck();
       assert(!(await list.inputValue()).includes(name + ': ' + badge));
-      assert.match(await modal.getByRole('link', { name: /^Search on/ }).getAttribute('href'), /^https:\/\//);
+      assert.equal(await modal.getByText('Copy the selected list manually', { exact: false }).count(), 0);
+      assert.match(await modal.getByRole('link', { name: /^Search on Instacart/ }).getAttribute('href'), /^https:\/\/www\.instacart\.com\//);
+      await modal.getByRole('button', { name: 'Walmart Grocery', exact: true }).click();
+      assert.match(await modal.getByRole('link', { name: /^Search on Walmart/ }).getAttribute('href'), /^https:\/\/www\.walmart\.com\//);
       if (width === 1440) {
         const drawer = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
         const openGrocery = (fromDrawer = false) => (fromDrawer ? drawer : page)
@@ -165,6 +173,21 @@ test('public pages explain preview limits and a recipe can produce a local groce
         await modal.getByText('3 onions + 2 tomatoes', { exact: false }).first().waitFor();
         assert.equal(await modal.locator('.retail-pack-row').count(), 0);
         assert.equal(await modal.getByRole('link', { name: /^Search on/ }).count(), 0);
+        await modal.getByText(/No retailer search is available for these items/).waitFor();
+        await modal.getByRole('button', { name: 'Copy grocery list' }).click();
+        assert.match(await list.inputValue(), /3 onions \+ 2 tomatoes/);
+        await page.goto(origin + '/#/recipe/VD-009');
+        await page.evaluate(() => localStorage.setItem('va-dunu-v2-hub', JSON.stringify('gh')));
+        await page.reload();
+        await openGrocery();
+        await modal.getByRole('link', { name: /^Search on Hubtel/ }).waitFor();
+        assert.equal(await modal.getByRole('button', { name: /Instacart|Walmart/ }).count(), 0);
+        assert.match(await modal.getByRole('link', { name: /^Search on Hubtel/ }).getAttribute('href'), /^https:\/\/hubtel\.com\//);
+        await page.evaluate(() => { window.allowCopyForTest = true; });
+        await modal.getByRole('button', { name: 'Copy grocery list' }).click();
+        await modal.getByRole('status').filter({ hasText: 'Grocery list copied.' }).waitFor();
+        assert.match(await page.evaluate(() => window.copiedGroceryForTest), /Supermarket groceries/);
+        assert.equal(await list.isVisible(), false, 'success does not open the manual-copy fallback');
       }
       assert.deepEqual(writes, [], 'Preview must never send a write');
       await page.close();

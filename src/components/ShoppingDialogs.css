@@ -99,3 +99,5 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
   opacity: .55;
   cursor: default;
 }
+
+.grocery-copy-status:empty { margin: 0; height: 0; }
