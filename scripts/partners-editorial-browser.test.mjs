@@ -27,7 +27,13 @@ test('Partners makes a clear, local-only host plan and a separate Chef Studio fr
       page.setDefaultTimeout(9000);
       await page.addInitScript(({ theme, width }) => {
         localStorage.setItem('va-dunu-v2-theme', JSON.stringify(theme));
-        if (width === 320) document.documentElement.style.fontSize = '20px';
+        if (width === 320) document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '20px'; });
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+          writeText: async (value) => {
+            if (width === 390) throw new Error('permission declined for this fixture');
+            window.copiedPlanForTest = value;
+          },
+        } });
       }, { width, theme });
       const networkEffects = [];
       await page.route('**/*', route => {
@@ -53,6 +59,13 @@ test('Partners makes a clear, local-only host plan and a separate Chef Studio fr
       const planHeading = page.getByRole('heading', { name: 'Start with the gathering' });
       assert(await planHeading.evaluate(node => node === document.activeElement));
       await page.getByRole('spinbutton', { name: 'Guests' }).fill('18');
+      await page.getByRole('combobox', { name: 'Region' }).selectOption('uk');
+      await page.getByRole('combobox', { name: 'City' }).selectOption('London');
+      await page.getByRole('combobox', { name: 'Region' }).selectOption('us');
+      assert.equal(await page.getByRole('combobox', { name: 'City' }).inputValue(), '');
+      await page.getByRole('combobox', { name: 'City' }).selectOption('Washington DC');
+      await page.getByRole('heading', { name: 'Potomac Gold Kitchen' }).waitFor();
+      await page.getByLabel('Date (optional)').fill('2027-02-13');
       await page.getByRole('button', { name: /I’ll cook/ }).press('Enter');
       assert.equal(await page.getByRole('heading', { name: /what a cook could offer/ }).count(), 0);
       const show = page.getByRole('button', { name: 'View my plan' });
@@ -61,6 +74,27 @@ test('Partners makes a clear, local-only host plan and a separate Chef Studio fr
       assert.match(await brief.inputValue(), /18 guests/);
       assert.match(await brief.inputValue(), /not a booking/);
       assert.equal(await brief.getAttribute('readonly'), '');
+      assert.match(await brief.inputValue(), /Washington DC/);
+      assert.match(await brief.inputValue(), /2027-02-13/);
+      assert.equal(await page.evaluate(() => localStorage.getItem('va-dunu-gathering-plan-v1')), null);
+      await page.getByRole('button', { name: 'Copy plan', exact: true }).press('Enter');
+      if (width === 390) {
+        await page.getByText('Automatic copy isn’t available. Copy the selected plan manually.', { exact: true }).waitFor();
+        assert(await brief.evaluate(node => node === document.activeElement && node.selectionStart === 0 && node.selectionEnd === node.value.length));
+      } else {
+        await page.getByText('Gathering plan copied.', { exact: true }).waitFor();
+        assert.equal(await page.evaluate(() => window.copiedPlanForTest), await brief.inputValue());
+      }
+      await page.getByRole('button', { name: 'Save on this device', exact: true }).press('Enter');
+      await page.getByText('Gathering plan saved on this device.', { exact: true }).waitFor();
+      await page.reload();
+      assert.equal(await page.getByRole('spinbutton', { name: 'Guests' }).inputValue(), '18');
+      await page.getByRole('button', { name: 'View my plan' }).press('Enter');
+      assert.match(await brief.inputValue(), /Washington DC.*2027-02-13/s);
+      await page.getByRole('button', { name: 'Remove saved plan', exact: true }).press('Enter');
+      await page.getByText('Saved plan removed. The open plan hasn’t changed.', { exact: true }).waitFor();
+      assert.equal(await page.evaluate(() => localStorage.getItem('va-dunu-gathering-plan-v1')), null);
+      assert.equal(await page.getByRole('spinbutton', { name: 'Guests' }).inputValue(), '18');
       await page.getByRole('button', { name: 'Hide plan' }).press('Enter');
       await brief.waitFor({ state: 'hidden' });
       await front.getByRole('link', { name: 'Explore Chef Studio' }).press('Enter');

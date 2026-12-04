@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { GATHERING_PLAN_KEY, readGatheringPlan } from './hosting/localGatheringPlan';
 import { HostingPilot, getHostingPilotConfig } from './hosting/HostingPilot';
 import { GLOBAL_HUBS } from '../data/commerce';
 import { CERTIFIED_PARTNERS } from '../data/partners';
@@ -33,7 +34,6 @@ interface PartnersViewProps {
   initialStudioTab?: PartnerStudioTab;
   initialChefId?: string;
   orderRefreshNonce?: number;
-  onChangeHub: (hubId: GlobalHubId) => void;
   onSelectRecipe: (id: string) => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onAddItemsToMarket: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
@@ -69,21 +69,56 @@ export function PartnersView({
   initialAudienceMode = 'host',
   initialStudioTab,
   initialChefId,
-  onChangeHub,
   onSelectRecipe,
 }: PartnersViewProps) {
   const pilotConfig = useMemo(() => getHostingPilotConfig(), []);
   const [pilotRole, setPilotRole] = useState<'host' | 'cook' | 'applicant' | null>(null);
-  const [city, setCity] = useState('');
-  const [guests, setGuests] = useState(12);
-  const [date, setDate] = useState('');
-  const [menuId, setMenuId] = useState(HOSTING_PLAYBOOKS[0].id);
-  const [service, setService] = useState<HostingService>('dropoff');
-  const [plantForward, setPlantForward] = useState(false);
+  const [savedPlan, setSavedPlan] = useState(readGatheringPlan);
+  const [planHubId, setPlanHubId] = useState<GlobalHubId>(savedPlan?.hubId ?? hub.id);
+  const planHub = GLOBAL_HUBS.find(item => item.id === planHubId) ?? hub;
+  const [city, setCity] = useState(savedPlan?.city ?? '');
+  const [guests, setGuests] = useState(savedPlan?.guests ?? 12);
+  const [date, setDate] = useState(savedPlan?.date ?? '');
+  const [menuId, setMenuId] = useState(savedPlan?.menuId ?? HOSTING_PLAYBOOKS[0].id);
+  const [service, setService] = useState<HostingService>(savedPlan?.service ?? 'dropoff');
+  const [plantForward, setPlantForward] = useState(savedPlan?.plantForward ?? false);
   const [showPlan, setShowPlan] = useState(false);
   const planHeading = useRef<HTMLHeadingElement>(null);
+  const planTextArea = useRef<HTMLTextAreaElement>(null);
+  const savePlanButton = useRef<HTMLButtonElement>(null);
+  const [planNotice, setPlanNotice] = useState('');
 
-  const brief: HostingBrief = { hubId: hub.id, city, guests, date, menuId, service, plantForward };
+  const brief: HostingBrief = { hubId: planHub.id, city, guests, date, menuId, service, plantForward };
+  const planText = hostingBriefSummary(brief);
+  async function copyPlan() {
+    try {
+      await navigator.clipboard.writeText(planText);
+      setPlanNotice('Gathering plan copied.');
+    } catch {
+      planTextArea.current?.focus();
+      planTextArea.current?.select();
+      setPlanNotice('Automatic copy isn’t available. Copy the selected plan manually.');
+    }
+  }
+  function savePlan() {
+    try {
+      window.localStorage.setItem(GATHERING_PLAN_KEY, JSON.stringify(brief));
+      setSavedPlan(brief);
+      setPlanNotice('Gathering plan saved on this device.');
+    } catch {
+      setPlanNotice('This browser couldn’t save the plan. You can still copy it.');
+    }
+  }
+  function removeSavedPlan() {
+    try {
+      window.localStorage.removeItem(GATHERING_PLAN_KEY);
+      setSavedPlan(null);
+      setPlanNotice('Saved plan removed. The open plan hasn’t changed.');
+      savePlanButton.current?.focus();
+    } catch {
+      setPlanNotice('This browser couldn’t remove the saved plan.');
+    }
+  }
   const menu = hostingMenu(menuId);
   const matches = hostingSamples(brief);
   const linkedCook = initialChefId ? CERTIFIED_PARTNERS.find(({ id }) => id === initialChefId) : undefined;
@@ -219,9 +254,9 @@ export function PartnersView({
                 <span className="hosting-field-label">Region</span>
                 <select
                   className="input-control"
-                  value={hub.id}
+                  value={planHub.id}
                   onChange={(e) => {
-                    onChangeHub(e.target.value as GlobalHubId);
+                    setPlanHubId(e.target.value as GlobalHubId);
                     setCity('');
                   }}
                 >
@@ -241,7 +276,7 @@ export function PartnersView({
                   onChange={(e) => setCity(e.target.value)}
                 >
                   <option value="">Choose a city</option>
-                  {hostingSampleCities(hub.id).map((c) => (
+                  {hostingSampleCities(planHub.id).map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
@@ -437,13 +472,13 @@ export function PartnersView({
             <p className="hosting-rail-kicker">Gathering brief</p>
             <h2 className="hosting-rail-title">Your gathering plan</h2>
             <p className="hosting-rail-copy">
-              Check your details before you copy the plan. It stays with you.
+              Copy your plan to share it or save a copy on this device. Nothing is sent to a cook.
             </p>
 
             <dl className="hosting-brief-summary">
               <div>
                 <dt>Location</dt>
-                <dd>{city ? `${city}, ${hub.name}` : hub.name}</dd>
+                <dd>{city ? `${city}, ${planHub.name}` : planHub.name}</dd>
               </div>
               <div>
                 <dt>Table size</dt>
@@ -481,8 +516,17 @@ export function PartnersView({
                 readOnly
                 rows={11}
                 className="input-control hosting-brief-textarea"
-                value={hostingBriefSummary(brief)}
+                value={planText}
+                ref={planTextArea}
               />
+              <div className="hosting-plan-actions">
+                <button type="button" className="btn-secondary" onClick={() => void copyPlan()}>Copy plan</button>
+                <button type="button" className="btn-secondary" ref={savePlanButton} onClick={savePlan}>
+                  {savedPlan ? 'Update saved plan' : 'Save on this device'}
+                </button>
+                {savedPlan && <button type="button" className="btn-secondary" onClick={removeSavedPlan}>Remove saved plan</button>}
+              </div>
+              <p className="hosting-plan-notice" role="status">{planNotice || (savedPlan ? 'A saved copy is on this device.' : '')}</p>
             </div>
           </section>
 
