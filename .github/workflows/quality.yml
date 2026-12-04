@@ -85,7 +85,7 @@ jobs:
       - name: Browser qualification — Pantry equipment and techniques
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
-        run: node --test --test-concurrency=1 scripts/equipment-browser.test.mjs scripts/pantry-techniques-browser.test.mjs
+        run: node --test --test-concurrency=1 scripts/equipment-browser.test.mjs scripts/pantry-techniques-browser.test.mjs scripts/tomato-base-ways-browser.test.mjs
       - name: Browser qualification — recipe reading
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright

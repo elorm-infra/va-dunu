@@ -42,6 +42,7 @@ export function KitDetailView({
   onOpenBundle,
 }: KitDetailViewProps) {
   const details = product.kitDetails;
+  const isJollof = product.id === 'KIT-JOLLOF';
   const [sizeId, setSizeId] = useState<KitBoxSizeId>('table');
   const [heatPref, setHeatPref] = useState<'Mild' | 'House Medium' | 'Accra Fire'>('House Medium');
   const [addedToBag, setAddedToBag] = useState(false);
@@ -108,11 +109,12 @@ export function KitDetailView({
           <div>
             <p className="shop-edit-eyebrow">Meal kit preview · Not available to buy</p>
             <h1>{product.name}</h1>
-            <p>{tier.feedsLabel} · Est. {product.prepTimeLabel}</p>
-            <p>{product.id === 'KIT-JOLLOF'
+            <p>{tier.feedsLabel}{!isJollof && ` · Est. ${product.prepTimeLabel}`}</p>
+            <p>{isJollof
               ? 'A proposed kit for separate-grain Ghanaian jollof, built around a slow-reduced tomato base.'
               : product.tagline}</p>
-          <FirstScreenJump target="kit-options-heading">Choose box size</FirstScreenJump>
+            {isJollof && <p><strong>Proposed Black Shito contains fish and crustacean shellfish.</strong></p>}
+            <FirstScreenJump target="kit-options-heading">Choose box size</FirstScreenJump>
           </div>
           <figure>
             <img src={product.image} alt="" />
@@ -144,7 +146,7 @@ export function KitDetailView({
                 <option value="Accra Fire">Accra Fire</option>
               </select>
             </label>
-            {details && <p className="meta-line">{details.heatControlNote}</p>}
+            {details && <p className="meta-line">{isJollof ? 'Compare heat options for the proposed separate Black Shito finish.' : details.heatControlNote}</p>}
             <p className="kit-edit-price" aria-live="polite">
               <span>Example price</span>
               <strong>{formatHubPrice(unitPriceUsd, hub)}</strong>
@@ -199,6 +201,7 @@ export function KitDetailView({
             <aside className="kit-edit-allergens">
               <h2>Ingredients and allergies</h2>
               <p>This is a concept ingredient list, not a verified product label. Check the actual labels of every ingredient you use for allergens, cross-contact warnings, and storage instructions.</p>
+              {isJollof && <a href="#/recipe/VD-009/tomato-base">See where the base goes in scratch Jollof</a>}
             </aside>
           </div>
         </div>

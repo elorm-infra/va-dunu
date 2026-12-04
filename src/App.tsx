@@ -497,6 +497,7 @@ export function App() {
           hub={activeHub}
           initialGuests={launchedGuests}
           initialPrepMode={launchedPrepMode}
+          focusStep={route.section === 'recipe' ? route.focusStep : undefined}
           onBack={() => navigate('home')}
           onSelectRecipe={openRecipe}
           onSelectKit={openKit}
