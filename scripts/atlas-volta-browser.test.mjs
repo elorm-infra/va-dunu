@@ -131,6 +131,32 @@ test('Atlas keeps shared Ghana geography across all food stories, offline', { ti
       await page.getByRole('heading', { name: /Fetri Detsi/ }).first().waitFor();
       await page.goBack();
       await start.waitFor();
+      const languages = page.getByRole('region', { name: 'Languages of the Ghana table' });
+      const soundboard = languages.getByRole('group', { name: 'Five languages to hear' });
+      const filters = languages.getByRole('group', { name: 'Filter glossary by language' });
+      const query = languages.getByRole('searchbox', { name: 'Search Ghanaian culinary terms' });
+      const examples = [['Ewe', 'Va ɖu nu!'], ['Twi', 'Akwaaba'], ['Ga', 'Shito'],
+        ['Hausa', 'Waakye'], ['Fante', 'Bofrot / Togbei']];
+      assert.equal(await soundboard.getByRole('button').count(), examples.length);
+      for (const [language, word] of examples) {
+        assert(await soundboard.getByRole('button').filter({ hasText: language }).getByText(word, { exact: true }).isVisible());
+      }
+      for (const [language, word] of examples) {
+        const filter = filters.getByRole('button', { name: language, exact: true });
+        await filter.press('Enter');
+        assert.equal(await filter.getAttribute('aria-pressed'), 'true');
+        assert.equal(await soundboard.count(), 0, 'overview does not override the filter');
+        assert(await languages.getByRole('heading', { name: word, exact: true }).isVisible());
+        const otherWord = language === 'Ewe' ? 'Shito' : 'Va ɖu nu!';
+        assert.equal(await languages.getByRole('heading', { name: otherWord, exact: true }).count(), 0);
+      }
+      await query.fill('no term matches this');
+      await languages.getByText('No terms match.', { exact: false }).waitFor();
+      await query.fill('');
+      await filters.getByRole('button', { name: 'All', exact: true }).press('Enter');
+      await soundboard.waitFor();
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+
       assert.deepEqual(writes, []);
       await context.close();
     }
