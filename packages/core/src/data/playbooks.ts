@@ -16,7 +16,7 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
     hostingMode: 'Outdoor backyard',
     liveFireHero: 'Beef and mushroom chichinga',
     leftoverTarget: '10 to 15% planned leftovers',
-    status: 'Verified Hosting Menu',
+    status: 'Hosting menu example',
     image: './images/dish-chichinga-fire.jpg',
     purpose:
       'This cookout menu proves that a host can welcome people warmly, serve an unmistakable Ghanaian feast, maintain strict food safety, and still sit down to eat without burning out.',
@@ -142,7 +142,7 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
     hostingMode: 'Indoor dining table & backyard grill',
     liveFireHero: 'Ghana-Style Grilled Chicken (or oven-broiled finish)',
     leftoverTarget: '20% planned Monday lunch boxes',
-    status: 'Verified Hosting Menu',
+    status: 'Hosting menu example',
     image: './images/dish-party-jollof.jpg',
     purpose:
       'Captures the warmth of a traditional Ghanaian Sunday lunch without frantic afternoon scrambling, built around make-ahead Kontomire, Tomato Stew, and tender jasmine rice.',
@@ -210,7 +210,7 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
     hostingMode: 'Outdoor grill & hand-washing communal table',
     liveFireHero: 'Whole Charcoal-Grilled Tilapia',
     leftoverTarget: 'Minimal fish leftovers; extra shito and sobolo planned',
-    status: 'Verified Hosting Menu',
+    status: 'Hosting menu example',
     image: './images/dish-banku-tilapia.jpg',
     purpose:
       'Delivers the unmistakable theatre of a Ghanaian chop-bar fish table, minimal dish count, electric contrast between hot sour banku, smoky crisp tilapia, and icy green kpakpo shito.',
@@ -277,7 +277,7 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
     hostingMode: 'Signature twilight backyard feast',
     liveFireHero: 'Whole Fire-Roasted Red Snapper (or Beef Chichinga)',
     leftoverTarget: '15% next-day feast boxes',
-    status: 'Verified Hosting Menu',
+    status: 'Hosting menu example',
     image: './images/hero-ghana-table.jpg',
     purpose:
       'Va Dunu at full evening splendor: a balanced menu scaled effortlessly for 16+ friends with dramatic coastal whole-fish live fire and a curated zero-proof + mezcal botanical bar.',
@@ -344,7 +344,7 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
     hostingMode: 'Indoor holiday buffet or milestone hall',
     liveFireHero: 'None (100% oven and pressure-cooker calm!)',
     leftoverTarget: '20% generous family takeaway plates',
-    status: 'Verified Hosting Menu',
+    status: 'Hosting menu example',
     image: './images/dish-waakye.jpg',
     purpose:
       'Removes live-fire weather risk completely for Christmas, Thanksgiving, naming ceremonies, and milestone birthdays, nearly everything is made 24 to 48 hours ahead and reheated cleanly.',
@@ -411,7 +411,7 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
     hostingMode: 'Park pavilion, reunion, or tailgate',
     liveFireHero: 'Pre-skewered Chichinga (or pre-cooked Ghana Grilled Chicken)',
     leftoverTarget: '10% easy-pack return boxes',
-    status: 'Verified Hosting Menu',
+    status: 'Hosting menu example',
     image: './images/dish-bofrot-nkatie.jpg',
     purpose:
       'Proves Ghanaian hospitality travels anywhere, using Cambro/insulated cooler hot-holding for Jollof, screw-top jars for Shito, bottled icy Sobolo, and zero fragile dishes.',
@@ -419,7 +419,7 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
       'Everything travels locked in two coolers: one hot insulated, one icy cold. Zero spilling soups. Pack tongs, trash bags, and wet wipes on top.',
     menu: [
       { role: 'Portable welcome drink', dish: 'Pre-Bottled Classic Sobolo (16-oz bottles)', recipeId: 'VD-035', reason: 'Grab-and-go straight from the ice chest, no leaky dispensers in car trunks.' },
-      { role: 'Insulated anchor', dish: 'Party Jollof in Heavy Foil Hotel Pan', recipeId: 'VD-009', reason: 'Wrapped hot in towels inside a pre-warmed hard cooler, stays 155 F for 3+ hours.' },
+      { role: 'Insulated anchor', dish: 'Party Jollof in Heavy Foil Hotel Pan', recipeId: 'VD-009', reason: 'Use an insulated carrier and check the food itself with a thermometer; the carrier does not guarantee a holding time.' },
       { role: 'Portable protein', dish: 'Ghana-Style Grilled Chicken or Park-Grilled Chichinga', recipeId: 'VD-034', reason: 'Pre-cooked grilled chicken travels effortless; skewer chichinga if park grill is available.' },
       { role: 'Travel-proof salad', dish: 'Jarred Tomato-Cucumber Salad (dressing sealed separately)', reason: 'Dressed 5 minutes before eating so produce stays snapping crisp.' },
       { role: 'Sealed condiments', dish: 'Black Shito and Green Kpakpo Shito in leak-proof mason jars', recipeId: 'VD-001', reason: 'Double-bagged in cold cooler; spoon directly cleanly.' },
@@ -456,7 +456,7 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
     ],
     foodSafety: [
       'In outdoor heat above 90 F (32 C), return perishable dishes to coolers strictly within 1 hour.',
-      'Pre-warming the hot cooler with boiling water keeps sealed Jollof safely above 140 F for up to 3 hours.',
+      'Keep hot Jollof at 140 F (60 C) or above during transport and service, and measure the food itself rather than relying on the carrier.',
       'Never pack raw grilling skewers in the same cooler as ready-to-eat Sobolo, salad, or fruit.',
     ],
   },
