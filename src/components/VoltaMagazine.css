@@ -247,3 +247,15 @@
   .ghana-issue-shelf button { border-block-start: 1px solid var(--border-subtle); }
   .ghana-issue-shelf button:nth-child(3n+1) { border-inline-start: 0; }
 }
+
+/* The artwork turns; the new headline, recipe link and page layout are already usable. */
+@media (prefers-reduced-motion: no-preference) {
+  .ghana-issue-reveal {
+    animation: ghanaIssueReveal 200ms cubic-bezier(.2, .65, .3, 1) both;
+  }
+
+  @keyframes ghanaIssueReveal {
+    from { opacity: .78; clip-path: inset(0 7% 0 0); }
+    to { opacity: 1; clip-path: inset(0); }
+  }
+}

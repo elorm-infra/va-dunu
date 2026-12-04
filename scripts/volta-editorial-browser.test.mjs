@@ -66,6 +66,12 @@ test('Volta editorial cover links to food, place and pantry without changing Coo
       if (process.env.VOLTA_CAPTURE_DIR && width !== 320) await cover.screenshot({ path: `${process.env.VOLTA_CAPTURE_DIR}/volta-cover-${width}.png` });
       const issueShelf = page.getByRole('group', { name: 'The Ghana Table issues' });
       assert.equal(await issueShelf.getByRole('button').count(), 5);
+      const motion = () => page.locator('.volta-issue-image').evaluate(el => {
+        const style = getComputedStyle(el);
+        return [style.animationName, style.animationDuration];
+      });
+      assert.equal((await motion())[0], 'none');
+      if (width === 390) await page.emulateMedia({ reducedMotion: 'no-preference' });
       const editions = [
         ['02', 'Greater Accra', 'Smoke, pepper, and the whole fish.', 'VD-032', 'Grill the tilapia'],
         ['03', 'Ashanti', 'The good green pot.', 'VD-027', 'Cook kontomire stew'],
@@ -78,6 +84,12 @@ test('Volta editorial cover links to food, place and pantry without changing Coo
         const edition = page.getByRole('region', { name: title });
         await edition.waitFor();
         assert.equal(await choice.getAttribute('aria-pressed'), 'true');
+        if (width === 390) {
+          assert.deepEqual(await motion(), ['ghanaIssueReveal', '0.2s']);
+          assert.equal(await choice.evaluate(el => el === document.activeElement), true);
+        } else {
+          assert.equal((await motion())[0], 'none');
+        }
         assert.equal(await issueShelf.locator('[aria-pressed="true"]').count(), 1);
         const cook = edition.getByRole('link', { name: action });
         assert.equal(await cook.getAttribute('href'), '#/recipe/' + id);
@@ -98,7 +110,9 @@ test('Volta editorial cover links to food, place and pantry without changing Coo
           await edition.screenshot({ path: `${process.env.VOLTA_CAPTURE_DIR}/issue-${num}-${width}.png` });
         }
       }
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await issueShelf.getByRole('button', { name: 'Issue 01 Volta' }).press('Enter');
+      assert.equal((await motion())[0], 'none');
       await coverBody.press('Enter');
       await page.waitForURL((url) => url.hash === '#/recipe/VD-026');
       const note = page.getByRole('complementary', { name: 'Cook’s margin note' });
