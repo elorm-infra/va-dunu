@@ -14,10 +14,13 @@ export function VoltaMagazine() {
   const [audioError, setAudioError] = useState(false);
 
   const [selected, setSelected] = useState(0);
+  const [hasTurnedCover, setHasTurnedCover] = useState(false);
   const issue = GHANA_TABLE_ISSUES[selected];
   const recipeHref = `#/recipe/${issue.recipeId}`;
 
   const selectIssue = (index: number) => {
+    if (index === selected) return;
+    setHasTurnedCover(true);
     player.current?.pause();
     setPlaying(false);
     setAudioError(false);
@@ -69,7 +72,7 @@ export function VoltaMagazine() {
             )}
           </div>
           <figure className="volta-issue-figure">
-            <div className="volta-issue-image">
+            <div key={issue.number} className={`volta-issue-image${hasTurnedCover ? ' ghana-issue-reveal' : ''}`}>
               {'image' in issue.cover ? (
                 <img src={`${import.meta.env.BASE_URL}images/${issue.cover.image}`} alt={issue.cover.alt} loading="lazy" />
               ) : (
