@@ -4,8 +4,9 @@ The current Forge showroom is concept-only. This change adds an executable order
 contract behind a separate local loopback listener, **not** a public checkout,
 an offer, or a staging activation. The fixture's SKU, finish, inventory, money,
 and shipping are test inputs, not commercial records. It takes no name, address,
-email, payment instrument, or service credentials. It uses no database or payment
-SDK, opens no external connection, and forgets all state on shutdown.
+email, payment instrument, or service credentials. It uses no networked database or
+payment SDK and opens no external connection. The default mode forgets all
+state on shutdown; the optional SQLite mode is for disposable local fixtures.
 
 Run the supported end-to-end rehearsal:
 
@@ -17,6 +18,18 @@ The tests use the same loopback HTTP listener intended for development, with
 ephemeral shopper and operator tokens. Only explicitly enabled, non-hosted,
 credential-free runtime can start it. Do not mount it in either public API
 entry point. The simulated capture path is deliberately not a Stripe webhook.
+
+### Optional durable rehearsal
+
+The in-process entry point accepts a `databaseDirectory` created with
+`mkdtemp(join(tmpdir(), 'va-dunu-forge-'))`. Only that dedicated temporary
+path shape and a marked Forge fixture database are accepted; do not reuse a
+real database. DELETE journal mode and `BEGIN IMMEDIATE` protect quote
+consumption, stock, order and retry key in one SQLite transaction; event and
+state transitions commit together. The suite proves persistence across HTTP
+restarts, rollback on an injected failure, and competing last-unit writers
+using two separate SQLite connections and threads. Delete the temporary folder
+at the end of the rehearsal. This is not the production persistence design.
 
 | Step | HTTP route | Boundary |
 | --- | --- | --- |
@@ -51,5 +64,5 @@ entry point. The simulated capture path is deliberately not a Stripe webhook.
    recovery; qualify both customer and operator journeys and keep the public
    gate off until explicit go/no-go.
 
-This rehearsal does not qualify durable idempotency or production concurrency,
+This rehearsal does not qualify production idempotency or Postgres concurrency,
 physical fulfillment, supplier claims, payment, privacy retention, or launch.

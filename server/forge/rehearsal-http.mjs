@@ -36,9 +36,9 @@ async function readJson(req) {
 }
 
 // Separate listener. Never import it into api/index.mjs or server/index.mjs.
-export async function startForgeRehearsal({ env = process.env, now, port = 0 } = {}) {
+export async function startForgeRehearsal({ env = process.env, now, port = 0, databaseDirectory } = {}) {
   if (!envAllowed(env)) throw new Error('Forge rehearsal requires an isolated local configuration.');
-  const runtime = createForgeRehearsal({ now });
+  const runtime = createForgeRehearsal({ now, databaseDirectory });
   const shopperA = bearer(), shopperB = bearer(), operator = bearer();
   let host;
   const server = createServer(async (req, res) => {
@@ -75,9 +75,10 @@ export async function startForgeRehearsal({ env = process.env, now, port = 0 } =
   });
   server.requestTimeout = 10_000;
   await new Promise((resolve, reject) => {
-    server.once('error', reject);
+    const onError = error => { runtime.close(); reject(error); };
+    server.once('error', onError);
     server.listen(port, '127.0.0.1', () => {
-      server.removeListener('error', reject);
+      server.removeListener('error', onError);
       host = '127.0.0.1:' + server.address().port;
       resolve();
     });
@@ -85,6 +86,6 @@ export async function startForgeRehearsal({ env = process.env, now, port = 0 } =
   return {
     url: 'http://' + host + ROOT,
     tokens: { shopperA, shopperB, operator },
-    close: () => new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())),
+    close: () => new Promise((resolve, reject) => server.close(error => { runtime.close(); return error ? reject(error) : resolve(); })),
   };
 }
