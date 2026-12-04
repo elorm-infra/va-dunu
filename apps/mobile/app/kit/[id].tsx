@@ -46,6 +46,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
   const { hub, addToCart, addMarketItems, prepareGroceryRequest } = useAppState();
 
   const details = product.kitDetails;
+  const isJollof = product.id === 'KIT-JOLLOF';
 
   const [sizeId, setSizeId] = useState<KitBoxSizeId>('table');
   const [heatPref, setHeatPref] = useState<'Mild' | 'House Medium' | 'Accra Fire'>('House Medium');
@@ -171,7 +172,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
           <View style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 12.5, color: t.fresh }}>
-                Est. {product.prepTimeLabel}
+                {isJollof ? 'Meal kit preview' : `Est. ${product.prepTimeLabel}`}
               </Text>
             </View>
 
@@ -179,8 +180,13 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
               {product.name}
             </Text>
             <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 14.5, color: t.textMuted, lineHeight: 21 }}>
-              {product.tagline}
+              {isJollof ? 'A proposed kit for separate-grain Ghanaian jollof, built around a slow-reduced tomato base.' : product.tagline}
             </Text>
+            {details?.allergensLabel && (
+              <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13, color: t.textPrimary, lineHeight: 19 }}>
+                <Text style={{ fontFamily: BRAND_FONTS.bodyBold }}>Ingredient note: </Text>{details.allergensLabel}
+              </Text>
+            )}
           </View>
 
           {/* Transparent Per-Plate Value Banner */}
@@ -252,7 +258,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
               />
               {details && (
                 <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textMuted }}>
-                  {details.heatControlNote}
+                  {isJollof ? 'Compare heat options for the proposed separate Black Shito finish.' : details.heatControlNote}
                 </Text>
               )}
             </View>
@@ -319,7 +325,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
                   Just add fresh (~{formatHubPrice(freshEstimateUsd, hub)})
                 </Text>
                 <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textMuted, marginTop: 2 }}>
-                  Everything dry &amp; shelf-stable is in your box. Pick up these local items on cook day:
+                  These items are not in the proposed box.
                 </Text>
               </View>
 
@@ -374,8 +380,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
           {details && (
             <AdaptiveCard style={{ gap: 8 }}>
               <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textMuted, lineHeight: 18 }}>
-                <Text style={{ fontFamily: BRAND_FONTS.bodyBold, color: t.textPrimary }}>Ingredient note: </Text>
-                Check product and ingredient labels for allergens and cross-contact.
+                This is a proposed ingredient list, not a verified product label.
               </Text>
               <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textMuted, lineHeight: 18 }}>
                 <Text style={{ fontFamily: BRAND_FONTS.bodyBold, color: t.textPrimary }}>Storage: </Text>
