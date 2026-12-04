@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Linking,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -49,6 +50,7 @@ export default function GroceryOrderSheetScreen() {
 function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
   const router = useRouter();
   const t = useVaDunuTheme();
+  const tapSize = t.minTapHeight;
   const { hub, addToCart } = useAppState();
   const providers = useMemo(() => getProvidersForHub(hub.id), [hub.id]);
   const [selectedProviderId, setSelectedProviderId] = useState(providers[0]?.id || 'instacart-us');
@@ -144,8 +146,8 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
           headerRight: () => (
             <Pressable
               onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-              hitSlop={10}
-              style={{ paddingHorizontal: 8, paddingVertical: 4 }}
+              accessibilityRole="button"
+              style={{ minHeight: tapSize, justifyContent: 'center', paddingHorizontal: 12 }}
             >
               <VaText role="label" tone="accent">
                 {IS_IOS ? 'Done' : 'Close'}
@@ -206,13 +208,13 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                 <Pressable
                   key={provider.id}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
+                  aria-pressed={active}
                   onPress={() => {
                     triggerHaptic('light');
                     setSelectedProviderId(provider.id);
                   }}
                   style={{
-                    minHeight: 46,
+                    minHeight: tapSize,
                     paddingHorizontal: 14,
                     paddingVertical: 10,
                     borderRadius: t.buttonRadius,
@@ -279,25 +281,27 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                     opacity: checked ? 1 : 0.52,
                   }}
                 >
-                  <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
-                    <Pressable
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked }}
-                      onPress={() => toggleExclude(item.id, item.selected)}
-                      hitSlop={8}
-                      style={{ paddingTop: 1 }}
-                    >
-                      <Ionicons
-                        name={checked ? 'checkbox' : 'square-outline'}
-                        size={22}
-                        color={checked ? t.fresh : t.textMuted}
-                      />
-                    </Pressable>
-
-                    <Pressable
-                      onPress={() => toggleExclude(item.id, item.selected)}
-                      style={{ flex: 1, gap: 3 }}
-                    >
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityLabel={`Include ${item.retailName}`}
+                    aria-checked={checked}
+                    {...(Platform.OS === 'web' ? {
+                      // RN Web only implements Space activation for button roles.
+                      onKeyDown: (event: Parameters<NonNullable<React.ComponentProps<typeof Pressable>['onKeyDown']>>[0]) => {
+                        if (event.nativeEvent.key !== ' ') return;
+                        event.preventDefault();
+                        if (!event.nativeEvent.repeat) toggleExclude(item.id, item.selected);
+                      },
+                    } : {})}
+                    onPress={() => toggleExclude(item.id, item.selected)}
+                    style={{ minHeight: tapSize, flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}
+                  >
+                    <Ionicons
+                      name={checked ? 'checkbox' : 'square-outline'}
+                      size={22}
+                      color={checked ? t.fresh : t.textMuted}
+                    />
+                    <View style={{ flex: 1, gap: 3 }}>
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
                         <VaText
                           role="label"
@@ -320,8 +324,8 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                         </VaText>
                         {isStaple && <AdaptiveBadge label="Pantry staple" tone="neutral" />}
                       </View>
-                    </Pressable>
-                  </View>
+                    </View>
+                  </Pressable>
 
                   {/* Tactile retail pack stepper */}
                   <View
@@ -329,6 +333,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                       flexDirection: 'row',
                       alignItems: 'center',
                       justifyContent: 'space-between',
+                      flexWrap: 'wrap',
                       paddingLeft: 32,
                       gap: 10,
                     }}
@@ -350,12 +355,12 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                     >
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`Decrease ${item.retailName} pack count`}
+                        accessibilityLabel={`Decrease ${item.retailName} pack count, currently ${count}`}
                         disabled={count <= 1}
                         onPress={() => adjustPackCount(item.id, item.packCount, -1)}
                         style={{
-                          width: 34,
-                          height: 34,
+                          width: tapSize,
+                          height: tapSize,
                           alignItems: 'center',
                           justifyContent: 'center',
                           opacity: count <= 1 ? 0.35 : 1,
@@ -370,11 +375,11 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                       </View>
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`Increase ${item.retailName} pack count`}
+                        accessibilityLabel={`Increase ${item.retailName} pack count, currently ${count}`}
                         onPress={() => adjustPackCount(item.id, item.packCount, 1)}
                         style={{
-                          width: 34,
-                          height: 34,
+                          width: tapSize,
+                          height: tapSize,
                           alignItems: 'center',
                           justifyContent: 'center',
                         }}
