@@ -259,3 +259,24 @@
     to { opacity: 1; clip-path: inset(0); }
   }
 }
+
+.ghana-chef-note {
+  min-inline-size: 0;
+  border-inline-start-width: 3px;
+}
+.ghana-chef-note h4 {
+  margin: 0 0 var(--space-sm);
+  font: 700 clamp(1.2rem, 2.2vw, 1.65rem) / 1.12 Georgia, serif;
+  letter-spacing: -.03em;
+}
+.ghana-chef-note p {
+  font: inherit;
+}
+.ghana-chef-note a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--min-tap-height);
+  margin-block-start: var(--space-xs);
+  font-size: var(--text-sm);
+  text-underline-offset: .18em;
+}

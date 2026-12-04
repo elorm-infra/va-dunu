@@ -63,6 +63,22 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `recipe overflow at ${width}px`);
       await page.goto(origin + '/#/recipe/VD-026');
       await reading.getByRole('complementary', { name: 'Cook’s margin note' }).waitFor();
+      await page.goto(origin + '/#/recipe/VD-009');
+      await reading.getByRole('heading', { name: 'Party Jollof', exact: true }).first().waitFor();
+      const roastNote = reading.getByRole('complementary', { name: 'Chef’s note: Roast before you blend' });
+      const toastNote = reading.getByRole('complementary', { name: 'Chef’s note: Toast the rice before the stock' });
+      await roastNote.waitFor();
+      await toastNote.waitFor();
+      assert.match(await roastNote.locator('..').getByRole('heading', { level: 3 }).innerText(), /Build and taste the simmering stew base/);
+      assert.match(await toastNote.locator('..').getByRole('heading', { level: 3 }).innerText(), /Fold in rice once and calibrate liquid/);
+      assert.equal(await toastNote.getByText(/hold back the stock/).count(), 1);
+      assert.equal(await roastNote.getByRole('link').getAttribute('href'), '#/recipe/VD-003');
+      assert.equal(await reading.getByRole('button', { name: 'Start 35 min timer' }).count(), 1);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `chef notes overflow at ${width}px`);
+      await reading.getByRole('button', { name: 'Box kit express', exact: true }).click();
+      assert.equal(await reading.getByRole('complementary', { name: /^Chef’s note:/ }).count(), 0);
+      await reading.getByRole('button', { name: 'From scratch', exact: true }).click();
+      await toastNote.waitFor();
       assert.deepEqual(networkEffects, []);
       await page.close();
     }

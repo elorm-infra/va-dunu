@@ -1,5 +1,5 @@
 import './VoltaMagazine.css';
-import { GHANA_TABLE_NOTE_STEPS } from '../data/ghanaTableIssues';
+import { GHANA_TABLE_CHEF_NOTES, GHANA_TABLE_NOTE_STEPS } from '../data/ghanaTableIssues';
 import './RecipeReading.css';
 import { useMemo, useRef, useState } from 'react';
 import {
@@ -178,7 +178,7 @@ export function RecipeDetailView({
   };
 
   return (
-    <main className={`page-top-offset recipe-reading${GHANA_TABLE_NOTE_STEPS[recipe.id] ? ' volta-recipe-spread' : ''}`}>
+    <main className={`page-top-offset recipe-reading${(GHANA_TABLE_NOTE_STEPS[recipe.id] || GHANA_TABLE_CHEF_NOTES[recipe.id]) ? ' volta-recipe-spread' : ''}`}>
       <div className="container" style={{ paddingBottom: '5rem' }}>
         <div className="recipe-opening-back">
           <button type="button" className="btn-secondary" onClick={onBack}>
@@ -620,8 +620,9 @@ export function RecipeDetailView({
             <ol className="method-list">
               {activeSteps.map((step, idx) => {
                 const featureNote = !isKitMode && Boolean(step.checkpoint) && step.title === GHANA_TABLE_NOTE_STEPS[recipe.id];
+                const chefNote = !isKitMode && GHANA_TABLE_CHEF_NOTES[recipe.id]?.find(note => note.step === step.title);
                 return (
-                  <li key={step.title} className={`method-step${featureNote ? ' volta-note-step' : ''}`}>
+                  <li key={step.title} className={`method-step${featureNote || chefNote ? ' volta-note-step' : ''}`}>
                     <div className="step-header">
                       <h3 className="step-title">
                         {idx + 1}. {step.title}
@@ -647,6 +648,14 @@ export function RecipeDetailView({
                     <p className="prose" style={{ margin: 0 }}>
                       {step.instruction}
                     </p>
+                    {chefNote && (
+                      <aside className="volta-recipe-note ghana-chef-note" aria-label={`Chef’s note: ${chefNote.title}`}>
+                        <span>The Ghana Table / Optional scratch technique</span>
+                        <h4>{chefNote.title}</h4>
+                        <p>{chefNote.text}</p>
+                        {chefNote.link && <a href={chefNote.link.href}>{chefNote.link.label}</a>}
+                      </aside>
+                    )}
                     {step.checkpoint && (featureNote ? (
                       <aside className="volta-recipe-note" aria-label="Cook’s margin note">
                         <span>The Ghana Table / Cook’s note</span>
