@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { Copy, Minus, Pause, Play, Plus, RotateCcw, Trash2, Truck, X } from 'lucide-react';
+import { BellRing, Copy, Minus, Pause, Play, Plus, RotateCcw, Trash2, Truck, X } from 'lucide-react';
 import type {
   CartItem,
   GlobalHub,
@@ -13,6 +13,7 @@ import { freshListToGroceryLines } from '../data/freshList';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { useModalFocus } from '../utils/useModalFocus';
 import './ShoppingDialogs.css';
+import './KitchenTimers.css';
 
 interface KitchenDockProps {
   hub: GlobalHub;
@@ -118,67 +119,77 @@ export function KitchenDock({
     <>
       {timers.length > 0 && (
         <aside className="timer-dock" aria-label="Active kitchen timers">
-          {timers.map((timer) => (
-            <div
-              key={timer.id}
-              className={`timer-card ${timer.completed ? 'completed' : ''}`}
-            >
-              <div style={{ minWidth: 0 }}>
-                <div
-                  style={{
-                    fontSize: 'var(--text-sm)',
-                    fontWeight: 600,
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                >
-                  {timer.label}
+          {timers.map((timer) => {
+            const state = timer.completed ? 'Done' : timer.running ? 'Running' : 'Paused';
+            const elapsed = Math.min(1, Math.max(0, 1 - timer.remainingSeconds / timer.totalSeconds));
+            return (
+              <div
+                key={timer.id}
+                className={`timer-card ${timer.completed ? 'completed' : ''}`}
+                role="group"
+                aria-label={timer.label}
+                data-timer-state={state.toLowerCase()}
+              >
+                <div className="kitchen-timer-heading">
+                  <span className="kitchen-timer-label">{timer.label}</span>
+                  <span className="kitchen-timer-state">
+                    {timer.completed && <BellRing size={14} aria-hidden="true" />}
+                    {state}
+                  </span>
                 </div>
-                <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-                  {timer.completed ? 'Verify sensory checkpoint' : timer.recipeTitle}
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexShrink: 0 }}>
-                <span
-                  className={`tabular ${timer.completed ? 'text-accent' : ''}`}
-                  style={{ fontWeight: 700, minWidth: '52px', textAlign: 'right' }}
-                >
-                  {formatTimerSeconds(timer.remainingSeconds)}
-                </span>
-                {!timer.completed && (
-                  <button
-                    type="button"
-                    className="icon-control"
-                    style={{ height: '30px', padding: '0 0.45rem', borderColor: 'var(--border-on-forest)', color: 'var(--text-on-forest)' }}
-                    onClick={() => onToggleTimer(timer.id)}
-                    aria-label={timer.running ? 'Pause timer' : 'Resume timer'}
+                <div className="kitchen-timer-context">{timer.recipeTitle}</div>
+                <div className="kitchen-timer-readout-row">
+                  <span
+                    role="timer"
+                    aria-label={`${timer.label}: time remaining`}
+                    aria-live="off"
+                    className="kitchen-timer-readout tabular"
                   >
-                    {timer.running ? <Pause size={13} /> : <Play size={13} />}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="icon-control"
-                  style={{ height: '30px', padding: '0 0.45rem', borderColor: 'var(--border-on-forest)', color: 'var(--text-on-forest)' }}
-                  onClick={() => onResetTimer(timer.id)}
-                  aria-label="Reset timer"
-                >
-                  <RotateCcw size={13} />
-                </button>
-                <button
-                  type="button"
-                  className="icon-control"
-                  style={{ height: '30px', padding: '0 0.45rem', borderColor: 'var(--border-on-forest)', color: 'var(--text-on-forest)' }}
-                  onClick={() => onRemoveTimer(timer.id)}
-                  aria-label="Dismiss timer"
-                >
-                  <X size={13} />
-                </button>
+                    {formatTimerSeconds(timer.remainingSeconds)}
+                  </span>
+                  <div className="kitchen-timer-controls">
+                    {!timer.completed && (
+                      <button
+                        type="button"
+                        className="icon-control kitchen-timer-control"
+                        onClick={() => onToggleTimer(timer.id)}
+                        aria-label={timer.running ? 'Pause timer' : 'Resume timer'}
+                      >
+                        {timer.running ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="icon-control kitchen-timer-control"
+                      onClick={() => onResetTimer(timer.id)}
+                      aria-label="Reset timer"
+                    >
+                      <RotateCcw size={16} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-control kitchen-timer-control"
+                      onClick={() => onRemoveTimer(timer.id)}
+                      aria-label="Dismiss timer"
+                    >
+                      <X size={16} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+                <div className="kitchen-timer-track" aria-hidden="true">
+                  <span style={{ inlineSize: `${elapsed * 100}%` }} />
+                </div>
+                <div role="status" aria-atomic="true" className="kitchen-timer-finish">
+                  {timer.completed && (
+                    <>
+                      <span className="sr-only">{timer.label} is done. </span>
+                      Check the food before moving on.
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </aside>
       )}
 

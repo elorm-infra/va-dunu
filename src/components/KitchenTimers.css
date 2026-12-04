@@ -1,0 +1,122 @@
+.timer-dock {
+  max-height: min(50dvh, calc(100dvh - 2.5rem));
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+@media (max-width: 680px) {
+  .timer-dock { max-height: 38dvh; }
+}
+
+.timer-dock .timer-card {
+  display: block;
+  padding: 0.75rem 0.85rem;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
+.kitchen-timer-heading,
+.kitchen-timer-readout-row,
+.kitchen-timer-controls {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.kitchen-timer-heading,
+.kitchen-timer-readout-row {
+  justify-content: space-between;
+}
+
+.kitchen-timer-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.kitchen-timer-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: none;
+  border: 1px solid var(--border-on-forest);
+  border-radius: 999px;
+  padding: 0.2rem 0.5rem;
+  font-size: var(--text-sm);
+  line-height: 1.15;
+}
+
+.kitchen-timer-context,
+.kitchen-timer-finish {
+  font-size: var(--text-sm);
+  color: var(--text-on-forest-muted);
+  overflow-wrap: anywhere;
+}
+
+.kitchen-timer-readout-row {
+  flex-wrap: wrap;
+  margin-block: 0.4rem;
+}
+
+.kitchen-timer-readout {
+  font-size: clamp(1.75rem, 7vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.025em;
+}
+
+.timer-dock .kitchen-timer-control {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  min-inline-size: 44px;
+  padding: 0;
+  border-color: var(--border-on-forest);
+  color: var(--text-on-forest);
+}
+
+.kitchen-timer-track {
+  block-size: 0.25rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border-on-forest);
+}
+
+.kitchen-timer-track span {
+  display: block;
+  block-size: 100%;
+  background: var(--fresh-on-forest);
+}
+
+.timer-card[data-timer-state="paused"] .kitchen-timer-track span {
+  background: var(--text-on-forest-muted);
+}
+
+.timer-dock .timer-card.completed {
+  border-color: var(--accent-on-forest);
+  animation: kitchen-timer-arrival 320ms ease-out both;
+}
+
+.timer-card.completed .kitchen-timer-state,
+.timer-card.completed .kitchen-timer-readout {
+  color: var(--accent-on-forest);
+}
+
+.timer-card.completed .kitchen-timer-track span {
+  background: var(--accent-on-forest);
+}
+
+.timer-card.completed .kitchen-timer-finish {
+  margin-top: 0.4rem;
+}
+
+@keyframes kitchen-timer-arrival {
+  from { transform: translateY(4px); }
+  to { transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timer-dock .timer-card.completed { animation: none; }
+}
