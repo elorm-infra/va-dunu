@@ -8,30 +8,10 @@ import {
   DEVELOPMENT_UPSTREAM,
 } from '../../server/instacartDevelopment.mjs';
 import { prepareInstacartShoppingList } from '../../packages/core/src/services/instacartShoppingList.ts';
+import { getInstacartSyntheticFixture, instacartSyntheticFixtures as fixtures } from '../../server/instacartFixtures.mjs';
 
 const syntheticOrigin = 'https://instacart-rehearsal.example';
 const TEST_KEY = 'synthetic-rehearsal-only';
-const fixtureLine = (name, quantity, unit, marketSection, options = {}) => ({
-  name, quantity, unit, displayAmount: quantity === null ? 'Check amount' : `${quantity} ${unit}`,
-  marketSection, sourceLabel: 'Synthetic rehearsal', ...options,
-});
-const fixtures = new Map([
-  ['party-jollof', { title: 'Party Jollof', lines: [
-    fixtureLine('Long-grain rice', 2, 'cups', 'Rice, Grains & Pasta'),
-    fixtureLine('Tomatoes', 4, 'each', 'Produce'),
-    fixtureLine('Water', 1, 'liter', 'Pantry'),
-  ] }],
-  ['light-soup', { title: 'Goat Light Soup', lines: [
-    fixtureLine('Goat', 850, 'gram', 'Meat & Poultry'),
-    fixtureLine('Tomatoes', 4, 'each', 'Produce'),
-    fixtureLine('Prekese', 1, 'each', 'African & International Grocer'),
-  ] }],
-  ['groundnut-stew', { title: 'Groundnut Stew', lines: [
-    fixtureLine('Unsweetened peanut butter', 1, 'cup', 'Pantry'),
-    fixtureLine('Onion', 1, 'each', 'Produce'),
-    fixtureLine('Salt', null, '', 'Pantry', { quantityNeedsReview: true }),
-  ] }],
-]);
 const outcomes = new Map([
   ['ready', 'Shopping list ready'],
   ['rejected', 'Provider unavailable'],
@@ -64,7 +44,7 @@ export async function rehearseInstacartHandoff(fixtureId, scenario) {
     enabled: true, environment: 'development', privateOrigin: syntheticOrigin,
     authenticate: () => 'synthetic-tester',
     consumeSharedBudget: () => true, // In-process fixture only, not a deployment adapter.
-    getSyntheticFixture: id => fixtures.get(id)?.lines,
+    getSyntheticFixture: getInstacartSyntheticFixture,
     transport: createInstacartDevelopmentTransport({ developmentKey: TEST_KEY, fetchImpl: mockUpstream(scenario) }),
   });
   const response = await handler(new Request(syntheticOrigin + DEVELOPMENT_ROUTE, {
