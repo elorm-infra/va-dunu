@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 const require = createRequire(import.meta.url);
 
-test('four-dish live plan shows its next step and changes the serve target only on confirmation', { timeout: 45000 }, async () => {
+test('four-dish plan has readable steps and prep; live serve time changes only on confirmation', { timeout: 45000 }, async () => {
   const origin = new URL(process.env.VA_DUNU_DINNER_TEST_ORIGIN || 'http://127.0.0.1:4181/');
   assert.equal(origin.hostname, '127.0.0.1');
   assert.equal(origin.protocol, 'http:');
@@ -33,6 +33,38 @@ test('four-dish live plan shows its next step and changes the serve target only 
       await page.goto(origin.href + '#/dinner/friday-jollof-fire');
       const main = page.getByRole('main');
       await main.getByRole('heading', { name: 'Table lineup (4 of 4 dishes)', exact: true }).waitFor();
+      if (width === 320) {
+        await page.addStyleTag({ content: 'html { font-size: 125% !important; }' });
+      }
+      const prep = main.getByRole('group', { name: 'Before starting the clock', exact: true });
+      const ingredient = prep.getByRole('checkbox').first();
+      await ingredient.waitFor();
+      const prepRow = prep.locator('label').first();
+      assert((await prepRow.boundingBox()).height >= 44);
+      await ingredient.focus();
+      await page.keyboard.press('Space');
+      assert.equal(await ingredient.isChecked(), true);
+      await main.getByRole('button', { name: 'More guests', exact: true }).click();
+      assert.equal(await ingredient.isChecked(), false, 'a revised menu setup starts with a fresh checklist');
+      await main.getByRole('button', { name: 'Fewer guests', exact: true }).click();
+
+      const schedules = main.locator('.gantt-mobile-schedule');
+      assert.equal(await schedules.count(), 4);
+      const schedule = schedules.first();
+      const opener = schedule.locator('summary');
+      await opener.focus();
+      await page.keyboard.press('Enter');
+      assert.equal(await schedule.evaluate((details) => details.open), true);
+      const entries = schedule.locator('li');
+      const chart = main.locator('.gantt-row').first();
+      const titles = await chart.locator('.gantt-bar-text').allTextContents();
+      assert.deepEqual(await entries.locator('strong').allTextContents(), titles);
+      for (const timeRange of await entries.locator('.tabular').allTextContents()) {
+        assert.match(timeRange, /\d+:\d{2}.* to .*\d+:\d{2}.* · \d+ min/i);
+      }
+      assert.equal(await chart.locator('.gantt-bar-text').first().isVisible(), false);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+
       const time = main.getByLabel('Serve hot at', { exact: true });
       await time.fill('23:55');
       const gantt = main.getByRole('slider', { name: 'Scrub synchronized dinner timeline' });
@@ -41,6 +73,7 @@ test('four-dish live plan shows its next step and changes the serve target only 
       await main.getByRole('button', { name: 'Start live dinner clock', exact: true }).click();
       const live = main.getByRole('region', { name: 'Live dinner plan', exact: true });
       await live.waitFor();
+      assert.equal(await schedules.count(), 0);
       for (const label of ['Now', 'Next', 'Serve']) await live.getByRole('heading', { name: label, exact: true }).waitFor();
       assert(await gantt.isDisabled());
       assert(await time.isDisabled());

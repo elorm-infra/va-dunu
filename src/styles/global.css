@@ -6148,14 +6148,49 @@ body.has-active-timer .site-footer {
 }
 
 .clock-callout-prep {
+  display: block;
+  min-inline-size: 0;
+  margin: 0;
   background-color: var(--surface-tinted);
   border: 1px solid var(--border-hairline);
   border-left: 3px solid var(--brand-clay);
   color: var(--text-muted);
 }
 
-.clock-callout-prep strong {
+.clock-callout-prep legend {
+  padding-inline: 0.35rem;
   color: var(--text-primary);
+  font-weight: 700;
+}
+
+.clock-callout-prep p {
+  margin: 0 0 0.35rem;
+}
+
+.clock-prep-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.clock-prep-list label {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.clock-prep-list input {
+  flex: none;
+  margin: 0;
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  accent-color: var(--accent);
 }
 
 .clock-callout-warn {
@@ -6260,6 +6295,10 @@ body.has-active-timer .site-footer {
 
 .clock-page .gantt-axis {
   padding-left: 224px;
+}
+
+.gantt-mobile-schedule {
+  display: none;
 }
 
 .gantt-axis-serve {
@@ -6846,6 +6885,74 @@ body.has-active-timer .site-footer {
   .clock-page .gantt-row {
     grid-template-columns: 1fr;
     gap: 0.4rem;
+  }
+}
+
+@media (max-width: 620px) {
+  .clock-workbench,
+  .clock-page .live-clock-deck,
+  .clock-page .gantt-row,
+  .clock-focus-split,
+  .clock-bottom-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .clock-page .gantt-axis {
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+
+  .live-clock-actions {
+    min-width: 0;
+  }
+
+  .live-clock-actions .btn-primary {
+    min-width: 0;
+    white-space: normal;
+    text-align: start;
+  }
+
+  .clock-page .gantt-scrub-slider {
+    min-width: 0;
+  }
+
+  .clock-page .is-planning .gantt-phase-bar {
+    padding-inline: 0;
+  }
+
+  .is-planning .gantt-bar-text {
+    display: none;
+  }
+
+  .gantt-mobile-schedule {
+    display: block;
+    color: var(--text-on-forest);
+    font-size: var(--text-sm);
+  }
+
+  .gantt-mobile-schedule summary {
+    align-content: center;
+    min-height: 44px;
+    cursor: pointer;
+  }
+
+  .gantt-mobile-schedule summary span,
+  .gantt-mobile-schedule li span {
+    color: var(--text-on-forest-muted);
+  }
+
+  .gantt-mobile-schedule ol {
+    margin: 0 0 0.5rem;
+    padding-inline-start: 1.5rem;
+  }
+
+  .gantt-mobile-schedule li {
+    padding-block: 0.4rem;
+    overflow-wrap: anywhere;
+  }
+
+  .gantt-mobile-schedule li span {
+    display: block;
   }
 }
 
