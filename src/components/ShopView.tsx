@@ -49,7 +49,7 @@ export function ShopView({
   }, [kitFilter]);
 
   return (
-    <main className="page-top-offset">
+    <main className="page-top-offset shop-opening-page">
       <div className="container" style={{ paddingBottom: '5rem' }}>
         <nav className="tab-strip shop-edit-tabs" aria-label="Shop collections">
           {([

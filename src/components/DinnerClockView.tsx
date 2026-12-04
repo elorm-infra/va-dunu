@@ -383,6 +383,7 @@ export function DinnerClockView({
               and chilled sobolo land hot on one master timeline. Switch any dish to a Va Dunu Box
               Kit to compress hours off your lead time.
             </p>
+            <p className="clock-mobile-lead">Choose a menu and a serve time. The Clock works backward so up to four dishes finish together.</p>
           </div>
 
           <div className="clock-blueprint-strip" role="group" aria-label="Curated multi-dish dinner tables">
@@ -394,6 +395,7 @@ export function DinnerClockView({
                 <button
                   key={preset.id}
                   type="button"
+                  aria-pressed={isMatch}
                   className={`clock-blueprint-pill ${isMatch ? 'is-active' : ''}`}
                   disabled={runStarted}
                   onClick={() => loadPreset(preset.id)}

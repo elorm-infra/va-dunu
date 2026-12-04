@@ -66,6 +66,7 @@ jobs:
           for attempt in {1..30}; do curl -fsS http://127.0.0.1:4181/ >/dev/null && break; sleep 0.5; done
           node --test scripts/mobile-cover-dock-browser.test.mjs
           node --test scripts/cook-mode-browser.test.mjs
+          node --test scripts/mobile-first-screens-browser.test.mjs
           node --test scripts/dinner-live-browser.test.mjs
           node --test scripts/consumer-beta-journey.test.mjs
       - name: Browser qualification — cooking accessibility

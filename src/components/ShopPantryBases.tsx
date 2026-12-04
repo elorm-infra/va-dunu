@@ -1,3 +1,4 @@
+import { FirstScreenJump } from './FirstScreenJump';
 import { useState } from 'react';
 import { ArrowRight, Check, ShoppingBag } from 'lucide-react';
 import { formatHubPrice, PANTRY_BASES } from '../data/commerce';
@@ -61,11 +62,12 @@ export function ShopPantryBases({ hub, onAddToCart }: ShopPantryBasesProps) {
         <p className="pantry-bases-kicker">Va Dunu Shop · Preview</p>
         <h1 id="pantry-bases-heading">The Ghanaian pantry shelf.</h1>
         <p>Five foundations for the pot, plate, and glass. Explore the concepts or cook from the recipes today. Ordering isn’t open.</p>
+          <FirstScreenJump target="pantry-bases-shelf-heading">Browse the shelf</FirstScreenJump>
       </header>
 
       <div className="pantry-bases-edit-shelf-head">
         <div>
-          <h2>Pantry bases</h2>
+          <h2 id="pantry-bases-shelf-heading" tabIndex={-1} className="first-screen-target">Pantry bases</h2>
           <p>Photos show serving ideas, not product packaging.</p>
         </div>
         <p className="pantry-bases-kicker">{collection.length} concepts</p>

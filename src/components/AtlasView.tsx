@@ -125,8 +125,8 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
     <main className="page-top-offset">
       <div className="container" style={{ paddingBottom: '5rem' }}>
         {/* Editorial Header */}
-        <header style={{ marginBottom: '2rem' }}>
-          <h1 className="section-heading" style={{ fontSize: 'clamp(2.25rem, 4.4vw, 3.6rem)' }}>
+        <header className="atlas-opening-heading">
+          <h1 className="section-heading">
             Culinary atlas of Ghana
           </h1>
         </header>

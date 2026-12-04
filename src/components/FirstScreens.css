@@ -1,0 +1,123 @@
+.recipe-opening-back { margin-bottom: 1.5rem; }
+.recipe-opening-language { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem; margin-top: 0.7rem; }
+.atlas-opening-heading { margin-bottom: 2rem; }
+.atlas-opening-heading h1 { font-size: clamp(2.25rem, 4.4vw, 3.6rem); }
+
+.first-screen-jump,
+.atlas-opening-map,
+.clock-mobile-lead { display: none; }
+
+@media (max-width: 680px) {
+  .first-screen-jump,
+  .atlas-opening-map {
+    display: inline-flex;
+    justify-self: start;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    max-width: 100%;
+    white-space: normal;
+    text-align: start;
+  }
+
+  .first-screen-target { scroll-margin-top: 5.5rem; }
+
+  .page-top-offset.recipe-reading { padding-top: 5.15rem; }
+  .recipe-reading .recipe-opening-back { margin-bottom: 0.35rem; }
+  .recipe-reading .recipe-reading-kicker { margin-bottom: 0.25rem; letter-spacing: 0.03em; }
+  .recipe-reading .recipe-opening-language { margin-top: 0.4rem; gap: 0.4rem; }
+  .recipe-opening-back .btn-secondary { min-height: 44px; }
+  .recipe-reading .recipe-reading-intro h1,
+  .shop-opening-page .shop-edit-hero h1,
+  .kit-edit .kit-edit-hero h1,
+  .shop-opening-page .bundle-edit-lead h1,
+  .shop-opening-page .pantry-bases-edit-lead h1,
+  .shop-opening-page .forge-pot-page h1,
+  .hosting-page .partners-feature h1,
+  .hosting-page .partners-studio-front .hosting-hero-title {
+    font-size: clamp(1.8rem, 7.5vw, 2.6rem);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  .recipe-reading .recipe-reading-dek {
+    margin-block: 0.45rem 0.55rem;
+    font-size: var(--text-body);
+    line-height: 1.4;
+  }
+  .recipe-reading .recipe-reading-actions { margin-block: 0.65rem 0.35rem; gap: 0.4rem; }
+  .recipe-reading-intro .icon-control { min-height: 44px; }
+  .recipe-reading .recipe-detail-hero { gap: 1rem; }
+
+  .clock-page .clock-hero-inner { padding-block: 0.95rem; gap: 0.8rem; }
+  .clock-page .clock-hero-title { font-size: clamp(1.8rem, 7.5vw, 2.6rem); }
+  .clock-page .clock-hero-lead { display: none; }
+  .clock-mobile-lead { display: block; margin: 0; color: var(--text-on-forest-muted); }
+  .clock-page .clock-blueprint-strip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .clock-page .clock-blueprint-pill { min-height: 44px; padding: 0.3rem 0.45rem; }
+  .clock-page .clock-workbench { margin-top: 1rem; }
+
+  .atlas-opening-heading { margin-bottom: 0.65rem; }
+  .atlas-opening-heading h1 { font-size: clamp(1.65rem, 6.7vw, 2.3rem); }
+  .atlas-volta .atlas-volta-copy { padding: 1rem; gap: 0.6rem; }
+  .atlas-volta .atlas-volta-copy h2 { font-size: clamp(1.55rem, 6.5vw, 2.2rem); }
+  .atlas-volta .atlas-volta-welcome { padding: 0.55rem; gap: 0.35rem; }
+  .atlas-volta .atlas-volta-visual img { max-height: 13rem; object-fit: cover; }
+  .atlas-plate-toolbar .atlas-lens-btn,
+  .atlas-plate-toolbar .atlas-diaspora-btn { min-height: 44px; }
+
+  .pantry-page .pantry-masthead,
+  .pantry-page .pantry-techniques-head,
+  .pantry-page .gear-lead { padding: 0.8rem; gap: 0.65rem; }
+  .pantry-page :is(.pantry-title, .pantry-techniques-head, .gear-lead) h1 {
+    font-size: clamp(1.65rem, 7vw, 2.35rem);
+  }
+
+  .pantry-page .pantry-lookup { gap: 0.45rem; }
+  .pantry-page .pantry-sections { gap: 0.3rem; }
+  .pantry-page .pantry-sections .tab-item { min-height: 44px; padding-inline: 0.55rem; }
+
+  .page-top-offset.shop-opening-page { padding-top: 5.15rem; }
+  .shop-opening-page .shop-edit-tabs { gap: 0.35rem; margin-bottom: 0.65rem; }
+  .shop-opening-page .forge-pot-archive { gap: 0.45rem; }
+  .shop-opening-page .forge-pot-archive > p:not(.forge-pot-kicker) { font-size: var(--text-sm); }
+  .shop-opening-page .shop-edit-tabs a { padding-inline: 0.55rem; min-height: 44px; }
+  .shop-opening-page .shop-edit-hero > div,
+  .kit-edit .kit-edit-hero > div,
+  .shop-opening-page .bundle-edit-lead,
+  .shop-opening-page .pantry-bases-edit-lead { padding: 0.85rem; gap: 0.55rem; }
+
+  .shop-opening-page .shop-edit-hero img,
+  .kit-edit .kit-edit-hero img {
+    max-block-size: 10rem;
+    object-fit: cover;
+  }
+
+  .kit-edit .kit-edit-back { min-height: 44px; }
+  .kit-edit .first-screen-jump,
+  .shop-opening-page .shop-edit-hero .first-screen-jump,
+  .shop-opening-page .bundle-edit-lead .first-screen-jump,
+  .shop-opening-page .pantry-bases-edit-lead .first-screen-jump {
+    background: var(--bg-paper);
+    color: var(--text-primary);
+  }
+
+  .shop-opening-page .forge-pot-page { padding: 0.85rem; gap: 0.65rem; }
+  .shop-opening-page .forge-pot-hero { gap: 0.8rem; }
+  .shop-opening-page .forge-pot-hero .first-screen-jump { margin-top: 0.75rem; }
+  .shop-opening-page .forge-pot-canvas img { max-height: 14rem; object-fit: contain; }
+  .shop-opening-page .forge-pot-return { min-height: 44px; }
+
+  .hosting-page .partners-feature-copy { padding: 1rem; gap: 0.65rem; }
+  .hosting-page .partners-feature-photo img { max-height: 12rem; }
+  .hosting-page .partners-studio-front .hosting-hero-inner { padding-block: 0.9rem; gap: 0.55rem; }
+  .hosting-page .hosting-studio-body { margin-top: 0.75rem; }
+  .hosting-page .hosting-back-link { min-height: 44px; display: inline-flex; align-items: center; }
+
+  .recovery-page .recovery-card { margin-top: 0.8rem; }
+}
