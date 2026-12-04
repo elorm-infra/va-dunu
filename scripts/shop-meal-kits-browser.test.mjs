@@ -62,7 +62,8 @@ test('Shop leads with a truthful Jollof preview and the kit keeps one sized cont
       await lead.press('Enter');
       await page.waitForURL('**/#/kit/KIT-JOLLOF');
       const detail = page.locator('.kit-edit');
-      assert.match(await detail.innerText(), /Est\. 60 min box-to-table/);
+      assert.doesNotMatch(await detail.innerText(), /Est\. 60 min box-to-table/);
+      assert.match(await detail.innerText(), /Black Shito contains fish and crustacean shellfish/);
       assert.doesNotMatch(await detail.innerText(), /saves? \d/i);
       const contents = detail.getByRole('region', { name: 'What’s inside' });
       assert.equal(await detail.getByRole('heading', { name: 'What’s inside', exact: true }).count(), 1);

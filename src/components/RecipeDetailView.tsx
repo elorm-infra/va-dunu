@@ -2,7 +2,8 @@ import { FoodSteam } from './FoodSteam';
 import './VoltaMagazine.css';
 import { GHANA_TABLE_CHEF_NOTES, GHANA_TABLE_NOTE_STEPS } from '../data/ghanaTableIssues';
 import './RecipeReading.css';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { TOMATO_BASE_JUMP, tomatoBaseWay } from '../data/tomatoBaseWays';
 import {
   ArrowLeft,
   Check,
@@ -37,6 +38,7 @@ import { RollingNumber } from './MotionPrimitives';
 import { PrekeseSubstitutions } from './PrekeseSubstitutions';
 
 interface RecipeDetailViewProps {
+  focusStep?: typeof TOMATO_BASE_JUMP;
   recipe: Recipe;
   hub: GlobalHub;
   initialGuests?: number;
@@ -67,6 +69,7 @@ export function RecipeDetailView({
   hub,
   initialGuests,
   initialPrepMode,
+  focusStep,
   resumeCook,
   dishComplete,
   onBack,
@@ -102,6 +105,18 @@ export function RecipeDetailView({
   const rating = draftRating ?? savedCookLog?.rating ?? 5;
   const ingredientsHeading = useRef<HTMLHeadingElement>(null);
   const methodHeading = useRef<HTMLHeadingElement>(null);
+  const tomatoBaseHeading = useRef<HTMLHeadingElement>(null);
+  const baseWay = tomatoBaseWay(recipe.id);
+  useEffect(() => {
+    if (!focusStep) return;
+    setPrepMode('scratch');
+    const frame = requestAnimationFrame(() => {
+      const heading = tomatoBaseHeading.current;
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusStep, recipe.id]);
   const jumpToReading = (heading: HTMLHeadingElement | null) => {
     heading?.focus({ preventScroll: true });
     heading?.scrollIntoView({ block: 'start' });
@@ -624,10 +639,12 @@ export function RecipeDetailView({
               {activeSteps.map((step, idx) => {
                 const featureNote = !isKitMode && Boolean(step.checkpoint) && step.title === GHANA_TABLE_NOTE_STEPS[recipe.id];
                 const chefNote = !isKitMode && GHANA_TABLE_CHEF_NOTES[recipe.id]?.find(note => note.step === step.title);
+                const pantryNote = !isKitMode && baseWay?.step === step.title ? baseWay : undefined;
                 return (
                   <li key={step.title} className={`method-step${featureNote || chefNote ? ' volta-note-step' : ''}`}>
                     <div className="step-header">
-                      <h3 className="step-title">
+                      <h3 className="step-title" ref={pantryNote ? tomatoBaseHeading : undefined}
+                        tabIndex={pantryNote ? -1 : undefined} id={pantryNote ? 'tomato-base-method-step' : undefined}>
                         {idx + 1}. {step.title}
                       </h3>
                       {step.timerMinutes && (
@@ -651,6 +668,13 @@ export function RecipeDetailView({
                     <p className="prose" style={{ margin: 0 }}>
                       {step.instruction}
                     </p>
+                    {pantryNote && (
+                      <aside className="volta-recipe-note ghana-chef-note" aria-label="Pantry note: tomato stew base">
+                        <span>Pantry / One base, three ways</span>
+                        <p>{pantryNote.character}</p>
+                        <a href="#/recipe/VD-003">Make the tomato stew base</a>
+                      </aside>
+                    )}
                     {chefNote && (
                       <aside className="volta-recipe-note ghana-chef-note" aria-label={`Chef’s note: ${chefNote.title}`}>
                         <span>The Ghana Table / Optional scratch technique</span>

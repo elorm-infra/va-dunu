@@ -2,6 +2,7 @@ import { PRODUCT_BY_ID } from '../data/commerce';
 import { FORGE_HARDWARE } from '../data/forge';
 import { CERTIFIED_PARTNERS } from '../data/partners';
 import { RECIPE_BY_ID } from '../data/recipes';
+import { TOMATO_BASE_JUMP, tomatoBaseWay } from '../data/tomatoBaseWays';
 import { DINNER_PRESETS } from './orchestrator';
 
 export const shopTabs = ['kits', 'bundle', 'pantry', 'forge'] as const;
@@ -11,7 +12,7 @@ export type RouteStudioTab = (typeof studioTabs)[number];
 
 export type WebRoute =
   | { section: 'home' | 'atlas' | 'pantry' }
-  | { section: 'recipe'; recipeId: string }
+  | { section: 'recipe'; recipeId: string; focusStep?: typeof TOMATO_BASE_JUMP }
   | { section: 'kit'; kitId: string }
   | { section: 'shop'; tab: RouteShopTab; forgeSku?: string }
   | { section: 'dinner'; presetId?: string }
@@ -47,8 +48,10 @@ export function parseHashRoute(hash: string): WebRoute {
     case 'pantry':
       return parts.length === 1 ? { section: view } : notFound;
     case 'recipe':
-      return parts.length === 2 && Object.hasOwn(RECIPE_BY_ID, id)
-        ? { section: 'recipe', recipeId: id } : notFound;
+      if (!Object.hasOwn(RECIPE_BY_ID, id)) return notFound;
+      if (parts.length === 2) return { section: 'recipe', recipeId: id };
+      return selection === TOMATO_BASE_JUMP && tomatoBaseWay(id)
+        ? { section: 'recipe', recipeId: id, focusStep: TOMATO_BASE_JUMP } : notFound;
     case 'kit':
       return parts.length === 2 && Object.hasOwn(PRODUCT_BY_ID, id) && PRODUCT_BY_ID[id].category === 'Meal Kits'
         ? { section: 'kit', kitId: id } : notFound;

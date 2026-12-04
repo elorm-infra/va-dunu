@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { PANTRY_INGREDIENTS } from '../data/pantryAndTechniques';
 import { PantryEquipment } from './PantryEquipment';
+import { TomatoBaseWays } from './TomatoBaseWays';
 import { PantryTechniques } from './PantryTechniques';
 import { RECIPE_BY_ID } from '../data/recipes';
 import type { PantryIngredient } from '../types/cookbook';
@@ -113,6 +114,7 @@ export function PantryView({ onOpenForgeShop }: PantryViewProps) {
 
         {section === 'encyclopedia' && (
           <>
+            {!query.trim() && category === 'All' && <TomatoBaseWays />}
             <div className="pantry-results-bar">
               <p role="status">
                 {filteredIngredients.length} {filteredIngredients.length === 1 ? 'ingredient' : 'ingredients'}

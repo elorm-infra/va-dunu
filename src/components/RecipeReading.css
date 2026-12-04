@@ -54,3 +54,5 @@
   .recipe-reading .spec-value { overflow-wrap: anywhere; }
   .recipe-reading .ingredient-main, .recipe-reading :is(.recipe-recommended-row,.recipe-recommended-actions) { flex-wrap: wrap; gap: var(--space-xs) var(--space-sm); }
 }
+
+#tomato-base-method-step { scroll-margin-top: 7rem; }

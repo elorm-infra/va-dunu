@@ -10,6 +10,7 @@ test('known routes select exactly the requested catalog destination', () => {
   const examples = [
     ['', { section: 'home' }],
     ['#/recipe/%56D-009', { section: 'recipe', recipeId: 'VD-009' }],
+    ['#/recipe/VD-010/tomato-base', { section: 'recipe', recipeId: 'VD-010', focusStep: 'tomato-base' }],
     ['#/kit/KIT-JOLLOF', { section: 'kit', kitId: 'KIT-JOLLOF' }],
     ['#/shop/FORGE-02', { section: 'shop', tab: 'forge', forgeSku: 'FORGE-02' }],
     ['#/dinner/friday-jollof-fire', { section: 'dinner', presetId: 'friday-jollof-fire' }],
@@ -23,6 +24,7 @@ test('unavailable, ambiguous, and path-escape-shaped links always use recovery',
   const bad = [
     '#/recipe/toString', '#/recipe/KIT-JOLLOF', '#/kit/VD-009',
     '#/recipe/%', '#/recipe/VD-009%2Fextra', '#/recipe/VD-009/extra',
+    '#/recipe/VD-003/tomato-base', '#/recipe/VD-039/tomato-base',
     '#/recipe/VD-009/', '#/shop/FORGE-404', '#/dinner/missing',
     '#/partners/studio/other', '#/partners/chef/unknown', '#/atlas/other',
   ];
