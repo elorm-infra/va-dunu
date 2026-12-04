@@ -21,12 +21,13 @@ export interface HostingRequest {
   guests: number;
   eventDate: string;
   service: 'dropoff' | 'livefire';
+  menuId?: string;
   status: HostingRequestStatus;
   version: number;
   quotes: readonly HostingQuote[];
   acceptedQuoteRevision?: number;
 }
-export type HostingRequestInput = Pick<HostingRequest, 'id' | 'hostId' | 'cookId' | 'city' | 'guests' | 'eventDate' | 'service'>;
+export type HostingRequestInput = Pick<HostingRequest, 'id' | 'hostId' | 'cookId' | 'city' | 'guests' | 'eventDate' | 'service' | 'menuId'>;
 export type HostingAction =
   | { type: 'submit' }
   | { type: 'quote'; quote: Omit<HostingQuote, 'revision' | 'totalCents'> }
@@ -50,14 +51,20 @@ function validDate(date: string): boolean {
   const parsed = new Date(date + 'T00:00:00Z');
   return Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === date;
 }
+// Request-side allowlist kept aligned with the published playbook IDs and held SQL check.
+export const HOSTING_REQUEST_MENU_IDS = ['HP-01','HP-02','HP-03','HP-04','HP-05','HP-06'] as const;
+export function isHostingMenuId(value: unknown): value is string {
+  return typeof value === 'string' && HOSTING_REQUEST_MENU_IDS.some(id => id === value);
+}
 export function createHostingRequest(input: HostingRequestInput, actor: HostingActor): HostingRequest {
   ensure(actor.role === 'host' && actor.id === input.hostId, 'FORBIDDEN', 'Only the owning host may create a request.');
   ensure([input.id, input.hostId, input.cookId, input.city].every(x => typeof x === 'string' && x.trim().length > 0), 'INVALID', 'Missing request details.');
   ensure(Number.isInteger(input.guests) && input.guests >= 1 && input.guests <= 500, 'INVALID', 'Invalid guest count.');
   ensure(validDate(input.eventDate), 'INVALID', 'Invalid event date.');
   ensure(input.service === 'dropoff' || input.service === 'livefire', 'INVALID', 'Unsupported service.');
-  const { id, hostId, cookId, city, guests, eventDate, service } = input;
-  return { id, hostId, cookId, city: city.trim(), guests, eventDate, service, status: 'draft', version: 0, quotes: [] };
+  ensure(input.menuId === undefined || isHostingMenuId(input.menuId), 'INVALID', 'Choose a known menu.');
+  const { id, hostId, cookId, city, guests, eventDate, service, menuId } = input;
+  return { id, hostId, cookId, city: city.trim(), guests, eventDate, service, ...(menuId ? { menuId } : {}), status: 'draft', version: 0, quotes: [] };
 }
 export function transitionHostingRequest(
   request: HostingRequest,

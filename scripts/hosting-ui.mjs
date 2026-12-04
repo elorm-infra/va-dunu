@@ -11,10 +11,11 @@ const port=4178,origin='http://127.0.0.1:'+port;
 let handler,amendment,booking,followup;
 const amendmentsEnabled=process.env.VA_DUNU_PROFILE_AMENDMENT_QUALIFICATION==='true';
 const bookingsEnabled=process.env.VA_DUNU_BOOKING_QUALIFICATION==='true';
+const planningEnabled=process.env.VA_DUNU_PLANNING_MENU_QUALIFICATION==='true';
 // Do not share a dependency optimization cache between isolated checkouts or
 // between the default-off and explicitly enabled browser test processes.
 const cacheDir=mkdtempSync(join(tmpdir(),'va-dunu-hosting-vite-'));
-const vite=await createServer({configFile:false,cacheDir,define:{__VA_DUNU_LOCAL_AMENDMENT__:JSON.stringify(amendmentsEnabled),__VA_DUNU_LOCAL_BOOKING__:JSON.stringify(bookingsEnabled)},plugins:[react(),{
+const vite=await createServer({configFile:false,cacheDir,define:{__VA_DUNU_LOCAL_AMENDMENT__:JSON.stringify(amendmentsEnabled),__VA_DUNU_LOCAL_BOOKING__:JSON.stringify(bookingsEnabled),__VA_DUNU_LOCAL_PLANNING__:JSON.stringify(planningEnabled)},plugins:[react(),{
   name:'local-hosting-qualification',
   configureServer(server){
     // Register before Vite's HTML/404 middleware.
@@ -50,7 +51,7 @@ db.prepare('INSERT INTO hosting_profiles VALUES (?,?,?)').run('qualification-bus
 db.exec("INSERT INTO hosting_businesses VALUES ('qualification-dropoff','Washington DC',30,0,1),('qualification-hidden','Washington DC',100,1,1),('qualification-unverified','Washington DC',100,1,0); INSERT INTO hosting_profiles VALUES ('qualification-dropoff','Sample — Coast & Spice',1),('qualification-hidden','Hidden example',0),('qualification-unverified','Unverified example',1)");
 db.prepare('INSERT INTO hosting_memberships VALUES (?,?,?)').run('qualification-business','qualification-cook',1);
 const identities={'fixture-host':'qualification-host','fixture-cook':'qualification-cook','fixture-applicant':'qualification-applicant'};
-const service=createHostingService(db,{verifyIdentity:async token=>Object.hasOwn(identities,token)?{subject:identities[token]}:null,priceQuote:({subtotalCents})=>({feesCents:Math.round(subtotalCents*0.1),taxCents:Math.round(subtotalCents*0.06)})});
+const service=createHostingService(db,{allowPlanningMenu:planningEnabled,verifyIdentity:async token=>Object.hasOwn(identities,token)?{subject:identities[token]}:null,priceQuote:({subtotalCents})=>({feesCents:Math.round(subtotalCents*0.1),taxCents:Math.round(subtotalCents*0.06)})});
 handler=createHostingRequestHandler(service,{enabled:true});
 if(amendmentsEnabled){
   const {createAmendmentFixture}=await vite.ssrLoadModule('/qualification/hosting/profile-amendment-fixture.ts');

@@ -1,25 +1,30 @@
+import { HOSTING_PLAYBOOKS } from '../../../packages/core/src/data/playbooks';
+import type { HostingBrief } from '../../../packages/core/src/hosting/preview';
 import type { HostingBusinessCard,HostingPage,HostingRequestSummary } from '../../../packages/core/src/hosting/directory';
 import { useRef,useState,type ReactNode } from 'react';
-import type { HostingRequest } from '../../../packages/core/src/hosting/request';
+import { isHostingMenuId, type HostingRequest } from '../../../packages/core/src/hosting/request';
 import { HostingClientError } from '../../../packages/core/src/hosting/client';
 import type { HostingClient,HostingClientAction } from '../../../packages/core/src/hosting/client';
 
-type Props={role:'host'|'cook';client:HostingClient;renderQualificationService?:(request:HostingRequest)=>ReactNode};
+type Props={role:'host'|'cook';client:HostingClient;initialBrief?:HostingBrief;renderQualificationService?:(request:HostingRequest)=>ReactNode};
 const dollars=(cents:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
 const panel={border:'1px solid #d2ddd4',borderRadius:16,padding:20,display:'grid',gap:12};
 const control={font:'inherit',padding:'10px 12px',border:'1px solid #b7c6ba',borderRadius:8,width:'100%',boxSizing:'border-box' as const};
 const button={...control,background:'#153b29',color:'#fff',cursor:'pointer',fontWeight:600};
 const field={display:'grid',gap:5,fontWeight:600};
 
-export function HostingRequestWorkspace({role,client,renderQualificationService}:Props){
+export function HostingRequestWorkspace({role,client,initialBrief,renderQualificationService}:Props){
   const [directory,setDirectory]=useState<HostingPage<HostingBusinessCard>|null>(null);
   const [inbox,setInbox]=useState<HostingPage<HostingRequestSummary>|null>(null);
   const [selected,setSelected]=useState<HostingBusinessCard|null>(null);
   const [request,setRequest]=useState<HostingRequest|null>(null);
-  const [city,setCity]=useState('Washington DC');
-  const [guests,setGuests]=useState(24);
-  const [date,setDate]=useState('');
-  const [service,setService]=useState<'dropoff'|'livefire'>('dropoff');
+  const carried = role === 'host' && initialBrief?.service !== 'cook' ? initialBrief : undefined;
+  const [city,setCity]=useState(carried?.city ?? 'Washington DC');
+  const [guests,setGuests]=useState(carried?.guests ?? 24);
+  const [date,setDate]=useState(carried?.date ?? '');
+  const [service,setService]=useState<'dropoff'|'livefire'>(carried?.service === 'livefire' ? 'livefire' : 'dropoff');
+  const [menuId,setMenuId]=useState(carried?.menuId ?? '');
+  const menuTitle=(id:string|undefined)=>HOSTING_PLAYBOOKS.find(menu=>menu.id===id)?.title;
   const [price,setPrice]=useState('450.00');
   const [inclusions,setInclusions]=useState('');
   const [terms,setTerms]=useState('');
@@ -55,7 +60,7 @@ export function HostingRequestWorkspace({role,client,renderQualificationService}
   }
   function create(){
     if(!editable||!selected)return;
-    const key=crypto.randomUUID(),input={cookId:selected.id,city,guests,eventDate:date,service};
+    const key=crypto.randomUUID(),input={cookId:selected.id,city,guests,eventDate:date,service,...(carried && menuId ? {menuId} : {})};
     void run(()=>client.create(input,key),true);
   }
   function resetDirectory(){setDirectory(null);setSelected(null);}
@@ -88,10 +93,16 @@ export function HostingRequestWorkspace({role,client,renderQualificationService}
     <header><p style={{color:'#53745d',margin:0,fontSize:13,fontWeight:700,letterSpacing:1}}>{role==='host'?'HOSTING':'CHEF STUDIO'}</p><h1 style={{fontSize:30,margin:'6px 0'}}>{role==='host'?'Your gathering':'Your enquiries'}</h1><p>Plan and agree a quote. No payment or booking is made here.</p></header>
     {role==='host'&&!request&&<form style={panel} onSubmit={e=>{e.preventDefault();create();}}>
       <h2 style={{margin:0,fontSize:20}}>Create a request</h2>
+      {carried && <p role="status">Your gathering plan is ready to review. Creating a draft does not send it to a cook.</p>}
       <label style={field}>City<input required style={control} value={city} disabled={busy||retryable} onChange={e=>{setCity(e.target.value);resetDirectory();}}/></label>
       <label style={field}>Guests<input required type="number" min={1} max={500} style={control} value={guests} disabled={busy||retryable} onChange={e=>{setGuests(Number(e.target.value));resetDirectory();}}/></label>
       <label style={field}>Event date<input required type="date" style={control} value={date} onChange={e=>setDate(e.target.value)}/></label>
       <label style={field}>Service<select style={control} value={service} disabled={busy||retryable} onChange={e=>{setService(e.target.value as 'dropoff'|'livefire');resetDirectory();}}><option value="dropoff">Chef-prepared delivery</option><option value="livefire">Cook at my event</option></select></label>
+      {carried && <label style={field}>Menu preference<select aria-label="Menu preference" style={control} value={menuId} disabled={busy||retryable} onChange={e=>setMenuId(e.target.value)}>
+        <option value="">Discuss the menu with the cook</option>
+        {HOSTING_PLAYBOOKS.filter(menu=>isHostingMenuId(menu.id)).map(menu=><option key={menu.id} value={menu.id}>{menu.title}</option>)}
+      </select></label>}
+      {carried?.plantForward && <p>Tell the cook about plant-forward needs in a separate conversation. This pilot carries only the menu preference, not dietary details.</p>}
       <button type="button" style={button} disabled={busy||retryable} onClick={()=>void browse('directory')}>Find eligible cooks</button>
       {directory&&<div style={panel}><h3 style={{margin:0}}>Available profiles</h3><p>Matching service and capacity, not a guarantee of availability on your date.</p>
         {!directory.items.length&&<p>No matching profiles yet.</p>}
@@ -115,6 +126,7 @@ export function HostingRequestWorkspace({role,client,renderQualificationService}
     {request&&<article style={panel}>
       <h2 style={{margin:0,fontSize:22}}>{request.city} · {request.guests} guests</h2>
       <p>{request.eventDate} · {request.service==='dropoff'?'Chef-prepared delivery':'Cook at event'}</p>
+      {menuTitle(request.menuId) && <p>Requested menu: {menuTitle(request.menuId)}. The cook confirms scope in the quote.</p>}
       <strong>Status: {request.status==='accepted'?'Quote accepted — not booked or paid':request.status}</strong>
       {role==='host'&&request.status==='draft'&&<button style={button} disabled={!editable} onClick={()=>act({type:'submit'})}>Send request to cook</button>}
       {quote&&<div style={panel}>
