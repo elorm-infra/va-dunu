@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { GATHERING_PLAN_KEY, readGatheringPlan } from './hosting/localGatheringPlan';
 import { HostingPilot, getHostingPilotConfig } from './hosting/HostingPilot';
 import { GLOBAL_HUBS } from '../data/commerce';
@@ -34,7 +34,6 @@ interface PartnersViewProps {
   initialStudioTab?: PartnerStudioTab;
   initialChefId?: string;
   orderRefreshNonce?: number;
-  onSelectRecipe: (id: string) => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onAddItemsToMarket: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
 }
@@ -69,7 +68,6 @@ export function PartnersView({
   initialAudienceMode = 'host',
   initialStudioTab,
   initialChefId,
-  onSelectRecipe,
 }: PartnersViewProps) {
   const pilotConfig = useMemo(() => getHostingPilotConfig(), []);
   const [pilotRole, setPilotRole] = useState<'host' | 'cook' | 'applicant' | null>(null);
@@ -78,29 +76,57 @@ export function PartnersView({
   const planHub = GLOBAL_HUBS.find(item => item.id === planHubId) ?? hub;
   const [city, setCity] = useState(savedPlan?.city ?? '');
   const [guests, setGuests] = useState(savedPlan?.guests ?? 12);
+  const [guestField, setGuestField] = useState(String(savedPlan?.guests ?? 12));
   const [date, setDate] = useState(savedPlan?.date ?? '');
   const [menuId, setMenuId] = useState(savedPlan?.menuId ?? HOSTING_PLAYBOOKS[0].id);
   const [service, setService] = useState<HostingService>(savedPlan?.service ?? 'dropoff');
   const [plantForward, setPlantForward] = useState(savedPlan?.plantForward ?? false);
   const [showPlan, setShowPlan] = useState(false);
+  const [manualCopyRequest, setManualCopyRequest] = useState(0);
   const planHeading = useRef<HTMLHeadingElement>(null);
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
   const planTextArea = useRef<HTMLTextAreaElement>(null);
   const savePlanButton = useRef<HTMLButtonElement>(null);
   const [planNotice, setPlanNotice] = useState('');
+  useEffect(() => {
+    if (!manualCopyRequest) return;
+    planTextArea.current?.focus();
+    planTextArea.current?.select();
+  }, [manualCopyRequest]);
 
   const brief: HostingBrief = { hubId: planHub.id, city, guests, date, menuId, service, plantForward };
   const planText = hostingBriefSummary(brief);
+  const isSavedVersion = !!savedPlan && (Object.keys(brief) as (keyof HostingBrief)[])
+    .every(key => brief[key] === savedPlan[key]);
+  function jumpToHeading(heading: HTMLHeadingElement | null) {
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: 'start' });
+  }
+  function restoreSavedPlan() {
+    if (!savedPlan) return;
+    setPlanHubId(savedPlan.hubId);
+    setCity(savedPlan.city);
+    setGuests(savedPlan.guests);
+    setGuestField(String(savedPlan.guests));
+    setDate(savedPlan.date);
+    setMenuId(savedPlan.menuId);
+    setService(savedPlan.service);
+    setPlantForward(savedPlan.plantForward);
+    setPlanNotice('Saved version restored.');
+    jumpToHeading(reviewHeading.current);
+  }
   async function copyPlan() {
     try {
       await navigator.clipboard.writeText(planText);
       setPlanNotice('Gathering plan copied.');
     } catch {
-      planTextArea.current?.focus();
-      planTextArea.current?.select();
+      setShowPlan(true);
+      setManualCopyRequest(n => n + 1);
       setPlanNotice('Automatic copy isn’t available. Copy the selected plan manually.');
     }
   }
   function savePlan() {
+    if (isSavedVersion) return;
     try {
       window.localStorage.setItem(GATHERING_PLAN_KEY, JSON.stringify(brief));
       setSavedPlan(brief);
@@ -213,10 +239,7 @@ export function PartnersView({
             </p>
             <p className="partners-preview-note">Planning preview · Bookings aren’t open.</p>
             <div className="partners-feature-actions">
-              <button type="button" className="btn-primary" onClick={() => {
-                planHeading.current?.focus({ preventScroll: true });
-                planHeading.current?.scrollIntoView({ block: 'start' });
-              }}>Plan a gathering <span aria-hidden="true">↓</span></button>
+              <button type="button" className="btn-primary" onClick={() => jumpToHeading(planHeading.current)}>Plan a gathering <span aria-hidden="true">↓</span></button>
               {pilotConfig && <button type="button" className="hosting-hero-secondary-btn btn-secondary" onClick={() => setPilotRole('host')}>Invited host sign in</button>}
             </div>
           </div>
@@ -291,10 +314,14 @@ export function PartnersView({
                   type="number"
                   min={1}
                   max={500}
-                  value={guests}
-                  onChange={(e) =>
-                    setGuests(Math.max(1, Math.min(500, Math.trunc(Number(e.target.value) || 1))))
-                  }
+                  value={guestField}
+                  inputMode="numeric"
+                  onChange={(e) => {
+                    setGuestField(e.target.value);
+                    const value = e.target.valueAsNumber;
+                    if (Number.isInteger(value) && value >= 1 && value <= 500) setGuests(value);
+                  }}
+                  onBlur={() => setGuestField(String(guests))}
                 />
               </label>
 
@@ -354,7 +381,7 @@ export function PartnersView({
                   Set your table
                 </h2>
                 <p className="hosting-section-sub">
-                  Choose an example menu and open the recipes you want to cook.
+                  Choose an example menu. Recipes open in a new tab so you don’t lose your plan.
                 </p>
               </div>
             </div>
@@ -399,14 +426,10 @@ export function PartnersView({
                   {menu.dishes.map((d, i) => (
                     <li key={i}>
                       {d.recipeId ? (
-                        <button
-                          type="button"
-                          className="hosting-dish-link"
-                          onClick={() => onSelectRecipe(d.recipeId!)}
-                        >
+                        <a className="hosting-dish-link" href={`#/recipe/${d.recipeId}`} target="_blank" rel="noopener">
                           <span>{d.name}</span>
-                          <span aria-hidden="true">→</span>
-                        </button>
+                          <span aria-hidden="true">↗</span>
+                        </a>
                       ) : (
                         <span className="hosting-dish-plain">{d.name}</span>
                       )}
@@ -417,13 +440,59 @@ export function PartnersView({
             )}
           </section>
 
+        </div>
+
+        <aside className="hosting-workbench-rail" aria-labelledby="hosting-review">
+          <section className="hosting-brief-card">
+            <header className="hosting-plan-cover">
+              <p className="hosting-rail-kicker">03 · At the table</p>
+              <h2 ref={reviewHeading} tabIndex={-1} id="hosting-review">Your gathering plan</h2>
+              <p>{menu?.title ?? 'Choose a menu'} <span aria-hidden="true">·</span> <span className="hosting-tabular">{guests} guests</span></p>
+            </header>
+
+            <div className="hosting-plan-paper">
+              <p className="hosting-rail-copy">
+                This is a plan, not a booking. Saving keeps it in this browser. Nothing is sent to a cook.
+              </p>
+              <dl className="hosting-brief-summary">
+                <div><dt>Where</dt><dd>{city ? `${city}, ${planHub.name}` : `${planHub.name} · City to be decided`}</dd></div>
+                <div><dt>When</dt><dd>{date || 'Date to be decided'}</dd></div>
+                <div><dt>Format</dt><dd>{activeService.label}</dd></div>
+              </dl>
+              {plantForward && <p className="hosting-plan-diet">Plant-forward preference noted. It doesn’t change the example menu. Check ingredients for allergies.</p>}
+              {savedPlan && (
+                <p className="hosting-plan-saved">{isSavedVersion ? 'Saved on this device' : 'Unsaved edits · Your saved version is unchanged'}</p>
+              )}
+
+              <div className="hosting-plan-actions">
+                <button type="button" className="btn-primary" ref={savePlanButton} aria-disabled={isSavedVersion} onClick={savePlan}>
+                  {isSavedVersion ? 'Plan saved' : savedPlan ? 'Save changes' : 'Save on this device'}
+                </button>
+                <button type="button" className="btn-secondary" onClick={() => void copyPlan()}>Copy plan</button>
+              </div>
+              <div className="hosting-plan-tools">
+                <button type="button" aria-expanded={showPlan} aria-controls="hosting-plan-text" onClick={() => setShowPlan(v => !v)}>
+                  {showPlan ? 'Hide plan text' : 'View plan text'}
+                </button>
+                {savedPlan && !isSavedVersion && <button type="button" onClick={restoreSavedPlan}>Restore saved version</button>}
+                {savedPlan && <button type="button" onClick={removeSavedPlan}>Remove saved plan</button>}
+              </div>
+              <div id="hosting-plan-text" hidden={!showPlan}>
+                <textarea aria-label="Gathering plan" readOnly rows={8}
+                  className="input-control hosting-brief-textarea" value={planText} ref={planTextArea} />
+              </div>
+              <p className="hosting-plan-notice" role="status">{planNotice}</p>
+            </div>
+          </section>
+        </aside>
+
           {/* 3. Illustrative Cooks */}
           {service !== 'cook' && (
-            <>
+            <div className="hosting-workbench-examples">
               <hr className="hosting-divider" />
               <section className="hosting-section" aria-labelledby="hosting-cooks">
                 <div className="hosting-section-head">
-                  <span className="hosting-step-num" aria-hidden="true">03</span>
+                  <span className="hosting-step-num" aria-hidden="true">04</span>
                   <div>
                     <h2 id="hosting-cooks" className="hosting-section-title">
                       Explore what a cook could offer
@@ -462,75 +531,8 @@ export function PartnersView({
                   </div>
                 )}
               </section>
-            </>
-          )}
-        </div>
-
-        {/* Sticky Gathering Brief & Chef Studio Rail */}
-        <aside className="hosting-workbench-rail" aria-label="Gathering brief">
-          <section className="hosting-brief-card">
-            <p className="hosting-rail-kicker">Gathering brief</p>
-            <h2 className="hosting-rail-title">Your gathering plan</h2>
-            <p className="hosting-rail-copy">
-              Copy your plan to share it or save a copy on this device. Nothing is sent to a cook.
-            </p>
-
-            <dl className="hosting-brief-summary">
-              <div>
-                <dt>Location</dt>
-                <dd>{city ? `${city}, ${planHub.name}` : planHub.name}</dd>
-              </div>
-              <div>
-                <dt>Table size</dt>
-                <dd className="hosting-tabular">{guests} guests</dd>
-              </div>
-              <div>
-                <dt>Format</dt>
-                <dd>{activeService.label}</dd>
-              </div>
-              <div>
-                <dt>Menu</dt>
-                <dd>{menu?.title ?? 'Custom menu'}</dd>
-              </div>
-              {date && (
-                <div>
-                  <dt>Target date</dt>
-                  <dd className="hosting-tabular">{date}</dd>
-                </div>
-              )}
-            </dl>
-
-            <button
-              className="btn-primary hosting-full-btn"
-              type="button"
-              aria-expanded={showPlan}
-              aria-controls="hosting-plan-text"
-              onClick={() => setShowPlan((v) => !v)}
-            >
-              {showPlan ? 'Hide plan' : 'View my plan'}
-            </button>
-
-            <div id="hosting-plan-text" hidden={!showPlan}>
-              <textarea
-                aria-label="Gathering plan"
-                readOnly
-                rows={11}
-                className="input-control hosting-brief-textarea"
-                value={planText}
-                ref={planTextArea}
-              />
-              <div className="hosting-plan-actions">
-                <button type="button" className="btn-secondary" onClick={() => void copyPlan()}>Copy plan</button>
-                <button type="button" className="btn-secondary" ref={savePlanButton} onClick={savePlan}>
-                  {savedPlan ? 'Update saved plan' : 'Save on this device'}
-                </button>
-                {savedPlan && <button type="button" className="btn-secondary" onClick={removeSavedPlan}>Remove saved plan</button>}
-              </div>
-              <p className="hosting-plan-notice" role="status">{planNotice || (savedPlan ? 'A saved copy is on this device.' : '')}</p>
             </div>
-          </section>
-
-        </aside>
+          )}
       </div>
     </main>
   );
