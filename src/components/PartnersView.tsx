@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { CookoutDayCard } from './hosting/CookoutDayCard';
 import { GATHERING_PLAN_KEY, readGatheringPlan } from './hosting/localGatheringPlan';
 import { HostingPilot, getHostingPilotConfig } from './hosting/HostingPilot';
 import { GLOBAL_HUBS } from '../data/commerce';
@@ -482,6 +483,7 @@ export function PartnersView({
                   className="input-control hosting-brief-textarea" value={planText} ref={planTextArea} />
               </div>
               <p className="hosting-plan-notice" role="status">{planNotice}</p>
+              {service === 'cook' && menuId === 'HP-01' && <CookoutDayCard key={date} />}
             </div>
           </section>
         </aside>
