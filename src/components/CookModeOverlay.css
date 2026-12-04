@@ -184,3 +184,45 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
     animation: none;
   }
 }
+
+/* Keep the finish cue above navigation, even when the timer ring is scrolled away. */
+.cook-step-first .cook-step-timer-state {
+  color: var(--text-on-forest);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.cook-step-first .cook-step-timer-progress {
+  color: var(--accent-on-forest);
+  transition: stroke-dashoffset 280ms linear;
+}
+.cook-step-first .cook-ring-card[data-step-timer-state="done"] .cook-step-timer-state {
+  color: var(--accent-on-forest);
+}
+.cook-step-first .cook-timer-ring-wrap.is-complete,
+.cook-step-first .cook-timer-ring-wrap.is-urgent {
+  animation: none;
+}
+.cook-step-first .cook-timer-finish {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  width: min(100%, 49rem);
+  margin: 0 auto .55rem;
+  padding: .5rem .65rem;
+  border: 1px solid var(--accent-on-forest);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-forest-elevated);
+  color: var(--text-on-forest);
+  font-size: var(--text-sm);
+}
+.cook-step-first .cook-timer-finish svg { flex: none; color: var(--accent-on-forest); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .cook-step-first .cook-timer-finish {
+    animation: cookTimerFinishArrival 320ms ease-out both;
+  }
+  @keyframes cookTimerFinishArrival {
+    from { opacity: .8; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}

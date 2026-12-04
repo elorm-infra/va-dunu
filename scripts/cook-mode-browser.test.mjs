@@ -208,7 +208,18 @@ test('cook step, checklist and one wall-clock timer recover after background and
     await resume.click();
     assert.equal(await countdown.textContent(), paused);
     await dialog.getByRole('button', { name: 'Resume timer' }).click();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const finishCue = dialog.getByRole('status').filter({ hasText: 'Check the food before moving on.' });
+    assert.equal(await finishCue.count(), 0);
     await shiftClock(24 * 60 * 60 * 1000);
+    await finishCue.waitFor();
+    const completion = finishCue.locator('.cook-timer-finish');
+    assert.equal(await completion.evaluate(el => getComputedStyle(el).animationName), 'cookTimerFinishArrival');
+    const finishBox = await completion.boundingBox();
+    assert(finishBox.y >= 0 && finishBox.y + finishBox.height <= 844);
+    assert.equal(await dialog.getByRole('timer').getAttribute('aria-live'), 'off');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    assert.equal(await completion.evaluate(el => getComputedStyle(el).animationName), 'none');
     await page.reload();
     await resume.click();
     assert.equal(seconds(await countdown.textContent()), 0);
