@@ -108,7 +108,7 @@ export function KitDetailView({
           <div>
             <p className="shop-edit-eyebrow">Meal kit preview · Not available to buy</p>
             <h1>{product.name}</h1>
-            <p>{tier.feedsLabel} · {product.prepTimeLabel}</p>
+            <p>{tier.feedsLabel} · Est. {product.prepTimeLabel}</p>
             <p>{product.id === 'KIT-JOLLOF'
               ? 'A proposed kit for separate-grain Ghanaian jollof, built around a slow-reduced tomato base.'
               : product.tagline}</p>

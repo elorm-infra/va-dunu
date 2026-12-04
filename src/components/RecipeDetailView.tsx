@@ -306,14 +306,9 @@ export function RecipeDetailView({
         {/* Live Specs Line */}
         <section className="recipe-specs-grid" aria-label="Dish timing and table details">
           <div>
-            <div className="spec-label">Cook time ({isKitMode ? 'Meal Kit' : 'Scratch'})</div>
+            <div className="spec-label">Estimated time ({isKitMode ? 'Meal Kit' : 'Scratch'})</div>
             <div className="spec-value">
               {formatMinutesReadable(displayTime)}
-              {isKitMode && recipe.kitMode && (
-                <span className="text-fresh" style={{ fontSize: 'var(--text-sm)', marginLeft: '0.45rem' }}>
-                  (saves {formatMinutesReadable(recipe.kitMode.timeSavedMinutes)})
-                </span>
-              )}
             </div>
           </div>
           <div>

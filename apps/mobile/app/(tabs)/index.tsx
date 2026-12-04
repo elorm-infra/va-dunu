@@ -417,7 +417,7 @@ export default function CookTabScreen() {
                 >
                   {recipe.part} ·{' '}
                   {recipe.kitMode
-                    ? `${recipe.kitMode.expressMinutes} min box kit / ${formatMinutesReadable(recipe.totalMinutes)} scratch`
+                    ? `Est. ${recipe.kitMode.expressMinutes} min kit / ${formatMinutesReadable(recipe.totalMinutes)} scratch`
                     : formatMinutesReadable(recipe.totalMinutes)}
                 </VaText>
               </View>
