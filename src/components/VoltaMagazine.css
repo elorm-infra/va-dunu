@@ -246,7 +246,15 @@
   opacity: .55;
 }
 @media (max-width: 720px) {
+  .section.volta-issue { padding-block-start: var(--space-md); }
   .volta-issue-masthead { gap: var(--space-xs); }
+  .ghana-issue-browse { margin-block: 0 var(--space-lg); }
+  .ghana-issue-browse-label {
+    margin-block: 0 var(--space-xs);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: 750;
+  }
   .ghana-issue-shelf button {
     justify-items: center;
     gap: .1rem;
