@@ -154,12 +154,10 @@
   }
 
   .hero-os .hero-os-backdrop {
+    --food-crop-x: 50%;
+    --food-crop-y: 45%;
     inset-block-end: auto;
     height: clamp(20rem, 56vw, 26rem);
-  }
-
-  .hero-os .hero-os-backdrop img {
-    object-position: center 45%;
   }
 
   .hero-os .hero-os-scrim {

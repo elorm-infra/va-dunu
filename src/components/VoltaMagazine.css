@@ -79,6 +79,8 @@
   min-inline-size: 0;
 }
 .volta-issue-image {
+  --food-crop-x: 52%;
+  --food-crop-y: 60%;
   position: relative;
   overflow: hidden;
   background: var(--bg-forest);
@@ -93,7 +95,7 @@
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
-  object-position: 52% 60%;
+  object-position: var(--food-crop-x) var(--food-crop-y);
 }
 .volta-issue-image::after {
   content: '';
@@ -101,7 +103,7 @@
   inset: 0;
   background: linear-gradient(180deg, var(--scrim-dark) 0%, transparent 55%);
 }
-.volta-issue-image > span {
+.volta-issue-image > .volta-cover-word {
   position: absolute;
   z-index: 1;
   inset-block-start: .04em;
@@ -227,10 +229,10 @@
 .ghana-issue-shelf span { font-size: var(--text-sm); color: var(--text-muted); }
 
 .volta-issue-cover[data-issue='02'] .volta-issue-image img { object-position: 50% 64%; }
-.volta-issue-cover[data-issue='03'] .volta-issue-image > span { font-size: 23cqi; }
-.volta-issue-cover[data-issue='04'] .volta-issue-image > span { font-size: 27cqi; }
+.volta-issue-cover[data-issue='03'] .volta-issue-image > .volta-cover-word { font-size: 23cqi; }
+.volta-issue-cover[data-issue='04'] .volta-issue-image > .volta-cover-word { font-size: 27cqi; }
 .volta-issue-cover[data-issue='05'] .volta-issue-image { background: var(--bg-forest); }
-.volta-issue-cover[data-issue='05'] .volta-issue-image > span {
+.volta-issue-cover[data-issue='05'] .volta-issue-image > .volta-cover-word {
   inset-block-start: auto;
   inset-block-end: .04em;
   font-size: 25cqi;
@@ -261,7 +263,7 @@
   .volta-issue-figure { order: -1; }
   .volta-issue-image { aspect-ratio: 2 / 1; }
   .volta-issue-copy h2 { font-size: clamp(1.8rem, 7vw, 2.6rem); }
-  .volta-issue-image > span { font-size: 29cqi; }
+  .volta-issue-image > .volta-cover-word { font-size: 29cqi; }
 }
 
 /* The artwork turns; the new headline, recipe link and page layout are already usable. */

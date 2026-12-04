@@ -65,6 +65,7 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       await reading.getByRole('complementary', { name: 'Cook’s margin note' }).waitFor();
       await page.goto(origin + '/#/recipe/VD-009');
       await reading.getByRole('heading', { name: 'Party Jollof', exact: true }).first().waitFor();
+      assert.equal(await reading.locator('.food-steam[data-scene="jollof"]').count(), 1);
       const roastNote = reading.getByRole('complementary', { name: 'Chef’s note: Roast before you blend' });
       const toastNote = reading.getByRole('complementary', { name: 'Chef’s note: Toast the rice before the stock' });
       await roastNote.waitFor();
@@ -79,6 +80,8 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       assert.equal(await reading.getByRole('complementary', { name: /^Chef’s note:/ }).count(), 0);
       await reading.getByRole('button', { name: 'From scratch', exact: true }).click();
       await toastNote.waitFor();
+      await page.goto(origin + '/#/recipe/VD-029');
+      await reading.locator('.food-steam[data-scene="kelewele"]').waitFor({ state: 'attached' });
       assert.deepEqual(networkEffects, []);
       await page.close();
     }

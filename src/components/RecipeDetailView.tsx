@@ -1,3 +1,4 @@
+import { FoodSteam } from './FoodSteam';
 import './VoltaMagazine.css';
 import { GHANA_TABLE_CHEF_NOTES, GHANA_TABLE_NOTE_STEPS } from '../data/ghanaTableIssues';
 import './RecipeReading.css';
@@ -300,6 +301,8 @@ export function RecipeDetailView({
               style={{ viewTransitionName: `recipe-hero-${recipe.id}` }}
             >
               <img src={recipe.featuredImage} alt={recipe.title} />
+              {recipe.id === 'VD-009' && <FoodSteam scene="jollof" />}
+              {recipe.id === 'VD-029' && <FoodSteam scene="kelewele" />}
             </div>
           )}
         </header>

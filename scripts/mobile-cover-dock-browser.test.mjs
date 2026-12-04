@@ -34,6 +34,35 @@ test('mobile cover launches without a scroll and bottom dock stays out of Cook M
       const choose = cover.getByLabel('Choose a Ghanaian meal');
       const dock = page.getByRole('navigation', { name: 'Mobile navigation', exact: true });
       await start.waitFor();
+      const steam = cover.locator('.food-steam[data-scene="home"]');
+      assert.equal(await steam.getAttribute('aria-hidden'), 'true');
+      assert.equal(await steam.evaluate(el => getComputedStyle(el).display), 'none', 'Reduce Motion hides the effect');
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await steam.locator('.food-steam-wisp').first().waitFor({ state: 'attached' });
+      await page.waitForFunction(() => document.querySelector('.food-steam[data-scene="home"]')?.getAttribute('data-in-frame') === 'true');
+      await page.waitForFunction(() => document.querySelector('.hero-os-backdrop img')?.naturalWidth > 0);
+      const steamGeometry = await steam.evaluate(el => {
+        const photo = el.parentElement.querySelector('img');
+        const { width, height, left, top } = photo.getBoundingClientRect();
+        const [x, y] = getComputedStyle(photo).objectPosition.split(' ').map(value => parseFloat(value) / 100);
+        const scale = Math.max(width / photo.naturalWidth, height / photo.naturalHeight);
+        const sourceWidth = photo.naturalWidth * scale;
+        const sourceHeight = photo.naturalHeight * scale;
+        const anchorErrors = [...el.querySelectorAll('.food-steam-origin')].map(wisp => {
+          const rect = wisp.getBoundingClientRect();
+          return Math.max(
+            Math.abs(rect.left + rect.width / 2 - (left + (width - sourceWidth) * x + sourceWidth * Number(wisp.dataset.originX) / 100)),
+            Math.abs(rect.bottom - (top + (height - sourceHeight) * y + sourceHeight * Number(wisp.dataset.originY) / 100)),
+          );
+        });
+        const motion = getComputedStyle(el.querySelector('.food-steam-wisp'));
+        return { anchorErrors, name: motion.animationName, repeats: motion.animationIterationCount,
+          duration: parseFloat(motion.animationDuration), target: getComputedStyle(el).pointerEvents };
+      });
+      assert(steamGeometry.anchorErrors.every(error => error < 2), 'steam anchors follow the actual image crop');
+      assert.deepEqual([steamGeometry.name, steamGeometry.repeats, steamGeometry.target], ['foodSteamRise', '1', 'none']);
+      assert(steamGeometry.duration < 5);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       if (width > 500) {
         assert(await choose.isVisible());
         assert.equal(await dock.count(), 0);
