@@ -95,6 +95,7 @@ test('Volta editorial cover links to food, place and pantry without changing Coo
         assert.equal(await cook.getAttribute('href'), '#/recipe/' + id);
         assert.deepEqual(await edition.getByRole('navigation').getByRole('link').evaluateAll((links) => links.map((link) => link.getAttribute('href'))), ['#/recipe/' + id, '#/atlas', '#/pantry']);
         assert.equal(await edition.locator('.atlas-volta-outline.is-volta').count(), 1);
+        assert.equal(await edition.locator('.food-steam[data-scene="grill"]').count(), num === '04' ? 1 : 0);
         if (num === '05') {
           assert.equal(await edition.locator('.ghana-issue-leaf').count(), 1);
         } else {

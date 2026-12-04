@@ -253,6 +253,8 @@ a {
 }
 
 .hero-os-backdrop {
+  --food-crop-x: 64%;
+  --food-crop-y: 50%;
   position: absolute;
   inset: 0;
   z-index: 0;
@@ -262,7 +264,7 @@ a {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 64% center;
+  object-position: var(--food-crop-x) var(--food-crop-y);
 }
 
 /* Crisp Volta Forest chromatic gradient protecting left typography while keeping food jewel-bright */
@@ -2107,8 +2109,8 @@ a {
     padding-top: 84px;
   }
 
-  .hero-os-backdrop img {
-    object-position: 72% center;
+  .hero-os-backdrop {
+    --food-crop-x: 72%;
   }
 
   .hero-os-scrim {

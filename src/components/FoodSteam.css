@@ -1,0 +1,57 @@
+.food-steam {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+  color: var(--text-on-forest);
+  display: none;
+}
+
+/* Match the neighboring image's object-fit: cover geometry, including its crop. */
+.food-steam-sheet {
+  position: absolute;
+  width: max(100cqw, calc(100cqh * var(--steam-image-ratio)));
+  aspect-ratio: var(--steam-image-ratio);
+  left: var(--food-crop-x, 50%);
+  top: var(--food-crop-y, 50%);
+  transform: translate(calc(-1 * var(--food-crop-x, 50%)), calc(-1 * var(--food-crop-y, 50%)));
+}
+
+.food-steam-origin {
+  position: absolute;
+  left: var(--steam-x);
+  top: var(--steam-y);
+  width: var(--steam-width);
+  transform: translate(-50%, -100%);
+}
+
+.food-steam-wisp {
+  display: block;
+  width: 100%;
+  height: auto;
+  opacity: 0;
+  filter: blur(2px);
+  transform-origin: center bottom;
+}
+
+.recipe-detail-media:has(> .food-steam) { position: relative; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (width: 1cqw) {
+    .food-steam { display: block; }
+    .food-steam[data-in-frame='true'] .food-steam-wisp {
+      animation: foodSteamRise 4200ms ease-out var(--steam-delay) both;
+    }
+  }
+}
+
+/* One brief breath, not an endless loop beside reading controls. */
+@keyframes foodSteamRise {
+  from { opacity: 0; transform: translate(0, 8%) scale(.62, .48); }
+  22% { opacity: .62; }
+  52% { opacity: .4; }
+  to { opacity: 0; transform: translate(var(--steam-drift), -42%) scale(1.28, 1.16); }
+}
+
+@media print { .food-steam { display: none !important; } }

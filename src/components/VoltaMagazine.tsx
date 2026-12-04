@@ -3,6 +3,7 @@ import { ArrowRight, Pause, Volume2 } from 'lucide-react';
 import { GHANA_TABLE_ISSUES } from '../data/ghanaTableIssues';
 import { GHANA_REGIONS } from '../data/atlasAndGlossary';
 import { GhanaVoltaInset } from './GhanaAtlasMap';
+import { FoodSteam } from './FoodSteam';
 import './VoltaMagazine.css';
 
 const volta = GHANA_REGIONS.find((region) => region.id === 'volta-ewe');
@@ -101,7 +102,8 @@ export function VoltaMagazine() {
                   <path d="M-7 459 562 144M77 414l89-151m-36 117 208-39m-140-9 88-126m-13 83 189-36m-107-10 86-90m-22 58 129-26" fill="none" stroke="currentColor" strokeWidth="1.5" />
                 </svg>
               )}
-              <span aria-hidden="true">{issue.coverWord}</span>
+              {issue.number === '04' && <FoodSteam scene="grill" />}
+              <span className="volta-cover-word" aria-hidden="true">{issue.coverWord}</span>
             </div>
             <figcaption><GhanaVoltaInset story={issue.region} /><span><strong>{issue.number === '01' ? 'Volta Region, Ghana' : `${issue.regionLabel}, Ghana`}</strong><br />{issue.caption}</span></figcaption>
           </figure>
