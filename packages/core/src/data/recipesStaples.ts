@@ -325,7 +325,7 @@ export const STAPLES_RECIPES: Recipe[] = [
     promise:
       'Velvety, deeply savory black-eyed peas glazed in sunset-red zomi palm oil against crisp caramelized sweet fried plantains and nutty toasted gari.',
     identityNote:
-      'Named for the double red of unrefined palm oil in the stew and deep amber fried ripe plantain beside it. Known across Accra street spots as Gob3 (gari and beans) and Yoo Ke Gari in Ga. Naturally vegan if smoked fish is omitted.',
+      'Named for the double red of unrefined palm oil in the stew and deep amber fried ripe plantain beside it. Known across Accra street spots as Gob3 (gari and beans) and Yoo Ke Gari in Ga. For a plant-based version, leave out both the smoked fish and dried shrimp; check any packaged seasoning.',
     ingredients: [
       {
         name: 'Dried black-eyed peas',
@@ -477,7 +477,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       'Earthy floral zomi aroma leads cleanly without burnt oil bitterness.',
     ],
     holdingAndStorage:
-      'Bean stew refrigerates up to 5 days and freezes 3 months; loosen with a splash of water when reheating.',
+      'Cool the bean stew in shallow containers and refrigerate within 2 hours (1 hour above 90 F / 32 C). Use within 3 days or freeze promptly. If reheating, loosen with water as needed and heat to 165 F (74 C) throughout.',
     failureModes: [
       {
         failure: 'Bitter, smoky palm oil',

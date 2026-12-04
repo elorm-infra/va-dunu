@@ -1246,7 +1246,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     activeMinutes: 15,
     totalMinutes: 45,
     heat: 'Mild',
-    makeAhead: 'Prekese-ginger syrup keeps 7 days chilled; batch drink 12 hours ahead',
+    makeAhead: 'Make the syrup and batch the drink on the day of serving; keep both chilled',
     allergens: 'None',
     promise:
       'Aromatic backyard embers in a rocks glass: crisp mineral mezcal, woody caramel prekese, sharp fresh ginger, bright pineapple, and a whisper of grains of paradise.',
@@ -1322,7 +1322,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       'Prekese adds subtle caramel-botanical depth without turning overly sweet.',
       'Clearly labeled and paired with a zero-proof ginger-pineapple-prekese soda option.',
     ],
-    holdingAndStorage: 'Keep batched cocktail refrigerated up to 24 hours; respect 1.5 drinks per adult hosting guardrail.',
+    holdingAndStorage: 'Refrigerate the homemade syrup and batched cocktail promptly and serve the same day. Label the cocktail as alcoholic and offer the zero-proof option separately.',
     failureModes: [
       {
         failure: 'Smoke overwhelms Ghanaian spices',

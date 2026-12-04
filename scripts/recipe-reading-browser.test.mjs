@@ -82,6 +82,15 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       await toastNote.waitFor();
       await page.goto(origin + '/#/recipe/VD-029');
       await reading.locator('.food-steam[data-scene="kelewele"]').waitFor({ state: 'attached' });
+      for (const [id, storage] of [
+        ['VD-008', /not shelf-stable/i],
+        ['VD-012', /shallow containers.*3 days.*165 F/],
+        ['VD-037', /label the cocktail as alcoholic/i],
+      ]) {
+        await page.goto(origin + '/#/recipe/' + id);
+        await reading.getByRole('tab', { name: 'Storage, safety, and pairings', exact: true }).click();
+        await reading.getByText(storage).waitFor();
+      }
       assert.deepEqual(networkEffects, []);
       await page.close();
     }

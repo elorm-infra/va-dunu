@@ -9,6 +9,17 @@ const { RECIPE_BY_ID, makeStepClipId, speakRecipeStep, PANTRY_INGREDIENTS } = aw
 const steps = (id, mode = 'scratch') => (mode === 'kit' ? RECIPE_BY_ID[id].kitMode.expressSteps : RECIPE_BY_ID[id].method);
 const instructions = (id, mode) => steps(id, mode).map(s => s.instruction).join(' ');
 
+test('homemade drink batches and Red Red do not make unsupported storage or plant-based claims', () => {
+  for (const id of ['VD-008', 'VD-037']) {
+    const recipe = RECIPE_BY_ID[id];
+    assert.match(recipe.makeAhead + ' ' + recipe.holdingAndStorage, /same day|day of serving/, id);
+    assert.doesNotMatch(recipe.makeAhead + ' ' + recipe.holdingAndStorage, /[57] days|1.5 drinks/, id);
+  }
+  const redRed = RECIPE_BY_ID['VD-012'];
+  assert.match(redRed.identityNote, /leave out both the smoked fish and dried shrimp/);
+  assert.match(redRed.holdingAndStorage, /shallow containers.*2 hours.*3 days.*165 F/);
+});
+
 test('scratch and kit chichinga both check beef with a thermometer and keep mushrooms separate', () => {
   for (const mode of ['scratch', 'kit']) {
     const recipe = instructions('VD-031', mode);

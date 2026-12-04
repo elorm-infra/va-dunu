@@ -1115,7 +1115,7 @@ export const CORE_RECIPES: Recipe[] = [
     activeMinutes: 25,
     totalMinutes: 150,
     heat: 'Mild',
-    makeAhead: 'Yes; chill 5 days, freeze surplus 3 months',
+    makeAhead: 'Make the same day and keep chilled; freeze surplus promptly',
     allergens: 'None',
     promise:
       'A vivid ruby concentrate bursting with tart hibiscus, unmistakable fresh ginger heat, lush pineapple roundness, and a restrained hwentia-clove finish designed to stay bright after dilution.',
@@ -1265,7 +1265,7 @@ export const CORE_RECIPES: Recipe[] = [
       },
     ],
     holdingAndStorage:
-      'Refrigerate promptly and use working bottle within 5 days; freeze surplus in measured containers up to 3 months. Not a shelf-stable syrup.',
+      'Refrigerate promptly in clean covered containers. Keep the serving batch chilled and use the same day; freeze surplus promptly in measured portions. This homemade concentrate is not shelf-stable.',
     failureModes: [
       {
         failure: 'Bitter or chalky finish',
