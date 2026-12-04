@@ -164,12 +164,12 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     name: 'Party Jollof Box Kit',
     category: 'Meal Kits',
     tagline:
-      'Skip the 90-minute tomato reduction. Cook smoky, separate-grain Ghanaian Party Jollof from box to table in 60 minutes.',
+      'A concept box for smoky Party Jollof with a prepared tomato base and a separate pepper condiment.',
     priceUsd: 29,
     servingsOrSize: 'Feeds 4 to 6',
     prepTimeLabel: '60 min box-to-table',
     timeSavedLabel: 'Saves 45 min',
-    shelfLife: '9 months in your pantry',
+    shelfLife: 'Not established for the preview',
     image: './images/dish-party-jollof.jpg',
     whatsInside: [
       '2 × 16 oz pouches Va Dunu Slow-Reduced Tomato Stew Base',
@@ -182,15 +182,15 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       { label: 'Feeds', value: '4–6 people (Table) · 8–10 (Gathering) · 14–16 (Feast)' },
       { label: 'Just add fresh', value: 'Water or stock + chicken, beef, or mushrooms' },
       { label: 'Heat control', value: 'Mild, House Medium, or Accra Fire finishing jar' },
-      { label: 'Storage', value: '100% shelf-stable, no refrigeration required' },
+      { label: 'Storage', value: 'Not established for the preview' },
     ],
     linkedRecipeIds: ['VD-009', 'VD-003'],
     kitDetails: {
       rating: 4.9,
       reviewCount: 142,
-      dietaryTags: ['Vegan-Adaptable', 'Dairy-Free', 'No Refrigeration Needed', 'Zero Artificial Bouillon'],
-      allergensLabel: 'Stew base & rice are allergen-free. Shellfish/fish live ONLY in the separate sealed Black Shito jar.',
-      storageBadge: '9 months in your pantry · Ships nationwide',
+      dietaryTags: ['Plant-based option'],
+      allergensLabel: 'The proposed Black Shito contains fish and crustacean shellfish. Check actual labels and cross-contact information.',
+      storageBadge: 'Preview only. Follow storage directions on the ingredients you actually use.',
       heatControlNote:
         'Your stew base arrives balanced and aromatic. Heat choice tunes the included Black Shito jar & Scotch bonnet finishing sachet so every guest dials their own fire.',
       tiers: [
@@ -356,7 +356,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     servingsOrSize: 'Feeds 4 to 6',
     prepTimeLabel: '50 min box-to-table',
     timeSavedLabel: 'Saves 1 hr 40 min',
-    shelfLife: '12 months in your pantry',
+    shelfLife: 'Not established for the preview',
     image: './images/dish-waakye.jpg',
     whatsInside: [
       'Pre-sorted quick-simmer black-eyed peas + fragrant jasmine rice',
@@ -368,16 +368,16 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     specs: [
       { label: 'Feeds', value: '4–6 people (Table) · 8–10 (Gathering) · 14–16 (Feast)' },
       { label: 'Just add fresh', value: 'Water + optional avocado, boiled eggs, or plantain' },
-      { label: 'Dietary note', value: '100% plant-based base (shito jar packed separately)' },
-      { label: 'Storage', value: '12 months in your pantry, no fridge needed' },
+      { label: 'Dietary note', value: 'Plant-based serving option when made without Black Shito or eggs and with suitable ingredients' },
+      { label: 'Storage', value: 'Not established for the preview' },
     ],
     linkedRecipeIds: ['VD-010', 'VD-001'],
     kitDetails: {
       rating: 4.9,
       reviewCount: 118,
-      dietaryTags: ['100% Plant-Based Base', 'Gluten-Free', 'No Refrigeration Needed'],
-      allergensLabel: 'Rice, beans, leaves, gari & stew base are allergen-free. Shellfish/fish only in separate Black Shito jar.',
-      storageBadge: '12 months in your pantry · Ships nationwide',
+      dietaryTags: ['Plant-based option'],
+      allergensLabel: 'The proposed Black Shito contains fish and crustacean shellfish. Eggs are optional. Check actual labels and cross-contact information.',
+      storageBadge: 'Preview only. Follow storage directions on the ingredients you actually use.',
       heatControlNote:
         'Waakye itself is gently earthy and savory. Your heat selection calibrates the separate Black Shito jar and dry chile finishing pack.',
       tiers: [
@@ -549,7 +549,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     servingsOrSize: 'Feeds 4 to 6',
     prepTimeLabel: '30 min active fire',
     timeSavedLabel: 'Saves 1 hr 45 min',
-    shelfLife: '6 months in your pantry',
+    shelfLife: 'Not established for the preview',
     image: './images/dish-chichinga-fire.jpg',
     whatsInside: [
       '7 oz (200 g) Roasted Peanut-Ginger Chichinga Suya Crust Tin',
@@ -561,16 +561,16 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     specs: [
       { label: 'Feeds', value: '4–6 people (24 skewers + kelewele + drinks)' },
       { label: 'Just add fresh', value: 'Beef sirloin or mushrooms, red onion, ripe plantains' },
-      { label: 'Allergens', value: 'Peanuts (in crust tin); shellfish in separate shito jar' },
-      { label: 'Storage', value: '6 months in your pantry, ready for any weekend grill night' },
+      { label: 'Allergens', value: 'Proposed ingredients include peanuts, fish and crustacean shellfish' },
+      { label: 'Storage', value: 'Not established for the preview' },
     ],
     linkedRecipeIds: ['VD-031', 'VD-029', 'VD-035'],
     kitDetails: {
       rating: 5.0,
       reviewCount: 94,
-      dietaryTags: ['Grill or Oven Broiler', 'Dairy-Free', 'Includes Zero-Proof Bar'],
-      allergensLabel: 'Contains peanuts (Chichinga suya crust). Shellfish/fish live ONLY in separate sealed Black Shito jar.',
-      storageBadge: '6 months in your pantry · Ready for patio or oven',
+      dietaryTags: ['Grill or oven broiler', 'Drink pairing'],
+      allergensLabel: 'The proposed crust contains peanuts; pictured Black Shito contains fish and crustacean shellfish. Check actual labels and cross-contact information.',
+      storageBadge: 'Preview only. Follow storage directions on the ingredients you actually use.',
       heatControlNote:
         'Heat selection sets the cayenne/Scotch bonnet ratio in your Chichinga crust and Kelewele spice pouch.',
       tiers: [
@@ -715,12 +715,12 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     name: 'Red Red (Gob3) & Plantain Night Kit',
     category: 'Meal Kits',
     tagline:
-      'Naturally 100% plant-based Ghanaian comfort: velvety black-eyed peas simmered in single-origin Volta spiced Zomi palm oil with crisp gari.',
+      'Black-eyed peas simmered in spiced red palm oil with crisp gari. Choose plant-based accompaniments if you like.',
     priceUsd: 27,
     servingsOrSize: 'Feeds 4 to 6',
     prepTimeLabel: '35 min box-to-table',
     timeSavedLabel: 'Saves 1 hr 15 min',
-    shelfLife: '12 months in your pantry',
+    shelfLife: 'Not established for the preview',
     image: './images/dish-red-red.jpg',
     whatsInside: [
       '16 oz Va Dunu Zomi Red Palm & Tomato Stew Base pouch',
@@ -731,17 +731,17 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     ],
     specs: [
       { label: 'Feeds', value: '4–6 people (Table) · 8–10 (Gathering) · 14–16 (Feast)' },
-      { label: 'Dietary note', value: 'Naturally 100% plant-based, vegan & gluten-free' },
+      { label: 'Dietary note', value: 'Plant-based serving option; check ingredients, accompaniments and labels' },
       { label: 'Just add fresh', value: '3 ripe yellow plantains + optional avocado' },
-      { label: 'Storage', value: '12 months in your pantry, no fridge needed' },
+      { label: 'Storage', value: 'Not established for the preview' },
     ],
     linkedRecipeIds: ['VD-012'],
     kitDetails: {
       rating: 4.9,
       reviewCount: 87,
-      dietaryTags: ['100% Vegan', 'Gluten-Free', 'Nut-Free', '35-Min Weeknight'],
-      allergensLabel: 'Top-9 allergen free (no nuts, no dairy, no gluten, no shellfish).',
-      storageBadge: '12 months in your pantry · 100% plant-based',
+      dietaryTags: ['Plant-based option'],
+      allergensLabel: 'Check actual ingredient labels and cross-contact information, including any optional accompaniments.',
+      storageBadge: 'Preview only. Follow storage directions on the ingredients you actually use.',
       heatControlNote:
         'Choose Mild for cozy comforting beans, House Medium for classic Accra chop-bar warmth, or Accra Fire with extra Scotch bonnet oil.',
       tiers: [
@@ -889,7 +889,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     servingsOrSize: 'Feeds 4 to 6',
     prepTimeLabel: '40 min box-to-table',
     timeSavedLabel: 'Saves 3 days fermentation',
-    shelfLife: '10 months in your pantry',
+    shelfLife: 'Not established for the preview',
     image: './images/dish-banku-tilapia.jpg',
     whatsInside: [
       '2.2 lb (1 kg) House-Blended Fermented Corn & Cassava Banku Mix',
@@ -902,15 +902,15 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       { label: 'Feeds', value: '4–6 people (Table) · 8–10 (Gathering) · 14–16 (Feast)' },
       { label: 'Just add fresh', value: 'Whole tilapia or snapper, fresh lime & tomatoes' },
       { label: 'Texture guarantee', value: 'Pre-balanced 2:1 fermented corn-to-cassava ratio' },
-      { label: 'Storage', value: '10 months in your pantry, no fridge needed' },
+      { label: 'Storage', value: 'Not established for the preview' },
     ],
     linkedRecipeIds: ['VD-015', 'VD-032', 'VD-004'],
     kitDetails: {
       rating: 4.9,
       reviewCount: 73,
-      dietaryTags: ['Gluten-Free', 'Dairy-Free', 'Includes Zero-Proof Bar'],
-      allergensLabel: 'Banku mix & herb marinade are allergen-free. Shellfish/fish live ONLY in separate Black Shito jar.',
-      storageBadge: '10 months in your pantry · Authentic coastal tang',
+      dietaryTags: ['Coastal grill', 'Drink pairing'],
+      allergensLabel: 'Fish is part of the suggested meal; the proposed Black Shito also contains crustacean shellfish. Check actual labels and cross-contact information.',
+      storageBadge: 'Preview only. Follow storage directions on the ingredients you actually use.',
       heatControlNote:
         'Your green coastal marinade arrives bright and fragrant; heat choice tunes the green pepper paste & Black Shito jar.',
       tiers: [
@@ -1055,7 +1055,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     servingsOrSize: 'Feeds 6 to 8 (2 full pots)',
     prepTimeLabel: '65 min box-to-table',
     timeSavedLabel: 'Eliminates palm fruit pounding',
-    shelfLife: '12 months in your pantry',
+    shelfLife: 'Not established for the preview',
     image: './images/dish-soups-fufu.jpg',
     whatsInside: [
       '28 oz (800 g) strained Ghanaian Palm Fruit Cream concentrate (Pot 1: Abenkwan)',
@@ -1067,16 +1067,16 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     specs: [
       { label: 'Feeds', value: '6–8 people (Table · 2 pots) · 10–12 (Gathering) · 16–20 (Feast)' },
       { label: 'Just add fresh', value: 'Chicken, goat, or mushrooms + plum tomatoes & onion' },
-      { label: 'Allergens', value: 'Peanuts (groundnut jar); shellfish in optional separate sachet' },
-      { label: 'Storage', value: '12 months in your pantry; cook both pots Sunday or save one for later' },
+      { label: 'Allergens', value: 'Proposed ingredients include peanuts; serving options may include shrimp or fish' },
+      { label: 'Storage', value: 'Not established for the preview' },
     ],
     linkedRecipeIds: ['VD-025', 'VD-024', 'VD-018', 'VD-019'],
     kitDetails: {
       rating: 5.0,
       reviewCount: 109,
-      dietaryTags: ['2 Full Soup Pots', 'Gluten-Free', 'Vegan-Adaptable', 'Zero Refrigeration'],
-      allergensLabel: 'Contains peanuts (separate roasted groundnut jar). Optional dried shrimp sachet packed separately.',
-      storageBadge: '12 months in your pantry · Cook 1 pot now & 1 next Sunday',
+      dietaryTags: ['Two soup pots', 'Plant-based option'],
+      allergensLabel: 'The proposed groundnut paste contains peanuts. Variations may include shrimp or fish. Check actual labels and cross-contact information.',
+      storageBadge: 'Preview only. Follow storage directions on the ingredients you actually use.',
       heatControlNote:
         'Both soup bases arrive mild and richly aromatic. Drop whole Scotch bonnet peppers or the included chile sachet during simmer to taste.',
       tiers: [
@@ -1236,11 +1236,10 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       'Slow-fried onion, ginger, Scotch bonnet, and brick-red tomato reduction. The slow-simmered heart behind Jollof, Egg Stew, and Gari Foto.',
     priceUsd: 16,
     servingsOrSize: '32 oz (4 cups) · Powers 2 full meals (8–10 servings)',
-    shelfLife: '12 months sealed / 5 days opened',
+    shelfLife: 'Not established for the preview',
     image: './images/dish-tomato-stew-base.jpg',
     whatsInside: [
       'Plum tomatoes, sweet red bell peppers, caramelized onions, fresh ginger, garlic, Scotch bonnet, bay leaf, neutral oil',
-      'Zero preservatives, zero artificial bouillon',
     ],
     specs: [
       { label: 'Downstream uses', value: 'Party Jollof, Corned Beef Stew, Gari Foto, Egg Stew' },
@@ -1254,16 +1253,15 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     name: 'Small-Batch Mahogany Black Shito (12 oz)',
     category: 'Pantry Bases',
     tagline:
-      'Two-hour slow-fried onion, dried shrimp, smoked herring, ginger, and Scotch bonnet pepper condiment, pasteurized and lab-validated.',
+      'Concept for a slow-fried pepper condiment with dried shrimp and smoked herring. Contains fish and crustacean shellfish as described.',
     priceUsd: 15,
     servingsOrSize: '12 oz glass jar · 24 servings',
-    shelfLife: '18 months sealed / refrigerate after opening',
+    shelfLife: 'Not established for the preview',
     image: './images/dish-black-shito.jpg',
     whatsInside: [
       'Caramelized onions, dried West African shrimp, smoked herring, ginger, garlic, Scotch bonnet, tomato paste, black pepper',
     ],
     specs: [
-      { label: 'Safety standard', value: 'Commercial pH & water-activity validated' },
       { label: 'Pairing', value: 'Waakye, Jollof, Banku, Kenkey, Grilled Fish, Eggs' },
     ],
     linkedRecipeIds: ['VD-001', 'VD-010', 'VD-009'],
@@ -1277,7 +1275,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       'Off-heat steeped Hibiscus sabdariffa, cold-pressed fresh ginger, roasted pineapple peel, cloves, and crushed hwentia. Makes 12+ drinks.',
     priceUsd: 17,
     servingsOrSize: '750 ml glass bottle · Dilutes 1:1 (12+ drinks)',
-    shelfLife: '12 months sealed / 7 days chilled',
+    shelfLife: 'Not established for the preview',
     image: './images/dish-sobolo-bar.jpg',
     whatsInside: [
       'Food-grade hibiscus calyces, fresh ginger juice, pineapple infusion, whole cloves, hwentia pods, organic cane sugar, lime',
@@ -1294,16 +1292,16 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     name: 'Volta Single-Origin Spiced Zomi Oil (500 ml)',
     category: 'Pantry Bases',
     tagline:
-      'Traceable, sustainably harvested Ghanaian unrefined red palm oil gently infused with Volta shallots and fresh ginger.',
+      'Concept for Ghanaian unrefined red palm oil infused with shallots and ginger.',
     priceUsd: 18,
     servingsOrSize: '500 ml UV-shielded amber bottle · ~20 dishes',
-    shelfLife: '18 months cool pantry',
+    shelfLife: 'Not established for the preview',
     image: './images/dish-kontomire-ampesi.jpg',
     whatsInside: [
       '100% smallholder-pressed Ghanaian red palm oil infused with shallots, ginger, and sea salt',
     ],
     specs: [
-      { label: 'Origin', value: 'Volta & Eastern Region smallholder cooperatives' },
+      { label: 'Sourcing', value: 'Proposed; supplier not yet confirmed' },
       { label: 'Ideal for', value: 'Red Red, Kontomire, Fetri Detsi, Garden-Egg Stew, Etor' },
     ],
     linkedRecipeIds: ['VD-012', 'VD-026', 'VD-027', 'VD-022'],
@@ -1317,7 +1315,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       'The four unmistakable aromas missing from standard supermarkets: whole Prekese, smoked Hwentia, Famwisa Grains of Paradise, and cured Dawadawa.',
     priceUsd: 28,
     servingsOrSize: '4 airtight steel tins (240 g total · 40+ pots)',
-    shelfLife: '18 months airtight',
+    shelfLife: 'Not established for the preview',
     image: './images/dish-shito-foundations.jpg',
     whatsInside: [
       'Whole Ghanaian Prekese pods (Tetrapleura tetraptera)',
