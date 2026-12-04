@@ -118,6 +118,14 @@ jobs:
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
         run: node scripts/hosting-expo-pilot-browser.mjs
+      - name: Browser qualification — reviewed cook profile amendments
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
+        run: node scripts/hosting-profile-amendment-browser.mjs
+      - name: Browser qualification — synthetic Hosting service lifecycle
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
+        run: node scripts/hosting-booking-browser.mjs
       - name: Retain qualification screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -187,6 +195,16 @@ jobs:
       - name: Verify HTTP journey through real Postgres
         # These files share one disposable database. Keep their internal race tests concurrent.
         run: node --test --test-concurrency=1 scripts/hosting-postgres.test.mjs scripts/hosting-onboarding.test.mjs
+
+      - name: Qualify held profile amendment schema and Postgres transaction
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/hosting_profile_amendment_candidate.sql
+          node --test scripts/hosting-profile-amendment-postgres.test.mjs
+
+      - name: Qualify held Hosting service and moderated review transactions
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/hosting_service_candidate.sql
+          node --test scripts/hosting-service-qualification-postgres.test.mjs
 
       - name: Verify bounded qualification fixture boundary in disposable database
         run: |

@@ -5,17 +5,19 @@ import {HostingClientError} from '@va-dunu/core';
 import {hostingAvailableActions,hostingTimeline,hostingStatusLabel,parseQuoteSubtotal} from '../../../../packages/core/src/hosting/presentation';
 import {AdaptiveButton,AdaptiveCard,AdaptiveField,AdaptiveSectionHeader,AdaptiveStatus} from './NativePrimitives';
 import {AdaptiveChoice,AdaptiveDiscoveryCard,AdaptiveTimeline,AdaptiveMoneyBreakdown} from './NativePatterns';
+import {NativeCookProfile} from './NativeCookProfile';
 import {BRAND_FONTS,useVaDunuTheme,designFoundations as f} from '../theme/tokens';
 
 const usd=(cents:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
-type Props={role:HostingRequestScope;client:HostingClient;newKey:()=>string;onBusyChange?:(busy:boolean)=>void};
-export function NativeHostingWorkspace({role,client,newKey,onBusyChange}:Props){
+type Props={role:HostingRequestScope;client:HostingClient;newKey:()=>string;onBusyChange?:(busy:boolean)=>void;allowProfile?:boolean};
+export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowProfile=false}:Props){
   const t=useVaDunuTheme();
   const [city,setCity]=useState('Washington DC'),[guests,setGuests]=useState('24'),[date,setDate]=useState('');
   const [service,setService]=useState<'dropoff'|'livefire'>('dropoff');
   const [directory,setDirectory]=useState<HostingPage<HostingBusinessCard>|null>(null),[selected,setSelected]=useState<string|null>(null);
   const [inbox,setInbox]=useState<HostingPage<HostingRequestSummary>|null>(null),[request,setRequest]=useState<HostingRequest|null>(null);
   const [price,setPrice]=useState('450.00'),[inclusions,setInclusions]=useState(''),[terms,setTerms]=useState('');
+  const [profileOpen,setProfileOpen]=useState(false);
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[retryable,setRetryable]=useState(false),[refreshNeeded,setRefreshNeeded]=useState(false);
   const lock=useRef(false),pending=useRef<(()=>Promise<HostingRequest>)|null>(null);
   const latest=request?.quotes.at(-1);
@@ -102,6 +104,12 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange}:Props){
         {inbox&&inbox.items.length===0?<AdaptiveStatus title="No requests to show"/>:null}
         {inbox?.nextCursor?<AdaptiveButton label="More requests" variant="secondary" disabled={busy||retryable} onPress={()=>void browse('inbox',inbox.nextCursor??undefined)}/>:null}
       </AdaptiveCard>
+      {role==='cook'&&allowProfile?<AdaptiveCard style={{gap:f.space.md}}>
+        {profileOpen?<NativeCookProfile client={client}/>:<>
+          <AdaptiveSectionHeader title="Business profile" description="Apply for review or check your application status."/>
+          <AdaptiveButton label="Manage cook profile" variant="secondary" onPress={()=>setProfileOpen(true)}/>
+        </>}
+      </AdaptiveCard>:null}
       {request?<AdaptiveCard style={{gap:f.space.md}}>
         <AdaptiveSectionHeader title={request.city+' · '+request.guests+' guests'} description={request.eventDate}/>
         <AdaptiveStatus title={hostingStatusLabel[request.status]}/>
