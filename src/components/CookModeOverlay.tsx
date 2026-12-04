@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type Keyboard
 import './CookModeOverlay.css';
 import {
   AlertTriangle,
+  BellRing,
   ChevronLeft,
   ChevronRight,
   Mic,
@@ -191,6 +192,8 @@ export function CookModeOverlay({
   const stepTimer = timers.find((timer) => timer.id === stepTimerId);
   const stepTimerSec = stepTimer?.remainingSeconds ?? stepTimerTotal;
   const stepTimerRunning = Boolean(stepTimer?.running);
+  const stepTimerDone = Boolean(stepTimer?.completed);
+  const timerState = stepTimerDone ? 'Done' : stepTimerRunning ? 'Running' : stepTimer ? 'Paused' : 'Ready';
   const canResumeStepTimer = Boolean(stepTimer && !stepTimer.completed);
   const stepTimerMinutes = currentStep.timerMinutes;
   const stepTimerLabel = currentStep.timerLabel || currentStep.title;
@@ -480,7 +483,7 @@ export function CookModeOverlay({
               <p className="cook-checkpoint"><strong>Sensory checkpoint:</strong> {currentStep.checkpoint}</p>
             )}
             {Boolean(currentStep.timerMinutes) && (
-              <div className="cook-ring-card">
+              <div className="cook-ring-card" data-step-timer-state={timerState.toLowerCase()}>
                 <div
                   className={`cook-timer-ring-wrap ${
                     stepTimerSec === 0
@@ -492,7 +495,7 @@ export function CookModeOverlay({
                           : ''
                   }`}
                 >
-                  <svg width="108" height="108" viewBox="0 0 108 108" aria-label="Step countdown timer">
+                  <svg width="108" height="108" viewBox="0 0 108 108" role="timer" aria-live="off" aria-label="Step countdown timer">
                     <circle
                       cx="54"
                       cy="54"
@@ -506,20 +509,20 @@ export function CookModeOverlay({
                       cy="54"
                       r={ringRadius}
                       fill="none"
-                      stroke={stepTimerSec === 0 ? '#45b37c' : stepTimerRunning && stepTimerSec <= 10 ? '#f39a82' : '#d43e1c'}
+                      stroke="currentColor"
+                      className="cook-step-timer-progress"
                       strokeWidth="6"
                       strokeLinecap="round"
                       strokeDasharray={ringCircumference}
                       strokeDashoffset={ringOffset}
                       transform="rotate(-90 54 54)"
-                      style={{ transition: 'stroke-dashoffset 280ms linear, stroke 240ms ease-out' }}
                     />
                     <text
                       x="54"
                       y="58"
                       textAnchor="middle"
-                      fill="#f6f6f2"
-                      fontSize="18"
+                      fill="var(--text-on-forest)"
+                      fontSize="24"
                       fontWeight="700"
                       fontFamily="Plus Jakarta Sans, sans-serif"
                     >
@@ -528,6 +531,7 @@ export function CookModeOverlay({
                   </svg>
                 </div>
 
+                <span className="cook-step-timer-state">{timerState}</span>
                 <div style={{ display: 'flex', gap: '0.45rem', marginTop: '0.5rem' }}>
                   <button
                     type="button"
@@ -538,7 +542,7 @@ export function CookModeOverlay({
                     }}
                   >
                     {stepTimerRunning ? <Pause size={14} /> : <Play size={14} />}
-                    {stepTimerRunning ? 'Pause timer' : stepTimerSec > 0 && stepTimerSec < stepTimerTotal ? 'Resume timer' : 'Start timer'}
+                    {stepTimerRunning ? 'Pause timer' : canResumeStepTimer && stepTimerSec < stepTimerTotal ? 'Resume timer' : stepTimerDone ? 'Start timer again' : 'Start timer'}
                   </button>
                   <button
                     type="button"
@@ -801,6 +805,14 @@ export function CookModeOverlay({
       </div>
 
       <footer className="cook-step-footer">
+        <div className="cook-timer-finish-region" role="status" aria-atomic="true">
+          {stepTimerDone && (
+            <div className="cook-timer-finish" key={stepTimerId}>
+              <BellRing size={18} aria-hidden="true" />
+              <span><strong>Timer done.</strong> Check the food before moving on.</span>
+            </div>
+          )}
+        </div>
         <nav aria-label="Cook steps" className="cook-step-navigation">
           <button
             type="button"
