@@ -5,6 +5,47 @@ import { extname, resolve, sep } from 'node:path';
 import { test } from 'node:test';
 import { createServer } from 'vite';
 
+test('Expo shared navigation works on a narrow screen', { timeout: 60000 }, async () => {
+  const { browser, context, writes } = await openExpoBrowser({ width: 320, height: 640 }, 'dark');
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    await page.goto(origin + mount + '/');
+    for (const [name, path, heading] of [
+      ['Dinner Clock', '/clock', 'Friday Party Jollof & Fire Table'],
+      ['Forge & Kits', '/forge', 'Inspect Box & Sizes'],
+      ['Hosting', '/partners', 'Va Dunu Hosting'],
+      ['Cook', '/', 'Cook Ghana anywhere'],
+    ]) {
+      const tab = page.getByRole('tab', { name }).or(page.getByRole('link', { name })).first();
+      const tabTarget = await tab.boundingBox();
+      assert.ok(tabTarget && tabTarget.width >= 44 && tabTarget.height >= 44, JSON.stringify(tabTarget));
+      await tab.click();
+      await page.waitForURL(url => url.pathname.replace(/\/$/, '') === (mount + path).replace(/\/$/, ''));
+      await page.getByText(heading, { exact: true }).first().waitFor();
+    }
+
+    const bag = page.getByRole('button', { name: 'Open bag (0 items)', exact: true });
+    const scanner = page.getByRole('button', { name: 'Scan Box Kit QR code', exact: true });
+    for (const control of [bag, scanner]) {
+      const rect = await control.boundingBox();
+      assert.ok(rect && rect.width >= 44 && rect.height >= 44 && rect.x + rect.width <= 320, JSON.stringify(rect));
+    }
+    await bag.getByText('0', { exact: true }).waitFor();
+    await bag.press('Enter');
+    await page.getByText('Your Va Dunu preview bag is empty', { exact: true }).waitFor();
+    await page.getByText('Close', { exact: true }).click();
+    await page.waitForURL(url => url.pathname.replace(/\/$/, '') === mount);
+    await scanner.press('Enter');
+    await page.getByText('Enter Lid Batch Code Manually', { exact: true }).waitFor();
+    await page.getByText('Close', { exact: true }).click();
+    await page.waitForURL(url => url.pathname.replace(/\/$/, '') === mount);
+    assert.deepEqual(writes, []);
+  } finally {
+    await browser.close();
+  }
+});
+
 const require = createRequire(import.meta.url);
 const root = resolve('apps/mobile/dist');
 const mount = '/va-dunu/mobile';

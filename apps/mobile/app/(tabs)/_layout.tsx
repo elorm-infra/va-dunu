@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Tabs, useRouter } from 'expo-router';
+import { Tabs, usePathname, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppState } from '@/src/state/AppStateContext';
 import {
@@ -21,13 +21,16 @@ function BrandHeaderTitle() {
   );
 }
 
-function HeaderActions() {
+function HeaderActions({ tabName }: { tabName: string }) {
   const router = useRouter();
   const t = useVaDunuTheme();
-  const { hub, totalBagCount } = useAppState();
+  const { totalBagCount } = useAppState();
+  const path = usePathname();
+  // Once visited, inactive web tab headers stay mounted. Expose actions only for the current one.
+  if (path !== (tabName === 'index' ? '/' : `/${tabName}`)) return null;
 
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginRight: 14 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginRight: 12 }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Scan Box Kit QR code"
@@ -36,7 +39,10 @@ function HeaderActions() {
           router.push('/scan');
         }}
         style={({ pressed }) => ({
-          padding: 7,
+          minWidth: t.minTapHeight,
+          minHeight: t.minTapHeight,
+          alignItems: 'center',
+          justifyContent: 'center',
           borderRadius: 10,
           backgroundColor: pressed ? t.surfaceTinted : 'transparent',
           opacity: pressed ? 0.8 : 1,
@@ -47,7 +53,7 @@ function HeaderActions() {
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Open bag (${totalBagCount} items)`}
+        accessibilityLabel={`Open bag (${totalBagCount} ${totalBagCount === 1 ? 'item' : 'items'})`}
         onPress={() => {
           triggerHaptic('light');
           router.push('/bag');
@@ -55,8 +61,11 @@ function HeaderActions() {
         style={({ pressed }) => ({
           flexDirection: 'row',
           alignItems: 'center',
+          justifyContent: 'center',
+          minWidth: t.minTapHeight,
+          minHeight: t.minTapHeight,
           gap: 5,
-          paddingHorizontal: 11,
+          paddingHorizontal: 10,
           paddingVertical: 6,
           borderRadius: IS_ANDROID ? 18 : 10,
           backgroundColor: totalBagCount > 0 ? t.accentSoft : t.surfaceTinted,
@@ -78,7 +87,7 @@ function HeaderActions() {
             fontVariant: ['tabular-nums'],
           }}
         >
-          {totalBagCount > 0 ? `${totalBagCount}` : hub.currencyCode}
+          {totalBagCount}
         </Text>
       </Pressable>
     </View>
@@ -117,7 +126,7 @@ export default function TabsLayout() {
 
   return (
     <Tabs
-      screenOptions={{
+      screenOptions={({ route }) => ({
         tabBarActiveTintColor: t.accent,
         tabBarInactiveTintColor: t.textMuted,
         tabBarStyle: {
@@ -133,8 +142,8 @@ export default function TabsLayout() {
         },
         tabBarLabelStyle: {
           fontFamily: BRAND_FONTS.bodySemiBold,
-          fontSize: 11.5,
-          lineHeight: 16,
+          fontSize: 13,
+          lineHeight: 17,
           paddingBottom: 2,
         },
         headerStyle: {
@@ -147,8 +156,8 @@ export default function TabsLayout() {
           fontFamily: BRAND_FONTS.displayBold,
           fontSize: IS_IOS ? 18 : 21,
         },
-        headerRight: () => <HeaderActions />,
-      }}
+        headerRight: () => <HeaderActions tabName={route.name} />,
+      })}
     >
       <Tabs.Screen
         name="index"
