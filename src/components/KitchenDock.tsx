@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { BellRing, Copy, Minus, Pause, Play, Plus, RotateCcw, Trash2, Truck, X } from 'lucide-react';
 import type {
@@ -89,29 +89,31 @@ export function KitchenDock({
     setTab(next);
     document.getElementById(next === 'cart' ? cartTabId : listTabId)?.focus();
   };
-  const [copyStatus, setCopyStatus] = useState('');
-  const [showCopyFallback, setShowCopyFallback] = useState(false);
-  const marketListText = () => {
-    const lines: string[] = [`VA DUNU FRESH MARKET LIST (${hub.name})`, ''];
-    for (const section of MARKET_SECTIONS) {
-      const items = marketItems.filter((item) => item.marketSection === section);
-      if (items.length === 0) continue;
-      lines.push(section);
-      for (const item of items) {
-        lines.push(`${item.checked ? '[x]' : '[ ]'} ${item.amountLabel} ${item.name} (${item.sourceLabel})`);
-      }
-      lines.push('');
-    }
-    return lines.join('\n');
-  };
+  const [copyResult, setCopyResult] = useState<{ text: string; fallback: boolean; attempt: number } | null>(null);
+  const copyField = useRef<HTMLTextAreaElement>(null);
+  const remaining = marketItems.filter(item => !item.checked);
+  const hasChecked = remaining.length < marketItems.length;
+  const listText = [
+    `VA DUNU FRESH MARKET LIST (${hub.name})`, '',
+    ...MARKET_SECTIONS.flatMap(section => {
+      const items = remaining.filter(item => item.marketSection === section);
+      return items.length ? [section, ...items.map(item => `[ ] ${item.amountLabel} ${item.name} (${item.sourceLabel})`), ''] : [];
+    }),
+  ].join('\n');
+  const visibleCopy = remaining.length && copyResult?.text === listText ? copyResult : null;
+  const fallbackAttempt = copyResult?.fallback ? copyResult.attempt : 0;
+  useLayoutEffect(() => {
+    if (!fallbackAttempt) return;
+    copyField.current?.focus();
+    copyField.current?.select();
+  }, [fallbackAttempt]);
   const handleCopyMarket = async () => {
+    if (!remaining.length) return;
     try {
-      await navigator.clipboard.writeText(marketListText());
-      setShowCopyFallback(false);
-      setCopyStatus('Fresh list copied.');
+      await navigator.clipboard.writeText(listText);
+      setCopyResult({ text: listText, fallback: false, attempt: 0 });
     } catch {
-      setShowCopyFallback(true);
-      setCopyStatus('Automatic copy isn’t available. Select and copy the list below.');
+      setCopyResult(previous => ({ text: listText, fallback: true, attempt: (previous?.attempt ?? 0) + 1 }));
     }
   };
 
@@ -319,13 +321,13 @@ export function KitchenDock({
                       borderBottom: '1px solid var(--border-subtle)',
                     }}
                   >
-                    <button type="button" className="btn-secondary" style={{ height: '34px' }} onClick={() => void handleCopyMarket()}>
+                    <button type="button" className="btn-secondary" disabled={!remaining.length} onClick={() => void handleCopyMarket()}>
                       <Copy size={14} aria-hidden="true" /> Copy list
                     </button>
-                    <button type="button" className="btn-secondary" style={{ height: '34px' }} onClick={onClearCheckedMarket}>
+                    <button type="button" className="btn-secondary" disabled={!hasChecked} onClick={onClearCheckedMarket}>
                       Clear checked
                     </button>
-                    <button type="button" className="btn-secondary" style={{ height: '34px' }} onClick={onClearAllMarket}>
+                    <button type="button" className="btn-secondary" onClick={onClearAllMarket}>
                       <Trash2 size={14} />
                       Clear all
                     </button>
@@ -337,8 +339,11 @@ export function KitchenDock({
                     <h2 className="subheading">Groceries to buy elsewhere</h2>
                     <p>Check off what you have, or copy what’s left. Nothing is sent to a retailer.</p>
                   </div>
-                  {copyStatus && <p className="meta-line" role="status">{copyStatus}</p>}
-                  {showCopyFallback && marketItems.length > 0 && <textarea aria-label="Fresh list text" readOnly value={marketListText()} rows={5} style={{ width: '100%' }} />}
+                  {visibleCopy && <p className="meta-line" role="status">{visibleCopy.fallback
+                    ? 'Automatic copy isn’t available. Copy the selected list manually.'
+                    : 'Remaining ingredients copied.'}</p>}
+                  {visibleCopy?.fallback && <textarea ref={copyField} aria-label="Fresh list text" readOnly value={listText} rows={5} style={{ width: '100%' }} />}
+                  {marketItems.length > 0 && !remaining.length && <p className="meta-line">Everything is checked off.</p>}
                   {marketItems.length === 0 ? (
                     <p className="prose-muted">
                       No ingredients yet. Open a recipe and choose “Add ingredients to list”.
@@ -403,19 +408,19 @@ export function KitchenDock({
                   )}
                 </div>
 
-                {marketItems.some((i) => !i.checked) && (
+                {remaining.length > 0 && (
                   <div className="drawer-footer">
                     <button
                       type="button"
                       className="btn-primary"
                       style={{ width: '100%' }}
                       onClick={() => {
-                        const remaining = freshListToGroceryLines(marketItems);
+                        const groceryLines = freshListToGroceryLines(marketItems);
                         onCloseDrawer();
                         onOrderGroceries({
                           mode: 'shopping_list',
-                          title: `Va Dunu Fresh List (${remaining.length} items)`,
-                          items: remaining,
+                          title: `Va Dunu Fresh List (${groceryLines.length} items)`,
+                          items: groceryLines,
                         });
                       }}
                     >

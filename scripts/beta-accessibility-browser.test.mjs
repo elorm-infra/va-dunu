@@ -30,6 +30,12 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
         reducedMotion: 'reduce', colorScheme: width === 320 ? 'light' : 'dark', serviceWorkers: 'block' });
       page.setDefaultTimeout(9000);
       await page.addInitScript(({ dark }) => {
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+          writeText: async text => {
+            if (dark) throw new Error('Clipboard permission denied in test');
+            window.freshCopyForTest = text;
+          },
+        } });
         localStorage.setItem('va-dunu-v2-theme', JSON.stringify(dark ? 'dark' : 'light'));
         if (!dark) document.documentElement.style.fontSize = '20px';
       }, { dark: width === 390 });
@@ -126,6 +132,47 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       const fresh = bag.getByRole('tab', { name: /^Fresh list/ });
       if (await fresh.getAttribute('aria-selected') !== 'true') await fresh.click();
       await bag.getByRole('heading', { name: 'Groceries to buy elsewhere' }).waitFor();
+      const freshPanel = bag.getByRole('tabpanel', { name: /^Fresh list/ });
+      const itemChecks = freshPanel.getByRole('checkbox');
+      const copy = freshPanel.getByRole('button', { name: 'Copy list', exact: true });
+      const clearChecked = freshPanel.getByRole('button', { name: 'Clear checked', exact: true });
+      assert.equal(await clearChecked.isEnabled(), false);
+      const initial = await itemChecks.count();
+      assert(initial > 2);
+      const first = itemChecks.first();
+      const checkedName = await first.evaluate(input => input.closest('li').querySelector('button').getAttribute('aria-label').slice(7));
+      await first.check();
+      assert.equal(await clearChecked.isEnabled(), true);
+      await copy.press('Enter');
+      let copied;
+      if (width === 390) {
+        await freshPanel.getByText('Automatic copy isn’t available. Copy the selected list manually.', { exact: true }).waitFor();
+        const fallback = freshPanel.getByRole('textbox', { name: 'Fresh list text' });
+        assert(await fallback.evaluate(node => node === document.activeElement && node.selectionStart === 0 && node.selectionEnd === node.value.length));
+        copied = await fallback.inputValue();
+      } else {
+        await freshPanel.getByText('Remaining ingredients copied.', { exact: true }).waitFor();
+        copied = await page.evaluate(() => window.freshCopyForTest);
+      }
+      assert(!copied.split('\n').some(line => line.includes(' ' + checkedName + ' (')));
+      assert.equal(copied.match(/^\[ \]/gm)?.length, initial - 1);
+      await clearChecked.click();
+      assert.equal(await itemChecks.count(), initial - 1);
+      await freshPanel.getByRole('button', { name: /^Remove / }).first().click();
+      assert.equal(await itemChecks.count(), initial - 2);
+      assert(await containsFocus(bag));
+      for (const input of await itemChecks.all()) await input.check();
+      assert.equal(await copy.isEnabled(), false);
+      await freshPanel.getByText('Everything is checked off.', { exact: true }).waitFor();
+      assert.equal(await freshPanel.getByRole('textbox', { name: 'Fresh list text' }).count(), 0);
+      await freshPanel.getByRole('button', { name: 'Clear all', exact: true }).click();
+      await freshPanel.getByText(/No ingredients yet/).waitFor();
+      assert(await containsFocus(bag));
+      await page.keyboard.press('Escape');
+      await bag.waitFor({ state: 'hidden' });
+      await page.getByRole('button', { name: 'Add ingredients to list', exact: true }).click();
+      await bagTrigger.click();
+      if (await fresh.getAttribute('aria-selected') !== 'true') await fresh.click();
       await bag.getByRole('button', { name: 'Build grocery list', exact: true }).click();
       await shopping.waitFor();
       assert(await containsFocus(shopping));
