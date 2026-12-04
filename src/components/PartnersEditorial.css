@@ -157,3 +157,64 @@
 .hosting-plan-actions button { min-block-size: var(--min-tap-height); }
 .hosting-plan-notice { color: var(--text-muted); margin-block-end: 0; }
 .hosting-plan-notice:empty { display: none; }
+
+.hosting-workbench-examples {
+  display: grid;
+  gap: 2.25rem;
+  min-inline-size: 0;
+}
+
+.hosting-workbench-rail .hosting-brief-card {
+  gap: 0;
+  padding: 0;
+}
+.hosting-plan-cover {
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  padding: var(--space-lg);
+  background: var(--bg-forest);
+  color: var(--text-on-forest);
+}
+.hosting-plan-cover .hosting-rail-kicker { color: var(--text-on-forest); }
+.hosting-plan-cover h2 {
+  font: 700 clamp(1.65rem, 3vw, 2.4rem) / 1.03 Georgia, serif;
+  margin: var(--space-xs) 0 var(--space-sm);
+  scroll-margin-block-start: 6rem;
+}
+.hosting-plan-cover > p:last-child { margin: 0; }
+.hosting-plan-paper { display: grid; gap: var(--space-md); min-inline-size: 0; padding: var(--space-lg); }
+.hosting-plan-paper .hosting-brief-summary { padding-inline: var(--space-sm); }
+.hosting-plan-paper .hosting-brief-summary dd { overflow-wrap: anywhere; }
+.hosting-plan-diet, .hosting-plan-saved { font-size: var(--text-sm); margin: 0; }
+.hosting-plan-saved { color: var(--text-primary); font-weight: 650; }
+.hosting-plan-actions { margin-block-start: 0; }
+.hosting-plan-actions > button { flex: 1 1 auto; justify-content: center; }
+.hosting-plan-actions > [aria-disabled="true"] {
+  background: var(--surface-tinted);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  cursor: default;
+}
+.hosting-plan-tools { display: flex; flex-wrap: wrap; gap: 0 var(--space-md); }
+.hosting-plan-tools > button {
+  background: none;
+  border: 0;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  min-block-size: var(--min-tap-height);
+  padding: 0;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+  cursor: pointer;
+}
+.hosting-plan-paper .hosting-plan-notice { margin: 0; }
+.hosting-dish-link { text-decoration: none; min-block-size: var(--min-tap-height); }
+
+@media (min-width: 961px) {
+  .hosting-workbench:has(.hosting-workbench-examples) .hosting-workbench-rail { grid-area: 1 / 2 / 3 / 3; }
+  .hosting-workbench-examples { grid-area: 2 / 1 / 3 / 2; }
+}
+@media (max-width: 400px) {
+  .hosting-plan-cover, .hosting-plan-paper { padding: var(--space-md); }
+}
