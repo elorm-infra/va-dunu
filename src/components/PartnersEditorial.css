@@ -218,3 +218,36 @@
 @media (max-width: 400px) {
   .hosting-plan-cover, .hosting-plan-paper { padding: var(--space-md); }
 }
+
+.hosting-cooking-day {
+  border-block-start: 1px solid var(--border-subtle);
+  font-size: var(--text-sm);
+}
+.hosting-cooking-day summary {
+  align-content: center;
+  cursor: pointer;
+  font-weight: 700;
+  min-block-size: var(--min-tap-height);
+}
+.hosting-cooking-day p { margin: var(--space-xs) 0; color: var(--text-muted); }
+.hosting-cooking-day ol {
+  display: grid;
+  margin: var(--space-md) 0 0;
+  padding-inline-start: var(--space-lg);
+  gap: var(--space-md);
+}
+.hosting-cooking-day :is(a, label) { min-block-size: var(--min-tap-height); }
+.hosting-cooking-day a { display: inline-flex; align-items: center; text-underline-offset: .18em; }
+.hosting-cooking-day label {
+  display: flex;
+  gap: var(--space-xs);
+  align-items: center;
+  cursor: pointer;
+}
+.hosting-cooking-day label input { flex: none; accent-color: var(--accent); }
+.hosting-cooking-day .hosting-cooking-day-cue {
+  padding: var(--space-xs) var(--space-sm);
+  border-inline-start: 2px solid var(--border-strong);
+  background: var(--surface-tinted);
+  color: var(--text-primary);
+}
