@@ -1,9 +1,28 @@
 import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createForgeRehearsal, RehearsalError } from './rehearsal.mjs';
 
 const MAX_BODY = 2048;
 const ROOT = '/forge-rehearsal/v1';
+const CUSTOMER = '/forge-rehearsal/customer';
+const customerAssets = new Map([
+  [CUSTOMER, ['index.html', 'text/html; charset=utf-8']],
+  [CUSTOMER + '/customer.css', ['customer.css', 'text/css; charset=utf-8']],
+  [CUSTOMER + '/customer.js', ['customer.js', 'text/javascript; charset=utf-8']],
+]);
+async function sendCustomerAsset(res, [name, type]) {
+  const body = await readFile(new URL('./customer/' + name, import.meta.url));
+  res.writeHead(200, {
+    'Content-Type': type,
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Robots-Tag': 'noindex, nofollow',
+    'Referrer-Policy': 'no-referrer',
+    'Content-Security-Policy': "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  });
+  res.end(body);
+}
 const bearer = () => randomBytes(32).toString('hex');
 const envAllowed = env => env.VA_DUNU_FORGE_REHEARSAL === 'true' && env.NODE_ENV !== 'production' &&
   !['VERCEL', 'VERCEL_ENV', 'VERCEL_URL', 'DATABASE_URL', 'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY',
@@ -36,14 +55,19 @@ async function readJson(req) {
 }
 
 // Separate listener. Never import it into api/index.mjs or server/index.mjs.
-export async function startForgeRehearsal({ env = process.env, now, port = 0, databaseDirectory } = {}) {
+export async function startForgeRehearsal({ env = process.env, now, port = 0, databaseDirectory, customerPreview = false } = {}) {
   if (!envAllowed(env)) throw new Error('Forge rehearsal requires an isolated local configuration.');
   const runtime = createForgeRehearsal({ now, databaseDirectory });
   const shopperA = bearer(), shopperB = bearer(), operator = bearer();
   let host;
   const server = createServer(async (req, res) => {
     try {
-      if (req.socket.remoteAddress !== '127.0.0.1' || req.headers.host !== host || req.headers.origin) fail(403, 'LOOPBACK_ONLY');
+      const origin = req.headers.origin;
+      const localOrigin = 'http://' + host;
+      if (req.socket.remoteAddress !== '127.0.0.1' || req.headers.host !== host ||
+          (origin && (!customerPreview || origin !== localOrigin)) || req.headers['sec-fetch-site'] === 'cross-site') fail(403, 'LOOPBACK_ONLY');
+      const asset = customerPreview && req.method === 'GET' ? customerAssets.get(req.url) : undefined;
+      if (asset) return await sendCustomerAsset(res, asset);
       const authorization = req.headers.authorization;
       const customer = matches(authorization,'Bearer ' + shopperA) ? 'shopper-a' :
         matches(authorization,'Bearer ' + shopperB) ? 'shopper-b' : null;
@@ -51,7 +75,7 @@ export async function startForgeRehearsal({ env = process.env, now, port = 0, da
       if (!customer && !isOperator) fail(401, 'REHEARSAL_TOKEN_REQUIRED');
       const path = req.url;
       if (path === ROOT + '/events' && req.method === 'POST') {
-        if (!isOperator) fail(403, 'OPERATOR_ONLY');
+        if (!isOperator || origin) fail(403, 'OPERATOR_ONLY');
         return send(res, 200, runtime.simulate(await readJson(req)));
       }
       if (!customer) fail(403, 'SHOPPER_ONLY');
@@ -86,6 +110,7 @@ export async function startForgeRehearsal({ env = process.env, now, port = 0, da
   return {
     url: 'http://' + host + ROOT,
     tokens: { shopperA, shopperB, operator },
+    ...(customerPreview ? { customerUrl: 'http://' + host + CUSTOMER + '#' + shopperA } : {}),
     close: () => new Promise((resolve, reject) => server.close(error => { runtime.close(); return error ? reject(error) : resolve(); })),
   };
 }

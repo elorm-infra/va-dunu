@@ -66,3 +66,33 @@ at the end of the rehearsal. This is not the production persistence design.
 
 This rehearsal does not qualify production idempotency or Postgres concurrency,
 physical fulfillment, supplier claims, payment, privacy retention, or launch.
+
+### Customer review and status (local browser)
+
+With no production/provider credentials in the shell, run:
+
+```sh
+VA_DUNU_FORGE_REHEARSAL=true node scripts/run-forge-customer-rehearsal.mjs
+```
+
+Open the printed localhost link in a browser. Keep the terminal open; Ctrl-C
+closes the listener and discards this run's in-memory fixtures. The link's
+temporary sample shopper token is removed from the address bar; don't share it.
+Choose one or two fixture units, read the server quote, then place a sample
+order. No personal, address, or payment fields appear. The view displays the
+provider-free order state and lets the synthetic shopper cancel only while
+unpaid. After an uncertain confirmation, the same quote and retry key survive
+a page reload; the customer cannot switch quotes before that attempt resolves.
+An operator action remains outside the browser and is never exposed by the UI.
+Nothing mounts in the public shop. The isolated runner never starts in a hosted
+runtime and cannot use live supplier, processor, or database credentials.
+
+Optional browser regression with Playwright and local Chrome installed:
+
+```sh
+node --test scripts/forge-customer-browser.test.mjs
+```
+
+Set `VA_DUNU_PLAYWRIGHT` and `VA_DUNU_CHROMIUM` to explicit local paths
+if using a separately installed Playwright package or Chromium executable.
+This is browser-width evidence, not physical-device or payment qualification.
