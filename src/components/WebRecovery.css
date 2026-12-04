@@ -1,0 +1,77 @@
+.recovery-page {
+  padding-bottom: clamp(3rem, 8vw, 6rem);
+}
+
+.recovery-card {
+  max-width: 44rem;
+  margin-top: clamp(1.5rem, 5vw, 3rem);
+  padding: clamp(1rem, 4vw, 2.5rem);
+  border: 1px solid var(--border-hairline);
+  border-inline-start: 3px solid var(--brand-clay);
+  border-radius: var(--radius-lg);
+  background: var(--surface-tinted);
+}
+
+.recovery-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.recovery-card .section-heading {
+  margin: 0.4rem 0;
+}
+
+.recovery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 1.25rem;
+}
+
+.recovery-actions :is(a, button) {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  text-align: start;
+}
+
+.scanner-preview-dialog .modal-shell {
+  max-width: 32rem;
+}
+
+.scanner-preview-dialog .section-heading {
+  font-size: clamp(1.4rem, 4vw, 2rem);
+}
+
+.scanner-preview-dialog p {
+  color: var(--text-muted);
+}
+
+.recovery-status:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.65rem 0.85rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  background: var(--surface-tinted);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+
+.recovery-status div {
+  flex: 1 1 12rem;
+}
+
+.recovery-status a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: underline;
+}

@@ -234,7 +234,16 @@ export function HomeView({
             </form>
 
             <div className="hero-os-quicklinks">
-              <button type="button" className="hero-utility-link" onClick={onOpenScanner}>
+              <button
+                type="button"
+                className="hero-utility-link"
+                data-scanner-trigger
+                aria-haspopup="dialog"
+                onClick={(event) => {
+                  event.currentTarget.focus({ preventScroll: true });
+                  onOpenScanner();
+                }}
+              >
                 <QrCode size={15} />
                 Preview the kit lid scanner
               </button>

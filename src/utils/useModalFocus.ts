@@ -13,7 +13,7 @@ function canFocus(element: HTMLElement | null): element is HTMLElement {
 }
 
 /** Use a native modal to make the page inert, and own the edge cases around focus. */
-export function useModalFocus(open: boolean, onClose: () => void) {
+export function useModalFocus(open: boolean, onClose: () => void, fallbackSelector = BAG_OPENER) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -31,12 +31,12 @@ export function useModalFocus(open: boolean, onClose: () => void) {
       // to restore focus. Never draw focus out of the newly opened top layer.
       queueMicrotask(() => {
         if (document.querySelector('dialog[open]')) return;
-        const fallback = document.querySelector<HTMLElement>(BAG_OPENER);
+        const fallback = [...document.querySelectorAll<HTMLElement>(fallbackSelector)].find(canFocus);
         if (canFocus(opener)) opener.focus({ preventScroll: true });
-        else if (canFocus(fallback)) fallback.focus({ preventScroll: true });
+        else if (fallback) fallback.focus({ preventScroll: true });
       });
     };
-  }, [open]);
+  }, [fallbackSelector, open]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDialogElement>) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
