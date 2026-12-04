@@ -217,6 +217,7 @@
   cursor: pointer;
   overflow-wrap: anywhere;
 }
+.ghana-issue-short-label { display: none; }
 .ghana-issue-shelf button:first-child { border-inline-start: 0; }
 .ghana-issue-shelf button[aria-pressed='true'] {
   border-block-end-color: var(--brand-clay);
@@ -243,9 +244,24 @@
   opacity: .55;
 }
 @media (max-width: 720px) {
-  .ghana-issue-shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ghana-issue-shelf button { border-block-start: 1px solid var(--border-subtle); }
-  .ghana-issue-shelf button:nth-child(3n+1) { border-inline-start: 0; }
+  .volta-issue-masthead { gap: var(--space-xs); }
+  .ghana-issue-shelf button {
+    justify-items: center;
+    gap: .1rem;
+    padding: .3rem .08rem;
+    text-align: center;
+    font-size: var(--text-sm);
+    line-height: 1.15;
+  }
+  .ghana-issue-wide-label,
+  .ghana-issue-number-prefix { display: none; }
+  .ghana-issue-short-label { display: block; }
+  .ghana-issue-number { font-variant-numeric: tabular-nums; }
+  .volta-issue-cover { padding-block: var(--space-md); }
+  .volta-issue-figure { order: -1; }
+  .volta-issue-image { aspect-ratio: 2 / 1; }
+  .volta-issue-copy h2 { font-size: clamp(1.8rem, 7vw, 2.6rem); }
+  .volta-issue-image > span { font-size: 29cqi; }
 }
 
 /* The artwork turns; the new headline, recipe link and page layout are already usable. */

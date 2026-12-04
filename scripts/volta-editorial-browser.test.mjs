@@ -24,7 +24,7 @@ test('Volta editorial cover links to food, place and pantry without changing Coo
       ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
       : { channel: 'chrome', headless: true });
     for (const [width, theme] of [[320, 'light'], [390, 'dark'], [1440, 'light']]) {
-      const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+      const page = await browser.newPage({ viewport: { width, height: width === 320 ? 640 : width === 390 ? 844 : 900 }, hasTouch: width < 720, reducedMotion: 'reduce', serviceWorkers: 'block' });
       page.setDefaultTimeout(9000);
       await page.addInitScript(({ theme, width }) => {
         localStorage.setItem('va-dunu-v2-theme', JSON.stringify(theme));
@@ -108,6 +108,32 @@ test('Volta editorial cover links to food, place and pantry without changing Coo
         assert(await noOverflow());
         if (process.env.VOLTA_CAPTURE_DIR && width !== 320) {
           await edition.screenshot({ path: `${process.env.VOLTA_CAPTURE_DIR}/issue-${num}-${width}.png` });
+        }
+      }
+      if (width < 720) {
+        const shelfGeometry = await issueShelf.getByRole('button').evaluateAll(choices => choices.map(el => {
+          const rect = el.getBoundingClientRect();
+          return [Math.round(rect.top), rect.width, rect.height];
+        }));
+        assert.equal(new Set(shelfGeometry.map(([top]) => top)).size, 1, 'all five issues share one row');
+        assert(shelfGeometry.every(([, w, h]) => w >= 44 && h >= 44));
+        for (const num of ['02', '05']) {
+          await issueShelf.evaluate(shelf => window.scrollTo({
+            top: window.scrollY + shelf.getBoundingClientRect().top - window.innerHeight * .52,
+            behavior: 'instant',
+          }));
+          await issueShelf.getByRole('button', { name: new RegExp(`Issue ${num} `) }).tap();
+          await page.locator(`.volta-issue-cover[data-issue="${num}"]`).waitFor();
+          await page.waitForFunction(() => {
+            const bounds = (sel) => document.querySelector(sel)?.getBoundingClientRect();
+            const art = bounds('.volta-issue-image');
+            const heading = bounds('#volta-cover-title');
+            const header = bounds('.site-header');
+            const dock = bounds('.mobile-bottom-dock');
+            return art && heading && art.top >= (header?.bottom ?? 0) && art.bottom <= heading.top &&
+              heading.bottom <= (dock?.height ? dock.top : window.innerHeight);
+          });
+          assert(await noOverflow());
         }
       }
       await page.emulateMedia({ reducedMotion: 'reduce' });

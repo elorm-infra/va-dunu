@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, Pause, Volume2 } from 'lucide-react';
 import { GHANA_TABLE_ISSUES } from '../data/ghanaTableIssues';
 import { GHANA_REGIONS } from '../data/atlasAndGlossary';
@@ -6,10 +6,13 @@ import { GhanaVoltaInset } from './GhanaAtlasMap';
 import './VoltaMagazine.css';
 
 const volta = GHANA_REGIONS.find((region) => region.id === 'volta-ewe');
+const shortIssueLabels = ['Volta', 'Accra', 'Ashanti', 'North', 'Coast'] as const;
 const welcomeClip = `${import.meta.env.BASE_URL}audio/pronunciations/phrase-woezor-va-du-nu.mp3`;
 
 export function VoltaMagazine() {
   const player = useRef<HTMLAudioElement>(null);
+  const masthead = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const [playing, setPlaying] = useState(false);
   const [audioError, setAudioError] = useState(false);
 
@@ -17,6 +20,21 @@ export function VoltaMagazine() {
   const [hasTurnedCover, setHasTurnedCover] = useState(false);
   const issue = GHANA_TABLE_ISSUES[selected];
   const recipeHref = `#/recipe/${issue.recipeId}`;
+
+  useLayoutEffect(() => {
+    if (!hasTurnedCover || !window.matchMedia('(max-width: 720px)').matches) return;
+    const title = heading.current;
+    const start = masthead.current;
+    if (!title || !start) return;
+    const headerBottom = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0;
+    const dock = document.querySelector('.mobile-bottom-dock')?.getBoundingClientRect();
+    const visibleBottom = dock && dock.height > 0 ? dock.top : window.innerHeight;
+    const titleBounds = title.getBoundingClientRect();
+    // Only reframe when needed. Never move focus off the issue button.
+    if (titleBounds.bottom > visibleBottom - 12 || titleBounds.top < headerBottom) {
+      window.scrollTo({ top: window.scrollY + start.getBoundingClientRect().top - headerBottom - 12, behavior: 'instant' });
+    }
+  }, [selected, hasTurnedCover]);
 
   const selectIssue = (index: number) => {
     if (index === selected) return;
@@ -38,15 +56,17 @@ export function VoltaMagazine() {
   return (
     <section className="section volta-issue" aria-labelledby="volta-cover-title">
       <div className="container">
-        <div className="volta-issue-masthead">
+        <div className="volta-issue-masthead" ref={masthead}>
           <p>The Ghana Table</p><p>Issue {issue.number} <span aria-hidden="true">/</span> {issue.regionLabel}</p>
         </div>
         <div className="ghana-issue-shelf" role="group" aria-label="The Ghana Table issues">
           {GHANA_TABLE_ISSUES.map((edition, index) => (
             <button key={edition.number} type="button" aria-pressed={index === selected}
+              aria-label={`Issue ${edition.number} ${edition.regionLabel}`}
               onClick={() => selectIssue(index)}>
-              <span>Issue {edition.number}</span>
-              <strong>{edition.regionLabel}</strong>
+              <span className="ghana-issue-number"><span className="ghana-issue-number-prefix">Issue </span>{edition.number}</span>
+              <strong className="ghana-issue-wide-label">{edition.regionLabel}</strong>
+              <strong className="ghana-issue-short-label">{shortIssueLabels[index]}</strong>
             </button>
           ))}
         </div>
@@ -54,7 +74,7 @@ export function VoltaMagazine() {
         <div className="volta-issue-cover" data-issue={issue.number}>
           <div className="volta-issue-copy">
             <p className="volta-issue-kicker">{issue.kicker}</p>
-            <h2 id="volta-cover-title">{issue.title}</h2>
+            <h2 id="volta-cover-title" ref={heading}>{issue.title}</h2>
             <p className="volta-issue-dek">{issue.dek}</p>
             <a className="btn-primary volta-issue-cook" href={recipeHref}>{issue.cookLabel} <ArrowRight size={18} aria-hidden="true" /></a>
             {issue.number === '01' && volta?.greeting && (
