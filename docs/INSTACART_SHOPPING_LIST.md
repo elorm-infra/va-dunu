@@ -104,3 +104,11 @@ exercise the manual SQL against a disposable in-memory PostgreSQL engine, set
 `node --test scripts/instacart/admission.test.mjs`. This verifies SQL permissions,
 caps, expiration and revocation; independently qualify concurrent bounds and
 timeouts against the eventual private Postgres deployment before enabling it.
+
+The **Instacart private qualification** GitHub workflow adds the separate native
+PostgreSQL 17 exercise. In an empty loopback-only service, it checks independent
+connection pools contending for both limits, rolling expiry, denied table
+access, and an operator revoking a tester while another session waits to record
+an attempt. It uses fixture credentials only and never creates a provider link.
+Run it manually from GitHub Actions if the PR path filters don't apply. The
+workflow is not approval to mount the route or run a real Instacart request.
