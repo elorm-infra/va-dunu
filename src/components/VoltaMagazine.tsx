@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowRight, Pause, Volume2 } from 'lucide-react';
 import { GHANA_TABLE_ISSUES } from '../data/ghanaTableIssues';
 import { GHANA_REGIONS } from '../data/atlasAndGlossary';
@@ -10,10 +10,21 @@ const volta = GHANA_REGIONS.find((region) => region.id === 'volta-ewe');
 const shortIssueLabels = ['Volta', 'Accra', 'Ashanti', 'North', 'Coast'] as const;
 const welcomeClip = `${import.meta.env.BASE_URL}audio/pronunciations/phrase-woezor-va-du-nu.mp3`;
 
+const issueLayout = '(max-width: 720px)';
+function subscribeToIssueLayout(notify: () => void) {
+  const media = window.matchMedia(issueLayout);
+  media.addEventListener('change', notify);
+  return () => media.removeEventListener('change', notify);
+}
+const usesMobileIssueLayout = () => window.matchMedia(issueLayout).matches;
+
 export function VoltaMagazine() {
   const player = useRef<HTMLAudioElement>(null);
   const masthead = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const artwork = useRef<HTMLDivElement>(null);
+  const mobileLayout = useSyncExternalStore(subscribeToIssueLayout, usesMobileIssueLayout, () => false);
+  const reframeCover = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [audioError, setAudioError] = useState(false);
 
@@ -23,7 +34,9 @@ export function VoltaMagazine() {
   const recipeHref = `#/recipe/${issue.recipeId}`;
 
   useLayoutEffect(() => {
-    if (!hasTurnedCover || !window.matchMedia('(max-width: 720px)').matches) return;
+    if (!reframeCover.current) return;
+    reframeCover.current = false;
+    if (!mobileLayout) return;
     const title = heading.current;
     const start = masthead.current;
     if (!title || !start) return;
@@ -31,14 +44,15 @@ export function VoltaMagazine() {
     const dock = document.querySelector('.mobile-bottom-dock')?.getBoundingClientRect();
     const visibleBottom = dock && dock.height > 0 ? dock.top : window.innerHeight;
     const titleBounds = title.getBoundingClientRect();
-    // Only reframe when needed. Never move focus off the issue button.
-    if (titleBounds.bottom > visibleBottom - 12 || titleBounds.top < headerBottom) {
+    // A tap previews the cover; keyboard users keep the selector in view to browse.
+    if (titleBounds.bottom > visibleBottom - 12 || (artwork.current?.getBoundingClientRect().top ?? titleBounds.top) < headerBottom) {
       window.scrollTo({ top: window.scrollY + start.getBoundingClientRect().top - headerBottom - 12, behavior: 'instant' });
     }
-  }, [selected, hasTurnedCover]);
+  }, [selected, mobileLayout]);
 
-  const selectIssue = (index: number) => {
+  const selectIssue = (index: number, pointer: boolean) => {
     if (index === selected) return;
+    reframeCover.current = pointer;
     setHasTurnedCover(true);
     player.current?.pause();
     setPlaying(false);
@@ -54,23 +68,30 @@ export function VoltaMagazine() {
     try { await audio.play(); } catch { setPlaying(false); setAudioError(true); }
   };
 
-  return (
-    <section className="section volta-issue" aria-labelledby="volta-cover-title">
-      <div className="container">
-        <div className="volta-issue-masthead" ref={masthead}>
-          <p>The Ghana Table</p><p>Issue {issue.number} <span aria-hidden="true">/</span> {issue.regionLabel}</p>
-        </div>
+  const issueShelf = (
+    <div className="ghana-issue-browse">
+      {mobileLayout && <p className="ghana-issue-browse-label">Browse all five issues</p>}
         <div className="ghana-issue-shelf" role="group" aria-label="The Ghana Table issues">
           {GHANA_TABLE_ISSUES.map((edition, index) => (
             <button key={edition.number} type="button" aria-pressed={index === selected}
               aria-label={`Issue ${edition.number} ${edition.regionLabel}`}
-              onClick={() => selectIssue(index)}>
+              onClick={(event) => selectIssue(index, event.detail > 0)}>
               <span className="ghana-issue-number"><span className="ghana-issue-number-prefix">Issue </span>{edition.number}</span>
               <strong className="ghana-issue-wide-label">{edition.regionLabel}</strong>
               <strong className="ghana-issue-short-label">{shortIssueLabels[index]}</strong>
             </button>
           ))}
         </div>
+    </div>
+  );
+
+  return (
+    <section className="section volta-issue" aria-labelledby="volta-cover-title">
+      <div className="container">
+        <div className="volta-issue-masthead" ref={masthead}>
+          <p>The Ghana Table</p><p>Issue {issue.number} <span aria-hidden="true">/</span> {issue.regionLabel}</p>
+        </div>
+        {!mobileLayout && issueShelf}
         <div className="sr-only" role="status">{`Issue ${issue.number}: ${issue.title}`}</div>
         <div className="volta-issue-cover" data-issue={issue.number}>
           <div className="volta-issue-copy">
@@ -93,7 +114,7 @@ export function VoltaMagazine() {
             )}
           </div>
           <figure className="volta-issue-figure">
-            <div key={issue.number} className={`volta-issue-image${hasTurnedCover ? ' ghana-issue-reveal' : ''}`}>
+            <div key={issue.number} ref={artwork} className={`volta-issue-image${hasTurnedCover ? ' ghana-issue-reveal' : ''}`}>
               {'image' in issue.cover ? (
                 <img src={`${import.meta.env.BASE_URL}images/${issue.cover.image}`} alt={issue.cover.alt} loading="lazy" />
               ) : (
@@ -108,6 +129,7 @@ export function VoltaMagazine() {
             <figcaption><GhanaVoltaInset story={issue.region} /><span><strong>{issue.number === '01' ? 'Volta Region, Ghana' : `${issue.regionLabel}, Ghana`}</strong><br />{issue.caption}</span></figcaption>
           </figure>
         </div>
+        {mobileLayout && issueShelf}
         <nav aria-label="In this edition" className="volta-issue-index">
           <a href={recipeHref}><span aria-hidden="true">01</span><span>The dish <strong>{issue.recipeLabel}</strong></span></a>
           <a href="#/atlas"><span aria-hidden="true">02</span><span>The place <strong>Open the Atlas</strong></span></a>

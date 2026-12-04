@@ -66,6 +66,39 @@ test('Volta editorial cover links to food, place and pantry without changing Coo
       if (process.env.VOLTA_CAPTURE_DIR && width !== 320) await cover.screenshot({ path: `${process.env.VOLTA_CAPTURE_DIR}/volta-cover-${width}.png` });
       const issueShelf = page.getByRole('group', { name: 'The Ghana Table issues' });
       assert.equal(await issueShelf.getByRole('button').count(), 5);
+      const artAndShelf = () => page.evaluate(() => {
+        const cover = document.querySelector('.volta-issue-cover');
+        const shelf = document.querySelector('.ghana-issue-shelf');
+        const image = document.querySelector('.volta-issue-image');
+        const dock = document.querySelector('.mobile-bottom-dock');
+        return {
+          coverBeforeShelf: Boolean(cover.compareDocumentPosition(shelf) & Node.DOCUMENT_POSITION_FOLLOWING),
+          coverBottom: cover.getBoundingClientRect().bottom,
+          shelfTop: shelf.getBoundingClientRect().top,
+          shelfBottom: shelf.getBoundingClientRect().bottom,
+          artTop: image.getBoundingClientRect().top,
+          dockTop: dock?.getBoundingClientRect().top ?? innerHeight,
+        };
+      });
+      const layout = await artAndShelf();
+      if (width < 720) {
+        assert.equal(layout.coverBeforeShelf, true, 'mobile reading order matches the visual order');
+        assert(layout.coverBottom <= layout.shelfTop, 'issue shelf follows the complete cover');
+        await cover.getByText('Browse all five issues', { exact: true }).waitFor();
+      } else {
+        assert.equal(layout.coverBeforeShelf, false, 'desktop keeps the original issue shelf order');
+        assert(layout.shelfBottom <= layout.artTop);
+        assert.equal(await cover.getByText('Browse all five issues', { exact: true }).count(), 0);
+      }
+      if (width === 390) {
+        await page.setViewportSize({ width, height: 675 });
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        await page.waitForFunction(() => window.scrollY === 0);
+        const opening = await artAndShelf();
+        assert(opening.dockTop - opening.artTop >= 44, JSON.stringify(opening));
+        if (process.env.VOLTA_CAPTURE_DIR) await page.screenshot({ path: `${process.env.VOLTA_CAPTURE_DIR}/cover-first-opening.png` });
+        await page.setViewportSize({ width, height: 844 });
+      }
       const motion = () => page.locator('.volta-issue-image').evaluate(el => {
         const style = getComputedStyle(el);
         return [style.animationName, style.animationDuration];
