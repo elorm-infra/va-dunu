@@ -82,6 +82,46 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       await toastNote.waitFor();
       await page.goto(origin + '/#/recipe/VD-029');
       await reading.locator('.food-steam[data-scene="kelewele"]').waitFor({ state: 'attached' });
+      await page.goto(origin + '/#/recipe/VD-009');
+      const reference = reading.getByRole('tablist', { name: 'Kitchen reference' });
+      const tabs = ['Failure modes and rescue', 'Storage, safety, and pairings', 'Culinary rationale', 'My cook log'];
+      const tab = name => reference.getByRole('tab', { name, exact: true });
+      const assertSelected = async index => {
+        const selected = tab(tabs[index]);
+        const panel = reading.getByRole('tabpanel', { name: tabs[index], exact: true });
+        assert.equal(await reading.getByRole('tabpanel').count(), 1);
+        assert.equal(await selected.getAttribute('aria-selected'), 'true');
+        assert.equal(await selected.getAttribute('tabindex'), '0');
+        assert.equal(await selected.getAttribute('aria-controls'), await panel.getAttribute('id'));
+        assert.equal(await selected.evaluate(el => el === document.activeElement), true);
+        for (const [i, label] of tabs.entries()) {
+          const current = tab(label);
+          if (i !== index) assert.equal(await current.getAttribute('tabindex'), '-1');
+          assert((await current.boundingBox()).height >= 44, `Reference target at ${width}px needs 44px`);
+        }
+      };
+      await tab(tabs[0]).focus();
+      await assertSelected(0);
+      await tab(tabs[0]).press('ArrowRight');
+      await assertSelected(1);
+      await tab(tabs[1]).press('Tab');
+      const storagePanel = reading.getByRole('tabpanel', { name: tabs[1] });
+      assert.equal(await storagePanel.evaluate(el => el === document.activeElement), true);
+      await tab(tabs[1]).press('End');
+      await assertSelected(3);
+      const notes = reading.getByRole('textbox', { name: 'Kitchen notes', exact: false });
+      await notes.fill('Synthetic note, not saved');
+      await tab(tabs[3]).press('ArrowRight');
+      await assertSelected(0);
+      await tab(tabs[0]).press('ArrowLeft');
+      await assertSelected(3);
+      assert.equal(await notes.inputValue(), 'Synthetic note, not saved');
+      await tab(tabs[3]).press('Home');
+      await assertSelected(0);
+      await tab(tabs[2]).click();
+      await assertSelected(2);
+      await reading.getByRole('heading', { name: 'Regional and household variations' }).waitFor();
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `reference overflow at ${width}px`);
       for (const [id, storage] of [
         ['VD-008', /not shelf-stable/i],
         ['VD-012', /shallow containers.*3 days.*165 F/],

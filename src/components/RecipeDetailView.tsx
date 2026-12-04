@@ -2,7 +2,7 @@ import { FoodSteam } from './FoodSteam';
 import './VoltaMagazine.css';
 import { GHANA_TABLE_CHEF_NOTES, GHANA_TABLE_NOTE_STEPS } from '../data/ghanaTableIssues';
 import './RecipeReading.css';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { TOMATO_BASE_JUMP, tomatoBaseWay } from '../data/tomatoBaseWays';
 import {
   ArrowLeft,
@@ -64,6 +64,14 @@ interface RecipeDetailViewProps {
   onSaveCookLog: (entry: CookLogEntry) => void;
 }
 
+const REFERENCE_TABS = [
+  ['failures', 'Failure modes and rescue'],
+  ['storage', 'Storage, safety, and pairings'],
+  ['research', 'Culinary rationale'],
+  ['log', 'My cook log'],
+] as const;
+type ReferenceTab = (typeof REFERENCE_TABS)[number][0];
+
 export function RecipeDetailView({
   recipe: baseRecipe,
   hub,
@@ -94,7 +102,30 @@ export function RecipeDetailView({
   );
   const [expandedSubIdx, setExpandedSubIdx] = useState<number | null>(null);
   const [addedToMarket, setAddedToMarket] = useState(false);
-  const [activeTab, setActiveTab] = useState<'failures' | 'storage' | 'research' | 'log'>('failures');
+  const [activeTab, setActiveTab] = useState<ReferenceTab>('failures');
+  const referenceId = useId();
+  const referenceButtons = useRef<Partial<Record<ReferenceTab, HTMLButtonElement | null>>>({});
+  function navigateReference(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const count = REFERENCE_TABS.length;
+    const nextIndex = event.key === 'ArrowRight' ? (index + 1) % count
+      : event.key === 'ArrowLeft' ? (index + count - 1) % count
+        : event.key === 'Home' ? 0 : event.key === 'End' ? count - 1 : -1;
+    if (nextIndex < 0) return;
+    event.preventDefault();
+    const [next] = REFERENCE_TABS[nextIndex];
+    setActiveTab(next);
+    referenceButtons.current[next]?.focus();
+  }
+  function referencePanel(tab: ReferenceTab) {
+    return {
+      id: `${referenceId}-panel-${tab}`,
+      role: 'tabpanel',
+      'aria-labelledby': `${referenceId}-tab-${tab}`,
+      hidden: activeTab !== tab,
+      tabIndex: 0,
+    };
+  }
 
   // Personal cook log state (draft overrides async server-hydrated savedCookLog seamlessly)
   const [draftRating, setDraftRating] = useState<number | null>(null);
@@ -759,46 +790,27 @@ export function RecipeDetailView({
 
         {/* Bottom Operations Sheet */}
         <section style={{ marginTop: '3.5rem', paddingTop: '2rem', borderTop: '1px solid var(--border-subtle)' }}>
-          <div className="tab-strip" role="tablist" aria-label="Kitchen reference">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'failures'}
-              className={`tab-item ${activeTab === 'failures' ? 'active' : ''}`}
-              onClick={() => setActiveTab('failures')}
-            >
-              Failure modes and rescue
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'storage'}
-              className={`tab-item ${activeTab === 'storage' ? 'active' : ''}`}
-              onClick={() => setActiveTab('storage')}
-            >
-              Storage, safety, and pairings
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'research'}
-              className={`tab-item ${activeTab === 'research' ? 'active' : ''}`}
-              onClick={() => setActiveTab('research')}
-            >
-              Culinary rationale
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'log'}
-              className={`tab-item ${activeTab === 'log' ? 'active' : ''}`}
-              onClick={() => setActiveTab('log')}
-            >
-              My cook log
-            </button>
+          <div className="recipe-reference-tabs tab-strip" role="tablist" aria-label="Kitchen reference">
+            {REFERENCE_TABS.map(([tab, label], index) => (
+              <button
+                key={tab}
+                ref={button => { referenceButtons.current[tab] = button; }}
+                id={`${referenceId}-tab-${tab}`}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab}
+                aria-controls={`${referenceId}-panel-${tab}`}
+                tabIndex={activeTab === tab ? 0 : -1}
+                className={`tab-item ${activeTab === tab ? 'active' : ''}`}
+                onClick={() => setActiveTab(tab)}
+                onKeyDown={event => navigateReference(event, index)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
 
-          {activeTab === 'failures' && (
+          <div {...referencePanel('failures')}>
             <div className="data-table-wrap">
               <table className="data-table">
                 <thead>
@@ -821,9 +833,9 @@ export function RecipeDetailView({
                 </tbody>
               </table>
             </div>
-          )}
+          </div>
 
-          {activeTab === 'storage' && (
+          <div {...referencePanel('storage')}>
             <div style={{ display: 'grid', gap: '1.5rem', maxWidth: '760px' }}>
               <div>
                 <h3 className="subheading" style={{ marginBottom: '0.4rem' }}>
@@ -861,9 +873,9 @@ export function RecipeDetailView({
                 </div>
               )}
             </div>
-          )}
+          </div>
 
-          {activeTab === 'research' && (
+          <div {...referencePanel('research')}>
             <div style={{ display: 'grid', gap: '1.1rem', maxWidth: '760px' }}>
               <div>
                 <h3 className="subheading">Culinary consensus</h3>
@@ -884,9 +896,9 @@ export function RecipeDetailView({
                 </p>
               </div>
             </div>
-          )}
+          </div>
 
-          {activeTab === 'log' && (
+          <div {...referencePanel('log')}>
             <form onSubmit={handleSaveLog} style={{ maxWidth: '640px', display: 'grid', gap: '1.1rem' }}>
               <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 'var(--text-sm)' }}>
                 <span>Overall cook score</span>
@@ -933,7 +945,7 @@ export function RecipeDetailView({
                 </button>
               </div>
             </form>
-          )}
+          </div>
         </section>
       </div>
     </main>
