@@ -96,3 +96,33 @@ node --test scripts/forge-customer-browser.test.mjs
 Set `VA_DUNU_PLAYWRIGHT` and `VA_DUNU_CHROMIUM` to explicit local paths
 if using a separately installed Playwright package or Chromium executable.
 This is browser-width evidence, not physical-device or payment qualification.
+
+### Inactive PostgreSQL order contract
+
+The local browser runner still uses only synthetic fixture state. Separately,
+`server/forge/order-postgres.sql` is a production-shaped schema for
+qualification, not a deployed migration. It contains no real offers, stock or
+actors. `order-postgres.mjs` accepts already-authorized query capabilities and
+is not mounted in the public app. Provision distinct no-login capability roles,
+a separate non-login schema-owner/migrator, and production runtime principals
+only under an approved plan. The shopper API must supply an authenticated actor
+UUID from the server session, never from the request body. The database
+restricts mutation functions and tables to their intended capability roles;
+the trusted reconciler function is not a webhook receiver or signature check.
+Quote rows snapshot server cents and a policy revision. Publication or changes
+to shipping, tax and availability must be reflected in the approved pricing
+process; bump the policy revision for changed offer terms. No live terms are
+seeded by this contract. The booking of inventory in a transaction is not a
+physical SKU or lot qualification.
+
+The [Forge order qualification workflow](../.github/workflows/forge-order-qualification.yml)
+boots a disposable PostgreSQL 17 service and tests the exact schema, query
+adapter, outsider denial, owner isolation, duplicate requests/events, competing
+last-unit holds, cancellation/refunds, expiry, late capture, and fulfillment
+stock accounting. It independently checks the customer browser review/status
+flow without a provider. Manual SQL qualification is intentionally restricted
+to an empty localhost database named `va_dunu_forge_ci`, using the opt-in
+`VA_DUNU_FORGE_PG_QUALIFICATION=disposable`. Do not apply it to a hosted
+Supabase database. An expired capture is rejected and still needs a
+provider-side refund/reconciliation procedure and an authorized support owner.
+The idle hold release sweep is implemented but not scheduled or deployed.
