@@ -228,6 +228,15 @@ test('Expo export recovers from invalid detail links and opens only the requeste
     assert.equal(await page.evaluate(() => localStorage.getItem('va-dunu-native-cook-v1:VD-023:12:scratch')), null);
 
 
+    for (const recipeId of ['VD-009', 'VD-010', 'VD-011', 'VD-019']) {
+      await open('/recipe/' + recipeId);
+      await page.getByRole('heading', { name: 'Storing cooked rice', exact: true }).waitFor();
+      await page.getByText(/shallow containers.*1 hour.*24 hours.*165 F/).waitFor();
+    }
+    await open('/recipe/VD-023');
+    await page.getByRole('button', { name: /Cook step-by-step/ }).first().waitFor();
+    assert.equal(await page.getByRole('heading', { name: 'Storing cooked rice', exact: true }).count(), 0);
+
     await open('/kit/KIT-JOLLOF');
     await page.getByText(/Party Jollof Box Kit/i).first().waitFor();
     await open('/forge');

@@ -178,6 +178,13 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
           </AdaptiveCard>
         )}
 
+        {['VD-009', 'VD-010', 'VD-011', 'VD-019'].includes(recipe.id) && (
+          <AdaptiveCard tone="paper" style={{ gap: f.space.xs }}>
+            <VaText role="title" accessibilityRole="header">Storing cooked rice</VaText>
+            <VaText role="body">{recipe.holdingAndStorage}</VaText>
+          </AdaptiveCard>
+        )}
+
         {/* Guest Stepper + Track Toggle */}
         <AdaptiveCard tone="paper" style={{ gap: f.space.md }}>
           <AdaptiveStepper
