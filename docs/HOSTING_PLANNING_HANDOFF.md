@@ -1,0 +1,13 @@
+# Gathering plan to an invited quote
+
+The **web** pilot can carry the current city, guest count, date, service and a catalog menu reference from the public planning view into an editable invited-host form. The planning view does not send anything. The handoff is in memory, not in URLs or stored credentials. DIY plans stay in the planner. This first slice does not carry free-text dietary notes, addresses, guest identities, budgets or payment information. A menu is a preference, not an included meal or a guarantee of dietary suitability.
+
+After independent invitation checks, the host reviews the details, looks up eligible cooks, creates a private draft, and explicitly sends it. The assigned cook can see the menu preference only after submission. The menu reference is part of the idempotency fingerprint; a different choice cannot replay the previous result. It remains with the request through quote revisions and acceptance, but quotes still define scope, and accepting one does not book or pay. No changes to roles, availability, real provider operations or Expo.
+
+## Held staging boundary
+
+- This candidate targets the existing protected staging branch only. The alternate web entry is absent unless the existing preview-origin/invitation build gate and explicit VITE planning flag are both on. The server accepts the optional menu ID only if the protected staging runtime and its separate explicit planning flag are on. Old clients without a menu and the disabled runtime continue to use the old schema and idempotency fingerprint.
+- The optional column under `supabase/qualification/` refuses any database not named `va_dunu_qualification`. It is only used in the disposable CI database; it is not a hosted migration. Before considering hosted activation, review and approve a dedicated additive migration and rollback, verify the owner-scoped protected preview, and configure both flags together only on that preview. Leave them off until then. No hosted database writes or flag changes are part of this PR.
+- Local Playwright uses a separate synthetic workspace, not the hosted invitation provider. It verifies disabled and unknown menu refusal, editable prefilled fields, no request before draft creation, cook denial while draft, explicit send, unauthorized-party denial, and menu persistence through acceptance. The isolated PostgreSQL suite validates the real adapter, role boundary and idempotency after applying the held expansion only to the disposable database.
+
+The latest hosted staging run stopped before authentication. When that gate is resolved, qualify the exact web preview separately before claiming a real hosted brief-to-quote pass.

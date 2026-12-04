@@ -64,6 +64,10 @@ jobs:
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
         run: node scripts/hosting-booking-browser.mjs
+      - name: Browser qualification — reviewed gathering brief
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
+        run: node scripts/hosting-planning-browser.mjs
       - name: Retain qualification screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -130,6 +134,8 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -c "ALTER ROLE va_dunu_staging_runtime LOGIN PASSWORD 'qualification-staging-runtime-only'; ALTER ROLE va_dunu_staging_operator LOGIN PASSWORD 'qualification-staging-operator-only';"
       - name: Verify actual staging-role sessions and runtime refusal
         run: node --test scripts/hosting-staging-postgres.test.mjs
+      - name: Apply held menu preference expansion only to disposable Postgres
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/hosting_planning_menu_candidate.sql
       - name: Verify HTTP journey through real Postgres
         # These files share one disposable database. Internal race tests remain concurrent.
         run: node --test --test-concurrency=1 scripts/hosting-postgres.test.mjs scripts/hosting-onboarding.test.mjs

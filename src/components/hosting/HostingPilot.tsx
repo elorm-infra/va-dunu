@@ -1,3 +1,4 @@
+import type { HostingBrief } from '../../../packages/core/src/hosting/preview';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {createHostingClient} from '../../../packages/core/src/hosting/client';
 import {admitPilotSession,createPilotAuth,pilotConfig,type PilotSession} from '../../services/hostingPilotAuth';
@@ -9,7 +10,7 @@ export function getHostingPilotConfig(){
   return pilotConfig({buildHost:__VA_DUNU_PILOT_HOST__,hostname:window.location.hostname,protocol:window.location.protocol,projectUrl:import.meta.env.VITE_VA_DUNU_STAGING_AUTH_URL,key:import.meta.env.VITE_VA_DUNU_STAGING_PUBLISHABLE_KEY});
 }
 type Role='host'|'cook'|'applicant';
-export function HostingPilot({config,role,onClose}:{config:NonNullable<ReturnType<typeof getHostingPilotConfig>>;role:Role;onClose:()=>void}){
+export function HostingPilot({config,role,initialBrief,onClose}:{config:NonNullable<ReturnType<typeof getHostingPilotConfig>>;role:Role;initialBrief?:HostingBrief;onClose:()=>void}){
   const auth=useMemo(()=>createPilotAuth(config),[config.projectUrl,config.key]);
   const [session,setSession]=useState<PilotSession|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const active=useRef<AbortController|null>(null);
@@ -60,6 +61,6 @@ export function HostingPilot({config,role,onClose}:{config:NonNullable<ReturnTyp
       </form>}
       {error&&<p role="alert" style={{color:'var(--state-danger)'}}>{error}</p>}
     </section>
-    {client&&(role==='applicant'?<ProfessionalOnboarding client={client}/>:<HostingRequestWorkspace role={role} client={client}/>)}
+    {client&&(role==='applicant'?<ProfessionalOnboarding client={client}/>:<HostingRequestWorkspace role={role} client={client} initialBrief={initialBrief}/>)}
   </div></main>;
 }

@@ -5,10 +5,10 @@ import { randomUUID } from 'node:crypto';
 import type { Sql, TransactionSql } from 'postgres';
 import { createHostingRequest, transitionHostingRequest, HostingRuleError } from '../../packages/core/src/hosting/request.ts';
 import type { HostingActor, HostingAction, HostingRequest, HostingQuote } from '../../packages/core/src/hosting/request.ts';
-import { requireRule, obj, str, int, digest, directoryInput, listInput, applicationInput } from './service.ts';
+import { requireRule, obj, str, int, digest, directoryInput, listInput, applicationInput, requestMenu } from './service.ts';
 import type { HostingBoundary, HostingIdentity } from './service.ts';
 
-type RequestRow = {id:string;host_id:string;business_id:string;city:string;guests:number;event_date:string;service:HostingRequest['service'];status:HostingRequest['status'];version:number;accepted_quote_revision:number|null};
+type RequestRow = {id:string;host_id:string;business_id:string;city:string;guests:number;event_date:string;service:HostingRequest['service'];status:HostingRequest['status'];version:number;accepted_quote_revision:number|null;menu_id?:string|null};
 type QuoteRow = {revision:number;subtotal_cents:string|number;fees_cents:string|number;tax_cents:string|number;total_cents:string|number;currency:'USD';inclusions:string;cancellation_terms:string;expires_at:Date|string};
 type Business = {city:string;capacity:number;livefire:boolean;verified:boolean};
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -69,14 +69,16 @@ export function createPostgresHostingService(sql:Sql, boundary:HostingBoundary) 
     return rows.length===1;
   }
   async function load(tx:TransactionSql,id:string,lock=false):Promise<HostingRequest>{
+    // Keep the unchanged deployment compatible with databases that have not applied the held expansion.
+    const menu = boundary.allowPlanningMenu ? tx` ,menu_id` : tx` `;
     const rows=lock?
-      await tx<RequestRow[]>`SELECT id,host_id,business_id,city,guests,event_date::text,service,status,version,accepted_quote_revision FROM hosting_private.requests WHERE id=${id}::uuid FOR UPDATE`:
-      await tx<RequestRow[]>`SELECT id,host_id,business_id,city,guests,event_date::text,service,status,version,accepted_quote_revision FROM hosting_private.requests WHERE id=${id}::uuid`;
+      await tx<RequestRow[]>`SELECT id,host_id,business_id,city,guests,event_date::text,service,status,version,accepted_quote_revision ${menu} FROM hosting_private.requests WHERE id=${id}::uuid FOR UPDATE`:
+      await tx<RequestRow[]>`SELECT id,host_id,business_id,city,guests,event_date::text,service,status,version,accepted_quote_revision ${menu} FROM hosting_private.requests WHERE id=${id}::uuid`;
     const r=rows[0];
     requireRule(r,'FORBIDDEN','Request unavailable.');
     const quotes=await tx<QuoteRow[]>`SELECT revision,subtotal_cents,fees_cents,tax_cents,total_cents,currency,inclusions,cancellation_terms,expires_at FROM hosting_private.quotes WHERE request_id=${id}::uuid ORDER BY revision`;
     const history:HostingQuote[]=quotes.map(q=>({revision:q.revision,subtotalCents:Number(q.subtotal_cents),feesCents:Number(q.fees_cents),taxCents:Number(q.tax_cents),totalCents:Number(q.total_cents),currency:q.currency,inclusions:q.inclusions,cancellationTerms:q.cancellation_terms,expiresAt:new Date(q.expires_at).valueOf()}));
-    return {id:r.id,hostId:r.host_id,cookId:r.business_id,city:r.city,guests:r.guests,eventDate:r.event_date,service:r.service,status:r.status,version:r.version,quotes:history,...(r.accepted_quote_revision===null?{}:{acceptedQuoteRevision:r.accepted_quote_revision})};
+    return {id:r.id,hostId:r.host_id,cookId:r.business_id,city:r.city,guests:r.guests,eventDate:r.event_date,service:r.service,status:r.status,version:r.version,quotes:history,...(r.menu_id ? {menuId:r.menu_id} : {}),...(r.accepted_quote_revision===null?{}:{acceptedQuoteRevision:r.accepted_quote_revision})};
   }
   async function replay(tx:TransactionSql,who:string,key:string,fingerprint:string,id?:string):Promise<HostingRequest|undefined>{
     const [saved]=await tx<{fingerprint:string;request_id:string;response:HostingRequest}[]>`SELECT fingerprint,request_id,response FROM hosting_private.idempotency WHERE subject=${who}::uuid AND key=${key}`;
@@ -146,17 +148,20 @@ export function createPostgresHostingService(sql:Sql, boundary:HostingBoundary) 
     },
     async create(token:string,input:unknown,idempotencyKey:string):Promise<HostingRequest>{
       const who=await subject(token);
-      const p=obj(input,['cookId','city','guests','eventDate','service']);
+      const p=obj(input,['cookId','city','guests','eventDate','service','menuId']);
+      const menuId=requestMenu(p.menuId,boundary.allowPlanningMenu);
       const cookId=str(p.cookId,128),city=str(p.city,128),guests=int(p.guests,1,500),eventDate=str(p.eventDate,10);
       requireRule(p.service==='dropoff'||p.service==='livefire','INVALID','Unsupported service.');
       const service=p.service as HostingRequest['service'];
-      const key=str(idempotencyKey,128),fingerprint=digest(['create',cookId,city,guests,eventDate,service]);
+      const key=str(idempotencyKey,128),fingerprint=digest(['create',cookId,city,guests,eventDate,service,...(menuId ? [menuId] : [])]);
       return atomic(who,async tx=>{
         await business(tx,cookId,city,guests,service,true);
         const saved=await replay(tx,who,key,fingerprint);
         if(saved)return saved;
-        const r=createHostingRequest({id:requestId(newId()),hostId:who,cookId,city,guests,eventDate,service},{role:'host',id:who});
-        await tx`INSERT INTO hosting_private.requests(id,host_id,business_id,city,guests,event_date,service) VALUES (${r.id}::uuid,${who}::uuid,${cookId},${city},${guests},${eventDate}::date,${service})`;
+        const r=createHostingRequest({id:requestId(newId()),hostId:who,cookId,city,guests,eventDate,service,menuId},{role:'host',id:who});
+        if (menuId) {
+          await tx`INSERT INTO hosting_private.requests(id,host_id,business_id,city,guests,event_date,service,menu_id) VALUES (${r.id}::uuid,${who}::uuid,${cookId},${city},${guests},${eventDate}::date,${service},${menuId})`;
+        } else await tx`INSERT INTO hosting_private.requests(id,host_id,business_id,city,guests,event_date,service) VALUES (${r.id}::uuid,${who}::uuid,${cookId},${city},${guests},${eventDate}::date,${service})`;
         await record(tx,r,who,key,fingerprint,'create');
         return r;
       });

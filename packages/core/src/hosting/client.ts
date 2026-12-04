@@ -1,8 +1,9 @@
+import { isHostingMenuId } from './request.ts';
 import type { ProfessionalApplication,ProfessionalApplicationInput } from './onboarding';
 import type { HostingDirectoryQuery,HostingBusinessCard,HostingRequestScope,HostingRequestSummary,HostingPage } from './directory';
 import type { HostingRequest, HostingQuote } from './request';
 
-export type HostingCreateInput = Pick<HostingRequest,'cookId'|'city'|'guests'|'eventDate'|'service'>;
+export type HostingCreateInput = Pick<HostingRequest,'cookId'|'city'|'guests'|'eventDate'|'service'|'menuId'>;
 export type HostingClientAction =
   | {type:'submit'|'decline'|'cancel'}
   | {type:'accept';quoteRevision:number}
@@ -28,7 +29,7 @@ function validResponse(value:unknown):value is HostingRequest {
   const r=value as Partial<HostingRequest>;
   return typeof r.id==='string'&&typeof r.hostId==='string'&&typeof r.cookId==='string'&&
     typeof r.city==='string'&&Number.isInteger(r.guests)&&typeof r.eventDate==='string'&&
-    (r.service==='dropoff'||r.service==='livefire')&&
+    (r.service==='dropoff'||r.service==='livefire')&&(r.menuId===undefined||isHostingMenuId(r.menuId))&&
     ['draft','submitted','quoted','accepted','declined','cancelled','expired'].includes(r.status??'')&&
     Number.isInteger(r.version)&&Array.isArray(r.quotes)&&r.quotes.every(q=>q&&Number.isInteger(q.revision)&&
       Number.isSafeInteger(q.totalCents)&&Number.isSafeInteger(q.subtotalCents)&&Number.isSafeInteger(q.feesCents)&&

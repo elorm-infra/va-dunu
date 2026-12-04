@@ -11,11 +11,11 @@ const {createPostgresHostingService}=await vite.ssrLoadModule('/server/hosting/p
 const {createHostingRequestHandler}=await vite.ssrLoadModule('/server/hosting/http.ts');
 const host='11111111-1111-4111-8111-111111111111',cook='22222222-2222-4222-8222-222222222222',other='33333333-3333-4333-8333-333333333333';
 const subjects={host,cook,other};
-const service=createPostgresHostingService(runtime,{verifyIdentity:async token=>subjects[token]?{subject:subjects[token]}:null,priceQuote:()=>({feesCents:5000,taxCents:2500})});
+const service=createPostgresHostingService(runtime,{allowPlanningMenu:true,verifyIdentity:async token=>subjects[token]?{subject:subjects[token]}:null,priceQuote:()=>({feesCents:5000,taxCents:2500})});
 const handler=createHostingRequestHandler(service,{enabled:true});
 const root='https://staging.invalid/api/hosting/v1/requests';
 const req=(method,url,who,payload,key='key')=>new Request(url,{method,headers:{authorization:'Bearer '+who,...(payload===undefined?{}:{'content-type':'application/json','idempotency-key':key})},...(payload===undefined?{}:{body:JSON.stringify(payload)})});
-const input={cookId:'pg-business',city:'Washington DC',guests:24,eventDate:'2027-01-10',service:'dropoff'};
+const input={cookId:'pg-business',city:'Washington DC',guests:24,eventDate:'2027-01-10',service:'dropoff',menuId:'HP-02'};
 const quote={type:'quote',quote:{subtotalCents:45000,inclusions:'Dinner',cancellationTerms:'Refund before cutoff',expiresAt:Date.now()+3600000}};
 test('real Postgres HTTP journey, concurrent retries, tenant isolation and rollback',async()=>{
   await admin`INSERT INTO hosting_private.businesses VALUES ('pg-business','Washington DC',100,true,true)`;
@@ -35,6 +35,9 @@ test('real Postgres HTTP journey, concurrent retries, tenant isolation and rollb
   for(const response of created)assert.equal(response.status,201);
   const [a,b]=await Promise.all(created.map(async r=>(await r.json()).request));
   assert.equal(a.id,b.id);
+  assert.equal(a.menuId,'HP-02');
+  assert.equal((await handler(req('POST',root,'host',{...input,menuId:'HP-03'},'create'))).status,409);
+  assert.equal((await handler(req('POST',root,'host',{...input,menuId:'free-text'},'invalid-menu'))).status,400);
   const [receipt]=await admin`SELECT jsonb_typeof(response) AS kind FROM hosting_private.idempotency WHERE request_id=${a.id}::uuid`;
   assert.equal(receipt.kind,'object');
   const url=root+'/'+a.id;
@@ -45,6 +48,7 @@ test('real Postgres HTTP journey, concurrent retries, tenant isolation and rollb
   assert.equal((await handler(req('POST',url+'/actions','other',{expectedVersion:1,action:quote},'other-quote'))).status,403);
   assert.equal((await list('cook'))[0].id,a.id);assert.equal((await list('other')).length,0);
   assert.equal('hostId' in (await list('cook'))[0],false);
+  assert.equal((await (await handler(req('GET',url,'cook'))).json()).request.menuId,'HP-02');
   const q=await handler(req('POST',url+'/actions','cook',{expectedVersion:1,action:quote},'quote'));
   assert.equal(q.status,200);
   assert.equal((await q.json()).request.quotes[0].totalCents,52500);
@@ -53,6 +57,7 @@ test('real Postgres HTTP journey, concurrent retries, tenant isolation and rollb
   assert.deepEqual(attempts.map(r=>r.status).sort(),[200,409]);
   const accepted=(await attempts.find(r=>r.status===200).json()).request;
   assert.equal(accepted.status,'accepted');
+  assert.equal(accepted.menuId,'HP-02');
   assert.equal('payment' in accepted,false);
   assert.equal('booking' in accepted,false);
   const [audit]=await admin`SELECT count(*)::int AS n FROM hosting_private.audit WHERE request_id=${a.id}::uuid`;

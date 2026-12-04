@@ -4,7 +4,7 @@ import type { HostingBusinessCard, HostingRequestSummary, HostingPage } from '..
 import { hostingRequestSummary } from '../../packages/core/src/hosting/directory.ts';
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { createHostingRequest, transitionHostingRequest, HostingRuleError } from '../../packages/core/src/hosting/request.ts';
+import { createHostingRequest, isHostingMenuId, transitionHostingRequest, HostingRuleError } from '../../packages/core/src/hosting/request.ts';
 import type { HostingAction, HostingActor, HostingRequest } from '../../packages/core/src/hosting/request.ts';
 
 // Isolated repository for integration qualification. No HTTP routes or production database connection.
@@ -53,6 +53,7 @@ export interface HostingBoundary {
   verifyIdentity: (token: string) => Promise<HostingIdentity | null>;
   // Trusted server pricing policy, not client-provided fee or tax values.
   priceQuote: (input: { subtotalCents: number; city: string; guests: number }) => { feesCents: number; taxCents: number };
+  allowPlanningMenu?: boolean;
   clock?: () => number;
   newId?: () => string;
 }
@@ -68,6 +69,12 @@ export function obj(value: unknown, allowed: string[]): Record<string, unknown> 
   const record = value as Record<string, unknown>;
   requireRule(Object.keys(record).every(k => allowed.includes(k)), 'INVALID', 'Unexpected command fields.');
   return record;
+}
+export function requestMenu(value: unknown, allowed: boolean | undefined): string | undefined {
+  if (value === undefined) return undefined;
+  requireRule(allowed, 'INVALID', 'Menu preferences are not enabled in this workspace.');
+  requireRule(isHostingMenuId(value), 'INVALID', 'Choose a known menu.');
+  return value;
 }
 export function str(value: unknown, max: number): string {
   requireRule(typeof value === 'string' && value.trim().length > 0 && value.trim().length <= max, 'INVALID', 'Invalid text field.');
@@ -199,17 +206,18 @@ export function createHostingService(db: DatabaseSync, boundary: HostingBoundary
     },
     async create(token: string, input: unknown, idempotencyKey: string): Promise<HostingRequest> {
       const who = await subject(token);
-      const p = obj(input,['cookId','city','guests','eventDate','service']);
+      const p = obj(input,['cookId','city','guests','eventDate','service','menuId']);
+      const menuId = requestMenu(p.menuId, boundary.allowPlanningMenu);
       const cookId = str(p.cookId,128), city = str(p.city,128), guests = int(p.guests,1,500), eventDate = str(p.eventDate,10);
       requireRule(p.service === 'dropoff' || p.service === 'livefire', 'INVALID', 'Unsupported service.');
       const service = p.service as 'dropoff' | 'livefire';
-      const key = str(idempotencyKey,128), fingerprint = digest(['create',cookId,city,guests,eventDate,service]);
+      const key = str(idempotencyKey,128), fingerprint = digest(['create',cookId,city,guests,eventDate,service,...(menuId ? [menuId] : [])]);
       return atomic(() => {
         const b = business(cookId);
         requireRule(b?.verified === 1 && published(cookId) && b.city.toLowerCase() === city.toLowerCase() && b.capacity >= guests && (service !== 'livefire' || b.livefire === 1), 'FORBIDDEN', 'Business unavailable for this request.');
         const existing = replay(who,key,fingerprint);
         if (existing) return existing;
-        const r = createHostingRequest({id:newId(),hostId:who,cookId,city,guests,eventDate,service},{role:'host',id:who});
+        const r = createHostingRequest({id:newId(),hostId:who,cookId,city,guests,eventDate,service,menuId},{role:'host',id:who});
         db.prepare('INSERT INTO hosting_requests VALUES (?,?,?,?,?)').run(r.id,r.hostId,r.cookId,r.version,JSON.stringify(r));
         record(r,who,key,fingerprint,'create',clock());
         return r;

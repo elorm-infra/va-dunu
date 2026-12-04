@@ -75,7 +75,7 @@ export function createStagingHostingRuntime(env:Env){
       const [row]=await tx`SELECT qualification_private.invited(${subject}::uuid,${sha}) AS invited`;
       return row?.invited===true;
     });
-  }:undefined),priceQuote:()=>({feesCents:0,taxCents:0})});
+  }:undefined),allowPlanningMenu:env.VA_DUNU_STAGING_PLANNING_MENU==='true',priceQuote:()=>({feesCents:0,taxCents:0})});
   const handler=createHostingRequestHandler(service,{enabled:true});
   return {
     async handle(request:Request){
