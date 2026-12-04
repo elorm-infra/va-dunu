@@ -41,3 +41,35 @@ the entire local list usable rather than returning a guessed or empty basket.
 
 [contract]: https://docs.instacart.com/developer_platform_api/api/products/create_shopping_list_page
 [units]: https://docs.instacart.com/developer_platform_api/api/units_of_measurement
+
+## Run the local browser rehearsal
+
+From the repository root with Node 24+, run:
+
+```sh
+node scripts/instacart/rehearsal.mjs
+node --test scripts/instacart/rehearsal.test.mjs scripts/retail-packs.test.mjs
+```
+
+The first command prints an ephemeral loopback address. Pick Party Jollof, Goat
+Light Soup, or Groundnut Stew and run the ready, rejection, or unexpected-response
+scenario. Check that the ready state separates eligible measured groceries from
+items kept local, shows the one-day policy, and still displays the full list. A
+rejected or unexpected response must never show an openable link. Real external
+links, user input, credentials, retailer product matching, and checkout are not
+exercised. The rehearsal uses the development handler, request contract and
+transport, replacing the provider socket with a fixture; it is not a deployable
+authentication or budget adapter and is not mounted by the public app or API.
+
+As checked December 4, 2026, the [IDP developer FAQ][access] says Instacart is
+not accepting new applications and does not offer a waitlist. Existing approved
+access for Va Dunu has not been verified. This does not indicate a provider
+shutdown and does not block the local grocery list or the recipe beta. Enablement
+still requires confirmation of the appropriate IDP access, a scoped server-only
+development key, a dedicated private HTTPS deployment, a verified tester
+allowlist and atomic shared budget, plus approval for the scoped test. Test a
+real developer link and selected local fallback behavior before any separate
+live activation decision. Neither a list link nor a search proves availability,
+creates a confirmed cart, or places an order.
+
+[access]: https://company.instacart.com/business/developers#:~:text=We%20are%20currently%20not%20accepting%20new%20applications
