@@ -125,6 +125,38 @@ test('Expo export recovers from invalid detail links and opens only the requeste
     await page.getByText(/Party Jollof Box Kit/i).first().waitFor();
     await open('/forge/FORGE-01');
     await page.getByText(/Wide-Floor Jollof Dutch Oven/i).first().waitFor();
+    const clockPage = await context.newPage();
+    clockPage.setDefaultTimeout(10000);
+    await clockPage.setViewportSize({ width: 320, height: 640 });
+    await clockPage.clock.install({ time: new Date('2026-12-04T19:00:00Z') });
+    await clockPage.goto(origin + mount + '/clock');
+    const time = clockPage.getByRole('textbox', { name: 'Serve time in 24-hour format', exact: true });
+    await time.fill('25:00');
+    assert.equal(await time.getAttribute('aria-invalid'), 'true');
+    await clockPage.getByText(/The plan still uses 19:00/).waitFor();
+    assert.equal(await clockPage.getByRole('button', { name: 'Start dinner clock', exact: true }).isDisabled(), true);
+    await time.fill('20:15');
+    assert.equal(await time.getAttribute('aria-invalid'), 'false');
+    await clockPage.getByText(/Start .*Serve hot 8:15 PM/i).first().waitFor();
+
+    const prep = clockPage.getByRole('button', { name: /Before you start/ }).first();
+    await prep.press('Enter');
+    assert.equal(await prep.getAttribute('aria-expanded'), 'true');
+    const preset = clockPage.getByRole('button', { name: 'Coastal Banku & Grilled Tilapia', exact: true });
+    await preset.press('Enter');
+    assert.equal(await preset.getAttribute('aria-pressed'), 'true');
+    assert.ok((await preset.boundingBox()).height >= 44);
+    await clockPage.getByRole('button', { name: /Rehearse.*120/ }).press('Enter');
+    await clockPage.getByRole('button', { name: 'Start rehearsal', exact: true }).click();
+    await clockPage.clock.fastForward(240000);
+    await clockPage.getByText('Planned serve time reached. Check each dish before serving.', { exact: true }).waitFor();
+    await clockPage.getByRole('button', { name: /scheduled time passed/ }).first().press('Enter');
+    await clockPage.getByText(/Inspecting ·/).first().waitFor();
+    await clockPage.getByRole('button', { name: 'Back to live', exact: true }).click();
+    await clockPage.getByRole('button', { name: 'Build grocery list', exact: true }).click();
+    await clockPage.waitForURL(url => url.pathname === mount + '/grocery');
+    await clockPage.getByText('Va Dunu Dinner Table (3 dishes · 6 guests)', { exact: true }).first().waitFor();
+    await clockPage.close();
     assert.equal(await unavailable.count(), 0);
     assert.deepEqual(writes, []);
   } finally {
