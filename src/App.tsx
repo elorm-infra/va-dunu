@@ -467,6 +467,7 @@ export function App() {
           setDrawerOpen(true);
         }}
         onOpenCommandPalette={() => setPaletteOpen(true)}
+        hideMobileDock={Boolean(cookModeState)}
       />
 
       {section === 'home' && (
