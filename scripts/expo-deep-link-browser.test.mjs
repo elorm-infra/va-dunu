@@ -80,6 +80,38 @@ test('Expo export recovers from invalid detail links and opens only the requeste
     await page.getByRole('button', { name: 'Return to Cook', exact: true }).click();
     await page.waitForURL(url => url.pathname.replace(/\/$/, '') === mount);
 
+    // The home launcher carries the exact chosen recipe, track and servings.
+    await open('/');
+    await page.getByRole('button', { name: 'Waakye', exact: true }).click();
+    assert.equal(await page.getByRole('button', { name: 'Waakye', exact: true }).getAttribute('aria-pressed'), 'true');
+    await page.getByRole('button', { name: 'Increase People eating', exact: true }).click();
+    await page.getByRole('button', { name: 'Box kit', exact: true }).click();
+    await page.getByRole('button', { name: 'Cook Waakye', exact: true }).click();
+    await page.waitForURL(url => url.pathname === mount + '/recipe/VD-010'
+      && url.searchParams.get('guests') === '7' && url.searchParams.get('mode') === 'kit');
+
+    await open('/');
+    const search = page.getByRole('textbox', { name: 'Search Ghanaian meals or ingredients' });
+    await search.fill('qzz-not-a-dish');
+    await page.getByText('No matching recipes', { exact: true }).waitFor();
+    const clear = page.getByRole('button', { name: 'Clear recipe search', exact: true });
+    await clear.scrollIntoViewIfNeeded();
+    const clearTarget = await clear.boundingBox();
+    assert.ok(clearTarget && clearTarget.width >= 44 && clearTarget.height >= 44);
+    await clear.press('Enter');
+    assert.equal(await search.inputValue(), '');
+    await search.fill('prekese');
+    await page.getByRole('button', { name: /Light Soup/ }).first().waitFor();
+    await clear.click();
+    await page.getByRole('button', { name: 'Cook with what you have', exact: true }).click();
+    const rice = page.getByRole('button', { name: 'Rice', exact: true });
+    await rice.press('Enter');
+    assert.equal(await rice.getAttribute('aria-pressed'), 'true');
+    await page.getByText('Uses Rice', { exact: true }).first().waitFor();
+    await rice.press('Enter');
+    assert.equal(await rice.getAttribute('aria-pressed'), 'false');
+    assert.equal(await page.getByText('Uses Rice', { exact: true }).count(), 0);
+
     await open('/recipe/VD-023?guests=12');
     await page.getByText(/Light Soup/i).first().waitFor();
     await page.getByText('12 guests', { exact: true }).first().waitFor();

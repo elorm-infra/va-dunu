@@ -139,14 +139,14 @@ export default function CookTabScreen() {
                 <Pressable
                   key={id}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
+                  aria-pressed={active}
                   onPress={() => {
                     triggerHaptic('light');
                     setLauncherId(id);
                     if (!r.kitMode) setTrack('scratch');
                   }}
                   style={{
-                    minHeight: 38,
+                    minHeight: t.minTapHeight,
                     justifyContent: 'center',
                     paddingHorizontal: 13,
                     paddingVertical: 7,
@@ -184,18 +184,19 @@ export default function CookTabScreen() {
               <VaText role="label" tone="onForest">
                 Cooking track
               </VaText>
-              <AdaptiveSegmentedControl
-                inverted
-                value={hasKit ? track : 'scratch'}
-                onChange={(val) => {
-                  if (val === 'kit' && !hasKit) return;
-                  setTrack(val);
-                }}
-                options={[
-                  { value: 'kit', label: 'Box kit' },
-                  { value: 'scratch', label: 'From scratch' },
-                ]}
-              />
+              {hasKit ? (
+                <AdaptiveSegmentedControl
+                  inverted
+                  value={track}
+                  onChange={setTrack}
+                  options={[
+                    { value: 'kit', label: 'Box kit' },
+                    { value: 'scratch', label: 'From scratch' },
+                  ]}
+                />
+              ) : (
+                <VaText role="small" tone="onForestMuted">From scratch · No box kit for this dish</VaText>
+              )}
             </View>
           </View>
 
@@ -226,7 +227,7 @@ export default function CookTabScreen() {
               alignItems: 'center',
               justifyContent: 'center',
               gap: 7,
-              minHeight: 36,
+              minHeight: t.minTapHeight,
               paddingTop: 2,
             }}
           >
@@ -275,7 +276,7 @@ export default function CookTabScreen() {
               accessibilityRole="button"
               accessibilityLabel="Clear recipe search"
               onPress={() => setQuery('')}
-              hitSlop={8}
+              style={{ width: t.minTapHeight, height: t.minTapHeight, alignItems: 'center', justifyContent: 'center' }}
             >
               <Ionicons name="close-circle" size={18} color={t.textMuted} />
             </Pressable>
@@ -301,7 +302,7 @@ export default function CookTabScreen() {
                   <Pressable
                     key={tok.id}
                     accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
+                    aria-pressed={active}
                     onPress={() => {
                       triggerHaptic('light');
                       setPantryIds((prev) =>
@@ -309,7 +310,7 @@ export default function CookTabScreen() {
                       );
                     }}
                     style={{
-                      minHeight: 38,
+                      minHeight: t.minTapHeight,
                       justifyContent: 'center',
                       paddingHorizontal: 13,
                       paddingVertical: 7,
@@ -344,7 +345,7 @@ export default function CookTabScreen() {
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       paddingVertical: 6,
-                      minHeight: 44,
+                      minHeight: t.minTapHeight,
                     }}
                   >
                     <View style={{ flex: 1, paddingRight: 8 }}>
@@ -366,7 +367,7 @@ export default function CookTabScreen() {
         )}
       </View>
 
-      {/* Full 47-Meal Architectural List */}
+      {/* Public recipe catalog */}
       <View style={{ gap: f.space.md }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <VaText role="title" tone="primary" accessibilityRole="header">
@@ -378,6 +379,12 @@ export default function CookTabScreen() {
         </View>
 
         <AdaptiveCard tone="paper" padding="none" style={{ overflow: 'hidden' }}>
+          {filteredRecipes.length === 0 && (
+            <View style={{ gap: f.space.xs, padding: f.space.md }}>
+              <VaText role="label" aria-live="polite">No matching recipes</VaText>
+              <VaText role="small" tone="muted">Try another dish name or ingredient.</VaText>
+            </View>
+          )}
           {filteredRecipes.map((recipe, idx) => (
             <Pressable
               key={recipe.id}
