@@ -91,5 +91,19 @@ Start with one proven specimen before adding variants. The [Jollof walkthrough a
 ### Path to 10/10
 
 1. **Fill the web catalog by task.** For recipe, clock and hosting, link one actual web and one native example for the states above. Document intentional differences rather than forcing visual parity. Mark missing or draft variants as such.
-2. **Guard new work, not old debt.** Keep the existing token checks in CI. Add narrowly scoped checks on new or modified surfaces for raw color and unsanctioned type sizes; pair them with behavioral tests for focus, tap size and overflow. Name justified exceptions and avoid a migration that blocks unrelated fixes. The added rules are proposed, not current lint enforcement.
+2. **Guard new work, not old debt.** Keep the token checks and the PR drift check below. Pair them with behavioral tests for focus, tap size and overflow. Expand coverage only after a real example exposes a gap.
 3. **Prove the contract outside the browser.** Keep a small device pass for larger text, screen readers, reduced motion, and app resume; keep a kitchen or service pass for decision-making and safe handoff. Attach the build, tested state and remaining gaps. Repeat the design on a second journey without author coaching before graduating it from example to standard.
+
+### Working patterns and evidence
+
+| Task | Web reference | Native reference | Evidence or limit |
+| --- | --- | --- | --- |
+| **Read → cook → recover** | [Cook overlay](../src/components/CookModeOverlay.tsx) and [share fallback](../src/components/RecipeShareAction.tsx) | [Guided cook](../apps/mobile/app/cook/%5Bid%5D.tsx) and its recovery states | [Browsers: steps, focus and running/paused timers](../scripts/cook-mode-browser.test.mjs); [Expo recovery logic](../scripts/expo-cook-recovery.test.mjs). Physical lock screen, sharing and assistive technology remain separate. |
+| **Plan → serve** | [Dinner Clock](../src/components/DinnerClockView.tsx) | [Native Plan](../apps/mobile/app/%28tabs%29/clock.tsx) | [Browser live-clock journey](../scripts/dinner-live-browser.test.mjs) and [serve-time logic](../scripts/dinner-run-of-show.test.mjs). A real multi-dish cook is not covered. |
+| **Plan a gathering** | [Partners and public planner](../src/components/PartnersView.tsx) | [Native Partners](../apps/mobile/app/%28tabs%29/partners.tsx) | [Browser public preview](../scripts/partners-editorial-browser.test.mjs). None of these references is proof of booking or an operational drop-off. |
+
+### PR drift check
+
+Run `node scripts/design-drift.mjs <base-commit>` to check changes against the PR's base. CI runs it on pull requests. The check counts direct hex colors and fixed font-size declarations in changed web CSS and inline web/native TSX presentation, excluding generated tokens. Existing literal counts are grandfathered per file; adding a literal, adding another occurrence, or replacing one with a different literal fails with the file, line and recommended fix. Moving the same declaration within a file is fine; moving it into another file is a new occurrence there.
+
+Use a semantic role or typography primitive instead of a new literal. If a visual treatment genuinely needs a new role, propose it in the canonical token contract with its rendered example. This is deliberately not a full CSS or accessibility audit: it doesn't resolve computed values, arbitrary color formats, template interpolation, or visual contrast. Don't use indirection to pass the check; show the rendered state.
