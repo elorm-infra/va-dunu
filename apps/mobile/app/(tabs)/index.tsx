@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   ALL_RECIPES,
   formatMinutesReadable,
+  publicKitMinutes,
   QUICK_PANTRY_TOKENS,
   RECIPE_BY_ID,
   scoreRecipesByPantry,
@@ -423,9 +424,8 @@ export default function CookTabScreen() {
                   style={{ fontFamily: BRAND_FONTS.bodyMedium }}
                 >
                   {recipe.part} ·{' '}
-                  {recipe.kitMode
-                    ? `Est. ${recipe.kitMode.expressMinutes} min kit / ${formatMinutesReadable(recipe.totalMinutes)} scratch`
-                    : formatMinutesReadable(recipe.totalMinutes)}
+                  {publicKitMinutes(recipe) !== undefined && `Est. ${publicKitMinutes(recipe)} min kit / `}
+                  {formatMinutesReadable(recipe.totalMinutes)}{recipe.kitMode ? ' scratch' : ''}
                 </VaText>
               </View>
               <Ionicons name="chevron-forward" size={18} color={t.textMuted} />

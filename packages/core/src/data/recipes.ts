@@ -5,6 +5,11 @@ import { STAPLES_RECIPES } from './recipesStaples';
 import { SOUPS_STEWS_RECIPES } from './recipesSoupsStews';
 import { FIRE_STREET_DRINKS_RECIPES } from './recipesFireStreetDrinks';
 
+// A planning duration can exist before the box-to-table estimate is ready to publish.
+export function publicKitMinutes(recipe: Pick<Recipe, 'kitMode'>): number | undefined {
+  return recipe.kitMode?.kitProductId === 'KIT-JOLLOF' ? undefined : recipe.kitMode?.expressMinutes;
+}
+
 const KIT_EXPRESS_OVERRIDES: Record<
   string,
   { kitMode?: KitExpressMode; recommendedProductIds: string[] }
