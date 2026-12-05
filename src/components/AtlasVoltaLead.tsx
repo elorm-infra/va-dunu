@@ -11,11 +11,12 @@ const dish = RECIPE_BY_ID['VD-026'];
 const audioPath = `${import.meta.env.BASE_URL}audio/pronunciations/phrase-woezor-va-du-nu.mp3`;
 
 interface Props {
+  cookId: string;
   onSelectRecipe: (id: string) => void;
   onExploreMap: () => void;
 }
 
-export function AtlasVoltaLead({ onSelectRecipe, onExploreMap }: Props) {
+export function AtlasVoltaLead({ cookId, onSelectRecipe, onExploreMap }: Props) {
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [audioError, setAudioError] = useState(false);
@@ -60,7 +61,7 @@ export function AtlasVoltaLead({ onSelectRecipe, onExploreMap }: Props) {
           </button>
           <p className="atlas-volta-audio-status" role="status">{audioError ? 'Audio is unavailable. The welcome is written above.' : ''}</p>
         </div>
-        <button type="button" className="btn-primary atlas-volta-cook" onClick={() => onSelectRecipe(dish.id)}>
+        <button id={cookId} type="button" className="btn-primary atlas-volta-cook" onClick={() => onSelectRecipe(dish.id)}>
           Cook fetri detsi <ArrowRight size={16} aria-hidden="true" />
         </button>
         <p className="atlas-volta-time">{formatMinutesReadable(dish.totalMinutes)} · Recipe</p>
