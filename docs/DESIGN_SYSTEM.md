@@ -2,6 +2,8 @@
 
 One dependency-free semantic token contract powering the Web PWA (`src/styles/tokens.css`), Expo Mobile App (`apps/mobile/`), and automated contrast & hygiene tests (`scripts/design-tokens.test.mjs`).
 
+For product experience, example journeys and review criteria, start with [Designing Va Dunu](../DESIGN.md).
+
 ## 1. Material Palette & Contrast Contract
 
 Canonical source: [`packages/core/src/design/tokens.ts`](../packages/core/src/design/tokens.ts)
@@ -17,7 +19,7 @@ Canonical source: [`packages/core/src/design/tokens.ts`](../packages/core/src/de
 | Ashanti Brass | `gold` / `--brand-gold` | `#845912` | `#E4BA6F` | Heirloom accents & star ratings (never a second primary CTA) |
 | Kontomire Fresh | `fresh` / `freshOnForest` | `#196A45` / `#72D4A0` | `#72C99A` | Completion, sensory checkpoints, and kit savings |
 
-Every foreground/background pair (including all five `*Soft` tinted status surfaces alpha-composited over `bgSurface`) is automatically verified at **≥ 4.5:1 WCAG AA** in both Light and Dark Mode via `npm run design:check`.
+The defined semantic foreground/background pairs and tinted status combinations are checked at **≥ 4.5:1** in both Light and Dark Mode via `npm run design:check`. This verifies the token contract, not contrast on every rendered screen. Check the actual page when text sits on photography, gradients, or custom surfaces.
 
 ## 2. Typography Ramp & Discipline
 
@@ -63,7 +65,7 @@ Implemented with zero extra dependencies in [`apps/mobile/src/theme/motion.tsx`]
 - `AdaptiveChoice`, `AdaptiveDiscoveryCard`, `AdaptiveEditorialCard`, `AdaptiveTimeline`, `AdaptiveMoneyBreakdown`, `VaSensorySwatchBar`.
 
 ### Interactive Design Specimen
-- Open **`/design-reference`** in the Expo app (or `/mobile/design-reference` on web) for a live, zero-backend interactive showcase featuring an inline **Sunlit Light / Volta Dark** switcher (`VaDunuThemeOverrideProvider`).
+- In a development Expo build, open **`/design-reference`** (under `/mobile` if the development web app is mounted there) for the zero-backend showcase and **Sunlit Light / Volta Dark** switcher. Production builds return Not Found.
 
 ## 6. Verification & Hygiene Commands
 
@@ -71,6 +73,6 @@ Implemented with zero extra dependencies in [`apps/mobile/src/theme/motion.tsx`]
 npm run design:generate   # Regenerate src/styles/tokens.css from canonical TS tokens
 npm run design:check      # Verify CSS sync, WCAG AA & alpha-composite contrast, and zero-hex native primitives
 npm run typecheck:mobile  # Type-check Expo app & shared primitives
-npm run lint              # ESLint across Web & shared core
-npm test                  # Full test suite (55+ tests including hosting & qualification)
+npm run lint              # Run Oxlint
+npm test                  # Run the repository unit/domain suite
 ```
