@@ -80,6 +80,7 @@ test('Forge gives one locally saveable pot concept and keeps old web shop links 
       assert.equal(await archive.getByRole('img').count(), 0);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
       assert.match(text, /not a tested performance claim/);
+      assert.match(text, /separate from your preview bag/);
       assert.match(text, /No waitlist, reservation, or payment/);
       assert.doesNotMatch(text, /founding chef suite|bestseller|reviews|\$45/i);
       assert.equal(await forge.locator('form, input').count(), 0);
@@ -102,6 +103,10 @@ test('Forge gives one locally saveable pot concept and keeps old web shop links 
       await page.keyboard.press('Enter');
       assert.equal(await save(page).getAttribute('aria-pressed'), 'true');
       assert.match(await forge.getByRole('status').innerText(), /Bookmarked in this browser/);
+      await page.getByRole('button', { name: 'Open preview bag and fresh list (0 items)', exact: true }).click();
+      const bag = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
+      await bag.getByText(/Nothing saved yet.*meal kits, bundles, or pantry bases/).waitFor();
+      await bag.getByRole('button', { name: 'Close drawer' }).click();
       await page.reload();
       await heading(page).waitFor();
       assert.equal(await save(page).getAttribute('aria-pressed'), 'true');

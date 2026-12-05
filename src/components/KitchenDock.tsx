@@ -254,7 +254,7 @@ export function KitchenDock({
 
                   {cartItems.length === 0 ? (
                     <p className="prose-muted">
-                      Nothing saved yet. Browse Shop to save a kit or cookware preview.
+                      Nothing saved yet. Browse Shop to save meal kits, bundles, or pantry bases.
                     </p>
                   ) : (
                     <ul className="ingredient-list" style={{ marginTop: 0 }}>

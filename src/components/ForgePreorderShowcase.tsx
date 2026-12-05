@@ -81,7 +81,7 @@ function FirstBatchSave() {
         {saved ? <BookmarkCheck size={18} aria-hidden="true" /> : <Bookmark size={18} aria-hidden="true" />}
         Bookmark this concept
       </button>
-      <p id="forge-save-description">Saved on this device only. No waitlist, reservation, or payment.</p>
+      <p id="forge-save-description">A bookmark on this device, separate from your preview bag. No waitlist, reservation, or payment.</p>
       <p className="forge-pot-save-status" role="status">
         {storageError
           ? 'Could not update your bookmark. Storage may be unavailable in this browser.'

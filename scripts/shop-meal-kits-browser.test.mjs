@@ -48,7 +48,9 @@ test('Shop leads with a truthful Jollof preview and the kit keeps one sized cont
       assert(leadBox && leadBox.height >= 44 && leadBox.y + leadBox.height <= 844);
       assert.equal(await shop.getByRole('article').count(), 6);
       for (const card of await shop.getByRole('article').all()) {
-        assert.match(await card.innerText(), /Est\. \d+ min/);
+        const href = await card.getByRole('link').getAttribute('href');
+        if (href === '#/kit/KIT-JOLLOF') assert.doesNotMatch(await card.innerText(), /box-to-table|Est\. \d+ min/i);
+        else assert.match(await card.innerText(), /Est\. \d+ min/);
         assert.doesNotMatch(await card.innerText(), /saves? \d/i);
       }
       const fast = shop.getByRole('button', { name: '40 min or less (est.)' });

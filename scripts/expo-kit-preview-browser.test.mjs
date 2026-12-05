@@ -92,3 +92,18 @@ test('All six Expo kit previews disclose ingredients and save sized estimates lo
     await browser.close();
   }
 });
+
+test('Expo kit shelf labels prices as examples and does not repeat the unconfirmed Jollof estimate', { timeout: 45000 }, async () => {
+  const { browser, context, writes } = await openExpoBrowser({ width: 320, height: 704 }, 'dark');
+  try {
+    const page = await context.newPage();
+    await page.goto(origin + mount + '/forge');
+    await page.getByText('Ghanaian Meal Kits in a Box', { exact: true }).waitFor();
+    await page.getByText(/Prices are examples and ordering isn’t open/).waitFor();
+    assert.equal(await page.getByText(/60 min box-to-table/).count(), 0);
+    assert((await page.getByText(/35 min box-to-table/).count()) > 0);
+    assert.deepEqual(writes, []);
+  } finally {
+    await browser.close();
+  }
+});
