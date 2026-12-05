@@ -74,3 +74,57 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.recipe-print-only { display: none; }
+
+@media print {
+  /* Isolate the recipe, including when a floating timer is running. */
+  #root:has(> main.recipe-reading) > :not(main.recipe-reading) {
+    display: none !important;
+  }
+
+  body:has(#root > main.recipe-reading) {
+    background: white !important;
+    overflow: visible !important;
+  }
+
+  .recipe-reading,
+  .recipe-reading * {
+    color: #171717 !important;
+    background: transparent !important;
+    border-color: #c7c7c7 !important;
+    box-shadow: none !important;
+  }
+
+  .recipe-reading :is(
+    button, .recipe-opening-back, .recipe-detail-media, .recipe-reading-jumps,
+    .recipe-reading-more, .recipe-reading-tools, .segmented-control,
+    .recipe-reading-recommendations, .kit-upsell-strip, .recipe-screen-reference
+  ),
+  .recipe-reading .recipe-reading-ingredient-controls > div:not(:first-child) {
+    display: none !important;
+  }
+
+  .recipe-reading.page-top-offset { padding: 0; }
+  .recipe-reading > .container {
+    inline-size: auto;
+    max-inline-size: none;
+    padding: 0 !important;
+  }
+
+  .recipe-reading :is(.recipe-detail-hero, .recipe-workbench) { display: block; padding-block: 0.65rem; }
+  .recipe-reading .recipe-reading-intro h1 { font-size: 27pt; }
+  .recipe-reading .recipe-specs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-block: 0.65rem; }
+  .recipe-reading .ingredient-row { padding-block: 0.3rem; }
+  .recipe-reading .method-list { display: block; }
+  .recipe-reading .method-step { margin-block-end: 0.6rem; padding-block-end: 0.6rem; }
+  .recipe-reading .recipe-workbench > div + div { margin-block-start: 1rem; }
+  .recipe-reading :is(.ingredient-row, .recipe-print-storage, .method-step aside) { break-inside: avoid; }
+  .recipe-reading .step-header { break-after: avoid; }
+  .recipe-reading .recipe-workbench > div > h2 + .meta-line { break-after: avoid; }
+  .recipe-reading .method-step .prose { max-inline-size: none; }
+  .recipe-reading .recipe-print-ingredient-name { display: inline; }
+  .recipe-reading :is(h1, h2, h3) { break-after: avoid; }
+  .recipe-reading .step-header .recipe-print-only { display: inline; white-space: nowrap; }
+  .recipe-reading .recipe-print-storage { display: block; margin-block-start: 1rem; }
+}

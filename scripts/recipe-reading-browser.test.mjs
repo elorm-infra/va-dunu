@@ -26,6 +26,7 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
       page.setDefaultTimeout(9000);
       await page.addInitScript(({ theme, width }) => {
+        window.print = () => { window.__recipePrintInvoked = true; };
         localStorage.setItem('va-dunu-v2-theme', JSON.stringify(theme));
         if (width === 320) document.documentElement.style.fontSize = '20px';
       }, { width, theme });
@@ -81,6 +82,49 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       assert.equal(await reading.getByRole('complementary', { name: /^Chef’s note:/ }).count(), 0);
       await reading.getByRole('button', { name: 'From scratch', exact: true }).click();
       await toastNote.waitFor();
+      const guests = reading.getByRole('group', { name: 'Adjust guest count' });
+      await guests.getByRole('button', { name: 'More people' }).click();
+      const selectedServings = await guests.locator('span.tabular').innerText();
+      await reading.getByRole('button', { name: 'Metric', exact: true }).click();
+      const quantities = await reading.locator('.ingredient-qty').allTextContents();
+      const ingredientLabels = await reading.locator('.ingredient-main > span:first-child').allInnerTexts();
+      assert(quantities.some(quantity => /\b(?:g|ml)\b/.test(quantity)), 'scaled metric quantities');
+      await reading.getByText('More recipe actions', { exact: true }).click();
+      await print.click();
+      assert(await page.evaluate(() => window.__recipePrintInvoked), 'Print opens browser print');
+      await reading.getByRole('button', { name: 'Start 35 min timer' }).click();
+      await page.getByRole('complementary', { name: 'Active kitchen timers' }).waitFor();
+
+      for (const track of ['From scratch', 'Box kit express']) {
+        const inKit = track === 'Box kit express';
+        const prepTrack = reading.getByRole('group', { name: 'Scratch or Box Kit' });
+        await prepTrack.getByRole('button', { name: track }).click();
+        await page.emulateMedia({ media: 'print' });
+        assert.equal(await page.locator('.site-header').isVisible(), false, 'site navigation must not print');
+        assert.equal(await page.locator('.timer-dock').isVisible(), false, 'floating timers must not print');
+        assert.equal(await reading.locator('.kit-upsell-strip').isVisible(), false, 'shop promotion must not print');
+        assert.equal(await reading.getByRole('button', { name: 'Cook step-by-step' }).count(), 0);
+        await reading.getByRole('heading', { name: inKit ? 'Express box kit walkthrough' : 'Step-by-step method' }).waitFor();
+        await reading.getByRole('heading', { name: 'Ingredients', exact: true }).waitFor();
+        await reading.getByRole('heading', { name: 'Holding and food safety' }).waitFor();
+        const paper = await reading.innerText();
+        assert(paper.includes(selectedServings), 'printed recipe retains scaled portions');
+        assert(paper.includes('(Metric)'), 'printed recipe retains selected units');
+        assert(!paper.includes('Build grocery list'));
+        assert(!paper.includes('My cook log'));
+        assert.equal(paper.includes('Included in Party Jollof Box Kit'), inKit);
+        if (!inKit) {
+          assert.deepEqual(await reading.locator('.ingredient-qty').allTextContents(), quantities);
+          assert.deepEqual(await reading.locator('.ingredient-main > span:first-child').allInnerTexts(), ingredientLabels);
+          await reading.locator('.recipe-print-ingredient-name').getByText(/tomato stew base/i).waitFor();
+          await reading.locator('.step-header').getByText('35 min', { exact: true }).waitFor();
+          await toastNote.waitFor();
+        } else {
+          assert.equal(await toastNote.count(), 0);
+        }
+        await page.emulateMedia({ media: 'screen' });
+      }
+      await reading.getByRole('button', { name: 'From scratch', exact: true }).click();
       await page.goto(origin + '/#/recipe/VD-029');
       await reading.locator('.food-steam[data-scene="kelewele"]').waitFor({ state: 'attached' });
       await page.goto(origin + '/#/recipe/VD-009');
@@ -130,7 +174,7 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       ]) {
         await page.goto(origin + '/#/recipe/' + id);
         await reading.getByRole('tab', { name: 'Storage, safety, and pairings', exact: true }).click();
-        await reading.getByText(storage).waitFor();
+        await reading.getByRole('tabpanel', { name: 'Storage, safety, and pairings' }).getByText(storage).waitFor();
       }
       assert.deepEqual(networkEffects, []);
       await page.close();
