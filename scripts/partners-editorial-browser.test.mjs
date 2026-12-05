@@ -142,6 +142,30 @@ test('Partners makes a clear, local-only host plan and a separate Chef Studio fr
       await page.getByRole('button', { name: 'Save changes', exact: true }).press('Enter');
       await page.getByText('Gathering plan saved on this device.', { exact: true }).waitFor();
       assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('va-dunu-gathering-plan-v1'))).guests, 21);
+      if (width === 390) {
+        // Deny only this plan's writes and all network access while the loaded app is in use.
+        await page.evaluate(() => {
+          const original = Storage.prototype.setItem;
+          Storage.prototype.setItem = function (key, value) {
+            if (key === 'va-dunu-gathering-plan-v1') throw new DOMException('Fixture storage is full', 'QuotaExceededError');
+            return original.call(this, key, value);
+          };
+        });
+        await page.context().setOffline(true);
+        await guests.fill('34');
+        await page.getByRole('button', { name: 'Save changes', exact: true }).press('Enter');
+        await page.getByText('This browser couldn’t save the plan. Copy the selected text to keep these changes.', { exact: true }).waitFor();
+        assert.match(await brief.inputValue(), /34 guests/);
+        assert(await brief.evaluate(node => node === document.activeElement && node.selectionStart === 0 && node.selectionEnd === node.value.length));
+        assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem('va-dunu-gathering-plan-v1'))).guests, 21);
+        await page.evaluate(() => { window.location.hash = '#/home'; });
+        await page.waitForURL('**/#/home');
+        await page.goBack();
+        await page.waitForURL('**/#/partners');
+        await guests.waitFor();
+        assert.equal(await guests.inputValue(), '21');
+        await page.context().setOffline(false);
+      }
       if (process.env.PARTNERS_CAPTURE_DIR && width !== 320) await page.locator('.hosting-brief-card').screenshot({ path: `${process.env.PARTNERS_CAPTURE_DIR}/gathering-plan-${width}.png` });
       await page.reload();
       assert.equal(await page.getByRole('spinbutton', { name: 'Guests' }).inputValue(), '21');
