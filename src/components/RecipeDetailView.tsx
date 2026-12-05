@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { PRODUCT_BY_ID } from '../data/commerce';
 import { toFreshListItem, type GroceryListLine } from '../data/freshList';
-import { publicKitMinutes, recipeForTable, RECIPE_BY_ID } from '../data/recipes';
+import { COOK_TIME_ESTIMATE_NOTE, recipeForTable, RECIPE_BY_ID } from '../data/recipes';
 import type {
   CartItem,
   CookLogEntry,
@@ -170,7 +170,6 @@ export function RecipeDetailView({
     [recipe.recommendedProductIds]
   );
 
-  const publicTime = isKitMode ? publicKitMinutes(recipe) : displayTime;
   const kitProduct = recipe.kitMode ? PRODUCT_BY_ID[recipe.kitMode.kitProductId] : undefined;
 
   const groceryLines = (): GroceryListLine[] => {
@@ -358,12 +357,12 @@ export function RecipeDetailView({
 
         {/* Live Specs Line */}
         <section className="recipe-specs-grid" aria-label="Dish timing and table details">
-          {publicTime !== undefined && (
-            <div>
-              <div className="spec-label">Estimated time ({isKitMode ? 'Meal Kit' : 'Scratch'})</div>
-              <div className="spec-value">{formatMinutesReadable(publicTime)}</div>
+          <div>
+            <div className="spec-label">Estimated time ({isKitMode ? 'Meal Kit' : 'Scratch'})</div>
+            <div className="spec-value">
+              {formatMinutesReadable(displayTime)}
             </div>
-          )}
+          </div>
           <div>
             <div className="spec-label">Scaled for</div>
             <div className="spec-value">
@@ -382,6 +381,7 @@ export function RecipeDetailView({
               {hub.name} ({unitSystem === 'metric' ? 'Metric' : 'U.S.'})
             </div>
           </div>
+          <p className="recipe-timing-note">{COOK_TIME_ESTIMATE_NOTE}</p>
         </section>
 
         {/* Main Workbench: Live Scaled Ingredients + Guided Timed Steps */}

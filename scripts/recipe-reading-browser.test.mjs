@@ -100,9 +100,12 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
         const prepTrack = reading.getByRole('group', { name: 'Scratch or Box Kit' });
         await prepTrack.getByRole('button', { name: track }).click();
         const timing = reading.getByRole('region', { name: 'Dish timing and table details' });
-        assert.equal(await timing.getByText('Estimated time (Meal Kit)', { exact: true }).count(), 0);
-        assert.equal(await timing.getByText('Estimated time (Scratch)', { exact: true }).count(), inKit ? 0 : 1);
+        await timing.getByText(inKit ? 'Estimated time (Meal Kit)' : 'Estimated time (Scratch)', { exact: true }).waitFor();
+        const estimateNote = timing.getByText(/^Cook times are estimates/);
+        await estimateNote.waitFor();
         await page.emulateMedia({ media: 'print' });
+        assert(await estimateNote.isVisible(), 'the same estimate note appears in print');
+        if (inKit) await timing.getByText('1 hr', { exact: true }).waitFor();
         assert.equal(await page.locator('.site-header').isVisible(), false, 'site navigation must not print');
         assert.equal(await page.locator('.timer-dock').isVisible(), false, 'floating timers must not print');
         assert.equal(await reading.locator('.kit-upsell-strip').isVisible(), false, 'shop promotion must not print');
@@ -111,8 +114,6 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
         await reading.getByRole('heading', { name: 'Ingredients', exact: true }).waitFor();
         await reading.getByRole('heading', { name: 'Holding and food safety' }).waitFor();
         const paper = await reading.innerText();
-        assert.equal(paper.includes('Estimated time (Scratch)'), !inKit);
-        assert(!paper.includes('Estimated time (Meal Kit)'));
         assert(paper.includes(selectedServings), 'printed recipe retains scaled portions');
         assert(paper.includes('(Metric)'), 'printed recipe retains selected units');
         assert(!paper.includes('Build grocery list'));

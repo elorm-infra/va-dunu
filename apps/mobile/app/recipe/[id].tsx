@@ -3,11 +3,11 @@ import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  COOK_TIME_ESTIMATE_NOTE,
   formatHubPrice,
   formatMinutesReadable,
   formatScaledAmount,
   PRODUCT_BY_ID,
-  publicKitMinutes,
   recipeForTable,
   toFreshListItem,
   type GroceryListLine,
@@ -51,8 +51,6 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
   const scale = guests / recipe.baseServings;
   const activeSteps = isKit && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
   const displayMinutes = isKit && recipe.kitMode ? recipe.kitMode.expressMinutes : recipe.totalMinutes;
-  const kitMinutes = publicKitMinutes(recipe);
-  const publicTime = isKit ? kitMinutes : displayMinutes;
   const kitProduct = recipe.kitMode ? PRODUCT_BY_ID[recipe.kitMode.kitProductId] : undefined;
 
   const groceryLines = useMemo<GroceryListLine[]>(() => {
@@ -134,7 +132,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
           <AdaptiveButton
             fullWidth
             iconName="play"
-            label={publicTime === undefined ? 'Cook step-by-step' : `Cook step-by-step (est. ${formatMinutesReadable(publicTime)})`}
+            label={`Cook step-by-step (est. ${formatMinutesReadable(displayMinutes)})`}
             onPress={() =>
               router.push({
                 pathname: '/cook/[id]',
@@ -143,6 +141,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
             }
           />
 
+          <VaText role="caption" tone="muted">{COOK_TIME_ESTIMATE_NOTE}</VaText>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <AdaptiveButton
               variant="secondary"
@@ -171,7 +170,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
               Cook {recipe.title} with {kitProduct.name}
             </VaText>
             <VaText role="small" tone="onForestMuted">
-              {kitProduct.servingsOrSize}{kitMinutes === undefined ? '' : ` · Est. ${kitMinutes} min`}
+              {kitProduct.servingsOrSize} · Est. {recipe.kitMode.expressMinutes} min
             </VaText>
             <AdaptiveButton
               fullWidth
@@ -205,7 +204,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
               value={prepMode}
               onChange={setPrepMode}
               options={[
-                { value: 'kit', label: kitMinutes === undefined ? 'Box kit' : `Box kit (est. ${kitMinutes} min)` },
+                { value: 'kit', label: `Box kit (est. ${recipe.kitMode!.expressMinutes} min)` },
                 { value: 'scratch', label: `From scratch (${formatMinutesReadable(recipe.totalMinutes)})` },
               ]}
             />

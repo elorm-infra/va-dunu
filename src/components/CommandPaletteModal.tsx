@@ -3,7 +3,7 @@ import { ChefHat, Clock, Flame, Globe, Package, QrCode, Search, UtensilsCrossed,
 import { GLOBAL_HUBS, STORE_PRODUCTS } from '../data/commerce';
 import { FORGE_HARDWARE } from '../data/forge';
 import { CERTIFIED_PARTNERS } from '../data/partners';
-import { ALL_RECIPES, publicKitMinutes } from '../data/recipes';
+import { ALL_RECIPES } from '../data/recipes';
 import type { GlobalHub, GlobalHubId } from '../types/cookbook';
 import { DINNER_PRESETS } from '../utils/orchestrator';
 import type { AppSection } from './SiteHeader';
@@ -284,29 +284,26 @@ export function CommandPaletteModal({
                 Ghanaian dishes ({matchingRecipes.length})
               </div>
               <div style={{ display: 'grid', gap: '0.3rem' }}>
-                {matchingRecipes.map((r) => {
-                  const kitMinutes = publicKitMinutes(r);
-                  return (
-                    <button
-                      key={r.id}
-                      type="button"
-                      className="cmd-row"
-                      onClick={() => {
-                        onSelectRecipe(r.id);
-                        onClose();
-                      }}
-                    >
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
-                        <UtensilsCrossed size={14} className="text-accent" />
-                        <strong>{r.title}</strong>
-                        {r.localName && <span className="meta-line">({r.localName})</span>}
-                      </span>
-                      <span className="meta-line tabular">
-                        {kitMinutes !== undefined ? `Est. ${kitMinutes} min kit` : `Est. ${r.totalMinutes} min${r.kitMode ? ' scratch' : ''}`}
-                      </span>
-                    </button>
-                  );
-                })}
+                {matchingRecipes.map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    className="cmd-row"
+                    onClick={() => {
+                      onSelectRecipe(r.id);
+                      onClose();
+                    }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
+                      <UtensilsCrossed size={14} className="text-accent" />
+                      <strong>{r.title}</strong>
+                      {r.localName && <span className="meta-line">({r.localName})</span>}
+                    </span>
+                    <span className="meta-line tabular">
+                      {r.kitMode ? `Est. ${r.kitMode.expressMinutes} min kit` : `Est. ${r.totalMinutes} min`}
+                    </span>
+                  </button>
+                ))}
               </div>
             </div>
           )}
