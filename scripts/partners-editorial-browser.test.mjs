@@ -162,11 +162,36 @@ test('Partners makes a clear, local-only host plan and a separate Chef Studio fr
       assert.match(await page.locator('main').innerText(), /Professional access isn’t open to the public/);
       assert.equal(await page.getByRole('button', { name: /sign in/i }).count(), 0);
       assert(await noOverflow(), `Studio overflow at ${width}px`);
-      await page.goto(origin + '/#/partners/studio/wholesale');
-      await page.getByRole('heading', { name: 'Wholesale & equipment preview' }).waitFor();
-      await page.goto(origin + '/#/partners/chef/PTN-US-01');
-      await page.getByRole('heading', { name: 'Potomac Gold Kitchen' }).waitFor();
-      assert.match(await page.locator('main').innerText(), /Example kitchen/);
+      const previews = page.getByRole('navigation', { name: 'Chef Studio previews' });
+      for (const [hash, name] of [
+        ['bookings', 'Bookings & customers'], ['wholesale', 'Wholesale & equipment'],
+        ['kits', 'Freshness kits'], ['kitchens', 'Kitchen access'], ['tiers', 'Professional tiers'],
+      ]) {
+        const tab = previews.getByRole('link', { name, exact: true });
+        assert((await tab.boundingBox()).height >= 44);
+        await tab.press('Enter');
+        await page.waitForURL('**/#/partners/studio/' + hash);
+        await page.getByRole('heading', { name: name + ' preview', exact: true }).waitFor();
+        assert.equal(await tab.getAttribute('aria-current'), 'page');
+        assert.equal(await page.locator('main').getByRole('button', { name: /sign in|enrol|book|order|pay/i }).count(), 0);
+        await previews.getByRole('link', { name: 'Overview', exact: true }).press('Enter');
+        await page.waitForURL('**/#/partners/studio');
+      }
+      for (const [id, kitchen] of [
+        ['US-01', 'Potomac Gold Kitchen'], ['US-02', 'Peachtree Live-Fire Collective'], ['US-03', 'Hudson Volta Table'],
+        ['UK-01', 'Thames Table Culinary Studio'], ['UK-02', 'Southbank Smoke & Palm'],
+        ['AU-01', 'Harbour Hearth Ghanaian Kitchen'], ['AU-02', 'Yarra Ember & Spice'],
+        ['CA-01', 'Northshore Volta Kitchen'], ['EU-01', 'Spree & Lagoon Table'], ['GH-01', 'Osu Coastal Fire Guild'],
+      ]) {
+        await page.goto(origin + '/#/partners/chef/PTN-' + id);
+        const profile = page.getByRole('region', { name: kitchen, exact: true });
+        await profile.getByText(/Example kitchen/).waitFor();
+        await profile.waitFor();
+        assert.match(await profile.innerText(), /Bookings aren’t open/);
+        await profile.getByRole('link', { name: /Back to Hosting/ }).press('Enter');
+        await page.waitForURL('**/#/partners');
+        await front.waitFor();
+      }
       assert.deepEqual(networkEffects, [], 'public previews must neither call Hosting nor write');
       await page.close();
     }
