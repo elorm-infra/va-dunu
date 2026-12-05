@@ -145,6 +145,8 @@ test('Atlas keeps shared Ghana geography across all food stories, offline', { ti
       await page.getByRole('heading', { name: /Fetri Detsi/ }).first().waitFor();
       await page.goBack();
       await start.waitFor();
+      await page.waitForFunction(() => document.activeElement?.id === 'atlas-return-volta-lead');
+      assert.equal(await findRegion.inputValue(), 'GH07', 'return keeps the selected map region');
       const languages = page.getByRole('region', { name: 'Languages of the Ghana table' });
       const soundboard = languages.getByRole('group', { name: 'Five languages to explore' });
       const filters = languages.getByRole('group', { name: 'Filter glossary by language' });
@@ -177,6 +179,33 @@ test('Atlas keeps shared Ghana geography across all food stories, offline', { ti
       await query.fill('');
       await filters.getByRole('button', { name: 'All', exact: true }).press('Enter');
       await soundboard.waitFor();
+
+      const spiceLens = page.getByRole('button', { name: 'Spice Trails', exact: true });
+      await spiceLens.press('Enter');
+      const chooser = trails.getByRole('combobox', { name: 'Choose an ingredient trail' });
+      await chooser.selectOption('trail-dawadawa');
+      const trailCook = trails.getByRole('button', { name: 'Cook dish', exact: true });
+      await trailCook.press('Enter');
+      await page.waitForURL(url => url.hash === '#/recipe/VD-031');
+      await page.getByRole('heading', { name: /Chichinga/, level: 1 }).first().waitFor();
+      await page.goBack();
+      await page.waitForFunction(() => document.activeElement?.id === 'atlas-return-trail-lens');
+      assert.equal(await spiceLens.getAttribute('aria-pressed'), 'true');
+      assert.equal(await chooser.inputValue(), 'trail-dawadawa');
+      assert.equal(await findRegion.inputValue(), 'GH08');
+
+      const hausa = filters.getByRole('button', { name: 'Hausa', exact: true });
+      await hausa.press('Enter');
+      await query.fill('Waakye');
+      const term = languages.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Waakye', exact: true }) });
+      await term.getByRole('button', { name: /^Cook Waakye/ }).press('Enter');
+      await page.waitForURL(url => url.hash === '#/recipe/VD-010');
+      await page.getByRole('heading', { name: /Waakye/, level: 1 }).first().waitFor();
+      await page.goBack();
+      await page.waitForFunction(() => document.activeElement?.id === 'atlas-return-term-Waakye');
+      assert.equal(await hausa.getAttribute('aria-pressed'), 'true');
+      assert.equal(await query.inputValue(), 'Waakye');
+      assert.equal(await chooser.inputValue(), 'trail-dawadawa');
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
 
       assert.deepEqual(writes, []);

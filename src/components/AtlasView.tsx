@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Calendar,
@@ -44,6 +44,34 @@ const LANGUAGES: ('All' | GlossaryTerm['language'])[] = [
   'Fante',
 ];
 
+type AtlasReturn = {
+  url: string; region: GhanaRegionId; lens: MapLens; trail: string;
+  language: typeof LANGUAGES[number]; query: string; focus: string;
+};
+const LENSES: MapLens[] = ['regions', 'trails', 'flavor', 'festivals'];
+const RETURN_KEY = 'vaDunuAtlasReturnV1';
+const currentUrl = () => window.location.pathname + window.location.search + window.location.hash;
+const cookButtonId = (place: string) => 'atlas-return-' + encodeURIComponent(place);
+
+function readAtlasReturn(): AtlasReturn | null {
+  const s = window.history.state?.[RETURN_KEY] as Partial<AtlasReturn> | undefined;
+  return s && s.url === currentUrl()
+    && GHANA_REGIONS.some(r => r.id === s.region) && s.lens && LENSES.includes(s.lens)
+    && INGREDIENT_TRAILS.some(t => t.id === s.trail) && s.language && LANGUAGES.includes(s.language)
+    && typeof s.query === 'string' && s.query.length <= 512
+    && typeof s.focus === 'string' && s.focus.startsWith('atlas-return-') && s.focus.length <= 240
+    ? s as AtlasReturn : null;
+}
+
+function keepAtlasReturn(checkpoint: AtlasReturn | null) {
+  try {
+    const state = { ...window.history.state };
+    if (checkpoint) state[RETURN_KEY] = checkpoint;
+    else delete state[RETURN_KEY];
+    window.history.replaceState(state, '');
+  } catch { /* Recipe navigation still works when history writes are refused. */ }
+}
+
 const SHORT_REGION_NAMES: Record<GhanaRegionId, string> = {
   'northern-savannah': 'Northern',
   'forest-akan': 'Ashanti',
@@ -72,12 +100,37 @@ const languageLabel = (language: 'All' | GlossaryTerm['language']) =>
 
 export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
   const mapHeading = useRef<HTMLHeadingElement>(null);
-  const [selectedRegion, setSelectedRegion] = useState<GhanaRegionId>('volta-ewe');
-  const [mapLens, setMapLens] = useState<MapLens>('regions');
-  const [activeTrailId, setActiveTrailId] = useState<string>(INGREDIENT_TRAILS[2].id);
-  const [selectedLanguage, setSelectedLanguage] = useState<'All' | GlossaryTerm['language']>('All');
-  const [glossaryQuery, setGlossaryQuery] = useState('');
+  const [returnTo] = useState(readAtlasReturn);
+  const [selectedRegion, setSelectedRegion] = useState<GhanaRegionId>(returnTo?.region ?? 'volta-ewe');
+  const [mapLens, setMapLens] = useState<MapLens>(returnTo?.lens ?? 'regions');
+  const [activeTrailId, setActiveTrailId] = useState<string>(returnTo?.trail ?? INGREDIENT_TRAILS[2].id);
+  const [selectedLanguage, setSelectedLanguage] = useState<'All' | GlossaryTerm['language']>(returnTo?.language ?? 'All');
+  const [glossaryQuery, setGlossaryQuery] = useState(returnTo?.query ?? '');
   const [speakingTerm, setSpeakingTerm] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!returnTo) return;
+    keepAtlasReturn(null);
+    const frame = requestAnimationFrame(() => {
+      const target = document.getElementById(returnTo.focus) ?? mapHeading.current;
+      target?.focus({ preventScroll: true });
+      if (target) {
+        const bounds = target.getBoundingClientRect();
+        if (bounds.top < window.innerHeight * 0.2 || bounds.bottom > window.innerHeight * 0.78) {
+          target.scrollIntoView({ block: 'center' });
+        }
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [returnTo]);
+
+  function cookFromStory(id: string, place: string) {
+    keepAtlasReturn({
+      url: currentUrl(), region: selectedRegion, lens: mapLens, trail: activeTrailId,
+      language: selectedLanguage, query: glossaryQuery.slice(0, 512), focus: cookButtonId(place),
+    });
+    onSelectRecipe(id);
+  }
 
   const regionById = useMemo(
     () => Object.fromEntries(GHANA_REGIONS.map((r) => [r.id, r])) as Record<GhanaRegionId, RegionProfile>,
@@ -142,7 +195,7 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
           </h1>
         </header>
 
-        <AtlasVoltaLead onSelectRecipe={onSelectRecipe} onExploreMap={() => {
+        <AtlasVoltaLead cookId={cookButtonId('volta-lead')} onSelectRecipe={id => cookFromStory(id, 'volta-lead')} onExploreMap={() => {
           mapHeading.current?.focus({ preventScroll: true });
           mapHeading.current?.scrollIntoView({ block: 'start' });
         }} />
@@ -217,7 +270,7 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                   <div><dt>Where it’s used</dt><dd>{activeTrail.destinationLabel.replace(' & Global Forge', '')}</dd></div>
                 </dl>
                 <p className="atlas-lens-disclaimer">Editorial connections, not measured routes. The map shows administrative geography only.</p>
-                <button type="button" className="atlas-lens-action" onClick={() => onSelectRecipe(activeTrail.recipeId)}>
+                <button type="button" className="atlas-lens-action" id={cookButtonId('trail-lens')} onClick={() => cookFromStory(activeTrail.recipeId, 'trail-lens')}>
                   Cook dish <ArrowRight size={15} aria-hidden="true" />
                 </button>
               </section>
@@ -402,7 +455,8 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                       key={id}
                       type="button"
                       className="atlas-dish-card"
-                      onClick={() => onSelectRecipe(dish.id)}
+                      id={cookButtonId('region-' + dish.id)}
+                      onClick={() => cookFromStory(dish.id, 'region-' + dish.id)}
                     >
                       {dish.featuredImage && (
                         <img src={dish.featuredImage} alt="" className="atlas-dish-thumb" />
@@ -488,7 +542,8 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                       type="button"
                       className="btn-secondary"
                       style={{ height: '32px', padding: '0 0.7rem', fontSize: '0.8rem' }}
-                      onClick={() => onSelectRecipe(trail.recipeId)}
+                      id={cookButtonId(trail.id)}
+                      onClick={() => cookFromStory(trail.recipeId, trail.id)}
                     >
                       Cook <ArrowRight size={13} />
                     </button>
@@ -637,7 +692,8 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                     <div style={{ marginTop: 'auto', paddingTop: '0.5rem' }}>
                       <button
                         type="button"
-                        onClick={() => onSelectRecipe(relatedDish.id)}
+                        id={cookButtonId('term-' + item.term)}
+                        onClick={() => cookFromStory(relatedDish.id, 'term-' + item.term)}
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
