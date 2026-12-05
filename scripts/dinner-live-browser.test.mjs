@@ -145,3 +145,111 @@ test('four-dish plan has readable steps and prep; live serve time changes only o
     await browser.close();
   }
 });
+
+test('the same tab can restore a live or paused dinner after reload without replacing other plans', { timeout: 50000 }, async () => {
+  const origin = new URL(process.env.VA_DUNU_DINNER_TEST_ORIGIN || 'http://127.0.0.1:4181/');
+  assert.equal(origin.hostname, '127.0.0.1');
+  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
+  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
+    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
+    : { channel: 'chrome', headless: true });
+  try {
+    for (const width of [320, 390]) {
+      const page = await browser.newPage({ viewport: { width, height: 844 }, serviceWorkers: 'block' });
+      page.setDefaultTimeout(7000);
+      const writes = [];
+      await page.route('**/*', route => {
+        const request = route.request();
+        const url = new URL(request.url());
+        if (request.method() !== 'GET') { writes.push(request.method()); return route.abort(); }
+        if (url.origin !== origin.origin) return route.abort();
+        if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
+        return route.continue();
+      });
+      await page.addInitScript(() => {
+        const now = Date.now.bind(Date);
+        Date.now = () => now() + Number(sessionStorage.getItem('clock-reload-shift') || 0);
+      });
+      const shift = minutes => page.evaluate(n => sessionStorage.setItem('clock-reload-shift', String(n * 60000)), minutes);
+      const path = '#/dinner/coastal-banku-night';
+      const live = page.getByRole('region', { name: 'Live dinner plan', exact: true });
+      const restore = page.getByRole('button', { name: 'Restore live dinner', exact: true });
+      const start = page.getByRole('button', { name: 'Start live dinner clock', exact: true });
+      const currentTarget = page.getByLabel('Serve hot at', { exact: true });
+      const timer = live.getByLabel('Time to planned serve');
+      const seconds = value => value.split(':').reduce((sum, n) => sum * 60 + Number(n), 0);
+      await page.goto(origin.href + path);
+      await currentTarget.fill('23:55');
+      await start.click();
+      const starting = seconds(await timer.textContent());
+      await shift(12);
+      await page.reload();
+      await restore.waitFor();
+      await page.waitForFunction(() => {
+        const panel = document.querySelector('[aria-label="Saved dinner clock"]');
+        const box = panel?.querySelector('button')?.getBoundingClientRect();
+        return box && box.top >= 0 && box.bottom < 844 && document.activeElement === panel;
+      });
+      assert.equal(await live.count(), 0);
+      await restore.press('Enter');
+      await page.getByRole('button', { name: 'Pause clock', exact: true }).waitFor();
+      assert(seconds(await timer.textContent()) <= starting - 719);
+      assert.match(await live.innerText(), /11:55 PM/);
+      await live.getByRole('button', { name: 'Running late?', exact: true }).click();
+      await live.getByLabel('Delay serve time').selectOption('10');
+      await live.getByRole('button', { name: 'Apply delay', exact: true }).click();
+      await page.getByRole('button', { name: 'Resume clock', exact: true }).waitFor();
+      const paused = await timer.textContent();
+      await shift(20);
+      await page.reload();
+      await restore.click();
+      await page.getByRole('button', { name: 'Resume clock', exact: true }).waitFor();
+      assert.equal(await timer.textContent(), paused);
+      assert.match(await live.innerText(), /12:05 AM \(next day\)/);
+      await page.getByRole('button', { name: 'Reset', exact: true }).click();
+      await page.getByRole('button', { name: 'Reset dinner plan', exact: true }).click();
+      await page.reload();
+      await start.waitFor();
+      assert.equal(await restore.count(), 0);
+      await start.click();
+      await page.getByRole('button', { name: 'Pause clock', exact: true }).waitFor();
+      await page.goto(origin.href + '#/dinner/weeknight-gob3');
+      await page.reload();
+      await page.getByRole('heading', { name: 'Table lineup (2 of 4 dishes)', exact: true }).waitFor();
+      assert.equal(await restore.count(), 0);
+      await page.evaluate(() => {
+        history.replaceState = () => { throw new DOMException('Blocked', 'SecurityError'); };
+      });
+      await start.click();
+      await page.getByText('This browser could not save the live clock. Keep this tab open.', { exact: true }).waitFor();
+      assert(await timer.isVisible());
+      await page.reload();
+      await start.waitFor();
+      await page.getByRole('button', { name: '30×', exact: true }).click();
+      await page.getByRole('button', { name: 'Start rehearsal', exact: true }).click();
+      await page.reload();
+      await start.waitFor();
+      assert.equal(await restore.count(), 0, 'a rehearsal is not a live dinner');
+      await start.click();
+      await page.getByRole('button', { name: 'Pause clock', exact: true }).waitFor();
+      await page.evaluate(() => {
+        const state = history.state;
+        history.replaceState({ ...state, vaDunuLiveDinnerV1: { ...state.vaDunuLiveDinnerV1, schedule: 'old revision' } }, '');
+      });
+      await page.reload();
+      await restore.click();
+      await page.getByText('The saved schedule has changed. Review your plan before starting.', { exact: true }).waitFor();
+      assert.equal(await live.count(), 0);
+      await start.click();
+      await page.getByRole('button', { name: 'Pause clock', exact: true }).waitFor();
+      await shift(13 * 60 + 20);
+      await page.reload();
+      await start.waitFor();
+      assert.equal(await restore.count(), 0, 'old sessions do not offer recovery');
+      assert.deepEqual(writes, []);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
