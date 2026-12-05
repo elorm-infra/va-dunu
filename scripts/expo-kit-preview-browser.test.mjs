@@ -107,3 +107,48 @@ test('Expo kit shelf labels prices as examples and does not repeat the unconfirm
     await browser.close();
   }
 });
+
+test('Expo recipe opens the saved Fresh List and preserves checked quantities', { timeout: 60000 }, async () => {
+  for (const [width, mode, label, item] of [
+    [390, 'scratch', 'Add ingredients & view list', /Golden Sella basmati or parboiled long-grain rice/i],
+    [320, 'kit', 'Add fresh items & view list', /sliced red onion garnish/i],
+  ]) {
+    const { browser, context, writes } = await openExpoBrowser({ width, height: 844 }, width === 320 ? 'dark' : 'light');
+    try {
+      const page = await context.newPage();
+      page.setDefaultTimeout(6000);
+      await page.goto(origin + mount + '/recipe/VD-009?guests=8&mode=' + mode);
+      const action = page.getByRole('button', { name: label, exact: true });
+      await action.press('Enter');
+      await page.waitForURL(url => url.pathname === mount + '/bag' && url.searchParams.get('tab') === 'market');
+      const checks = page.getByRole('checkbox');
+      const ingredient = checks.filter({ hasText: item }).first();
+      await ingredient.waitFor();
+      const count = await checks.count();
+      const expectedSource = mode === 'scratch' ? 'Party Jollof (8 guests, scratch)' : 'Party Jollof (8 guests, box kit)';
+      assert((await ingredient.innerText()).includes(expectedSource));
+      if (mode === 'kit') assert.equal(await page.getByRole('checkbox', { name: /Golden Sella basmati or parboiled long-grain rice/i }).count(), 0);
+      await ingredient.press('Space');
+      await page.waitForFunction(() => JSON.parse(localStorage.getItem('va-dunu-mobile-market') || '[]').some(item => item.checked));
+      const readList = () => page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-mobile-market') || '[]'));
+      const saved = await readList();
+      assert(saved.some(row => row.checked && item.test(row.name)));
+      if (mode === 'scratch') assert(saved.some(row => item.test(row.name) && row.amountLabel.trim()));
+      await page.getByRole('button', { name: /^(Close|Done)$/ }).press('Enter');
+      await page.waitForURL(url => url.pathname === mount + '/recipe/VD-009');
+      await action.press('Enter');
+      await ingredient.waitFor();
+      assert.equal(await ingredient.getAttribute('aria-checked'), 'true');
+      assert.equal(await checks.count(), count);
+      assert.deepEqual(await readList(), saved);
+      await page.reload();
+      await ingredient.waitFor();
+      assert.equal(await ingredient.getAttribute('aria-checked'), 'true');
+      assert.deepEqual(await readList(), saved);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Fresh List fits narrow layout');
+      assert.deepEqual(writes, []);
+    } finally {
+      await browser.close();
+    }
+  }
+});
