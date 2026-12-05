@@ -7,7 +7,6 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { TOMATO_BASE_JUMP, tomatoBaseWay } from '../data/tomatoBaseWays';
 import {
   ArrowLeft,
-  Check,
   ChefHat,
   Clock,
   Flame,
@@ -56,7 +55,7 @@ interface RecipeDetailViewProps {
   ) => void;
   onAddToDinnerClock?: (recipeId: string, guests: number, mode: 'kit' | 'scratch') => void;
   onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
-  onAddItemsToMarket: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
+  onReviewRecipeGroceries: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onOrderGroceries: (req: GroceryOrderRequest) => void;
   onSelectKit?: (kitId: string) => void;
@@ -86,7 +85,7 @@ export function RecipeDetailView({
   onLaunchCookMode,
   onAddToDinnerClock,
   onStartTimer,
-  onAddItemsToMarket,
+  onReviewRecipeGroceries,
   onAddToCart,
   onOrderGroceries,
   onSelectKit,
@@ -102,7 +101,6 @@ export function RecipeDetailView({
     initialPrepMode === 'kit' && hasKit ? 'kit' : 'scratch'
   );
   const [expandedSubIdx, setExpandedSubIdx] = useState<number | null>(null);
-  const [addedToMarket, setAddedToMarket] = useState(false);
   const [activeTab, setActiveTab] = useState<ReferenceTab>('failures');
   const referenceId = useId();
   const referenceButtons = useRef<Partial<Record<ReferenceTab, HTMLButtonElement | null>>>({});
@@ -202,12 +200,6 @@ export function RecipeDetailView({
         quantityNeedsReview,
       };
     });
-  };
-
-  const handleAddFreshIngredients = () => {
-    onAddItemsToMarket(groceryLines().map(toFreshListItem));
-    setAddedToMarket(true);
-    setTimeout(() => setAddedToMarket(false), 2000);
   };
 
   const handleSaveLog = (e: React.FormEvent) => {
@@ -317,13 +309,10 @@ export function RecipeDetailView({
                 Build grocery list
               </button>
 
-              <button type="button" className="btn-secondary" onClick={handleAddFreshIngredients}>
-                {addedToMarket ? <Check size={15} /> : <ShoppingBag size={15} />}
-                {addedToMarket
-                  ? 'Added to fresh list'
-                  : isKitMode
-                    ? 'Add fresh items to list'
-                    : 'Add ingredients to list'}
+              <button type="button" className="btn-secondary" aria-haspopup="dialog"
+                onClick={() => onReviewRecipeGroceries(groceryLines().map(toFreshListItem))}>
+                <ShoppingBag size={15} aria-hidden="true" />
+                {isKitMode ? 'Add fresh items & view list' : 'Add ingredients & view list'}
               </button>
 
             </div>

@@ -142,7 +142,7 @@ test('public pages explain preview limits and a recipe can produce a local groce
           return values;
         };
         for (const [hash, savedButton, savedStatus, item] of [
-          ['recipe/VD-009', 'Add ingredients to list', 'Added to fresh list', /basmati rice/i],
+          ['recipe/VD-009', 'Add ingredients & view list', null, /basmati rice/i],
           ['kit/KIT-JOLLOF', 'Add to Fresh List', 'Saved to Fresh List', /plantains/i],
           ['dinner', 'Save to fresh list', 'Saved to list', /basmati rice/i],
         ]) {
@@ -155,7 +155,13 @@ test('public pages explain preview limits and a recipe can produce a local groce
           const expected = await pack(item);
           await closeGroceries();
           await save.click();
-          await page.getByRole('button', { name: savedStatus, exact: true }).waitFor();
+          if (savedStatus) {
+            await page.getByRole('button', { name: savedStatus, exact: true }).waitFor();
+          } else {
+            const fresh = page.getByRole('tab', { name: /^Fresh list/ });
+            await fresh.waitFor();
+            assert.equal(await fresh.getAttribute('aria-selected'), 'true');
+          }
           await page.reload();
           await openFresh();
           await openGrocery(true);

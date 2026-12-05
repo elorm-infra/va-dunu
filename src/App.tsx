@@ -431,6 +431,12 @@ export function App() {
     setMarketItems((prev) => appendFreshListItems(prev, items));
   }, []);
 
+  const handleReviewRecipeGroceries = useCallback((items: Omit<ShoppingItem, 'id' | 'checked'>[]) => {
+    handleAddItemsToMarket(items);
+    setDrawerTab('market');
+    setDrawerOpen(true);
+  }, [handleAddItemsToMarket]);
+
   const activeRecipe = route.section === 'recipe' ? RECIPE_BY_ID[route.recipeId] : undefined;
   const resumableCook = activeRecipe && savedCooks.find(cook => cook.recipeId === activeRecipe.id);
   const activeKitProduct = route.section === 'kit' ? PRODUCT_BY_ID[route.kitId] : undefined;
@@ -454,7 +460,7 @@ export function App() {
         onChangeHub={setHubId}
         bagCount={totalBagCount}
         onOpenBag={() => {
-          if (cartItems.length === 0 && marketItems.some((i) => !i.checked)) {
+          if (cartItems.length === 0 && marketItems.length > 0) {
             setDrawerTab('market');
           } else {
             setDrawerTab('cart');
@@ -517,7 +523,7 @@ export function App() {
           }}
           dishComplete={completedRecipe === activeRecipe.id}
           onStartTimer={handleStartTimer}
-          onAddItemsToMarket={handleAddItemsToMarket}
+          onReviewRecipeGroceries={handleReviewRecipeGroceries}
           onAddToCart={handleAddToCart}
           onOrderGroceries={setGroceryRequest}
           savedCookLog={cookLogs[activeRecipe.id]}
