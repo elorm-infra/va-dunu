@@ -2,6 +2,11 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Share2 } from 'lucide-react';
 import './RecipeShareAction.css';
 
+const publicRecipePreviews: Readonly<Partial<Record<string, string>>> = {
+  'VD-009': 'party-jollof',
+  'VD-023': 'light-soup',
+};
+
 type ShareFeedback = 'idle' | 'copied' | 'manual';
 
 export function RecipeShareAction({ id, title }: { id: string; title: string }) {
@@ -10,7 +15,10 @@ export function RecipeShareAction({ id, title }: { id: string; title: string }) 
   const field = useRef<HTMLInputElement>(null);
   const isSharing = useRef(false);
   const fieldId = useId();
-  const canonical = `https://theghanatable.com/#/recipe/${encodeURIComponent(id)}`;
+  const preview = publicRecipePreviews[id];
+  const canonical = preview
+    ? `https://theghanatable.com/r/${preview}.html`
+    : `https://theghanatable.com/#/recipe/${encodeURIComponent(id)}`;
 
   useEffect(() => {
     if (feedback !== 'manual') return;

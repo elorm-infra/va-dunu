@@ -99,6 +99,21 @@ async function withApp(base, run) {
   }
 }
 
+test('recipe message previews preserve the exact dish with or without a Pages mount', { timeout: 90000 }, async () => {
+  for (const base of ['/', '/va-dunu/']) {
+    await withApp(base, async ({ page, url }) => {
+      for (const [slug, id, label] of [
+        ['party-jollof', 'VD-009', /Party Jollof/],
+        ['light-soup', 'VD-023', /Light Soup/],
+      ]) {
+        await page.goto(url + 'r/' + slug + '.html');
+        await page.locator('.recipe-reading').getByRole('heading', { level: 1, name: label }).waitFor();
+        assert.equal(page.url(), url + '#/recipe/' + id);
+      }
+    });
+  }
+});
+
 const heading = (page) => page.getByRole('heading', { name: 'Page not found', exact: true });
 const home = (page) => page.getByRole('button', { name: 'Start cooking', exact: true });
 
