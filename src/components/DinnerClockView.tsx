@@ -21,6 +21,7 @@ import { formatHubPrice, PRODUCT_BY_ID } from '../data/commerce';
 import { toFreshListItem, type GroceryListLine } from '../data/freshList';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import { DinnerNowNextServe } from './DinnerNowNextServe';
+import { keepDinnerRecovery, readDinnerRecovery } from '../utils/dinnerRecovery';
 import { dinnerRunOfShow, formatShiftedServeTime } from '../utils/dinnerRunOfShow';
 import type { CartItem, GlobalHub, ShoppingItem } from '../types/cookbook';
 import {
@@ -54,6 +55,10 @@ interface DinnerClockViewProps {
   onAddItemsToMarket: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
   onOrderGroceries: (req: GroceryOrderRequest) => void;
 }
+
+const recoveryPath = () => window.location.pathname + window.location.search + window.location.hash;
+const currentRecovery = () => readDinnerRecovery(recoveryPath(), Date.now(), id => Object.hasOwn(RECIPE_BY_ID, id));
+const scheduleKey = (phases: ScheduledPhase[]) => JSON.stringify(phases.map(p => [p.id, p.startBeforeServe, p.endBeforeServe, p.stepTitle, p.instruction]));
 
 const LANE_TOKENS = [
   { bg: 'var(--clock-lane-1-bg)', ink: 'var(--clock-lane-1-ink)' },
@@ -104,6 +109,11 @@ export function DinnerClockView({
   const [delayMinutes, setDelayMinutes] = useState<5 | 10 | 15>(5);
   const [serveShift, setServeShift] = useState(0);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [livePath, setLivePath] = useState('');
+  const [savedDinner, setSavedDinner] = useState(() => isActive ? currentRecovery() : null);
+  const [checkpoint, setCheckpoint] = useState<{ seconds: number; running: boolean } | null>(null);
+  const [recoveryNotice, setRecoveryNotice] = useState('');
+  const recoveryPanel = useRef<HTMLElement>(null);
   const liveSummary = useRef<HTMLDivElement>(null);
 
   const plan = useMemo(
@@ -112,7 +122,14 @@ export function DinnerClockView({
   );
 
   const totalClockSeconds = plan.totalLeadMinutes * 60;
-  const clock = useMemo(() => new DinnerClock(totalClockSeconds), [totalClockSeconds]);
+  const clock = useMemo(() => {
+    const timer = new DinnerClock(totalClockSeconds);
+    if (checkpoint) {
+      timer.seek(checkpoint.seconds);
+      if (checkpoint.running && checkpoint.seconds > 0) timer.toggle();
+    }
+    return timer;
+  }, [totalClockSeconds, checkpoint]);
   const {
     remainingSeconds,
     running: clockRunning,
@@ -122,6 +139,13 @@ export function DinnerClockView({
   const finished = useRef(false);
 
   function resetClock() {
+    if (isActive && (runStarted || savedDinner)) {
+      const cleared = keepDinnerRecovery(null);
+      setSavedDinner(null);
+      setRecoveryNotice(cleared ? '' : 'This browser could not clear the saved clock.');
+    }
+    setLivePath('');
+    setCheckpoint(null);
     announcedIdsRef.current.clear();
     setInspectedPhaseId(null);
     setRunStarted(false);
@@ -129,6 +153,61 @@ export function DinnerClockView({
     setDelayOpen(false);
     setConfirmReset(false);
     clock.reset();
+  }
+
+  useEffect(() => {
+    if (!isActive || !runStarted || speedMultiplier !== 1 || recoveryPath() !== livePath) return;
+    // Save only on a live state transition, not on every countdown tick.
+    const seconds = clock.getSnapshot().remainingSeconds;
+    const stored = keepDinnerRecovery({
+      path: recoveryPath(), savedAt: Date.now(), remainingSeconds: seconds, running: clockRunning,
+      guests, serveTime: serveTime || '19:00', serveShift, selections, schedule: scheduleKey(plan.phases),
+    });
+    setRecoveryNotice(stored ? '' : 'This browser could not save the live clock. Keep this tab open.');
+  }, [isActive, runStarted, speedMultiplier, clock, clockRunning, guests, serveTime, serveShift, selections, plan.phases, livePath]);
+
+  useEffect(() => {
+    if (!isActive || !savedDinner || runStarted) return;
+    const show = () => {
+      recoveryPanel.current?.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    };
+    const frame = requestAnimationFrame(show);
+    window.addEventListener('pageshow', show);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('pageshow', show);
+    };
+  }, [isActive, savedDinner, runStarted]);
+
+  function restoreDinner() {
+    const saved = currentRecovery();
+    if (!saved) {
+      setSavedDinner(null);
+      setRecoveryNotice('That saved clock is no longer available. Review your plan before starting.');
+      return;
+    }
+    const restored = buildOrchestratedDinnerPlan(saved.selections, saved.guests, hub.defaultUnit);
+    if (scheduleKey(restored.phases) !== saved.schedule || saved.remainingSeconds > restored.totalLeadMinutes * 60) {
+      keepDinnerRecovery(null);
+      setSavedDinner(null);
+      setRecoveryNotice('The saved schedule has changed. Review your plan before starting.');
+      return;
+    }
+    const seconds = Math.max(0, saved.remainingSeconds - (saved.running ? Math.floor((Date.now() - saved.savedAt) / 1000) : 0));
+    // No old step alerts or finish chime on restoration.
+    announcedIdsRef.current = new Set(restored.phases
+      .filter(p => seconds / 60 <= p.startBeforeServe).map(p => p.id));
+    finished.current = seconds === 0;
+    setSelections(saved.selections);
+    setGuests(saved.guests);
+    setServeTime(saved.serveTime);
+    setServeShift(saved.serveShift);
+    setLivePath(saved.path);
+    setCheckpoint({ seconds, running: saved.running });
+    setSavedDinner(null);
+    setRecoveryNotice('');
+    setRunStarted(true);
   }
 
   useEffect(() => {
@@ -187,7 +266,14 @@ export function DinnerClockView({
 
   function toggleRun() {
     if (remainingSeconds > 0 && totalClockSeconds > 0) {
-      setRunStarted(true);
+      if (!runStarted) {
+        if (savedDinner && !keepDinnerRecovery(null)) {
+          setRecoveryNotice('This browser could not clear the saved clock.');
+        }
+        setLivePath(recoveryPath());
+        setSavedDinner(null);
+        setRunStarted(true);
+      }
       clock.toggle();
     }
   }
@@ -334,6 +420,15 @@ export function DinnerClockView({
 
   return (
     <Wrapper className="page-top-offset clock-page">
+      {savedDinner && !runStarted && (
+        <section ref={recoveryPanel} tabIndex={-1} className="container" aria-label="Saved dinner clock">
+          <h2>Continue your dinner</h2>
+          <p>Restore the last live clock from this tab, or start a new plan.</p>
+          <button className="btn-primary" type="button" onClick={restoreDinner}>Restore live dinner</button>
+          <button className="btn-secondary" type="button" onClick={resetClock}>Start a new plan</button>
+        </section>
+      )}
+      {recoveryNotice && <p className="container" role="status">{recoveryNotice}</p>}
       {showLiveSummary && (
         <div className="container" tabIndex={-1} ref={liveSummary} style={{ scrollMarginTop: '6rem', paddingBlock: '1rem' }}>
           <DinnerNowNextServe
