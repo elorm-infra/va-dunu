@@ -133,8 +133,7 @@ export default function ForgeStorefrontScreen() {
                 Ghanaian Meal Kits in a Box
               </Text>
               <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13.5, color: t.textMuted }}>
-                Tap any box to inspect exact pouches, weights, fresh additions, and Table (4–6),
-                Gathering (8–10), or Feast (14–16) sizes.
+                Explore proposed contents, fresh additions, and box sizes. Prices are examples and ordering isn’t open.
               </Text>
             </View>
 
@@ -167,7 +166,7 @@ export default function ForgeStorefrontScreen() {
                       <VaGradientScrim fromOpacity={0} midOpacity={0.28} toOpacity={0.86} />
                       <View style={{ paddingHorizontal: 14, paddingBottom: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: 10 }}>
                         <Text style={[{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: t.textOnForest }, sharedNativeStyles.tabular]}>
-                          ~{formatHubExactPrice(perPlate, hub)} / plate · Est. {kit.prepTimeLabel}
+                          ~{formatHubExactPrice(perPlate, hub)} / plate{kit.id !== 'KIT-JOLLOF' && kit.prepTimeLabel ? ` · Est. ${kit.prepTimeLabel}` : ''}
                         </Text>
                         <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13, color: t.textOnForestMuted }}>
                           {tableTier.feedsLabel} · {components.length} items
