@@ -28,7 +28,9 @@ Use the dish's actual name and explain unfamiliar words rather than replacing th
 | Put down the phone and come back | A reset timer or a silently lost step. | Resume the same step and checklist. Running timers reflect elapsed time; paused ones stay paused. If recovery is unavailable, say so before the cook relies on it. |
 | Pass the recipe on | A screenshot or link that leaks the cook's notes or progress. | A shareable dish link, a copy fallback, and a legible print option. Sharing never includes private notes, progress or personal settings. |
 
-Start with the [web recipe](src/components/RecipeDetailView.tsx), [web sharing](src/components/RecipeShareAction.tsx), and [native Cook Mode](apps/mobile/app/cook/%5Bid%5D.tsx). Make this pattern work for goat Light Soup before treating it as a reusable recipe standard. The magazine edition is an art-direction reference, not a promise of an in-app download.
+See the [annotated Jollof walkthrough and Light Soup transfer check](docs/design-reference/party-jollof.md) for the browser evidence and open device checks.
+
+Start with the [web recipe](src/components/RecipeDetailView.tsx), [web sharing](src/components/RecipeShareAction.tsx), and [native Cook Mode](apps/mobile/app/cook/%5Bid%5D.tsx). The browser transfer check passed for goat Light Soup; real phones and uncoached cooking still gate the standard. The magazine edition is an art-direction reference, not a promise of an in-app download.
 
 ## Apply the bar to the next two journeys
 

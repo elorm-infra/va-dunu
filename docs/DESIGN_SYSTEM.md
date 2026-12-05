@@ -76,3 +76,20 @@ npm run typecheck:mobile  # Type-check Expo app & shared primitives
 npm run lint              # Run Oxlint
 npm test                  # Run the repository unit/domain suite
 ```
+
+## 7. Make the spec enforceable
+
+Start with one proven specimen before adding variants. The [Jollof walkthrough and Light Soup transfer check](design-reference/party-jollof.md) show how one design holds across two recipes. The spec does not pass just because the route does, or because the web and native screens look alike.
+
+| Contract | Web implementation to start from | Native implementation to start from | Pass before standardizing |
+| --- | --- | --- | --- |
+| **Color and hierarchy** | Generated CSS roles; compare the timer and Next in the recipe specimen. | Semantic theme roles through `VaText`, `AdaptiveButton` and `AdaptiveStatus`. | Defined token checks pass in both themes. Inspect actual text over images and translucent surfaces. One dominant action per task state; status is readable without color. |
+| **Type and touch** | Shared type roles; keep the 13px caption floor and 44px tap targets for kitchen controls. | `VaText` and adaptive controls; check 44pt on iOS and 48dp on Android. | At 320px with enlarged text, no horizontal scrolling or dock overlap. On real phones, system text scaling cannot hide the instruction, timer or recovery action. |
+| **Overlays and motion** | Check initial focus, Escape where applicable, focus return, and reduced-motion behavior in browser tests. | `AdaptiveSheet` and [motion helpers](../apps/mobile/src/theme/motion.tsx); use platform dismiss and navigation gestures. | Keyboard and screen-reader users can enter and leave; reduced motion still presents the result. Use text for timer states and exceptions, not animation or sound alone. |
+| **Recovery and truth** | Verify normal, empty or unavailable, and recoverable failure states with browser fixtures. | Use the same domain state and verify background/resume while running and while paused. | No silent reset, false confirmation or stale status. Record explicitly what required a real device, cook-through or service rehearsal. |
+
+### Path to 10/10
+
+1. **Fill the web catalog by task.** For recipe, clock and hosting, link one actual web and one native example for the states above. Document intentional differences rather than forcing visual parity. Mark missing or draft variants as such.
+2. **Guard new work, not old debt.** Keep the existing token checks in CI. Add narrowly scoped checks on new or modified surfaces for raw color and unsanctioned type sizes; pair them with behavioral tests for focus, tap size and overflow. Name justified exceptions and avoid a migration that blocks unrelated fixes. The added rules are proposed, not current lint enforcement.
+3. **Prove the contract outside the browser.** Keep a small device pass for larger text, screen readers, reduced motion, and app resume; keep a kitchen or service pass for decision-making and safe handoff. Attach the build, tested state and remaining gaps. Repeat the design on a second journey without author coaching before graduating it from example to standard.
