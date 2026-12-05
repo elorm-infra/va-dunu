@@ -77,6 +77,11 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
     });
   }, [recipe, guests, isKit, hub.defaultUnit, scale]);
 
+  const handleSaveAndReviewGroceries = () => {
+    addMarketItems(groceryLines.map(toFreshListItem));
+    router.push({ pathname: '/bag', params: { tab: 'market' } });
+  };
+
   const handleOrderViaGrocer = () => {
     const requestId = prepareGroceryRequest({
       mode: 'recipe',
@@ -142,21 +147,20 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
           />
 
           <VaText role="caption" tone="muted">{COOK_TIME_ESTIMATE_NOTE}</VaText>
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <AdaptiveButton
-              variant="secondary"
-              style={{ flex: 1 }}
-              fullWidth
-              iconName="cart-outline"
-              label="Build grocery list"
-              onPress={handleOrderViaGrocer}
-            />
-            <AdaptiveButton
-              variant="secondary"
-              label="Save list"
-              onPress={() => addMarketItems(groceryLines.map(toFreshListItem))}
-            />
-          </View>
+          <AdaptiveButton
+            variant="secondary"
+            fullWidth
+            iconName="list-outline"
+            label={isKit ? 'Add fresh items & view list' : 'Add ingredients & view list'}
+            onPress={handleSaveAndReviewGroceries}
+          />
+          <AdaptiveButton
+            variant="ghost"
+            fullWidth
+            iconName="cart-outline"
+            label="Build grocery list"
+            onPress={handleOrderViaGrocer}
+          />
         </View>
 
         {/* Box Kit Companion Banner */}
