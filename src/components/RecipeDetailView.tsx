@@ -2,6 +2,7 @@ import { FoodSteam } from './FoodSteam';
 import './VoltaMagazine.css';
 import { GHANA_TABLE_CHEF_NOTES, GHANA_TABLE_NOTE_STEPS } from '../data/ghanaTableIssues';
 import './RecipeReading.css';
+import { RecipeShareAction } from './RecipeShareAction';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { TOMATO_BASE_JUMP, tomatoBaseWay } from '../data/tomatoBaseWays';
 import {
@@ -291,6 +292,7 @@ export function RecipeDetailView({
                 <button type="button" onClick={() => jumpToReading(ingredientsHeading.current)}>Jump to ingredients</button>
                 <button type="button" onClick={() => jumpToReading(methodHeading.current)}>Read the method</button>
               </div>
+              <RecipeShareAction id={recipe.id} title={recipe.title} />
             </div>
             <div className="recipe-reading-tools" role="group" aria-label="Grocery tools">
               <button

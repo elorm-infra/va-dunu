@@ -48,6 +48,7 @@
 .recipe-reading .kit-upsell-strip { margin-block-start: var(--space-xl); }
 
 @media (max-width: 640px) {
+  .recipe-reading .recipe-workbench > div:first-child div:has(> .segmented-control) { flex-wrap: wrap; }
   .recipe-reading .recipe-detail-hero { gap: var(--space-lg); padding-block-end: var(--space-xl); }
   .recipe-reading .recipe-detail-media { aspect-ratio: 16 / 10; }
   .recipe-reading .recipe-specs-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--space-md); }

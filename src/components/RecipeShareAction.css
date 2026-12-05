@@ -1,0 +1,57 @@
+.recipe-share-action {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-sm);
+}
+
+.recipe-share-status:not(:empty) {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.recipe-share-fallback {
+  flex-basis: 100%;
+  inline-size: min(100%, 25rem);
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+  font-size: var(--text-sm);
+}
+
+.recipe-share-fallback input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--min-tap-height);
+  padding-inline: var(--space-sm);
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: max(16px, var(--text-sm));
+}
+
+.recipe-share-fallback p { margin: 0; color: var(--text-muted); }
+
+.recipe-share-close {
+  justify-self: start;
+  color: var(--text-primary);
+  background: transparent;
+  border: 0;
+  padding: 0 var(--space-sm);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media print {
+  .recipe-share-action { display: none !important; }
+}
