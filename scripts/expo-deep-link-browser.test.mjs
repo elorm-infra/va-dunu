@@ -546,3 +546,16 @@ test('Expo storefront controls distinguish kits and pantry products by name', { 
     await browser.close();
   }
 });
+
+test('Expo labels Jollof timing as an estimate and explains variability', { timeout: 45000 }, async () => {
+  const { browser, context, writes } = await openExpoBrowser({ width: 390, height: 844 });
+  try {
+    const page = await context.newPage();
+    await page.goto(origin + mount + '/recipe/VD-009?mode=kit');
+    await page.getByRole('button', { name: 'Cook step-by-step (est. 1 hr)', exact: true }).waitFor();
+    await page.getByText(/^Cook times are estimates/).waitFor();
+    assert.deepEqual(writes, []);
+  } finally {
+    await browser.close();
+  }
+});

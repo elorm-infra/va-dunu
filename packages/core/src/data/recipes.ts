@@ -5,6 +5,9 @@ import { STAPLES_RECIPES } from './recipesStaples';
 import { SOUPS_STEWS_RECIPES } from './recipesSoupsStews';
 import { FIRE_STREET_DRINKS_RECIPES } from './recipesFireStreetDrinks';
 
+export const COOK_TIME_ESTIMATE_NOTE =
+  'Cook times are estimates and may vary with equipment, batch size, and ingredient prep. Follow the recipe’s doneness checks.';
+
 const KIT_EXPRESS_OVERRIDES: Record<
   string,
   { kitMode?: KitExpressMode; recommendedProductIds: string[] }

@@ -3,6 +3,7 @@ import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  COOK_TIME_ESTIMATE_NOTE,
   formatHubPrice,
   formatMinutesReadable,
   formatScaledAmount,
@@ -140,6 +141,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
             }
           />
 
+          <VaText role="caption" tone="muted">{COOK_TIME_ESTIMATE_NOTE}</VaText>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <AdaptiveButton
               variant="secondary"

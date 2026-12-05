@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { PRODUCT_BY_ID } from '../data/commerce';
 import { toFreshListItem, type GroceryListLine } from '../data/freshList';
-import { recipeForTable, RECIPE_BY_ID } from '../data/recipes';
+import { COOK_TIME_ESTIMATE_NOTE, recipeForTable, RECIPE_BY_ID } from '../data/recipes';
 import type {
   CartItem,
   CookLogEntry,
@@ -381,6 +381,7 @@ export function RecipeDetailView({
               {hub.name} ({unitSystem === 'metric' ? 'Metric' : 'U.S.'})
             </div>
           </div>
+          <p className="recipe-timing-note">{COOK_TIME_ESTIMATE_NOTE}</p>
         </section>
 
         {/* Main Workbench: Live Scaled Ingredients + Guided Timed Steps */}

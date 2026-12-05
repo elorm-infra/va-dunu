@@ -43,6 +43,13 @@
   letter-spacing: -.025em;
   scroll-margin-block-start: 6rem;
 }
+.recipe-reading .recipe-timing-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  break-inside: avoid;
+}
 .recipe-reading .recipe-workbench > div { min-inline-size: 0; }
 .recipe-reading .method-step .prose { max-inline-size: 66ch; }
 .recipe-reading .kit-upsell-strip { margin-block-start: var(--space-xl); }

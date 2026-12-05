@@ -99,7 +99,13 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
         const inKit = track === 'Box kit express';
         const prepTrack = reading.getByRole('group', { name: 'Scratch or Box Kit' });
         await prepTrack.getByRole('button', { name: track }).click();
+        const timing = reading.getByRole('region', { name: 'Dish timing and table details' });
+        await timing.getByText(inKit ? 'Estimated time (Meal Kit)' : 'Estimated time (Scratch)', { exact: true }).waitFor();
+        const estimateNote = timing.getByText(/^Cook times are estimates/);
+        await estimateNote.waitFor();
         await page.emulateMedia({ media: 'print' });
+        assert(await estimateNote.isVisible(), 'the same estimate note appears in print');
+        if (inKit) await timing.getByText('1 hr', { exact: true }).waitFor();
         assert.equal(await page.locator('.site-header').isVisible(), false, 'site navigation must not print');
         assert.equal(await page.locator('.timer-dock').isVisible(), false, 'floating timers must not print');
         assert.equal(await reading.locator('.kit-upsell-strip').isVisible(), false, 'shop promotion must not print');
