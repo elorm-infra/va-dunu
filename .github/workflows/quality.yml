@@ -15,6 +15,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -32,6 +34,11 @@ jobs:
           node scripts/hosting-ui-smoke.mjs --native
       - name: Design tokens and contrast qualification
         run: npm run design:check
+      - name: Reject new Accra Atelier style literals
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/design-drift.mjs "$BASE_SHA"
       - name: Lint
         run: npm run lint
       - name: Web typecheck and build
