@@ -116,14 +116,17 @@ export function PartnersView({
     setPlanNotice('Saved version restored.');
     jumpToHeading(reviewHeading.current);
   }
+  function offerPlanText(notice: string) {
+    setShowPlan(true);
+    setManualCopyRequest(n => n + 1);
+    setPlanNotice(notice);
+  }
   async function copyPlan() {
     try {
       await navigator.clipboard.writeText(planText);
       setPlanNotice('Gathering plan copied.');
     } catch {
-      setShowPlan(true);
-      setManualCopyRequest(n => n + 1);
-      setPlanNotice('Automatic copy isn’t available. Copy the selected plan manually.');
+      offerPlanText('Automatic copy isn’t available. Copy the selected plan manually.');
     }
   }
   function savePlan() {
@@ -133,7 +136,7 @@ export function PartnersView({
       setSavedPlan(brief);
       setPlanNotice('Gathering plan saved on this device.');
     } catch {
-      setPlanNotice('This browser couldn’t save the plan. You can still copy it.');
+      offerPlanText('This browser couldn’t save the plan. Copy the selected text to keep these changes.');
     }
   }
   function removeSavedPlan() {
