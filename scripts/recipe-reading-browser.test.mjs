@@ -87,6 +87,7 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       const selectedServings = await guests.locator('span.tabular').innerText();
       await reading.getByRole('button', { name: 'Metric', exact: true }).click();
       const quantities = await reading.locator('.ingredient-qty').allTextContents();
+      const ingredientLabels = await reading.locator('.ingredient-main > span:first-child').allInnerTexts();
       assert(quantities.some(quantity => /\b(?:g|ml)\b/.test(quantity)), 'scaled metric quantities');
       await reading.getByText('More recipe actions', { exact: true }).click();
       await print.click();
@@ -114,6 +115,8 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
         assert.equal(paper.includes('Included in Party Jollof Box Kit'), inKit);
         if (!inKit) {
           assert.deepEqual(await reading.locator('.ingredient-qty').allTextContents(), quantities);
+          assert.deepEqual(await reading.locator('.ingredient-main > span:first-child').allInnerTexts(), ingredientLabels);
+          await reading.locator('.recipe-print-ingredient-name').getByText(/tomato stew base/i).waitFor();
           await reading.locator('.step-header').getByText('35 min', { exact: true }).waitFor();
           await toastNote.waitFor();
         } else {

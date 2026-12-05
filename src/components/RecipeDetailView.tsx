@@ -504,20 +504,23 @@ export function RecipeDetailView({
                       <div className="ingredient-main">
                         <span>
                           {ing.dependencyRecipeId && RECIPE_BY_ID[ing.dependencyRecipeId] ? (
-                            <button
-                              type="button"
-                              onClick={() => onSelectRecipe(ing.dependencyRecipeId!)}
-                              style={{
-                                border: 0,
-                                background: 'transparent',
-                                padding: 0,
-                                color: 'var(--accent)',
-                                textDecoration: 'underline',
-                                textAlign: 'left',
-                              }}
-                            >
-                              {ing.name}
-                            </button>
+                            <>
+                              <span className="recipe-print-only recipe-print-ingredient-name">{ing.name}</span>
+                              <button
+                                type="button"
+                                onClick={() => onSelectRecipe(ing.dependencyRecipeId!)}
+                                style={{
+                                  border: 0,
+                                  background: 'transparent',
+                                  padding: 0,
+                                  color: 'var(--accent)',
+                                  textDecoration: 'underline',
+                                  textAlign: 'left',
+                                }}
+                              >
+                                {ing.name}
+                              </button>
+                            </>
                           ) : (
                             ing.name
                           )}

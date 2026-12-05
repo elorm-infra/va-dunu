@@ -119,7 +119,11 @@
   .recipe-reading .method-list { display: block; }
   .recipe-reading .method-step { margin-block-end: 0.6rem; padding-block-end: 0.6rem; }
   .recipe-reading .recipe-workbench > div + div { margin-block-start: 1rem; }
-  .recipe-reading :is(.method-step, .ingredient-row, .recipe-print-storage) { break-inside: avoid; }
+  .recipe-reading :is(.ingredient-row, .recipe-print-storage, .method-step aside) { break-inside: avoid; }
+  .recipe-reading .step-header { break-after: avoid; }
+  .recipe-reading .recipe-workbench > div > h2 + .meta-line { break-after: avoid; }
+  .recipe-reading .method-step .prose { max-inline-size: none; }
+  .recipe-reading .recipe-print-ingredient-name { display: inline; }
   .recipe-reading :is(h1, h2, h3) { break-after: avoid; }
   .recipe-reading .step-header .recipe-print-only { display: inline; white-space: nowrap; }
   .recipe-reading .recipe-print-storage { display: block; margin-block-start: 1rem; }
