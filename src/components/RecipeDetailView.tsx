@@ -385,7 +385,7 @@ export function RecipeDetailView({
         <section className="recipe-workbench">
           {/* Left Column: Guest Scaler, Mode Switch & Ingredients */}
           <div>
-            <div style={{ display: 'grid', gap: '0.9rem', marginBottom: '1.25rem' }}>
+            <div className="recipe-reading-ingredient-controls" style={{ display: 'grid', gap: '0.9rem', marginBottom: '1.25rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
                 <h2 ref={ingredientsHeading} tabIndex={-1} className="recipe-reading-section-title">
                   Ingredients
@@ -582,7 +582,7 @@ export function RecipeDetailView({
 
             {/* Cross-Merchandised Recommended Gear & Pantry */}
             {recommendedProducts.length > 0 && (
-              <div style={{ marginTop: '2.25rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border-subtle)' }}>
+              <div className="recipe-reading-recommendations" style={{ marginTop: '2.25rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border-subtle)' }}>
                 <h3 className="subheading" style={{ marginBottom: '0.85rem' }}>
                   Matched Va Dunu kits and cookware
                 </h3>
@@ -678,6 +678,9 @@ export function RecipeDetailView({
                         tabIndex={pantryNote ? -1 : undefined} id={pantryNote ? 'tomato-base-method-step' : undefined}>
                         {idx + 1}. {step.title}
                       </h3>
+                      {step.timerMinutes && (
+                        <span className="recipe-print-only">{step.timerMinutes} min</span>
+                      )}
                       {step.timerMinutes && (
                         <button
                           type="button"
@@ -788,8 +791,14 @@ export function RecipeDetailView({
           </section>
         )}
 
+        <section className="recipe-print-only recipe-print-storage">
+          <h2>Holding and food safety</h2>
+          <p>{recipe.holdingAndStorage}</p>
+          <p>Make-ahead window: {recipe.makeAhead}</p>
+        </section>
+
         {/* Bottom Operations Sheet */}
-        <section style={{ marginTop: '3.5rem', paddingTop: '2rem', borderTop: '1px solid var(--border-subtle)' }}>
+        <section className="recipe-screen-reference" style={{ marginTop: '3.5rem', paddingTop: '2rem', borderTop: '1px solid var(--border-subtle)' }}>
           <div className="recipe-reference-tabs tab-strip" role="tablist" aria-label="Kitchen reference">
             {REFERENCE_TABS.map(([tab, label], index) => (
               <button
