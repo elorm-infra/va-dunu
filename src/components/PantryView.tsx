@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { PANTRY_INGREDIENTS } from '../data/pantryAndTechniques';
 import { PantryEquipment } from './PantryEquipment';
@@ -25,10 +25,58 @@ const PANTRY_CATEGORIES: ('All' | PantryIngredient['category'])[] = [
 
 const PANTRY_SHORTCUTS = ['Prekese', 'Zomi', 'Kontomire'] as const;
 
+type PantryCategory = typeof PANTRY_CATEGORIES[number];
+type PantryReturn = {
+  url: string; query: string; category: PantryCategory;
+  ingredient: string; recipe: string; expanded: boolean;
+};
+const RETURN_KEY = 'vaDunuPantryReturnV1';
+const currentUrl = () => window.location.pathname + window.location.search + window.location.hash;
+const recipeLinkId = (ingredient: string, recipe: string) => `pantry-${ingredient}-${recipe}`;
+
+function readPantryReturn(): PantryReturn | null {
+  const saved = window.history.state?.[RETURN_KEY] as Partial<PantryReturn> | undefined;
+  const ingredient = PANTRY_INGREDIENTS.find(item => item.id === saved?.ingredient);
+  return saved && saved.url === currentUrl() && typeof saved.query === 'string'
+    && saved.query.length <= 512 && saved.category && PANTRY_CATEGORIES.includes(saved.category)
+    && typeof saved.expanded === 'boolean' && typeof saved.recipe === 'string'
+    && ingredient?.usedInIds.includes(saved.recipe) && Object.hasOwn(RECIPE_BY_ID, saved.recipe)
+    ? saved as PantryReturn : null;
+}
+
+function rememberPantryReturn(checkpoint: PantryReturn | null) {
+  try {
+    const state = { ...window.history.state };
+    if (checkpoint) state[RETURN_KEY] = checkpoint;
+    else delete state[RETURN_KEY];
+    window.history.replaceState(state, '');
+  } catch { /* Following an ordinary recipe link must still work. */ }
+}
+
+
 export function PantryView({ onOpenForgeShop }: PantryViewProps) {
   const [section, setSection] = useState<'encyclopedia' | 'techniques' | 'equipment'>('encyclopedia');
-  const [category, setCategory] = useState<'All' | PantryIngredient['category']>('All');
-  const [query, setQuery] = useState('');
+  const [returnTo] = useState(readPantryReturn);
+  const [category, setCategory] = useState<PantryCategory>(returnTo?.category ?? 'All');
+  const [query, setQuery] = useState(returnTo?.query ?? '');
+
+  useEffect(() => {
+    if (!returnTo) return;
+    rememberPantryReturn(null);
+    const frame = requestAnimationFrame(() => {
+      const link = document.getElementById(recipeLinkId(returnTo.ingredient, returnTo.recipe));
+      const target = link ?? document.getElementById('pantry-search');
+      target?.focus({ preventScroll: true });
+      // A restored browser scroll offset can be stale at another viewport size.
+      if (target) {
+        const bounds = target.getBoundingClientRect();
+        if (bounds.top < window.innerHeight * 0.2 || bounds.bottom > window.innerHeight * 0.78) {
+          target.scrollIntoView({ block: 'center' });
+        }
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [returnTo]);
 
   const filteredIngredients = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -124,7 +172,7 @@ export function PantryView({ onOpenForgeShop }: PantryViewProps) {
                 aria-label="Filter ingredient category"
                 className="select-control"
                 value={category}
-                onChange={(e) => setCategory(e.target.value as 'All' | PantryIngredient['category'])}
+                onChange={(e) => setCategory(e.target.value as PantryCategory)}
               >
                 {PANTRY_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -165,7 +213,7 @@ export function PantryView({ onOpenForgeShop }: PantryViewProps) {
                     <p>{item.substitutions.acceptable}</p>
                   </section>
 
-                  <details className="pantry-entry-details">
+                  <details className="pantry-entry-details" open={returnTo?.ingredient === item.id && returnTo.expanded}>
                     <summary>Buying, using &amp; storing</summary>
                     <p>{item.description}</p>
                     <dl>
@@ -184,7 +232,25 @@ export function PantryView({ onOpenForgeShop }: PantryViewProps) {
                       <ul>
                         {item.usedInIds.slice(0, 5).map((rId) => {
                           const r = RECIPE_BY_ID[rId];
-                          return r ? <li key={rId}><a className="pantry-recipe-link" href={`#/recipe/${r.id}`}>{r.title}</a></li> : null;
+                          return r ? (
+                            <li key={rId}>
+                              <a
+                                id={recipeLinkId(item.id, r.id)}
+                                className="pantry-recipe-link"
+                                href={`#/recipe/${r.id}`}
+                                onClick={(event) => {
+                                  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+                                  rememberPantryReturn({
+                                    url: currentUrl(), query: query.slice(0, 512), category,
+                                    ingredient: item.id, recipe: r.id,
+                                    expanded: event.currentTarget.closest('article')?.querySelector('details')?.open ?? false,
+                                  });
+                                }}
+                              >
+                                {r.title}
+                              </a>
+                            </li>
+                          ) : null;
                         })}
                       </ul>
                     </div>
