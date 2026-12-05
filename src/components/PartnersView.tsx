@@ -1,6 +1,8 @@
+import { ArrowUpRight, Check } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CookoutDayCard } from './hosting/CookoutDayCard';
-import { GATHERING_PLAN_KEY, readGatheringPlan } from './hosting/localGatheringPlan';
+import { GATHERING_PLAN_KEY, readGatheringPlan, type LocalGatheringPlan } from './hosting/localGatheringPlan';
+import { MISSING_PIECE_BASE_ID, MISSING_PIECE_BASE_NAME, canMarkMissingPiece, estimateMissingPiece } from './hosting/missingPiece';
 import { HostingPilot, getHostingPilotConfig } from './hosting/HostingPilot';
 import { GLOBAL_HUBS } from '../data/commerce';
 import { CERTIFIED_PARTNERS } from '../data/partners';
@@ -82,6 +84,7 @@ export function PartnersView({
   const [menuId, setMenuId] = useState(savedPlan?.menuId ?? HOSTING_PLAYBOOKS[0].id);
   const [service, setService] = useState<HostingService>(savedPlan?.service ?? 'dropoff');
   const [plantForward, setPlantForward] = useState(savedPlan?.plantForward ?? false);
+  const [needsStewBase, setNeedsStewBase] = useState(savedPlan?.needsStewBase ?? false);
   const [showPlan, setShowPlan] = useState(false);
   const [manualCopyRequest, setManualCopyRequest] = useState(0);
   const planHeading = useRef<HTMLHeadingElement>(null);
@@ -96,9 +99,15 @@ export function PartnersView({
   }, [manualCopyRequest]);
 
   const brief: HostingBrief = { hubId: planHub.id, city, guests, date, menuId, service, plantForward };
-  const planText = hostingBriefSummary(brief);
-  const isSavedVersion = !!savedPlan && (Object.keys(brief) as (keyof HostingBrief)[])
-    .every(key => brief[key] === savedPlan[key]);
+  const showMissingPiece = canMarkMissingPiece(brief);
+  const missingPieceAmount = showMissingPiece ? estimateMissingPiece(brief, planHub.defaultUnit) : null;
+  const localPlan: LocalGatheringPlan = { ...brief, needsStewBase: showMissingPiece && needsStewBase };
+  const planText = hostingBriefSummary(brief) + (localPlan.needsStewBase
+    ? `
+Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount ? ` (recipe estimate: ${missingPieceAmount} for ${guests} guests)` : ''}. Not ordered.`
+    : '');
+  const isSavedVersion = !!savedPlan && (Object.keys(localPlan) as (keyof LocalGatheringPlan)[])
+    .every(key => localPlan[key] === savedPlan[key]);
   function jumpToHeading(heading: HTMLHeadingElement | null) {
     heading?.focus({ preventScroll: true });
     heading?.scrollIntoView({ block: 'start' });
@@ -113,6 +122,7 @@ export function PartnersView({
     setMenuId(savedPlan.menuId);
     setService(savedPlan.service);
     setPlantForward(savedPlan.plantForward);
+    setNeedsStewBase(savedPlan.needsStewBase);
     setPlanNotice('Saved version restored.');
     jumpToHeading(reviewHeading.current);
   }
@@ -129,8 +139,8 @@ export function PartnersView({
   function savePlan() {
     if (isSavedVersion) return;
     try {
-      window.localStorage.setItem(GATHERING_PLAN_KEY, JSON.stringify(brief));
-      setSavedPlan(brief);
+      window.localStorage.setItem(GATHERING_PLAN_KEY, JSON.stringify(localPlan));
+      setSavedPlan(localPlan);
       setPlanNotice('Gathering plan saved on this device.');
     } catch {
       setPlanNotice('This browser couldn’t save the plan. You can still copy it.');
@@ -355,7 +365,10 @@ export function PartnersView({
                       type="button"
                       key={s.id}
                       aria-pressed={selected}
-                      onClick={() => setService(s.id)}
+                      onClick={() => {
+                        setService(s.id);
+                        if (!canMarkMissingPiece({ menuId, service: s.id })) setNeedsStewBase(false);
+                      }}
                       className={`hosting-choice-tile${selected ? ' is-selected' : ''}`}
                     >
                       <span className="hosting-choice-head">
@@ -403,7 +416,10 @@ export function PartnersView({
                     type="button"
                     key={p.id}
                     aria-pressed={selected}
-                    onClick={() => setMenuId(p.id)}
+                    onClick={() => {
+                      setMenuId(p.id);
+                      if (!canMarkMissingPiece({ menuId: p.id, service })) setNeedsStewBase(false);
+                    }}
                     className={`hosting-playbook-card${selected ? ' is-selected' : ''}`}
                   >
                     <span className="hosting-playbook-media">
@@ -469,6 +485,32 @@ export function PartnersView({
                 <div><dt>Format</dt><dd>{activeService.label}</dd></div>
               </dl>
               {plantForward && <p className="hosting-plan-diet">Plant-forward preference noted. It doesn’t change the example menu. Check ingredients for allergies.</p>}
+              {showMissingPiece && (
+                <section className="hosting-missing-piece" aria-labelledby="hosting-missing-piece-title">
+                  <p className="hosting-rail-kicker">The Missing Piece · Pantry</p>
+                  <h3 id="hosting-missing-piece-title">{MISSING_PIECE_BASE_NAME}</h3>
+                  <p>The base for your Party Jollof. Leave yourself a sourcing note or make it from scratch.</p>
+                  {missingPieceAmount ? (
+                    <p className="hosting-missing-piece-amount">
+                      <strong className="hosting-tabular">{missingPieceAmount}</strong> estimated for {guests} guests
+                    </p>
+                  ) : <p>Check the recipe before sizing this batch.</p>}
+                  <div className="hosting-missing-piece-actions">
+                    <button type="button" className="btn-secondary" aria-pressed={localPlan.needsStewBase}
+                      onClick={() => {
+                        setNeedsStewBase(!localPlan.needsStewBase);
+                        setPlanNotice(localPlan.needsStewBase ? 'Sourcing note removed.' : 'Sourcing note added to your open plan.');
+                      }}>
+                      {localPlan.needsStewBase && <Check size={16} aria-hidden="true" />}
+                      Add sourcing note
+                    </button>
+                    <a href={`#/recipe/${MISSING_PIECE_BASE_ID}`} target="_blank" rel="noopener">
+                      Make the base <ArrowUpRight size={14} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  </div>
+                  <p>{localPlan.needsStewBase ? 'Included when you copy this plan. Nothing has been ordered.' : 'A note for you. Nothing is sent to a supplier.'}</p>
+                </section>
+              )}
               {savedPlan && (
                 <p className="hosting-plan-saved">{isSavedVersion ? 'Saved on this device' : 'Unsaved edits · Your saved version is unchanged'}</p>
               )}
