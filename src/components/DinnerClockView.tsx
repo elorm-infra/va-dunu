@@ -92,7 +92,9 @@ export function DinnerClockView({
   });
   const [guests, setGuests] = useState<number>(initialDish?.guests || initialPreset.defaultGuests);
   const [serveTime, setServeTime] = useState<string>('19:00');
-  const [addDishId, setAddDishId] = useState<string>('VD-026');
+  const [preferredDishId, setPreferredDishId] = useState<string>('VD-026');
+  const availableDishes = ALL_RECIPES.filter(recipe => !selections.some(s => s.recipeId === recipe.id));
+  const addDishId = availableDishes.find(recipe => recipe.id === preferredDishId)?.id ?? availableDishes[0]?.id ?? '';
   const [inspectedPhaseId, setInspectedPhaseId] = useState<string | null>(null);
   const [marketExported, setMarketExported] = useState(false);
   const [kitsAdded, setKitsAdded] = useState(false);
@@ -381,7 +383,7 @@ export function DinnerClockView({
             <p className="clock-hero-lead">
               Cook up to four Ghanaian dishes together so Jollof, charred skewers, crisp plantain,
               and chilled sobolo land hot on one master timeline. Switch any dish to a Va Dunu Box
-              Kit to compress hours off your lead time.
+              Kit, where available, to see how the prep and timeline change.
             </p>
             <p className="clock-mobile-lead">Choose a menu and a serve time. The Clock works backward so up to four dishes finish together.</p>
           </div>
@@ -528,6 +530,7 @@ export function DinnerClockView({
                           type="button"
                           className={`clock-mode-btn ${entry.mode === 'kit' ? 'is-active' : ''}`}
                           disabled={runStarted}
+                          aria-pressed={entry.mode === 'kit'}
                           onClick={() => entry.mode !== 'kit' && toggleDishMode(entry.recipe.id)}
                         >
                           Box kit
@@ -536,6 +539,7 @@ export function DinnerClockView({
                           type="button"
                           className={`clock-mode-btn ${entry.mode === 'scratch' ? 'is-active' : ''}`}
                           disabled={runStarted}
+                          aria-pressed={entry.mode === 'scratch'}
                           onClick={() => entry.mode !== 'scratch' && toggleDishMode(entry.recipe.id)}
                         >
                           Scratch
@@ -567,15 +571,15 @@ export function DinnerClockView({
                     style={{ flex: 1, height: '40px' }}
                     value={addDishId}
                     disabled={runStarted}
-                    onChange={(e) => setAddDishId(e.target.value)}
+                    onChange={(e) => setPreferredDishId(e.target.value)}
                   >
-                    {ALL_RECIPES.filter((r) => !selections.some((s) => s.recipeId === r.id)).map((r) => (
+                    {availableDishes.map((r) => (
                       <option key={r.id} value={r.id}>
                         {r.title} {r.kitMode ? '(Kit)' : ''}
                       </option>
                     ))}
                   </select>
-                  <button type="button" className="btn-secondary" style={{ height: '40px' }} onClick={addDish} disabled={runStarted}>
+                  <button type="button" className="btn-secondary" style={{ height: '40px' }} onClick={addDish} disabled={runStarted || !addDishId}>
                     <Plus size={15} /> Add
                   </button>
                 </div>

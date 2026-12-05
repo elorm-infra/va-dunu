@@ -36,6 +36,40 @@ test('four-dish plan has readable steps and prep; live serve time changes only o
       if (width === 320) {
         await page.addStyleTag({ content: 'html { font-size: 125% !important; }' });
       }
+      const presets = main.getByRole('group', { name: 'Curated multi-dish dinner tables' });
+      const lineup = main.getByRole('region', { name: 'Table lineup and service settings' });
+      for (const [name, count] of [
+        ['Coastal Banku & Grilled Tilapia', 3], ['Sunday Palm-Nut Soup & Fufu Table', 3],
+        ['Weeknight Red Red (Gob3) Express', 2], ['Friday Party Jollof & Fire Table', 4],
+      ]) {
+        const preset = presets.getByRole('button', { name, exact: true });
+        await preset.press('Enter');
+        assert.equal(await preset.getAttribute('aria-pressed'), 'true');
+        await lineup.getByRole('heading', { name: `Table lineup (${count} of 4 dishes)`, exact: true }).waitFor();
+        assert.equal(await main.locator('.gantt-mobile-schedule').count(), count);
+      }
+      const coastal = presets.getByRole('button', { name: 'Coastal Banku & Grilled Tilapia', exact: true });
+      await coastal.click();
+      const picker = lineup.getByRole('combobox', { name: /^Add another dish/ });
+      const add = lineup.getByRole('button', { name: 'Add', exact: true });
+      await picker.selectOption('VD-026');
+      await add.click();
+      await lineup.getByRole('heading', { name: 'Table lineup (4 of 4 dishes)', exact: true }).waitFor();
+      await lineup.getByRole('button', { name: /^Remove / }).first().click();
+      const visibleChoice = await picker.locator('option:checked').innerText();
+      assert.notEqual(await picker.inputValue(), 'VD-026');
+      await add.press('Enter');
+      await lineup.getByRole('heading', { name: 'Table lineup (4 of 4 dishes)', exact: true }).waitFor();
+      const simpleTitle = visibleChoice.replace(/ \(Kit\)$/, '');
+      const addedTitles = await lineup.locator('.clock-dish-name').allTextContents();
+      assert(addedTitles.some(title => title.trim() === simpleTitle.trim()), JSON.stringify({ simpleTitle, addedTitles }));
+      await presets.getByRole('button', { name: 'Friday Party Jollof & Fire Table', exact: true }).click();
+      const jollof = lineup.getByRole('group', { name: 'Preparation mode for Party Jollof' });
+      await jollof.getByRole('button', { name: 'Box kit' }).click();
+      assert.equal(await jollof.getByRole('button', { name: 'Box kit' }).getAttribute('aria-pressed'), 'true');
+      await jollof.getByRole('button', { name: 'Scratch' }).click();
+      assert.equal(await jollof.getByRole('button', { name: 'Scratch' }).getAttribute('aria-pressed'), 'true');
+
       const prep = main.getByRole('group', { name: 'Before starting the clock', exact: true });
       const ingredient = prep.getByRole('checkbox').first();
       await ingredient.waitFor();
