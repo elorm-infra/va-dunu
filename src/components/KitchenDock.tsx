@@ -353,7 +353,7 @@ export function KitchenDock({
                   {marketItems.length > 0 && !remaining.length && <p className="meta-line">Everything is checked off.</p>}
                   {marketItems.length === 0 ? (
                     <p className="prose-muted">
-                      No ingredients yet. Open a recipe and choose “Add ingredients to list”.
+                      No ingredients yet. Open a recipe and choose “Add ingredients & view list”.
                     </p>
                   ) : (
                     MARKET_SECTIONS.map((section) => {

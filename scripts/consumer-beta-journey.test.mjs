@@ -53,12 +53,12 @@ test('invited web beta smoke: find, adapt, list, resume and finish one recipe', 
     assert.equal(await swap.evaluate(el => document.activeElement === el), true);
     assert.equal(Number((await guests.innerText()).match(/\d+/)?.[0]), after);
 
-    await page.getByRole('button', { name: 'Add ingredients to list', exact: true }).click();
-    const bagButton = page.getByRole('button', { name: /Open preview bag and fresh list/ });
-    await bagButton.click();
+    const addAndView = page.getByRole('button', { name: 'Add ingredients & view list', exact: true });
+    await addAndView.press('Enter');
     const bag = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
+    await bag.waitFor();
     const freshTab = bag.getByRole('tab', { name: /^Fresh list/ });
-    if (await freshTab.getAttribute('aria-selected') !== 'true') await freshTab.click();
+    assert.equal(await freshTab.getAttribute('aria-selected'), 'true');
     await bag.getByRole('button', { name: 'Build grocery list' }).click();
     const grocery = page.getByRole('dialog', { name: 'Grocery shopping list' });
     await grocery.getByRole('button', { name: 'Show text list' }).click();
