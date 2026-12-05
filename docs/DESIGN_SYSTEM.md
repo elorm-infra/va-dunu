@@ -2,6 +2,8 @@
 
 One dependency-free semantic token contract powering the Web PWA (`src/styles/tokens.css`), Expo Mobile App (`apps/mobile/`), and automated contrast & hygiene tests (`scripts/design-tokens.test.mjs`).
 
+For product experience, example journeys and review criteria, start with [Designing Va Dunu](../DESIGN.md).
+
 ## 1. Material Palette & Contrast Contract
 
 Canonical source: [`packages/core/src/design/tokens.ts`](../packages/core/src/design/tokens.ts)
@@ -17,7 +19,7 @@ Canonical source: [`packages/core/src/design/tokens.ts`](../packages/core/src/de
 | Ashanti Brass | `gold` / `--brand-gold` | `#845912` | `#E4BA6F` | Heirloom accents & star ratings (never a second primary CTA) |
 | Kontomire Fresh | `fresh` / `freshOnForest` | `#196A45` / `#72D4A0` | `#72C99A` | Completion, sensory checkpoints, and kit savings |
 
-Every foreground/background pair (including all five `*Soft` tinted status surfaces alpha-composited over `bgSurface`) is automatically verified at **≥ 4.5:1 WCAG AA** in both Light and Dark Mode via `npm run design:check`.
+The defined semantic foreground/background pairs and tinted status combinations are checked at **≥ 4.5:1** in both Light and Dark Mode via `npm run design:check`. This verifies the token contract, not contrast on every rendered screen. Check the actual page when text sits on photography, gradients, or custom surfaces.
 
 ## 2. Typography Ramp & Discipline
 
@@ -63,7 +65,7 @@ Implemented with zero extra dependencies in [`apps/mobile/src/theme/motion.tsx`]
 - `AdaptiveChoice`, `AdaptiveDiscoveryCard`, `AdaptiveEditorialCard`, `AdaptiveTimeline`, `AdaptiveMoneyBreakdown`, `VaSensorySwatchBar`.
 
 ### Interactive Design Specimen
-- Open **`/design-reference`** in the Expo app (or `/mobile/design-reference` on web) for a live, zero-backend interactive showcase featuring an inline **Sunlit Light / Volta Dark** switcher (`VaDunuThemeOverrideProvider`).
+- In a development Expo build, open **`/design-reference`** (under `/mobile` if the development web app is mounted there) for the zero-backend showcase and **Sunlit Light / Volta Dark** switcher. Production builds return Not Found.
 
 ## 6. Verification & Hygiene Commands
 
@@ -71,6 +73,37 @@ Implemented with zero extra dependencies in [`apps/mobile/src/theme/motion.tsx`]
 npm run design:generate   # Regenerate src/styles/tokens.css from canonical TS tokens
 npm run design:check      # Verify CSS sync, WCAG AA & alpha-composite contrast, and zero-hex native primitives
 npm run typecheck:mobile  # Type-check Expo app & shared primitives
-npm run lint              # ESLint across Web & shared core
-npm test                  # Full test suite (55+ tests including hosting & qualification)
+npm run lint              # Run Oxlint
+npm test                  # Run the repository unit/domain suite
 ```
+
+## 7. Make the spec enforceable
+
+Start with one proven specimen before adding variants. The [Jollof walkthrough and Light Soup transfer check](design-reference/party-jollof.md) show how one design holds across two recipes. The spec does not pass just because the route does, or because the web and native screens look alike.
+
+| Contract | Web implementation to start from | Native implementation to start from | Pass before standardizing |
+| --- | --- | --- | --- |
+| **Color and hierarchy** | Generated CSS roles; compare the timer and Next in the recipe specimen. | Semantic theme roles through `VaText`, `AdaptiveButton` and `AdaptiveStatus`. | Defined token checks pass in both themes. Inspect actual text over images and translucent surfaces. One dominant action per task state; status is readable without color. |
+| **Type and touch** | Shared type roles; keep the 13px caption floor and 44px tap targets for kitchen controls. | `VaText` and adaptive controls; check 44pt on iOS and 48dp on Android. | At 320px with enlarged text, no horizontal scrolling or dock overlap. On real phones, system text scaling cannot hide the instruction, timer or recovery action. |
+| **Overlays and motion** | Check initial focus, Escape where applicable, focus return, and reduced-motion behavior in browser tests. | `AdaptiveSheet` and [motion helpers](../apps/mobile/src/theme/motion.tsx); use platform dismiss and navigation gestures. | Keyboard and screen-reader users can enter and leave; reduced motion still presents the result. Use text for timer states and exceptions, not animation or sound alone. |
+| **Recovery and truth** | Verify normal, empty or unavailable, and recoverable failure states with browser fixtures. | Use the same domain state and verify background/resume while running and while paused. | No silent reset, false confirmation or stale status. Record explicitly what required a real device, cook-through or service rehearsal. |
+
+### Path to 10/10
+
+1. **Fill the web catalog by task.** For recipe, clock and hosting, link one actual web and one native example for the states above. Document intentional differences rather than forcing visual parity. Mark missing or draft variants as such.
+2. **Guard new work, not old debt.** Keep the token checks and the PR drift check below. Pair them with behavioral tests for focus, tap size and overflow. Expand coverage only after a real example exposes a gap.
+3. **Prove the contract outside the browser.** Keep a small device pass for larger text, screen readers, reduced motion, and app resume; keep a kitchen or service pass for decision-making and safe handoff. Attach the build, tested state and remaining gaps. Repeat the design on a second journey without author coaching before graduating it from example to standard.
+
+### Working patterns and evidence
+
+| Task | Web reference | Native reference | Evidence or limit |
+| --- | --- | --- | --- |
+| **Read → cook → recover** | [Cook overlay](../src/components/CookModeOverlay.tsx) and [share fallback](../src/components/RecipeShareAction.tsx) | [Guided cook](../apps/mobile/app/cook/%5Bid%5D.tsx) and its recovery states | [Browsers: steps, focus and running/paused timers](../scripts/cook-mode-browser.test.mjs); [Expo recovery logic](../scripts/expo-cook-recovery.test.mjs). Physical lock screen, sharing and assistive technology remain separate. |
+| **Plan → serve** | [Dinner Clock](../src/components/DinnerClockView.tsx) | [Native Plan](../apps/mobile/app/%28tabs%29/clock.tsx) | [Browser live-clock journey](../scripts/dinner-live-browser.test.mjs) and [serve-time logic](../scripts/dinner-run-of-show.test.mjs). A real multi-dish cook is not covered. |
+| **Plan a gathering** | [Partners and public planner](../src/components/PartnersView.tsx) | [Native Partners](../apps/mobile/app/%28tabs%29/partners.tsx) | [Browser public preview](../scripts/partners-editorial-browser.test.mjs). None of these references is proof of booking or an operational drop-off. |
+
+### PR drift check
+
+Run `node scripts/design-drift.mjs <base-commit>` to check changes against the PR's base. CI runs it on pull requests. The check counts direct hex colors and fixed font-size declarations in changed web CSS and inline web/native TSX presentation, excluding generated tokens. Existing literal counts are grandfathered per file; adding a literal, adding another occurrence, or replacing one with a different literal fails with the file, line and recommended fix. Moving the same declaration within a file is fine; moving it into another file is a new occurrence there.
+
+Use a semantic role or typography primitive instead of a new literal. If a visual treatment genuinely needs a new role, propose it in the canonical token contract with its rendered example. This is deliberately not a full CSS or accessibility audit: it doesn't resolve computed values, arbitrary color formats, template interpolation, or visual contrast. Don't use indirection to pass the check; show the rendered state.
