@@ -23,7 +23,7 @@
       "destination": "/mobile/index.html"
     },
     {
-      "source": "/((?!api/|mobile(?:/|$)|assets/|audio/|images/|icons/|about-preview\\.html|manifest\\.webmanifest|sw\\.js|favicon\\.svg|icons\\.svg|va-dunu-mark\\.svg).*)",
+      "source": "/((?!api/|mobile(?:/|$)|assets/|audio/|images/|icons/|r/|about-preview\\.html|manifest\\.webmanifest|sw\\.js|favicon\\.svg|icons\\.svg|va-dunu-mark\\.svg).*)",
       "destination": "/index.html"
     }
   ],

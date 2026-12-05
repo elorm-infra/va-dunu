@@ -7,6 +7,7 @@ import test from 'node:test';
 
 const require = createRequire(import.meta.url);
 const origin = 'http://127.0.0.1:4587';
+const previewSlugs = { 'VD-009': 'party-jollof', 'VD-023': 'light-soup' };
 const publicOrigin = 'https://theghanatable.com';
 
 test('Public recipe sharing uses the phone share sheet or an accessible copy fallback', { timeout: 90000 }, async () => {
@@ -29,6 +30,7 @@ test('Public recipe sharing uses the phone share sheet or an accessible copy fal
       [390, 'VD-009', 'Party Jollof', 'native-error'],
       [1440, 'VD-023', 'Light Soup', 'clipboard'],
       [320, 'VD-023', 'Light Soup', 'manual'],
+      [390, 'VD-010', 'Waakye', 'native'],
     ]) {
       const page = await browser.newPage({ viewport: { width, height: 800 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
       page.setDefaultTimeout(7000);
@@ -71,7 +73,8 @@ test('Public recipe sharing uses the phone share sheet or an accessible copy fal
       await page.goto(origin + '/#/recipe/' + id);
       const recipe = page.locator('.recipe-reading');
       await recipe.getByRole('heading', { name: new RegExp(title), level: 1 }).waitFor();
-      const canonical = publicOrigin + '/#/recipe/' + id;
+      const path = previewSlugs[id] ? '/r/' + previewSlugs[id] + '.html' : '/#/recipe/' + id;
+      const canonical = publicOrigin + path;
       const button = recipe.getByRole('button', { name: 'Share recipe', exact: true });
       assert((await button.boundingBox()).height >= 44);
       if (width === 390) await button.click(); else await button.press('Enter');
@@ -103,10 +106,36 @@ test('Public recipe sharing uses the phone share sheet or an accessible copy fal
       }
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `no horizontal overflow at ${width}px: ${await page.evaluate(() => Array.from(document.querySelectorAll('body *')).filter(e => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1).slice(0, 12).map(e => [e.tagName, e.className, e.getBoundingClientRect().right]))}`);
       assert.deepEqual(unexpected, []);
-      await page.goto(origin + new URL(canonical).hash.replace(/^#/, '/#'));
+      await page.goto(origin + path);
       await recipe.getByRole('heading', { name: new RegExp(title), level: 1 }).waitFor();
-      assert.equal(new URL(page.url()).hash, new URL(canonical).hash);
+      assert.equal(new URL(page.url()).hash, '#/recipe/' + id);
       await page.close();
+    }
+    const noJs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 640 } });
+    const fallback = await noJs.newPage();
+    for (const [slug, id, title, image] of [
+      ['party-jollof', 'VD-009', 'Party Jollof', 'dish-party-jollof.jpg'],
+      ['light-soup', 'VD-023', 'Goat Light Soup (Nkrakra)', 'dish-soups-fufu.jpg'],
+    ]) {
+      const path = '/r/' + slug + '.html';
+      const response = await fetch(origin + path, { redirect: 'manual' });
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get('content-type'), /text\/html/);
+      const document = await response.text();
+      assert(document.includes(`<meta property="og:title" content="${title} | The Ghana Table">`));
+      assert(document.includes(`<meta property="og:url" content="${publicOrigin + path}">`));
+      assert(document.includes(`<meta property="og:image" content="${publicOrigin}/images/${image}">`));
+      const photo = await fetch(origin + '/images/' + image);
+      assert.equal(photo.status, 200);
+      assert.match(photo.headers.get('content-type'), /image\/jpeg/);
+      await fallback.goto(origin + path);
+      await fallback.getByRole('heading', { name: title, exact: true }).waitFor();
+      const open = fallback.getByRole('link', { name: 'Open the recipe' });
+      assert((await open.boundingBox()).height >= 44);
+      await fallback.keyboard.press('Tab');
+      assert(await open.evaluate(el => el === window.document.activeElement));
+      await open.press('Enter');
+      assert.equal(new URL(fallback.url()).hash, '#/recipe/' + id);
     }
   } finally {
     await browser?.close();
