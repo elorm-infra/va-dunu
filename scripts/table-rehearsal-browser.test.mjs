@@ -63,7 +63,18 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       await page.waitForURL(url => url.hash === '#/recipe/VD-012');
       await page.getByRole('heading', { name: /Red Red/ }).first().waitFor();
       await page.getByRole('button', { name: 'Add ingredients & view list' }).click();
-      assert(await page.getByRole('dialog').getByText(/black.eyed peas/i).first().isVisible());
+      const savedPeas = page.getByRole('dialog').getByRole('checkbox', {name:/black.eyed peas/i});
+      await savedPeas.check();
+      const checkedCopy = () => page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-market') || '[]')
+        .filter(item => /black.eyed peas/i.test(item.name)).map(({ id, checked }) => ({ id, checked })));
+      let saved;
+      for (let retry = 0; retry < 10; retry++) {
+        saved = await checkedCopy();
+        if (saved.length === 1 && saved[0].checked) break;
+        await delay(50);
+      }
+      assert.equal(saved.length,1);
+      assert.equal(saved[0].checked,true);
       await page.goBack();
       await action(surface, 'Guest Kojo').click();
       assert.equal(await action(dish('Red Red'), 'I’ll bring this').count(), 0);
@@ -87,8 +98,25 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       await action(dish('Red Red'), 'Reconfirm').click();
       assert(await kitchen.getByText('8 portions', { exact: true }).isVisible());
       assert(await kitchen.getByText(/black.eyed peas.*2 (?:2\/3|⅔) cups/i).isVisible());
+      assert.deepEqual(await checkedCopy(),saved);
+      await action(surface, 'Host').click();
+      const editStew = dish('Red Red').getByText('Edit Red Red', {exact:true});
+      if (!await editStew.evaluate(el => el.parentElement.open)) await editStew.click();
+      await dish('Red Red').getByLabel('Bring by', {exact:true}).fill('18:05');
+      await action(dish('Red Red'), 'Save dish').click();
+      await action(surface, 'Guest Ama').click();
+      assert(await kitchen.getByText('No confirmed cooking assignments.').isVisible());
+      assert.equal(await kitchen.getByText(/black.eyed peas/i).count(),0);
+      await action(dish('Red Red'), 'Reconfirm').click();
+      await kitchen.getByText('Check the serving time. No clock times estimated.').waitFor();
+      await kitchen.getByText(/black.eyed peas.*2 (?:2\/3|⅔) cups/i).waitFor();
+      await kitchen.getByText('Check time · Red Red (manual)',{exact:true}).waitFor();
+      assert.equal(await kitchen.getByText(/5:.*PM · /).count(),0);
+      assert.equal(await action(kitchen,'Open recipe').count(),1);
       await action(dish('Red Red'), 'Release dish').click();
       assert(await dish('Red Red').getByText(/Open to bring/).isVisible());
+      assert.equal(await kitchen.getByText(/black.eyed peas/i).count(),0);
+      assert.deepEqual(await checkedCopy(),saved);
       await action(surface, 'Host').click();
       await surface.getByText('Edit the occasion', { exact: true }).click();
       await surface.getByLabel('Gathering name').fill('Saturday family table');
@@ -109,6 +137,20 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       assert(await surface.getByRole('heading', { name: 'Saturday family table' }).isVisible());
       assert(await surface.getByText('Serve at 6:15 PM · No link created').isVisible());
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if (width === 390) {
+        await action(surface,'Host').click();
+        const occasion = surface.getByText('Edit the occasion',{exact:true});
+        if (!await occasion.evaluate(el => el.parentElement.open)) await occasion.click();
+        await surface.getByLabel('Serve at',{exact:true}).fill('00:30');
+        await action(surface,'Save occasion').click();
+        const editMain = dish('Party Jollof').getByText('Edit Party Jollof',{exact:true});
+        if (!await editMain.evaluate(el => el.parentElement.open)) await editMain.click();
+        await dish('Party Jollof').getByLabel('Bring by',{exact:true}).fill('00:30');
+        await action(dish('Party Jollof'),'Save dish').click();
+        const clock = kitchen.getByText('Dinner Clock · estimated plan',{exact:true});
+        if (!await clock.evaluate(el => el.parentElement.open)) await clock.click();
+        await kitchen.getByText(/^Previous day · .*PM · /).first().waitFor();
+      }
       assert.deepEqual(effects, []);
       assert.deepEqual(errors, []);
       await page.close();

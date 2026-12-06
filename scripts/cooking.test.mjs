@@ -778,9 +778,13 @@ test('two slots for the same recipe keep separate steps and bad deadlines remain
     { id: 'oven', dish: 'Party Jollof', recipeRef: 'VD-009', portions: 12, bringBy: '18:00', hostOwned: true },
     { id: 'late', dish: 'Late stew', recipeRef: 'VD-012', portions: 6, bringBy: '18:05', hostOwned: true },
   ]);
-  const { plan, manualTasks } = buildGatheringHandoff(table, { host: true }, '18:00', 'metric');
+  const { plan, manualTasks, ingredientsForCook } = buildGatheringHandoff(table, { host: true }, '18:00', 'metric');
   assert.equal(plan.dishes.length, 2);
   assert.equal(new Set(plan.phases.map(p => p.id)).size, plan.phases.length);
   assert.equal(plan.consolidatedIngredients.find(i => /basmati|parboiled|long-grain/i.test(i.name)).weightGrams, 1500);
   assert.equal(manualTasks[0].reason, 'check-time');
+  assert.equal(manualTasks[0].recipeId, 'VD-012');
+  assert.equal(plan.phases.some(phase => phase.recipeId === 'VD-012'), false);
+  assert.equal(ingredientsForCook.find(i => /black.eyed peas/i.test(i.name)).weightGrams, 360);
+  assert.equal(ingredientsForCook.find(i => /basmati|parboiled|long-grain/i.test(i.name)).weightGrams, 1500);
 });
