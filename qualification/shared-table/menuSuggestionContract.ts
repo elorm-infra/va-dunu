@@ -1,7 +1,7 @@
 // Rehearsal only. The caller must resolve the guest or host and current epoch
 // independently of the body. This module does not authorize or persist writes.
 import { guestMenu } from '../../packages/core/src/gathering/sharedTable.ts';
-import { changeMenuSuggestion, guestMenuSuggestions, type MenuSuggestionState } from '../../packages/core/src/gathering/menuSuggestions.ts';
+import { changeMenuSuggestion, guestMenuSuggestions, normalizeMenuSuggestionNote, type MenuSuggestionState } from '../../packages/core/src/gathering/menuSuggestions.ts';
 
 type Command = Parameters<typeof changeMenuSuggestion>[2];
 type Suggest = Extract<Command, {kind:'suggest'}>;
@@ -38,12 +38,14 @@ function destination(value:unknown): Review['destination'] | null {
 export function parseGuestSuggestion(value:unknown): Omit<Suggest,'id'> | (Reply & {kind:'confirm'|'withdraw'}) | null {
   if (!object(value)) return null;
   if (value.kind === 'suggest') {
-    const {dish,note,offerToBring} = value;
+    const {dish,offerToBring} = value;
+    const hasNote = Object.hasOwn(value,'note');
+    const note = hasNote ? normalizeMenuSuggestionNote(value.note) : null;
     if (!fields(value,'kind','dish','note','offerToBring','proposedTerms') || !text(dish,60) || !dish.trim()
-        || typeof offerToBring !== 'boolean' || (Object.hasOwn(value,'note') && !text(note,180))) return null;
+        || typeof offerToBring !== 'boolean' || (hasNote && note === null)) return null;
     const proposed = Object.hasOwn(value,'proposedTerms'), proposedTerms = proposed ? terms(value.proposedTerms) : null;
     if (proposed && (!offerToBring || !proposedTerms)) return null;
-    return {kind:'suggest',dish:dish.trim(),offerToBring,...(typeof note === 'string' ? {note:note.trim()} : {}),
+    return {kind:'suggest',dish:dish.trim(),offerToBring,...(note === null ? {} : {note}),
       ...(proposedTerms ? {proposedTerms} : {})};
   }
   const {kind,id:key,revision} = value;
