@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { createServer } from 'vite';
+import {
+  clipNeedsGeneration,
+  evaluateVoiceCoverage,
+  hashVoiceText,
+} from './voice-catalog.mjs';
 
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false }, logLevel: 'error' });
 const core = await vite.ssrLoadModule('/packages/core/src/index.ts');
@@ -10,7 +15,9 @@ const { GHANA_TABLE_ISSUES } = await vite.ssrLoadModule('/src/data/ghanaTableIss
 await vite.close();
 
 const {
+  DINNER_SERVE_READY_CUE,
   GHANA_REGIONS,
+  NO_PRESET_TIMER_CUE,
   PANTRY_INGREDIENTS,
   getPantryPhraseFallbackIds,
   getVoiceEngineStatus,
@@ -25,20 +32,61 @@ const {
 
 const manifest = JSON.parse(readFileSync('public/audio/manifest.json', 'utf8'));
 
-test('all five Ghana Table issues map to an existing regional studio greeting MP3', () => {
+test('every entry in public/audio/manifest.json exists on disk as a non-empty MP3', () => {
+  const entries = Object.entries(manifest.clips);
+  assert.ok(entries.length >= 200, `Expected packaged studio clips, found ${entries.length}`);
+  for (const [clipId, relPath] of entries) {
+    const filePath = join('public/audio', relPath);
+    assert.equal(existsSync(filePath), true, `Missing audio file for ${clipId}: ${relPath}`);
+    assert.ok(statSync(filePath).size >= 1000, `Audio file for ${clipId} is unexpectedly small: ${relPath}`);
+  }
+});
+
+test('all five Ghana Table issues and static UI cues resolve to packaged clips', () => {
   assert.equal(GHANA_TABLE_ISSUES.length, 5);
   for (const issue of GHANA_TABLE_ISSUES) {
     const region = GHANA_REGIONS.find((r) => r.id === issue.region);
     assert.ok(region?.greeting, `Missing regional greeting for issue ${issue.number}`);
     const clipId = makePhraseClipId(region.greeting.phrase);
-    const relPath = manifest.clips[clipId];
-    assert.ok(relPath, `Missing manifest entry ${clipId} for issue ${issue.number}`);
-    assert.equal(
-      existsSync(join('public/audio', relPath)),
-      true,
-      `Missing audio file on disk for ${clipId}: ${relPath}`
-    );
+    assert.ok(manifest.clips[clipId], `Missing manifest entry ${clipId} for issue ${issue.number}`);
   }
+
+  for (const cue of [DINNER_SERVE_READY_CUE, NO_PRESET_TIMER_CUE]) {
+    const clipId = makePhraseClipId(cue);
+    assert.ok(manifest.clips[clipId], `Missing packaged UI cue clip ${clipId}`);
+  }
+});
+
+test('voice catalog drift detection flags new and edited clips without blocking content PRs', () => {
+  const unchangedText = 'Step 1: Brown the onions. Cook gently until sweet.';
+  const editedText = 'Step 1: Brown the onions. Cook gently until deep golden and fragrant.';
+  const fakeManifest = {
+    clips: {
+      'step-VD-009-scratch-0': manifest.clips['step-VD-009-scratch-0'],
+      'step-VD-009-scratch-1': manifest.clips['step-VD-009-scratch-1'],
+    },
+    hashes: {
+      'step-VD-009-scratch-0': hashVoiceText(unchangedText),
+      'step-VD-009-scratch-1': hashVoiceText(unchangedText),
+    },
+  };
+
+  const catalog = [
+    { clipId: 'step-VD-009-scratch-0', category: 'step', textHash: hashVoiceText(unchangedText) },
+    { clipId: 'step-VD-009-scratch-1', category: 'step', textHash: hashVoiceText(editedText) },
+    { clipId: 'step-VD-999-scratch-0', category: 'step', textHash: hashVoiceText('Brand new dish step.') },
+  ];
+
+  assert.equal(clipNeedsGeneration(catalog[0], fakeManifest, 'public/audio', true), false);
+  assert.equal(clipNeedsGeneration(catalog[1], fakeManifest, 'public/audio', true), true);
+  assert.equal(clipNeedsGeneration(catalog[2], fakeManifest, 'public/audio', true), true);
+
+  const report = evaluateVoiceCoverage(catalog, fakeManifest, 'public/audio');
+  assert.equal(report.present.length, 1);
+  assert.equal(report.outdated.length, 1);
+  assert.equal(report.outdated[0].clipId, 'step-VD-009-scratch-1');
+  assert.equal(report.missing.length, 1);
+  assert.equal(report.missing[0].clipId, 'step-VD-999-scratch-0');
 });
 
 test('Pantry helpers resolve existing studio phrase fallbacks and enriched Ghanaian phonetics', () => {
