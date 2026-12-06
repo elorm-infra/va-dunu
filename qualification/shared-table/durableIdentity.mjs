@@ -3,6 +3,8 @@ import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { applyGuestCommand, createSharedTable, editDish, guestMenu } from '../../packages/core/src/gathering/sharedTable.ts';
 
 import { parseReviewedMenu } from '../../packages/core/src/gathering/reviewedMenu.ts';
+import { changeMenuSuggestion } from '../../packages/core/src/gathering/menuSuggestions.ts';
+import { parseGuestSuggestion, parseHostSuggestion, privateSuggestions } from './menuSuggestionContract.ts';
 
 const deny = reason => ({ ok: false, reason });
 const ok = { ok: true };
@@ -198,6 +200,54 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
       return { ok:true, menu: { ...view, slots, ...(table.menu.serveAt ? { serveAt: table.menu.serveAt } : {}) } };
     });
   }
+  async function suggestionSnapshot(tx, table) {
+    const [row] = await tx`SELECT rows FROM shared_table_fixture.suggestion_state
+      WHERE table_id=${table.id} AND share_epoch=${table.share_epoch}`;
+    return {tableKey:table.id,epoch:Number(table.share_epoch),state:{table:table.menu,suggestions:row?.rows ?? []}};
+  }
+  const guestSuggestions = (id, session) => asGuest(id, session, async (tx, table, member) => {
+    const snapshot = await suggestionSnapshot(tx, table);
+    return {ok:true,suggestions:privateSuggestions(snapshot,{role:'guest',member,tableKey:id,epoch:snapshot.epoch})};
+  });
+  const hostSuggestions = (id, proof) => asHost(id, proof, async (tx, table, active) => {
+    if (!active) return deny('menu-unavailable');
+    const snapshot = await suggestionSnapshot(tx, table);
+    return {ok:true,suggestions:privateSuggestions(snapshot,{role:'host',tableKey:id,epoch:snapshot.epoch})};
+  });
+  // Invoked only while holding the same table lock as claims and publication.
+  async function saveSuggestion(tx, table, actor, intent, input) {
+    const command = actor.role === 'guest' ? parseGuestSuggestion(input) : parseHostSuggestion(input);
+    if (!command) return deny('invalid');
+    const actorKey = actor.role === 'host' ? 'host' : 'guest:' + actor.member;
+    const [prior] = await tx`SELECT receipt, command=${tx.json(command)} AS same
+      FROM shared_table_fixture.suggestion_receipts
+      WHERE table_id=${table.id} AND share_epoch=${table.share_epoch} AND actor=${actorKey} AND intent=${intent}`;
+    if (prior) return prior.same ? prior.receipt : deny('intent-conflict');
+
+    const snapshot = await suggestionSnapshot(tx, table);
+    const action = command.kind === 'suggest' ? {...command,id:randomUUID()} : command;
+    const result = changeMenuSuggestion(snapshot.state,actor,action);
+    const receipt = result.ok ? {ok:true,id:action.id} : deny(result.reason);
+    if (result.ok) {
+      await tx`INSERT INTO shared_table_fixture.suggestion_state VALUES
+        (${table.id},${table.share_epoch},${tx.json(result.state.suggestions)})
+        ON CONFLICT (table_id,share_epoch) DO UPDATE SET rows=EXCLUDED.rows`;
+      if (result.state.table !== snapshot.state.table)
+        await tx`UPDATE shared_table_fixture.tables SET menu=${tx.json(result.state.table)} WHERE id=${table.id}`;
+    }
+    await tx`INSERT INTO shared_table_fixture.suggestion_receipts VALUES
+      (${table.id},${table.share_epoch},${actorKey},${intent},${tx.json(command)},${tx.json(receipt)})`;
+    return receipt;
+  }
+  async function guestSuggestion(id, session, intent, input) {
+    if (!key(intent)) return deny('invalid-intent');
+    return asGuest(id,session,(tx,table,member) => saveSuggestion(tx,table,{role:'guest',member},intent,input));
+  }
+  async function hostSuggestion(id, proof, intent, input) {
+    if (!key(intent)) return deny('invalid-intent');
+    return asHost(id,proof,(tx,table,active) => active ? saveSuggestion(tx,table,{role:'host'},intent,input) : deny('menu-unavailable'));
+  }
+
   async function guestAction(id, session, intent, command, { cookAmendment = false } = {}) {
     if (!key(intent)) return deny('invalid-intent');
     return asGuest(id, session, async (tx, table, member) => {
@@ -301,5 +351,5 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
       return ok;
     });
   }
-  return { publish, publishReviewedDraft, readCookAmendments, amendCookCommitment, publicMenu, stopSharing, issuePass, redeem, guestMenu: readGuestMenu, guestAction, withPreparedRequest, withGuestPreparedRequest, withHostPreparedMenu, guestPreparedChange, revokeGuest };
+  return { publish, publishReviewedDraft, readCookAmendments, amendCookCommitment, publicMenu, stopSharing, issuePass, redeem, guestMenu: readGuestMenu, guestAction, guestSuggestion, hostSuggestion, guestSuggestions, hostSuggestions, withPreparedRequest, withGuestPreparedRequest, withHostPreparedMenu, guestPreparedChange, revokeGuest };
 }

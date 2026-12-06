@@ -60,3 +60,20 @@ CREATE TABLE shared_table_fixture.cook_amendments (
   previous_bring_by text NOT NULL,
   PRIMARY KEY (table_id, slot_id, revision)
 );
+
+-- Rehearsal-private suggestions and receipts never travel with the public menu.
+CREATE TABLE shared_table_fixture.suggestion_state (
+  table_id text NOT NULL REFERENCES shared_table_fixture.tables(id),
+  share_epoch bigint NOT NULL,
+  rows jsonb NOT NULL,
+  PRIMARY KEY (table_id, share_epoch)
+);
+CREATE TABLE shared_table_fixture.suggestion_receipts (
+  table_id text NOT NULL REFERENCES shared_table_fixture.tables(id),
+  share_epoch bigint NOT NULL,
+  actor text NOT NULL,
+  intent text NOT NULL,
+  command jsonb NOT NULL,
+  receipt jsonb NOT NULL,
+  PRIMARY KEY (table_id, share_epoch, actor, intent)
+);
