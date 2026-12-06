@@ -79,3 +79,31 @@ export function oneOvenHandoff(table: SharedTable) {
   if (rice.length !== 1 || plantain.length !== 1) return null;
   return JSON.stringify([rice[0].id, rice[0].revision, plantain[0].id, plantain[0].revision]);
 }
+
+
+// A first authored collection for these two courses, not the entire catalog.
+const courseRecipes = {
+  stew:['VD-012', 'VD-023', 'VD-027', 'VD-028'],
+  side:['VD-029', 'VD-017', 'VD-016'],
+} as const;
+type MenuRecipeCatalog = Readonly<Record<string, {title:string}>>;
+type RecipeSwapReview = { slotId: string; revision: number; recipeId: string };
+
+export function courseRecipeChoices(table: SharedTable, slotId: string, catalog: MenuRecipeCatalog) {
+  if (slotId !== 'stew' && slotId !== 'side') return [];
+  const slot = table.slots.find(row => row.id === slotId);
+  if (!slot || slot.hostOwned || table.contributions.some(row => row.slotId === slotId)) return [];
+  return courseRecipes[slotId].flatMap(id => {
+    const recipe = Object.hasOwn(catalog,id) ? catalog[id] : undefined;
+    return !recipe || table.slots.some(row => row.recipeRef === id || row.dish.toLowerCase() === recipe.title.toLowerCase())
+      ? [] : [{ recipeId:id, title:recipe.title, revision:slot.revision }];
+  });
+}
+
+export function applyCourseRecipeSwap(table: SharedTable, review: RecipeSwapReview, catalog: MenuRecipeCatalog): SharedTable {
+  const choice = courseRecipeChoices(table, review.slotId, catalog).find(row => row.recipeId === review.recipeId
+    && row.revision === review.revision);
+  const slot = table.slots.find(row => row.id === review.slotId);
+  if (!choice || !slot) return table;
+  return editDish(table, review.slotId, { ...slot, dish:choice.title, recipeRef:choice.recipeId });
+}

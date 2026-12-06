@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { addFamilyDish, applyLighterMenuOption, applyTableDirection, assignOpenDishToHost, lighterMenuOptions, oneOvenHandoff, tableDirections } from '../../../packages/core/src/gathering/composeMenu';
+import { addFamilyDish, applyCourseRecipeSwap, applyLighterMenuOption, applyTableDirection, assignOpenDishToHost, courseRecipeChoices, lighterMenuOptions, oneOvenHandoff, tableDirections } from '../../../packages/core/src/gathering/composeMenu';
+import { RECIPE_BY_ID } from '../../../packages/core/src/data/recipes';
 import { buildGatheringHandoff } from '../../../packages/core/src/gathering/tableHandoff';
 import { applyGuestCommand, createSharedTable, editDish, type GuestCommand, type SharedTable } from '../../../packages/core/src/gathering/sharedTable';
 import { menuShareText, renderMenuCard } from './menuShareCard';
@@ -45,6 +46,10 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
   const [lighterReview, setLighterReview] = useState<ReturnType<typeof lighterMenuOptions>[number] | null>(null);
   const lighterReviewTitle = useRef<HTMLHeadingElement>(null);
   const lighterSummary = useRef<HTMLElement>(null);
+  const [courseReview, setCourseReview] = useState<{
+    slotId: string; revision: number; recipeId: string; oldTitle: string; title: string; portions: number; bringBy: string;
+  } | null>(null);
+  const courseReviewTitle = useRef<HTMLHeadingElement>(null);
   const [mode, setMode] = useState<Mode>('host');
   const [methodSlot, setMethodSlot] = useState<string | null>(null);
   const [note, setNote] = useState('');
@@ -65,6 +70,9 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
   useEffect(() => {
     if (lighterReview) lighterReviewTitle.current?.focus();
   }, [lighterReview]);
+  useEffect(() => {
+    if (courseReview) courseReviewTitle.current?.focus();
+  }, [courseReview]);
   const { selections, menu: slots, plan, manualTasks, ingredientsForCook } = buildGatheringHandoff(
     table, guest ? { guestId: guest } : { host: true }, serveTime, units,
   );
@@ -133,6 +141,7 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
     setMode(next);
     setMethodSlot(null);
     setLighterReview(null);
+    setCourseReview(null);
     setNote('');
     pageTitle.current?.focus({ preventScroll: true });
   }
@@ -300,8 +309,10 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
               </details>
             </div>}
             <ul className="table-lab-rows">
-              {slots.map(dish => (
-                <li key={dish.id} aria-label={dish.dish}>
+              {slots.map(dish => {
+                const choices = mode === 'host' ? courseRecipeChoices(table, dish.id, RECIPE_BY_ID) : [];
+                const review = courseReview?.slotId === dish.id ? courseReview : null;
+                return <li key={dish.id} aria-label={dish.dish}>
                   <h3>{dish.dish}</h3>
                   <p>{dish.portions} portions · {formatShiftedServeTime(dish.bringBy, 0)}</p>
                   <p className="table-lab-coverage">{coverageText[dish.coverage]} · {dish.up} yes / {dish.down} no</p>
@@ -328,6 +339,40 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
                           {dish.id === 'side' && dish.coverage === 'open' && <button type="button"
                             onClick={() => keepDraft(assignOpenDishToHost(table, dish.id))}>Host will make the side</button>}
                         </details>
+                        {choices.length > 0 && <details className="table-lab-dish-edit">
+                          <summary>Change {dish.dish}</summary>
+                          <form onSubmit={event => {
+                            event.preventDefault();
+                            const selected = new FormData(event.currentTarget).get('recipe');
+                            const choice = choices.find(item => item.recipeId === selected);
+                            if (!choice) return;
+                            setCourseReview({ ...choice, slotId:dish.id, oldTitle:dish.dish, portions:dish.portions, bringBy:dish.bringBy });
+                          }}>
+                            <label>Choose a Va Dunu recipe<select name="recipe" defaultValue="" required>
+                              <option value="" disabled>Select one dish</option>
+                              {choices.map(choice => <option key={choice.recipeId} value={choice.recipeId}>{choice.title}</option>)}
+                            </select></label>
+                            <button type="submit">Review dish change</button>
+                          </form>
+                          {review && <div className="table-lab-swap-review">
+                            <h4 ref={courseReviewTitle} tabIndex={-1}>Review this dish</h4>
+                            <p>{review.oldTitle} → {review.title}</p>
+                            <p>Keeps {review.portions} portions and your {formatShiftedServeTime(review.bringBy, 0)} bring-by.</p>
+                            <p>Votes on the old dish won’t move to the new one.</p>
+                            <button type="button" onClick={() => {
+                              const next = applyCourseRecipeSwap(table, review, RECIPE_BY_ID);
+                              setCourseReview(null);
+                              pageTitle.current?.focus({ preventScroll:true });
+                              if (next !== table) keepDraft(next);
+                              setNote(next === table ? 'This dish changed after review. Review it again.'
+                                : `${review.title} is on the draft. Other dishes are unchanged.`);
+                            }}>Replace this dish</button>
+                            <button type="button" onClick={event => {
+                              event.currentTarget.closest('details')?.querySelector('summary')?.focus();
+                              setCourseReview(null);
+                            }}>Keep the original dish</button>
+                          </div>}
+                        </details>}
                       </>
                     ) : (
                       <>
@@ -355,8 +400,8 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
                       </>
                     )}
                   </div>
-                </li>
-              ))}
+                </li>;
+              })}
             </ul>
           </article>
           <aside className="table-lab-card" aria-labelledby="table-prep-title">

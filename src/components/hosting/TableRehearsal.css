@@ -21,7 +21,7 @@
 .table-lab-compose { margin-block: var(--space-lg); }
 .table-lab-compose form, .table-lab-dish-edit form { display: flex; align-items: end; flex-wrap: wrap; gap: var(--space-sm); margin-block: var(--space-sm); }
 .table-lab-compose label, .table-lab-dish-edit label { display: grid; flex: 1 1 8rem; min-inline-size: 0; }
-.table-lab-compose input, .table-lab-dish-edit input { min-block-size: var(--min-tap-height); inline-size: 100%; color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding-inline: var(--space-sm); }
+.table-lab-compose input, .table-lab-dish-edit input, .table-lab-dish-edit select { min-block-size: var(--min-tap-height); inline-size: 100%; color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding-inline: var(--space-sm); }
 .table-lab-dish-edit { inline-size: 100%; }
 .table-lab-directions { display: grid; list-style: none; padding: 0; gap: var(--space-sm); grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
 .table-lab-directions li, .table-lab-oven { display: grid; gap: var(--space-xs); padding: var(--space-md); background: var(--surface-tinted); border-radius: var(--radius-md); }
@@ -45,3 +45,7 @@
 
 .table-lab-lighter { margin-block: var(--space-md); padding-block: var(--space-xs); border-block: 1px solid var(--border-subtle); }
 .table-lab-lighter > p { margin-block-end: var(--space-sm); }
+
+.table-lab-dish-edit select { font: inherit; }
+.table-lab-swap-review { display: grid; gap: var(--space-xs); padding: var(--space-md); background: var(--surface-tinted); border-radius: var(--radius-md); }
+.table-lab-swap-review button { justify-self: start; }
