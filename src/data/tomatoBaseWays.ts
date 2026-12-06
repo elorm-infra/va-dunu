@@ -17,7 +17,7 @@ export const TOMATO_BASE_WAYS = {
     label: 'Corned Beef & Egg Stew',
     step: 'Warm tomato stew base with crisp vegetables',
     prep: 'Start with the cooked tomato base.',
-    fresh: 'Add red onion, green pepper, eggs and corned beef.',
+    fresh: 'Add red onion, green bell pepper, eggs and corned beef.',
     character: 'Fold gently so the beef stays in pieces and the eggs set in soft curds.',
   },
 } as const;

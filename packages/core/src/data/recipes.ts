@@ -4,6 +4,7 @@ import { CORE_RECIPES } from './recipesCore';
 import { STAPLES_RECIPES } from './recipesStaples';
 import { SOUPS_STEWS_RECIPES } from './recipesSoupsStews';
 import { FIRE_STREET_DRINKS_RECIPES } from './recipesFireStreetDrinks';
+import { REGIONAL_DISCOVERY_RECIPES } from './recipesRegional';
 
 export const COOK_TIME_ESTIMATE_NOTE =
   'Cook times are estimates and may vary with equipment, batch size, and ingredient prep. Follow the recipe’s doneness checks.';
@@ -94,7 +95,7 @@ const KIT_EXPRESS_OVERRIDES: Record<
         {
           title: 'Warm kit stew pouch and build the full Waakye table',
           instruction:
-            'Warm the Va Dunu Tomato Stew pouch 5 minutes on stovetop. Plate steaming Waakye alongside stew, kit Black Shito, toasted Gari, and fresh avocado.',
+            'Warm the Va Dunu Tomato Stew pouch 5 minutes on stovetop to 165 F (74 C). Plate steaming Waakye alongside stew, toasted Gari, fresh avocado, and kit Black Shito. Note: included Black Shito contains fish and crustacean shellfish (shrimp); check all kit labels before serving.',
         },
       ],
     },
@@ -140,18 +141,23 @@ const KIT_EXPRESS_OVERRIDES: Record<
     kitMode: {
       kitProductId: 'KIT-BANKU',
       kitName: 'Banku & Coastal Grill Kit',
-      expressMinutes: 25,
+      expressMinutes: 35,
       includedInBox: [
         'House-Blended 2:1 Fermented Corn & Cassava Banku Mix',
         'Coastal Ginger, Aniseed & Kpakpo Fish Marinade Paste',
         'Small-Batch Black Shito & Sobolo Concentrate',
       ],
-      freshItemsNeeded: ['4 cups filtered water', 'Whole tilapia or snapper'],
+      freshItemsNeeded: ['4 cups filtered water', 'Whole gutted tilapia or snapper'],
       expressSteps: [
+        {
+          title: 'Score and marinate the fish before starting Banku',
+          instruction:
+            'Pat whole tilapia or snapper bone-dry, cut 3 deep diagonal scores per side, and press the included Coastal Marinade Paste into every cut and cavity. Keep chilled until the grill or 475 F (246 C) broiler is hot.',
+        },
         {
           title: 'Whisk Banku Mix smoothly in cold water',
           instruction:
-            'Whisk 3 cups Va Dunu Banku Mix with 4 cups cold salted water off the heat until completely lump-free.',
+            'Whisk 3 cups Va Dunu Banku Mix with 4 cups cold salted water off the heat until completely lump-free. Do not taste the uncooked slurry.',
         },
         {
           title: 'Drive smooth with the Banku Ta paddle',
@@ -162,11 +168,11 @@ const KIT_EXPRESS_OVERRIDES: Record<
           timerLabel: 'Drive silky kit banku',
         },
         {
-          title: 'Steam 5 minutes and swirl into hot domes',
+          title: 'Steam Banku 5 minutes and grill the marinated fish to 145 F',
           instruction:
-            'Add 1/3 cup hot water around rim, cover 5 minutes on low, beat smooth 2 minutes, and mold in a damp bowl.',
-          timerMinutes: 5,
-          timerLabel: 'Steam banku covered',
+            'Add 1/3 cup hot water around rim, cover 5 minutes on low, beat smooth 2 minutes, and mold in a damp bowl (hold at 140 F / 60 C or above). Grill or broil the marinated fish 6 to 8 minutes per side until blistered skin releases cleanly and thickest flesh beside the backbone reads 145 F (63 C). Serve hot alongside kit Black Shito (contains fish and crustacean shellfish; check all kit labels).',
+          timerMinutes: 14,
+          timerLabel: 'Steam banku and grill fish',
         },
       ],
     },
@@ -198,7 +204,7 @@ const KIT_EXPRESS_OVERRIDES: Record<
           title: 'Grill over mature two-zone coals and check doneness',
           sensoryGuide: 'fire',
           instruction:
-            'Grill over direct heat, turning every 2 minutes. Brush with clean basting oil near the end. Take the beef off the heat only after the center of the thickest piece reaches at least 145 F (63 C) on a food thermometer; rest at least 3 minutes. Cook separate mushroom skewers until browned and tender.',
+            'Grill over direct heat, turning every 2 minutes. Brush with clean basting oil near the end. Take the beef off the heat only after the center of the thickest piece reaches at least 145 F (63 C) on a food thermometer; rest at least 3 minutes. Cook separate mushroom skewers until browned and tender. If serving the included Black Shito, note that it contains fish and crustacean shellfish (shrimp); check all kit labels.',
           timerMinutes: 8,
           timerLabel: 'Sear chichinga wave',
         },
@@ -225,7 +231,7 @@ const KIT_EXPRESS_OVERRIDES: Record<
         {
           title: 'Lock in oiled fish baskets and grill 14 minutes',
           instruction:
-            'Sear over glowing mature coals 7 minutes per side until blistered skin releases cleanly and backbone hits 145 F (63 C).',
+            'Sear over glowing mature coals 7 minutes per side until blistered skin releases cleanly and thickest flesh near the backbone hits 145 F (63 C). If serving the included Black Shito, note that it contains fish and crustacean shellfish (shrimp); check the label.',
           timerMinutes: 14,
           timerLabel: 'Char whole tilapia',
         },
@@ -280,7 +286,7 @@ const KIT_EXPRESS_OVERRIDES: Record<
         {
           title: 'Emulsify kit Palm Cream and simmer 35 minutes',
           instruction:
-            'Whisk Va Dunu strained Palm Fruit Cream with 4 cups hot water, add blended tomatoes and kit dried shrimp sachet, and simmer uncovered until ruby oil beads along the rim. Tuck smoked fish in for final 15 minutes.',
+            'Whisk Va Dunu strained Palm Fruit Cream with 4 cups hot water, add blended tomatoes and kit dried shrimp sachet (contains crustacean shellfish; check kit labels), and simmer uncovered until ruby oil beads along the rim. Tuck smoked fish in for final 15 minutes. Before serving, verify the thickest piece reaches at least 165 F (74 C) for chicken or at least 145 F (63 C) plus 3 minutes rest for goat (braising rises higher for tenderness).',
           timerMinutes: 35,
           timerLabel: 'Simmer palm-nut soup',
         },
@@ -359,6 +365,9 @@ const KIT_EXPRESS_OVERRIDES: Record<
   'VD-027': { recommendedProductIds: ['PANTRY-ZOMI', 'PANTRY-SPICEVAULT'] },
   'VD-033': { recommendedProductIds: ['GEAR-FIREKIT', 'PANTRY-SPICEVAULT'] },
   'VD-044': { recommendedProductIds: ['PANTRY-STEW', 'GEAR-DUTCHOVEN', 'PANTRY-SPICEVAULT'] },
+  'VD-049': { recommendedProductIds: ['PANTRY-ZOMI', 'GEAR-ASANKA'] },
+  'VD-050': { recommendedProductIds: ['KIT-SOUPS', 'GEAR-BANKUTA'] },
+  'VD-055': { recommendedProductIds: ['KIT-SOUPS', 'PANTRY-ZOMI'] },
 };
 
 const RAW_RECIPES: Recipe[] = [
@@ -366,6 +375,7 @@ const RAW_RECIPES: Recipe[] = [
   ...STAPLES_RECIPES,
   ...SOUPS_STEWS_RECIPES,
   ...FIRE_STREET_DRINKS_RECIPES,
+  ...REGIONAL_DISCOVERY_RECIPES,
 ];
 
 function sanitizeRecipeCopy(recipe: Recipe): Recipe {

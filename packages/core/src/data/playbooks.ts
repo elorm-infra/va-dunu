@@ -94,15 +94,15 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
     ],
     workback: [
       { phase: 'Prep Days', offsetLabel: 'T-7 days', work: 'Confirm guest count, allergies, rain backup, and assign one dedicated fire lead.', stopPoint: 'Menu locked' },
-      { phase: 'Prep Days', offsetLabel: 'T-3 days', work: 'Cook Black Shito, House Seasoning Base, Tomato Stew Base, and Sobolo Concentrate. Freeze surplus cleanly.', stopPoint: 'Foundations labeled' },
+      { phase: 'Prep Days', offsetLabel: 'T-3 days', work: 'Cook Black Shito, House Seasoning Base, Tomato Stew Base, and Sobolo Concentrate. Freeze Sobolo Concentrate promptly until event morning; refrigerate sauces cleanly.', stopPoint: 'Foundations labeled' },
       { phase: 'Prep Days', offsetLabel: 'T-2 days', work: 'Shop fresh beef, mushrooms, produce, speckled plantains, pineapple, ice, and platters. Make Nkatie Cake.', stopPoint: 'Zero missing gear' },
-      { phase: 'Prep Days', offsetLabel: 'T-1 day', work: 'Cube and dry-rub beef; mix chichinga spice; chill drinks; wash produce; stage serving platters and leftover containers.', stopPoint: 'Kitchen reset clean' },
-      { phase: 'Event Morning', offsetLabel: 'Morning', work: 'Cut pineapple for dessert, measure jollof ingredients, blend Green Kpakpo Shito, and prep salad components dry and separate.', stopPoint: 'Cold prep done' },
-      { phase: 'Countdown', offsetLabel: 'T-4 hours', offsetMinutesFromArrival: -240, work: 'Thread beef and mushroom skewers chilled; dilute Classic Sobolo; lay out beverage, grill, service, and leftover zones.', stopPoint: 'Every tool visible' },
-      { phase: 'Countdown', offsetLabel: 'T-2 hr 15 min', offsetMinutesFromArrival: -135, work: 'Start oven-finished Party Jollof. Bake, rest covered, and hold safe at 150 to 170 F.', stopPoint: 'Anchor secured' },
-      { phase: 'Countdown', offsetLabel: 'T-90 min', offsetMinutesFromArrival: -90, work: 'Light charcoal chimney and build two-zone fire. Warm oven to 200 F with wire-racked sheet pans.', stopPoint: 'Fire mature' },
-      { phase: 'Countdown', offsetLabel: 'T-75 min', offsetMinutesFromArrival: -75, work: 'Fry Kelewele in uncrowded batches; drain on wire racks and hold uncovered in 200 F oven.', stopPoint: 'Arrival bite ready' },
-      { phase: 'Countdown', offsetLabel: 'T-30 min', offsetMinutesFromArrival: -30, work: 'Set condiments, water, sobolo, plates, napkins, and clean spoons. Host changes clothes and breathes.', stopPoint: '80% complete' },
+      { phase: 'Prep Days', offsetLabel: 'T-1 day', work: 'Cube and dry-rub beef; mix chichinga spice; wash produce; stage serving platters and shallow leftover containers.', stopPoint: 'Kitchen reset clean' },
+      { phase: 'Event Morning', offsetLabel: 'Morning', work: 'Thaw or brew Sobolo Concentrate and chill; cut pineapple for dessert; measure jollof ingredients; blend Green Kpakpo Shito; prep salad components dry and separate.', stopPoint: 'Cold prep done' },
+      { phase: 'Countdown', offsetLabel: 'T-4 hours', offsetMinutesFromArrival: -240, work: 'Thread beef and mushroom skewers chilled; dilute Classic Sobolo and batch Sobolo Margarita for same-day service; lay out beverage, grill, service, and leftover zones.', stopPoint: 'Every tool visible' },
+      { phase: 'Countdown', offsetLabel: 'T-2 hr 15 min', offsetMinutesFromArrival: -135, work: 'Start oven-finished Party Jollof. Bake, rest covered, and hold safe at 140 F (60 C) or above.', stopPoint: 'Anchor secured' },
+      { phase: 'Countdown', offsetLabel: 'T-90 min', offsetMinutesFromArrival: -90, work: 'Light charcoal chimney and build two-zone fire. Warm oven to 200 F (93 C) with wire-racked sheet pans.', stopPoint: 'Fire mature' },
+      { phase: 'Countdown', offsetLabel: 'T-35 min', offsetMinutesFromArrival: -35, work: 'Set condiments, water, sobolo, plates, napkins, and clean spoons. Host changes clothes and breathes.', stopPoint: '80% complete' },
+      { phase: 'Countdown', offsetLabel: 'T-25 min', offsetMinutesFromArrival: -25, work: 'Fry Kelewele in uncrowded batches; drain on wire racks and hold uncovered in 200 F (93 C) oven for at most 30 minutes.', stopPoint: 'Arrival bite crisp' },
       { phase: 'Countdown', offsetLabel: 'T-15 min', offsetMinutesFromArrival: -15, work: 'Grill first chichinga wave using strictly separate raw and cooked tongs.', stopPoint: 'Welcome skewers hot' },
       { phase: 'Service', offsetLabel: 'Guest arrival', offsetMinutesFromArrival: 0, work: 'Greet everyone at the door with cold Sobolo and hot Kelewele while fire lead grills final skewer wave.', stopPoint: 'Host present' },
       { phase: 'Service', offsetLabel: 'T+25 min', offsetMinutesFromArrival: 25, work: 'Dress crisp salad, fluff Party Jollof, platter sizzling chichinga, and call "Va dunu!"', stopPoint: 'Table abundant' },
@@ -112,7 +112,7 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
       { station: 'Grill and raw zone', contains: 'Chilled raw skewers in cooler, raw tongs, thermometer, clean basting brush, cooked platter', rule: 'Strict color-coded separation of raw and cooked tools.' },
       { station: 'Hot hold and main service', contains: 'Covered Dutch oven jollof, uncovered kelewele racks, sizzling chichinga platters', rule: 'Keep hot food at 140 F+; never trap steam over fried plantain.' },
       { station: 'Condiment bar', contains: 'Small bowls of Black Shito, Green Kpakpo Shito, clean dry spoons, allergen labels', rule: 'Replenish small bowls from cold reserve rather than leaving large jars warm.' },
-      { station: 'Closeout and leftovers', contains: 'Shallow containers, painter’s tape, marker, take-home bags', rule: 'Pack within 2 hours of service (1 hour if outdoor heat exceeds 90 F).' },
+      { station: 'Closeout and leftovers', contains: 'Shallow containers, painter’s tape, marker, take-home bags', rule: 'Cool cooked rice within 1 hour and other dishes within 2 hours (1 hour above 90 F).' },
     ],
     roles: [
       { role: 'Host', duties: 'Welcome guests, oversee jollof hold, dress salad at the last moment, and call the table.' },
@@ -124,7 +124,7 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
       'Use strictly separate trays and tongs for raw and cooked meats; discard any basting oil that touched raw meat.',
       'Hold hot Party Jollof and cooked meats at 140 F (60 C) or above.',
       'Do not leave perishable food out past 2 hours (1 hour when outdoor temperature exceeds 90 F / 32 C).',
-      'Pack leftovers promptly into shallow containers; enjoy within 3 to 4 days.',
+      'Cool leftover Party Jollof in shallow containers within 1 hour, refrigerate at or below 40 F (4 C), eat within 24 hours, and reheat once to 165 F (74 C). Refrigerate leftover grilled meats and stews up to 3 days and reheat to 165 F (74 C).',
     ],
   },
   {
@@ -174,12 +174,12 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
       { item: 'Bofrot spheres', perGuestAmount: 2.5, unit: 'pieces', marketSection: 'Supermarket Pantry', recipeId: 'VD-030' },
     ],
     workback: [
-      { phase: 'Prep Days', offsetLabel: 'Saturday morning', work: 'Cook Tomato Stew Base, Kontomire Stew, and Sobolo Concentrate.', stopPoint: 'Stews chilled' },
+      { phase: 'Prep Days', offsetLabel: 'Saturday morning', work: 'Cook Tomato Stew Base and Kontomire Stew, cool within 2 hours, and refrigerate cleanly. Brew Sobolo Concentrate and freeze until Sunday morning (or brew fresh Sunday morning).', stopPoint: 'Stews chilled' },
       { phase: 'Prep Days', offsetLabel: 'Saturday evening', work: 'Slash and marinate chicken deeply in House Seasoning Base, thyme, and smoked paprika.', stopPoint: 'Hero marinating' },
-      { phase: 'Event Morning', offsetLabel: 'Sunday morning', work: 'Mix, proof, and fry golden Bofrot; peel and soak Pona yam in cool water.', stopPoint: 'Dessert done' },
+      { phase: 'Event Morning', offsetLabel: 'Sunday morning', work: 'Dilute chilled Classic Sobolo for same-day service; mix, proof, and fry golden Bofrot; peel and soak Pona yam in cool water.', stopPoint: 'Dessert done' },
       { phase: 'Countdown', offsetLabel: 'T-75 min', offsetMinutesFromArrival: -75, work: 'Start indirect-heat roasting of Ghana-Style Grilled Chicken (grill or 400 F oven).', stopPoint: 'Chicken cooking' },
-      { phase: 'Countdown', offsetLabel: 'T-45 min', offsetMinutesFromArrival: -45, work: 'Reheat Kontomire and Tomato Stew gently; begin boiling Pona yam and steaming jasmine rice.', stopPoint: 'Anchors underway' },
-      { phase: 'Countdown', offsetLabel: 'T-20 min', offsetMinutesFromArrival: -20, work: 'Crisp chicken skin over direct coals/broiler to 175 F; set Sunday dining platters and Sobolo.', stopPoint: '80% ready' },
+      { phase: 'Countdown', offsetLabel: 'T-45 min', offsetMinutesFromArrival: -45, work: 'Reheat Kontomire and Tomato Stew to 165 F (74 C); begin boiling Pona yam and steaming jasmine rice.', stopPoint: 'Anchors underway' },
+      { phase: 'Countdown', offsetLabel: 'T-20 min', offsetMinutesFromArrival: -20, work: 'Crisp chicken skin over direct coals/broiler to 175 F (79 C); set Sunday dining platters and Sobolo.', stopPoint: '80% ready' },
       { phase: 'Service', offsetLabel: 'Arrival', offsetMinutesFromArrival: 0, work: 'Pour cold Sobolo, greet family warmly, and pass bowls of crisp salad and warm platters.', stopPoint: 'Sunday table alive' },
     ],
     stations: [
@@ -191,8 +191,9 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
       { role: 'Junior cook / helper', duties: 'Own the Sobolo pitcher, table setting, salad tossing, and condiment station.' },
     ],
     foodSafety: [
-      'Verify bone-in chicken reaches 175 F at thickest joint before resting.',
-      'Reheat Saturday-made Kontomire and Tomato Stew to a full 165 F bubble before serving.',
+      'Verify bone-in chicken reaches 175 F (79 C) at thickest joint before resting.',
+      'Reheat Saturday-made Kontomire and Tomato Stew to a full 165 F (74 C) bubble before serving.',
+      'Cool leftover steamed rice within 1 hour, refrigerate at or below 40 F (4 C), and eat within 24 hours.',
     ],
   },
   {
@@ -217,8 +218,8 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
     commandCard:
       'Warm hand-wash bowls ready. Banku wrapped hot. Twin shito cold. Grill grates oiled screaming hot. Serve tilapia straight off the coals.',
     menu: [
-      { role: 'Welcome drink', dish: 'Classic Sobolo or Lamugin', recipeId: 'VD-035', reason: 'Cools the palate cleanly against fresh kpakpo shito heat.' },
-      { role: 'Anchor', dish: 'Hot Molded Banku (and optional Akple)', recipeId: 'VD-015', reason: 'Cooked right before grilling and held steaming in an insulated thermal pot.' },
+      { role: 'Welcome drink', dish: 'Classic Sobolo', recipeId: 'VD-035', reason: 'Cools the palate cleanly against fresh kpakpo shito heat.' },
+      { role: 'Anchor', dish: 'Hot Molded Banku (and optional Akple)', recipeId: 'VD-015', reason: 'Cooked right before grilling and held steaming at 140 F (60 C) or above.' },
       { role: 'Live-fire hero', dish: 'Whole Charcoal-Grilled Tilapia', recipeId: 'VD-032', reason: 'One fish per guest (or shared large fish), scored and herb-charred.' },
       { role: 'Fresh balance', dish: 'Sliced Ripe Tomato, Sweet Red Onion, and Lime Wedges', reason: 'Essential crisp juicy bites eaten right between pinches of banku.' },
       { role: 'Condiments', dish: 'Green Kpakpo Shito and Black Shito', recipeId: 'VD-004', reason: 'The non-negotiable duo of every authentic banku-and-tilapia table.' },
@@ -226,7 +227,7 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
     ],
     complexityBudget: [
       'One grill hero: whole tilapia in hinged oiled fish baskets.',
-      'One cooked swallow: banku wrapped warm in parchment.',
+      'One cooked swallow: banku wrapped warm in parchment and held hot at 140 F (60 C) or above.',
       'Zero frying required, only fresh raw tomato/onion slicing and twin shito bowls.',
       'Set out warm soapy water & clean towels (eating by hand is part of the joy!).',
     ],
@@ -240,10 +241,10 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
       { item: 'Classic Sobolo', perGuestAmount: 0.15, unit: 'gal', metricPerGuest: 550, metricUnit: 'ml', marketSection: 'Supermarket Pantry', recipeId: 'VD-035' },
     ],
     workback: [
-      { phase: 'Prep Days', offsetLabel: 'T-2 days', work: 'Prepare Black Shito, House Seasoning Base, and Sobolo Concentrate.', stopPoint: 'Pantry set' },
-      { phase: 'Event Morning', offsetLabel: 'Morning', work: 'Clean, scale, dry, and score whole tilapia; pack chilled green herb marinade deeply into slashes.', stopPoint: 'Fish marinating cold' },
+      { phase: 'Prep Days', offsetLabel: 'T-2 days', work: 'Prepare Black Shito and House Seasoning Base. Brew Sobolo Concentrate and freeze until event morning (or brew day-of).', stopPoint: 'Pantry set' },
+      { phase: 'Event Morning', offsetLabel: 'Morning', work: 'Clean, scale, dry, and score whole tilapia; pack chilled green herb marinade deeply into slashes. Dilute chilled Classic Sobolo for same-day service.', stopPoint: 'Fish marinating cold' },
       { phase: 'Countdown', offsetLabel: 'T-2 hours', offsetMinutesFromArrival: -120, work: 'Blend fresh Green Kpakpo Shito and chill; slice fresh tomatoes, red onions, and lime wedges.', stopPoint: 'Condiments bright' },
-      { phase: 'Countdown', offsetLabel: 'T-90 min', offsetMinutesFromArrival: -90, work: 'Drive and steam silky Banku; swirl into hot mounds wrapped in parchment inside an insulated cooler/warmer.', stopPoint: 'Banku piping hot' },
+      { phase: 'Countdown', offsetLabel: 'T-60 min', offsetMinutesFromArrival: -60, work: 'Drive and steam silky Banku; swirl into hot mounds wrapped in parchment inside a pre-warmed thermal pot, checking that Banku stays at 140 F (60 C) or above.', stopPoint: 'Banku piping hot' },
       { phase: 'Countdown', offsetLabel: 'T-45 min', offsetMinutesFromArrival: -45, work: 'Ignite hardwood charcoal for clean glowing bed; scrub and oil grill grates and fish baskets thoroughly.', stopPoint: 'Coals white-hot' },
       { phase: 'Countdown', offsetLabel: 'T-15 min', offsetMinutesFromArrival: -15, work: 'Set hand-washing station, napkins, twin shito bowls, and cold Sobolo. Lay first tilapia wave on coals.', stopPoint: 'Aroma fills yard' },
       { phase: 'Service', offsetLabel: 'Arrival', offsetMinutesFromArrival: 0, work: 'Welcome guests with cold Sobolo and deliver sizzling whole charred tilapia straight from coals to Banku plates.', stopPoint: 'Chop-bar magic' },
@@ -254,12 +255,13 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
     ],
     roles: [
       { role: 'Fire lead', duties: 'Grill whole tilapia in 14-minute waves to 145 F backbone temperature.' },
-      { role: 'Table host', duties: 'Keep banku steaming in thermal container, replenish cold kpakpo shito, and pour drinks.' },
+      { role: 'Table host', duties: 'Keep banku steaming at 140 F (60 C) or above, replenish cold kpakpo shito, and pour drinks.' },
     ],
     foodSafety: [
-      'Keep raw marinated tilapia strictly at 40 F or below on ice until hitting the grate.',
+      'Keep raw marinated tilapia strictly at 40 F (4 C) or below on ice until hitting the grate.',
       'Check thickest flesh right beside the spine reads 145 F (63 C) and flakes cleanly.',
-      'Serve small cold bowls of fresh Green Kpakpo Shito and replenish from refrigerator.',
+      'Hold cooked Banku at 140 F (60 C) or above, or cool within 2 hours and re-steam to 165 F (74 C).',
+      'Serve small cold bowls of fresh Green Kpakpo Shito and replenish from refrigerator; do not leave bowls out past 2 hours.',
     ],
   },
   {
@@ -282,7 +284,7 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
     purpose:
       'Va Dunu at full evening splendor: a balanced menu scaled effortlessly for 16+ friends with dramatic coastal whole-fish live fire and a curated zero-proof + mezcal botanical bar.',
     commandCard:
-      'One dramatic fire hero. Two full Dutch ovens of Party Jollof. Pre-batched drinks. Every cold side done by noon. Welcome unhurried.',
+      'One dramatic fire hero. Two full Dutch ovens of Party Jollof. Same-day batched drinks chilled cold. Every cold side done by noon. Welcome unhurried.',
     menu: [
       { role: 'Welcome drinks', dish: 'Classic Sobolo and Smoke in the Garden', recipeId: 'VD-037', reason: 'Ruby zero-proof and smoky prekese-mezcal batch standing side-by-side.' },
       { role: 'Arrival bites', dish: 'Kelewele and Tender-First Fire-Grilled Gizzard', recipeId: 'VD-045', reason: 'Pre-braised gizzards sear in 6 minutes while kelewele greets early arrivals.' },
@@ -295,7 +297,7 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
     complexityBudget: [
       'Limit live fire to Red Snapper (char gizzards on the very first wave before fish hits grates).',
       'Bake Party Jollof in two covered pans at 350 F simultaneously.',
-      'Pre-batch both Classic Sobolo and Smoke in the Garden 6+ hours ahead.',
+      'Make Prekese-Ginger Syrup and batch both Classic Sobolo and Smoke in the Garden on event morning for chilled same-day service.',
     ],
     quantities: [
       { item: 'Whole cleaned red snappers (2.25 lb each)', perGuestAmount: 0.34, unit: 'fish', metricPerGuest: 340, metricUnit: 'g', marketSection: 'Butcher & Fishmonger', recipeId: 'VD-033' },
@@ -303,17 +305,17 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
       { item: 'Ripe speckled plantains for Kelewele', perGuestAmount: 0.5, unit: 'plantains', metricPerGuest: 110, metricUnit: 'g', marketSection: 'Produce', recipeId: 'VD-029' },
       { item: 'Pre-braised chicken/turkey gizzards', perGuestAmount: 0.2, unit: 'lb', metricPerGuest: 90, metricUnit: 'g', marketSection: 'Butcher & Fishmonger', recipeId: 'VD-045' },
       { item: 'Finished Classic Sobolo', perGuestAmount: 0.125, unit: 'gal', metricPerGuest: 475, metricUnit: 'ml', marketSection: 'Supermarket Pantry', recipeId: 'VD-035' },
-      { item: 'Smoke in the Garden cocktail batch', perGuestAmount: 1.5, unit: 'drinks', metricPerGuest: 180, metricUnit: 'ml', marketSection: 'Supermarket Pantry', recipeId: 'VD-037' },
+      { item: 'Smoke in the Garden cocktail batch (4-oz pours for participating adults)', perGuestAmount: 1, unit: 'pour', metricPerGuest: 120, metricUnit: 'ml', marketSection: 'Supermarket Pantry', recipeId: 'VD-037' },
       { item: 'Nkatie Cake squares', perGuestAmount: 2, unit: 'squares', marketSection: 'Supermarket Pantry', recipeId: 'VD-046' },
     ],
     workback: [
-      { phase: 'Prep Days', offsetLabel: 'T-3 days', work: 'Prepare Black Shito, House Seasoning Base, double Tomato Stew Base, Sobolo Concentrate, and Prekese-Ginger Syrup.', stopPoint: 'All foundations chilled' },
-      { phase: 'Prep Days', offsetLabel: 'T-1 day', work: 'Braise gizzards fork-tender; make Nkatie Cake; batch Smoke in the Garden.', stopPoint: 'Bar & dessert done' },
-      { phase: 'Event Morning', offsetLabel: 'Morning', work: 'Score, season, and stuff Whole Red Snappers chilled; blend Green Kpakpo Shito; prep crisp salad.', stopPoint: 'Cold prep complete' },
-      { phase: 'Countdown', offsetLabel: 'T-2 hr 30 min', offsetMinutesFromArrival: -150, work: 'Load both covered Party Jollof pans into 350 F oven; finish and hold safe warm.', stopPoint: 'Anchors locked' },
-      { phase: 'Countdown', offsetLabel: 'T-75 min', offsetMinutesFromArrival: -75, work: 'Light mature charcoal two-zone fire; fry Kelewele and transfer to uncovered 200 F wire racks.', stopPoint: 'Fire glowing' },
-      { phase: 'Countdown', offsetLabel: 'T-30 min', offsetMinutesFromArrival: -30, work: 'Set drinks bar, ice buckets, glassware, and condiment station. Host changes clothes.', stopPoint: '80% ready' },
-      { phase: 'Service', offsetLabel: 'Arrival', offsetMinutesFromArrival: 0, work: 'Pour Sobolo & Smoke in the Garden; sear gizzard skewers 6 min, then roast Whole Red Snapper 20 min for dramatic main reveal.', stopPoint: 'Feast unveiled' },
+      { phase: 'Prep Days', offsetLabel: 'T-3 days', work: 'Prepare Black Shito, House Seasoning Base, and double Tomato Stew Base. Brew Sobolo Concentrate and freeze promptly until event morning.', stopPoint: 'All foundations banked' },
+      { phase: 'Prep Days', offsetLabel: 'T-1 day', work: 'Braise gizzards fork-tender (cool in shallow trays within 2 hours and refrigerate); make Nkatie Cake; stage bar glassware and platters.', stopPoint: 'Gizzards & dessert done' },
+      { phase: 'Event Morning', offsetLabel: 'Morning', work: 'Make Prekese-Ginger Syrup, batch Smoke in the Garden, and dilute Classic Sobolo for chilled same-day service. Score, season, and stuff Whole Red Snappers chilled; blend Green Kpakpo Shito; prep crisp salad.', stopPoint: 'Bar & cold prep complete' },
+      { phase: 'Countdown', offsetLabel: 'T-2 hr 30 min', offsetMinutesFromArrival: -150, work: 'Load both covered Party Jollof pans into 350 F oven; finish and hold safe at 140 F (60 C) or above.', stopPoint: 'Anchors locked' },
+      { phase: 'Countdown', offsetLabel: 'T-60 min', offsetMinutesFromArrival: -60, work: 'Light mature charcoal two-zone fire; set drinks bar, ice buckets, glassware, and condiment station. Host changes clothes.', stopPoint: 'Fire glowing' },
+      { phase: 'Countdown', offsetLabel: 'T-25 min', offsetMinutesFromArrival: -25, work: 'Fry Kelewele in uncrowded batches; drain on wire racks and hold uncovered in 200 F (93 C) oven for at most 30 minutes.', stopPoint: 'Arrival bite crisp' },
+      { phase: 'Service', offsetLabel: 'Arrival', offsetMinutesFromArrival: 0, work: 'Pour Sobolo & Smoke in the Garden; sear gizzard skewers 6 min (165 F / 74 C), then roast Whole Red Snapper 20 min for dramatic main reveal.', stopPoint: 'Feast unveiled' },
     ],
     stations: [
       { station: 'Twilight botanical bar', contains: 'Labeled Classic Sobolo dispenser, Smoke in the Garden carafe, large clear ice, charred pineapple garnishes', rule: 'Separate zero-proof and spirit carafes clearly with printed cards.' },
@@ -325,8 +327,9 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
       { role: 'Bar & table runner', duties: 'Keep ice buckets full, swap fresh condiment bowls, and organize takeaway boxes.' },
     ],
     foodSafety: [
-      'Cap batched cocktails at 1.5 drinks per adult guest and keep chilled water and Classic Sobolo prominent.',
-      'Hold baked jollof at 140 F+; verify red snapper reads 145 F at the spine.',
+      'Make Prekese-Ginger Syrup and batch Smoke in the Garden on the day of serving; keep refrigerated at or below 40 F (4 C). Serve alcoholic pours alongside the meal, label the carafe clearly, and keep Classic Sobolo and cold water prominent.',
+      'Hold baked jollof at 140 F (60 C) or above; verify red snapper reads 145 F (63 C) at the spine and reheated gizzards reach 165 F (74 C).',
+      'Cool leftover Party Jollof in shallow containers within 1 hour, refrigerate at or below 40 F (4 C), and eat within 24 hours.',
     ],
   },
   {
@@ -354,15 +357,15 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
       { role: 'Welcome drinks', dish: 'Classic Sobolo, Asaana, and Sobolo Margarita', recipeId: 'VD-038', reason: 'Offers multi-generational Ghanaian favorites from elders to children.' },
       { role: 'Dual anchors', dish: 'Party Jollof and Waakye', recipeId: 'VD-010', reason: 'Covers Ghana’s two greatest celebration rice dishes cleanly for large crowds.' },
       { role: 'Make-ahead hero', dish: 'Spicy Braised Goat (Double Batch)', recipeId: 'VD-044', reason: 'Pressure-braised 1 to 2 days ahead; improves overnight and glazes hands-off in the oven.' },
-      { role: 'Plant-based & vegetable sides', dish: 'Red Red Bean Stew and Kontomire Stew', recipeId: 'VD-012', reason: 'Naturally welcoming for vegetarian guests while beloved by everyone.' },
+      { role: 'Bean & greens sides (plant-based adaptable)', dish: 'Red Red Bean Stew and Kontomire Stew', recipeId: 'VD-012', reason: 'Omit smoked mackerel, koobi, and dried shrimp (use mushroom seasoning or dawadawa instead) for vegetarian and plant-based guests; label melon seeds (agushie) clearly.' },
       { role: 'Ceremonial centerpiece', dish: 'Etor with Hard-Boiled Eggs and Peanuts', recipeId: 'VD-022', reason: 'Honors birthdays, naming milestones, and gratitude traditions.' },
       { role: 'Condiments', dish: 'Black Shito and Green Kpakpo Shito', recipeId: 'VD-001', reason: 'Essential table seasoning across Waakye and Jollof.' },
       { role: 'Desserts', dish: 'Bofrot, Nkatie Cake, and Fresh Fruit Platter', recipeId: 'VD-030', reason: 'Abundant passable sweets for lingering evening conversation.' },
     ],
     complexityBudget: [
       'Zero outdoor grilling needed, works in any winter climate.',
-      'Goat, Kontomire, Red Red, Shito, Sobolo, Asaana, and Nkatie Cake all finished 1 to 3 days early.',
-      'Event day only cooks Jollof, Waakye, ceremonial Etor, and warm Bofrot.',
+      'Goat, Kontomire, Red Red, Shito, Asaana, and Nkatie Cake all finished 1 to 3 days early (freeze Sobolo Concentrate until event morning).',
+      'Event day cooks Jollof and Waakye timed directly into hot-hold chafers, plus ceremonial Etor and warm Bofrot.',
     ],
     quantities: [
       { item: 'Bone-in goat meat for Spicy Braised Goat', perGuestAmount: 0.4, unit: 'lb', metricPerGuest: 180, metricUnit: 'g', marketSection: 'Butcher & Fishmonger', recipeId: 'VD-044' },
@@ -374,13 +377,13 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
       { item: 'Bofrot spheres', perGuestAmount: 2, unit: 'pieces', marketSection: 'Supermarket Pantry', recipeId: 'VD-030' },
     ],
     workback: [
-      { phase: 'Prep Days', offsetLabel: 'T-3 days', work: 'Cook large-batch Black Shito, House Seasoning Base, double Tomato Stew Base, Sobolo Concentrate, and Asaana.', stopPoint: 'Foundations banked' },
-      { phase: 'Prep Days', offsetLabel: 'T-2 days', work: 'Braise Spicy Goat tender; cook Kontomire Stew and Red Red; roll Nkatie Cake.', stopPoint: 'Heroes & stews done' },
-      { phase: 'Prep Days', offsetLabel: 'T-1 day', work: 'Soak black-eyed peas for Waakye; hard-boil eggs for Waakye & Etor; set buffet chafers, labels, and serving ware.', stopPoint: 'Buffet mapped' },
-      { phase: 'Event Morning', offsetLabel: 'Morning', work: 'Steam Waakye; fry Bofrot; blend Green Kpakpo Shito; prep crisp cabbage/avocado salad.', stopPoint: 'Morning runway clear' },
-      { phase: 'Countdown', offsetLabel: 'T-2 hours', offsetMinutesFromArrival: -120, work: 'Bake covered Party Jollof; begin gentle reheating of braised goat, kontomire, and Red Red.', stopPoint: 'Oven full & calm' },
-      { phase: 'Countdown', offsetLabel: 'T-45 min', offsetMinutesFromArrival: -45, work: 'Mash hot ceremonial Etor and garnish with boiled eggs and roasted peanuts; glaze goat uncovered 15 min.', stopPoint: 'Centerpiece crowned' },
-      { phase: 'Service', offsetLabel: 'Arrival', offsetMinutesFromArrival: 0, work: 'Open buffet chafers steaming at 145 F+, pour Sobolo & Asaana, and greet relatives unhurried.', stopPoint: 'Holiday joy' },
+      { phase: 'Prep Days', offsetLabel: 'T-3 days', work: 'Cook large-batch Black Shito, House Seasoning Base, double Tomato Stew Base, and Asaana. Brew Sobolo Concentrate and freeze promptly until event morning.', stopPoint: 'Foundations banked' },
+      { phase: 'Prep Days', offsetLabel: 'T-2 days', work: 'Braise Spicy Goat tender; cook Kontomire Stew and Red Red (cool all in shallow trays within 2 hours and refrigerate); roll Nkatie Cake.', stopPoint: 'Heroes & stews done' },
+      { phase: 'Prep Days', offsetLabel: 'T-1 day', work: 'Soak black-eyed peas for Waakye covered in the refrigerator; hard-boil and chill eggs for Waakye & Etor; set buffet chafers, allergen labels, and serving ware.', stopPoint: 'Buffet mapped' },
+      { phase: 'Event Morning', offsetLabel: 'Morning', work: 'Dilute Classic Sobolo and batch Sobolo Margarita for same-day service; fry Bofrot; blend Green Kpakpo Shito; prep crisp cabbage/avocado salad.', stopPoint: 'Morning runway clear' },
+      { phase: 'Countdown', offsetLabel: 'T-2 hr 15 min', offsetMinutesFromArrival: -135, work: 'Bake covered Party Jollof and steam Waakye fresh so both go straight into 140 F+ chafers; begin reheating braised goat, kontomire, and Red Red to 165 F (74 C).', stopPoint: 'Oven & stove synchronized' },
+      { phase: 'Countdown', offsetLabel: 'T-45 min', offsetMinutesFromArrival: -45, work: 'Mash hot ceremonial Etor and garnish with chilled peeled eggs and roasted peanuts right before service; glaze goat uncovered 15 min.', stopPoint: 'Centerpiece crowned' },
+      { phase: 'Service', offsetLabel: 'Arrival', offsetMinutesFromArrival: 0, work: 'Verify buffet chafers hold hot food at 140 F (60 C) or above, pour Sobolo & Asaana, and greet relatives unhurried.', stopPoint: 'Holiday joy' },
     ],
     stations: [
       { station: 'Double-sided buffet line', contains: 'Plates first, then Jollof & Waakye, Braised Goat, Kontomire, Red Red, Salad, Condiments last', rule: 'Set double-sided access for 20+ guests so lines move smoothly in under 10 minutes.' },
@@ -393,7 +396,8 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
     ],
     foodSafety: [
       'Reheat all make-ahead braised meats and stews thoroughly to 165 F (74 C) before transferring to chafing dishes.',
-      'Hold hot buffet pans strictly above 140 F (60 C) using chafers or insulated warmers.',
+      'Hold hot buffet pans (including Party Jollof and Waakye) strictly at 140 F (60 C) or above using probe-checked chafers or warmers.',
+      'Cool leftover Jollof and Waakye in shallow containers within 1 hour, refrigerate at or below 40 F (4 C), and eat within 24 hours; do not leave egg-garnished Etor out past 2 hours.',
     ],
   },
   {
@@ -414,9 +418,9 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
     status: 'Hosting menu example',
     image: './images/dish-bofrot-nkatie.jpg',
     purpose:
-      'Proves Ghanaian hospitality travels anywhere, using Cambro/insulated cooler hot-holding for Jollof, screw-top jars for Shito, bottled icy Sobolo, and zero fragile dishes.',
+      'Proves Ghanaian hospitality travels anywhere, using insulated carriers for Jollof and chicken (probe-checked at service), screw-top jars for Shito, bottled icy Sobolo, and zero fragile dishes.',
     commandCard:
-      'Everything travels locked in two coolers: one hot insulated, one icy cold. Zero spilling soups. Pack tongs, trash bags, and wet wipes on top.',
+      'Everything travels locked in two coolers: one hot insulated (probe-verified), one icy cold. Zero spilling soups. Pack tongs, thermometer, trash bags, and wet wipes on top.',
     menu: [
       { role: 'Portable welcome drink', dish: 'Pre-Bottled Classic Sobolo (16-oz bottles)', recipeId: 'VD-035', reason: 'Grab-and-go straight from the ice chest, no leaky dispensers in car trunks.' },
       { role: 'Insulated anchor', dish: 'Party Jollof in Heavy Foil Hotel Pan', recipeId: 'VD-009', reason: 'Use an insulated carrier and check the food itself with a thermometer; the carrier does not guarantee a holding time.' },
@@ -427,9 +431,9 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
     ],
     complexityBudget: [
       'Zero liquid soups that slosh in transit.',
-      'Hot cooler holds Jollof + hot chicken safely above 145 F.',
-      'Cold cooler holds bottled Sobolo, salad, green shito, and fruit below 40 F.',
-      'Dedicated utility tote packs tongs, serving spoons, sanitizer, paper towels, and heavy trash bags.',
+      'Pack piping-hot Jollof and chicken straight from the oven/grill into a pre-warmed insulated carrier and probe-check at 140 F (60 C) or above at service.',
+      'Cold cooler holds same-day bottled Sobolo, salad, green shito, and fruit at or below 40 F (4 C).',
+      'Dedicated utility tote packs tongs, serving spoons, instant-read thermometer, sanitizer, paper towels, and heavy trash bags.',
     ],
     quantities: [
       { item: 'Golden Sella rice for Party Jollof', perGuestAmount: 0.44, unit: 'cups', metricPerGuest: 88, metricUnit: 'g', marketSection: 'African & International Grocer', recipeId: 'VD-009' },
@@ -440,11 +444,12 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
       { item: 'Ice packs & bagged ice for cold cooler', perGuestAmount: 1.5, unit: 'lb', metricPerGuest: 680, metricUnit: 'g', marketSection: 'Supermarket Pantry' },
     ],
     workback: [
-      { phase: 'Prep Days', offsetLabel: 'T-2 days', work: 'Cook Shito, Tomato Stew Base, Sobolo Concentrate, and Nkatie Cake. Marinate chicken overnight.', stopPoint: 'Pantry sealed' },
-      { phase: 'Prep Days', offsetLabel: 'T-1 day', work: 'Dilute and bottle Classic Sobolo into cold 16-oz bottles; pack utility tote (tongs, wipes, trash bags, thermometer, bottle opener).', stopPoint: 'Drinks & gear packed' },
-      { phase: 'Countdown', offsetLabel: 'T-3 hours', offsetMinutesFromArrival: -180, work: 'Bake Party Jollof and roast/grill Ghana-Style Chicken piping hot; blend Green Kpakpo Shito into sealed cold jar.', stopPoint: 'Hot food finished' },
-      { phase: 'Countdown', offsetLabel: 'T-60 min', offsetMinutesFromArrival: -60, work: 'Pre-warm dry hot cooler with boiling water (dump out), line with towels, lock steaming foil pans of Jollof & chicken tightly inside.', stopPoint: 'Coolers loaded' },
-      { phase: 'Service', offsetLabel: 'Park arrival', offsetMinutesFromArrival: 0, work: 'Wipe picnic table, pop cold Sobolo bottles, dress salad fresh, open steaming hot cooler, and serve effortlessly.', stopPoint: 'Portable feast' },
+      { phase: 'Prep Days', offsetLabel: 'T-2 days', work: 'Cook Shito, Tomato Stew Base, and Nkatie Cake. Brew Sobolo Concentrate and freeze until event morning. Marinate chicken overnight.', stopPoint: 'Pantry sealed' },
+      { phase: 'Prep Days', offsetLabel: 'T-1 day', work: 'Pack utility tote (tongs, wipes, trash bags, instant-read thermometer, bottle opener) and stage clean 16-oz bottles and ice packs.', stopPoint: 'Gear packed' },
+      { phase: 'Event Morning', offsetLabel: 'Morning', work: 'Dilute chilled Classic Sobolo into cold 16-oz bottles and bury in ice; blend Green Kpakpo Shito into sealed cold jar.', stopPoint: 'Cold cooler loaded' },
+      { phase: 'Countdown', offsetLabel: 'T-1 hr 45 min', offsetMinutesFromArrival: -105, work: 'Bake Party Jollof and roast/grill Ghana-Style Chicken so both finish piping hot right before departure.', stopPoint: 'Hot food finished' },
+      { phase: 'Countdown', offsetLabel: 'T-60 min', offsetMinutesFromArrival: -60, work: 'Pre-warm dry hot cooler with boiling water (dump out), line with towels, and transfer steaming foil pans of Jollof & chicken straight inside for departure.', stopPoint: 'Coolers loaded' },
+      { phase: 'Service', offsetLabel: 'Park arrival', offsetMinutesFromArrival: 0, work: 'Wipe picnic table, pop cold Sobolo bottles, dress salad fresh, probe-check hot food at 140 F (60 C) or above, and serve effortlessly.', stopPoint: 'Portable feast' },
     ],
     stations: [
       { station: 'Hot insulated chest', contains: 'Foil-sealed steaming pans of Party Jollof and Grilled Chicken wrapped in heavy cotton towels', rule: 'Keep lid latched strictly closed until serving call.' },
@@ -456,8 +461,8 @@ export const HOSTING_PLAYBOOKS: Playbook[] = [
     ],
     foodSafety: [
       'In outdoor heat above 90 F (32 C), return perishable dishes to coolers strictly within 1 hour.',
-      'Keep hot Jollof at 140 F (60 C) or above during transport and service, and measure the food itself rather than relying on the carrier.',
-      'Never pack raw grilling skewers in the same cooler as ready-to-eat Sobolo, salad, or fruit.',
+      'Keep hot Jollof and chicken at 140 F (60 C) or above during transport and service, and measure the food itself rather than relying on the carrier.',
+      'Cool leftover Jollof within 1 hour, keep cold at or below 40 F (4 C), and eat within 24 hours; never pack raw grilling skewers in the same cooler as ready-to-eat Sobolo, salad, or fruit.',
     ],
   },
 ];

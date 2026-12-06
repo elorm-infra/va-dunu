@@ -84,6 +84,13 @@ export const GROCERY_PROVIDERS: GroceryProvider[] = [
       `https://www.instacart.ca/store/s?k=${encodeURIComponent(items.slice(0, 4).join(' '))}`,
   },
   {
+    id: 'walmart-ca',
+    name: 'Walmart Canada',
+    hubIds: ['ca'],
+    buildSearchUrl: (items) =>
+      `https://www.walmart.ca/en/search?q=${encodeURIComponent(items[0] || 'plum tomatoes')}`,
+  },
+  {
     id: 'woolworths-au',
     name: 'Woolworths Online',
     hubIds: ['au'],
@@ -113,17 +120,31 @@ export const GROCERY_PROVIDERS: GroceryProvider[] = [
   },
   {
     id: 'rewe-eu',
-    name: 'REWE Lieferdienst',
+    name: 'REWE Lieferdienst (DE)',
     hubIds: ['eu'],
     buildSearchUrl: (items) =>
       `https://shop.rewe.de/productList?search=${encodeURIComponent(items[0] || 'tomaten')}`,
+  },
+  {
+    id: 'ah-nl',
+    name: 'Albert Heijn (NL)',
+    hubIds: ['eu'],
+    buildSearchUrl: (items) =>
+      `https://www.ah.nl/zoeken?query=${encodeURIComponent(items[0] || 'tomaten')}`,
+  },
+  {
+    id: 'carrefour-fr',
+    name: 'Carrefour (FR)',
+    hubIds: ['eu'],
+    buildSearchUrl: (items) =>
+      `https://www.carrefour.fr/s?q=${encodeURIComponent(items[0] || 'tomates')}`,
   },
   {
     id: 'hubtel-gh',
     name: 'Hubtel Express Market',
     hubIds: ['gh'],
     buildSearchUrl: (items) =>
-      `https://hubtel.com/?q=${encodeURIComponent(items[0] || 'tomatoes')}`,
+      `https://hubtel.com/search?q=${encodeURIComponent(items[0] || 'tomatoes')}`,
   },
 ];
 
@@ -220,7 +241,7 @@ const SPECIALTY_KEYWORD_TO_PRODUCT: { pattern: RegExp; productId: string; reason
     reason: 'Single-origin spiced Volta Zomi red palm oil shipped fresh from origin cooperatives.',
   },
   {
-    pattern: /\b(prekese|hwentia|dawadawa|grains\s+of\s+paradise|famwisa|calabash\s+nutmeg|pepe|house\s+seasoning\s+base)\b/i,
+    pattern: /\b(prekese|hwentia|dawadawa|grains\s+of\s+paradise|famwisa|calabash\s+nutmeg|awerewa|ayiku|pepe|house\s+seasoning\s+base)\b/i,
     productId: 'PANTRY-SPICEVAULT',
     reason: 'Core West African aromatics missing from mainstream aisles.',
   },
@@ -230,9 +251,9 @@ const SPECIALTY_KEYWORD_TO_PRODUCT: { pattern: RegExp; productId: string; reason
     reason: 'Botanical ruby Sobolo concentrate that dilutes 1:1 instantly over ice.',
   },
   {
-    pattern: /\b(stew\s+base|abomu|tomato\s+stew)\b/i,
+    pattern: /\b(stew\s+base|tomato\s+stew)\b/i,
     productId: 'PANTRY-STEW',
-    reason: 'Slow-reduced Ghanaian tomato stew base saves 2+ hours of stovetop reduction.',
+    reason: 'Slow-reduced Ghanaian tomato stew base for weeknight stews and Party Jollof.',
   },
   {
     pattern: /\b(waakye|sorghum\s+lea|gari)\b/i,
@@ -240,12 +261,12 @@ const SPECIALTY_KEYWORD_TO_PRODUCT: { pattern: RegExp; productId: string; reason
     reason: 'Includes sun-dried Ghanaian sorghum waakye leaves, toasted gari, and black shito.',
   },
   {
-    pattern: /\b(banku|akple|corn\s+dough|cassava\s+dough|kenkey|kokonte)\b/i,
+    pattern: /\b(banku|akple|corn\s+dough|cassava\s+dough|kenkey|kokonte|akyɛkɛ|akyeke|attiéké|attieke)\b/i,
     productId: 'KIT-BANKU',
-    reason: 'Pre-balanced 2:1 fermented corn-cassava flour saves 3 days of fermentation.',
+    reason: 'Pre-balanced 2:1 fermented corn-cassava flour and coastal staples.',
   },
   {
-    pattern: /\b(palm\s+fruit|palm\s+nut|fufu|abekwan|abenkwan)\b/i,
+    pattern: /\b(palm\s+fruit|palm\s+nut|palm\s+soup\s+base|fufu|abekwan|abenkwan)\b/i,
     productId: 'KIT-SOUPS',
     reason: 'Strained Ghanaian palm fruit cream, roasted groundnut paste, prekese & fufu flour.',
   },
@@ -294,7 +315,7 @@ export function classifyTwoBasket(
       (item.marketSection === 'African & International Grocer' &&
         Boolean(
           matchedRule ||
-            /yam|dried\s+shrimp|smoked\s+herring|momoni|koobi|egusi|agushie|kontomire|garden\s+egg/i.test(
+            /yam|dried\s+shrimp|smoked\s+(herring|mackerel|catfish|fish)|keta\s+schoolboy|abobi|momoni|koobi|egusi|agushie|kontomire|gboma|garden\s+egg|ayoyo|molokhia|ademe|turkey\s+berr|nsusuaa|kanwe|potash|trona|kpakpo\s+shito|cocoyam|mankani|tamarind|yooyi|millet|bambara|aboboi|atadwe|tiger\s+nut|shea\s+butter|nkuto|white\s+corn\s+flour|white\s+cornmeal|bean\s+flour|black-eyed\s+pea\s+flour/i.test(
               item.name
             )
         ));

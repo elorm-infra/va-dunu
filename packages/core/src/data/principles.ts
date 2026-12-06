@@ -123,7 +123,7 @@ export const VA_DUNU_PRINCIPLES: PrincipleItem[] = [
   },
 ];
 
-export type EquipmentMonetizationPath = 'own-brand' | 'affiliate';
+export type EquipmentMonetizationPath = 'essential' | 'affiliate';
 
 export interface EquipmentAffiliateOffer {
   retailer: string;
@@ -140,8 +140,6 @@ export interface KitchenEquipmentItem {
   purpose: string;
   monetization: EquipmentMonetizationPath;
   recommendedProduct: string;
-  /** Va Dunu Forge SKU when monetization === 'own-brand' */
-  forgeSku?: 'FORGE-01' | 'FORGE-02' | 'FORGE-03' | 'FORGE-04' | 'FORGE-05' | 'FORGE-06' | 'FORGE-SUITE';
   priceRangeLabel: string;
   economicsNote: string;
   whyItEarnsItsPlace: string;
@@ -171,59 +169,55 @@ export function resolveEquipmentAffiliateUrl(url: string, associateTag?: string)
 
 export const KITCHEN_EQUIPMENT: KitchenEquipmentItem[] = [
   // ========================================================
-  // VA DUNU OWN-BRAND HEROES (4 Forge Cookware & Fire Slots)
+  // BRAND-AGNOSTIC ESSENTIAL COOKWARE & TRADITIONAL TOOLS (4 Core Slots)
   // ========================================================
   {
     id: 'EQ-01',
     slot: 'Large Covered Dutch Oven / Roaster',
-    name: 'Wide-Floor Jollof Dutch Oven (7.5 qt)',
+    name: 'Wide-Floor Heavy Dutch Oven (7 L / 7.5 qt)',
     purpose: 'For controlled oven-finished party jollof with wide tomato evaporation and tight steam distribution.',
-    monetization: 'own-brand',
-    recommendedProduct: 'FORGE 01: Wide-Floor Jollof Dutch Oven (7.5 qt)',
-    forgeSku: 'FORGE-01',
-    priceRangeLabel: '$185 · $45 refundable deposit',
-    economicsNote: 'Va Dunu Own Brand · ~68.6% target gross margin',
+    monetization: 'essential',
+    recommendedProduct: 'Any wide-floor enameled cast-iron or heavy stainless Dutch oven (7 L / 7.5 qt)',
+    priceRangeLabel: 'Kitchen core vessel',
+    economicsNote: 'Brand-agnostic kitchen specification',
     whyItEarnsItsPlace:
-      'Standard narrow Dutch ovens trap tomato moisture and scorch paste. FORGE 01 widens the evaporation floor by 28% for clean oil-split and separate-grain Jollof.',
+      'Narrow deep stockpots trap tomato moisture and scorch paste. A wide-floor heavy covered pot lets stew bases reduce cleanly and seals oven-baked Party Jollof tight.',
   },
   {
     id: 'EQ-02',
-    slot: 'Heavy Stew Pot & Banku Paddle',
-    name: 'Banku Ta Hardwood Paddle & Heavy Stew Vessel',
-    purpose: 'For long tomato/shito reduction without scorching and driving smooth, lump-free Banku, Akple, and Tuo Zaafi.',
-    monetization: 'own-brand',
-    recommendedProduct: 'FORGE 04: Banku Ta Hardwood Paddle + FORGE 02 Kpando Asanka',
-    forgeSku: 'FORGE-04',
-    priceRangeLabel: '$46 paddle & deck · $68 asanka',
-    economicsNote: 'Va Dunu Own Brand · ~66.1% target gross margin',
+    slot: 'Heavy Stew Pot, Banku Paddle & Clay Asanka',
+    name: 'Wooden Banku Ta Paddle, Ribbed Asanka & Heavy Stew Pot',
+    purpose: 'For long tomato/shito reduction without scorching, clay-bowl pepper grinding, and driving smooth Banku, Akple, and Tuo Zaafi.',
+    monetization: 'essential',
+    recommendedProduct: 'Carved lightweight hardwood paddle (osese, nyamedua, or sturdy beechwood) + ribbed earthenware asanka (kolizɔkpui) and tapoli',
+    priceRangeLabel: 'Traditional Ghanaian tools',
+    economicsNote: 'Brand-agnostic kitchen specification',
     whyItEarnsItsPlace:
-      'Thin spoons snap inside dense fermented corn dough. A broad beveled West African iroko paddle irons banku glossy against the pot wall cleanly.',
+      'Thin spoons snap inside dense fermented corn dough. A broad beveled wooden paddle irons banku glossy against the pot wall while a ribbed clay asanka unlocks raw pepper and shallot oils.',
   },
   {
     id: 'EQ-03',
-    slot: 'Live-Fire Skewers & Fish Basket',
-    name: 'Two-Zone Fire & Whole-Fish Grill Kit',
+    slot: 'Live-Fire Skewers & Hinged Fish Basket',
+    name: 'Flat Stainless Skewers & Hinged Whole-Fish Grill Basket',
     purpose: 'For chichinga skewers that never spin and one-turn whole coastal tilapia or red snapper grilling.',
-    monetization: 'own-brand',
-    recommendedProduct: 'FORGE 03: Two-Zone Fire & Whole-Fish Grill Kit',
-    forgeSku: 'FORGE-03',
-    priceRangeLabel: '$94 · $25 refundable deposit',
-    economicsNote: 'Va Dunu Own Brand · ~64.1% target gross margin',
+    monetization: 'essential',
+    recommendedProduct: 'Flat 10 mm stainless skewers (or soaked heavy bamboo skewers) + oiled hinged grill basket',
+    priceRangeLabel: 'Live-fire essentials',
+    economicsNote: 'Brand-agnostic kitchen specification',
     whyItEarnsItsPlace:
-      'Whole fish skin tears on bare grates and round bamboo skewers spin meat uncontrollably. Flat 10 mm stainless blades and hinged baskets lock both cleanly.',
+      'Whole fish skin tears on bare grates and thin round skewers spin meat uncontrollably. Flat stainless blades and hinged baskets lock both cleanly over mature two-zone coals.',
   },
   {
     id: 'EQ-04',
     slot: 'Wire Racks, Sheet Pans & Prep Station',
-    name: 'Crisp-Fry Plantain Deck + Damascus Prep Duo',
+    name: 'Raised Wire Cooling Racks, Sheet Pans & End-Grain Board',
     purpose: 'For draining fried plantain and kelewele crisp on all sides without soggy paper-towel steaming, plus clean kontomire & pepper prep.',
-    monetization: 'own-brand',
-    recommendedProduct: 'FORGE 04 Plantain Crisping Deck & FORGE 05/06 Prep Station',
-    forgeSku: 'FORGE-05',
-    priceRangeLabel: 'From $46 rack · $128 board · $148 knife',
-    economicsNote: 'Va Dunu Own Brand · ~65–74% target gross margin',
+    monetization: 'essential',
+    recommendedProduct: 'Oven-safe stainless wire rack over rimmed baking sheet + sturdy cutting board',
+    priceRangeLabel: 'Crisp-fry & prep essentials',
+    economicsNote: 'Brand-agnostic kitchen specification',
     whyItEarnsItsPlace:
-      'Paper towels trap steam under hot kelewele within 90 seconds. A raised 304 airflow rack keeps edges caramelized while an end-grain board protects fine blades.',
+      'Paper towels trap steam under hot kelewele within 90 seconds. A raised oven-safe wire rack keeps caramelized edges crisp during a 20 to 30 minute 200 F (93 C) party hold.',
   },
 
   // ========================================================
@@ -260,14 +254,14 @@ export const KITCHEN_EQUIPMENT: KitchenEquipmentItem[] = [
   {
     id: 'EQ-06',
     slot: 'Electric Pressure Cooker',
-    name: 'Electric Pressure Cooker (6-Qt / 8-Qt)',
+    name: 'Electric Pressure Cooker (5.7 L / 6-Qt or 7.5 L / 8-Qt)',
     purpose: 'For tender bone-in goat, dried black-eyed peas for Waakye & Red Red, and weeknight soup stocks.',
     monetization: 'affiliate',
     recommendedProduct: 'Instant Pot Duo Plus 6-Qt / 8-Qt',
     priceRangeLabel: '$129 – $169',
     economicsNote: 'Amazon Kitchen (4.5%)',
     whyItEarnsItsPlace:
-      'Cuts unsoaked black-eyed peas and tough goat shoulder from 2.5 hours down to 28 minutes under steady pressure without losing collagen body.',
+      'Cooks soaked black-eyed peas in 12 to 15 minutes (unsoaked in 20 to 22 minutes) and tough bone-in goat shoulder in 32 minutes under steady pressure without losing collagen body.',
     affiliateOffers: [
       {
         retailer: 'Amazon Kitchen',
@@ -281,14 +275,14 @@ export const KITCHEN_EQUIPMENT: KitchenEquipmentItem[] = [
   {
     id: 'EQ-07',
     slot: 'Two-Zone Charcoal Kettle Grill',
-    name: '22-Inch Two-Zone Charcoal Kettle Grill',
+    name: '56 cm (22-Inch) Two-Zone Charcoal Kettle Grill',
     purpose: 'For live-fire chichinga skewers, smoky Ghana grilled chicken, and coastal whole tilapia.',
     monetization: 'affiliate',
     recommendedProduct: 'Weber Master-Touch 22" Charcoal Grill',
     priceRangeLabel: '$275 – $319',
     economicsNote: 'Amazon Kitchen / Direct Partner',
     whyItEarnsItsPlace:
-      'A 22-inch bowl gives true two-zone geometry: scorching lump charcoal on one half for sear and crust, gentle indirect heat on the other so whole fish cooks through safely.',
+      'A 56 cm (22-inch) bowl gives true two-zone geometry: scorching lump charcoal on one half for sear and crust, gentle indirect heat on the other so whole fish cooks through safely.',
     affiliateOffers: [
       {
         retailer: 'Amazon Kitchen',
@@ -330,7 +324,7 @@ export const KITCHEN_EQUIPMENT: KitchenEquipmentItem[] = [
   {
     id: 'EQ-09',
     slot: 'Digital Kitchen Scale',
-    name: 'Digital Kitchen Scale (11-lb / 5 kg)',
+    name: 'Digital Kitchen Scale (5 kg / 11-lb)',
     purpose: 'For repeatable rice-to-liquid ratios, spice balance, and consistent scaling from 2 to 40 guests.',
     monetization: 'affiliate',
     recommendedProduct: 'OXO Good Grips 11-lb Stainless Scale',
@@ -351,8 +345,8 @@ export const KITCHEN_EQUIPMENT: KitchenEquipmentItem[] = [
   {
     id: 'EQ-10',
     slot: 'Fine-Mesh Strainer (Sobolo)',
-    name: '8-Inch Fine-Mesh Stainless Strainer',
-    purpose: 'For crystal-clean sobolo infusions, lamugin ginger drinks, palm-nut soup straining, and rinsed rice.',
+    name: '20 cm (8-Inch) Fine-Mesh Stainless Strainer',
+    purpose: 'For crystal-clean sobolo infusions, atadwe tiger-nut milk, palm-nut soup straining, and rinsed rice.',
     monetization: 'affiliate',
     recommendedProduct: 'OXO / Cuisinart 8" Fine-Mesh Stainless Strainer',
     priceRangeLabel: '$18 – $28',
@@ -389,6 +383,54 @@ export const VA_DUNU_COMPASS = [
     answer: 'Measurements, checkpoints, and recovery guidance make it usable again months later.',
   },
 ];
+
+export const DEDICATION_NOTE = {
+  title: 'For Selasi and Seyram',
+  family: 'The Addae-Nuku Family Table',
+  text: 'Built so the flavors, patience, and open-door welcome of the Addae-Nuku kitchen travel cleanly across generations and oceans. When the pot is ready, call the room: Va ɖu nu!',
+};
+
+export const THREE_RECIPE_FAMILIES = [
+  {
+    id: 'Ghana Canon',
+    label: 'Ghana Canon',
+    meaning: 'Beloved foundational dishes honoring regional Ghanaian structure, ingredients, and cultural heritage.',
+  },
+  {
+    id: 'Va Dunu Standard',
+    label: 'Addae-Nuku Family Table & Va Dunu Standard',
+    meaning: 'Calibrated everyday and gathering versions engineered for dependable home timing, scaling, and modern equipment.',
+  },
+  {
+    id: 'Va Dunu Signature',
+    label: 'Va Dunu Signature',
+    meaning: 'Original fire-table centerpieces and botanical bar pours rooted in Ghanaian spices and calm-host discipline.',
+  },
+] as const;
+
+export const FOOD_SAFETY_COMMAND_CARD = {
+  title: 'Va Dunu Food-Safety Command Card',
+  rules: [
+    { label: 'Cold Zone', target: '40 F (4 C) or below', detail: 'Keep raw meats, marinated fish, dairy drinks, and fresh kpakpo shito strictly chilled until service.' },
+    { label: 'Hot Hold', target: '140 F (60 C) or above', detail: 'Verify cooked Party Jollof, Waakye, Banku, stews, and chafers with an instant-read probe thermometer.' },
+    { label: 'Poultry & Reheating', target: '165 F (74 C)', detail: 'Cook chicken, gizzards, and all reheated leftovers thoroughly to 165 F (74 C).' },
+    { label: 'Whole Meats & Seafood', target: '145 F (63 C)', detail: 'Check whole grilled tilapia, red snapper, crabs, prawns, beef skewers, and braised goat (+ 3 min rest for whole beef/goat).' },
+    { label: 'Eggs', target: '160 F (71 C)', detail: 'Set egg stews and gari foto eggs fully until zero runny whites remain; chill boiled eggs within 2 hours.' },
+    { label: 'Rice Cooling & Window', target: 'Cool in 1 hr · Eat within 24 hr', detail: 'Spread leftover Jollof, Waakye, Angwa Mo, and Omo Tuo shallow to cool fast, refrigerate, and reheat once steaming hot.' },
+    { label: 'Outdoor 2-Hour / 1-Hour Rule', target: '2 hr max (1 hr above 90 F / 32 C)', detail: 'Never leave perishable food or fresh sauces sitting warm; swap small cold bowls from the fridge.' },
+  ],
+};
+
+export const HOST_AFTER_ACTION_REVIEW = {
+  title: 'Host After-Action Review',
+  prompts: [
+    'Host Stress Score (1 = calm and present, 5 = trapped at the stove)',
+    'Was the table 80% complete 30 minutes before guests arrived?',
+    'Which single dish or timeline offset ran late, and how will we shift it next time?',
+    'Leftover balance: did we land near 10 to 20% planned second-day plates?',
+    'Guest favorite moment: what condiment, drink, or pairing vanished first?',
+  ],
+};
 
 export const KIDS_KITCHEN_ROLES = [
   {

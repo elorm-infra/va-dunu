@@ -179,10 +179,13 @@ test('forge ship windows are 2027, pantry photos are distinct, and equipment spl
   assert.notEqual(PRODUCT_BY_ID['PANTRY-STEW'].image, PRODUCT_BY_ID['PANTRY-SHITO'].image);
 
   assert.equal(KITCHEN_EQUIPMENT.length, 10);
-  const ownBrand = KITCHEN_EQUIPMENT.filter((e) => e.monetization === 'own-brand');
+  const essential = KITCHEN_EQUIPMENT.filter((e) => e.monetization === 'essential');
   const affiliate = KITCHEN_EQUIPMENT.filter((e) => e.monetization === 'affiliate');
-  assert.equal(ownBrand.length, 4);
+  assert.equal(essential.length, 4);
   assert.equal(affiliate.length, 6);
+  for (const eq of essential) {
+    assert.doesNotMatch(`${eq.recommendedProduct} ${eq.priceRangeLabel} ${eq.economicsNote}`, /FORGE-0|gross margin|refundable deposit/i);
+  }
   assert.ok(EQUIPMENT_FTC_DISCLOSURE.includes('Paid link'));
   for (const eq of affiliate) {
     assert.ok(eq.affiliateOffers && eq.affiliateOffers.length > 0, `${eq.id} needs affiliate offers`);
@@ -345,28 +348,27 @@ test('cross-platform referential integrity across Recipes, Kits, Forge, Dinner C
     }
   }
 
-  // 5. Every Pantry equipment forgeSku and Atlas region vessel forgeSku must resolve in FORGE_HARDWARE
+  // 5. No active Pantry equipment or Atlas region vessel carries retired Forge SKUs
   for (const eq of KITCHEN_EQUIPMENT) {
-    if (eq.forgeSku) {
-      assert.ok(forgeSkus.has(eq.forgeSku), `Equipment ${eq.name} references unknown forgeSku ${eq.forgeSku}`);
-    }
+    assert.equal(eq.forgeSku, undefined, `Equipment ${eq.name} should not carry retired forgeSku`);
   }
   for (const region of GHANA_REGIONS) {
-    if (region.signatureVessel?.forgeSku) {
-      assert.ok(
-        forgeSkus.has(region.signatureVessel.forgeSku),
-        `Region ${region.id} references unknown forgeSku ${region.signatureVessel.forgeSku}`
-      );
+    assert.equal(region.signatureVessel?.forgeSku, undefined, `Region ${region.id} should not carry retired forgeSku`);
+    for (const dishId of region.signatureDishIds) {
+      assert.ok(RECIPE_BY_ID[dishId], `Region ${region.id} references missing signature dish ${dishId}`);
     }
   }
+  assert.ok(forgeSkus.size > 0);
+  assert.ok(ALL_RECIPES.filter((r) => r.region === 'central-fante').length >= 3, 'Central & Western Coast needs >= 3 tagged recipes');
+  assert.ok(ALL_RECIPES.filter((r) => r.region === 'volta-ewe').length >= 4, 'Volta / Ewe Coast needs >= 4 tagged recipes');
 
-  // 6. Every Atlas spice trail recipeId and Pantry ingredient recipeId must resolve
+  // 6. Every Atlas spice trail recipeId and Pantry ingredient recipeId must resolve (zero held/dangling IDs)
   for (const trail of INGREDIENT_TRAILS) {
     assert.ok(RECIPE_BY_ID[trail.recipeId], `Spice trail ${trail.id} references missing recipe ${trail.recipeId}`);
   }
   for (const ing of PANTRY_INGREDIENTS) {
-    for (const rId of ing.usedInRecipeIds || []) {
-      assert.ok(RECIPE_BY_ID[rId], `Pantry ingredient ${ing.name} references missing recipe ${rId}`);
+    for (const rId of ing.usedInIds || []) {
+      assert.ok(RECIPE_BY_ID[rId], `Pantry ingredient ${ing.name} references missing or held recipe ${rId}`);
     }
   }
 

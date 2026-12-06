@@ -92,7 +92,7 @@ export const SENSORY_GUIDES: Record<SensoryGuideId, SensoryGaugeConfig> = {
         label: 'Yellow with black tips',
         color: '#d89b1e',
         status: 'Ideal for Kelewele & Red Red',
-        guidance: 'Sweet yet holds crisp cubed edges. Fry at 180°C (355°F) in small batches and drain on a wire rack, never paper towels.',
+        guidance: 'Sweet yet holds crisp cubed edges. Fry at 177°C (350°F) in small batches and drain on a wire rack, never paper towels.',
       },
       {
         id: 'spotted',

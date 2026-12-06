@@ -5,9 +5,9 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     id: 'VD-032',
     slug: 'whole-grilled-tilapia',
     title: 'Whole Charcoal-Grilled Tilapia',
-    localName: 'Apatram / Tilapia Grill',
-    pronunciation: 'ah-PAH-trahm',
-    language: 'Ga',
+    localName: 'Apatram (Twi) / Akpa (Ga & Ewe)',
+    pronunciation: 'ah-PAH-trahm / AHK-pah',
+    language: 'Twi (Akan), Ga & Ewe',
     descriptor: 'Deeply scored whole tilapia packed with bright green ginger-kpakpo herb marinade and charred over glowing coals.',
     family: 'Ghana Canon',
     part: 'Fish & Meat',
@@ -18,10 +18,10 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     baseServings: 4,
     yieldText: '4 whole grilled fish (4 generous plates)',
     activeMinutes: 25,
-    totalMinutes: 65,
+    totalMinutes: 85,
     heat: 'Medium-Hot',
     makeAhead: 'Score and marinate fish 1 to 3 hours ahead chilled; grill fresh over live coals',
-    allergens: 'Fish',
+    allergens: 'Fish (and crustacean shellfish if served with Black Shito, including in kit mode)',
     liveFire: true,
     promise:
       'Blistered, crackling charcoal-kissed skin giving way to steaming, juicy white flakes perfumed with fresh ginger, aniseed, lime, and emerald kpakpo shito, built explicitly for hot Banku.',
@@ -119,7 +119,8 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       'Intact crisp skin with vivid herb aroma inside each cut.',
       'Internal temperature 145 F (63 C) at thickest backbone meat.',
     ],
-    holdingAndStorage: 'Best served directly off the grill; refrigerate leftovers up to 2 days.',
+    holdingAndStorage:
+      'Best served directly off the grill. Cool leftovers within 2 hours, refrigerate at or below 40 F (4 C) for up to 2 days, and reheat to 165 F (74 C).',
     failureModes: [
       {
         failure: 'Fish skin rips off onto grill grate',
@@ -159,7 +160,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     totalMinutes: 60,
     heat: 'Medium',
     makeAhead: 'Stuff and chill up to 4 hours ahead; fire-roast fresh',
-    allergens: 'Fish',
+    allergens: 'Fish (and crustacean shellfish if served with Black Shito)',
     liveFire: true,
     promise:
       'Sweet, flaky, smoke-kissed coastal red snapper with blistered ruby skin, perfumed inside with fresh ginger, thyme, lime, and grains of paradise, strictly distinct from peanut-crusted suya fish.',
@@ -244,7 +245,8 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       'Clean coastal sweet snapper flavor enhanced, never drowned, by ginger and smoke.',
       'Even 145 F doneness from head to tail.',
     ],
-    holdingAndStorage: 'Serve straight off the grill; refrigerate leftovers up to 2 days.',
+    holdingAndStorage:
+      'Serve straight off the grill. Cool leftovers within 2 hours, refrigerate at or below 40 F (4 C) for up to 2 days, and reheat to 165 F (74 C).',
     failureModes: [
       {
         failure: 'Charred skin with raw center near collar',
@@ -281,10 +283,10 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     baseServings: 8,
     yieldText: '8 generous portions (about 4 lb chicken)',
     activeMinutes: 20,
-    totalMinutes: 65,
+    totalMinutes: 105,
     heat: 'Medium',
-    makeAhead: 'Marinate overnight in the refrigerator. If using the oven before the grill, move chicken directly to the hot grill to finish; never chill partially cooked chicken for later.',
-    allergens: 'None',
+    makeAhead: 'Marinate 1 to 24 hours in the refrigerator. If using the oven before the grill, move chicken directly to the hot grill to finish; never chill partially cooked chicken for later.',
+    allergens: 'None (check packaged curry powder or seasoning labels if using commercial blends)',
     liveFire: true,
     promise:
       'Mahogany, blistered skin crackling with ginger, garlic, rosemary, and smoked paprika over deeply juicy bone-in meat that pairs effortlessly with Party Jollof or Sunday rice and stew.',
@@ -353,34 +355,34 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     ],
     method: [
       {
-        title: 'Marinate overnight for bone-deep flavor',
+        title: 'Marinate chilled for bone-deep flavor',
         instruction:
-          'Whisk VD-002 Seasoning Base, smoked paprika, thyme, rosemary, aniseed/curry, oil, and salt. Massage deeply into chicken slashes and under skin. Cover and refrigerate 4 to 24 hours.',
+          'Whisk VD-002 Seasoning Base, smoked paprika, thyme, rosemary, aniseed/curry, oil, and salt. Massage deeply into chicken slashes and under skin. Cover and refrigerate at least 1 hour (or 4 to 24 hours ahead for deepest flavor).',
         timerMinutes: 60,
         timerLabel: 'Minimum chicken marination',
       },
       {
         title: 'Roast indirect until juicy through',
         instruction:
-          'Set up a two-zone grill (or 400 F oven). Place chicken skin-side up in the cooler indirect zone, cover grill, and roast 30 to 35 minutes until deep inside thighs registers 165 F.',
+          'Set up a two-zone grill (or 400 F oven). Place chicken skin-side up in the cooler indirect zone, cover grill, and roast 30 to 35 minutes until deep inside thighs registers 165 F (74 C).',
         timerMinutes: 32,
         timerLabel: 'Indirect roast chicken',
       },
       {
         title: 'Crisp over direct coals to 175 F',
         instruction:
-          'Move pieces skin-side down over the hot direct zone for 3 to 5 minutes, turning frequently so skin blisters mahogany without blackening, until dark meat reaches tender 175 to 180 F (80 C). Rest 8 minutes before plattering.',
+          'Move pieces skin-side down over the hot direct zone for 3 to 5 minutes, turning frequently so skin blisters mahogany without blackening, until dark meat reaches tender 175 to 180 F (79 to 82 C). Rest 8 minutes before plattering.',
         checkpoint: 'Crackling bronze-mahogany skin and clear juicy meat pulling cleanly from the bone.',
         timerMinutes: 8,
         timerLabel: 'Rest grilled chicken',
       },
     ],
     checkpoints: [
-      'Internal temperature reaches 175 F for tender dark meat with zero pink near joints.',
+      'Internal temperature reaches 175 F (79 C) for tender dark meat with zero pink near joints.',
       'Skin is mahogany and crisp rather than rubbery or burnt.',
     ],
     holdingAndStorage:
-      'Holds hot loosely tented in a 170 F oven up to 45 minutes. Refrigerate leftovers up to 4 days.',
+      'Holds hot loosely tented in a 170 F (77 C) oven up to 45 minutes; verify chicken stays 140 F (60 C) or above. Cool leftovers within 2 hours, refrigerate at or below 40 F (4 C) for up to 4 days, and reheat to 165 F (74 C).',
     failureModes: [
       {
         failure: 'Burnt outside, raw near bone',
@@ -417,14 +419,14 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     baseServings: 10,
     yieldText: '10 celebration servings (4 lb bone-in goat)',
     activeMinutes: 30,
-    totalMinutes: 110,
+    totalMinutes: 125,
     heat: 'Medium-Hot',
     makeAhead: 'Ideal 1 to 2 days ahead; flavor peaks after chilling overnight',
-    allergens: 'None',
+    allergens: 'None (check packaged seasoning or stock labels if substituting commercial blends)',
     promise:
       'Deeply caramelized, meltingly tender bone-in goat glazed in a sticky, peppery ginger-tomato reduction that anchors holiday tables without tying up the host.',
     identityNote:
-      'Built specifically for Playbook 5 (Holiday or Milestone Gathering). Using a pressure cooker cuts tough connective-tissue braising from 2.5 hours to 35 minutes before an open-pan fiery glaze finish.',
+      'Built specifically for Playbook 5 (Holiday or Milestone Gathering). Using a pressure cooker cuts tough connective-tissue braising from 2.5 hours to 32 minutes before an open-pan fiery glaze finish.',
     ingredients: [
       {
         name: 'Bone-in goat shoulder or leg, cut into 2-inch cubes',
@@ -508,11 +510,13 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         title: 'Season deeply and brown in batches',
         instruction:
           'Toss goat with half the VD-002 Seasoning Base, thyme, and salt; cover and refrigerate for 1 hour or overnight. Sear in oil in a Dutch oven or pressure-cooker pot in uncrowded batches until deeply browned on edges.',
+        timerMinutes: 60,
+        timerLabel: 'Marinate seasoned goat',
       },
       {
         title: 'Braise until fork-tender',
         instruction:
-          'Add remaining VD-002 Base, bay leaves, bruised prekese, and 1 cup water. Pressure cooker path: cook on High Pressure 32 minutes with 15-minute natural release. Oven path: cover tightly and braise at 325 F (163 C) for 2 to 2.25 hours.',
+          'Add remaining VD-002 Base, bay leaves, bruised prekese, and 1 cup water. Pressure cooker path: cook on High Pressure 32 minutes with 15-minute natural release. Oven path: cover tightly and braise at 325 F (163 C) for 2 to 2.25 hours. Verify the thickest goat cube reaches at least 145 F (63 C) on a food thermometer (braising rises well past 195 F for fork tenderness).',
         checkpoint: 'A fork slides into the meat cleanly without resistance while cubes still hold shape.',
         timerMinutes: 35,
         timerLabel: 'Pressure-braise goat',
@@ -554,9 +558,9 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     id: 'VD-045',
     slug: 'fire-grilled-gizzard',
     title: 'Tender-First Fire-Grilled Gizzard',
-    localName: 'Kelewele / Peppered Gizzard',
-    pronunciation: 'GIZ-erd',
-    language: 'Twi (Akan)',
+    localName: 'Peppered Gizzard',
+    pronunciation: 'PEP-erd GIZ-erd',
+    language: 'Ghanaian English',
     descriptor: 'Two-stage Ghanaian cookout delicacy: simmered fork-tender in aromatics first, then blistered over live charcoal.',
     family: 'Va Dunu Standard',
     part: 'Fire Table',
@@ -570,7 +574,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     totalMinutes: 75,
     heat: 'Medium-Hot',
     makeAhead: 'Simmer tender up to 2 days ahead; skewer and char just before service',
-    allergens: 'Optional peanuts if dusted with chichinga spice',
+    allergens: 'Optional peanuts if dusted with chichinga spice; fish and crustacean shellfish if served with Black Shito (check seasoning labels)',
     liveFire: true,
     promise:
       'Zero rubberiness: deeply savory, plump, bite-tender gizzards carrying smoky charcoal edges glazed with fiery ginger-pepper oil and sweet charred peppers.',
@@ -679,7 +683,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     title: 'Bofrot (Togbei / Ghanaian Puff-Puff)',
     localName: 'Bofrot / Togbei',
     pronunciation: 'BOH-froht / TOHG-beh',
-    language: 'Twi (Akan)',
+    language: 'Twi (Akan) & Ewe',
     descriptor: 'Cloud-soft, golden yeast-risen fried dough spheres warmly perfumed with fresh nutmeg and vanilla.',
     family: 'Ghana Canon',
     part: 'Street Food & Sweets',
@@ -958,7 +962,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     id: 'VD-047',
     slug: 'koose-and-hausa-koko',
     title: 'Koose and Hausa Koko (Ghanaian Morning Pair)',
-    localName: 'Koose ne Hausa Koko',
+    localName: 'Koose / Hausa Koko',
     pronunciation: 'KOH-seh / HOW-sah KOH-koh',
     language: 'Hausa / Northern',
     descriptor: 'Feather-light whipped black-eyed pea fritters paired with fragrant ginger, clove, and hwentia spiced millet porridge.',
@@ -999,13 +1003,14 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         marketSection: 'Produce',
       },
       {
-        name: 'Millet flour (for Hausa Koko)',
+        name: 'Pearl millet flour (for Hausa Koko)',
         usAmount: 0.75,
         usUnit: 'cup',
         metricAmount: 95,
         metricUnit: 'g',
         prep: 'whisked with cold water just before cooking; use the recipe’s listed slurry water',
         marketSection: 'African & International Grocer',
+        pantryId: 'VD-I036',
       },
       {
         name: 'Fresh ginger, 6 whole cloves, 3 crushed hwentia pods, 1 small dried chile (for Koko)',
@@ -1017,12 +1022,12 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         pantryId: 'VD-I025',
       },
       {
-        name: 'Filtered water (for Hausa Koko)',
-        usAmount: 5,
+        name: 'Filtered water (for Hausa Koko and Koose blending)',
+        usAmount: 5.33,
         usUnit: 'cups',
-        metricAmount: 1180,
+        metricAmount: 1260,
         metricUnit: 'ml',
-        prep: '4 cups boiling for spice tea, 1 cup cold for millet slurry',
+        prep: '4 cups boiling for spice tea, 1 cup cold for millet slurry, 1/3 cup cold for blending koose',
         marketSection: 'Supermarket Pantry',
       },
       {
@@ -1053,14 +1058,14 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       {
         title: 'Whisk millet slurry into silky porridge',
         instruction:
-          'Whisk the millet flour with the listed cold slurry water just before cooking. Stream it into the simmering spice water, whisking to prevent lumps. Simmer gently until thoroughly cooked and spoon-coating; follow the flour package’s cooking guidance if it calls for longer. Do not taste the uncooked slurry.',
+          'Whisk the millet flour with 1 cup cold slurry water just before cooking. Stream it into the simmering spice water, whisking to prevent lumps. Simmer gently until thoroughly cooked and spoon-coating; follow the flour package’s cooking guidance if it calls for longer. Do not taste the uncooked slurry.',
         timerMinutes: 10,
         timerLabel: 'Simmer Hausa Koko',
       },
       {
         title: 'Blend and whip peeled beans airy for Koose',
         instruction:
-          'Blend peeled black-eyed peas, onion, ginger, and Scotch bonnet with just 1/3 cup water until velvety smooth. Transfer to a bowl and beat vigorously 4 minutes with a whisk or stand mixer until pale, frothy, and airy (add salt only right before frying so batter stays lifted).',
+          'Blend peeled black-eyed peas, onion, ginger, and Scotch bonnet with the remaining 1/3 cup cold water until velvety smooth. Transfer to a bowl and beat vigorously 4 minutes with a whisk or stand mixer until pale, frothy, and airy (add salt only right before frying so batter stays lifted).',
         checkpoint: 'A dropped bit of batter floats immediately in water or hot oil.',
         timerMinutes: 4,
         timerLabel: 'Whip koose batter airy',
@@ -1077,7 +1082,8 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       'Koose centers are light and fluffy like savory doughnuts, never dense bricks.',
       'Hausa Koko is smooth, lump-free, and boldly spiced with ginger and hwentia.',
     ],
-    holdingAndStorage: 'Serve freshly fried; thin reheated Hausa Koko with boiling water.',
+    holdingAndStorage:
+      'Serve freshly fried. Cool any leftover Hausa Koko within 2 hours, refrigerate at or below 40 F (4 C) for up to 2 days, and thin with boiling water while reheating to 165 F (74 C).',
     failureModes: [
       {
         failure: 'Heavy, dense koose',
@@ -1278,13 +1284,47 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         marketSection: 'Produce',
       },
       {
-        name: 'Prekese-ginger syrup (1 cup water + 1 cup sugar + 1/2 bruised prekese pod + 30 g sliced ginger + 1/2 tsp crushed grains of paradise, simmered 12 min and strained)',
-        usAmount: 0.66,
+        name: 'Filtered water (for prekese-ginger syrup)',
+        usAmount: 1,
         usUnit: 'cup',
-        metricAmount: 160,
+        metricAmount: 240,
         metricUnit: 'ml',
+        marketSection: 'Supermarket Pantry',
+      },
+      {
+        name: 'Granulated sugar (for prekese-ginger syrup)',
+        usAmount: 1,
+        usUnit: 'cup',
+        metricAmount: 200,
+        metricUnit: 'g',
+        marketSection: 'Supermarket Pantry',
+      },
+      {
+        name: 'Bruised prekese pod (for prekese-ginger syrup)',
+        usAmount: 0.5,
+        usUnit: 'pod',
+        metricAmount: 15,
+        metricUnit: 'g',
         marketSection: 'African & International Grocer',
         pantryId: 'VD-I005',
+      },
+      {
+        name: 'Fresh ginger root, thinly sliced (for prekese-ginger syrup)',
+        usAmount: 1.5,
+        usUnit: 'inch piece',
+        metricAmount: 30,
+        metricUnit: 'g',
+        marketSection: 'Produce',
+        pantryId: 'VD-I009',
+      },
+      {
+        name: 'Crushed grains of paradise (for prekese-ginger syrup)',
+        usAmount: 0.5,
+        usUnit: 'tsp',
+        metricAmount: 1,
+        metricUnit: 'g',
+        marketSection: 'African & International Grocer',
+        pantryId: 'VD-I006',
       },
       {
         name: 'Cold filtered water (pre-dilution for batching)',
@@ -1322,7 +1362,8 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       'Prekese adds subtle caramel-botanical depth without turning overly sweet.',
       'Clearly labeled and paired with a zero-proof ginger-pineapple-prekese soda option.',
     ],
-    holdingAndStorage: 'Refrigerate the homemade syrup and batched cocktail promptly and serve the same day. Label the cocktail as alcoholic and offer the zero-proof option separately.',
+    holdingAndStorage:
+      'Refrigerate the homemade syrup and batched cocktail promptly at or below 40 F (4 C) and serve the same day. Serve alongside a full meal, label the cocktail as alcoholic, and keep zero-proof options and cold water prominent.',
     failureModes: [
       {
         failure: 'Smoke overwhelms Ghanaian spices',
@@ -1347,7 +1388,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     title: 'Asaana (Caramelized Corn Drink)',
     localName: 'Asaana / Elewonyo / Liha',
     pronunciation: 'ah-SAH-nah',
-    language: 'Twi (Akan)',
+    language: 'Twi (Akan), Ga, Fante & Ewe',
     descriptor: 'Ghana’s classic ice-cold malted and fermented corn drink darkened with bittersweet burnt-sugar caramel.',
     family: 'Ghana Canon',
     part: 'The Bar',
@@ -1365,14 +1406,15 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     promise:
       'Deep amber-mahogany, lightly tangy, malty-caramel refreshment served ice cold, often finished with a delicate cloud of evaporated milk.',
     identityNote:
-      'Called Asaana in Twi/Ga and Liha in Ewe. Traditionally sprouted and crushed whole dried maize is fermented 2 to 3 days before boiling and sweetening with deeply caramelized sugar. This home method uses coarse cracked corn or Ghanaian fermented corn dough for reliable results.',
+      'Called Asaana in Twi/Ga, Elewonyo in Fante, and Liha in Ewe. Traditionally sprouted and crushed whole dried maize is fermented 2 to 3 days before boiling and sweetening with deeply caramelized sugar. This home method uses commercially malted cracked corn or commercially fermented coarse corn dough for reliable results.',
     ingredients: [
       {
-        name: 'Malted/crushed corn or fermented coarse corn dough',
+        name: 'Commercially malted crushed corn (360 g dry) or fermented coarse corn dough (450 g wet)',
         usAmount: 2,
         usUnit: 'cups',
         metricAmount: 360,
         metricUnit: 'g',
+        prep: 'use 360 g if dry malted crushed corn, or 450 g if wet fermented dough',
         marketSection: 'African & International Grocer',
       },
       {
@@ -1434,7 +1476,8 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       'Cleanly boiled and strained through fine cloth.',
       'Bittersweet amber caramel balances tangy corn without tasting syrupy.',
     ],
-    holdingAndStorage: 'Refrigerate promptly in sterile glass bottles; consume within 4 days.',
+    holdingAndStorage:
+      'Cool rapidly and refrigerate promptly at or below 40 F (4 C) in clean, sanitized glass bottles; consume within 4 days.',
     failureModes: [
       {
         failure: 'Pale sweet sugar-water',
@@ -1450,7 +1493,10 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         'Served dark over ice or crowned with chilled evaporated milk.',
       vaDunuChoice:
         'Boiled-water and fine-cloth hygiene protocol reflecting Kumasi Technical University beverage safety findings.',
-      sources: ['Kumasi Technical University Beverage Study', 'Ghanaian Street Drink Tradition'],
+      sources: [
+        'Department of Pharmaceutical Sciences, Kumasi Technical University: Bacteriological Profile of Vended Local Drinks in Amakom, Kumasi',
+        'Ghanaian Street Drink Tradition',
+      ],
     },
   },
   {
@@ -1459,7 +1505,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     title: 'Lamugin (Spiced Ginger and Rice Drink)',
     localName: 'Lamugee / Emuduro',
     pronunciation: 'lah-MOO-jeen',
-    language: 'Hausa / Northern',
+    language: 'Hausa / Northern & Twi',
     descriptor: 'Electrifyingly fresh chilled Ghanaian drink blending soaked raw rice, fiery ginger root, cloves, tamarind, and hwentia.',
     family: 'Ghana Canon',
     part: 'The Bar',
@@ -1477,7 +1523,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     promise:
       'Silky, milky-ivory, invigoratingly fiery with raw fresh ginger and sweet clove-tamarind finish, like a West African spiced horchata with real heat.',
     identityNote:
-      'Known across Ghanaian Zongo communities as Lamugin or Lamugee (and related to spicy Hausa ginger beer / Emuduro). Blending raw overnight-soaked white rice gives silky body without dairy.',
+      'Known across Ghanaian Zongo communities as Lamugin or Lamugee (and related to spicy Hausa ginger beer / Twi Emuduro). Blending raw overnight-soaked white rice gives silky body without dairy.',
     ingredients: [
       {
         name: 'Raw white long-grain or jasmine rice',
@@ -1579,7 +1625,10 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         'Some recipes add a small dried bird’s eye chile, dates, or star anise.',
       vaDunuChoice:
         'Cheesecloth double-straining and strictly filtered cold water for clean, exhilarating zero-proof bar service.',
-      sources: ['Modern Ghana', 'Kumasi Technical University Beverage Study'],
+      sources: [
+        'Department of Pharmaceutical Sciences, Kumasi Technical University: Bacteriological Profile of Vended Local Drinks in Amakom, Kumasi',
+        'Asante-Poku et al. (2024), Advances in Microbiology: Microbial Quality Assessment of Lamugin and Sobolo in Accra',
+      ],
     },
   },
   {
@@ -1588,7 +1637,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     title: 'Burkina (Millet and Fermented Milk Drink)',
     localName: 'Brukina / Burkina',
     pronunciation: 'boor-KEE-nah',
-    language: 'Hausa / Northern',
+    language: 'Hausa / Northern & National',
     descriptor: 'Chilled, lightly sweet fermented milk smoothie dotted with chewy steamed pearl millet grains and warm nutmeg.',
     family: 'Ghana Canon',
     part: 'The Bar',
@@ -1602,19 +1651,21 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
     totalMinutes: 60,
     heat: 'None',
     makeAhead: 'Best chilled 4 hours ahead; refrigerate up to 3 days',
-    allergens: 'Dairy (use unsweetened coconut yogurt for plant-based)',
+    allergens: 'Dairy (optional unsweetened coconut yogurt swap contains coconut)',
     promise:
       'Cool, tangy, creamy fermented milk suspended with tender nutty pearls of steamed millet and delicate vanilla-nutmeg warmth, satisfying enough to be a meal in a glass.',
     identityNote:
       'Named after Burkina Faso and wildly popular across Accra, Kumasi, and Tamale. Steaming coarse-rolled millet flour pearls (rather than boiling into mush) yields Burkina’s beloved chewable pearls.',
     ingredients: [
       {
-        name: 'Pearl millet flour or coarse millet couscous (dèguè / thiakry)',
+        name: 'Coarse pearl millet couscous (dèguè / thiakry, 160 g) or pearl millet flour (125 g)',
         usAmount: 1,
         usUnit: 'cup',
         metricAmount: 160,
         metricUnit: 'g',
+        prep: '160 g if pre-rolled coarse millet couscous, or 125 g if fine millet flour',
         marketSection: 'African & International Grocer',
+        pantryId: 'VD-I036',
       },
       {
         name: 'Plain drinkable yogurt, kefir, or cultured buttermilk',
@@ -1697,7 +1748,10 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         'Commercial Ghanaian vendors sometimes add a whisper of peanut paste for extra richness.',
       vaDunuChoice:
         'Pasteurized kefir/yogurt + steamed pearl millet delivering creamy authentic texture with strict cold-chain safety.',
-      sources: ['Kumasi Technical University Beverage Study', 'Ghanaian Street Beverage Canon'],
+      sources: [
+        'Department of Pharmaceutical Sciences, Kumasi Technical University: Bacteriological Profile of Vended Local Drinks in Amakom, Kumasi',
+        'Ghanaian Street Beverage Canon',
+      ],
     },
   },
 ];

@@ -26,6 +26,14 @@ const INTERNAL_RECIPE_NAMES: Record<string, string> = {
   'VD-028': 'Garden-Egg Stew',
   'VD-041': 'Ayoyo Soup',
   'VD-044': 'Spiced Tomato Meat Stew',
+  'VD-049': 'Fante Fante',
+  'VD-050': 'Aprapransa',
+  'VD-051': 'Abolo and One Man Thousand',
+  'VD-052': 'Gboma Detsi and Agbeli Kaklo',
+  'VD-053': 'Akyɛkɛ with Coastal Grilled Fish',
+  'VD-054': 'Tubaani',
+  'VD-055': 'Kpokpoi',
+  'VD-056': 'Atadwe Milk',
 };
 
 /**
@@ -75,6 +83,8 @@ const WHOLE_COUNT_UNITS: Record<string, [string, string]> = {
   skewers: ['skewer', 'skewers'],
   crab: ['crab', 'crabs'],
   crabs: ['crab', 'crabs'],
+  date: ['date', 'dates'],
+  dates: ['date', 'dates'],
   'large husk': ['large husk', 'large husks'],
   'large husks': ['large husk', 'large husks'],
   husk: ['husk', 'husks'],
