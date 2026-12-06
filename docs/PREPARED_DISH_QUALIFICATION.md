@@ -99,3 +99,13 @@ the read-only menu, whether it worked with previews disabled and with only
 the copied link, and whether the separate expiring pass respected the
 one-claim rule. Do not treat a share-sheet result as a recipient open, or a
 synthetic handoff as a paid or completed order.
+
+The connected and standalone rehearsals also move the menu from eight to nine
+portions after the eight-portion package has already changed hands. Releasing
+the revised contribution leaves the nine-portion dish open and does not erase
+the earlier handoff. The named host can review and acknowledge that exact
+handoff; an old review reference, a repeat acknowledgment, and every non-host
+role are refused. This browser fixture has a single in-memory service slot, so
+it blocks accepting another quote until any actual prior transfer is resolved.
+This does not qualify durable custody history, concurrent orders, or a live
+receipt route.

@@ -75,7 +75,7 @@ test(composer ? 'one published composer menu carries a guest request through ack
     assert.equal((await identity.guestAction(id,stewSession,'stew-claim',
       { kind:'claim', slotId:stewId, revision:1, method:'cook' })).ok,true);
   }
-  let request, offer, service, previousReceipt, reviewedQuote, held = false, origin;
+  let request, offer, service, previousReceipt, reviewedQuote, reviewedHandoff, held = false, origin;
   const status = scope => {
     if (!service || service.offer.binding.preparedRequestId !== scope.preparedRequestId)
       return offer?.binding.preparedRequestId === scope.preparedRequestId ? 'quoted' : 'requested';
@@ -109,7 +109,7 @@ test(composer ? 'one published composer menu carries a guest request through ack
         case 'schedule_confirmed': return view('Host view', 'Cook confirmed. Not received yet.');
         case 'in_preparation': return view('Host view', held
           ? 'The cook has the dish. Arrange for the named receiver to be present.' : 'The cook is preparing the dish. Not received yet.');
-        case 'handed_off': return view('Host view', 'Check the package before marking it received.', 'receive');
+        case 'handed_off': return { ...view('Host view', 'Check the package before marking it received.', 'receive'), reviewedHandoff };
         case 'received': return view('Host view', `Received: ${portions} portions of kelewele.`);
         default: return view('Host view', 'Cook requested. No quote yet.');
       }
@@ -195,6 +195,11 @@ test(composer ? 'one published composer menu carries a guest request through ack
             const earlier = service && scopes.get(slotId)?.preparedRequestId !== service.offer.binding.preparedRequestId
               ? preparedDishView(service) : null;
             const receipt = earlier?.status === 'received' ? { dish:earlier.dish, portions:earlier.portions } : previousReceipt;
+            if (earlier?.status === 'handed_off') {
+              const notice = `Earlier handoff: ${earlier.portions} portions of ${earlier.dish} still need your acknowledgment.`;
+              return { ...view('Host view',notice,'receive'), reviewedHandoff, previousReceipt:receipt,
+                hostMenu:projectHostMenu(table,prepared) };
+            }
             return { ...detail, previousReceipt:receipt, hostMenu:projectHostMenu(table,prepared) };
           });
           return send(200,answer.ok ? answer.decision : menuOnly);
@@ -233,6 +238,22 @@ test(composer ? 'one published composer menu carries a guest request through ack
       }
       if ((workerOps.has(op) && role !== 'cook') || (['accept','receive'].includes(op) && role !== 'host') ||
           (!workerOps.has(op) && !['accept','receive'].includes(op))) return send(403,{ feedback:'Not your action.' });
+      // Acquiring new services requires a current claim. Recording an actual
+      // transfer does not, but still requires the verified host and a fresh
+      // review reference to exactly the recorded handoff.
+      if (op === 'receive') {
+        const result = await identity.withHostPreparedMenu(id, cookie('rehearsal_host'), table => {
+          if (service?.offer.binding.tableId !== id || preparedDishView(service).status !== 'handed_off')
+            return 'Can’t do that at this stage.';
+          if (!reviewedHandoff || value !== reviewedHandoff) return 'Review this handoff before acknowledging receipt.';
+          service = progressPreparedDish(service,table,service.offer.binding,host,null,{
+            type:'confirm-received', evidence:'fixture-receipt', handoffEvidence:service.handoff.evidence,
+          },2,now+3);
+          reviewedHandoff = undefined;
+          return '';
+        });
+        return send(result.ok ? 200 : 409,{ feedback:result.ok ? result.decision : 'No matching handoff.' });
+      }
       const result = await identity.withPreparedRequest(id, hostProof, slotId, (table,scope) => {
         // The published composer keeps its real slot ID. At the service test
         // boundary map only this fixed sample slot to the synthetic namespace;
@@ -258,6 +279,8 @@ test(composer ? 'one published composer menu carries a guest request through ack
           offer = { requestId, quoteRevision:1, binding };
           reviewedQuote = opaque();
         } else if (op === 'accept' && status(scope) === 'quoted') {
+          if (service && preparedDishView(service).status === 'handed_off')
+            return 'Acknowledge the previous handoff before accepting another quote.';
           if (value !== reviewedQuote) return 'Review the new quote before accepting.';
           const accepted = transitionHostingRequest(request, hostActor, { type:'accept', quoteRevision:1 }, 2, now);
           const earlier = service && preparedDishView(service);
@@ -275,6 +298,7 @@ test(composer ? 'one published composer menu carries a guest request through ack
               packageLabel:op === 'no-label' ? null : { id:'fixture-label-kelewele', preparedRequestId:scope.preparedRequestId },
               verifiedPresentReceiver:op === 'no-receiver' ? null : host.subject,
             },1,now+2);
+            reviewedHandoff = opaque();
             held = false;
           } catch (error) {
             if (op === 'no-label' && error.code === 'INVALID') return 'No handoff. Label the package first.';
@@ -284,10 +308,6 @@ test(composer ? 'one published composer menu carries a guest request through ack
             }
             throw error;
           }
-        } else if (op === 'receive' && status(scope) === 'handed_off') {
-          service = progressPreparedDish(service,serviceTable,serviceScope,host,null,{
-            type:'confirm-received', evidence:'fixture-receipt', handoffEvidence:'fixture-handoff',
-          },2,now+3);
         } else return 'Can’t do that at this stage.';
         return '';
       });
@@ -432,6 +452,8 @@ test(composer ? 'one published composer menu carries a guest request through ack
   await sharedShows(/6 portions · Handed off; receipt pending/);
   await refresh(ownerPage);
   await row(group('Needs you'),'Kelewele').getByText('Acknowledge receipt',{exact:true}).waitFor();
+  const earlierHandoffReview = (await post(ownerPage,'view')).body.reviewedHandoff;
+  assert.ok(earlierHandoffReview);
   await click(ownerPage,'Confirm I received the dish'); await sees(ownerPage,"Received: 6 portions of kelewele.");
   await refresh(guest); await sees(guest,'Received at the table.');
   await sharedShows(/6 portions · Received at the table/);
@@ -488,6 +510,9 @@ test(composer ? 'one published composer menu carries a guest request through ack
   await row(group('Covered'),'Kelewele').getByText('Cook confirmed',{exact:true}).waitFor();
   await sharedShows(/portions · Cook confirmed/);
   await hostMenu.getByText(receiptCopy,{exact:true}).waitFor();
+  await refresh(kitchen); await click(kitchen,'Start preparing');
+  await click(kitchen,'Hand to the host'); await sees(kitchen,'Handed to the host. Await acknowledgment.');
+  await sharedShows(/8 portions · Handed off; receipt pending/);
   const [afterReconfirm] = await sql`SELECT menu FROM shared_table_fixture.tables WHERE id=${id}`;
   const revisedAgain = editDish(afterReconfirm.menu,slotId,{ ...afterReconfirm.menu.slots.find(row => row.id === slotId),portions:9 });
   await sql`UPDATE shared_table_fixture.tables SET menu=${sql.json(revisedAgain)} WHERE id=${id}`;
@@ -498,4 +523,20 @@ test(composer ? 'one published composer menu carries a guest request through ack
   await refresh(ownerPage);
   await row(group('Needs you'),'Kelewele').getByText('Open dish',{exact:true}).waitFor();
   await hostMenu.getByText(receiptCopy,{exact:true}).waitFor();
+  await sharedShows(/9 portions · Open to bring/);
+  await sees(ownerPage,'Earlier handoff: 8 portions of Kelewele still need your acknowledgment.');
+  const currentHandoffReview = (await post(ownerPage,'view')).body.reviewedHandoff;
+  assert.ok(currentHandoffReview);
+  assert.notEqual(currentHandoffReview,earlierHandoffReview);
+  for (const page of [guest,other,kitchen,publicPage]) {
+    assert.equal(Object.hasOwn((await post(page,'view')).body,'reviewedHandoff'),false);
+    assert.equal((await post(page,'receive',currentHandoffReview)).code,403);
+  }
+  assert.equal((await post(ownerPage,'receive',earlierHandoffReview)).body.feedback,
+    'Review this handoff before acknowledging receipt.');
+  await click(ownerPage,'Confirm I received the dish');
+  await hostMenu.getByText('Earlier receipt: 8 portions of Kelewele. It does not cover the revised dish.',{exact:true}).waitFor();
+  await row(group('Needs you'),'Kelewele').getByText('Open dish',{exact:true}).waitFor();
+  await sharedShows(/9 portions · Open to bring/);
+  assert.equal((await post(ownerPage,'receive',currentHandoffReview)).body.feedback,'Can’t do that at this stage.');
 });
