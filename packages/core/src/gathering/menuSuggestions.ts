@@ -19,6 +19,11 @@ type Command = Readonly<
 const validTerms = (terms: Terms) => !!terms && Number.isInteger(terms.portions) && terms.portions >= 1 && terms.portions <= 40
   && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(terms.bringBy);
 const termsMatch = (a: Terms | null, b: Terms) => a?.portions === b.portions && a.bringBy === b.bringBy;
+
+// The review button and reducer use the same consent rule.
+export function needsGuestConfirmation(row: Pick<Suggestion, 'offerToBring' | 'proposedTerms'>, terms: Terms) {
+  return row.offerToBring && !termsMatch(row.proposedTerms,terms);
+}
 const nameKey = (name: string) => name.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
 const opaqueKey = (key: string) => typeof key === 'string' && /^[A-Za-z0-9_-]{1,48}$/.test(key);
 const validText = (value: string) => !/[\u0000-\u001f\u007f]/u.test(value);
@@ -84,7 +89,7 @@ export function changeMenuSuggestion(state: MenuSuggestionState, actor: Actor, c
     if (!validTerms(command.terms)) return reject('invalid');
     review = {terms:{...command.terms},destination:{...command.destination}};
     if (!destinationAvailable(table,row,review.destination)) return reject('dish-unavailable');
-    if (row.offerToBring && !termsMatch(row.proposedTerms,review.terms))
+    if (needsGuestConfirmation(row,review.terms))
       return update(table,{status:'awaiting-guest',review});
   } else {
     if (row.status !== 'awaiting-guest' || !row.review) return reject('changed');

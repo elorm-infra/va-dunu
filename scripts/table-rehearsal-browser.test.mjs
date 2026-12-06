@@ -240,7 +240,10 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       await destination.selectOption({label:width === 320 ? 'Replace Kelewele' : 'Add another dish'});
       await suggestion(title).getByLabel('Requested portions').fill('8');
       await suggestion(title).getByLabel('Requested arrival').fill('17:45');
-      await button('Accept suggestion',suggestion(title)).press('Enter');
+      const ask = button('Ask Ama to confirm',suggestion(title));
+      const description = async locator => locator.evaluate(el => document.getElementById(el.getAttribute('aria-describedby'))?.textContent);
+      assert.match(await description(ask), /Nothing changes on the menu until they confirm/);
+      await ask.press('Enter');
       await suggestion(title).getByText(/Waiting for Ama to confirm 8 portions by 5:45 PM/).waitFor();
       assert.equal(await dish(title).count(),0);
       await button('Share card').click();
@@ -254,7 +257,9 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       }
       await button('Guest Ama').click();
       await suggestion(title).getByText('8 portions by 5:45 PM',{exact:true}).waitFor();
-      await button('Confirm I’ll bring it',suggestion(title)).press('Enter');
+      const confirm = button('Confirm I’ll bring it',suggestion(title));
+      assert.match(await description(confirm), /8 portions by 5:45 PM/);
+      await confirm.press('Enter');
       if (width === 320) {
         await surface.getByRole('status').filter({hasText:'no longer available as shown'}).waitFor();
         assert.equal(await dish(title).count(),0);
@@ -267,6 +272,29 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
         await button('Share card').click();
         await surface.getByText(title,{exact:true}).waitFor();
         assert.equal(await surface.getByText(note,{exact:false}).count(),0);
+        for (const [extra,offers] of [['Coconut cake',false],['Sobolo',true]]) {
+          await button('Guest Kojo').click();
+          await surface.getByText('Suggest a dish',{exact:true}).press('Enter');
+          await surface.getByLabel('Dish name',{exact:true}).fill(extra);
+          if (offers) {
+            await surface.getByLabel('I can bring it',{exact:true}).check();
+            await surface.getByLabel('Propose portions and arrival time',{exact:true}).check();
+            await surface.getByLabel('Portions you can bring',{exact:true}).fill('8');
+          }
+          await button('Send suggestion').press('Enter');
+          await button('Host').click();
+          const review = suggestion(extra);
+          await review.getByText('Review suggestion',{exact:true}).press('Enter');
+          await review.getByLabel('Where it goes').selectOption({label:'Add another dish'});
+          if (!offers) await review.getByLabel('Requested portions').fill('8');
+          const add = button('Add to the menu',review);
+          assert.match(await description(add), offers ? /mark it covered by Kojo/ : /leave it open for someone to bring/);
+          await add.press('Enter');
+          await dish(extra).getByText(offers ? 'Covered' : 'Open to bring',{exact:true}).waitFor();
+          await button('Guest Kojo').click();
+          await suggestion(extra).getByText('Accepted by the host.',{exact:true}).waitFor();
+          assert.equal(await button('Confirm I’ll bring it').count(),0);
+        }
       }
       assert(await surface.getByText('Party Jollof',{exact:true}).first().isVisible());
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

@@ -1,5 +1,5 @@
-import { useRef, useState, type FormEvent } from 'react';
-import { guestMenuSuggestions, type MenuSuggestionState, type changeMenuSuggestion } from '../../../packages/core/src/gathering/menuSuggestions';
+import { useId, useRef, useState, type FormEvent } from 'react';
+import { guestMenuSuggestions, needsGuestConfirmation, type MenuSuggestionState, type changeMenuSuggestion } from '../../../packages/core/src/gathering/menuSuggestions';
 import { formatShiftedServeTime } from '../../utils/dinnerRunOfShow';
 
 type Command = Parameters<typeof changeMenuSuggestion>[2];
@@ -11,6 +11,54 @@ type Props = {
 };
 
 const readableTime = (time: string) => formatShiftedServeTime(time, 0);
+
+type SuggestionRow = MenuSuggestionState['suggestions'][number];
+type Slot = MenuSuggestionState['table']['slots'][number];
+
+function HostReview({ row, slots, canAdd, serveTime, act }: {
+  row: SuggestionRow; slots: readonly Slot[]; canAdd: boolean; serveTime: string; act: (command: Command) => void;
+}) {
+  const outcomeId = useId();
+  const [choice,setChoice] = useState('');
+  const [portions,setPortions] = useState(() => String(row.review?.terms.portions ?? row.proposedTerms?.portions ?? ''));
+  const [bringBy,setBringBy] = useState(row.review?.terms.bringBy ?? row.proposedTerms?.bringBy ?? serveTime);
+  const target = slots.find(slot => choice === `${slot.id}:${slot.revision}`);
+  const destination = target ? {kind:'replace',slotId:target.id,revision:target.revision} as const
+    : choice === 'add' && canAdd ? {kind:'add'} as const : null;
+  const terms = {portions:Number(portions),bringBy};
+  const needsReply = needsGuestConfirmation(row,terms);
+  const ready = destination !== null && Number.isInteger(terms.portions) && terms.portions >= 1 && terms.portions <= 40 && bringBy !== '';
+  const action = !ready ? 'Continue' : needsReply ? `Ask ${row.member} to confirm`
+    : target ? `Replace ${target.dish}` : 'Add to the menu';
+  const dishChange = target ? `replace ${target.dish} with ${row.dish}` : `add ${row.dish}`;
+  const outcome = !ready ? 'Choose where the dish goes and enter the portions and arrival time.'
+    : needsReply ? `Only ${row.member} sees the request. Nothing changes on the menu until they confirm.`
+    : row.offerToBring ? `This will ${dishChange} and mark it covered by ${row.member}.`
+    : `This will ${dishChange} and leave it open for someone to bring.`;
+
+  return <details>
+    <summary>{row.status === 'awaiting-guest' ? 'Review again' : 'Review suggestion'}</summary>
+    <form onSubmit={event => {
+      event.preventDefault();
+      if (ready && destination) act({kind:'review',id:row.id,revision:row.revision,destination,terms});
+    }}>
+      <label>Where it goes<select name="destination" required value={choice} onChange={event => setChoice(event.currentTarget.value)}>
+        <option value="" disabled>Choose one</option>
+        {canAdd && <option value="add">Add another dish</option>}
+        {slots.map(slot => <option key={slot.id} value={`${slot.id}:${slot.revision}`}>Replace {slot.dish}</option>)}
+      </select></label>
+      <div className="table-lab-suggest-terms">
+        <label>Requested portions<input name="portions" type="number" min={1} max={40} required
+          value={portions} onChange={event => setPortions(event.currentTarget.value)} /></label>
+        <label>Requested arrival<input name="bringBy" type="time" required
+          value={bringBy} onChange={event => setBringBy(event.currentTarget.value)} /></label>
+      </div>
+      <p id={outcomeId}>{outcome}</p>
+      <button type="submit" aria-describedby={outcomeId}>{action}</button>
+    </form>
+  </details>;
+}
+
 
 export default function MenuSuggestionRehearsal({ state, guest, serveTime, submit }: Props) {
   const [offer, setOffer] = useState(false);
@@ -68,8 +116,8 @@ export default function MenuSuggestionRehearsal({ state, guest, serveTime, submi
           <h4>{row.dish}</h4>
           {row.status === 'submitted' && <p>Waiting for the host. Not on the menu yet.</p>}
           {row.status === 'awaiting-guest' && row.reviewedTerms && <>
-            <p>The host asks for <strong>{row.reviewedTerms.portions} portions by {readableTime(row.reviewedTerms.bringBy)}</strong>. It isn’t on the menu yet.</p>
-            <button type="button" onClick={() => act({kind:'confirm',id:row.id,revision:row.revision})}>Confirm I’ll bring it</button>
+            <p id={`suggestion-terms-${row.id}`}>The host asks for <strong>{row.reviewedTerms.portions} portions by {readableTime(row.reviewedTerms.bringBy)}</strong>. It isn’t on the menu yet.</p>
+            <button type="button" aria-describedby={`suggestion-terms-${row.id}`} onClick={() => act({kind:'confirm',id:row.id,revision:row.revision})}>Confirm I’ll bring it</button>
           </>}
           {row.status === 'added' && <p>Accepted by the host.</p>}
           {row.status === 'declined' && <p>Not accepted by the host.</p>}
@@ -87,35 +135,8 @@ export default function MenuSuggestionRehearsal({ state, guest, serveTime, submi
         {row.status === 'awaiting-guest' && row.review && <p>
           Waiting for {row.member} to confirm {row.review.terms.portions} portions by {readableTime(row.review.terms.bringBy)}. Not on the menu yet.
         </p>}
-        <details key={row.revision}>
-          <summary>{row.status === 'awaiting-guest' ? 'Review again' : 'Review suggestion'}</summary>
-          <p>{row.offerToBring
-            ? 'The guest must confirm any new portions or arrival time before this goes on the menu.'
-            : 'If added, this dish stays open for someone to bring.'}</p>
-          <form onSubmit={event => {
-            event.preventDefault();
-            const fields = new FormData(event.currentTarget);
-            const choice = fields.get('destination');
-            const target = openSlots.find(slot => choice === `${slot.id}:${slot.revision}`);
-            if (choice !== 'add' && !target) return;
-            act({kind:'review',id:row.id,revision:row.revision,destination:target
-              ? {kind:'replace',slotId:target.id,revision:target.revision}
-              : {kind:'add'},terms:{portions:Number(fields.get('portions')),bringBy:String(fields.get('bringBy'))}});
-          }}>
-            <label>Where it goes<select name="destination" required defaultValue="">
-              <option value="" disabled>Choose one</option>
-              {state.table.slots.length < 12 && <option value="add">Add another dish</option>}
-              {openSlots.map(slot => <option key={slot.id} value={`${slot.id}:${slot.revision}`}>Replace {slot.dish}</option>)}
-            </select></label>
-            <div className="table-lab-suggest-terms">
-              <label>Requested portions<input name="portions" type="number" min={1} max={40} required
-                defaultValue={row.review?.terms.portions ?? row.proposedTerms?.portions} /></label>
-              <label>Requested arrival<input name="bringBy" type="time" required
-                defaultValue={row.review?.terms.bringBy ?? row.proposedTerms?.bringBy ?? serveTime} /></label>
-            </div>
-            <button type="submit">Accept suggestion</button>
-          </form>
-        </details>
+        <HostReview key={row.revision} row={row} slots={openSlots} canAdd={state.table.slots.length < 12}
+          serveTime={serveTime} act={act} />
         <button type="button" onClick={() => act({kind:'decline',id:row.id,revision:row.revision})}>Decline suggestion</button>
       </li>)}
     </ul>}

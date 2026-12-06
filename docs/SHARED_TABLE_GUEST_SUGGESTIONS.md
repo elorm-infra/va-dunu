@@ -41,3 +41,8 @@ The existing draft-recovery record does not restore suggestions, notes,
 guest identities or claims. The forwarded rehearsal can still claim open
 dishes, not submit suggestions yet. This is intentionally not a durable
 service or an authorization test.
+
+The host review labels the exact next action: ask the guest to confirm,
+add, or replace. An idea-only addition is open; an unchanged offer is
+covered. The explanation is attached to the action for assistive
+technology, and the guest confirmation includes the exact terms.
