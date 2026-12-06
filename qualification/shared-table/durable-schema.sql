@@ -42,6 +42,8 @@ CREATE TABLE shared_table_fixture.prepared_intents (
   slot_id text NOT NULL,
   member_key text NOT NULL,
   dish_revision integer NOT NULL,
+  portions integer NOT NULL CHECK (portions > 0),
+  bring_by text NOT NULL,
   retired_at timestamptz
 );
 CREATE UNIQUE INDEX one_active_prepared_intent_per_dish

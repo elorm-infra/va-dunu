@@ -42,6 +42,8 @@
 <script type="module">
   const buttons = {
     request:'Ask a cook to make it',
+    reconfirm:'Keep my request',
+    release:'Release my dish',
     quote:'Offer to cook',
     accept:'Accept this rehearsal quote',
     prepare:'Start preparing',
@@ -92,6 +94,10 @@
     document.querySelector('#view').textContent = answer.view;
     const status = document.querySelector('#status');
     status.textContent = answer.status;
+    if (answer.currentDish) {
+      document.querySelector('#subtitle').textContent =
+        `${answer.currentDish.portions} portions · Bring by ${answer.currentDish.bringBy}`;
+    }
     showHostMenu(answer.hostMenu, answer.previousReceipt);
     document.querySelector('#actions').replaceChildren(...answer.actions.map(action => {
       const button = document.createElement('button');
@@ -99,7 +105,7 @@
       button.addEventListener('click', async () => {
         button.disabled = true;
         try {
-          const reply = await send(action);
+          const reply = await send(action, action === 'accept' ? answer.reviewedQuote : answer.revision);
           await refresh(true);
           document.querySelector('#feedback').textContent = reply.feedback ?? '';
         } catch {

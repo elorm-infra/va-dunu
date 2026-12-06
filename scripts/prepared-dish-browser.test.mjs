@@ -14,7 +14,11 @@ const html = await readFile(new URL('../qualification/shared-table/prepared-dish
 const id = 'fixture-supper', slotId = 'fixture-kelewele';
 const business = 'fixture-kitchen', host = { role:'host', subject:'fixture-host' }, cook = { role:'cook', subject:'fixture-cook' };
 const hostActor = { role:'host', id:host.subject }, cookActor = { role:'cook', id:business };
-const now = 1000, requestId = 'fixture-dropoff';
+const now = 1000;
+const clock = time => {
+  const [h,m] = time.split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2,'0')} ${h < 12 ? 'AM' : 'PM'}`;
+};
 const opaque = () => randomBytes(32).toString('base64url');
 const view = (view, status, ...actions) => ({ view, status, actions });
 const menuOnly = view('Shared menu', 'Open the separate guest pass to contribute.');
@@ -56,10 +60,7 @@ test('three independent browser sessions see different actions and one truthful 
   assert.equal((await identity.guestAction(id,stewSession,'stew-claim',
     { kind:'claim', slotId:'fixture-stew', revision:1, method:'cook' })).ok,true);
   const { guestPass: otherPass } = await identity.issuePass(id, hostProof, 'fixture-other-guest');
-  let request = createHostingRequest({ id:requestId, hostId:host.subject, cookId:business, city:'Fixture City',
-    guests:12, eventDate:'2027-01-10', service:'dropoff' }, hostActor);
-  request = transitionHostingRequest(request, hostActor, { type:'submit' }, 0, now);
-  let offer, service, held = false, origin;
+  let request, offer, service, previousReceipt, reviewedQuote, held = false, origin;
   const status = scope => {
     if (!service || service.offer.binding.preparedRequestId !== scope.preparedRequestId)
       return offer?.binding.preparedRequestId === scope.preparedRequestId ? 'quoted' : 'requested';
@@ -75,27 +76,29 @@ test('three independent browser sessions see different actions and one truthful 
       default: return view('Your contribution', 'Cook requested. Your dish isn’t covered yet.');
     }
   }
-  function assignedView(role, current) {
+  function assignedView(role, current, dish) {
+    const { portions, bringBy } = dish;
+    const deadline = clock(bringBy);
     if (role === 'host') {
       switch (current) {
-        case 'quoted': return view('Host view', 'Quote ready for 6 portions, due at 6:10 PM.', 'accept');
+        case 'quoted': return { ...view('Host view', `Quote ready for ${portions} portions, due at ${deadline}.`, 'accept'), reviewedQuote };
         case 'schedule_confirmed': return view('Host view', 'Cook confirmed. Not received yet.');
         case 'in_preparation': return view('Host view', held
           ? 'The cook has the dish. Arrange for the named receiver to be present.' : 'The cook is preparing the dish. Not received yet.');
         case 'handed_off': return view('Host view', 'Check the package before marking it received.', 'receive');
-        case 'received': return view('Host view', 'Received: 6 portions of kelewele.');
+        case 'received': return view('Host view', `Received: ${portions} portions of kelewele.`);
         default: return view('Host view', 'Cook requested. No quote yet.');
       }
     }
     switch (current) {
       case 'quoted': return view('Cook view', 'Wait for the host to accept before cooking.');
-      case 'schedule_confirmed': return view('Cook view', 'Host confirmed 6 portions, due at 6:10 PM.', 'prepare');
+      case 'schedule_confirmed': return view('Cook view', `Host confirmed ${portions} portions, due at ${deadline}.`, 'prepare');
       case 'in_preparation': return view('Cook view', held
         ? 'Hold the dish. The named receiver wasn’t there.' : 'You have the dish. Check the label and receiver.',
       'handoff', 'no-label', 'no-receiver');
       case 'handed_off': return view('Cook view', 'Handed to the host. Await acknowledgment.');
       case 'received': return view('Cook view', 'The host acknowledged receipt.');
-      default: return view('Cook view', 'The guest requested 6 portions of kelewele.', 'quote');
+      default: return view('Cook view', `The guest requested ${portions} portions of kelewele.`, 'quote');
     }
   }
   const workerOps = new Set(['quote','prepare','handoff','no-label','no-receiver']);
@@ -127,44 +130,73 @@ test('three independent browser sessions see different actions and one truthful 
           const answer = await identity.withHostPreparedMenu(id, hostProof, (table,scopes) => {
             const prepared = new Map([...scopes].map(([key,scope]) =>
               [key, {stage:status(scope), receiverMissing:held && key === slotId}]));
-            const detail = scopes.has(slotId) ? assignedView('host',status(scopes.get(slotId)))
+            const slot = table.slots.find(row => row.id === slotId);
+            const detail = scopes.has(slotId) ? assignedView('host',status(scopes.get(slotId)),slot)
               : view('Host view','No current prepared dish.');
             const earlier = service && scopes.get(slotId)?.preparedRequestId !== service.offer.binding.preparedRequestId
               ? preparedDishView(service) : null;
-            const previousReceipt = earlier?.status === 'received'
-              ? { dish:earlier.dish, portions:earlier.portions } : null;
-            return { ...detail, previousReceipt, hostMenu:projectHostMenu(table,prepared) };
+            const receipt = earlier?.status === 'received' ? { dish:earlier.dish, portions:earlier.portions } : previousReceipt;
+            return { ...detail, previousReceipt:receipt, hostMenu:projectHostMenu(table,prepared) };
           });
           return send(200,answer.ok ? answer.decision : menuOnly);
         }
         if (role === 'cook') {
-          const answer = await identity.withPreparedRequest(id, hostProof, slotId, (_,scope) => assignedView(role,status(scope)));
+          const answer = await identity.withPreparedRequest(id, hostProof, slotId, (table,scope) => assignedView(role,status(scope),table.slots.find(row => row.id === slotId)));
           return send(200, answer.ok ? answer.decision : view('Cook view','No prepared dish yet.'));
         }
-        const personal = await identity.withGuestPreparedRequest(id, session, slotId, (_, scope) => guestView(status(scope)));
+        const personal = await identity.withGuestPreparedRequest(id, session, slotId, (table, scope) => {
+          const { portions, bringBy } = table.slots.find(row => row.id === slotId);
+          return { ...guestView(status(scope)), currentDish:{portions,bringBy:clock(bringBy)} };
+        });
         if (personal.ok) return send(200,personal.decision);
+        const change = await identity.guestPreparedChange(id, session, slotId);
+        if (change.ok) {
+          const {before,after,revision} = change;
+          return send(200,{ ...view('Your contribution',
+            `The host changed this dish: ${before.portions} portions by ${clock(before.bringBy)} → ${after.portions} portions by ${clock(after.bringBy)}. No cook confirmed for the new plan.`,
+          'reconfirm','release'), revision, currentDish:{portions:after.portions,bringBy:clock(after.bringBy)} });
+        }
         const shared = await identity.guestMenu(id, session);
-        return send(200, !shared.ok ? menuOnly : shared.menu.slots[0].coverage === 'open'
-          ? view('Your contribution','This dish is open.', 'request') : unassigned);
+        const slot = shared.ok && shared.menu.slots.find(row => row.id === slotId);
+        return send(200, !slot ? menuOnly : slot.coverage === 'open'
+          ? { ...view('Your contribution','This dish is open.', 'request'), revision:slot.revision,
+            currentDish:{portions:slot.portions,bringBy:clock(slot.bringBy)} } : unassigned);
       }
-      if (op === 'request' && !role) {
-        const answer = await identity.guestAction(id, session, opaque(), { kind:'claim', slotId, revision:1, method:'request-prepared' });
-        return send(answer.ok ? 200 : 403, { feedback:answer.ok ? 'Request recorded.' : 'You can’t claim this dish.' });
+      if (['request','reconfirm','release'].includes(op) && !role) {
+        if (!Number.isSafeInteger(value) || value < 1) return send(403,{ feedback:'Review the current dish first.' });
+        const command = op === 'request' ? { kind:'claim', slotId, revision:value, method:'request-prepared' }
+          : op === 'reconfirm' ? { kind:op, slotId, revision:value } : { kind:op, slotId, reviewedRevision:value };
+        const answer = await identity.guestAction(id, session, opaque(), command);
+        return send(answer.ok ? 200 : 403, {
+          feedback:answer.ok ? (op === 'release' ? 'Released. The host can find another contribution.' : 'Request recorded.')
+            : 'That action is no longer available. Check the current dish.',
+        });
       }
       if ((workerOps.has(op) && role !== 'cook') || (['accept','receive'].includes(op) && role !== 'host') ||
           (!workerOps.has(op) && !['accept','receive'].includes(op))) return send(403,{ feedback:'Not your action.' });
       const result = await identity.withPreparedRequest(id, hostProof, slotId, (table,scope) => {
         if (op === 'quote' && status(scope) === 'requested') {
           const binding = bindPreparedRequest(table,scope);
-          request = transitionHostingRequest(request, cookActor, { type:'quote', quote:{
-            subtotalCents:3500, feesCents:0, taxCents:0, currency:'USD', inclusions:'Synthetic Kelewele, 6 portions',
+          const requestId = scope.preparedRequestId + '-quote';
+          const draft = createHostingRequest({ id:requestId, hostId:host.subject, cookId:business, city:'Fixture City',
+            guests:12, eventDate:'2027-01-10', service:'dropoff' },hostActor);
+          const submitted = transitionHostingRequest(draft,hostActor,{ type:'submit' },0,now);
+          request = transitionHostingRequest(submitted, cookActor, { type:'quote', quote:{
+            subtotalCents:3500, feesCents:0, taxCents:0, currency:'USD',
+            inclusions:`Synthetic ${binding.dish}, ${binding.portions} portions, bring by ${binding.bringBy}`,
             cancellationTerms:'Rehearsal only', expiresAt:now+100,
           } }, 1, now);
           offer = { requestId, quoteRevision:1, binding };
+          reviewedQuote = opaque();
         } else if (op === 'accept' && status(scope) === 'quoted') {
+          if (value !== reviewedQuote) return 'Review the new quote before accepting.';
           const accepted = transitionHostingRequest(request, hostActor, { type:'accept', quoteRevision:1 }, 2, now);
+          const earlier = service && preparedDishView(service);
+          if (earlier?.status === 'received') previousReceipt = { dish:earlier.dish, portions:earlier.portions };
           service = confirmPreparedDish(offer,table,scope,accepted,host,'fixture-confirm',now);
           request = accepted;
+          reviewedQuote = undefined;
+          held = false;
         } else if (op === 'prepare' && status(scope) === 'schedule_confirmed') {
           service = progressPreparedDish(service,table,scope,cook,business,{ type:'prepare', evidence:'fixture-prep' },0,now+1);
         } else if (['handoff','no-label','no-receiver'].includes(op) && status(scope) === 'in_preparation') {
@@ -218,10 +250,10 @@ test('three independent browser sessions see different actions and one truthful 
   const click = (page, name) => page.getByRole('button',{name,exact:true}).click();
   const sees = (page, text) => page.getByText(text,{exact:true}).waitFor();
   const refresh = page => click(page,'Refresh status');
-  const post = (page, op) => page.evaluate(async op => {
-    const answer = await fetch('/dish-rehearsal',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op})});
+  const post = (page, op, value) => page.evaluate(async ({op,value}) => {
+    const answer = await fetch('/dish-rehearsal',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op,value})});
     return { code:answer.status, body:await answer.json() };
-  },op);
+  },{op,value});
   const hostMenu = ownerPage.getByRole('region',{name:'Your menu at a glance'});
   const group = label => hostMenu.getByRole('region',{name:label,exact:true});
   const row = (region,dish) => region.getByRole('listitem',{name:dish,exact:true});
@@ -231,7 +263,7 @@ test('three independent browser sessions see different actions and one truthful 
   assert.deepEqual(await labels(group('Needs you')), ['Coconut cake','Kelewele']);
   await row(group('Covered'),'Party Jollof').getByText('You’re cooking',{exact:true}).waitFor();
   await row(group('Covered'),'Red Red').getByText('Guest is cooking',{exact:true}).waitFor();
-  assert.equal((await post(publicPage,'request')).code,403);
+  assert.equal((await post(publicPage,'request',1)).code,403);
   await click(guest,'Ask a cook to make it');
   await sees(guest,'Cook requested. Your dish isn’t covered yet.');
   await refresh(ownerPage);
@@ -245,6 +277,8 @@ test('three independent browser sessions see different actions and one truthful 
   await refresh(guest); await sees(guest,'A cook offered. Waiting for the host to confirm.');
   await refresh(ownerPage);
   await row(group('Needs you'),'Kelewele').getByText('Quote ready',{exact:true}).waitFor();
+  const originalReview = (await post(ownerPage,'view')).body.reviewedQuote;
+  assert.ok(originalReview);
   await click(ownerPage,'Accept this rehearsal quote');
   await refresh(guest); await sees(guest,'Covered. The host confirmed the cook.');
   await row(group('Covered'),'Kelewele').getByText('Cook confirmed',{exact:true}).waitFor();
@@ -261,7 +295,7 @@ test('three independent browser sessions see different actions and one truthful 
   await refresh(guest); await sees(guest,'Handed to the host. Waiting for acknowledgment.');
   await refresh(ownerPage);
   await row(group('Needs you'),'Kelewele').getByText('Acknowledge receipt',{exact:true}).waitFor();
-  await click(ownerPage,'Confirm I received the dish'); await sees(ownerPage,'Received: 6 portions of kelewele.');
+  await click(ownerPage,'Confirm I received the dish'); await sees(ownerPage,"Received: 6 portions of kelewele.");
   await refresh(guest); await sees(guest,'Received at the table.');
   await refresh(kitchen); await sees(kitchen,'The host acknowledged receipt.');
   await row(group('Covered'),'Kelewele').getByText('Received',{exact:true}).waitFor();
@@ -277,11 +311,45 @@ test('three independent browser sessions see different actions and one truthful 
 
   // Simulate a revised menu in the fixture without a customer edit endpoint.
   const [latest] = await sql`SELECT menu FROM shared_table_fixture.tables WHERE id=${id}`;
-  const updated = editDish(latest.menu,slotId,{ ...latest.menu.slots[0],portions:8 });
+  const updated = editDish(latest.menu,slotId,{ ...latest.menu.slots[0],portions:8,bringBy:'18:25' });
   await sql`UPDATE shared_table_fixture.tables SET menu=${sql.json(updated)} WHERE id=${id}`;
   await refresh(ownerPage);
   await row(group('Needs you'),'Kelewele').getByText('Reconfirm changed dish',{exact:true}).waitFor();
   await row(group('Needs you'),'Kelewele').getByText('Kelewele · 8 portions',{exact:true}).waitFor();
   assert.equal(await row(group('Covered'),'Kelewele').count(),0);
-  await hostMenu.getByText('Earlier receipt: 6 portions of Kelewele. It does not cover the revised dish.',{exact:true}).waitFor();
+  const receiptCopy = 'Earlier receipt: 6 portions of Kelewele. It does not cover the revised dish.';
+  await hostMenu.getByText(receiptCopy,{exact:true}).waitFor();
+  await refresh(guest);
+  await sees(guest,'The host changed this dish: 6 portions by 6:10 PM → 8 portions by 6:25 PM. No cook confirmed for the new plan.');
+  assert.equal((await post(other,'reconfirm',2)).code,403);
+  assert.equal((await post(guest,'reconfirm',1)).code,403);
+  await click(guest,'Keep my request');
+  await sees(guest,'Cook requested. Your dish isn’t covered yet.');
+  assert.equal((await post(guest,'release',2)).code,403); // stale release from the old change screen
+  await refresh(kitchen);
+  await sees(kitchen,'The guest requested 8 portions of kelewele.');
+  await click(kitchen,'Offer to cook');
+  await refresh(ownerPage);
+  await sees(ownerPage,'Quote ready for 8 portions, due at 6:25 PM.');
+  const updatedReview = (await post(ownerPage,'view')).body.reviewedQuote;
+  assert.notEqual(updatedReview,originalReview);
+  assert.equal((await post(ownerPage,'accept',originalReview)).body.feedback,'Review the new quote before accepting.');
+  await refresh(kitchen);
+  await sees(kitchen,'Wait for the host to accept before cooking.');
+  assert.equal(Object.hasOwn((await post(guest,'view')).body,'reviewedQuote'),false);
+  await click(ownerPage,'Accept this rehearsal quote');
+  await refresh(guest);
+  await sees(guest,'Covered. The host confirmed the cook.');
+  await row(group('Covered'),'Kelewele').getByText('Cook confirmed',{exact:true}).waitFor();
+  await hostMenu.getByText(receiptCopy,{exact:true}).waitFor();
+  const [afterReconfirm] = await sql`SELECT menu FROM shared_table_fixture.tables WHERE id=${id}`;
+  const revisedAgain = editDish(afterReconfirm.menu,slotId,{ ...afterReconfirm.menu.slots[0],portions:9 });
+  await sql`UPDATE shared_table_fixture.tables SET menu=${sql.json(revisedAgain)} WHERE id=${id}`;
+  await refresh(guest);
+  await sees(guest,'The host changed this dish: 8 portions by 6:25 PM → 9 portions by 6:25 PM. No cook confirmed for the new plan.');
+  await click(guest,'Release my dish');
+  await sees(guest,'Released. The host can find another contribution.');
+  await refresh(ownerPage);
+  await row(group('Needs you'),'Kelewele').getByText('Open dish',{exact:true}).waitFor();
+  await hostMenu.getByText(receiptCopy,{exact:true}).waitFor();
 });

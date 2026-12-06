@@ -129,6 +129,11 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
       const [prior] = await tx`SELECT receipt, command=${tx.json(command)} AS same
         FROM shared_table_fixture.receipts WHERE table_id=${id} AND member_key=${member} AND intent=${intent}`;
       if (prior) return prior.same ? prior.receipt : deny('intent-conflict');
+      if (command.kind === 'release' && Object.hasOwn(command, 'reviewedRevision')) {
+        const slot = guestMenu(table.menu, member).slots.find(slot => slot.id === command.slotId);
+        if (!slot?.mine || slot.coverage !== 'needs-reconfirmation' || slot.revision !== command.reviewedRevision)
+          return deny('changed');
+      }
       const result = applyGuestCommand(table.menu, member, command);
       const receipt = result.ok ? ok : deny(result.reason);
       if (result.ok) {
@@ -140,8 +145,10 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
             WHERE table_id=${id} AND slot_id=${command.slotId} AND retired_at IS NULL
               AND (member_key <> ${member} OR dish_revision IS DISTINCT FROM ${revision}::integer)`;
           if (revision !== null) {
-            await tx`INSERT INTO shared_table_fixture.prepared_intents (id,table_id,slot_id,member_key,dish_revision)
-              VALUES (${'fixture-' + randomUUID()},${id},${command.slotId},${member},${revision})
+            const slot = result.table.slots.find(row => row.id === command.slotId);
+            await tx`INSERT INTO shared_table_fixture.prepared_intents
+              (id,table_id,slot_id,member_key,dish_revision,portions,bring_by)
+              VALUES (${'fixture-' + randomUUID()},${id},${command.slotId},${member},${revision},${slot.portions},${slot.bringBy})
               ON CONFLICT (table_id,slot_id) WHERE retired_at IS NULL DO NOTHING`;
           }
         }
@@ -191,6 +198,18 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
         ? { ok: true, decision: decide(table.menu, scope) } : deny('prepared-request-unavailable');
     });
   }
+  async function guestPreparedChange(id, session, slotId) {
+    return asGuest(id, session, async (tx, table, member) => {
+      const slot = guestMenu(table.menu, member).slots.find(row => row.id === slotId);
+      if (!slot?.mine || slot.coverage !== 'needs-reconfirmation') return deny('no-prepared-change');
+      const [previous] = await tx`SELECT portions,bring_by FROM shared_table_fixture.prepared_intents
+        WHERE table_id=${id} AND slot_id=${slotId} AND member_key=${member}
+          AND retired_at IS NULL AND dish_revision < ${slot.revision}`;
+      if (!previous) return deny('no-prepared-change');
+      return { ok:true, before:{ portions:previous.portions, bringBy:previous.bring_by },
+        after:{ portions:slot.portions, bringBy:slot.bringBy }, revision:slot.revision };
+    });
+  }
   async function revokeGuest(id, proof, member) {
     if (!key(member)) return deny('invalid-pass');
     return asHost(id, proof, async tx => {
@@ -198,5 +217,5 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
       return ok;
     });
   }
-  return { publish, publishReviewedDraft, publicMenu, stopSharing, issuePass, redeem, guestMenu: readGuestMenu, guestAction, withPreparedRequest, withGuestPreparedRequest, withHostPreparedMenu, revokeGuest };
+  return { publish, publishReviewedDraft, publicMenu, stopSharing, issuePass, redeem, guestMenu: readGuestMenu, guestAction, withPreparedRequest, withGuestPreparedRequest, withHostPreparedMenu, guestPreparedChange, revokeGuest };
 }

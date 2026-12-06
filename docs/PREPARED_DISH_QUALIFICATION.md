@@ -49,7 +49,12 @@ cook, and transferred packages are not complete until acknowledged.
 The browser exercise checks a signature dish, one guest cooking, one
 open contribution and a prepared dish, then verifies that an earlier
 six-portion receipt stays visible without covering a revised eight-
-portion dish. The overview and receipt are not shown to guests.
+portion dish. The overview and receipt are not shown to guests. The original guest
+instead sees their prior and revised portions and bring-by times, and
+can keep or release the request. Keeping it does not book a cook. A new
+offer must be prepared and accepted for that version; an earlier review
+or another guest’s pass cannot accept it. If the guest releases the new
+request, the host sees an open dish without losing the prior receipt.
 
 ## Protected handoff, not activation
 
