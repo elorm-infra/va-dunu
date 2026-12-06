@@ -49,3 +49,4 @@
 .table-lab-dish-edit select { font: inherit; }
 .table-lab-swap-review { display: grid; gap: var(--space-xs); padding: var(--space-md); background: var(--surface-tinted); border-radius: var(--radius-md); }
 .table-lab-swap-review button { justify-self: start; }
+.table-lab-timing { max-inline-size: 34rem; margin-block-end: var(--space-md); }

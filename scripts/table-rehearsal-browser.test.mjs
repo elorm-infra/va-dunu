@@ -462,6 +462,55 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
     }
 
 
+    for (const [width, height] of [[320,700],[390,844]]) {
+      const page = await browser.newPage({viewport:{width,height},serviceWorkers:'block',reducedMotion:'reduce'});
+      await page.route('**/*',isolate);
+      await page.goto(lab);
+      const composer = page.getByRole('region',{name:'Set the table.'});
+      const button = name => composer.getByRole('button',{name,exact:true});
+      const item = name => composer.getByRole('listitem',{name,exact:true});
+      const preflight = composer.getByRole('complementary',{name:'Before you share'});
+      const time = value => ({name:value,exact:true});
+      const showEdit = async name => {
+        const edit = item(name).getByText('Edit ' + name,{exact:true});
+        if (!(await edit.evaluate(el => el.parentElement.open))) await edit.click();
+      };
+      await showEdit('Kelewele');
+      await item('Kelewele').getByLabel('Bring by',time('Bring by')).fill('18:05');
+      await item('Kelewele').getByRole('button',time('Save dish')).click();
+      await button('Share card').click();
+      await preflight.getByText('Bring by 6:05 PM, after serving starts.',{exact:true}).waitFor();
+      await preflight.getByRole('button',time('Review Kelewele time')).press('Enter');
+      const bringBy = item('Kelewele').getByLabel('Bring by',time('Bring by'));
+      assert(await bringBy.evaluate(el=>el === document.activeElement));
+      await bringBy.fill('17:55');
+      await item('Kelewele').getByRole('button',time('Save dish')).click();
+      await item('Party Jollof').getByText('12 portions · 6:00 PM',{exact:true}).waitFor();
+      await button('Share card').click();
+      assert.equal(await preflight.count(),0);
+      await button('Host').click();
+      await showEdit('Party Jollof');
+      await item('Party Jollof').getByLabel('Bring by',time('Bring by')).fill('00:20');
+      await item('Party Jollof').getByRole('button',time('Save dish')).click();
+      await button('Guest Ama').click();
+      await item('Kelewele').getByRole('button',time('I’ll bring this')).click();
+      await item('Kelewele').getByRole('button',time('I’ll cook it')).click();
+      assert.equal(await preflight.count(),0);
+      await button('Host').click();
+      await composer.getByText('Edit the occasion',{exact:true}).click();
+      await composer.getByLabel('Serve at',time('Serve at')).fill('00:25');
+      await button('Save occasion').click();
+      await button('Share card').click();
+      await preflight.getByText('Bring by 5:55 PM, after serving starts.',{exact:true}).waitFor();
+      await preflight.getByText('Check the timing with the person bringing this dish before changing their plan.',{exact:true}).waitFor();
+      await preflight.getByText('The estimated cooking plan starts before the serving day. Check your prep plan.',{exact:true}).waitFor();
+      assert.equal(await preflight.getByRole('button',time('Review Kelewele time')).count(),0);
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
+      await button('Guest Ama').click();
+      await item('Kelewele').getByText(/Covered/).waitFor();
+      assert.equal(await preflight.count(),0);
+      await page.close();
+    }
   } finally {
     await browser?.close();
     vite.kill();
