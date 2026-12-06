@@ -100,7 +100,7 @@ jobs:
       - name: Browser qualification — local Shared Table
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
-        run: node --test --test-concurrency=1 scripts/table-rehearsal-browser.test.mjs scripts/shared-table-identity-browser.test.mjs
+        run: node --test --test-concurrency=1 scripts/table-rehearsal-browser.test.mjs scripts/shared-table-identity-browser.test.mjs scripts/menu-suggestion-browser.test.mjs
       - name: Browser qualification — public Partners and Chef Studio
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
