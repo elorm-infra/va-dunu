@@ -49,3 +49,14 @@ CREATE TABLE shared_table_fixture.prepared_intents (
 CREATE UNIQUE INDEX one_active_prepared_intent_per_dish
   ON shared_table_fixture.prepared_intents (table_id, slot_id)
   WHERE retired_at IS NULL;
+
+-- Previous self-cooked commitment, disclosed only to the affected guest.
+CREATE TABLE shared_table_fixture.cook_amendments (
+  table_id text NOT NULL REFERENCES shared_table_fixture.tables(id),
+  slot_id text NOT NULL,
+  previous_revision integer NOT NULL,
+  revision integer NOT NULL,
+  previous_portions integer NOT NULL,
+  previous_bring_by text NOT NULL,
+  PRIMARY KEY (table_id, slot_id, revision)
+);

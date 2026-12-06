@@ -1,6 +1,6 @@
 /** Disposable Postgres qualification only; do not mount this as an app API. */
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
-import { applyGuestCommand, createSharedTable, guestMenu } from '../../packages/core/src/gathering/sharedTable.ts';
+import { applyGuestCommand, createSharedTable, editDish, guestMenu } from '../../packages/core/src/gathering/sharedTable.ts';
 
 import { parseReviewedMenu } from '../../packages/core/src/gathering/reviewedMenu.ts';
 
@@ -71,6 +71,42 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
     });
   }
 
+  function cookAmendmentSlots(menu) {
+    return menu.slots.filter(slot => !slot.hostOwned && slot.revision < 2147483647
+      && menu.contributions.some(claim => claim.slotId === slot.id && claim.method === 'cook'
+        && claim.revision === slot.revision));
+  }
+
+  async function readCookAmendments(id, proof) {
+    return asHost(id, proof, (_tx, table, active) => active
+      ? { ok:true, slots:cookAmendmentSlots(table.menu).map(({ id, dish, portions, bringBy, revision }) =>
+        ({ id, dish, portions, bringBy, revision })) }
+      : deny('menu-unavailable'));
+  }
+
+  // Amend one already-claimed self-cooked dish, without touching the link,
+  // expiry, passes, table-wide metadata, or the prepared-dish lifecycle.
+  async function amendCookCommitment(id, proof, input) {
+    const { slotId, revision, portions, bringBy } = input ?? {};
+    if (!key(slotId) || !Number.isInteger(revision) || revision < 1 || revision >= 2147483647
+        || !Number.isInteger(portions) || portions < 1 || portions > 40
+        || typeof bringBy !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(bringBy))
+      return deny('invalid-amendment');
+    return asHost(id, proof, async (tx, table, active) => {
+      if (!active) return deny('menu-unavailable');
+      const current = table.menu.slots.find(slot => slot.id === slotId);
+      if (!current || current.revision !== revision) return deny('changed');
+      const slot = cookAmendmentSlots(table.menu).find(row => row.id === slotId);
+      if (!slot) return deny('cook-amendment-unavailable');
+      if (slot.portions === portions && slot.bringBy === bringBy) return deny('nothing-changed');
+      const next = editDish(table.menu, slotId, { ...slot, portions, bringBy });
+      await tx`INSERT INTO shared_table_fixture.cook_amendments VALUES
+        (${id},${slotId},${revision},${revision + 1},${slot.portions},${slot.bringBy})`;
+      await tx`UPDATE shared_table_fixture.tables SET menu=${tx.json(next)} WHERE id=${id}`;
+      return ok;
+    });
+  }
+
   async function publicMenu(readLink) {
     const [row] = await sql`SELECT menu FROM shared_table_fixture.tables
       WHERE read_hash=${hash(readLink)} AND share_until > clock_timestamp()`;
@@ -121,9 +157,21 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
     });
   }
   async function readGuestMenu(id, session) {
-    return asGuest(id, session, (_tx, table, member) => ({ ok: true, menu: { ...guestMenu(table.menu, member), ...(table.menu.serveAt ? { serveAt: table.menu.serveAt } : {}) } }));
+    return asGuest(id, session, async (tx, table, member) => {
+      const view = guestMenu(table.menu, member);
+      const changes = await tx`SELECT slot_id,revision,previous_revision,previous_portions,previous_bring_by
+        FROM shared_table_fixture.cook_amendments WHERE table_id=${id}`;
+      const slots = view.slots.map(slot => {
+        if (!slot.mine || slot.coverage !== 'needs-reconfirmation') return slot;
+        const claim = table.menu.contributions.find(row => row.slotId === slot.id && row.method === 'cook');
+        const prior = claim && changes.find(row => row.slot_id === slot.id && row.revision === slot.revision
+          && row.previous_revision === claim.revision);
+        return prior ? { ...slot, priorCommitment: { portions:prior.previous_portions, bringBy:prior.previous_bring_by } } : slot;
+      });
+      return { ok:true, menu: { ...view, slots, ...(table.menu.serveAt ? { serveAt: table.menu.serveAt } : {}) } };
+    });
   }
-  async function guestAction(id, session, intent, command) {
+  async function guestAction(id, session, intent, command, { cookAmendment = false } = {}) {
     if (!key(intent)) return deny('invalid-intent');
     return asGuest(id, session, async (tx, table, member) => {
       const [prior] = await tx`SELECT receipt, command=${tx.json(command)} AS same
@@ -132,6 +180,15 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
       if (command.kind === 'release' && Object.hasOwn(command, 'reviewedRevision')) {
         const slot = guestMenu(table.menu, member).slots.find(slot => slot.id === command.slotId);
         if (!slot?.mine || slot.coverage !== 'needs-reconfirmation' || slot.revision !== command.reviewedRevision)
+          return deny('changed');
+      }
+      if (cookAmendment || command.kind === 'release') {
+        const current = table.menu.slots.find(row => row.id === command.slotId);
+        const mine = table.menu.contributions.find(row => row.slotId === command.slotId
+          && row.guestId === member && row.method === 'cook');
+        const changed = mine && current && mine.revision < current.revision;
+        if (cookAmendment && !changed) return deny('cook-amendment-unavailable');
+        if (changed && command.kind === 'release' && command.reviewedRevision !== current.revision)
           return deny('changed');
       }
       const result = applyGuestCommand(table.menu, member, command);
@@ -217,5 +274,5 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
       return ok;
     });
   }
-  return { publish, publishReviewedDraft, publicMenu, stopSharing, issuePass, redeem, guestMenu: readGuestMenu, guestAction, withPreparedRequest, withGuestPreparedRequest, withHostPreparedMenu, guestPreparedChange, revokeGuest };
+  return { publish, publishReviewedDraft, readCookAmendments, amendCookCommitment, publicMenu, stopSharing, issuePass, redeem, guestMenu: readGuestMenu, guestAction, withPreparedRequest, withGuestPreparedRequest, withHostPreparedMenu, guestPreparedChange, revokeGuest };
 }

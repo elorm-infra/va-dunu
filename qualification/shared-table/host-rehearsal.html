@@ -28,6 +28,24 @@ section{margin-block:1rem}
 <button type="button" id="pass">Issue a separate guest pass</button>
 <label>Guest pass <input id="guest-pass" readonly></label>
 </section>
+<section aria-labelledby="amend-title">
+<h2 id="amend-title">Change a dish on the shared menu</h2>
+<p>Only a guest's confirmed, self-cooked dish can be changed here. The shared link stays the same.</p>
+<button type="button" id="load-amend">Load shared dishes</button>
+<form id="amend" hidden>
+<label>Confirmed dish <select id="amend-slot"></select></label>
+<label>New portions <input id="amend-portions" type="number" min="1" max="40" required></label>
+<label>New bring-by time <input id="amend-time" type="time" required></label>
+<button>Review dish change</button>
+</form>
+<div id="amend-review" hidden>
+<h3>Review before updating the link</h3>
+<p id="amend-values"></p>
+<p>The guest bringing this dish will need to confirm again. Other dishes stay as agreed.</p>
+<button type="button" id="apply-amend">Update the shared menu</button>
+</div>
+<p id="amend-status" role="status"></p>
+</section>
 <script>
 const $ = id => document.getElementById(id);
 let saved;
@@ -89,6 +107,66 @@ $('pass').addEventListener('click', async () => {
     if (r.ok) $('guest-pass').value = r.guestPass;
     else $('status').textContent = 'Could not issue a pass.';
   } catch { $('status').textContent = 'Could not issue a pass.'; }
+});
+let editable = [], pending;
+const formatCommitment = (portions, time) => portions + ' portions by ' + time;
+function cancelAmend() {
+  pending = undefined;
+  $('amend-review').hidden = true;
+}
+function fillAmend() {
+  const slot = editable.find(row => row.id === $('amend-slot').value);
+  if (!slot) return;
+  $('amend-portions').value = slot.portions;
+  $('amend-time').value = slot.bringBy;
+}
+$('load-amend').addEventListener('click', async () => {
+  cancelAmend();
+  $('amend').hidden = true;
+  $('load-amend').disabled = true;
+  try {
+    const result = await post('/cook-amendments', {});
+    editable = result.ok ? result.slots : [];
+    $('amend-slot').replaceChildren(...editable.map(slot => new Option(slot.dish, slot.id)));
+    $('amend-status').textContent = !result.ok ? 'Could not load the shared menu.'
+      : editable.length ? '' : 'No confirmed self-cooked dishes to change.';
+    $('amend').hidden = !editable.length;
+    fillAmend();
+  } catch { $('amend-status').textContent = 'Could not load the shared menu.'; }
+  finally { $('load-amend').disabled = false; }
+});
+$('amend').addEventListener('input', cancelAmend);
+$('amend-slot').addEventListener('change', fillAmend);
+$('amend').addEventListener('submit', event => {
+  event.preventDefault();
+  const slot = editable.find(row => row.id === $('amend-slot').value);
+  if (!slot) return;
+  pending = { slotId:slot.id, revision:slot.revision,
+    portions:$('amend-portions').valueAsNumber, bringBy:$('amend-time').value };
+  if (slot.portions === pending.portions && slot.bringBy === pending.bringBy) {
+    cancelAmend();
+    $('amend-status').textContent = 'No dish changes to review.';
+    return;
+  }
+  $('amend-values').textContent = slot.dish + ': was ' + formatCommitment(slot.portions, slot.bringBy)
+    + '. Now ' + formatCommitment(pending.portions, pending.bringBy) + '.';
+  $('amend-review').hidden = false;
+  $('apply-amend').focus();
+});
+$('apply-amend').addEventListener('click', async () => {
+  if (!pending) return;
+  $('apply-amend').disabled = true;
+  try {
+    const result = await post('/amend-cook-commitment', pending);
+    $('amend-status').textContent = result.ok ? 'Updated. The original menu link still works.'
+      : 'Could not apply this review. Load shared dishes to check the current plan.';
+  } catch { $('amend-status').textContent = 'Update not confirmed. Load shared dishes to check the current plan.'; }
+  finally {
+    cancelAmend();
+    $('amend').hidden = true;
+    $('apply-amend').disabled = false;
+    $('load-amend').focus();
+  }
 });
 </script>
 </html>
