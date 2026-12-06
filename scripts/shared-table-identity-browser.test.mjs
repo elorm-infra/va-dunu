@@ -226,7 +226,8 @@ test('forwarded menu stays read-only; two browser guests claim independently; re
       passes = await Promise.all(['guest-a', 'guest-b'].map(id => identity.issuePass('table', host, id)));
     }
     const newGuest = async (width) => {
-      const context = await browser.newContext({ viewport: { width, height: 844 }, serviceWorkers: 'block' });
+      const context = await browser.newContext({ viewport: { width, height: width === 320 ? 700 : 844 },
+        colorScheme:width === 320 ? 'light' : 'dark', serviceWorkers: 'block' });
       await context.route('**/*', r => r.request().url().startsWith(origin + '/') ? r.continue() : r.abort());
       const page = await context.newPage();
       await page.goto(origin + '/#' + readLink);
@@ -237,6 +238,19 @@ test('forwarded menu stays read-only; two browser guests claim independently; re
         await page.getByText('Serve at 18:30', {exact:true}).waitFor();
         await page.getByText(/Auntie’s coconut cake.*9 portions.*18:10/).waitFor();
       }
+      const access = page.getByText('Vote or bring a dish', {exact:true});
+      const stew = page.getByRole('listitem', {name:'Red Red',exact:true});
+      const box = await stew.boundingBox();
+      assert(box && box.y >= 0 && box.y + box.height < (width === 320 ? 700 : 844));
+      assert(await access.isVisible());
+      assert(await page.getByText(/^[1-9] (?:dish|dishes) open to bring$/).isVisible());
+      assert.equal(await page.getByLabel('Your guest pass').isVisible(), false);
+      assert.equal(await page.getByRole('button', {name:/Thumbs|Bring Red Red/}).count(), 0);
+      assert(await page.evaluate(() => {
+        const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+        const pageColor = getComputedStyle(document.body).backgroundColor;
+        return dark ? pageColor === 'rgb(18, 41, 33)' : pageColor === 'rgb(250, 249, 245)';
+      }));
       assert.equal(await page.getByRole('button', {name:'Bring Red Red'}).count(), 0);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       return page;
@@ -244,10 +258,18 @@ test('forwarded menu stays read-only; two browser guests claim independently; re
     const pages = await Promise.all([newGuest(320), newGuest(390)]);
     const forwarded = await newGuest(390);
     const redeem = async (page, pass) => {
-      await page.getByLabel('Your guest pass').fill(pass);
-      await page.getByRole('button', { name: 'Use guest pass' }).click();
+      const access = page.getByText('Vote or bring a dish', {exact:true});
+      await access.press('Enter');
+      const field = page.getByLabel('Your guest pass');
+      await access.press('Tab');
+      assert(await field.evaluate(input => document.activeElement === input));
+      await field.fill(pass);
+      await field.press('Enter');
       await page.getByText('Guest access active', { exact: true }).waitFor();
       assert.equal(await page.evaluate(() => document.cookie.includes('vd_fixture_guest')), false);
+      await page.waitForFunction(() => document.activeElement?.id === 'menu-title');
+      assert.equal(await page.getByLabel('Your guest pass').isVisible(), false);
+      assert(await page.getByText(/Vote on a dish without claiming it/).isVisible());
     };
     await Promise.all(pages.map((page, index) => redeem(page, passes[index].guestPass)));
     if (composer) {
