@@ -159,6 +159,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
   }, [now, session, voiceOn]);
 
   const leave = () => {
+    stopSpeech();
     Speech.stop();
     if (router.canGoBack()) router.back();
     else router.replace({ pathname: '/recipe/[id]', params: { id: baseRecipe.id, guests: String(guests), mode: link.mode } });

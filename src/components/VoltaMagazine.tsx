@@ -6,9 +6,35 @@ import { GhanaVoltaInset } from './GhanaAtlasMap';
 import { FoodSteam } from './FoodSteam';
 import './VoltaMagazine.css';
 
-const volta = GHANA_REGIONS.find((region) => region.id === 'volta-ewe');
+const regionById = new Map(GHANA_REGIONS.map((region) => [region.id, region]));
+const issueWelcomeMeta: Record<string, { lang: string; buttonLabel: string; clip: string }> = {
+  'volta-ewe': {
+    lang: 'ee',
+    buttonLabel: 'Hear the Ewe welcome',
+    clip: 'audio/pronunciations/phrase-woezor-va-du-nu.mp3',
+  },
+  'coastal-ga': {
+    lang: 'gaa',
+    buttonLabel: 'Hear the Ga welcome',
+    clip: 'audio/pronunciations/phrase-ojekoo-agoo.mp3',
+  },
+  'forest-akan': {
+    lang: 'tw',
+    buttonLabel: 'Hear the Twi welcome',
+    clip: 'audio/pronunciations/phrase-akwaaba.mp3',
+  },
+  'northern-savannah': {
+    lang: 'dag',
+    buttonLabel: 'Hear the Northern welcome',
+    clip: 'audio/pronunciations/phrase-desiba-maraba.mp3',
+  },
+  'central-fante': {
+    lang: 'fat',
+    buttonLabel: 'Hear the Fante welcome',
+    clip: 'audio/pronunciations/phrase-akwaaba-bra-bedzi.mp3',
+  },
+};
 const shortIssueLabels = ['Volta', 'Accra', 'Ashanti', 'North', 'Coast'] as const;
-const welcomeClip = `${import.meta.env.BASE_URL}audio/pronunciations/phrase-woezor-va-du-nu.mp3`;
 
 const issueLayout = '(max-width: 720px)';
 function subscribeToIssueLayout(notify: () => void) {
@@ -31,6 +57,9 @@ export function VoltaMagazine() {
   const [selected, setSelected] = useState(0);
   const [hasTurnedCover, setHasTurnedCover] = useState(false);
   const issue = GHANA_TABLE_ISSUES[selected];
+  const issueRegion = regionById.get(issue.region);
+  const welcomeMeta = issueWelcomeMeta[issue.region];
+  const welcomeClip = welcomeMeta ? `${import.meta.env.BASE_URL}${welcomeMeta.clip}` : '';
   const recipeHref = `#/recipe/${issue.recipeId}`;
 
   useLayoutEffect(() => {
@@ -99,15 +128,15 @@ export function VoltaMagazine() {
             <h2 id="volta-cover-title" ref={heading}>{issue.title}</h2>
             <p className="volta-issue-dek">{issue.dek}</p>
             <a className="btn-primary volta-issue-cook" href={recipeHref}>{issue.cookLabel} <ArrowRight size={18} aria-hidden="true" /></a>
-            {issue.number === '01' && volta?.greeting && (
+            {issueRegion?.greeting && welcomeMeta && (
               <div className="volta-issue-welcome">
-                <p><span lang="ee">{volta.greeting.phrase}</span> <span>· {volta.greeting.translation}</span></p>
-                <audio ref={player} src={welcomeClip} preload="none"
+                <p><span lang={welcomeMeta.lang}>{issueRegion.greeting.phrase}</span> <span>· {issueRegion.greeting.translation}</span></p>
+                <audio key={issue.number} ref={player} src={welcomeClip} preload="none"
                   onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
                   onError={() => { setPlaying(false); setAudioError(true); }} />
                 <button type="button" onClick={() => void hearWelcome()}>
                   {playing ? <Pause size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
-                  {playing ? 'Pause welcome' : 'Hear the Ewe welcome'}
+                  {playing ? 'Pause welcome' : welcomeMeta.buttonLabel}
                 </button>
                 {audioError && <p role="status">Audio is unavailable. The welcome is written above.</p>}
               </div>

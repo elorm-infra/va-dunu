@@ -1,14 +1,20 @@
-import React, { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import * as Speech from 'expo-speech';
 import {
   COOK_TIME_ESTIMATE_NOTE,
   formatHubPrice,
   formatMinutesReadable,
   formatScaledAmount,
+  makeDishClipId,
+  normalizeForSpeech,
+  pickBestWebVoice,
   PRODUCT_BY_ID,
   recipeForTable,
+  speakPronunciation,
+  stopSpeech,
   toFreshListItem,
   type GroceryListLine,
 } from '@va-dunu/core';
@@ -45,6 +51,30 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
 
   const [guests, setGuests] = useState(link.guests);
   const [prepMode, setPrepMode] = useState<'kit' | 'scratch'>(link.mode);
+  const [speakingDish, setSpeakingDish] = useState(false);
+  const bestNativeVoiceRef = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    void Speech.getAvailableVoicesAsync()
+      .then((voices) => {
+        const rankedInput = voices.map((v) => ({
+          name: `${v.name || ''} ${v.quality === Speech.VoiceQuality.Enhanced ? 'Enhanced' : ''}`.trim(),
+          lang: v.language || 'en-US',
+          voiceURI: v.identifier,
+        }));
+        const chosen = pickBestWebVoice(rankedInput);
+        if (chosen) bestNativeVoiceRef.current = chosen.voiceURI;
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      stopSpeech();
+      Speech.stop();
+    };
+  }, []);
 
   const isKit = prepMode === 'kit' && Boolean(baseRecipe.kitMode);
   const recipe = useMemo(() => recipeForTable(baseRecipe, guests, hub.defaultUnit), [baseRecipe, guests, hub.defaultUnit]);
@@ -52,6 +82,35 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
   const activeSteps = isKit && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
   const displayMinutes = isKit && recipe.kitMode ? recipe.kitMode.expressMinutes : recipe.totalMinutes;
   const kitProduct = recipe.kitMode ? PRODUCT_BY_ID[recipe.kitMode.kitProductId] : undefined;
+
+  const handleSpeakDishName = () => {
+    if (speakingDish) {
+      stopSpeech();
+      Speech.stop();
+      setSpeakingDish(false);
+      return;
+    }
+    const phrase = recipe.localName || recipe.title;
+    setSpeakingDish(true);
+    if (Platform.OS === 'web') {
+      speakPronunciation(phrase, {
+        clipId: makeDishClipId(recipe.id),
+        pronunciationHint: recipe.pronunciation,
+        isShortPhrase: true,
+        onEnd: () => setSpeakingDish(false),
+      });
+    } else {
+      Speech.stop();
+      Speech.speak(normalizeForSpeech(phrase, recipe.pronunciation), {
+        rate: 0.92,
+        pitch: 1.0,
+        voice: bestNativeVoiceRef.current,
+        onDone: () => setSpeakingDish(false),
+        onStopped: () => setSpeakingDish(false),
+        onError: () => setSpeakingDish(false),
+      });
+    }
+  };
 
   const groceryLines = useMemo<GroceryListLine[]>(() => {
     const sourceLabel = `${recipe.title} (${guests} guests${isKit ? ', box kit' : ', scratch'})`;
@@ -127,6 +186,41 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
             {recipe.family} · {recipe.regionLabel}
             {recipe.localName ? ` · ${recipe.localName}` : ''}
           </VaText>
+          {(recipe.localName || recipe.pronunciation) && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 2 }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Hear pronunciation of ${recipe.localName || recipe.title}`}
+                accessibilityState={{ selected: speakingDish }}
+                onPress={handleSpeakDishName}
+                style={{
+                  minHeight: t.minTapHeight,
+                  paddingHorizontal: 14,
+                  borderRadius: f.radius.sm,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  backgroundColor: speakingDish ? t.bgForest : t.surfaceTinted,
+                  borderWidth: 1,
+                  borderColor: speakingDish ? t.bgForest : t.borderSubtle,
+                }}
+              >
+                <Ionicons
+                  name={speakingDish ? 'volume-high' : 'volume-medium-outline'}
+                  size={16}
+                  color={speakingDish ? t.textOnForest : t.textPrimary}
+                />
+                <VaText role="label" tone={speakingDish ? 'onForest' : 'primary'}>
+                  {speakingDish ? 'Stop' : 'Listen'}
+                </VaText>
+              </Pressable>
+              {recipe.pronunciation ? (
+                <VaText role="caption" tone="muted">
+                  {recipe.language ? `${recipe.language} · ` : ''}{recipe.pronunciation}
+                </VaText>
+              ) : null}
+            </View>
+          )}
           <VaText role="body" tone="primary" style={{ marginTop: 4 }}>
             {recipe.promise}
           </VaText>

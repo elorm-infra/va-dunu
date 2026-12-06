@@ -25,6 +25,7 @@ import { keepDinnerRecovery, readDinnerRecovery } from '../utils/dinnerRecovery'
 import { dinnerRunOfShow, formatShiftedServeTime } from '../utils/dinnerRunOfShow';
 import type { CartItem, GlobalHub, ShoppingItem } from '../types/cookbook';
 import {
+  DINNER_SERVE_READY_CUE,
   formatClockFromOffset,
   formatMinutesReadable,
   formatTimerSeconds,
@@ -214,8 +215,8 @@ export function DinnerClockView({
     if (remainingSeconds === 0 && !finished.current) {
       playTimerChime();
       if (voiceAnnouncements) {
-        speakPronunciation('The planned serving time has arrived. Check each dish before serving.', {
-          clipId: makePhraseClipId('The planned serving time has arrived. Check each dish before serving.'),
+        speakPronunciation(DINNER_SERVE_READY_CUE, {
+          clipId: makePhraseClipId(DINNER_SERVE_READY_CUE),
         });
       }
     }

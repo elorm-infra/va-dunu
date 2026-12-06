@@ -295,11 +295,16 @@ export function formatTimerSeconds(totalSeconds: number): string {
 }
 
 export {
+  DINNER_SERVE_READY_CUE,
+  NO_PRESET_TIMER_CUE,
   configureVoiceEngine,
   getNaturalWebVoices,
+  getPantryPhraseFallbackIds,
   getVoiceEngineStatus,
+  hasStudioClip,
   loadVoiceManifest,
   makeDishClipId,
+  makePantryClipId,
   makePhraseClipId,
   makeStepClipId,
   normalizeForSpeech,

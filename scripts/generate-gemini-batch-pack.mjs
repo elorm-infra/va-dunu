@@ -117,7 +117,12 @@ async function buildClipQueue(args) {
       ALL_RECIPES,
       GHANA_REGIONS,
       CULINARY_GLOSSARY,
+      PANTRY_INGREDIENTS,
+      DINNER_SERVE_READY_CUE,
+      NO_PRESET_TIMER_CUE,
+      getPantryPhraseFallbackIds,
       makeDishClipId,
+      makePantryClipId,
       makePhraseClipId,
       makeStepClipId,
     } = core;
@@ -169,6 +174,25 @@ async function buildClipQueue(args) {
         });
       }
 
+      for (const item of PANTRY_INGREDIENTS) {
+        const fallbackIds = getPantryPhraseFallbackIds(item.name, item.localNames);
+        if (fallbackIds.some((id) => seen.has(id))) continue;
+        const localLead = item.localNames
+          .split(',')[0]
+          ?.replace(/\([^)]*\)/g, '')
+          .split('/')[0]
+          ?.trim();
+        const phrase = localLead && !item.name.toLowerCase().includes(localLead.toLowerCase())
+          ? `${item.name}, ${localLead}`
+          : item.name;
+        enqueue(pronQueue, {
+          clipId: makePantryClipId(item.id),
+          folder: 'pronunciations',
+          kind: 'pronunciation',
+          text: formatPronunciationForBatch(phrase),
+        });
+      }
+
       enqueue(pronQueue, {
         clipId: makePhraseClipId('Dinner is ready to serve.'),
         folder: 'pronunciations',
@@ -176,10 +200,16 @@ async function buildClipQueue(args) {
         text: 'Dinner is ready to serve. Va ɖu nu!',
       });
       enqueue(pronQueue, {
-        clipId: makePhraseClipId('This step has no preset timer.'),
+        clipId: makePhraseClipId(DINNER_SERVE_READY_CUE),
         folder: 'pronunciations',
         kind: 'pronunciation',
-        text: 'This step has no preset timer.',
+        text: DINNER_SERVE_READY_CUE,
+      });
+      enqueue(pronQueue, {
+        clipId: makePhraseClipId(NO_PRESET_TIMER_CUE),
+        folder: 'pronunciations',
+        kind: 'pronunciation',
+        text: NO_PRESET_TIMER_CUE,
       });
     }
 
@@ -646,6 +676,10 @@ async function main() {
   const existingManifest = existsSync(manifestPath)
     ? JSON.parse(readFileSync(manifestPath, 'utf8'))
     : { version: 1, provider: 'gemini-3.8-flash-tts', clips: {} };
+
+  if (args.resume && !args.voiceId && existingManifest.voiceId) {
+    args.voiceId = existingManifest.voiceId;
+  }
 
   const manifest = {
     version: 1,
