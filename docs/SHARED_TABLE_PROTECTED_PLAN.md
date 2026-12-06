@@ -49,6 +49,25 @@ receipts must later come from trusted server and runner sources; a
 request must never be able to submit them. These tests cannot prove
 real deployment protection or hosted identity.
 
+## Local proof: verified host subject is not table authority
+
+The unmounted host verifier can compose the existing server-side account
+verifier with exact Shared Table admission. Missing, expired or unprotected
+admission prevents the auth lookup. It rechecks the same approval and run
+after the lookup; expiry, revocation or a replaced run during the lookup
+cannot produce a subject. The application cannot supply any admission facts.
+The existing auth verifier ignores asserted user metadata and the seam
+returns only a confirmed subject, never a role or table permission.
+
+A separate disposable Postgres test feeds that subject into the existing
+reviewed-menu transaction. The verified owner publishes; a different
+confirmed account cannot publish that owner's table. The auth response in
+the tests is synthetic and no provider or preview is contacted. There is
+still no real invitation or authority registry, and no guarantee of policy
+freshness after the last in-memory read. A future mount must independently
+check the current invitation, admission lease and table ownership inside
+the write boundary. Do not use this local fixture as the hosted runtime.
+
 ## First checkpoint
 
 1. Review the dedicated mount and its data provenance separately from

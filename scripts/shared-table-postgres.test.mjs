@@ -6,6 +6,8 @@ import postgres from 'postgres';
 import { createServer } from 'vite';
 import { createSharedTable } from '../packages/core/src/gathering/sharedTable.ts';
 import { createDurableIdentityFixture } from '../qualification/shared-table/durableIdentity.mjs';
+import { createProtectedHostVerifier } from '../qualification/shared-table/protectedHostVerifier.mjs';
+import { createSupabaseIdentityVerifier } from '../server/hosting/identity.ts';
 
 if (process.env.PGHOST !== '127.0.0.1' || process.env.PGDATABASE !== 'va_dunu_shared_table_fixture') {
   throw new Error('Use an empty disposable Shared Table Postgres database on loopback.');
@@ -223,4 +225,48 @@ test('Postgres owns the prepared request generation across release, retry and a 
   assert.deepEqual(new Map(rows.map(row => [row.id,row.retired])), new Map([
     [original.preparedRequestId,true], [current.preparedRequestId,false],
   ]));
+});
+
+test('a confirmed subject from an approved check can publish only its own reviewed menu', async t => {
+  const sql = connect();
+  t.after(()=>sql.end({timeout:2}));
+  const subject = '11111111-1111-4111-8111-111111111111';
+  const other = '22222222-2222-4222-8222-222222222222';
+  const start = 1_800_000_000_000, end = start + 60_000;
+  let time = start, lookups = 0;
+  const repo = {repository:'elorm-infra/va-dunu',ref:'integration/shared-table-rehearsal',commit:'a'.repeat(40)};
+  const origin = 'https://fixture-table-sample.vercel.app', deploymentId = 'dpl_fixture000001', run = '100001-1';
+  const envelope = {
+    enabled:true,
+    approval:{...repo,start,end,origin,deploymentId,run},
+    deployment:{...repo,origin,id:deploymentId,target:'preview',protected:true,state:'READY'},
+    run:{...repo,id:run,syntheticOnly:true},
+  };
+  const verifyIdentity = createSupabaseIdentityVerifier({
+    projectUrl:'https://fixture-table-sample.supabase.co',publishableKey:'sb_publishable_fixture',
+    fetchImpl:async (_url,init)=>{
+      lookups++;
+      const id = init.headers.Authorization === 'Bearer token.owner.fixture' ? subject : other;
+      return Response.json({id,aud:'authenticated',role:'authenticated',is_anonymous:false,
+        email_confirmed_at:'2026-01-01T00:00:00Z',user_metadata:{role:'host',owner:subject}});
+    },
+  });
+  const verified = createProtectedHostVerifier({readTrustedAdmission:async()=>envelope,verifyIdentity,now:()=>time});
+  const assembly = createDurableIdentityFixture(sql,verified,{publicationKey:randomBytes(32)});
+  const review = {occasion:'Reviewed guest menu',portions:8};
+  await sql`INSERT INTO shared_table_fixture.tables (id,owner_subject,menu) VALUES
+    ('protected-owner',${subject},${sql.json(draft('owner draft'))}),
+    ('protected-other',${other},${sql.json(draft('other draft'))})`;
+  for (const [id,token] of [['protected-owner','token.other.fixture'],['protected-other','token.owner.fixture']]) {
+    assert.deepEqual(await assembly.publishReviewedDraft(id,token,'hearsay',review),{ok:false,reason:'host-required'});
+  }
+  const found = await assembly.publishReviewedDraft('protected-owner','token.owner.fixture','reviewed',review);
+  assert.equal(found.ok,true);
+  assert.equal((await assembly.publicMenu(found.readLink)).menu.occasion,review.occasion);
+  time = end;
+  assert.deepEqual(await assembly.publishReviewedDraft('protected-other','token.other.fixture','expired',review),
+    {ok:false,reason:'host-required'});
+  assert.deepEqual(await sql`SELECT table_id FROM shared_table_fixture.publications
+    WHERE table_id IN ('protected-owner','protected-other')`.then(rows=>[...rows]),[{table_id:'protected-owner'}]);
+  assert.equal(lookups,3); // An expired approval must not even call the identity provider.
 });
