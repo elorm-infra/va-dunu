@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { applyGuestCommand, createSharedTable, editDish, guestMenu, plannedCooking } from '../packages/core/src/gathering/sharedTable.ts';
 import { addFamilyDish, applyTableDirection, assignOpenDishToHost, oneOvenHandoff } from '../packages/core/src/gathering/composeMenu.ts';
+import { parseReviewedMenu, reviewedMenu } from '../packages/core/src/gathering/reviewedMenu.ts';
 const fixture = () => createSharedTable('Sunday supper', [
   { id: 'rice', dish: 'Party Jollof', recipeRef: 'VD-009', portions: 12, bringBy: '18:00', hostOwned: true },
   { id: 'stew', dish: 'Red Red', recipeRef: 'VD-012', portions: 12, bringBy: '17:45', hostOwned: false },
@@ -96,4 +97,22 @@ test('authored oven cue only applies to a host-owned pair and resets after mater
   assert.notEqual(oneOvenHandoff(changed), oneOvenHandoff(hostPair));
   const held = dispatch(table, 'ama', { ...claim, slotId: 'side' });
   assert.equal(assignOpenDishToHost(held, 'side'), held);
+});
+
+
+test('reviewed menu keeps family dish and slot revisions without publishing local actors', () => {
+  let table = addFamilyDish(fixture(), 'Coconut cake', 9, '18:10');
+  table = dispatch(table, 'ama', vote);
+  table = dispatch(table, 'kojo', claim);
+  table = editDish(table, 'stew', { ...table.slots[1], portions: 8 });
+  const snapshot = reviewedMenu(table, '18:30');
+  assert.deepEqual(parseReviewedMenu(snapshot), snapshot);
+  assert.equal(snapshot.slots[1].revision, 2);
+  assert.equal(snapshot.slots[1].portions, 8);
+  assert.equal(snapshot.slots.at(-1).recipeRef, null);
+  assert.equal(snapshot.slots.at(-1).hostOwned, true);
+  assert.equal(Object.hasOwn(snapshot, 'votes'), false);
+  assert.equal(Object.hasOwn(snapshot, 'contributions'), false);
+  assert.equal(parseReviewedMenu({ ...snapshot, slots:[snapshot.slots[0], snapshot.slots[0]] }), null);
+  assert.equal(parseReviewedMenu({ ...snapshot, serveAt: '18:90' }), null);
 });

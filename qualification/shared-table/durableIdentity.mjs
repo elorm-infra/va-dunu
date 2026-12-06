@@ -2,6 +2,8 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { applyGuestCommand, createSharedTable, guestMenu } from '../../packages/core/src/gathering/sharedTable.ts';
 
+import { parseReviewedMenu } from '../../packages/core/src/gathering/reviewedMenu.ts';
+
 const deny = reason => ({ ok: false, reason });
 const ok = { ok: true };
 const token = () => randomBytes(32).toString('base64url');
@@ -35,16 +37,15 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
       return { ok: true, readLink };
     });
   }
-  // Loopback proof for the initial publish of an edited menu. The fixture
-  // edits only title and portions; it never accepts actor, votes or claims.
+  // Initial publication accepts only the bounded reviewed menu, never actors, votes or claims.
   async function publishReviewedDraft(id, proof, intent, input) {
     if (!Buffer.isBuffer(publicationKey) || publicationKey.length < 32) return deny('publishing-unavailable');
     const occasion = typeof input?.occasion === 'string' ? input.occasion.trim() : '';
     const portions = input?.portions;
-    if (!key(intent) || !occasion || occasion.length > 80 || !Number.isInteger(portions) || portions < 1 || portions > 48) {
-      return deny('invalid-draft');
-    }
-    const reviewed = { occasion, portions };
+    const fullMenu = Object.hasOwn(input ?? {}, 'slots') ? parseReviewedMenu(input) : null;
+    if (!key(intent) || (!fullMenu && (Object.hasOwn(input ?? {}, 'slots') || !occasion || occasion.length > 80
+      || !Number.isInteger(portions) || portions < 1 || portions > 48))) return deny('invalid-draft');
+    const reviewed = fullMenu ?? { occasion, portions };
     return asHost(id, proof, async (tx, table, active) => {
       const readLink = createHmac('sha256', publicationKey)
         .update(JSON.stringify(['reviewed-menu-v1', id, table.owner_subject, intent])).digest('base64url');
@@ -56,8 +57,13 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
           ? { ok: true, readLink } : deny('publication-no-longer-active');
       }
       if (active || table.menu.contributions.length || table.menu.votes.length) return deny('already-published');
-      const menu = createSharedTable(occasion, table.menu.slots.map(slot =>
-        slot.id === 'stew' ? { ...slot, portions } : slot));
+      const signature = table.menu.slots.find(slot => slot.id === 'main' && slot.recipeRef === 'VD-009');
+      if (fullMenu && signature && !fullMenu.slots.some(slot => slot.id === signature.id
+          && slot.recipeRef === signature.recipeRef && slot.hostOwned && slot.dish === signature.dish)) return deny('signature-required');
+      const menu = fullMenu
+        ? { occasion: fullMenu.occasion, serveAt: fullMenu.serveAt, slots: fullMenu.slots, contributions: [], votes: [] }
+        : createSharedTable(occasion, table.menu.slots.map(slot =>
+          slot.id === 'stew' ? { ...slot, portions } : slot));
       const [next] = await tx`UPDATE shared_table_fixture.tables SET menu=${tx.json(menu)}, share_epoch=share_epoch+1,
         read_hash=${hash(readLink)}, share_until=clock_timestamp()+interval '24 hours' WHERE id=${id} RETURNING share_epoch`;
       await tx`INSERT INTO shared_table_fixture.publications VALUES (${id},${intent},${tx.json(reviewed)},${next.share_epoch})`;
@@ -70,7 +76,7 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
       WHERE read_hash=${hash(readLink)} AND share_until > clock_timestamp()`;
     if (!row) return deny('menu-unavailable');
     const { occasion, slots } = guestMenu(row.menu, '');
-    return { ok: true, menu: { occasion, slots: slots.map(({ id, dish, portions, bringBy, coverage }) =>
+    return { ok: true, menu: { occasion, ...(row.menu.serveAt ? { serveAt: row.menu.serveAt } : {}), slots: slots.map(({ id, dish, portions, bringBy, coverage }) =>
       ({ id, dish, portions, bringBy, coverage })) } };
   }
   async function stopSharing(id, proof) {
@@ -115,7 +121,7 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
     });
   }
   async function readGuestMenu(id, session) {
-    return asGuest(id, session, (_tx, table, member) => ({ ok: true, menu: guestMenu(table.menu, member) }));
+    return asGuest(id, session, (_tx, table, member) => ({ ok: true, menu: { ...guestMenu(table.menu, member), ...(table.menu.serveAt ? { serveAt: table.menu.serveAt } : {}) } }));
   }
   async function guestAction(id, session, intent, command) {
     if (!key(intent)) return deny('invalid-intent');

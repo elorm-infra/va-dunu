@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { addFamilyDish, applyTableDirection, assignOpenDishToHost, oneOvenHandoff, tableDirections } from '../../../packages/core/src/gathering/composeMenu';
 import { buildGatheringHandoff } from '../../../packages/core/src/gathering/tableHandoff';
 import { applyGuestCommand, createSharedTable, editDish, type GuestCommand } from '../../../packages/core/src/gathering/sharedTable';
+import { reviewedMenu } from '../../../packages/core/src/gathering/reviewedMenu';
 import { formatShiftedServeTime } from '../../utils/dinnerRunOfShow';
 import { formatClockFromOffset } from '../../utils/formatters';
 import { toFreshListItem } from '../../data/freshList';
@@ -37,6 +38,11 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
   const [mode, setMode] = useState<Mode>('host');
   const [methodSlot, setMethodSlot] = useState<string | null>(null);
   const [note, setNote] = useState('');
+  const [readLink, setReadLink] = useState('');
+  const [sending, setSending] = useState(false);
+  const attempt = useRef<{ snapshot: string; intent: string } | null>(null);
+  const publisherEnabled = import.meta.env.DEV && window.location.hostname === '127.0.0.1'
+    && new URLSearchParams(window.location.search).get('table-publisher') === '1';
   const pageTitle = useRef<HTMLHeadingElement>(null);
   const guest = mode === 'Ama' || mode === 'Kojo' ? mode : null;
   const { selections, menu: slots, plan, manualTasks } = buildGatheringHandoff(
@@ -77,6 +83,29 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
     setNote(message);
   }
 
+  async function publishCard() {
+    if (!publisherEnabled || !preview || sending) return;
+    const reviewed = reviewedMenu(table, serveTime);
+    const snapshot = JSON.stringify(reviewed);
+    if (attempt.current?.snapshot !== snapshot) attempt.current = { snapshot, intent: crypto.randomUUID() };
+    const { intent } = attempt.current;
+    setSending(true);
+    try {
+      const response = await fetch('/publish-reviewed', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ intent, reviewed }),
+      });
+      const result = await response.json();
+      if (result.ok && /^[A-Za-z0-9_-]{43}$/.test(result.readLink)) {
+        setReadLink(window.location.origin + '/#' + result.readLink);
+        setNote('Reviewed menu published in this rehearsal.');
+      } else {
+        setNote(result.reason === 'host-required'
+          ? 'Simulated sign-in needed. Your draft is unchanged.' : 'Could not confirm sharing. Your draft is unchanged.');
+      }
+    } catch { setNote('Could not confirm sharing. Your draft is unchanged.'); }
+    finally { setSending(false); }
+  }
+
   return (
     <section className="container page-top-offset table-lab" aria-labelledby="table-lab-title">
       <header className="table-lab-heading">
@@ -86,7 +115,7 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
       </header>
       <nav className="table-lab-actions" aria-label="Rehearsal views">
         {([['host', 'Host'], ['Ama', 'Guest Ama'], ['Kojo', 'Guest Kojo'], ['preview', 'Share card']] as const).map(([id, label]) =>
-          <button key={id} type="button" aria-pressed={mode === id} onClick={() => openMode(id)}>{label}</button>)}
+          <button key={id} type="button" aria-pressed={mode === id} disabled={sending} onClick={() => openMode(id)}>{label}</button>)}
       </nav>
       <p className="table-lab-notice" role="status">{note}</p>
       {preview ? (
@@ -94,8 +123,13 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
           <img src={`${import.meta.env.BASE_URL}images/dish-party-jollof.jpg`} alt="Party Jollof on the table" />
           <div><p className="table-lab-kicker">The Ghana Table · A menu to share</p>
             <h2>{table.occasion}</h2>
-            <p>Serve at {serveLabel} · No link created</p>
-            <ul>{slots.map(dish => <li key={dish.id}>{dish.dish}</li>)}</ul>
+            <p>Serve at {serveLabel} · {readLink ? 'Rehearsal link created' : 'No link created'}</p>
+            <ul>{slots.map(dish => <li key={dish.id}>{dish.dish}{publisherEnabled
+              ? ` · ${dish.portions} portions · ${formatShiftedServeTime(dish.bringBy, 0)}` : ''}</li>)}</ul>
+            {publisherEnabled && <div className="table-lab-actions">
+              <button type="button" disabled={sending} onClick={publishCard}>Publish reviewed card</button>
+              {readLink && <label>Last published read-only link<input readOnly value={readLink} /></label>}
+            </div>}
           </div>
         </article>
       ) : (

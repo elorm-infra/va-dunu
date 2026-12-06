@@ -12,6 +12,7 @@ ul{padding-inline-start:1.3rem}
 li{padding-block:.65rem}
 </style>
 <h1 id="occasion">Shared menu</h1>
+<p id="serve-time" hidden></p>
 <p id="mode">Opening the menu…</p>
 <form id="pass-form" hidden><label>Your guest pass <input id="pass" type="password" required autocomplete="off"></label>
 <button type="submit">Use guest pass</button></form>
@@ -54,10 +55,14 @@ async function refresh() {
   help.hidden = !model.ok || !model.writable;
   mode.textContent = !model.ok ? 'Menu unavailable' : model.writable ? 'Guest access active' : 'Read-only menu';
   document.querySelector('#occasion').textContent = model.ok ? model.menu.occasion : 'Shared menu';
+  const time = document.querySelector('#serve-time');
+  time.hidden = !model.ok || !model.menu.serveAt;
+  time.textContent = time.hidden ? '' : 'Serve at ' + model.menu.serveAt;
   if (!model.ok) return;
   for (const slot of model.menu.slots) {
     const row = document.createElement('li');
-    row.textContent = slot.dish + ' · ' + slot.portions + ' portions · ' + states[slot.coverage];
+    row.textContent = slot.dish + ' · ' + slot.portions + ' portions · ' + states[slot.coverage]
+      + (model.menu.serveAt ? ' · Bring by ' + slot.bringBy : '');
     if (model.writable) {
       for (const [vote, label] of [['up', 'Thumbs up for '], ['down', 'Thumbs down for ']]) {
         action(row, label + slot.dish, {kind:'vote', slotId:slot.id, revision:slot.revision,

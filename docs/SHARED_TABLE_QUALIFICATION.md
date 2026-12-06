@@ -106,3 +106,14 @@ the same title and portions. The Postgres test separately verifies that
 two simultaneous attempts leave one publication receipt, replay with
 changed input is refused, and an old receipt cannot reopen a stopped link.
 The test key and identity are synthetic; nothing is public or sent.
+
+Set both `VA_DUNU_TABLE_BROWSER_BACKEND=postgres` and
+`VA_DUNU_TABLE_BROWSER_COMPOSER=1` to connect the real development-only
+composer to the same fresh loopback database. The reviewer edits the
+occasion, serving time, Red Red portions, and a manual family cake, keeps
+the signature Jollof, and publishes from the Share card after synthetic
+verification. Other browser sessions must see the exact slots and manual
+deadline; private votes and claims from the composer are never published.
+The recipient can then vote and claim the saved dish at its exact revision.
+The Vite middleware serves the app only inside this optional browser run,
+with no API proxy. Public builds still omit the entire rehearsal.

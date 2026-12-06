@@ -55,6 +55,26 @@ test('Postgres preserves one-use passes and one winner across independent connec
   await a.stopSharing('beta', 'verified-b');
   assert.equal((await b.publishReviewedDraft('beta', 'verified-b', 'share-review', reviewed)).reason, 'publication-no-longer-active');
   assert.equal((await a.publicMenu(publishes[0].readLink)).reason, 'menu-unavailable');
+  const fullReview = { occasion:'Family supper', serveAt:'18:25', slots:[
+    { ...draft('Draft').slots[0], id:'main' },
+    { ...draft('Draft').slots[1], portions:9, revision:2 },
+    { id:'cake', dish:'Coconut sponge', recipeRef:null, portions:10, bringBy:'18:10', hostOwned:true, revision:1 },
+  ] };
+  await one`INSERT INTO shared_table_fixture.tables (id,owner_subject,menu)
+    VALUES ('family','owner-b',${one.json({...draft('Draft'), slots:fullReview.slots})})`;
+  const noSignature = { ...fullReview, slots:fullReview.slots.slice(1) };
+  assert.equal((await a.publishReviewedDraft('family', 'verified-b', 'omit-signature', noSignature)).reason, 'signature-required');
+  const family = await b.publishReviewedDraft('family', 'verified-b', 'full-review', {
+    ...fullReview, votes:[{ guestId:'private-voter' }], contributions:[{guestId:'private-cook'}],
+  });
+  assert.equal(family.ok, true);
+  const familyMenu = await a.publicMenu(family.readLink);
+  assert.equal(familyMenu.menu.serveAt, '18:25');
+  assert.deepEqual(familyMenu.menu.slots.map(s=>[s.id,s.portions]), [['main',12],['stew',9],['cake',10]]);
+  const [familyRaw] = await one`SELECT menu FROM shared_table_fixture.tables WHERE id='family'`;
+  assert.deepEqual(familyRaw.menu.votes, []);
+  assert.deepEqual(familyRaw.menu.contributions, []);
+  assert.equal(familyRaw.menu.slots[1].revision, 2);
   assert.equal((await a.publish('alpha', 'verified-b')).reason, 'host-required');
   const { readLink } = await a.publish('alpha', 'verified-a');
   await b.publish('beta', 'verified-b');
