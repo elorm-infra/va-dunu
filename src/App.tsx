@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { AtlasView } from './components/AtlasView';
 import { BoxScannerModal } from './components/BoxScannerModal';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
@@ -35,6 +35,13 @@ import { launchFlyToBag, runViewTransition } from './utils/motion';
 import { COOK_PROGRESS_KEY, COOK_TIMERS_KEY, cookSessionKey, readCookProgress, type CookProgress } from './utils/cookSessions';
 import { makeWebTimer, readWebTimers, resetWebTimer, tickWebTimer, toggleWebTimer } from './utils/cookTimers';
 import { parseWebRoute, webAppRoot, type WebRoute } from './utils/routes';
+
+const TableRehearsal = import.meta.env.DEV
+  ? lazy(() => import('./components/hosting/TableRehearsal'))
+  : null;
+const localTableRehearsal = () => import.meta.env.DEV
+  && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
+  && new URLSearchParams(window.location.search).get('table-rehearsal') === '1';
 
 const webAudioBase = `${(import.meta.env.BASE_URL || './').replace(/\/$/, '')}/audio`;
 configureVoiceEngine({ audioBaseUrl: webAudioBase });
@@ -464,6 +471,14 @@ export function App() {
         onOpenCommandPalette={() => setPaletteOpen(true)}
         hideMobileDock={Boolean(cookModeState)}
       />
+
+      {TableRehearsal && localTableRehearsal() && (
+        <div hidden={section !== 'partners'}>
+          <Suspense fallback={null}>
+            <TableRehearsal units={activeHub.defaultUnit} onOpenRecipe={launchMeal} />
+          </Suspense>
+        </div>
+      )}
 
       {section === 'home' && (
         <HomeView

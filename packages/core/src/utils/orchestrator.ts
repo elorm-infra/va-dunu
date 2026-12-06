@@ -13,6 +13,10 @@ import {
 export interface DinnerDishSelection {
   recipeId: string;
   mode: 'kit' | 'scratch';
+  /** Optional meal-slot inputs. Standalone Clock retains the default guest count. */
+  slotKey?: string;
+  portions?: number;
+  finishMinutesBeforeServe?: number;
 }
 
 export interface DinnerPreset {
@@ -415,14 +419,17 @@ export function buildOrchestratedDinnerPlan(
     .map((sel, laneIndex) => {
       const base = RECIPE_BY_ID[sel.recipeId];
       if (!base) return null;
-      const recipe = recipeForTable(base, guests, unitSystem);
+      const portions = sel.portions ?? guests;
+      const recipe = recipeForTable(base, portions, unitSystem);
       const effectiveMode: 'kit' | 'scratch' = sel.mode === 'kit' && recipe.kitMode ? 'kit' : 'scratch';
       const scratchSchedule = scheduleSteps(recipe.method, recipe.totalMinutes);
       const kit = effectiveMode === 'kit' ? recipe.kitMode : undefined;
       const schedule = kit ? scheduleSteps(kit.expressSteps, kit.expressMinutes) : scratchSchedule;
-      const finishOffset = recipe.part === 'The Bar' || recipe.part === 'Foundations' ? 12 : 0;
+      const finishOffset = sel.finishMinutesBeforeServe ?? (recipe.part === 'The Bar' || recipe.part === 'Foundations' ? 12 : 0);
       return {
         recipe,
+        portions,
+        slotKey: sel.slotKey,
         mode: effectiveMode,
         schedule,
         finishOffset,
@@ -446,7 +453,7 @@ export function buildOrchestratedDinnerPlan(
       cursorBeforeServe = endBeforeServe;
 
       phases.push({
-        id: `${recipe.id}-step-${idx}`,
+        id: `${entry.slotKey ? `slot:${entry.slotKey}` : recipe.id}-step-${idx}`,
         recipeId: recipe.id,
         recipeTitle: recipe.title,
         stepIndex: idx,
@@ -512,7 +519,7 @@ export function buildOrchestratedDinnerPlan(
 
   const buckets = new Map<string, MergeBucket>();
 
-  resolvedDishes.forEach(({ recipe, mode }) => {
+  resolvedDishes.forEach(({ recipe, mode, portions }) => {
     if (mode === 'kit' && recipe.kitMode) {
       recipe.kitMode.freshItemsNeeded.forEach((fresh) => {
         const canon = canonicalizeIngredientName(fresh);
@@ -535,14 +542,14 @@ export function buildOrchestratedDinnerPlan(
             weightGrams: 0,
             volumeMl: 0,
             countsByUnit: new Map(),
-            freeformAmounts: [`For ${guests} guests`],
+            freeformAmounts: [`For ${portions} guests`],
             rawPerDish: [`${recipe.title}: ${fresh}`],
             coveredByKit: false,
           });
         }
       });
     } else {
-      const scale = guests / recipe.baseServings;
+      const scale = portions / recipe.baseServings;
       recipe.ingredients.forEach((ing) => {
         const canon = canonicalizeIngredientName(ing.name);
         const amount = unitSystem === 'us' ? ing.usAmount : ing.metricAmount;

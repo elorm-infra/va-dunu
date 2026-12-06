@@ -688,3 +688,68 @@ test('recipes held for review are excluded from public discovery and direct reci
   assert.equal(ALL_RECIPES.some(recipe => recipe.id === 'VD-039'), false);
   assert.equal(Object.hasOwn(RECIPE_BY_ID, 'VD-039'), false);
 });
+
+test('menu-to-kitchen handoff preserves mixed portions, manual dishes and pending requests', async () => {
+  const { createSharedTable, editDish, applyGuestCommand, buildGatheringHandoff } =
+    await vite.ssrLoadModule('/packages/core/src/index.ts');
+  const slot = (id, dish, recipeRef, portions, hostOwned, bringBy = '18:00') =>
+    ({ id, dish, recipeRef, portions, hostOwned, bringBy });
+  let table = createSharedTable('Sunday supper', [
+    slot('rice', 'Party Jollof', 'VD-009', 12, true),
+    slot('stew', 'Red Red', 'VD-012', 6, false, '17:45'),
+    slot('side', 'Kelewele', 'VD-029', 12, false),
+    slot('dessert', 'Auntie’s dessert', null, 12, true, '17:50'),
+  ]);
+  const claim = (guestId, slotId, method) => {
+    const result = applyGuestCommand(table, guestId, { kind: 'claim', slotId, revision: 1, method });
+    assert.equal(result.ok, true);
+    table = result.table;
+  };
+  claim('ama', 'stew', 'cook');
+  claim('kojo', 'side', 'request-prepared');
+
+  const host = () => buildGatheringHandoff(table, { host: true }, '18:00', 'metric');
+  const ama = () => buildGatheringHandoff(table, { guestId: 'ama' }, '18:00', 'metric');
+  const kojo = () => buildGatheringHandoff(table, { guestId: 'kojo' }, '18:00', 'metric');
+  const weights = (handoff, pattern) =>
+    handoff.plan.consolidatedIngredients.find(i => pattern.test(i.name))?.weightGrams;
+  assert.deepEqual(host().selections.map(s => [s.recipeId, s.portions]), [['VD-009', 12]]);
+  assert.equal(weights(host(), /basmati|parboiled|long-grain/i), 1000);
+  assert.equal(weights(host(), /black.eyed peas/i), undefined);
+  assert.equal(weights(ama(), /black.eyed peas/i), 360);
+  assert.deepEqual(ama().plan.dishes[0].recipe.method, recipeForTable(RECIPE_BY_ID['VD-012'], 6, 'metric').method);
+  assert.equal(Math.min(...ama().plan.phases.map(p => p.endBeforeServe)), 15);
+  assert.deepEqual(kojo().plan.consolidatedIngredients, []);
+  assert.equal(kojo().menu.find(d => d.id === 'side').coverage, 'cook-not-confirmed');
+  assert.deepEqual(Array.from(host().manualTasks), [{
+    slotId: 'dessert', dish: 'Auntie’s dessert', portions: 12, bringBy: '17:50', reason: 'manual-recipe',
+  }]);
+
+  table = editDish(table, 'rice', { ...table.slots[0], portions: 16 });
+  assert.equal(host().selections[0].portions, 16);
+  assert.equal(ama().selections[0].portions, 6);
+  const previousPhase = ama().plan.phases[0].id;
+  table = editDish(table, 'stew', { ...table.slots[1], portions: 8 });
+  assert.equal(ama().menu.find(d => d.id === 'stew').coverage, 'needs-reconfirmation');
+  assert.equal(ama().plan.dishes.length, 0);
+  assert.equal(kojo().menu.find(d => d.id === 'side').coverage, 'cook-not-confirmed');
+  const again = applyGuestCommand(table, 'ama', { kind: 'reconfirm', slotId: 'stew', revision: 2 });
+  assert.equal(again.ok, true);
+  table = again.table;
+  assert.equal(weights(ama(), /black.eyed peas/i), 480);
+  assert.notEqual(ama().plan.phases[0].id, previousPhase);
+});
+
+test('two slots for the same recipe keep separate steps and bad deadlines remain visible', async () => {
+  const { createSharedTable, buildGatheringHandoff } = await vite.ssrLoadModule('/packages/core/src/index.ts');
+  const table = createSharedTable('Double batch', [
+    { id: 'stove', dish: 'Party Jollof', recipeRef: 'VD-009', portions: 6, bringBy: '17:30', hostOwned: true },
+    { id: 'oven', dish: 'Party Jollof', recipeRef: 'VD-009', portions: 12, bringBy: '18:00', hostOwned: true },
+    { id: 'late', dish: 'Late stew', recipeRef: 'VD-012', portions: 6, bringBy: '18:05', hostOwned: true },
+  ]);
+  const { plan, manualTasks } = buildGatheringHandoff(table, { host: true }, '18:00', 'metric');
+  assert.equal(plan.dishes.length, 2);
+  assert.equal(new Set(plan.phases.map(p => p.id)).size, plan.phases.length);
+  assert.equal(plan.consolidatedIngredients.find(i => /basmati|parboiled|long-grain/i.test(i.name)).weightGrams, 1500);
+  assert.equal(manualTasks[0].reason, 'check-time');
+});

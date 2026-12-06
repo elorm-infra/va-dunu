@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Va Dunu · Host rehearsal</title>
+<style>
+body{margin:1.25rem auto;padding:0 1rem;max-width:34rem;font:1rem/1.5 system-ui;background:Canvas;color:CanvasText;color-scheme:light dark}
+form,label{display:grid;gap:.5rem}
+button,input{min-height:44px;font:inherit;width:100%;box-sizing:border-box}
+section{margin-block:1rem}
+</style>
+<h1>Draft your menu</h1>
+<p>Local rehearsal. Nothing is sent.</p>
+<form id="draft">
+<label>Menu title <input id="title" required maxlength="80" value="Sunday table"></label>
+<label>Red Red portions <input id="portions" required type="number" min="1" max="48" value="6"></label>
+<button>Review menu</button>
+</form>
+<section id="review" hidden>
+<h2>Review before sharing</h2>
+<p id="preview"></p>
+<button type="button" id="publish">Publish reviewed menu</button>
+</section>
+<p role="status" id="status"></p>
+<section id="published" hidden>
+<label>Read-only menu link <input id="read-link" readonly></label>
+<button type="button" id="pass">Issue a separate guest pass</button>
+<label>Guest pass <input id="guest-pass" readonly></label>
+</section>
+<script>
+const $ = id => document.getElementById(id);
+let saved;
+const readDraft = () => ({occasion:$('title').value, portions:$('portions').valueAsNumber});
+try { saved = JSON.parse(localStorage.getItem('vd-fixture-host-draft')); } catch {}
+if (saved?.occasion) { $('title').value = saved.occasion; $('portions').value = saved.portions; }
+let reviewed, intent;
+const showReview = () => {
+  $('preview').textContent = reviewed.occasion + ' · Red Red · ' + reviewed.portions + ' portions';
+  $('review').hidden = false;
+};
+try {
+  const previous = JSON.parse(sessionStorage.getItem('vd-fixture-host-review'));
+  const current = readDraft();
+  if (previous?.reviewed?.occasion === current.occasion.trim() && previous.reviewed.portions === current.portions
+      && typeof previous.intent === 'string') {
+    ({ reviewed, intent } = previous);
+    showReview();
+  }
+} catch {}
+$('draft').addEventListener('input', () => {
+  reviewed = undefined;
+  $('review').hidden = true;
+  try {
+    sessionStorage.removeItem('vd-fixture-host-review');
+    localStorage.setItem('vd-fixture-host-draft', JSON.stringify(readDraft()));
+  } catch {}
+});
+$('draft').addEventListener('submit', event => {
+  event.preventDefault();
+  const draft = readDraft();
+  if (!draft.occasion.trim() || $('publish').disabled) return;
+  if (!reviewed) intent = crypto.randomUUID();
+  reviewed = {...draft, occasion:draft.occasion.trim()};
+  try { sessionStorage.setItem('vd-fixture-host-review', JSON.stringify({reviewed, intent})); } catch {}
+  showReview();
+});
+const post = (path, body) => fetch(path, {method:'POST', headers:{'Content-Type':'application/json'},
+  body:JSON.stringify(body)}).then(response => response.json());
+$('publish').addEventListener('click', async () => {
+  if (!reviewed) return;
+  $('publish').disabled = $('title').disabled = $('portions').disabled = true;
+  try {
+    const r = await post('/publish-reviewed', {intent, reviewed});
+    if (r.ok) {
+      $('read-link').value = location.origin + '/#' + r.readLink;
+      $('published').hidden = false;
+      $('status').textContent = 'Reviewed menu published.';
+    } else {
+      $('status').textContent = r.reason === 'host-required' ? 'Sign in to share. Your draft is still here.'
+        : 'Could not confirm sharing. Retry the reviewed menu.';
+    }
+  } catch { $('status').textContent = 'Could not confirm sharing. Retry the reviewed menu.'; }
+  finally { $('publish').disabled = $('title').disabled = $('portions').disabled = false; }
+});
+$('pass').addEventListener('click', async () => {
+  try {
+    const r = await post('/issue-fixture-pass', {});
+    if (r.ok) $('guest-pass').value = r.guestPass;
+    else $('status').textContent = 'Could not issue a pass.';
+  } catch { $('status').textContent = 'Could not issue a pass.'; }
+});
+</script>
+</html>

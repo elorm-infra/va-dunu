@@ -1,0 +1,278 @@
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { once } from 'node:events';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import postgres from 'postgres';
+import { createServer as createViteServer } from 'vite';
+import react from '@vitejs/plugin-react';
+import { createSharedTable } from '../packages/core/src/gathering/sharedTable.ts';
+import { createTableIdentityRehearsal } from '../qualification/shared-table/identityModel.mjs';
+import { createDurableIdentityFixture } from '../qualification/shared-table/durableIdentity.mjs';
+import { openQualificationClaims } from '../qualification/shared-table/claimStore.mjs';
+
+const require = createRequire(import.meta.url);
+const html = await readFile(new URL('../qualification/shared-table/guest-rehearsal.html', import.meta.url));
+const hostHtml = await readFile(new URL('../qualification/shared-table/host-rehearsal.html', import.meta.url));
+const durable = process.env.VA_DUNU_TABLE_BROWSER_BACKEND === 'postgres';
+const composer = durable && process.env.VA_DUNU_TABLE_BROWSER_COMPOSER === '1';
+const verifyHost = async credential => credential === 'synthetic-host-session' ? 'host-subject' : null;
+const fixture = () => createSharedTable('Sunday table', [
+  ...(composer ? [{ id: 'main', dish: 'Party Jollof', recipeRef: 'VD-009', portions: 12, bringBy: '18:00', hostOwned: true }] : []),
+  { id: 'stew', dish: 'Red Red', recipeRef: 'VD-012', portions: 6, bringBy: '17:45', hostOwned: false },
+]);
+async function openIdentity(t) {
+  if (durable) {
+    if (process.env.PGHOST !== '127.0.0.1' || process.env.PGDATABASE !== 'va_dunu_shared_table_fixture') {
+      throw new Error('Use an empty disposable Shared Table Postgres database on loopback.');
+    }
+    const sql = postgres({
+      host: '127.0.0.1', port: Number(process.env.PGPORT || 5432),
+      database: 'va_dunu_shared_table_fixture', max: 4, connect_timeout: 3, prepare: false, ssl: false,
+    });
+    t.after(() => sql.end({ timeout: 2 }));
+    await sql.unsafe(await readFile(new URL('../qualification/shared-table/durable-schema.sql', import.meta.url), 'utf8'));
+    await sql`INSERT INTO shared_table_fixture.tables (id,owner_subject,menu)
+      VALUES ('table','host-subject',${sql.json(fixture())})`;
+    return createDurableIdentityFixture(sql, verifyHost, { publicationKey: randomBytes(32) });
+  }
+  const dir = await mkdtemp(join(tmpdir(), 'va-dunu-browser-identity-'));
+  const store = openQualificationClaims(join(dir, 'synthetic.sqlite'), fixture());
+  t.after(async () => { store.close(); await rm(dir, { recursive: true, force: true }); });
+  return createTableIdentityRehearsal({ verifyHost, tables: [{ tableId: 'table', owner: 'host-subject', claims: store }] });
+}
+
+test('forwarded menu stays read-only; two browser guests claim independently; recovery revokes the old session',
+  { timeout: 60000 }, async t => {
+  const identity = await openIdentity(t);
+  const vite = composer ? await createViteServer({
+    configFile: false, base: '/', appType: 'custom', plugins: [react()],
+    define: { __VA_DUNU_PILOT_HOST__: JSON.stringify('') },
+    server: { middlewareMode: true, hmr: false },
+  }) : null;
+  const appIndex = composer ? await readFile(new URL('../index.html', import.meta.url), 'utf8') : null;
+  const host = 'synthetic-host-session';
+  let readLink, passes;
+  let origin;
+  const server = createServer(async (req, res) => {
+    const send = (status, value, extra) => res.writeHead(status, {
+      'content-type': 'application/json', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', ...extra,
+    }).end(JSON.stringify(value));
+    try {
+      if (req.method === 'GET' && (req.url === '/' || (durable && req.url === '/host'))) return res.writeHead(200, {
+        'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer',
+      }).end(req.url === '/host' ? hostHtml : html);
+      if (composer && req.method === 'GET') {
+        if (new URL(req.url, origin).pathname === '/index.html') {
+          const index = await vite.transformIndexHtml('/index.html', appIndex, req.url);
+          return res.writeHead(200, {'content-type': 'text/html; charset=utf-8', 'cache-control':'no-store'}).end(index);
+        }
+        return vite.middlewares(req, res, () => send(404, { ok:false }));
+      }
+      if (req.method !== 'POST' || req.headers.origin !== origin) return send(403, { ok: false });
+      const chunks = []; let size = 0;
+      for await (const chunk of req) { size += chunk.length; if (size > 8192) return send(413, { ok: false }); chunks.push(chunk); }
+      const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      const cookies = (req.headers.cookie ?? '').split(';').map(row => row.trim());
+      const cookie = name => cookies.find(entry => entry.startsWith(name + '='))?.slice(name.length + 1);
+      const session = cookie('vd_fixture_guest');
+      const hostProof = cookie('vd_fixture_host');
+      if (durable && req.url === '/publish-reviewed') {
+        const result = await identity.publishReviewedDraft('table', hostProof, body.intent, body.reviewed);
+        return send(result.ok ? 200 : 403, result);
+      }
+      if (durable && req.url === '/issue-fixture-pass') {
+        const result = await identity.issuePass('table', hostProof, 'guest-a');
+        return send(result.ok ? 200 : 403, result);
+      }
+      if (req.url === '/view') {
+        const view = await identity.guestMenu('table', session);
+        return send(200, view.ok ? { ...view, writable: true } : await identity.publicMenu(body.readCode));
+      }
+      if (req.url === '/redeem') {
+        const reply = await identity.redeem('table', body.pass);
+        return reply.ok ? send(200, { ok: true }, { 'set-cookie': `vd_fixture_guest=${reply.session}; Path=/; HttpOnly; SameSite=Strict` })
+          : send(403, reply);
+      }
+      if (req.url === '/action') {
+        const {kind, method, vote, slotId, revision} = body.command ?? {};
+        if (typeof slotId !== 'string' || !/^[\w-]{1,64}$/.test(slotId)) return send(400, { ok:false });
+        const versioned = Number.isSafeInteger(revision) && revision > 0;
+        const command = kind === 'claim' && versioned && (method === 'cook' || method === 'request-prepared')
+          ? { kind, slotId, revision, method }
+          : kind === 'vote' && versioned && (vote === 'up' || vote === 'down' || vote === null)
+            ? { kind, slotId, revision, vote }
+            : kind === 'release' ? { kind, slotId } : null;
+        if (!command || typeof body.intent !== 'string' || body.intent.length > 40) return send(400, { ok: false });
+        const result = await identity.guestAction('table', session, body.intent, command);
+        return send(result.ok ? 200 : 409, result);
+      }
+      return send(404, { ok: false });
+    } catch (error) {
+      if (error instanceof SyntaxError) return send(400, { ok: false });
+      return send(500, { ok: false });
+    }
+  });
+  let browser;
+  try {
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    origin = 'http://127.0.0.1:' + server.address().port;
+    const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
+    browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
+      ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
+      : { channel: 'chrome', headless: true });
+    let title = 'Sunday table', portions = 6;
+    if (composer) {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+      await context.route('**/*', route => {
+        const url = new URL(route.request().url());
+        if (url.origin !== origin || url.pathname.startsWith('/api/')) return route.abort();
+        return route.continue();
+      });
+      const page = await context.newPage();
+      page.setDefaultTimeout(9000);
+      await page.goto(origin + '/index.html?table-rehearsal=1&table-publisher=1#/partners');
+      title = 'Family Sunday supper'; portions = 8;
+      const surface = page.getByRole('region', {name:'Set the table.'});
+      const dish = name => surface.getByRole('listitem', {name, exact:true});
+      await surface.getByText('Edit the occasion', {exact:true}).click();
+      await surface.getByLabel('Gathering name').fill(title);
+      await surface.getByLabel('Serve at').fill('18:30');
+      await surface.getByRole('button', {name:'Save occasion'}).click();
+      await surface.getByText('Add a family dish', {exact:true}).click();
+      await surface.getByLabel('Family dish name').fill('Auntie’s coconut cake');
+      await surface.getByLabel('Family portions').fill('9');
+      await surface.getByLabel('Family bring by').fill('18:10');
+      await surface.getByRole('button', {name:'Add dish', exact:true}).click();
+      await dish('Red Red').getByText('Edit Red Red', {exact:true}).click();
+      await dish('Red Red').getByLabel('Portions').fill(String(portions));
+      await dish('Red Red').getByRole('button', {name:'Save dish'}).click();
+      await surface.getByRole('button', {name:'Guest Ama'}).click();
+      await dish('Red Red').getByRole('button', {name:'Yes, please'}).click();
+      await surface.getByRole('button', {name:'Share card'}).click();
+      await surface.getByText('Auntie’s coconut cake · 9 portions · 6:10 PM', {exact:true}).waitFor();
+      await surface.getByRole('button', {name:'Publish reviewed card'}).click();
+      await surface.getByText('Simulated sign-in needed. Your draft is unchanged.', {exact:true}).waitFor();
+      await context.addCookies([{name:'vd_fixture_host', value:host, url:origin, httpOnly:true, sameSite:'Strict'}]);
+      await surface.getByRole('button', {name:'Publish reviewed card'}).click();
+      await surface.getByText('Reviewed menu published in this rehearsal.', {exact:true}).waitFor();
+      readLink = new URL(await surface.getByLabel('Last published read-only link').inputValue()).hash.slice(1);
+      passes = await Promise.all(['guest-a','guest-b'].map(id => identity.issuePass('table', host, id)));
+      const pub = await identity.publicMenu(readLink);
+      assert.deepEqual(pub.menu.slots.map(({id,dish,portions,bringBy}) => ({id,dish,portions,bringBy})), [
+        {id:'main',dish:'Party Jollof',portions:12,bringBy:'18:00'},
+        {id:'stew',dish:'Red Red',portions:8,bringBy:'17:45'},
+        {id:'side',dish:'Kelewele',portions:12,bringBy:'17:50'},
+        {id:'sweet',dish:'Family dessert',portions:12,bringBy:'17:50'},
+        {id:'family-5',dish:'Auntie’s coconut cake',portions:9,bringBy:'18:10'},
+      ]);
+      assert.equal(pub.menu.serveAt, '18:30');
+    } else if (durable) {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+      await context.route('**/*', route => route.request().url().startsWith(origin + '/') ? route.continue() : route.abort());
+      const page = await context.newPage();
+      await page.goto(origin + '/host');
+      title = 'Saturday supper'; portions = 8;
+      await page.getByLabel('Menu title').fill(title);
+      await page.getByLabel('Red Red portions').fill(String(portions));
+      await page.getByRole('button', { name: 'Review menu' }).click();
+      await page.getByText('Saturday supper · Red Red · 8 portions', { exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Publish reviewed menu' }).click();
+      await page.getByText('Sign in to share. Your draft is still here.', { exact: true }).waitFor();
+      await page.reload();
+      assert.equal(await page.getByLabel('Menu title').inputValue(), title);
+      assert.equal(await page.getByLabel('Red Red portions').inputValue(), String(portions));
+      await page.getByRole('button', { name: 'Review menu' }).click();
+      await context.addCookies([{name:'vd_fixture_host', value:host, url:origin, httpOnly:true, sameSite:'Strict'}]);
+      let original;
+      await page.route(origin + '/publish-reviewed', async route => {
+        const r = await route.fetch();
+        original = await r.json();
+        await route.abort();
+      }, { times: 1 });
+      await page.getByRole('button', { name: 'Publish reviewed menu' }).click();
+      await page.getByText('Could not confirm sharing. Retry the reviewed menu.', { exact: true }).waitFor();
+      assert.equal(original.ok, true);
+      await page.reload();
+      await page.getByText('Saturday supper · Red Red · 8 portions', { exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Publish reviewed menu' }).click();
+      await page.getByText('Reviewed menu published.', { exact: true }).waitFor();
+      readLink = new URL(await page.getByLabel('Read-only menu link').inputValue()).hash.slice(1);
+      assert.equal(readLink, original.readLink);
+      await page.getByRole('button', { name: 'Issue a separate guest pass' }).click();
+      await page.waitForFunction(() => document.querySelector('#guest-pass').value.length > 0);
+      const guestPass = await page.getByLabel('Guest pass', { exact: true }).inputValue();
+      assert.notEqual(guestPass, readLink);
+      passes = [{ guestPass }, await identity.issuePass('table', host, 'guest-b')];
+    } else {
+      ({ readLink } = await identity.publish('table', host));
+      passes = await Promise.all(['guest-a', 'guest-b'].map(id => identity.issuePass('table', host, id)));
+    }
+    const newGuest = async (width) => {
+      const context = await browser.newContext({ viewport: { width, height: 844 }, serviceWorkers: 'block' });
+      await context.route('**/*', r => r.request().url().startsWith(origin + '/') ? r.continue() : r.abort());
+      const page = await context.newPage();
+      await page.goto(origin + '/#' + readLink);
+      await page.getByText('Read-only menu', { exact: true }).waitFor();
+      await page.getByRole('heading', { name: title, exact: true }).waitFor();
+      await page.getByText(new RegExp('Red Red.*' + portions + ' portions')).waitFor();
+      if (composer) {
+        await page.getByText('Serve at 18:30', {exact:true}).waitFor();
+        await page.getByText(/Auntie’s coconut cake.*9 portions.*18:10/).waitFor();
+      }
+      assert.equal(await page.getByRole('button', {name:'Bring Red Red'}).count(), 0);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      return page;
+    };
+    const pages = await Promise.all([newGuest(320), newGuest(390)]);
+    const forwarded = await newGuest(390);
+    const redeem = async (page, pass) => {
+      await page.getByLabel('Your guest pass').fill(pass);
+      await page.getByRole('button', { name: 'Use guest pass' }).click();
+      await page.getByText('Guest access active', { exact: true }).waitFor();
+      assert.equal(await page.evaluate(() => document.cookie.includes('vd_fixture_guest')), false);
+    };
+    await Promise.all(pages.map((page, index) => redeem(page, passes[index].guestPass)));
+    if (composer) {
+      const projection = await identity.publicMenu(readLink);
+      assert.deepEqual(Object.keys(projection.menu.slots[1]), ['id','dish','portions','bringBy','coverage']);
+    }
+    const up = pages[0].getByRole('button', { name: 'Thumbs up for Red Red' });
+    await up.click();
+    await pages[0].getByText('Vote updated.', { exact: true }).waitFor();
+    assert.equal(await up.getAttribute('aria-pressed'), 'true');
+    assert.equal(await up.evaluate(button => document.activeElement === button), true);
+    await pages[0].getByText(/Red Red.*Open to bring/).waitFor();
+    await pages[0].getByRole('button', { name: 'Thumbs down for Red Red' }).click();
+    await pages[0].getByRole('button', { name: 'Thumbs down for Red Red', pressed: true }).waitFor();
+    assert.equal(await up.getAttribute('aria-pressed'), 'false');
+    assert.equal(await forwarded.getByRole('button', { name: /Thumbs/ }).count(), 0);
+    await Promise.all(pages.map(page => page.getByRole('button', { name: 'Bring Red Red' }).click()));
+    await Promise.all(pages.map(page => page.getByRole('status').filter({hasText:/already bringing|Contribution updated/}).waitFor()));
+    const notices = await Promise.all(pages.map(page => page.getByRole('status').innerText()));
+    assert.equal(notices.filter(n => n.includes('Contribution updated')).length, 1);
+    const winner = notices.findIndex(n => n.includes('Contribution updated'));
+    await forwarded.getByRole('button', { name: 'Refresh menu' }).click();
+    await forwarded.getByText(/Red Red.*Covered/).waitFor();
+    assert.equal(await forwarded.getByRole('button', {name:'Release Red Red'}).count(), 0);
+    const recovery = await identity.issuePass('table', host, winner === 0 ? 'guest-a' : 'guest-b');
+    await pages[winner].getByRole('button', { name: 'Refresh menu' }).click();
+    await pages[winner].getByText('Read-only menu', { exact: true }).waitFor();
+    await redeem(forwarded, recovery.guestPass);
+    await forwarded.getByRole('button', { name: 'Release Red Red' }).click();
+    await forwarded.getByText(/Red Red.*Open to bring/).waitFor();
+    await forwarded.getByRole('button', { name: 'Ask for a cook for Red Red' }).click();
+    await forwarded.getByText('Marked as needing a cook. No order was placed.', { exact: true }).waitFor();
+    await forwarded.getByText(/Red Red.*Cook not confirmed/).waitFor();
+    assert.equal(await forwarded.getByRole('button', { name: 'Bring Red Red' }).count(), 0);
+  } finally {
+    await browser?.close();
+    await vite?.close();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
