@@ -74,7 +74,18 @@ async function refresh() {
           {kind:'claim', slotId:slot.id, revision:slot.revision, method:'request-prepared'});
       }
     }
-    if (model.writable && slot.mine) action(row, 'Release ' + slot.dish, {kind:'release', slotId:slot.id});
+    if (model.writable && slot.mine) {
+      if (slot.priorCommitment) {
+        const before = slot.priorCommitment;
+        const change = document.createElement('p');
+        change.textContent = 'Was ' + before.portions + ' portions by ' + before.bringBy
+          + '. Now ' + slot.portions + ' portions by ' + slot.bringBy + '.';
+        row.append(change);
+        action(row, 'Reconfirm ' + slot.dish, {kind:'reconfirm', slotId:slot.id, revision:slot.revision});
+      }
+      action(row, 'Release ' + slot.dish, {kind:'release', slotId:slot.id,
+        ...(slot.priorCommitment ? {reviewedRevision:slot.revision} : {})});
+    }
     list.append(row);
   }
 }
