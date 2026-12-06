@@ -106,6 +106,7 @@ export function DinnerClockView({
   const [kitsAdded, setKitsAdded] = useState(false);
   const [voiceAnnouncements, setVoiceAnnouncements] = useState(false);
   const [runStarted, setRunStarted] = useState(false);
+  const [checkedPrep, setCheckedPrep] = useState<string[]>([]);
   const [delayOpen, setDelayOpen] = useState(false);
   const [delayMinutes, setDelayMinutes] = useState<5 | 10 | 15>(5);
   const [serveShift, setServeShift] = useState(0);
@@ -150,6 +151,7 @@ export function DinnerClockView({
     announcedIdsRef.current.clear();
     setInspectedPhaseId(null);
     setRunStarted(false);
+    setCheckedPrep([]);
     setServeShift(0);
     setDelayOpen(false);
     setConfirmReset(false);
@@ -163,9 +165,10 @@ export function DinnerClockView({
     const stored = keepDinnerRecovery({
       path: recoveryPath(), savedAt: Date.now(), remainingSeconds: seconds, running: clockRunning,
       guests, serveTime: serveTime || '19:00', serveShift, selections, schedule: scheduleKey(plan.phases),
+      checkedPrep,
     });
     setRecoveryNotice(stored ? '' : 'This browser could not save the live clock. Keep this tab open.');
-  }, [isActive, runStarted, speedMultiplier, clock, clockRunning, guests, serveTime, serveShift, selections, plan.phases, livePath]);
+  }, [isActive, runStarted, speedMultiplier, clock, clockRunning, guests, serveTime, serveShift, selections, plan.phases, livePath, checkedPrep]);
 
   useEffect(() => {
     if (!isActive || !savedDinner || runStarted) return;
@@ -202,6 +205,7 @@ export function DinnerClockView({
     finished.current = seconds === 0;
     setSelections(saved.selections);
     setGuests(saved.guests);
+    setCheckedPrep(restored.preparedIngredients.filter(item => saved.checkedPrep?.includes(item)));
     setServeTime(saved.serveTime);
     setServeShift(saved.serveShift);
     setLivePath(saved.path);
@@ -541,7 +545,7 @@ export function DinnerClockView({
                     className="clock-stepper-btn"
                     aria-label="Fewer guests"
                     disabled={runStarted || guests <= 2}
-                    onClick={() => setGuests((g) => Math.max(2, g - 2))}
+                    onClick={() => { setCheckedPrep([]); setGuests((g) => Math.max(2, g - 2)); }}
                   >
                     <Minus size={14} />
                   </button>
@@ -551,7 +555,7 @@ export function DinnerClockView({
                     className="clock-stepper-btn"
                     aria-label="More guests"
                     disabled={runStarted || guests >= 30}
-                    onClick={() => setGuests((g) => Math.min(30, g + 2))}
+                    onClick={() => { setCheckedPrep([]); setGuests((g) => Math.min(30, g + 2)); }}
                   >
                     <Plus size={14} />
                   </button>
@@ -711,7 +715,13 @@ export function DinnerClockView({
                 {plan.preparedIngredients.map((ingredient) => (
                   <li key={ingredient}>
                     <label>
-                      <input type="checkbox" />
+                      <input type="checkbox" checked={checkedPrep.includes(ingredient)}
+                      onChange={event => {
+                        const checked = event.currentTarget.checked;
+                        setCheckedPrep(current => checked
+                          ? [...current.filter(item => item !== ingredient), ingredient]
+                          : current.filter(item => item !== ingredient));
+                      }} />
                       <span>{ingredient}</span>
                     </label>
                   </li>

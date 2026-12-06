@@ -13,6 +13,7 @@ export interface DinnerRecovery {
   serveShift: number;
   selections: DinnerDishSelection[];
   schedule: string;
+  checkedPrep?: string[];
 }
 
 const integerIn = (value: unknown, min: number, max: number): value is number =>
@@ -31,10 +32,15 @@ export function readDinnerRecovery(currentPath: string, now: number, accepts: (i
       || !s.selections.every(item => item && typeof item.recipeId === 'string' && accepts(item.recipeId)
         && (item.mode === 'scratch' || item.mode === 'kit'))
       || new Set(s.selections.map(item => item.recipeId)).size !== s.selections.length) return null;
+  // Older clocks did not save the prep checklist. An invalid optional list
+  // must not prevent recovery of an otherwise valid timer.
+  const checkedPrep = Array.isArray(s.checkedPrep) && s.checkedPrep.length <= 128
+    ? s.checkedPrep.filter(item => typeof item === 'string' && item.length <= 512)
+    : [];
   return {
     path: currentPath, savedAt: s.savedAt, remainingSeconds: s.remainingSeconds, running: s.running,
     guests: s.guests, serveTime: s.serveTime, serveShift: s.serveShift,
-    selections: s.selections.map(({ recipeId, mode }) => ({ recipeId, mode })), schedule: s.schedule,
+    selections: s.selections.map(({ recipeId, mode }) => ({ recipeId, mode })), schedule: s.schedule, checkedPrep,
   };
 }
 
