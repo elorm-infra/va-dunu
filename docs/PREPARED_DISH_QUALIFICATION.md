@@ -56,6 +56,28 @@ offer must be prepared and accepted for that version; an earlier review
 or another guest’s pass cannot accept it. If the guest releases the new
 request, the host sees an open dish without losing the prior receipt.
 
+## One-table preflight from the real composer
+
+For the connected variant, start with another **empty disposable** loopback
+Postgres database as above and set `VA_DUNU_PREPARED_BROWSER_COMPOSER=1`.
+It runs the same test file with one table and the same guest seats throughout:
+
+| Step | Observable checkpoint |
+| --- | --- |
+| Host reviews and publishes | Sunday table for twelve serves at 18:30; Red Red is 8 portions by 18:00; Kelewele is 6 by 18:10. |
+| Three separate browser guests read the forwarded menu | No pass to read, and no write action in the read-only context. |
+| Two guests use separate passes | One claims Red Red as cook; the other asks a cook for Kelewele on the same published table. Asking does not cover the dish. |
+| Host and cook open their local role screens | The cook offers 6 portions; the host accepts that offer. The requesting guest then sees the confirmation. |
+| Handoff and exception | No label or no receiver leaves the dish with the cook. Transfer alone is not receipt. The named host acknowledges separately. |
+| Reopen after a change | The earlier 6-portion receipt does not cover the revised 8. The guest can reconfirm or release; a changed quote requires a new explicit acceptance. |
+
+Only the local role pages report prepared progress; the menu’s separate
+public projection is not evidence that a prepared handoff occurred. The
+operator does not issue real passes, send invitations, use customer data
+or order food during this preflight. Record pass/fail by step and commit,
+not links, cookies or pass values. A linked local run still does not
+qualify protected staging, WhatsApp or physical delivery.
+
 ## Protected handoff, not activation
 
 Before running on protected staging, pin the app commit and environment,
