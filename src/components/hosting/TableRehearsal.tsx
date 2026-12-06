@@ -86,6 +86,7 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
   const { selections, menu: slots, plan, manualTasks, ingredientsForCook } = buildGatheringHandoff(
     table, guest ? { guestId: guest } : { host: true }, serveTime, units,
   );
+  const awaitingCook = slots.filter(slot => slot.coverage === 'cook-not-confirmed' && (!guest || slot.mine));
   const preview = mode === 'preview';
   const timingReview = preview ? menuTimingNotes(table, serveTime, plan.phases.flatMap(phase => {
     const slotKey = selections[phase.laneIndex]?.slotKey;
@@ -500,11 +501,17 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
             <details>
               <summary>Dinner Clock · estimated plan</summary>
               <p>This is a timing estimate, not a check of equipment availability or a live timer.</p>
-              <ol>
+              {awaitingCook.length > 0 && <section className="table-lab-clock-hold" aria-labelledby="table-clock-hold-title">
+                <h3 id="table-clock-hold-title">Awaiting a cook</h3>
+                <p>No cook or pickup is confirmed. These dishes aren’t on the clock.</p>
+                <ul>{awaitingCook.map(slot => <li key={slot.id}><strong>{slot.dish}</strong>{' · '}
+                  {slot.portions} portions · Bring by {formatShiftedServeTime(slot.bringBy, 0)}</li>)}</ul>
+              </section>}
+              {(plan.phases.length > 0 || manualTasks.length > 0) && <ol>
                 {plan.phases.map(phase => <li key={phase.id}>{clockLabel(phase.startBeforeServe)} · {phase.stepTitle}</li>)}
                 {manualTasks.map(task => <li key={task.slotId}>{task.reason === 'check-time'
                   ? 'Check time' : formatShiftedServeTime(task.bringBy, 0)} · {task.dish} (manual)</li>)}
-              </ol>
+              </ol>}
             </details>
           </aside>
         </div>
