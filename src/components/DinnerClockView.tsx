@@ -22,7 +22,7 @@ import { toFreshListItem, type GroceryListLine } from '../data/freshList';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import { DinnerNowNextServe } from './DinnerNowNextServe';
 import { keepDinnerRecovery, readDinnerRecovery } from '../utils/dinnerRecovery';
-import { dinnerRunOfShow, formatShiftedServeTime } from '../utils/dinnerRunOfShow';
+import { dinnerPhaseWindow, dinnerRunOfShow, formatShiftedServeTime } from '../utils/dinnerRunOfShow';
 import type { CartItem, GlobalHub, ShoppingItem } from '../types/cookbook';
 import {
   DINNER_SERVE_READY_CUE,
@@ -406,6 +406,11 @@ export function DinnerClockView({
       items: dinnerGroceryLines(),
     });
   };
+
+  const phaseWindowNote = (state: ReturnType<typeof dinnerPhaseWindow>) => !runStarted ? 'Planned step, clock not started.'
+    : state === 'elapsed' ? 'Planned window passed. Check the dish.'
+    : state === 'scheduled' ? 'Scheduled at this point in the plan.'
+    : state === 'upcoming' ? 'Upcoming planned step.' : 'Planned timing unavailable.';
 
   const elapsedPct =
     totalClockSeconds > 0
@@ -820,31 +825,29 @@ export function DinnerClockView({
                         const leftPct =
                           ((plan.totalLeadMinutes - phase.startBeforeServe) / plan.totalLeadMinutes) * 100;
                         const widthPct = (phase.durationMinutes / plan.totalLeadMinutes) * 100;
-                        const isActive =
-                          currentMinutesBeforeServe <= phase.startBeforeServe + 0.01 &&
-                          currentMinutesBeforeServe > phase.endBeforeServe;
-                        const isUpcoming =
-                          !isActive &&
-                          currentMinutesBeforeServe > phase.startBeforeServe &&
+                        const windowState = dinnerPhaseWindow(phase, remainingSeconds);
+                        const isActive = windowState === 'scheduled';
+                        const isUpcoming = windowState === 'upcoming' &&
                           currentMinutesBeforeServe - phase.startBeforeServe <= 5;
-                        const isDone = currentMinutesBeforeServe <= phase.endBeforeServe;
+                        const isElapsed = runStarted && windowState === 'elapsed';
                         const isSelected = inspectedPhase?.id === phase.id;
 
                         return (
                           <button
                             key={`${plan.totalLeadMinutes}-${phase.id}`}
                             type="button"
-                            className={`gantt-phase-bar ${isActive ? 'is-active' : ''} ${isUpcoming ? 'is-upcoming' : ''} ${isSelected ? 'is-selected' : ''} ${isDone ? 'is-done' : ''}`}
+                            className={`gantt-phase-bar ${isActive ? 'is-active' : ''} ${isUpcoming ? 'is-upcoming' : ''} ${isSelected ? 'is-selected' : ''} ${isElapsed ? 'is-elapsed' : ''}`}
                             style={{
                               left: `${leftPct}%`,
                               width: `${widthPct}%`,
-                              backgroundColor: isDone ? undefined : lane.bg,
-                              color: isDone ? undefined : lane.ink,
+                              backgroundColor: isElapsed ? undefined : lane.bg,
+                              color: isElapsed ? undefined : lane.ink,
                               animationDelay: `${laneIdx * 55 + pIdx * 35}ms`,
                             }}
                             onClick={() => setInspectedPhaseId(phase.id)}
                             aria-label={`${phase.recipeTitle}: ${phase.stepTitle}`}
-                            title={`${formatClockFromOffset(serveHour, serveMinute, -phase.startBeforeServe)} to ${formatClockFromOffset(serveHour, serveMinute, -phase.endBeforeServe)} · ${phase.recipeTitle}: ${phase.stepTitle} (${phase.durationMinutes} min)`}
+                            aria-description={phaseWindowNote(windowState)}
+                            title={`${phaseWindowNote(windowState)} ${formatClockFromOffset(serveHour, serveMinute, -phase.startBeforeServe)} to ${formatClockFromOffset(serveHour, serveMinute, -phase.endBeforeServe)} · ${phase.recipeTitle}: ${phase.stepTitle} (${phase.durationMinutes} min)`}
                           >
                             <span className="gantt-bar-text">{phase.stepTitle}</span>
                           </button>
@@ -921,6 +924,7 @@ export function DinnerClockView({
                         {inspectedPhase.durationMinutes} min block
                       </span>
                     </div>
+                    <p className="clock-stage-window-note">{phaseWindowNote(dinnerPhaseWindow(inspectedPhase, remainingSeconds))}</p>
                     <div className="clock-stage-step-title">{inspectedPhase.stepTitle}</div>
                     <p className="clock-stage-instruction">{inspectedPhase.instruction}</p>
                     {inspectedPhase.checkpoint && (
@@ -1013,16 +1017,15 @@ export function DinnerClockView({
             <div className="clock-run-of-show" aria-label="Chronological dinner run of show">
               <div className="clock-stage-head">
                 <h3 className="clock-stage-heading">Run of show ({plan.phases.length} steps)</h3>
-                <span className="clock-ros-hint">Tap to inspect</span>
+                <span className="clock-ros-hint">Planned timing, not step completion</span>
               </div>
 
               <ol className="clock-ros-list">
                 {plan.phases.map((phase) => {
                   const lane = LANE_TOKENS[phase.laneIndex % LANE_TOKENS.length];
-                  const isActive =
-                    currentMinutesBeforeServe <= phase.startBeforeServe + 0.01 &&
-                    currentMinutesBeforeServe > phase.endBeforeServe;
-                  const isDone = currentMinutesBeforeServe <= phase.endBeforeServe;
+                  const windowState = dinnerPhaseWindow(phase, remainingSeconds);
+                  const isActive = windowState === 'scheduled';
+                  const isElapsed = runStarted && windowState === 'elapsed';
                   const isSelected = inspectedPhase?.id === phase.id;
                   const startClock = formatClockFromOffset(serveHour, serveMinute, -phase.startBeforeServe);
 
@@ -1030,7 +1033,8 @@ export function DinnerClockView({
                     <li key={`ros-${phase.id}`} className="clock-ros-li">
                       <button
                         type="button"
-                        className={`clock-ros-row ${isActive ? 'is-active' : ''} ${isSelected ? 'is-selected' : ''} ${isDone ? 'is-done' : ''}`}
+                        className={`clock-ros-row ${isActive ? 'is-active' : ''} ${isSelected ? 'is-selected' : ''} ${isElapsed ? 'is-elapsed' : ''}`}
+                        aria-description={phaseWindowNote(windowState)}
                         onClick={() => setInspectedPhaseId(phase.id)}
                       >
                         <span className="clock-ros-time tabular">{startClock}</span>
@@ -1042,6 +1046,7 @@ export function DinnerClockView({
                         <span className="clock-ros-copy">
                           <strong>{phase.recipeTitle}</strong>
                           <span>{phase.stepTitle}</span>
+                          {isElapsed && <span className="clock-ros-status" aria-hidden="true">{phaseWindowNote(windowState)}</span>}
                         </span>
                         <span className="clock-ros-dur tabular">{phase.durationMinutes}m</span>
                       </button>
