@@ -63,7 +63,18 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       await page.waitForURL(url => url.hash === '#/recipe/VD-012');
       await page.getByRole('heading', { name: /Red Red/ }).first().waitFor();
       await page.getByRole('button', { name: 'Add ingredients & view list' }).click();
-      assert(await page.getByRole('dialog').getByText(/black.eyed peas/i).first().isVisible());
+      const savedPeas = page.getByRole('dialog').getByRole('checkbox', {name:/black.eyed peas/i});
+      await savedPeas.check();
+      const checkedCopy = () => page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-market') || '[]')
+        .filter(item => /black.eyed peas/i.test(item.name)).map(({ id, checked }) => ({ id, checked })));
+      let saved;
+      for (let retry = 0; retry < 10; retry++) {
+        saved = await checkedCopy();
+        if (saved.length === 1 && saved[0].checked) break;
+        await delay(50);
+      }
+      assert.equal(saved.length,1);
+      assert.equal(saved[0].checked,true);
       await page.goBack();
       await action(surface, 'Guest Kojo').click();
       assert.equal(await action(dish('Red Red'), 'I’ll bring this').count(), 0);
@@ -87,8 +98,25 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       await action(dish('Red Red'), 'Reconfirm').click();
       assert(await kitchen.getByText('8 portions', { exact: true }).isVisible());
       assert(await kitchen.getByText(/black.eyed peas.*2 (?:2\/3|⅔) cups/i).isVisible());
+      assert.deepEqual(await checkedCopy(),saved);
+      await action(surface, 'Host').click();
+      const editStew = dish('Red Red').getByText('Edit Red Red', {exact:true});
+      if (!await editStew.evaluate(el => el.parentElement.open)) await editStew.click();
+      await dish('Red Red').getByLabel('Bring by', {exact:true}).fill('18:05');
+      await action(dish('Red Red'), 'Save dish').click();
+      await action(surface, 'Guest Ama').click();
+      assert(await kitchen.getByText('No confirmed cooking assignments.').isVisible());
+      assert.equal(await kitchen.getByText(/black.eyed peas/i).count(),0);
+      await action(dish('Red Red'), 'Reconfirm').click();
+      await kitchen.getByText('Check the serving time. No clock times estimated.').waitFor();
+      await kitchen.getByText(/black.eyed peas.*2 (?:2\/3|⅔) cups/i).waitFor();
+      await kitchen.getByText('Check time · Red Red (manual)',{exact:true}).waitFor();
+      assert.equal(await kitchen.getByText(/5:.*PM · /).count(),0);
+      assert.equal(await action(kitchen,'Open recipe').count(),1);
       await action(dish('Red Red'), 'Release dish').click();
       assert(await dish('Red Red').getByText(/Open to bring/).isVisible());
+      assert.equal(await kitchen.getByText(/black.eyed peas/i).count(),0);
+      assert.deepEqual(await checkedCopy(),saved);
       await action(surface, 'Host').click();
       await surface.getByText('Edit the occasion', { exact: true }).click();
       await surface.getByLabel('Gathering name').fill('Saturday family table');
@@ -109,8 +137,65 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       assert(await surface.getByRole('heading', { name: 'Saturday family table' }).isVisible());
       assert(await surface.getByText('Serve at 6:15 PM · No link created').isVisible());
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if (width === 390) {
+        await action(surface,'Host').click();
+        const occasion = surface.getByText('Edit the occasion',{exact:true});
+        if (!await occasion.evaluate(el => el.parentElement.open)) await occasion.click();
+        await surface.getByLabel('Serve at',{exact:true}).fill('00:30');
+        await action(surface,'Save occasion').click();
+        const editMain = dish('Party Jollof').getByText('Edit Party Jollof',{exact:true});
+        if (!await editMain.evaluate(el => el.parentElement.open)) await editMain.click();
+        await dish('Party Jollof').getByLabel('Bring by',{exact:true}).fill('00:30');
+        await action(dish('Party Jollof'),'Save dish').click();
+        const clock = kitchen.getByText('Dinner Clock · estimated plan',{exact:true});
+        if (!await clock.evaluate(el => el.parentElement.open)) await clock.click();
+        await kitchen.getByText(/^Previous day · .*PM · /).first().waitFor();
+      }
       assert.deepEqual(effects, []);
       assert.deepEqual(errors, []);
+      await page.close();
+    }
+
+    for (const [width, held, incoming, unavailable, method] of [
+      [320, 'Kelewele', 'Goat Light Soup', 'Cucumber & lime', 'I’d like a cook to make it'],
+      [390, 'Red Red', 'Cucumber & lime', 'Goat Light Soup', 'I’ll cook it'],
+    ]) {
+      const page = await browser.newPage({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+      const writes = [];
+      await page.route('**/*', route => {
+        const r = route.request();
+        if (r.method() !== 'GET') writes.push(r.method());
+        return r.url().startsWith(origin + '/') && r.method() === 'GET'
+          ? route.continue() : route.abort();
+      });
+      await page.goto(origin + '/?table-rehearsal=1#/partners');
+      const surface = page.getByRole('region', {name:'Set the table.'});
+      const button = (name, scope = surface) => scope.getByRole('button', {name,exact:true});
+      const dish = name => surface.getByRole('listitem', {name,exact:true});
+      await button('Guest Ama').click();
+      await button('I’ll bring this', dish(held)).click();
+      await button(method, dish(held)).click();
+      await button('Host').click();
+      const opener = surface.getByText('Less frying near serving', {exact:true});
+      await opener.press('Enter');
+      assert.equal(await button('Review ' + unavailable).count(),0);
+      await button('Review ' + incoming).press('Enter');
+      const review = surface.getByRole('heading', {name:'Review this swap',exact:true});
+      assert(await review.evaluate(el => el === document.activeElement));
+      assert.equal(await dish(incoming).count(),0);
+      await button('Keep my menu').press('Enter');
+      assert.equal(await dish(incoming).count(),0);
+      assert(await opener.evaluate(el => el === document.activeElement));
+      await button('Review ' + incoming).click();
+      await button('Apply this swap').click();
+      await dish(incoming).getByText(/Open to bring/).waitFor();
+      assert(await dish(held).getByText(method === 'I’ll cook it' ? /Covered/ : /Cook not confirmed/).isVisible());
+      assert(await dish('Party Jollof').getByText('12 portions · 6:00 PM').isVisible());
+      assert(await dish('Family dessert').isVisible());
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.reload();
+      await dish(incoming).waitFor();
+      assert.deepEqual(writes, []);
       await page.close();
     }
 
@@ -175,6 +260,171 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       assert(await sharePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await sharePage.close();
     }
+
+    const recoveryContext = await browser.newContext({ viewport:{width:390,height:844}, serviceWorkers:'block' });
+    const recovery = await recoveryContext.newPage();
+    recovery.setDefaultTimeout(8000);
+    const key = 'va-dunu-table-rehearsal-draft';
+    const lab = origin + '/?table-rehearsal=1&table-publisher=1#/partners';
+    const publishedCode = 'r'.repeat(43);
+    let published = 0;
+    await recovery.route('**/*', route => {
+      const request = route.request(), url = new URL(request.url());
+      if (url.origin !== origin || url.pathname.startsWith('/api/')) return route.abort();
+      if (url.pathname === '/publish-reviewed' && request.method() === 'POST') {
+        published++;
+        return route.fulfill({status:200,json:{ok:true,readLink:publishedCode}});
+      }
+      return request.method() === 'GET' ? route.continue() : route.abort();
+    });
+    await recovery.goto(lab);
+    const surface = recovery.getByRole('region',{name:'Set the table.'});
+    const button = label => surface.getByRole('button',{name:label,exact:true});
+    await surface.getByText('Edit the occasion',{exact:true}).click();
+    await surface.getByLabel('Gathering name').fill('Our Sunday table');
+    await surface.getByLabel('Serve at',{exact:true}).fill('18:40');
+    await button('Save occasion').click();
+    await surface.getByText('Add a family dish',{exact:true}).click();
+    await surface.getByLabel('Family dish name').fill('Auntie’s coconut cake');
+    await surface.getByLabel('Family portions').fill('9');
+    await surface.getByLabel('Family bring by').fill('18:20');
+    await button('Add dish').click();
+    const jollof = surface.getByRole('listitem',{name:'Party Jollof',exact:true});
+    await jollof.getByText('Edit Party Jollof',{exact:true}).click();
+    await jollof.getByLabel('Portions').fill('15');
+    await jollof.getByLabel('Bring by').fill('18:35');
+    await jollof.getByRole('button',{name:'Save dish'}).click();
+    await button('Guest Ama').click();
+    const red = surface.getByRole('listitem',{name:'Red Red',exact:true});
+    await red.getByRole('button',{name:'Yes, please'}).click();
+    await red.getByRole('button',{name:'I’ll bring this'}).click();
+    await red.getByRole('button',{name:'I’ll cook it'}).click();
+    await recovery.reload();
+    await surface.getByText('Draft restored in this tab. Votes, claims and links were not restored.',{exact:true}).waitFor();
+    await surface.getByRole('heading',{name:'Our Sunday table'}).waitFor();
+    assert.equal(await button('Host').getAttribute('aria-pressed'),'true');
+    await jollof.getByText('15 portions · 6:35 PM',{exact:true}).waitFor();
+    await red.getByText('Open to bring · 0 yes / 0 no',{exact:true}).waitFor();
+    assert.equal(published,0);
+    await button('Share card').click();
+    const menuText = surface.getByRole('textbox',{name:'Menu text'});
+    assert.match(await menuText.inputValue(),/Auntie’s coconut cake · 9 portions · host · by 6:20 PM/);
+    await surface.getByText('Serve at 6:40 PM · No link restored',{exact:true}).waitFor();
+    await button('Publish reviewed card').click();
+    await surface.getByLabel('Last published read-only link').waitFor();
+    assert.equal(published,1);
+    const raw = await recovery.evaluate(key => sessionStorage.getItem(key),key);
+    const saved = JSON.parse(raw);
+    assert.deepEqual(Object.keys(saved),['version','menu']);
+    assert.deepEqual(Object.keys(saved.menu),['occasion','serveAt','slots']);
+    assert.doesNotMatch(raw,/Guest Ama|contributions|votes|auth|readLink|https?:/);
+    assert.equal(await recovery.evaluate(key => localStorage.getItem(key),key),null);
+    await recovery.reload();
+    await button('Share card').click();
+    await surface.getByText('Serve at 6:40 PM · No link restored',{exact:true}).waitFor();
+    assert.equal(await surface.getByLabel('Last published read-only link').count(),0);
+    assert.doesNotMatch(await menuText.inputValue(),new RegExp(publishedCode));
+    assert.equal(published,1);
+    for (const damaged of ['{[', JSON.stringify({...saved,version:99}), JSON.stringify({...saved,
+      menu:{...saved.menu,slots:saved.menu.slots.filter(slot=>slot.id!=='main')}})]) {
+      await recovery.evaluate(([key,damaged]) => sessionStorage.setItem(key,damaged),[key,damaged]);
+      await recovery.reload();
+      await surface.getByText('Couldn’t restore this draft. The starter menu is ready.',{exact:true}).waitFor();
+      await surface.getByRole('heading',{name:'Sunday supper'}).waitFor();
+      await surface.getByRole('heading',{name:'Party Jollof'}).first().waitFor();
+    }
+    await recovery.evaluate(([key,raw]) => sessionStorage.setItem(key,raw),[key,raw]);
+    await recovery.goto(origin + '/#/partners');
+    await recovery.getByRole('button',{name:'Plan a gathering'}).waitFor();
+    assert.equal(await surface.count(),0);
+    const independentTab = await recovery.context().newPage();
+    const isolate = route => {
+      const url = new URL(route.request().url());
+      return url.origin === origin && !url.pathname.startsWith('/api/') && route.request().method() === 'GET'
+        ? route.continue() : route.abort();
+    };
+    await independentTab.route('**/*', isolate);
+    await independentTab.goto(lab);
+    await independentTab.getByRole('region',{name:'Set the table.'}).getByRole('heading',{name:'Sunday supper'}).waitFor();
+    assert.equal(await independentTab.evaluate(key=>sessionStorage.getItem(key),key),null);
+    await recoveryContext.close();
+    const denied = await browser.newPage({ viewport:{width:320,height:820}, serviceWorkers:'block' });
+    await denied.route('**/*', isolate);
+    await denied.addInitScript(key => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(name,value) {
+        if (name === key) throw new DOMException('Storage unavailable','QuotaExceededError');
+        return original.call(this,name,value);
+      };
+    },key);
+    await denied.goto(lab);
+    const fallback = denied.getByRole('region',{name:'Set the table.'});
+    await fallback.getByText('Edit the occasion',{exact:true}).click();
+    await fallback.getByLabel('Gathering name').fill('Still editing');
+    await fallback.getByRole('button',{name:'Save occasion',exact:true}).click();
+    await fallback.getByRole('heading',{name:'Still editing'}).waitFor();
+    await fallback.getByText(/This browser couldn’t save the draft/).waitFor();
+    assert.equal(await denied.evaluate(key=>sessionStorage.getItem(key),key),null);
+    await denied.close();
+
+    for (const [width,height] of [[320,700],[390,844]]) {
+      const page = await browser.newPage({viewport:{width,height},serviceWorkers:'block',reducedMotion:'reduce'});
+      page.setDefaultTimeout(8000);
+      await page.route('**/*',route=>{
+        const request = route.request(), url = new URL(request.url());
+        return url.origin === origin && !url.pathname.startsWith('/api/') && request.method() === 'GET'
+          ? route.continue() : route.abort();
+      });
+      const entry = page.getByRole('button',{name:'Hosting? Build a shared menu',exact:true});
+      const start = page.getByRole('button',{name:'Start cooking',exact:true});
+      await page.goto(origin + '/#/home');
+      await start.waitFor();
+      assert.equal(await entry.count(),0);
+      await page.goto(origin + '/?table-rehearsal=1#/home');
+      await entry.waitFor();
+      const [startRect,entryRect] = await Promise.all([start.boundingBox(),entry.boundingBox()]);
+      assert(startRect && entryRect);
+      assert(entryRect.height >= 44);
+      assert(startRect.y < entryRect.y);
+      assert(entryRect.y + entryRect.height <= height,
+        `Menu entry below first viewport at ${width}: y=${entryRect.y} h=${entryRect.height}`);
+      const unobstructed = await entry.evaluate(el=>{
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+      });
+      assert(unobstructed,'Menu entry must not sit under the dock');
+      await entry.press('Enter');
+      await page.waitForURL(url=>url.hash === '#/partners');
+      const composer = page.getByRole('region',{name:'Set the table.'});
+      await composer.waitFor();
+      assert.equal(await composer.getByRole('heading',{name:'Set the table.'}).evaluate(el=>el===document.activeElement),true);
+      const dish = name => composer.getByRole('listitem',{name,exact:true});
+      await composer.getByText('Edit the occasion',{exact:true}).click();
+      await composer.getByLabel('Gathering name').fill('Friday dinner');
+      await composer.getByLabel('Serve at',{exact:true}).fill('19:10');
+      await composer.getByLabel('Jollof portions',{exact:true}).fill('8');
+      await composer.getByRole('button',{name:'Save occasion',exact:true}).click();
+      await composer.getByRole('heading',{name:'Friday dinner'}).waitFor();
+      await dish('Party Jollof').getByText('8 portions · 6:00 PM',{exact:true}).waitFor();
+      await dish('Party Jollof').getByText(/Host is making it/).waitFor();
+      await dish('Red Red').getByText('6 portions · 5:45 PM',{exact:true}).waitFor();
+      await composer.getByRole('button',{name:'Share card',exact:true}).click();
+      await composer.getByText('Serve at 7:10 PM · No link created',{exact:true}).waitFor();
+      if (width === 390) {
+        await page.reload();
+        await composer.getByRole('heading',{name:'Friday dinner'}).waitFor();
+        await dish('Party Jollof').getByText('8 portions · 6:00 PM',{exact:true}).waitFor();
+      }
+      await page.goBack();
+      await start.click();
+      await page.waitForURL(url=>url.hash === '#/recipe/VD-009');
+      await page.goto(origin + '/?table-rehearsal=1#/partners/studio');
+      await page.getByRole('heading',{name:/Chef Studio/i}).first().waitFor();
+      assert.equal(await composer.count(),0);
+      await page.close();
+    }
+
+
   } finally {
     await browser?.close();
     vite.kill();

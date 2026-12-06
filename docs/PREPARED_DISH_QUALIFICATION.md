@@ -1,0 +1,73 @@
+# One prepared dish: Shared Table rehearsal
+
+This fixture is a direct cook-to-host dropoff, with no courier, payment,
+provider call, delivery promise or public route. It composes the Shared
+Table commitment and the existing synthetic Hosting quote and service
+rules. Menu votes are not commitments, and requesting a cook leaves the
+dish unconfirmed and out of the guest’s prep plan.
+
+The bridge binds an existing synthetic prepared-request instance, table,
+dish, slot revision, portions and deadline to the exact accepted quote.
+The server-side request-instance identifier must change when the original
+contribution is released and recreated, even with identical dish details.
+The disposable Postgres adapter issues and retires that identifier in
+the same locked transaction as the guest’s claim, release and replay
+receipt. The internal host-verified read binds the current revision;
+neither the public menu nor the guest payload carries the identifier.
+Retrying an old command returns its former receipt, not its former
+claim. The Postgres test passes that stored binding to the existing
+synthetic quote and handoff rules. Quote and custody state in this
+test are in memory, not durable order records or a deployed migration.
+
+Before transfer, a changed or withdrawn request cannot revive an old
+offer. The assigned cook must report packaging-label evidence and the
+verified receiver must be present. Otherwise the cook retains custody and
+the service does not mark a handoff. The named host independently
+acknowledges the same handoff using a separate receipt reference. A later
+menu edit does not erase custody or transform a six-portion receipt into
+an eight-portion receipt. It leaves the new slot unconfirmed. Label
+evidence in the fixture is only a placeholder, not food-safety approval.
+
+## Browser rehearsal
+
+Against a fresh disposable loopback Postgres fixture, run
+`node --test scripts/prepared-dish-browser.test.mjs` with
+`PGHOST=127.0.0.1 PGDATABASE=va_dunu_shared_table_fixture` and the
+fixture cluster’s port and user. Use the same Chromium options as
+`scripts/shared-table-identity-browser.test.mjs`. The test creates
+isolated guest, host and cook sessions and uses a second guest and a
+read-only context to check privacy. It verifies the requested and
+confirmed screens, missing-label refusal, absent receiver and held
+package, and separate receipt acknowledgment. The role page is served
+only by this loopback test; its staged quote, evidence and custody
+state are not a production ledger.
+
+The host-only menu overview uses the existing table commitment and
+current prepared-request generation. An absent receiver ranks above
+ordinary open dishes. Awaiting a quote is separate from a confirmed
+cook, and transferred packages are not complete until acknowledged.
+The browser exercise checks a signature dish, one guest cooking, one
+open contribution and a prepared dish, then verifies that an earlier
+six-portion receipt stays visible without covering a revised eight-
+portion dish. The overview and receipt are not shown to guests. The original guest
+instead sees their prior and revised portions and bring-by times, and
+can keep or release the request. Keeping it does not book a cook. A new
+offer must be prepared and accepted for that version; an earlier review
+or another guest’s pass cannot accept it. If the guest releases the new
+request, the host sees an open dish without losing the prior receipt.
+
+## Protected handoff, not activation
+
+Before running on protected staging, pin the app commit and environment,
+admit only synthetic hosts and two synthetic guests, and verify an
+unrelated account cannot change a table. Bind each tested request to its
+reviewed menu and current membership; no public access, live accounts or
+external provider requests are part of this proof. The eventual staging
+runtime must be scoped to its own private data and enabled separately.
+
+For device qualification, use the same authored card on an actual iPhone
+and Android phone. Record whether the approved test recipient could open
+the read-only menu, whether it worked with previews disabled and with only
+the copied link, and whether the separate expiring pass respected the
+one-claim rule. Do not treat a share-sheet result as a recipient open, or a
+synthetic handoff as a paid or completed order.

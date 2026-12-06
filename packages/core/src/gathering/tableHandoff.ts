@@ -17,12 +17,14 @@ export function buildGatheringHandoff(table: SharedTable, cook: Cook, serveAt: s
   const ahead = assigned.flatMap(slot => {
     const deadline = parseTime(slot.bringBy);
     const recipeId = slot.recipeRef;
-    if (!recipeId || !Object.hasOwn(RECIPE_BY_ID, recipeId) || deadline === null || deadline > serveMinutes) {
+    const knowsRecipe = Boolean(recipeId && Object.hasOwn(RECIPE_BY_ID, recipeId));
+    if (!recipeId || !knowsRecipe || deadline === null || deadline > serveMinutes) {
       return [{
         slotId: slot.id,
         dish: slot.dish,
         portions: slot.portions,
         bringBy: slot.bringBy,
+        ...(knowsRecipe && recipeId ? { recipeId } : {}),
         reason: deadline === null || deadline > serveMinutes ? 'check-time' : 'manual-recipe',
       } as const];
     }
@@ -33,11 +35,13 @@ export function buildGatheringHandoff(table: SharedTable, cook: Cook, serveAt: s
     return [];
   });
 
-  return {
-    menu: visible,
-    selections,
-    manualTasks: ahead,
-    // Default count is unused: each selected slot carries its own serving count.
-    plan: buildOrchestratedDinnerPlan(selections, 1, units),
-  };
+  // The clock and grocery list answer different questions. A timing conflict
+  // must not remove a known, confirmed recipe's groceries from the cook's list.
+  const plan = buildOrchestratedDinnerPlan(selections, 1, units);
+  const unscheduledRecipes = ahead.flatMap(task => task.recipeId
+    ? [{ recipeId:task.recipeId, portions:task.portions, mode:'scratch' as const }] : []);
+  const ingredientsForCook = unscheduledRecipes.length
+    ? buildOrchestratedDinnerPlan([...selections, ...unscheduledRecipes], 1, units).consolidatedIngredients
+    : plan.consolidatedIngredients;
+  return { menu:visible, selections, manualTasks:ahead, plan, ingredientsForCook };
 }
