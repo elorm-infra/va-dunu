@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { createServer } from 'vite';
@@ -10,12 +10,16 @@ const { GHANA_TABLE_ISSUES } = await vite.ssrLoadModule('/src/data/ghanaTableIss
 await vite.close();
 
 const {
+  ALL_RECIPES,
+  DINNER_SERVE_READY_CUE,
   GHANA_REGIONS,
+  NO_PRESET_TIMER_CUE,
   PANTRY_INGREDIENTS,
   getPantryPhraseFallbackIds,
   getVoiceEngineStatus,
   hasStudioClip,
   loadVoiceManifest,
+  makeDishClipId,
   makePantryClipId,
   makePhraseClipId,
   makeStepClipId,
@@ -25,19 +29,49 @@ const {
 
 const manifest = JSON.parse(readFileSync('public/audio/manifest.json', 'utf8'));
 
-test('all five Ghana Table issues map to an existing regional studio greeting MP3', () => {
+test('every entry in public/audio/manifest.json exists on disk as a non-empty MP3', () => {
+  const entries = Object.entries(manifest.clips);
+  assert.ok(entries.length >= 300, `Expected >= 300 packaged clips, found ${entries.length}`);
+  for (const [clipId, relPath] of entries) {
+    const filePath = join('public/audio', relPath);
+    assert.equal(existsSync(filePath), true, `Missing audio file for ${clipId}: ${relPath}`);
+    assert.ok(statSync(filePath).size >= 1000, `Audio file for ${clipId} is unexpectedly small: ${relPath}`);
+  }
+});
+
+test('all five Ghana Table issues, Pantry ingredients, live cues, and authored recipe steps resolve to packaged clips', () => {
   assert.equal(GHANA_TABLE_ISSUES.length, 5);
   for (const issue of GHANA_TABLE_ISSUES) {
     const region = GHANA_REGIONS.find((r) => r.id === issue.region);
     assert.ok(region?.greeting, `Missing regional greeting for issue ${issue.number}`);
     const clipId = makePhraseClipId(region.greeting.phrase);
-    const relPath = manifest.clips[clipId];
-    assert.ok(relPath, `Missing manifest entry ${clipId} for issue ${issue.number}`);
-    assert.equal(
-      existsSync(join('public/audio', relPath)),
-      true,
-      `Missing audio file on disk for ${clipId}: ${relPath}`
-    );
+    assert.ok(manifest.clips[clipId], `Missing manifest entry ${clipId} for issue ${issue.number}`);
+  }
+
+  for (const cue of [DINNER_SERVE_READY_CUE, NO_PRESET_TIMER_CUE]) {
+    const clipId = makePhraseClipId(cue);
+    assert.ok(manifest.clips[clipId], `Missing packaged UI cue clip ${clipId}`);
+  }
+
+  for (const item of PANTRY_INGREDIENTS) {
+    const primary = makePantryClipId(item.id);
+    const fallbacks = getPantryPhraseFallbackIds(item.name, item.localNames);
+    const hasPack = Boolean(manifest.clips[primary]) || fallbacks.some((id) => Boolean(manifest.clips[id]));
+    assert.equal(hasPack, true, `Missing studio clip for Pantry ingredient ${item.id} (${item.name})`);
+  }
+
+  for (const r of ALL_RECIPES) {
+    if (r.localName || r.pronunciation) {
+      assert.ok(manifest.clips[makeDishClipId(r.id)], `Missing dish pronunciation clip for ${r.id}`);
+    }
+    r.method.forEach((_, idx) => {
+      const id = makeStepClipId(r.id, 'scratch', idx);
+      assert.ok(manifest.clips[id], `Missing scratch step clip ${id}`);
+    });
+    r.kitMode?.expressSteps?.forEach((_, idx) => {
+      const id = makeStepClipId(r.id, 'kit', idx);
+      assert.ok(manifest.clips[id], `Missing kit step clip ${id}`);
+    });
   }
 });
 
