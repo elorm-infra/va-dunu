@@ -114,6 +114,49 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       await page.close();
     }
 
+    for (const [width, held, incoming, unavailable, method] of [
+      [320, 'Kelewele', 'Goat Light Soup', 'Cucumber & lime', 'I’d like a cook to make it'],
+      [390, 'Red Red', 'Cucumber & lime', 'Goat Light Soup', 'I’ll cook it'],
+    ]) {
+      const page = await browser.newPage({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+      const writes = [];
+      await page.route('**/*', route => {
+        const r = route.request();
+        if (r.method() !== 'GET') writes.push(r.method());
+        return r.url().startsWith(origin + '/') && r.method() === 'GET'
+          ? route.continue() : route.abort();
+      });
+      await page.goto(origin + '/?table-rehearsal=1#/partners');
+      const surface = page.getByRole('region', {name:'Set the table.'});
+      const button = (name, scope = surface) => scope.getByRole('button', {name,exact:true});
+      const dish = name => surface.getByRole('listitem', {name,exact:true});
+      await button('Guest Ama').click();
+      await button('I’ll bring this', dish(held)).click();
+      await button(method, dish(held)).click();
+      await button('Host').click();
+      const opener = surface.getByText('Less frying near serving', {exact:true});
+      await opener.press('Enter');
+      assert.equal(await button('Review ' + unavailable).count(),0);
+      await button('Review ' + incoming).press('Enter');
+      const review = surface.getByRole('heading', {name:'Review this swap',exact:true});
+      assert(await review.evaluate(el => el === document.activeElement));
+      assert.equal(await dish(incoming).count(),0);
+      await button('Keep my menu').press('Enter');
+      assert.equal(await dish(incoming).count(),0);
+      assert(await opener.evaluate(el => el === document.activeElement));
+      await button('Review ' + incoming).click();
+      await button('Apply this swap').click();
+      await dish(incoming).getByText(/Open to bring/).waitFor();
+      assert(await dish(held).getByText(method === 'I’ll cook it' ? /Covered/ : /Cook not confirmed/).isVisible());
+      assert(await dish('Party Jollof').getByText('12 portions · 6:00 PM').isVisible());
+      assert(await dish('Family dessert').isVisible());
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.reload();
+      await dish(incoming).waitFor();
+      assert.deepEqual(writes, []);
+      await page.close();
+    }
+
     for (const width of [320, 390]) {
       const sharePage = await browser.newPage({ viewport:{width,height:844}, serviceWorkers:'block', acceptDownloads:true });
       sharePage.setDefaultTimeout(10000);
