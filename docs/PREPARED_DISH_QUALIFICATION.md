@@ -71,10 +71,16 @@ It runs the same test file with one table and the same guest seats throughout:
 | Handoff and exception | No label or no receiver leaves the dish with the cook. Transfer alone is not receipt. The named host acknowledges separately. |
 | Reopen after a change | The earlier 6-portion receipt does not cover the revised 8. The guest can reconfirm or release; a changed quote requires a new explicit acceptance. |
 
-Only the local role pages report prepared progress; the menu’s separate
-public projection is not evidence that a prepared handoff occurred. The
-operator does not issue real passes, send invitations, use customer data
-or order food during this preflight. Record pass/fail by step and commit,
+The same read-only link shows a limited progress label in the connected
+local run. An offer alone stays unconfirmed; a hold stays with the cook;
+actual transfer is awaiting receipt, and only a separate acknowledgment
+shows received. A revision with a new request generation does not inherit
+an earlier receipt. The table lease, current dish revision, and request
+generation are checked under one disposable table lock. The projected
+progress is separate from raw claim coverage and includes no identity,
+quote, evidence, payment or operation. It is not a production ledger.
+The operator does not issue real passes, send invitations, use customer
+data or order food during this preflight. Record pass/fail by step and commit,
 not links, cookies or pass values. A linked local run still does not
 qualify protected staging, WhatsApp or physical delivery.
 

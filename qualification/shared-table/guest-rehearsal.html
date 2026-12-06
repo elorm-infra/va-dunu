@@ -74,6 +74,12 @@ const passAccess = document.querySelector('#pass-access'), count = document.quer
 const readCode = location.hash.slice(1);
 const post = async (path, data) => fetch(path, { method: 'POST', headers: {'Content-Type':'application/json'}, body:JSON.stringify(data) }).then(r => r.json());
 const states = {open:'Open to bring',covered:'Covered',host:'Host is making it','cook-not-confirmed':'Cook not confirmed','needs-reconfirmation':'Needs reconfirmation'};
+const preparedStates = new Map([
+  ['cook-confirmed','Cook confirmed'],
+  ['with-cook','With the cook'],
+  ['awaiting-receipt','Handed off; receipt pending'],
+  ['received','Received at the table'],
+]);
 function action(row, label, command, selected) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -125,7 +131,9 @@ async function refresh() {
     const meta = document.createElement('span');
     meta.className = 'dish-meta';
     meta.dataset.coverage = slot.coverage;
-    meta.textContent = slot.portions + ' portions · ' + states[slot.coverage]
+    const state = slot.coverage === 'cook-not-confirmed'
+      ? preparedStates.get(slot.preparedProgress) ?? states[slot.coverage] : states[slot.coverage];
+    meta.textContent = slot.portions + ' portions · ' + state
       + (model.menu.serveAt ? ' · Bring by ' + slot.bringBy : '');
     const buttons = document.createElement('div');
     buttons.className = 'dish-actions';
