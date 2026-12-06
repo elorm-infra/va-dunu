@@ -50,3 +50,40 @@
 .table-lab-swap-review { display: grid; gap: var(--space-xs); padding: var(--space-md); background: var(--surface-tinted); border-radius: var(--radius-md); }
 .table-lab-swap-review button { justify-self: start; }
 .table-lab-timing { max-inline-size: 34rem; margin-block-end: var(--space-md); }
+
+.table-lab-suggestions {
+  margin-block: var(--space-lg);
+  padding: var(--space-md);
+  background: var(--surface-tinted);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+.table-lab-suggestions form, .table-lab-suggestions label, .table-lab-suggestion-list li {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--space-sm);
+}
+.table-lab-suggestions form { margin-block: var(--space-sm); }
+.table-lab-suggestions input:not([type=checkbox]), .table-lab-suggestions select {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  inline-size: 100%;
+  min-block-size: var(--min-tap-height);
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding-inline: var(--space-sm);
+  font: inherit;
+}
+.table-lab-suggestions .table-lab-suggest-check {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--min-tap-height);
+}
+.table-lab-suggestions input[type=checkbox] { inline-size: 1.25rem; block-size: 1.25rem; flex: none; }
+.table-lab-suggest-terms { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap: var(--space-sm); }
+.table-lab-suggestions button { justify-self: start; }
+.table-lab-suggestion-list { display: grid; list-style: none; padding: 0; gap: var(--space-md); }
+.table-lab-suggestion-list li { padding-block: var(--space-md); border-block-start: 1px solid var(--border-subtle); }
+.table-lab-private-note { color: var(--text-muted); }
