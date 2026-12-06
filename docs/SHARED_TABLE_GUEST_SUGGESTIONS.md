@@ -1,0 +1,30 @@
+# Shared Table v1: suggest a dish
+
+The shared menu answers what is being served and who has it covered. Guests
+can claim an open dish or send a suggestion, optionally offering to bring it.
+No per-dish ratings or popularity counters in v1. Keep legacy vote data
+intact; this is not a migration. A host-led private choice poll, dietary
+messages, ordering and chat threads are separate, out-of-scope work.
+
+## First narrow slice
+
+- The same scoped guest identity can submit a title and optional private
+  note, with or without an offer. The host and that guest see it; the
+  read-only menu and other guest seats do not.
+- Host review must choose a new dish on the menu or exact revision of an
+  unclaimed, non-host slot to replace, and write portions and bring-by.
+- A suggestion without an offer is open when added. An explicit offer
+  accepted unchanged can cover the dish. When portions or deadline were
+  missing or altered, the host’s review stays private until that guest
+  confirms the exact version. No slot is reserved while waiting. If the
+  replacement receives a claim in the meantime, ask for a fresh host review.
+- Protect the host’s signature and every guest commitment, including
+  pending and stale claims. Never move a dish into payment or delivery.
+
+The pure qualification reducer and regression tests are not a new
+route, permission grant, storage layer, or UI. A later protected runtime
+must bind trusted principals to the table, choose opaque suggestion IDs
+server-side, store suggestion and table changes in the same transaction,
+and enforce the private views independently. The next local UI slice
+should replace vote controls with these two guest actions and a host
+suggestion review rather than exposing both experiences at once.
