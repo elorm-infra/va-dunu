@@ -270,3 +270,63 @@ test('a confirmed subject from an approved check can publish only its own review
     WHERE table_id IN ('protected-owner','protected-other')`.then(rows=>[...rows]),[{table_id:'protected-owner'}]);
   assert.equal(lookups,3); // An expired approval must not even call the identity provider.
 });
+
+test('suggestions survive reconnect, replay once, and cannot displace a claim or cross a share', async t => {
+  const first = connect(), second = connect();
+  let firstClosed = false, reopened;
+  t.after(async () => {
+    await Promise.all([...(firstClosed ? [] : [first]), second, ...(reopened ? [reopened] : [])].map(sql=>sql.end({timeout:2})));
+  });
+  const table = 'guest-offers';
+  await first`INSERT INTO shared_table_fixture.tables (id,owner_subject,menu)
+    VALUES (${table},'owner-a',${first.json(draft('Sunday offers'))})`;
+  const a = createDurableIdentityFixture(first,owner), b = createDurableIdentityFixture(second,owner);
+  const {readLink} = await a.publish(table,'verified-a');
+  const admit = async member => {
+    const pass = await b.issuePass(table,'verified-a',member);
+    return (await b.redeem(table,pass.guestPass)).session;
+  };
+  const ama = await admit('ama'), kojo = await admit('kojo');
+  const terms = {portions:6,bringBy:'17:50'}, revised = {...terms,portions:8};
+  const offer = {kind:'suggest',dish:'Plantain cake',note:'Private family note',offerToBring:true,proposedTerms:terms};
+  const [start,retry] = await Promise.all([
+    a.guestSuggestion(table,ama,'submit-cake',offer),b.guestSuggestion(table,ama,'submit-cake',offer),
+  ]);
+  assert.equal(start.ok,true);
+  assert.deepEqual(retry,start);
+  assert.equal((await a.guestSuggestion(table,ama,'submit-cake',{...offer,dish:'Coconut cake'})).reason,'intent-conflict');
+  assert.deepEqual((await a.guestSuggestions(table,kojo)).suggestions,[]);
+  assert.equal((await a.guestSuggestions(table,ama)).suggestions.length,1);
+  assert.equal((await a.hostSuggestions(table,'verified-b')).reason,'host-required');
+  assert.equal((await a.hostSuggestion(table,'verified-a','review-cake',
+    {kind:'review',id:start.id,revision:1,destination:{kind:'add'},terms:revised})).ok,true);
+  assert.equal((await b.publicMenu(readLink)).menu.slots.length,2);
+  const finish = {kind:'confirm',id:start.id,revision:2};
+  assert.equal((await b.guestSuggestion(table,kojo,'confirm-cake',finish)).reason,'unavailable');
+  const accepted = await a.guestSuggestion(table,ama,'confirm-cake',finish);
+  assert.equal(accepted.ok,true);
+  await first.end({timeout:2}); firstClosed = true;
+  reopened = connect();
+  const fresh = createDurableIdentityFixture(reopened,owner);
+  assert.deepEqual(await fresh.guestSuggestion(table,ama,'confirm-cake',finish),accepted);
+  const publicMenu = (await fresh.publicMenu(readLink)).menu;
+  assert.deepEqual(publicMenu.slots.map(({dish,portions,coverage})=>[dish,portions,coverage]),[
+    ['Party Jollof',12,'host'],['Red Red',6,'open'],['Plantain cake',8,'covered'],
+  ]);
+  assert.doesNotMatch(JSON.stringify(publicMenu),/Private family note|ama/);
+  assert.equal((await fresh.guestSuggestions(table,ama)).suggestions[0].status,'added');
+
+  const next = await fresh.guestSuggestion(table,ama,'submit-greens',{...offer,dish:'Garden egg stew'});
+  assert.equal((await fresh.hostSuggestion(table,'verified-a','review-greens',{kind:'review',id:next.id,revision:1,
+    destination:{kind:'replace',slotId:'stew',revision:1},terms:revised})).ok,true);
+  assert.equal((await b.guestAction(table,kojo,'claim-stew',claim)).ok,true);
+  assert.equal((await fresh.guestSuggestion(table,ama,'confirm-greens',{kind:'confirm',id:next.id,revision:2})).reason,
+    'dish-unavailable');
+  assert.equal((await b.guestMenu(table,kojo)).menu.slots.find(slot=>slot.id==='stew').mine,true);
+
+  const nextShare = await b.publish(table,'verified-a');
+  assert.equal((await fresh.publicMenu(readLink)).reason,'menu-unavailable');
+  assert.equal((await fresh.guestSuggestions(table,ama)).reason,'guest-required');
+  assert.deepEqual((await fresh.hostSuggestions(table,'verified-a')).suggestions,[]);
+  assert.equal((await fresh.publicMenu(nextShare.readLink)).menu.slots.at(-1).dish,'Plantain cake');
+});
