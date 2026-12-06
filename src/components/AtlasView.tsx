@@ -41,6 +41,7 @@ const LANGUAGES: ('All' | GlossaryTerm['language'])[] = [
   'Ga',
   'Hausa / Northern',
   'Fante',
+  'Nzema & Ahanta',
 ];
 
 type AtlasReturn = {
@@ -88,6 +89,7 @@ const LANGUAGE_OPENERS: Record<GlossaryTerm['language'], string> = {
   Ga: 'Shito',
   'Hausa / Northern': 'Waakye',
   Fante: 'Dokono',
+  'Nzema & Ahanta': 'Akyɛkɛ',
 };
 
 const glossaryOpeners = LANGUAGES.flatMap((language) =>
@@ -95,7 +97,13 @@ const glossaryOpeners = LANGUAGES.flatMap((language) =>
     term.language === language && term.term === LANGUAGE_OPENERS[language]));
 
 const languageLabel = (language: 'All' | GlossaryTerm['language']) =>
-  language === 'Hausa / Northern' ? 'Hausa' : language === 'Twi (Akan)' ? 'Twi' : language;
+  language === 'Hausa / Northern'
+    ? 'Hausa'
+    : language === 'Twi (Akan)'
+      ? 'Twi'
+      : language === 'Nzema & Ahanta'
+        ? 'Nzema'
+        : language;
 
 export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
   const mapHeading = useRef<HTMLHeadingElement>(null);
@@ -547,7 +555,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
 
           {/* Keep the overview out of filtered results so it cannot contradict them. */}
           {selectedLanguage === 'All' && !glossaryQuery.trim() && (
-            <div className="atlas-welcome-deck" role="group" aria-label="Five languages to explore">
+            <div className="atlas-welcome-deck" role="group" aria-label="Six languages to explore">
               {glossaryOpeners.map((phrase) => {
                 const playing = speakingTerm === phrase.term;
                 const contents = (

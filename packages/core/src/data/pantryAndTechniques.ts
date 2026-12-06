@@ -172,7 +172,7 @@ export const PANTRY_INGREDIENTS: PantryIngredient[] = [
   {
     id: 'VD-I010',
     name: 'Plantain',
-    localNames: 'Brode (Twi), Abladzo (Ewe), Amadaa (Ga)',
+    localNames: 'Brɔdeɛ (Twi), Abladzo (Ewe), Amadaa (Ga)',
     botanicalName: 'Musa × paradisiaca',
     category: 'Starches & Legumes',
     description: 'Ghana’s transformative starchy fruit, savory and firm when green (for fufu/ampesi), sweet and caramelizing when speckled (kelewele), custardy when black (tatale).',
@@ -274,7 +274,7 @@ export const PANTRY_INGREDIENTS: PantryIngredient[] = [
   {
     id: 'VD-I016',
     name: 'Fermented corn dough',
-    localNames: 'Mmore (Twi), Mɔ (Ewe), Mã (Ga)',
+    localNames: 'Mmɔre (Twi), Mɔ (Ewe), Mã (Ga)',
     botanicalName: 'Zea mays',
     category: 'Starches & Legumes',
     description: 'Commercially fermented white corn dough gives banku and kenkey their characteristic tart sourdough flavor.',
@@ -359,7 +359,7 @@ export const PANTRY_INGREDIENTS: PantryIngredient[] = [
   {
     id: 'VD-I021',
     name: 'Parboiled & Jasmine Rice',
-    localNames: 'Emo (Twi), Molu (Ewe), Omɔ (Ga)',
+    localNames: 'Ɛmo (Twi), Mɔlu (Ewe), Omɔ (Ga)',
     botanicalName: 'Oryza sativa',
     category: 'Starches & Legumes',
     description: 'Golden Sella parboiled basmati delivers crowd-proof separation for Party Jollof; fragrant Thai jasmine anchors Angwa Mo, Waakye, and Omo Tuo.',
@@ -442,7 +442,7 @@ export const PANTRY_INGREDIENTS: PantryIngredient[] = [
   {
     id: 'VD-I027',
     name: 'Koobi (Salted Dried Tilapia)',
-    localNames: 'Koobi (Twi), Akpa (Ewe)',
+    localNames: 'Koobi (Twi), Akpa Dze (Ewe)',
     category: 'Seafood & Umami',
     description: 'Flattened sun-dried, brine-cured tilapia prized in Kontomire, Garden-Egg Stew, and Ashanti Abunuabunu.',
     flavorProfile: 'Firm, chewy, richly briny umami.',
@@ -458,7 +458,7 @@ export const PANTRY_INGREDIENTS: PantryIngredient[] = [
   {
     id: 'VD-I028',
     name: 'Kanwe (Trona / Lake Salt)',
-    localNames: 'Kanwe (Twi), Akaun (Ewe)',
+    localNames: 'Kanwe (Hausa/Twi), Akaun (Ewe)',
     category: 'Spices & Aromatics',
     description: 'Natural alkaline mineral lake salt (chemically sodium sesquicarbonate / trona, not potassium carbonate) used in tiny pinches to unlock Waakye’s burgundy color, tenderize beans, and amplify okra/ayoyo draw.',
     flavorProfile: 'Clean mineral alkalinity, never noticeable when properly dosed.',
@@ -545,7 +545,7 @@ export const PANTRY_INGREDIENTS: PantryIngredient[] = [
   {
     id: 'VD-I033',
     name: 'Fresh Okra (Fetri)',
-    localNames: 'Nkruma (Twi), Fetri (Ewe), Enmomi (Ga)',
+    localNames: 'Nkruma (Twi), Fetri (Ewe), Ɛŋmɔmi (Ga)',
     botanicalName: 'Abelmoschus esculentus',
     category: 'Greens & Produce',
     description: 'Crisp tapered green pods that give Volta Fetri Detsi its signature silky draw and soften Ga Homowo Kpokpoi.',
@@ -579,7 +579,7 @@ export const PANTRY_INGREDIENTS: PantryIngredient[] = [
   {
     id: 'VD-I035',
     name: 'Palm Fruit Cream (Abɛ)',
-    localNames: 'Abɛ (Twi), De (Ewe), Nme (Ga)',
+    localNames: 'Abɛ (Twi), De (Ewe), Ŋmɛ (Ga)',
     botanicalName: 'Elaeis guineensis',
     category: 'Oils & Fats',
     description: 'Concentrated, strained pulp extracted from boiled oil-palm fruits, forming the velvety backbone of Abenkwan and Aprapransa.',

@@ -24,7 +24,7 @@ export interface SpeakOptions {
   clipId?: string;
   /** Optional secondary deterministic clip IDs to check if clipId is not yet in the audio manifest */
   fallbackClipIds?: readonly string[];
-  /** Optional explicit phonetic guide (e.g. "WAH-chay", "FEH-tree DEH-tsee") for short Ghanaian terms */
+  /** Optional explicit phonetic guide (e.g. "WAH-cheh", "FEH-tree deh-TSEE") for short Ghanaian terms */
   pronunciationHint?: string;
   /** True for short dish/glossary pronunciations (slightly unhurried cadence) */
   isShortPhrase?: boolean;
@@ -52,145 +52,208 @@ export interface VoiceEngineStatus {
   selectedVoiceName: string | null;
 }
 
+function wordRule(pattern: string, replacement: string): readonly [RegExp, string] {
+  return [new RegExp(`(?<![\\p{L}\\p{N}_])(?:${pattern})(?![\\p{L}\\p{N}_])`, 'giu'), replacement];
+}
+
 /**
  * Curated Ghanaian culinary & hospitality phonetic pronunciation dictionary.
- * Keeps English TTS engines from mangling Ewe, Twi, Ga, Fante, and Hausa dishes & ingredients.
+ * Uses Unicode-aware boundaries so extended-Latin Ghanaian letters (ɛ, ɔ, ɖ, ɣ, ŋ, ƒ, ĩ, ã, é)
+ * match cleanly and keeps English TTS engines from mangling Ewe, Twi, Fante, Ga, Nzema,
+ * Dagbani, Gurune, and Hausa dishes & ingredients.
  */
 export const GHANAIAN_PHONETIC_MAP: ReadonlyArray<readonly [RegExp, string]> = [
-  [/\bva\s*ɖu\s*nu\b/gi, 'Vah doo noo'],
-  [/\bva\s+dunu\b/gi, 'Vah doo noo'],
-  [/\beɖunu\s+a\??/gi, 'Eh-doo-noo ah'],
-  [/\bnuduɖu\s+bi\b/gi, 'Noo-doo-doo bee'],
-  [/(?<![\p{L}\p{N}_])woezɔ(?![\p{L}\p{N}_])/giu, 'Woh-eh-zoh'],
-  [/\bakwaaba\b/gi, 'Ah-kwah-bah'],
-  [/\bojekoo\b/gi, 'Oh-jeh-koh'],
-  [/\bdasuba\b/gi, 'Dah-soo-bah'],
-  [/\bmaraba\b/gi, 'Mah-rah-bah'],
-  [/\bsaɣim\b/gi, 'Sah-ghim'],
-  [/\bsaɣabo\b/gi, 'Sah-ghah-boh'],
-  [/\bkpakpo\s+shito\b/gi, 'kpah-kpoh shee-toh'],
-  [/\bfetri\s+detsi\b/gi, 'feh-tree deh-tsee'],
-  [/\btuo\s+zaafi\b/gi, 'too-oh zah-fee'],
-  [/\bomo\s+tuo\b/gi, 'oh-moh too-oh'],
-  [/\bangwa\s+mo\b/gi, 'ahn-gwah moh'],
-  [/\bgari\s+foto\b/gi, 'gah-ree foh-toh'],
-  [/\bfante\s+fante\b/gi, 'fahn-teh fahn-teh'],
-  [/\baprapransa\b/gi, 'ah-prah-prahn-sah'],
-  [/\bakplidzi\b/gi, 'ahk-plee-dzee'],
-  [/\babolo\b/gi, 'ah-boh-loh'],
-  [/\babobi\s+tadi\b/gi, 'ah-boh-bee tah-dee'],
-  [/\babobi\b/gi, 'ah-boh-bee'],
-  [/\bgboma\s+detsi\b/gi, 'gboh-mah deh-tsee'],
-  [/\bgboma\b/gi, 'gboh-mah'],
-  [/\bagbeli\s+kaklo\b/gi, 'ahg-beh-lee kahk-loh'],
-  [/(?<![\p{L}\p{N}_])akyɛkɛ(?![\p{L}\p{N}_])/giu, 'ah-cheh-keh'],
-  [/\bakyeke\b/gi, 'ah-cheh-keh'],
-  [/(?<![\p{L}\p{N}_])attiéké(?![\p{L}\p{N}_])/giu, 'ah-tyeh-keh'],
-  [/\battieke\b/gi, 'ah-tyeh-keh'],
-  [/\btubaani\b/gi, 'too-bah-nee'],
-  [/\bkpokpoi\b/gi, 'kpoh-kpoy'],
-  [/\bkpekple\b/gi, 'kpeh-kpleh'],
-  [/\batadwe\b/gi, 'ah-tah-dweh'],
-  [/\bkolizɔkpui\b/gi, 'koh-lee-zaw-kpwee'],
-  [/\bkolizokpui\b/gi, 'koh-lee-zaw-kpwee'],
-  [/\bwaakye\b/gi, 'wah-chay'],
-  [/\bkelewele\b/gi, 'keh-leh-weh-leh'],
-  [/\bshito\b/gi, 'shee-toh'],
-  [/\bkpakpo\b/gi, 'kpah-kpoh'],
-  [/\bakple\b/gi, 'ahk-pleh'],
-  [/\bbanku\b/gi, 'bahn-koo'],
-  [/\basanka\b/gi, 'ah-sahn-kah'],
-  [/\btapoli\b/gi, 'tah-poh-lee'],
-  [/(?<![\p{L}\p{N}_])ɛta(?![\p{L}\p{N}_])/giu, 'eh-tah'],
-  [/\babenkwan\b/gi, 'ah-behn-kwahn'],
-  [/\bnkatenkwan\b/gi, 'en-kah-teh en-kwahn'],
-  [/\bnkrakra\b/gi, 'en-krah-krah'],
-  [/\bkontomire\b/gi, 'kohn-toh-mee-reh'],
-  [/\bprekese\b/gi, 'preh-keh-seh'],
-  [/\bxeleti\b/gi, 'heh-leh-tee'],
-  [/\bhwentia\b/gi, 'hwehn-tee-ah'],
-  [/\bchichinga\b/gi, 'chee-chin-gah'],
-  [/\bbofrot\b/gi, 'boh-froht'],
-  [/\btogbei\b/gi, 'tohg-beh'],
-  [/\bsobolo\b/gi, 'soh-boh-loh'],
-  [/\bzomi\b/gi, 'zoh-mee'],
-  [/\bdzomi\b/gi, 'zoh-mee'],
-  [/\bgob3\b/gi, 'goh-beh'],
-  [/\bgobe\b/gi, 'goh-beh'],
-  [/\bampesi\b/gi, 'ahm-peh-see'],
-  [/(?<![\p{L}\p{N}_])ɔtɔ(?![\p{L}\p{N}_])/giu, 'aw-toh'],
-  [/(?<![\p{L}\p{N}_])etɔ(?![\p{L}\p{N}_])/giu, 'eh-toh'],
-  [/\beto\b/gi, 'eh-toh'],
-  [/\babomu\b/gi, 'ah-boh-moo'],
-  [/\btatale\b/gi, 'tah-tah-leh'],
-  [/\bkoose\b/gi, 'koh-seh'],
-  [/\bapatram\b/gi, 'ah-pah-trahm'],
-  [/\bdawadawa\b/gi, 'dah-wah-dah-wah'],
-  [/\bkpalgu\b/gi, 'kpahl-goo'],
-  [/\bmomoni\b/gi, 'moh-moh-nee'],
-  [/\bgari\b/gi, 'gah-ree'],
-  [/\bkɔmi\b/gi, 'koh-mee'],
-  [/\bkomi\b/gi, 'koh-mee'],
-  [/\bdokono\b/gi, 'doh-koh-noh'],
-  [/\baflata\b/gi, 'ah-flah-tah'],
-  [/\babunuabunu\b/gi, 'ah-boo-noo ah-boo-noo'],
-  [/\bayoyo\b/gi, 'ah-yoh-yoh'],
-  [/\bademe\b/gi, 'ah-deh-meh'],
-  [/\basaana\b/gi, 'ah-sah-nah'],
-  [/\blamugin\b/gi, 'lah-moo-jeen'],
-  [/\bburkina\b/gi, 'boor-kee-nah'],
-  [/\bmpoto-?mpoto\b/gi, 'em-poh-tohm poh-toh'],
-  [/\bkpando\b/gi, 'kpahn-doh'],
-  [/\bnyadwaa\b/gi, 'nyah-dwah'],
-  [/\bnyaadua\b/gi, 'nyah-dwah'],
-  [/\bagbitsa\b/gi, 'ahg-bee-tsah'],
-  [/(?<![\p{L}\p{N}_])akokɔ(?![\p{L}\p{N}_])/giu, 'ah-koh-koh'],
-  [/\baponkye\b/gi, 'ah-pohn-cheh'],
-  [/\bagushie\b/gi, 'ah-goo-shee'],
-  [/\bakatoa\b/gi, 'ah-kah-twah'],
-  [/\bkoobi\b/gi, 'koh-bee'],
-  [/\bkanwe\b/gi, 'kahn-weh'],
-  [/\bakaun\b/gi, 'ah-kah-oon'],
-  [/\bkwahu\s+nsusuaa\b/gi, 'kwah-hoo en-soo-soo-ah'],
-  [/\bnsusuaa\b/gi, 'en-soo-soo-ah'],
-  [/\babeduru\b/gi, 'ah-beh-doo-roo'],
-  [/\bfamwisa\b/gi, 'fahm-wee-sah'],
-  [/\bataku\b/gi, 'ah-tah-koo'],
-  [/\bawerewa\b/gi, 'ah-weh-reh-wah'],
-  [/\bwedeaba\b/gi, 'weh-deh-ah-bah'],
-  [/\bayiku\b/gi, 'ah-yee-koo'],
-  [/\bnunum\b/gi, 'noo-noom'],
-  [/\bnkuto\b/gi, 'en-koo-toh'],
-  [/\bkokonte\b/gi, 'koh-kohn-teh'],
-  [/\bsabala\b/gi, 'sah-bah-lah'],
-  [/\bnnwa\b/gi, 'en-wah'],
-  [/\bakakaduro\b/gi, 'ah-kah-kah-doo-roh'],
-  [/\bnkrawusa\b/gi, 'en-krah-woo-sah'],
-  [/\batadi\b/gi, 'ah-tah-dee'],
-  [/\bmako\b/gi, 'mah-koh'],
-  [/\bbrode\b/gi, 'broh-deh'],
-  [/\babladzo\b/gi, 'ah-blah-joh'],
-  [/\bamadaa\b/gi, 'ah-mah-dah'],
-  [/\bbankye\b/gi, 'bahn-cheh'],
-  [/\bagbelima\b/gi, 'ahg-beh-lee-mah'],
-  [/\bagbeli\b/gi, 'ahg-beh-lee'],
-  [/\bduade\b/gi, 'dwah-deh'],
-  [/\bbayere\b/gi, 'bah-yeh-reh'],
-  [/\bmankani\b/gi, 'mahn-kah-nee'],
-  [/\badua\b/gi, 'ah-dwah'],
-  [/\bnkate\b/gi, 'en-kah-teh'],
-  [/\bnkatie\b/gi, 'en-kah-tee-eh'],
-  [/\bmmore\b/gi, 'em-moh-reh'],
-  [/\blanhoin\b/gi, 'lahn-hwehn'],
-  [/\bamane\b/gi, 'ah-mah-neh'],
-  [/\badwene\b/gi, 'ah-jweh-neh'],
-  [/\bafeti\b/gi, 'ah-feh-tee'],
-  [/\bbolu\b/gi, 'boh-loo'],
-  [/\bsesew\b/gi, 'seh-seh-oo'],
-  [/(?<![\p{L}\p{N}_])mufɔ(?![\p{L}\p{N}_])/giu, 'moo-foh'],
-  [/\betso\b/gi, 'eh-tsoh'],
-  [/(?<![\p{L}\p{N}_])sɛbɛ(?![\p{L}\p{N}_])/giu, 'seh-beh'],
-  [/\bahaban\b/gi, 'ah-hah-bahn'],
+  // Multi-word hospitality phrases & compounds (ordered before component words)
+  wordRule('va\\s*ɖu\\s*nu', 'Vah doo noo'),
+  wordRule('va\\s+dunu', 'Vah doo noo'),
+  wordRule('[eè]?ɖu\\s*nu\\s+a', 'Eh-doo-noo ah'),
+  wordRule('nu[dɖ]u[dɖ]u\\s+bi', 'Noo-doo-doo bee'),
+  wordRule('woezor|wòezɔ|woezɔ', 'Woh-eh-zaw'),
+  wordRule('akwaaba', 'Ah-kwah-bah'),
+  wordRule('bra\\s+bedzi', 'brah beh-dzee'),
+  wordRule('ojekoo', 'Oh-jeh-koh'),
+  wordRule('agoo', 'Ah-goh'),
+  wordRule('dasuba', 'Dah-soo-bah'),
+  wordRule('maraba', 'Mah-rah-bah'),
+  wordRule('kpakpo\\s+shito', 'kpah-kpoh shee-taw'),
+  wordRule('fetri\\s+detsi', 'feh-tree deh-tsee'),
+  wordRule('gboma\\s+detsi', 'gboh-mah deh-tsee'),
+  wordRule('ademe\\s+detsi', 'ah-deh-meh deh-tsee'),
+  wordRule('de\\s+detsi', 'deh deh-tsee'),
+  wordRule('tuo\\s+zaafi', 'too-oh zah-fee'),
+  wordRule('omo\\s+tuo', 'oh-moh too-oh'),
+  wordRule('angwa\\s+mo', 'ahng-gwah moh'),
+  wordRule('gari\\s+f[oɔ]t[oɔ]', 'gah-ree faw-taw'),
+  wordRule('yoo\\s+ke\\s+gari|yɔɔ\\s+kɛ\\s+gari', 'yaw keh gah-ree'),
+  wordRule('fante\\s+fante', 'fahn-teh fahn-teh'),
+  wordRule('abobi\\s+tadi', 'ah-boh-bee tah-dee'),
+  wordRule('agbeli\\s+kaklo', 'ah-gbeh-lee kah-kloh'),
+  wordRule('ap[oɔ]nkye\\s+nam', 'ah-pawn-cheh nahm'),
+  wordRule('banku\\s+ta', 'bahn-koo tah'),
+  wordRule('hausa\\s+koko', 'how-sah koh-koh'),
+  wordRule('kwahu\\s+nsusuaa', 'kwah-hoo un-soo-soo-ah'),
+  wordRule('ami\\s+dz[ĩi]', 'ah-mee dzeen'),
+  wordRule('mankani\\s+aŋgba', 'mahn-kah-nee ahng-gbah'),
+
+  // Regional dishes & swallows
+  wordRule('waakye', 'wah-cheh'),
+  wordRule('shito|shitɔ', 'shee-taw'),
+  wordRule('kpakpo', 'kpah-kpoh'),
+  wordRule('kelewele', 'keh-leh-weh-leh'),
+  wordRule('aprapransa', 'ah-prah-prahn-sah'),
+  wordRule('akplidzi', 'ah-kplee-dzee'),
+  wordRule('abolo', 'ah-boh-loh'),
+  wordRule('abobi', 'ah-boh-bee'),
+  wordRule('gboma', 'gboh-mah'),
+  wordRule('akyɛkɛ|akyeke', 'ah-cheh-keh'),
+  wordRule('attiéké|attieke', 'ah-tyeh-kay'),
+  wordRule('tubaani|tubani', 'too-bah-nee'),
+  wordRule('kpokpoi', 'kpoh-kpoy'),
+  wordRule('kpekple', 'kpeh-kpleh'),
+  wordRule('homowo|hɔmɔwɔ', 'haw-maw-waw'),
+  wordRule('atadwe', 'ah-tah-jweh'),
+  wordRule('kolizɔkpui|kolizokpui', 'koh-lee-zaw-kpwee'),
+  wordRule('sa[ɣg]im', 'Sah-ghim'),
+  wordRule('sa[ɣg]abo', 'Sah-ghah-boh'),
+  wordRule('akple', 'ah-kpleh'),
+  wordRule('banku', 'bahn-koo'),
+  wordRule('asanka', 'ah-sahn-kah'),
+  wordRule('ayewa', 'ah-yeh-wah'),
+  wordRule('tapoli', 'tah-poh-lee'),
+  wordRule('ɛta', 'eh-tah'),
+  wordRule('ab[eɛ]nkwan', 'ah-behn-kwahn'),
+  wordRule('nkatenkwan', 'un-kah-ten-kwahn'),
+  wordRule('nkrakra', 'un-krah-krah'),
+  wordRule('abunuabunu', 'ah-boo-noo-ah-boo-noo'),
+  wordRule('ebunuebunu', 'eh-boo-noo-eh-boo-noo'),
+  wordRule('nkwan', 'un-kwahn'),
+  wordRule('kontomire', 'kohn-toh-mee-reh'),
+  wordRule('kyinkyinga', 'chin-ching-gah'),
+  wordRule('chichinga', 'chee-ching-gah'),
+  wordRule('suya', 'soo-yah'),
+  wordRule('bofrot', 'boh-froht'),
+  wordRule('t[oɔ]gbei|toogbei', 'taw-gbay'),
+  wordRule('sobolo', 'soh-boh-loh'),
+  wordRule('bissap', 'bee-sahp'),
+  wordRule('zomi', 'zoh-mee'),
+  wordRule('dzomi', 'dzoh-mee'),
+  wordRule('gob[3eɛ]', 'goh-beh'),
+  wordRule('ampesi', 'ahm-peh-see'),
+  wordRule('fufuo', 'foo-foo-oh'),
+  wordRule('[ɔo]tɔ', 'aw-taw'),
+  wordRule('[ɛe]tɔ|etor|eto', 'eh-taw'),
+  wordRule('ab[oɔ]mu', 'ah-baw-moo'),
+  wordRule('ab[oɔ]m', 'ah-bawm'),
+  wordRule('tatale', 'tah-tah-leh'),
+  wordRule('koose', 'koh-seh'),
+  wordRule('apatram', 'ah-pah-trahm'),
+  wordRule('akpa', 'ah-kpah'),
+  wordRule('tsile', 'chee-leh'),
+  wordRule('akok[oɔ]', 'ah-koh-kaw'),
+  wordRule('ap[oɔ]nkye', 'ah-pawn-cheh'),
+  wordRule('k[oɔ]mi', 'kaw-mee'),
+  wordRule('d[oɔ]kono', 'daw-koh-noh'),
+  wordRule('dɔkon', 'daw-kohn'),
+  wordRule('fante', 'fahn-teh'),
+  wordRule('aflata', 'ah-flah-tah'),
+  wordRule('ayoyo', 'ah-yoh-yoh'),
+  wordRule('ademe', 'ah-deh-meh'),
+  wordRule('detsi', 'deh-tsee'),
+  wordRule('fetri', 'feh-tree'),
+  wordRule('asaana', 'ah-sah-nah'),
+  wordRule('elewonyo', 'eh-leh-woh-nyoh'),
+  wordRule('liha', 'lee-hah'),
+  wordRule('fio', 'fee-oh'),
+  wordRule('lamugin', 'lah-moo-jin'),
+  wordRule('lamugee', 'lah-moo-jee'),
+  wordRule('emuduro', 'eh-moo-doo-roh'),
+  wordRule('brukina', 'broo-kee-nah'),
+  wordRule('burkina', 'boor-kee-nah'),
+  wordRule('mp[oɔ]t[oɔ][\\s-]?mp[oɔ]t[oɔ]', 'um-paw-tawm-paw-taw'),
+  wordRule('kpando', 'kpahn-doh'),
+
+  // Pantry ingredients, aromatics & botanicals
+  wordRule('prekese', 'preh-keh-seh'),
+  wordRule('xeleti', 'heh-leh-tee'),
+  wordRule('hwent[ie]a', 'shwen-tee-ah'),
+  wordRule('dawadawa', 'dah-wah-dah-wah'),
+  wordRule('kpalgu', 'kpahl-goo'),
+  wordRule('momoni', 'moh-moh-nee'),
+  wordRule('gari', 'gah-ree'),
+  wordRule('nyaadua|nyadwaa', 'nyah-dwah'),
+  wordRule('agbitsa', 'ah-gbee-tsah'),
+  wordRule('agushie', 'ah-goo-shee'),
+  wordRule('akatoa', 'ah-kah-twah'),
+  wordRule('koobi', 'koh-bee'),
+  wordRule('kanwe', 'kahn-weh'),
+  wordRule('akaun', 'ah-kah-oon'),
+  wordRule('nsusuaa', 'un-soo-soo-ah'),
+  wordRule('abeduru', 'ah-beh-doo-roo'),
+  wordRule('famwisa', 'fahm-wee-sah'),
+  wordRule('ataku', 'ah-tah-koo'),
+  wordRule('awerewa', 'ah-weh-reh-wah'),
+  wordRule('wedeaba', 'weh-deh-ah-bah'),
+  wordRule('ayiku', 'ah-yee-koo'),
+  wordRule('nunum', 'noo-noom'),
+  wordRule('dzeviti', 'dzeh-vee-tee'),
+  wordRule('esro', 'eh-sroh'),
+  wordRule('sulu', 'soo-loo'),
+  wordRule('nkuto', 'un-koo-toh'),
+  wordRule('yɔkumi', 'yaw-koo-mee'),
+  wordRule('kpakahili', 'kpah-kah-hee-lee'),
+  wordRule('kokonte', 'koh-kohn-teh'),
+  wordRule('agbeliwɔ', 'ah-gbeh-lee-waw'),
+  wordRule('sabala', 'sah-bah-lah'),
+  wordRule('gyeene', 'jee-neh'),
+  wordRule('keta', 'keh-tah'),
+  wordRule('nnwa', 'un-wah'),
+  wordRule('akakaduro', 'ah-kah-kah-doo-roh'),
+  wordRule('nkrawusa', 'un-krah-woo-sah'),
+  wordRule('kakaotsofa', 'kah-kah-oh-choh-fah'),
+  wordRule('atadi', 'ah-tah-dee'),
+  wordRule('mako', 'mah-koh'),
+  wordRule('br[oɔ]deɛ|br[oɔ]de', 'braw-deh'),
+  wordRule('abladzo', 'ah-blah-dzoh'),
+  wordRule('amadaa', 'ah-mah-dah'),
+  wordRule('bankye', 'bahn-cheh'),
+  wordRule('agbelima', 'ah-gbeh-lee-mah'),
+  wordRule('agbeli', 'ah-gbeh-lee'),
+  wordRule('duade', 'dwah-deh'),
+  wordRule('pona', 'poh-nah'),
+  wordRule('bayere', 'bah-yeh-reh'),
+  wordRule('y[eɛ]l[eɛ]', 'yeh-leh'),
+  wordRule('mankani', 'mahn-kah-nee'),
+  wordRule('aŋgba', 'ahng-gbah'),
+  wordRule('adua', 'ah-doo-ah'),
+  wordRule('ayi', 'ah-yee'),
+  wordRule('azi', 'ah-zee'),
+  wordRule('nkatie', 'un-kah-tee-eh'),
+  wordRule('nkate', 'un-kah-teh'),
+  wordRule('mm[oɔ]re', 'um-maw-reh'),
+  wordRule('mɔ', 'maw'),
+  wordRule('mã', 'mahn'),
+  wordRule('ɛmo|emo', 'eh-moh'),
+  wordRule('m[oɔ]lu', 'maw-loo'),
+  wordRule('omɔ', 'oh-maw'),
+  wordRule('nkruma', 'un-kroo-mah'),
+  wordRule('ɛŋmɔmi|ŋmɔmi|enmomi', 'eng-maw-mee'),
+  wordRule('abɛ', 'ah-beh'),
+  wordRule('ŋmɛ|nme', 'ung-meh'),
+  wordRule('awio', 'ah-wee-oh'),
+  wordRule('ewie', 'eh-wee-eh'),
+  wordRule('gero', 'geh-roh'),
+  wordRule('ngo', 'un-goh'),
+  wordRule('lanhoin', 'lahn-hwehn'),
+  wordRule('amane', 'ah-mah-neh'),
+  wordRule('adwene', 'ah-jweh-neh'),
+  wordRule('afeti', 'ah-feh-tee'),
+  wordRule('gbɔlu', 'gbaw-loo'),
+  wordRule('bolu', 'boh-loo'),
+  wordRule('sesew', 'seh-sew'),
+  wordRule('muf[oɔ]', 'moo-faw'),
+  wordRule('etso', 'eh-tsoh'),
+  wordRule('sɛbɛ', 'seh-beh'),
+  wordRule('ahaban', 'ah-hah-bahn'),
 ];
 
 const ROBOTIC_VOICE_BLOCKLIST = [
@@ -226,6 +289,8 @@ export function slugifyClipKey(input: string): string {
     .replace(/ɔ/gi, 'o')
     .replace(/ɛ/gi, 'e')
     .replace(/ɣ/gi, 'g')
+    .replace(/ŋ/gi, 'ng')
+    .replace(/ƒ/gi, 'f')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
@@ -301,12 +366,18 @@ export function makePantryClipId(ingredientId: string): string {
   return `pantry-${ingredientId}`;
 }
 
-export function getPantryPhraseFallbackIds(name: string, localNames: string): string[] {
-  const candidates = [
-    name,
-    ...name.split(/[()/,·]+/),
-    ...localNames.split(/[()/,·]+/),
-  ]
+export function getPantryPhraseFallbackIds(name: string, _localNames: string): string[] {
+  // Only derive glossary phrase fallbacks from the primary display `name` (full, parenthetical,
+  // or slash tokens, plus leading 2-word Ghanaian compound like "Kpakpo shito" from "Kpakpo shito pepper")
+  // so secondary regional synonyms (e.g. "Shito (Ga)" on Scotch bonnet pepper) never hijack an entry
+  // to an unrelated condiment clip.
+  const nameTokens = name
+    .split(/[()/,·]+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const nameWithoutTrailingType = name.replace(/\s+(pepper|leaves|seeds|oil|flour|drink)$/i, '').trim();
+
+  const candidates = [name, nameWithoutTrailingType, ...nameTokens]
     .map((part) => part.trim())
     .filter((part) => part.length >= 2 && !/^(twi|ewe|ga|fante|hausa|dagbani|akan|national|northern)$/i.test(part));
 
@@ -330,12 +401,24 @@ export function getPantryPhraseFallbackIds(name: string, localNames: string): st
 export function normalizeForSpeech(text: string, pronunciationHint?: string): string {
   // For short pronunciation lookups, prefer the hand-crafted phonetic guide converted to lowercase
   if (pronunciationHint && text.trim().length <= 42) {
-    const cleanHint = pronunciationHint
+    let cleanHint = pronunciationHint
       .split('/')[0] // Speak the primary pronunciation cleanly
-      .replace(/·/g, ', ')
+      .replace(/\s*·\s*/g, ', ')
       .replace(/\s+/g, ' ')
       .trim()
       .toLowerCase();
+
+    // Prevent English Web Speech engines from spelling out bare syllabic prefixes ("n-", "m-", "mm-")
+    cleanHint = cleanHint
+      .replace(/(^|[\s,(])n-/g, '$1un-')
+      .replace(/(^|[\s,(])m{1,2}-/g, '$1um-');
+
+    // If a hint still references Ghanaian orthography (e.g. "Va ɖu nu"), normalize it cleanly
+    for (const [pattern, spoken] of GHANAIAN_PHONETIC_MAP) {
+      cleanHint = cleanHint.replace(pattern, spoken.toLowerCase());
+    }
+
+    cleanHint = cleanHint.replace(/\s+/g, ' ').trim();
     if (cleanHint.length > 0) {
       return cleanHint;
     }
@@ -363,8 +446,8 @@ export function normalizeForSpeech(text: string, pronunciationHint?: string): st
     .replace(/¾/g, ' three quarters ')
     .replace(/⅓/g, ' one third ')
     .replace(/⅔/g, ' two thirds ')
-    .replace(/–|—/g, ', ')
-    .replace(/·/g, ', ');
+    .replace(/\s*[–—]\s*/g, ', ')
+    .replace(/\s*·\s*/g, ', ');
 
   for (const [pattern, spoken] of GHANAIAN_PHONETIC_MAP) {
     out = out.replace(pattern, spoken);
