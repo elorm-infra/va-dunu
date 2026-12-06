@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kelewele · Shared Table rehearsal</title>
+<style>
+  :root { color-scheme: light; font-family: system-ui, sans-serif; color:#1b352b; background:#f5efe2 }
+  * { box-sizing:border-box }
+  main { max-inline-size:32rem; margin:8vh auto 0; padding:1.25rem }
+  header { border-block:1px solid #9ba694; padding-block:1rem }
+  small { font-size:.875rem }
+  h1 { font: normal clamp(2.85rem,12vw,5rem)/1 Georgia,serif; margin:.5rem 0 }
+  h2 { font:normal 1.65rem/1.1 Georgia,serif; margin:0 }
+  section { padding:1.25rem; margin-block:1rem; border:1px solid #9ba694; border-radius:.625rem; background:#fffaf1 }
+  output { display:block; margin-top:.75rem }
+  button { display:block; width:100%; min-height:44px; margin-block:.5rem; padding:.6rem; font:inherit; background:transparent; color:inherit; border:1px solid currentColor; border-radius:.35rem; cursor:pointer }
+  button:first-child { background:#1b352b; color:white }
+  :focus-visible { outline:3px solid #a43b29; outline-offset:2px }
+</style>
+<main>
+  <header><small>VA DUNU · SHARED TABLE REHEARSAL</small><h1>Kelewele</h1><p>6 portions · Bring by 6:10 PM</p></header>
+  <section aria-labelledby="view">
+    <h2 id="view">Checking the table</h2>
+    <p id="status" role="status"></p>
+    <div id="actions"></div>
+    <button id="refresh" type="button">Refresh status</button>
+    <output id="feedback" aria-live="polite"></output>
+  </section>
+  <small>Local rehearsal only. No order or payment.</small>
+</main>
+<script type="module">
+  const buttons = {
+    request:'Ask a cook to make it',
+    quote:'Offer to cook',
+    accept:'Accept this rehearsal quote',
+    prepare:'Start preparing',
+    'no-label':'Try handoff without a label',
+    'no-receiver':'Try handoff without the receiver',
+    handoff:'Hand to the host',
+    receive:'Confirm I received the dish',
+  };
+  async function send(op, value) {
+    const r = await fetch('/dish-rehearsal', { method:'POST', headers:{ 'content-type':'application/json' },
+      body:JSON.stringify({ op, value }) });
+    return r.json();
+  }
+  async function refresh(focusStatus = false) {
+    const answer = await send('view');
+    document.querySelector('#view').textContent = answer.view;
+    const status = document.querySelector('#status');
+    status.textContent = answer.status;
+    document.querySelector('#actions').replaceChildren(...answer.actions.map(action => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.textContent = buttons[action];
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        try {
+          const reply = await send(action);
+          await refresh(true);
+          document.querySelector('#feedback').textContent = reply.feedback ?? '';
+        } catch {
+          button.disabled = false;
+          document.querySelector('#feedback').textContent = 'Couldn’t check the table. Refresh and try again.';
+        }
+      });
+      return button;
+    }));
+    if (focusStatus) document.querySelector('#refresh').focus();
+  }
+  document.querySelector('#refresh').addEventListener('click', () => refresh());
+  if (location.hash) {
+    const pass = location.hash.slice(1);
+    history.replaceState(null, '', location.pathname);
+    await send('redeem', pass);
+  }
+  await refresh();
+</script>

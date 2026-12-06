@@ -150,20 +150,28 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
       return receipt;
     });
   }
-  // Internal qualification seam: never expose the request ID in a share link or
-  // trust an ID supplied by a guest. Only use for synchronous domain decisions
-  // against this snapshot; this is not a durable order/dispatch operation.
+  // Internal qualification seams. Do not serialize a binding, accept its ID
+  // from a browser, or use the callback for network I/O or durable dispatch.
+  async function currentPrepared(tx, table, slotId) {
+    const [row] = await tx`SELECT id,member_key,dish_revision FROM shared_table_fixture.prepared_intents
+      WHERE table_id=${table.id} AND slot_id=${slotId} AND retired_at IS NULL`;
+    if (!row) return null;
+    const slot = guestMenu(table.menu, row.member_key).slots.find(slot => slot.id === slotId);
+    return slot?.mine && slot.coverage === 'cook-not-confirmed' && slot.revision === row.dish_revision
+      ? { tableId: table.id, slotId, member: row.member_key, preparedRequestId: row.id } : null;
+  }
   async function withPreparedRequest(id, proof, slotId, decide) {
     return asHost(id, proof, async (tx, table, active) => {
       if (!active) return deny('menu-unavailable');
-      const [row] = await tx`SELECT id,member_key,dish_revision FROM shared_table_fixture.prepared_intents
-        WHERE table_id=${id} AND slot_id=${slotId} AND retired_at IS NULL`;
-      if (!row) return deny('prepared-request-unavailable');
-      const slot = guestMenu(table.menu, row.member_key).slots.find(slot => slot.id === slotId);
-      if (!slot?.mine || slot.coverage !== 'cook-not-confirmed' || slot.revision !== row.dish_revision)
-        return deny('prepared-request-unavailable');
-      return { ok: true, decision: decide(table.menu,
-        { tableId: id, slotId, member: row.member_key, preparedRequestId: row.id }) };
+      const scope = await currentPrepared(tx, table, slotId);
+      return scope ? { ok: true, decision: decide(table.menu, scope) } : deny('prepared-request-unavailable');
+    });
+  }
+  async function withGuestPreparedRequest(id, session, slotId, decide) {
+    return asGuest(id, session, async (tx, table, member) => {
+      const scope = await currentPrepared(tx, table, slotId);
+      return scope?.member === member
+        ? { ok: true, decision: decide(table.menu, scope) } : deny('prepared-request-unavailable');
     });
   }
   async function revokeGuest(id, proof, member) {
@@ -173,5 +181,5 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
       return ok;
     });
   }
-  return { publish, publishReviewedDraft, publicMenu, stopSharing, issuePass, redeem, guestMenu: readGuestMenu, guestAction, withPreparedRequest, revokeGuest };
+  return { publish, publishReviewedDraft, publicMenu, stopSharing, issuePass, redeem, guestMenu: readGuestMenu, guestAction, withPreparedRequest, withGuestPreparedRequest, revokeGuest };
 }

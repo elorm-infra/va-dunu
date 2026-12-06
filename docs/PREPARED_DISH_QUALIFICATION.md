@@ -28,6 +28,20 @@ menu edit does not erase custody or transform a six-portion receipt into
 an eight-portion receipt. It leaves the new slot unconfirmed. Label
 evidence in the fixture is only a placeholder, not food-safety approval.
 
+## Browser rehearsal
+
+Against a fresh disposable loopback Postgres fixture, run
+`node --test scripts/prepared-dish-browser.test.mjs` with
+`PGHOST=127.0.0.1 PGDATABASE=va_dunu_shared_table_fixture` and the
+fixture cluster’s port and user. Use the same Chromium options as
+`scripts/shared-table-identity-browser.test.mjs`. The test creates
+isolated guest, host and cook sessions and uses a second guest and a
+read-only context to check privacy. It verifies the requested and
+confirmed screens, missing-label refusal, absent receiver and held
+package, and separate receipt acknowledgment. The role page is served
+only by this loopback test; its staged quote, evidence and custody
+state are not a production ledger.
+
 ## Protected handoff, not activation
 
 Before running on protected staging, pin the app commit and environment,
