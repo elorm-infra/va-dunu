@@ -105,7 +105,7 @@
       button.addEventListener('click', async () => {
         button.disabled = true;
         try {
-          const reply = await send(action, action === 'accept' ? answer.reviewedQuote : answer.revision);
+          const reply = await send(action, action === 'accept' ? answer.reviewedQuote : action === 'receive' ? answer.reviewedHandoff : answer.revision);
           await refresh(true);
           document.querySelector('#feedback').textContent = reply.feedback ?? '';
         } catch {

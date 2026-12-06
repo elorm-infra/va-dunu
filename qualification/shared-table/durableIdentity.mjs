@@ -12,7 +12,7 @@ const hash = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(va
 const key = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(value);
 const age = (ms, max) => Number.isSafeInteger(ms) && ms > 0 && ms <= max;
 
-export function createDurableIdentityFixture(sql, verifySyntheticHost, { publicationKey } = {}) {
+export function createDurableIdentityFixture(sql, verifySyntheticHost, { publicationKey, preparedProgress } = {}) {
   // Every member/claim mutation takes this lock first. Check expiry in a new
   // statement after acquiring it, not against the time a waiting query began.
   const withTable = (id, missing, op) => sql.begin(async tx => {
@@ -107,13 +107,39 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
     });
   }
 
+  const shareableProgress = new Set(['cook-confirmed', 'with-cook', 'awaiting-receipt', 'received']);
+  async function addPreparedProgress(tx, table, slots) {
+    if (!preparedProgress || !slots.some(slot => slot.coverage === 'cook-not-confirmed')) return slots;
+    const rows = await tx`SELECT id,slot_id,member_key,dish_revision FROM shared_table_fixture.prepared_intents
+      WHERE table_id=${table.id} AND retired_at IS NULL`;
+    return slots.map(slot => {
+      if (slot.coverage !== 'cook-not-confirmed') return slot;
+      const row = rows.find(candidate => candidate.slot_id === slot.id);
+      const scope = row && scopeForRow(table.id, row, guestMenu(table.menu, row.member_key).slots.find(
+        candidate => candidate.id === slot.id));
+      if (!scope || row.dish_revision !== slot.revision) return slot;
+      // Synchronous fixture projection runs under the same table lock as
+      // prepared operations. No network/remote read or raw payload escapes.
+      const value = preparedProgress(scope, slot.revision);
+      return shareableProgress.has(value) ? { ...slot, preparedProgress:value } : slot;
+    });
+  }
+
   async function publicMenu(readLink) {
-    const [row] = await sql`SELECT menu FROM shared_table_fixture.tables
-      WHERE read_hash=${hash(readLink)} AND share_until > clock_timestamp()`;
-    if (!row) return deny('menu-unavailable');
-    const { occasion, slots } = guestMenu(row.menu, '');
-    return { ok: true, menu: { occasion, ...(row.menu.serveAt ? { serveAt: row.menu.serveAt } : {}), slots: slots.map(({ id, dish, portions, bringBy, coverage }) =>
-      ({ id, dish, portions, bringBy, coverage })) } };
+    const readHash = hash(readLink);
+    if (!readHash) return deny('menu-unavailable');
+    return sql.begin(async tx => {
+      const [row] = await tx`SELECT id,menu,share_until FROM shared_table_fixture.tables
+        WHERE read_hash=${readHash} FOR UPDATE`;
+      if (!row) return deny('menu-unavailable');
+      const [{active}] = await tx`SELECT ${row.share_until}::timestamptz > clock_timestamp() AS active`;
+      if (!active) return deny('menu-unavailable');
+      const { occasion, slots } = guestMenu(row.menu, '');
+      const projected = await addPreparedProgress(tx,row,slots);
+      return { ok:true, menu:{ occasion, ...(row.menu.serveAt ? { serveAt:row.menu.serveAt } : {}),
+        slots:projected.map(({ id, dish, portions, bringBy, coverage, preparedProgress:progress }) =>
+          ({ id, dish, portions, bringBy, coverage, ...(progress ? {preparedProgress:progress} : {}) })) } };
+    });
   }
   async function stopSharing(id, proof) {
     return asHost(id, proof, async tx => {
@@ -161,7 +187,8 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
       const view = guestMenu(table.menu, member);
       const changes = await tx`SELECT slot_id,revision,previous_revision,previous_portions,previous_bring_by
         FROM shared_table_fixture.cook_amendments WHERE table_id=${id}`;
-      const slots = view.slots.map(slot => {
+      const projected = await addPreparedProgress(tx,table,view.slots);
+      const slots = projected.map(slot => {
         if (!slot.mine || slot.coverage !== 'needs-reconfirmation') return slot;
         const claim = table.menu.contributions.find(row => row.slotId === slot.id && row.method === 'cook');
         const prior = claim && changes.find(row => row.slot_id === slot.id && row.revision === slot.revision
