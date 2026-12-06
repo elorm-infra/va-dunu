@@ -4,6 +4,7 @@ import { RECIPE_BY_ID } from '../../../packages/core/src/data/recipes';
 import { buildGatheringHandoff } from '../../../packages/core/src/gathering/tableHandoff';
 import { applyGuestCommand, createSharedTable, editDish, type GuestCommand, type SharedTable } from '../../../packages/core/src/gathering/sharedTable';
 import { menuShareText, renderMenuCard } from './menuShareCard';
+import { menuTimingNotes } from '../../../packages/core/src/gathering/tableTiming';
 import { reviewedMenu } from '../../../packages/core/src/gathering/reviewedMenu';
 import { formatShiftedServeTime } from '../../utils/dinnerRunOfShow';
 import { formatClockFromOffset } from '../../utils/formatters';
@@ -61,6 +62,8 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
   const publisherEnabled = import.meta.env.DEV && window.location.hostname === '127.0.0.1'
     && new URLSearchParams(window.location.search).get('table-publisher') === '1';
   const pageTitle = useRef<HTMLHeadingElement>(null);
+  const editTimingSlot = useRef<string | null>(null);
+  const timeFields = useRef(new Map<string, HTMLInputElement>());
   useEffect(() => {
     if (active) pageTitle.current?.focus({ preventScroll:true });
   }, [active]);
@@ -77,6 +80,20 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
     table, guest ? { guestId: guest } : { host: true }, serveTime, units,
   );
   const preview = mode === 'preview';
+  const timingReview = preview ? menuTimingNotes(table, serveTime, plan.phases.flatMap(phase => {
+    const slotKey = selections[phase.laneIndex]?.slotKey;
+    return slotKey ? [{slotKey,startBeforeServe:phase.startBeforeServe}] : [];
+  })) : null;
+  useEffect(() => {
+    if (mode !== 'host' || !editTimingSlot.current) return;
+    const key = editTimingSlot.current;
+    editTimingSlot.current = null;
+    const input = timeFields.current.get(key);
+    const details = input?.closest('details');
+    if (details) details.open = true;
+    input?.focus();
+  }, [mode]);
+
   const serveLabel = formatShiftedServeTime(serveTime, 0);
   const [hour, minute] = serveTime.split(':').map(Number);
   const clockLabel = (startBeforeServe: number) => {
@@ -201,7 +218,28 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
           : draftStatus === 'unreadable' ? 'Couldn’t restore this draft. The starter menu is ready.'
           : 'This browser couldn’t save the draft. Your edits are still here until you close or reload the tab.'}
       </p>}
-      {preview ? (
+      {preview ? (<>
+        {timingReview && (timingReview.afterServe.length > 0 || timingReview.startBeforeDay.length > 0) &&
+          <aside className="table-lab-card table-lab-timing" aria-labelledby="table-timing-title">
+            <h2 id="table-timing-title">Before you share</h2>
+            <p>For a same-day gathering serving at {serveLabel}. You can still share the menu.</p>
+            <ul className="table-lab-rows">
+              {timingReview.afterServe.map(dish => <li key={dish.id}>
+                <h3>{dish.dish}</h3>
+                <p>Bring by {formatShiftedServeTime(dish.bringBy, 0)}, after serving starts.</p>
+                {dish.canEditDirectly ? <button type="button" onClick={() => {
+                  openMode('host');
+                  editTimingSlot.current = dish.id;
+                }}>Review {dish.dish} time</button>
+                  : <p>Check the timing with the person bringing this dish before changing their plan.</p>}
+              </li>)}
+              {timingReview.startBeforeDay.map(dish => <li key={dish.id}>
+                <h3>{dish.dish}</h3>
+                <p>The estimated cooking plan starts before the serving day. Check your prep plan.</p>
+              </li>)}
+            </ul>
+            <p>Only you see this timing check; it isn’t added to the menu card or link.</p>
+          </aside>}
         <article className="table-lab-cover">
           <img src={photoPath} alt="Party Jollof on the table" />
           <div><p className="table-lab-kicker">The Ghana Table · A menu to share</p>
@@ -221,7 +259,7 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
             </div>}
           </div>
         </article>
-      ) : (
+      </>) : (
         <div className="table-lab-grid">
           <article className="table-lab-card" aria-labelledby="table-menu-title">
             <p className="table-lab-kicker">{guest ? `Guest view · ${guest}` : 'Host view · 01'}</p>
@@ -333,7 +371,10 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
                             setNote(result === table ? 'No dish changes.' : 'Dish updated. Only this dish may need reconfirmation.');
                           }}>
                             <label>Portions<input name="portions" type="number" required min={1} max={40} defaultValue={dish.portions} /></label>
-                            <label>Bring by<input name="bringBy" type="time" required defaultValue={dish.bringBy} /></label>
+                            <label>Bring by<input ref={element => {
+                              if (element) timeFields.current.set(dish.id,element);
+                              else timeFields.current.delete(dish.id);
+                            }} name="bringBy" type="time" required defaultValue={dish.bringBy} /></label>
                             <button type="submit">Save dish</button>
                           </form>
                           {dish.id === 'side' && dish.coverage === 'open' && <button type="button"

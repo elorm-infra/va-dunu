@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { applyGuestCommand, createSharedTable, editDish, guestMenu, plannedCooking } from '../packages/core/src/gathering/sharedTable.ts';
 import { addFamilyDish, applyCourseRecipeSwap, applyLighterMenuOption, applyTableDirection, assignOpenDishToHost, courseRecipeChoices, lighterMenuOptions, oneOvenHandoff } from '../packages/core/src/gathering/composeMenu.ts';
+import { menuTimingNotes } from '../packages/core/src/gathering/tableTiming.ts';
 import { parseReviewedMenu, reviewedMenu } from '../packages/core/src/gathering/reviewedMenu.ts';
 const fixture = () => createSharedTable('Sunday supper', [
   { id: 'rice', dish: 'Party Jollof', recipeRef: 'VD-009', portions: 12, bringBy: '18:00', hostOwned: true },
@@ -169,4 +170,26 @@ test('reviewed catalog swap changes only an open course, preserving portions and
     addFamilyDish(initial,choice.title,8,'17:35'),
   ]) assert.equal(applyCourseRecipeSwap(table,review,catalog),table);
   assert.equal(applyCourseRecipeSwap(initial,{...review,recipeId:'VD-009'},catalog),initial);
+});
+
+test('share preflight distinguishes dates from estimates and never repurposes a guest commitment', () => {
+  const original = fixture();
+  const red = original.slots[1];
+  const late = editDish(original,'stew',{ ...red,bringBy:'18:05' });
+  const held = dispatch(late,'ama',{...claim,revision:2,method:'request-prepared'});
+  const samples = [
+    {slotKey:'rice:1',startBeforeServe:1080}, // exactly midnight, still the serving day
+    {slotKey:'rice:0',startBeforeServe:1500}, // stale prior revision
+    {slotKey:'stew:2',startBeforeServe:1500}, // not the host's cooking plan
+  ];
+  const before = structuredClone(held);
+  assert.deepEqual(menuTimingNotes(held,'18:00',samples),{
+    afterServe:[{id:'stew',dish:'Red Red',bringBy:'18:05',canEditDirectly:false}],startBeforeDay:[],
+  });
+  assert.deepEqual(menuTimingNotes(held,'18:00',[...samples,{slotKey:'rice:1',startBeforeServe:1081}]).startBeforeDay,
+    [{id:'rice',dish:'Party Jollof'}]);
+  assert.deepEqual(menuTimingNotes(late,'18:00',[]).afterServe,
+    [{id:'stew',dish:'Red Red',bringBy:'18:05',canEditDirectly:true}]);
+  assert.deepEqual(menuTimingNotes(held,'25:00',samples),{afterServe:[],startBeforeDay:[]});
+  assert.deepEqual(held,before);
 });
