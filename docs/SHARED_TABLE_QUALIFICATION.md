@@ -51,3 +51,14 @@ delivery, same-origin requests, throttling, cookie/session expiry and recovery
 before exposing a route. Run against authorized staged tenants and then test
 recipient-side sharing on physical phones. The disposable browser shell is
 not the public app or a production auth adapter.
+
+## Disposable Postgres proof
+
+The separate database fixture exercises the same menu rules with independent
+connections. A single table lock orders pass redemption, revocation and claim
+updates; a receipt and its state change commit together. The test checks
+one-use redemption, one claim winner, retry after reconnect, failed-receipt
+rollback, recovery of the same claim, and preserved coverage after revoking
+access. The fixture runs only in a new local database, with synthetic owners
+and no app route. It is not a production migration or a staged identity,
+permission, browser, or cookie check.

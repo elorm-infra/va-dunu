@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import postgres from 'postgres';
+import { createSharedTable } from '../packages/core/src/gathering/sharedTable.ts';
+import { createDurableIdentityFixture } from '../qualification/shared-table/durableIdentity.mjs';
+
+if (process.env.PGHOST !== '127.0.0.1' || process.env.PGDATABASE !== 'va_dunu_shared_table_fixture') {
+  throw new Error('Use an empty disposable Shared Table Postgres database on loopback.');
+}
+const connect = () => postgres({
+  host: '127.0.0.1', port: Number(process.env.PGPORT || 5432),
+  database: 'va_dunu_shared_table_fixture', max: 1, connect_timeout: 3, prepare: false, ssl: false,
+});
+const hosts = new Map([['verified-a', 'owner-a'], ['verified-b', 'owner-b']]);
+const owner = proof => hosts.get(proof);
+const draft = title => createSharedTable(title, [
+  { id: 'jollof', dish: 'Party Jollof', portions: 12, recipeRef: 'VD-009', bringBy: '18:00', hostOwned: true },
+  { id: 'stew', dish: 'Red Red', portions: 6, recipeRef: 'VD-012', bringBy: '17:50', hostOwned: false },
+]);
+const claim = { kind: 'claim', slotId: 'stew', revision: 1, method: 'cook' };
+const release = { kind: 'release', slotId: 'stew' };
+
+test('Postgres preserves one-use passes and one winner across independent connections and service restart', async t => {
+  const one = connect(), two = connect(), newProcessConnection = connect();
+  t.after(async () => { await Promise.all([one, two, newProcessConnection].map(s => s.end({ timeout: 2 }))); });
+  const [{ id: firstPid }] = await one`SELECT pg_backend_pid() AS id`;
+  const [{ id: secondPid }] = await two`SELECT pg_backend_pid() AS id`;
+  assert.notEqual(firstPid, secondPid);
+  await one.unsafe(await readFile(new URL('../qualification/shared-table/durable-schema.sql', import.meta.url), 'utf8'));
+  await one`INSERT INTO shared_table_fixture.tables (id,owner_subject,menu)
+    VALUES ('alpha','owner-a',${one.json(draft('Sunday'))}), ('beta','owner-b',${one.json(draft('Monday'))})`;
+
+  const a = createDurableIdentityFixture(one, owner), b = createDurableIdentityFixture(two, owner);
+  assert.equal((await a.publish('alpha', 'verified-b')).reason, 'host-required');
+  const { readLink } = await a.publish('alpha', 'verified-a');
+  await b.publish('beta', 'verified-b');
+  assert.deepEqual(Object.keys((await b.publicMenu(readLink)).menu.slots[0]), ['id','dish','portions','bringBy','coverage']);
+  assert.equal((await a.redeem('alpha', readLink)).reason, 'pass-unavailable');
+  assert.equal((await a.guestAction('alpha', readLink, 'forwarded', claim)).reason, 'guest-required');
+
+  const { guestPass: expired } = await a.issuePass('alpha', 'verified-a', 'expired');
+  await one`UPDATE shared_table_fixture.members SET pass_until=clock_timestamp()-interval '1 second' WHERE member_key='expired'`;
+  assert.equal((await b.redeem('alpha', expired)).reason, 'pass-unavailable');
+  const { guestPass } = await a.issuePass('alpha', 'verified-a', 'first');
+  assert.equal((await b.redeem('beta', guestPass)).reason, 'pass-unavailable');
+  const race = await Promise.all([a.redeem('alpha', guestPass), b.redeem('alpha', guestPass)]);
+  assert.equal(race.filter(r => r.ok).length, 1);
+  assert.equal(race.find(r => !r.ok).reason, 'pass-unavailable');
+  const first = race.find(r => r.ok).session;
+  const { guestPass: secondPass } = await b.issuePass('alpha', 'verified-a', 'second');
+  const { session: second } = await b.redeem('alpha', secondPass);
+  const attempts = await Promise.all([
+    a.guestAction('alpha', first, 'first-claim', claim),
+    b.guestAction('alpha', second, 'second-claim', claim),
+  ]);
+  assert.equal(attempts.filter(r => r.ok).length, 1);
+  const winnerIndex = attempts.findIndex(r => r.ok);
+  const [mine, other, winningIntent, winningMember] = winnerIndex === 0
+    ? [first, second, 'first-claim', 'first'] : [second, first, 'second-claim', 'second'];
+  assert.equal((await a.guestAction('alpha', other, 'bad-release', release)).reason, 'not-your-claim');
+
+  // Recreate the service on another connection: there are no in-process grants or receipts.
+  await Promise.all([one.end({ timeout: 2 }), two.end({ timeout: 2 })]);
+  const restarted = createDurableIdentityFixture(newProcessConnection, owner);
+  assert.equal((await restarted.guestMenu('alpha', mine)).menu.slots[1].mine, true);
+  assert.deepEqual(await restarted.guestAction('alpha', mine, winningIntent, claim), { ok: true });
+  assert.equal((await restarted.guestAction('alpha', mine, winningIntent, release)).reason, 'intent-conflict');
+  assert.equal((await restarted.guestAction('beta', mine, 'different-table', release)).reason, 'guest-required');
+
+  // Force receipt persistence to fail after the tentative release. The
+  // transaction must retain the claim and allow retrying the same intent.
+  await newProcessConnection`ALTER TABLE shared_table_fixture.receipts
+    ADD CHECK (intent != 'fail-release')`;
+  await assert.rejects(restarted.guestAction('alpha', mine, 'fail-release', release), { code: '23514' });
+  assert.equal((await restarted.guestMenu('alpha', mine)).menu.slots[1].mine, true);
+  const [{ n }] = await newProcessConnection`SELECT count(*)::int AS n FROM shared_table_fixture.receipts
+    WHERE intent='fail-release'`;
+  assert.equal(n, 0);
+
+  const recovery = await restarted.issuePass('alpha', 'verified-a', winningMember);
+  assert.equal((await restarted.guestAction('alpha', mine, 'old-session', release)).reason, 'guest-required');
+  const current = await restarted.redeem('alpha', recovery.guestPass);
+  assert.equal((await restarted.guestMenu('alpha', current.session)).menu.slots[1].mine, true);
+  await restarted.revokeGuest('alpha', 'verified-a', winningMember);
+  assert.equal((await restarted.guestAction('alpha', current.session, 'revoked', release)).reason, 'guest-required');
+  assert.equal((await restarted.publicMenu(readLink)).menu.slots[1].coverage, 'covered');
+  await restarted.stopSharing('alpha', 'verified-a');
+  assert.equal((await restarted.publicMenu(readLink)).reason, 'menu-unavailable');
+  assert.equal((await restarted.guestMenu('alpha', other)).reason, 'guest-required');
+  const { readLink: newLink } = await restarted.publish('alpha', 'verified-a');
+  assert.equal((await restarted.publicMenu(newLink)).menu.slots[1].coverage, 'covered');
+  assert.equal((await restarted.guestMenu('alpha', other)).reason, 'guest-required');
+});
