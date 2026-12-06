@@ -42,3 +42,6 @@
   padding: var(--space-sm);
   font: inherit;
 }
+
+.table-lab-lighter { margin-block: var(--space-md); padding-block: var(--space-xs); border-block: 1px solid var(--border-subtle); }
+.table-lab-lighter > p { margin-block-end: var(--space-sm); }

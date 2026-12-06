@@ -24,6 +24,8 @@ const verifyHost = async credential => credential === 'synthetic-host-session' ?
 const fixture = () => createSharedTable('Sunday table', [
   ...(composer ? [{ id: 'main', dish: 'Party Jollof', recipeRef: 'VD-009', portions: 12, bringBy: '18:00', hostOwned: true }] : []),
   { id: 'stew', dish: 'Red Red', recipeRef: 'VD-012', portions: 6, bringBy: '17:45', hostOwned: false },
+  ...(durable && !composer ? [{ id:'side', dish:'Kelewele', recipeRef:'VD-029', portions:12,
+    bringBy:'17:50', hostOwned:false }] : []),
 ]);
 async function openIdentity(t) {
   if (durable) {
@@ -89,6 +91,14 @@ test('forwarded menu stays read-only; two browser guests claim independently; re
         const result = await identity.issuePass('table', hostProof, 'guest-a');
         return send(result.ok ? 200 : 403, result);
       }
+      if (durable && req.url === '/cook-amendments') {
+        const result = await identity.readCookAmendments('table', hostProof);
+        return send(result.ok ? 200 : 403, result);
+      }
+      if (durable && req.url === '/amend-cook-commitment') {
+        const result = await identity.amendCookCommitment('table', hostProof, body);
+        return send(result.ok ? 200 : 409, result);
+      }
       if (req.url === '/view') {
         const view = await identity.guestMenu('table', session);
         return send(200, view.ok ? { ...view, writable: true } : await identity.publicMenu(body.readCode));
@@ -106,9 +116,11 @@ test('forwarded menu stays read-only; two browser guests claim independently; re
           ? { kind, slotId, revision, method }
           : kind === 'vote' && versioned && (vote === 'up' || vote === 'down' || vote === null)
             ? { kind, slotId, revision, vote }
-            : kind === 'release' ? { kind, slotId } : null;
+            : kind === 'reconfirm' && durable && versioned ? { kind, slotId, revision }
+              : kind === 'release' ? { kind, slotId, ...(Number.isSafeInteger(body.command?.reviewedRevision)
+                ? {reviewedRevision:body.command.reviewedRevision} : {}) } : null;
         if (!command || typeof body.intent !== 'string' || body.intent.length > 40) return send(400, { ok: false });
-        const result = await identity.guestAction('table', session, body.intent, command);
+        const result = await identity.guestAction('table', session, body.intent, command, {cookAmendment:kind === 'reconfirm'});
         return send(result.ok ? 200 : 409, result);
       }
       return send(404, { ok: false });
@@ -260,6 +272,57 @@ test('forwarded menu stays read-only; two browser guests claim independently; re
     await forwarded.getByRole('button', { name: 'Refresh menu' }).click();
     await forwarded.getByText(/Red Red.*Covered/).waitFor();
     assert.equal(await forwarded.getByRole('button', {name:'Release Red Red'}).count(), 0);
+    if (durable) {
+      const original = origin + '/#' + readLink;
+      const nextPortions = portions + 2;
+      const affected = pages[winner];
+      const other = pages[1 - winner];
+      const sameClaim = await other.getByRole('button', {name:'Bring Kelewele'});
+      await sameClaim.click();
+      await other.getByText(/Kelewele.*Covered/).waitFor();
+      const hostContext = await browser.newContext({viewport:{width:390,height:844}});
+      await hostContext.route('**/*', r => r.request().url().startsWith(origin + '/') ? r.continue() : r.abort());
+      await hostContext.addCookies([{name:'vd_fixture_host',value:host,url:origin,httpOnly:true,sameSite:'Strict'}]);
+      const hostPage = await hostContext.newPage();
+      const staleHostPage = await hostContext.newPage();
+      async function review(page, number, time) {
+        await page.goto(origin + '/host');
+        await page.getByRole('button', {name:'Load shared dishes'}).click();
+        await page.getByLabel('Confirmed dish').selectOption('stew');
+        await page.getByLabel('New portions').fill(String(number));
+        await page.getByLabel('New bring-by time').fill(time);
+        await page.getByRole('button', {name:'Review dish change'}).click();
+      }
+      await review(hostPage, nextPortions, '18:05');
+      await hostPage.getByText(`Red Red: was ${portions} portions by 17:45. Now ${nextPortions} portions by 18:05.`).waitFor();
+      await review(staleHostPage, 7, '18:00');
+      // Nothing changes merely by reaching Review.
+      assert.equal((await identity.publicMenu(readLink)).menu.slots.find(s => s.id === 'stew').portions, portions);
+      await hostPage.getByRole('button', {name:'Update the shared menu'}).click();
+      await hostPage.getByText('Updated. The original menu link still works.').waitFor();
+      await staleHostPage.getByRole('button', {name:'Update the shared menu'}).click();
+      await staleHostPage.getByText(/Could not apply this review/).waitFor();
+      await forwarded.reload();
+      assert.equal(forwarded.url(), original);
+      await forwarded.getByText(new RegExp('Red Red.*' + nextPortions + ' portions.*Needs reconfirmation')).waitFor();
+      assert.equal(await forwarded.getByText(/^Was /).count(), 0);
+      assert.equal(await forwarded.getByRole('button', {name:'Reconfirm Red Red'}).count(), 0);
+      await Promise.all(pages.map(page => page.getByRole('button', {name:'Refresh menu'}).click()));
+      await affected.getByText(`Was ${portions} portions by 17:45. Now ${nextPortions} portions by 18:05.`).waitFor();
+      await other.getByText(/Kelewele.*Covered/).waitFor();
+      assert.equal(await other.getByRole('button', {name:'Reconfirm Red Red'}).count(), 0);
+      assert.equal(await other.getByText(/^Was /).count(), 0);
+      await affected.getByRole('button', {name:'Reconfirm Red Red'}).click();
+      await affected.getByText(new RegExp('Red Red.*' + nextPortions + ' portions.*Covered')).waitFor();
+      await affected.getByRole('button', {name:'Reconfirm Red Red'}).waitFor({state:'hidden'});
+      // A new reviewed change can be explicitly released, even after guest recovery.
+      await review(hostPage, nextPortions + 1, '18:10');
+      await hostPage.getByRole('button', {name:'Update the shared menu'}).click();
+      await hostPage.getByText('Updated. The original menu link still works.').waitFor();
+      await affected.getByRole('button', {name:'Release Red Red'}).click();
+      await affected.getByText('This action is no longer available.').waitFor();
+      await affected.getByText(/^Was /).waitFor();
+    }
     const recovery = await identity.issuePass('table', host, winner === 0 ? 'guest-a' : 'guest-b');
     await pages[winner].getByRole('button', { name: 'Refresh menu' }).click();
     await pages[winner].getByText('Read-only menu', { exact: true }).waitFor();
@@ -270,6 +333,17 @@ test('forwarded menu stays read-only; two browser guests claim independently; re
     await forwarded.getByText('Marked as needing a cook. No order was placed.', { exact: true }).waitFor();
     await forwarded.getByText(/Red Red.*Cook not confirmed/).waitFor();
     assert.equal(await forwarded.getByRole('button', { name: 'Bring Red Red' }).count(), 0);
+    if (durable) {
+      const menu = await identity.readCookAmendments('table', host);
+      assert.deepEqual(menu.slots.map(row => row.id), ['side']);
+      const side = menu.slots[0];
+      assert.equal((await identity.amendCookCommitment('table', host, {
+        slotId:side.id, revision:side.revision, portions:side.portions, bringBy:side.bringBy,
+      })).reason, 'nothing-changed');
+      assert.equal((await identity.amendCookCommitment('table', host, {
+        slotId:'stew', revision:composer ? 4 : 3, portions:9, bringBy:'18:15',
+      })).reason, 'cook-amendment-unavailable');
+    }
   } finally {
     await browser?.close();
     await vite?.close();

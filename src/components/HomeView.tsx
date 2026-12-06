@@ -26,6 +26,7 @@ interface HomeViewProps {
   onSelectRecipe: (recipeId: string) => void;
   onNavigate: (section: AppSection) => void;
   onOpenScanner: () => void;
+  onStartSharedMenu?: () => void;
 }
 
 const BOOK_PARTS: ('All' | BookPart)[] = [
@@ -55,6 +56,7 @@ export function HomeView({
   onSelectRecipe,
   onNavigate,
   onOpenScanner,
+  onStartSharedMenu,
 }: HomeViewProps) {
   // Interactive Hero Meal Launcher state
   const [launcherDishId, setLauncherDishId] = useState('VD-009');
@@ -236,6 +238,11 @@ export function HomeView({
               </button>
             </form>
 
+            {import.meta.env.DEV && onStartSharedMenu && (
+              <button type="button" className="hero-utility-link home-shared-menu-entry" onClick={onStartSharedMenu}>
+                Hosting? Build a shared menu <ArrowRight size={15} aria-hidden="true" />
+              </button>
+            )}
             <div className="hero-os-quicklinks">
               <button
                 type="button"
