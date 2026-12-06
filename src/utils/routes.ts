@@ -1,11 +1,10 @@
 import { PRODUCT_BY_ID } from '../data/commerce';
-import { FORGE_HARDWARE } from '../data/forge';
 import { CERTIFIED_PARTNERS } from '../data/partners';
 import { RECIPE_BY_ID } from '../data/recipes';
 import { TOMATO_BASE_JUMP, tomatoBaseWay } from '../data/tomatoBaseWays';
 import { DINNER_PRESETS } from './orchestrator';
 
-export const shopTabs = ['kits', 'bundle', 'pantry', 'forge'] as const;
+export const shopTabs = ['kits', 'bundle', 'pantry'] as const;
 export const studioTabs = ['bookings', 'wholesale', 'kits', 'kitchens', 'tiers'] as const;
 export type RouteShopTab = (typeof shopTabs)[number];
 export type RouteStudioTab = (typeof studioTabs)[number];
@@ -14,7 +13,7 @@ export type WebRoute =
   | { section: 'home' | 'atlas' | 'pantry' }
   | { section: 'recipe'; recipeId: string; focusStep?: typeof TOMATO_BASE_JUMP }
   | { section: 'kit'; kitId: string }
-  | { section: 'shop'; tab: RouteShopTab; forgeSku?: string }
+  | { section: 'shop'; tab: RouteShopTab }
   | { section: 'dinner'; presetId?: string }
   | { section: 'partners'; mode: 'host'; chefId?: string }
   | { section: 'partners'; mode: 'studio'; studioTab?: RouteStudioTab }
@@ -59,8 +58,7 @@ export function parseHashRoute(hash: string): WebRoute {
       if (parts.length === 1) return { section: 'shop', tab: 'kits' };
       if (parts.length !== 2) return notFound;
       if (isOneOf(shopTabs, id)) return { section: 'shop', tab: id };
-      return FORGE_HARDWARE.some((piece) => piece.sku === id)
-        ? { section: 'shop', tab: 'forge', forgeSku: id } : notFound;
+      return notFound;
     case 'dinner':
       if (parts.length === 1) return { section: 'dinner' };
       return parts.length === 2 && DINNER_PRESETS.some((preset) => preset.id === id)

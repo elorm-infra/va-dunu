@@ -17,8 +17,6 @@ const representativeScreens = [
   ['shop/kits', '.shop-edit-feature-link'],
   ['shop/bundle', '.first-screen-jump', 'Choose your boxes'],
   ['shop/pantry', '.first-screen-jump', 'Pantry bases'],
-  ['shop/forge', '.first-screen-jump', 'The proposed design'],
-  ['shop/FORGE-02', '.forge-pot-return'],
   ['kit/KIT-JOLLOF', '.first-screen-jump', 'Configure a preview'],
   ['kit/KIT-WAAKYE', '.first-screen-jump', 'Configure a preview'],
   ['partners', '.partners-feature-actions .btn-primary', 'Start with the gathering'],
@@ -34,14 +32,12 @@ async function openingScreens() {
     const { ALL_RECIPES } = await vite.ssrLoadModule('/src/data/recipes.ts');
     const { STORE_PRODUCTS } = await vite.ssrLoadModule('/src/data/commerce.ts');
     const { DINNER_PRESETS } = await vite.ssrLoadModule('/src/utils/orchestrator.ts');
-    const { FORGE_HARDWARE } = await vite.ssrLoadModule('/src/data/forge.ts');
     const { CERTIFIED_PARTNERS } = await vite.ssrLoadModule('/src/data/partners.ts');
     return [...new Map([
       ...representativeScreens,
       ...ALL_RECIPES.map(r => ['recipe/' + r.id, '.recipe-reading-actions .btn-primary']),
       ...STORE_PRODUCTS.filter(p => p.category === 'Meal Kits').map(p => ['kit/' + p.id, '.first-screen-jump', 'Configure a preview']),
       ...DINNER_PRESETS.map(p => ['dinner/' + p.id, '.clock-blueprint-pill[aria-pressed=true]']),
-      ...FORGE_HARDWARE.map(p => ['shop/' + p.sku, p.sku === 'FORGE-01' ? '.first-screen-jump' : '.forge-pot-return']),
       ...CERTIFIED_PARTNERS.map(p => ['partners/chef/' + p.id, '.partners-feature-actions .btn-primary']),
     ].reverse().map(row => [row[0], row])).values()];
   } finally {

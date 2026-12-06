@@ -13,7 +13,7 @@ test('Expo shared navigation works on a narrow screen', { timeout: 60000 }, asyn
     await page.goto(origin + mount + '/');
     for (const [name, path, heading] of [
       ['Dinner Clock', '/clock', 'Friday Party Jollof & Fire Table'],
-      ['Forge & Kits', '/forge', 'Inspect Box & Sizes'],
+      ['Shop', '/forge', 'Inspect Box & Sizes'],
       ['Hosting', '/partners', 'Va Dunu Hosting'],
       ['Cook', '/', 'Cook Ghana anywhere'],
     ]) {
@@ -217,7 +217,7 @@ test('Expo export recovers from invalid detail links and opens only the requeste
       ['/cook/KIT-JOLLOF', 'recipe'],
       ['/kit/FORGE-01', 'kit'],
       ['/kit/NO-SUCH-KIT', 'kit'],
-      ['/forge/NO-SUCH-SKU', 'Forge'],
+      ['/forge/NO-SUCH-SKU', null],
       ['/no-such-screen', null],
     ]) {
       await open(path);
@@ -313,10 +313,12 @@ test('Expo export recovers from invalid detail links and opens only the requeste
     await open('/kit/KIT-JOLLOF');
     await page.getByText(/Party Jollof Box Kit/i).first().waitFor();
     await open('/forge');
-    await page.getByRole('button', { name: 'Va Dunu Forge', exact: true }).click();
-    assert.doesNotMatch(await page.locator('body').innerText(), /\$\d|deposit|2027/i);
+    await page.getByText('Ghanaian Meal Kits in a Box').waitFor();
+    assert.equal(await page.getByText('Va Dunu Forge', { exact: true }).count(), 0);
     await open('/forge/FORGE-01');
-    await page.getByText(/Wide-Floor Jollof Dutch Oven/i).first().waitFor();
+    await page.getByText(/This cookware preview has been retired/).waitFor();
+    await open("/kit/KIT-JOLLOF");
+    await page.getByText(/Party Jollof Box Kit/i).first().waitFor();
     const clockPage = await context.newPage();
     clockPage.setDefaultTimeout(10000);
     await clockPage.setViewportSize({ width: 320, height: 640 });
@@ -430,7 +432,7 @@ async function publicDestinations() {
       ...ALL_RECIPES.map(r => ['/cook/' + r.id, r.method[0].title]),
       ...ALL_RECIPES.filter(r => r.kitMode).map(r => ['/cook/' + r.id + '?mode=kit', r.kitMode.expressSteps[0].title]),
       ...STORE_PRODUCTS.filter(p => p.category === 'Meal Kits').map(p => ['/kit/' + p.id, p.name]),
-      ...FORGE_HARDWARE.map(p => ['/forge/' + p.sku, p.name]),
+      ...FORGE_HARDWARE.map(p => ['/forge/' + p.sku, 'Screen not found']),
       ...CERTIFIED_PARTNERS.map(p => ['/partner/' + p.id, p.kitchenName, 'Illustrative profile only']),
     ];
   } finally {
@@ -456,8 +458,7 @@ test('Expo production web export resolves public screens and each authored detai
           else if (additional) await page.getByText(additional, { exact: true }).first().waitFor();
           if (/^\/forge\/FORGE-/.test(path)) {
             const body = await page.locator('body').innerText();
-            assert.match(body, /Pricing, materials, warranty and delivery are not confirmed/);
-            assert.match(body, /No payments or reservations are collected/);
+            assert.match(body, /This cookware preview has been retired/);
             assert.doesNotMatch(body, /Q2 2027|lifetime|\d+-year|\$\d|deposit|260°C|500°F/i);
           }
           const actual = new URL(page.url());

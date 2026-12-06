@@ -142,6 +142,12 @@ export async function handleApiRequest(req, res, options = {}) {
         { 'Cache-Control': 'no-store' });
     }
 
+    // Retired cookware surface. No store access, parsing, or reservation receipt.
+    if (pathname === '/api/preorders' || pathname.startsWith('/api/preorders/')) {
+      return sendJson(res, 410, { code: 'PREORDERS_RETIRED', error: 'Cookware preorders are no longer offered.' },
+        { 'Cache-Control': 'no-store' });
+    }
+
     if (!localDemo) {
       if (req.method === 'GET' && pathname === '/api/health') {
         return sendJson(res, 200, {
@@ -197,51 +203,6 @@ export async function handleApiRequest(req, res, options = {}) {
         demoMode: true,
         verifiedByServer: false,
       }, noStore);
-    }
-
-    // 3. Va Dunu Forge Cookware Pre-Order Batches & Serial Reservations
-    if (req.method === 'GET' && pathname === '/api/preorders/stats') {
-      const { batches, recent } = await store.getPreorderStats();
-      return sendJson(res, 200, { batches, recent });
-    }
-
-    if (req.method === 'POST' && pathname === '/api/preorders') {
-      const body = await readBody(req);
-      const {
-        sku,
-        finish = 'Volta Forest Matte',
-        paymentPlan = 'deposit',
-        hubId = 'us',
-        currencyCode = 'USD',
-        customerName = 'Founding Member',
-        customerEmail = '',
-        city = 'Global Hub',
-      } = body;
-
-      if (!sku || !customerEmail || !String(customerEmail).includes('@')) {
-        return sendJson(res, 400, { error: 'Valid cookware SKU and email address are required.' });
-      }
-
-      const stripeRef = createStripeSplitReference('forge', 0, hubId);
-      const { reservation, batch } = await store.reserveForgePreorder({
-        sku,
-        finish,
-        paymentPlan: paymentPlan === 'full' ? 'full' : 'deposit',
-        hubId,
-        currencyCode,
-        customerName: String(customerName).trim() || 'Founding Member',
-        customerEmail: String(customerEmail).trim(),
-        city: String(city).trim() || 'Global Hub',
-        stripeIntentId: stripeRef.stripeIntentId,
-      });
-
-      return sendJson(res, 201, {
-        reservation: {
-          ...reservation,
-          stripeMode: stripeRef.stripeMode,
-        },
-        batch,
-      });
     }
 
     // 4. Unified Store Bag & Partner Event Orders (Stripe Connect 3-Way Split)

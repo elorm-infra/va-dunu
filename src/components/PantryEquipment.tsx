@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { KITCHEN_EQUIPMENT, resolveEquipmentAffiliateUrl, type EquipmentAffiliateOffer } from '../data/principles';
-import { FORGE_HARDWARE } from '../../packages/core/src/data/forge';
 import './PantryEquipment.css';
 
 const filters = ['All tools', 'Prep', 'Batch cooking', 'Live fire'] as const;
@@ -14,10 +13,6 @@ const edit: Record<string, { group: Exclude<GearFilter, 'All tools'>; title: str
   'EQ-09': { group: 'Prep', title: 'OXO Good Grips scale, 11 lb', cue: 'Weigh rice and measure ingredients consistently when scaling a recipe for guests.' },
   'EQ-10': { group: 'Prep', title: 'OXO Good Grips fine-mesh strainer, 8 in', cue: 'Strain hibiscus and ginger from sobolo, or rinse rice without losing grains.' },
 };
-const forge = KITCHEN_EQUIPMENT.flatMap((item) => {
-  const concept = item.forgeSku && FORGE_HARDWARE.find((piece) => piece.sku === item.forgeSku);
-  return concept ? [concept] : [];
-});
 const gear = KITCHEN_EQUIPMENT.flatMap((item) => {
   const details = edit[item.id];
   return item.monetization === 'affiliate' && details && item.affiliateOffers?.length
@@ -45,7 +40,7 @@ function RetailerLink({ offer, product }: { offer: EquipmentAffiliateOffer; prod
   );
 }
 
-export function PantryEquipment({ onOpenForgeShop }: { onOpenForgeShop?: (sku?: string) => void }) {
+export function PantryEquipment() {
   const [filter, setFilter] = useState<GearFilter>('All tools');
   const shown = gear.filter((item) => filter === 'All tools' || item.group === filter);
   return (
@@ -91,31 +86,6 @@ export function PantryEquipment({ onOpenForgeShop }: { onOpenForgeShop?: (sku?: 
         </div>
       </section>
 
-      <section className="gear-forge" aria-labelledby="gear-forge-title">
-        <div className="gear-section-head">
-          <p className="gear-kicker">Concept collection</p>
-          <h2 id="gear-forge-title">Va Dunu Forge</h2>
-          <p>Cookware we’re designing around Ghanaian cooking. These are previews, not products available to order.</p>
-        </div>
-        <div className="gear-forge-list">
-          {forge.map(({ sku, code, name }) => (
-            <article className="gear-forge-item" key={sku}>
-              <p className="gear-kicker">{code}</p>
-              <h3>{name}</h3>
-              <a
-                href={`#/shop/${sku}`}
-                onClick={(event) => {
-                  if (!onOpenForgeShop || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                  event.preventDefault();
-                  onOpenForgeShop(sku);
-                }}
-              >
-                View concept<span className="sr-only">: {name}</span> <span aria-hidden="true">→</span>
-              </a>
-            </article>
-          ))}
-        </div>
-      </section>
     </section>
   );
 }

@@ -189,7 +189,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="forge"
         options={{
-          title: 'Forge & Kits',
+          title: 'Shop',
           tabBarIcon: ({ color, focused }) => (
             <TabIcon
               name={focused ? 'cube' : 'cube-outline'}

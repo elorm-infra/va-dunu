@@ -59,7 +59,6 @@ interface RecipeDetailViewProps {
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onOrderGroceries: (req: GroceryOrderRequest) => void;
   onSelectKit?: (kitId: string) => void;
-  onOpenForgeShop?: (forgeSku?: string) => void;
   savedCookLog?: CookLogEntry;
   onSaveCookLog: (entry: CookLogEntry) => void;
 }
@@ -89,7 +88,6 @@ export function RecipeDetailView({
   onAddToCart,
   onOrderGroceries,
   onSelectKit,
-  onOpenForgeShop,
   savedCookLog,
   onSaveCookLog,
 }: RecipeDetailViewProps) {
@@ -164,7 +162,7 @@ export function RecipeDetailView({
     () =>
       (recipe.recommendedProductIds || [])
         .map((id) => PRODUCT_BY_ID[id])
-        .filter(Boolean),
+        .filter(product => product && product.category !== 'Cookware'),
     [recipe.recommendedProductIds]
   );
 
@@ -579,12 +577,11 @@ export function RecipeDetailView({
             {recommendedProducts.length > 0 && (
               <div className="recipe-reading-recommendations" style={{ marginTop: '2.25rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border-subtle)' }}>
                 <h3 className="subheading" style={{ marginBottom: '0.85rem' }}>
-                  Matched Va Dunu kits and cookware
+                  Matched kits and pantry bases
                 </h3>
                 <div style={{ display: 'grid', gap: '0.9rem' }}>
                   {recommendedProducts.map((prod) => {
                     const isKit = prod.category === 'Meal Kits';
-                    const isGear = prod.category === 'Cookware';
                     return (
                       <div
                         key={prod.id}
@@ -613,16 +610,6 @@ export function RecipeDetailView({
                               onClick={() => onSelectKit(prod.id)}
                             >
                               Unbox
-                            </button>
-                          )}
-                          {isGear && onOpenForgeShop && (
-                            <button
-                              type="button"
-                              className="btn-secondary"
-                              style={{ height: '34px', padding: '0 0.75rem' }}
-                              onClick={() => onOpenForgeShop()}
-                            >
-                              Forge
                             </button>
                           )}
                           <button

@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { getKitTier, MEAL_KITS, PRODUCT_BY_ID } from '../data/commerce';
 import type { CartItem, GlobalHub } from '../types/cookbook';
-import { ForgePreorderShowcase } from './ForgePreorderShowcase';
 import { ShopBundlePreview } from './ShopBundlePreview';
 import { ShopPantryBases } from './ShopPantryBases';
 import type { RouteShopTab } from '../utils/routes';
@@ -14,7 +13,6 @@ interface ShopViewProps {
   hub: GlobalHub;
   activeTab: StoreTab;
   onChangeTab: (tab: StoreTab) => void;
-  initialForgeSku?: string;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onSelectKit: (kitId: string) => void;
   onLaunchMeal?: (recipeId: string, guests: number, mode: 'scratch' | 'kit') => void;
@@ -24,7 +22,6 @@ export function ShopView({
   hub,
   activeTab,
   onChangeTab,
-  initialForgeSku,
   onAddToCart,
   onSelectKit,
 }: ShopViewProps) {
@@ -56,7 +53,6 @@ export function ShopView({
             ['kits', 'Meal kits'],
             ['bundle', 'Bundles'],
             ['pantry', 'Pantry Bases'],
-            ['forge', 'Forge'],
           ] as const).map(([tab, label]) => (
             <a key={tab} href={tab === 'kits' ? '#/shop' : `#/shop/${tab}`}
               className={`tab-item ${activeTab === tab ? 'active' : ''}`}
@@ -133,9 +129,6 @@ export function ShopView({
 
         <ShopBundlePreview active={activeTab === 'bundle'} hub={hub} onAddToCart={onAddToCart} onSelectKit={onSelectKit} />
         {activeTab === 'pantry' && <ShopPantryBases hub={hub} onAddToCart={onAddToCart} />}
-        {activeTab === 'forge' && (
-          <ForgePreorderShowcase initialSku={initialForgeSku} />
-        )}
       </div>
     </main>
   );

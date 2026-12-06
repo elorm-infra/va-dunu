@@ -218,12 +218,8 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
 
       await searchTrigger.click();
       await find.fill('Wide-Floor Jollof Dutch Oven');
-      const forgeResults = palette.getByRole('button', { name: /Wide-Floor Jollof Dutch Oven/ });
-      assert.equal(await forgeResults.count(), 1, 'compatibility listing must not duplicate the Forge result');
-      await forgeResults.click();
-      await page.waitForURL('**/#/shop/FORGE-01');
-      await page.getByRole('heading', { name: 'A wider pot for party jollof' }).waitFor();
-
+      await palette.getByRole('status').filter({ hasText: 'No matches' }).waitFor();
+      await page.keyboard.press('Escape');
       await page.goto(base + '/#/pantry');
       const pantry = page.getByRole('searchbox', { name: 'Search pantry ingredients' });
       const fieldGuide = page.locator('.pantry-page');

@@ -518,7 +518,7 @@ export function HomeView({
           <article>
             <p className="home-editorial-kicker">For the kitchen</p>
             <h2>Shop the previews</h2>
-            <p>Browse meal kits, pantry bases, and Forge concepts. Ordering isn’t open.</p>
+            <p>Browse meal kits and pantry bases. Ordering isn’t open.</p>
             <a href="#/shop">Explore Shop <ArrowRight size={15} aria-hidden="true" /></a>
           </article>
           <article>

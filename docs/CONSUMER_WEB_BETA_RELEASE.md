@@ -4,7 +4,7 @@
 
 Start with a small, invitation-only recipe-testing cohort on the **web PWA**. An invitation limits who receives the test; it is not application authentication. If the selected surface is protected, verify that testers have approved access. Do not bypass protection or send invitations before the owner signs off.
 
-The core journey is **find a recipe → adjust servings → resolve a missing ingredient → make a grocery list → start cooking → resume and finish**. Use a supported recipe for each step; use Light Soup to test the Pantry jump for prekese. Grocery copy and external search are not stock checks, carts, or orders. Stop before entering personal information or buying anything. Keep kit and Forge transactions, lid verification, payments, Hosting, native app distribution and live grocery integration outside this beta.
+The core journey is **find a recipe → adjust servings → resolve a missing ingredient → make a grocery list → start cooking → resume and finish**. Use a supported recipe for each step; use Light Soup to test the Pantry jump for prekese. Grocery copy and external search are not stock checks, carts, or orders. Stop before entering personal information or buying anything. Keep kit transactions, lid verification, payments, Hosting, native app distribution and live grocery integration outside this beta.
 
 ## Pin the candidate and run these checks
 

@@ -15,7 +15,6 @@ import {
   computePerPlateUsd,
   computeThreeBoxBundle,
   EQUIPMENT_FTC_DISCLOSURE,
-  FORGE_HARDWARE,
   formatHubExactPrice,
   formatHubPrice,
   getKitTier,
@@ -24,7 +23,6 @@ import {
   MEAL_KITS,
   PANTRY_BASES,
   PRODUCT_BY_ID,
-  type ForgeCategory,
 } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
 import {
@@ -36,18 +34,13 @@ import {
   sharedNativeStyles,
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
-import {
-  ForgeProductCard,
-} from '@/src/components/ForgeCommerce';
 import { useAppState } from '@/src/state/AppStateContext';
-import { BRAND_FONTS, IS_ANDROID, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
+import { BRAND_FONTS, useVaDunuTheme } from '@/src/theme/tokens';
 
-type StoreSegment = 'kits' | 'forge' | 'pantry';
-type ForgeFilter = 'All' | ForgeCategory;
-const FORGE_FILTERS: ForgeFilter[] = ['All', 'Cookware', 'Prep', 'Fire', 'Tools', 'Bundle'];
+type StoreSegment = 'kits' | 'pantry';
 const MAX_CONTENT_WIDTH = 760;
 
-export default function ForgeStorefrontScreen() {
+export default function ShopScreen() {
   const t = useVaDunuTheme();
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -55,7 +48,6 @@ export default function ForgeStorefrontScreen() {
 
   // Lead with Meal Kits as the primary storefront tab
   const [segment, setSegment] = useState<StoreSegment>('kits');
-  const [filter, setFilter] = useState<ForgeFilter>('All');
   const [toast, setToast] = useState<string | null>(null);
 
   // Mobile 3-Box Bundle builder state
@@ -71,19 +63,6 @@ export default function ForgeStorefrontScreen() {
   const columns = contentWidth > 560 ? 3 : 2;
   const cardWidth = Math.floor((contentWidth - 12 * (columns - 1)) / columns);
 
-  const suite = FORGE_HARDWARE.find((p) => p.sku === 'FORGE-SUITE')!;
-  const knife = FORGE_HARDWARE.find((p) => p.sku === 'FORGE-05')!;
-  const board = FORGE_HARDWARE.find((p) => p.sku === 'FORGE-06')!;
-
-  const visibleForge = useMemo(
-    () =>
-      FORGE_HARDWARE.filter(
-        (p) => p.sku !== 'FORGE-SUITE' && (filter === 'All' || p.category === filter)
-      ),
-    [filter]
-  );
-
-  const openPiece = (sku: string) => router.push({ pathname: '/forge/[sku]', params: { sku } });
   const openKit = (id: string) => router.push({ pathname: '/kit/[id]', params: { id } });
 
   return (
@@ -99,7 +78,6 @@ export default function ForgeStorefrontScreen() {
           onChange={setSegment}
           options={[
             { value: 'kits', label: 'Meal Kits' },
-            { value: 'forge', label: 'Va Dunu Forge' },
             { value: 'pantry', label: 'Pantry & Gear' },
           ]}
         />
@@ -358,161 +336,6 @@ export default function ForgeStorefrontScreen() {
                 }}
               />
             </AdaptiveCard>
-          </View>
-        )}
-
-        {/* ============================================================
-            SEGMENT 2: VA DUNU FORGE COOKWARE SHOWROOM
-            ============================================================ */}
-        {segment === 'forge' && (
-          <View style={{ gap: 18 }}>
-            {/* Hero merchandising banner */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Explore the Prep Station concept: Damascus chef knife and end-grain board"
-              onPress={() => {
-                triggerHaptic('light');
-                openPiece('FORGE-05');
-              }}
-              style={({ pressed }) => ({
-                borderRadius: t.cardRadius + 4,
-                overflow: 'hidden',
-                backgroundColor: t.bgForest,
-                opacity: IS_IOS && pressed ? 0.92 : 1,
-              })}
-            >
-              <Image
-                source={resolveDishImage('./images/forge-prep-duo.jpg')}
-                style={{ width: '100%', height: 224 }}
-                resizeMode="cover"
-              />
-              <VaGradientScrim fromOpacity={0.05} midOpacity={0.4} toOpacity={0.92} />
-              <View style={{ position: 'absolute', left: 16, right: 16, bottom: 16, gap: 6 }}>
-                <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: t.accentOnForest }}>
-                  Forge · Prep Station
-                </Text>
-                <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 27, lineHeight: 30, color: t.textOnForest }}>
-                  The edge Ghanaian{'\n'}cooking deserves.
-                </Text>
-                <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13.5, color: t.textOnForestMuted }}>
-                  Knife and end-grain board · Design preview
-                </Text>
-              </View>
-            </Pressable>
-
-            <AdaptiveCard forest style={{ gap: 10, paddingVertical: 14, overflow: 'hidden', position: 'relative' }}>
-              <AsankaGroovePattern opacity={0.07} align="right" />
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Ionicons name="flame" size={18} color={t.accentOnForest} />
-                <Text style={{ flex: 1, fontFamily: BRAND_FONTS.bodyBold, fontSize: 14, color: t.textOnForest }}>
-                  Forge collection preview
-                </Text>
-              </View>
-              <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13, color: t.textOnForestMuted }}>
-                Design concepts. Pricing, availability, and product details are not confirmed. Checkout and reservations are closed.
-              </Text>
-            </AdaptiveCard>
-
-            <View style={{ gap: 12 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-                <Text accessibilityRole="header" style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 21, color: t.textPrimary }}>
-                  Explore Forge concepts
-                </Text>
-                <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12.5, color: t.textMuted }}>
-                  {visibleForge.length} pieces
-                </Text>
-              </View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-                {FORGE_FILTERS.map((f) => {
-                  const active = f === filter;
-                  return (
-                    <Pressable
-                      key={f}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
-                      onPress={() => {
-                        triggerHaptic('light');
-                        setFilter(f);
-                      }}
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 4,
-                        paddingHorizontal: 14,
-                        height: IS_ANDROID ? 34 : 36,
-                        borderRadius: IS_ANDROID ? 8 : 18,
-                        backgroundColor: active ? (IS_ANDROID ? t.accentSoft : t.textPrimary) : t.bgPaper,
-                        borderWidth: 1,
-                        borderColor: active ? (IS_ANDROID ? t.accent : t.textPrimary) : t.borderSubtle,
-                      }}
-                    >
-                      <Text
-                        style={{
-                          fontFamily: BRAND_FONTS.bodySemiBold,
-                          fontSize: 13,
-                          color: active ? (IS_ANDROID ? t.accent : t.bgPage) : t.textPrimary,
-                        }}
-                      >
-                        {f === 'Bundle' ? 'Bundles' : f}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
-
-            {filter !== 'Bundle' ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-                {visibleForge.map((piece) => (
-                  <ForgeProductCard
-                    key={piece.sku}
-                    piece={piece}
-                    width={cardWidth}
-                    onPress={() => openPiece(piece.sku)}
-                  />
-                ))}
-              </View>
-            ) : null}
-
-            {(filter === 'All' || filter === 'Bundle' || filter === 'Prep') && (
-              <View style={{ gap: 12 }}>
-                <Text accessibilityRole="header" style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: t.textPrimary }}>
-                  Earlier collection concepts
-                </Text>
-
-                <AdaptiveCard padding="none" style={{ overflow: 'hidden' }}>
-                  <View style={{ flexDirection: 'row' }}>
-                    <Image source={resolveDishImage(knife.image)} style={{ width: '50%', height: 125 }} resizeMode="cover" />
-                    <Image source={resolveDishImage(board.image)} style={{ width: '50%', height: 125 }} resizeMode="cover" />
-                  </View>
-                  <View style={{ padding: 14, gap: 8 }}>
-                    <Text style={{ fontFamily: BRAND_FONTS.displaySemiBold, fontSize: 17, color: t.textPrimary }}>
-                      The Prep Station Duo
-                    </Text>
-                    <Text style={{ color: t.textMuted }}>Design concept · not for sale</Text>
-                  </View>
-                </AdaptiveCard>
-
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    triggerHaptic('light');
-                    openPiece('FORGE-SUITE');
-                  }}
-                >
-                  <AdaptiveCard forest padding="none" style={{ overflow: 'hidden' }}>
-                    <Image source={resolveDishImage(suite.image)} style={{ width: '100%', height: 145 }} resizeMode="cover" />
-                    <View style={{ padding: 14, gap: 6 }}>
-                      <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: t.textOnForest }}>
-                        {suite.name}
-                      </Text>
-                      <Text style={{ color: t.textOnForestMuted }}>Earlier collection concept</Text>
-                    </View>
-                  </AdaptiveCard>
-                </Pressable>
-              </View>
-            )}
-
           </View>
         )}
 

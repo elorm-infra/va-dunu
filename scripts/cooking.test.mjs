@@ -485,28 +485,6 @@ test('Vercel + Supabase migration readiness: 12-table schema parity, vercel.json
     if (init.method === 'HEAD') {
       return { ok: true, status: 200, headers: new Headers({ 'content-range': '0-0/7' }), text: async () => '' };
     }
-    if (url.endsWith('/rest/v1/rpc/reserve_forge_preorder')) {
-      return {
-        ok: true,
-        status: 200,
-        headers: new Headers(),
-        text: async () =>
-          JSON.stringify({
-            id: 'FRG-US-0319',
-            sku: 'FORGE-01',
-            productName: 'FORGE 01: Wide-Floor Jollof Dutch Oven (7.5 qt)',
-            serialNumber: 319,
-            totalAllocation: 500,
-            finish: 'Volta Forest Matte',
-            paymentPlan: 'deposit',
-            amountChargedUsd: 45,
-            shipWindow: 'Ships Q2 2027',
-            stripeIntentId: 'pi_forge_us_test',
-            createdAt: '2026-12-02T00:00:00.000Z',
-            batch: { sku: 'FORGE-01', reserved_count: 319, total_allocation: 500 },
-          }),
-      };
-    }
     return { ok: true, status: 200, headers: new Headers(), text: async () => '[]' };
   };
 
@@ -539,22 +517,13 @@ test('Vercel + Supabase migration readiness: 12-table schema parity, vercel.json
   assert.equal(healthRes.json.engine, 'supabase-postgres');
   assert.equal(healthRes.json.ordersCount, 7);
 
-  const reserveRes = await runRequest('POST', '/api/preorders', {
-    sku: 'FORGE-01',
-    customerEmail: 'cook@vadunu.com',
-    hubId: 'us',
-  });
-  assert.equal(reserveRes.statusCode, 201);
-  assert.equal(reserveRes.json.reservation.serialNumber, 319);
-  assert.ok(
-    recordedCalls.some(
-      (c) =>
-        c.url === 'https://demo.supabase.co/rest/v1/rpc/reserve_forge_preorder' &&
-        c.headers.apikey === 'secret-role-key' &&
-        c.headers.Authorization === 'Bearer secret-role-key'
-    ),
-    'Supabase adapter must call atomic reserve_forge_preorder RPC with service-role auth headers'
-  );
+  const callsBeforeRetired = recordedCalls.length;
+  const reserveRes = await runRequest('POST', '/api/preorders', { sku: 'FORGE-01' });
+  const statsRes = await runRequest('GET', '/api/preorders/stats');
+  assert.equal(reserveRes.statusCode, 410);
+  assert.equal(statsRes.statusCode, 410);
+  assert.equal(reserveRes.json.code, 'PREORDERS_RETIRED');
+  assert.equal(recordedCalls.length, callsBeforeRetired, 'retired surface must not call any store adapter');
 });
 
 test('voice engine & Gemini 3.8 Flash TTS pipeline: Ghanaian phonetics, neural voice ranking, and /api/tts WAV synthesis', async () => {
@@ -665,7 +634,7 @@ test('prototype API fails closed without an isolated local demo opt-in', async (
   const { handleApiRequest } = await import('../server/handler.mjs');
   const configurations = [{}, { NODE_ENV: 'production', VA_DUNU_ENABLE_LOCAL_DEMO_API: 'true' }, { VERCEL: '1', VA_DUNU_ENABLE_LOCAL_DEMO_API: 'true' }, { VERCEL_ENV: 'preview', VA_DUNU_ENABLE_LOCAL_DEMO_API: 'true' }, { SUPABASE_URL: 'https://example.invalid', VA_DUNU_ENABLE_LOCAL_DEMO_API: 'true' }, { SUPABASE_SERVICE_ROLE_KEY: 'test', VA_DUNU_ENABLE_LOCAL_DEMO_API: 'true' }, { STRIPE_SECRET_KEY: 'test', VA_DUNU_ENABLE_LOCAL_DEMO_API: 'true' }];
   for (const env of configurations) {
-    for (const [method, url] of [['GET', '/api/orders'], ['GET', '/api/bookings'], ['GET', '/api/preorders/stats'], ['GET', '/api/partners/dispatch'], ['POST', '/api/orders'], ['POST', '/api/preorders'], ['POST', '/api/bookings'], ['POST', '/api/partners/example/reviews'], ['PATCH', '/api/partners/dispatch/example/stage'], ['GET', '/api/cook-logs']]) {
+    for (const [method, url] of [['GET', '/api/orders'], ['GET', '/api/bookings'], ['GET', '/api/partners/dispatch'], ['POST', '/api/orders'], ['POST', '/api/bookings'], ['POST', '/api/partners/example/reviews'], ['PATCH', '/api/partners/dispatch/example/stage'], ['GET', '/api/cook-logs']]) {
       let status, payload;
       const store = new Proxy({}, { get() { throw new Error('Disabled API must not access storage'); } });
       await handleApiRequest({ method, url, body: {} }, { writeHead(code) { status = code; }, end(body) { payload = JSON.parse(body); } }, { env, store });

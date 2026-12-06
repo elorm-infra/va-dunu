@@ -30,7 +30,6 @@ import { GhanaAtlasMap } from './GhanaAtlasMap';
 
 interface AtlasViewProps {
   onSelectRecipe: (id: string) => void;
-  onOpenForgeShop?: (forgeSku?: string) => void;
 }
 
 type MapLens = 'regions' | 'trails' | 'flavor' | 'festivals';
@@ -98,7 +97,7 @@ const glossaryOpeners = LANGUAGES.flatMap((language) =>
 const languageLabel = (language: 'All' | GlossaryTerm['language']) =>
   language === 'Hausa / Northern' ? 'Hausa' : language === 'Twi (Akan)' ? 'Twi' : language;
 
-export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
+export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
   const mapHeading = useRef<HTMLHeadingElement>(null);
   const [returnTo] = useState(readAtlasReturn);
   const [selectedRegion, setSelectedRegion] = useState<GhanaRegionId>(returnTo?.region ?? 'volta-ewe');
@@ -267,7 +266,7 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                 </label>
                 <dl className="atlas-lens-route">
                   <div><dt>Places in the origin story</dt><dd>{activeTrail.originLabel}</dd></div>
-                  <div><dt>Where it’s used</dt><dd>{activeTrail.destinationLabel.replace(' & Global Forge', '')}</dd></div>
+                  <div><dt>Where it’s used</dt><dd>{activeTrail.destinationLabel}</dd></div>
                 </dl>
                 <p className="atlas-lens-disclaimer">Editorial connections, not measured routes. The map shows administrative geography only.</p>
                 <button type="button" className="atlas-lens-action" id={cookButtonId('trail-lens')} onClick={() => cookFromStory(activeTrail.recipeId, 'trail-lens')}>
@@ -405,39 +404,6 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
 
             </div>
 
-            {/* Signature Va Dunu Forge Vessel Bridge */}
-            {activeProfile.signatureVessel && (
-              <div className="atlas-vessel-strip">
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: '0.82rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#F39A82' }}>
-                    Regional cookware match
-                  </div>
-                  <div style={{ fontWeight: 700, fontSize: '0.96rem', color: '#F6F6F2', marginTop: '0.1rem' }}>
-                    {activeProfile.signatureVessel.name}
-                  </div>
-                  <div style={{ fontSize: '0.82rem', color: 'var(--text-on-forest-muted)', marginTop: '0.15rem' }}>
-                    {activeProfile.signatureVessel.note}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
-                  onClick={() => {
-                    if (onOpenForgeShop) {
-                      onOpenForgeShop(activeProfile.signatureVessel?.forgeSku);
-                    } else {
-                      window.location.hash = activeProfile.signatureVessel?.forgeSku
-                        ? `#/shop/${activeProfile.signatureVessel.forgeSku}`
-                        : '#/shop';
-                    }
-                  }}
-                >
-                  Explore Forge <ArrowRight size={14} />
-                </button>
-              </div>
-            )}
-
             {/* Visual Signature Dishes Grid */}
             <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '1rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.75rem' }}>
@@ -511,7 +477,7 @@ export function AtlasView({ onSelectRecipe, onOpenForgeShop }: AtlasViewProps) {
                       }}
                     />
                     <span className="meta-line" style={{ fontSize: '0.75rem', flex: 1 }}>
-                      {trail.originLabel} → {trail.destinationLabel.replace(' & Global Forge', '')}
+                      {trail.originLabel} → {trail.destinationLabel}
                     </span>
                   </div>
                   <div>

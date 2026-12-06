@@ -255,7 +255,7 @@ export function App() {
       home: 'Va Dunu | Cook Ghana Anywhere',
       dinner: 'Synchronized Dinner Clock | Va Dunu',
       recipe: route.section === 'recipe' ? `${RECIPE_BY_ID[route.recipeId].title} | Va Dunu` : 'Recipe | Va Dunu',
-      shop: 'Meal Kits, Pantry Bases & Va Dunu Forge | Va Dunu',
+      shop: 'Meal Kits & Pantry Bases | Va Dunu',
       kit: route.section === 'kit' ? `${PRODUCT_BY_ID[route.kitId].name} | Va Dunu` : 'Meal Kit | Va Dunu',
       partners: route.section === 'partners' && route.mode === 'studio' ? 'Chef Studio | Va Dunu' : 'Host a Gathering | Va Dunu',
       atlas: 'Culinary Atlas of Ghana | Va Dunu',
@@ -322,16 +322,9 @@ export function App() {
     runViewTransition(() => pushPage(`#/${target}`));
   }, [pushPage]);
 
-  const openShopTarget = useCallback((tab: StoreTab, forgeSku?: string) => {
-    runViewTransition(() => pushPage(forgeSku
-      ? `#/shop/${encodeURIComponent(forgeSku)}`
-      : tab === 'kits' ? '#/shop' : `#/shop/${tab}`));
+  const openShopTarget = useCallback((tab: StoreTab) => {
+    runViewTransition(() => pushPage(tab === 'kits' ? '#/shop' : `#/shop/${tab}`));
   }, [pushPage]);
-
-  const openForgeInShop = useCallback(
-    (forgeSku?: string) => openShopTarget('forge', forgeSku),
-    [openShopTarget],
-  );
 
   const openPartnersTarget = useCallback((
     mode: 'host' | 'studio',
@@ -445,8 +438,9 @@ export function App() {
   const appRoot = webAppRoot(window.location.pathname, import.meta.env.BASE_URL);
   const recoveryLink = (hash: string) => appRoot + hash;
   const helpHref = appRoot + 'about-preview.html';
+  const activeCartItems = cartItems.filter(item => item.category !== 'Cookware');
   const totalBagCount =
-    cartItems.reduce((s, i) => s + i.quantity, 0) +
+    activeCartItems.reduce((s, i) => s + i.quantity, 0) +
     marketItems.filter((i) => !i.checked).length;
 
   return (
@@ -460,7 +454,7 @@ export function App() {
         onChangeHub={setHubId}
         bagCount={totalBagCount}
         onOpenBag={() => {
-          if (cartItems.length === 0 && marketItems.length > 0) {
+          if (activeCartItems.length === 0 && marketItems.length > 0) {
             setDrawerTab('market');
           } else {
             setDrawerTab('cart');
@@ -507,7 +501,6 @@ export function App() {
           onBack={() => navigate('home')}
           onSelectRecipe={openRecipe}
           onSelectKit={openKit}
-          onOpenForgeShop={openForgeInShop}
           onAddToDinnerClock={addRecipeToDinnerClock}
           onLaunchCookMode={(recipe, guests, unitSystem, prepMode) => {
             setCompletedRecipe(null);
@@ -538,7 +531,6 @@ export function App() {
         <ShopView
           hub={activeHub}
           activeTab={route.tab}
-          initialForgeSku={route.forgeSku}
           onChangeTab={openShopTarget}
           onAddToCart={handleAddToCart}
           onSelectKit={openKit}
@@ -573,11 +565,11 @@ export function App() {
       )}
 
       {section === 'atlas' && (
-        <AtlasView onSelectRecipe={openRecipe} onOpenForgeShop={openForgeInShop} />
+        <AtlasView onSelectRecipe={openRecipe} />
       )}
 
       {section === 'pantry' && (
-        <PantryView onOpenForgeShop={openForgeInShop} />
+        <PantryView />
       )}
 
       {section === 'not-found' && (
@@ -611,7 +603,7 @@ export function App() {
               <span className="brand-wordmark">Va Dunu</span>
             </div>
             <p className="meta-line" style={{ margin: 0 }}>
-              Come and eat. Ghanaian recipes and tools for planning and cooking together. Kits, cookware, and Hosting are previews.
+              Come and eat. Ghanaian recipes and tools for planning and cooking together. Kits and Hosting are previews.
             </p>
             <div className="meta-line" style={{ marginTop: '0.75rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
               <span>Preview · Current cooking market: {activeHub.name}</span>
@@ -641,7 +633,7 @@ export function App() {
               Dinner clock
             </button>
             <button type="button" className="nav-link" onClick={() => navigate('shop')}>
-              Forge &amp; kits
+              Shop
             </button>
             <button type="button" className="nav-link" onClick={() => navigate('partners')}>
               Host &amp; chefs
@@ -666,7 +658,7 @@ export function App() {
         activeDrawerTab={drawerTab}
         onChangeDrawerTab={setDrawerTab}
         onCloseDrawer={() => setDrawerOpen(false)}
-        cartItems={cartItems}
+        cartItems={activeCartItems}
         onUpdateCartQty={(id, delta) =>
           setCartItems((prev) =>
             prev
