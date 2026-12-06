@@ -19,7 +19,7 @@ import {
   DEFAULT_VOICE_NAME,
   synthesizeGeminiSpeech,
 } from '../server/geminiTts.mjs';
-import { buildVoiceCatalog, clipNeedsGeneration } from './voice-catalog.mjs';
+import { buildVoiceCatalog, clipNeedsGeneration, pruneStaleClips } from './voice-catalog.mjs';
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const audioRoot = join(rootDir, 'public', 'audio');
@@ -33,6 +33,7 @@ function parseArgs(argv) {
     stepBatchSize: 10,
     maxBatches: 0,
     resume: true,
+    prune: null, // null -> auto-prune on full unscoped runs; boolean -> explicit --prune / --no-prune
     keepWav: false,
     reuseWav: false,
     delayMs: 1200,
@@ -53,6 +54,8 @@ function parseArgs(argv) {
     else if (flag === '--voice-id' && argv[i + 1]) args.voiceId = argv[++i];
     else if (flag === '--voice-label' && argv[i + 1]) args.voiceLabel = argv[++i];
     else if (flag === '--no-resume') args.resume = false;
+    else if (flag === '--prune') args.prune = true;
+    else if (flag === '--no-prune') args.prune = false;
     else if (flag === '--keep-wav') args.keepWav = true;
     else if (flag === '--reuse-wav') args.reuseWav = true;
   }
@@ -338,31 +341,32 @@ async function alignStepsWithGeminiTimestamps(wavPath, items, apiKey) {
 
   let rawTimestamps = null;
   for (const auditModel of ['gemini-3.5-flash', 'gemini-3.5-flash-lite']) {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${auditModel}:generateContent`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                { inlineData: { mimeType: 'audio/mp3', data: b64 } },
-                { text: prompt },
-              ],
-            },
-          ],
-          generationConfig: { responseMimeType: 'application/json' },
-        }),
-      }
-    );
-    if (!res.ok) continue;
-    const json = await res.json();
-    const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
     try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${auditModel}:generateContent`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          signal: AbortSignal.timeout(90_000),
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  { inlineData: { mimeType: 'audio/mp3', data: b64 } },
+                  { text: prompt },
+                ],
+              },
+            ],
+            generationConfig: { responseMimeType: 'application/json' },
+          }),
+        }
+      );
+      if (!res.ok) continue;
+      const json = await res.json();
+      const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       const parsed = JSON.parse(txt);
       if (Array.isArray(parsed) && parsed.length === n) {
         const secs = parsed.map((row) => parseTimestampToSeconds(row.start_mmss ?? row.start_sec));
@@ -380,7 +384,7 @@ async function alignStepsWithGeminiTimestamps(wavPath, items, apiKey) {
         }
       }
     } catch {
-      // Try fallback audit model
+      // Try fallback audit model or DP alignment
     }
   }
 
@@ -495,13 +499,36 @@ function chunkArray(arr, size) {
   return out;
 }
 
+async function synthesizeBatchWithRetry(params, maxAttempts = 4) {
+  let lastErr;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      return await synthesizeGeminiSpeech(params);
+    } catch (err) {
+      lastErr = err;
+      const msg = err instanceof Error ? err.message : String(err);
+      const isDailyExhausted = /PerDay|requests_per_day|requests per day|daily/i.test(msg);
+      const retryable =
+        !isDailyExhausted &&
+        /429|500|502|503|504|fetch failed|ECONNRESET|ETIMEDOUT|inline audio/i.test(msg);
+      if (!retryable || attempt === maxAttempts) {
+        throw err;
+      }
+      const retryMatch =
+        msg.match(/retry in\s+([0-9.]+)s/i) || msg.match(/"retryDelay"\s*:\s*"([0-9.]+)s"/i);
+      const hintedMs = retryMatch ? Math.ceil(Number.parseFloat(retryMatch[1]) * 1000) + 1500 : 0;
+      const defaultWaitMs = /429/.test(msg) ? Math.min(65000, 25000 * attempt) : Math.min(15000, 2000 * 2 ** (attempt - 1));
+      const waitMs = Math.max(hintedMs, defaultWaitMs);
+      console.log(`  Transient TTS limit/error (attempt ${attempt}/${maxAttempts}); waiting ${(waitMs / 1000).toFixed(1)}s before retry...`);
+      await new Promise((r) => setTimeout(r, waitMs));
+    }
+  }
+  throw lastErr;
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const apiKey = process.env.GEMINI_API_KEY || '';
-  if (!apiKey) {
-    console.error('Missing GEMINI_API_KEY.');
-    process.exit(1);
-  }
 
   mkdirSync(join(audioRoot, 'pronunciations'), { recursive: true });
   mkdirSync(join(audioRoot, 'steps'), { recursive: true });
@@ -557,6 +584,11 @@ async function main() {
     `Batch plan: ${pendingProns.length} pending pronunciations + ${pendingSteps.length} pending steps -> ${batches.length} total API calls (model=${args.model}, voice=${args.voiceId || args.voiceName})`
   );
 
+  if (batches.length > 0 && !apiKey) {
+    console.error('Missing GEMINI_API_KEY.');
+    process.exit(1);
+  }
+
   let batchesRun = 0;
   let clipsGenerated = 0;
 
@@ -573,7 +605,7 @@ async function main() {
       console.log(
         `\n[${batchesRun + 1}/${batches.length}] Synthesizing ${batch.id} (${batch.items.length} ${batch.kind}s, ${joinedText.length} chars)...`
       );
-      const { audioBuffer } = await synthesizeGeminiSpeech({
+      const { audioBuffer } = await synthesizeBatchWithRetry({
         apiKey,
         text: joinedText,
         style: batch.style,
@@ -631,8 +663,26 @@ async function main() {
     }
   }
 
+  const shouldPrune = args.prune === true || (args.prune === null && args.scope === 'all' && args.maxBatches === 0);
+  let prunedSummary = '';
+  if (shouldPrune) {
+    const fullCatalog =
+      args.scope === 'all'
+        ? [...pronQueue, ...stepQueue]
+        : await buildVoiceCatalog({ scope: 'all' });
+    const pruned = pruneStaleClips(fullCatalog, manifest, audioRoot);
+    if (pruned.prunedKeys.length > 0 || pruned.prunedFiles.length > 0) {
+      manifest.generatedAt = new Date().toISOString();
+      writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+      prunedSummary = `, Pruned stale keys: ${pruned.prunedKeys.length}, Removed orphan files: ${pruned.prunedFiles.length}`;
+      console.log(
+        `\nPruned ${pruned.prunedKeys.length} stale manifest keys and ${pruned.prunedFiles.length} orphaned audio files.`
+      );
+    }
+  }
+
   console.log(
-    `\nFinished! Batches run: ${batchesRun}, New clips saved: ${clipsGenerated}, Total clips in manifest: ${Object.keys(manifest.clips).length}`
+    `\nFinished! Batches run: ${batchesRun}, New clips saved: ${clipsGenerated}${prunedSummary}, Total clips in manifest: ${Object.keys(manifest.clips).length}`
   );
 }
 

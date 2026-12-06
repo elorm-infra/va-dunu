@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { createServer } from 'vite';
 
@@ -303,7 +303,7 @@ export function evaluateVoiceCoverage(catalog, manifest, audioRoot) {
     present.push(item);
   }
 
-  const missingSafety = [...missing, ...outdated].filter((item) => item.clipId.endsWith('-safety-v2'));
+  const missingSafety = [...missing, ...outdated].filter((item) => /-safety-v\d+$/.test(item.clipId));
   const staleKeys = Object.keys(manifestClips).filter((key) => !expectedIds.has(key));
 
   return {
@@ -313,5 +313,78 @@ export function evaluateVoiceCoverage(catalog, manifest, audioRoot) {
     outdated,
     missingSafety,
     staleKeys,
+  };
+}
+
+const PRUNABLE_SUBDIRS = ['pronunciations', 'steps'];
+
+/**
+ * Removes manifest entries and orphaned MP3/WAV files under `pronunciations/` and `steps/`
+ * that are no longer referenced by the full canonical voice catalog.
+ *
+ * Always pass the FULL (`scope: 'all'`, unfiltered) catalog so partial runs cannot prune
+ * valid clips from other scopes.
+ */
+export function pruneStaleClips(fullCatalog, manifest, audioRoot, options = {}) {
+  const dryRun = Boolean(options.dryRun);
+  const expectedIds = new Set(fullCatalog.map((item) => item.clipId));
+  const manifestClips = manifest.clips || {};
+  const manifestHashes = manifest.hashes || {};
+
+  const activeRelPaths = new Set();
+  for (const [clipId, relPath] of Object.entries(manifestClips)) {
+    if (expectedIds.has(clipId) && typeof relPath === 'string' && relPath) {
+      activeRelPaths.add(relPath);
+    }
+  }
+
+  const prunedKeys = [];
+  const prunedFilesSet = new Set();
+  const isSafeAudioRelPath = (relPath) =>
+    typeof relPath === 'string' &&
+    PRUNABLE_SUBDIRS.some((dir) => relPath.startsWith(`${dir}/`)) &&
+    !relPath.includes('..') &&
+    /\.(mp3|wav)$/i.test(relPath);
+
+  const allManifestKeys = new Set([
+    ...Object.keys(manifestClips),
+    ...Object.keys(manifestHashes),
+  ]);
+
+  for (const key of allManifestKeys) {
+    if (expectedIds.has(key)) continue;
+    prunedKeys.push(key);
+    const relPath = manifestClips[key];
+    if (!dryRun) {
+      delete manifestClips[key];
+      delete manifestHashes[key];
+    }
+    if (isSafeAudioRelPath(relPath) && !activeRelPaths.has(relPath)) {
+      const fullPath = join(audioRoot, relPath);
+      if (existsSync(fullPath)) {
+        prunedFilesSet.add(relPath);
+        if (!dryRun) {
+          rmSync(fullPath, { force: true });
+        }
+      }
+    }
+  }
+
+  for (const subdir of PRUNABLE_SUBDIRS) {
+    const dirPath = join(audioRoot, subdir);
+    if (!existsSync(dirPath)) continue;
+    for (const entry of readdirSync(dirPath)) {
+      const relPath = `${subdir}/${entry}`;
+      if (!isSafeAudioRelPath(relPath) || activeRelPaths.has(relPath)) continue;
+      prunedFilesSet.add(relPath);
+      if (!dryRun) {
+        rmSync(join(audioRoot, relPath), { force: true });
+      }
+    }
+  }
+
+  return {
+    prunedKeys: prunedKeys.sort(),
+    prunedFiles: [...prunedFilesSet].sort(),
   };
 }

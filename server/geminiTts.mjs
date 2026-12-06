@@ -99,7 +99,7 @@ export async function synthesizeGeminiSpeech({
 
   if (!res.ok) {
     const errText = await res.text().catch(() => '');
-    throw new Error(`Gemini TTS request failed (${res.status}): ${errText.slice(0, 280)}`);
+    throw new Error(`Gemini TTS request failed (${res.status}): ${errText.slice(0, 650)}`);
   }
 
   const json = await res.json();
