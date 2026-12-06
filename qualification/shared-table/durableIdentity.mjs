@@ -1,5 +1,5 @@
 /** Disposable Postgres qualification only; do not mount this as an app API. */
-import { createHash, createHmac, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { applyGuestCommand, createSharedTable, guestMenu } from '../../packages/core/src/gathering/sharedTable.ts';
 
 import { parseReviewedMenu } from '../../packages/core/src/gathering/reviewedMenu.ts';
@@ -131,9 +131,39 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
       if (prior) return prior.same ? prior.receipt : deny('intent-conflict');
       const result = applyGuestCommand(table.menu, member, command);
       const receipt = result.ok ? ok : deny(result.reason);
-      if (result.ok) await tx`UPDATE shared_table_fixture.tables SET menu=${tx.json(result.table)} WHERE id=${id}`;
+      if (result.ok) {
+        await tx`UPDATE shared_table_fixture.tables SET menu=${tx.json(result.table)} WHERE id=${id}`;
+        if (command.kind !== 'vote') {
+          const claim = result.table.contributions.find(row => row.slotId === command.slotId);
+          const revision = claim?.method === 'request-prepared' ? claim.revision : null;
+          await tx`UPDATE shared_table_fixture.prepared_intents SET retired_at=clock_timestamp()
+            WHERE table_id=${id} AND slot_id=${command.slotId} AND retired_at IS NULL
+              AND (member_key <> ${member} OR dish_revision IS DISTINCT FROM ${revision}::integer)`;
+          if (revision !== null) {
+            await tx`INSERT INTO shared_table_fixture.prepared_intents (id,table_id,slot_id,member_key,dish_revision)
+              VALUES (${'fixture-' + randomUUID()},${id},${command.slotId},${member},${revision})
+              ON CONFLICT (table_id,slot_id) WHERE retired_at IS NULL DO NOTHING`;
+          }
+        }
+      }
       await tx`INSERT INTO shared_table_fixture.receipts VALUES (${id},${member},${intent},${tx.json(command)},${tx.json(receipt)})`;
       return receipt;
+    });
+  }
+  // Internal qualification seam: never expose the request ID in a share link or
+  // trust an ID supplied by a guest. Only use for synchronous domain decisions
+  // against this snapshot; this is not a durable order/dispatch operation.
+  async function withPreparedRequest(id, proof, slotId, decide) {
+    return asHost(id, proof, async (tx, table, active) => {
+      if (!active) return deny('menu-unavailable');
+      const [row] = await tx`SELECT id,member_key,dish_revision FROM shared_table_fixture.prepared_intents
+        WHERE table_id=${id} AND slot_id=${slotId} AND retired_at IS NULL`;
+      if (!row) return deny('prepared-request-unavailable');
+      const slot = guestMenu(table.menu, row.member_key).slots.find(slot => slot.id === slotId);
+      if (!slot?.mine || slot.coverage !== 'cook-not-confirmed' || slot.revision !== row.dish_revision)
+        return deny('prepared-request-unavailable');
+      return { ok: true, decision: decide(table.menu,
+        { tableId: id, slotId, member: row.member_key, preparedRequestId: row.id }) };
     });
   }
   async function revokeGuest(id, proof, member) {
@@ -143,5 +173,5 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
       return ok;
     });
   }
-  return { publish, publishReviewedDraft, publicMenu, stopSharing, issuePass, redeem, guestMenu: readGuestMenu, guestAction, revokeGuest };
+  return { publish, publishReviewedDraft, publicMenu, stopSharing, issuePass, redeem, guestMenu: readGuestMenu, guestAction, withPreparedRequest, revokeGuest };
 }

@@ -10,8 +10,14 @@ The bridge binds an existing synthetic prepared-request instance, table,
 dish, slot revision, portions and deadline to the exact accepted quote.
 The server-side request-instance identifier must change when the original
 contribution is released and recreated, even with identical dish details.
-This fixture consumes that binding as trusted input; it does not implement
-persistent commitment IDs, actor sessions, or offer storage.
+The disposable Postgres adapter issues and retires that identifier in
+the same locked transaction as the guest’s claim, release and replay
+receipt. The internal host-verified read binds the current revision;
+neither the public menu nor the guest payload carries the identifier.
+Retrying an old command returns its former receipt, not its former
+claim. The Postgres test passes that stored binding to the existing
+synthetic quote and handoff rules. Quote and custody state in this
+test are in memory, not durable order records or a deployed migration.
 
 Before transfer, a changed or withdrawn request cannot revive an old
 offer. The assigned cook must report packaging-label evidence and the
