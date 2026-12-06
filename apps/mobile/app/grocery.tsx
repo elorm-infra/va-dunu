@@ -16,6 +16,7 @@ import {
   formatRetailPackLabel,
   getProvidersForHub,
   normalizeGroceryListLine,
+  stepRetailPackCount,
 } from '@va-dunu/core';
 import {
   AdaptiveBadge,
@@ -115,11 +116,11 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
     });
   };
 
-  const adjustPackCount = (id: string, fallback: number, delta: number) => {
+  const adjustPackCount = (id: string, fallback: number, delta: -1 | 1) => {
     triggerHaptic('light');
     setPackOverrides((prev) => {
       const current = prev[id] ?? fallback;
-      const next = Math.max(1, Math.min(20, current + delta));
+      const next = stepRetailPackCount(current, delta);
       return { ...prev, [id]: next };
     });
     if (delta > 0) {
@@ -376,6 +377,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`Increase ${item.retailName} pack count, currently ${count}`}
+                        disabled={count >= Number.MAX_SAFE_INTEGER}
                         onPress={() => adjustPackCount(item.id, item.packCount, 1)}
                         style={{
                           width: tapSize,

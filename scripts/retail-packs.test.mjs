@@ -19,6 +19,7 @@ const {
   classifyTwoBasket,
   convertToRetailPack,
   toInstacartPackLine,
+  stepRetailPackCount,
 } = await vite.ssrLoadModule('/packages/core/src/index.ts');
 
 test('converts recipe rice cups into real US and metric store bags', () => {
@@ -634,4 +635,12 @@ test('development qualification also bounds global attempts and concurrent upstr
   assert.equal((await limited(fixture(undefined, { auth: 'tester-999' }))).status, 429);
   for (const resolve of active.values()) resolve();
   assert.deepEqual((await Promise.all(requests)).map(r => r.status), [200, 200, 200, 200]);
+});
+
+test('manual grocery pack edits remain one step above twenty', () => {
+  assert.equal(stepRetailPackCount(24,1),25);
+  assert.equal(stepRetailPackCount(24,-1),23);
+  assert.equal(stepRetailPackCount(20,1),21);
+  assert.equal(stepRetailPackCount(1,-1),1);
+  assert.equal(stepRetailPackCount(Number.MAX_SAFE_INTEGER,1),Number.MAX_SAFE_INTEGER);
 });

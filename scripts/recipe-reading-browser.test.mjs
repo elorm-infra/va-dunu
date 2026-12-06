@@ -214,6 +214,31 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
         await reading.getByRole('tab', { name: 'Storage, safety, and pairings', exact: true }).click();
         await reading.getByRole('tabpanel', { name: 'Storage, safety, and pairings' }).getByText(storage).waitFor();
       }
+      if (width === 390) {
+        await page.evaluate(() => {
+          const entry = (id, name, quantity, checked) => ({id,name,checked,sourceLabel:'Sunday batch',
+            amountLabel:`${quantity} whole`,marketSection:'Produce',groceryLine:{name,quantity,unit:'whole',countAmount:quantity,
+              countUnit:'each',displayAmount:`${quantity} whole`,marketSection:'Produce',sourceLabel:'Sunday batch'}});
+          localStorage.setItem('va-dunu-v2-market', JSON.stringify([
+            entry('plants','Ripe plantains',24,false), entry('limes','Fresh limes',3,true),
+          ]));
+        });
+        await page.goto(origin + '/');
+        await page.getByRole('button', { name: /Open preview bag and fresh list/ }).click();
+        await page.getByRole('button', { name: 'Build grocery list', exact: true }).click();
+        const groceries = page.getByRole('dialog', { name: 'Grocery shopping list' });
+        const count = groceries.getByRole('group', { name: 'Adjust pack quantity for Ripe Yellow Plantains' });
+        await count.getByText('24 whole plantains', {exact:true}).waitFor();
+        await count.getByRole('button', {name:'Increase Ripe Yellow Plantains packs'}).press('Enter');
+        await count.getByText('25 whole plantains', {exact:true}).waitFor();
+        await groceries.getByRole('button',{name:'Show text list'}).click();
+        const textList = groceries.getByRole('textbox',{name:'Grocery list text'});
+        assert.match(await textList.inputValue(), /25 whole plantains/);
+        assert.doesNotMatch(await textList.inputValue(), /limes/i);
+        await count.getByRole('button', {name:'Decrease Ripe Yellow Plantains packs'}).press('Enter');
+        await count.getByText('24 whole plantains', {exact:true}).waitFor();
+        assert.match(await textList.inputValue(), /24 whole plantains/);
+      }
       assert.deepEqual(networkEffects, []);
       await page.close();
     }

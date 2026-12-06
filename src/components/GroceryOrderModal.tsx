@@ -16,7 +16,7 @@ import {
   classifyTwoBasket,
   getProvidersForHub,
 } from '../data/groceryProviders';
-import { convertToRetailPack, formatRetailPackLabel } from '../data/retailPacks';
+import { convertToRetailPack, formatRetailPackLabel, stepRetailPackCount } from '../data/retailPacks';
 import type { CartItem, GlobalHub } from '../types/cookbook';
 import { useModalFocus } from '../utils/useModalFocus';
 import './ShoppingDialogs.css';
@@ -112,11 +112,11 @@ export function GroceryOrderModal({
     });
   };
 
-  const adjustPackCount = (id: string, fallback: number, delta: number) => {
+  const adjustPackCount = (id: string, fallback: number, delta: -1 | 1) => {
     setCopyResult(null);
     setPackOverrides((prev) => {
       const current = prev[id] ?? fallback;
-      const next = Math.max(1, Math.min(20, current + delta));
+      const next = stepRetailPackCount(current, delta);
       return { ...prev, [id]: next };
     });
     if (delta > 0) {
@@ -320,6 +320,7 @@ export function GroceryOrderModal({
                             type="button"
                             className="retail-pack-step-btn"
                             aria-label={`Increase ${item.retailName} packs`}
+                            disabled={count >= Number.MAX_SAFE_INTEGER}
                             onClick={() => adjustPackCount(item.id, item.packCount, 1)}
                           >
                             <Plus size={13} />

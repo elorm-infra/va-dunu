@@ -259,6 +259,12 @@ function pluralize(n: number, singular: string, plural?: string): string {
   return `${singular}s`;
 }
 
+/** Pack overrides edit a copyable list, not a retailer cart quantity. */
+export function stepRetailPackCount(current: number, delta: -1 | 1): number {
+  const packs = Number.isFinite(current) ? Math.max(1, Math.min(Number.MAX_SAFE_INTEGER, Math.round(current))) : 1;
+  return Math.max(1, Math.min(Number.MAX_SAFE_INTEGER, packs + delta));
+}
+
 export function formatRetailPackLabel(
   packCount: number,
   packUnit: RetailPackUnit,
