@@ -1,3 +1,4 @@
+import { readHostingRequestEnvelope } from './request-wire.ts';
 import type { ProfessionalApplication,ProfessionalApplicationInput } from './onboarding';
 import type { HostingDirectoryQuery,HostingBusinessCard,HostingRequestScope,HostingRequestSummary,HostingPage } from './directory';
 import type { HostingRequest, HostingQuote } from './request';
@@ -22,18 +23,6 @@ interface HostingClientOptions {
   fetchImpl?:typeof fetch;
   // Invite-only shells conservatively discard their session on access denial.
   onAccessDenied?:()=>void;
-}
-function validResponse(value:unknown):value is HostingRequest {
-  if(!value||typeof value!=='object')return false;
-  const r=value as Partial<HostingRequest>;
-  return typeof r.id==='string'&&typeof r.hostId==='string'&&typeof r.cookId==='string'&&
-    typeof r.city==='string'&&Number.isInteger(r.guests)&&typeof r.eventDate==='string'&&
-    (r.service==='dropoff'||r.service==='livefire')&&
-    ['draft','submitted','quoted','accepted','declined','cancelled','expired'].includes(r.status??'')&&
-    Number.isInteger(r.version)&&Array.isArray(r.quotes)&&r.quotes.every(q=>q&&Number.isInteger(q.revision)&&
-      Number.isSafeInteger(q.totalCents)&&Number.isSafeInteger(q.subtotalCents)&&Number.isSafeInteger(q.feesCents)&&
-      Number.isSafeInteger(q.taxCents)&&q.currency==='USD'&&typeof q.inclusions==='string'&&
-      typeof q.cancellationTerms==='string'&&Number.isFinite(q.expiresAt));
 }
 export function createHostingClient(options:HostingClientOptions){
   const origin=options.apiOrigin??'';
@@ -66,8 +55,8 @@ export function createHostingClient(options:HostingClientOptions){
   };
   const request=async(method:'GET'|'POST',path:string,body?:unknown,key?:string):Promise<HostingRequest>=>{
     const payload=await exchange(method,'/requests'+path,body,key);
-    const value=(payload as {request?:unknown}|null)?.request;
-    if(!validResponse(value))throw new HostingClientError(0,'The response could not be verified. Retry the same action.');
+    const value=readHostingRequestEnvelope(payload);
+    if(!value)throw new HostingClientError(0,'The response could not be verified. Retry the same action.');
     return value;
   };
   const path=(id:string)=>{

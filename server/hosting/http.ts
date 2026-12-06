@@ -1,10 +1,17 @@
 import { HostingRuleError } from '../../packages/core/src/hosting/request.ts';
+import { readHostingRequestEnvelope } from '../../packages/core/src/hosting/request-wire.ts';
+import type { HostingRequest } from '../../packages/core/src/hosting/request.ts';
 import type { createHostingService } from './service.ts';
 
 type HostingService = ReturnType<typeof createHostingService>;
 const headers = {'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'};
 function json(status: number, payload: unknown): Response {
   return new Response(JSON.stringify(payload),{status,headers});
+}
+function requestJson(status: number, request: HostingRequest): Response {
+  const checked = readHostingRequestEnvelope({request});
+  if (!checked) throw new Error('Invalid Hosting request response.');
+  return json(status, {request:checked});
 }
 function fieldObject(input: unknown, allowed: string[]): Record<string, unknown> {
   if (!input || typeof input !== 'object' || Array.isArray(input) || !Object.keys(input).every(k=>allowed.includes(k))) throw new HostingRuleError('INVALID','Invalid request payload.');
@@ -59,13 +66,13 @@ export function createHostingRequestHandler(service: HostingService, options: {e
         if(directory)return json(200,await service.discover(auth[1],{city:url.searchParams.get('city'),guests:Number(url.searchParams.get('guests')),service:url.searchParams.get('service'),cursor}));
         return json(200,await service.list(auth[1],url.searchParams.get('scope'),cursor));
       }
-      if(method==='GET' && id) return json(200,{request:await service.read(auth[1],id)});
+      if(method==='GET' && id) return requestJson(200,await service.read(auth[1],id));
       const key=request.headers.get('idempotency-key')??'';
       if(!/^[A-Za-z0-9_-]{1,128}$/.test(key)) return json(400,{error:'Idempotency key required.'});
-      if(!id) return json(201,{request:await service.create(auth[1],await body(request),key)});
+      if(!id) return requestJson(201,await service.create(auth[1],await body(request),key));
       const payload=fieldObject(await body(request),['expectedVersion','action']);
       if(typeof payload.expectedVersion!=='number') throw new HostingRuleError('INVALID','Expected version required.');
-      return json(200,{request:await service.act(auth[1],id,payload.action,payload.expectedVersion,key)});
+      return requestJson(200,await service.act(auth[1],id,payload.action,payload.expectedVersion,key));
     } catch(e) {
       if(e instanceof HostingRuleError){
         const status=e.code==='FORBIDDEN'?403:e.code==='INVALID'?400:409;

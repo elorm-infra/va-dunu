@@ -52,3 +52,38 @@ test('pilot access denial invalidates the shell but transient errors do not',asy
   await assert.rejects(expired.list('host'),{status:401});
   assert.equal(denied,1);assert.equal(calls,0);
 });
+
+test('malformed successful responses cannot surface an accepted or unbalanced quote',async()=>{
+  const quote={revision:1,subtotalCents:45000,feesCents:5000,taxCents:2500,totalCents:52500,
+    currency:'USD',inclusions:'Dinner',cancellationTerms:'Refund terms',expiresAt:3000};
+  const accepted={id:'r',hostId:'host',cookId:'cook',city:'Washington DC',guests:12,
+    eventDate:'2027-01-10',service:'dropoff',status:'accepted',version:3,quotes:[quote],acceptedQuoteRevision:1};
+  let payload;
+  const client=createHostingClient({token:async()=>'fixture',fetchImpl:async()=>Response.json({request:payload})});
+  for (const broken of [
+    {...accepted,acceptedQuoteRevision:undefined},
+    {...accepted,acceptedQuoteRevision:2},
+    {...accepted,quotes:[]},
+    {...accepted,status:'quoted'},
+    {...accepted,status:'quoted',acceptedQuoteRevision:undefined,quotes:[]},
+    {...accepted,quotes:[{...quote,totalCents:50000}]},
+    {...accepted,quotes:[{...quote,taxCents:-1,totalCents:49999}]},
+    {...accepted,acceptedQuoteRevision:2,quotes:[quote,{...quote,revision:1}]},
+  ]) {
+    payload=broken;
+    await assert.rejects(client.read('r'),{status:0,message:/response could not be verified/i});
+    await assert.rejects(client.act('r',2,{type:'accept',quoteRevision:1},'same-key'),{status:0});
+  }
+  payload={...accepted,debug:'not a wire field',quotes:[{...quote,supplierNotes:'not a wire field'}]};
+  assert.deepEqual(await client.read('r'),accepted);
+});
+
+test('server uses the same contract and refuses to serialize an inconsistent persisted request',async()=>{
+  const request={id:'r',hostId:'host',cookId:'cook',city:'Washington DC',guests:12,
+    eventDate:'2027-01-10',service:'dropoff',status:'accepted',version:3,quotes:[]};
+  const handler=createHostingRequestHandler({read:async()=>request},{enabled:true});
+  const response=await handler(new Request('https://qualification.invalid/api/hosting/v1/requests/r',
+    {headers:{authorization:'Bearer fixture'}}));
+  assert.equal(response.status,503);
+  assert.deepEqual(await response.json(),{error:'Hosting requests are unavailable.'});
+});
