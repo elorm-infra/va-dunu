@@ -82,12 +82,21 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       await action(dish('Kelewele'), 'I’d like a cook to make it').click();
       assert(await dish('Kelewele').getByText(/Cook not confirmed/).isVisible());
       assert(await kitchen.getByText('No confirmed cooking assignments.').isVisible());
+      const clockSummary = kitchen.getByText('Dinner Clock · estimated plan', { exact: true });
+      if (!await clockSummary.evaluate(el => el.parentElement.open)) await clockSummary.click();
+      const pending = kitchen.getByRole('region', { name: 'Awaiting a cook' });
+      assert(await pending.getByText('Kelewele', { exact: true }).isVisible());
+      assert(await pending.getByText('No cook or pickup is confirmed. These dishes aren’t on the clock.').isVisible());
+      await action(surface, 'Guest Ama').click();
+      assert.equal(await pending.count(), 0);
       await action(surface, 'Host').click();
+      assert(await pending.getByText('Kelewele', { exact: true }).isVisible());
+      assert(await kitchen.getByText(/5:.*PM · /).first().isVisible());
       await dish('Party Jollof').getByText('Edit Party Jollof', { exact: true }).click();
       await dish('Party Jollof').getByLabel('Portions').fill('16');
       await action(dish('Party Jollof'), 'Save dish').click();
       assert(await dish('Red Red').getByText('6 portions · 5:45 PM').isVisible());
-      assert(await kitchen.getByText(/Bring by 5:50 PM/).isVisible());
+      assert(await kitchen.getByText('12 portions · Bring by 5:50 PM', { exact: true }).isVisible());
       assert.equal(await kitchen.getByRole('heading', { name: 'Red Red' }).count(), 0);
       await dish('Red Red').getByText('Edit Red Red', { exact: true }).click();
       await dish('Red Red').getByLabel('Portions').fill('8');
@@ -151,6 +160,12 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
         if (!await clock.evaluate(el => el.parentElement.open)) await clock.click();
         await kitchen.getByText(/^Previous day · .*PM · /).first().waitFor();
       }
+      await action(surface, 'Guest Kojo').click();
+      if (!await clockSummary.evaluate(el => el.parentElement.open)) await clockSummary.click();
+      assert(await pending.getByText('Kelewele', { exact: true }).isVisible());
+      await action(dish('Kelewele'), 'Release dish').click();
+      assert.equal(await pending.count(), 0);
+      assert(await dish('Kelewele').getByText('Open to bring', { exact: true }).isVisible());
       assert.deepEqual(effects, []);
       assert.deepEqual(errors, []);
       await page.close();

@@ -87,3 +87,11 @@
 .table-lab-suggestion-list { display: grid; list-style: none; padding: 0; gap: var(--space-md); }
 .table-lab-suggestion-list li { padding-block: var(--space-md); border-block-start: 1px solid var(--border-subtle); }
 .table-lab-private-note { color: var(--text-muted); }
+
+.table-lab-clock-hold {
+  margin-block: var(--space-md);
+  padding: var(--space-md);
+  background: var(--surface-tinted);
+  border-radius: var(--radius-md);
+}
+.table-lab-clock-hold ul { padding-inline-start: var(--space-lg); margin-block-end: 0; }
