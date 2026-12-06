@@ -100,6 +100,36 @@ function action(row, label, command, selected) {
   });
   row.append(' ', button);
 }
+// Local fixture only. The guest link never becomes part of the recipe URL.
+function cookLink(buttons, slot) {
+  const launch = slot.cookLaunch;
+  if (!launch) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = 'Open ' + slot.dish + ' for ' + launch.guests + ' portions';
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    try {
+      const fresh = await post('/view', {readCode});
+      const current = fresh.ok && fresh.writable && fresh.menu.slots.find(row => row.id === slot.id);
+      if (!current?.cookLaunch || current.revision !== slot.revision ||
+          current.cookLaunch.guests !== launch.guests || current.cookLaunch.recipeId !== launch.recipeId) {
+        await refresh();
+        feedback.textContent = 'Your dish changed. Check the menu before opening the recipe.';
+        document.querySelector('#menu-title').focus();
+        return;
+      }
+      const {recipeId, guests} = current.cookLaunch;
+      if (!/^VD-\d{3}$/.test(recipeId) || !Number.isSafeInteger(guests) || guests < 1 || guests > 40) return;
+      // One-use, per-tab handoff of public recipe inputs only. The local
+      // fixture consumes this before the app initializes the destination.
+      sessionStorage.setItem('vd-rehearsal-cook-handoff-v1', JSON.stringify({recipeId,guests}));
+      location.assign('/index.html#/recipe/' + recipeId);
+    } catch { feedback.textContent = 'Could not check the current dish. Refresh the menu before cooking.'; }
+    finally { button.disabled = false; }
+  });
+  buttons.append(button);
+}
 async function refresh() {
   const model = await post('/view', {readCode});
   list.replaceChildren();
@@ -142,6 +172,7 @@ async function refresh() {
       }
     }
     if (model.writable && slot.mine) {
+      cookLink(buttons, slot);
       if (slot.priorCommitment) {
         const before = slot.priorCommitment;
         const change = document.createElement('p');
@@ -174,6 +205,7 @@ const refreshOrReport = () => refresh().catch(() => {
   feedback.textContent = 'Could not refresh the menu. Try again.';
 });
 document.querySelector('#refresh').addEventListener('click', refreshOrReport);
+window.addEventListener('pageshow', event => { if (event.persisted) refreshOrReport(); });
 refreshOrReport();
 </script>
 </html>
