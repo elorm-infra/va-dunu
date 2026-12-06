@@ -2,6 +2,19 @@ import type { ScheduledPhase } from './orchestrator';
 
 export const DINNER_DELAY_OPTIONS = [5, 10, 15] as const;
 
+/** A timing window describes the schedule, not what a cook has completed. */
+export function dinnerPhaseWindow(
+  phase: Pick<ScheduledPhase, 'startBeforeServe' | 'endBeforeServe'>,
+  remainingSeconds: number,
+): 'upcoming' | 'scheduled' | 'elapsed' | 'unknown' {
+  const start = phase.startBeforeServe * 60;
+  const end = phase.endBeforeServe * 60;
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start <= end || end < 0
+    || !Number.isFinite(remainingSeconds) || remainingSeconds < 0) return 'unknown';
+  if (remainingSeconds > start) return 'upcoming';
+  return remainingSeconds > end ? 'scheduled' : 'elapsed';
+}
+
 /** Select scheduled checkpoints, not kitchen completion state. */
 export function dinnerRunOfShow(
   phases: readonly ScheduledPhase[],

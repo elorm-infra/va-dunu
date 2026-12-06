@@ -6368,10 +6368,9 @@ body.has-active-timer .site-footer {
   transform: translateY(-1px);
 }
 
-.clock-page .gantt-phase-bar.is-done {
+.clock-page .gantt-phase-bar.is-elapsed {
   background-color: rgba(246, 246, 242, 0.12);
   color: var(--text-on-forest-muted);
-  opacity: 0.6;
 }
 
 .clock-page .gantt-phase-bar.is-active {
@@ -6572,10 +6571,6 @@ body.has-active-timer .site-footer {
   outline: 1px solid var(--accent-on-forest);
 }
 
-.clock-ros-row.is-done {
-  opacity: 0.55;
-}
-
 .clock-ros-time {
   font-size: 0.8125rem;
   font-weight: 600;
@@ -6609,6 +6604,15 @@ body.has-active-timer .site-footer {
   font-size: 0.8125rem;
   color: var(--text-on-forest-muted);
   flex-shrink: 0;
+}
+
+.clock-ros-copy .clock-ros-status {
+  white-space: normal;
+}
+
+.clock-stage-window-note {
+  color: var(--text-on-forest);
+  font-weight: 600;
 }
 
 /* Bottom Split: Warm Paper Box Kits + Store-Ready Manifest */

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dinnerRunOfShow, formatShiftedServeTime } from '../src/utils/dinnerRunOfShow.ts';
+import { dinnerPhaseWindow, dinnerRunOfShow, formatShiftedServeTime } from '../src/utils/dinnerRunOfShow.ts';
 
 const phase = (id, laneIndex, startBeforeServe, endBeforeServe, stepIndex = 0) => ({
   id, recipeId: id, recipeTitle: id, stepIndex, stepTitle: id, instruction: '',
@@ -48,4 +48,16 @@ test('serve time is deterministic and announces midnight and day rollover', () =
   assert.equal(formatShiftedServeTime('00:00', 0), '12:00 AM');
   assert.equal(formatShiftedServeTime('24:00', 15), '7:15 PM');
   assert.equal(formatShiftedServeTime('n/a', Infinity), '7:00 PM');
+});
+
+test('phase windows mark exact elapsed boundaries without asserting completion', () => {
+  const step = phase('inspect', 0, 10, 4);
+  assert.equal(dinnerPhaseWindow(step,601),'upcoming');
+  assert.equal(dinnerPhaseWindow(step,600),'scheduled');
+  assert.equal(dinnerPhaseWindow(step,241),'scheduled');
+  assert.equal(dinnerPhaseWindow(step,240),'elapsed');
+  assert.equal(dinnerPhaseWindow(step,0),'elapsed');
+  assert.equal(dinnerPhaseWindow(step,-1),'unknown');
+  assert.equal(dinnerPhaseWindow(step,NaN),'unknown');
+  assert.equal(dinnerPhaseWindow(phase('invalid',0,4,4),200),'unknown');
 });

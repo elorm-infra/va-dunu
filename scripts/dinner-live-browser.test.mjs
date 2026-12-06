@@ -113,6 +113,8 @@ test('four-dish plan has readable steps and prep; live serve time changes only o
       assert(await time.isDisabled());
       await main.getByRole('button', { name: 'Pause clock', exact: true }).waitFor();
       assert.match(await live.innerText(), /11:55 PM/);
+      assert(await main.locator('.clock-ros-row[aria-description="Upcoming planned step."]').count() > 0);
+      assert(await main.locator('.clock-ros-row[aria-description="Scheduled at this point in the plan."]').count() > 0);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
 
       const late = live.getByRole('button', { name: 'Running late?', exact: true });
@@ -138,6 +140,26 @@ test('four-dish plan has readable steps and prep; live serve time changes only o
       await page.evaluate(() => sessionStorage.setItem('dinner-test-shift', String(24 * 60 * 60 * 1000)));
       await main.getByText('SERVING WINDOW', { exact: true }).waitFor();
       assert.doesNotMatch(await live.innerText(), /dinner is ready|ready to serve/i);
+      const runOfShow = main.getByLabel('Chronological dinner run of show', { exact:true });
+      const elapsedRow = runOfShow.getByRole('button').first();
+      await elapsedRow.getByText('Planned window passed. Check the dish.',{exact:true}).waitFor();
+      assert.equal(await elapsedRow.getAttribute('aria-description'),'Planned window passed. Check the dish.');
+      const cdp = await page.context().newCDPSession(page);
+      const { root } = await cdp.send('DOM.getDocument');
+      const { nodeId } = await cdp.send('DOM.querySelector',{nodeId:root.nodeId,selector:'.clock-ros-row.is-elapsed'});
+      const ax = await cdp.send('Accessibility.getPartialAXTree',{nodeId,fetchRelatives:false});
+      assert.equal(ax.nodes.find(node=>node.role.value === 'button').description?.value,
+        'Planned window passed. Check the dish.');
+      await cdp.detach();
+      assert(await runOfShow.getByRole('button').count() > 4);
+      assert.equal(await runOfShow.locator('.is-done').count(),0);
+      await elapsedRow.press('Enter');
+      const inspector = main.locator('#dinner-clock-inspector');
+      await inspector.getByText('Planned window passed. Check the dish.',{exact:true}).waitFor();
+      assert(await inspector.getByText(/Inspecting step/).isVisible());
+      assert.equal(await main.locator('.gantt-phase-bar').first().getAttribute('aria-description'),
+        'Planned window passed. Check the dish.');
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
       assert.deepEqual(writes, []);
       await page.close();
     }
