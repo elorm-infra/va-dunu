@@ -1,6 +1,6 @@
 /** Disposable Postgres qualification only; do not mount this as an app API. */
-import { createHash, randomBytes } from 'node:crypto';
-import { applyGuestCommand, guestMenu } from '../../packages/core/src/gathering/sharedTable.ts';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
+import { applyGuestCommand, createSharedTable, guestMenu } from '../../packages/core/src/gathering/sharedTable.ts';
 
 const deny = reason => ({ ok: false, reason });
 const ok = { ok: true };
@@ -10,7 +10,7 @@ const hash = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(va
 const key = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(value);
 const age = (ms, max) => Number.isSafeInteger(ms) && ms > 0 && ms <= max;
 
-export function createDurableIdentityFixture(sql, verifySyntheticHost) {
+export function createDurableIdentityFixture(sql, verifySyntheticHost, { publicationKey } = {}) {
   // Every member/claim mutation takes this lock first. Check expiry in a new
   // statement after acquiring it, not against the time a waiting query began.
   const withTable = (id, missing, op) => sql.begin(async tx => {
@@ -35,6 +35,36 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost) {
       return { ok: true, readLink };
     });
   }
+  // Loopback proof for the initial publish of an edited menu. The fixture
+  // edits only title and portions; it never accepts actor, votes or claims.
+  async function publishReviewedDraft(id, proof, intent, input) {
+    if (!Buffer.isBuffer(publicationKey) || publicationKey.length < 32) return deny('publishing-unavailable');
+    const occasion = typeof input?.occasion === 'string' ? input.occasion.trim() : '';
+    const portions = input?.portions;
+    if (!key(intent) || !occasion || occasion.length > 80 || !Number.isInteger(portions) || portions < 1 || portions > 48) {
+      return deny('invalid-draft');
+    }
+    const reviewed = { occasion, portions };
+    return asHost(id, proof, async (tx, table, active) => {
+      const readLink = createHmac('sha256', publicationKey)
+        .update(JSON.stringify(['reviewed-menu-v1', id, table.owner_subject, intent])).digest('base64url');
+      const [prior] = await tx`SELECT share_epoch, reviewed=${tx.json(reviewed)} AS same
+        FROM shared_table_fixture.publications WHERE table_id=${id} AND intent=${intent}`;
+      if (prior) {
+        if (!prior.same) return deny('intent-conflict');
+        return active && table.share_epoch === prior.share_epoch && table.read_hash === hash(readLink)
+          ? { ok: true, readLink } : deny('publication-no-longer-active');
+      }
+      if (active || table.menu.contributions.length || table.menu.votes.length) return deny('already-published');
+      const menu = createSharedTable(occasion, table.menu.slots.map(slot =>
+        slot.id === 'stew' ? { ...slot, portions } : slot));
+      const [next] = await tx`UPDATE shared_table_fixture.tables SET menu=${tx.json(menu)}, share_epoch=share_epoch+1,
+        read_hash=${hash(readLink)}, share_until=clock_timestamp()+interval '24 hours' WHERE id=${id} RETURNING share_epoch`;
+      await tx`INSERT INTO shared_table_fixture.publications VALUES (${id},${intent},${tx.json(reviewed)},${next.share_epoch})`;
+      return { ok: true, readLink };
+    });
+  }
+
   async function publicMenu(readLink) {
     const [row] = await sql`SELECT menu FROM shared_table_fixture.tables
       WHERE read_hash=${hash(readLink)} AND share_until > clock_timestamp()`;
@@ -107,5 +137,5 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost) {
       return ok;
     });
   }
-  return { publish, publicMenu, stopSharing, issuePass, redeem, guestMenu: readGuestMenu, guestAction, revokeGuest };
+  return { publish, publishReviewedDraft, publicMenu, stopSharing, issuePass, redeem, guestMenu: readGuestMenu, guestAction, revokeGuest };
 }

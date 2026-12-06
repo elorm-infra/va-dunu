@@ -11,7 +11,7 @@ fieldset{border:0;padding:0}
 ul{padding-inline-start:1.3rem}
 li{padding-block:.65rem}
 </style>
-<h1>Sunday table</h1>
+<h1 id="occasion">Shared menu</h1>
 <p id="mode">Opening the menu…</p>
 <form id="pass-form" hidden><label>Your guest pass <input id="pass" type="password" required autocomplete="off"></label>
 <button type="submit">Use guest pass</button></form>
@@ -53,6 +53,7 @@ async function refresh() {
   form.hidden = !model.ok || model.writable;
   help.hidden = !model.ok || !model.writable;
   mode.textContent = !model.ok ? 'Menu unavailable' : model.writable ? 'Guest access active' : 'Read-only menu';
+  document.querySelector('#occasion').textContent = model.ok ? model.menu.occasion : 'Shared menu';
   if (!model.ok) return;
   for (const slot of model.menu.slots) {
     const row = document.createElement('li');

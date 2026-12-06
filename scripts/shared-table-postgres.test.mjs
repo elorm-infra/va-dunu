@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import postgres from 'postgres';
@@ -31,7 +32,29 @@ test('Postgres preserves one-use passes and one winner across independent connec
   await one`INSERT INTO shared_table_fixture.tables (id,owner_subject,menu)
     VALUES ('alpha','owner-a',${one.json(draft('Sunday'))}), ('beta','owner-b',${one.json(draft('Monday'))})`;
 
-  const a = createDurableIdentityFixture(one, owner), b = createDurableIdentityFixture(two, owner);
+  const publicationKey = randomBytes(32);
+  const a = createDurableIdentityFixture(one, owner, { publicationKey });
+  const b = createDurableIdentityFixture(two, owner, { publicationKey });
+  const reviewed = { occasion: 'Saturday supper', portions: 8 };
+  assert.equal((await a.publishReviewedDraft('beta', 'verified-a', 'share-review', reviewed)).reason, 'host-required');
+  const publishes = await Promise.all([
+    a.publishReviewedDraft('beta', 'verified-b', 'share-review', reviewed),
+    b.publishReviewedDraft('beta', 'verified-b', 'share-review', reviewed),
+  ]);
+  assert.equal(publishes[0].ok, true);
+  assert.deepEqual(publishes[1], publishes[0]);
+  const [{ n: publications }] = await one`SELECT count(*)::int AS n FROM shared_table_fixture.publications WHERE table_id='beta'`;
+  assert.equal(publications, 1);
+  const [bindings] = await one`SELECT read_hash FROM shared_table_fixture.tables WHERE id='beta'`;
+  assert.notEqual(bindings.read_hash, publishes[0].readLink);
+  const observed = await b.publicMenu(publishes[0].readLink);
+  assert.equal(observed.menu.occasion, reviewed.occasion);
+  assert.equal(observed.menu.slots[1].portions, reviewed.portions);
+  assert.equal((await a.publishReviewedDraft('beta', 'verified-b', 'share-review', {...reviewed, portions: 9})).reason, 'intent-conflict');
+  assert.equal((await b.publishReviewedDraft('beta', 'verified-b', 'other-review', reviewed)).reason, 'already-published');
+  await a.stopSharing('beta', 'verified-b');
+  assert.equal((await b.publishReviewedDraft('beta', 'verified-b', 'share-review', reviewed)).reason, 'publication-no-longer-active');
+  assert.equal((await a.publicMenu(publishes[0].readLink)).reason, 'menu-unavailable');
   assert.equal((await a.publish('alpha', 'verified-b')).reason, 'host-required');
   const { readLink } = await a.publish('alpha', 'verified-a');
   await b.publish('beta', 'verified-b');

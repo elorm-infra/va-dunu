@@ -95,3 +95,14 @@ slice should pass these checks before any activation:
   is incomplete. These are acceptance requirements, not changes applied here.
 - Keep the earlier local and hosted CI receipts separate from proof on an
   approved staging account and physical recipient phones.
+
+The optional Postgres browser run now opens a loopback-only host page before
+the guest page. It rehearses the first publication of an edited title and
+portion count, not the full Gathering Plan editor. The browser preserves
+the draft through a refused anonymous publish and preserves the exact
+reviewed snapshot and retry intent in the same tab through reload. After
+a simulated missing response, it gets the same link; the guest confirms
+the same title and portions. The Postgres test separately verifies that
+two simultaneous attempts leave one publication receipt, replay with
+changed input is refused, and an old receipt cannot reopen a stopped link.
+The test key and identity are synthetic; nothing is public or sent.

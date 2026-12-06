@@ -28,3 +28,10 @@ CREATE TABLE shared_table_fixture.receipts (
   receipt jsonb NOT NULL,
   PRIMARY KEY (table_id, member_key, intent)
 );
+CREATE TABLE shared_table_fixture.publications (
+  table_id text NOT NULL REFERENCES shared_table_fixture.tables(id),
+  intent text NOT NULL,
+  reviewed jsonb NOT NULL,
+  share_epoch bigint NOT NULL,
+  PRIMARY KEY (table_id, intent)
+);
