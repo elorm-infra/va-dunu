@@ -86,7 +86,23 @@ test('Partners makes a clear, local-only host plan and a separate Chef Studio fr
       assert.equal(await page.getByLabel('Date (optional)').inputValue(), '2027-02-13');
       const cookDay = page.getByText('Cooking day · One oven', { exact: true });
       assert.equal(await cookDay.count(), 0, 'assisted hosting should not see the DIY checklist');
+      const missing = page.getByRole('region', { name: 'Ghana Tomato Stew Base' });
+      assert.equal(await missing.count(), 0, 'chef-prepared preview must not suggest DIY sourcing');
       await page.getByRole('button', { name: /I’ll cook/ }).press('Enter');
+      const mark = missing.getByRole('button', { name: 'Add sourcing note', exact: true });
+      await mark.waitFor();
+      assert.equal(await mark.getAttribute('aria-pressed'), 'false');
+      assert.match(await missing.innerText(), /9 cups estimated for 18 guests/);
+      await mark.press('Space');
+      assert.equal(await mark.getAttribute('aria-pressed'), 'true');
+      assert(await mark.evaluate(node => node === document.activeElement));
+      assert.equal(await page.evaluate(() => localStorage.getItem('va-dunu-gathering-plan-v1')), null);
+      const makeBase = missing.getByRole('link', { name: /Make the base/ });
+      const [baseTab] = await Promise.all([page.waitForEvent('popup'), makeBase.click()]);
+      await baseTab.waitForURL('**/#/recipe/VD-003');
+      await baseTab.getByRole('heading', { name: 'Ghana Tomato Stew Base', exact: true, level: 1 }).waitFor();
+      await baseTab.close();
+      assert.equal(await mark.getAttribute('aria-pressed'), 'true');
       assert.equal(await page.getByRole('heading', { name: /what a cook could offer/ }).count(), 0);
       await cookDay.press('Enter');
       const oven = page.getByRole('checkbox', { name: 'Rice passed its check and is out of the oven.' });
@@ -110,6 +126,19 @@ test('Partners makes a clear, local-only host plan and a separate Chef Studio fr
       assert.equal(await cookDay.count(), 0, 'other menus do not inherit the sample checklist');
       await menus.getByRole('button', { name: /^Casual Ghana Cookout/ }).click();
       await cookDay.waitFor();
+      assert.equal(await mark.getAttribute('aria-pressed'), 'false', 'switching menus clears an incompatible mark');
+      await guests.fill('12');
+      await mark.press('Space');
+      assert.match(await missing.innerText(), /6 cups estimated for 12 guests/);
+      if (width === 390) {
+        await page.getByRole('combobox', { name: 'Region' }).selectOption('uk');
+        assert.match(await missing.innerText(), /1\.45 L estimated for 12 guests/);
+        await page.getByRole('combobox', { name: 'Region' }).selectOption('us');
+        await page.getByRole('combobox', { name: 'City' }).selectOption('Washington DC');
+      }
+      assert((await mark.boundingBox()).height >= 44);
+      if (process.env.PARTNERS_CAPTURE_DIR && width === 390) await page.locator('.hosting-brief-card').screenshot({ path: `${process.env.PARTNERS_CAPTURE_DIR}/missing-piece-390.png` });
+      await guests.fill('18');
       const show = page.getByRole('button', { name: 'View plan text' });
       const brief = page.getByRole('textbox', { name: 'Gathering plan' });
       await brief.waitFor({ state: 'hidden' });
@@ -124,6 +153,10 @@ test('Partners makes a clear, local-only host plan and a separate Chef Studio fr
         assert.equal(await page.evaluate(() => window.copiedPlanForTest), await brief.inputValue());
       }
       assert.match(await brief.inputValue(), /18 guests/);
+      assert.match(await brief.inputValue(), /Still to source: Ghana Tomato Stew Base for Party Jollof \(recipe estimate: 9 cups for 18 guests\)\. Not ordered\./);
+      await mark.press('Space');
+      assert.doesNotMatch(await brief.inputValue(), /Still to source/);
+      await mark.press('Space');
       assert.match(await brief.inputValue(), /not a booking/);
       assert.equal(await brief.getAttribute('readonly'), '');
       assert.match(await brief.inputValue(), /Washington DC/);
@@ -132,9 +165,13 @@ test('Partners makes a clear, local-only host plan and a separate Chef Studio fr
       await page.getByRole('button', { name: 'Save on this device', exact: true }).press('Enter');
       await page.getByText('Gathering plan saved on this device.', { exact: true }).waitFor();
       await guests.fill('23');
+      assert.match(await missing.innerText(), /Check the recipe before sizing this batch/);
+      assert.doesNotMatch(await brief.inputValue(), /recipe estimate:/);
+      await mark.press('Space');
       await page.getByText(/Unsaved edits/).waitFor();
       await page.getByRole('button', { name: 'Restore saved version' }).click();
       assert.equal(await guests.inputValue(), '18');
+      assert.equal(await mark.getAttribute('aria-pressed'), 'true');
       assert(await review.evaluate(node => node === document.activeElement));
       await page.getByText('Saved version restored.', { exact: true }).waitFor();
       assert.equal(await page.getByRole('button', { name: 'Plan saved', exact: true }).getAttribute('aria-disabled'), 'true');
@@ -171,6 +208,8 @@ test('Partners makes a clear, local-only host plan and a separate Chef Studio fr
       assert.equal(await page.getByRole('spinbutton', { name: 'Guests' }).inputValue(), '21');
       await page.getByRole('button', { name: 'View plan text' }).press('Enter');
       assert.match(await brief.inputValue(), /Washington DC.*2027-02-13/s);
+      assert.equal(await mark.getAttribute('aria-pressed'), 'true');
+      assert.match(await brief.inputValue(), /Still to source: Ghana Tomato Stew Base for Party Jollof\. Not ordered\./);
       await cookDay.press('Enter');
       assert.equal(await oven.isChecked(), false, 'saved plan reopens without stale oven readiness');
       await cookDay.press('Enter');
