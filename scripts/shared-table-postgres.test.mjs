@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import test from 'node:test';
+import test, { before } from 'node:test';
 import postgres from 'postgres';
+import { createServer } from 'vite';
 import { createSharedTable } from '../packages/core/src/gathering/sharedTable.ts';
 import { createDurableIdentityFixture } from '../qualification/shared-table/durableIdentity.mjs';
 
@@ -12,6 +13,14 @@ if (process.env.PGHOST !== '127.0.0.1' || process.env.PGDATABASE !== 'va_dunu_sh
 const connect = () => postgres({
   host: '127.0.0.1', port: Number(process.env.PGPORT || 5432),
   database: 'va_dunu_shared_table_fixture', max: 1, connect_timeout: 3, prepare: false, ssl: false,
+});
+before(async () => {
+  const sql = connect();
+  try {
+    await sql.unsafe(await readFile(new URL('../qualification/shared-table/durable-schema.sql', import.meta.url), 'utf8'));
+  } finally {
+    await sql.end({ timeout:2 });
+  }
 });
 const hosts = new Map([['verified-a', 'owner-a'], ['verified-b', 'owner-b']]);
 const owner = proof => hosts.get(proof);
@@ -28,7 +37,6 @@ test('Postgres preserves one-use passes and one winner across independent connec
   const [{ id: firstPid }] = await one`SELECT pg_backend_pid() AS id`;
   const [{ id: secondPid }] = await two`SELECT pg_backend_pid() AS id`;
   assert.notEqual(firstPid, secondPid);
-  await one.unsafe(await readFile(new URL('../qualification/shared-table/durable-schema.sql', import.meta.url), 'utf8'));
   await one`INSERT INTO shared_table_fixture.tables (id,owner_subject,menu)
     VALUES ('alpha','owner-a',${one.json(draft('Sunday'))}), ('beta','owner-b',${one.json(draft('Monday'))})`;
 
@@ -134,4 +142,85 @@ test('Postgres preserves one-use passes and one winner across independent connec
   const { readLink: newLink } = await restarted.publish('alpha', 'verified-a');
   assert.equal((await restarted.publicMenu(newLink)).menu.slots[1].coverage, 'covered');
   assert.equal((await restarted.guestMenu('alpha', other)).reason, 'guest-required');
+});
+
+test('Postgres owns the prepared request generation across release, retry and a new claim', async t => {
+  const one = connect(), two = connect();
+  const vite = await createServer({ configFile:false, server:{ middlewareMode:true, hmr:false } });
+  t.after(async () => { await Promise.all([one.end({ timeout:2 }), two.end({ timeout:2 }), vite.close()]); });
+  const { bindPreparedRequest, confirmPreparedDish, progressPreparedDish } =
+    await vite.ssrLoadModule('/qualification/shared-table/preparedDishFixture.ts');
+  const { createHostingRequest, transitionHostingRequest } =
+    await vite.ssrLoadModule('/packages/core/src/hosting/request.ts');
+  const a = createDurableIdentityFixture(one, owner), b = createDurableIdentityFixture(two, owner);
+  const id = 'fixture-supper', slotId = 'fixture-kelewele', member = 'fixture-guest';
+  const menu = createSharedTable('Sunday supper', [
+    { id:slotId, dish:'Kelewele', portions:6, recipeRef:null, bringBy:'18:10', hostOwned:false },
+  ]);
+  const claimPrepared = { kind:'claim', slotId, revision:1, method:'request-prepared' };
+  const dropPrepared = { kind:'release', slotId };
+  const ownerRead = runner => runner.withPreparedRequest(id, 'verified-a', slotId, bindPreparedRequest);
+  await one`INSERT INTO shared_table_fixture.tables (id,owner_subject,menu) VALUES (${id},'owner-a',${one.json(menu)}), ('fixture-other','owner-b',${one.json(menu)})`;
+  await b.publish('fixture-other', 'verified-b');
+  const { readLink } = await a.publish(id, 'verified-a');
+  const { guestPass } = await a.issuePass(id, 'verified-a', member);
+  const { session } = await b.redeem(id, guestPass);
+  assert.equal((await ownerRead(b)).reason, 'prepared-request-unavailable');
+  await one`ALTER TABLE shared_table_fixture.receipts ADD CHECK (intent != 'fail-prepared')`;
+  await assert.rejects(a.guestAction(id, session, 'fail-prepared', claimPrepared), { code:'23514' });
+  assert.equal((await ownerRead(b)).reason, 'prepared-request-unavailable');
+  assert.equal((await b.guestMenu(id, session)).menu.slots[0].coverage, 'open');
+  assert.deepEqual(await Promise.all([
+    a.guestAction(id, session, 'request-1', claimPrepared), b.guestAction(id, session, 'request-1', claimPrepared),
+  ]), [{ ok:true }, { ok:true }]);
+  const { decision:original } = await ownerRead(b);
+  assert.match(original.preparedRequestId, /^fixture-[a-f0-9-]+$/);
+  assert.equal(original.portions, 6);
+  assert.equal((await a.withPreparedRequest(id, 'verified-b', slotId, bindPreparedRequest)).reason, 'host-required');
+  assert.equal((await a.withPreparedRequest('fixture-other', 'verified-b', slotId, bindPreparedRequest)).reason, 'prepared-request-unavailable');
+  assert.doesNotMatch(JSON.stringify(await a.publicMenu(readLink)), /preparedRequestId|fixture-guest/);
+  assert.doesNotMatch(JSON.stringify(await b.guestMenu(id, session)), /preparedRequestId|fixture-guest/);
+
+  const host = { role:'host', subject:'fixture-host' }, cook = { role:'cook', subject:'fixture-cook' };
+  const hostActor = { role:'host', id:host.subject }, business = 'fixture-kitchen';
+  const requestId = 'fixture-order', now = 1000;
+  let request = createHostingRequest({ id:requestId, hostId:host.subject, cookId:business, city:'Fixture City',
+    guests:12, eventDate:'2027-01-10', service:'dropoff' }, hostActor);
+  request = transitionHostingRequest(request, hostActor, { type:'submit' }, 0, now);
+  request = transitionHostingRequest(request, { role:'cook', id:business }, { type:'quote', quote:{
+    subtotalCents:3500, feesCents:0, taxCents:0, currency:'USD', inclusions:'Synthetic Kelewele',
+    cancellationTerms:'Rehearsal only', expiresAt:now+100,
+  } }, 1, now);
+  request = transitionHostingRequest(request, hostActor, { type:'accept', quoteRevision:1 }, 2, now);
+  const offer = { requestId, quoteRevision:1, binding:original };
+  const decision = (runner, act) => runner.withPreparedRequest(id, 'verified-a', slotId, act);
+  const confirm = (table, scope) => confirmPreparedDish(offer, table, scope, request, host, 'fixture-confirm', now);
+  let { decision:state } = await decision(a, confirm);
+  state = (await decision(b, (table, scope) => progressPreparedDish(state, table, scope, cook, business,
+    { type:'prepare', evidence:'fixture-prep' }, 0, now+1))).decision;
+  const handoff = { type:'offer-handoff', evidence:'fixture-handoff',
+    packageLabel:{ id:'fixture-label-kelewele', preparedRequestId:original.preparedRequestId },
+    verifiedPresentReceiver:host.subject };
+
+  await one`ALTER TABLE shared_table_fixture.receipts ADD CHECK (intent != 'fail-drop-prepared')`;
+  await assert.rejects(a.guestAction(id, session, 'fail-drop-prepared', dropPrepared), { code:'23514' });
+  assert.deepEqual((await ownerRead(b)).decision, original);
+  assert.equal((await a.guestAction(id, session, 'drop', dropPrepared)).ok, true);
+  assert.equal((await ownerRead(b)).reason, 'prepared-request-unavailable');
+  assert.equal((await b.guestAction(id, session, 'request-1', claimPrepared)).ok, true); // receipt only
+  assert.equal((await ownerRead(b)).reason, 'prepared-request-unavailable');
+  assert.equal((await b.guestAction(id, session, 'request-2', claimPrepared)).ok, true);
+  const { decision:current } = await ownerRead(a);
+  assert.equal(current.dishRevision, original.dishRevision);
+  assert.notEqual(current.preparedRequestId, original.preparedRequestId);
+  assert.equal((await a.guestAction(id, session, 'drop', dropPrepared)).ok, true); // receipt only
+  assert.deepEqual((await ownerRead(b)).decision, current);
+  await assert.rejects(decision(b, confirm), { code:'STALE' });
+  await assert.rejects(decision(a, (table, scope) => progressPreparedDish(state, table, scope, cook, business,
+    handoff, 1, now+2)), { code:'STALE' });
+  const rows = await one`SELECT id,retired_at IS NOT NULL AS retired FROM shared_table_fixture.prepared_intents
+    WHERE table_id=${id}`;
+  assert.deepEqual(new Map(rows.map(row => [row.id,row.retired])), new Map([
+    [original.preparedRequestId,true], [current.preparedRequestId,false],
+  ]));
 });
