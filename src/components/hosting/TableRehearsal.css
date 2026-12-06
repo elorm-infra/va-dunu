@@ -1,0 +1,28 @@
+.table-lab { padding-block-end: var(--space-section); }
+.table-lab-heading { display: grid; gap: var(--space-sm); max-inline-size: 55ch; }
+.table-lab-kicker { color: var(--brand-clay); letter-spacing: .11em; text-transform: uppercase; font-weight: 750; font-size: var(--text-sm); }
+.table-lab-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-block: var(--space-sm); }
+.table-lab button, .table-lab summary { min-block-size: var(--min-tap-height); }
+.table-lab button { padding: var(--space-sm) var(--space-md); color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
+.table-lab button[aria-pressed='true'] { color: var(--text-on-forest); background: var(--bg-forest); }
+.table-lab-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-xl); align-items: start; }
+.table-lab-card { padding: var(--space-lg); background: var(--bg-paper); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); }
+.table-lab-rows { list-style: none; padding: 0; }
+.table-lab-rows > li { padding-block: var(--space-md); border-block-start: 1px solid var(--border-subtle); }
+.table-lab-coverage { color: var(--text-muted); }
+.table-lab-notice { min-block-size: 1.5em; }
+.table-lab-cover { max-inline-size: 34rem; background: var(--bg-forest); color: var(--text-on-forest); border-radius: var(--radius-lg); overflow: hidden; }
+.table-lab-cover img { display: block; inline-size: 100%; aspect-ratio: 2.3; object-fit: cover; }
+.table-lab-cover > div { padding: var(--space-xl); }
+.table-lab-cover .table-lab-kicker { color: var(--accent-on-forest); }
+.table-lab-cover ul { padding-inline-start: var(--space-lg); }
+.table-lab summary { padding-block: var(--space-sm); cursor: pointer; font-weight: 700; }
+@media (max-width: 680px) { .table-lab-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); } }
+.table-lab-compose { margin-block: var(--space-lg); }
+.table-lab-compose form, .table-lab-dish-edit form { display: flex; align-items: end; flex-wrap: wrap; gap: var(--space-sm); margin-block: var(--space-sm); }
+.table-lab-compose label, .table-lab-dish-edit label { display: grid; flex: 1 1 8rem; min-inline-size: 0; }
+.table-lab-compose input, .table-lab-dish-edit input { min-block-size: var(--min-tap-height); inline-size: 100%; color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding-inline: var(--space-sm); }
+.table-lab-dish-edit { inline-size: 100%; }
+.table-lab-directions { display: grid; list-style: none; padding: 0; gap: var(--space-sm); grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+.table-lab-directions li, .table-lab-oven { display: grid; gap: var(--space-xs); padding: var(--space-md); background: var(--surface-tinted); border-radius: var(--radius-md); }
+.table-lab-oven label { display: flex; min-block-size: var(--min-tap-height); gap: var(--space-sm); align-items: center; }

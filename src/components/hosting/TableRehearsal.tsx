@@ -1,0 +1,257 @@
+import { useRef, useState, type FormEvent } from 'react';
+import { addFamilyDish, applyTableDirection, assignOpenDishToHost, oneOvenHandoff, tableDirections } from '../../../packages/core/src/gathering/composeMenu';
+import { buildGatheringHandoff } from '../../../packages/core/src/gathering/tableHandoff';
+import { applyGuestCommand, createSharedTable, editDish, type GuestCommand } from '../../../packages/core/src/gathering/sharedTable';
+import { formatShiftedServeTime } from '../../utils/dinnerRunOfShow';
+import { formatClockFromOffset } from '../../utils/formatters';
+import { toFreshListItem } from '../../data/freshList';
+import './TableRehearsal.css';
+
+type Guest = 'Ama' | 'Kojo';
+type Mode = 'host' | Guest | 'preview';
+const initialMenu = () => createSharedTable('Sunday supper', [
+  { id: 'main', dish: 'Party Jollof', recipeRef: 'VD-009', portions: 12, bringBy: '18:00', hostOwned: true },
+  { id: 'stew', dish: 'Red Red', recipeRef: 'VD-012', portions: 6, bringBy: '17:45', hostOwned: false },
+  { id: 'side', dish: 'Kelewele', recipeRef: 'VD-029', portions: 12, bringBy: '17:50', hostOwned: false },
+  { id: 'sweet', dish: 'Family dessert', recipeRef: null, portions: 12, bringBy: '17:50', hostOwned: true },
+]);
+
+const coverageText = {
+  host: 'Host is making it', open: 'Open to bring', covered: 'Covered',
+  'cook-not-confirmed': 'Cook not confirmed', 'needs-reconfirmation': 'Needs reconfirmation',
+};
+const failureText = {
+  'dish-unavailable': 'This dish is not available to claim.',
+  changed: 'The dish changed. Review the current portions and time.',
+  'already-claimed': 'Someone is already bringing this dish.',
+  'not-your-claim': 'Only the person bringing the dish can release or confirm it.',
+};
+
+export default function TableRehearsal({ units, onOpenRecipe }: {
+  units: 'us' | 'metric';
+  onOpenRecipe: (id: string, guests: number, mode: 'scratch') => void;
+}) {
+  const [table, setTable] = useState(initialMenu);
+  const [serveTime, setServeTime] = useState('18:00');
+  const [ovenOut, setOvenOut] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode>('host');
+  const [methodSlot, setMethodSlot] = useState<string | null>(null);
+  const [note, setNote] = useState('');
+  const pageTitle = useRef<HTMLHeadingElement>(null);
+  const guest = mode === 'Ama' || mode === 'Kojo' ? mode : null;
+  const { selections, menu: slots, plan, manualTasks } = buildGatheringHandoff(
+    table, guest ? { guestId: guest } : { host: true }, serveTime, units,
+  );
+  const preview = mode === 'preview';
+  const serveLabel = formatShiftedServeTime(serveTime, 0);
+  const [hour, minute] = serveTime.split(':').map(Number);
+  const ovenKey = guest ? null : oneOvenHandoff(table);
+
+  function saveOccasion(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    const occasion = String(values.get('occasion')).trim();
+    const nextTime = String(values.get('serveTime'));
+    if (!occasion || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(nextTime)) return;
+    setTable({ ...table, occasion });
+    setServeTime(nextTime);
+    setNote('Occasion updated. Dish deadlines are unchanged.');
+  }
+
+  function openMode(next: Mode) {
+    setMode(next);
+    setMethodSlot(null);
+    setNote('');
+    pageTitle.current?.focus({ preventScroll: true });
+  }
+
+  function takeAction(command: GuestCommand, message: string) {
+    if (!guest) return;
+    const result = applyGuestCommand(table, guest, command);
+    if (!result.ok) {
+      setNote(failureText[result.reason]);
+      return;
+    }
+    setTable(result.table);
+    setMethodSlot(null);
+    setNote(message);
+  }
+
+  return (
+    <section className="container page-top-offset table-lab" aria-labelledby="table-lab-title">
+      <header className="table-lab-heading">
+        <p className="table-lab-kicker">The Ghana Table · Local rehearsal</p>
+        <h1 id="table-lab-title" tabIndex={-1} ref={pageTitle}>Set the table.</h1>
+        <p>Try the host and guest views. Nothing is sent, saved to your real list, or ordered.</p>
+      </header>
+      <nav className="table-lab-actions" aria-label="Rehearsal views">
+        {([['host', 'Host'], ['Ama', 'Guest Ama'], ['Kojo', 'Guest Kojo'], ['preview', 'Share card']] as const).map(([id, label]) =>
+          <button key={id} type="button" aria-pressed={mode === id} onClick={() => openMode(id)}>{label}</button>)}
+      </nav>
+      <p className="table-lab-notice" role="status">{note}</p>
+      {preview ? (
+        <article className="table-lab-cover">
+          <img src={`${import.meta.env.BASE_URL}images/dish-party-jollof.jpg`} alt="Party Jollof on the table" />
+          <div><p className="table-lab-kicker">The Ghana Table · A menu to share</p>
+            <h2>{table.occasion}</h2>
+            <p>Serve at {serveLabel} · No link created</p>
+            <ul>{slots.map(dish => <li key={dish.id}>{dish.dish}</li>)}</ul>
+          </div>
+        </article>
+      ) : (
+        <div className="table-lab-grid">
+          <article className="table-lab-card" aria-labelledby="table-menu-title">
+            <p className="table-lab-kicker">{guest ? `Guest view · ${guest}` : 'Host view · 01'}</p>
+            <h2 id="table-menu-title">{table.occasion}</h2>
+            <p>Serve at {serveLabel}. A vote is not a commitment.</p>
+            {!guest && <div className="table-lab-compose">
+              <details>
+                <summary>Edit the occasion</summary>
+                <form onSubmit={saveOccasion}>
+                  <label>Gathering name<input name="occasion" required maxLength={60} defaultValue={table.occasion} /></label>
+                  <label>Serve at<input name="serveTime" type="time" required defaultValue={serveTime} /></label>
+                  <button type="submit">Save occasion</button>
+                </form>
+              </details>
+              <section aria-labelledby="table-direction-title">
+                <p className="table-lab-kicker">Choose the mood</p>
+                <h3 id="table-direction-title">Three ways to set this table</h3>
+                <p>Party Jollof and family dishes stay. We won’t swap a dish someone is already bringing.</p>
+                <ul className="table-lab-directions">
+                  {tableDirections.map((direction, index) => <li key={direction.id}>
+                    <p className="table-lab-kicker">0{index + 1} / Menu edit</p>
+                    <h4>{direction.title}</h4><p>{direction.note}</p>
+                    <button type="button" onClick={() => {
+                      const result = applyTableDirection(table, direction.id);
+                      setTable(result.table);
+                      setNote(result.keptCommitments.length
+                        ? 'Kept commitments for ' + result.keptCommitments.join(' and ') + '. Open dishes follow your choice.'
+                        : result.table === table ? 'This is already your menu.' : 'Menu updated. Jollof and your family dishes stay.');
+                    }}>Choose {direction.title}</button>
+                  </li>)}
+                </ul>
+              </section>
+              <details>
+                <summary>Add a family dish</summary>
+                <form onSubmit={event => {
+                  event.preventDefault();
+                  const form = event.currentTarget;
+                  const data = new FormData(form);
+                  const result = addFamilyDish(table, String(data.get('dish')), Number(data.get('portions')), String(data.get('bringBy')));
+                  if (result === table) {
+                    setNote('Check the dish name, portions and time. This rehearsal fits up to 12 dishes.');
+                  } else {
+                    setTable(result);
+                    form.reset();
+                    setNote('Family dish added. It keeps its deadline without an invented recipe or timer.');
+                  }
+                }}>
+                  <label>Family dish name<input name="dish" required maxLength={60} /></label>
+                  <label>Family portions<input name="portions" type="number" min={1} max={40} defaultValue={12} required /></label>
+                  <label>Family bring by<input name="bringBy" type="time" defaultValue={serveTime} required /></label>
+                  <button type="submit">Add dish</button>
+                </form>
+              </details>
+            </div>}
+            <ul className="table-lab-rows">
+              {slots.map(dish => (
+                <li key={dish.id} aria-label={dish.dish}>
+                  <h3>{dish.dish}</h3>
+                  <p>{dish.portions} portions · {formatShiftedServeTime(dish.bringBy, 0)}</p>
+                  <p className="table-lab-coverage">{coverageText[dish.coverage]} · {dish.up} yes / {dish.down} no</p>
+                  <div className="table-lab-actions">
+                    {!guest ? (
+                      <>
+                        <details className="table-lab-dish-edit">
+                          <summary>Edit {dish.dish}</summary>
+                          <form key={dish.revision} onSubmit={event => {
+                            event.preventDefault();
+                            const values = new FormData(event.currentTarget);
+                            const portions = Number(values.get('portions'));
+                            const bringBy = String(values.get('bringBy'));
+                            if (portions < 1 || portions > 40 || !Number.isInteger(portions)
+                              || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(bringBy)) return;
+                            const result = editDish(table, dish.id, { ...dish, portions, bringBy });
+                            setTable(result);
+                            setNote(result === table ? 'No dish changes.' : 'Dish updated. Only this dish may need reconfirmation.');
+                          }}>
+                            <label>Portions<input name="portions" type="number" required min={1} max={40} defaultValue={dish.portions} /></label>
+                            <label>Bring by<input name="bringBy" type="time" required defaultValue={dish.bringBy} /></label>
+                            <button type="submit">Save dish</button>
+                          </form>
+                          {dish.id === 'side' && dish.coverage === 'open' && <button type="button"
+                            onClick={() => setTable(assignOpenDishToHost(table, dish.id))}>Host will make the side</button>}
+                        </details>
+                      </>
+                    ) : (
+                      <>
+                        {(['up', 'down'] as const).map(vote => <button
+                          type="button" key={vote} aria-pressed={dish.vote === vote}
+                          onClick={() => takeAction({ kind: 'vote', slotId: dish.id, revision: dish.revision,
+                            vote: dish.vote === vote ? null : vote }, 'Vote updated. Commitments unchanged.')}>
+                          {vote === 'up' ? 'Yes, please' : 'Not for me'}
+                        </button>)}
+                        {dish.coverage === 'open' && methodSlot !== dish.id &&
+                          <button type="button" onClick={() => setMethodSlot(dish.id)}>I’ll bring this</button>}
+                        {dish.coverage === 'open' && methodSlot === dish.id && <>
+                          <button type="button" autoFocus onClick={() => takeAction(
+                            { kind: 'claim', slotId: dish.id, revision: dish.revision, method: 'cook' },
+                            'Dish covered. It’s in your cooking plan.')}>I’ll cook it</button>
+                          <button type="button" onClick={() => takeAction(
+                            { kind: 'claim', slotId: dish.id, revision: dish.revision, method: 'request-prepared' },
+                            'Interest noted. No cook or order is confirmed.')}>I’d like a cook to make it</button>
+                        </>}
+                        {dish.mine && dish.coverage === 'needs-reconfirmation' && <button type="button" onClick={() =>
+                          takeAction({ kind: 'reconfirm', slotId: dish.id, revision: dish.revision },
+                            'Updated portions and time confirmed.')}>Reconfirm</button>}
+                        {dish.mine && <button type="button" onClick={() =>
+                          takeAction({ kind: 'release', slotId: dish.id }, 'Dish released and open again.')}>Release dish</button>}
+                      </>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </article>
+          <aside className="table-lab-card" aria-labelledby="table-prep-title">
+            <p className="table-lab-kicker">Your kitchen · 02</p>
+            <h2 id="table-prep-title">{guest ? `${guest}’s cooking plan` : 'Host’s cooking plan'}</h2>
+            {ovenKey && <div className="table-lab-oven" aria-label="One-oven cookout">
+              <h3>Give Jollof the oven first.</h3>
+              <label><input type="checkbox" checked={ovenOut === ovenKey}
+                onChange={event => setOvenOut(event.target.checked ? ovenKey : null)} /> Rice passed its check and is out of the oven</label>
+              <p role="status">{ovenOut === ovenKey ? 'Oven released for the Kelewele hold.' : 'Oven reserved for Party Jollof. Do not start the Kelewele hold yet.'}</p>
+            </div>}
+            {!selections.length && !manualTasks.length && <p>No confirmed cooking assignments.</p>}
+            <ul className="table-lab-rows">
+              {selections.map((selection, index) => <li key={selection.slotKey}>
+                <h3>{plan.dishes[index].recipe.title}</h3><p>{selection.portions} portions</p>
+                <button type="button" onClick={() => onOpenRecipe(selection.recipeId, selection.portions ?? 1, 'scratch')}>Open recipe</button>
+              </li>)}
+              {manualTasks.map(task => <li key={task.slotId}><h3>{task.dish}</h3>
+                <p>{task.portions} portions · Bring by {formatShiftedServeTime(task.bringBy, 0)}</p>
+                <p>{task.reason === 'check-time' ? 'Check the serving time' : 'Manual recipe. No groceries or timers estimated.'}</p></li>)}
+            </ul>
+            <details>
+              <summary>Fresh List · preview</summary>
+              <ul>{plan.consolidatedIngredients.map((line, index) => {
+                const item = toFreshListItem({ name: line.name, sourceLabel: line.sourceDishes.join(', '),
+                  quantity: null, unit: '', displayAmount: line.amountSummary, marketSection: line.marketSection,
+                  weightGrams: line.weightGrams, volumeMl: line.volumeMl, countAmount: line.countAmount, countUnit: line.countUnit });
+                return <li key={index}>{item.name} · {item.amountLabel}</li>;
+              })}</ul>
+            </details>
+            <details>
+              <summary>Dinner Clock · estimated plan</summary>
+              <p>This is a timing estimate, not a check of equipment availability or a live timer.</p>
+              <ol>
+                {plan.phases.map(phase => <li key={phase.id}>{formatClockFromOffset(hour, minute, -phase.startBeforeServe)} · {phase.stepTitle}</li>)}
+                {manualTasks.map(task => <li key={task.slotId}>{formatShiftedServeTime(task.bringBy, 0)} · {task.dish} (manual)</li>)}
+              </ol>
+            </details>
+          </aside>
+        </div>
+      )}
+    </section>
+  );
+}

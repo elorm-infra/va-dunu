@@ -30,3 +30,7 @@ export * from './hosting/directory';
 export * from './hosting/onboarding';
 
 export * from './hosting/pilot-auth';
+
+export * from './gathering/sharedTable';
+
+export * from './gathering/tableHandoff';
