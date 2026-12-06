@@ -71,10 +71,16 @@ It runs the same test file with one table and the same guest seats throughout:
 | Handoff and exception | No label or no receiver leaves the dish with the cook. Transfer alone is not receipt. The named host acknowledges separately. |
 | Reopen after a change | The earlier 6-portion receipt does not cover the revised 8. The guest can reconfirm or release; a changed quote requires a new explicit acceptance. |
 
-Only the local role pages report prepared progress; the menu’s separate
-public projection is not evidence that a prepared handoff occurred. The
-operator does not issue real passes, send invitations, use customer data
-or order food during this preflight. Record pass/fail by step and commit,
+The same read-only link shows a limited progress label in the connected
+local run. An offer alone stays unconfirmed; a hold stays with the cook;
+actual transfer is awaiting receipt, and only a separate acknowledgment
+shows received. A revision with a new request generation does not inherit
+an earlier receipt. The table lease, current dish revision, and request
+generation are checked under one disposable table lock. The projected
+progress is separate from raw claim coverage and includes no identity,
+quote, evidence, payment or operation. It is not a production ledger.
+The operator does not issue real passes, send invitations, use customer
+data or order food during this preflight. Record pass/fail by step and commit,
 not links, cookies or pass values. A linked local run still does not
 qualify protected staging, WhatsApp or physical delivery.
 
@@ -93,3 +99,13 @@ the read-only menu, whether it worked with previews disabled and with only
 the copied link, and whether the separate expiring pass respected the
 one-claim rule. Do not treat a share-sheet result as a recipient open, or a
 synthetic handoff as a paid or completed order.
+
+The connected and standalone rehearsals also move the menu from eight to nine
+portions after the eight-portion package has already changed hands. Releasing
+the revised contribution leaves the nine-portion dish open and does not erase
+the earlier handoff. The named host can review and acknowledge that exact
+handoff; an old review reference, a repeat acknowledgment, and every non-host
+role are refused. This browser fixture has a single in-memory service slot, so
+it blocks accepting another quote until any actual prior transfer is resolved.
+This does not qualify durable custody history, concurrent orders, or a live
+receipt route.
