@@ -25,15 +25,16 @@ h2{font-size:1.5rem}
 #mode,#guest-help,.dish-meta,.pass-copy{color:var(--muted);font-size:.875rem}
 #guest-help,#unavailable,#feedback:not(:empty){margin-block:.5rem}
 #pass-access{margin-block:.25rem .5rem}
-summary,button,input{min-block-size:44px;font:inherit}
+summary,button,input,textarea{min-block-size:44px;font:inherit}
 summary{display:list-item;padding-block:.65rem;color:var(--clay);font-weight:650;cursor:pointer}
-button,input{padding:.45rem .65rem;border:1px solid var(--line);border-radius:.25rem;background:var(--surface);color:var(--ink)}
+button,input,textarea{padding:.45rem .65rem;border:1px solid var(--line);border-radius:.25rem;background:var(--surface);color:var(--ink)}
 button{cursor:pointer}
 button[aria-pressed=true]{background:var(--forest);color:var(--on-forest)}
 :focus-visible{outline:2px solid var(--clay);outline-offset:3px}
 label{display:grid;gap:.25rem;min-inline-size:0}
 input{inline-size:100%}
 form{display:grid;gap:.5rem;margin-block:.5rem;max-inline-size:27rem}
+#suggestion-panel input[type=checkbox]{inline-size:auto;justify-self:start}
 #menu{margin:0 0 1rem;padding:0;list-style:none;border-block-start:1px solid var(--line)}
 #menu li{padding-block:.65rem;border-block-end:1px solid var(--line)}
 .dish-name{display:block;font-size:1.25rem}
@@ -63,6 +64,21 @@ form{display:grid;gap:.5rem;margin-block:.5rem;max-inline-size:27rem}
   <p id="guest-help" hidden>Choose an open dish to bring. Asking for a cook does not place an order.</p>
   <p id="feedback" role="status"></p>
   <ul id="menu" aria-label="Dishes" role="list"></ul>
+  <details id="suggestion-panel" hidden>
+    <summary>Suggest a dish</summary>
+    <p class="pass-copy">Only you and the host see your suggestion. Your note stays private even if the dish is added.</p>
+    <form id="suggestion-form">
+      <label>Finished dish <input name="dish" required maxlength="60"></label>
+      <label>Private note (optional) <textarea name="note" maxlength="180"></textarea></label>
+      <label><input type="checkbox" name="offer"> I can bring it</label>
+      <div id="proposed-terms" hidden>
+        <label>Portions <input name="portions" type="number" min="1" max="40"></label>
+        <label>Bring by <input name="bringBy" type="time"></label>
+      </div>
+      <button type="submit">Send suggestion</button>
+    </form>
+    <ul id="suggestion-list" aria-label="Your suggestions"></ul>
+  </details>
   <button type="button" id="refresh">Refresh menu</button>
 </section>
 </main>
@@ -104,7 +120,68 @@ function action(row, label, command) {
   });
   row.append(' ', button);
 }
-// Local fixture only. The guest link never becomes part of the recipe URL.
+// Local fixture only. The panel stays hidden unless the adapter returns the private projection.
+const suggestionsPanel = document.querySelector('#suggestion-panel');
+const suggestionForm = document.querySelector('#suggestion-form');
+const suggestionList = document.querySelector('#suggestion-list');
+const offer = suggestionForm.elements.namedItem('offer');
+const portion = suggestionForm.elements.namedItem('portions');
+const bringBy = suggestionForm.elements.namedItem('bringBy');
+function showTerms() {
+  document.querySelector('#proposed-terms').hidden = !offer.checked;
+  portion.required = bringBy.required = offer.checked;
+}
+offer.addEventListener('change', showTerms);
+async function suggest(command, button) {
+  button.disabled = true;
+  try {
+    const result = await post('/suggestion', {command});
+    await refresh();
+    feedback.textContent = result.ok ? (command.kind === 'confirm' ? 'Your dish is on the menu.' : 'Suggestion sent privately.')
+      : 'That suggestion didn’t go through. Check the latest menu.';
+    return result.ok;
+  } catch {
+    feedback.textContent = 'Could not confirm this action. Refresh before trying again.';
+    return false;
+  } finally { button.disabled = false; }
+}
+suggestionForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const value = new FormData(suggestionForm);
+  const command = {kind:'suggest',dish:value.get('dish'),note:value.get('note'),offerToBring:offer.checked,
+    ...(offer.checked ? {proposedTerms:{portions:Number(portion.value),bringBy:bringBy.value}} : {})};
+  if (await suggest(command, event.submitter ?? suggestionForm.querySelector('button'))) {
+    suggestionForm.reset();
+    showTerms();
+    suggestionsPanel.querySelector('summary').focus();
+  }
+});
+function renderSuggestions(model) {
+  const enabled = model.ok && model.writable && Array.isArray(model.suggestions);
+  suggestionsPanel.hidden = !enabled;
+  suggestionList.replaceChildren();
+  if (!enabled) { suggestionsPanel.open = false; suggestionForm.reset(); showTerms(); return; }
+  const statuses = {submitted:'Waiting for the host',declined:'Not added',withdrawn:'Withdrawn',added:'On the menu'};
+  for (const item of model.suggestions) {
+    const row = document.createElement('li');
+    const label = document.createElement('strong');
+    label.textContent = item.dish;
+    row.append(label, ' · ', statuses[item.status] ?? 'Your confirmation needed');
+    if (item.status === 'awaiting-guest' && item.reviewedTerms) {
+      const terms = item.reviewedTerms;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Confirm ' + item.dish + ': ' + terms.portions + ' portions by ' + terms.bringBy;
+      button.addEventListener('click', async () => {
+        await suggest({kind:'confirm',id:item.id,revision:item.revision}, button);
+        suggestionsPanel.querySelector('summary').focus();
+      });
+      row.append(' ',button);
+    }
+    suggestionList.append(row);
+  }
+}
+// The guest link never becomes part of the recipe URL.
 function cookLink(buttons, slot) {
   const launch = slot.cookLaunch;
   if (!launch) return;
@@ -137,6 +214,7 @@ function cookLink(buttons, slot) {
 async function refresh() {
   const model = await post('/view', {readCode});
   list.replaceChildren();
+  renderSuggestions(model);
   passAccess.hidden = !model.ok || model.writable;
   if (passAccess.hidden) passAccess.open = false;
   count.hidden = !model.ok;
