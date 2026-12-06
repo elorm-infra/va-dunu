@@ -24,6 +24,7 @@ import {
   buildVoiceCatalog,
   clipNeedsGeneration,
   pruneStaleClips,
+  validateBatchSegments,
 } from './voice-catalog.mjs';
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -348,51 +349,62 @@ async function alignStepsWithGeminiTimestamps(wavPath, items, apiKey) {
 
   let rawTimestamps = null;
   for (const auditModel of ['gemini-3.5-flash', 'gemini-3.5-flash-lite']) {
-    try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${auditModel}:generateContent`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': apiKey,
-          },
-          signal: AbortSignal.timeout(90_000),
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  { inlineData: { mimeType: 'audio/mp3', data: b64 } },
-                  { text: prompt },
-                ],
-              },
-            ],
-            generationConfig: { responseMimeType: 'application/json' },
-          }),
+    for (let attempt = 1; attempt <= 2 && !rawTimestamps; attempt += 1) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${auditModel}:generateContent`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey,
+            },
+            signal: AbortSignal.timeout(90_000),
+            body: JSON.stringify({
+              contents: [
+                {
+                  parts: [
+                    { inlineData: { mimeType: 'audio/mp3', data: b64 } },
+                    { text: prompt },
+                  ],
+                },
+              ],
+              generationConfig: { responseMimeType: 'application/json' },
+            }),
+          }
+        );
+        if (!res.ok) {
+          if (attempt === 1 && [500, 502, 503, 504].includes(res.status)) {
+            await new Promise((r) => setTimeout(r, 3000));
+            continue;
+          }
+          break;
         }
-      );
-      if (!res.ok) continue;
-      const json = await res.json();
-      const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const parsed = JSON.parse(txt);
-      if (Array.isArray(parsed) && parsed.length === n) {
-        const secs = parsed.map((row) => parseTimestampToSeconds(row.start_mmss ?? row.start_sec));
-        // Validate timestamps are monotonically increasing and within audio duration
-        let monotonic = true;
-        for (let i = 1; i < secs.length; i += 1) {
-          if (secs[i] <= secs[i - 1] + 2.0 || secs[i] >= totalDur - 1.5) {
-            monotonic = false;
+        const json = await res.json();
+        const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const parsed = JSON.parse(txt);
+        if (Array.isArray(parsed) && parsed.length === n) {
+          const secs = parsed.map((row) => parseTimestampToSeconds(row.start_mmss ?? row.start_sec));
+          // Validate timestamps are monotonically increasing and within audio duration
+          let monotonic = true;
+          for (let i = 1; i < secs.length; i += 1) {
+            if (secs[i] <= secs[i - 1] + 2.0 || secs[i] >= totalDur - 1.5) {
+              monotonic = false;
+              break;
+            }
+          }
+          if (monotonic) {
+            rawTimestamps = secs;
             break;
           }
         }
-        if (monotonic) {
-          rawTimestamps = secs;
-          break;
+      } catch {
+        if (attempt === 1) {
+          await new Promise((r) => setTimeout(r, 2000));
         }
       }
-    } catch {
-      // Try fallback audit model or DP alignment
     }
+    if (rawTimestamps) break;
   }
 
   if (!rawTimestamps) {
@@ -641,6 +653,8 @@ async function main() {
     console.log(
       `  Aligned ${batch.items.length} clips in ${alignment.totalDur.toFixed(1)}s audio (${alignment.method || 'dp'}, snapped=${alignment.snappedCount ?? 'n/a'}, silences=${alignment.candidateCount}, minGap=${(alignment.minBoundaryDur || 0).toFixed(2)}s)`
     );
+
+    validateBatchSegments(batch.kind, batch.items, alignment.segments);
 
     for (let i = 0; i < batch.items.length; i += 1) {
       const item = batch.items[i];
