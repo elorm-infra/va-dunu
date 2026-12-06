@@ -201,7 +201,7 @@ export const CORE_RECIPES: Recipe[] = [
       {
         title: 'Cool rapidly and portion',
         instruction:
-          'Cool promptly in shallow heat-safe containers. Keep one small working jar refrigerated and freeze the rest in small portions. Use a clean, dry spoon each time.',
+          'Cool promptly in shallow heat-safe containers and refrigerate within 2 hours (within 1 hour above 90 F / 32 C). Keep one small working jar refrigerated and freeze the rest in small portions. Use a clean, dry spoon each time.',
       },
     ],
     checkpoints: [
@@ -211,7 +211,7 @@ export const CORE_RECIPES: Recipe[] = [
       'Flavor: seafood-rich and chile-forward, with fried-onion sweetness and zero bitterness.',
     ],
     holdingAndStorage:
-      'Conservative house food-safety rule: because this home condiment contains fresh onions, garlic, ginger, and chile cooked in oil, refrigerate a small working jar for no more than 4 days and freeze surplus in labeled portions for up to 3 months. An oil layer is not proof of room-temperature safety.',
+      'Conservative house food-safety rule: because this home condiment contains low-acid onions, garlic, ginger, and chile cooked in oil without commercial water-activity or pH testing, cool in shallow containers within 2 hours (1 hour above 90 F / 32 C), refrigerate a small working jar at 40 F (4 C) or below for no more than 4 days, and freeze surplus in labeled portions for up to 3 months. An oil layer is not proof of room-temperature safety.',
     failureModes: [
       {
         failure: 'Bitter or scorched',
@@ -242,8 +242,8 @@ export const CORE_RECIPES: Recipe[] = [
       variations:
         'Coastal Ga households vary between coarse pepper-forward jars, tomato-free versions, or blends featuring dried herring (keta schoolboys) and prekese.',
       vaDunuChoice:
-        'A balanced medium-coarse family table jar with conservative 4-day fridge / 3-month freezer food-safety discipline aligned with USDA garlic-in-oil guidance.',
-      sources: ['Va Dunu Culinary Standards', 'USDA Food Safety & Inspection Service'],
+        'A balanced medium-coarse family table jar with conservative 4-day fridge / 3-month freezer food-safety discipline aligned with CDC and NCHFP garlic-in-oil guidance.',
+      sources: ['Va Dunu Culinary Standards', 'CDC Botulism Prevention', 'National Center for Home Food Preservation'],
     },
   },
   {
@@ -402,9 +402,8 @@ export const CORE_RECIPES: Recipe[] = [
     id: 'VD-003',
     slug: 'ghana-tomato-stew-base',
     title: 'Ghana Tomato Stew Base',
-    localName: 'Abomu / Tomato Stew',
-    pronunciation: 'ah-BOH-moo',
-    language: 'Twi (Akan)',
+    localName: 'Ghana Tomato Stew',
+    language: 'Ghanaian English',
     descriptor: 'Long-fried tomato, pepper, onion, and aromatic base for party jollof, stews, eggs, fish, and hosting.',
     family: 'Ghana Canon',
     part: 'Foundations',
@@ -423,7 +422,7 @@ export const CORE_RECIPES: Recipe[] = [
     promise:
       'A deep brick-red, glossy, concentrated stew base with sweet fried onion, fully caramelized tomato paste, softened acidity, and clean chile warmth ready to power any downstream Ghanaian dish.',
     identityNote:
-      'Across Ghanaian households, tomato stew is cooked until raw acidity vanishes and oil visibly reappears. Va Dunu isolates that discipline into a neutral batch base. Includes the Va Dunu Roasted Jollof Base protocol (425 F oven char before blending) currently under A/B validation.',
+      'Across Ghanaian households, tomato stew is cooked until raw acidity vanishes and oil visibly reappears. Va Dunu isolates that discipline into a neutral batch base. Includes the Va Dunu Roasted Jollof Base protocol (425 F oven char before blending) for smoky depth.',
     ingredients: [
       {
         name: 'Whole peeled tomatoes with their juice',
@@ -449,6 +448,16 @@ export const CORE_RECIPES: Recipe[] = [
         metricAmount: 750,
         metricUnit: 'g',
         prep: '1 sliced for frying, 2 chopped for blending',
+        marketSection: 'Produce',
+      },
+      {
+        name: 'Garlic cloves (for optional Roasted Jollof Base)',
+        usAmount: 6,
+        usUnit: 'cloves',
+        metricAmount: 30,
+        metricUnit: 'g',
+        prep: 'unpeeled or tucked under onions while roasting so they never scorch',
+        optional: true,
         marketSection: 'Produce',
       },
       {
@@ -509,7 +518,7 @@ export const CORE_RECIPES: Recipe[] = [
       {
         title: 'Blend the tomato mixture',
         instruction:
-          'Blend canned whole tomatoes with their juice, red bell peppers, 2 chopped onions, and Scotch bonnets in batches until smooth. Add no water. Family A/B Roasted Jollof option: roast tomatoes, bell peppers, onions, garlic, and hot pepper at 425 F (220 C) with a light oil drizzle until browned with scattered char before blending.',
+          'Blend canned whole tomatoes with their juice, red bell peppers, 2 chopped onions, and Scotch bonnets in batches until smooth. Add no water. Roasted Jollof option: roast tomatoes, bell peppers, and onions at 425 F (220 C) with a light oil drizzle until browned with scattered char, adding optional whole garlic cloves and Scotch bonnets during the final 10 minutes (or tucked under onions) so they blister without turning bitter, then blend smooth.',
       },
       {
         title: 'Fry the sliced onion',
@@ -551,7 +560,7 @@ export const CORE_RECIPES: Recipe[] = [
       {
         title: 'Season lightly and cool',
         instruction:
-          'Stir in starting salt, discard bay leaves, and cool rapidly in shallow containers. Skim only obvious excess oil and reserve it as seasoned cooking oil for eggs or fried rice.',
+          'Stir in starting salt, discard bay leaves, and cool rapidly in shallow containers so it reaches the refrigerator within 2 hours (1 hour above 90 F / 32 C). Skim only obvious excess oil and refrigerate it as seasoned cooking oil for eggs or fried rice.',
       },
     ],
     checkpoints: [
@@ -582,7 +591,7 @@ export const CORE_RECIPES: Recipe[] = [
       },
     ],
     holdingAndStorage:
-      'Cool promptly in shallow containers. Refrigerate up to 4 days or freeze up to 3 months. For hosting events, thaw in the refrigerator and bring to a full simmer before combining with rice or proteins.',
+      'Cool promptly in shallow containers and refrigerate within 2 hours (1 hour above 90 F / 32 C). Refrigerate at 40 F (4 C) or below up to 4 days or freeze up to 3 months. For hosting events, thaw in the refrigerator and bring to a full simmer (165 F / 74 C) before combining with rice or proteins.',
     failureModes: [
       {
         failure: 'Sharp, acidic, or raw flavor',
@@ -606,7 +615,7 @@ export const CORE_RECIPES: Recipe[] = [
       agreement:
         'Frying tomato paste before blended tomatoes and reducing uncovered until oil breaks cleanly is the cornerstone of Ghanaian stew craft.',
       variations:
-        'Fresh Roma tomatoes are traditional in season; canned whole peeled tomatoes yield greater year-round consistency in northern diaspora kitchens. Roasting aromatics before blending builds deeper party-jollof character.',
+        'Fresh plum or Roma tomatoes are traditional in season; canned whole peeled tomatoes yield greater year-round consistency in northern diaspora kitchens. Roasting aromatics before blending builds deeper party-jollof character.',
       vaDunuChoice:
         'Modular unsalted-finish batch base using whole canned tomatoes + red bell pepper for reliable deep color and 8-cup make-ahead utility.',
       sources: ['Va Dunu Culinary Standards'],
@@ -629,8 +638,8 @@ export const CORE_RECIPES: Recipe[] = [
     
     baseServings: 16,
     yieldText: 'About 2 cups (475 ml)',
-    activeMinutes: 20,
-    totalMinutes: 25,
+    activeMinutes: 15,
+    totalMinutes: 50,
     heat: 'Medium-Hot',
     makeAhead: 'Best same day; up to 2 days chilled',
     allergens: 'None',
@@ -660,7 +669,7 @@ export const CORE_RECIPES: Recipe[] = [
         substitution: {
           preferred: 'Fresh green kpakpo shito peppers',
           acceptable: 'Unripe green Scotch bonnets or green habaneros',
-          emergency: '2 green habaneros plus 2 serrano chiles',
+          emergency: '2 green habaneros plus 2 green Thai bird’s eye or serrano chiles',
           impact: 'Loses a hint of kpakpo’s signature floral perfume while keeping vivid green heat.',
         },
       },
@@ -692,10 +701,10 @@ export const CORE_RECIPES: Recipe[] = [
         marketSection: 'Produce',
       },
       {
-        name: 'Cilantro leaves and tender stems',
+        name: 'Cilantro (fresh coriander) leaves and tender stems',
         usAmount: 0.33,
         usUnit: 'cup',
-        metricAmount: 20,
+        metricAmount: 10,
         metricUnit: 'g',
         marketSection: 'Produce',
       },
@@ -760,7 +769,7 @@ export const CORE_RECIPES: Recipe[] = [
       'Body: slow-pouring coarse emulsion.',
     ],
     holdingAndStorage:
-      'Refrigerate immediately in a clean covered container and use within 2 days for peak color. At outdoor gatherings, set out a small service bowl and replenish from the chilled reserve.',
+      'Refrigerate immediately at 40 F (4 C) or below in a clean covered container and use within 2 days for peak color. At gatherings, set out a small service bowl (discard after 2 hours at room temperature, or 1 hour above 90 F / 32 C) and replenish from the chilled reserve.',
     failureModes: [
       {
         failure: 'Watery and flat',
@@ -975,7 +984,7 @@ export const CORE_RECIPES: Recipe[] = [
         name: 'Dry-roasted unsalted peanuts',
         usAmount: 1,
         usUnit: 'cup',
-        metricAmount: 120,
+        metricAmount: 145,
         metricUnit: 'g',
         marketSection: 'Supermarket Pantry',
         pantryId: 'VD-I015',
@@ -1071,7 +1080,7 @@ export const CORE_RECIPES: Recipe[] = [
       'Basting oil coats skewers late in grilling without scorching.',
     ],
     holdingAndStorage:
-      'Store dry spice blend airtight up to 2 weeks (refrigerate longer to preserve peanut freshness). Refrigerate unused clean basting oil up to 3 days; discard any portion exposed to raw meat.',
+      'Store dry spice blend airtight up to 2 weeks (refrigerate longer to preserve peanut freshness). Refrigerate unused clean basting oil at 40 F (4 C) or below within 2 hours (1 hour above 90 F / 32 C) and use within 3 days; discard any portion exposed to raw meat.',
     failureModes: [
       {
         failure: 'Peanuts turn pasty in processor',
@@ -1101,7 +1110,7 @@ export const CORE_RECIPES: Recipe[] = [
     title: 'Sobolo Concentrate',
     localName: 'Sobolo',
     pronunciation: 'soh-BOH-loh',
-    language: 'Hausa / Northern',
+    language: 'Hausa / Northern & National',
     descriptor: 'Intense ruby hibiscus, fresh ginger, pineapple, and warming-spice concentrate for drinks and cocktails.',
     family: 'Va Dunu Standard',
     part: 'Foundations',
@@ -1295,7 +1304,7 @@ export const CORE_RECIPES: Recipe[] = [
     title: 'Party Jollof',
     localName: 'Ghana Jollof',
     pronunciation: 'joh-LOFF',
-    language: 'Twi (Akan)',
+    language: 'Wolof / Pan-West African',
     descriptor: 'Deep brick-orange savory rice baked in concentrated tomato stew so every grain stays separate and vibrant for crowds.',
     family: 'Va Dunu Standard',
     part: 'Rice & Beans',
@@ -1417,7 +1426,7 @@ export const CORE_RECIPES: Recipe[] = [
         title: 'Build and taste the simmering stew base',
         sensoryGuide: 'tomato',
         instruction:
-          'In a heavy pot with a tight lid and room for the rice to expand, bring the measured VD-003 Tomato Stew Base, {{stock:0.8}} hot stock, thyme, bay leaves, pepper, and starting salt to a steady simmer. Taste carefully: it must taste slightly saltier and bolder than finished rice.',
+          'In a heavy pot with a tight lid and room for the rice to expand, warm the optional neutral oil if your stew base looks lean, then bring the measured VD-003 Tomato Stew Base, {{stock:0.8}} hot stock, thyme, bay leaves, pepper, and starting salt to a steady simmer. Taste carefully: it must taste slightly saltier and bolder than finished rice.',
       },
       {
         title: 'Fold in rice once and calibrate liquid',
@@ -1610,7 +1619,7 @@ export const CORE_RECIPES: Recipe[] = [
       agreement:
         'Firm-ripe speckled plantains tossed in ginger-clove-pepper spice and deep-fried to mahogany crispness with roasted peanuts.',
       variations:
-        'Some cooks cut long strips, others bite-sized cubes; street vendors sometimes add crushed aniseed or calabash nutmeg (ehuru).',
+        'Some cooks cut long strips, others bite-sized cubes; street vendors sometimes add crushed aniseed or calabash nutmeg (awerewa / wedeaba in Twi, ayiku in Ewe).',
       vaDunuChoice:
         '3/4-inch chunks drained strictly on wire racks for maximum crispness during 30-minute party arrival holds.',
       sources: ['Va Dunu Culinary Standards'],
@@ -1622,7 +1631,7 @@ export const CORE_RECIPES: Recipe[] = [
     title: 'Beef and Mushroom Chichinga',
     localName: 'Kyinkyinga / Chichinga',
     pronunciation: 'chee-CHIN-gah',
-    language: 'Hausa / Northern',
+    language: 'Hausa / Northern & National',
     descriptor: 'Charred Ghana-style peanut-spiced beef and mushroom skewers threaded with sweet onion and bell pepper.',
     family: 'Va Dunu Standard',
     part: 'Fire Table',
@@ -1637,7 +1646,7 @@ export const CORE_RECIPES: Recipe[] = [
     totalMinutes: 120,
     heat: 'Medium-Hot',
     makeAhead: 'Skewer up to 8 hours ahead chilled; grill live at arrival',
-    allergens: 'Peanuts',
+    allergens: 'Peanuts (and fish/crustacean shellfish if served with Black Shito, including in kit mode)',
     liveFire: true,
     promise:
       'Blistered, smoky beef and meaty mushrooms wrapped in a crisp toasted peanut-ginger crust, built to serve as the single dramatic live-fire hero of a Ghana cookout.',
@@ -1783,7 +1792,7 @@ export const CORE_RECIPES: Recipe[] = [
     title: 'Classic Sobolo',
     localName: 'Sobolo',
     pronunciation: 'soh-BOH-loh',
-    language: 'Hausa / Northern',
+    language: 'Hausa / Northern & National',
     descriptor: 'Chilled ruby hibiscus, ginger, pineapple, and lime refresher calibrated straight from VD-008 concentrate.',
     family: 'Ghana Canon',
     part: 'The Bar',
@@ -1797,7 +1806,7 @@ export const CORE_RECIPES: Recipe[] = [
     activeMinutes: 10,
     totalMinutes: 40,
     heat: 'Mild',
-    makeAhead: 'Up to 3 days chilled',
+    makeAhead: 'Dilute chilled concentrate on the day of serving; freeze surplus concentrate cleanly',
     allergens: 'None',
     promise:
       'Crisp, jewel-red, refreshingly tart, and warmly gingered so every guest receives a complete celebratory welcome drink from the moment the door opens.',
@@ -1845,7 +1854,7 @@ export const CORE_RECIPES: Recipe[] = [
         name: 'Fresh ice for service (kept separate from pitcher)',
         usAmount: 3,
         usUnit: 'cups',
-        metricAmount: 700,
+        metricAmount: 450,
         metricUnit: 'g',
         marketSection: 'Supermarket Pantry',
       },
@@ -1869,7 +1878,7 @@ export const CORE_RECIPES: Recipe[] = [
         title: 'Calibrate in strict order',
         sensoryGuide: 'sobolo',
         instruction:
-          'Adjust in exact sequence: water for strength first, lime for brightness second, sweetness last. Record your preferred ratio so future gatherings repeat effortlessly.',
+          'Adjust in exact sequence: cold water for strength first, fresh lime juice for brightness second, and optional simple syrup or sugar last. Record your preferred ratio so future gatherings repeat effortlessly.',
       },
       {
         title: 'Serve over separate ice',
@@ -1881,7 +1890,8 @@ export const CORE_RECIPES: Recipe[] = [
       'Tastes bright and brisk cold, never syrupy or watered down.',
       'Distinctive ginger warmth lingers cleanly after the tart hibiscus finish.',
     ],
-    holdingAndStorage: 'Keep refrigerated up to 3 days; chill dispenser vessel before pouring.',
+    holdingAndStorage:
+      'Keep refrigerated at or below 40 F (4 C) and serve the same day; chill the dispenser vessel before pouring, and freeze any surplus VD-008 concentrate promptly.',
     failureModes: [
       {
         failure: 'Watery halfway through the cookout',
@@ -1918,7 +1928,7 @@ export const CORE_RECIPES: Recipe[] = [
     activeMinutes: 15,
     totalMinutes: 135,
     heat: 'Mild',
-    makeAhead: 'Batch up to 24 hours ahead chilled',
+    makeAhead: 'Batch on the day of serving and chill at least 2 hours',
     allergens: 'None',
     promise:
       'Crisp agave spirit lifted by tart ruby hibiscus, fresh ginger warmth, bright lime, and a clean half-rim of lime salt with zero shaker bottleneck during dinner.',
@@ -1977,6 +1987,14 @@ export const CORE_RECIPES: Recipe[] = [
         marketSection: 'Supermarket Pantry',
       },
       {
+        name: 'Fresh ice for serving (kept separate from carafe)',
+        usAmount: 3,
+        usUnit: 'cups',
+        metricAmount: 450,
+        metricUnit: 'g',
+        marketSection: 'Supermarket Pantry',
+      },
+      {
         name: 'Flaky lime salt for glass half-rims',
         usAmount: null,
         usUnit: 'as needed',
@@ -2010,7 +2028,7 @@ export const CORE_RECIPES: Recipe[] = [
       'Clearly labeled and physically separated from alcohol-free Classic Sobolo.',
     ],
     holdingAndStorage:
-      'Keep refrigerated up to 24 hours; never store service ice inside the batch. Service guardrail: plan at most 1.5 drinks per adult guest and keep zero-proof Classic Sobolo and water front and center.',
+      'Batch on the day of serving, keep refrigerated at or below 40 F (4 C), and serve the same day; never store service ice inside the batch. Serve alongside a full meal, keep zero-proof Classic Sobolo and cold water prominent, and label the alcoholic carafe clearly.',
     failureModes: [
       {
         failure: 'Tastes hot or boozy',

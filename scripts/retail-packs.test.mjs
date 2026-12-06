@@ -285,7 +285,7 @@ test('Dinner Clock plan -> classifyTwoBasket -> toInstacartPackLine emits store-
 });
 
 test('every ingredient across all recipes converts cleanly to a retail pack', () => {
-  assert.ok(ALL_RECIPES.length >= 40);
+  assert.ok(ALL_RECIPES.length >= 50);
   for (const recipe of ALL_RECIPES) {
     for (const ing of recipe.ingredients) {
       const pack = convertToRetailPack({
@@ -301,6 +301,58 @@ test('every ingredient across all recipes converts cleanly to a retail pack', ()
       assert.ok(pack.pantryStatus === 'tap_water' ? pack.packCount === 0 : pack.packCount >= 1);
     }
   }
+});
+
+test('Ghanaian dried seafood, white corn flour, and leafy greens are never misclassified into wrong fresh items', () => {
+  const driedShrimp = convertToRetailPack({
+    name: 'Ground dried shrimp',
+    quantity: 3,
+    unit: 'tbsp',
+    displayAmount: '3 tbsp',
+    marketSection: 'African & International Grocer',
+  });
+  assert.doesNotMatch(driedShrimp.retailName, /Raw Large Shrimp/i);
+  assert.match(driedShrimp.retailName, /Dried Shrimp/i);
+
+  const koobi = convertToRetailPack({
+    name: 'Koobi (salted dried tilapia)',
+    quantity: 45,
+    unit: 'g',
+    displayAmount: '45 g',
+    marketSection: 'African & International Grocer',
+  });
+  assert.doesNotMatch(koobi.retailName, /Whole Cleaned Tilapia/i);
+  assert.match(koobi.retailName, /Koobi/i);
+
+  const whiteCorn = convertToRetailPack({
+    name: 'Fine white corn flour (maize meal)',
+    quantity: 2,
+    unit: 'cups',
+    displayAmount: '2 cups',
+    marketSection: 'African & International Grocer',
+  });
+  assert.doesNotMatch(whiteCorn.retailName, /Yellow Cornmeal/i);
+  assert.match(whiteCorn.retailName, /White Corn Flour/i);
+
+  const kontomire = convertToRetailPack({
+    name: 'Fresh kontomire (cocoyam leaves)',
+    quantity: 1,
+    unit: 'lb',
+    displayAmount: '1 lb',
+    marketSection: 'African & International Grocer',
+  });
+  assert.doesNotMatch(kontomire.retailName, /Fresh Spinach/i);
+  assert.match(kontomire.retailName, /Kontomire/i);
+
+  const peanutsMetric = convertToRetailPack({
+    name: 'Dry-roasted unsalted peanuts',
+    quantity: 145,
+    unit: 'g',
+    displayAmount: '145 g',
+    marketSection: 'Supermarket Pantry',
+    unitSystem: 'metric',
+  });
+  assert.equal(peanutsMetric.packUnit, 'pack');
 });
 
 function fixtureLine(name, quantity, unit, sourceLabel, options = {}) {

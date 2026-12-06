@@ -53,8 +53,8 @@ export const GHANA_TABLE_ISSUES = [
     number: '05', regionLabel: 'Central Coast', region: 'central-fante',
     coverWord: 'DOKONO', kicker: 'The coastal edition',
     title: 'A table wrapped in leaves.',
-    dek: 'Unwrap a portion of dokono, the Fante style of kenkey, and give it pepper and fish. The leaf is one of the details that sets this coastal table apart.',
-    recipeId: 'VD-032', recipeLabel: 'Grilled tilapia to serve with dokono', cookLabel: 'Make the fish alongside',
+    dek: 'Unwrap a portion of dokono, the Fante style of kenkey, and ladle Cape Coast Fante Fante fish stew beside it. The leaf and the gentle palm-oil poach set this coastal table apart.',
+    recipeId: 'VD-049', recipeLabel: 'Fante Fante to serve with dokono', cookLabel: 'Cook Fante Fante',
     caption: 'Cape Coast and Elmina · A dokono table', cover: { illustration: true },
   },
 ] as const satisfies readonly GhanaTableIssue[];
@@ -65,6 +65,7 @@ export const GHANA_TABLE_NOTE_STEPS: Readonly<Partial<Record<string, string>>> =
   'VD-027': 'Set fluffy agushie curds untouched',
   'VD-031': 'Sear over a two-zone charcoal fire',
   'VD-032': 'Sear until natural skin release',
+  'VD-049': 'Lay fish in gently and swirl, never stir',
 };
 
 type ChefNote = {

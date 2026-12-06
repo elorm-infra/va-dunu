@@ -109,7 +109,7 @@ test('Volta editorial cover links to food, place and pantry without changing Coo
         ['02', 'Greater Accra', 'Smoke, pepper, and the whole fish.', 'VD-032', 'Grill the tilapia'],
         ['03', 'Ashanti', 'The good green pot.', 'VD-027', 'Cook kontomire stew'],
         ['04', 'Northern Region', 'The skewer doesn’t need a plate.', 'VD-031', 'Cook chichinga'],
-        ['05', 'Central Coast', 'A table wrapped in leaves.', 'VD-032', 'Make the fish alongside'],
+        ['05', 'Central Coast', 'A table wrapped in leaves.', 'VD-049', 'Cook Fante Fante'],
       ];
       for (const [num, label, title, id, action] of editions) {
         const choice = issueShelf.getByRole('button', { name: `Issue ${num} ${label}` });

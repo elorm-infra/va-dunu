@@ -313,7 +313,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       'Zero sweet sugary peanut-butter flavor (strictly unsweetened natural groundnuts).',
     ],
     holdingAndStorage:
-      'Refrigerate up to 4 days or freeze 3 months. Skim any excess surface oil if desired and reserve for cooking rice or stews.',
+      'Cool in shallow containers within 2 hours (1 hour above 90 F / 32 C), refrigerate up to 4 days or freeze 3 months, and reheat to 165 F (74 C) throughout. If you skim excess surface oil for cooking rice or stews, refrigerate it at 40 F (4 C) or below, use within 3 to 4 days (or freeze), and label clearly for peanut allergen cross-contact.',
     failureModes: [
       {
         failure: 'Chalky raw peanut taste',
@@ -344,7 +344,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     title: 'Palm-Nut Soup (Abenkwan)',
     localName: 'Abenkwan / De Detsi',
     pronunciation: 'ah-BEHN-kwahn',
-    language: 'Twi (Akan)',
+    language: 'Twi (Akan) & Ewe',
     descriptor: 'Deep crimson palm fruit soup perfumed with bruised prekese, tender braised goat, crab, and smoked fish.',
     family: 'Ghana Canon',
     part: 'Soups & Stews',
@@ -358,19 +358,20 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     totalMinutes: 105,
     heat: 'Medium-Hot',
     makeAhead: 'Magnificent made 1 day ahead; freeze up to 3 months',
-    allergens: 'Fish, shellfish (crab, dried shrimp)',
+    allergens: 'Fish, crustacean shellfish (crab, dried shrimp). Check canned palm fruit soup base and packaged seasoning labels.',
     promise:
       'Lush, fruity, velvety ruby-amber palm fruit broth fragrant with woody caramel prekese and smoky fish, rich and regal without ever feeling greasy.',
     identityNote:
-      'Known as Abenkwan in Twi and De Detsi in Ewe. Distinct from palm oil stew because it uses whole palm fruit pulp (available reliably outside Ghana as canned Nkulenu or Trofai palm soup base). Always add delicate smoked fish only in the final 20 minutes.',
+      'Known as Abenkwan in Twi and De Detsi in Ewe. Distinct from palm oil stew because it uses whole palm fruit pulp (available reliably outside Ghana as canned palm fruit soup base). Always add delicate smoked fish only in the final 20 minutes.',
     ingredients: [
       {
-        name: 'Canned Ghanaian palm fruit soup base (Nkulenu or Trofai)',
+        name: 'Canned Ghanaian palm fruit soup base (palm fruit cream)',
         usAmount: 1,
         usUnit: '800-g can',
         metricAmount: 800,
         metricUnit: 'g',
         marketSection: 'African & International Grocer',
+        pantryId: 'VD-I035',
       },
       {
         name: 'Bone-in goat meat and/or beef oxtail',
@@ -483,7 +484,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       {
         title: 'Fold in smoked fish and crab late',
         instruction:
-          'Gently lower smoked fish chunks and optional cleaned crabs into the simmering pot during the final 20 minutes so fish stays intact. Skim excess surface oil, lift out prekese pod, and serve piping hot with Fufu (VD-018), Banku (VD-015), or Omo Tuo (VD-019).',
+          'Gently lower smoked fish chunks and optional cleaned crabs into the simmering pot during the final 20 minutes so fish stays intact. Verify the thickest piece of goat/oxtail is fork-tender and well past 145 F (63 C) (or 165 F / 74 C if substituting chicken) and any crab flesh is opaque and at least 145 F (63 C) on a food thermometer. Skim excess surface oil, lift out prekese pod, and serve piping hot with Fufu (VD-018), Banku (VD-015), or Omo Tuo (VD-019).',
         checkpoint: 'Deep glossy ruby-amber broth bursting with sweet palm fruit and caramel prekese perfume.',
         timerMinutes: 20,
         timerLabel: 'Finish with smoked fish and crab',
@@ -494,7 +495,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       'Smoked fish chunks remain whole and tender.',
     ],
     holdingAndStorage:
-      'Cool rapidly in shallow containers; refrigerate up to 4 days or freeze 3 months. Skim excess solidified palm fat if preferred before reheating.',
+      'Cool rapidly in shallow containers within 2 hours (1 hour above 90 F / 32 C); refrigerate up to 4 days or freeze 3 months. Skim excess solidified palm fat if preferred, then reheat to 165 F (74 C) throughout before serving.',
     failureModes: [
       {
         failure: 'Gritty mouthfeel at bottom of bowls',
@@ -538,8 +539,8 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     activeMinutes: 25,
     totalMinutes: 55,
     heat: 'Medium-Hot',
-    makeAhead: 'Best fresh; keeps 3 days chilled (reheat gently without boiling okra mushy)',
-    allergens: 'Fish, shellfish (crab, prawns, dried shrimp)',
+    makeAhead: 'Best fresh; keeps 3 days chilled (reheat uncovered to 165 F / 74 C)',
+    allergens: 'Fish, crustacean shellfish (crab, prawns, dried shrimp). Check packaged seasoning labels.',
     promise:
       'Bright green, briskly cooked okra suspended in a deeply savory coastal seafood broth with exhilarating silky viscosity built explicitly for scooping hot Ewe Akple.',
     identityNote:
@@ -553,6 +554,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricUnit: 'g',
         prep: 'trimmed; half finely chopped/pulsed for draw, half sliced into 1/4-inch coins',
         marketSection: 'Produce',
+        pantryId: 'VD-I033',
       },
       {
         name: 'Smoked tilapia or mackerel, cleaned and boned',
@@ -620,7 +622,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         pantryId: 'VD-I002',
       },
       {
-        name: 'Kanwe (potash) or baking soda',
+        name: 'Kanwe (trona) or baking soda',
         usAmount: 0.25,
         usUnit: 'tsp',
         metricAmount: 1,
@@ -631,7 +633,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         pantryId: 'VD-I028',
       },
       {
-        name: 'Fresh spinach or shredded kontomire leaves',
+        name: 'Fresh spinach or blanched shredded kontomire leaves',
         usAmount: 2,
         usUnit: 'cups',
         metricAmount: 80,
@@ -659,7 +661,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       {
         title: 'Infuse crabs and zomi oil',
         instruction:
-          'Add cleaned crabs (and optional zomi red palm oil) and simmer 10 minutes until shells turn bright crimson and crab sweetness perfumes the pot.',
+          'Add cleaned crabs (and optional zomi red palm oil) and simmer 10 minutes until shells turn bright crimson and crab meat is opaque and reaches at least 145 F (63 C).',
         timerMinutes: 10,
         timerLabel: 'Simmer crabs in broth',
       },
@@ -674,7 +676,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       {
         title: 'Fold in prawns and greens off heat',
         instruction:
-          'Add raw prawns and cook 2 minutes until pink. Stir in spinach/kontomire, switch off heat, cover 2 minutes to wilt gently, and serve immediately beside hot Akple (VD-016) or Banku (VD-015).',
+          'Add raw prawns and cook 2 to 3 minutes until opaque and pearly throughout (at least 145 F / 63 C). Stir in spinach or pre-blanched kontomire, switch off heat, cover 2 minutes to wilt gently, and serve immediately beside hot Akple (VD-016) or Banku (VD-015).',
         timerMinutes: 2,
         timerLabel: 'Poach prawns and wilt greens',
       },
@@ -684,7 +686,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       'Silky viscous draw lubricates hand-pinched akple effortlessly.',
     ],
     holdingAndStorage:
-      'Keep refrigerated up to 3 days. Reheat over gentle heat uncovered so okra stays green.',
+      'Cool in shallow containers within 2 hours (1 hour above 90 F / 32 C) and refrigerate up to 3 days. Reheat uncovered just until steaming hot throughout (165 F / 74 C) so okra stays bright green.',
     failureModes: [
       {
         failure: 'Dull olive okra with broken draw',
@@ -724,11 +726,11 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     totalMinutes: 60,
     heat: 'Medium',
     makeAhead: 'Excellent 2 days ahead; refrigerate 4 days or freeze 2 months',
-    allergens: 'Fish (optional smoked mackerel/koobi), melon seeds',
+    allergens: 'Fish (optional smoked mackerel/koobi), melon seeds (agushie). Check packaged seasoning labels.',
     promise:
       'Rich, leafy emerald greens woven with tender nutty scrambled-egg-like agushie curds, smoky fish depth, and sunset-red palm oil made to crown steaming Ampesi boiled yam.',
     identityNote:
-      'True kontomire uses heart-shaped cocoyam (taro) leaves, which must always be cooked thoroughly to neutralize natural oxalates. In diaspora kitchens without fresh cocoyam leaves, a 50/50 blend of sturdy collard greens and baby spinach delivers structure plus silky tenderness.',
+      'True kontomire uses heart-shaped cocoyam leaves (Xanthosoma sagittifolium, distinct from taro / Colocasia esculenta). Always blanch fresh cocoyam leaves thoroughly and discard the blanching water to denature the acrid protease and leach soluble oxalates. In diaspora kitchens without fresh cocoyam leaves, a 50/50 blend of sturdy collards, spring greens, cavolo nero, or silverbeet with baby spinach delivers structure plus silky tenderness.',
     ingredients: [
       {
         name: 'Fresh kontomire (cocoyam leaves), stems removed and shredded',
@@ -736,13 +738,14 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'lb',
         metricAmount: 450,
         metricUnit: 'g',
+        prep: 'blanched 5 minutes and blanching water discarded',
         marketSection: 'African & International Grocer',
         pantryId: 'VD-I019',
         substitution: {
-          preferred: 'Fresh or frozen Ghanaian cocoyam (kontomire) leaves',
-          acceptable: 'Half shredded collard greens + half baby spinach (for true sturdy-soft balance)',
+          preferred: 'Fresh or frozen Ghanaian cocoyam (kontomire, Xanthosoma) leaves',
+          acceptable: 'Half shredded collards, spring greens, cavolo nero, or silverbeet + half baby spinach',
           emergency: 'Baby spinach alone (squeeze excess water well after wilting)',
-          impact: 'Pure spinach cooks down softer than kontomire; adding collards restores genuine leafy chew.',
+          impact: 'Pure spinach cooks down softer than kontomire; pairing with sturdy greens restores genuine leafy chew.',
         },
       },
       {
@@ -853,7 +856,8 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       'Distinct golden agushie curds visible throughout deep green leaves.',
       'Balanced salt level accounting for koobi/momoni.',
     ],
-    holdingAndStorage: 'Refrigerate up to 4 days; freezes cleanly up to 2 months.',
+    holdingAndStorage:
+      'Cool in shallow containers within 2 hours, refrigerate at or below 40 F (4 C) for up to 4 days, or freeze up to 2 months. Reheat to 165 F (74 C) before serving.',
     failureModes: [
       {
         failure: 'Sandy, vanished agushie with no curds',
@@ -868,7 +872,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       variations:
         'Ewe and Akan cooks also grind steamed kontomire with roasted turkey berries, palm oil, and salted eggs into raw-style Kontomire Abom in an asanka.',
       vaDunuChoice:
-        'Explicit collard + spinach substitution ratio protecting real leafy texture for diaspora cooks.',
+        'Explicit collard/spring greens/cavolo nero + spinach substitution ratio protecting real leafy texture for diaspora cooks worldwide.',
       sources: ['Ginger & Sea Salt', 'Biscuits & Ladles', 'Va Dunu Culinary Standards'],
     },
   },
@@ -878,7 +882,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     title: 'Garden-Egg Stew (Nyaadua)',
     localName: 'Nyaadua / Agbitsa Stew',
     pronunciation: 'nyah-DWAAH / ahg-BEE-tsah',
-    language: 'Twi (Akan)',
+    language: 'Twi (Akan) & Ewe',
     descriptor: 'Silky mashed African eggplant stew simmered with zomi palm oil, koobi, smoked fish, and ripe tomatoes.',
     family: 'Ghana Canon',
     part: 'Soups & Stews',
@@ -896,10 +900,10 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     promise:
       'Plush, softly mashed garden eggs mellowed into sweet-savory palm oil tomato stew, bringing earthy body and gentle bitterness that makes boiled yam and plantain sing.',
     identityNote:
-      'Garden eggs (Solanum aethiopicum) are ivory-white or pale green eggplants prized across West Africa. Where Ghanaian garden eggs are unavailable, peeled pale Italian, Thai, or Japanese eggplants replicate their tender low-seed sweetness closely.',
+      'Garden eggs (Solanum aethiopicum) are ivory-white or pale green African eggplants (aubergines) prized across West Africa. Where Ghanaian garden eggs are unavailable, peeled pale Italian, Japanese, or Thai apple eggplants replicate their tender low-seed sweetness closely.',
     ingredients: [
       {
-        name: 'Ghanaian garden eggs (or peeled Japanese/Thai eggplant)',
+        name: 'Ghanaian garden eggs (or peeled Japanese/Thai apple eggplant / aubergine)',
         usAmount: 1.5,
         usUnit: 'lb',
         metricAmount: 680,
@@ -980,7 +984,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       {
         title: 'Fold in mashed garden eggs and simmer',
         instruction:
-          'Fold in coarsely mashed garden eggs and smoked mackerel chunks. Simmer gently 10 minutes until stew turns velvety and cohesive. Serve warm with Ampesi (VD-017) or boiled jasmine rice.',
+          'Fold in coarsely mashed garden eggs and smoked mackerel chunks. Simmer gently 10 minutes until stew turns velvety and cohesive. Serve hot with Ampesi (VD-017) or boiled jasmine rice.',
         checkpoint: 'Rich chunky-smooth amber-red stew glistening softly with palm oil.',
         timerMinutes: 10,
         timerLabel: 'Simmer garden-egg stew',
@@ -990,7 +994,8 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       'Rustic mashed texture, not watery, not baby-food smooth.',
       'Gentle savory sweetness balancing subtle garden-egg earthiness.',
     ],
-    holdingAndStorage: 'Refrigerate up to 4 days or freeze 2 months.',
+    holdingAndStorage:
+      'Cool in shallow containers within 2 hours, refrigerate at or below 40 F (4 C) for up to 4 days, or freeze up to 2 months. Reheat to 165 F (74 C) before serving.',
     failureModes: [
       {
         failure: 'Overly salty finish',
@@ -1006,7 +1011,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       variations:
         'Some households swirl in beaten eggs or agushie curds for extra richness.',
       vaDunuChoice:
-        'Clear peeled Japanese/Thai eggplant substitute guidance preserving delicate sweetness when fresh garden eggs are out of season.',
+        'Clear peeled Japanese/Thai apple eggplant (aubergine) substitute guidance preserving delicate sweetness when fresh garden eggs are out of season.',
       sources: ['Peace Corps Ghana Nutritional Handbook', 'Va Dunu Culinary Standards'],
     },
   },
@@ -1015,8 +1020,8 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     slug: 'ayoyo-soup',
     title: 'Ayoyo Soup (Northern Jute Leaf Soup)',
     localName: 'Ayoyo / Ademe Detsi',
-    pronunciation: 'ah-YOH-yoh',
-    language: 'Hausa / Northern',
+    pronunciation: 'ah-YOH-yoh / ah-DEH-meh deh-TSEE',
+    language: 'Hausa / Northern & Ewe',
     descriptor: 'Bright, silky Northern Ghanaian jute-leaf soup seasoned with earthy dawadawa and smoked fish for Tuo Zaafi.',
     family: 'Ghana Canon',
     part: 'Soups & Stews',
@@ -1030,7 +1035,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     totalMinutes: 30,
     heat: 'Mild',
     makeAhead: 'Best fresh; keeps 2 days chilled',
-    allergens: 'Fish (optional smoked herring)',
+    allergens: 'Fish (optional smoked herring); contains dawadawa (fermented African locust bean legume)',
     promise:
       'Vibrant emerald jute leaves beaten to a silky, gliding sheen with fermented locust bean (dawadawa) umami, built to meet spicy crimson beef stew atop soft Tuo Zaafi.',
     identityNote:
@@ -1044,6 +1049,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricUnit: 'g',
         prep: 'finely chopped',
         marketSection: 'African & International Grocer',
+        pantryId: 'VD-I032',
       },
       {
         name: 'Filtered water',
@@ -1073,7 +1079,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         pantryId: 'VD-I003',
       },
       {
-        name: 'Kanwe (potash) or baking soda',
+        name: 'Kanwe (trona) or baking soda',
         usAmount: 0.25,
         usUnit: 'tsp',
         metricAmount: 1,
@@ -1109,7 +1115,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       {
         title: 'Drop ayoyo leaves and beat for silky draw',
         instruction:
-          'Stir in kanwe/baking soda, then add chopped ayoyo leaves. Simmer uncovered strictly 5 to 6 minutes while whisking or beating briskly with a whisk or traditional broom-whisk until the leaves release a gleaming emerald draw.',
+          'Stir in kanwe (settled liquid if using lump trona) or baking soda, then add chopped ayoyo leaves. Simmer uncovered strictly 5 to 6 minutes while whisking or beating briskly with a whisk or traditional broom-whisk until the leaves release a gleaming emerald draw.',
         checkpoint: 'Bright green, silky, velvety soup that strings lightly off a spoon.',
         timerMinutes: 6,
         timerLabel: 'Simmer ayoyo leaves bright',
@@ -1124,7 +1130,8 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       'Vivid green hue preserved by uncovered brief simmer.',
       'Deep earthy dawadawa note balanced without overpowering.',
     ],
-    holdingAndStorage: 'Refrigerate up to 2 days; reheat gently uncovered.',
+    holdingAndStorage:
+      'Cool in shallow containers within 2 hours and refrigerate at or below 40 F (4 C) for up to 2 days. Reheat uncovered to 165 F (74 C) briefly so the green color stays vibrant.',
     failureModes: [
       {
         failure: 'Brown dull soup',
@@ -1147,7 +1154,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     id: 'VD-042',
     slug: 'abunuabunu',
     title: 'Abunuabunu (Ashanti Green Soup)',
-    localName: 'Ebunuebunu Nkwan',
+    localName: 'Abunuabunu / Ebunuebunu Nkwan',
     pronunciation: 'ah-BOO-noo ah-BOO-noo',
     language: 'Twi (Akan)',
     descriptor: 'Kumasi’s celebrated emerald cocoyam-leaf and turkey-berry soup brimming with smoked fish, mushrooms, and snails or goat.',
@@ -1162,15 +1169,15 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     activeMinutes: 25,
     totalMinutes: 65,
     heat: 'Medium-Hot',
-    makeAhead: 'Keep chilled up to 3 days; reheat gently to preserve green hue',
-    allergens: 'Fish (smoked fish, koobi)',
+    makeAhead: 'Keep chilled up to 3 days; reheat uncovered to 165 F (74 C)',
+    allergens: 'Fish (smoked fish, koobi); molluscan shellfish if prepared with traditional forest snails',
     promise:
       'A deeply nourishing, iron-rich emerald forest broth uniting velvety pureed cocoyam leaves, earthy turkey berries (kwahu nsusuaa), smoked fish, and bright green chile warmth.',
     identityNote:
-      'Translating as "green-green" in Twi, Abunuabunu is an Ashanti specialty revered for its restorative freshness alongside hot pounded Fufu. Traditionally features giant forest snails (nwansana), smoked catfish, and wild mushrooms.',
+      'Translating as "green-green" in Twi, Abunuabunu is an Ashanti specialty revered for its restorative freshness alongside hot pounded Fufu. Traditionally features giant forest snails (nwa / nnwa), smoked catfish, and wild mushrooms.',
     ingredients: [
       {
-        name: 'Fresh kontomire (cocoyam leaves) or 50/50 collards & spinach',
+        name: 'Fresh kontomire (cocoyam leaves) or 50/50 collards (spring greens/cavolo nero) & spinach',
         usAmount: 1,
         usUnit: 'lb',
         metricAmount: 450,
@@ -1245,7 +1252,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       {
         title: 'Blanch greens and turkey berries bright green',
         instruction:
-          'Boil kontomire leaves and turkey berries in 2 cups water for 8 to 10 minutes until tender. Drain and blend completely silky smooth with 1 cup cool water so the green stays vivid.',
+          'Boil kontomire leaves and turkey berries in 2 cups water for 8 to 10 minutes until tender. Drain and discard the blanching water (this removes soluble oxalates and throat itch, especially when using cocoyam or taro leaves), then blend completely silky smooth with 1 cup fresh cool water so the green stays vivid.',
         timerMinutes: 9,
         timerLabel: 'Blanch kontomire and turkey berries',
       },
@@ -1269,7 +1276,8 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       'Vivid green color preserved by blending greens cool and simmering briefly uncovered.',
       'Balanced savory smoke from koobi and mushrooms.',
     ],
-    holdingAndStorage: 'Refrigerate up to 3 days; reheat gently without prolonged boiling.',
+    holdingAndStorage:
+      'Cool in shallow containers within 2 hours and refrigerate at or below 40 F (4 C) for up to 3 days. Reheat uncovered to 165 F (74 C) without prolonged boiling.',
     failureModes: [
       {
         failure: 'Muddy brown soup',
@@ -1294,7 +1302,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     title: 'Ghanaian Corned Beef and Egg Stew',
     localName: 'Corned Beef Stew',
     pronunciation: 'KORND beef stoo',
-    language: 'Twi (Akan)',
+    language: 'Ghanaian English',
     descriptor: 'Beloved everyday tomato stew folded with savory corned beef and fluffy ribbons of egg, built on VD-003.',
     family: 'Va Dunu Standard',
     part: 'Soups & Stews',
@@ -1308,7 +1316,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
     totalMinutes: 20,
     heat: 'Medium',
     makeAhead: 'Make up to 2 days ahead chilled',
-    allergens: 'Eggs',
+    allergens: 'Eggs (check canned corned beef label for soy or other additives)',
     promise:
       'Instant family nostalgia in twenty minutes: brick-red fried tomato stew enriched with tender salted corned beef and soft golden egg curds over jasmine rice or boiled yam.',
     identityNote:
@@ -1381,17 +1389,18 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       {
         title: 'Set tender egg curds',
         instruction:
-          'Pour beaten eggs evenly across the bubbling surface. Leave undisturbed 1 minute to set softly, then fold in broad strokes 2 more minutes until just cooked through. Serve hot over Angwa Mo (VD-011), jasmine rice, or Ampesi (VD-017).',
-        checkpoint: 'Glossy red stew studded with tender meat chunks and soft golden egg ribbons.',
+          'Pour beaten eggs evenly across the bubbling surface. Leave undisturbed 1 minute to set softly, then fold in broad strokes 2 more minutes until egg curds are completely set with no runny white and the stew reaches 160 F (71 C). Serve hot over Angwa Mo (VD-011), jasmine rice, or Ampesi (VD-017).',
+        checkpoint: 'Glossy red stew studded with tender meat chunks and fully set golden egg ribbons.',
         timerMinutes: 3,
         timerLabel: 'Set soft egg ribbons',
       },
     ],
     checkpoints: [
       'No additional salt needed until tasting after corned beef dissolves.',
-      'Eggs stay plush and tender, never dry or rubbery.',
+      'Eggs are completely set (160 F / 71 C) yet stay plush and tender, never dry or rubbery.',
     ],
-    holdingAndStorage: 'Refrigerate up to 3 days; reheat gently over low heat.',
+    holdingAndStorage:
+      'Cool in shallow containers within 2 hours and refrigerate at or below 40 F (4 C) for up to 3 days. Reheat over low heat to 165 F (74 C) before serving.',
     failureModes: [
       {
         failure: 'Over-salted stew',

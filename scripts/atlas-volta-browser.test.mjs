@@ -155,7 +155,7 @@ test('Atlas keeps shared Ghana geography across all food stories, offline', { ti
         ['Hausa', 'Waakye'], ['Fante', 'Dokono']];
       await languages.getByText(/generated pronunciation guide/).waitFor();
       assert.equal(await soundboard.locator('.atlas-welcome-tile').count(), examples.length);
-      assert.equal(await soundboard.getByRole('button').count(), examples.length - 1);
+      assert.equal(await soundboard.getByRole('button').count(), examples.length);
       for (const [language, word] of examples) {
         assert(await soundboard.locator('.atlas-welcome-tile').filter({ hasText: language }).getByText(word, { exact: true }).isVisible());
       }
@@ -165,11 +165,11 @@ test('Atlas keeps shared Ghana geography across all food stories, offline', { ti
         assert.equal(await filter.getAttribute('aria-pressed'), 'true');
         assert.equal(await soundboard.count(), 0, 'overview does not override the filter');
         assert(await languages.getByRole('heading', { name: word, exact: true }).isVisible());
-        if (language === 'Fante') assert.equal(await languages.getByRole('button', { name: 'Pronounce Dokono' }).count(), 0);
+        if (language === 'Fante') assert.equal(await languages.getByRole('button', { name: 'Pronounce Dokono' }).count(), 1);
         if (language === 'Ga') {
           await languages.getByRole('heading', { name: 'Komi', exact: true }).waitFor();
           assert.equal(await languages.getByRole('heading', { name: 'Dokono', exact: true }).count(), 0);
-          assert.equal(await languages.getByRole('button', { name: 'Pronounce Komi' }).count(), 0);
+          assert.equal(await languages.getByRole('button', { name: 'Pronounce Komi' }).count(), 1);
         }
         const otherWord = language === 'Ewe' ? 'Shito' : 'Va ɖu nu!';
         assert.equal(await languages.getByRole('heading', { name: otherWord, exact: true }).count(), 0);

@@ -36,7 +36,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 270,
         metricUnit: 'g',
-        prep: 'sorted, rinsed, soaked 2 hours (or overnight)',
+        prep: 'sorted, rinsed, soaked 2 hours (or refrigerated overnight)',
         marketSection: 'Supermarket Pantry',
         pantryId: 'VD-I014',
       },
@@ -51,7 +51,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         pantryId: 'VD-I021',
       },
       {
-        name: 'Dried waakye leaves (Sorghum bicolor stalks)',
+        name: 'Dried waakye leaves (crimson Sorghum bicolor leaf sheaths)',
         usAmount: 8,
         usUnit: 'leaves',
         metricAmount: 20,
@@ -60,14 +60,14 @@ export const STAPLES_RECIPES: Recipe[] = [
         marketSection: 'African & International Grocer',
         pantryId: 'VD-I029',
         substitution: {
-          preferred: 'Dried Ghanaian waakye (sorghum/millet) leaves',
-          acceptable: '1 tsp baking soda + 2 tbsp dried hibiscus calyxes (brief steep)',
-          emergency: '1 tsp baking soda alone (yields earthy brown without burgundy tint)',
-          impact: 'Waakye leaves supply both deep burgundy anthocyanin color and subtle grassy-mineral fragrance.',
+          preferred: 'Dried Ghanaian waakye (crimson Sorghum bicolor) leaf sheaths',
+          acceptable: 'Cook black-eyed peas with 1/4 tsp baking soda for tenderness only, then tint water lightly with red kidney-bean cooking liquid (do not combine hibiscus with baking soda, which turns slate-blue)',
+          emergency: 'Omit leaves and use 1/4 tsp baking soda to soften beans (classic flavor without burgundy tint)',
+          impact: 'Sorghum leaf sheaths contain pH-stable 3-deoxyanthocyanidin pigments that stay burgundy in alkaline water; hibiscus anthocyanins shift blue-gray with baking soda.',
         },
       },
       {
-        name: 'Baking soda (or tiny pinch of kanwe / trona)',
+        name: 'Baking soda (or tiny pinch of settled kanwe / trona water)',
         usAmount: 0.75,
         usUnit: 'tsp',
         metricAmount: 4,
@@ -155,12 +155,12 @@ export const STAPLES_RECIPES: Recipe[] = [
     pairings: ['VD-001', 'VD-003', 'VD-029', 'VD-035'],
     research: {
       agreement:
-        'Boiling black-eyed peas with sorghum leaves and a light alkaline tenderizer before steaming rice directly in the burgundy infusion defines Ghanaian waakye.',
+        'Boiling black-eyed peas with sorghum leaf sheaths and a light alkaline tenderizer before steaming rice directly in the burgundy infusion defines Ghanaian waakye.',
       variations:
         'Home ratios span 1:1 (bean-forward) to 2:1 (rice-forward); some cooks finish with coconut oil or serve with braised cowhide (wele) and talia.',
       vaDunuChoice:
         '2:1 rice-to-bean ratio for structured hosting plates that pair gracefully with stew, shito, and protein without overpowering them.',
-      sources: ['Ginger & Sea Salt', 'Eat Well Abi', 'Dash of Jazz'],
+      sources: ['Ginger & Sea Salt', 'Eat Well Abi', 'Dash of Jazz', 'Discover Food (2025): Sorghum bicolor 3-Deoxyanthocyanidins'],
     },
   },
   {
@@ -183,7 +183,7 @@ export const STAPLES_RECIPES: Recipe[] = [
     totalMinutes: 40,
     heat: 'Mild',
     makeAhead: 'Best fresh off the stove',
-    allergens: 'Fish (optional cured tilapia/sardines), eggs',
+    allergens: 'Eggs; fish (optional cured tilapia/sardines); fish and crustacean shellfish if served with Black Shito.',
     promise:
       'Silky, gleaming jasmine rice perfumed by caramelized fried onions and a whisper of salted cured fish, delivering maximum weeknight comfort with almost zero friction.',
     identityNote:
@@ -250,6 +250,25 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricUnit: 'g',
         marketSection: 'Supermarket Pantry',
       },
+      {
+        name: 'Ripe avocado, sliced (for serving)',
+        usAmount: 1,
+        usUnit: 'medium',
+        metricAmount: 170,
+        metricUnit: 'g',
+        optional: true,
+        marketSection: 'Produce',
+      },
+      {
+        name: 'Black Shito (VD-001) or Green Kpakpo Shito (VD-004)',
+        usAmount: 0.25,
+        usUnit: 'cup',
+        metricAmount: 60,
+        metricUnit: 'ml',
+        optional: true,
+        marketSection: 'African & International Grocer',
+        dependencyRecipeId: 'VD-001',
+      },
     ],
     method: [
       {
@@ -275,7 +294,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Crown with fried eggs and shito',
         instruction:
-          'Fry crisp-edged eggs in a skillet. Mound warm angwa mo into bowls topped with reserved fried onions, fried eggs, tinned sardines or corned beef, sliced avocado, and Black Shito (VD-001) or Green Kpakpo Shito (VD-004).',
+          'Fry crisp-edged eggs in a skillet until whites and yolks are cooked firm (160 F / 71 C; cook fully firm for young children, pregnant guests, older adults, or immunocompromised diners). Mound warm angwa mo into bowls topped with reserved fried onions, fried eggs, optional sardines or corned beef, sliced avocado, and Black Shito (VD-001) or Green Kpakpo Shito (VD-004).',
       },
     ],
     checkpoints: [
@@ -333,7 +352,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 360,
         metricUnit: 'g',
-        prep: 'sorted, rinsed, soaked 4 hours',
+        prep: 'sorted, rinsed, soaked 4 hours (or refrigerated overnight)',
         marketSection: 'Supermarket Pantry',
         pantryId: 'VD-I014',
       },
@@ -396,12 +415,12 @@ export const STAPLES_RECIPES: Recipe[] = [
         marketSection: 'Produce',
       },
       {
-        name: 'Flaked smoked mackerel or dried shrimp powder',
+        name: 'Flaked smoked mackerel',
         usAmount: 0.75,
         usUnit: 'cup',
         metricAmount: 110,
         metricUnit: 'g',
-        prep: 'omit for plant-based Red Red',
+        prep: 'or 3 tbsp (25 g) ground dried shrimp; omit both for plant-based Red Red',
         optional: true,
         marketSection: 'African & International Grocer',
         pantryId: 'VD-I003',
@@ -642,7 +661,7 @@ export const STAPLES_RECIPES: Recipe[] = [
     id: 'VD-014',
     slug: 'gari-foto',
     title: 'Gari Foto',
-    localName: 'Gari Fotor',
+    localName: 'Gari Foto',
     pronunciation: 'GAH-ree FOH-toh',
     language: 'Ga',
     descriptor: 'Fluffy, moistened roasted cassava gari tossed through rich Ghanaian tomato stew with scrambled egg and sardines.',
@@ -658,7 +677,7 @@ export const STAPLES_RECIPES: Recipe[] = [
     totalMinutes: 20,
     heat: 'Medium',
     makeAhead: 'Best mixed fresh right before serving so gari stays fluffy',
-    allergens: 'Eggs, optional fish',
+    allergens: 'Eggs; optional fish (sardines/tuna); fish and crustacean shellfish if served with Black Shito.',
     promise:
       'Light, savory, couscous-like grains of tangy roasted cassava glazed in concentrated tomato stew with crisp raw onion and tender eggs in under twenty minutes.',
     identityNote:
@@ -738,7 +757,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Warm stew and fold in eggs',
         instruction:
-          'Heat VD-003 Tomato Stew Base in a wide skillet over medium heat. Pour in beaten eggs, let set 30 seconds, and fold gently into soft curds along with optional sardines.',
+          'Heat VD-003 Tomato Stew Base in a wide skillet over medium heat. Pour in beaten eggs, let set 30 seconds, and fold gently until cooked to 160 F (71 C) with soft curds along with optional sardines.',
       },
       {
         title: 'Toss off heat for maximum fluff',
@@ -750,7 +769,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       'Light, airy texture with distinct granules.',
       'Tangy cassava balances rich tomato stew.',
     ],
-    holdingAndStorage: 'Best eaten immediately; keeps 2 days refrigerated.',
+    holdingAndStorage: 'Best eaten immediately; cool leftovers in shallow containers within 2 hours, refrigerate up to 2 days, and reheat to 165 F (74 C).',
     failureModes: [
       {
         failure: 'Soggy gummy mass',
@@ -789,12 +808,12 @@ export const STAPLES_RECIPES: Recipe[] = [
     activeMinutes: 25,
     totalMinutes: 30,
     heat: 'None',
-    makeAhead: 'Wrap warm in parchment or cling film; holds warm 2 hours in insulated vessel',
-    allergens: 'None',
+    makeAhead: 'Serve hot; hold only at 140 F (60 C) or above, or cool within 2 hours and re-steam to 165 F (74 C)',
+    allergens: 'None in scratch Banku (kit mode includes Black Shito with fish and crustacean shellfish, plus whole fish).',
     promise:
       'Glossy, completely lump-free, softly elastic balls with bright lactic corn tang that tear cleanly by hand to scoop green kpakpo shito and smoky grilled fish.',
     identityNote:
-      'Deriving from Ga-Dangme tradition (ba mi ku), banku’s character comes from 2- to 4-day fermented corn dough softened by cassava dough (agbelima). Driving it steadily against the pot wall with a broad wooden paddle (banku ta) develops its signature silky stretch.',
+      'Rooted in Ga-Dangme and southern coastal cooking, banku’s character comes from commercially fermented 2- to 4-day corn dough softened by fermented cassava dough (agbelima). Driving it steadily against the pot wall with a broad wooden paddle (banku ta) develops its signature silky stretch.',
     ingredients: [
       {
         name: 'Fermented corn dough (refrigerated Ghanaian market tub)',
@@ -802,13 +821,14 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 450,
         metricUnit: 'g',
+        prep: 'commercially fermented; inspect before use and discard on pink/black/fuzzy mold or putrid odor',
         marketSection: 'African & International Grocer',
         pantryId: 'VD-I016',
         substitution: {
-          preferred: 'Freshly milled 2- to 3-day fermented white corn dough',
+          preferred: 'Commercially milled 2- to 3-day fermented white corn dough (kept chilled or frozen)',
           acceptable: 'Commercial dehydrated Ghanaian banku mix flour (follow 2:1 water hydration)',
-          emergency: '1.5 cups fine white corn flour + 1/2 cup cassava starch + 2 tbsp plain yogurt rested 24 hr warm',
-          impact: 'Unfermented cornmeal misses banku’s hallmark refreshing sourness.',
+          emergency: '1.5 cups fine white corn flour + 1/2 cup cassava starch + 1 tbsp cider vinegar cooked immediately (never ferment raw flour with dairy warm at home)',
+          impact: 'Immediate vinegar-sharpened corn flour mimics tang safely without unmonitored warm fermentation.',
         },
       },
       {
@@ -817,6 +837,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 225,
         metricUnit: 'g',
+        prep: 'commercially processed and refrigerated; discard if moldy or off-smelling',
         marketSection: 'African & International Grocer',
         pantryId: 'VD-I011',
       },
@@ -842,7 +863,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Dissolve doughs cold until silky',
         instruction:
-          'In a heavy flat-bottomed pot off the heat, work fermented corn dough, cassava dough, salt, and 3 cups (710 ml) cold water with your hand or whisk until completely smooth with zero lumps.',
+          'In a heavy flat-bottomed pot off the heat, work fermented corn dough, cassava dough, salt, and 3 cups (710 ml) cold water with a whisk or clean hand until completely smooth with zero lumps. Do not taste the uncooked slurry.',
         checkpoint: 'Pourable pancake-batter slurry free of any grainy pockets.',
       },
       {
@@ -871,7 +892,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Mold into smooth rounds',
         instruction:
-          'Wet a small ceramic bowl lightly with cool water. Scoop one portion of hot banku in and swirl briskly to form a glossy, tight dome. Wrap or keep covered warm until service.',
+          'Wet a small ceramic bowl lightly with cool water. Scoop one portion of hot banku in and swirl briskly to form a glossy, tight dome. Serve hot or hold verified at 140 F (60 C) or above.',
       },
     ],
     checkpoints: [
@@ -880,7 +901,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       'Clean, bright fermented corn aroma.',
     ],
     holdingAndStorage:
-      'Keep wrapped warm in an insulated thermal carrier up to 2 hours. Reheat chilled banku by steaming covered over simmering water 12 minutes.',
+      'Serve hot, or keep wrapped banku at 140 F (60 C) or above verified with a thermometer (do not rely on unmonitored passive wrapping past 2 hours). Cool leftovers within 2 hours, refrigerate up to 3 days, and re-steam covered until steaming hot (165 F / 74 C) throughout.',
     failureModes: [
       {
         failure: 'Lumpy texture',
@@ -900,8 +921,8 @@ export const STAPLES_RECIPES: Recipe[] = [
       variations:
         'Ga tables prefer slightly softer banku with more cassava dough; some households use pre-milled dry banku flour for fast diaspora prep.',
       vaDunuChoice:
-        'Exact 2:1 dough-to-water checkpoint with mid-cook covered steam phase tailored for flat electric and gas cooktops.',
-      sources: ['African Food Network', 'Va Dunu Culinary Standards'],
+        'Exact 2:1 dough-to-water checkpoint with mid-cook covered steam phase and safe commercial-dough guidance tailored for flat electric and gas cooktops.',
+      sources: ['African Food Network', 'Va Dunu Culinary Standards', 'BCCDC Fermented Foods Guideline'],
     },
   },
   {
@@ -923,12 +944,12 @@ export const STAPLES_RECIPES: Recipe[] = [
     activeMinutes: 20,
     totalMinutes: 25,
     heat: 'None',
-    makeAhead: 'Wrap warm in parchment; holds 2 hours warm',
+    makeAhead: 'Serve hot; hold only at 140 F (60 C) or above, or cool within 2 hours and re-steam to 165 F (74 C)',
     allergens: 'None',
     promise:
       'Satin-smooth, clean-tasting ivory corn mounds, milder and more delicate than banku, with just the right cohesive bounce to glide through viscous Ewe Fetri Detsi.',
     identityNote:
-      'A cornerstone of the Volta/Ewe family table. Unlike sour Ga banku made purely from fermented dough, classic Ewe akple blends fine unfermented corn flour with a touch of cassava dough (or fermented corn dough for amokple) stirred directly into simmering water.',
+      'A cornerstone of the Volta/Ewe family table. Unlike sour Ga banku made purely from fermented dough, classic Ewe akple blends fine unfermented corn flour with a touch of commercially fermented cassava dough (agbelima) stirred directly into simmering water.',
     ingredients: [
       {
         name: 'Fine white corn flour (Ghanaian abolo/akple flour or superfine white cornmeal)',
@@ -939,21 +960,22 @@ export const STAPLES_RECIPES: Recipe[] = [
         marketSection: 'African & International Grocer',
       },
       {
-        name: 'Cassava dough (agbelima) or tapioca-cassava flour',
+        name: 'Fermented cassava dough (agbelima)',
         usAmount: 0.5,
         usUnit: 'cup',
         metricAmount: 100,
         metricUnit: 'g',
+        prep: 'commercially processed and refrigerated (or substitute 1/2 cup / 65 g dry cassava/tapioca flour)',
         marketSection: 'African & International Grocer',
         pantryId: 'VD-I011',
       },
       {
         name: 'Filtered water',
-        usAmount: 4.5,
+        usAmount: 4.75,
         usUnit: 'cups',
-        metricAmount: 1060,
+        metricAmount: 1120,
         metricUnit: 'ml',
-        prep: '1 cup cold for slurry, 3.5 cups boiling in pot',
+        prep: '1 cup cold for slurry, 3.5 cups boiling in pot, plus 1/4 cup hot water for steaming',
         marketSection: 'Supermarket Pantry',
       },
       {
@@ -987,7 +1009,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Steam 6 minutes and finish smooth',
         instruction:
-          'Add 1/4 cup hot water around the rim, cover tightly, and cook on low 6 minutes. Drive firmly 2 to 3 more minutes until satin-smooth, shiny, and cohesive. Mold warm in a damp bowl.',
+          'Add the remaining 1/4 cup hot water around the rim, cover tightly, and cook on low 6 minutes. Drive firmly 2 to 3 more minutes until satin-smooth, shiny, and cohesive. Mold warm in a damp bowl.',
         checkpoint: 'Mild sweet-corn fragrance, silky surface, zero grittiness.',
         timerMinutes: 6,
         timerLabel: 'Steam akple covered',
@@ -997,7 +1019,8 @@ export const STAPLES_RECIPES: Recipe[] = [
       'Delicate, clean corn sweetness contrasting banku’s sharper sour tang.',
       'Smooth enough to mold tightly without cracking.',
     ],
-    holdingAndStorage: 'Keep warm wrapped in parchment in an insulated bowl up to 2 hours.',
+    holdingAndStorage:
+      'Serve hot, or hold wrapped at 140 F (60 C) or above verified with a thermometer. Cool leftovers within 2 hours, refrigerate up to 3 days, and re-steam covered to 165 F (74 C) throughout.',
     failureModes: [
       {
         failure: 'Dry flour pockets inside dough',
@@ -1048,7 +1071,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         usUnit: 'lb',
         metricAmount: 900,
         metricUnit: 'g',
-        prep: 'peeled thickly, sliced into 1.5-inch half-moons, soaked in cool water until boiling',
+        prep: 'peeled thickly, sliced into 1.5-inch half-moons, soaked in cool water until boiling (refrigerate if soaking over 1 hour)',
         marketSection: 'African & International Grocer',
         pantryId: 'VD-I012',
       },
@@ -1063,7 +1086,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         pantryId: 'VD-I010',
       },
       {
-        name: 'Cocoyam (taro / eddoe), optional',
+        name: 'Cocoyam (mankani / Xanthosoma tannia), optional',
         usAmount: 1,
         usUnit: 'lb',
         metricAmount: 450,
@@ -1086,7 +1109,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Start denser tubers first',
         instruction:
-          'Place peeled white yam (and optional cocoyam) in a wide pot with cold water just covering and salt. Bring to a boil, then maintain a gentle rolling simmer 10 minutes.',
+          'Place peeled white yam (and optional cocoyam) in a wide pot with cold water just covering and salt. Bring to a boil, then maintain a gentle rolling simmer 10 minutes. If adding fresh cassava, use only labeled sweet cassava (never bitter cassava or unknown roots), peel thickly, remove the woody core, boil thoroughly until completely soft, and always discard the cooking water.',
         timerMinutes: 10,
         timerLabel: 'Boil yam first',
       },
@@ -1101,14 +1124,14 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Drain immediately and steam dry',
         instruction:
-          'Drain all boiling water promptly and let sit uncovered in the warm pot 2 minutes so surface moisture flashes off. Serve hot beside Kontomire Stew (VD-027) or Garden-Egg Stew (VD-028).',
+          'Drain and discard all boiling water promptly and let sit uncovered in the warm pot 2 minutes so surface moisture flashes off. Serve hot beside Kontomire Stew (VD-027) or Garden-Egg Stew (VD-028).',
       },
     ],
     checkpoints: [
       'Dry, fluffy exterior rather than soggy wet slices.',
       'Sweet plantains intact without splitting apart.',
     ],
-    holdingAndStorage: 'Serve hot; leftover boiled yam crisps wonderfully when pan-fried next morning.',
+    holdingAndStorage: 'Serve hot; cool leftovers within 2 hours, refrigerate up to 3 days, and reheat to 165 F (74 C). Leftover boiled yam crisps wonderfully when pan-fried next morning.',
     failureModes: [
       {
         failure: 'Waterlogged mushy yam',
@@ -1121,10 +1144,10 @@ export const STAPLES_RECIPES: Recipe[] = [
       agreement:
         'Layered boiling of dense yam followed by ripe or green plantain creates Ghana’s foundational midday plate.',
       variations:
-        'Sweet potatoes or cassava can join the pot depending on harvest season.',
+        'Sweet potatoes or known sweet cassava (peeled, cored, boiled completely soft with cooking water discarded) can join the pot depending on harvest season.',
       vaDunuChoice:
         'Staged 10-minute head start for yam so both starches finish perfectly tender at the exact same minute.',
-      sources: ['Va Dunu Culinary Standards', 'Ghanaian Culinary Canon'],
+      sources: ['Va Dunu Culinary Standards', 'Ghanaian Culinary Canon', 'FAO Cassava Safety Guidance'],
     },
   },
   {
@@ -1339,10 +1362,10 @@ export const STAPLES_RECIPES: Recipe[] = [
   {
     id: 'VD-020',
     slug: 'ga-kenkey',
-    title: 'Ga Kenkey (Kom) and Fante Variant',
-    localName: 'Kom / Dokono',
-    pronunciation: 'KOHM / doh-KOH-noh',
-    language: 'Ga',
+    title: 'Ga Kenkey (Komi) and Fante Variant',
+    localName: 'Komi (Ga) / Dokono (Fante)',
+    pronunciation: 'KOH-mee / doh-KOH-noh',
+    language: 'Ga & Fante',
     descriptor: 'Tangy fermented corn dough partially cooked into aflata, wrapped tightly in corn husks, and steamed until fragrant.',
     family: 'Ghana Canon',
     part: 'Starches & Sides',
@@ -1355,20 +1378,20 @@ export const STAPLES_RECIPES: Recipe[] = [
     activeMinutes: 35,
     totalMinutes: 105,
     heat: 'None',
-    makeAhead: 'Keeps wrapped 4 days chilled; re-steam 15 minutes before unwrapping',
+    makeAhead: 'Keeps wrapped up to 4 days chilled; re-steam 15 minutes until steaming hot (165 F / 74 C)',
     allergens: 'None',
     promise:
       'Hearty, pleasantly sour, aromatic steamed sourdough corn loaves carrying the earthy scent of steamed husks, ready to pair with crispy fried fish, black shito, and fresh ground pepper.',
     identityNote:
-      'Kenkey’s magic is aflata: cooking one-third to one-half of the fermented corn dough into thick paste, then kneading it back into the remaining raw dough so steaming creates a cohesive, tender crumb. Use salted dough + corn husks for Ga Kenkey (Kom); omit salt and wrap in dried plantain leaves for Fante Kenkey (Dokono).',
+      'Kenkey’s magic is aflata: cooking one-third to one-half of commercially fermented corn dough into thick paste, then kneading it back into the remaining raw dough so steaming creates a cohesive, tender crumb. Use salted dough and corn husks for Ga Kenkey (Komi); omit salt and wrap in dried plantain leaves for Fante Kenkey (Dokono).',
     ingredients: [
       {
-        name: 'Fermented white corn dough (3-day ferment)',
+        name: 'Commercially fermented white corn dough',
         usAmount: 6,
         usUnit: 'cups',
         metricAmount: 1350,
         metricUnit: 'g',
-        prep: 'divided: 2 cups for aflata, 4 cups raw',
+        prep: 'chilled, clean sour aroma with zero mold; divided: 2 cups for aflata, 4 cups raw',
         marketSection: 'African & International Grocer',
         pantryId: 'VD-I016',
       },
@@ -1400,9 +1423,9 @@ export const STAPLES_RECIPES: Recipe[] = [
     ],
     method: [
       {
-        title: 'Soften the husks',
+        title: 'Inspect dough and soften the husks',
         instruction:
-          'Submerge dried corn husks in warm water 30 minutes until completely flexible so they fold tightly without tearing.',
+          'Inspect refrigerated commercially fermented corn dough first: it should smell cleanly tangy like sourdough; discard immediately if you see pink/black mold or smell rancid off-odors. Submerge dried corn husks in warm water 30 minutes until completely flexible so they fold tightly without tearing.',
         timerMinutes: 30,
         timerLabel: 'Soak dried corn husks',
       },
@@ -1422,7 +1445,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Wrap snugly and steam 60 to 75 minutes',
         instruction:
-          'Shape into 6 firm rounds with wet hands. Wrap each snugly in overlapping soaked corn husks (folding tips tightly like a parcel). Line a large steamer pot with spare husks, stack wrapped kenkey above simmering water, cover tightly, and steam 60 to 75 minutes.',
+          'Shape into 6 firm rounds with wet hands. Wrap each snugly in overlapping soaked corn husks (folding tips tightly like a parcel). Line a large steamer pot with spare husks, stack wrapped kenkey above simmering water, cover tightly, and steam 60 to 75 minutes until cooked thoroughly to the center.',
         checkpoint: 'Firm, springy, aromatic loaf that releases cleanly from husks when unwrapped.',
         timerMinutes: 65,
         timerLabel: 'Steam wrapped kenkey',
@@ -1433,7 +1456,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       'Texture: sliceable yet tender, never crumbly or raw-centered.',
     ],
     holdingAndStorage:
-      'Keeps wrapped refrigerated up to 4 days or frozen 2 months. Re-steam wrapped 15 minutes until piping hot.',
+      'Cool cooked kenkey within 2 hours and refrigerate wrapped at or below 40 F (4 C) for up to 4 days, or freeze up to 2 months. Re-steam wrapped 15 minutes until the center reaches 165 F (74 C).',
     failureModes: [
       {
         failure: 'Crumbly dry kenkey',
@@ -1441,24 +1464,24 @@ export const STAPLES_RECIPES: Recipe[] = [
         countermeasure: 'Maintain a 1:2 cooked aflata to raw dough ratio and keep pot water simmering continuously during steaming.',
       },
     ],
-    pairings: ['VD-001', 'VD-004', 'VD-032'],
+    pairings: ['VD-001', 'VD-004', 'VD-032', 'VD-049'],
     research: {
       agreement:
-        'Combining cooked aflata with raw fermented corn dough and steaming in natural husks/leaves is the defining technique of Ghanaian kenkey.',
+        'Combining cooked aflata with raw fermented corn dough and steaming in natural husks or plantain leaves is the defining technique of Ghanaian kenkey.',
       variations:
-        'Ga Kenkey (Accra) is salted and wrapped in corn husks; Fante Kenkey (Central/Western coast) is unsalted, wrapped in dried plantain leaves, and keeps longer on journeys.',
+        'Ga Kenkey (Komi, Greater Accra) is salted and wrapped in corn husks; Fante Kenkey (Dokono, Central/Western coast) is unsalted, wrapped in dried plantain leaves, and travels well.',
       vaDunuChoice:
-        'Clear 1:2 aflata-to-raw ratio validated across Ghanaian home kitchens for predictable tender bounce.',
-      sources: ['MyFermentation', 'Sweet Adjeley', 'African Food Network'],
+        'Clear 1:2 aflata-to-raw ratio using inspected commercial corn dough for safe, repeatable home results.',
+      sources: ['International Journal of Food Science and Biotechnology (Ghanaian Kenkey Processing)', 'Sweet Adjeley', 'African Food Network'],
     },
   },
   {
     id: 'VD-021',
     slug: 'tuo-zaafi',
     title: 'Tuo Zaafi (TZ)',
-    localName: 'Tuo Zaafi / Sagabo',
-    pronunciation: 'TOO-oh ZAH-fee',
-    language: 'Hausa / Northern',
+    localName: 'Tuo Zaafi / Saɣim / Saɣabo',
+    pronunciation: 'TOO-oh ZAH-fee / SAH-ghim',
+    language: 'Hausa / Dagbani / Frafra',
     descriptor: 'Northern Ghana’s soft, comforting corn-and-cassava swallow built to cradle vibrant green Ayoyo soup and rich beef stew.',
     family: 'Ghana Canon',
     part: 'Starches & Sides',
@@ -1471,12 +1494,12 @@ export const STAPLES_RECIPES: Recipe[] = [
     activeMinutes: 20,
     totalMinutes: 25,
     heat: 'None',
-    makeAhead: 'Best molded fresh and served warm',
+    makeAhead: 'Best molded fresh and served hot; hold hot at 140 F (60 C) or above',
     allergens: 'None',
     promise:
       'Delicate, pillow-soft, unfermented corn-and-cassava dough lighter than banku, purposefully designed to be layered under both emerald Ayoyo jute-leaf soup and crimson spiced meat stew.',
     identityNote:
-      'Hausa for "hot stirred paste" (known in Dagbani as Sagabo), Tuo Zaafi is the beloved daily anchor of Tamale and Ghana’s Northern, Upper East, and Upper West regions, always served as a three-part symphony: soft TZ, green Ayoyo soup, and deep red stew.',
+      'Hausa for "hot stirred paste" (known in Dagbani as Saɣim and in Frafra/Gurune and Dagaare as Saɣabo), Tuo Zaafi is the beloved daily anchor of Tamale and Ghana’s Northern, Upper East, and Upper West regions, always served as a three-part symphony: soft TZ, green Ayoyo soup, and deep red stew.',
     ingredients: [
       {
         name: 'Fine white corn flour (or millet/sorghum flour)',
@@ -1487,12 +1510,13 @@ export const STAPLES_RECIPES: Recipe[] = [
         marketSection: 'African & International Grocer',
       },
       {
-        name: 'Cassava flour (konkonte or fine white cassava flour)',
+        name: 'Commercially processed cassava flour (kokonte or fine white cassava flour)',
         usAmount: 0.75,
         usUnit: 'cup',
         metricAmount: 95,
         metricUnit: 'g',
         marketSection: 'African & International Grocer',
+        pantryId: 'VD-I040',
       },
       {
         name: 'Filtered water',
@@ -1515,7 +1539,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Fold in cassava flour and remaining corn flour',
         instruction:
-          'Lower heat to medium-low. Mix cassava flour with remaining corn flour, then dust gradually over the bubbling porridge while sweeping and pressing vigorously against the pot wall so the paste stays silky and soft.',
+          'Lower heat to medium-low. Mix commercial cassava flour with remaining corn flour, then dust gradually over the bubbling porridge while sweeping and pressing vigorously against the pot wall so the paste stays silky and soft.',
       },
       {
         title: 'Steam with reserved porridge and plate',
@@ -1530,7 +1554,8 @@ export const STAPLES_RECIPES: Recipe[] = [
       'Pillowy soft rather than stiff.',
       'Zero dry flour specks.',
     ],
-    holdingAndStorage: 'Keep covered warm up to 1 hour; best eaten freshly scooped.',
+    holdingAndStorage:
+      'Serve freshly scooped or hold hot at 140 F (60 C) or above. Cool any leftovers within 2 hours, refrigerate at or below 40 F (4 C) for up to 2 days, and re-steam thoroughly to 165 F (74 C).',
     failureModes: [
       {
         failure: 'Stiff, rubbery dough',
@@ -1541,21 +1566,21 @@ export const STAPLES_RECIPES: Recipe[] = [
     pairings: ['VD-041', 'VD-003', 'VD-044'],
     research: {
       agreement:
-        'Combining corn/millet flour with cassava flour in a two-step porridge fold produces Northern Ghana’s soft Tuo Zaafi.',
+        'Combining corn, millet, or sorghum flour with cassava flour in a two-step porridge fold produces Northern Ghana’s soft Tuo Zaafi.',
       variations:
         'Upper East and Northern households traditionally blend millet or guinea corn (sorghum) flour in place of white maize.',
       vaDunuChoice:
-        'Accessible white corn + cassava flour ratio with reserved-porridge moisture rescue.',
-      sources: ['JenniesAfroBites', 'Ghanaian Regional Culinary Canon'],
+        'Accessible white corn + commercially processed cassava flour ratio with reserved-porridge moisture rescue.',
+      sources: ['JenniesAfroBites', 'Ghana MOE Food & Nutrition Curriculum', 'Northern Ghana Culinary Canon'],
     },
   },
   {
     id: 'VD-022',
     slug: 'etor',
     title: 'Etor (Ceremonial Mashed Plantain)',
-    localName: 'Oto / Etor',
-    pronunciation: 'eh-TOH',
-    language: 'Twi (Akan)',
+    localName: 'Ɔtɔ / Etɔ',
+    pronunciation: 'eh-TOH / aw-TOH',
+    language: 'Twi (Akan) & Ga',
     descriptor: 'Celebratory mashed ripe plantain tinted golden-crimson with palm oil, groundnut paste, boiled eggs, and avocado.',
     family: 'Ghana Canon',
     part: 'Starches & Sides',
@@ -1568,12 +1593,12 @@ export const STAPLES_RECIPES: Recipe[] = [
     activeMinutes: 20,
     totalMinutes: 40,
     heat: 'Mild',
-    makeAhead: 'Serve warm or room temperature; garnish eggs and avocado just before plating',
+    makeAhead: 'Serve warm; garnish eggs and avocado just before plating',
     allergens: 'Peanuts, eggs',
     promise:
       'Lush, warmly spiced golden-orange mashed plantain rich with nutty roasted peanuts and floral palm oil, crowned with whole hard-boiled eggs symbolizing renewal and blessing.',
     identityNote:
-      'One of Ghana’s most cherished ceremonial foods, prepared in Akan and Ga homes for birthdays, naming ceremonies, puberty rites (Dipo/Bragoro), marriages, and twin festivals. Traditionally pounded inside an asanka clay bowl with a wooden tapoli.',
+      'One of Ghana’s most cherished ceremonial foods, prepared in Akan and Ga homes for birthdays, twin blessings, naming ceremonies (Kpodziemo), marriages, Akan Bragoro and Adae Kese rites, and also shared during Krobo/Shai Dipo puberty celebrations. Traditionally pounded inside an asanka clay bowl with a wooden tapoli.',
     ingredients: [
       {
         name: 'Ripe yellow plantains with light speckles',
@@ -1682,7 +1707,8 @@ export const STAPLES_RECIPES: Recipe[] = [
       'Uniform sunset-amber color with rich aromatic sweet-savory balance.',
       'Mashed immediately while piping hot so texture stays plush.',
     ],
-    holdingAndStorage: 'Serve warm or room temperature; refrigerate up to 2 days without avocado.',
+    holdingAndStorage:
+      'Serve warm. Because hard-boiled eggs are perishable, do not leave plated etor at room temperature for more than 2 hours (1 hour above 90 F / 32 C). Refrigerate leftovers without avocado at or below 40 F (4 C) for up to 2 days.',
     failureModes: [
       {
         failure: 'Gummy, lumpy mash',
@@ -1695,10 +1721,10 @@ export const STAPLES_RECIPES: Recipe[] = [
       agreement:
         'Hot mashed ripe plantain or yam enriched with palm oil, onions, pepper, and groundnuts, always served with hard-boiled eggs for blessings and milestones.',
       variations:
-        'White yam etor (made with white palm/neutral oil or red palm oil) is traditional for Ga Homowo and Akan naming ceremonies; some versions fry tiny salted fish into the oil.',
+        'White yam etor (made with white oil or red palm oil) is traditional for Akan Adae Kese, Ga twin blessings, and Kpodziemo naming rites (while Ga Homowo centers on Kpokpoi). Some versions fry tiny salted fish into the oil.',
       vaDunuChoice:
         'Ripe plantain version incorporating smooth groundnut paste plus crunchy toasted peanut garnish.',
-      sources: ['African Vibes', 'Meals by Mavis', 'Ghanaian Ceremonial Foodways'],
+      sources: ['Fran Osseo-Asare (Gastronomica)', 'Ghana MOE Food & Nutrition Curriculum', 'Ghanaian Ceremonial Foodways'],
     },
   },
 ];

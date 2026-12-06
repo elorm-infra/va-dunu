@@ -525,11 +525,33 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
     });
   }
 
-  // 5. Flour & Cornmeal — ~125 g per cup
-  if (/\b(all-purpose\s+flour|cornmeal|corn\s+flour)\b/i.test(lower)) {
+  // 5. Flour, White Corn Flour & Cornmeal — ~125 g per cup
+  if (
+    /\b(all-purpose\s+flour|cornmeal|corn\s+flour|maize\s+(flour|meal)|cassava\s+flour|kokonte|millet\s+(flour|couscous)|black-eyed\s+pea\s+flour|bean\s+flour|cowpea\s+flour|fufu\s+flour)\b/i.test(
+      lower
+    )
+  ) {
     const grams = dims.grams > 0 ? dims.grams : dims.ml > 0 ? (dims.ml / 236.588) * 125 : 480;
-    const isCorn = /corn/i.test(lower);
-    const title = isCorn ? 'Fine Yellow Cornmeal' : 'All-Purpose Flour';
+    const isCassavaFlour = /\b(cassava\s+flour|kokonte|fufu\s+flour)\b/i.test(lower);
+    const isMillet = /\bmillet\b/i.test(lower);
+    const isBeanFlour = /\b(black-eyed\s+pea|bean|cowpea)\s+flour\b/i.test(lower);
+    const isWhiteCorn = /\b(white\s+corn|white\s+maize|akple|roasted\s+fine\s+white\s+corn|unleavened\s+white\s+cornmeal)\b/i.test(lower);
+    const isCorn = /\b(corn|maize)\b/i.test(lower);
+    const title = isCassavaFlour
+      ? /fufu/i.test(lower)
+        ? 'Packaged Fufu Flour'
+        : 'Cassava Flour (Kokonte)'
+      : isMillet
+        ? /couscous|thiakry|dèguè/i.test(lower)
+          ? 'Pearl Millet Couscous (Thiakry)'
+          : 'Pearl Millet Flour'
+        : isBeanFlour
+          ? 'Black-Eyed Pea (Cowpea) Flour'
+          : isWhiteCorn
+            ? 'Fine White Corn Flour (Maize Meal)'
+            : isCorn
+              ? 'Fine Yellow Cornmeal'
+              : 'All-Purpose Flour';
     const bagGrams = unitSystem === 'metric' ? 1000 : 907;
     const bags = Math.max(1, Math.ceil(grams / bagGrams));
     return makePack({
@@ -538,9 +560,168 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
       packCount: bags,
       packUnit: 'bag',
       packSizeLabel: unitSystem === 'metric' ? '1 kg bag' : '2 lb bag',
-      unitPackPriceUsd: 4,
-      pantryStatus: !isCorn && grams <= 180 ? 'pantry_staple' : 'buy',
-      leftoverNote: !isCorn && grams <= 180 ? 'Pantry staple · likely on hand' : undefined,
+      unitPackPriceUsd: isCassavaFlour || isMillet || isBeanFlour ? 5.5 : 4,
+      pantryStatus: !isCorn && !isCassavaFlour && !isMillet && !isBeanFlour && grams <= 180 ? 'pantry_staple' : 'buy',
+      leftoverNote: !isCorn && !isCassavaFlour && !isMillet && !isBeanFlour && grams <= 180 ? 'Pantry staple · likely on hand' : undefined,
+    });
+  }
+
+  // 5b. Ghanaian Specialty Pantry Staples (prevent misclassification into supermarket fresh produce/seafood)
+  if (/\b(dried\s+shrimp|shrimp\s+powder)\b/i.test(lower)) {
+    const grams = dims.grams > 0 ? dims.grams : 50;
+    const packs = Math.max(1, Math.ceil(grams / 100));
+    return makePack({
+      retailName: /ground|powder/i.test(lower) ? 'Ground Dried Shrimp' : 'Whole Sun-Dried Shrimp',
+      recipeNeedLabel: recipeNeed,
+      packCount: packs,
+      packUnit: 'pack',
+      packSizeLabel: unitSystem === 'metric' ? '100 g pack' : '3.5 oz pack',
+      unitPackPriceUsd: 5.5,
+    });
+  }
+
+  if (/\b(keta\s+schoolboys?|dried\s+anchov|abobi)\b/i.test(lower)) {
+    const grams = dims.grams > 0 ? dims.grams : 120;
+    const packs = Math.max(1, Math.ceil(grams / 150));
+    return makePack({
+      retailName: 'Sun-Dried Anchovies (Keta Schoolboys)',
+      recipeNeedLabel: recipeNeed,
+      packCount: packs,
+      packUnit: 'pack',
+      packSizeLabel: unitSystem === 'metric' ? '150 g pack' : '5 oz pack',
+      unitPackPriceUsd: 6,
+    });
+  }
+
+  if (/\b(koobi|salted\s+dried\s+tilapia|bacalao)\b/i.test(lower)) {
+    const grams = dims.grams > 0 ? dims.grams : 150;
+    const packs = Math.max(1, Math.ceil(grams / 225));
+    return makePack({
+      retailName: 'Koobi (Salted Dried Tilapia)',
+      recipeNeedLabel: recipeNeed,
+      packCount: packs,
+      packUnit: 'pack',
+      packSizeLabel: unitSystem === 'metric' ? '225 g pack' : '8 oz pack',
+      unitPackPriceUsd: 6.5,
+    });
+  }
+
+  if (/\b(momoni|lanhoin|fermented\s+salted\s+fish)\b/i.test(lower)) {
+    return makePack({
+      retailName: 'Momoni (Fermented Salted Fish)',
+      recipeNeedLabel: recipeNeed,
+      packCount: 1,
+      packUnit: 'jar',
+      packSizeLabel: unitSystem === 'metric' ? '150 g jar' : '5 oz jar',
+      unitPackPriceUsd: 6,
+    });
+  }
+
+  if (/\b(smoked\s+(mackerel|herring|catfish|tilapia|fish)|dried\s+fish\s+powder)\b/i.test(lower)) {
+    const grams = dims.grams > 0 ? dims.grams : 250;
+    const packs = Math.max(1, Math.ceil(grams / 340));
+    return makePack({
+      retailName: /herring/i.test(lower)
+        ? 'Smoked Herring'
+        : /catfish/i.test(lower)
+          ? 'Smoked Catfish'
+          : /powder/i.test(lower)
+            ? 'Smoked Dried Fish Powder'
+            : 'Smoked Mackerel / Smoked Fish',
+      recipeNeedLabel: recipeNeed,
+      packCount: packs,
+      packUnit: 'pack',
+      packSizeLabel: unitSystem === 'metric' ? '340 g pack' : '12 oz pack',
+      unitPackPriceUsd: 7.5,
+    });
+  }
+
+  if (/\b(zomi|red\s+palm\s+oil)\b/i.test(lower)) {
+    const ml = dims.ml > 0 ? dims.ml : 120;
+    const bottles = Math.max(1, Math.ceil(ml / 500));
+    return makePack({
+      retailName: 'Unrefined Red Palm Oil (Zomi)',
+      recipeNeedLabel: recipeNeed,
+      packCount: bottles,
+      packUnit: 'bottle',
+      packSizeLabel: unitSystem === 'metric' ? '500 ml bottle' : '16.9 fl oz bottle',
+      unitPackPriceUsd: 8.5,
+    });
+  }
+
+  if (/\b(palm\s+fruit\s+cream|palm\s+soup\s+base|banga)\b/i.test(lower)) {
+    const grams = dims.grams > 0 ? dims.grams : 400;
+    const cans = Math.max(1, Math.ceil(grams / 800));
+    return makePack({
+      retailName: 'Canned Palm Fruit Cream (Abɛ)',
+      recipeNeedLabel: recipeNeed,
+      packCount: cans,
+      packUnit: 'can',
+      packSizeLabel: unitSystem === 'metric' ? '800 g tin' : '28 oz can',
+      unitPackPriceUsd: 6.5,
+    });
+  }
+
+  if (/\b(agushie|egusi|melon\s+seeds?)\b/i.test(lower)) {
+    const grams = dims.grams > 0 ? dims.grams : 180;
+    const packs = Math.max(1, Math.ceil(grams / 250));
+    return makePack({
+      retailName: 'Ground Agushie (Melon Seeds)',
+      recipeNeedLabel: recipeNeed,
+      packCount: packs,
+      packUnit: 'pack',
+      packSizeLabel: unitSystem === 'metric' ? '250 g pack' : '8 oz pack',
+      unitPackPriceUsd: 6,
+    });
+  }
+
+  if (/\bgari\b/i.test(lower)) {
+    const grams = dims.grams > 0 ? dims.grams : 300;
+    const bags = Math.max(1, Math.ceil(grams / 907));
+    return makePack({
+      retailName: 'Toasted Cassava Gari',
+      recipeNeedLabel: recipeNeed,
+      packCount: bags,
+      packUnit: 'bag',
+      packSizeLabel: unitSystem === 'metric' ? '1 kg bag' : '2 lb bag',
+      unitPackPriceUsd: 5.5,
+    });
+  }
+
+  if (/\b(akyɛkɛ|akyeke|attiéké|attieke)\b/i.test(lower)) {
+    const grams = dims.grams > 0 ? dims.grams : 500;
+    const packs = Math.max(1, Math.ceil(grams / 500));
+    return makePack({
+      retailName: 'Akyɛkɛ (Attiéké Cassava Couscous)',
+      recipeNeedLabel: recipeNeed,
+      packCount: packs,
+      packUnit: 'pack',
+      packSizeLabel: unitSystem === 'metric' ? '500 g pack' : '16 oz pack',
+      unitPackPriceUsd: 5,
+    });
+  }
+
+  if (/\b(tiger\s+nuts?|atadwe)\b/i.test(lower)) {
+    const grams = dims.grams > 0 ? dims.grams : 300;
+    const bags = Math.max(1, Math.ceil(grams / 454));
+    return makePack({
+      retailName: 'Dried Whole Tiger Nuts (Atadwe)',
+      recipeNeedLabel: recipeNeed,
+      packCount: bags,
+      packUnit: 'bag',
+      packSizeLabel: unitSystem === 'metric' ? '450 g bag' : '16 oz bag',
+      unitPackPriceUsd: 7.5,
+    });
+  }
+
+  if (/\b(shea\s+butter|nkuto)\b/i.test(lower)) {
+    return makePack({
+      retailName: 'Food-Grade Culinary Shea Butter (Nkuto)',
+      recipeNeedLabel: recipeNeed,
+      packCount: 1,
+      packUnit: 'jar',
+      packSizeLabel: unitSystem === 'metric' ? '250 g jar' : '8 oz jar',
+      unitPackPriceUsd: 8,
     });
   }
 
@@ -660,13 +841,13 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
   }
 
   if (/\bpeanuts?\b/i.test(lower)) {
-    const grams = dims.grams > 0 ? dims.grams : dims.ml > 0 ? (dims.ml / 236.588) * 140 : 140;
-    const jars = Math.max(1, Math.ceil(grams / 454));
+    const grams = dims.grams > 0 ? dims.grams : dims.ml > 0 ? (dims.ml / 236.588) * 145 : 145;
+    const packs = Math.max(1, Math.ceil(grams / 454));
     return makePack({
       retailName: 'Dry-Roasted Unsalted Peanuts',
       recipeNeedLabel: recipeNeed,
-      packCount: jars,
-      packUnit: 'jar',
+      packCount: packs,
+      packUnit: unitSystem === 'metric' ? 'pack' : 'jar',
       packSizeLabel: unitSystem === 'metric' ? '450 g pack' : '16 oz jar',
       unitPackPriceUsd: 5,
     });
@@ -925,7 +1106,25 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
     });
   }
 
-  if (/\b(spinach|kontomire)\b/i.test(lower)) {
+  if (/\b(kontomire|cocoyam\s+leaves?|gboma|ayoyo|molokhia|ademe)\b/i.test(lower)) {
+    const grams = dims.grams > 0 ? dims.grams : 400;
+    const packs = Math.max(1, Math.ceil(grams / 400));
+    const title = /\b(ayoyo|molokhia|ademe)\b/i.test(lower)
+      ? 'Ayoyo / Molokhia Leaves'
+      : /\bgboma\b/i.test(lower)
+        ? 'Gboma (African Eggplant) Leaves'
+        : 'Kontomire (Cocoyam Leaves)';
+    return makePack({
+      retailName: title,
+      recipeNeedLabel: recipeNeed,
+      packCount: packs,
+      packUnit: 'pack',
+      packSizeLabel: unitSystem === 'metric' ? '400 g pack' : '14 oz pack',
+      unitPackPriceUsd: 4.5,
+    });
+  }
+
+  if (/\bspinach\b/i.test(lower)) {
     const grams = dims.grams > 0 ? dims.grams : 140;
     const packs = Math.max(1, Math.ceil(grams / 225));
     return makePack({
@@ -1061,10 +1260,12 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
     });
   }
 
-  // 14. Butcher & Fishmonger — whole fish or clean 1 lb / 500 g butcher packs
+  // 14. Butcher & Fishmonger — whole fresh fish or clean 1 lb / 500 g butcher packs
+  const isCuredOrDriedSeafood = /\b(dried|ground|powder|smoked|salted|cured|koobi|momoni|anchov|schoolboy)\b/i.test(lower);
   const isProteinItem =
-    input.marketSection === 'Butcher & Fishmonger' ||
-    /\b(tilapia|snapper|beef|sirloin|chicken|goat|oxtail|shrimp|prawns?|crabs?)\b/i.test(lower);
+    !isCuredOrDriedSeafood &&
+    (input.marketSection === 'Butcher & Fishmonger' ||
+      /\b(tilapia|snapper|beef|sirloin|chicken|goat|oxtail|shrimp|prawns?|crabs?)\b/i.test(lower));
   if (isProteinItem) {
     if (/\b(tilapia|snapper)\b/i.test(lower)) {
       const fishCount = dims.count > 0 ? Math.max(1, Math.ceil(dims.count)) : 2;
