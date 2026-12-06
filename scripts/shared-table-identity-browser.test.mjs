@@ -57,6 +57,7 @@ test('forwarded menu stays read-only; two browser guests claim independently; re
     server: { middlewareMode: true, hmr: false },
   }) : null;
   const appIndex = composer ? await readFile(new URL('../index.html', import.meta.url), 'utf8') : null;
+  const knownRecipes = composer ? (await vite.ssrLoadModule('/packages/core/src/data/recipes.ts')).RECIPE_BY_ID : null;
   const host = 'synthetic-host-session';
   let readLink, passes;
   let origin;
@@ -70,7 +71,21 @@ test('forwarded menu stays read-only; two browser guests claim independently; re
       }).end(req.url === '/host' ? hostHtml : html);
       if (composer && req.method === 'GET') {
         if (new URL(req.url, origin).pathname === '/index.html') {
-          const index = await vite.transformIndexHtml('/index.html', appIndex, req.url);
+          // This is a fixture-only bridge to the existing recipe launch state.
+          // Remove the transient inputs before the app module initializes.
+          const bridge = `<script>(() => {
+            const key = 'vd-rehearsal-cook-handoff-v1';
+            try {
+              const input = sessionStorage.getItem(key);
+              sessionStorage.removeItem(key);
+              const launch = JSON.parse(input);
+              if (launch && /^VD-[0-9]{3}$/.test(launch.recipeId) && location.hash === '#/recipe/' + launch.recipeId
+                  && Number.isSafeInteger(launch.guests) && launch.guests >= 1 && launch.guests <= 40) {
+                history.replaceState({vaDunuLaunch:{recipe:{recipeId:launch.recipeId,guests:launch.guests,mode:'scratch'}}}, '');
+              }
+            } catch {}
+          })();</script>`;
+          const index = await vite.transformIndexHtml('/index.html', appIndex.replace('</head>', bridge + '</head>'), req.url);
           return res.writeHead(200, {'content-type': 'text/html; charset=utf-8', 'cache-control':'no-store'}).end(index);
         }
         return vite.middlewares(req, res, () => send(404, { ok:false }));
@@ -101,7 +116,12 @@ test('forwarded menu stays read-only; two browser guests claim independently; re
       }
       if (req.url === '/view') {
         const view = await identity.guestMenu('table', session);
-        return send(200, view.ok ? { ...view, writable: true } : await identity.publicMenu(body.readCode));
+        if (!view.ok) return send(200, await identity.publicMenu(body.readCode));
+        const slots = view.menu.slots.map(slot => knownRecipes && slot.mine && slot.coverage === 'covered'
+          && typeof slot.recipeRef === 'string' && Object.hasOwn(knownRecipes, slot.recipeRef)
+          && Number.isSafeInteger(slot.portions) && slot.portions >= 1 && slot.portions <= 40
+          ? { ...slot, cookLaunch:{recipeId:slot.recipeRef, guests:slot.portions} } : slot);
+        return send(200, { ...view, menu:{...view.menu,slots}, writable:true });
       }
       if (req.url === '/redeem') {
         const reply = await identity.redeem('table', body.pass);
@@ -337,12 +357,37 @@ test('forwarded menu stays read-only; two browser guests claim independently; re
       await affected.getByRole('button', {name:'Reconfirm Red Red'}).click();
       await affected.getByText(new RegExp('Red Red.*' + nextPortions + ' portions.*Covered')).waitFor();
       await affected.getByRole('button', {name:'Reconfirm Red Red'}).waitFor({state:'hidden'});
+      if (composer) {
+        const openRecipe = affected.getByRole('button', {name:`Open Red Red for ${nextPortions} portions`});
+        await openRecipe.waitFor();
+        assert.equal(await other.getByRole('button', {name:/^Open Red Red/}).count(),0);
+        assert.equal(await forwarded.getByRole('button', {name:/^Open Red Red/}).count(),0);
+        await openRecipe.click();
+        await affected.waitForURL(origin + '/index.html#/recipe/VD-012');
+        await affected.getByRole('heading', {name:/Red Red/}).first().waitFor();
+        await affected.getByText(nextPortions + ' people', {exact:true}).first().waitFor();
+        assert.deepEqual(await affected.evaluate(() => history.state.vaDunuLaunch), {recipe:{
+          recipeId:'VD-012',guests:nextPortions,mode:'scratch',
+        }});
+        assert.equal(await affected.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-market') || '[]').length),0);
+        assert.equal(await affected.evaluate(() => sessionStorage.getItem('vd-rehearsal-cook-handoff-v1')),null);
+        await affected.goBack();
+        await affected.waitForURL(original);
+        await openRecipe.waitFor();
+      }
       // A new reviewed change can be explicitly released, even after guest recovery.
       await review(hostPage, nextPortions + 1, '18:10');
       await hostPage.getByRole('button', {name:'Update the shared menu'}).click();
       await hostPage.getByText('Updated. The original menu link still works.').waitFor();
-      await affected.getByRole('button', {name:'Release Red Red'}).click();
-      await affected.getByText('This action is no longer available.').waitFor();
+      if (composer) {
+        await affected.getByRole('button',{name:`Open Red Red for ${nextPortions} portions`}).click();
+        await affected.getByText('Your dish changed. Check the menu before opening the recipe.').waitFor();
+        assert.equal(affected.url(), original);
+        assert.equal(await affected.getByRole('button',{name:/^Open Red Red/}).count(),0);
+      } else {
+        await affected.getByRole('button', {name:'Release Red Red'}).click();
+        await affected.getByText('This action is no longer available.').waitFor();
+      }
       await affected.getByText(/^Was /).waitFor();
     }
     const recovery = await identity.issuePass('table', host, winner === 0 ? 'guest-a' : 'guest-b');
@@ -354,6 +399,7 @@ test('forwarded menu stays read-only; two browser guests claim independently; re
     await forwarded.getByRole('button', { name: 'Ask for a cook for Red Red' }).click();
     await forwarded.getByText('Marked as needing a cook. No order was placed.', { exact: true }).waitFor();
     await forwarded.getByText(/Red Red.*Cook not confirmed/).waitFor();
+    assert.equal(await forwarded.getByRole('button',{name:/^Open Red Red/}).count(),0);
     assert.equal(await forwarded.getByRole('button', { name: 'Bring Red Red' }).count(), 0);
     if (durable) {
       const menu = await identity.readCookAmendments('table', host);
