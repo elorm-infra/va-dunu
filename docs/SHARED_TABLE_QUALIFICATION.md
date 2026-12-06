@@ -62,3 +62,36 @@ rollback, recovery of the same claim, and preserved coverage after revoking
 access. The fixture runs only in a new local database, with synthetic owners
 and no app route. It is not a production migration or a staged identity,
 permission, browser, or cookie check.
+
+The browser rehearsal also accepts
+`VA_DUNU_TABLE_BROWSER_BACKEND=postgres` with the same empty loopback
+`va_dunu_shared_table_fixture` database. Use a fresh database for the
+browser test; it creates its own schema. The default browser run uses
+SQLite. This keeps the browser scenarios identical across adapters without
+adding a hosted dependency to the browser job.
+
+## Next protected slice: publish what the host actually drafted
+
+The loopback guest fixture starts from a seeded menu, not a published
+Gathering Plan. Do not count it as host-to-guest qualification. The next
+slice should pass these checks before any activation:
+
+- A host edits a local draft, signs in at Share, and publishes exactly the
+  menu they reviewed. A cancelled or failed sign-in leaves the draft intact.
+  Retrying after a lost response must not create a second table.
+- The host sees separate actions for copying a read-only menu link and
+  issuing a one-use guest pass. Neither is sent by the app during rehearsal.
+  The recipient sees only the limited menu, not contact details, private
+  notes, or capability tokens. Credentials must never appear in logs.
+- A guest can change or withdraw a vote without changing coverage. A guest
+  who asks for a cook sees “Cook not confirmed” until a separate cook
+  confirmation exists. The request must not start checkout or enter another
+  cook's grocery list or clock.
+- Host verification, member scope, and expiry must be checked on the server.
+  Prove the restricted runtime cannot use credentials or records from the
+  unrelated Hosting or Commerce engines. Grant nothing to browser roles.
+  Use a non-exposed schema, a dedicated least-privilege runtime, and an
+  explicit deployment gate that stays off when verification or configuration
+  is incomplete. These are acceptance requirements, not changes applied here.
+- Keep the earlier local and hosted CI receipts separate from proof on an
+  approved staging account and physical recipient phones.
