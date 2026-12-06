@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Va Dunu guest pass rehearsal</title>
+<style>
+body{margin:1.25rem auto;padding:0 1rem;max-width:34rem;font:1rem/1.5 system-ui;background:Canvas;color:CanvasText;color-scheme:light dark}
+input,button{min-height:44px;font:inherit}
+fieldset{border:0;padding:0}
+ul{padding-inline-start:1.3rem}
+li{padding-block:.65rem}
+</style>
+<h1>Sunday table</h1>
+<p id="mode">Opening the menu…</p>
+<form id="pass-form" hidden><label>Your guest pass <input id="pass" type="password" required autocomplete="off"></label>
+<button type="submit">Use guest pass</button></form>
+<p id="feedback" role="status"></p>
+<ul id="menu"></ul>
+<button type="button" id="refresh">Refresh menu</button>
+<script>
+const list = document.querySelector('#menu'), mode = document.querySelector('#mode');
+const form = document.querySelector('#pass-form'), field = document.querySelector('#pass'), feedback = document.querySelector('#feedback');
+const readCode = location.hash.slice(1);
+const post = async (path, data) => fetch(path, { method: 'POST', headers: {'Content-Type':'application/json'}, body:JSON.stringify(data) }).then(r => r.json());
+const states = {open:'Open to bring',covered:'Covered',host:'Host is making it','cook-not-confirmed':'Cook not confirmed','needs-reconfirmation':'Needs reconfirmation'};
+function action(row, label, command) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    const result = await post('/action', {command, intent: crypto.randomUUID()});
+    await refresh();
+    feedback.textContent = result.ok ? 'Contribution updated.' :
+      result.reason === 'already-claimed' ? 'Someone else is already bringing this dish.' : 'This action is no longer available.';
+  });
+  row.append(' ', button);
+}
+async function refresh() {
+  const model = await post('/view', {readCode});
+  list.replaceChildren();
+  form.hidden = !model.ok || model.writable;
+  mode.textContent = !model.ok ? 'Menu unavailable' : model.writable ? 'Guest access active' : 'Read-only menu';
+  if (!model.ok) return;
+  for (const slot of model.menu.slots) {
+    const row = document.createElement('li');
+    row.textContent = slot.dish + ' · ' + slot.portions + ' portions · ' + states[slot.coverage];
+    if (model.writable && slot.coverage === 'open') action(row, 'Bring ' + slot.dish,
+      {kind:'claim', slotId:slot.id, revision:slot.revision, method:'cook'});
+    if (model.writable && slot.mine) action(row, 'Release ' + slot.dish, {kind:'release', slotId:slot.id});
+    list.append(row);
+  }
+}
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  const response = await post('/redeem', {pass: field.value});
+  field.value = '';
+  await refresh();
+  feedback.textContent = response.ok ? 'Guest pass accepted.' : 'This guest pass is not available.';
+});
+document.querySelector('#refresh').addEventListener('click', refresh);
+refresh();
+</script>
+</html>

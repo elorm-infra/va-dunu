@@ -27,3 +27,27 @@ by this checklist.
 6. **Boundary and closeout:** Confirm public builds omit the rehearsal.
    Verify no provider calls, spending, real recipient data, payments, booking,
    dispatch or secrets in logs. Preserve only approved, redacted evidence.
+
+## Identity rehearsal
+
+Drafting and browsing do not grant any shared-table privileges. The
+qualification service checks a verified subject against the table owner before
+publishing, issuing passes or revoking access. Its verifier is synthetic. A
+read link has its own opaque credential and a limited menu projection; it
+cannot be exchanged for a writer session. A guest uses a separate, expiring,
+one-use pass to establish the table-scoped session. Claim ownership comes
+from that session, never an actor in the request body.
+
+A host can rotate a pass for the same guest. The old session stops working
+without giving away or discarding the guest's existing contribution. Stopping
+sharing ends the old read and write access. Expired and cross-table passes are
+refused. The rehearsal stores only token digests, and never sends a pass or
+publishes a real link.
+
+For an approved staging implementation, keep source-of-truth membership,
+pass redemption and revocation atomic in the backing database; bind the
+authenticated host via the existing identity provider. Review protected
+delivery, same-origin requests, throttling, cookie/session expiry and recovery
+before exposing a route. Run against authorized staged tenants and then test
+recipient-side sharing on physical phones. The disposable browser shell is
+not the public app or a production auth adapter.
