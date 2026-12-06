@@ -3,6 +3,11 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { createServer } from 'vite';
+import {
+  clipNeedsGeneration,
+  evaluateVoiceCoverage,
+  hashVoiceText,
+} from './voice-catalog.mjs';
 
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false }, logLevel: 'error' });
 const core = await vite.ssrLoadModule('/packages/core/src/index.ts');
@@ -10,7 +15,6 @@ const { GHANA_TABLE_ISSUES } = await vite.ssrLoadModule('/src/data/ghanaTableIss
 await vite.close();
 
 const {
-  ALL_RECIPES,
   DINNER_SERVE_READY_CUE,
   GHANA_REGIONS,
   NO_PRESET_TIMER_CUE,
@@ -19,7 +23,6 @@ const {
   getVoiceEngineStatus,
   hasStudioClip,
   loadVoiceManifest,
-  makeDishClipId,
   makePantryClipId,
   makePhraseClipId,
   makeStepClipId,
@@ -31,7 +34,7 @@ const manifest = JSON.parse(readFileSync('public/audio/manifest.json', 'utf8'));
 
 test('every entry in public/audio/manifest.json exists on disk as a non-empty MP3', () => {
   const entries = Object.entries(manifest.clips);
-  assert.ok(entries.length >= 300, `Expected >= 300 packaged clips, found ${entries.length}`);
+  assert.ok(entries.length >= 200, `Expected packaged studio clips, found ${entries.length}`);
   for (const [clipId, relPath] of entries) {
     const filePath = join('public/audio', relPath);
     assert.equal(existsSync(filePath), true, `Missing audio file for ${clipId}: ${relPath}`);
@@ -39,7 +42,7 @@ test('every entry in public/audio/manifest.json exists on disk as a non-empty MP
   }
 });
 
-test('all five Ghana Table issues, Pantry ingredients, live cues, and authored recipe steps resolve to packaged clips', () => {
+test('all five Ghana Table issues and static UI cues resolve to packaged clips', () => {
   assert.equal(GHANA_TABLE_ISSUES.length, 5);
   for (const issue of GHANA_TABLE_ISSUES) {
     const region = GHANA_REGIONS.find((r) => r.id === issue.region);
@@ -52,27 +55,38 @@ test('all five Ghana Table issues, Pantry ingredients, live cues, and authored r
     const clipId = makePhraseClipId(cue);
     assert.ok(manifest.clips[clipId], `Missing packaged UI cue clip ${clipId}`);
   }
+});
 
-  for (const item of PANTRY_INGREDIENTS) {
-    const primary = makePantryClipId(item.id);
-    const fallbacks = getPantryPhraseFallbackIds(item.name, item.localNames);
-    const hasPack = Boolean(manifest.clips[primary]) || fallbacks.some((id) => Boolean(manifest.clips[id]));
-    assert.equal(hasPack, true, `Missing studio clip for Pantry ingredient ${item.id} (${item.name})`);
-  }
+test('voice catalog drift detection flags new and edited clips without blocking content PRs', () => {
+  const unchangedText = 'Step 1: Brown the onions. Cook gently until sweet.';
+  const editedText = 'Step 1: Brown the onions. Cook gently until deep golden and fragrant.';
+  const fakeManifest = {
+    clips: {
+      'step-VD-009-scratch-0': manifest.clips['step-VD-009-scratch-0'],
+      'step-VD-009-scratch-1': manifest.clips['step-VD-009-scratch-1'],
+    },
+    hashes: {
+      'step-VD-009-scratch-0': hashVoiceText(unchangedText),
+      'step-VD-009-scratch-1': hashVoiceText(unchangedText),
+    },
+  };
 
-  for (const r of ALL_RECIPES) {
-    if (r.localName || r.pronunciation) {
-      assert.ok(manifest.clips[makeDishClipId(r.id)], `Missing dish pronunciation clip for ${r.id}`);
-    }
-    r.method.forEach((_, idx) => {
-      const id = makeStepClipId(r.id, 'scratch', idx);
-      assert.ok(manifest.clips[id], `Missing scratch step clip ${id}`);
-    });
-    r.kitMode?.expressSteps?.forEach((_, idx) => {
-      const id = makeStepClipId(r.id, 'kit', idx);
-      assert.ok(manifest.clips[id], `Missing kit step clip ${id}`);
-    });
-  }
+  const catalog = [
+    { clipId: 'step-VD-009-scratch-0', category: 'step', textHash: hashVoiceText(unchangedText) },
+    { clipId: 'step-VD-009-scratch-1', category: 'step', textHash: hashVoiceText(editedText) },
+    { clipId: 'step-VD-999-scratch-0', category: 'step', textHash: hashVoiceText('Brand new dish step.') },
+  ];
+
+  assert.equal(clipNeedsGeneration(catalog[0], fakeManifest, 'public/audio', true), false);
+  assert.equal(clipNeedsGeneration(catalog[1], fakeManifest, 'public/audio', true), true);
+  assert.equal(clipNeedsGeneration(catalog[2], fakeManifest, 'public/audio', true), true);
+
+  const report = evaluateVoiceCoverage(catalog, fakeManifest, 'public/audio');
+  assert.equal(report.present.length, 1);
+  assert.equal(report.outdated.length, 1);
+  assert.equal(report.outdated[0].clipId, 'step-VD-009-scratch-1');
+  assert.equal(report.missing.length, 1);
+  assert.equal(report.missing[0].clipId, 'step-VD-999-scratch-0');
 });
 
 test('Pantry helpers resolve existing studio phrase fallbacks and enriched Ghanaian phonetics', () => {

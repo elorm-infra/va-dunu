@@ -14,12 +14,12 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { createServer } from 'vite';
 import {
   DEFAULT_LIVE_TTS_MODEL,
   DEFAULT_VOICE_NAME,
   synthesizeGeminiSpeech,
 } from '../server/geminiTts.mjs';
+import { buildVoiceCatalog, clipNeedsGeneration } from './voice-catalog.mjs';
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const audioRoot = join(rootDir, 'public', 'audio');
@@ -30,7 +30,7 @@ function parseArgs(argv) {
   const args = {
     scope: 'all', // 'pronunciations' | 'steps' | 'all'
     pronBatchSize: 35,
-    stepBatchSize: 20,
+    stepBatchSize: 10,
     maxBatches: 0,
     resume: true,
     keepWav: false,
@@ -46,7 +46,7 @@ function parseArgs(argv) {
     const flag = argv[i];
     if (flag === '--scope' && argv[i + 1]) args.scope = argv[++i];
     else if (flag === '--pron-batch-size' && argv[i + 1]) args.pronBatchSize = Number(argv[++i]) || 35;
-    else if (flag === '--step-batch-size' && argv[i + 1]) args.stepBatchSize = Number(argv[++i]) || 20;
+    else if (flag === '--step-batch-size' && argv[i + 1]) args.stepBatchSize = Number(argv[++i]) || 10;
     else if (flag === '--max-batches' && argv[i + 1]) args.maxBatches = Number(argv[++i]) || 0;
     else if (flag === '--delay-ms' && argv[i + 1]) args.delayMs = Number(argv[++i]) || 1200;
     else if (flag === '--model' && argv[i + 1]) args.model = argv[++i];
@@ -59,188 +59,22 @@ function parseArgs(argv) {
   return args;
 }
 
-function cleanStepTextForGemini(text) {
-  return String(text || '')
-    .replace(/(\d+)\s*°\s*F\b/gi, '$1 degrees Fahrenheit')
-    .replace(/(\d+)\s*°\s*C\b/gi, '$1 degrees Celsius')
-    .replace(/\b(\d+)\s*[–-]\s*(\d+)\s*(min|mins|minutes)\b/gi, '$1 to $2 minutes')
-    .replace(/\b(\d+)\s*[–-]\s*(\d+)\s*(hrs?|hours?)\b/gi, '$1 to $2 hours')
-    .replace(/\b(\d+(?:\.\d+)?)\s*tbsp\.?\b/gi, '$1 tablespoons')
-    .replace(/\b(\d+(?:\.\d+)?)\s*tsp\.?\b/gi, '$1 teaspoons')
-    .replace(/\b(\d+(?:\.\d+)?)\s*qt\.?\b/gi, '$1 quarts')
-    .replace(/\b(\d+(?:\.\d+)?)\s*oz\.?\b/gi, '$1 ounces')
-    .replace(/\b(\d+(?:\.\d+)?)\s*lbs?\.?\b/gi, '$1 pounds')
-    .replace(/\b(\d+(?:\.\d+)?)\s*mins?\b/gi, '$1 minutes')
-    .replace(/\b1\/2\b/g, 'half')
-    .replace(/\b1\/4\b/g, 'quarter')
-    .replace(/\b3\/4\b/g, 'three quarters')
-    .replace(/\b1\/3\b/g, 'one third')
-    .replace(/\b2\/3\b/g, 'two thirds')
-    .replace(/½/g, ' half ')
-    .replace(/¼/g, ' quarter ')
-    .replace(/¾/g, ' three quarters ')
-    .replace(/⅓/g, ' one third ')
-    .replace(/⅔/g, ' two thirds ')
-    .replace(/\bgob3\b/gi, 'Gobɛ')
-    .replace(/\bwaakye\b/gi, 'Wah-chay')
-    .replace(/\bkyinkyinga\b/gi, 'Chichinga')
-    .replace(/\s*[—–]\s*/g, ', ')
-    .replace(/\s*·\s*/g, ', ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function formatPronunciationForBatch(rawPhrase) {
-  let out = String(rawPhrase || '')
-    .replace(/\bGob3\s*\(([^)]+)\)/gi, 'Gobɛ, or $1')
-    .replace(/\bgob3\b/gi, 'Gobɛ')
-    .replace(/\bTuo Zaafi\s*\(TZ\)/gi, 'Tuo Zaafi')
-    .replace(/\bKyinkyinga\s*\/\s*Chichinga\b/gi, 'Chichinga')
-    .replace(/\bSuya\s*\/\s*Kyinkyinga Spice\b/gi, 'Suya, or Chichinga Spice')
-    .replace(/\bWaakye\b/gi, 'Wah-chay')
-    .replace(/\s*\/\s*/g, ', or ')
-    .replace(/\s*·\s*/g, ', ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-  if (out && !/[.!?]$/.test(out)) {
-    out = `${out}.`;
-  }
-  return out;
-}
-
 async function buildClipQueue(args) {
-  const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
-  try {
-    const core = await vite.ssrLoadModule('/packages/core/src/index.ts');
-    const {
-      ALL_RECIPES,
-      GHANA_REGIONS,
-      CULINARY_GLOSSARY,
-      PANTRY_INGREDIENTS,
-      DINNER_SERVE_READY_CUE,
-      NO_PRESET_TIMER_CUE,
-      getPantryPhraseFallbackIds,
-      makeDishClipId,
-      makePantryClipId,
-      makePhraseClipId,
-      makeStepClipId,
-    } = core;
-
-    const pronQueue = [];
-    const stepQueue = [];
-    const seen = new Set();
-
-    const enqueue = (target, item) => {
-      if (seen.has(item.clipId)) return;
-      seen.add(item.clipId);
-      target.push(item);
+  const catalog = await buildVoiceCatalog({ scope: args.scope, prioritizeKits: true });
+  const pronQueue = [];
+  const stepQueue = [];
+  for (const item of catalog) {
+    const batchItem = {
+      clipId: item.clipId,
+      folder: item.folder,
+      kind: item.kind,
+      text: item.batchText,
+      textHash: item.textHash,
     };
-
-    // Prioritize flagship Meal Kit recipes first so high-traffic dishes are always completed first
-    const orderedRecipes = [
-      ...ALL_RECIPES.filter((r) => Boolean(r.kitMode)),
-      ...ALL_RECIPES.filter((r) => !r.kitMode),
-    ];
-
-    if (args.scope === 'all' || args.scope === 'pronunciations') {
-      for (const r of orderedRecipes) {
-        if (!r.localName && !r.pronunciation) continue;
-        const phrase = r.localName || r.title;
-        enqueue(pronQueue, {
-          clipId: makeDishClipId(r.id),
-          folder: 'pronunciations',
-          kind: 'pronunciation',
-          text: formatPronunciationForBatch(phrase),
-        });
-      }
-
-      for (const region of GHANA_REGIONS) {
-        if (!region.greeting) continue;
-        enqueue(pronQueue, {
-          clipId: makePhraseClipId(region.greeting.phrase),
-          folder: 'pronunciations',
-          kind: 'pronunciation',
-          text: formatPronunciationForBatch(region.greeting.phrase),
-        });
-      }
-
-      for (const term of CULINARY_GLOSSARY) {
-        enqueue(pronQueue, {
-          clipId: makePhraseClipId(term.term),
-          folder: 'pronunciations',
-          kind: 'pronunciation',
-          text: formatPronunciationForBatch(term.term),
-        });
-      }
-
-      for (const item of PANTRY_INGREDIENTS) {
-        const fallbackIds = getPantryPhraseFallbackIds(item.name, item.localNames);
-        if (fallbackIds.some((id) => seen.has(id))) continue;
-        const localLead = item.localNames
-          .split(',')[0]
-          ?.replace(/\([^)]*\)/g, '')
-          .split('/')[0]
-          ?.trim();
-        const phrase = localLead && !item.name.toLowerCase().includes(localLead.toLowerCase())
-          ? `${item.name}, ${localLead}`
-          : item.name;
-        enqueue(pronQueue, {
-          clipId: makePantryClipId(item.id),
-          folder: 'pronunciations',
-          kind: 'pronunciation',
-          text: formatPronunciationForBatch(phrase),
-        });
-      }
-
-      enqueue(pronQueue, {
-        clipId: makePhraseClipId('Dinner is ready to serve.'),
-        folder: 'pronunciations',
-        kind: 'pronunciation',
-        text: 'Dinner is ready to serve. Va ɖu nu!',
-      });
-      enqueue(pronQueue, {
-        clipId: makePhraseClipId(DINNER_SERVE_READY_CUE),
-        folder: 'pronunciations',
-        kind: 'pronunciation',
-        text: DINNER_SERVE_READY_CUE,
-      });
-      enqueue(pronQueue, {
-        clipId: makePhraseClipId(NO_PRESET_TIMER_CUE),
-        folder: 'pronunciations',
-        kind: 'pronunciation',
-        text: NO_PRESET_TIMER_CUE,
-      });
-    }
-
-    if (args.scope === 'all' || args.scope === 'steps') {
-      for (const r of orderedRecipes) {
-        r.method.forEach((step, idx) => {
-          enqueue(stepQueue, {
-            clipId: makeStepClipId(r.id, 'scratch', idx),
-            folder: 'steps',
-            kind: 'step',
-            text: `Step ${idx + 1}: ${cleanStepTextForGemini(step.title)}. ${cleanStepTextForGemini(step.instruction)}`,
-          });
-        });
-
-        if (r.kitMode && Array.isArray(r.kitMode.expressSteps)) {
-          r.kitMode.expressSteps.forEach((step, idx) => {
-            enqueue(stepQueue, {
-              clipId: makeStepClipId(r.id, 'kit', idx),
-              folder: 'steps',
-              kind: 'step',
-              text: `Step ${idx + 1}: ${cleanStepTextForGemini(step.title)}. ${cleanStepTextForGemini(step.instruction)}`,
-            });
-          });
-        }
-      }
-    }
-
-    return { pronQueue, stepQueue };
-  } finally {
-    await vite.close();
+    if (item.kind === 'step') stepQueue.push(batchItem);
+    else pronQueue.push(batchItem);
   }
+  return { pronQueue, stepQueue };
 }
 
 function getAudioDuration(filePath) {
@@ -689,16 +523,13 @@ async function main() {
     ...(args.voiceId ? { voiceId: args.voiceId } : { voiceName: args.voiceName }),
     generatedAt: new Date().toISOString(),
     clips: { ...(existingManifest.clips || {}) },
+    hashes: { ...(existingManifest.hashes || {}) },
   };
 
   const { pronQueue, stepQueue } = await buildClipQueue(args);
 
   const filterPending = (items) =>
-    items.filter((item) => {
-      if (!args.resume) return true;
-      const rel = manifest.clips[item.clipId];
-      return !(rel && existsSync(join(audioRoot, rel)));
-    });
+    items.filter((item) => clipNeedsGeneration(item, manifest, audioRoot, args.resume));
 
   const pendingProns = filterPending(pronQueue);
   const pendingSteps = filterPending(stepQueue);
@@ -753,10 +584,22 @@ async function main() {
       writeFileSync(wavPath, audioBuffer);
     }
 
-    const alignment =
-      batch.kind === 'step'
-        ? await alignStepsWithGeminiTimestamps(wavPath, batch.items, apiKey)
-        : alignBatchBoundaries(wavPath, batch.items, batch.kind);
+    let alignment;
+    if (batch.items.length === 1) {
+      const totalDur = Math.max(0.5, getAudioDuration(wavPath));
+      alignment = {
+        totalDur,
+        segments: [{ start: 0, end: totalDur, dur: totalDur, boundaryDur: 0 }],
+        candidateCount: 0,
+        minBoundaryDur: 0,
+        method: 'single-clip',
+      };
+    } else {
+      alignment =
+        batch.kind === 'step'
+          ? await alignStepsWithGeminiTimestamps(wavPath, batch.items, apiKey)
+          : alignBatchBoundaries(wavPath, batch.items, batch.kind);
+    }
 
     console.log(
       `  Aligned ${batch.items.length} clips in ${alignment.totalDur.toFixed(1)}s audio (${alignment.method || 'dp'}, snapped=${alignment.snappedCount ?? 'n/a'}, silences=${alignment.candidateCount}, minGap=${(alignment.minBoundaryDur || 0).toFixed(2)}s)`
@@ -769,6 +612,7 @@ async function main() {
       const outPath = join(audioRoot, relPath);
       sliceSegmentToMp3(wavPath, seg, outPath);
       manifest.clips[item.clipId] = relPath;
+      manifest.hashes[item.clipId] = item.textHash;
       clipsGenerated += 1;
     }
 

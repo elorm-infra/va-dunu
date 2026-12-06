@@ -1,0 +1,108 @@
+name: Sync studio voice pack
+
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: 'Voice scope to synthesize (all, pronunciations, steps)'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - pronunciations
+          - steps
+      step_batch_size:
+        description: 'Recipe steps per Gemini TTS batch request'
+        required: true
+        default: '10'
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: voices-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-voices:
+    name: Synthesize missing or changed studio MP3 clips
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check current studio voice coverage
+        id: coverage
+        run: |
+          if npm run voices:coverage -- --strict; then
+            echo "needs_sync=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "needs_sync=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Verify GEMINI_API_KEY secret when delta clips are pending
+        if: steps.coverage.outputs.needs_sync == 'true'
+        env:
+          HAS_GEMINI_KEY: ${{ secrets.GEMINI_API_KEY != '' }}
+        run: |
+          if [ "$HAS_GEMINI_KEY" != "true" ]; then
+            echo "Delta voice clips are pending, but repository secret GEMINI_API_KEY is not configured." >&2
+            exit 1
+          fi
+
+      - name: Ensure ffmpeg is installed
+        if: steps.coverage.outputs.needs_sync == 'true'
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+
+      - name: Synthesize delta studio MP3 clips
+        if: steps.coverage.outputs.needs_sync == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          node scripts/generate-gemini-batch-pack.mjs \
+            --scope "${{ inputs.scope }}" \
+            --step-batch-size "${{ inputs.step_batch_size }}"
+
+      - name: Verify strict voice coverage and unit tests
+        if: steps.coverage.outputs.needs_sync == 'true'
+        run: |
+          npm run voices:coverage -- --strict
+          npm test
+
+      - name: Open audio-only pull request
+        if: steps.coverage.outputs.needs_sync == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain public/audio)" ]; then
+            echo "No audio pack changes to commit."
+            exit 0
+          fi
+          BRANCH="chore/sync-studio-voice-pack-${{ github.run_id }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add public/audio/
+          git commit -m "chore(voice): sync missing or updated studio MP3 clips"
+          git push -u origin "$BRANCH"
+          gh pr create \
+            --base main \
+            --head "$BRANCH" \
+            --title "Sync studio voice pack delta clips" \
+            --body "Automated delta sync triggered via workflow_dispatch (scope: \`${{ inputs.scope }}\`). Preserves the custom voice in \`public/audio/manifest.json\` and passes \`npm run voices:coverage -- --strict\` + \`npm test\`."
