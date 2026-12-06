@@ -48,12 +48,17 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
     && new URLSearchParams(window.location.search).get('table-publisher') === '1';
   const pageTitle = useRef<HTMLHeadingElement>(null);
   const guest = mode === 'Ama' || mode === 'Kojo' ? mode : null;
-  const { selections, menu: slots, plan, manualTasks } = buildGatheringHandoff(
+  const { selections, menu: slots, plan, manualTasks, ingredientsForCook } = buildGatheringHandoff(
     table, guest ? { guestId: guest } : { host: true }, serveTime, units,
   );
   const preview = mode === 'preview';
   const serveLabel = formatShiftedServeTime(serveTime, 0);
   const [hour, minute] = serveTime.split(':').map(Number);
+  const clockLabel = (startBeforeServe: number) => {
+    const daysBefore = Math.ceil((startBeforeServe - hour * 60 - minute) / 1440);
+    const day = daysBefore > 1 ? `${daysBefore} days before · ` : daysBefore === 1 ? 'Previous day · ' : '';
+    return day + formatClockFromOffset(hour, minute, -startBeforeServe);
+  };
   const ovenKey = guest ? null : oneOvenHandoff(table);
   const reviewed = preview && publisherEnabled ? reviewedMenu(table, serveTime) : null;
   const readLink = reviewed && publication?.snapshot === JSON.stringify(reviewed) ? publication.link : null;
@@ -304,11 +309,14 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
               </li>)}
               {manualTasks.map(task => <li key={task.slotId}><h3>{task.dish}</h3>
                 <p>{task.portions} portions · Bring by {formatShiftedServeTime(task.bringBy, 0)}</p>
-                <p>{task.reason === 'check-time' ? 'Check the serving time' : 'Manual recipe. No groceries or timers estimated.'}</p></li>)}
+                <p>{task.reason === 'check-time' ? 'Check the serving time. No clock times estimated.' : 'Manual recipe. No groceries or timers estimated.'}</p>
+                {task.recipeId && <button type="button"
+                  onClick={() => task.recipeId && onOpenRecipe(task.recipeId, task.portions, 'scratch')}>Open recipe</button>}</li>)}
             </ul>
             <details>
               <summary>Fresh List · preview</summary>
-              <ul>{plan.consolidatedIngredients.map((line, index) => {
+              <p>This preview follows the menu. Your saved shopping list is separate.</p>
+              <ul>{ingredientsForCook.map((line, index) => {
                 const item = toFreshListItem({ name: line.name, sourceLabel: line.sourceDishes.join(', '),
                   quantity: null, unit: '', displayAmount: line.amountSummary, marketSection: line.marketSection,
                   weightGrams: line.weightGrams, volumeMl: line.volumeMl, countAmount: line.countAmount, countUnit: line.countUnit });
@@ -319,8 +327,9 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
               <summary>Dinner Clock · estimated plan</summary>
               <p>This is a timing estimate, not a check of equipment availability or a live timer.</p>
               <ol>
-                {plan.phases.map(phase => <li key={phase.id}>{formatClockFromOffset(hour, minute, -phase.startBeforeServe)} · {phase.stepTitle}</li>)}
-                {manualTasks.map(task => <li key={task.slotId}>{formatShiftedServeTime(task.bringBy, 0)} · {task.dish} (manual)</li>)}
+                {plan.phases.map(phase => <li key={phase.id}>{clockLabel(phase.startBeforeServe)} · {phase.stepTitle}</li>)}
+                {manualTasks.map(task => <li key={task.slotId}>{task.reason === 'check-time'
+                  ? 'Check time' : formatShiftedServeTime(task.bringBy, 0)} · {task.dish} (manual)</li>)}
               </ol>
             </details>
           </aside>
