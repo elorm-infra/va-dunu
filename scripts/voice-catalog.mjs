@@ -109,6 +109,42 @@ export function buildBatchStylePrompt(kind, items) {
 }
 
 /**
+ * Sanity-checks aligned batch audio segment durations before slicing MP3s to disk.
+ * Prevents transient alignment fallbacks (e.g. DP fallback during Gemini 503) from
+ * overwriting packaged steps with truncated (<3.2s) or merged (>48s / >2.5x expected) audio.
+ */
+export function validateBatchSegments(kind, items, segments) {
+  if (!Array.isArray(segments) || segments.length !== items.length) {
+    throw new Error(`Segment count mismatch: expected ${items.length}, got ${segments?.length ?? 0}`);
+  }
+  const minWeight = kind === 'pronunciation' ? 8 : 24;
+  const weights = items.map((item) => Math.max(minWeight, String(item.text || item.batchText || '').length));
+  const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
+  const durs = segments.map((s) => (typeof s.dur === 'number' ? s.dur : Math.max(0, (s.end || 0) - (s.start || 0))));
+  const totalDur = durs.reduce((a, b) => a + b, 0);
+
+  const violations = [];
+  for (let i = 0; i < items.length; i += 1) {
+    const dur = durs[i];
+    const clipId = items[i].clipId || `item-${i}`;
+    if (kind === 'step') {
+      const expDur = items.length > 1 ? (totalDur * weights[i]) / totalWeight : dur;
+      if (dur < 3.2 || dur > 48.0 || (items.length > 1 && (dur < expDur * 0.32 || dur > expDur * 2.5))) {
+        violations.push(`${clipId} (${dur.toFixed(2)}s, expected ~${expDur.toFixed(1)}s)`);
+      }
+    } else if (dur < 0.35 || dur > 9.5) {
+      violations.push(`${clipId} (${dur.toFixed(2)}s)`);
+    }
+  }
+
+  if (violations.length > 0) {
+    throw new Error(
+      `Refusing to write mis-aligned ${kind} batch (${violations.length} segment(s) out of bounds: ${violations.slice(0, 5).join(', ')}). Cached WAV kept for --reuse-wav.`
+    );
+  }
+}
+
+/**
  * Expands culinary shorthand for natural studio speech while preserving authentic
  * Ghanaian dish spellings (except ASCII traps like Gob3 -> Gobɛ, Waakye -> Wah-cheh, Woezor -> Woezɔ).
  */

@@ -13,6 +13,7 @@ import {
   hashVoiceText,
   pruneStaleClips,
   stripLanguageParentheticals,
+  validateBatchSegments,
 } from './voice-catalog.mjs';
 
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false }, logLevel: 'error' });
@@ -204,6 +205,36 @@ test('TTS catalog strips language parentheticals and preserves phonetic guides i
   ]);
   assert.match(stepStyle, /Tsile = chee-leh/i);
   assert.match(stepStyle, /Hwentia = shwen-tee-ah/i);
+
+  // Batch segment sanity guardrail blocks truncated (<3.2s) or merged (>48s) step slices
+  assert.doesNotThrow(() =>
+    validateBatchSegments(
+      'step',
+      [
+        { clipId: 'step-a', text: 'Step 1: Toast the aromatics gently in palm oil until deeply fragrant.' },
+        { clipId: 'step-b', text: 'Step 2: Fold in the cooked rice and steam covered for twenty minutes.' },
+      ],
+      [
+        { start: 0, end: 14.5, dur: 14.5 },
+        { start: 16.0, end: 31.0, dur: 15.0 },
+      ]
+    )
+  );
+  assert.throws(
+    () =>
+      validateBatchSegments(
+        'step',
+        [
+          { clipId: 'step-bad-short', text: 'Step 1: Simmer the soup until the palm oil rises cleanly.' },
+          { clipId: 'step-bad-merged', text: 'Step 2: Season to taste and serve hot beside akple.' },
+        ],
+        [
+          { start: 0, end: 1.1, dur: 1.1 },
+          { start: 2.0, end: 64.0, dur: 62.0 },
+        ]
+      ),
+    /Refusing to write mis-aligned step batch/
+  );
 });
 
 test('voiceEngine reports per-clip studio status honestly and plays fallbackClipIds when primary is absent', async (t) => {
