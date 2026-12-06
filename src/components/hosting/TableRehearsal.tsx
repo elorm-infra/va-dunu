@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { addFamilyDish, applyTableDirection, assignOpenDishToHost, oneOvenHandoff, tableDirections } from '../../../packages/core/src/gathering/composeMenu';
+import { addFamilyDish, applyLighterMenuOption, applyTableDirection, assignOpenDishToHost, lighterMenuOptions, oneOvenHandoff, tableDirections } from '../../../packages/core/src/gathering/composeMenu';
 import { buildGatheringHandoff } from '../../../packages/core/src/gathering/tableHandoff';
 import { applyGuestCommand, createSharedTable, editDish, type GuestCommand, type SharedTable } from '../../../packages/core/src/gathering/sharedTable';
 import { menuShareText, renderMenuCard } from './menuShareCard';
@@ -42,6 +42,9 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
   const [serveTime, setServeTime] = useState(() => recovery.kind === 'restored' ? recovery.menu.serveAt : '18:00');
   const [draftStatus, setDraftStatus] = useState<typeof recovery.kind | 'saved'>(recovery.kind);
   const [ovenOut, setOvenOut] = useState<string | null>(null);
+  const [lighterReview, setLighterReview] = useState<ReturnType<typeof lighterMenuOptions>[number] | null>(null);
+  const lighterReviewTitle = useRef<HTMLHeadingElement>(null);
+  const lighterSummary = useRef<HTMLElement>(null);
   const [mode, setMode] = useState<Mode>('host');
   const [methodSlot, setMethodSlot] = useState<string | null>(null);
   const [note, setNote] = useState('');
@@ -58,6 +61,10 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
   }, [active]);
   const signature = table.slots.find(slot => slot.id === 'main' && slot.recipeRef === 'VD-009');
   const guest = mode === 'Ama' || mode === 'Kojo' ? mode : null;
+  const lighter = mode === 'host' ? lighterMenuOptions(table) : [];
+  useEffect(() => {
+    if (lighterReview) lighterReviewTitle.current?.focus();
+  }, [lighterReview]);
   const { selections, menu: slots, plan, manualTasks } = buildGatheringHandoff(
     table, guest ? { guestId: guest } : { host: true }, serveTime, units,
   );
@@ -120,6 +127,7 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
   function openMode(next: Mode) {
     setMode(next);
     setMethodSlot(null);
+    setLighterReview(null);
     setNote('');
     pageTitle.current?.focus({ preventScroll: true });
   }
@@ -216,10 +224,40 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
                   <button type="submit">Save occasion</button>
                 </form>
               </details>
+              <details className="table-lab-lighter" onToggle={event => {
+                if (!event.currentTarget.open) setLighterReview(null);
+              }}>
+                <summary ref={lighterSummary}>Less frying near serving</summary>
+                <p>Keep your signature Jollof. Review an open dish before changing it. Dishes you or a guest have taken on stay as agreed.</p>
+                {lighter.length > 0 ? <ul className="table-lab-directions">
+                  {lighter.map(option => <li key={option.id}>
+                    <h4>{option.title}</h4>
+                    <p>{option.reason}</p>
+                    <button type="button" onClick={() => setLighterReview(option)}>Review {option.to.dish}</button>
+                  </li>)}
+                </ul> : <p>No open frying dishes to swap. Nothing on your menu will change.</p>}
+                {lighterReview && <div className="table-lab-oven">
+                  <h4 tabIndex={-1} ref={lighterReviewTitle}>Review this swap</h4>
+                  <p>{lighterReview.previous.dish} → <strong>{lighterReview.to.dish}</strong></p>
+                  <p>{lighterReview.previous.portions} portions · Bring by {formatShiftedServeTime(lighterReview.previous.bringBy, 0)} · Still open to bring</p>
+                  <p>Only this dish changes. This doesn’t share your draft.</p>
+                  <div className="table-lab-actions">
+                    <button type="button" onClick={() => {
+                      const next = applyLighterMenuOption(table, lighterReview);
+                      setLighterReview(null);
+                      lighterSummary.current?.focus();
+                      if (next !== table) keepDraft(next);
+                      setNote(next === table ? 'That dish changed since review. Check the current menu.'
+                        : `${lighterReview.to.dish} is on the draft. Other dishes are unchanged.`);
+                    }}>Apply this swap</button>
+                    <button type="button" onClick={() => { setLighterReview(null); lighterSummary.current?.focus(); }}>Keep my menu</button>
+                  </div>
+                </div>}
+              </details>
               <section aria-labelledby="table-direction-title">
                 <p className="table-lab-kicker">Choose the mood</p>
                 <h3 id="table-direction-title">Three ways to set this table</h3>
-                <p>Party Jollof and family dishes stay. We won’t swap a dish someone is already bringing.</p>
+                <p>Party Jollof and family dishes stay. We won’t swap a dish you or a guest has taken on.</p>
                 <ul className="table-lab-directions">
                   {tableDirections.map((direction, index) => <li key={direction.id}>
                     <p className="table-lab-kicker">0{index + 1} / Menu edit</p>

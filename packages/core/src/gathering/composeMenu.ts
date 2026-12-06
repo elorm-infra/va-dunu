@@ -21,13 +21,37 @@ export function applyTableDirection(table: SharedTable, id: DirectionId) {
     const slot = next.slots.find(candidate => candidate.id === key);
     const dish = direction[key];
     if (!slot || (slot.dish === dish.dish && slot.recipeRef === dish.recipeRef)) continue;
-    if (table.contributions.some(claim => claim.slotId === key)) {
+    if (slot.hostOwned || table.contributions.some(claim => claim.slotId === key)) {
       keptCommitments.push(slot.dish);
     } else {
       next = editDish(next, key, { ...slot, ...dish });
     }
   }
   return { table: next, keptCommitments };
+}
+
+// Editorial choices for the authored Sunday menu, not inferred cook times.
+const lighterChoices = [
+  { id:'cool-side', slotId:'side', from:'VD-029', to:cucumber, title:'A cool crunch',
+    reason:'Cucumber and lime give the Jollof a bright side without a separate Kelewele fry. It’s a manual dish, not a timed Va Dunu recipe.' },
+  { id:'brothy-course', slotId:'stew', from:'VD-012', to:soup, title:'A brothy course instead',
+    reason:'Goat Light Soup swaps Red Red’s finishing plantain fry for a simmered course. The soup still takes cooking, and any separate Kelewele stays on the menu.' },
+] as const;
+
+export function lighterMenuOptions(table: SharedTable) {
+  return lighterChoices.flatMap(choice => {
+    const slot = table.slots.find(row => row.id === choice.slotId && row.recipeRef === choice.from);
+    if (!slot || slot.hostOwned || table.contributions.some(claim => claim.slotId === slot.id)) return [];
+    return [{ ...choice, previous:slot }];
+  });
+}
+
+type LighterMenuOption = ReturnType<typeof lighterMenuOptions>[number];
+
+export function applyLighterMenuOption(table: SharedTable, reviewed: LighterMenuOption): SharedTable {
+  const current = lighterMenuOptions(table).find(choice => choice.id === reviewed.id);
+  if (!current || current.previous.revision !== reviewed.previous.revision) return table;
+  return editDish(table, current.slotId, { ...current.previous, ...current.to });
 }
 
 export function addFamilyDish(table: SharedTable, dish: string, portions: number, bringBy: string): SharedTable {

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { applyGuestCommand, createSharedTable, editDish, guestMenu, plannedCooking } from '../packages/core/src/gathering/sharedTable.ts';
-import { addFamilyDish, applyTableDirection, assignOpenDishToHost, oneOvenHandoff } from '../packages/core/src/gathering/composeMenu.ts';
+import { addFamilyDish, applyLighterMenuOption, applyTableDirection, assignOpenDishToHost, lighterMenuOptions, oneOvenHandoff } from '../packages/core/src/gathering/composeMenu.ts';
 import { parseReviewedMenu, reviewedMenu } from '../packages/core/src/gathering/reviewedMenu.ts';
 const fixture = () => createSharedTable('Sunday supper', [
   { id: 'rice', dish: 'Party Jollof', recipeRef: 'VD-009', portions: 12, bringBy: '18:00', hostOwned: true },
@@ -115,4 +115,35 @@ test('reviewed menu keeps family dish and slot revisions without publishing loca
   assert.equal(Object.hasOwn(snapshot, 'contributions'), false);
   assert.equal(parseReviewedMenu({ ...snapshot, slots:[snapshot.slots[0], snapshot.slots[0]] }), null);
   assert.equal(parseReviewedMenu({ ...snapshot, serveAt: '18:90' }), null);
+});
+
+test('a lighter-menu review swaps only the selected open dish and preserves quantities and deadlines', () => {
+  const table = addFamilyDish(fixture(), 'Family cake', 10, '17:55');
+  const [side, stew] = lighterMenuOptions(table);
+  assert.deepEqual([side.to.dish, stew.to.dish], ['Cucumber & lime', 'Goat Light Soup']);
+  const updated = applyLighterMenuOption(table, side);
+  assert.deepEqual(updated.slots.map(s => s.dish), ['Party Jollof', 'Red Red', 'Cucumber & lime', 'Family cake']);
+  assert.equal(updated.slots[2].portions, table.slots[2].portions);
+  assert.equal(updated.slots[2].bringBy, table.slots[2].bringBy);
+  assert.equal(updated.slots[1], table.slots[1]);
+  assert.equal(updated.slots[3], table.slots[3]);
+  assert.equal(applyLighterMenuOption(updated, side), updated);
+});
+
+test('lighter advice does not reuse stale reviews or replace any host, current or pending guest assignment', () => {
+  const table = fixture();
+  const [side, stew] = lighterMenuOptions(table);
+  const revised = editDish(table, 'side', { ...table.slots[2], portions: 8 });
+  assert.equal(applyLighterMenuOption(revised, side), revised);
+  const hostSide = assignOpenDishToHost(table, 'side');
+  assert.deepEqual(lighterMenuOptions(hostSide).map(row => row.id), ['brothy-course']);
+  assert.equal(applyLighterMenuOption(hostSide, side), hostSide);
+  assert.equal(applyTableDirection(hostSide, 'cool').table, hostSide);
+  for (const method of ['cook', 'request-prepared']) {
+    const guestStew = dispatch(hostSide, 'ama', { ...claim, method });
+    assert.deepEqual(lighterMenuOptions(guestStew), []);
+    assert.equal(applyLighterMenuOption(guestStew, stew), guestStew);
+    const stale = editDish(guestStew, 'stew', { ...guestStew.slots[1], portions: 8 });
+    assert.deepEqual(lighterMenuOptions(stale), []);
+  }
 });
