@@ -15,9 +15,15 @@ export interface VoiceManifest {
   clips: Record<string, string>;
 }
 
+export const DINNER_SERVE_READY_CUE =
+  'The planned serving time has arrived. Check each dish before serving.';
+export const NO_PRESET_TIMER_CUE = 'This step has no preset timer.';
+
 export interface SpeakOptions {
   /** Deterministic clip ID to match pre-generated Gemini 3.8 audio in public/audio/manifest.json */
   clipId?: string;
+  /** Optional secondary deterministic clip IDs to check if clipId is not yet in the audio manifest */
+  fallbackClipIds?: readonly string[];
   /** Optional explicit phonetic guide (e.g. "WAH-chay", "FEH-tree DEH-tsee") for short Ghanaian terms */
   pronunciationHint?: string;
   /** True for short dish/glossary pronunciations (slightly unhurried cadence) */
@@ -96,6 +102,7 @@ export const GHANAIAN_PHONETIC_MAP: ReadonlyArray<readonly [RegExp, string]> = [
   [/\bmomoni\b/gi, 'moh-moh-nee'],
   [/\bgari\b/gi, 'gah-ree'],
   [/\bkɔmi\b/gi, 'kohm'],
+  [/\bkomi\b/gi, 'koh-mee'],
   [/\bdokono\b/gi, 'doh-koh-noh'],
   [/\baflata\b/gi, 'ah-flah-tah'],
   [/\babunuabunu\b/gi, 'ah-boo-noo ah-boo-noo'],
@@ -106,9 +113,47 @@ export const GHANAIAN_PHONETIC_MAP: ReadonlyArray<readonly [RegExp, string]> = [
   [/\bmpoto-?mpoto\b/gi, 'em-poh-tohm poh-toh'],
   [/\bkpando\b/gi, 'kpahn-doh'],
   [/\bnyadwaa\b/gi, 'nyah-dwah'],
+  [/\bnyaadua\b/gi, 'nyah-dwah'],
   [/\bagbitsa\b/gi, 'ahg-bee-tsah'],
   [/\bakokɔ\b/gi, 'ah-koh-koh'],
   [/\baponkye\b/gi, 'ah-pohn-cheh'],
+  [/\bagushie\b/gi, 'ah-goo-shee'],
+  [/\bakatoa\b/gi, 'ah-kah-twah'],
+  [/\bkoobi\b/gi, 'koh-bee'],
+  [/\bkanwe\b/gi, 'kahn-weh'],
+  [/\bakaun\b/gi, 'ah-kah-oon'],
+  [/\bkwahu\s+nsusuaa\b/gi, 'kwah-hoo en-soo-soo-ah'],
+  [/\bnsusuaa\b/gi, 'en-soo-soo-ah'],
+  [/\babeduru\b/gi, 'ah-beh-doo-roo'],
+  [/\bfamwisa\b/gi, 'fahm-wee-sah'],
+  [/\bataku\b/gi, 'ah-tah-koo'],
+  [/\bakakaduro\b/gi, 'ah-kah-kah-doo-roh'],
+  [/\bnkrawusa\b/gi, 'en-krah-woo-sah'],
+  [/\byevutadi\b/gi, 'yeh-voo-tah-dee'],
+  [/\bmako\b/gi, 'mah-koh'],
+  [/\bbrode\b/gi, 'broh-deh'],
+  [/\babladzo\b/gi, 'ah-blah-joh'],
+  [/\bamadaa\b/gi, 'ah-mah-dah'],
+  [/\bbankye\b/gi, 'bahn-cheh'],
+  [/\bagbelima\b/gi, 'ahg-beh-lee-mah'],
+  [/\bagbeli\b/gi, 'ahg-beh-lee'],
+  [/\bduade\b/gi, 'dwah-deh'],
+  [/\bbayere\b/gi, 'bah-yeh-reh'],
+  [/\bmankani\b/gi, 'mahn-kah-nee'],
+  [/\badua\b/gi, 'ah-dwah'],
+  [/\bnkate\b/gi, 'en-kah-teh'],
+  [/\bnkatie\b/gi, 'en-kah-tee-eh'],
+  [/\bmmore\b/gi, 'em-moh-reh'],
+  [/\blanhoin\b/gi, 'lahn-hwehn'],
+  [/\bamane\b/gi, 'ah-mah-neh'],
+  [/\badwene\b/gi, 'ah-jweh-neh'],
+  [/\bafeti\b/gi, 'ah-feh-tee'],
+  [/\bbolu\b/gi, 'boh-loo'],
+  [/\bnkakraa\b/gi, 'en-kah-krah'],
+  [/\bmufɔ\b/gi, 'moo-foh'],
+  [/\betso\b/gi, 'eh-tsoh'],
+  [/\bsɛbɛ\b/gi, 'seh-beh'],
+  [/\bahaban\b/gi, 'ah-hah-bahn'],
 ];
 
 const ROBOTIC_VOICE_BLOCKLIST = [
@@ -180,6 +225,31 @@ export function makeDishClipId(recipeId: string): string {
 
 export function makePhraseClipId(phrase: string): string {
   return `phrase-${slugifyClipKey(phrase)}`;
+}
+
+export function makePantryClipId(ingredientId: string): string {
+  return `pantry-${ingredientId}`;
+}
+
+export function getPantryPhraseFallbackIds(name: string, localNames: string): string[] {
+  const candidates = [
+    name,
+    ...name.split(/[()/,·]+/),
+    ...localNames.split(/[()/,·]+/),
+  ]
+    .map((part) => part.trim())
+    .filter((part) => part.length >= 2 && !/^(twi|ewe|ga|fante|hausa|dagbani|akan|national|northern)$/i.test(part));
+
+  const seen = new Set<string>();
+  const ids: string[] = [];
+  for (const part of candidates) {
+    const id = makePhraseClipId(part);
+    if (id !== 'phrase-' && !seen.has(id)) {
+      seen.add(id);
+      ids.push(id);
+    }
+  }
+  return ids;
 }
 
 /**
@@ -459,22 +529,34 @@ export async function loadVoiceManifest(): Promise<VoiceManifest | null> {
 
   manifestPromise = fetch(`${audioBaseUrl}/manifest.json`, { cache: 'default' })
     .then(async (res) => {
-      if (!res.ok) return null;
+      if (!res.ok) {
+        manifestPromise = null;
+        return null;
+      }
       const json = (await res.json()) as VoiceManifest;
       if (json && typeof json === 'object' && json.clips && typeof json.clips === 'object') {
         manifestCache = json;
         return json;
       }
+      manifestPromise = null;
       return null;
     })
-    .catch(() => null);
+    .catch(() => {
+      manifestPromise = null;
+      return null;
+    });
 
   return manifestPromise;
 }
 
-export function getVoiceEngineStatus(): VoiceEngineStatus {
+export function hasStudioClip(clipId: string): boolean {
+  return Boolean(clipId && manifestCache?.clips?.[clipId]);
+}
+
+export function getVoiceEngineStatus(clipId?: string): VoiceEngineStatus {
   const clipCount = manifestCache ? Object.keys(manifestCache.clips).length : 0;
-  if (clipCount > 0) {
+  const studioReady = clipId ? hasStudioClip(clipId) : clipCount > 0;
+  if (studioReady) {
     return {
       mode: 'gemini-pack',
       label: manifestCache?.voiceLabel || 'Va Dunu Studio Voice',
@@ -486,7 +568,7 @@ export function getVoiceEngineStatus(): VoiceEngineStatus {
     return {
       mode: 'gemini-live',
       label: 'Va Dunu Studio Voice (Live)',
-      clipCount: 0,
+      clipCount,
       selectedVoiceName: 'Gemini 3.8 Studio',
     };
   }
@@ -499,7 +581,7 @@ export function getVoiceEngineStatus(): VoiceEngineStatus {
   return {
     mode: 'neural-device',
     label: voiceName ? `Device voice · ${voiceName}` : 'Device voice',
-    clipCount: 0,
+    clipCount,
     selectedVoiceName: voiceName,
   };
 }
@@ -634,10 +716,16 @@ export function speakPronunciation(text: string, options: SpeakOptions = {}): vo
 
   void (async () => {
     // Tier 1: Pre-generated Gemini 3.8 studio audio clip (instant, $0/mo, offline-capable)
-    if (options.clipId) {
+    const candidateClipIds = [
+      ...(options.clipId ? [options.clipId] : []),
+      ...(options.fallbackClipIds ?? []),
+    ];
+    if (candidateClipIds.length > 0) {
       const manifest = await loadVoiceManifest();
       if (gen !== playbackGeneration) return;
-      const relPath = manifest?.clips?.[options.clipId];
+      const relPath = candidateClipIds
+        .map((id) => manifest?.clips?.[id])
+        .find((path): path is string => Boolean(path));
       if (relPath) {
         const clipUrl = relPath.startsWith('http') || relPath.startsWith('/')
           ? relPath

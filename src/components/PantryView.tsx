@@ -1,11 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { Search, Volume2 } from 'lucide-react';
 import { PANTRY_INGREDIENTS } from '../data/pantryAndTechniques';
 import { PantryEquipment } from './PantryEquipment';
 import { TomatoBaseWays } from './TomatoBaseWays';
 import { PantryTechniques } from './PantryTechniques';
 import { RECIPE_BY_ID } from '../data/recipes';
 import type { PantryIngredient } from '../types/cookbook';
+import {
+  getPantryPhraseFallbackIds,
+  makePantryClipId,
+  speakPronunciation,
+  stopSpeech,
+} from '../utils/formatters';
 import './PantryView.css';
 
 
@@ -56,6 +62,34 @@ export function PantryView() {
   const [returnTo] = useState(readPantryReturn);
   const [category, setCategory] = useState<PantryCategory>(returnTo?.category ?? 'All');
   const [query, setQuery] = useState(returnTo?.query ?? '');
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
+
+  useEffect(() => () => stopSpeech(), []);
+
+  const handleSpeakIngredient = (item: PantryIngredient) => {
+    if (speakingId === item.id) {
+      stopSpeech();
+      setSpeakingId(null);
+      return;
+    }
+    const localLead = item.localNames
+      .split(',')[0]
+      ?.replace(/\([^)]*\)/g, '')
+      .split('/')[0]
+      ?.trim();
+    const spokenLabel = localLead && !item.name.toLowerCase().includes(localLead.toLowerCase())
+      ? `${item.name}, ${localLead}`
+      : item.name;
+    setSpeakingId(item.id);
+    speakPronunciation(spokenLabel, {
+      clipId: makePantryClipId(item.id),
+      fallbackClipIds: getPantryPhraseFallbackIds(item.name, item.localNames),
+      isShortPhrase: true,
+      onEnd: () => {
+        setSpeakingId((current) => (current === item.id ? null : current));
+      },
+    });
+  };
 
   useEffect(() => {
     if (!returnTo) return;
@@ -202,7 +236,19 @@ export function PantryView() {
                   <div className="pantry-entry-head">
                     <p className="pantry-entry-category">{item.category}</p>
                     <h2>{item.name}</h2>
-                    <p className="pantry-entry-names">{item.localNames}</p>
+                    <div className="pantry-entry-names-row">
+                      <p className="pantry-entry-names">{item.localNames}</p>
+                      <button
+                        type="button"
+                        className="pantry-listen-btn"
+                        aria-label={`Hear pronunciation of ${item.name}`}
+                        aria-pressed={speakingId === item.id}
+                        onClick={() => handleSpeakIngredient(item)}
+                      >
+                        <Volume2 size={15} aria-hidden="true" />
+                        {speakingId === item.id ? 'Stop' : 'Listen'}
+                      </button>
+                    </div>
                   </div>
 
                   <section className="pantry-swaps" aria-label={`Substitutions for ${item.name}`}>

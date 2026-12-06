@@ -46,6 +46,7 @@ function parseArgs(argv) {
     limit: 0,
     resume: true,
     dryRun: false,
+    coverage: false,
     designVoice: false,
     delayMs: 120,
     concurrency: 4,
@@ -58,6 +59,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
     if (flag === '--dry-run') args.dryRun = true;
+    else if (flag === '--coverage') args.coverage = true;
     else if (flag === '--design-voice') args.designVoice = true;
     else if (flag === '--no-resume') args.resume = false;
     else if (flag === '--resume') args.resume = true;
@@ -171,7 +173,12 @@ async function buildClipQueue(args) {
       ALL_RECIPES,
       GHANA_REGIONS,
       CULINARY_GLOSSARY,
+      PANTRY_INGREDIENTS,
+      DINNER_SERVE_READY_CUE,
+      NO_PRESET_TIMER_CUE,
+      getPantryPhraseFallbackIds,
       makeDishClipId,
+      makePantryClipId,
       makePhraseClipId,
       makeStepClipId,
     } = core;
@@ -196,6 +203,7 @@ async function buildClipQueue(args) {
         const phrase = r.localName || r.title;
         enqueue({
           clipId: makeDishClipId(r.id),
+          category: 'dish',
           folder: 'pronunciations',
           text: formatPronunciationForGemini(phrase),
           style: `Warm Ghanaian chef clearly pronouncing this ${r.language || 'Ghanaian'} dish once, unhurried${r.pronunciation ? `. Phonetic guide: ${r.pronunciation}` : ''}`,
@@ -208,6 +216,7 @@ async function buildClipQueue(args) {
           if (!region.greeting) continue;
           enqueue({
             clipId: makePhraseClipId(region.greeting.phrase),
+            category: 'greeting',
             folder: 'pronunciations',
             text: formatPronunciationForGemini(region.greeting.phrase),
             style: `Warm, welcoming Ghanaian host speaking ${region.greeting.language} naturally once, unhurried. Phonetic guide: ${region.greeting.pronunciation}`,
@@ -218,23 +227,54 @@ async function buildClipQueue(args) {
         for (const term of CULINARY_GLOSSARY) {
           enqueue({
             clipId: makePhraseClipId(term.term),
+            category: 'glossary',
             folder: 'pronunciations',
             text: formatPronunciationForGemini(term.term),
             style: `Warm Ghanaian chef clearly pronouncing this ${term.language} term naturally once, unhurried. Phonetic guide: ${term.pronunciation}`,
           });
         }
 
-        // 4. Key Dinner Clock & Cook Mode static cues
+        // 4. Pantry ingredients not already covered by glossary clips
+        for (const item of PANTRY_INGREDIENTS) {
+          const fallbackIds = getPantryPhraseFallbackIds(item.name, item.localNames);
+          if (fallbackIds.some((id) => seen.has(id))) continue;
+          const localLead = item.localNames
+            .split(',')[0]
+            ?.replace(/\([^)]*\)/g, '')
+            .split('/')[0]
+            ?.trim();
+          const phrase = localLead && !item.name.toLowerCase().includes(localLead.toLowerCase())
+            ? `${item.name}, ${localLead}`
+            : item.name;
+          enqueue({
+            clipId: makePantryClipId(item.id),
+            category: 'pantry',
+            folder: 'pronunciations',
+            text: formatPronunciationForGemini(phrase),
+            style: `Warm Ghanaian chef clearly pronouncing this pantry ingredient once, unhurried. Local names: ${item.localNames}`,
+          });
+        }
+
+        // 5. Key Dinner Clock & Cook Mode static cues
         enqueue({
           clipId: makePhraseClipId('Dinner is ready to serve.'),
+          category: 'cue',
           folder: 'pronunciations',
           text: 'Dinner is ready to serve. <short pause> Va ɖu nu!',
           style: 'Warm, joyful Ghanaian host announcing dinner is ready at the table',
         });
         enqueue({
-          clipId: makePhraseClipId('This step has no preset timer.'),
+          clipId: makePhraseClipId(DINNER_SERVE_READY_CUE),
+          category: 'cue',
           folder: 'pronunciations',
-          text: 'This step has no preset timer.',
+          text: DINNER_SERVE_READY_CUE,
+          style: 'Warm, grounded Ghanaian host letting the cook know serve time has arrived',
+        });
+        enqueue({
+          clipId: makePhraseClipId(NO_PRESET_TIMER_CUE),
+          category: 'cue',
+          folder: 'pronunciations',
+          text: NO_PRESET_TIMER_CUE,
           style: 'Calm, helpful Ghanaian home cook guiding beside the stove',
         });
       }
@@ -245,6 +285,7 @@ async function buildClipQueue(args) {
         r.method.forEach((step, idx) => {
           enqueue({
             clipId: makeStepClipId(r.id, 'scratch', idx),
+            category: 'step',
             folder: 'steps',
             text: `Step ${idx + 1}: ${cleanStepTextForGemini(step.title)}. <short pause> ${cleanStepTextForGemini(step.instruction)}`,
             style: 'Warm, calm, encouraging Ghanaian home cook guiding a friend beside the stove, unhurried natural pacing',
@@ -255,6 +296,7 @@ async function buildClipQueue(args) {
           r.kitMode.expressSteps.forEach((step, idx) => {
             enqueue({
               clipId: makeStepClipId(r.id, 'kit', idx),
+              category: 'step',
               folder: 'steps',
               text: `Step ${idx + 1}: ${cleanStepTextForGemini(step.title)}. <short pause> ${cleanStepTextForGemini(step.instruction)}`,
               style: 'Warm, calm, encouraging Ghanaian home cook guiding a friend cooking a Va Dunu meal kit, natural unhurried cadence',
@@ -312,9 +354,40 @@ async function main() {
   }
 
   const queue = await buildClipQueue(args);
+  const existingManifest = existsSync(manifestPath)
+    ? JSON.parse(readFileSync(manifestPath, 'utf8'))
+    : { version: 1, provider: 'gemini-3.8-flash-tts', clips: {} };
+
+  if (args.resume && !args.voiceId && existingManifest.voiceId) {
+    args.voiceId = existingManifest.voiceId;
+  }
+
   const totalChars = queue.reduce((sum, item) => sum + item.text.length, 0);
   const estMinutes = Math.max(1, Math.round(totalChars / 900));
   const estPaidUsd2026 = ((estMinutes * 60 * 25) / 1_000_000) * 9.0;
+
+  if (args.coverage) {
+    const manifestClips = existingManifest.clips || {};
+    const expectedIds = new Set(queue.map((q) => q.clipId));
+    const hasFile = (clipId) => Boolean(manifestClips[clipId] && existsSync(join(audioRoot, manifestClips[clipId])));
+    const buckets = ['dish', 'greeting', 'glossary', 'pantry', 'cue', 'step'];
+    const present = queue.filter((q) => hasFile(q.clipId));
+    const missing = queue.filter((q) => !hasFile(q.clipId));
+    const missingSafety = missing.filter((q) => q.clipId.endsWith('-safety-v2'));
+    const staleKeys = Object.keys(manifestClips).filter((k) => !expectedIds.has(k));
+
+    console.log('=== Va Dunu Studio Voice Pack Coverage ===');
+    console.log(`Voice:          ${args.voiceId ? `Custom (${args.voiceId})` : `Prebuilt (${args.voiceName})`}`);
+    console.log(`Active pack:    ${present.length}/${queue.length} (${((present.length / Math.max(1, queue.length)) * 100).toFixed(1)}%)`);
+    for (const bucket of buckets) {
+      const allInBucket = queue.filter((q) => q.category === bucket);
+      const readyInBucket = allInBucket.filter((q) => hasFile(q.clipId));
+      console.log(`  - ${bucket.padEnd(10)} ${readyInBucket.length}/${allInBucket.length}`);
+    }
+    console.log(`Missing total:  ${missing.length} (including ${missingSafety.length} safety-v2 step clips)`);
+    console.log(`Stale keys:     ${staleKeys.length}`);
+    return;
+  }
 
   if (args.dryRun) {
     const pronCount = queue.filter((q) => q.folder === 'pronunciations').length;
@@ -338,10 +411,6 @@ async function main() {
 
   mkdirSync(join(audioRoot, 'pronunciations'), { recursive: true });
   mkdirSync(join(audioRoot, 'steps'), { recursive: true });
-
-  const existingManifest = existsSync(manifestPath)
-    ? JSON.parse(readFileSync(manifestPath, 'utf8'))
-    : { version: 1, provider: 'gemini-3.8-flash-tts', clips: {} };
 
   const manifest = {
     version: 1,

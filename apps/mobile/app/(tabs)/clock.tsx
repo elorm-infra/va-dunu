@@ -1,16 +1,23 @@
-import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { Image, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import * as Speech from 'expo-speech';
 import {
   buildOrchestratedDinnerPlan,
   DINNER_PRESETS,
+  DINNER_SERVE_READY_CUE,
   DinnerClock,
   type ClockSpeed,
   formatClockFromOffset,
   formatMinutesReadable,
   formatTimerSeconds,
+  makePhraseClipId,
+  normalizeForSpeech,
+  pickBestWebVoice,
   RECIPE_BY_ID,
+  speakPronunciation,
+  stopSpeech,
   type DinnerDishSelection,
 } from '@va-dunu/core';
 import {
@@ -45,6 +52,10 @@ export default function DinnerClockTabScreen() {
   const [serveHour, serveMinute] = serveTime.split(':').map(Number);
   const [prepExpanded, setPrepExpanded] = useState(false);
   const [inspectedPhaseId, setInspectedPhaseId] = useState<string | null>(null);
+  const [voiceOn, setVoiceOn] = useState(false);
+  const announcedIdsRef = useRef<Set<string>>(new Set());
+  const finishedRef = useRef(false);
+  const bestNativeVoiceRef = useRef<string | undefined>(undefined);
 
   const plan = useMemo(
     () => buildOrchestratedDinnerPlan(selections, guests, hub.defaultUnit),
@@ -56,10 +67,72 @@ export default function DinnerClockTabScreen() {
   const { remainingSeconds, running, speed } = useSyncExternalStore(clock.subscribe, clock.getSnapshot);
 
   useEffect(() => {
-    if (remainingSeconds === 0) triggerHaptic('success');
-  }, [remainingSeconds]);
+    if (Platform.OS === 'web') return;
+    void Speech.getAvailableVoicesAsync()
+      .then((voices) => {
+        const rankedInput = voices.map((v) => ({
+          name: `${v.name || ''} ${v.quality === Speech.VoiceQuality.Enhanced ? 'Enhanced' : ''}`.trim(),
+          lang: v.language || 'en-US',
+          voiceURI: v.identifier,
+        }));
+        const chosen = pickBestWebVoice(rankedInput);
+        if (chosen) bestNativeVoiceRef.current = chosen.voiceURI;
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      stopSpeech();
+      Speech.stop();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (remainingSeconds === 0 && !finishedRef.current) {
+      triggerHaptic('success');
+      if (voiceOn) {
+        if (Platform.OS === 'web') {
+          speakPronunciation(DINNER_SERVE_READY_CUE, {
+            clipId: makePhraseClipId(DINNER_SERVE_READY_CUE),
+          });
+        } else {
+          Speech.stop();
+          Speech.speak(normalizeForSpeech(DINNER_SERVE_READY_CUE), {
+            rate: 0.96,
+            voice: bestNativeVoiceRef.current,
+          });
+        }
+      }
+    }
+    finishedRef.current = remainingSeconds === 0;
+  }, [remainingSeconds, voiceOn]);
 
   const minsBeforeServe = remainingSeconds / 60;
+
+  useEffect(() => {
+    if (!running || !voiceOn) return;
+    const newlyActive = plan.phases.filter(
+      (phase) =>
+        minsBeforeServe <= phase.startBeforeServe + 0.01 &&
+        minsBeforeServe > phase.endBeforeServe &&
+        !announcedIdsRef.current.has(phase.id)
+    );
+    if (newlyActive.length > 0) {
+      newlyActive.forEach((p) => announcedIdsRef.current.add(p.id));
+      const first = newlyActive[0];
+      const cue = `Now starting ${first.recipeTitle}: ${first.stepTitle}`;
+      if (Platform.OS === 'web') {
+        speakPronunciation(cue);
+      } else {
+        Speech.stop();
+        Speech.speak(normalizeForSpeech(cue), {
+          rate: 0.96,
+          voice: bestNativeVoiceRef.current,
+        });
+      }
+    }
+  }, [running, voiceOn, minsBeforeServe, plan.phases]);
   const elapsedPct =
     totalSeconds > 0
       ? Math.min(100, Math.max(0, ((totalSeconds - remainingSeconds) / totalSeconds) * 100))
@@ -423,6 +496,9 @@ export default function DinnerClockTabScreen() {
             variant="secondary"
             label="Reset"
             onPress={() => {
+              announcedIdsRef.current.clear();
+              stopSpeech();
+              Speech.stop();
               setInspectedPhaseId(null);
               clock.reset();
             }}
@@ -439,6 +515,46 @@ export default function DinnerClockTabScreen() {
             { value: '120', label: 'Rehearse · 120×' },
           ]}
         />
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={voiceOn ? 'Mute dinner voice cues' : 'Enable dinner voice cues'}
+          accessibilityState={{ selected: voiceOn }}
+          onPress={() => {
+            triggerHaptic('light');
+            const next = !voiceOn;
+            setVoiceOn(next);
+            if (!next) {
+              stopSpeech();
+              Speech.stop();
+            }
+          }}
+          style={{
+            minHeight: t.minTapHeight,
+            paddingHorizontal: 14,
+            borderRadius: f.radius.sm,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+            backgroundColor: t.bgForestElevated,
+            borderWidth: 1,
+            borderColor: voiceOn ? t.freshOnForest : t.borderOnForest,
+          }}
+        >
+          <Ionicons
+            name={voiceOn ? 'volume-high' : 'volume-mute'}
+            size={16}
+            color={voiceOn ? t.freshOnForest : t.textOnForestMuted}
+          />
+          <VaText
+            role="small"
+            tone={voiceOn ? 'freshOnForest' : 'onForest'}
+            style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
+          >
+            {voiceOn ? 'Voice cues on' : 'Voice cues off'}
+          </VaText>
+        </Pressable>
 
         {/* Spacious Tappable 36px Multi-Track Gantt Lanes */}
         <View style={{ gap: 12, paddingTop: 4 }}>

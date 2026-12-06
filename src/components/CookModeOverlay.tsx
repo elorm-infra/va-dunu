@@ -16,12 +16,15 @@ import {
 } from 'lucide-react';
 import type { KitchenTimer, Recipe } from '../types/cookbook';
 import {
+  NO_PRESET_TIMER_CUE,
   configureVoiceEngine,
   formatScaledAmount,
   formatTimerSeconds,
   getNaturalWebVoices,
   getVoiceEngineStatus,
   loadVoiceManifest,
+  makePhraseClipId,
+  makeStepClipId,
   speakPronunciation,
   speakRecipeStep,
   stopSpeech,
@@ -181,12 +184,18 @@ export function CookModeOverlay({
   const [lastVoiceLog, setLastVoiceLog] = useState<string>('Voice guide ready. Say or tap "Next step", "Start timer", or "Pot rescue".');
   const [voiceOptions, setVoiceOptions] = useState<VoiceOptionInfo[]>(() => getNaturalWebVoices());
   const [selectedVoiceUri, setSelectedVoiceUri] = useState<string>('');
-  const [voiceStatusLabel, setVoiceStatusLabel] = useState<string>(() => getVoiceEngineStatus().label);
+  const [voiceRefreshTick, setVoiceRefreshTick] = useState(0);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const lastAutoSpoken = useRef('');
 
   // Embedded circular SVG step timer
   const currentStep = steps[stepIdx] || steps[0];
+  const activeStepClipId = makeStepClipId(recipe.id, isKit ? 'kit' : 'scratch', stepIdx);
+  const voiceStatus = useMemo(() => {
+    void voiceRefreshTick;
+    return getVoiceEngineStatus(activeStepClipId);
+  }, [activeStepClipId, voiceRefreshTick]);
+  const voiceStatusLabel = voiceStatus.label;
   const stepTimerTotal = (currentStep.timerMinutes || 0) * 60;
   const stepTimerId = `${sessionKey}:step:${stepIdx}`;
   const stepTimer = timers.find((timer) => timer.id === stepTimerId);
@@ -240,9 +249,9 @@ export function CookModeOverlay({
             onEnd: () => setIsSpeaking(false),
           });
         } else {
-          setLastVoiceLog(`Heard "${rawCommand}" -> This step has no preset timer.`);
-          speakPronunciation('This step has no preset timer.', {
-            clipId: 'phrase-this-step-has-no-preset-timer',
+          setLastVoiceLog(`Heard "${rawCommand}" -> ${NO_PRESET_TIMER_CUE}`);
+          speakPronunciation(NO_PRESET_TIMER_CUE, {
+            clipId: makePhraseClipId(NO_PRESET_TIMER_CUE),
             onStart: () => setIsSpeaking(true),
             onEnd: () => setIsSpeaking(false),
           });
@@ -370,10 +379,10 @@ export function CookModeOverlay({
 
     const refreshVoices = () => {
       setVoiceOptions(getNaturalWebVoices());
-      setVoiceStatusLabel(getVoiceEngineStatus().label);
+      setVoiceRefreshTick((tick) => tick + 1);
     };
     void loadVoiceManifest().then(() => {
-      if (!disposed) setVoiceStatusLabel(getVoiceEngineStatus().label);
+      if (!disposed) setVoiceRefreshTick((tick) => tick + 1);
     });
     refreshVoices();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -736,7 +745,7 @@ export function CookModeOverlay({
                         “{phrase}”
                       </button>
                     ))}
-                    {voiceOptions.length > 0 && !voiceStatusLabel.includes('Studio') ? (
+                    {voiceOptions.length > 0 && voiceStatus.mode !== 'gemini-pack' ? (
                       <label
                         style={{
                           display: 'inline-flex',
@@ -754,7 +763,7 @@ export function CookModeOverlay({
                             const uri = e.target.value;
                             setSelectedVoiceUri(uri);
                             configureVoiceEngine({ preferredVoiceURI: uri });
-                            setVoiceStatusLabel(getVoiceEngineStatus().label);
+                            setVoiceRefreshTick((tick) => tick + 1);
                             if (currentStep) {
                               speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction, {
                                 preferredVoiceURI: uri || undefined,
