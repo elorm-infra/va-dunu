@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { applyGuestCommand, createSharedTable, editDish, guestMenu, plannedCooking } from '../packages/core/src/gathering/sharedTable.ts';
-import { addFamilyDish, applyLighterMenuOption, applyTableDirection, assignOpenDishToHost, lighterMenuOptions, oneOvenHandoff } from '../packages/core/src/gathering/composeMenu.ts';
+import { addFamilyDish, applyCourseRecipeSwap, applyLighterMenuOption, applyTableDirection, assignOpenDishToHost, courseRecipeChoices, lighterMenuOptions, oneOvenHandoff } from '../packages/core/src/gathering/composeMenu.ts';
 import { parseReviewedMenu, reviewedMenu } from '../packages/core/src/gathering/reviewedMenu.ts';
 const fixture = () => createSharedTable('Sunday supper', [
   { id: 'rice', dish: 'Party Jollof', recipeRef: 'VD-009', portions: 12, bringBy: '18:00', hostOwned: true },
@@ -146,4 +146,27 @@ test('lighter advice does not reuse stale reviews or replace any host, current o
     const stale = editDish(guestStew, 'stew', { ...guestStew.slots[1], portions: 8 });
     assert.deepEqual(lighterMenuOptions(stale), []);
   }
+});
+
+test('reviewed catalog swap changes only an open course, preserving portions and deadline', () => {
+  const initial = dispatch(fixture(),'ama',{ ...vote,slotId:'side' });
+  const before = initial.slots.find(slot => slot.id === 'side');
+  const catalog = { 'VD-017':{title:'Ampesi'}, 'VD-009':{title:'Party Jollof'} };
+  const choice = courseRecipeChoices(initial,'side',catalog).find(row => row.recipeId === 'VD-017');
+  assert.ok(choice);
+  assert.equal(courseRecipeChoices(initial,'rice',catalog).length,0);
+  const review = {slotId:'side',recipeId:choice.recipeId,revision:choice.revision};
+  const changed = applyCourseRecipeSwap(initial,review,catalog);
+  const after = changed.slots.find(slot => slot.id === 'side');
+  assert.deepEqual(after,{...before,recipeRef:'VD-017',dish:choice.title,revision:before.revision + 1});
+  assert.equal(changed.slots[0],initial.slots[0]);
+  assert.equal(changed.slots[1],initial.slots[1]);
+  assert.equal(changed.votes.length,0);
+  for (const table of [changed,editDish(initial,'side',{...before,portions:8}),
+    dispatch(initial,'ama',{...claim,slotId:'side'}),
+    dispatch(initial,'ama',{...claim,slotId:'side',method:'request-prepared'}),
+    assignOpenDishToHost(initial,'side'),
+    addFamilyDish(initial,choice.title,8,'17:35'),
+  ]) assert.equal(applyCourseRecipeSwap(table,review,catalog),table);
+  assert.equal(applyCourseRecipeSwap(initial,{...review,recipeId:'VD-009'},catalog),initial);
 });
