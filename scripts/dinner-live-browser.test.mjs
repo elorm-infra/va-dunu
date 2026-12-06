@@ -193,7 +193,7 @@ test('the same tab can restore a live or paused dinner after reload without repl
         Date.now = () => now() + Number(sessionStorage.getItem('clock-reload-shift') || 0);
       });
       const shift = minutes => page.evaluate(n => sessionStorage.setItem('clock-reload-shift', String(n * 60000)), minutes);
-      const path = '#/dinner/coastal-banku-night';
+      const path = '#/dinner/friday-jollof-fire';
       const live = page.getByRole('region', { name: 'Live dinner plan', exact: true });
       const restore = page.getByRole('button', { name: 'Restore live dinner', exact: true });
       const start = page.getByRole('button', { name: 'Start live dinner clock', exact: true });
@@ -201,6 +201,10 @@ test('the same tab can restore a live or paused dinner after reload without repl
       const timer = live.getByLabel('Time to planned serve');
       const seconds = value => value.split(':').reduce((sum, n) => sum * 60 + Number(n), 0);
       await page.goto(origin.href + path);
+      const ready = page.getByRole('group', { name: 'Before starting the clock' }).getByRole('checkbox');
+      const preparedName = await ready.first().locator('..').innerText();
+      const prepared = page.getByRole('checkbox', { name: preparedName.trim(), exact: true });
+      await prepared.check();
       await currentTarget.fill('23:55');
       await start.click();
       const starting = seconds(await timer.textContent());
@@ -216,17 +220,27 @@ test('the same tab can restore a live or paused dinner after reload without repl
       await restore.press('Enter');
       await page.getByRole('button', { name: 'Pause clock', exact: true }).waitFor();
       assert(seconds(await timer.textContent()) <= starting - 719);
+      assert.equal(await prepared.isChecked(), true, 'keep the cook’s checked prep after restoring');
+      assert.equal(await ready.and(page.locator(':checked')).count(), 1);
       assert.match(await live.innerText(), /11:55 PM/);
       await live.getByRole('button', { name: 'Running late?', exact: true }).click();
       await live.getByLabel('Delay serve time').selectOption('10');
       await live.getByRole('button', { name: 'Apply delay', exact: true }).click();
       await page.getByRole('button', { name: 'Resume clock', exact: true }).waitFor();
       const paused = await timer.textContent();
+      await prepared.uncheck();
+      await page.waitForFunction(() => history.state?.vaDunuLiveDinnerV1?.checkedPrep?.length === 0);
+      await page.evaluate(() => {
+        const state = history.state;
+        history.replaceState({ ...state, vaDunuLiveDinnerV1: { ...state.vaDunuLiveDinnerV1, checkedPrep: ['Not in this plan', 42] } }, '');
+      });
       await shift(20);
       await page.reload();
       await restore.click();
       await page.getByRole('button', { name: 'Resume clock', exact: true }).waitFor();
       assert.equal(await timer.textContent(), paused);
+      assert.equal(await prepared.isChecked(), false);
+      assert.equal(await ready.and(page.locator(':checked')).count(), 0);
       assert.match(await live.innerText(), /12:05 AM \(next day\)/);
       await page.getByRole('button', { name: 'Reset', exact: true }).click();
       await page.getByRole('button', { name: 'Reset dinner plan', exact: true }).click();
