@@ -21,10 +21,26 @@ messages, ordering and chat threads are separate, out-of-scope work.
 - Protect the host’s signature and every guest commitment, including
   pending and stale claims. Never move a dish into payment or delivery.
 
-The pure qualification reducer and regression tests are not a new
-route, permission grant, storage layer, or UI. A later protected runtime
-must bind trusted principals to the table, choose opaque suggestion IDs
-server-side, store suggestion and table changes in the same transaction,
-and enforce the private views independently. The next local UI slice
-should replace vote controls with these two guest actions and a host
-suggestion review rather than exposing both experiences at once.
+The reducer and loopback UI are not a new hosted route, permission grant,
+or storage layer. A later protected runtime must bind trusted principals
+to the table, choose opaque suggestion IDs server-side, store suggestion
+and table changes in the same transaction, and enforce the private views
+independently. The composer replaces voting with suggestions and claims.
+The forwarded rehearsal still accepts claims on existing dishes only.
+
+## Loopback walkthrough
+
+The local table rehearsal (127.0.0.1, development build only) uses the
+same reducer for Host, Guest Ama and Guest Kojo. Offer details stay in
+memory. Only an accepted dish row can appear on the Share card.
+An accepted offer for a dish without a catalog recipe remains a manual
+task: it does not invent instructions, grocery quantities or an order.
+The existing draft-recovery record does not restore suggestions, notes,
+guest identities or claims. The forwarded rehearsal can still claim open
+dishes, not submit suggestions yet. This is intentionally not a durable
+service or an authorization test.
+
+The host review labels the exact next action: ask the guest to confirm,
+add, or replace. An idea-only addition is open; an unchanged offer is
+covered. The explanation is attached to the action for assistive
+technology, and the guest confirmation includes the exact terms.

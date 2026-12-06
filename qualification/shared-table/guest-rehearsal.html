@@ -55,12 +55,12 @@ form{display:grid;gap:.5rem;margin-block:.5rem;max-inline-size:27rem}
   <p id="mode" aria-live="polite">Opening the menu…</p>
   <p id="unavailable" hidden>Ask your host for the current menu link.</p>
   <details id="pass-access" hidden>
-    <summary>Vote or bring a dish</summary>
+    <summary>Bring a dish</summary>
     <p class="pass-copy">You can read the menu without a pass. To join in, use the guest pass from your host.</p>
     <form id="pass-form"><label>Your guest pass <input id="pass" type="password" required autocomplete="off"></label>
     <button type="submit">Use guest pass</button></form>
   </details>
-  <p id="guest-help" hidden>Vote on a dish without claiming it. Asking for a cook does not place an order.</p>
+  <p id="guest-help" hidden>Choose an open dish to bring. Asking for a cook does not place an order.</p>
   <p id="feedback" role="status"></p>
   <ul id="menu" aria-label="Dishes" role="list"></ul>
   <button type="button" id="refresh">Refresh menu</button>
@@ -80,11 +80,10 @@ const preparedStates = new Map([
   ['awaiting-receipt','Handed off; receipt pending'],
   ['received','Received at the table'],
 ]);
-function action(row, label, command, selected) {
+function action(row, label, command) {
   const button = document.createElement('button');
   button.type = 'button';
   button.textContent = label;
-  if (selected !== undefined) button.setAttribute('aria-pressed', String(selected));
   button.addEventListener('click', async () => {
     button.disabled = true;
     let result;
@@ -98,8 +97,7 @@ function action(row, label, command, selected) {
     }
     const replacement = Array.from(list.querySelectorAll('button')).find(control => control.textContent === label);
     (replacement ?? document.querySelector('#menu-title')).focus({preventScroll:true});
-    const success = command.kind === 'vote' ? 'Vote updated.'
-      : command.method === 'request-prepared' ? 'Marked as needing a cook. No order was placed.'
+    const success = command.method === 'request-prepared' ? 'Marked as needing a cook. No order was placed.'
       : 'Contribution updated.';
     feedback.textContent = result.ok ? success :
       result.reason === 'already-claimed' ? 'Someone else is already bringing this dish.' : 'This action is no longer available.';
@@ -169,10 +167,6 @@ async function refresh() {
     buttons.className = 'dish-actions';
     row.append(name, ' ', meta);
     if (model.writable) {
-      for (const [vote, label] of [['up', 'Thumbs up for '], ['down', 'Thumbs down for ']]) {
-        action(buttons, label + slot.dish, {kind:'vote', slotId:slot.id, revision:slot.revision,
-          vote:slot.vote === vote ? null : vote}, slot.vote === vote);
-      }
       if (slot.coverage === 'open') {
         action(buttons, 'Bring ' + slot.dish, {kind:'claim', slotId:slot.id, revision:slot.revision, method:'cook'});
         action(buttons, 'Ask for a cook for ' + slot.dish,

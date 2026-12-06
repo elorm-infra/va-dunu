@@ -129,14 +129,12 @@ test('forwarded menu stays read-only; two browser guests claim independently; re
           : send(403, reply);
       }
       if (req.url === '/action') {
-        const {kind, method, vote, slotId, revision} = body.command ?? {};
+        const {kind, method, slotId, revision} = body.command ?? {};
         if (typeof slotId !== 'string' || !/^[\w-]{1,64}$/.test(slotId)) return send(400, { ok:false });
         const versioned = Number.isSafeInteger(revision) && revision > 0;
         const command = kind === 'claim' && versioned && (method === 'cook' || method === 'request-prepared')
           ? { kind, slotId, revision, method }
-          : kind === 'vote' && versioned && (vote === 'up' || vote === 'down' || vote === null)
-            ? { kind, slotId, revision, vote }
-            : kind === 'reconfirm' && durable && versioned ? { kind, slotId, revision }
+          : kind === 'reconfirm' && durable && versioned ? { kind, slotId, revision }
               : kind === 'release' ? { kind, slotId, ...(Number.isSafeInteger(body.command?.reviewedRevision)
                 ? {reviewedRevision:body.command.reviewedRevision} : {}) } : null;
         if (!command || typeof body.intent !== 'string' || body.intent.length > 40) return send(400, { ok: false });
@@ -185,7 +183,7 @@ test('forwarded menu stays read-only; two browser guests claim independently; re
       await dish('Red Red').getByLabel('Portions').fill(String(portions));
       await dish('Red Red').getByRole('button', {name:'Save dish'}).click();
       await surface.getByRole('button', {name:'Guest Ama'}).click();
-      await dish('Red Red').getByRole('button', {name:'Yes, please'}).click();
+      assert.equal(await dish('Red Red').getByRole('button', {name:'Yes, please'}).count(),0);
       await surface.getByRole('button', {name:'Share card'}).click();
       await surface.getByText('Auntie’s coconut cake · 9 portions · 6:10 PM', {exact:true}).waitFor();
       await surface.getByRole('button', {name:'Publish reviewed card'}).click();
@@ -258,7 +256,7 @@ test('forwarded menu stays read-only; two browser guests claim independently; re
         await page.getByText('Serve at 18:30', {exact:true}).waitFor();
         await page.getByText(/Auntie’s coconut cake.*9 portions.*18:10/).waitFor();
       }
-      const access = page.getByText('Vote or bring a dish', {exact:true});
+      const access = page.getByText('Bring a dish', {exact:true});
       const stew = page.getByRole('listitem', {name:'Red Red',exact:true});
       const box = await stew.boundingBox();
       assert(box && box.y >= 0 && box.y + box.height < (width === 320 ? 700 : 844));
@@ -278,7 +276,7 @@ test('forwarded menu stays read-only; two browser guests claim independently; re
     const pages = await Promise.all([newGuest(320), newGuest(390)]);
     const forwarded = await newGuest(390);
     const redeem = async (page, pass) => {
-      const access = page.getByText('Vote or bring a dish', {exact:true});
+      const access = page.getByText('Bring a dish', {exact:true});
       await access.press('Enter');
       const field = page.getByLabel('Your guest pass');
       await access.press('Tab');
@@ -289,23 +287,19 @@ test('forwarded menu stays read-only; two browser guests claim independently; re
       assert.equal(await page.evaluate(() => document.cookie.includes('vd_fixture_guest')), false);
       await page.waitForFunction(() => document.activeElement?.id === 'menu-title');
       assert.equal(await page.getByLabel('Your guest pass').isVisible(), false);
-      assert(await page.getByText(/Vote on a dish without claiming it/).isVisible());
+      assert(await page.getByText(/Choose an open dish to bring/).isVisible());
     };
     await Promise.all(pages.map((page, index) => redeem(page, passes[index].guestPass)));
     if (composer) {
       const projection = await identity.publicMenu(readLink);
       assert.deepEqual(Object.keys(projection.menu.slots[1]), ['id','dish','portions','bringBy','coverage']);
     }
-    const up = pages[0].getByRole('button', { name: 'Thumbs up for Red Red' });
-    await up.click();
-    await pages[0].getByText('Vote updated.', { exact: true }).waitFor();
-    assert.equal(await up.getAttribute('aria-pressed'), 'true');
-    assert.equal(await up.evaluate(button => document.activeElement === button), true);
-    await pages[0].getByText(/Red Red.*Open to bring/).waitFor();
-    await pages[0].getByRole('button', { name: 'Thumbs down for Red Red' }).click();
-    await pages[0].getByRole('button', { name: 'Thumbs down for Red Red', pressed: true }).waitFor();
-    assert.equal(await up.getAttribute('aria-pressed'), 'false');
-    assert.equal(await forwarded.getByRole('button', { name: /Thumbs/ }).count(), 0);
+    for (const page of [...pages, forwarded])
+      assert.equal(await page.getByRole('button', {name:/Thumbs/}).count(),0);
+    const retiredVote = await pages[0].evaluate(async () =>
+      (await fetch('/action',{method:'POST',headers:{'content-type':'application/json'},
+        body:JSON.stringify({command:{kind:'vote',slotId:'stew',revision:1,vote:'up'},intent:'old-client'})})).status);
+    assert.equal(retiredVote,400);
     await Promise.all(pages.map(page => page.getByRole('button', { name: 'Bring Red Red' }).click()));
     await Promise.all(pages.map(page => page.getByRole('status').filter({hasText:/already bringing|Contribution updated/}).waitFor()));
     const notices = await Promise.all(pages.map(page => page.getByRole('status').innerText()));
