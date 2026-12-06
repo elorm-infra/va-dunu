@@ -24,7 +24,8 @@
     "voices:dry-run": "node scripts/generate-gemini-voices.mjs --dry-run",
     "voices:design": "node scripts/generate-gemini-voices.mjs --design-voice",
     "voices:generate": "node scripts/generate-gemini-voices.mjs --scope all --resume",
-    "voices:generate-batch": "node scripts/generate-gemini-batch-pack.mjs"
+    "voices:generate-batch": "node scripts/generate-gemini-batch-pack.mjs",
+    "voices:prune": "node scripts/generate-gemini-voices.mjs --prune-stale"
   },
   "dependencies": {
     "jsqr": "^1.4.0",

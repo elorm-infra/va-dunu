@@ -35,6 +35,7 @@ import {
   buildVoiceCatalog,
   clipNeedsGeneration,
   evaluateVoiceCoverage,
+  pruneStaleClips,
 } from './voice-catalog.mjs';
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -51,6 +52,8 @@ function parseArgs(argv) {
     coverage: false,
     strict: false,
     stampHashes: false,
+    pruneStale: false,
+    prune: null, // null -> auto-prune on clean unscoped runs; boolean -> explicit --prune / --no-prune
     designVoice: false,
     delayMs: 120,
     concurrency: 4,
@@ -66,6 +69,9 @@ function parseArgs(argv) {
     else if (flag === '--coverage') args.coverage = true;
     else if (flag === '--strict') args.strict = true;
     else if (flag === '--stamp-hashes') args.stampHashes = true;
+    else if (flag === '--prune-stale') args.pruneStale = true;
+    else if (flag === '--prune') args.prune = true;
+    else if (flag === '--no-prune') args.prune = false;
     else if (flag === '--design-voice') args.designVoice = true;
     else if (flag === '--no-resume') args.resume = false;
     else if (flag === '--resume') args.resume = true;
@@ -182,6 +188,25 @@ async function main() {
     return;
   }
 
+  if (args.pruneStale) {
+    const fullCatalog =
+      args.scope === 'all' && !args.recipe ? queue : await buildVoiceCatalog({ scope: 'all' });
+    const manifest = {
+      ...existingManifest,
+      clips: { ...(existingManifest.clips || {}) },
+      hashes: { ...(existingManifest.hashes || {}) },
+    };
+    const pruned = pruneStaleClips(fullCatalog, manifest, audioRoot, { dryRun: args.dryRun });
+    if (!args.dryRun && (pruned.prunedKeys.length > 0 || pruned.prunedFiles.length > 0)) {
+      manifest.generatedAt = new Date().toISOString();
+      writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+    }
+    console.log(
+      `${args.dryRun ? '[dry-run] Would prune' : 'Pruned'} ${pruned.prunedKeys.length} stale manifest keys and ${pruned.prunedFiles.length} orphaned audio files.`
+    );
+    return;
+  }
+
   const totalChars = queue.reduce((sum, item) => sum + item.text.length, 0);
   const estMinutes = Math.max(1, Math.round(totalChars / 900));
   const estPaidUsd2026 = ((estMinutes * 60 * 25) / 1_000_000) * 9.0;
@@ -199,13 +224,13 @@ async function main() {
       const readyInBucket = allInBucket.filter((q) => presentIds.has(q.clipId));
       console.log(`  - ${bucket.padEnd(10)} ${readyInBucket.length}/${allInBucket.length}`);
     }
-    console.log(`Missing total:  ${report.missing.length} (including ${report.missingSafety.length} safety-v2 step clips)`);
+    console.log(`Missing total:  ${report.missing.length} (including ${report.missingSafety.length} versioned safety step clips)`);
     console.log(`Outdated total: ${report.outdated.length} (text changed since audio generation)`);
     console.log(`Stale keys:     ${report.staleKeys.length}`);
     if (report.outdated.length > 0) {
       console.log(`Outdated clips: ${report.outdated.map((i) => i.clipId).join(', ')}`);
     }
-    if (args.strict && (report.missing.length > 0 || report.outdated.length > 0)) {
+    if (args.strict && (report.missing.length > 0 || report.outdated.length > 0 || report.staleKeys.length > 0)) {
       process.exitCode = 1;
     }
     return;
@@ -309,6 +334,21 @@ async function main() {
 
   const workerCount = Math.min(args.concurrency, Math.max(1, pending.length));
   await Promise.all(Array.from({ length: workerCount }, () => worker()));
+
+  const shouldPrune =
+    args.prune === true ||
+    (args.prune === null && args.scope === 'all' && !args.recipe && args.limit === 0 && failed === 0);
+  if (shouldPrune) {
+    const fullCatalog =
+      args.scope === 'all' && !args.recipe ? queue : await buildVoiceCatalog({ scope: 'all' });
+    const pruned = pruneStaleClips(fullCatalog, manifest, audioRoot);
+    if (pruned.prunedKeys.length > 0 || pruned.prunedFiles.length > 0) {
+      console.log(
+        `Pruned ${pruned.prunedKeys.length} stale manifest keys and ${pruned.prunedFiles.length} orphaned audio files.`
+      );
+    }
+  }
+
   persistManifest();
 
   console.log(

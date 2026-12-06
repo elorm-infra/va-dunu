@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { createServer } from 'vite';
@@ -7,6 +8,7 @@ import {
   clipNeedsGeneration,
   evaluateVoiceCoverage,
   hashVoiceText,
+  pruneStaleClips,
 } from './voice-catalog.mjs';
 
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false }, logLevel: 'error' });
@@ -42,17 +44,14 @@ test('every entry in public/audio/manifest.json exists on disk as a non-empty MP
   }
 });
 
-test('all five Ghana Table issues and static UI cues resolve to valid clip IDs (with packaged clips for unchanged greetings)', () => {
+test('all five Ghana Table issues and static UI cues resolve to packaged studio clips', () => {
   assert.equal(GHANA_TABLE_ISSUES.length, 5);
   for (const issue of GHANA_TABLE_ISSUES) {
     const region = GHANA_REGIONS.find((r) => r.id === issue.region);
     assert.ok(region?.greeting, `Missing regional greeting for issue ${issue.number}`);
     const clipId = makePhraseClipId(region.greeting.phrase);
     assert.match(clipId, /^phrase-[a-z0-9-]+$/, `Invalid clip ID for issue ${issue.number}`);
-    // Unchanged greetings keep packaged studio clips; corrected Dasuba falls back cleanly until voices:generate-batch syncs.
-    if (issue.region !== 'northern-savannah') {
-      assert.ok(manifest.clips[clipId], `Missing manifest entry ${clipId} for issue ${issue.number}`);
-    }
+    assert.ok(manifest.clips[clipId], `Missing manifest entry ${clipId} for issue ${issue.number}`);
   }
 
   for (const cue of [DINNER_SERVE_READY_CUE, NO_PRESET_TIMER_CUE]) {
@@ -188,5 +187,49 @@ test('voiceEngine reports per-clip studio status honestly and plays fallbackClip
     globalThis.window = prevWindow;
     globalThis.Audio = prevAudio;
     globalThis.SpeechSynthesisUtterance = prevUtterance;
+  }
+});
+
+test('pruneStaleClips removes stale manifest keys and orphaned MP3s without touching active clips', () => {
+  const tempRoot = mkdtempSync(join(tmpdir(), 'va-dunu-voice-prune-'));
+  try {
+    mkdirSync(join(tempRoot, 'pronunciations'), { recursive: true });
+    mkdirSync(join(tempRoot, 'steps'), { recursive: true });
+
+    writeFileSync(join(tempRoot, 'pronunciations', 'phrase-active.mp3'), 'active-audio');
+    writeFileSync(join(tempRoot, 'pronunciations', 'phrase-stale.mp3'), 'stale-audio');
+    writeFileSync(join(tempRoot, 'steps', 'step-orphan.mp3'), 'orphan-audio');
+    writeFileSync(join(tempRoot, 'manifest.json'), '{}');
+
+    const testManifest = {
+      clips: {
+        'phrase-active': 'pronunciations/phrase-active.mp3',
+        'phrase-stale': 'pronunciations/phrase-stale.mp3',
+      },
+      hashes: {
+        'phrase-active': 'aaa111',
+        'phrase-stale': 'bbb222',
+        'dangling-hash-only': 'ccc333',
+      },
+    };
+    const fullCatalog = [{ clipId: 'phrase-active' }];
+
+    const dry = pruneStaleClips(fullCatalog, testManifest, tempRoot, { dryRun: true });
+    assert.deepEqual(dry.prunedKeys, ['dangling-hash-only', 'phrase-stale']);
+    assert.deepEqual(dry.prunedFiles, ['pronunciations/phrase-stale.mp3', 'steps/step-orphan.mp3']);
+    assert.equal(existsSync(join(tempRoot, 'pronunciations', 'phrase-stale.mp3')), true);
+    assert.equal(Boolean(testManifest.clips['phrase-stale']), true);
+
+    const applied = pruneStaleClips(fullCatalog, testManifest, tempRoot);
+    assert.deepEqual(applied.prunedKeys, ['dangling-hash-only', 'phrase-stale']);
+    assert.deepEqual(applied.prunedFiles, ['pronunciations/phrase-stale.mp3', 'steps/step-orphan.mp3']);
+    assert.equal(existsSync(join(tempRoot, 'pronunciations', 'phrase-active.mp3')), true);
+    assert.equal(existsSync(join(tempRoot, 'pronunciations', 'phrase-stale.mp3')), false);
+    assert.equal(existsSync(join(tempRoot, 'steps', 'step-orphan.mp3')), false);
+    assert.equal(existsSync(join(tempRoot, 'manifest.json')), true);
+    assert.deepEqual(Object.keys(testManifest.clips), ['phrase-active']);
+    assert.deepEqual(Object.keys(testManifest.hashes), ['phrase-active']);
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
   }
 });

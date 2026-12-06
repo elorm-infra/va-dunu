@@ -70,14 +70,15 @@ jobs:
             sudo apt-get install -y -qq ffmpeg
           fi
 
-      - name: Synthesize delta studio MP3 clips
+      - name: Synthesize delta studio MP3 clips and prune stale audio
         if: steps.coverage.outputs.needs_sync == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           node scripts/generate-gemini-batch-pack.mjs \
             --scope "${{ inputs.scope }}" \
-            --step-batch-size "${{ inputs.step_batch_size }}"
+            --step-batch-size "${{ inputs.step_batch_size }}" \
+            --prune
 
       - name: Verify strict voice coverage and unit tests
         if: steps.coverage.outputs.needs_sync == 'true'
@@ -98,11 +99,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
-          git add public/audio/
-          git commit -m "chore(voice): sync missing or updated studio MP3 clips"
+          git add -A public/audio/
+          git commit -m "chore(voice): sync missing or updated studio MP3 clips and prune stale audio"
           git push -u origin "$BRANCH"
           gh pr create \
             --base main \
             --head "$BRANCH" \
             --title "Sync studio voice pack delta clips" \
-            --body "Automated delta sync triggered via workflow_dispatch (scope: \`${{ inputs.scope }}\`). Preserves the custom voice in \`public/audio/manifest.json\` and passes \`npm run voices:coverage -- --strict\` + \`npm test\`."
+            --body "Automated delta sync triggered via workflow_dispatch (scope: \`${{ inputs.scope }}\`). Synthesizes missing/changed clips with the custom voice in \`public/audio/manifest.json\`, prunes superseded MP3s and manifest keys, and passes \`npm run voices:coverage -- --strict\` + \`npm test\`."
