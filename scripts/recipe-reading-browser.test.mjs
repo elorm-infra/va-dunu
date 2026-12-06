@@ -66,6 +66,38 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       await reading.getByRole('complementary', { name: 'Cook’s margin note' }).waitFor();
       await page.goto(origin + '/#/recipe/VD-009');
       await reading.getByRole('heading', { name: 'Party Jollof', exact: true }).first().waitFor();
+      if (width === 390) {
+        const market = () => page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-market') || '[]'));
+        const add = reading.getByRole('button', { name: 'Add ingredients & view list', exact: true });
+        const close = page.getByRole('button', { name: 'Close drawer' });
+        await add.click();
+        await page.getByRole('checkbox').first().check();
+        const before = await market();
+        assert(before.length > 0 && before.some(item => item.checked));
+        await close.click();
+        await add.click();
+        assert.deepEqual(await market(), before, 'adding the same batch again saves no duplicate rows');
+        await close.click();
+        const people = reading.getByRole('group', { name: 'Adjust guest count' });
+        await people.getByRole('button', { name: 'More people' }).click();
+        await reading.getByText(/Add 13 only if you’re shopping for another batch/).waitFor();
+        await reading.getByRole('button', { name: 'View saved list', exact: true }).press('Enter');
+        await close.waitFor();
+        assert.deepEqual(await market(), before, 'viewing instead preserves the checked item and all saved amounts');
+        await close.click();
+        await reading.getByRole('button', { name: 'Add a separate batch for 13', exact: true }).click();
+        const both = await market();
+        assert.deepEqual(both.slice(0,before.length), before);
+        assert.equal(both.length, 2 * before.length);
+        await close.click();
+        await people.getByRole('button', { name: 'Fewer people' }).click();
+        await page.goto(origin + '/#/recipe/VD-023');
+        await reading.getByRole('button', { name: 'Add ingredients & view list', exact: true }).waitFor();
+        assert.equal(await reading.getByRole('button', { name: 'View saved list', exact: true }).count(), 0);
+        await page.goto(origin + '/#/recipe/VD-009');
+        await reading.getByRole('heading', { name: 'Party Jollof', exact: true }).first().waitFor();
+      }
+
       assert.equal(await reading.locator('.food-steam[data-scene="jollof"]').count(), 1);
       const roastNote = reading.getByRole('complementary', { name: 'Chef’s note: Roast before you blend' });
       const toastNote = reading.getByRole('complementary', { name: 'Chef’s note: Toast the rice before the stock' });

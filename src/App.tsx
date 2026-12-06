@@ -434,7 +434,7 @@ export function App() {
   }, []);
 
   const handleReviewRecipeGroceries = useCallback((items: Omit<ShoppingItem, 'id' | 'checked'>[]) => {
-    handleAddItemsToMarket(items);
+    if (items.length > 0) handleAddItemsToMarket(items);
     setDrawerTab('market');
     setDrawerOpen(true);
   }, [handleAddItemsToMarket]);
@@ -534,6 +534,7 @@ export function App() {
           }}
           dishComplete={completedRecipe === activeRecipe.id}
           onStartTimer={handleStartTimer}
+          marketItems={marketItems}
           onReviewRecipeGroceries={handleReviewRecipeGroceries}
           onAddToCart={handleAddToCart}
           onOrderGroceries={setGroceryRequest}

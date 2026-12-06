@@ -7,7 +7,7 @@ after(() => vite.close());
 const {
   DINNER_PRESETS, PRODUCT_BY_ID, RECIPE_BY_ID, appendFreshListItems, buildOrchestratedDinnerPlan,
   classifyTwoBasket, formatScaledAmount, freshListToGroceryLines, kitFreshGroceryLine,
-  normalizeGroceryListLine, toFreshListItem,
+  normalizeGroceryListLine, otherFreshListRecipeBatchSizes, toFreshListItem,
 } = await vite.ssrLoadModule('/packages/core/src/index.ts');
 
 function roundTrip(lines) {
@@ -124,4 +124,23 @@ test('older local rows remain readable instead of becoming one guessed unit', ()
     name: legacy.name, quantity: null, unit: '', displayAmount: legacy.amountLabel,
     marketSection: legacy.marketSection, sourceLabel: legacy.sourceLabel, quantityNeedsReview: true,
   }]);
+});
+
+test('resized recipes recognize both saved batch key formats without counting other dishes or tracks', () => {
+  const item = (sourceRowKey, checked = false) => ({
+    id:sourceRowKey, checked, groceryLine:{sourceRowKey},
+  });
+  const saved = [
+    item('recipe:VD-009:scratch:12:0', true),
+    item('recipe:VD-009:12:scratch:1'),
+    item('recipe:VD-009:6:scratch:0'),
+    item('recipe:VD-009:kit:8:0'),
+    item('recipe:VD-023:scratch:4:0'),
+    item('kit:KIT-JOLLOF:large:0'),
+    item('recipe:VD-009:scratch:0:0'),
+  ];
+  assert.deepEqual(otherFreshListRecipeBatchSizes(saved,'VD-009','scratch',13),[6,12]);
+  assert.deepEqual(otherFreshListRecipeBatchSizes(saved,'VD-009','scratch',12),[]);
+  assert.deepEqual(otherFreshListRecipeBatchSizes(saved,'VD-009','kit',9),[8]);
+  assert.deepEqual(otherFreshListRecipeBatchSizes(saved,'VD-010','scratch',13),[]);
 });
