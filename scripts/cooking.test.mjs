@@ -533,8 +533,8 @@ test('voice engine & Gemini 3.8 Flash TTS pipeline: Ghanaian phonetics, neural v
   const { handleApiRequest } = await import('../server/handler.mjs');
 
   // 1. Ghanaian phonetic normalization & culinary unit expansion
-  assert.equal(normalizeForSpeech('Waakye', 'WAH-chay'), 'wah-chay');
-  assert.equal(normalizeForSpeech('Fetri Detsi', 'FEH-tree DEH-tsee'), 'feh-tree deh-tsee');
+  assert.equal(normalizeForSpeech('Waakye', 'WAH-cheh'), 'wah-cheh');
+  assert.equal(normalizeForSpeech('Fetri Detsi', 'FEH-tree deh-TSEE'), 'feh-tree deh-tsee');
   const stepSpeech = normalizeForSpeech(
     'Stir 2 tbsp Zomi palm oil with 1/2 tsp prekese at 375°F for 10-12 min alongside Kelewele and Waakye.'
   );
@@ -545,7 +545,7 @@ test('voice engine & Gemini 3.8 Flash TTS pipeline: Ghanaian phonetics, neural v
   assert.match(stepSpeech, /zoh-mee/i);
   assert.match(stepSpeech, /preh-keh-seh/i);
   assert.match(stepSpeech, /keh-leh-weh-leh/i);
-  assert.match(stepSpeech, /wah-chay/i);
+  assert.match(stepSpeech, /wah-cheh/i);
 
   // 2. Ranked neural voice selection prefers Natural/Premium voices over robotic defaults
   const picked = pickBestWebVoice([

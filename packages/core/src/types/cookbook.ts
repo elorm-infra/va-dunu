@@ -518,7 +518,7 @@ export interface RegionProfile {
 
 export interface GlossaryTerm {
   term: string;
-  language: 'Ewe' | 'Twi (Akan)' | 'Ga' | 'Hausa / Northern' | 'Fante';
+  language: 'Ewe' | 'Twi (Akan)' | 'Ga' | 'Hausa / Northern' | 'Fante' | 'Nzema & Ahanta';
   pronunciation: string;
   meaning: string;
   culinaryContext: string;

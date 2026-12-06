@@ -148,11 +148,11 @@ test('Atlas keeps shared Ghana geography across all food stories, offline', { ti
       await page.waitForFunction(() => document.activeElement?.id === 'atlas-return-volta-lead');
       assert.equal(await findRegion.inputValue(), 'GH07', 'return keeps the selected map region');
       const languages = page.getByRole('region', { name: 'Languages of the Ghana table' });
-      const soundboard = languages.getByRole('group', { name: 'Five languages to explore' });
+      const soundboard = languages.getByRole('group', { name: 'Six languages to explore' });
       const filters = languages.getByRole('group', { name: 'Filter glossary by language' });
       const query = languages.getByRole('searchbox', { name: 'Search Ghanaian culinary terms' });
       const examples = [['Ewe', 'Va ɖu nu!'], ['Twi', 'Akwaaba'], ['Ga', 'Shito'],
-        ['Hausa', 'Waakye'], ['Fante', 'Dokono']];
+        ['Hausa', 'Waakye'], ['Fante', 'Dokono'], ['Nzema', 'Akyɛkɛ']];
       await languages.getByText(/generated pronunciation guide/).waitFor();
       assert.equal(await soundboard.locator('.atlas-welcome-tile').count(), examples.length);
       assert.equal(await soundboard.getByRole('button').count(), examples.length);

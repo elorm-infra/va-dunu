@@ -5,10 +5,14 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { createServer } from 'vite';
 import {
+  buildBatchStylePrompt,
   clipNeedsGeneration,
   evaluateVoiceCoverage,
+  extractPhoneticHintsFromMap,
+  formatPronunciationForBatch,
   hashVoiceText,
   pruneStaleClips,
+  stripLanguageParentheticals,
 } from './voice-catalog.mjs';
 
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false }, logLevel: 'error' });
@@ -18,6 +22,7 @@ await vite.close();
 
 const {
   DINNER_SERVE_READY_CUE,
+  GHANAIAN_PHONETIC_MAP,
   GHANA_REGIONS,
   NO_PRESET_TIMER_CUE,
   PANTRY_INGREDIENTS,
@@ -29,6 +34,7 @@ const {
   makePhraseClipId,
   makeStepClipId,
   normalizeForSpeech,
+  slugifyClipKey,
   speakPronunciation,
 } = core;
 
@@ -60,7 +66,7 @@ test('all five Ghana Table issues and static UI cues resolve to packaged studio 
   }
 });
 
-test('voice catalog drift detection flags new and edited clips without blocking content PRs', () => {
+test('voice catalog drift detection flags new, edited text, and edited pronunciation hints without blocking content PRs', () => {
   const unchangedText = 'Step 1: Brown the onions. Cook gently until sweet.';
   const editedText = 'Step 1: Brown the onions. Cook gently until deep golden and fragrant.';
   const fakeManifest = {
@@ -84,6 +90,14 @@ test('voice catalog drift detection flags new and edited clips without blocking 
   assert.equal(clipNeedsGeneration(catalog[1], fakeManifest, 'public/audio', true), true);
   assert.equal(clipNeedsGeneration(catalog[2], fakeManifest, 'public/audio', true), true);
 
+  // Pronunciation hint changes must invalidate hashes while 1-arg calls stay backward-compatible
+  assert.equal(hashVoiceText('Atadwe.', ''), hashVoiceText('Atadwe.'));
+  assert.notEqual(
+    hashVoiceText('Atadwe.', 'ah-TAH-dweh'),
+    hashVoiceText('Atadwe.', 'ah-TAH-jweh'),
+    'Editing a pronunciation hint must invalidate textHash'
+  );
+
   const report = evaluateVoiceCoverage(catalog, fakeManifest, 'public/audio');
   assert.equal(report.present.length, 1);
   assert.equal(report.outdated.length, 1);
@@ -92,10 +106,12 @@ test('voice catalog drift detection flags new and edited clips without blocking 
   assert.equal(report.missing[0].clipId, 'step-VD-999-scratch-0');
 });
 
-test('Pantry helpers resolve existing studio phrase fallbacks and enriched Ghanaian phonetics', () => {
+test('Pantry helpers avoid Scotch bonnet/Shito collision and apply authentic Ghanaian phonetics', () => {
   const zomi = PANTRY_INGREDIENTS.find((item) => item.id === 'VD-I001');
   const prekese = PANTRY_INGREDIENTS.find((item) => item.id === 'VD-I005');
-  assert.ok(zomi && prekese);
+  const scotchBonnet = PANTRY_INGREDIENTS.find((item) => item.id === 'VD-I007');
+  const kpakpo = PANTRY_INGREDIENTS.find((item) => item.id === 'VD-I008');
+  assert.ok(zomi && prekese && scotchBonnet && kpakpo);
   assert.equal(makePantryClipId(zomi.id), 'pantry-VD-I001');
 
   const zomiFallbacks = getPantryPhraseFallbackIds(zomi.name, zomi.localNames);
@@ -106,11 +122,88 @@ test('Pantry helpers resolve existing studio phrase fallbacks and enriched Ghana
   assert.ok(prekeseFallbacks.includes('phrase-prekese'));
   assert.ok(manifest.clips['phrase-prekese']);
 
+  const kpakpoFallbacks = getPantryPhraseFallbackIds(kpakpo.name, kpakpo.localNames);
+  assert.ok(kpakpoFallbacks.includes('phrase-kpakpo-shito'));
+
+  const scotchBonnetFallbacks = getPantryPhraseFallbackIds(scotchBonnet.name, scotchBonnet.localNames);
+  assert.equal(
+    scotchBonnetFallbacks.includes('phrase-shito'),
+    false,
+    'VD-I007 Scotch bonnet pepper must not hijack phrase-shito via secondary Ga synonym'
+  );
+
+  // Verified Ghanaian phonology: Ga ts=/tʃ/, Akan dw=/dʑʷ/ & hw=/ɕʷ/ & gy=/dʑ/, open-o ɔ=aw, unbroken kp/gb
   assert.match(normalizeForSpeech('Agushie and Koobi with Dawadawa'), /ah-goo-shee.*koh-bee.*dah-wah-dah-wah/i);
-  assert.match(normalizeForSpeech('Kanwe and Kwahu Nsusuaa'), /kahn-weh.*kwah-hoo en-soo-soo-ah/i);
-  assert.match(normalizeForSpeech('Komi and Dokono'), /koh-mee.*doh-koh-noh/i);
+  assert.match(normalizeForSpeech('Kanwe and Kwahu Nsusuaa'), /kahn-weh.*kwah-hoo un-soo-soo-ah/i);
+  assert.match(normalizeForSpeech('Komi and Dokono'), /kaw-mee.*daw-koh-noh/i);
   assert.match(normalizeForSpeech('Dasuba, Fante Fante, Aprapransa, and Akyɛkɛ'), /dah-soo-bah.*fahn-teh fahn-teh.*ah-prah-prahn-sah.*ah-cheh-keh/i);
-  assert.match(normalizeForSpeech('Tubaani, Kpokpoi, Atadwe, and Kolizɔkpui'), /too-bah-nee.*kpoh-kpoy.*ah-tah-dweh.*koh-lee-zaw-kpwee/i);
+  assert.match(normalizeForSpeech('Tubaani, Kpokpoi, Atadwe, and Kolizɔkpui'), /too-bah-nee.*kpoh-kpoy.*ah-tah-jweh.*koh-lee-zaw-kpwee/i);
+  assert.match(normalizeForSpeech('Waakye with Shito and Gari Foto'), /wah-cheh.*shee-taw.*gah-ree faw-taw/i);
+  assert.match(normalizeForSpeech('Tsile, Hwentia, Gyeene, and Gero'), /chee-leh.*shwen-tee-ah.*jee-neh.*geh-roh/i);
+  assert.match(normalizeForSpeech('Ojekoo, Agoo, and Homowo'), /oh-jeh-koh.*ah-goh.*haw-maw-waw/i);
+
+  // Unicode-aware boundaries, question-mark preservation, and syllabic nasal cleanup
+  assert.equal(normalizeForSpeech('Eɖunu a?'), 'Eh-doo-noo ah?');
+  assert.equal(normalizeForSpeech('Nuɖuɖu bi!'), 'Noo-doo-doo bee!');
+  assert.equal(normalizeForSpeech('Woezor · Va ɖu nu!'), 'Woh-eh-zaw, Vah doo noo!');
+  assert.equal(normalizeForSpeech('eɖunu always'), 'eɖunu always');
+  assert.equal(normalizeForSpeech('Mpotompoto', 'mm-paw-tawm-PAW-taw'), 'um-paw-tawm-paw-taw');
+  assert.equal(normalizeForSpeech('Nkatenkwan', 'n-KAH-tehn-kwahn'), 'un-kah-tehn-kwahn');
+  assert.equal(normalizeForSpeech('Come & Eat, Anywhere', 'Va ɖu nu · Akwaaba'), 'vah doo noo, ah-kwah-bah');
+
+  // slugifyClipKey handles Ghanaian extended-Latin ŋ and ƒ cleanly
+  assert.equal(slugifyClipKey('Mankani Aŋgba'), 'mankani-anggba');
+  assert.equal(slugifyClipKey('Ŋmɛ'), 'ngme');
+  assert.equal(slugifyClipKey('Ƒome'), 'fome');
+});
+
+test('GHANAIAN_PHONETIC_MAP has zero inter-rule replacement cascades', () => {
+  for (let i = 0; i < GHANAIAN_PHONETIC_MAP.length; i += 1) {
+    const [, replacement] = GHANAIAN_PHONETIC_MAP[i];
+    for (let j = i + 1; j < GHANAIAN_PHONETIC_MAP.length; j += 1) {
+      const [laterPattern] = GHANAIAN_PHONETIC_MAP[j];
+      laterPattern.lastIndex = 0;
+      assert.equal(
+        laterPattern.test(replacement),
+        false,
+        `Rule #${j} (${laterPattern}) unexpectedly cascaded on rule #${i} output "${replacement}"`
+      );
+    }
+  }
+});
+
+test('TTS catalog strips language parentheticals and preserves phonetic guides in batch style prompts', () => {
+  assert.equal(stripLanguageParentheticals('Komi (Ga) / Dokono (Fante)'), 'Komi / Dokono');
+  assert.equal(stripLanguageParentheticals('Apatram (Twi) / Akpa (Ga & Ewe)'), 'Apatram / Akpa');
+  assert.equal(stripLanguageParentheticals('Atadwe Milk / Fio (Ewe)'), 'Atadwe Milk / Fio');
+  assert.equal(formatPronunciationForBatch('Komi (Ga) / Dokono (Fante)'), 'Komi, Dokono.');
+  assert.equal(formatPronunciationForBatch('Atadwe Milk / Fio (Ewe)'), 'Atadwe Milk, Fio.');
+  assert.equal(formatPronunciationForBatch('Gob3 (Yoo ke Gari)'), 'Gobɛ, Yoo ke Gari.');
+  assert.equal(formatPronunciationForBatch('Waakye'), 'Wah-cheh.');
+  assert.equal(formatPronunciationForBatch('Woezor · Va ɖu nu!'), 'Woezɔ, Va ɖu nu!');
+
+  const stepHint = extractPhoneticHintsFromMap(
+    'Simmer Fetri Detsi alongside Tsile and bruised Hwentia pods.',
+    GHANAIAN_PHONETIC_MAP
+  );
+  assert.match(stepHint, /Fetri Detsi = feh-tree deh-tsee/i);
+  assert.match(stepHint, /Tsile = chee-leh/i);
+  assert.match(stepHint, /Hwentia = shwen-tee-ah/i);
+  assert.doesNotMatch(stepHint, /(?:^|;\s*)Fetri = /i, 'Compound Fetri Detsi should not emit duplicate Fetri hint');
+
+  const pronStyle = buildBatchStylePrompt('pronunciation', [
+    { text: 'Tsile, Whole Red Fish.', language: 'Ga', pronunciationHint: 'CHEE-leh' },
+    { text: 'Atadwe.', language: 'Twi (Akan)', pronunciationHint: 'ah-TAH-jweh' },
+  ]);
+  assert.match(pronStyle, /CHEE-leh/);
+  assert.match(pronStyle, /ah-TAH-jweh/);
+  assert.match(pronStyle, /silent/i);
+
+  const stepStyle = buildBatchStylePrompt('step', [
+    { text: 'Step 1: Blend.', pronunciationHint: stepHint },
+  ]);
+  assert.match(stepStyle, /Tsile = chee-leh/i);
+  assert.match(stepStyle, /Hwentia = shwen-tee-ah/i);
 });
 
 test('voiceEngine reports per-clip studio status honestly and plays fallbackClipIds when primary is absent', async (t) => {

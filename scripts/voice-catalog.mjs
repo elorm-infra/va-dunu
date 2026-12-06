@@ -4,21 +4,113 @@ import { join } from 'node:path';
 import { createServer } from 'vite';
 
 /**
- * Computes a short, deterministic SHA-256 hash of a clip's canonical spoken text.
- * Stored in public/audio/manifest.json (`hashes`) so edited recipes or terms
- * automatically register as outdated in `npm run voices:coverage` and regenerate
- * on the next delta sync without manual tracking.
+ * Computes a short, deterministic SHA-256 hash of a clip's canonical spoken text
+ * plus optional phonetic guide. Stored in public/audio/manifest.json (`hashes`) so
+ * edited recipes, terms, or pronunciation guides automatically register as outdated
+ * in `npm run voices:coverage` and regenerate on the next delta sync.
  */
-export function hashVoiceText(text) {
-  const normalized = String(text || '')
+export function hashVoiceText(text, pronunciationHint = '') {
+  const normalizedText = String(text || '')
     .replace(/\s+/g, ' ')
     .trim();
-  return createHash('sha256').update(normalized).digest('hex').slice(0, 12);
+  const normalizedHint = String(pronunciationHint || '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const payload = normalizedHint ? `${normalizedText} || ${normalizedHint}` : normalizedText;
+  return createHash('sha256').update(payload).digest('hex').slice(0, 12);
+}
+
+const LANGUAGE_TAG_TOKEN =
+  '(?:Twi|Ga|Ewe|Fante|Hausa|Dagbani|Gurune|Frafra|Nzema|Ahanta|Akan|Northern|National|Coastal|Southern|Volta|Ashanti|Accra)';
+const LANGUAGE_TAG_PAREN_RE = new RegExp(
+  `\\s*\\(${LANGUAGE_TAG_TOKEN}(?:\\s*(?:&|\\/|,)\\s*${LANGUAGE_TAG_TOKEN})*\\)`,
+  'gi'
+);
+
+/**
+ * Removes parenthetical language attribution labels like "(Ga)", "(Fante)", "(Twi)",
+ * or "(Ga & Ewe)" before TTS so Gemini speaks only the dish or ingredient names.
+ */
+export function stripLanguageParentheticals(text) {
+  return String(text || '')
+    .replace(LANGUAGE_TAG_PAREN_RE, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Extracts unique "Term = phonetic" guidance hints for Ghanaian culinary terms present
+ * in spoken text using the canonical `GHANAIAN_PHONETIC_MAP`. Consumes longer multi-word
+ * matches first so compounds like "Fetri Detsi" or "Kpakpo Shito" are not duplicated.
+ */
+export function extractPhoneticHintsFromMap(text, phoneticMap) {
+  const source = String(text || '');
+  if (!source.trim() || !Array.isArray(phoneticMap)) return '';
+  let working = source;
+  const seenTerms = new Set();
+  const hints = [];
+
+  for (const [pattern, spoken] of phoneticMap) {
+    const flags = pattern.flags.includes('g') ? pattern.flags : `${pattern.flags}g`;
+    const matcher = new RegExp(pattern.source, flags);
+    let matched = false;
+    working = working.replace(matcher, (match) => {
+      matched = true;
+      const key = match.trim().toLowerCase();
+      if (!seenTerms.has(key)) {
+        seenTerms.add(key);
+        hints.push(`${match.trim()} = ${spoken}`);
+      }
+      return ' '.repeat(match.length);
+    });
+    if (matched && hints.length >= 12) break;
+  }
+
+  return hints.join('; ');
+}
+
+/**
+ * Builds a batch-level `speechMetadata.style` prompt that preserves per-item Ghanaian
+ * pronunciation hints and language context without causing Gemini TTS to speak the guide aloud.
+ */
+export function buildBatchStylePrompt(kind, items) {
+  if (kind === 'pronunciation') {
+    const base =
+      'Warm Ghanaian chef clearly pronouncing each Ghanaian dish name, ingredient, or greeting one at a time, pausing quietly for two full seconds between each item. Follow the silent pronunciation guide below without ever reading the guide, brackets, or language labels aloud.';
+    const guideLines = items
+      .filter((item) => item.pronunciationHint || item.language)
+      .map((item) => {
+        const lang = item.language ? ` [${item.language}]` : '';
+        const hint = item.pronunciationHint ? `: ${item.pronunciationHint}` : '';
+        return `- ${item.text}${lang}${hint}`;
+      });
+    return guideLines.length > 0 ? `${base}\nPronunciation guide (silent):\n${guideLines.join('\n')}` : base;
+  }
+
+  const base =
+    'Warm, calm, encouraging Ghanaian home cook guiding a friend beside the stove. Read each numbered step naturally, and pause quietly for two full seconds between steps.';
+  const seenHints = new Set();
+  const uniqueHints = [];
+  for (const item of items) {
+    if (!item.pronunciationHint) continue;
+    for (const part of item.pronunciationHint.split(';')) {
+      const clean = part.trim();
+      if (!clean) continue;
+      const key = clean.toLowerCase();
+      if (!seenHints.has(key)) {
+        seenHints.add(key);
+        uniqueHints.push(clean);
+      }
+    }
+  }
+  return uniqueHints.length > 0
+    ? `${base} Pronounce Ghanaian culinary terms authentically using this silent guide (never read the guide aloud): ${uniqueHints.join('; ')}.`
+    : base;
 }
 
 /**
  * Expands culinary shorthand for natural studio speech while preserving authentic
- * Ghanaian dish spellings (except edge cases like Gob3 -> Gobɛ and Waakye -> Wah-chay).
+ * Ghanaian dish spellings (except ASCII traps like Gob3 -> Gobɛ, Waakye -> Wah-cheh, Woezor -> Woezɔ).
  */
 export function cleanStepTextForGemini(text) {
   return String(text || '')
@@ -43,8 +135,9 @@ export function cleanStepTextForGemini(text) {
     .replace(/⅓/g, ' one third ')
     .replace(/⅔/g, ' two thirds ')
     .replace(/\bgob3\b/gi, 'Gobɛ')
-    .replace(/\bwaakye\b/gi, 'Wah-chay')
+    .replace(/\bwaakye\b/gi, 'Wah-cheh')
     .replace(/\bkyinkyinga\b/gi, 'Chichinga')
+    .replace(/\bwoezor\b/gi, 'Woezɔ')
     .replace(/\s*[—–]\s*/g, ', ')
     .replace(/\s*·\s*/g, ', ')
     .replace(/\s+/g, ' ')
@@ -52,13 +145,14 @@ export function cleanStepTextForGemini(text) {
 }
 
 export function formatPronunciationForGemini(rawPhrase) {
-  let out = String(rawPhrase || '')
+  let out = stripLanguageParentheticals(rawPhrase)
     .replace(/\bGob3\s*\(([^)]+)\)/gi, 'Gobɛ, <short pause> $1')
     .replace(/\bgob3\b/gi, 'Gobɛ')
     .replace(/\bTuo Zaafi\s*\(TZ\)/gi, 'Tuo Zaafi')
     .replace(/\bKyinkyinga\s*\/\s*Chichinga\b/gi, 'Chichinga')
     .replace(/\bSuya\s*\/\s*Kyinkyinga Spice\b/gi, 'Suya, <short pause> Chichinga Spice')
-    .replace(/\bWaakye\b/gi, 'Wah-chay')
+    .replace(/\bWaakye\b/gi, 'Wah-cheh')
+    .replace(/\bWoezor\b/gi, 'Woezɔ')
     .replace(/\s*\/\s*/g, ', <short pause> ')
     .replace(/\s*·\s*/g, ', <short pause> ')
     .replace(/\s+/g, ' ')
@@ -113,6 +207,7 @@ export async function buildVoiceCatalog(options = {}) {
       CULINARY_GLOSSARY,
       PANTRY_INGREDIENTS,
       DINNER_SERVE_READY_CUE,
+      GHANAIAN_PHONETIC_MAP,
       NO_PRESET_TIMER_CUE,
       getPantryPhraseFallbackIds,
       makeDishClipId,
@@ -136,7 +231,7 @@ export async function buildVoiceCatalog(options = {}) {
       seen.add(item.clipId);
       items.push({
         ...item,
-        textHash: hashVoiceText(item.batchText || item.text),
+        textHash: hashVoiceText(item.batchText || item.text, item.pronunciationHint || ''),
       });
     };
 
@@ -144,40 +239,49 @@ export async function buildVoiceCatalog(options = {}) {
       for (const r of recipes) {
         if (!r.localName && !r.pronunciation) continue;
         const phrase = r.localName || r.title;
+        const pronunciationHint = r.pronunciation || '';
         enqueue({
           clipId: makeDishClipId(r.id),
           category: 'dish',
           kind: 'pronunciation',
           folder: 'pronunciations',
+          language: r.language || 'Ghanaian',
+          pronunciationHint,
           text: formatPronunciationForGemini(phrase),
           batchText: formatPronunciationForBatch(phrase),
-          style: `Warm Ghanaian chef clearly pronouncing this ${r.language || 'Ghanaian'} dish once, unhurried${r.pronunciation ? `. Phonetic guide: ${r.pronunciation}` : ''}`,
+          style: `Warm Ghanaian chef clearly pronouncing this ${r.language || 'Ghanaian'} dish once, unhurried${pronunciationHint ? `. Phonetic guide: ${pronunciationHint}` : ''}`,
         });
       }
 
       if (!recipeFilter) {
         for (const region of GHANA_REGIONS) {
           if (!region.greeting) continue;
+          const pronunciationHint = region.greeting.pronunciation || '';
           enqueue({
             clipId: makePhraseClipId(region.greeting.phrase),
             category: 'greeting',
             kind: 'pronunciation',
             folder: 'pronunciations',
+            language: region.greeting.language || 'Ghanaian',
+            pronunciationHint,
             text: formatPronunciationForGemini(region.greeting.phrase),
             batchText: formatPronunciationForBatch(region.greeting.phrase),
-            style: `Warm, welcoming Ghanaian host speaking ${region.greeting.language} naturally once, unhurried. Phonetic guide: ${region.greeting.pronunciation}`,
+            style: `Warm, welcoming Ghanaian host speaking ${region.greeting.language} naturally once, unhurried${pronunciationHint ? `. Phonetic guide: ${pronunciationHint}` : ''}`,
           });
         }
 
         for (const term of CULINARY_GLOSSARY) {
+          const pronunciationHint = term.pronunciation || '';
           enqueue({
             clipId: makePhraseClipId(term.term),
             category: 'glossary',
             kind: 'pronunciation',
             folder: 'pronunciations',
+            language: term.language || 'Ghanaian',
+            pronunciationHint,
             text: formatPronunciationForGemini(term.term),
             batchText: formatPronunciationForBatch(term.term),
-            style: `Warm Ghanaian chef clearly pronouncing this ${term.language} term naturally once, unhurried. Phonetic guide: ${term.pronunciation}`,
+            style: `Warm Ghanaian chef clearly pronouncing this ${term.language} term naturally once, unhurried${pronunciationHint ? `. Phonetic guide: ${pronunciationHint}` : ''}`,
           });
         }
 
@@ -185,14 +289,18 @@ export async function buildVoiceCatalog(options = {}) {
           const fallbackIds = getPantryPhraseFallbackIds(item.name, item.localNames);
           if (fallbackIds.some((id) => seen.has(id))) continue;
           const phrase = buildPantrySpeakablePhrase(item);
+          const batchText = formatPronunciationForBatch(phrase);
+          const pronunciationHint = extractPhoneticHintsFromMap(batchText, GHANAIAN_PHONETIC_MAP);
           enqueue({
             clipId: makePantryClipId(item.id),
             category: 'pantry',
             kind: 'pronunciation',
             folder: 'pronunciations',
+            language: 'Ghanaian',
+            pronunciationHint,
             text: formatPronunciationForGemini(phrase),
-            batchText: formatPronunciationForBatch(phrase),
-            style: `Warm Ghanaian chef clearly pronouncing this pantry ingredient once, unhurried. Local names: ${item.localNames}`,
+            batchText,
+            style: `Warm Ghanaian chef clearly pronouncing this pantry ingredient once, unhurried. Local names: ${item.localNames}${pronunciationHint ? `. Phonetic guide: ${pronunciationHint}` : ''}`,
           });
         }
 
@@ -201,15 +309,20 @@ export async function buildVoiceCatalog(options = {}) {
           category: 'cue',
           kind: 'pronunciation',
           folder: 'pronunciations',
+          language: 'Ghanaian English & Ewe',
+          pronunciationHint: 'Va ɖu nu = VAH doo noo',
           text: 'Dinner is ready to serve. <short pause> Va ɖu nu!',
           batchText: 'Dinner is ready to serve. Va ɖu nu!',
-          style: 'Warm, joyful Ghanaian host announcing dinner is ready at the table',
+          style:
+            'Warm, joyful Ghanaian host announcing dinner is ready at the table. Phonetic guide: Va ɖu nu = VAH doo noo',
         });
         enqueue({
           clipId: makePhraseClipId(DINNER_SERVE_READY_CUE),
           category: 'cue',
           kind: 'pronunciation',
           folder: 'pronunciations',
+          language: 'Ghanaian English',
+          pronunciationHint: '',
           text: DINNER_SERVE_READY_CUE,
           batchText: DINNER_SERVE_READY_CUE,
           style: 'Warm, grounded Ghanaian host letting the cook know serve time has arrived',
@@ -219,6 +332,8 @@ export async function buildVoiceCatalog(options = {}) {
           category: 'cue',
           kind: 'pronunciation',
           folder: 'pronunciations',
+          language: 'Ghanaian English',
+          pronunciationHint: '',
           text: NO_PRESET_TIMER_CUE,
           batchText: NO_PRESET_TIMER_CUE,
           style: 'Calm, helpful Ghanaian home cook guiding beside the stove',
@@ -231,14 +346,17 @@ export async function buildVoiceCatalog(options = {}) {
         r.method.forEach((step, idx) => {
           const cleanTitle = cleanStepTextForGemini(step.title);
           const cleanInstruction = cleanStepTextForGemini(step.instruction);
+          const batchText = `Step ${idx + 1}: ${cleanTitle}. ${cleanInstruction}`;
+          const pronunciationHint = extractPhoneticHintsFromMap(batchText, GHANAIAN_PHONETIC_MAP);
           enqueue({
             clipId: makeStepClipId(r.id, 'scratch', idx),
             category: 'step',
             kind: 'step',
             folder: 'steps',
+            pronunciationHint,
             text: `Step ${idx + 1}: ${cleanTitle}. <short pause> ${cleanInstruction}`,
-            batchText: `Step ${idx + 1}: ${cleanTitle}. ${cleanInstruction}`,
-            style: 'Warm, calm, encouraging Ghanaian home cook guiding a friend beside the stove, unhurried natural pacing',
+            batchText,
+            style: `Warm, calm, encouraging Ghanaian home cook guiding a friend beside the stove, unhurried natural pacing${pronunciationHint ? `. Silent phonetic guide: ${pronunciationHint}` : ''}`,
           });
         });
 
@@ -246,14 +364,17 @@ export async function buildVoiceCatalog(options = {}) {
           r.kitMode.expressSteps.forEach((step, idx) => {
             const cleanTitle = cleanStepTextForGemini(step.title);
             const cleanInstruction = cleanStepTextForGemini(step.instruction);
+            const batchText = `Step ${idx + 1}: ${cleanTitle}. ${cleanInstruction}`;
+            const pronunciationHint = extractPhoneticHintsFromMap(batchText, GHANAIAN_PHONETIC_MAP);
             enqueue({
               clipId: makeStepClipId(r.id, 'kit', idx),
               category: 'step',
               kind: 'step',
               folder: 'steps',
+              pronunciationHint,
               text: `Step ${idx + 1}: ${cleanTitle}. <short pause> ${cleanInstruction}`,
-              batchText: `Step ${idx + 1}: ${cleanTitle}. ${cleanInstruction}`,
-              style: 'Warm, calm, encouraging Ghanaian home cook guiding a friend cooking a Va Dunu meal kit, natural unhurried cadence',
+              batchText,
+              style: `Warm, calm, encouraging Ghanaian home cook guiding a friend cooking a Va Dunu meal kit, natural unhurried cadence${pronunciationHint ? `. Silent phonetic guide: ${pronunciationHint}` : ''}`,
             });
           });
         }

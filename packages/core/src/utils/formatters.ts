@@ -306,6 +306,7 @@ export function formatTimerSeconds(totalSeconds: number): string {
 
 export {
   DINNER_SERVE_READY_CUE,
+  GHANAIAN_PHONETIC_MAP,
   NO_PRESET_TIMER_CUE,
   configureVoiceEngine,
   getNaturalWebVoices,
@@ -320,6 +321,7 @@ export {
   normalizeForSpeech,
   pickBestWebVoice,
   scoreWebVoice,
+  slugifyClipKey,
   speakPronunciation,
   speakRecipeStep,
   splitIntoNaturalChunks,

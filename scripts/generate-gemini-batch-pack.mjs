@@ -19,7 +19,12 @@ import {
   DEFAULT_VOICE_NAME,
   synthesizeGeminiSpeech,
 } from '../server/geminiTts.mjs';
-import { buildVoiceCatalog, clipNeedsGeneration, pruneStaleClips } from './voice-catalog.mjs';
+import {
+  buildBatchStylePrompt,
+  buildVoiceCatalog,
+  clipNeedsGeneration,
+  pruneStaleClips,
+} from './voice-catalog.mjs';
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const audioRoot = join(rootDir, 'public', 'audio');
@@ -29,7 +34,7 @@ const tmpBatchDir = '/tmp/va_dunu_tts_batches';
 function parseArgs(argv) {
   const args = {
     scope: 'all', // 'pronunciations' | 'steps' | 'all'
-    pronBatchSize: 35,
+    pronBatchSize: 20,
     stepBatchSize: 10,
     maxBatches: 0,
     resume: true,
@@ -46,7 +51,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
     if (flag === '--scope' && argv[i + 1]) args.scope = argv[++i];
-    else if (flag === '--pron-batch-size' && argv[i + 1]) args.pronBatchSize = Number(argv[++i]) || 35;
+    else if (flag === '--pron-batch-size' && argv[i + 1]) args.pronBatchSize = Number(argv[++i]) || 20;
     else if (flag === '--step-batch-size' && argv[i + 1]) args.stepBatchSize = Number(argv[++i]) || 10;
     else if (flag === '--max-batches' && argv[i + 1]) args.maxBatches = Number(argv[++i]) || 0;
     else if (flag === '--delay-ms' && argv[i + 1]) args.delayMs = Number(argv[++i]) || 1200;
@@ -73,6 +78,8 @@ async function buildClipQueue(args) {
       kind: item.kind,
       text: item.batchText,
       textHash: item.textHash,
+      language: item.language || '',
+      pronunciationHint: item.pronunciationHint || '',
     };
     if (item.kind === 'step') stepQueue.push(batchItem);
     else pronQueue.push(batchItem);
@@ -567,16 +574,14 @@ async function main() {
       kind: 'pronunciation',
       items,
       separator: ' <long pause> <long pause> ',
-      style:
-        'Warm Ghanaian chef clearly pronouncing each Ghanaian dish name or greeting one at a time, pausing quietly for two full seconds between each item.',
+      style: buildBatchStylePrompt('pronunciation', items),
     })),
     ...chunkArray(pendingSteps, args.stepBatchSize).map((items, idx) => ({
       id: `step-batch-${idx + 1}`,
       kind: 'step',
       items,
       separator: ' <long pause> <long pause> <long pause> ',
-      style:
-        'Warm, calm, encouraging Ghanaian home cook guiding a friend beside the stove. Read each numbered step naturally, and pause quietly for two full seconds between steps.',
+      style: buildBatchStylePrompt('step', items),
     })),
   ];
 

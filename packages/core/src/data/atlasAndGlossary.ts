@@ -163,7 +163,7 @@ export const GHANA_REGIONS: RegionProfile[] = [
     heroImage: './images/dish-fetri-akple.jpg',
     greeting: {
       phrase: 'Woezor · Va ɖu nu!',
-      pronunciation: 'WOH-eh-zoh · VAH doo noo',
+      pronunciation: 'woh-eh-ZAW · VAH doo noo',
       translation: 'Welcome · Come and eat!',
       language: 'Ewe',
     },
@@ -199,7 +199,7 @@ export const GHANA_REGIONS: RegionProfile[] = [
     heroImage: './images/dish-banku-tilapia.jpg',
     greeting: {
       phrase: 'Ojekoo · Agoo!',
-      pronunciation: 'oh-JEH-koh · ah-GOH',
+      pronunciation: 'oh-jeh-KOH · ah-GOH',
       translation: 'Good morning · May I enter?',
       language: 'Ga',
     },
@@ -234,7 +234,7 @@ export const GHANA_REGIONS: RegionProfile[] = [
     heroImage: './images/dish-kelewele-street.jpg',
     greeting: {
       phrase: 'Akwaaba, bra bedzi!',
-      pronunciation: 'ah-KWAH-bah, brah beh-dzee',
+      pronunciation: 'ah-KWAH-bah, brah beh-DZEE',
       translation: 'Welcome, come and eat!',
       language: 'Fante',
     },
@@ -264,7 +264,7 @@ export const GHANA_REGIONS: RegionProfile[] = [
     heroImage: './images/hero-ghana-table.jpg',
     greeting: {
       phrase: 'Come & Eat, Anywhere',
-      pronunciation: 'Va ɖu nu · Akwaaba',
+      pronunciation: 'VAH doo noo · ah-KWAH-bah',
       translation: 'Ghanaian hospitality without borders',
       language: 'Global Diaspora',
     },
@@ -342,21 +342,21 @@ export const CULINARY_GLOSSARY: GlossaryTerm[] = [
   {
     term: 'Eɖunu a?',
     language: 'Ewe',
-    pronunciation: 'eh-DOO-noo ah',
+    pronunciation: 'eh-doo-NOO ah',
     meaning: 'Have you eaten?',
     culinaryContext: 'The meaningful hospitality check in Ghanaian homes, asked before asking whether a guest is hungry (written Èɖu nu a? in formal Ewe orthography).',
   },
   {
     term: 'Nuɖuɖu bi!',
     language: 'Ewe',
-    pronunciation: 'noo-DOO-doo bee',
+    pronunciation: 'noo-doo-DOO bee',
     meaning: 'Food is ready!',
     culinaryContext: 'The cheerful call announcing that the pot is finished and the table is set.',
   },
   {
     term: 'Woezor',
     language: 'Ewe',
-    pronunciation: 'WOH-eh-zoh',
+    pronunciation: 'woh-eh-ZAW',
     meaning: 'Welcome',
     culinaryContext: 'Traditional Ewe greeting (written Woezɔ in standard Ewe orthography) extended immediately upon arrival alongside cool water or sobolo.',
   },
@@ -370,9 +370,9 @@ export const CULINARY_GLOSSARY: GlossaryTerm[] = [
   {
     term: 'Asanka / Ayewa',
     language: 'Twi (Akan)',
-    pronunciation: 'ah-SAHN-kah',
+    pronunciation: 'ah-SAHN-kah / ah-YEH-wah',
     meaning: 'Ribbed earthenware grinding and serving bowl',
-    culinaryContext: 'Hand-thrown clay mortar with concentric ridges (called kolizɔkpui in Volta Ewe) used both to grind fresh pepper and serve hot soup or etor.',
+    culinaryContext: 'Hand-thrown clay mortar with concentric ridges (Asanka is originally Ga, Ayewa is Twi, and kolizɔkpui is Volta Ewe) used both to grind fresh pepper and serve hot soup or etor.',
   },
   {
     term: 'Kolizɔkpui',
@@ -399,7 +399,7 @@ export const CULINARY_GLOSSARY: GlossaryTerm[] = [
   {
     term: 'Shito',
     language: 'Ga',
-    pronunciation: 'SHEE-toh',
+    pronunciation: 'SHEE-taw',
     meaning: 'Pepper / dark fried pepper condiment',
     culinaryContext: 'Literally means pepper in Ga; universally refers to Ghana’s slow-fried mahogany-black seafood chile sauce.',
     relatedRecipeId: 'VD-001',
@@ -407,7 +407,7 @@ export const CULINARY_GLOSSARY: GlossaryTerm[] = [
   {
     term: 'Kpakpo shito',
     language: 'Ga',
-    pronunciation: 'KPAH-kpoh SHEE-toh',
+    pronunciation: 'KPAH-kpoh SHEE-taw',
     meaning: 'Fragrant green pepper',
     culinaryContext: 'Small wrinkled emerald chile harvested immature green and prized raw for bright pepper sauce alongside grilled tilapia and banku.',
     relatedRecipeId: 'VD-004',
@@ -415,7 +415,7 @@ export const CULINARY_GLOSSARY: GlossaryTerm[] = [
   {
     term: 'Fetri detsi',
     language: 'Ewe',
-    pronunciation: 'FEH-tree DEH-tsee',
+    pronunciation: 'FEH-tree deh-TSEE',
     meaning: 'Okra soup',
     culinaryContext: 'Volta Region’s beloved silky okra and seafood soup crafted specifically to accompany hot akple.',
     relatedRecipeId: 'VD-026',
@@ -423,7 +423,7 @@ export const CULINARY_GLOSSARY: GlossaryTerm[] = [
   {
     term: 'Akple',
     language: 'Ewe',
-    pronunciation: 'AHK-pleh',
+    pronunciation: 'ah-KPLEH',
     meaning: 'Smooth cooked cornflour and cassava swallow',
     culinaryContext: 'Delicate, mildly sweet Ewe daily staple, smoother and gentler than sour Ga banku.',
     relatedRecipeId: 'VD-016',
@@ -457,7 +457,7 @@ export const CULINARY_GLOSSARY: GlossaryTerm[] = [
   {
     term: 'Komi',
     language: 'Ga',
-    pronunciation: 'KOH-mee',
+    pronunciation: 'KAW-mee',
     meaning: 'Ga kenkey',
     culinaryContext: 'A fermented maize staple, commonly salted and steamed in corn husks.',
     relatedRecipeId: 'VD-020',
@@ -465,7 +465,7 @@ export const CULINARY_GLOSSARY: GlossaryTerm[] = [
   {
     term: 'Dokono',
     language: 'Fante',
-    pronunciation: 'doh-KOH-noh',
+    pronunciation: 'daw-KOH-noh',
     meaning: 'Fante kenkey',
     culinaryContext: 'A fermented maize staple, often made without added salt and steamed in dried plantain leaves.',
     relatedRecipeId: 'VD-020',
@@ -488,8 +488,8 @@ export const CULINARY_GLOSSARY: GlossaryTerm[] = [
   },
   {
     term: 'Akyɛkɛ',
-    language: 'Fante',
-    pronunciation: 'ah-CHEH-keh',
+    language: 'Nzema & Ahanta',
+    pronunciation: 'ah-cheh-KEH',
     meaning: 'Steamed fermented cassava couscous (Attiéké)',
     culinaryContext: 'Western Coast (Nzema & Ahanta) staple of fluffy steamed cassava granules served with coastal grilled fish and fresh tomato-onion-chile salad.',
     relatedRecipeId: 'VD-053',
@@ -505,7 +505,7 @@ export const CULINARY_GLOSSARY: GlossaryTerm[] = [
   {
     term: 'Waakye',
     language: 'Hausa / Northern',
-    pronunciation: 'WAH-chay',
+    pronunciation: 'WAH-cheh',
     meaning: 'Sorghum-leaf rice and black-eyed peas',
     culinaryContext: 'Derived from Hausa wake (beans); Ghana’s deep maroon celebratory morning and midday rice-and-beans feast.',
     relatedRecipeId: 'VD-010',
@@ -521,7 +521,7 @@ export const CULINARY_GLOSSARY: GlossaryTerm[] = [
   {
     term: 'Gob3 (Yoo ke Gari)',
     language: 'Ga',
-    pronunciation: 'GOH-beh',
+    pronunciation: 'GOH-beh (YAW keh GAH-ree)',
     meaning: 'Gari and beans (Red Red)',
     culinaryContext: 'Beloved colloquial Ghanaian name for black-eyed pea stew with zomi palm oil, toasted gari, and fried ripe plantain.',
     relatedRecipeId: 'VD-012',
@@ -537,7 +537,7 @@ export const CULINARY_GLOSSARY: GlossaryTerm[] = [
   {
     term: 'Abenkwan / De detsi',
     language: 'Twi (Akan)',
-    pronunciation: 'ah-BEHN-kwahn',
+    pronunciation: 'ah-BEHN-kwahn / DEH deh-TSEE',
     meaning: 'Palm-nut soup',
     culinaryContext: 'Velvety whole palm-fruit pulp soup perfumed with prekese and smoked fish for fufu, kpokpoi, or omo tuo.',
     relatedRecipeId: 'VD-025',
@@ -545,7 +545,7 @@ export const CULINARY_GLOSSARY: GlossaryTerm[] = [
   {
     term: 'Nkatenkwan',
     language: 'Twi (Akan)',
-    pronunciation: 'n-KAH-teh n-KWAHN',
+    pronunciation: 'n-KAH-tehn-kwahn',
     meaning: 'Groundnut (peanut) soup',
     culinaryContext: 'Rich roasted peanut and tomato soup simmered patiently until crimson nutty oil floats cleanly atop.',
     relatedRecipeId: 'VD-024',
@@ -577,7 +577,7 @@ export const CULINARY_GLOSSARY: GlossaryTerm[] = [
   {
     term: 'Atadwe',
     language: 'Twi (Akan)',
-    pronunciation: 'ah-TAH-dweh',
+    pronunciation: 'ah-TAH-jweh',
     meaning: 'Tiger nuts (sweet root tubers)',
     culinaryContext: 'Naturally dairy-free sweet root tubers (not tree nuts) cold-soaked and blended with ginger and dates into creamy Atadwe Milk.',
     relatedRecipeId: 'VD-056',
@@ -586,7 +586,7 @@ export const CULINARY_GLOSSARY: GlossaryTerm[] = [
     term: 'Tuo Zaafi (TZ)',
     language: 'Hausa / Northern',
     pronunciation: 'TOO-oh ZAH-fee',
-    meaning: 'Hot stirred paste (Dagbani: Saɣim; Frafra: Saɣabo)',
+    meaning: 'Hot stirred paste (Dagbani: Saɣim; Gurune / Frafra: Saɣabo)',
     culinaryContext: 'Northern Ghana’s soft corn/millet and cassava swallow served under emerald Ayoyo soup and crimson beef stew.',
     relatedRecipeId: 'VD-021',
   },
@@ -601,7 +601,7 @@ export const CULINARY_GLOSSARY: GlossaryTerm[] = [
   {
     term: 'Hwentia',
     language: 'Twi (Akan)',
-    pronunciation: 'hwehn-TEE-ah',
+    pronunciation: 'shwehn-TEE-ah',
     meaning: 'Grains of Selim (Ethiopian pepper)',
     culinaryContext: 'Smoky pine-spiced pods defining Sobolo, Kelewele spice paste, and Hausa Koko.',
     relatedRecipeId: 'VD-008',
@@ -609,7 +609,7 @@ export const CULINARY_GLOSSARY: GlossaryTerm[] = [
   {
     term: 'Kyinkyinga / Chichinga',
     language: 'Hausa / Northern',
-    pronunciation: 'chee-CHIN-gah',
+    pronunciation: 'chin-CHING-gah / chee-CHING-gah',
     meaning: 'Spiced peanut-crusted grilled skewers',
     culinaryContext: 'Ghana’s iconic night-market charcoal-grilled beef skewers threaded with red onion and bell pepper.',
     relatedRecipeId: 'VD-031',
