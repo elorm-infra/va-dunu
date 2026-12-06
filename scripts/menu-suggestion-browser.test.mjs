@@ -131,7 +131,7 @@ test('forwarded browser guest suggests, host revises, and only the original gues
   await Promise.all([join(ama.page,a.guestPass),join(kojo.page,b.guestPass)]);
   assert.equal(await anonymous.page.getByText('Suggest a dish',{exact:true}).isVisible(),false);
   await ama.page.getByLabel('Finished dish').fill('Plantain cake');
-  await ama.page.getByLabel('Private note (optional)').fill('Family notebook');
+  await ama.page.getByLabel('Private note (optional)').fill('Family notebook\nBringing it warm');
   await ama.page.getByLabel('I can bring it').check();
   await ama.page.getByLabel('Portions',{exact:true}).fill('6');
   await ama.page.getByLabel('Bring by',{exact:true}).fill('17:50');
@@ -139,7 +139,7 @@ test('forwarded browser guest suggests, host revises, and only the original gues
   await ama.page.getByText('Suggestion sent privately.').waitFor();
   await host.context.addCookies([{name:'vd_fixture_host',value:proof,url:origin,httpOnly:true,sameSite:'Strict'}]);
   await host.page.goto(origin+'/host');
-  await host.page.getByText('Plantain cake · Family notebook').waitFor();
+  await host.page.getByText('Plantain cake · Family notebook Bringing it warm', {exact:true}).waitFor();
   await host.page.getByLabel('Portions').fill('8');
   await host.page.getByRole('button',{name:'Ask guest to confirm'}).click();
   await host.page.getByText('Waiting for the original guest').waitFor();
@@ -154,6 +154,7 @@ test('forwarded browser guest suggests, host revises, and only the original gues
   await anonymous.page.getByRole('button',{name:'Refresh menu'}).click();
   await anonymous.page.getByRole('listitem',{name:'Plantain cake'}).getByText('8 portions · Covered').waitFor();
   assert.equal(await anonymous.page.getByRole('listitem',{name:'Party Jollof'}).count(),1);
-  assert.equal(await anonymous.page.getByText('Family notebook').count(),0);
+  assert.equal(await anonymous.page.getByText(/Family notebook|Bringing it warm/).count(),0);
+  assert.equal(await kojo.page.getByText(/Family notebook|Bringing it warm/).count(),0);
   assert.equal(await ama.page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
 });

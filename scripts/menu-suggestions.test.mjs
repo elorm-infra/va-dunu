@@ -96,3 +96,10 @@ test('duplicate or invalid suggestions do not create public dishes or another pe
   assert.equal(pending.table,data.table);
   assert.equal(guestMenuSuggestions(pending,'ama')[0].status,'awaiting-guest');
 });
+
+test('the reducer stores a single private paragraph without discarding text', () => {
+  const note = 'Family notebook\n Bringing it warm ';
+  const added = apply(state(),ama,{...proposal,note});
+  assert.equal(guestMenuSuggestions(added,ama.member)[0].note,'Family notebook Bringing it warm');
+  assert.equal(changeMenuSuggestion(state(),ama,{...proposal,note:'\tRejected'}).reason,'invalid');
+});

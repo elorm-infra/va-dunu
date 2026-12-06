@@ -27,6 +27,15 @@ export function needsGuestConfirmation(row: Pick<Suggestion, 'offerToBring' | 'p
 const nameKey = (name: string) => name.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
 const opaqueKey = (key: string) => typeof key === 'string' && /^[A-Za-z0-9_-]{1,48}$/.test(key);
 const validText = (value: string) => !/[\u0000-\u001f\u007f]/u.test(value);
+/** Notes from the guest textarea may contain pasted line breaks. Save one
+ * bounded plain-text paragraph. Do not silently strip other control characters. */
+export function normalizeMenuSuggestionNote(raw: unknown): string | null {
+  if (typeof raw !== 'string' || raw.length > 180) return null;
+  const note = raw.replaceAll('\r\n','\n').replaceAll('\r','\n').split('\n')
+    .map(line => line.replace(/^ +| +$/g, '')).filter(Boolean).join(' ');
+  return validText(note) ? note.trim() : null;
+}
+
 const isPending = (row: Suggestion) => row.status === 'submitted' || row.status === 'awaiting-guest';
 
 export function guestMenuSuggestions(state: MenuSuggestionState, member: string) {
@@ -58,9 +67,9 @@ export function changeMenuSuggestion(state: MenuSuggestionState, actor: Actor, c
     if (actor.role !== 'guest' || !opaqueKey(actor.member)) return reject('unavailable');
     if (typeof command.dish !== 'string' || (command.note !== undefined && typeof command.note !== 'string')
         || typeof command.offerToBring !== 'boolean') return reject('invalid');
-    const dish = command.dish.trim(), note = (command.note ?? '').trim();
-    if (!opaqueKey(command.id) || !dish || dish.length > 60 || note.length > 180 ||
-        !validText(dish) || !validText(note) ||
+    const dish = command.dish.trim(), note = normalizeMenuSuggestionNote(command.note ?? '');
+    if (!opaqueKey(command.id) || !dish || dish.length > 60 || note === null ||
+        !validText(dish) ||
         (command.proposedTerms && (!command.offerToBring || !validTerms(command.proposedTerms))))
       return reject('invalid');
     if (suggestions.length >= 72 || suggestions.some(row => row.id === command.id ||

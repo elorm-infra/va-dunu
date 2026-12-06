@@ -28,6 +28,16 @@ test('forwarded suggestion rehearsal separates guest and host input from trusted
   assert.equal(parseHostSuggestion({...review,destination:{kind:'add',slotId:'side'}}),null);
 });
 
+test('normalizes line breaks only in bounded optional notes', () => {
+  const sample = 'Family notebook\r\n\n Bringing it warm ';
+  assert.equal(parseGuestSuggestion({...offer,note:sample}).note,'Family notebook Bringing it warm');
+  assert.equal(parseGuestSuggestion({...offer,note:'\n\r\n'}).note,'');
+  for (const note of ['tab\tinside','control\u0000','x'.repeat(180)+'\n',null]) {
+    assert.equal(parseGuestSuggestion({...offer,note}),null);
+  }
+  assert.equal(parseGuestSuggestion({...offer,dish:'Plantain\ncake'}),null);
+});
+
 test('serialized forwarded menu excludes pending suggestions; only the original guest can accept a change', () => {
   const initial = {table:createSharedTable('Sunday',[{
     id:'main',dish:'Party Jollof',recipeRef:'VD-009',portions:12,bringBy:'18:00',hostOwned:true,
