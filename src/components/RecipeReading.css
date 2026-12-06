@@ -35,6 +35,7 @@
   text-underline-offset: .2em;
   cursor: pointer;
 }
+.recipe-fresh-list-note { flex-basis: 100%; margin-block: 0; }
 .recipe-reading :is(.recipe-reading-tools,.recipe-reading-actions) button { min-block-size: var(--min-tap-height); white-space: normal; }
 .recipe-reading-more summary { min-block-size: var(--min-tap-height); align-content: center; cursor: pointer; color: var(--text-muted); font-weight: 650; }
 .recipe-reading-section-title {

@@ -10,6 +10,7 @@ import {
   formatScaledAmount,
   makeDishClipId,
   normalizeForSpeech,
+  otherFreshListRecipeBatchSizes,
   pickBestWebVoice,
   PRODUCT_BY_ID,
   recipeForTable,
@@ -44,7 +45,7 @@ export default function RecipeDetailScreen() {
 function RecipeDetail({ link }: { link: RecipeLink }) {
   const router = useRouter();
   const t = useVaDunuTheme();
-  const { hub, addMarketItems, startTimer, prepareGroceryRequest } = useAppState();
+  const { hub, marketItems, addMarketItems, startTimer, prepareGroceryRequest } = useAppState();
 
   const baseRecipe = link.recipe;
   const hasKit = Boolean(baseRecipe.kitMode);
@@ -136,9 +137,11 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
     });
   }, [recipe, guests, isKit, hub.defaultUnit, scale]);
 
+  const savedSizes = otherFreshListRecipeBatchSizes(marketItems, recipe.id, isKit ? 'kit' : 'scratch', guests);
+  const openFreshList = () => router.push({ pathname: '/bag', params: { tab: 'market' } });
   const handleSaveAndReviewGroceries = () => {
     addMarketItems(groceryLines.map(toFreshListItem));
-    router.push({ pathname: '/bag', params: { tab: 'market' } });
+    openFreshList();
   };
 
   const handleOrderViaGrocer = () => {
@@ -241,11 +244,19 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
           />
 
           <VaText role="caption" tone="muted">{COOK_TIME_ESTIMATE_NOTE}</VaText>
+          {savedSizes.length > 0 && (
+            <>
+              <VaText role="caption" tone="muted">
+                {`The Fresh list already has this recipe for ${savedSizes.join(', ')} servings. Add ${guests} only if you’re shopping for another batch.`}
+              </VaText>
+              <AdaptiveButton variant="secondary" fullWidth label="View saved list" onPress={openFreshList} />
+            </>
+          )}
           <AdaptiveButton
             variant="secondary"
             fullWidth
             iconName="list-outline"
-            label={isKit ? 'Add fresh items & view list' : 'Add ingredients & view list'}
+            label={savedSizes.length ? `Add a separate batch for ${guests}` : isKit ? 'Add fresh items & view list' : 'Add ingredients & view list'}
             onPress={handleSaveAndReviewGroceries}
           />
           <AdaptiveButton

@@ -18,7 +18,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { PRODUCT_BY_ID } from '../data/commerce';
-import { toFreshListItem, type GroceryListLine } from '../data/freshList';
+import { otherFreshListRecipeBatchSizes, toFreshListItem, type GroceryListLine } from '../data/freshList';
 import { COOK_TIME_ESTIMATE_NOTE, recipeForTable, RECIPE_BY_ID } from '../data/recipes';
 import type {
   CartItem,
@@ -55,6 +55,7 @@ interface RecipeDetailViewProps {
   ) => void;
   onAddToDinnerClock?: (recipeId: string, guests: number, mode: 'kit' | 'scratch') => void;
   onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
+  marketItems: readonly ShoppingItem[];
   onReviewRecipeGroceries: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onOrderGroceries: (req: GroceryOrderRequest) => void;
@@ -84,6 +85,7 @@ export function RecipeDetailView({
   onLaunchCookMode,
   onAddToDinnerClock,
   onStartTimer,
+  marketItems,
   onReviewRecipeGroceries,
   onAddToCart,
   onOrderGroceries,
@@ -168,6 +170,8 @@ export function RecipeDetailView({
 
   const kitProduct = recipe.kitMode ? PRODUCT_BY_ID[recipe.kitMode.kitProductId] : undefined;
 
+  const savedSizes = otherFreshListRecipeBatchSizes(marketItems, recipe.id, isKitMode ? 'kit' : 'scratch', guests);
+  const groceryChoiceId = useId();
   const groceryLines = (): GroceryListLine[] => {
     if (isKitMode && recipe.kitMode) {
       return recipe.kitMode.freshItemsNeeded.map((fresh, index) => ({
@@ -307,10 +311,22 @@ export function RecipeDetailView({
                 Build grocery list
               </button>
 
+              {savedSizes.length > 0 && (
+                <>
+                  <p className="meta-line recipe-fresh-list-note" id={groceryChoiceId}>
+                    The Fresh list already has this recipe for {savedSizes.join(', ')} servings. Add {guests} only if you’re shopping for another batch.
+                  </p>
+                  <button type="button" className="btn-secondary" aria-haspopup="dialog"
+                    aria-describedby={groceryChoiceId} onClick={() => onReviewRecipeGroceries([])}>
+                    View saved list
+                  </button>
+                </>
+              )}
               <button type="button" className="btn-secondary" aria-haspopup="dialog"
+                aria-describedby={savedSizes.length ? groceryChoiceId : undefined}
                 onClick={() => onReviewRecipeGroceries(groceryLines().map(toFreshListItem))}>
                 <ShoppingBag size={15} aria-hidden="true" />
-                {isKitMode ? 'Add fresh items & view list' : 'Add ingredients & view list'}
+                {savedSizes.length ? `Add a separate batch for ${guests}` : isKitMode ? 'Add fresh items & view list' : 'Add ingredients & view list'}
               </button>
 
             </div>

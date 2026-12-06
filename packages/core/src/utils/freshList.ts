@@ -62,6 +62,23 @@ function signature(item: DraftItem): string {
   ]);
 }
 
+/** Existing web and native rows used opposite order for track and servings.
+ * Read both without rewriting rows, their quantities, or their checked state. */
+export function otherFreshListRecipeBatchSizes(
+  items: readonly ShoppingItem[], recipeId: string, mode: 'scratch' | 'kit', servings: number,
+): number[] {
+  const sizes = new Set<number>();
+  for (const item of items) {
+    const key = item.groceryLine?.sourceRowKey;
+    if (typeof key !== 'string') continue;
+    const match = /^recipe:([^:]+):(?:(scratch|kit):([1-9]\d*)|([1-9]\d*):(scratch|kit)):(0|[1-9]\d*)$/.exec(key);
+    if (!match || match[1] !== recipeId || (match[2] ?? match[5]) !== mode) continue;
+    const size = Number(match[3] ?? match[4]);
+    if (Number.isSafeInteger(size)) sizes.add(size);
+  }
+  return sizes.has(servings) ? [] : [...sizes].sort((a,b) => a-b);
+}
+
 export function appendFreshListItems(
   prev: readonly ShoppingItem[], incoming: readonly DraftItem[],
 ): ShoppingItem[] {
