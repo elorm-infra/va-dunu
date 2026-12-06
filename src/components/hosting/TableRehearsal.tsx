@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { addFamilyDish, applyTableDirection, assignOpenDishToHost, oneOvenHandoff, tableDirections } from '../../../packages/core/src/gathering/composeMenu';
 import { buildGatheringHandoff } from '../../../packages/core/src/gathering/tableHandoff';
 import { applyGuestCommand, createSharedTable, editDish, type GuestCommand, type SharedTable } from '../../../packages/core/src/gathering/sharedTable';
@@ -30,7 +30,8 @@ const failureText = {
   'not-your-claim': 'Only the person bringing the dish can release or confirm it.',
 };
 
-export default function TableRehearsal({ units, onOpenRecipe }: {
+export default function TableRehearsal({ active, units, onOpenRecipe }: {
+  active: boolean;
   units: 'us' | 'metric';
   onOpenRecipe: (id: string, guests: number, mode: 'scratch') => void;
 }) {
@@ -52,6 +53,10 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
   const publisherEnabled = import.meta.env.DEV && window.location.hostname === '127.0.0.1'
     && new URLSearchParams(window.location.search).get('table-publisher') === '1';
   const pageTitle = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (active) pageTitle.current?.focus({ preventScroll:true });
+  }, [active]);
+  const signature = table.slots.find(slot => slot.id === 'main' && slot.recipeRef === 'VD-009');
   const guest = mode === 'Ama' || mode === 'Kojo' ? mode : null;
   const { selections, menu: slots, plan, manualTasks } = buildGatheringHandoff(
     table, guest ? { guestId: guest } : { host: true }, serveTime, units,
@@ -105,8 +110,11 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
     const occasion = String(values.get('occasion')).trim();
     const nextTime = String(values.get('serveTime'));
     if (!occasion || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(nextTime)) return;
-    keepDraft({ ...table, occasion }, nextTime);
-    setNote('Occasion updated. Dish deadlines are unchanged.');
+    const portions = Number(values.get('jollofPortions'));
+    if (signature && (!Number.isInteger(portions) || portions < 1 || portions > 40)) return;
+    const withOccasion = { ...table, occasion };
+    keepDraft(signature ? editDish(withOccasion, signature.id, { ...signature, portions }) : withOccasion, nextTime);
+    setNote('Table updated. Other portions and dish deadlines are unchanged.');
   }
 
   function openMode(next: Mode) {
@@ -203,6 +211,8 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
                 <form onSubmit={saveOccasion}>
                   <label>Gathering name<input name="occasion" required maxLength={60} defaultValue={table.occasion} /></label>
                   <label>Serve at<input name="serveTime" type="time" required defaultValue={serveTime} /></label>
+                  {signature && <label>Jollof portions<input key={signature.revision} name="jollofPortions" type="number"
+                    min={1} max={40} required defaultValue={signature.portions} /></label>}
                   <button type="submit">Save occasion</button>
                 </form>
               </details>
