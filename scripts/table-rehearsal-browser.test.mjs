@@ -217,6 +217,112 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       assert(await sharePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await sharePage.close();
     }
+    const recoveryContext = await browser.newContext({ viewport:{width:390,height:844}, serviceWorkers:'block' });
+    const recovery = await recoveryContext.newPage();
+    recovery.setDefaultTimeout(8000);
+    const key = 'va-dunu-table-rehearsal-draft';
+    const lab = origin + '/?table-rehearsal=1&table-publisher=1#/partners';
+    const publishedCode = 'r'.repeat(43);
+    let published = 0;
+    await recovery.route('**/*', route => {
+      const request = route.request(), url = new URL(request.url());
+      if (url.origin !== origin || url.pathname.startsWith('/api/')) return route.abort();
+      if (url.pathname === '/publish-reviewed' && request.method() === 'POST') {
+        published++;
+        return route.fulfill({status:200,json:{ok:true,readLink:publishedCode}});
+      }
+      return request.method() === 'GET' ? route.continue() : route.abort();
+    });
+    await recovery.goto(lab);
+    const surface = recovery.getByRole('region',{name:'Set the table.'});
+    const button = label => surface.getByRole('button',{name:label,exact:true});
+    await surface.getByText('Edit the occasion',{exact:true}).click();
+    await surface.getByLabel('Gathering name').fill('Our Sunday table');
+    await surface.getByLabel('Serve at',{exact:true}).fill('18:40');
+    await button('Save occasion').click();
+    await surface.getByText('Add a family dish',{exact:true}).click();
+    await surface.getByLabel('Family dish name').fill('Auntie’s coconut cake');
+    await surface.getByLabel('Family portions').fill('9');
+    await surface.getByLabel('Family bring by').fill('18:20');
+    await button('Add dish').click();
+    const jollof = surface.getByRole('listitem',{name:'Party Jollof',exact:true});
+    await jollof.getByText('Edit Party Jollof',{exact:true}).click();
+    await jollof.getByLabel('Portions').fill('15');
+    await jollof.getByLabel('Bring by').fill('18:35');
+    await jollof.getByRole('button',{name:'Save dish'}).click();
+    await button('Guest Ama').click();
+    const red = surface.getByRole('listitem',{name:'Red Red',exact:true});
+    await red.getByRole('button',{name:'Yes, please'}).click();
+    await red.getByRole('button',{name:'I’ll bring this'}).click();
+    await red.getByRole('button',{name:'I’ll cook it'}).click();
+    await recovery.reload();
+    await surface.getByText('Draft restored in this tab. Votes, claims and links were not restored.',{exact:true}).waitFor();
+    await surface.getByRole('heading',{name:'Our Sunday table'}).waitFor();
+    assert.equal(await button('Host').getAttribute('aria-pressed'),'true');
+    await jollof.getByText('15 portions · 6:35 PM',{exact:true}).waitFor();
+    await red.getByText('Open to bring · 0 yes / 0 no',{exact:true}).waitFor();
+    assert.equal(published,0);
+    await button('Share card').click();
+    const menuText = surface.getByRole('textbox',{name:'Menu text'});
+    assert.match(await menuText.inputValue(),/Auntie’s coconut cake · 9 portions · host · by 6:20 PM/);
+    await surface.getByText('Serve at 6:40 PM · No link restored',{exact:true}).waitFor();
+    await button('Publish reviewed card').click();
+    await surface.getByLabel('Last published read-only link').waitFor();
+    assert.equal(published,1);
+    const raw = await recovery.evaluate(key => sessionStorage.getItem(key),key);
+    const saved = JSON.parse(raw);
+    assert.deepEqual(Object.keys(saved),['version','menu']);
+    assert.deepEqual(Object.keys(saved.menu),['occasion','serveAt','slots']);
+    assert.doesNotMatch(raw,/Guest Ama|contributions|votes|auth|readLink|https?:/);
+    assert.equal(await recovery.evaluate(key => localStorage.getItem(key),key),null);
+    await recovery.reload();
+    await button('Share card').click();
+    await surface.getByText('Serve at 6:40 PM · No link restored',{exact:true}).waitFor();
+    assert.equal(await surface.getByLabel('Last published read-only link').count(),0);
+    assert.doesNotMatch(await menuText.inputValue(),new RegExp(publishedCode));
+    assert.equal(published,1);
+    for (const damaged of ['{[', JSON.stringify({...saved,version:99}), JSON.stringify({...saved,
+      menu:{...saved.menu,slots:saved.menu.slots.filter(slot=>slot.id!=='main')}})]) {
+      await recovery.evaluate(([key,damaged]) => sessionStorage.setItem(key,damaged),[key,damaged]);
+      await recovery.reload();
+      await surface.getByText('Couldn’t restore this draft. The starter menu is ready.',{exact:true}).waitFor();
+      await surface.getByRole('heading',{name:'Sunday supper'}).waitFor();
+      await surface.getByRole('heading',{name:'Party Jollof'}).first().waitFor();
+    }
+    await recovery.evaluate(([key,raw]) => sessionStorage.setItem(key,raw),[key,raw]);
+    await recovery.goto(origin + '/#/partners');
+    await recovery.getByRole('button',{name:'Plan a gathering'}).waitFor();
+    assert.equal(await surface.count(),0);
+    const independentTab = await recovery.context().newPage();
+    const isolate = route => {
+      const url = new URL(route.request().url());
+      return url.origin === origin && !url.pathname.startsWith('/api/') && route.request().method() === 'GET'
+        ? route.continue() : route.abort();
+    };
+    await independentTab.route('**/*', isolate);
+    await independentTab.goto(lab);
+    await independentTab.getByRole('region',{name:'Set the table.'}).getByRole('heading',{name:'Sunday supper'}).waitFor();
+    assert.equal(await independentTab.evaluate(key=>sessionStorage.getItem(key),key),null);
+    await recoveryContext.close();
+    const denied = await browser.newPage({ viewport:{width:320,height:820}, serviceWorkers:'block' });
+    await denied.route('**/*', isolate);
+    await denied.addInitScript(key => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(name,value) {
+        if (name === key) throw new DOMException('Storage unavailable','QuotaExceededError');
+        return original.call(this,name,value);
+      };
+    },key);
+    await denied.goto(lab);
+    const fallback = denied.getByRole('region',{name:'Set the table.'});
+    await fallback.getByText('Edit the occasion',{exact:true}).click();
+    await fallback.getByLabel('Gathering name').fill('Still editing');
+    await fallback.getByRole('button',{name:'Save occasion',exact:true}).click();
+    await fallback.getByRole('heading',{name:'Still editing'}).waitFor();
+    await fallback.getByText(/This browser couldn’t save the draft/).waitFor();
+    assert.equal(await denied.evaluate(key=>sessionStorage.getItem(key),key),null);
+    await denied.close();
+
   } finally {
     await browser?.close();
     vite.kill();

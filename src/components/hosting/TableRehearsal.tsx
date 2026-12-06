@@ -1,12 +1,13 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { addFamilyDish, applyTableDirection, assignOpenDishToHost, oneOvenHandoff, tableDirections } from '../../../packages/core/src/gathering/composeMenu';
 import { buildGatheringHandoff } from '../../../packages/core/src/gathering/tableHandoff';
-import { applyGuestCommand, createSharedTable, editDish, type GuestCommand } from '../../../packages/core/src/gathering/sharedTable';
+import { applyGuestCommand, createSharedTable, editDish, type GuestCommand, type SharedTable } from '../../../packages/core/src/gathering/sharedTable';
 import { menuShareText, renderMenuCard } from './menuShareCard';
 import { reviewedMenu } from '../../../packages/core/src/gathering/reviewedMenu';
 import { formatShiftedServeTime } from '../../utils/dinnerRunOfShow';
 import { formatClockFromOffset } from '../../utils/formatters';
 import { toFreshListItem } from '../../data/freshList';
+import { readLocalTableDraft, saveLocalTableDraft } from './localTableDraft';
 import './TableRehearsal.css';
 
 type Guest = 'Ama' | 'Kojo';
@@ -33,8 +34,12 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
   units: 'us' | 'metric';
   onOpenRecipe: (id: string, guests: number, mode: 'scratch') => void;
 }) {
-  const [table, setTable] = useState(initialMenu);
-  const [serveTime, setServeTime] = useState('18:00');
+  const [recovery] = useState(readLocalTableDraft);
+  const [table, setTable] = useState<SharedTable>(() => recovery.kind === 'restored'
+    ? { occasion:recovery.menu.occasion, slots:recovery.menu.slots, contributions:[], votes:[] }
+    : initialMenu());
+  const [serveTime, setServeTime] = useState(() => recovery.kind === 'restored' ? recovery.menu.serveAt : '18:00');
+  const [draftStatus, setDraftStatus] = useState<typeof recovery.kind | 'saved'>(recovery.kind);
   const [ovenOut, setOvenOut] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>('host');
   const [methodSlot, setMethodSlot] = useState<string | null>(null);
@@ -93,14 +98,19 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
   }
 
 
+  function keepDraft(next: SharedTable, time = serveTime) {
+    setTable(next);
+    setServeTime(time);
+    setDraftStatus(saveLocalTableDraft(next, time) ? 'saved' : 'unavailable');
+  }
+
   function saveOccasion(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
     const occasion = String(values.get('occasion')).trim();
     const nextTime = String(values.get('serveTime'));
     if (!occasion || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(nextTime)) return;
-    setTable({ ...table, occasion });
-    setServeTime(nextTime);
+    keepDraft({ ...table, occasion }, nextTime);
     setNote('Occasion updated. Dish deadlines are unchanged.');
   }
 
@@ -139,7 +149,10 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
         setNote('Reviewed menu published in this rehearsal.');
       } else {
         setNote(result.reason === 'host-required'
-          ? 'Simulated sign-in needed. Your draft is unchanged.' : 'Could not confirm sharing. Your draft is unchanged.');
+          ? 'Simulated sign-in needed. Your draft is unchanged.'
+          : result.reason === 'already-published'
+            ? 'This table already has a published menu. No new link was created here.'
+            : 'Could not confirm sharing. Your draft is unchanged.');
       }
     } catch { setNote('Could not confirm sharing. Your draft is unchanged.'); }
     finally { setSending(false); }
@@ -157,12 +170,18 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
           <button key={id} type="button" aria-pressed={mode === id} disabled={sending} onClick={() => openMode(id)}>{label}</button>)}
       </nav>
       <p className="table-lab-notice" role="status">{note}</p>
+      {!guest && draftStatus !== 'empty' && <p className="table-lab-notice" aria-live="polite">
+        {draftStatus === 'restored' ? 'Draft restored in this tab. Votes, claims and links were not restored.'
+          : draftStatus === 'saved' ? 'Menu draft saved in this tab. Saving does not share the menu.'
+          : draftStatus === 'unreadable' ? 'Couldn’t restore this draft. The starter menu is ready.'
+          : 'This browser couldn’t save the draft. Your edits are still here until you close or reload the tab.'}
+      </p>}
       {preview ? (
         <article className="table-lab-cover">
           <img src={photoPath} alt="Party Jollof on the table" />
           <div><p className="table-lab-kicker">The Ghana Table · A menu to share</p>
             <h2>{table.occasion}</h2>
-            <p>Serve at {serveLabel} · {readLink ? 'Rehearsal link created' : 'No link created'}</p>
+            <p>Serve at {serveLabel} · {readLink ? 'Rehearsal link created' : recovery.kind === 'restored' ? 'No link restored' : 'No link created'}</p>
             <ul>{slots.map(dish => <li key={dish.id}>{dish.dish}{publisherEnabled
               ? ` · ${dish.portions} portions · ${formatShiftedServeTime(dish.bringBy, 0)}` : ''}</li>)}</ul>
             {reviewed && <div className="table-lab-share-tools">
@@ -202,7 +221,7 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
                     <h4>{direction.title}</h4><p>{direction.note}</p>
                     <button type="button" onClick={() => {
                       const result = applyTableDirection(table, direction.id);
-                      setTable(result.table);
+                      keepDraft(result.table);
                       setNote(result.keptCommitments.length
                         ? 'Kept commitments for ' + result.keptCommitments.join(' and ') + '. Open dishes follow your choice.'
                         : result.table === table ? 'This is already your menu.' : 'Menu updated. Jollof and your family dishes stay.');
@@ -220,7 +239,7 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
                   if (result === table) {
                     setNote('Check the dish name, portions and time. This rehearsal fits up to 12 dishes.');
                   } else {
-                    setTable(result);
+                    keepDraft(result);
                     form.reset();
                     setNote('Family dish added. It keeps its deadline without an invented recipe or timer.');
                   }
@@ -251,7 +270,7 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
                             if (portions < 1 || portions > 40 || !Number.isInteger(portions)
                               || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(bringBy)) return;
                             const result = editDish(table, dish.id, { ...dish, portions, bringBy });
-                            setTable(result);
+                            keepDraft(result);
                             setNote(result === table ? 'No dish changes.' : 'Dish updated. Only this dish may need reconfirmation.');
                           }}>
                             <label>Portions<input name="portions" type="number" required min={1} max={40} defaultValue={dish.portions} /></label>
@@ -259,7 +278,7 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
                             <button type="submit">Save dish</button>
                           </form>
                           {dish.id === 'side' && dish.coverage === 'open' && <button type="button"
-                            onClick={() => setTable(assignOpenDishToHost(table, dish.id))}>Host will make the side</button>}
+                            onClick={() => keepDraft(assignOpenDishToHost(table, dish.id))}>Host will make the side</button>}
                         </details>
                       </>
                     ) : (
