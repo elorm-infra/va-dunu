@@ -149,7 +149,7 @@ export interface KitchenEquipmentItem {
 }
 
 export const EQUIPMENT_FTC_DISCLOSURE =
-  'Disclosure: Va Dunu designs and sells our Va Dunu Forge cookware directly. For appliances and tools we do not make ourselves, links marked "Paid link" are affiliate links (including Amazon Associates Kitchen and specialty kitchen retailers). As an Amazon Associate, Va Dunu earns from qualifying purchases at no extra cost to you.';
+  'Disclosure: Links marked "Paid link" are affiliate links (including Amazon Associates Kitchen and specialty kitchen retailers). As an Amazon Associate, Va Dunu earns from qualifying purchases at no extra cost to you.';
 
 /**
  * Build an Amazon Associates Kitchen-category URL (4.50% Kitchen rate vs. 3.00% Home)

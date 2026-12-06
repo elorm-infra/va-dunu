@@ -1,24 +1,12 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ChefHat, Clock, Flame, Globe, Package, QrCode, Search, UtensilsCrossed, X } from 'lucide-react';
+import { ChefHat, Clock, Globe, Package, QrCode, Search, UtensilsCrossed, X } from 'lucide-react';
 import { GLOBAL_HUBS, STORE_PRODUCTS } from '../data/commerce';
-import { FORGE_HARDWARE } from '../data/forge';
 import { CERTIFIED_PARTNERS } from '../data/partners';
 import { ALL_RECIPES } from '../data/recipes';
 import type { GlobalHub, GlobalHubId } from '../types/cookbook';
 import { DINNER_PRESETS } from '../utils/orchestrator';
 import type { AppSection } from './SiteHeader';
 import './CommandPaletteWayfinding.css';
-
-// Compatibility catalog entries still support older links. In search, their
-// terms resolve to the corresponding Forge preview rather than a second card.
-const GEAR_SEARCH_ALIASES: Partial<Record<string, string>> = {
-  'FORGE-01': 'GEAR-DUTCHOVEN',
-  'FORGE-02': 'GEAR-ASANKA',
-  'FORGE-03': 'GEAR-FIREKIT',
-  'FORGE-04': 'GEAR-BANKUTA',
-  'FORGE-05': 'GEAR-KNIFE',
-  'FORGE-06': 'GEAR-BOARD',
-};
 
 const SEARCHABLE_PRODUCTS = STORE_PRODUCTS.filter(
   (product) => product.category === 'Meal Kits' || product.category === 'Pantry Bases',
@@ -30,7 +18,7 @@ interface CommandPaletteModalProps {
   onNavigate: (section: AppSection) => void;
   onSelectRecipe: (recipeId: string) => void;
   onSelectKit: (kitId: string) => void;
-  onOpenShopTarget: (tab: 'kits' | 'bundle' | 'pantry' | 'forge', forgeSku?: string) => void;
+  onOpenShopTarget: (tab: 'kits' | 'bundle' | 'pantry') => void;
   onOpenPartnersTarget: (
     mode: 'host' | 'studio',
     options?: { studioTab?: 'bookings' | 'wholesale' | 'kits' | 'kitchens' | 'tiers'; chefId?: string }
@@ -102,17 +90,6 @@ export function CommandPaletteModal({
     ).slice(0, 5);
   }, [q]);
 
-  const matchingForge = useMemo(() => {
-    if (!q) return [];
-    return FORGE_HARDWARE.filter((piece) => {
-      const alias = STORE_PRODUCTS.find((product) => product.id === GEAR_SEARCH_ALIASES[piece.sku]);
-      return [
-        piece.name, piece.sku, piece.category, piece.subtitle,
-        alias?.name, alias?.category, alias?.tagline, ...(alias?.whatsInside ?? []),
-      ].some((term) => term?.toLowerCase().includes(q));
-    }).slice(0, 3);
-  }, [q]);
-
   const matchingChefs = useMemo(() => {
     if (!q) return [];
     return CERTIFIED_PARTNERS.filter(
@@ -137,7 +114,7 @@ export function CommandPaletteModal({
   }, [q, hub.id]);
 
   const noMatches = Boolean(q) &&
-    [matchingRecipes, matchingProducts, matchingForge, matchingChefs, matchingHubs].every((group) => !group.length);
+    [matchingRecipes, matchingProducts, matchingChefs, matchingHubs].every((group) => !group.length);
 
   const clearSearch = () => {
     setQuery('');
@@ -335,34 +312,6 @@ export function CommandPaletteModal({
                       <span className="meta-line">{p.servingsOrSize}</span>
                     </span>
                     <span className="meta-line">Preview</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Va Dunu Forge Cookware */}
-          {matchingForge.length > 0 && (
-            <div>
-              <div className="meta-line" style={{ fontWeight: 600, marginBottom: '0.5rem' }}>
-                Va Dunu Forge cookware
-              </div>
-              <div style={{ display: 'grid', gap: '0.3rem' }}>
-                {matchingForge.map((f) => (
-                  <button
-                    key={f.sku}
-                    type="button"
-                    className="cmd-row"
-                    onClick={() => {
-                      onOpenShopTarget('forge', f.sku);
-                      onClose();
-                    }}
-                  >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
-                      <Flame size={14} className="text-accent" />
-                      <strong>{f.name}</strong>
-                    </span>
-                    <span className="meta-line">Concept</span>
                   </button>
                 ))}
               </div>

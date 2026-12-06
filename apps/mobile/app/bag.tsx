@@ -121,11 +121,10 @@ export default function BagAndFreshListScreen() {
                     textAlign: 'center',
                   }}
                 >
-                  Add Box Kits, slow-reduced Pantry Bases, or browse Va Dunu Forge concepts from
-                  the Forge & Kits tab.
+                  Browse Box Kits and Pantry Bases in Shop.
                 </Text>
                 <AdaptiveButton
-                  label="Browse Forge & Box Kits"
+                  label="Browse Shop"
                   variant="forest"
                   onPress={() => {
                     router.replace('/(tabs)/forge');

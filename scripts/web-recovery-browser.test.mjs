@@ -171,7 +171,7 @@ test('phone web: malformed or removed destinations recover without rendering a d
       await page.goto(url + '#/kit/KIT-JOLLOF');
       await page.getByText(/concept ingredient list/i).waitFor();
       await page.goto(url + '#/shop/FORGE-02');
-      await page.getByText(/Archived Forge concept/i).waitFor();
+      await heading(page).waitFor();
       for (const route of ['#/dinner/friday-jollof-fire', '#/partners/studio/wholesale', '#/partners/chef/PTN-US-01', '#/atlas', '#/pantry']) {
         await page.goto(url + route);
         await page.locator('main').first().waitFor();

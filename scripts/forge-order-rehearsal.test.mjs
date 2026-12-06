@@ -58,8 +58,8 @@ test('local HTTP rehearsal permits no hosted runtime, configured credentials or 
       writeHead(code) { status = code; },
       end(raw) { payload = JSON.parse(raw); },
     }, { env: { ...env, NODE_ENV: 'production' }, store: new Proxy({}, { get() { assert.fail('store touched'); } }) });
-    assert.equal(status, 503);
-    assert.equal(payload.code, 'COMMERCE_DISABLED');
+    assert.equal(status, url === '/api/preorders' ? 410 : 503);
+    assert.equal(payload.code, url === '/api/preorders' ? 'PREORDERS_RETIRED' : 'COMMERCE_DISABLED');
   }
 });
 

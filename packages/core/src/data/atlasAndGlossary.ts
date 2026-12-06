@@ -49,7 +49,7 @@ export const INGREDIENT_TRAILS: IngredientOriginTrail[] = [
     originLabel: 'Keta Lagoon & Kpando',
     from: [316, 364],
     to: [164, 304],
-    destinationLabel: 'Accra, Kumasi & Global Forge',
+    destinationLabel: 'Accra and Kumasi',
     note: 'Sweet sandy-soil Keta shallots perfume shito and Jollof across Ghana, while Kpando potters hand-throw ribbed clay asankas for every kitchen.',
     recipeId: 'VD-026',
     color: '#46A6C7',

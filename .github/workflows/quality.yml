@@ -85,10 +85,10 @@ jobs:
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
         run: node --test scripts/shop-meal-kits-browser.test.mjs
-      - name: Browser qualification — Shop bundles, pantry shelf, and Forge
+      - name: Browser qualification — Shop bundles, pantry shelf, and retired links
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
-        run: node --test --test-concurrency=1 scripts/shop-bundle-preview-browser.test.mjs scripts/shop-pantry-bases-browser.test.mjs scripts/forge-one-pot-browser.test.mjs
+        run: node --test --test-concurrency=1 scripts/shop-bundle-preview-browser.test.mjs scripts/shop-pantry-bases-browser.test.mjs scripts/forge-retirement-browser.test.mjs
       - name: Browser qualification — Pantry equipment and techniques
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright

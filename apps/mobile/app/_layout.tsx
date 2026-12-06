@@ -143,7 +143,7 @@ function RootNavigator() {
         <Stack.Screen
           name="forge/[sku]"
           options={{
-            title: 'Va Dunu Forge',
+            title: 'Page unavailable',
             headerLargeTitle: false,
           }}
         />

@@ -711,7 +711,7 @@ export const COMMISSARY_KITCHENS: CommissaryKitchen[] = [
       { id: 'afternoon', label: 'Afternoon Prep (1 PM – 5 PM)', hours: 4 },
       { id: 'fullday', label: 'Full Event Day (8 AM – 4 PM)', hours: 8 },
     ],
-    notes: 'All-electric induction bays built for Va Dunu Forge cast iron and Rotterdam bulk cold-chain drops.',
+    notes: 'All-electric induction bays equipped for batch cooking and Rotterdam bulk cold-chain drops.',
   },
   {
     id: 'COM-GH-ACC',
@@ -765,11 +765,10 @@ export const PARTNER_TIERS: {
   {
     tier: 'Guild Master',
     requirement: '50+ completed events · 65%+ host rebook rate',
-    wholesaleDiscount: '30% off bulk bases + Forge pro pricing',
+    wholesaleDiscount: '30% off bulk bases',
     perks: [
       'Featured regional showcase & corporate event matching',
       'Complimentary Monthly Pro Prep Pass credits',
-      'Zero deposit on Va Dunu Forge cookware suites',
     ],
   },
 ];

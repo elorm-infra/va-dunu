@@ -8,7 +8,7 @@ import { test } from 'node:test';
 const require = createRequire(import.meta.url);
 const origin = 'http://127.0.0.1:4193';
 
-test('Equipment separates retail and Forge and makes a truthful, accessible handoff', { timeout: 90000 }, async () => {
+test('Equipment retains the affiliate tool guide without the retired cookware', { timeout: 90000 }, async () => {
   const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4193', '--strictPort'], { stdio: 'ignore' });
   let browser;
   try {
@@ -40,9 +40,8 @@ test('Equipment separates retail and Forge and makes a truthful, accessible hand
       const retail = page.getByRole('region', { name: 'The kitchen edit' });
       const concepts = page.getByRole('region', { name: 'Va Dunu Forge' });
       assert.equal(await retail.getByRole('article').count(), 6);
-      assert.equal(await concepts.getByRole('article').count(), 4);
-      assert.match(await concepts.innerText(), /not products available to order/);
-      assert.doesNotMatch(await retail.innerText() + await concepts.innerText(), /\$\d|refund|gross margin|recommended partner/i);
+      assert.equal(await concepts.count(), 0);
+      assert.doesNotMatch(await retail.innerText(), /\$\d|refund|gross margin|recommended partner/i);
       assert.equal(await retail.getByRole('link').count(), 6);
       if (width === 390) {
         await page.evaluate(() => window.scrollTo(0, 0));
@@ -72,10 +71,6 @@ test('Equipment separates retail and Forge and makes a truthful, accessible hand
         await page.evaluate(() => window.scrollTo(0, 0));
         await page.screenshot({ path: `${process.env.GEAR_SCREENSHOT_DIR}/equipment-${width}.png` });
       }
-      const forge01 = concepts.getByRole('link', { name: /wide.floor jollof dutch oven/i });
-      assert.equal(await forge01.getAttribute('href'), '#/shop/FORGE-01');
-      await forge01.click();
-      await page.waitForURL('**/#/shop/FORGE-01');
       assert.deepEqual(writes, []);
       await page.close();
     }

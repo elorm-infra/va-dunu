@@ -1,17 +1,17 @@
-# Va Dunu — Modern Ghanaian Cooking, Meal Kits & Cookware
+# Va Dunu — Modern Ghanaian Cooking and Meal Kits
 
-*Va Dunu* ("Come and eat" in Ewe) brings modern Ghanaian home cooking, slow-reduced meal kits, heirloom **Va Dunu Forge** cookware, grocery delivery, and trusted local partner chefs to every table.
+*Va Dunu* ("Come and eat" in Ewe) brings modern Ghanaian home cooking, gathering plans, step-by-step recipes, and previews of meal kits and Hosting to every table.
 
 ## Monorepo Architecture
 
 ```text
 va-dunu/
-├── packages/core/       # @va-dunu/core — shared TypeScript domain engine (47 recipes, Dinner Clock unit-merging planner, Two-Basket grocery classifier, Forge & Partner API client)
+├── packages/core/       # @va-dunu/core — shared TypeScript domain engine (47 recipes, Dinner Clock unit-merging planner, Two-Basket grocery classifier, Hosting API client)
 ├── src/                 # Web PWA (Vite + React + offline Service Worker)
 ├── apps/mobile/         # Native iOS, Android & Expo Web app (Expo SDK 58 + React Native + Expo Router)
 ├── server/              # Shared API handler (server/handler.mjs) + dual-engine store (Supabase Postgres or local Node 22 SQLite)
 ├── api/                 # Vercel Node 22 catch-all serverless entrypoint (api/[...route].mjs)
-├── supabase/            # Production Postgres 12-table schema, atomic Forge serial RPC, RLS policies & idempotent seed
+├── supabase/            # Postgres schema, RLS policies & idempotent seed
 └── docs/                # Production migration runbook (VERCEL_SUPABASE_MIGRATION.md)
 ```
 
@@ -23,9 +23,8 @@ va-dunu/
    - **Dinner Clock** aligns 2 to 4 parallel dishes onto one hot serve time with combined grocery lists and automatic unit merging (`g`/`kg`, `oz`/`lb`, `ml`/`L`, `tsp`/`tbsp`/`cups`, and counts).
 2. **Two-Basket Grocery Delivery (Instacart & Regional Grocers)**
    - Separates everyday supermarket produce/meats (**Basket 1** routed to Instacart, Walmart, Amazon Fresh, Woolworths, Coles, Ocado, Tesco, REWE, or Hubtel) from Ghanaian aromatics & sauces (**Basket 2** routed to Va Dunu Direct).
-3. **Meal Kits, Pantry & Va Dunu Forge Heirloom Cookware**
+3. **Meal Kit and Pantry Previews**
    - 6 slow-reduced meal kits with transparent box breakdowns, serving tiers, spice selectors, 3-box bundle builder, and QR lid verification.
-   - **Va Dunu Forge** Founding Batch #001 serialized pre-orders across 6 heirloom pieces (*FORGE 01–06*) plus the *Founding Chef 6-Piece Suite*.
 4. **Partners & Hosting Network**
    - Certified Ghanaian chefs and caterers across Ghana, the United States, Australia, the United Kingdom, Canada, and the European Union, plus a Chef Studio for dispatch, wholesale bases, transport gear, and commissary kitchen rentals.
 

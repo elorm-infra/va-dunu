@@ -8,9 +8,6 @@ import { RECIPE_BY_ID } from '../data/recipes';
 import type { PantryIngredient } from '../types/cookbook';
 import './PantryView.css';
 
-interface PantryViewProps {
-  onOpenForgeShop?: (forgeSku?: string) => void;
-}
 
 const PANTRY_CATEGORIES: ('All' | PantryIngredient['category'])[] = [
   'All',
@@ -54,7 +51,7 @@ function rememberPantryReturn(checkpoint: PantryReturn | null) {
 }
 
 
-export function PantryView({ onOpenForgeShop }: PantryViewProps) {
+export function PantryView() {
   const [section, setSection] = useState<'encyclopedia' | 'techniques' | 'equipment'>('encyclopedia');
   const [returnTo] = useState(readPantryReturn);
   const [category, setCategory] = useState<PantryCategory>(returnTo?.category ?? 'All');
@@ -263,7 +260,7 @@ export function PantryView({ onOpenForgeShop }: PantryViewProps) {
 
         {section === 'techniques' && <PantryTechniques />}
 
-        {section === 'equipment' && <PantryEquipment onOpenForgeShop={onOpenForgeShop} />}
+        {section === 'equipment' && <PantryEquipment />}
       </div>
     </main>
   );

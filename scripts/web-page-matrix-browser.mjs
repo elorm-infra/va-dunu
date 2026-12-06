@@ -10,7 +10,6 @@ if (origin.hostname !== '127.0.0.1' || origin.protocol !== 'http:') throw Error(
 
 const { ALL_RECIPES } = await ssr.ssrLoadModule('/src/data/recipes.ts');
 const { STORE_PRODUCTS } = await ssr.ssrLoadModule('/src/data/commerce.ts');
-const { FORGE_HARDWARE } = await ssr.ssrLoadModule('/src/data/forge.ts');
 const { CERTIFIED_PARTNERS } = await ssr.ssrLoadModule('/src/data/partners.ts');
 const { DINNER_PRESETS } = await ssr.ssrLoadModule('/src/utils/orchestrator.ts');
 await ssr.close();
@@ -19,9 +18,8 @@ const pages = [
   ['Home', '#/home', 'Cook Ghana anywhere'],
   ...ALL_RECIPES.map((r) => ['Recipe', '#/recipe/' + r.id, r.title]),
   ...STORE_PRODUCTS.filter((p) => p.category === 'Meal Kits').map((p) => ['Kit', '#/kit/' + p.id, p.name]),
-  ...['kits', 'bundle', 'pantry', 'forge'].map((tab) => ['Shop', '#/shop/' + tab]),
+  ...['kits', 'bundle', 'pantry'].map((tab) => ['Shop', '#/shop/' + tab]),
   ['Shop', '#/shop'],
-  ...FORGE_HARDWARE.map((p) => ['Forge', '#/shop/' + p.sku, p.sku === 'FORGE-01' ? 'A wider pot for party jollof' : p.name]),
   ['Clock', '#/dinner'],
   ...DINNER_PRESETS.map((d) => ['Clock', '#/dinner/' + d.id]),
   ['Hosting', '#/partners'],

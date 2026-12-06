@@ -24,7 +24,7 @@ interface SiteHeaderProps {
 const NAV_ITEMS: { id: AppSection; label: string }[] = [
   { id: 'home', label: 'Cook' },
   { id: 'dinner', label: 'Dinner clock' },
-  { id: 'shop', label: 'Forge & kits' },
+  { id: 'shop', label: 'Shop' },
   { id: 'partners', label: 'Host & chefs' },
   { id: 'atlas', label: 'Atlas' },
   { id: 'pantry', label: 'Pantry' },
