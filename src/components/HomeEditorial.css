@@ -105,3 +105,11 @@
   text-underline-offset: 0.2em;
 }
 .pantry-matcher-status { margin: 0; }
+
+/* Local rehearsal: a distinct, quiet next action below Start cooking. */
+.home-shared-menu-entry {
+  min-block-size: var(--min-tap-height);
+  margin-block-start: var(--space-xs);
+  padding-inline: var(--space-xs);
+  text-align: start;
+}

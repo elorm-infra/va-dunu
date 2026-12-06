@@ -175,6 +175,7 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       assert(await sharePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await sharePage.close();
     }
+
     const recoveryContext = await browser.newContext({ viewport:{width:390,height:844}, serviceWorkers:'block' });
     const recovery = await recoveryContext.newPage();
     recovery.setDefaultTimeout(8000);
@@ -280,6 +281,64 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
     await fallback.getByText(/This browser couldn’t save the draft/).waitFor();
     assert.equal(await denied.evaluate(key=>sessionStorage.getItem(key),key),null);
     await denied.close();
+
+    for (const [width,height] of [[320,700],[390,844]]) {
+      const page = await browser.newPage({viewport:{width,height},serviceWorkers:'block',reducedMotion:'reduce'});
+      page.setDefaultTimeout(8000);
+      await page.route('**/*',route=>{
+        const request = route.request(), url = new URL(request.url());
+        return url.origin === origin && !url.pathname.startsWith('/api/') && request.method() === 'GET'
+          ? route.continue() : route.abort();
+      });
+      const entry = page.getByRole('button',{name:'Hosting? Build a shared menu',exact:true});
+      const start = page.getByRole('button',{name:'Start cooking',exact:true});
+      await page.goto(origin + '/#/home');
+      await start.waitFor();
+      assert.equal(await entry.count(),0);
+      await page.goto(origin + '/?table-rehearsal=1#/home');
+      await entry.waitFor();
+      const [startRect,entryRect] = await Promise.all([start.boundingBox(),entry.boundingBox()]);
+      assert(startRect && entryRect);
+      assert(entryRect.height >= 44);
+      assert(startRect.y < entryRect.y);
+      assert(entryRect.y + entryRect.height <= height,
+        `Menu entry below first viewport at ${width}: y=${entryRect.y} h=${entryRect.height}`);
+      const unobstructed = await entry.evaluate(el=>{
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+      });
+      assert(unobstructed,'Menu entry must not sit under the dock');
+      await entry.press('Enter');
+      await page.waitForURL(url=>url.hash === '#/partners');
+      const composer = page.getByRole('region',{name:'Set the table.'});
+      await composer.waitFor();
+      assert.equal(await composer.getByRole('heading',{name:'Set the table.'}).evaluate(el=>el===document.activeElement),true);
+      const dish = name => composer.getByRole('listitem',{name,exact:true});
+      await composer.getByText('Edit the occasion',{exact:true}).click();
+      await composer.getByLabel('Gathering name').fill('Friday dinner');
+      await composer.getByLabel('Serve at',{exact:true}).fill('19:10');
+      await composer.getByLabel('Jollof portions',{exact:true}).fill('8');
+      await composer.getByRole('button',{name:'Save occasion',exact:true}).click();
+      await composer.getByRole('heading',{name:'Friday dinner'}).waitFor();
+      await dish('Party Jollof').getByText('8 portions · 6:00 PM',{exact:true}).waitFor();
+      await dish('Party Jollof').getByText(/Host is making it/).waitFor();
+      await dish('Red Red').getByText('6 portions · 5:45 PM',{exact:true}).waitFor();
+      await composer.getByRole('button',{name:'Share card',exact:true}).click();
+      await composer.getByText('Serve at 7:10 PM · No link created',{exact:true}).waitFor();
+      if (width === 390) {
+        await page.reload();
+        await composer.getByRole('heading',{name:'Friday dinner'}).waitFor();
+        await dish('Party Jollof').getByText('8 portions · 6:00 PM',{exact:true}).waitFor();
+      }
+      await page.goBack();
+      await start.click();
+      await page.waitForURL(url=>url.hash === '#/recipe/VD-009');
+      await page.goto(origin + '/?table-rehearsal=1#/partners/studio');
+      await page.getByRole('heading',{name:/Chef Studio/i}).first().waitFor();
+      assert.equal(await composer.count(),0);
+      await page.close();
+    }
+
 
   } finally {
     await browser?.close();

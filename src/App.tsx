@@ -103,6 +103,8 @@ export function App() {
   const notFoundHeading = useRef<HTMLHeadingElement>(null);
   const { route } = page;
   const { section } = route;
+  const rehearsalEnabled = localTableRehearsal();
+  const rehearsalActive = rehearsalEnabled && route.section === 'partners' && route.mode === 'host' && !route.chefId;
   const [dinnerLaunch, setDinnerLaunch] = useState(() => dinnerForPage(page));
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [pwaInstalled, setPwaInstalled] = useState(false);
@@ -478,10 +480,10 @@ export function App() {
         hideMobileDock={Boolean(cookModeState)}
       />
 
-      {TableRehearsal && localTableRehearsal() && (
-        <div hidden={section !== 'partners'}>
+      {TableRehearsal && rehearsalEnabled && (
+        <div hidden={!rehearsalActive}>
           <Suspense fallback={null}>
-            <TableRehearsal units={activeHub.defaultUnit} onOpenRecipe={launchMeal} />
+            <TableRehearsal active={rehearsalActive} units={activeHub.defaultUnit} onOpenRecipe={launchMeal} />
           </Suspense>
         </div>
       )}
@@ -492,6 +494,7 @@ export function App() {
           onSelectRecipe={openRecipe}
           onNavigate={navigate}
           onOpenScanner={() => setScannerOpen(true)}
+          onStartSharedMenu={rehearsalEnabled ? () => navigate('partners') : undefined}
         />
       )}
 
