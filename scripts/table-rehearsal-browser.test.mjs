@@ -50,8 +50,8 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       assert(await surface.getByText('Serve at 6:00 PM · No link created').isVisible());
       assert.equal(await surface.getByText('Guest view · Ama').count(), 0);
       await action(surface, 'Guest Ama').click();
-      await action(dish('Red Red'), 'Yes, please').click();
-      assert(await dish('Red Red').getByText('Open to bring · 1 yes / 0 no').isVisible());
+      assert.equal(await action(dish('Red Red'), 'Yes, please').count(),0);
+      assert(await dish('Red Red').getByText('Open to bring',{exact:true}).isVisible());
       await action(dish('Red Red'), 'I’ll bring this').click();
       await action(dish('Red Red'), 'I’ll cook it').click();
       assert(await kitchen.getByText('6 portions', { exact: true }).isVisible());
@@ -296,15 +296,14 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
     await jollof.getByRole('button',{name:'Save dish'}).click();
     await button('Guest Ama').click();
     const red = surface.getByRole('listitem',{name:'Red Red',exact:true});
-    await red.getByRole('button',{name:'Yes, please'}).click();
     await red.getByRole('button',{name:'I’ll bring this'}).click();
     await red.getByRole('button',{name:'I’ll cook it'}).click();
     await recovery.reload();
-    await surface.getByText('Draft restored in this tab. Votes, claims and links were not restored.',{exact:true}).waitFor();
+    await surface.getByText('Draft restored in this tab. Guest activity and links were not restored.',{exact:true}).waitFor();
     await surface.getByRole('heading',{name:'Our Sunday table'}).waitFor();
     assert.equal(await button('Host').getAttribute('aria-pressed'),'true');
     await jollof.getByText('15 portions · 6:35 PM',{exact:true}).waitFor();
-    await red.getByText('Open to bring · 0 yes / 0 no',{exact:true}).waitFor();
+    await red.getByText('Open to bring',{exact:true}).waitFor();
     assert.equal(published,0);
     await button('Share card').click();
     const menuText = surface.getByRole('textbox',{name:'Menu text'});

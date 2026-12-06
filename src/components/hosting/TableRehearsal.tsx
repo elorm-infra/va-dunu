@@ -213,7 +213,7 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
       </nav>
       <p className="table-lab-notice" role="status">{note}</p>
       {!guest && draftStatus !== 'empty' && <p className="table-lab-notice" aria-live="polite">
-        {draftStatus === 'restored' ? 'Draft restored in this tab. Votes, claims and links were not restored.'
+        {draftStatus === 'restored' ? 'Draft restored in this tab. Guest activity and links were not restored.'
           : draftStatus === 'saved' ? 'Menu draft saved in this tab. Saving does not share the menu.'
           : draftStatus === 'unreadable' ? 'Couldn’t restore this draft. The starter menu is ready.'
           : 'This browser couldn’t save the draft. Your edits are still here until you close or reload the tab.'}
@@ -264,7 +264,7 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
           <article className="table-lab-card" aria-labelledby="table-menu-title">
             <p className="table-lab-kicker">{guest ? `Guest view · ${guest}` : 'Host view · 01'}</p>
             <h2 id="table-menu-title">{table.occasion}</h2>
-            <p>Serve at {serveLabel}. A vote is not a commitment.</p>
+            <p>Serve at {serveLabel}. See which dishes are covered and which still need someone.</p>
             {!guest && <div className="table-lab-compose">
               <details>
                 <summary>Edit the occasion</summary>
@@ -353,7 +353,7 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
                 return <li key={dish.id} aria-label={dish.dish}>
                   <h3>{dish.dish}</h3>
                   <p>{dish.portions} portions · {formatShiftedServeTime(dish.bringBy, 0)}</p>
-                  <p className="table-lab-coverage">{coverageText[dish.coverage]} · {dish.up} yes / {dish.down} no</p>
+                  <p className="table-lab-coverage">{coverageText[dish.coverage]}</p>
                   <div className="table-lab-actions">
                     {!guest ? (
                       <>
@@ -417,12 +417,6 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
                       </>
                     ) : (
                       <>
-                        {(['up', 'down'] as const).map(vote => <button
-                          type="button" key={vote} aria-pressed={dish.vote === vote}
-                          onClick={() => takeAction({ kind: 'vote', slotId: dish.id, revision: dish.revision,
-                            vote: dish.vote === vote ? null : vote }, 'Vote updated. Commitments unchanged.')}>
-                          {vote === 'up' ? 'Yes, please' : 'Not for me'}
-                        </button>)}
                         {dish.coverage === 'open' && methodSlot !== dish.id &&
                           <button type="button" onClick={() => setMethodSlot(dish.id)}>I’ll bring this</button>}
                         {dish.coverage === 'open' && methodSlot === dish.id && <>
