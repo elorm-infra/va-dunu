@@ -152,13 +152,30 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
   }
   // Internal qualification seams. Do not serialize a binding, accept its ID
   // from a browser, or use the callback for network I/O or durable dispatch.
-  async function currentPrepared(tx, table, slotId) {
-    const [row] = await tx`SELECT id,member_key,dish_revision FROM shared_table_fixture.prepared_intents
-      WHERE table_id=${table.id} AND slot_id=${slotId} AND retired_at IS NULL`;
-    if (!row) return null;
-    const slot = guestMenu(table.menu, row.member_key).slots.find(slot => slot.id === slotId);
+  function scopeForRow(id, row, slot) {
     return slot?.mine && slot.coverage === 'cook-not-confirmed' && slot.revision === row.dish_revision
-      ? { tableId: table.id, slotId, member: row.member_key, preparedRequestId: row.id } : null;
+      ? { tableId: id, slotId: row.slot_id, member: row.member_key, preparedRequestId: row.id } : null;
+  }
+  async function currentPrepared(tx, table, slotId) {
+    const [row] = await tx`SELECT id,slot_id,member_key,dish_revision FROM shared_table_fixture.prepared_intents
+      WHERE table_id=${table.id} AND slot_id=${slotId} AND retired_at IS NULL`;
+    return row ? scopeForRow(table.id, row, guestMenu(table.menu, row.member_key).slots.find(slot => slot.id === slotId)) : null;
+  }
+  async function withHostPreparedMenu(id, proof, decide) {
+    return asHost(id, proof, async (tx, table, active) => {
+      if (!active) return deny('menu-unavailable');
+      const rows = await tx`SELECT id,slot_id,member_key,dish_revision FROM shared_table_fixture.prepared_intents
+        WHERE table_id=${id} AND retired_at IS NULL`;
+      const scopes = new Map();
+      const byMember = new Map();
+      for (const row of rows) {
+        if (!byMember.has(row.member_key)) byMember.set(row.member_key,
+          new Map(guestMenu(table.menu, row.member_key).slots.map(slot => [slot.id, slot])));
+        const scope = scopeForRow(id, row, byMember.get(row.member_key).get(row.slot_id));
+        if (scope) scopes.set(row.slot_id, scope);
+      }
+      return { ok: true, decision: decide(table.menu, scopes) };
+    });
   }
   async function withPreparedRequest(id, proof, slotId, decide) {
     return asHost(id, proof, async (tx, table, active) => {
@@ -181,5 +198,5 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
       return ok;
     });
   }
-  return { publish, publishReviewedDraft, publicMenu, stopSharing, issuePass, redeem, guestMenu: readGuestMenu, guestAction, withPreparedRequest, withGuestPreparedRequest, revokeGuest };
+  return { publish, publishReviewedDraft, publicMenu, stopSharing, issuePass, redeem, guestMenu: readGuestMenu, guestAction, withPreparedRequest, withGuestPreparedRequest, withHostPreparedMenu, revokeGuest };
 }

@@ -42,6 +42,15 @@ package, and separate receipt acknowledgment. The role page is served
 only by this loopback test; its staged quote, evidence and custody
 state are not a production ledger.
 
+The host-only menu overview uses the existing table commitment and
+current prepared-request generation. An absent receiver ranks above
+ordinary open dishes. Awaiting a quote is separate from a confirmed
+cook, and transferred packages are not complete until acknowledged.
+The browser exercise checks a signature dish, one guest cooking, one
+open contribution and a prepared dish, then verifies that an earlier
+six-portion receipt stays visible without covering a revised eight-
+portion dish. The overview and receipt are not shown to guests.
+
 ## Protected handoff, not activation
 
 Before running on protected staging, pin the app commit and environment,

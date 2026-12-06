@@ -33,13 +33,17 @@ test('three independent browser sessions see different actions and one truthful 
     if (server?.listening) await new Promise(resolve => server.close(resolve));
     await Promise.all([sql.end({ timeout:2 }), vite.close()]);
   });
-  const { createSharedTable } = await vite.ssrLoadModule('/packages/core/src/gathering/sharedTable.ts');
+  const { createSharedTable, editDish } = await vite.ssrLoadModule('/packages/core/src/gathering/sharedTable.ts');
   const { createHostingRequest, transitionHostingRequest } = await vite.ssrLoadModule('/packages/core/src/hosting/request.ts');
   const { bindPreparedRequest, confirmPreparedDish, progressPreparedDish, preparedDishView } =
     await vite.ssrLoadModule('/qualification/shared-table/preparedDishFixture.ts');
+  const { projectHostMenu } = await vite.ssrLoadModule('/qualification/shared-table/hostMenuAttention.ts');
   await sql.unsafe(await readFile(new URL('../qualification/shared-table/durable-schema.sql', import.meta.url), 'utf8'));
   const menu = createSharedTable('Sunday supper', [
     { id:slotId, dish:'Kelewele', portions:6, recipeRef:null, bringBy:'18:10', hostOwned:false },
+    { id:'fixture-jollof', dish:'Party Jollof', portions:12, recipeRef:'VD-009', bringBy:'18:30', hostOwned:true },
+    { id:'fixture-stew', dish:'Red Red', portions:8, recipeRef:null, bringBy:'18:00', hostOwned:false },
+    { id:'fixture-cake', dish:'Coconut cake', portions:12, recipeRef:null, bringBy:'17:50', hostOwned:false },
   ]);
   await sql`INSERT INTO shared_table_fixture.tables (id,owner_subject,menu) VALUES (${id},${host.subject},${sql.json(menu)})`;
 
@@ -47,6 +51,10 @@ test('three independent browser sessions see different actions and one truthful 
   const identity = createDurableIdentityFixture(sql, proof => proof === hostProof ? host.subject : null);
   await identity.publish(id, hostProof);
   const { guestPass } = await identity.issuePass(id, hostProof, 'fixture-guest');
+  const { guestPass: stewPass } = await identity.issuePass(id, hostProof, 'fixture-stew-guest');
+  const { session:stewSession } = await identity.redeem(id, stewPass);
+  assert.equal((await identity.guestAction(id,stewSession,'stew-claim',
+    { kind:'claim', slotId:'fixture-stew', revision:1, method:'cook' })).ok,true);
   const { guestPass: otherPass } = await identity.issuePass(id, hostProof, 'fixture-other-guest');
   let request = createHostingRequest({ id:requestId, hostId:host.subject, cookId:business, city:'Fixture City',
     guests:12, eventDate:'2027-01-10', service:'dropoff' }, hostActor);
@@ -115,9 +123,23 @@ test('three independent browser sessions see different actions and one truthful 
           : send(403,{ feedback:'Pass unavailable.' });
       }
       if (op === 'view') {
-        if (role) {
+        if (role === 'host') {
+          const answer = await identity.withHostPreparedMenu(id, hostProof, (table,scopes) => {
+            const prepared = new Map([...scopes].map(([key,scope]) =>
+              [key, {stage:status(scope), receiverMissing:held && key === slotId}]));
+            const detail = scopes.has(slotId) ? assignedView('host',status(scopes.get(slotId)))
+              : view('Host view','No current prepared dish.');
+            const earlier = service && scopes.get(slotId)?.preparedRequestId !== service.offer.binding.preparedRequestId
+              ? preparedDishView(service) : null;
+            const previousReceipt = earlier?.status === 'received'
+              ? { dish:earlier.dish, portions:earlier.portions } : null;
+            return { ...detail, previousReceipt, hostMenu:projectHostMenu(table,prepared) };
+          });
+          return send(200,answer.ok ? answer.decision : menuOnly);
+        }
+        if (role === 'cook') {
           const answer = await identity.withPreparedRequest(id, hostProof, slotId, (_,scope) => assignedView(role,status(scope)));
-          return send(200, answer.ok ? answer.decision : view(role === 'host' ? 'Host view' : 'Cook view','No prepared dish yet.'));
+          return send(200, answer.ok ? answer.decision : view('Cook view','No prepared dish yet.'));
         }
         const personal = await identity.withGuestPreparedRequest(id, session, slotId, (_, scope) => guestView(status(scope)));
         if (personal.ok) return send(200,personal.decision);
@@ -200,34 +222,66 @@ test('three independent browser sessions see different actions and one truthful 
     const answer = await fetch('/dish-rehearsal',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op})});
     return { code:answer.status, body:await answer.json() };
   },op);
+  const hostMenu = ownerPage.getByRole('region',{name:'Your menu at a glance'});
+  const group = label => hostMenu.getByRole('region',{name:label,exact:true});
+  const row = (region,dish) => region.getByRole('listitem',{name:dish,exact:true});
+  const labels = async region => region.getByRole('listitem').evaluateAll(items => items.map(li=>li.getAttribute('aria-label')));
   await sees(publicPage,'Open the separate guest pass to contribute.');
+  await row(group('Needs you'),'Coconut cake').getByText('Open dish',{exact:true}).waitFor();
+  assert.deepEqual(await labels(group('Needs you')), ['Coconut cake','Kelewele']);
+  await row(group('Covered'),'Party Jollof').getByText('You’re cooking',{exact:true}).waitFor();
+  await row(group('Covered'),'Red Red').getByText('Guest is cooking',{exact:true}).waitFor();
   assert.equal((await post(publicPage,'request')).code,403);
   await click(guest,'Ask a cook to make it');
   await sees(guest,'Cook requested. Your dish isn’t covered yet.');
+  await refresh(ownerPage);
+  await row(group('Waiting on someone'),'Kelewele').getByText('Cook requested',{exact:true}).waitFor();
+  assert.equal(await hostMenu.getByText('1 to handle · 1 waiting · 2 covered',{exact:true}).count(),1);
   await refresh(other);
   await sees(other,'No prepared dish assigned to you.');
   assert.equal((await post(other,'quote')).code,403);
   await refresh(kitchen); await click(kitchen,'Offer to cook');
   await sees(kitchen,'Wait for the host to accept before cooking.');
   await refresh(guest); await sees(guest,'A cook offered. Waiting for the host to confirm.');
-  await refresh(ownerPage); await click(ownerPage,'Accept this rehearsal quote');
+  await refresh(ownerPage);
+  await row(group('Needs you'),'Kelewele').getByText('Quote ready',{exact:true}).waitFor();
+  await click(ownerPage,'Accept this rehearsal quote');
   await refresh(guest); await sees(guest,'Covered. The host confirmed the cook.');
+  await row(group('Covered'),'Kelewele').getByText('Cook confirmed',{exact:true}).waitFor();
   await refresh(kitchen); await click(kitchen,'Start preparing');
   await click(kitchen,'Try handoff without a label'); await sees(kitchen,'No handoff. Label the package first.');
   await click(kitchen,'Try handoff without the receiver'); await sees(kitchen,'Hold the dish. The named receiver wasn’t there.');
   await refresh(ownerPage); await sees(ownerPage,'The cook has the dish. Arrange for the named receiver to be present.');
+  await row(group('Needs you'),'Kelewele').getByText('Receiver needed',{exact:true}).waitFor();
+  assert.deepEqual(await labels(group('Needs you')), ['Kelewele','Coconut cake']);
+  assert.equal(await row(group('Covered'),'Kelewele').count(), 0);
   assert.equal((await post(ownerPage,'receive')).body.feedback,'Can’t do that at this stage.');
   assert.equal((await post(guest,'receive')).code,403);
   await click(kitchen,'Hand to the host'); await sees(kitchen,'Handed to the host. Await acknowledgment.');
   await refresh(guest); await sees(guest,'Handed to the host. Waiting for acknowledgment.');
-  await refresh(ownerPage); await click(ownerPage,'Confirm I received the dish'); await sees(ownerPage,'Received: 6 portions of kelewele.');
+  await refresh(ownerPage);
+  await row(group('Needs you'),'Kelewele').getByText('Acknowledge receipt',{exact:true}).waitFor();
+  await click(ownerPage,'Confirm I received the dish'); await sees(ownerPage,'Received: 6 portions of kelewele.');
   await refresh(guest); await sees(guest,'Received at the table.');
   await refresh(kitchen); await sees(kitchen,'The host acknowledged receipt.');
+  await row(group('Covered'),'Kelewele').getByText('Received',{exact:true}).waitFor();
   for (const page of [guest,kitchen,ownerPage,publicPage,other]) {
     const content = await post(page,'view');
+    assert.equal(Object.hasOwn(content.body,'hostMenu'),page === ownerPage);
+    if (page !== ownerPage) assert.equal(await page.getByRole('region',{name:'Your menu at a glance'}).count(),0);
     assert.doesNotMatch(JSON.stringify(content),/fixture-|quoteRevision|preparedRequestId|evidence/i);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
   }
   await refresh(other); await sees(other,'No prepared dish assigned to you.');
   await refresh(publicPage); await sees(publicPage,'Open the separate guest pass to contribute.');
+
+  // Simulate a revised menu in the fixture without a customer edit endpoint.
+  const [latest] = await sql`SELECT menu FROM shared_table_fixture.tables WHERE id=${id}`;
+  const updated = editDish(latest.menu,slotId,{ ...latest.menu.slots[0],portions:8 });
+  await sql`UPDATE shared_table_fixture.tables SET menu=${sql.json(updated)} WHERE id=${id}`;
+  await refresh(ownerPage);
+  await row(group('Needs you'),'Kelewele').getByText('Reconfirm changed dish',{exact:true}).waitFor();
+  await row(group('Needs you'),'Kelewele').getByText('Kelewele · 8 portions',{exact:true}).waitFor();
+  assert.equal(await row(group('Covered'),'Kelewele').count(),0);
+  await hostMenu.getByText('Earlier receipt: 6 portions of Kelewele. It does not cover the revised dish.',{exact:true}).waitFor();
 });

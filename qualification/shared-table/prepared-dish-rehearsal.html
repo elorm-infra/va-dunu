@@ -11,14 +11,25 @@
   small { font-size:.875rem }
   h1 { font: normal clamp(2.85rem,12vw,5rem)/1 Georgia,serif; margin:.5rem 0 }
   h2 { font:normal 1.65rem/1.1 Georgia,serif; margin:0 }
-  section { padding:1.25rem; margin-block:1rem; border:1px solid #9ba694; border-radius:.625rem; background:#fffaf1 }
+  main > section { padding:1.25rem; margin-block:1rem; border:1px solid #9ba694; border-radius:.625rem; background:#fffaf1 }
   output { display:block; margin-top:.75rem }
   button { display:block; width:100%; min-height:44px; margin-block:.5rem; padding:.6rem; font:inherit; background:transparent; color:inherit; border:1px solid currentColor; border-radius:.35rem; cursor:pointer }
   button:first-child { background:#1b352b; color:white }
+  #host-menu h3 { margin:1.15rem 0 .4rem; font-size:.93rem }
+  #host-menu ul { margin:0; padding:0; list-style:none }
+  #host-menu li { padding:.7rem 0; border-block-start:1px solid #d5d0c1 }
+  #host-menu li strong { display:block; margin-block:.2rem }
+  #host-menu li span { display:block; font-size:.9rem }
   :focus-visible { outline:3px solid #a43b29; outline-offset:2px }
 </style>
 <main>
-  <header><small>VA DUNU · SHARED TABLE REHEARSAL</small><h1>Kelewele</h1><p>6 portions · Bring by 6:10 PM</p></header>
+  <header><small>VA DUNU · SHARED TABLE REHEARSAL</small><h1 id="title">Kelewele</h1><p id="subtitle">6 portions · Bring by 6:10 PM</p></header>
+  <section id="host-menu" aria-labelledby="menu-title" hidden>
+    <h2 id="menu-title">Your menu at a glance</h2>
+    <p id="menu-count" role="status"></p>
+    <div id="menu-groups"></div>
+    <p id="previous-receipt" hidden></p>
+  </section>
   <section aria-labelledby="view">
     <h2 id="view">Checking the table</h2>
     <p id="status" role="status"></p>
@@ -44,11 +55,44 @@
       body:JSON.stringify({ op, value }) });
     return r.json();
   }
+  function showHostMenu(menu, receipt) {
+    document.querySelector('#host-menu').hidden = !menu;
+    const groups = document.querySelector('#menu-groups');
+    groups.replaceChildren();
+    if (!menu) return;
+    document.querySelector('#title').textContent = menu.occasion;
+    document.querySelector('#subtitle').textContent = 'Shared Table · Host';
+    const history = document.querySelector('#previous-receipt');
+    history.hidden = !receipt;
+    history.textContent = receipt
+      ? `Earlier receipt: ${receipt.portions} portions of ${receipt.dish}. It does not cover the revised dish.` : '';
+    const element = (tag, text) => Object.assign(document.createElement(tag), { textContent:text });
+    document.querySelector('#menu-count').textContent =
+      `${menu.attention.length} to handle · ${menu.waiting.length} waiting · ${menu.covered.length} covered`;
+    for (const [key, label] of [['attention','Needs you'],['waiting','Waiting on someone'],['covered','Covered']]) {
+      if (!menu[key].length) continue;
+      const group = document.createElement('section');
+      const heading = element('h3',label);
+      heading.id = 'menu-' + key;
+      group.setAttribute('aria-labelledby',heading.id);
+      const list = document.createElement('ul');
+      for (const dish of menu[key]) {
+        const li = document.createElement('li');
+        li.setAttribute('aria-label',dish.dish);
+        li.append(element('b',dish.dish + ' · ' + dish.portions + ' portions'),
+          element('strong',dish.status), element('span',dish.guidance));
+        list.append(li);
+      }
+      group.append(heading,list);
+      groups.append(group);
+    }
+  }
   async function refresh(focusStatus = false) {
     const answer = await send('view');
     document.querySelector('#view').textContent = answer.view;
     const status = document.querySelector('#status');
     status.textContent = answer.status;
+    showHostMenu(answer.hostMenu, answer.previousReceipt);
     document.querySelector('#actions').replaceChildren(...answer.actions.map(action => {
       const button = document.createElement('button');
       button.type = 'button'; button.textContent = buttons[action];
