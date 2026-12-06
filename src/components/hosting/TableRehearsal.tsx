@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { addFamilyDish, applyTableDirection, assignOpenDishToHost, oneOvenHandoff, tableDirections } from '../../../packages/core/src/gathering/composeMenu';
 import { buildGatheringHandoff } from '../../../packages/core/src/gathering/tableHandoff';
 import { applyGuestCommand, createSharedTable, editDish, type GuestCommand } from '../../../packages/core/src/gathering/sharedTable';
+import { menuShareText, renderMenuCard } from './menuShareCard';
 import { reviewedMenu } from '../../../packages/core/src/gathering/reviewedMenu';
 import { formatShiftedServeTime } from '../../utils/dinnerRunOfShow';
 import { formatClockFromOffset } from '../../utils/formatters';
@@ -38,7 +39,9 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
   const [mode, setMode] = useState<Mode>('host');
   const [methodSlot, setMethodSlot] = useState<string | null>(null);
   const [note, setNote] = useState('');
-  const [readLink, setReadLink] = useState('');
+  const [publication, setPublication] = useState<{ snapshot: string; link: string } | null>(null);
+  const [rendering, setRendering] = useState(false);
+  const shareTextInput = useRef<HTMLTextAreaElement>(null);
   const [sending, setSending] = useState(false);
   const attempt = useRef<{ snapshot: string; intent: string } | null>(null);
   const publisherEnabled = import.meta.env.DEV && window.location.hostname === '127.0.0.1'
@@ -52,6 +55,38 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
   const serveLabel = formatShiftedServeTime(serveTime, 0);
   const [hour, minute] = serveTime.split(':').map(Number);
   const ovenKey = guest ? null : oneOvenHandoff(table);
+  const reviewed = preview && publisherEnabled ? reviewedMenu(table, serveTime) : null;
+  const readLink = reviewed && publication?.snapshot === JSON.stringify(reviewed) ? publication.link : null;
+  const photoPath = `${import.meta.env.BASE_URL}images/dish-party-jollof.jpg`;
+
+  async function downloadCard() {
+    if (!reviewed || rendering) return;
+    setRendering(true);
+    try {
+      const blob = await renderMenuCard(reviewed, photoPath);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'the-ghana-table-menu.png';
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+      setNote('Menu card downloaded. Nothing was sent.');
+    } catch { setNote('Image unavailable. The menu text is still ready to copy.'); }
+    finally { setRendering(false); }
+  }
+
+  async function copyMenuText() {
+    if (!reviewed) return;
+    try {
+      await navigator.clipboard.writeText(menuShareText(reviewed, readLink));
+      setNote(readLink ? 'Menu and matching read-only link copied.' : 'Draft menu text copied.');
+    } catch {
+      shareTextInput.current?.focus();
+      shareTextInput.current?.select();
+      setNote('Menu text selected. Use your device’s copy command.');
+    }
+  }
+
 
   function saveOccasion(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -84,8 +119,7 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
   }
 
   async function publishCard() {
-    if (!publisherEnabled || !preview || sending) return;
-    const reviewed = reviewedMenu(table, serveTime);
+    if (!reviewed || sending) return;
     const snapshot = JSON.stringify(reviewed);
     if (attempt.current?.snapshot !== snapshot) attempt.current = { snapshot, intent: crypto.randomUUID() };
     const { intent } = attempt.current;
@@ -96,7 +130,7 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
       });
       const result = await response.json();
       if (result.ok && /^[A-Za-z0-9_-]{43}$/.test(result.readLink)) {
-        setReadLink(window.location.origin + '/#' + result.readLink);
+        setPublication({ snapshot, link: window.location.origin + '/#' + result.readLink });
         setNote('Reviewed menu published in this rehearsal.');
       } else {
         setNote(result.reason === 'host-required'
@@ -120,15 +154,21 @@ export default function TableRehearsal({ units, onOpenRecipe }: {
       <p className="table-lab-notice" role="status">{note}</p>
       {preview ? (
         <article className="table-lab-cover">
-          <img src={`${import.meta.env.BASE_URL}images/dish-party-jollof.jpg`} alt="Party Jollof on the table" />
+          <img src={photoPath} alt="Party Jollof on the table" />
           <div><p className="table-lab-kicker">The Ghana Table · A menu to share</p>
             <h2>{table.occasion}</h2>
             <p>Serve at {serveLabel} · {readLink ? 'Rehearsal link created' : 'No link created'}</p>
             <ul>{slots.map(dish => <li key={dish.id}>{dish.dish}{publisherEnabled
               ? ` · ${dish.portions} portions · ${formatShiftedServeTime(dish.bringBy, 0)}` : ''}</li>)}</ul>
-            {publisherEnabled && <div className="table-lab-actions">
-              <button type="button" disabled={sending} onClick={publishCard}>Publish reviewed card</button>
+            {reviewed && <div className="table-lab-share-tools">
+              <div className="table-lab-actions">
+                <button type="button" disabled={rendering} onClick={downloadCard}>{rendering ? 'Making the card…' : 'Download menu card'}</button>
+                <button type="button" onClick={copyMenuText}>Copy menu text</button>
+                <button type="button" disabled={sending} onClick={publishCard}>Publish reviewed card</button>
+              </div>
               {readLink && <label>Last published read-only link<input readOnly value={readLink} /></label>}
+              <label>Menu text<textarea ref={shareTextInput} readOnly rows={4} value={menuShareText(reviewed, readLink)} /></label>
+              <p>The image carries the menu only. Copy the text for the matching read-only link when available.</p>
             </div>}
           </div>
         </article>

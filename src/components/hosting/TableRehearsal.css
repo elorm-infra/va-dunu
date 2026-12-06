@@ -26,3 +26,19 @@
 .table-lab-directions { display: grid; list-style: none; padding: 0; gap: var(--space-sm); grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
 .table-lab-directions li, .table-lab-oven { display: grid; gap: var(--space-xs); padding: var(--space-md); background: var(--surface-tinted); border-radius: var(--radius-md); }
 .table-lab-oven label { display: flex; min-block-size: var(--min-tap-height); gap: var(--space-sm); align-items: center; }
+
+.table-lab-share-tools,
+.table-lab-share-tools label {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-sm);
+}
+
+.table-lab-share-tools input,
+.table-lab-share-tools textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--min-tap-height);
+  padding: var(--space-sm);
+  font: inherit;
+}

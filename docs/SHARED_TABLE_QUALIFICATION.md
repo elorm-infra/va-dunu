@@ -117,3 +117,12 @@ deadline; private votes and claims from the composer are never published.
 The recipient can then vote and claim the saved dish at its exact revision.
 The Vite middleware serves the app only inside this optional browser run,
 with no API proxy. Public builds still omit the entire rehearsal.
+
+The dev Share card can download a portrait PNG and copy equivalent text.
+The card includes menu, portions, serving time and each dish deadline, but
+no tokens or guest identities. It does not claim that a guest dish is still
+available: the current menu is authoritative. Text includes a read-only
+link only when it matches the exact reviewed snapshot; editing any field
+detaches that link. Clipboard denial selects the complete text instead.
+The local browser test also downloads a card without its cover photo.
+Downloading or copying is not an actual share-sheet or WhatsApp result.

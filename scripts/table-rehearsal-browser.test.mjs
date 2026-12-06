@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { spawn } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
@@ -111,6 +112,68 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       assert.deepEqual(effects, []);
       assert.deepEqual(errors, []);
       await page.close();
+    }
+
+    for (const width of [320, 390]) {
+      const sharePage = await browser.newPage({ viewport:{width,height:844}, serviceWorkers:'block', acceptDownloads:true });
+      sharePage.setDefaultTimeout(10000);
+      await sharePage.addInitScript(() => {
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { throw new Error('Denied'); } } });
+      });
+      const mockCode = 'x'.repeat(43);
+      let observed;
+      await sharePage.route('**/*', route => {
+        const req = route.request();
+        const url = new URL(req.url());
+        if (url.origin !== origin || url.pathname.startsWith('/api/')) return route.abort();
+        if (width === 320 && url.pathname.endsWith('/dish-party-jollof.jpg')) return route.abort();
+        if (url.pathname === '/publish-reviewed' && req.method() === 'POST') {
+          observed = req.postDataJSON().reviewed;
+          return route.fulfill({status:200, json:{ok:true,readLink:mockCode}});
+        }
+        return req.method() === 'GET' ? route.continue() : route.abort();
+      });
+      await sharePage.goto(origin + '/?table-rehearsal=1&table-publisher=1#/partners');
+      const surface = sharePage.getByRole('region', {name:'Set the table.'});
+      await surface.getByText('Edit the occasion', {exact:true}).click();
+      await surface.getByLabel('Gathering name').fill('Sunday at our table');
+      await surface.getByLabel('Serve at', {exact:true}).fill('18:30');
+      await surface.getByRole('button', {name:'Save occasion'}).click();
+      await surface.getByText('Add a family dish', {exact:true}).click();
+      await surface.getByLabel('Family dish name').fill('Auntie’s coconut cake');
+      await surface.getByLabel('Family portions').fill('9');
+      await surface.getByLabel('Family bring by').fill('18:10');
+      await surface.getByRole('button', {name:'Add dish', exact:true}).click();
+      await surface.getByRole('button', {name:'Share card'}).click();
+      const fallback = surface.getByRole('textbox', {name:'Menu text'});
+      assert.match(await fallback.inputValue(), /Sunday at our table\nServe at 6:30 PM/);
+      assert.match(await fallback.inputValue(), /Auntie’s coconut cake · 9 portions · host · by 6:10 PM/);
+      assert.match(await fallback.inputValue(), /Draft menu/);
+      assert.doesNotMatch(await fallback.inputValue(), /Read-only menu:|Guest pass/);
+      const [download] = await Promise.all([sharePage.waitForEvent('download'),
+        surface.getByRole('button', {name:'Download menu card'}).click()]);
+      const png = await readFile(await download.path());
+      assert.equal(download.suggestedFilename(), 'the-ghana-table-menu.png');
+      assert.equal(png.toString('ascii', 1, 4), 'PNG');
+      assert.equal(png.readUInt32BE(16), 1080);
+      assert(png.readUInt32BE(20) >= 1100);
+      if (width === 390 && process.env.VA_DUNU_CARD_SAMPLE) await download.saveAs(process.env.VA_DUNU_CARD_SAMPLE);
+      await surface.getByRole('button', {name:'Publish reviewed card'}).click();
+      await surface.getByText('Reviewed menu published in this rehearsal.', {exact:true}).waitFor();
+      assert.deepEqual(Object.keys(observed), ['occasion','serveAt','slots']);
+      assert.match(await fallback.inputValue(), new RegExp('Read-only menu: ' + origin + '/#' + mockCode));
+      await surface.getByRole('button', {name:'Copy menu text'}).click();
+      await surface.getByText('Menu text selected. Use your device’s copy command.', {exact:true}).waitFor();
+      assert.equal(await fallback.evaluate(el => document.activeElement === el && el.selectionEnd - el.selectionStart === el.value.length), true);
+      await surface.getByRole('button', {name:'Host', exact:true}).click();
+      const edit = surface.getByText('Edit the occasion', {exact:true});
+      if (!await edit.evaluate(el => el.parentElement.open)) await edit.click();
+      await surface.getByLabel('Gathering name').fill('Updated Sunday table');
+      await surface.getByRole('button', {name:'Save occasion'}).click();
+      await surface.getByRole('button', {name:'Share card'}).click();
+      assert.doesNotMatch(await fallback.inputValue(), /Read-only menu:|Guest pass/);
+      assert(await sharePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await sharePage.close();
     }
   } finally {
     await browser?.close();
