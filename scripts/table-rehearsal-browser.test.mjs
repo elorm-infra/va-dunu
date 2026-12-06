@@ -50,8 +50,8 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       assert(await surface.getByText('Serve at 6:00 PM · No link created').isVisible());
       assert.equal(await surface.getByText('Guest view · Ama').count(), 0);
       await action(surface, 'Guest Ama').click();
-      await action(dish('Red Red'), 'Yes, please').click();
-      assert(await dish('Red Red').getByText('Open to bring · 1 yes / 0 no').isVisible());
+      assert.equal(await action(dish('Red Red'), 'Yes, please').count(),0);
+      assert(await dish('Red Red').getByText('Open to bring',{exact:true}).isVisible());
       await action(dish('Red Red'), 'I’ll bring this').click();
       await action(dish('Red Red'), 'I’ll cook it').click();
       assert(await kitchen.getByText('6 portions', { exact: true }).isVisible());
@@ -200,6 +200,111 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
     }
 
     for (const width of [320, 390]) {
+      const page = await browser.newPage({viewport:{width,height:840},serviceWorkers:'block'});
+      const writes = [];
+      await page.route('**/*', route => {
+        const request = route.request();
+        if (request.method() !== 'GET') writes.push(request.method());
+        return request.url().startsWith(origin + '/') && request.method() === 'GET'
+          ? route.continue() : route.abort();
+      });
+      await page.goto(origin + '/?table-rehearsal=1#/partners');
+      const surface = page.getByRole('region',{name:'Set the table.'});
+      const button = (name,scope=surface) => scope.getByRole('button',{name,exact:true});
+      const dish = name => surface.locator('.table-lab-rows').getByRole('listitem',{name,exact:true});
+      const suggestion = name => surface.locator('.table-lab-suggestion-list').getByRole('listitem',{name,exact:true});
+      const title = 'Groundnut stew';
+      const note = 'Private rehearsal note';
+      await button('Guest Ama').click();
+      const open = surface.getByText('Suggest a dish',{exact:true});
+      await open.press('Enter');
+      await surface.getByLabel('Dish name',{exact:true}).fill(title);
+      await surface.getByLabel('Private note (optional)',{exact:true}).fill(note);
+      await surface.getByLabel('I can bring it',{exact:true}).check();
+      await surface.getByLabel('Propose portions and arrival time',{exact:true}).check();
+      await surface.getByLabel('Portions you can bring',{exact:true}).fill('6');
+      await surface.getByLabel('Time you can bring it',{exact:true}).fill('17:30');
+      await button('Send suggestion').press('Enter');
+      assert(await open.evaluate(el => document.activeElement === el));
+      await suggestion(title).getByText(/Waiting for the host/).waitFor();
+      assert.equal(await dish(title).count(),0);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await button('Guest Kojo').click();
+      assert.equal(await suggestion(title).count(),0);
+      assert.equal(await surface.getByText(note,{exact:false}).count(),0);
+      await button('Host').click();
+      await suggestion(title).getByText('Private note: ' + note,{exact:true}).waitFor();
+      await suggestion(title).getByText('Review suggestion',{exact:true}).press('Enter');
+      const destination = suggestion(title).getByLabel('Where it goes');
+      assert.equal(await destination.locator('option').filter({hasText:'Party Jollof'}).count(),0);
+      await destination.selectOption({label:width === 320 ? 'Replace Kelewele' : 'Add another dish'});
+      await suggestion(title).getByLabel('Requested portions').fill('8');
+      await suggestion(title).getByLabel('Requested arrival').fill('17:45');
+      const ask = button('Ask Ama to confirm',suggestion(title));
+      const description = async locator => locator.evaluate(el => document.getElementById(el.getAttribute('aria-describedby'))?.textContent);
+      assert.match(await description(ask), /Nothing changes on the menu until they confirm/);
+      await ask.press('Enter');
+      await suggestion(title).getByText(/Waiting for Ama to confirm 8 portions by 5:45 PM/).waitFor();
+      assert.equal(await dish(title).count(),0);
+      await button('Share card').click();
+      assert.equal(await surface.getByText(title,{exact:true}).count(),0);
+      assert.equal(await surface.getByText(note,{exact:false}).count(),0);
+      await button('Guest Kojo').click();
+      assert.equal(await button('Confirm I’ll bring it').count(),0);
+      if (width === 320) {
+        await button('I’ll bring this',dish('Kelewele')).click();
+        await button('I’ll cook it',dish('Kelewele')).click();
+      }
+      await button('Guest Ama').click();
+      await suggestion(title).getByText('8 portions by 5:45 PM',{exact:true}).waitFor();
+      const confirm = button('Confirm I’ll bring it',suggestion(title));
+      assert.match(await description(confirm), /8 portions by 5:45 PM/);
+      await confirm.press('Enter');
+      if (width === 320) {
+        await surface.getByRole('status').filter({hasText:'no longer available as shown'}).waitFor();
+        assert.equal(await dish(title).count(),0);
+        assert(await dish('Kelewele').getByText('Covered',{exact:true}).isVisible());
+        await button('Withdraw suggestion',suggestion(title)).click();
+        await suggestion(title).getByText('You withdrew this suggestion.',{exact:true}).waitFor();
+      } else {
+        await dish(title).getByText('Covered',{exact:true}).waitFor();
+        assert(await dish(title).getByText('8 portions · 5:45 PM',{exact:true}).isVisible());
+        await button('Share card').click();
+        await surface.getByText(title,{exact:true}).waitFor();
+        assert.equal(await surface.getByText(note,{exact:false}).count(),0);
+        for (const [extra,offers] of [['Coconut cake',false],['Sobolo',true]]) {
+          await button('Guest Kojo').click();
+          await surface.getByText('Suggest a dish',{exact:true}).press('Enter');
+          await surface.getByLabel('Dish name',{exact:true}).fill(extra);
+          if (offers) {
+            await surface.getByLabel('I can bring it',{exact:true}).check();
+            await surface.getByLabel('Propose portions and arrival time',{exact:true}).check();
+            await surface.getByLabel('Portions you can bring',{exact:true}).fill('8');
+          }
+          await button('Send suggestion').press('Enter');
+          await button('Host').click();
+          const review = suggestion(extra);
+          await review.getByText('Review suggestion',{exact:true}).press('Enter');
+          await review.getByLabel('Where it goes').selectOption({label:'Add another dish'});
+          if (!offers) await review.getByLabel('Requested portions').fill('8');
+          const add = button('Add to the menu',review);
+          assert.match(await description(add), offers ? /mark it covered by Kojo/ : /leave it open for someone to bring/);
+          await add.press('Enter');
+          await dish(extra).getByText(offers ? 'Covered' : 'Open to bring',{exact:true}).waitFor();
+          await button('Guest Kojo').click();
+          await suggestion(extra).getByText('Accepted by the host.',{exact:true}).waitFor();
+          assert.equal(await button('Confirm I’ll bring it').count(),0);
+        }
+      }
+      assert(await surface.getByText('Party Jollof',{exact:true}).first().isVisible());
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      assert.deepEqual(writes,[]);
+      const draft = await page.evaluate(() => sessionStorage.getItem('va-dunu-table-rehearsal-draft'));
+      assert.doesNotMatch(draft ?? '',/suggestions|Private rehearsal note|awaiting-guest|Groundnut stew/);
+      await page.close();
+    }
+
+    for (const width of [320, 390]) {
       const sharePage = await browser.newPage({ viewport:{width,height:844}, serviceWorkers:'block', acceptDownloads:true });
       sharePage.setDefaultTimeout(10000);
       await sharePage.addInitScript(() => {
@@ -296,15 +401,14 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
     await jollof.getByRole('button',{name:'Save dish'}).click();
     await button('Guest Ama').click();
     const red = surface.getByRole('listitem',{name:'Red Red',exact:true});
-    await red.getByRole('button',{name:'Yes, please'}).click();
     await red.getByRole('button',{name:'I’ll bring this'}).click();
     await red.getByRole('button',{name:'I’ll cook it'}).click();
     await recovery.reload();
-    await surface.getByText('Draft restored in this tab. Votes, claims and links were not restored.',{exact:true}).waitFor();
+    await surface.getByText('Draft restored in this tab. Guest activity and links were not restored.',{exact:true}).waitFor();
     await surface.getByRole('heading',{name:'Our Sunday table'}).waitFor();
     assert.equal(await button('Host').getAttribute('aria-pressed'),'true');
     await jollof.getByText('15 portions · 6:35 PM',{exact:true}).waitFor();
-    await red.getByText('Open to bring · 0 yes / 0 no',{exact:true}).waitFor();
+    await red.getByText('Open to bring',{exact:true}).waitFor();
     assert.equal(published,0);
     await button('Share card').click();
     const menuText = surface.getByRole('textbox',{name:'Menu text'});

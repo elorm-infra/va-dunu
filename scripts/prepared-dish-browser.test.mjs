@@ -372,7 +372,7 @@ test(composer ? 'one published composer menu carries a guest request through ack
     }
     for (const [page,pass] of [[guest,guestPass],[other,otherPass]]) {
       const field = page.getByLabel('Your guest pass');
-      if (!await field.isVisible()) await page.getByText('Vote or bring a dish',{exact:true}).click();
+      if (!await field.isVisible()) await page.getByText('Bring a dish',{exact:true}).click();
       await field.fill(pass);
       await click(page,'Use guest pass');
       await sees(page,'Guest access active');
