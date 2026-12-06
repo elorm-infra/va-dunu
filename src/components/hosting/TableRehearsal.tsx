@@ -10,6 +10,8 @@ import { formatShiftedServeTime } from '../../utils/dinnerRunOfShow';
 import { formatClockFromOffset } from '../../utils/formatters';
 import { toFreshListItem } from '../../data/freshList';
 import { readLocalTableDraft, saveLocalTableDraft } from './localTableDraft';
+import { changeMenuSuggestion, type MenuSuggestionState } from '../../../packages/core/src/gathering/menuSuggestions';
+import MenuSuggestionRehearsal from './MenuSuggestionRehearsal';
 import './TableRehearsal.css';
 
 type Guest = 'Ama' | 'Kojo';
@@ -38,9 +40,14 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
   onOpenRecipe: (id: string, guests: number, mode: 'scratch') => void;
 }) {
   const [recovery] = useState(readLocalTableDraft);
-  const [table, setTable] = useState<SharedTable>(() => recovery.kind === 'restored'
-    ? { occasion:recovery.menu.occasion, slots:recovery.menu.slots, contributions:[], votes:[] }
-    : initialMenu());
+  const [menu, setMenu] = useState<MenuSuggestionState>(() => ({
+    table: recovery.kind === 'restored'
+      ? { occasion:recovery.menu.occasion, slots:recovery.menu.slots, contributions:[], votes:[] }
+      : initialMenu(),
+    suggestions: [],
+  }));
+  const { table } = menu;
+  const setTable = (next: SharedTable) => setMenu(current => ({...current,table:next}));
   const [serveTime, setServeTime] = useState(() => recovery.kind === 'restored' ? recovery.menu.serveAt : '18:00');
   const [draftStatus, setDraftStatus] = useState<typeof recovery.kind | 'saved'>(recovery.kind);
   const [ovenOut, setOvenOut] = useState<string | null>(null);
@@ -175,6 +182,25 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
     setNote(message);
   }
 
+  function submitSuggestion(command: Parameters<typeof changeMenuSuggestion>[2]) {
+    if (mode === 'preview') return false;
+    const result = changeMenuSuggestion(menu, guest ? {role:'guest',member:guest} : {role:'host'}, command);
+    if (!result.ok) {
+      setNote(result.reason === 'invalid' ? 'Check the dish name, portions and arrival time.'
+        : 'That dish or suggestion is no longer available as shown. Review the current menu.');
+      return false;
+    }
+    setMenu(result.state);
+    const changedMenu = result.state.table !== table;
+    const notice = command.kind === 'suggest' ? 'Suggestion sent to the host only.'
+      : command.kind === 'withdraw' ? 'Suggestion withdrawn.'
+      : command.kind === 'decline' ? 'Suggestion declined. The menu is unchanged.'
+      : changedMenu ? 'Dish added to the menu. Other commitments are unchanged.'
+      : 'Waiting for the guest to confirm. The menu is unchanged.';
+    setNote(notice);
+    return true;
+  }
+
   async function publishCard() {
     if (!reviewed || sending) return;
     const snapshot = JSON.stringify(reviewed);
@@ -265,6 +291,7 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
             <p className="table-lab-kicker">{guest ? `Guest view · ${guest}` : 'Host view · 01'}</p>
             <h2 id="table-menu-title">{table.occasion}</h2>
             <p>Serve at {serveLabel}. See which dishes are covered and which still need someone.</p>
+            <MenuSuggestionRehearsal key={mode} state={menu} guest={guest} serveTime={serveTime} submit={submitSuggestion} />
             {!guest && <div className="table-lab-compose">
               <details>
                 <summary>Edit the occasion</summary>
@@ -399,7 +426,7 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
                             <h4 ref={courseReviewTitle} tabIndex={-1}>Review this dish</h4>
                             <p>{review.oldTitle} → {review.title}</p>
                             <p>Keeps {review.portions} portions and your {formatShiftedServeTime(review.bringBy, 0)} bring-by.</p>
-                            <p>Votes on the old dish won’t move to the new one.</p>
+                            <p>The new dish will be open for someone to bring.</p>
                             <button type="button" onClick={() => {
                               const next = applyCourseRecipeSwap(table, review, RECIPE_BY_ID);
                               setCourseReview(null);
