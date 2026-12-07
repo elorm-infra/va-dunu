@@ -76,7 +76,7 @@ export function extractPhoneticHintsFromMap(text, phoneticMap) {
 export function buildBatchStylePrompt(kind, items) {
   if (kind === 'pronunciation') {
     const base =
-      'Warm Ghanaian chef clearly pronouncing each Ghanaian dish name, ingredient, or greeting one at a time, pausing quietly for two full seconds between each item. Follow the silent pronunciation guide below without ever reading the guide, brackets, or language labels aloud.';
+      'Warm Ghanaian chef clearly pronouncing each Ghanaian dish name, ingredient, or greeting one at a time, pausing quietly for two full seconds between each item. Pronounce Ghanaian vowels pure and unglided: e as pure close-mid /e/ (no heavy English -ay glide), ɔ as rounded open-o /ɔ/ (like British "saw", never unrounded "ah"), and u as pure /u/. Follow the silent pronunciation guide below without ever reading the guide, brackets, or language labels aloud.';
     const guideLines = items
       .filter((item) => item.pronunciationHint || item.language)
       .map((item) => {
@@ -146,7 +146,7 @@ export function validateBatchSegments(kind, items, segments) {
 
 /**
  * Expands culinary shorthand for natural studio speech while preserving authentic
- * Ghanaian dish spellings (except TTS traps like Gob3 -> Gobɛ, Waakye -> Wah-cheh, Woezɔ -> Way-zaw).
+ * Ghanaian dish spellings (except TTS traps like Gob3 -> Gobɛ, Waakye -> Wah-cheh, Woezɔ -> Wezɔ).
  */
 export function cleanStepTextForGemini(text) {
   return String(text || '')
@@ -173,7 +173,7 @@ export function cleanStepTextForGemini(text) {
     .replace(/\bgob3\b/gi, 'Gobɛ')
     .replace(/\bwaakye\b/gi, 'Wah-cheh')
     .replace(/\bkyinkyinga\b/gi, 'Chichinga')
-    .replace(/(?<![\p{L}\p{N}_])w[oò]ez[oɔ]r?(?![\p{L}\p{N}_])/giu, 'Way-zaw')
+    .replace(/(?<![\p{L}\p{N}_])w[oò]ez[oɔ]r?(?![\p{L}\p{N}_])/giu, 'Wezɔ')
     .replace(/\s*[—–]\s*/g, ', ')
     .replace(/\s*·\s*/g, ', ')
     .replace(/\s+/g, ' ')
@@ -188,7 +188,8 @@ export function formatPronunciationForGemini(rawPhrase) {
     .replace(/\bKyinkyinga\s*\/\s*Chichinga\b/gi, 'Chichinga')
     .replace(/\bSuya\s*\/\s*Kyinkyinga Spice\b/gi, 'Suya, <short pause> Chichinga Spice')
     .replace(/\bWaakye\b/gi, 'Wah-cheh')
-    .replace(/(?<![\p{L}\p{N}_])w[oò]ez[oɔ]r?(?![\p{L}\p{N}_])/giu, 'Way-zaw')
+    .replace(/(?<![\p{L}\p{N}_])w[oò]ez[oɔ]r?(?![\p{L}\p{N}_])/giu, 'Wezɔ')
+    .replace(/(?<![\p{L}\p{N}_])Va\s+ɖu\s+nu(?![\p{L}\p{N}_])/giu, 'Va du nu')
     .replace(/\bTsile\b/gi, 'Chee-leh')
     .replace(/\bAtadwe\b/gi, 'Ah-tah-jweh')
     .replace(/\bFio\b/gi, 'Fee-yoh')

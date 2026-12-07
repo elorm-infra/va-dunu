@@ -428,7 +428,7 @@ export function RecipeDetailView({
                   >
                     -
                   </button>
-                  <span className="tabular" style={{ padding: '0.5rem 0.95rem', fontSize: 'var(--text-sm)', fontWeight: 700 }}>
+                  <span className="measure-inline tabular" style={{ padding: '0.5rem 0.95rem' }}>
                     {guests} {guests === 1 ? 'person' : 'people'}
                   </span>
                   <button

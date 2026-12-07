@@ -321,7 +321,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
 
                       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
                         <VaText role="caption" tone="muted">
-                          Recipe needs {item.recipeNeedLabel}
+                          Recipe needs <VaText role="caption" tone="measure" tabular style={{ fontFamily: BRAND_FONTS.bodyBold }}>{item.recipeNeedLabel}</VaText>
                         </VaText>
                         {isStaple && <AdaptiveBadge label="Pantry staple" tone="neutral" />}
                       </View>

@@ -201,8 +201,8 @@ test('TTS catalog strips language parentheticals and preserves phonetic guides i
   assert.equal(formatPronunciationForBatch('Atadwe Milk / Fio (Ewe)'), 'Ah-tah-jweh Milk, Fee-yoh.');
   assert.equal(formatPronunciationForBatch('Gob3 (Yoo ke Gari)'), 'Gobɛ, Yoo ke Gari.');
   assert.equal(formatPronunciationForBatch('Waakye'), 'Wah-cheh.');
-  assert.equal(formatPronunciationForBatch('Woezɔ · Va ɖu nu!'), 'Way-zaw, Va ɖu nu!');
-  assert.equal(formatPronunciationForBatch('Woezor · Va ɖu nu!'), 'Way-zaw, Va ɖu nu!');
+  assert.equal(formatPronunciationForBatch('Woezɔ · Va ɖu nu!'), 'Wezɔ, Va du nu!');
+  assert.equal(formatPronunciationForBatch('Woezor · Va ɖu nu!'), 'Wezɔ, Va du nu!');
   assert.equal(formatPronunciationForBatch('Tsile / Whole Red Fish'), 'Chee-leh, Whole Red Fish.');
   assert.equal(formatPronunciationForBatch('Hwentia'), 'Shwen-tee-ah.');
   assert.equal(formatPronunciationForBatch('Ɛta / Banku ta'), 'Eh-tah, Banku ta.');

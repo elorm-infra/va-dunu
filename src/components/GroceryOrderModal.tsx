@@ -288,7 +288,7 @@ export function GroceryOrderModal({
                           <span className="retail-pack-title-wrap">
                             <strong className="retail-pack-name">{item.retailName}</strong>
                             <span className="retail-pack-need">
-                              Recipe needs {item.recipeNeedLabel}
+                              Recipe needs <span className="measure-inline-subtle">{item.recipeNeedLabel}</span>
                               {isStaple && (
                                 <span className="retail-staple-pill">Pantry staple</span>
                               )}
@@ -347,7 +347,7 @@ export function GroceryOrderModal({
                     <li key={index} className="ingredient-row">
                       <div>
                         <strong>{item.name}</strong>
-                        <div className="meta-line">{item.displayAmount || 'Amount not provided'} · {item.sourceLabel}</div>
+                        <div className="meta-line"><span className="measure-inline-subtle">{item.displayAmount || 'Amount not provided'}</span> · {item.sourceLabel}</div>
                       </div>
                     </li>
                   ))}

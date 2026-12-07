@@ -10,6 +10,7 @@ import {
   AdaptiveButton,
   AdaptiveCard,
   AdaptiveSegmentedControl,
+  VaText,
   sharedNativeStyles,
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
@@ -346,15 +347,14 @@ export default function BagAndFreshListScreen() {
                         >
                           {item.name}
                         </Text>
-                        <Text
-                          style={{
-                            fontFamily: BRAND_FONTS.bodyRegular,
-                            fontSize: 12.5,
-                            color: t.textMuted,
-                          }}
-                        >
-                          {item.amountLabel} · {item.marketSection} · {item.sourceLabel}
-                        </Text>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 6 }}>
+                          <VaText role="measure" tone="measure">
+                            {item.amountLabel}
+                          </VaText>
+                          <VaText role="caption" tone="muted">
+                            · {item.marketSection} · {item.sourceLabel}
+                          </VaText>
+                        </View>
                       </View>
                     </Pressable>
                   ))}

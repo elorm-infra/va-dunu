@@ -144,6 +144,13 @@
   color: var(--text-primary);
 }
 
+.pantry-bases-edit-size {
+  color: var(--measure-ink);
+  font-size: var(--text-measure);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 .pantry-bases-edit-save {
   min-block-size: var(--min-tap-height);
   white-space: normal;

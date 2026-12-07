@@ -394,7 +394,7 @@ export function KitchenDock({
                                   />
                                   <div>
                                     <div style={{ fontSize: 'var(--text-sm)', textDecoration: item.checked ? 'line-through' : 'none' }}>
-                                      <strong className="tabular">{item.amountLabel}</strong> {item.name}
+                                      <strong className="measure-inline tabular">{item.amountLabel}</strong> {item.name}
                                     </div>
                                     <div className="meta-line">{item.sourceLabel}</div>
                                   </div>
