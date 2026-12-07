@@ -479,8 +479,11 @@ test(composer ? 'one published composer menu carries a guest request through ack
   const updated = editDish(latest.menu,slotId,{ ...latest.menu.slots.find(row => row.id === slotId),portions:8,bringBy:'18:25' });
   await sql`UPDATE shared_table_fixture.tables SET menu=${sql.json(updated)} WHERE id=${id}`;
   await refresh(ownerPage);
-  await row(group('Needs you'),'Kelewele').getByText('Reconfirm changed dish',{exact:true}).waitFor();
-  await row(group('Needs you'),'Kelewele').getByText('Kelewele · 8 portions',{exact:true}).waitFor();
+  const changedDish = row(group('Waiting on someone'),'Kelewele');
+  await changedDish.getByText('Guest confirmation needed',{exact:true}).waitFor({timeout:5000});
+  await changedDish.getByText('Kelewele · 8 portions',{exact:true}).waitFor();
+  await changedDish.getByText('Only the guest who claimed this dish can confirm the change. It isn’t covered yet.',{exact:true}).waitFor();
+  assert.equal(await row(group('Needs you'),'Kelewele').count(),0);
   await sharedShows(/8 portions · Needs reconfirmation/);
   assert.equal(await row(group('Covered'),'Kelewele').count(),0);
   const receiptCopy = 'Earlier receipt: 6 portions of Kelewele. It does not cover the revised dish.';
@@ -488,10 +491,14 @@ test(composer ? 'one published composer menu carries a guest request through ack
   await refresh(guest);
   await sees(guest,'The host changed this dish: 6 portions by 6:10 PM → 8 portions by 6:25 PM. No cook confirmed for the new plan.');
   assert.equal((await post(other,'reconfirm',originalSlotRevision + 1)).code,403);
+  assert.equal((await post(ownerPage,'reconfirm',originalSlotRevision + 1)).code,403);
   assert.equal((await post(guest,'reconfirm',originalSlotRevision)).code,403);
   await click(guest,'Keep my request');
   await sees(guest,'Cook requested. Your dish isn’t covered yet.');
   await sharedShows(/8 portions · Cook not confirmed/);
+  await refresh(ownerPage);
+  await changedDish.getByText('Cook requested',{exact:true}).waitFor();
+  assert.equal(await row(group('Covered'),'Kelewele').count(),0);
   assert.equal((await post(guest,'release',originalSlotRevision + 1)).code,403); // stale release from the old change screen
   await refresh(kitchen);
   await sees(kitchen,'The guest requested 8 portions of kelewele.');
@@ -516,6 +523,11 @@ test(composer ? 'one published composer menu carries a guest request through ack
   const [afterReconfirm] = await sql`SELECT menu FROM shared_table_fixture.tables WHERE id=${id}`;
   const revisedAgain = editDish(afterReconfirm.menu,slotId,{ ...afterReconfirm.menu.slots.find(row => row.id === slotId),portions:9 });
   await sql`UPDATE shared_table_fixture.tables SET menu=${sql.json(revisedAgain)} WHERE id=${id}`;
+  await refresh(ownerPage);
+  await changedDish.getByText('Kelewele · 9 portions',{exact:true}).waitFor();
+  await changedDish.getByText('Guest confirmation needed',{exact:true}).waitFor();
+  await sees(ownerPage,'Earlier handoff: 8 portions of Kelewele still need your acknowledgment.');
+  await ownerPage.getByRole('button',{name:'Confirm I received the dish',exact:true}).waitFor();
   await refresh(guest);
   await sees(guest,'The host changed this dish: 8 portions by 6:25 PM → 9 portions by 6:25 PM. No cook confirmed for the new plan.');
   await click(guest,'Release my dish');
