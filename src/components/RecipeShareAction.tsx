@@ -63,9 +63,9 @@ export function RecipeShareAction({ id, title }: { id: string; title: string }) 
 
   return (
     <div className="recipe-share-action">
-      <button ref={trigger} type="button" className="btn-secondary" onClick={() => void share()}>
-        <Share2 size={15} aria-hidden="true" />
-        Share recipe
+      <button ref={trigger} type="button" className="recipe-opening-utility recipe-opening-share" aria-label="Share recipe" onClick={() => void share()}>
+        <Share2 size={16} aria-hidden="true" />
+        Share
       </button>
       <span role="status" className="recipe-share-status">
         {feedback === 'copied' ? 'Recipe link copied.' : ''}

@@ -75,13 +75,24 @@ test('Public recipe sharing uses the phone share sheet or an accessible copy fal
       await recipe.getByRole('heading', { name: new RegExp(title), level: 1 }).waitFor();
       const path = previewSlugs[id] ? '/r/' + previewSlugs[id] + '.html' : '/#/recipe/' + id;
       const canonical = publicOrigin + path;
-      const button = recipe.getByRole('button', { name: 'Share recipe', exact: true });
-      assert((await button.boundingBox()).height >= 44);
+      const toolbar = recipe.getByRole('group', { name: 'Recipe navigation and sharing' });
+      const back = toolbar.getByRole('button', { name: 'Back to recipes', exact: true });
+      const button = toolbar.getByRole('button', { name: 'Share recipe', exact: true });
+      const shareBox = await button.boundingBox();
+      const backBox = await back.boundingBox();
+      assert(shareBox.height >= 44 && shareBox.width >= 44);
+      assert.equal(await button.textContent(), 'Share');
+      assert(shareBox.x >= backBox.x + backBox.width, 'the utilities fit side by side');
+      assert(Math.abs(shareBox.y - backBox.y) < 1, 'Share lives on the Back row');
+      const cook = recipe.getByRole('button', { name: 'Cook step-by-step', exact: true });
+      assert((await cook.boundingBox()).y > shareBox.y + shareBox.height);
+      assert.equal(await recipe.locator('.recipe-reading-actions').getByRole('button', { name: 'Share recipe' }).count(), 0);
       if (width === 390) await button.click(); else await button.press('Enter');
       const input = recipe.getByRole('textbox', { name: 'Recipe link', exact: true });
       if (['native-error', 'manual'].includes(behavior)) {
         await input.waitFor();
         assert.equal(await input.inputValue(), canonical);
+        assert((await input.boundingBox()).y > shareBox.y, 'manual copy appears below the utility row');
         assert.deepEqual(await input.evaluate(el => [document.activeElement === el, el.selectionStart, el.selectionEnd]), [true, 0, canonical.length]);
         if (behavior === 'manual') await recipe.getByRole('button', { name: 'Done', exact: true }).click();
         else await input.press('Escape');
