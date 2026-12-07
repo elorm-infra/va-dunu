@@ -133,3 +133,16 @@ export function readWebTimers(raw: unknown, now: number): WebKitchenTimer[] {
   }
   return result;
 }
+
+/** Unambiguous, on-demand name for a silent countdown. */
+export function formatTimerRemainingForSpeech(totalSeconds: number): string {
+  const total = Number.isFinite(totalSeconds) ? Math.max(0, Math.ceil(totalSeconds)) : 0;
+  const parts = [
+    [Math.floor(total / 3600), 'hour'],
+    [Math.floor((total % 3600) / 60), 'minute'],
+    [total % 60, 'second'],
+  ] as const;
+  const words = parts.filter(([amount]) => amount > 0)
+    .map(([amount, unit]) => `${amount} ${unit}${amount === 1 ? '' : 's'}`);
+  return `${words.join(', ') || '0 seconds'} remaining`;
+}

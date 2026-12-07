@@ -8,6 +8,7 @@ import type {
   MarketSection,
   ShoppingItem,
 } from '../types/cookbook';
+import { formatTimerRemainingForSpeech } from '../utils/cookTimers';
 import { formatTimerSeconds } from '../utils/formatters';
 import { freshListToGroceryLines } from '../data/freshList';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
@@ -143,11 +144,11 @@ export function KitchenDock({
                 <div className="kitchen-timer-readout-row">
                   <span
                     role="timer"
-                    aria-label={`${timer.label}: time remaining`}
+                    aria-label={`${timer.label}: ${formatTimerRemainingForSpeech(timer.remainingSeconds)}`}
                     aria-live="off"
                     className="kitchen-timer-readout tabular"
                   >
-                    {formatTimerSeconds(timer.remainingSeconds)}
+                    <span aria-hidden="true">{formatTimerSeconds(timer.remainingSeconds)}</span>
                   </span>
                   <div className="kitchen-timer-controls">
                     {!timer.completed && (

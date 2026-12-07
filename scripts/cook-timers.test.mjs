@@ -1,8 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  makeWebTimer, readWebTimers, resetWebTimer, tickWebTimer, toggleWebTimer,
+  formatTimerRemainingForSpeech, makeWebTimer, readWebTimers, resetWebTimer, tickWebTimer, toggleWebTimer,
 } from '../src/utils/cookTimers.ts';
+
+test('countdown names speak units, while visual formatting remains separate', () => {
+  assert.equal(formatTimerRemainingForSpeech(0), '0 seconds remaining');
+  assert.equal(formatTimerRemainingForSpeech(1), '1 second remaining');
+  assert.equal(formatTimerRemainingForSpeech(60), '1 minute remaining');
+  assert.equal(formatTimerRemainingForSpeech(900), '15 minutes remaining');
+  assert.equal(formatTimerRemainingForSpeech(3662), '1 hour, 1 minute, 2 seconds remaining');
+});
 
 const start = 1_800_000_000_000;
 const make = (seconds = 20) => makeWebTimer('one', 'Simmer', 'Jollof', seconds, start);
