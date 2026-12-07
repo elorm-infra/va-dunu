@@ -44,6 +44,8 @@ form{display:grid;gap:.5rem;margin-block:.5rem;max-inline-size:27rem}
 .dish-actions:not(:empty){margin-block-start:.5rem}
 .dish-actions button{flex:0 1 auto;max-inline-size:100%;text-align:start}
 .change{margin-block:.5rem;padding:.5rem .75rem;border-inline-start:.2rem solid var(--clay)}
+.recipe-fallback{flex-basis:100%;font-size:.875rem}
+.recipe-fallback a{display:inline-flex;align-items:center;min-block-size:44px;color:var(--clay)}
 </style>
 <main>
 <header class="cover">
@@ -185,11 +187,13 @@ function renderSuggestions(model) {
 function cookLink(buttons, slot) {
   const launch = slot.cookLaunch;
   if (!launch) return;
+  let fallback;
   const button = document.createElement('button');
   button.type = 'button';
   button.textContent = 'Open ' + slot.dish + ' for ' + launch.guests + ' portions';
   button.addEventListener('click', async () => {
     button.disabled = true;
+    fallback?.remove();
     try {
       const fresh = await post('/view', {readCode});
       const current = fresh.ok && fresh.writable && fresh.menu.slots.find(row => row.id === slot.id);
@@ -204,8 +208,26 @@ function cookLink(buttons, slot) {
       if (!/^VD-\d{3}$/.test(recipeId) || !Number.isSafeInteger(guests) || guests < 1 || guests > 40) return;
       // One-use, per-tab handoff of public recipe inputs only. The local
       // fixture consumes this before the app initializes the destination.
-      sessionStorage.setItem('vd-rehearsal-cook-handoff-v1', JSON.stringify({recipeId,guests}));
-      location.assign('/index.html#/recipe/' + recipeId);
+      const recipePath = '/index.html#/recipe/' + recipeId;
+      try {
+        sessionStorage.setItem('vd-rehearsal-cook-handoff-v1', JSON.stringify({recipeId,guests}));
+      } catch {
+        // The dish is still current, but a plain recipe link cannot carry its scale.
+        // Stay on the menu until the guest chooses to open the unscaled recipe.
+        fallback = document.createElement('div');
+        fallback.className = 'change recipe-fallback';
+        fallback.tabIndex = -1;
+        const detail = document.createElement('p');
+        detail.textContent = 'Set the recipe to ' + guests + ' portions yourself before cooking.';
+        const link = document.createElement('a');
+        link.href = '/index.html?manual-recipe=1#/recipe/' + recipeId;
+        link.textContent = 'Open the unscaled recipe';
+        fallback.append(detail, link);
+        buttons.append(fallback);
+        fallback.focus();
+        return;
+      }
+      location.assign(recipePath);
     } catch { feedback.textContent = 'Could not check the current dish. Refresh the menu before cooking.'; }
     finally { button.disabled = false; }
   });

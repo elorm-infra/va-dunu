@@ -78,6 +78,7 @@ test('forwarded menu stays read-only; two browser guests claim independently; re
             try {
               const input = sessionStorage.getItem(key);
               sessionStorage.removeItem(key);
+              if (new URLSearchParams(location.search).get('manual-recipe') === '1') return;
               const launch = JSON.parse(input);
               if (launch && /^VD-[0-9]{3}$/.test(launch.recipeId) && location.hash === '#/recipe/' + launch.recipeId
                   && Number.isSafeInteger(launch.guests) && launch.guests >= 1 && launch.guests <= 40) {
@@ -356,6 +357,38 @@ test('forwarded menu stays read-only; two browser guests claim independently; re
         await openRecipe.waitFor();
         assert.equal(await other.getByRole('button', {name:/^Open Red Red/}).count(),0);
         assert.equal(await forwarded.getByRole('button', {name:/^Open Red Red/}).count(),0);
+        await affected.evaluate(() => {
+          sessionStorage.setItem('vd-rehearsal-cook-handoff-v1', JSON.stringify({recipeId:'VD-012',guests:40}));
+          const store = Storage.prototype.setItem;
+          Storage.prototype.setItem = function(key, value) {
+            if (key === 'vd-rehearsal-cook-handoff-v1') throw new DOMException('Storage blocked', 'SecurityError');
+            return store.call(this, key, value);
+          };
+          window.restoreFixtureStorage = () => { Storage.prototype.setItem = store; };
+        });
+        await openRecipe.click();
+        const fallback = affected.getByRole('link', {name:'Open the unscaled recipe'});
+        await fallback.waitFor();
+        await affected.getByText(`Set the recipe to ${nextPortions} portions yourself before cooking.`, {exact:true}).waitFor();
+        assert.equal(await fallback.getAttribute('href'), '/index.html?manual-recipe=1#/recipe/VD-012');
+        assert.equal(affected.url(), original);
+        assert.equal(await other.getByRole('link', {name:'Open the unscaled recipe'}).count(), 0);
+        assert.equal(await forwarded.getByRole('link', {name:'Open the unscaled recipe'}).count(), 0);
+        assert.equal(await affected.evaluate(() => document.activeElement?.classList.contains('recipe-fallback')), true);
+        await affected.keyboard.press('Tab');
+        assert.equal(await fallback.evaluate(link => document.activeElement === link), true);
+        await fallback.press('Enter');
+        await affected.waitForURL(origin + '/index.html?manual-recipe=1#/recipe/VD-012');
+        assert.equal(await affected.evaluate(() => history.state?.vaDunuLaunch ?? null), null);
+        assert.equal(await affected.evaluate(() => sessionStorage.getItem('vd-rehearsal-cook-handoff-v1')), null);
+        const servings = affected.getByRole('group', { name:'Adjust guest count' });
+        const current = Number((await servings.innerText()).match(/(\d+) (?:people|person)/)[1]);
+        const adjust = servings.getByRole('button', {name:current < nextPortions ? 'More people' : 'Fewer people'});
+        for (let i = 0; i < Math.abs(nextPortions - current); i++) await adjust.click();
+        await servings.getByText(nextPortions + ' people', {exact:true}).waitFor();
+        await affected.goBack();
+        await affected.waitForURL(original);
+        await affected.evaluate(() => window.restoreFixtureStorage?.());
         await openRecipe.click();
         await affected.waitForURL(origin + '/index.html#/recipe/VD-012');
         await affected.getByRole('heading', {name:/Red Red/}).first().waitFor();
