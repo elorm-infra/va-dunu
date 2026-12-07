@@ -21,12 +21,12 @@ messages, ordering and chat threads are separate, out-of-scope work.
 - Protect the host’s signature and every guest commitment, including
   pending and stale claims. Never move a dish into payment or delivery.
 
-The reducer and loopback UI are not a new hosted route, permission grant,
-or storage layer. A later protected runtime must bind trusted principals
-to the table, choose opaque suggestion IDs server-side, store suggestion
-and table changes in the same transaction, and enforce the private views
-independently. The composer replaces voting with suggestions and claims.
-The forwarded rehearsal still accepts claims on existing dishes only.
+The reducer and loopback UI are not a hosted route or permission grant.
+The forwarded rehearsal supports private suggestions and claims. Its
+disposable Postgres adapter stores the suggestion, any table update,
+and the receipt in one transaction. A later protected runtime must still
+bind trusted principals to the table, choose opaque suggestion IDs
+server-side, and separately enforce the private views.
 
 ## Loopback walkthrough
 
@@ -35,10 +35,16 @@ same reducer for Host, Guest Ama and Guest Kojo. Offer details stay in
 memory. Only an accepted dish row can appear on the Share card.
 An accepted offer for a dish without a catalog recipe remains a manual
 task: it does not invent instructions, grocery quantities or an order.
-The existing draft-recovery record does not restore suggestions, notes,
-guest identities or claims. The forwarded rehearsal can still claim open
-dishes, not submit suggestions yet. This is intentionally not a durable
-service or an authorization test.
+The existing composer draft-recovery record does not restore suggestions,
+notes, guest identities or claims.
+
+In the forwarded browser rehearsal, a host can change an offered dish
+from six to eight portions. The original guest can confirm after reloading;
+another guest and the read-only viewer do not see the note or pending
+dish. A separate disposable-Postgres regression checks the same suggestion
+rules across a fresh connection, including receipt replay and share
+rotation. These are synthetic checks, not a real account, hosted service,
+or WhatsApp recipient test.
 
 The host review labels the exact next action: ask the guest to confirm,
 add, or replace. An idea-only addition is open; an unchanged offer is

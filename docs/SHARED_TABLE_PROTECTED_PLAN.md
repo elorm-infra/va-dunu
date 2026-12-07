@@ -28,7 +28,8 @@ handoff. Keep money, real food delivery and providers out of this run.
 | Reviewed menu publish | Verified invited host and current table ownership | One exact snapshot and a separate read-only link |
 | Menu view | Active table-scoped read reference | Sanitized menu only, no guest or session identifiers |
 | Guest pass exchange | Unused, short-lived pass scoped to an admitted table and guest | A server session scoped to that table; the pass is not reusable |
-| Guest contribution | Current table-scoped guest session | Own vote or claim/reconfirm/release, only on the current dish version |
+| Guest contribution | Current table-scoped guest session | Claim an open dish or reconfirm/release the guest’s own current contribution |
+| Finished-dish suggestion | Current guest session to suggest, withdraw, or confirm; verified table owner to review | Host and proposing guest see pending suggestions and private notes. Review and any required confirmation bind exact portions, bring-by, and the selected slot version. No per-dish votes in v1. |
 | Prepared dish | Verified assigned cook or host/receiver, as appropriate | Synthetic offer/confirmation and an independent receipt; no payment |
 
 The protected transport must support a same-origin Secure, HttpOnly guest
@@ -75,8 +76,9 @@ the write boundary. Do not use this local fixture as the hosted runtime.
    It must not initialize on public or unapproved previews.
 2. With one pinned protected preview, use a synthetic verified host, two
    guest passes and an outsider. Capture publish, read-only link,
-   opposing claims, withdrawal, material edit, fresh approval, wrong
-   receiver and acknowledged receipt. Do not capture keys or passes.
+   opposing claims, a private finished-dish suggestion, changed terms that
+   only its proposer can reconfirm, withdrawal, wrong receiver and
+   acknowledged receipt. Do not capture keys or passes.
 3. Record the exact build, safe outcome counts and approvals used. Run
    the recipient check on actual iPhone and Android only after
    staging protects the route and admits the test participants.
