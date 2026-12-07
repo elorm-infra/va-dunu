@@ -431,7 +431,7 @@ export function GroceryOrderModal({
                         {formatHubPrice(product.priceUsd, hub)}
                       </span>
                     </div>
-                    <div style={{ fontSize: '0.8125rem', color: 'var(--text-on-forest-muted)', lineHeight: 1.45 }}>
+                    <div style={{ fontSize: 'var(--text-caption)', color: 'var(--text-on-forest-muted)', lineHeight: 1.45 }}>
                       Product concept. Availability and final details are not confirmed.
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.15rem' }}>

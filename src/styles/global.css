@@ -53,9 +53,22 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
+.phonetic-guide {
+  font-size: var(--text-phonetic);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+
 :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.cook-mode-overlay :focus-visible,
+.cook-overlay :focus-visible,
+.orchestrator-stage :focus-visible,
+.forge-stage :focus-visible {
+  outline-color: var(--focus-ring-on-forest);
 }
 
 .sr-only {
@@ -85,7 +98,7 @@ a {
   top: 0;
   left: 0;
   right: 0;
-  z-index: 60;
+  z-index: var(--z-header);
   height: 72px;
   display: flex;
   align-items: center;
@@ -993,10 +1006,24 @@ a {
 }
 
 .ingredient-qty {
+  font-size: var(--text-measure);
   font-weight: 700;
-  color: var(--accent);
+  color: var(--measure-ink);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.ingredient-qty.is-scaled {
+  background-color: var(--measure-changed-bg);
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--radius-sm);
+}
+
+.cook-ing-qty {
+  font-size: var(--text-measure);
+  font-weight: 700;
+  color: var(--measure-ink-on-forest);
+  font-variant-numeric: tabular-nums;
 }
 
 .method-list {
@@ -1179,7 +1206,7 @@ a {
 .cook-mode-overlay {
   position: fixed;
   inset: 0;
-  z-index: 120;
+  z-index: var(--z-cook);
   background-color: var(--bg-forest);
   color: var(--text-on-forest);
   display: flex;
@@ -1241,7 +1268,7 @@ a {
   position: fixed;
   right: 1.25rem;
   bottom: 1.25rem;
-  z-index: 95;
+  z-index: var(--z-timer-dock);
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
@@ -1269,7 +1296,7 @@ a {
 .drawer-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 110;
+  z-index: var(--z-drawer);
   background-color: rgba(13, 36, 28, 0.56);
   display: flex;
   justify-content: flex-end;
@@ -1326,7 +1353,7 @@ a {
   top: 72px;
   left: 0;
   right: 0;
-  z-index: 55;
+  z-index: var(--z-nav-sheet);
   background-color: var(--bg-surface);
   color: var(--text-primary);
   border-bottom: 1px solid var(--border-subtle);
@@ -1761,7 +1788,7 @@ a {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 130;
+  z-index: var(--z-modal);
   background-color: rgba(13, 36, 28, 0.65);
   backdrop-filter: blur(6px);
   display: flex;
@@ -6852,9 +6879,9 @@ body.has-active-timer .site-footer {
 
 .retail-pack-badge {
   padding: 0 0.55rem;
-  font-size: 0.8125rem;
+  font-size: var(--text-caption);
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--measure-ink);
   white-space: nowrap;
 }
 

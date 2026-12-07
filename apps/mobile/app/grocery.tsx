@@ -370,7 +370,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                         <Ionicons name="remove" size={16} color={t.textPrimary} />
                       </Pressable>
                       <View style={{ paddingHorizontal: 10 }}>
-                        <VaText role="caption" tone="primary" tabular style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+                        <VaText role="measure" tone="measure">
                           {liveSummary}
                         </VaText>
                       </View>

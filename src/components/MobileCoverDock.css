@@ -28,7 +28,7 @@
 
   .mobile-bottom-dock {
     position: fixed;
-    z-index: 94;
+    z-index: var(--z-dock);
     inset-inline: max(0.6rem, env(safe-area-inset-left, 0px)) max(0.6rem, env(safe-area-inset-right, 0px));
     inset-block-end: max(0.6rem, env(safe-area-inset-bottom, 0px));
     width: auto;

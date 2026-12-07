@@ -361,11 +361,24 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                       {ing.name}
                       {ing.prep ? `, ${ing.prep}` : ''}
                     </VaText>
-                    <VaText role="label" tone="accent" tabular>
-                      {hub.defaultUnit === 'us'
-                        ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
-                        : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale)}
-                    </VaText>
+                    <View
+                      style={
+                        scale !== 1
+                          ? {
+                              backgroundColor: t.measureChangedBg,
+                              paddingHorizontal: f.space.sm,
+                              paddingVertical: 2,
+                              borderRadius: f.radius.sm,
+                            }
+                          : undefined
+                      }
+                    >
+                      <VaText role="measure" tone="measure">
+                        {hub.defaultUnit === 'us'
+                          ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
+                          : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale)}
+                      </VaText>
+                    </View>
                   </View>
                 ))}
           </View>

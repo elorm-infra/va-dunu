@@ -16,8 +16,11 @@ Canonical source: [`packages/core/src/design/tokens.ts`](../packages/core/src/de
 | Deep Volta Forest | `bgForest` / `--bg-forest` | `#0D241C` | `#06100D` | Editorial mastheads, Cook Mode, Dinner Clock deck |
 | Scotch Bonnet Vermilion | `accent` / `--accent` | `#BA3418` | `#F17857` | Single primary action & stove-focus accent (`accentInk` auto-flips to `#091712` in dark mode) |
 | Kpando Clay | `clay` / `--brand-clay` | `#8C4A2F` | `#E4A88B` | Warm earthenware provenance & step accents |
-| Ashanti Brass | `gold` / `--brand-gold` | `#845912` | `#E4BA6F` | Heirloom accents & star ratings (never a second primary CTA) |
+| Culinary Measure | `measureInk` / `--measure-ink` | `#8C4A2F` | `#E4A88B` | Tabular ingredient amounts & pack quantities (`measureInkOnForest` / `--measure-ink-on-forest`: `#E4A88B`, `measureChangedBg` highlight when servings scale) |
+| Ashanti Brass | `gold` / `--brand-gold` | `#845912` | `#E4BA6F` | Heirloom accents & star ratings (`goldOnForest` for forest surfaces; never a second primary CTA) |
 | Kontomire Fresh | `fresh` / `freshOnForest` | `#196A45` / `#72D4A0` | `#72C99A` | Completion, sensory checkpoints, and kit savings |
+| Forest Status Suite | `fireOnForest`, `dangerOnForest`, `surfaceOnForest` | `#F2B56B`, `#FFA48D`, `8% ivory` | `#F09C38`, `#FFA48D`, `8% ivory` | Calibrated stove heat, overdue timers, rescue alerts, and recessed surfaces on Volta Forest |
+| Keyboard Focus Ring | `focusRing` / `focusRingOnForest` | `#0D241C` / `#F39A82` | `#F39A82` / `#F39A82` | Consistent `2px` focus indicator (`--focus-ring-width`, `--focus-ring-offset`) that stays distinct around vermilion CTAs |
 
 The defined semantic foreground/background pairs and tinted status combinations are checked at **≥ 4.5:1** in both Light and Dark Mode via `npm run design:check`. This verifies the token contract, not contrast on every rendered screen. Check the actual page when text sits on photography, gradients, or custom surfaces.
 
@@ -31,18 +34,23 @@ Two font families only (`Bricolage Grotesque` for editorial authority + `Plus Ja
 | `heading` | `26 / 31` | `-0.5px` | Bricolage Grotesque Bold |
 | `title` | `20 / 25` | `-0.3px` | Bricolage Grotesque SemiBold |
 | `body` / `bodyStrong` | `16 / 24` | `0` | Plus Jakarta Sans Regular / SemiBold |
+| `measure` | `15 / 20` | `0` | Plus Jakarta Sans Bold + `tabular-nums` (ingredient & pack quantities) |
 | `small` / `label` | `14 / 20` · `14 / 18` | `0` | Plus Jakarta Sans Regular / SemiBold |
 | `caption` | `13 / 18` | `+0.1px` | Plus Jakarta Sans Medium (`13px` minimum floor) |
+| `phonetic` | `13 / 18` | `+0.4px` | Plus Jakarta Sans Medium (Ghanaian pronunciation guides) |
 | `numeric` | `22 / 26` | `-0.3px` | Bricolage Grotesque Bold + `tabular-nums` |
+| `timer` | `44 / 48` (`clamp(2rem, 6vw, 3.25rem)` web) | `-0.8px` | Bricolage Grotesque Bold + `tabular-nums` (Cook Mode & Dinner Clock countdowns) |
 
-## 3. Elevation Ladder & Surface Rhythm
+## 3. Elevation, Scrims & Layer Rhythm
 
-Defined in `designFoundations.elevation` and consumed via `getElevationStyle(level, mode)` on native / `--shadow-*` on web:
+Defined in `designFoundations.elevation`, `designFoundations.scrims`, and `designFoundations.zIndex` and consumed via `getElevationStyle(level, mode)` on native / `--shadow-*`, `--scrim-photo-bottom`, and `--z-*` on web:
 
 - **`flat`**: Inset Stone (`surfaceTinted`) and Volta Forest bands.
 - **`raised`**: Warm Paper interactive cards, controls, and inset-grouped lists.
 - **`floating`**: Photographic editorial cards, sticky Hosting brief rail, and active stove decks.
 - **`sheet`**: Cross-platform bottom sheets (`AdaptiveSheet`).
+- **Stacking order (`--z-*`)**: `base (0)` < `sticky (20)` < `nav-sheet (55)` < `header (60)` < `dock (94)` < `timer-dock (95)` < `drawer (110)` < `cook (120)` < `modal (130)` < `toast (140)`.
+- **Media scrims (`scrims.photoBottom` / `--scrim-photo-bottom`)**: Shared three-stop Volta Forest gradient stops keep dish photography clear while preserving text contrast.
 
 Organize pages through Volta Forest bands, open Limestone canvas, Warm Paper cards, and `VaDunuDivider` hairlines rather than stacked bordered boxes.
 
