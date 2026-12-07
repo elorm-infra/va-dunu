@@ -230,9 +230,32 @@ function DesignReferenceCanvas({
             </VaText>
             <VaDunuDivider />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 12 }}>
-              <VaText role="caption" tone="muted">
-                Minimum 13px caption floor
+              <VaText role="bodyStrong" tone="primary">
+                Jasmine rice (long grain)
               </VaText>
+              <View
+                style={{
+                  backgroundColor: t.measureChangedBg,
+                  paddingHorizontal: f.space.sm,
+                  paddingVertical: 2,
+                  borderRadius: f.radius.sm,
+                }}
+              >
+                <VaText role="measure" tone="measure">
+                  3 cups · 600 g
+                </VaText>
+              </View>
+            </View>
+            <VaDunuDivider />
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 12 }}>
+              <View style={{ gap: 2 }}>
+                <VaText role="phonetic" tone="muted">
+                  WAY-zaw · VAH doo noo
+                </VaText>
+                <VaText role="caption" tone="muted">
+                  Minimum 13px caption &amp; phonetic floor
+                </VaText>
+              </View>
               <VaText role="numeric" tone="accent" tabular>
                 T-00:42:18
               </VaText>

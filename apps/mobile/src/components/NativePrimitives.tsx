@@ -57,12 +57,17 @@ export type VaTextTone =
   | 'accent'
   | 'accentInk'
   | 'accentOnForest'
+  | 'measure'
+  | 'measureOnForest'
   | 'fresh'
   | 'freshOnForest'
   | 'fire'
+  | 'fireOnForest'
   | 'danger'
+  | 'dangerOnForest'
   | 'clay'
-  | 'gold';
+  | 'gold'
+  | 'goldOnForest';
 
 export interface VaTextProps extends Omit<TextProps, 'role'> {
   role?: TypographyRole;
@@ -98,12 +103,17 @@ export function VaText({
     accent: t.accent,
     accentInk: t.accentInk,
     accentOnForest: t.accentOnForest,
+    measure: t.measureInk,
+    measureOnForest: t.measureInkOnForest,
     fresh: t.fresh,
     freshOnForest: t.freshOnForest,
     fire: t.fire,
+    fireOnForest: t.fireOnForest,
     danger: t.danger,
+    dangerOnForest: t.dangerOnForest,
     clay: t.clay,
     gold: t.gold,
+    goldOnForest: t.goldOnForest,
   };
 
   const useTabular = tabular ?? spec.tabular;

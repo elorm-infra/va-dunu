@@ -670,7 +670,7 @@ export function CookModeOverlay({
                                 style={{ marginTop: '0.28rem', accentColor: 'var(--accent)' }}
                               />
                               <span className={`cook-ing-text ${checkedItems.has(idx) ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
-                                <strong className="tabular" style={{ color: '#f39a82' }}>
+                                <strong className="cook-ing-qty tabular">
                                   {qty}
                                 </strong>{' '}
                                 {ing.name}

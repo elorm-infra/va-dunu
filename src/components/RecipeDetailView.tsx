@@ -532,7 +532,7 @@ export function RecipeDetailView({
                           )}
                           {ing.optional ? ' (optional)' : ''}
                         </span>
-                        <span className="ingredient-qty">{qty}</span>
+                        <span className={`ingredient-qty${scale !== 1 ? ' is-scaled' : ''}`}>{qty}</span>
                       </div>
 
                       {ing.prep && <div className="meta-line">{ing.prep}</div>}

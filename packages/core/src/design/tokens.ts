@@ -30,17 +30,26 @@ export const designPalettes = {
     accentSoft: 'rgba(186, 52, 24, 0.10)',
     accentInk: '#FFFFFF',
     accentOnForest: '#F39A82',
+    measureInk: '#8C4A2F',
+    measureInkOnForest: '#E4A88B',
+    measureChangedBg: 'rgba(140, 74, 47, 0.10)',
     fresh: '#196A45',
     freshSoft: 'rgba(25, 106, 69, 0.09)',
     freshOnForest: '#72D4A0',
     fire: '#98500D',
     fireSoft: 'rgba(152, 80, 13, 0.09)',
+    fireOnForest: '#F2B56B',
     danger: '#A52D15',
     dangerSoft: 'rgba(165, 45, 21, 0.09)',
+    dangerOnForest: '#FFA48D',
     clay: '#8C4A2F',
     claySoft: 'rgba(140, 74, 47, 0.09)',
     gold: '#845912',
     goldSoft: 'rgba(132, 89, 18, 0.10)',
+    goldOnForest: '#E5BD73',
+    surfaceOnForest: 'rgba(246, 246, 242, 0.08)',
+    focusRing: '#0D241C',
+    focusRingOnForest: '#F39A82',
     borderHairline: 'rgba(17, 22, 20, 0.07)',
     borderSubtle: 'rgba(17, 22, 20, 0.11)',
     borderStrong: 'rgba(17, 22, 20, 0.24)',
@@ -67,17 +76,26 @@ export const designPalettes = {
     accentSoft: 'rgba(241, 120, 87, 0.14)',
     accentInk: '#091712',
     accentOnForest: '#F39A82',
+    measureInk: '#E4A88B',
+    measureInkOnForest: '#E4A88B',
+    measureChangedBg: 'rgba(228, 168, 139, 0.16)',
     fresh: '#72C99A',
     freshSoft: 'rgba(114, 201, 154, 0.14)',
     freshOnForest: '#72C99A',
     fire: '#F09C38',
     fireSoft: 'rgba(240, 156, 56, 0.15)',
+    fireOnForest: '#F09C38',
     danger: '#FFA48D',
     dangerSoft: 'rgba(255, 164, 141, 0.14)',
+    dangerOnForest: '#FFA48D',
     clay: '#E4A88B',
     claySoft: 'rgba(228, 168, 139, 0.14)',
     gold: '#E4BA6F',
     goldSoft: 'rgba(228, 186, 111, 0.15)',
+    goldOnForest: '#E4BA6F',
+    surfaceOnForest: 'rgba(244, 244, 238, 0.08)',
+    focusRing: '#F39A82',
+    focusRingOnForest: '#F39A82',
     borderHairline: 'rgba(244, 244, 238, 0.09)',
     borderSubtle: 'rgba(244, 244, 238, 0.13)',
     borderStrong: 'rgba(244, 244, 238, 0.26)',
@@ -96,10 +114,13 @@ export type TypographyRole =
   | 'title'
   | 'body'
   | 'bodyStrong'
+  | 'measure'
   | 'small'
   | 'label'
   | 'caption'
-  | 'numeric';
+  | 'phonetic'
+  | 'numeric'
+  | 'timer';
 
 export type ElevationLevel = 'flat' | 'raised' | 'floating' | 'sheet';
 
@@ -124,6 +145,7 @@ export const designFoundations = {
     caption: 13,
     body: 16,
     small: 14,
+    measure: 15,
     button: 15,
     title: 22,
     heading: 30,
@@ -135,10 +157,13 @@ export const designFoundations = {
     title: { size: 20, lineHeight: 25, letterSpacing: -0.3, font: 'displaySemiBold', tabular: false },
     body: { size: 16, lineHeight: 24, letterSpacing: 0, font: 'bodyRegular', tabular: false },
     bodyStrong: { size: 16, lineHeight: 24, letterSpacing: 0, font: 'bodySemiBold', tabular: false },
+    measure: { size: 15, lineHeight: 20, letterSpacing: 0, font: 'bodyBold', tabular: true },
     small: { size: 14, lineHeight: 20, letterSpacing: 0, font: 'bodyRegular', tabular: false },
     label: { size: 14, lineHeight: 18, letterSpacing: 0, font: 'bodySemiBold', tabular: false },
     caption: { size: 13, lineHeight: 18, letterSpacing: 0.1, font: 'bodyMedium', tabular: false },
+    phonetic: { size: 13, lineHeight: 18, letterSpacing: 0.4, font: 'bodyMedium', tabular: false },
     numeric: { size: 22, lineHeight: 26, letterSpacing: -0.3, font: 'displayBold', tabular: true },
+    timer: { size: 44, lineHeight: 48, letterSpacing: -0.8, font: 'displayBold', tabular: true },
   },
   // Calibrated cross-platform Z-plane hierarchy
   elevation: {
@@ -166,6 +191,29 @@ export const designFoundations = {
       webLight: '0 -8px 32px rgba(13, 36, 28, 0.14)',
       webDark: '0 -10px 36px rgba(0, 0, 0, 0.56)',
     },
+  },
+  // Shared Volta Forest photographic scrim gradient stops (Web CSS & Native SVG)
+  scrims: {
+    photoBottom: {
+      light: ['rgba(13, 36, 28, 0)', 'rgba(13, 36, 28, 0.56)', 'rgba(9, 23, 18, 0.88)'],
+      dark: ['rgba(6, 16, 13, 0)', 'rgba(6, 16, 13, 0.62)', 'rgba(6, 16, 13, 0.92)'],
+    },
+  },
+  focus: {
+    width: 2,
+    offset: 2,
+  },
+  zIndex: {
+    base: 0,
+    sticky: 20,
+    navSheet: 55,
+    header: 60,
+    dock: 94,
+    timerDock: 95,
+    drawer: 110,
+    cook: 120,
+    modal: 130,
+    toast: 140,
   },
   motion: {
     fast: 160,
@@ -221,17 +269,26 @@ export const cssColorNames = {
   accentSoft: 'accent-soft',
   accentInk: 'accent-ink',
   accentOnForest: 'accent-on-forest',
+  measureInk: 'measure-ink',
+  measureInkOnForest: 'measure-ink-on-forest',
+  measureChangedBg: 'measure-changed-bg',
   fresh: 'state-fresh',
   freshSoft: 'state-fresh-soft',
   freshOnForest: 'fresh-on-forest',
   fire: 'state-fire',
   fireSoft: 'state-fire-soft',
+  fireOnForest: 'fire-on-forest',
   danger: 'state-danger',
   dangerSoft: 'state-danger-soft',
+  dangerOnForest: 'danger-on-forest',
   clay: 'brand-clay',
   claySoft: 'brand-clay-soft',
   gold: 'brand-gold',
   goldSoft: 'brand-gold-soft',
+  goldOnForest: 'gold-on-forest',
+  surfaceOnForest: 'surface-on-forest',
+  focusRing: 'focus-ring',
+  focusRingOnForest: 'focus-ring-on-forest',
   borderHairline: 'border-hairline',
   borderSubtle: 'border-subtle',
   borderStrong: 'border-strong',

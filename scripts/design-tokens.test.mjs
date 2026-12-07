@@ -63,10 +63,20 @@ test('semantic text, action, and tinted status pairs meet 4.5:1 WCAG AA contrast
     ['accentInk', 'accentHover'],
     ['accent', 'bgPage'],
     ['accent', 'bgSurface'],
+    ['measureInk', 'bgPage'],
+    ['measureInk', 'bgPaper'],
+    ['measureInk', 'bgSurface'],
     ['textOnForest', 'bgForest'],
     ['textOnForestMuted', 'bgForest'],
     ['accentOnForest', 'bgForest'],
+    ['measureInkOnForest', 'bgForest'],
     ['freshOnForest', 'bgForest'],
+    ['fireOnForest', 'bgForest'],
+    ['goldOnForest', 'bgForest'],
+    ['dangerOnForest', 'bgForest'],
+    ['focusRing', 'bgPage'],
+    ['focusRing', 'bgSurface'],
+    ['focusRingOnForest', 'bgForest'],
     ['fresh', 'bgPage'],
     ['fresh', 'bgSurface'],
     ['danger', 'bgSurface'],
@@ -78,6 +88,7 @@ test('semantic text, action, and tinted status pairs meet 4.5:1 WCAG AA contrast
   ];
 
   const tintedPairs = [
+    ['measureInk', 'measureChangedBg'],
     ['fresh', 'freshSoft'],
     ['fire', 'fireSoft'],
     ['danger', 'dangerSoft'],
@@ -93,8 +104,22 @@ test('semantic text, action, and tinted status pairs meet 4.5:1 WCAG AA contrast
     for (const [foreground, softBg] of tintedPairs) {
       const ratio = contrastRatio(p[foreground], p[softBg], p.bgSurface);
       assert.ok(ratio >= 4.5, `${mode}: ${foreground} on ${softBg} over bgSurface = ${ratio.toFixed(2)}`);
+      const paperRatio = contrastRatio(p[foreground], p[softBg], p.bgPaper);
+      assert.ok(paperRatio >= 4.5, `${mode}: ${foreground} on ${softBg} over bgPaper = ${paperRatio.toFixed(2)}`);
     }
     assert.deepEqual(Object.keys(p).sort(), Object.keys(cssColorNames).sort());
+  }
+});
+
+test('generated tokens.css has zero duplicate CSS custom property names per rule block', () => {
+  const css = readFileSync('src/styles/tokens.css', 'utf8');
+  for (const block of css.matchAll(/(?::root|\[data-theme='dark'\])\s*\{([^}]+)\}/g)) {
+    const seen = new Set();
+    for (const decl of block[1].matchAll(/(--[a-z0-9-]+)\s*:/gi)) {
+      const prop = decl[1];
+      assert.equal(seen.has(prop), false, `Duplicate CSS custom property in tokens.css: ${prop}`);
+      seen.add(prop);
+    }
   }
 });
 
@@ -106,10 +131,28 @@ test('native touch targets, typography ramp, elevation ladder, and motion bounds
   assert.ok(f.motion.fast <= f.motion.base);
   assert.ok(f.motion.base <= f.motion.slow);
   assert.ok(f.motion.pressScale > 0.9 && f.motion.pressScale < 1);
+  assert.ok(f.focus.width >= 2);
+  assert.ok(f.focus.offset >= 2);
 
   for (const [role, spec] of Object.entries(f.typography)) {
     assert.ok(spec.size >= 13, `Typography role ${role} must be >= 13px (got ${spec.size})`);
     assert.ok(spec.lineHeight >= spec.size, `Typography role ${role} lineHeight must be >= size`);
+  }
+
+  for (const tabularRole of ['measure', 'numeric', 'timer']) {
+    assert.equal(f.typography[tabularRole].tabular, true, `Typography role ${tabularRole} must enforce tabular-nums`);
+  }
+
+  const orderedLayers = ['base', 'sticky', 'navSheet', 'header', 'dock', 'timerDock', 'drawer', 'cook', 'modal', 'toast'];
+  for (let i = 1; i < orderedLayers.length; i += 1) {
+    assert.ok(
+      f.zIndex[orderedLayers[i]] > f.zIndex[orderedLayers[i - 1]],
+      `zIndex.${orderedLayers[i]} must exceed zIndex.${orderedLayers[i - 1]}`
+    );
+  }
+
+  for (const mode of ['light', 'dark']) {
+    assert.equal(f.scrims.photoBottom[mode].length, 3, `scrims.photoBottom.${mode} must define 3 gradient stops`);
   }
 
   for (const level of ['flat', 'raised', 'floating', 'sheet']) {
