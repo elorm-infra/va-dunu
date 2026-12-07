@@ -8,7 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 const require = createRequire(import.meta.url);
 const origin = 'http://127.0.0.1:4192';
 const atlas = origin + '/#/atlas';
-const clip = '/audio/pronunciations/phrase-woezor-va-du-nu.mp3';
+const clip = '/audio/pronunciations/phrase-woezo-va-du-nu.mp3';
 
 test('Atlas keeps shared Ghana geography across all food stories, offline', { timeout: 60000 }, async () => {
   const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4192', '--strictPort'], { stdio: 'ignore' });

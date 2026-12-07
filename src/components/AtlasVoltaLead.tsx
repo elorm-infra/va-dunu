@@ -8,7 +8,7 @@ import './AtlasVoltaLead.css';
 
 const place = GHANA_REGIONS.find(region => region.id === 'volta-ewe');
 const dish = RECIPE_BY_ID['VD-026'];
-const audioPath = `${import.meta.env.BASE_URL}audio/pronunciations/phrase-woezor-va-du-nu.mp3`;
+const audioPath = `${import.meta.env.BASE_URL}audio/pronunciations/phrase-woezo-va-du-nu.mp3`;
 
 interface Props {
   cookId: string;
