@@ -15,19 +15,39 @@ const key = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v
 const age = (ms, max) => Number.isSafeInteger(ms) && ms > 0 && ms <= max;
 
 export function createDurableIdentityFixture(sql, verifySyntheticHost, { publicationKey, preparedProgress } = {}) {
-  // Every member/claim mutation takes this lock first. Check expiry in a new
-  // statement after acquiring it, not against the time a waiting query began.
-  const withTable = (id, missing, op) => sql.begin(async tx => {
-    const [table] = await tx`SELECT * FROM shared_table_fixture.tables WHERE id=${id} FOR UPDATE`;
-    if (!table) return deny(missing);
-    const [{ active }] = await tx`SELECT COALESCE(${table.share_until}::timestamptz > clock_timestamp(), false) AS active`;
-    return op(tx, table, active);
-  });
-  async function asHost(id, proof, op) {
+  const closed = Symbol('admission-closed');
+  const protectedKey = value => typeof value === 'string' && value.length > 0 && value.length <= 2048;
+  // Same table-first order for each protected mutation. Lease checks never
+  // consult externally supplied input or a network service in a transaction.
+  async function withTable(id, missing, op, admittedKey) {
+    try {
+      return await sql.begin(async tx => {
+        const [table] = await tx`SELECT * FROM shared_table_fixture.tables WHERE id=${id} FOR UPDATE`;
+        if (!table) return deny(missing);
+        const requireCurrent = async () => {
+          const [lease] = await tx`SELECT admission_key FROM shared_table_fixture.write_admission
+            WHERE table_id=${id} FOR SHARE`;
+          if (lease?.admission_key !== admittedKey) throw closed;
+          const [{ current }] = await tx`SELECT COALESCE((SELECT enabled AND expires_at > clock_timestamp()
+            FROM shared_table_fixture.write_admission WHERE table_id=${id}),false) AS current`;
+          if (!current) throw closed;
+        };
+        if (admittedKey !== undefined) await requireCurrent();
+        const [{ active }] = await tx`SELECT COALESCE(${table.share_until}::timestamptz > clock_timestamp(), false) AS active`;
+        const result = await op(tx,table,active);
+        if (admittedKey !== undefined) await requireCurrent(); // Throw to discard any writes, even a refusal receipt.
+        return result;
+      });
+    } catch (error) {
+      if (error === closed) return deny('admission-closed');
+      throw error;
+    }
+  }
+  async function asHost(id, proof, op, admittedKey) {
     const subject = proof && await verifySyntheticHost(proof);
     if (!subject) return deny('host-required');
     return withTable(id, 'host-required', (tx, table, active) =>
-      table.owner_subject === subject ? op(tx, table, active) : deny('host-required'));
+      table.owner_subject === subject ? op(tx, table, active) : deny('host-required'), admittedKey);
   }
 
   async function publish(id, proof, lifetime = 86_400_000) {
@@ -40,7 +60,7 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
     });
   }
   // Initial publication accepts only the bounded reviewed menu, never actors, votes or claims.
-  async function publishReviewedDraft(id, proof, intent, input) {
+  async function publishReviewedDraft(id, proof, intent, input, admittedKey) {
     if (!Buffer.isBuffer(publicationKey) || publicationKey.length < 32) return deny('publishing-unavailable');
     const occasion = typeof input?.occasion === 'string' ? input.occasion.trim() : '';
     const portions = input?.portions;
@@ -70,7 +90,7 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
         read_hash=${hash(readLink)}, share_until=clock_timestamp()+interval '24 hours' WHERE id=${id} RETURNING share_epoch`;
       await tx`INSERT INTO shared_table_fixture.publications VALUES (${id},${intent},${tx.json(reviewed)},${next.share_epoch})`;
       return { ok: true, readLink };
-    });
+    }, admittedKey);
   }
 
   function cookAmendmentSlots(menu) {
@@ -162,7 +182,7 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
       return { ok: true, guestPass };
     });
   }
-  async function redeem(id, pass) {
+  async function redeem(id, pass, admittedKey) {
     const passHash = hash(pass);
     if (!passHash) return deny('pass-unavailable');
     return withTable(id, 'pass-unavailable', async (tx, table, active) => {
@@ -172,9 +192,9 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
         WHERE table_id=${id} AND epoch=${table.share_epoch} AND pass_hash=${passHash}
           AND pass_until > clock_timestamp() RETURNING member_key`;
       return row ? { ok: true, session } : deny('pass-unavailable');
-    });
+    }, admittedKey);
   }
-  async function asGuest(id, session, op) {
+  async function asGuest(id, session, op, admittedKey) {
     const sessionHash = hash(session);
     if (!sessionHash) return deny('guest-required');
     return withTable(id, 'guest-required', async (tx, table, active) => {
@@ -182,7 +202,7 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
       const [row] = await tx`SELECT member_key FROM shared_table_fixture.members
         WHERE table_id=${id} AND epoch=${table.share_epoch} AND session_hash=${sessionHash}`;
       return row ? op(tx, table, row.member_key) : deny('guest-required');
-    });
+    }, admittedKey);
   }
   async function readGuestMenu(id, session) {
     return asGuest(id, session, async (tx, table, member) => {
@@ -248,7 +268,7 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
     return asHost(id,proof,(tx,table,active) => active ? saveSuggestion(tx,table,{role:'host'},intent,input) : deny('menu-unavailable'));
   }
 
-  async function guestAction(id, session, intent, command, { cookAmendment = false } = {}) {
+  async function guestAction(id, session, intent, command, { cookAmendment = false, admittedKey } = {}) {
     if (!key(intent)) return deny('invalid-intent');
     return asGuest(id, session, async (tx, table, member) => {
       const [prior] = await tx`SELECT receipt, command=${tx.json(command)} AS same
@@ -289,8 +309,15 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
       }
       await tx`INSERT INTO shared_table_fixture.receipts VALUES (${id},${member},${intent},${tx.json(command)},${tx.json(receipt)})`;
       return receipt;
-    });
+    }, admittedKey);
   }
+  const protectedPublish = (id, proof, intent, input, admittedKey) => protectedKey(admittedKey)
+    ? publishReviewedDraft(id, proof, intent, input, admittedKey) : deny('admission-closed');
+  const protectedRedeem = (id, pass, admittedKey) => protectedKey(admittedKey)
+    ? redeem(id, pass, admittedKey) : deny('admission-closed');
+  const protectedClaim = (id, session, intent, command, admittedKey) =>
+    protectedKey(admittedKey) && command?.kind === 'claim' && command.method === 'cook'
+      ? guestAction(id, session, intent, command, {admittedKey}) : deny('admission-closed');
   // Internal qualification seams. Do not serialize a binding, accept its ID
   // from a browser, or use the callback for network I/O or durable dispatch.
   function scopeForRow(id, row, slot) {
@@ -351,5 +378,5 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
       return ok;
     });
   }
-  return { publish, publishReviewedDraft, readCookAmendments, amendCookCommitment, publicMenu, stopSharing, issuePass, redeem, guestMenu: readGuestMenu, guestAction, guestSuggestion, hostSuggestion, guestSuggestions, hostSuggestions, withPreparedRequest, withGuestPreparedRequest, withHostPreparedMenu, guestPreparedChange, revokeGuest };
+  return { publish, publishReviewedDraft, protectedPublish, protectedRedeem, protectedClaim, readCookAmendments, amendCookCommitment, publicMenu, stopSharing, issuePass, redeem, guestMenu: readGuestMenu, guestAction, guestSuggestion, hostSuggestion, guestSuggestions, hostSuggestions, withPreparedRequest, withGuestPreparedRequest, withHostPreparedMenu, guestPreparedChange, revokeGuest };
 }

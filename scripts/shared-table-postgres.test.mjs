@@ -333,8 +333,8 @@ test('suggestions survive reconnect, replay once, and cannot displace a claim or
 
 test('unmounted protected HTTP contract separates confirmed host, read-only menu and guest claim', async t => {
   const {createProtectedTableHttp} = await import('../qualification/shared-table/protectedTableHttp.ts');
-  const sql = connect();
-  t.after(() => sql.end({timeout:2}));
+  const sql = connect(), holder = connect(), observer = connect();
+  t.after(() => Promise.all([sql, holder, observer].map(s => s.end({timeout:2}))));
   const id = 'protected_http_table', hostSubject = '31111111-1111-4111-8111-111111111111';
   const outsiderSubject = '41111111-1111-4111-8111-111111111111', preview = 'https://vd-protected-fixture.vercel.app';
   const pin = {repository:'elorm-infra/va-dunu',ref:'integration/shared-table-rehearsal',commit:'d'.repeat(40)};
@@ -354,16 +354,19 @@ test('unmounted protected HTTP contract separates confirmed host, read-only menu
   const repo = createDurableIdentityFixture(sql,identity,{publicationKey:randomBytes(32)});
   await sql`INSERT INTO shared_table_fixture.tables (id,owner_subject,menu)
     VALUES (${id},${hostSubject},${sql.json(draft('Unreviewed'))})`;
+  const leaseKey = currentRun => JSON.stringify([pin.commit,preview,deploymentId,currentRun,start,end]);
+  await sql`INSERT INTO shared_table_fixture.write_admission VALUES
+    (${id},${leaseKey(run)},true,clock_timestamp()+interval '10 minutes')`;
   const http = createProtectedTableHttp({readTrustedAdmission,now:()=>now,repository:{
-    publish:async (...args) => { calls++; return repo.publishReviewedDraft(id,...args); },
+    publish:async (...args) => { calls++; return repo.protectedPublish(id,...args); },
     read:async ref => {
       calls++;
       const result = await repo.publicMenu(ref);
       if (revokeDuringRead) trusted = {...admitted(),enabled:false};
       return result;
     },
-    redeem:async pass => { calls++; return repo.redeem(id,pass); },
-    claim:async (...args) => { calls++; return repo.guestAction(id,...args); },
+    redeem:async (...args) => { calls++; return repo.protectedRedeem(id,...args); },
+    claim:async (...args) => { calls++; return repo.protectedClaim(id,...args); },
   }});
   const request = (path,body,{url=preview,origin=preview,token,cookie}={}) =>
     http(new Request(url+'/api/shared-table-rehearsal/'+path,{
@@ -371,6 +374,29 @@ test('unmounted protected HTTP contract separates confirmed host, read-only menu
         ...(token ? {authorization:'Bearer '+token} : {}), ...(cookie ? {cookie} : {})},
       body:JSON.stringify(body),
     }));
+  const [{pid}] = await sql`SELECT pg_backend_pid() AS pid`;
+  const queued = async (op, payload, headers, change, lock) => {
+    let response;
+    await holder.begin(async tx => {
+      if (lock) await lock(tx);
+      else await tx`SELECT id FROM shared_table_fixture.tables WHERE id=${id} FOR UPDATE`;
+      const [{pid: holderPid}] = await tx`SELECT pg_backend_pid() AS pid`;
+      response = request(op,payload,headers);
+      const until = performance.now()+3000;
+      while (true) {
+        const [{ blocked }] = await observer`SELECT ${holderPid}=ANY(pg_blocking_pids(${pid})) AS blocked`;
+        if (blocked) break;
+        assert.ok(performance.now()<until, 'operation did not wait on expected row lock');
+        await new Promise(resolve => setTimeout(resolve,10));
+      }
+      await change();
+    });
+    const result = await response;
+    assert.equal(result.status,404);
+    assert.equal(result.headers.get('set-cookie'),null);
+  };
+  const extend = () => observer`UPDATE shared_table_fixture.write_admission
+    SET enabled=true,expires_at=clock_timestamp()+interval '10 minutes' WHERE table_id=${id}`;
   const reviewed = {occasion:'Reviewed Sunday supper',serveAt:'18:00', slots:draft('ignored').slots};
   const publish = {intent:'publish-one',menu:reviewed};
   const host = {token:'admitted.fixture.host'};
@@ -381,6 +407,15 @@ test('unmounted protected HTTP contract separates confirmed host, read-only menu
   assert.equal((await request('publish',publish,{...host,origin:'https://other.example'})).status,404);
   assert.deepEqual([calls,verified],[0,0]);
   assert.equal((await request('publish',publish,{token:'confirmed.fixture.outsider'})).status,403);
+  await queued('publish',publish,host,() => observer`UPDATE shared_table_fixture.write_admission
+    SET enabled=false WHERE table_id=${id}`);
+  const [unpublished] = await observer`SELECT read_hash,menu,(SELECT count(*)::int
+    FROM shared_table_fixture.publications WHERE table_id=${id}) AS receipts
+    FROM shared_table_fixture.tables WHERE id=${id}`;
+  assert.equal(unpublished.read_hash,null);
+  assert.equal(unpublished.menu.occasion,'Unreviewed');
+  assert.equal(unpublished.receipts,0);
+  await extend();
   const first = await request('publish',publish,host);
   assert.equal(first.status,200);
   const {readLink} = await first.json();
@@ -397,6 +432,19 @@ test('unmounted protected HTTP contract separates confirmed host, read-only menu
   const claim = {intent:'guest-claim',slotId:'stew',revision:1};
   assert.equal((await request('claim',claim)).status,403);
   const {guestPass} = await repo.issuePass(id,host.token,'guest-1');
+  const [unspent] = await observer`SELECT pass_hash,pass_until,session_hash
+    FROM shared_table_fixture.members WHERE table_id=${id} AND member_key='guest-1'`;
+  // This lock is acquired by redeem only *after* its first lease check.
+  // Let the database clock reach the deadline while redeem waits on the write.
+  await observer`UPDATE shared_table_fixture.write_admission
+    SET expires_at=clock_timestamp()+interval '1500 milliseconds' WHERE table_id=${id}`;
+  await queued('join',{pass:guestPass},{},() => observer`SELECT pg_sleep_until(expires_at)
+    FROM shared_table_fixture.write_admission WHERE table_id=${id}`,
+    tx => tx`SELECT member_key FROM shared_table_fixture.members
+      WHERE table_id=${id} AND member_key='guest-1' FOR UPDATE`);
+  assert.deepEqual(await observer`SELECT pass_hash,pass_until,session_hash
+    FROM shared_table_fixture.members WHERE table_id=${id} AND member_key='guest-1'`.then(rows=>rows[0]),unspent);
+  await extend();
   const exchanged = await request('join',{pass:guestPass});
   assert.equal(exchanged.status,200);
   assert.deepEqual(await exchanged.json(),{ok:true});
@@ -406,6 +454,14 @@ test('unmounted protected HTTP contract separates confirmed host, read-only menu
   assert.equal((await request('join',{pass:guestPass})).status,403);
   assert.equal((await request('claim',claim,{cookie:guest.cookie+'; '+guest.cookie})).status,403);
   assert.equal((await request('claim',{...claim,intent:'wrong-revision',revision:2},guest)).status,409);
+  await queued('claim',claim,guest,() => observer`UPDATE shared_table_fixture.write_admission
+    SET admission_key=${leaseKey('200002-1')} WHERE table_id=${id}`);
+  const [{ menu:unclaimed,receipts }] = await observer`SELECT menu,(SELECT count(*)::int
+    FROM shared_table_fixture.receipts WHERE table_id=${id} AND intent=${claim.intent}) AS receipts
+    FROM shared_table_fixture.tables WHERE id=${id}`;
+  assert.deepEqual(unclaimed.contributions,[]);
+  assert.equal(receipts,0);
+  trusted={...admitted(),approval:{...admitted().approval,run:'200002-1'},run:{...admitted().run,id:'200002-1'}};
   assert.equal((await request('claim',claim,guest)).status,200);
   assert.equal((await request('claim',claim,guest)).status,200);
   const {guestPass: secondPass} = await repo.issuePass(id,host.token,'guest-2');

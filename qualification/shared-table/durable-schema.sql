@@ -77,3 +77,11 @@ CREATE TABLE shared_table_fixture.suggestion_receipts (
   receipt jsonb NOT NULL,
   PRIMARY KEY (table_id, share_epoch, actor, intent)
 );
+
+-- Qualification-only coordinator state, set by the trusted fixture runner.
+CREATE TABLE shared_table_fixture.write_admission (
+  table_id text PRIMARY KEY REFERENCES shared_table_fixture.tables(id) ON DELETE CASCADE,
+  admission_key text NOT NULL,
+  enabled boolean NOT NULL,
+  expires_at timestamptz NOT NULL
+);

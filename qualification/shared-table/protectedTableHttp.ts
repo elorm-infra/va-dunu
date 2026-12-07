@@ -11,14 +11,14 @@ type Claim = { kind: 'claim'; slotId: string; revision: number; method: 'cook' }
 type PublicMenu = { occasion: string; serveAt?: string; slots: readonly {
   id: string; dish: string; portions: number; bringBy: string; coverage: string;
 }[] };
-type Result<T> = { ok: false } | ({ ok: true } & T);
+type Result<T> = { ok: false; reason?: string } | ({ ok: true } & T);
 type Repository = {
   // A hosted repository must also enforce current admission at the write boundary.
   // These fixture calls exercise atomic ownership, session and revision checks.
-  publish(token: string, intent: string, menu: ReviewedMenu): Promise<Result<{ readLink: string }>>;
+  publish(token: string, intent: string, menu: ReviewedMenu, admittedKey: string): Promise<Result<{ readLink: string }>>;
   read(ref: string): Promise<Result<{ menu: PublicMenu }>>;
-  redeem(pass: string): Promise<Result<{ session: string }>>;
-  claim(session: string, intent: string, command: Claim): Promise<Result<object>>;
+  redeem(pass: string, admittedKey: string): Promise<Result<{ session: string }>>;
+  claim(session: string, intent: string, command: Claim, admittedKey: string): Promise<Result<object>>;
 };
 type AdmissionFacts = {
   enabled?: unknown;
@@ -96,8 +96,8 @@ export function createProtectedTableHttp({readTrustedAdmission, now, repository}
         const menu = parseReviewedMenu(input.menu);
         if (!hasKeys(input,['intent','menu']) || !key(input.intent) || !menu) return deny(400);
         if (!token || token.length > 8192) return deny(403);
-        const result = await repository.publish(token,input.intent,menu);
-        if (!await stillCurrent()) return deny(404);
+        const result = await repository.publish(token,input.intent,menu,first.key);
+        if ((!result.ok && result.reason === 'admission-closed') || !await stillCurrent()) return deny(404);
         return result.ok && code(result.readLink) ? json(200,{ok:true,readLink:result.readLink}) : deny(403);
       }
       if (op === 'menu') {
@@ -112,8 +112,8 @@ export function createProtectedTableHttp({readTrustedAdmission, now, repository}
       }
       if (op === 'join') {
         if (!hasKeys(input,['pass']) || !code(input.pass)) return deny(400);
-        const result = await repository.redeem(input.pass);
-        if (!await stillCurrent()) return deny(404);
+        const result = await repository.redeem(input.pass,first.key);
+        if ((!result.ok && result.reason === 'admission-closed') || !await stillCurrent()) return deny(404);
         return result.ok && code(result.session)
           ? json(200,{ok:true},`${cookieName}=${result.session}; Path=/; Secure; HttpOnly; SameSite=Strict`)
           : deny(403);
@@ -125,8 +125,8 @@ export function createProtectedTableHttp({readTrustedAdmission, now, repository}
       const session = cookies?.length === 1 ? cookies[0]?.slice(field.length) : null;
       if (!code(session)) return deny(403);
       const result = await repository.claim(session,input.intent,
-        {kind:'claim',slotId:input.slotId,revision:input.revision,method:'cook'});
-      if (!await stillCurrent()) return deny(404);
+        {kind:'claim',slotId:input.slotId,revision:input.revision,method:'cook'},first.key);
+      if ((!result.ok && result.reason === 'admission-closed') || !await stillCurrent()) return deny(404);
       return result.ok ? json(200,{ok:true}) : deny(409);
     } catch {
       return deny(404);
