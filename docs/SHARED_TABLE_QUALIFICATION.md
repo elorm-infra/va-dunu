@@ -83,10 +83,14 @@ slice should pass these checks before any activation:
   issuing a one-use guest pass. Neither is sent by the app during rehearsal.
   The recipient sees only the limited menu, not contact details, private
   notes, or capability tokens. Credentials must never appear in logs.
-- A guest can change or withdraw a vote without changing coverage. A guest
-  who asks for a cook sees “Cook not confirmed” until a separate cook
-  confirmation exists. The request must not start checkout or enter another
-  cook's grocery list or clock.
+- A guest can suggest a finished dish and optionally offer to bring it.
+  Only the proposing guest and host see it before acceptance. Host review
+  can add the dish or replace an exact unclaimed, non-host slot. If portions
+  or bring-by change, only the original guest can reconfirm. While pending,
+  it does not reserve coverage or add to groceries, prep, or orders.
+- A guest who asks for a cook sees “Cook not confirmed” until a separate
+  cook confirmation exists. The request must not start checkout or enter
+  another cook's grocery list or clock. Per-dish voting is out of scope.
 - Host verification, member scope, and expiry must be checked on the server.
   Prove the restricted runtime cannot use credentials or records from the
   unrelated Hosting or Commerce engines. Grant nothing to browser roles.
@@ -113,8 +117,10 @@ composer to the same fresh loopback database. The reviewer edits the
 occasion, serving time, Red Red portions, and a manual family cake, keeps
 the signature Jollof, and publishes from the Share card after synthetic
 verification. Other browser sessions must see the exact slots and manual
-deadline; private votes and claims from the composer are never published.
-The recipient can then vote and claim the saved dish at its exact revision.
+deadline; pending suggestions, private notes and claims are never
+published. The recipient can claim the saved dish at its exact revision.
+The forwarded suggestion flow is covered separately by
+`scripts/menu-suggestion-browser.test.mjs`.
 The Vite middleware serves the app only inside this optional browser run,
 with no API proxy. Public builds still omit the entire rehearsal.
 
