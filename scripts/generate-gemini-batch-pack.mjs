@@ -342,14 +342,91 @@ async function alignStepsWithGeminiTimestamps(wavPath, items, apiKey) {
   rmSync(auditMp3, { force: true });
 
   const expectedList = items
-    .map((item, idx) => `${idx}: ${item.text.slice(0, 80)}`)
+    .map((item, idx) => {
+      const startSnippet = item.text.slice(0, 72).trim();
+      const endSnippet = item.text.length > 90 ? ` ... ${item.text.slice(-36).trim()}` : '';
+      return `${idx}: "${startSnippet}${endSnippet}" (${item.text.length} chars)`;
+    })
     .join('\n');
 
-  const prompt = `This audio file is ${Math.floor(totalDur / 60)} minutes and ${Math.round(totalDur % 60)} seconds long (${totalDur.toFixed(1)}s total). It contains ${n} consecutive cooking steps spoken in order:\n${expectedList}\n\nReturn a JSON array of exactly ${n} objects in order (index 0 through ${n - 1}): [{"index": 0, "start_mmss": "00:00", "opening_words": "Step 1: ..."}]. Use standard MM:SS format (minutes:seconds, where seconds are always 00 to 59, e.g. "01:05" for 65 seconds, "05:42" for 342 seconds) for the exact moment each step begins speaking. Output ONLY valid JSON.`;
+  const prompt = `This audio file is ${Math.floor(totalDur / 60)} minutes and ${Math.round(totalDur % 60)} seconds long (${totalDur.toFixed(1)}s total). It contains ${n} consecutive cooking steps spoken in order:\n${expectedList}\n\nReturn a JSON array of exactly ${n} objects in order (index 0 through ${n - 1}): [{"index": 0, "start_mmss": "00:00", "end_mmss": "00:15", "opening_words": "Step 1: ..."}]. Use standard MM:SS format (minutes:seconds, where seconds are always 00 to 59, e.g. "01:05" for 65 seconds, "05:42" for 342 seconds) for the exact moment each step begins and finishes speaking. Notice character counts reflect approximate spoken duration. Output ONLY valid JSON.`;
 
-  let rawTimestamps = null;
+  // Detect all silences down to 0.22s at -30dB (fallback -26dB) for millisecond-accurate snapping
+  let silences = detectSilences(wavPath, -30, 0.22).filter((s) => s.start > 0.15 && s.end < totalDur - 0.15);
+  if (silences.length < n) {
+    silences = detectSilences(wavPath, -26, 0.18).filter((s) => s.start > 0.15 && s.end < totalDur - 0.15);
+  }
+
+  const snapTimestampsToSegments = (rawTimestamps) => {
+    const boundarySilences = new Array(n - 1).fill(null);
+    const rawBounds = [];
+    let snappedCount = 0;
+
+    for (let i = 1; i < n; i += 1) {
+      const targetSec = rawTimestamps[i];
+      const prevBound = i === 1 ? 1.5 : rawBounds[i - 2] + 2.5;
+      const windowSilences = silences.filter(
+        (s) => s.end >= Math.max(prevBound, targetSec - 3.2) && s.start <= Math.min(totalDur - 1.0, targetSec + 3.2)
+      );
+
+      if (windowSilences.length > 0) {
+        let best = windowSilences[0];
+        let bestScore = -1e9;
+        for (const s of windowSilences) {
+          const dist = Math.abs(s.end - targetSec);
+          const score = Math.min(1.6, s.dur) * 3.0 - dist * 1.25;
+          if (score > bestScore) {
+            bestScore = score;
+            best = s;
+          }
+        }
+        boundarySilences[i - 1] = best;
+        rawBounds.push(best.end);
+        snappedCount += 1;
+      } else {
+        const clamped = Math.max(prevBound, Math.min(totalDur - 1.0, targetSec));
+        rawBounds.push(clamped);
+      }
+    }
+
+    const segments = [];
+    for (let i = 0; i < n; i += 1) {
+      const prevSil = i === 0 ? null : boundarySilences[i - 1];
+      const nextSil = i === n - 1 ? null : boundarySilences[i];
+      const prevCut =
+        i === 0
+          ? 0
+          : prevSil
+            ? Math.max(0, prevSil.end - Math.min(0.08, prevSil.dur * 0.25))
+            : Math.max(0, rawBounds[i - 1] - 0.12);
+      const nextCut =
+        i === n - 1
+          ? totalDur
+          : nextSil
+            ? Math.min(totalDur, nextSil.start + Math.min(0.12, nextSil.dur * 0.25))
+            : Math.min(totalDur, rawBounds[i]);
+      segments.push({
+        start: prevCut,
+        end: Math.max(prevCut + 0.5, nextCut),
+        dur: Math.max(0.5, nextCut - prevCut),
+        boundaryDur: nextSil ? nextSil.dur : 0,
+      });
+    }
+
+    const chosenDurs = boundarySilences.filter(Boolean).map((s) => s.dur);
+    const minBoundaryDur = chosenDurs.length > 0 ? Math.min(...chosenDurs) : 0;
+    return {
+      totalDur,
+      segments,
+      candidateCount: silences.length,
+      minBoundaryDur,
+      method: 'gemini-mmss-snap',
+      snappedCount,
+    };
+  };
+
   for (const auditModel of ['gemini-3.5-flash', 'gemini-3.5-flash-lite']) {
-    for (let attempt = 1; attempt <= 2 && !rawTimestamps; attempt += 1) {
+    for (let attempt = 1; attempt <= 2; attempt += 1) {
       try {
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${auditModel}:generateContent`,
@@ -394,8 +471,15 @@ async function alignStepsWithGeminiTimestamps(wavPath, items, apiKey) {
             }
           }
           if (monotonic) {
-            rawTimestamps = secs;
-            break;
+            const snapped = snapTimestampsToSegments(secs);
+            try {
+              validateBatchSegments('step', items, snapped.segments);
+              return snapped;
+            } catch (sanityErr) {
+              console.warn(
+                `  Warning: ${auditModel} timestamp attempt ${attempt} failed duration check (${sanityErr instanceof Error ? sanityErr.message.slice(0, 120) : sanityErr}); retrying...`
+              );
+            }
           }
         }
       } catch {
@@ -404,82 +488,11 @@ async function alignStepsWithGeminiTimestamps(wavPath, items, apiKey) {
         }
       }
     }
-    if (rawTimestamps) break;
   }
 
-  if (!rawTimestamps) {
-    console.warn('  Warning: Gemini MM:SS timestamp alignment did not pass sanity check; falling back to DP silence alignment.');
-    const fallback = alignBatchBoundaries(wavPath, items, 'step');
-    return { ...fallback, method: 'dp-fallback', snappedCount: 0 };
-  }
-
-  // Detect all silences down to 0.22s at -30dB (fallback -26dB) for millisecond-accurate snapping
-  let silences = detectSilences(wavPath, -30, 0.22).filter((s) => s.start > 0.15 && s.end < totalDur - 0.15);
-  if (silences.length < n) {
-    silences = detectSilences(wavPath, -26, 0.18).filter((s) => s.start > 0.15 && s.end < totalDur - 0.15);
-  }
-
-  // Snap each onset (1..n-1) to the best silence interval within ±3.2s
-  const boundarySilences = new Array(n - 1).fill(null);
-  const rawBounds = [];
-  let snappedCount = 0;
-
-  for (let i = 1; i < n; i += 1) {
-    const targetSec = rawTimestamps[i];
-    const prevBound = i === 1 ? 1.5 : rawBounds[i - 2] + 2.5;
-    const windowSilences = silences.filter(
-      (s) => s.end >= Math.max(prevBound, targetSec - 3.2) && s.start <= Math.min(totalDur - 1.0, targetSec + 3.2)
-    );
-
-    if (windowSilences.length > 0) {
-      let best = windowSilences[0];
-      let bestScore = -1e9;
-      for (const s of windowSilences) {
-        const dist = Math.abs(s.end - targetSec);
-        const score = Math.min(1.6, s.dur) * 3.0 - dist * 1.25;
-        if (score > bestScore) {
-          bestScore = score;
-          best = s;
-        }
-      }
-      boundarySilences[i - 1] = best;
-      rawBounds.push(best.end);
-      snappedCount += 1;
-    } else {
-      const clamped = Math.max(prevBound, Math.min(totalDur - 1.0, targetSec));
-      rawBounds.push(clamped);
-    }
-  }
-
-  const segments = [];
-  for (let i = 0; i < n; i += 1) {
-    const prevSil = i === 0 ? null : boundarySilences[i - 1];
-    const nextSil = i === n - 1 ? null : boundarySilences[i];
-    const prevCut = i === 0 ? 0 : prevSil ? Math.max(0, prevSil.end - Math.min(0.08, prevSil.dur * 0.25)) : Math.max(0, rawBounds[i - 1] - 0.12);
-    const nextCut =
-      i === n - 1
-        ? totalDur
-        : nextSil
-          ? Math.min(totalDur, nextSil.start + Math.min(0.12, nextSil.dur * 0.25))
-          : Math.min(totalDur, rawBounds[i]);
-    segments.push({
-      start: prevCut,
-      end: Math.max(prevCut + 0.5, nextCut),
-      dur: Math.max(0.5, nextCut - prevCut),
-      boundaryDur: nextSil ? nextSil.dur : 0,
-    });
-  }
-
-  const chosenDurs = boundarySilences.filter(Boolean).map((s) => s.dur);
-  const minBoundaryDur = chosenDurs.length > 0 ? Math.min(...chosenDurs) : 0;
-  return {
-    totalDur,
-    segments,
-    candidateCount: silences.length,
-    minBoundaryDur,
-    method: 'gemini-mmss-snap',
-    snappedCount,
-  };
+  console.warn('  Warning: Gemini MM:SS timestamp alignment did not pass sanity check; falling back to DP silence alignment.');
+  const fallback = alignBatchBoundaries(wavPath, items, 'step');
+  return { ...fallback, method: 'dp-fallback', snappedCount: 0 };
 }
 
 function sliceSegmentToMp3(wavPath, seg, outMp3Path) {
