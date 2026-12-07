@@ -54,9 +54,24 @@ a {
 }
 
 .phonetic-guide {
+  font-family: var(--font-body);
   font-size: var(--text-phonetic);
   font-weight: 500;
-  letter-spacing: 0.03em;
+  letter-spacing: var(--tracking-phonetic);
+}
+
+.timer-type {
+  font-family: var(--font-display);
+  font-size: var(--text-timer);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: var(--tracking-timer);
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-type--compact {
+  font-size: var(--text-timer-compact);
+  letter-spacing: var(--tracking-timer-compact);
 }
 
 :focus-visible {
@@ -1526,8 +1541,13 @@ a {
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.03em;
-  color: #f6f6f2;
+  color: var(--text-on-forest);
   margin-top: 0.25rem;
+}
+
+.live-clock-readout.timer-type {
+  font-size: var(--text-timer);
+  letter-spacing: var(--tracking-timer);
 }
 
 .gantt-shell {

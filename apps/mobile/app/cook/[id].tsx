@@ -21,7 +21,6 @@ import {
   AsankaGroovePattern,
   VaCulinaryProgressBar,
   VaText,
-  sharedNativeStyles,
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
 import { useAppState } from '@/src/state/AppStateContext';
@@ -483,14 +482,10 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                   origin="54, 54"
                 />
               </Svg>
-              <Text
-                style={[
-                  { position: 'absolute', fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: t.textOnForest },
-                  sharedNativeStyles.tabular,
-                ]}
-              >
+              <VaText role="timerCompact" tone="onForest" align="center" numberOfLines={1}
+                adjustsFontSizeToFit style={{ position: 'absolute', width: '80%' }}>
                 {formatTimerSeconds(timerSec)}
-              </Text>
+              </VaText>
             </View>
 
             <View style={{ flex: 1, paddingLeft: 16, gap: 10 }}>

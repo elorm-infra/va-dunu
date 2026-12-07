@@ -243,7 +243,7 @@ export function RecipeDetailView({
               <div className="recipe-opening-language">
                 <span className="meta-line">
                   {recipe.language}: <strong>{recipe.localName}</strong>
-                  {recipe.pronunciation ? ` (${recipe.pronunciation})` : ''}
+                  {recipe.pronunciation && <> <span className="phonetic-guide">({recipe.pronunciation})</span></>}
                 </span>
                 {recipe.pronunciation && (
                   <button
