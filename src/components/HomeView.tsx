@@ -1,3 +1,4 @@
+import { mealKitPreview } from '../utils/mealKitPreview';
 import { useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -136,14 +137,13 @@ export function HomeView({
           <div className="hero-copy-block">
             <h1 className="hero-title">Cook Ghana anywhere</h1>
             <p className="hero-lead">
-              Pick a dish, set your table size, and cook step-by-step from scratch or with a
-              Va Dunu meal kit, from smoky Party Jollof to Sunday palm-nut soup.
+              Pick a dish, set your table size, and cook step-by-step{mealKitPreview ? ' from scratch or with a Va Dunu meal kit' : ''}, from smoky Party Jollof to Sunday palm-nut soup.
             </p>
             <p className="hero-mobile-lead">Ghanaian recipes for wherever you cook.</p>
           </div>
 
           <div>
-            <form className="cook-launcher-bar" onSubmit={handleLauncherSubmit} onKeyDown={(event) => {
+            <form className="cook-launcher-bar" data-meal-kits={mealKitPreview ? "on" : "off"} onSubmit={handleLauncherSubmit} onKeyDown={(event) => {
               if (event.key !== 'Escape' || !launcherExpanded) return;
               event.stopPropagation();
               setLauncherExpanded(false);
@@ -209,27 +209,29 @@ export function HomeView({
                   </div>
                 </div>
 
-                <div className="launcher-field">
-                  <span className="launcher-label">How you’re cooking</span>
-                  <div className="launcher-mode-toggle" role="group" aria-label="Cooking mode">
-                    <button
-                      type="button"
-                      className={launcherMode === 'kit' && kitAvailableForLauncher ? 'active' : ''}
-                      disabled={!kitAvailableForLauncher}
-                      style={{ opacity: kitAvailableForLauncher ? 1 : 0.45 }}
-                      onClick={() => setLauncherMode('kit')}
-                    >
-                      Meal kit
-                    </button>
-                    <button
-                      type="button"
-                      className={launcherMode === 'scratch' || !kitAvailableForLauncher ? 'active' : ''}
-                      onClick={() => setLauncherMode('scratch')}
-                    >
-                      From scratch
-                    </button>
+                {mealKitPreview && (
+                  <div className="launcher-field">
+                    <span className="launcher-label">How you’re cooking</span>
+                    <div className="launcher-mode-toggle" role="group" aria-label="Cooking mode">
+                      <button
+                        type="button"
+                        className={launcherMode === 'kit' && kitAvailableForLauncher ? 'active' : ''}
+                        disabled={!kitAvailableForLauncher}
+                        style={{ opacity: kitAvailableForLauncher ? 1 : 0.45 }}
+                        onClick={() => setLauncherMode('kit')}
+                      >
+                        Meal kit
+                      </button>
+                      <button
+                        type="button"
+                        className={launcherMode === 'scratch' || !kitAvailableForLauncher ? 'active' : ''}
+                        onClick={() => setLauncherMode('scratch')}
+                      >
+                        From scratch
+                      </button>
+                    </div>
                   </div>
-                </div>
+                )}
 
               </div>
               <button type="submit" className="btn-primary">
@@ -244,19 +246,21 @@ export function HomeView({
               </button>
             )}
             <div className="hero-os-quicklinks">
-              <button
-                type="button"
-                className="hero-utility-link"
-                data-scanner-trigger
-                aria-haspopup="dialog"
-                onClick={(event) => {
-                  event.currentTarget.focus({ preventScroll: true });
-                  onOpenScanner();
-                }}
-              >
-                <QrCode size={15} />
-                Preview the kit lid scanner
-              </button>
+              {mealKitPreview && (
+                <button
+                  type="button"
+                  className="hero-utility-link"
+                  data-scanner-trigger
+                  aria-haspopup="dialog"
+                  onClick={(event) => {
+                    event.currentTarget.focus({ preventScroll: true });
+                    onOpenScanner();
+                  }}
+                >
+                  <QrCode size={15} />
+                  Preview the kit lid scanner
+                </button>
+              )}
               <button type="button" className="hero-utility-link" onClick={() => onNavigate('dinner')}>
                 <Clock size={15} />
                 Cooking a full spread? Open the Dinner Clock
@@ -290,13 +294,15 @@ export function HomeView({
               );
             })}
           </div>
-          <button type="button" className="btn-secondary mobile-scanner-link" data-scanner-trigger
-            aria-haspopup="dialog" onClick={(event) => {
-              event.currentTarget.focus({ preventScroll: true });
-              onOpenScanner();
-            }}>
-            <QrCode size={15} aria-hidden="true" /> Preview the kit lid scanner
-          </button>
+          {mealKitPreview && (
+            <button type="button" className="btn-secondary mobile-scanner-link" data-scanner-trigger
+              aria-haspopup="dialog" onClick={(event) => {
+                event.currentTarget.focus({ preventScroll: true });
+                onOpenScanner();
+              }}>
+              <QrCode size={15} aria-hidden="true" /> Preview the kit lid scanner
+            </button>
+          )}
         </div>
       </section>
 
@@ -384,24 +390,26 @@ export function HomeView({
               <option value="Medium-Hot">Medium-hot</option>
             </select>
 
-            <label
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                fontSize: 'var(--text-sm)',
-                fontWeight: 500,
-                cursor: 'pointer',
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={kitOnly}
-                onChange={(e) => setKitOnly(e.target.checked)}
-                style={{ accentColor: 'var(--accent)' }}
-              />
-              Box kit express only
-            </label>
+            {mealKitPreview && (
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  fontSize: 'var(--text-sm)',
+                  fontWeight: 500,
+                  cursor: 'pointer',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={kitOnly}
+                  onChange={(e) => setKitOnly(e.target.checked)}
+                  style={{ accentColor: 'var(--accent)' }}
+                />
+                Box kit express only
+              </label>
+            )}
             </div>
           </details>
           <div className="home-catalog-tools">
@@ -525,7 +533,7 @@ export function HomeView({
           <article>
             <p className="home-editorial-kicker">For the kitchen</p>
             <h2>Shop the previews</h2>
-            <p>Browse meal kits and pantry bases. Ordering isn’t open.</p>
+            <p>{mealKitPreview ? 'Browse meal kits and pantry bases.' : 'Explore Ghanaian pantry bases.'} Ordering isn’t open.</p>
             <a href="#/shop">Explore Shop <ArrowRight size={15} aria-hidden="true" /></a>
           </article>
           <article>

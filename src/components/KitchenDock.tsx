@@ -14,6 +14,7 @@ import { freshListToGroceryLines } from '../data/freshList';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { useModalFocus } from '../utils/useModalFocus';
 import './ShoppingDialogs.css';
+import { mealKitPreview } from '../utils/mealKitPreview';
 import './KitchenTimers.css';
 
 interface KitchenDockProps {
@@ -255,7 +256,7 @@ export function KitchenDock({
 
                   {cartItems.length === 0 ? (
                     <p className="prose-muted">
-                      Nothing saved yet. Browse Shop to save meal kits, bundles, or pantry bases.
+                      Nothing saved yet. {mealKitPreview ? 'Browse Shop to save meal kits, bundles, or pantry bases.' : 'Browse Shop to save pantry bases.'}
                     </p>
                   ) : (
                     <ul className="ingredient-list" style={{ marginTop: 0 }}>

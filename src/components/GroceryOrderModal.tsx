@@ -1,3 +1,4 @@
+import { mealKitPreview } from '../utils/mealKitPreview';
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -66,7 +67,10 @@ export function GroceryOrderModal({
         known.push(line);
       }
     }
-    return { split: classifyTwoBasket(known, request.defaultKitProductId, unitSystem), manualLines: manual };
+    const split = classifyTwoBasket(known, mealKitPreview ? request.defaultKitProductId : undefined, unitSystem);
+    return { split: mealKitPreview ? split : {
+      ...split, recommendedVaDunuProducts: split.recommendedVaDunuProducts.filter(({ product }) => product.category !== 'Meal Kits'),
+    }, manualLines: manual };
   }, [request.items, request.defaultKitProductId, hub.defaultUnit]);
 
   // Override maps keyed by item id; defaults come straight from split (auto-unchecking pantry staples)
@@ -400,12 +404,12 @@ export function GroceryOrderModal({
                 Va Dunu product preview · Not available to order
               </div>
               <h3 className="subheading" style={{ fontSize: '1.08rem', color: 'var(--text-on-forest)', marginTop: '0.25rem' }}>
-                Specialty bases and kits
+                {mealKitPreview ? 'Specialty bases and kits' : 'Specialty bases'}
               </h3>
               <p style={{ margin: '0.35rem 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)', lineHeight: 1.5 }}>
                 {split.specialtyItems.length > 0
                   ? `Listed ${split.specialtyItems.length} Ghanaian ${split.specialtyItems.length === 1 ? 'base' : 'bases & spices'} (${split.specialtyItems.map((s) => s.retailName).slice(0, 3).join(', ')}) separately from the supermarket list.`
-                  : 'Explore ingredients and kits shown in the shop preview.'}
+                  : (mealKitPreview ? 'Explore ingredients and kits shown in the shop preview.' : 'Explore pantry bases shown in the shop preview.')}
               </p>
             </div>
 

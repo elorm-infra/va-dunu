@@ -137,6 +137,14 @@ jobs:
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
         run: node scripts/hosting-booking-browser.mjs
+      - name: Browser qualification — scratch-only recipe beta
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VITE_BASE_PATH: /
+          VITE_VA_DUNU_MEAL_KITS: 'off'
+        run: |
+          npm run build
+          node --test scripts/meal-kit-flag-browser.test.mjs
       - name: Retain qualification screenshots
         if: always()
         uses: actions/upload-artifact@v4

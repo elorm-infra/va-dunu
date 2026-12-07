@@ -42,3 +42,9 @@ Leave fields blank or record **Not run** until verified. Use role names instead 
 | Scope, support and rollback | Protected test access if applicable, verified help, role owners and last known-good hardened deployment | Not run |
 | Dinner Clock, optional | Four dishes, observed delay, confirmation and serve-time result; or explicitly excluded | Not run |
 | Decision | Go / Hold / Rollback; owner role, date and reason | Hold pending evidence |
+
+### Scratch-only web build
+
+Set `VITE_VA_DUNU_MEAL_KITS=off` before building the recipe beta. Leave it unset to preserve the current preview, or use a separate access-protected build for kit testers. It is a build-time web flag, not an authorization boundary and not an Expo flag. It does not turn on orders, change the catalog data, or erase saved preview-bag items. A kit link opens a corresponding scratch recipe when available. Pantry Bases remain available as previews and checkout stays closed.
+
+To qualify both builds locally: run the normal recipe, share and Shop browser suites with the flag unset. Build with `VITE_BASE_PATH=/ VITE_VA_DUNU_MEAL_KITS=off npm run build`, then run `node --test scripts/meal-kit-flag-browser.test.mjs` with the existing Playwright environment.

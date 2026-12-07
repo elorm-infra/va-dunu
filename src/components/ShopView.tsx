@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
+import { mealKitPreview } from '../utils/mealKitPreview';
 import { getKitTier, MEAL_KITS, PRODUCT_BY_ID } from '../data/commerce';
 import type { CartItem, GlobalHub } from '../types/cookbook';
 import { ShopBundlePreview } from './ShopBundlePreview';
@@ -48,7 +49,7 @@ export function ShopView({
   return (
     <main className="page-top-offset shop-opening-page">
       <div className="container" style={{ paddingBottom: '5rem' }}>
-        <nav className="tab-strip shop-edit-tabs" aria-label="Shop collections">
+        {mealKitPreview && <nav className="tab-strip shop-edit-tabs" aria-label="Shop collections">
           {([
             ['kits', 'Meal kits'],
             ['bundle', 'Bundles'],
@@ -65,7 +66,7 @@ export function ShopView({
               {label}
             </a>
           ))}
-        </nav>
+        </nav>}
 
         {activeTab === 'kits' && (
           <section className="shop-edit" aria-label="Ghanaian meal kit previews">
@@ -127,7 +128,7 @@ export function ShopView({
           </section>
         )}
 
-        <ShopBundlePreview active={activeTab === 'bundle'} hub={hub} onAddToCart={onAddToCart} onSelectKit={onSelectKit} />
+        {mealKitPreview && <ShopBundlePreview active={activeTab === 'bundle'} hub={hub} onAddToCart={onAddToCart} onSelectKit={onSelectKit} />}
         {activeTab === 'pantry' && <ShopPantryBases hub={hub} onAddToCart={onAddToCart} />}
       </div>
     </main>

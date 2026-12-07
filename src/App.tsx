@@ -34,6 +34,7 @@ import { configureVoiceEngine, loadVoiceManifest, playTimerChime } from './utils
 import { launchFlyToBag, runViewTransition } from './utils/motion';
 import { COOK_PROGRESS_KEY, COOK_TIMERS_KEY, cookSessionKey, readCookProgress, type CookProgress } from './utils/cookSessions';
 import { makeWebTimer, readWebTimers, resetWebTimer, tickWebTimer, toggleWebTimer } from './utils/cookTimers';
+import { availablePrepMode, mealKitPreview } from './utils/mealKitPreview';
 import { parseWebRoute, webAppRoot, type WebRoute } from './utils/routes';
 
 const TableRehearsal = import.meta.env.DEV
@@ -65,7 +66,7 @@ function loadJSON<T>(key: string, fallback: T): T {
 
 type LaunchDish = { recipeId: string; guests: number; mode: 'kit' | 'scratch' };
 type RouteLaunch = { recipe?: LaunchDish; dinner?: LaunchDish };
-type BrowserPage = { route: WebRoute; urlKey: string; launch: RouteLaunch };
+type BrowserPage = { route: WebRoute; urlKey: string; launch: RouteLaunch; kitUnavailable?: boolean };
 
 function validLaunch(value: unknown): value is LaunchDish {
   if (!value || typeof value !== 'object') return false;
@@ -79,16 +80,25 @@ function validLaunch(value: unknown): value is LaunchDish {
 function readBrowserPage(): BrowserPage {
   if (typeof window === 'undefined') return { route: { section: 'home' }, urlKey: '/', launch: {} };
   const { pathname, hash } = window.location;
-  const route = parseWebRoute(pathname, hash, import.meta.env.BASE_URL);
+  const parsed = parseWebRoute(pathname, hash, import.meta.env.BASE_URL);
+  let route = parsed;
+  const kitUnavailable = !mealKitPreview && parsed.section === 'kit';
+  if (!mealKitPreview) {
+    if (parsed.section === 'shop') route = { section: 'shop', tab: 'pantry' };
+    if (parsed.section === 'kit') {
+      const recipeId = PRODUCT_BY_ID[parsed.kitId].linkedRecipeIds?.find(id => Object.hasOwn(RECIPE_BY_ID, id));
+      route = recipeId ? { section: 'recipe', recipeId } : { section: 'shop', tab: 'pantry' };
+    }
+  }
   const state = window.history.state?.vaDunuLaunch;
   const launch: RouteLaunch = {};
   if (route.section === 'recipe' && validLaunch(state?.recipe) && state.recipe.recipeId === route.recipeId) {
-    launch.recipe = state.recipe;
+    launch.recipe = { ...state.recipe, mode: availablePrepMode(state.recipe.mode) };
   }
   if (route.section === 'dinner' && !route.presetId && validLaunch(state?.dinner)) {
-    launch.dinner = state.dinner;
+    launch.dinner = { ...state.dinner, mode: availablePrepMode(state.dinner.mode) };
   }
-  return { route, launch, urlKey: pathname + hash + JSON.stringify(launch) };
+  return { route, launch, kitUnavailable, urlKey: pathname + hash + JSON.stringify(launch) };
 }
 
 function dinnerForPage(page: BrowserPage) {
@@ -264,7 +274,7 @@ export function App() {
       home: 'Va Dunu | Cook Ghana Anywhere',
       dinner: 'Synchronized Dinner Clock | Va Dunu',
       recipe: route.section === 'recipe' ? `${RECIPE_BY_ID[route.recipeId].title} | Va Dunu` : 'Recipe | Va Dunu',
-      shop: 'Meal Kits & Pantry Bases | Va Dunu',
+      shop: mealKitPreview ? 'Meal Kits & Pantry Bases | Va Dunu' : 'Pantry Bases | Va Dunu',
       kit: route.section === 'kit' ? `${PRODUCT_BY_ID[route.kitId].name} | Va Dunu` : 'Meal Kit | Va Dunu',
       partners: route.section === 'partners' && route.mode === 'studio' ? 'Chef Studio | Va Dunu' : 'Host a Gathering | Va Dunu',
       atlas: 'Culinary Atlas of Ghana | Va Dunu',
@@ -408,6 +418,7 @@ export function App() {
   };
 
   const handleAddToCart = useCallback((item: Omit<CartItem, 'id'>) => {
+    if (!mealKitPreview && (item.category === 'Meal Kits' || PRODUCT_BY_ID[item.productId]?.category === 'Meal Kits')) return;
     const activeTrigger =
       typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
         ? document.activeElement
@@ -440,14 +451,15 @@ export function App() {
   }, [handleAddItemsToMarket]);
 
   const activeRecipe = route.section === 'recipe' ? RECIPE_BY_ID[route.recipeId] : undefined;
-  const resumableCook = activeRecipe && savedCooks.find(cook => cook.recipeId === activeRecipe.id);
+  const resumableCook = activeRecipe && savedCooks.find(cook => cook.recipeId === activeRecipe.id && (mealKitPreview || cook.prepMode === 'scratch'));
   const activeKitProduct = route.section === 'kit' ? PRODUCT_BY_ID[route.kitId] : undefined;
   const launchedGuests = page.launch.recipe?.guests;
   const launchedPrepMode = page.launch.recipe?.mode;
   const appRoot = webAppRoot(window.location.pathname, import.meta.env.BASE_URL);
   const recoveryLink = (hash: string) => appRoot + hash;
   const helpHref = appRoot + 'about-preview.html';
-  const activeCartItems = cartItems.filter(item => item.category !== 'Cookware');
+  const activeCartItems = cartItems.filter(item => item.category !== 'Cookware' && (mealKitPreview ||
+    (item.category !== 'Meal Kits' && PRODUCT_BY_ID[item.productId]?.category !== 'Meal Kits')));
   const totalBagCount =
     activeCartItems.reduce((s, i) => s + i.quantity, 0) +
     marketItems.filter((i) => !i.checked).length;
@@ -515,6 +527,7 @@ export function App() {
           hub={activeHub}
           initialGuests={launchedGuests}
           initialPrepMode={launchedPrepMode}
+          kitUnavailable={page.kitUnavailable}
           focusStep={route.section === 'recipe' ? route.focusStep : undefined}
           onBack={() => navigate('home')}
           onSelectRecipe={openRecipe}
@@ -622,7 +635,7 @@ export function App() {
               <span className="brand-wordmark">Va Dunu</span>
             </div>
             <p className="meta-line" style={{ margin: 0 }}>
-              Come and eat. Ghanaian recipes and tools for planning and cooking together. Kits and Hosting are previews.
+              Come and eat. Ghanaian recipes and tools for planning and cooking together. {mealKitPreview ? 'Kits and Hosting are previews.' : 'Hosting is a preview.'}
             </p>
             <div className="meta-line" style={{ marginTop: '0.75rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
               <span>Preview · Current cooking market: {activeHub.name}</span>
@@ -727,7 +740,7 @@ export function App() {
         />
       )}
 
-      {scannerOpen && (
+      {mealKitPreview && scannerOpen && (
         <BoxScannerModal
           helpHref={helpHref}
           onClose={() => setScannerOpen(false)}
