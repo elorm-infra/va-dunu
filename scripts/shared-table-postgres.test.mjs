@@ -330,3 +330,95 @@ test('suggestions survive reconnect, replay once, and cannot displace a claim or
   assert.deepEqual((await fresh.hostSuggestions(table,'verified-a')).suggestions,[]);
   assert.equal((await fresh.publicMenu(nextShare.readLink)).menu.slots.at(-1).dish,'Plantain cake');
 });
+
+test('unmounted protected HTTP contract separates confirmed host, read-only menu and guest claim', async t => {
+  const {createProtectedTableHttp} = await import('../qualification/shared-table/protectedTableHttp.ts');
+  const sql = connect();
+  t.after(() => sql.end({timeout:2}));
+  const id = 'protected_http_table', hostSubject = '31111111-1111-4111-8111-111111111111';
+  const outsiderSubject = '41111111-1111-4111-8111-111111111111', preview = 'https://vd-protected-fixture.vercel.app';
+  const pin = {repository:'elorm-infra/va-dunu',ref:'integration/shared-table-rehearsal',commit:'d'.repeat(40)};
+  const start = Date.UTC(2026,11,6,13), end = start + 60_000;
+  const deploymentId = 'dpl_123456789abc', run = '200001-1';
+  const admitted = () => ({
+    enabled:true, approval:{...pin,origin:preview,start,end,deploymentId,run},
+    deployment:{...pin,origin:preview,id:deploymentId,target:'preview',state:'READY',protected:true},
+    run:{...pin,id:run,syntheticOnly:true},
+  });
+  let trusted = admitted(), now = start, verified = 0, calls = 0, revokeDuringRead = false;
+  const readTrustedAdmission = async () => trusted;
+  const identity = createProtectedHostVerifier({readTrustedAdmission,now:()=>now,verifyIdentity:async token => {
+    verified++;
+    return {subject:token === 'admitted.fixture.host' ? hostSubject : outsiderSubject};
+  }});
+  const repo = createDurableIdentityFixture(sql,identity,{publicationKey:randomBytes(32)});
+  await sql`INSERT INTO shared_table_fixture.tables (id,owner_subject,menu)
+    VALUES (${id},${hostSubject},${sql.json(draft('Unreviewed'))})`;
+  const http = createProtectedTableHttp({readTrustedAdmission,now:()=>now,repository:{
+    publish:async (...args) => { calls++; return repo.publishReviewedDraft(id,...args); },
+    read:async ref => {
+      calls++;
+      const result = await repo.publicMenu(ref);
+      if (revokeDuringRead) trusted = {...admitted(),enabled:false};
+      return result;
+    },
+    redeem:async pass => { calls++; return repo.redeem(id,pass); },
+    claim:async (...args) => { calls++; return repo.guestAction(id,...args); },
+  }});
+  const request = (path,body,{url=preview,origin=preview,token,cookie}={}) =>
+    http(new Request(url+'/api/shared-table-rehearsal/'+path,{
+      method:'POST', headers:{origin,'content-type':'application/json',
+        ...(token ? {authorization:'Bearer '+token} : {}), ...(cookie ? {cookie} : {})},
+      body:JSON.stringify(body),
+    }));
+  const reviewed = {occasion:'Reviewed Sunday supper',serveAt:'18:00', slots:draft('ignored').slots};
+  const publish = {intent:'publish-one',menu:reviewed};
+  const host = {token:'admitted.fixture.host'};
+  trusted.enabled=false;
+  assert.equal((await request('publish',{...publish,approval:admitted()},host)).status,404);
+  assert.deepEqual([calls,verified],[0,0]);
+  trusted = admitted();
+  assert.equal((await request('publish',publish,{...host,origin:'https://other.example'})).status,404);
+  assert.deepEqual([calls,verified],[0,0]);
+  assert.equal((await request('publish',publish,{token:'confirmed.fixture.outsider'})).status,403);
+  const first = await request('publish',publish,host);
+  assert.equal(first.status,200);
+  const {readLink} = await first.json();
+  assert.deepEqual(await (await request('publish',publish,host)).json(),{ok:true,readLink});
+  const menu = await request('menu',{readRef:readLink});
+  assert.equal(menu.status,200);
+  assert.equal(menu.headers.get('cache-control'),'no-store');
+  assert.equal(menu.headers.get('set-cookie'),null);
+  const publicMenu = (await menu.json()).menu;
+  assert.equal(publicMenu.occasion,reviewed.occasion);
+  assert.deepEqual(publicMenu.slots.map(slot=>slot.dish),['Party Jollof','Red Red']);
+  assert.deepEqual(Object.keys(publicMenu.slots[0]),['id','dish','portions','bringBy','coverage']);
+  assert.equal((await request('join',{pass:readLink})).status,403);
+  const claim = {intent:'guest-claim',slotId:'stew',revision:1};
+  assert.equal((await request('claim',claim)).status,403);
+  const {guestPass} = await repo.issuePass(id,host.token,'guest-1');
+  const exchanged = await request('join',{pass:guestPass});
+  assert.equal(exchanged.status,200);
+  assert.deepEqual(await exchanged.json(),{ok:true});
+  const cookie = exchanged.headers.get('set-cookie');
+  assert.match(cookie,/^__Host-vd-table-rehearsal=[A-Za-z0-9_-]{43}; Path=\/; Secure; HttpOnly; SameSite=Strict$/);
+  const guest = {cookie:cookie.split(';')[0]};
+  assert.equal((await request('join',{pass:guestPass})).status,403);
+  assert.equal((await request('claim',claim,{cookie:guest.cookie+'; '+guest.cookie})).status,403);
+  assert.equal((await request('claim',{...claim,intent:'wrong-revision',revision:2},guest)).status,409);
+  assert.equal((await request('claim',claim,guest)).status,200);
+  assert.equal((await request('claim',claim,guest)).status,200);
+  const {guestPass: secondPass} = await repo.issuePass(id,host.token,'guest-2');
+  const rival = await request('join',{pass:secondPass});
+  const rivalCookie = rival.headers.get('set-cookie').split(';')[0];
+  assert.equal((await request('claim',claim,{cookie:rivalCookie})).status,409);
+  const {menu: covered} = await (await request('menu',{readRef:readLink})).json();
+  assert.deepEqual(covered.slots.map(slot=>[slot.dish,slot.coverage]),[['Party Jollof','host'],['Red Red','covered']]);
+  revokeDuringRead = true;
+  assert.equal((await request('menu',{readRef:readLink})).status,404);
+  const before = calls;
+  trusted=admitted();
+  now=end;
+  assert.equal((await request('claim',claim,guest)).status,404);
+  assert.equal(calls,before);
+});
