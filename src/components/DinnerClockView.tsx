@@ -116,6 +116,7 @@ export function DinnerClockView({
   const [delayOpen, setDelayOpen] = useState(false);
   const [delayMinutes, setDelayMinutes] = useState<5 | 10 | 15>(5);
   const [serveShift, setServeShift] = useState(0);
+  const [delayedDeadline, setDelayedDeadline] = useState<number | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [livePath, setLivePath] = useState('');
   const [savedDinner, setSavedDinner] = useState(() => isActive ? currentRecovery() : null);
@@ -129,7 +130,7 @@ export function DinnerClockView({
     [selections, guests, hub.defaultUnit]
   );
 
-  const totalClockSeconds = plan.totalLeadMinutes * 60;
+  const totalClockSeconds = (plan.totalLeadMinutes + serveShift) * 60;
   const clock = useMemo(() => {
     const timer = new DinnerClock(totalClockSeconds);
     if (checkpoint) {
@@ -159,6 +160,7 @@ export function DinnerClockView({
     setRunStarted(false);
     setCheckedPrep([]);
     setServeShift(0);
+    setDelayedDeadline(null);
     setDelayOpen(false);
     setConfirmReset(false);
     clock.reset();
@@ -171,10 +173,10 @@ export function DinnerClockView({
     const stored = keepDinnerRecovery({
       path: recoveryPath(), savedAt: Date.now(), remainingSeconds: seconds, running: clockRunning,
       guests, serveTime: serveTime || '19:00', serveShift, selections, schedule: scheduleKey(plan.phases),
-      checkedPrep,
+      checkedPrep, ...(delayedDeadline === null ? {} : { delayedDeadline }),
     });
     setRecoveryNotice(stored ? '' : 'This browser could not save the live clock. Keep this tab open.');
-  }, [isActive, runStarted, speedMultiplier, clock, clockRunning, guests, serveTime, serveShift, selections, plan.phases, livePath, checkedPrep]);
+  }, [isActive, runStarted, speedMultiplier, clock, clockRunning, guests, serveTime, serveShift, selections, plan.phases, livePath, checkedPrep, delayedDeadline]);
 
   useEffect(() => {
     if (!isActive || !savedDinner || runStarted) return;
@@ -198,7 +200,7 @@ export function DinnerClockView({
       return;
     }
     const restored = buildOrchestratedDinnerPlan(saved.selections, saved.guests, hub.defaultUnit);
-    if (scheduleKey(restored.phases) !== saved.schedule || saved.remainingSeconds > restored.totalLeadMinutes * 60) {
+    if (scheduleKey(restored.phases) !== saved.schedule || saved.remainingSeconds > (restored.totalLeadMinutes + saved.serveShift) * 60) {
       keepDinnerRecovery(null);
       setSavedDinner(null);
       setRecoveryNotice('The saved schedule has changed. Review your plan before starting.');
@@ -214,6 +216,7 @@ export function DinnerClockView({
     setCheckedPrep(restored.preparedIngredients.filter(item => saved.checkedPrep?.includes(item)));
     setServeTime(saved.serveTime);
     setServeShift(saved.serveShift);
+    setDelayedDeadline(saved.delayedDeadline ?? null);
     setLivePath(saved.path);
     setCheckpoint({ seconds, running: saved.running });
     setSavedDinner(null);
@@ -285,6 +288,12 @@ export function DinnerClockView({
         setSavedDinner(null);
         setRunStarted(true);
       }
+      if (delayedDeadline !== null) {
+        const seconds = Math.max(0, Math.ceil((delayedDeadline - Date.now()) / 1000));
+        setDelayedDeadline(null);
+        clock.seek(seconds);
+        if (seconds === 0) return;
+      }
       clock.toggle();
     }
   }
@@ -292,6 +301,11 @@ export function DinnerClockView({
   function applyDelay() {
     if (!runStarted || remainingSeconds <= 0 || !delayOpen) return;
     if (clock.getSnapshot().running) clock.toggle();
+    const now = Date.now();
+    const deadline = (delayedDeadline ?? now + clock.getSnapshot().remainingSeconds * 1000) + delayMinutes * 60000;
+    const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
+    setCheckpoint({ seconds, running: false });
+    setDelayedDeadline(seconds > 0 ? deadline : null);
     setServeShift((shift) => shift + delayMinutes);
     setDelayOpen(false);
   }

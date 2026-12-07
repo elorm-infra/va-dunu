@@ -9,6 +9,10 @@ const { RECIPE_BY_ID, HOSTING_PLAYBOOKS, makeStepClipId, speakRecipeStep, PANTRY
 const steps = (id, mode = 'scratch') => (mode === 'kit' ? RECIPE_BY_ID[id].kitMode.expressSteps : RECIPE_BY_ID[id].method);
 const instructions = (id, mode) => steps(id, mode).map(s => s.instruction).join(' ');
 
+test('Abolo identifies the shellfish in its Black Shito accompaniment', () => {
+  assert.match(RECIPE_BY_ID['VD-051'].allergens, /crustacean shellfish.*when served with Black Shito/i);
+});
+
 test('homemade drink batches and Red Red do not make unsupported storage or plant-based claims', () => {
   for (const id of ['VD-008', 'VD-035', 'VD-036', 'VD-037']) {
     const recipe = RECIPE_BY_ID[id];

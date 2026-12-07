@@ -152,9 +152,9 @@ export function createPostgresHostingService(sql:Sql, boundary:HostingBoundary) 
       const service=p.service as HostingRequest['service'];
       const key=str(idempotencyKey,128),fingerprint=digest(['create',cookId,city,guests,eventDate,service]);
       return atomic(who,async tx=>{
-        await business(tx,cookId,city,guests,service,true);
         const saved=await replay(tx,who,key,fingerprint);
         if(saved)return saved;
+        await business(tx,cookId,city,guests,service,true);
         const r=createHostingRequest({id:requestId(newId()),hostId:who,cookId,city,guests,eventDate,service},{role:'host',id:who});
         await tx`INSERT INTO hosting_private.requests(id,host_id,business_id,city,guests,event_date,service) VALUES (${r.id}::uuid,${who}::uuid,${cookId},${city},${guests},${eventDate}::date,${service})`;
         await record(tx,r,who,key,fingerprint,'create');
@@ -178,9 +178,10 @@ export function createPostgresHostingService(sql:Sql, boundary:HostingBoundary) 
         const current=await load(tx,id,true);
         const isCook=type==='quote'||type==='decline';
         requireRule(isCook?current.status!=='draft'&&await member(tx,current.cookId,who):current.hostId===who,'FORBIDDEN','Request unavailable.');
-        if(type==='submit'||type==='quote'||type==='accept')await business(tx,current.cookId,current.city,current.guests,current.service,type==='submit');
+        if(type==='quote'||type==='accept')await business(tx,current.cookId,current.city,current.guests,current.service);
         const saved=await replay(tx,who,key,fingerprint,id);
         if(saved)return saved;
+        if(type==='submit')await business(tx,current.cookId,current.city,current.guests,current.service,true);
         const actor:HostingActor=isCook?{role:'cook',id:current.cookId}:{role:'host',id:who};
         let action:HostingAction;
         if(type==='quote'&&proposal){

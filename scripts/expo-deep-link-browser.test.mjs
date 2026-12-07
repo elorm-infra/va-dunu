@@ -296,7 +296,10 @@ test('Expo export recovers from invalid detail links and opens only the requeste
     const now = Date.now();
     await page.clock.setSystemTime(now + 16 * 60000);
     await page.getByText('Timer finished. Check the food before moving on.', { exact: true }).waitFor();
-    for (let step = 0; step < 3; step++) await page.getByRole('button', { name: 'Next step', exact: true }).click();
+    await page.getByRole('button', { name: 'Next step', exact: true }).click();
+    await page.reload();
+    await page.getByText('Timer finished on step 1. Check the food.', { exact: true }).waitFor();
+    for (let step = 0; step < 2; step++) await page.getByRole('button', { name: 'Next step', exact: true }).click();
     await page.getByRole('button', { name: 'Finish dish', exact: true }).click();
     assert.equal(await page.evaluate(() => localStorage.getItem('va-dunu-native-cook-v1:VD-023:12:scratch')), null);
 
@@ -340,13 +343,26 @@ test('Expo export recovers from invalid detail links and opens only the requeste
     await preset.press('Enter');
     assert.equal(await preset.getAttribute('aria-pressed'), 'true');
     assert.ok((await preset.boundingBox()).height >= 44);
+    await clockPage.evaluate(() => {
+      window.phaseCues = [];
+      Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+        getVoices: () => [], cancel() {}, speak(utterance) { window.phaseCues.push(utterance.text); },
+      } });
+      window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+    });
+    await clockPage.getByRole('button', { name: 'Enable dinner voice cues' }).click();
     await clockPage.getByRole('button', { name: /Rehearse.*120/ }).press('Enter');
     await clockPage.getByRole('button', { name: 'Start rehearsal', exact: true }).click();
+    await clockPage.waitForFunction(() => window.phaseCues.length > 0);
+    const openingCue = await clockPage.evaluate(() => window.phaseCues[0]);
     await clockPage.clock.fastForward(240000);
     await clockPage.getByText('Planned serve time reached. Check each dish before serving.', { exact: true }).waitFor();
     await clockPage.getByRole('button', { name: /scheduled time passed/ }).first().press('Enter');
     await clockPage.getByText(/Inspecting ·/).first().waitFor();
     await clockPage.getByRole('button', { name: 'Back to live', exact: true }).click();
+    await clockPage.evaluate(() => { window.phaseCues = []; });
+    await clockPage.getByRole('button', { name: 'Start rehearsal', exact: true }).click();
+    await clockPage.waitForFunction(cue => window.phaseCues.includes(cue), openingCue);
     await clockPage.getByRole('button', { name: 'Build grocery list', exact: true }).click();
     await clockPage.waitForURL(url => url.pathname === mount + '/grocery');
     await clockPage.getByText('Va Dunu Dinner Table (3 dishes · 6 guests)', { exact: true }).first().waitFor();

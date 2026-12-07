@@ -358,7 +358,7 @@ export const REGIONAL_DISCOVERY_RECIPES: Recipe[] = [
     totalMinutes: 90,
     heat: 'Medium-Hot',
     makeAhead: 'Steam abolo up to 2 days ahead and re-steam 8 min to 165 F (74 C); fry anchovies right before serving',
-    allergens: 'Fish (dried anchovies), optional wheat if using wheat flour binder',
+    allergens: 'Fish (dried anchovies), crustacean shellfish (dried shrimp or prawn) when served with Black Shito, and wheat if using wheat flour binder',
     promise:
       'Pillowy, faintly sweet steamed corn cakes wrapped in fragrant leaves meeting shattering salty fried anchovies ("One Man Thousand") and juicy Keta-shallot pepper relish.',
     identityNote:

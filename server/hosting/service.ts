@@ -127,6 +127,11 @@ export function createHostingService(db: DatabaseSync, boundary: HostingBoundary
   function published(id:string):boolean {
     return Boolean(db.prepare('SELECT 1 FROM hosting_profiles WHERE business_id=? AND published=1').get(id));
   }
+  function requireEligibleBusiness(id: string, city: string, guests: number, service: HostingRequest['service'], newIntake = false) {
+    const b = business(id);
+    requireRule(b?.verified === 1 && b.city.toLowerCase() === city.toLowerCase() && b.capacity >= guests
+      && (service !== 'livefire' || b.livefire === 1) && (!newIntake || published(id)), 'FORBIDDEN', 'Business unavailable.');
+  }
   function member(id: string, who: string): boolean {
     return Boolean(db.prepare('SELECT 1 FROM hosting_memberships m JOIN hosting_businesses b ON b.id=m.business_id WHERE m.business_id=? AND m.subject=? AND m.active=1 AND b.verified=1').get(id, who));
   }
@@ -205,10 +210,9 @@ export function createHostingService(db: DatabaseSync, boundary: HostingBoundary
       const service = p.service as 'dropoff' | 'livefire';
       const key = str(idempotencyKey,128), fingerprint = digest(['create',cookId,city,guests,eventDate,service]);
       return atomic(() => {
-        const b = business(cookId);
-        requireRule(b?.verified === 1 && published(cookId) && b.city.toLowerCase() === city.toLowerCase() && b.capacity >= guests && (service !== 'livefire' || b.livefire === 1), 'FORBIDDEN', 'Business unavailable for this request.');
         const existing = replay(who,key,fingerprint);
         if (existing) return existing;
+        requireEligibleBusiness(cookId,city,guests,service,true);
         const r = createHostingRequest({id:newId(),hostId:who,cookId,city,guests,eventDate,service},{role:'host',id:who});
         db.prepare('INSERT INTO hosting_requests VALUES (?,?,?,?,?)').run(r.id,r.hostId,r.cookId,r.version,JSON.stringify(r));
         record(r,who,key,fingerprint,'create',clock());
@@ -242,12 +246,10 @@ export function createHostingService(db: DatabaseSync, boundary: HostingBoundary
         const current = requestFrom(row(id));
         const isCook = type === 'quote' || type === 'decline';
         requireRule(isCook ? current.status !== 'draft' && member(current.cookId,who) : current.hostId === who, 'FORBIDDEN', 'Request unavailable.');
-        if (type === 'submit' || type === 'quote' || type === 'accept') {
-          const b=business(current.cookId);
-          requireRule(b?.verified === 1 && (type!=='submit'||published(current.cookId)) && b.capacity >= current.guests && b.city.toLowerCase() === current.city.toLowerCase() && (current.service !== 'livefire' || b.livefire === 1),'FORBIDDEN','Business unavailable.');
-        }
+        if (type === 'quote' || type === 'accept') requireEligibleBusiness(current.cookId,current.city,current.guests,current.service);
         const existing = replay(who,key,fingerprint,id);
         if (existing) return existing;
+        if (type === 'submit') requireEligibleBusiness(current.cookId,current.city,current.guests,current.service,true);
         const actor: HostingActor = isCook ? {role:'cook',id:current.cookId} : {role:'host',id:who};
         let action: PublicAction;
         if (type === 'quote' && proposal) {

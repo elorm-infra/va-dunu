@@ -66,7 +66,7 @@ test('application ownership, independent review, separate publication, and first
   const request=await service.create('host',enquiry,'onboarding-first');
   const draft=await service.create('host',enquiry,'onboarding-draft');
   assert.equal((await service.list('applicant','cook')).items.length,0);
-  await service.act('host',request.id,{type:'submit'},0,'onboarding-submit');
+  const submitted=await service.act('host',request.id,{type:'submit'},0,'onboarding-submit');
   assert.equal((await service.list('applicant','cook')).items[0].id,request.id);
   const own=await service.getApplication('applicant');assert.equal(own.status,'published');assert.equal('reviewer' in own,false);
   const withdraw={decision:'revoked',reviewReference:'synthetic-withdrawal-001'};
@@ -76,6 +76,8 @@ test('application ownership, independent review, separate publication, and first
   assert.deepEqual(await review('reviewer',a.id,withdraw,3),{...published,status:'revoked',version:4});
   assert.equal((await directory()).items.length,0);
   assert.equal((await service.getApplication('applicant')).status,'revoked');
+  assert.deepEqual(await service.create('host',enquiry,'onboarding-first'),request);
+  assert.deepEqual(await service.act('host',request.id,{type:'submit'},0,'onboarding-submit'),submitted);
   await assert.rejects(service.create('host',enquiry,'onboarding-after-withdrawal'),{code:'FORBIDDEN'});
   await assert.rejects(service.act('host',draft.id,{type:'submit'},0,'onboarding-submit-draft'),{code:'FORBIDDEN'});
   await assert.rejects(runtimeWrite(host,tx=>tx`UPDATE hosting_private.requests SET status='submitted',version=1 WHERE id=${draft.id}::uuid`),{code:'23514'});

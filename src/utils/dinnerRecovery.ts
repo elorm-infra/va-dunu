@@ -11,6 +11,7 @@ export interface DinnerRecovery {
   guests: number;
   serveTime: string;
   serveShift: number;
+  delayedDeadline?: number;
   selections: DinnerDishSelection[];
   schedule: string;
   checkedPrep?: string[];
@@ -39,6 +40,8 @@ export function readDinnerRecovery(currentPath: string, now: number, accepts: (i
     : [];
   return {
     path: currentPath, savedAt: s.savedAt, remainingSeconds: s.remainingSeconds, running: s.running,
+    ...(!s.running && integerIn(s.delayedDeadline, 0, s.savedAt + s.remainingSeconds * 1000 + 1000)
+      ? { delayedDeadline: s.delayedDeadline } : {}),
     guests: s.guests, serveTime: s.serveTime, serveShift: s.serveShift,
     selections: s.selections.map(({ recipeId, mode }) => ({ recipeId, mode })), schedule: s.schedule, checkedPrep,
   };

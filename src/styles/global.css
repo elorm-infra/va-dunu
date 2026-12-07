@@ -62,12 +62,16 @@ a {
 :focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
+  /* The inner band stays visible on forest surfaces and photographic backgrounds. */
+  box-shadow: 0 0 0 var(--focus-ring-offset) var(--focus-ring-on-forest);
 }
 
 .cook-mode-overlay :focus-visible,
 .cook-overlay :focus-visible,
 .orchestrator-stage :focus-visible,
-.forge-stage :focus-visible {
+.forge-stage :focus-visible,
+.timer-card :focus-visible,
+.shop-edit-hero :focus-visible {
   outline-color: var(--focus-ring-on-forest);
 }
 

@@ -261,7 +261,7 @@ const SPECIALTY_KEYWORD_TO_PRODUCT: { pattern: RegExp; productId: string; reason
     reason: 'Includes sun-dried Ghanaian sorghum waakye leaves, toasted gari, and black shito.',
   },
   {
-    pattern: /\b(banku|akple|corn\s+dough|cassava\s+dough|kenkey|kokonte|akyɛkɛ|akyeke|attiéké|attieke)\b/i,
+    pattern: /(?<![\p{L}\p{M}\p{N}_])(banku|akple|corn\s+dough|cassava\s+dough|kenkey|kokonte|akyɛkɛ|akyeke|attiéké|attieke)(?![\p{L}\p{M}\p{N}_])/iu,
     productId: 'KIT-BANKU',
     reason: 'Pre-balanced 2:1 fermented corn-cassava flour and coastal staples.',
   },
@@ -308,7 +308,7 @@ export function classifyTwoBasket(
   const productMap = new Map<string, SpecialtySuggestion>();
 
   rawItems.forEach((item, idx) => {
-    const matchedRule = SPECIALTY_KEYWORD_TO_PRODUCT.find((r) => r.pattern.test(item.name));
+    const matchedRule = SPECIALTY_KEYWORD_TO_PRODUCT.find((r) => r.pattern.test(item.name.normalize('NFC')));
     const isHouseBase = VA_DUNU_HOUSE_BASE_PATTERN.test(item.name);
     const isSpecialty =
       isHouseBase ||

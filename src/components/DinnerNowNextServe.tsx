@@ -137,7 +137,7 @@ export function DinnerNowNextServe({
                       <div><dt>Current serve target</dt><dd>{serveLabel}</dd></div>
                       <div><dt>Proposed serve target</dt><dd>{proposedServeLabel}</dd></div>
                     </dl>
-                    <p>Applying a delay pauses schedule reminders until you resume the clock.</p>
+                    <p>Reminders pause until you resume. Time spent paused counts toward the new serve target.</p>
                     <div className="dinner-live-plan__actions">
                       <button type="button" className="btn-primary dinner-live-plan__control" onClick={() => closeDelay(onConfirmDelay)}>
                         Apply delay
