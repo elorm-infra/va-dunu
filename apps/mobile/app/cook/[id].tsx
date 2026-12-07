@@ -865,10 +865,12 @@ function StepTimerCard({
           />
         </Svg>
         <VaText
-          role="heading"
+          role="timerCompact"
           tone="onForest"
-          tabular
-          style={{ position: 'absolute', fontFamily: BRAND_FONTS.displayBold }}
+          align="center"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={{ position: 'absolute', width: '80%' }}
         >
           {formatTimerSeconds(timerSec)}
         </VaText>

@@ -362,7 +362,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                 </VaText>
               </AdaptivePressable>
               {recipe.pronunciation ? (
-                <VaText role="caption" tone="muted">
+                <VaText role="phonetic" tone="muted">
                   {recipe.language ? `${recipe.language} · ` : ''}{recipe.pronunciation}
                 </VaText>
               ) : null}

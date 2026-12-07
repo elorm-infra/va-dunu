@@ -1215,12 +1215,11 @@ export function CookStepTimer({
           <text
             aria-hidden="true"
             x="54"
-            y="58"
+            y="54"
             textAnchor="middle"
+            dominantBaseline="central"
             fill="var(--text-on-forest)"
-            fontSize="24"
-            fontWeight="700"
-            fontFamily="Plus Jakarta Sans, sans-serif"
+            className="timer-type timer-type--compact"
           >
             {formatTimerSeconds(stepTimerSec)}
           </text>

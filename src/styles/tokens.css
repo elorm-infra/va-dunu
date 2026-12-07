@@ -134,6 +134,10 @@
   --leading-timer: 1.0909;
   --tracking-timer: -0.8px;
   --weight-timer: 700;
+  --text-timer-compact: 1.375rem;
+  --leading-timer-compact: 1.1818;
+  --tracking-timer-compact: -0.3px;
+  --weight-timer-compact: 700;
   --container-max: 1280px;
   --gutter: clamp(12px, 4vw, 48px);
   --space-xs: 4px;
@@ -459,5 +463,14 @@
   line-height: var(--leading-timer);
   letter-spacing: var(--tracking-timer);
   font-weight: var(--weight-timer);
+  font-variant-numeric: tabular-nums;
+}
+
+.va-type-timer-compact {
+  font-family: var(--font-display);
+  font-size: var(--text-timer-compact);
+  line-height: var(--leading-timer-compact);
+  letter-spacing: var(--tracking-timer-compact);
+  font-weight: var(--weight-timer-compact);
   font-variant-numeric: tabular-nums;
 }

@@ -631,7 +631,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
                       {phrase.term}
                     </span>
                     <span style={{ fontSize: 'var(--text-caption)', color: 'var(--text-on-forest-muted)' }}>
-                      “{phrase.meaning}” · {phrase.pronunciation || 'Audio not available'}
+                      “{phrase.meaning}” · {phrase.pronunciation ? <span className="phonetic-guide">{phrase.pronunciation}</span> : 'Audio not available'}
                     </span>
                   </>
                 );
@@ -696,7 +696,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
                         {item.term}
                       </h3>
                       <div className="meta-line" style={{ fontSize: 'var(--text-caption)', marginTop: '0.15rem', overflowWrap: 'anywhere' }}>
-                        {item.pronunciation || 'Audio not available'}
+                        {item.pronunciation ? <span className="phonetic-guide">{item.pronunciation}</span> : 'Audio not available'}
                       </div>
                     </div>
                     {item.pronunciation && (

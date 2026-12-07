@@ -200,7 +200,7 @@ test('native touch targets, typography ramp, elevation ladder, and motion bounds
   assert.equal(f.typography.hero.webFluid.min, f.typography.hero.size, 'hero webFluid floor must match hero.size');
   assert.equal(f.typography.heading.webFluid.min, f.typography.heading.size, 'heading webFluid floor must match heading.size');
 
-  for (const tabularRole of ['measure', 'numeric', 'timer']) {
+  for (const tabularRole of ['measure', 'numeric', 'timer', 'timerCompact']) {
     assert.equal(f.typography[tabularRole].tabular, true, `Typography role ${tabularRole} must enforce tabular-nums`);
   }
 
@@ -609,9 +609,9 @@ const RESERVED_CROSS_PLATFORM_TOKENS = new Set([
   '--scrim-medium',
 ]);
 
-test('generated tokens.css covers all 12 typography roles with variables and .va-type-* utilities', () => {
+test('generated tokens.css covers all 13 typography roles with variables and .va-type-* utilities', () => {
   const css = readFileSync('src/styles/tokens.css', 'utf8');
-  assert.equal(Object.keys(f.typography).length, 12);
+  assert.equal(Object.keys(f.typography).length, 13);
   assertTypographyCssCoverage(css, f.typography);
 
   // Negative fixture: omitting a role variable must fail coverage verification
