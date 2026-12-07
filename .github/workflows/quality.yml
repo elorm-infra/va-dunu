@@ -198,6 +198,15 @@ jobs:
         run: |
           psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE va_dunu_shared_table_fixture"
           PGDATABASE=va_dunu_shared_table_fixture node --test scripts/shared-table-postgres.test.mjs
+      - name: Install isolated pinned browser test driver
+        run: npm install --prefix "$RUNNER_TEMP/va-dunu-browser" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
+      - name: Verify forwarded Shared Table suggestion after a Postgres reconnect
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_SUGGESTION_BROWSER_BACKEND: postgres
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE va_dunu_shared_table_browser_fixture"
+          PGDATABASE=va_dunu_shared_table_browser_fixture node --test scripts/menu-suggestion-browser.test.mjs
       - name: Create restricted disposable application login
         run: |
           psql -X -v ON_ERROR_STOP=1 -c "CREATE ROLE va_dunu_qualification_login LOGIN NOINHERIT NOBYPASSRLS PASSWORD 'qualification-runtime-only'; GRANT va_dunu_hosting_runtime TO va_dunu_qualification_login; CREATE ROLE va_dunu_qualification_operator LOGIN NOINHERIT NOBYPASSRLS PASSWORD 'qualification-operator-only'; GRANT va_dunu_hosting_operator TO va_dunu_qualification_operator;"
