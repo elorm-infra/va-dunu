@@ -146,7 +146,7 @@ export function validateBatchSegments(kind, items, segments) {
 
 /**
  * Expands culinary shorthand for natural studio speech while preserving authentic
- * Ghanaian dish spellings (except ASCII traps like Gob3 -> Gobɛ, Waakye -> Wah-cheh, Woezor -> Woezɔ).
+ * Ghanaian dish spellings (except TTS traps like Gob3 -> Gobɛ, Waakye -> Wah-cheh, Woezor -> Way-zaw).
  */
 export function cleanStepTextForGemini(text) {
   return String(text || '')
@@ -173,7 +173,7 @@ export function cleanStepTextForGemini(text) {
     .replace(/\bgob3\b/gi, 'Gobɛ')
     .replace(/\bwaakye\b/gi, 'Wah-cheh')
     .replace(/\bkyinkyinga\b/gi, 'Chichinga')
-    .replace(/\bwoezor\b/gi, 'Woezɔ')
+    .replace(/\bwoezor\b/gi, 'Way-zaw')
     .replace(/\s*[—–]\s*/g, ', ')
     .replace(/\s*·\s*/g, ', ')
     .replace(/\s+/g, ' ')
@@ -188,7 +188,14 @@ export function formatPronunciationForGemini(rawPhrase) {
     .replace(/\bKyinkyinga\s*\/\s*Chichinga\b/gi, 'Chichinga')
     .replace(/\bSuya\s*\/\s*Kyinkyinga Spice\b/gi, 'Suya, <short pause> Chichinga Spice')
     .replace(/\bWaakye\b/gi, 'Wah-cheh')
-    .replace(/\bWoezor\b/gi, 'Woezɔ')
+    .replace(/\bWoezor\b/gi, 'Way-zaw')
+    .replace(/\bTsile\b/gi, 'Chee-leh')
+    .replace(/\bAtadwe\b/gi, 'Ah-tah-jweh')
+    .replace(/\bFio\b/gi, 'Fee-yoh')
+    .replace(/\bHwentia\b/gi, 'Shwen-tee-ah')
+    .replace(/(?<![\p{L}\p{N}_])Ɛta(?![\p{L}\p{N}_])/giu, 'Eh-tah')
+    .replace(/\bKpokpoi\b/gi, 'Kpoh-kpoy')
+    .replace(/\bKpekple\b/gi, 'Kpeh-kpleh')
     .replace(/\s*\/\s*/g, ', <short pause> ')
     .replace(/\s*·\s*/g, ', <short pause> ')
     .replace(/\s+/g, ' ')

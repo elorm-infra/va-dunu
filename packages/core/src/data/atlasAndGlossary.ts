@@ -163,7 +163,7 @@ export const GHANA_REGIONS: RegionProfile[] = [
     heroImage: './images/dish-fetri-akple.jpg',
     greeting: {
       phrase: 'Woezor · Va ɖu nu!',
-      pronunciation: 'woh-eh-ZAW · VAH doo noo',
+      pronunciation: 'WAY-zaw · VAH doo noo',
       translation: 'Welcome · Come and eat!',
       language: 'Ewe',
     },
@@ -356,7 +356,7 @@ export const CULINARY_GLOSSARY: GlossaryTerm[] = [
   {
     term: 'Woezor',
     language: 'Ewe',
-    pronunciation: 'woh-eh-ZAW',
+    pronunciation: 'WAY-zaw',
     meaning: 'Welcome',
     culinaryContext: 'Traditional Ewe greeting (written Woezɔ in standard Ewe orthography) extended immediately upon arrival alongside cool water or sobolo.',
   },
