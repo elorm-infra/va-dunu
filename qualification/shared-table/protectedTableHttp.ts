@@ -11,12 +11,16 @@ type Claim = { kind: 'claim'; slotId: string; revision: number; method: 'cook' }
 type PublicMenu = { occasion: string; serveAt?: string; slots: readonly {
   id: string; dish: string; portions: number; bringBy: string; coverage: string;
 }[] };
+type GuestMenu = Omit<PublicMenu,'slots'> & {
+  slots: readonly (PublicMenu['slots'][number] & {revision:number; mine:boolean})[];
+};
 type Result<T> = { ok: false; reason?: string } | ({ ok: true } & T);
 type Repository = {
   // A hosted repository must also enforce current admission at the write boundary.
   // These fixture calls exercise atomic ownership, session and revision checks.
   publish(token: string, intent: string, menu: ReviewedMenu, admittedKey: string): Promise<Result<{ readLink: string }>>;
   read(ref: string): Promise<Result<{ menu: PublicMenu }>>;
+  guestMenu(session: string, readRef: string, admittedKey: string): Promise<Result<{ menu: GuestMenu }>>;
   redeem(pass: string, admittedKey: string): Promise<Result<{ session: string }>>;
   claim(session: string, intent: string, command: Claim, admittedKey: string): Promise<Result<object>>;
 };
@@ -84,7 +88,7 @@ export function createProtectedTableHttp({readTrustedAdmission, now, repository}
       if (request.method !== 'POST' || url.search || url.origin !== first.origin ||
           request.headers.get('origin') !== first.origin) return deny(404);
       const op = url.pathname.slice(prefix.length + 1);
-      if (!url.pathname.startsWith(prefix + '/') || !['publish','menu','join','claim'].includes(op)) return deny(404);
+      if (!url.pathname.startsWith(prefix + '/') || !['publish','menu','join','guest-menu','claim'].includes(op)) return deny(404);
       const input = await body(request);
       if (!input) return deny(400);
       const stillCurrent = async () => first.key === (await lease())?.key;
@@ -118,12 +122,25 @@ export function createProtectedTableHttp({readTrustedAdmission, now, repository}
           ? json(200,{ok:true},`${cookieName}=${result.session}; Path=/; Secure; HttpOnly; SameSite=Strict`)
           : deny(403);
       }
-      if (!hasKeys(input,['intent','slotId','revision']) || !key(input.intent) || !key(input.slotId) ||
-          typeof input.revision !== 'number' || !Number.isSafeInteger(input.revision) || input.revision < 1) return deny(400);
       const field = cookieName + '=';
       const cookies = request.headers.get('cookie')?.split(';').map(x => x.trim()).filter(x => x.startsWith(field));
       const session = cookies?.length === 1 ? cookies[0]?.slice(field.length) : null;
       if (!code(session)) return deny(403);
+      if (op === 'guest-menu') {
+        if (!hasKeys(input,['readRef']) || !code(input.readRef)) return deny(400);
+        const result = await repository.guestMenu(session,input.readRef,first.key);
+        if (!await stillCurrent()) return deny(404);
+        if (!result.ok) return deny(result.reason === 'admission-closed' ? 404 : 403);
+        const {occasion,serveAt,slots} = result.menu;
+        if (slots.some(slot => !Number.isSafeInteger(slot.revision) || slot.revision < 1)) return deny(404);
+        return json(200,{ok:true,menu:{occasion,serveAt,slots:slots.map(slot=>({
+          id:slot.id,dish:slot.dish,portions:slot.portions,bringBy:slot.bringBy,
+          coverage:coverage.has(slot.coverage) ? slot.coverage : 'unavailable',
+          revision:slot.revision,mine:slot.mine === true,
+        }))}});
+      }
+      if (!hasKeys(input,['intent','slotId','revision']) || !key(input.intent) || !key(input.slotId) ||
+          typeof input.revision !== 'number' || !Number.isSafeInteger(input.revision) || input.revision < 1) return deny(400);
       const result = await repository.claim(session,input.intent,
         {kind:'claim',slotId:input.slotId,revision:input.revision,method:'cook'},first.key);
       if ((!result.ok && result.reason === 'admission-closed') || !await stillCurrent()) return deny(404);

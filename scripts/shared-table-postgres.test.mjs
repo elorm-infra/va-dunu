@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { createServer as createTlsServer, get as tlsGet, request as tlsRequest } from 'node:https';
+import { once } from 'node:events';
 import test, { before } from 'node:test';
 import postgres from 'postgres';
 import { createServer } from 'vite';
@@ -365,6 +367,7 @@ test('unmounted protected HTTP contract separates confirmed host, read-only menu
       if (revokeDuringRead) trusted = {...admitted(),enabled:false};
       return result;
     },
+    guestMenu:async (...args) => { calls++; return repo.protectedGuestMenu(id,...args); },
     redeem:async (...args) => { calls++; return repo.protectedRedeem(id,...args); },
     claim:async (...args) => { calls++; return repo.protectedClaim(id,...args); },
   }});
@@ -397,7 +400,7 @@ test('unmounted protected HTTP contract separates confirmed host, read-only menu
   };
   const extend = () => observer`UPDATE shared_table_fixture.write_admission
     SET enabled=true,expires_at=clock_timestamp()+interval '10 minutes' WHERE table_id=${id}`;
-  const reviewed = {occasion:'Reviewed Sunday supper',serveAt:'18:00', slots:draft('ignored').slots};
+  const reviewed = {occasion:'Reviewed Sunday supper',serveAt:'18:00', slots:[...draft('ignored').slots,{id:'cake',dish:'Coconut cake',recipeRef:null,portions:6,bringBy:'18:00',revision:1,hostOwned:false}]};
   const publish = {intent:'publish-one',menu:reviewed};
   const host = {token:'admitted.fixture.host'};
   trusted.enabled=false;
@@ -426,7 +429,7 @@ test('unmounted protected HTTP contract separates confirmed host, read-only menu
   assert.equal(menu.headers.get('set-cookie'),null);
   const publicMenu = (await menu.json()).menu;
   assert.equal(publicMenu.occasion,reviewed.occasion);
-  assert.deepEqual(publicMenu.slots.map(slot=>slot.dish),['Party Jollof','Red Red']);
+  assert.deepEqual(publicMenu.slots.map(slot=>slot.dish),['Party Jollof','Red Red','Coconut cake']);
   assert.deepEqual(Object.keys(publicMenu.slots[0]),['id','dish','portions','bringBy','coverage']);
   assert.equal((await request('join',{pass:readLink})).status,403);
   const claim = {intent:'guest-claim',slotId:'stew',revision:1};
@@ -453,6 +456,11 @@ test('unmounted protected HTTP contract separates confirmed host, read-only menu
   const guest = {cookie:cookie.split(';')[0]};
   assert.equal((await request('join',{pass:guestPass})).status,403);
   assert.equal((await request('claim',claim,{cookie:guest.cookie+'; '+guest.cookie})).status,403);
+  assert.equal((await request('guest-menu',{readRef:readLink})).status,403);
+  assert.equal((await request('guest-menu',{readRef:'r'.repeat(43)},guest)).status,403);
+  const {menu:guestMenu} = await (await request('guest-menu',{readRef:readLink},guest)).json();
+  assert.deepEqual(guestMenu.slots[1],{id:'stew',dish:'Red Red',portions:6,bringBy:'17:50',coverage:'open',revision:1,mine:false});
+
   assert.equal((await request('claim',{...claim,intent:'wrong-revision',revision:2},guest)).status,409);
   await queued('claim',claim,guest,() => observer`UPDATE shared_table_fixture.write_admission
     SET admission_key=${leaseKey('200002-1')} WHERE table_id=${id}`);
@@ -469,7 +477,97 @@ test('unmounted protected HTTP contract separates confirmed host, read-only menu
   const rivalCookie = rival.headers.get('set-cookie').split(';')[0];
   assert.equal((await request('claim',claim,{cookie:rivalCookie})).status,409);
   const {menu: covered} = await (await request('menu',{readRef:readLink})).json();
-  assert.deepEqual(covered.slots.map(slot=>[slot.dish,slot.coverage]),[['Party Jollof','host'],['Red Red','covered']]);
+  assert.deepEqual(covered.slots.map(slot=>[slot.dish,slot.coverage]),[['Party Jollof','host'],['Red Red','covered'],['Coconut cake','open']]);
+  const {menu:rivalMenu} = await (await request('guest-menu',{readRef:readLink},{cookie:rivalCookie})).json();
+  assert.equal(rivalMenu.slots[1].mine,false);
+  await repo.revokeGuest(id,host.token,'guest-2');
+  assert.equal((await request('guest-menu',{readRef:readLink},{cookie:rivalCookie})).status,403);
+
+  if (process.env.VA_DUNU_RECIPIENT_BROWSER === '1') {
+    const {chromium} = await import(process.env.VA_DUNU_PLAYWRIGHT+'/index.mjs');
+    const {createRecipientNodeAdapter} = await import('../qualification/shared-table/recipient-node-adapter.mjs');
+    const [key,cert] = await Promise.all([readFile(process.env.VA_DUNU_TLS_TEST_KEY),readFile(process.env.VA_DUNU_TLS_TEST_CERT)]);
+    const server = createTlsServer({key,cert},createRecipientNodeAdapter({
+      readTrustedAdmission,now:()=>now,handleProtectedTableHttp:http,
+    }));
+    server.listen(0,'127.0.0.1');
+    await once(server,'listening');
+    const port = server.address().port;
+    const hostName = new URL(preview).host;
+    const probe = (host,path,header={}) => new Promise((resolve,reject)=>{
+      tlsGet({hostname:'127.0.0.1',port,path,rejectUnauthorized:false,
+        headers:{host,...header}},r=>{r.resume();resolve(r);}).once('error',reject);
+    });
+    let browser;
+    try {
+      assert.equal((await probe('other.example','/recipient',{'x-forwarded-host':hostName})).statusCode,404);
+      assert.equal((await probe(hostName,'/recipient?debug=1')).statusCode,404);
+      assert.equal((await probe(hostName,'/api/shared-table-rehearsal/menu')).statusCode,404);
+      const good = await probe(hostName,'/recipient');
+      assert.equal(good.statusCode,200);
+      assert.equal(good.headers['cache-control'],'no-store');
+      assert.match(good.headers['content-security-policy'],/frame-ancestors 'none'/);
+      trusted={...trusted,enabled:false};
+      assert.equal((await probe(hostName,'/recipient')).statusCode,404);
+      trusted={...trusted,enabled:true};
+      browser = await chromium.launch({executablePath:process.env.VA_DUNU_CHROMIUM,
+        headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--disable-background-networking']});
+      const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+      // Browser traffic for this synthetic origin is relayed only to the
+      // actual loopback TLS server; no DNS or external browser request.
+      await page.route('**/*',async route => {
+        const request = route.request();
+        const url = new URL(request.url());
+        if (url.origin !== preview) return route.abort();
+        const headers = await request.allHeaders();
+        const response = await new Promise((resolve,reject)=>{
+          const out = tlsRequest({hostname:'127.0.0.1',port,path:url.pathname+url.search,
+            rejectUnauthorized:false,method:request.method(),headers:{...headers,host:hostName}},r=>{
+            const chunks=[];
+            r.on('data',chunk=>chunks.push(chunk));
+            r.on('error',reject);
+            r.on('end',()=>resolve({status:r.statusCode,headers:Object.fromEntries(
+              Object.entries(r.headers).map(([name,value])=>[name,Array.isArray(value)?value.join('\n'):value])),
+              body:Buffer.concat(chunks)}));
+          });
+          out.on('error',reject);
+          out.end(request.postDataBuffer());
+        });
+        return route.fulfill(response);
+      });
+      await page.goto(preview+'/recipient#'+readLink);
+      await page.getByRole('heading',{name:reviewed.occasion}).waitFor();
+      assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('main')).maxWidth),'576px');
+      assert.equal(await page.getByRole('button',{name:'I’ll bring Coconut cake'}).count(),0);
+      const {guestPass:browserPass} = await repo.issuePass(id,host.token,'guest-browser');
+      await page.getByLabel('Guest pass').fill(browserPass);
+      await page.getByRole('button',{name:'Use guest pass'}).click();
+      await page.getByRole('button',{name:'I’ll bring Coconut cake'}).click();
+      await page.getByText('Confirm Coconut cake for 6 portions by 18:00.').waitFor();
+      await observer`UPDATE shared_table_fixture.tables SET menu=jsonb_set(jsonb_set(menu,
+        '{slots,2,portions}','8'),'{slots,2,revision}','2') WHERE id=${id}`;
+      await page.getByRole('button',{name:'Confirm contribution'}).click();
+      await page.getByRole('status').filter({hasText:'Review the current terms'}).waitFor();
+      assert.equal(await page.getByRole('button',{name:'Confirm contribution'}).count(),0);
+      const [{menu:afterStale}] = await observer`SELECT menu FROM shared_table_fixture.tables WHERE id=${id}`;
+      assert.equal(afterStale.contributions.some(c=>c.slotId==='cake'),false);
+      await page.getByRole('button',{name:'I’ll bring Coconut cake'}).click();
+      await page.getByText('Confirm Coconut cake for 8 portions by 18:00.').waitFor();
+      await page.getByRole('button',{name:'Confirm contribution'}).click();
+      await page.getByText('You’re bringing this',{exact:true}).waitFor();
+      await page.reload();
+      await page.getByText('You’re bringing this',{exact:true}).waitFor();
+      const [cookie] = await page.context().cookies(preview);
+      assert.deepEqual([cookie.name,cookie.secure,cookie.httpOnly,cookie.sameSite],
+        ['__Host-vd-table-rehearsal',true,true,'Strict']);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
+      const {menu:finalPublic} = await (await request('menu',{readRef:readLink})).json();
+      assert.deepEqual(finalPublic.slots[2],{id:'cake',dish:'Coconut cake',portions:8,bringBy:'18:00',coverage:'covered'});
+    } finally {
+      await browser?.close();
+      await new Promise(resolve=>server.close(resolve));
+    }
+  }
   revokeDuringRead = true;
   assert.equal((await request('menu',{readRef:readLink})).status,404);
   const before = calls;

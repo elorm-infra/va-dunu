@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Shared Table | Va Dunu</title>
+<style>
+:root { color-scheme:light; background:#f5f1e7; color:#182c24; font:1rem/1.55 system-ui,sans-serif; }
+body { margin:0; }
+main { max-width:36rem; margin:auto; padding:clamp(1rem,5vw,3rem); }
+header { border-top:4px solid #204a36; padding-top:1.4rem; }
+header p { text-transform:uppercase; letter-spacing:.14em; font-size:.82rem; }
+h1 { font:clamp(2rem,8vw,3.4rem)/1.04 Georgia,serif; margin:0 0 .5rem; }
+h2 { font:1.5rem Georgia,serif; margin:0; }
+ol { padding:0; list-style:none; }
+li, form { margin:0 0 .85rem; border-top:1px solid #9ca89c; padding:.85rem 0; }
+li p { margin:.3rem 0 .65rem; }
+button, input { box-sizing:border-box; min-height:48px; max-width:100%; font:inherit; border:1px solid #204a36; border-radius:.4rem; }
+button { background:#204a36; color:white; padding:.5rem .9rem; cursor:pointer; }
+button:disabled { opacity:.65; }
+input { width:100%; margin:.3rem 0 .65rem; background:white; color:#182c24; padding:.45rem .6rem; }
+:focus-visible { outline:3px solid #a23120; outline-offset:3px; }
+[hidden] { display:none; }
+</style>
+<script type="module" src="./recipient-preview.mjs"></script>
+</head>
+<body>
+<main>
+<header><p>Va Dunu · Shared Table</p><h1 id="title">A place at the table</h1><p id="time"></p></header>
+<p id="notice" role="status" tabindex="-1">Opening the menu…</p>
+<ol id="dishes" aria-label="Menu"></ol>
+<form id="join" hidden>
+  <h2>Bringing something?</h2><p>The menu link is read-only. Enter the guest pass your host gave you separately.</p>
+  <label for="pass">Guest pass</label>
+  <input id="pass" type="password" required maxlength="43" autocomplete="off" autocapitalize="none" spellcheck="false">
+  <button type="submit">Use guest pass</button>
+</form>
+</main>
+</body>
+</html>
