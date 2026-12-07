@@ -637,6 +637,29 @@ test('development qualification also bounds global attempts and concurrent upstr
   assert.deepEqual((await Promise.all(requests)).map(r => r.status), [200, 200, 200, 200]);
 });
 
+test('specialty recipe volumes scale to the corresponding retail pack counts', () => {
+  for (const [name, cups, grams, count] of [
+    ['Ground dried shrimp or prawn', 3, 300, 3],
+    ['Sun-dried Keta schoolboys', 6, 480, 4],
+    ['Ground agushie', 5, 600, 3],
+    ['Dried whole tiger nuts', 8, 1200, 3],
+    ['Palm fruit cream', 9, 2160, 3],
+  ]) {
+    const item = { name, displayAmount: '', marketSection: 'African & International Grocer' };
+    assert.equal(convertToRetailPack({ ...item, quantity: cups, unit: 'cups' }).packCount, count, name);
+    assert.equal(convertToRetailPack({ ...item, quantity: grams, unit: 'g', unitSystem: 'metric' }).packCount, count, name);
+  }
+});
+
+test('accented cassava couscous names route to the specialty basket with a scaled pack count', () => {
+  for (const name of ['Fermented akyɛkɛ', 'Dried attiéké', 'Dried attiéké'.normalize('NFD')]) {
+    const { specialtyItems } = classifyTwoBasket([{ name, quantity: 6, unit: 'cups', displayAmount: '6 cups',
+      marketSection: 'African & International Grocer', sourceLabel: 'VD-053' }]);
+    assert.equal(specialtyItems[0]?.retailName, 'Akyɛkɛ (Attiéké Cassava Couscous)');
+    assert.equal(specialtyItems[0].packCount, 2);
+  }
+});
+
 test('manual grocery pack edits remain one step above twenty', () => {
   assert.equal(stepRetailPackCount(24,1),25);
   assert.equal(stepRetailPackCount(24,-1),23);

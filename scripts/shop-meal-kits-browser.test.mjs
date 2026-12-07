@@ -42,6 +42,16 @@ test('Shop leads with a truthful Jollof preview and the kit keeps one sized cont
       const shop = page.getByRole('region', { name: 'Ghanaian meal kit previews' });
       const lead = shop.getByRole('link', { name: 'Explore the Party Jollof kit' });
       await lead.waitFor();
+      await page.keyboard.press('Tab');
+      await lead.focus();
+      assert.ok(await lead.evaluate(element => {
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--focus-ring-on-forest)';
+        element.append(probe);
+        const expected = getComputedStyle(probe).color;
+        probe.remove();
+        return element.matches(':focus-visible') && getComputedStyle(element).outlineColor === expected;
+      }), 'featured kit has a contrasting keyboard focus ring');
       assert.match(await shop.innerText(), /ordering isn’t open/i);
       assert.match(await shop.innerText(), /serving inspiration/i);
       const leadBox = await lead.boundingBox();

@@ -29,6 +29,10 @@ test('authenticated host and assigned verified cook complete request and quote, 
     assert.deepEqual(await api.create('host-a',input,'create-a'),r);
     await deny(api.read('cook-a',r.id),'FORBIDDEN');
     const s=await api.act('host-a',r.id,{type:'submit'},0,'submit-a');
+    db.exec("UPDATE hosting_profiles SET published=0 WHERE business_id='business-a'");
+    assert.deepEqual(await api.create('host-a',input,'create-a'),r);
+    assert.deepEqual(await api.act('host-a',r.id,{type:'submit'},0,'submit-a'),s);
+    await deny(api.create('host-a',input,'new-draft'),'FORBIDDEN');
     const q=await api.act('cook-a',r.id,quote,s.version,'quote-a');
     assert.equal(q.quotes[0].totalCents,52500);
     const accepted=await api.act('host-a',r.id,{type:'accept',quoteRevision:1},q.version,'accept-a');

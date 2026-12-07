@@ -118,6 +118,9 @@ test('voice catalog drift detection flags new, edited text, and edited pronuncia
   );
 
   const report = evaluateVoiceCoverage(catalog, fakeManifest, 'public/audio');
+  const scoped = evaluateVoiceCoverage(catalog.slice(0, 1), fakeManifest, 'public/audio', catalog);
+  assert.equal(scoped.total, 1);
+  assert.deepEqual(scoped.staleKeys, []);
   assert.equal(report.present.length, 1);
   assert.equal(report.outdated.length, 1);
   assert.equal(report.outdated[0].clipId, 'step-VD-009-scratch-1');

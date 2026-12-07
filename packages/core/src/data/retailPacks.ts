@@ -390,7 +390,7 @@ function makePack(params: {
  */
 export function convertToRetailPack(input: RetailPackInput): RetailPackConversion {
   const unitSystem = input.unitSystem ?? 'us';
-  const lower = input.name.toLowerCase();
+  const lower = input.name.normalize('NFC').toLowerCase();
   const dims = resolveDimensions(input);
   const recipeNeed = (input.displayAmount || '').trim() || 'As needed';
   const cleanName = cleanRetailProductName(input.name);
@@ -572,9 +572,15 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
     });
   }
 
+  // Estimated cup weights follow the recipes' paired US and metric amounts.
+  function specialtyGrams(gramsPerCup: number, fallback: number) {
+    if (dims.grams > 0 || dims.ml > 0) return dims.grams + dims.ml / VOLUME_TO_ML.cup * gramsPerCup;
+    return fallback;
+  }
+
   // 5b. Ghanaian Specialty Pantry Staples (prevent misclassification into supermarket fresh produce/seafood)
   if (/\b(dried\s+shrimp|shrimp\s+powder)\b/i.test(lower)) {
-    const grams = dims.grams > 0 ? dims.grams : 50;
+    const grams = specialtyGrams(100, 50);
     const packs = Math.max(1, Math.ceil(grams / 100));
     return makePack({
       retailName: /ground|powder/i.test(lower) ? 'Ground Dried Shrimp' : 'Whole Sun-Dried Shrimp',
@@ -587,7 +593,7 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
   }
 
   if (/\b(keta\s+schoolboys?|dried\s+anchov|abobi)\b/i.test(lower)) {
-    const grams = dims.grams > 0 ? dims.grams : 120;
+    const grams = specialtyGrams(80, 120);
     const packs = Math.max(1, Math.ceil(grams / 150));
     return makePack({
       retailName: 'Sun-Dried Anchovies (Keta Schoolboys)',
@@ -600,7 +606,7 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
   }
 
   if (/\b(koobi|salted\s+dried\s+tilapia|bacalao)\b/i.test(lower)) {
-    const grams = dims.grams > 0 ? dims.grams : 150;
+    const grams = specialtyGrams(150, 150);
     const packs = Math.max(1, Math.ceil(grams / 225));
     return makePack({
       retailName: 'Koobi (Salted Dried Tilapia)',
@@ -616,7 +622,7 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
     return makePack({
       retailName: 'Momoni (Fermented Salted Fish)',
       recipeNeedLabel: recipeNeed,
-      packCount: 1,
+      packCount: Math.max(1, Math.ceil(specialtyGrams(240, 15 * (dims.count || 1)) / 150)),
       packUnit: 'jar',
       packSizeLabel: unitSystem === 'metric' ? '150 g jar' : '5 oz jar',
       unitPackPriceUsd: 6,
@@ -624,7 +630,7 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
   }
 
   if (/\b(smoked\s+(mackerel|herring|catfish|tilapia|fish)|dried\s+fish\s+powder)\b/i.test(lower)) {
-    const grams = dims.grams > 0 ? dims.grams : 250;
+    const grams = specialtyGrams(/ground|powder/i.test(lower) ? 100 : 147, 250);
     const packs = Math.max(1, Math.ceil(grams / 340));
     return makePack({
       retailName: /herring/i.test(lower)
@@ -656,7 +662,7 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
   }
 
   if (/\b(palm\s+fruit\s+cream|palm\s+soup\s+base|banga)\b/i.test(lower)) {
-    const grams = dims.grams > 0 ? dims.grams : 400;
+    const grams = specialtyGrams(240, 400);
     const cans = Math.max(1, Math.ceil(grams / 800));
     return makePack({
       retailName: 'Canned Palm Fruit Cream (Abɛ)',
@@ -669,7 +675,7 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
   }
 
   if (/\b(agushie|egusi|melon\s+seeds?)\b/i.test(lower)) {
-    const grams = dims.grams > 0 ? dims.grams : 180;
+    const grams = specialtyGrams(120, 180);
     const packs = Math.max(1, Math.ceil(grams / 250));
     return makePack({
       retailName: 'Ground Agushie (Melon Seeds)',
@@ -682,7 +688,7 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
   }
 
   if (/\bgari\b/i.test(lower)) {
-    const grams = dims.grams > 0 ? dims.grams : 300;
+    const grams = specialtyGrams(150, 300);
     const bags = Math.max(1, Math.ceil(grams / 907));
     return makePack({
       retailName: 'Toasted Cassava Gari',
@@ -694,8 +700,8 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
     });
   }
 
-  if (/\b(akyɛkɛ|akyeke|attiéké|attieke)\b/i.test(lower)) {
-    const grams = dims.grams > 0 ? dims.grams : 500;
+  if (/(?<![\p{L}\p{M}\p{N}_])(akyɛkɛ|akyeke|attiéké|attieke)(?![\p{L}\p{M}\p{N}_])/iu.test(lower)) {
+    const grams = specialtyGrams(500 / 3, 500);
     const packs = Math.max(1, Math.ceil(grams / 500));
     return makePack({
       retailName: 'Akyɛkɛ (Attiéké Cassava Couscous)',
@@ -708,7 +714,7 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
   }
 
   if (/\b(tiger\s+nuts?|atadwe)\b/i.test(lower)) {
-    const grams = dims.grams > 0 ? dims.grams : 300;
+    const grams = specialtyGrams(150, 300);
     const bags = Math.max(1, Math.ceil(grams / 454));
     return makePack({
       retailName: 'Dried Whole Tiger Nuts (Atadwe)',
@@ -724,7 +730,7 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
     return makePack({
       retailName: 'Food-Grade Culinary Shea Butter (Nkuto)',
       recipeNeedLabel: recipeNeed,
-      packCount: 1,
+      packCount: Math.max(1, Math.ceil(specialtyGrams(215, 80) / 250)),
       packUnit: 'jar',
       packSizeLabel: unitSystem === 'metric' ? '250 g jar' : '8 oz jar',
       unitPackPriceUsd: 8,

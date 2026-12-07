@@ -76,6 +76,9 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
   const timerExpired = !!timer && timerSec === 0;
   const activeTimers = Object.entries(session?.timers ?? {}).filter(([, value]) => value.deadlineAt != null && cookRemaining(value, now) > 0);
   const otherActiveSteps = activeTimers.filter(([index]) => Number(index) !== stepIdx).map(([index]) => Number(index) + 1);
+  const otherExpiredSteps = Object.entries(session?.timers ?? {})
+    .filter(([index, value]) => Number(index) !== stepIdx && cookRemaining(value, now) === 0)
+    .map(([index]) => Number(index) + 1);
   const hasRunningTimers = activeTimers.length > 0;
   const previousActive = useRef<Set<string>>(new Set());
   const finishing = useRef(false);
@@ -262,6 +265,14 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
         <View style={{ paddingHorizontal: f.space.lg, paddingBottom: 8 }}>
           <VaText role="small" tone="onForestMuted">
             {otherActiveSteps.length === 1 ? 'Timer running on step' : 'Timers running on steps'} {otherActiveSteps.join(', ')}
+          </VaText>
+        </View>
+      )}
+
+      {otherExpiredSteps.length > 0 && (
+        <View style={{ paddingHorizontal: f.space.lg, paddingBottom: 8 }}>
+          <VaText role="small" tone="onForest" accessibilityLiveRegion="polite">
+            {otherExpiredSteps.length === 1 ? 'Timer finished on step' : 'Timers finished on steps'} {otherExpiredSteps.join(', ')}. Check the food.
           </VaText>
         </View>
       )}

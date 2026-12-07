@@ -126,6 +126,8 @@ test('four-dish plan has readable steps and prep; live serve time changes only o
       assert.doesNotMatch(await live.innerText(), /12:05 AM/);
       assert.equal(await main.getByRole('button', { name: 'Pause clock', exact: true }).count(), 1);
 
+      const toSeconds = value => value.split(':').reduce((sum, n) => sum * 60 + Number(n), 0);
+      const beforeDelay = toSeconds(await live.getByLabel('Time to planned serve').textContent());
       await late.click();
       await live.getByLabel('Delay serve time').selectOption({ label: '10 minutes' });
       await live.getByRole('button', { name: 'Apply delay', exact: true }).click();
@@ -136,7 +138,9 @@ test('four-dish plan has readable steps and prep; live serve time changes only o
       const paused = await readout.textContent();
       await page.evaluate(() => sessionStorage.setItem('dinner-test-shift', String(5 * 60 * 1000)));
       assert.equal(await readout.textContent(), paused);
+      assert.ok(Math.abs(toSeconds(paused) - beforeDelay - 600) <= 3);
       await resume.click();
+      assert.ok(Math.abs(toSeconds(await readout.textContent()) - toSeconds(paused) + 300) <= 3);
       await page.evaluate(() => sessionStorage.setItem('dinner-test-shift', String(24 * 60 * 60 * 1000)));
       await main.getByText('SERVING WINDOW', { exact: true }).waitFor();
       assert.doesNotMatch(await live.innerText(), /dinner is ready|ready to serve/i);

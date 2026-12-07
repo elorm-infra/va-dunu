@@ -212,7 +212,8 @@ async function main() {
   const estPaidUsd2026 = ((estMinutes * 60 * 25) / 1_000_000) * 9.0;
 
   if (args.coverage) {
-    const report = evaluateVoiceCoverage(queue, existingManifest, audioRoot);
+    const fullCatalog = args.scope === 'all' && !args.recipe ? queue : await buildVoiceCatalog({ scope: 'all' });
+    const report = evaluateVoiceCoverage(queue, existingManifest, audioRoot, fullCatalog);
     const presentIds = new Set(report.present.map((item) => item.clipId));
     const buckets = ['dish', 'greeting', 'glossary', 'pantry', 'cue', 'step'];
 

@@ -444,10 +444,10 @@ export function clipNeedsGeneration(item, manifest, audioRoot, resume = true) {
   return false;
 }
 
-export function evaluateVoiceCoverage(catalog, manifest, audioRoot) {
+export function evaluateVoiceCoverage(catalog, manifest, audioRoot, fullCatalog = catalog) {
   const manifestClips = manifest?.clips || {};
   const manifestHashes = manifest?.hashes || {};
-  const expectedIds = new Set(catalog.map((item) => item.clipId));
+  const expectedIds = new Set(fullCatalog.map((item) => item.clipId));
 
   const present = [];
   const missing = [];

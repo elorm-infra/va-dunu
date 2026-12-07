@@ -168,10 +168,17 @@ export default function DinnerClockTabScreen() {
     { fill: t.clay, ink: t.mode === 'dark' ? t.bgForest : t.textOnForest },
   ];
 
+  function resetPlanClock() {
+    announcedIdsRef.current.clear();
+    stopSpeech();
+    Speech.stop();
+    setInspectedPhaseId(null);
+    clock.reset();
+  }
+
   const handleToggleDishMode = (recipeId: string) => {
     triggerHaptic('light');
-    clock.reset();
-    setInspectedPhaseId(null);
+    resetPlanClock();
     setSelections((prev) =>
       prev.map((s) =>
         s.recipeId === recipeId
@@ -198,8 +205,7 @@ export default function DinnerClockTabScreen() {
               aria-pressed={active}
               onPress={() => {
                 triggerHaptic('light');
-                clock.reset();
-                setInspectedPhaseId(null);
+                resetPlanClock();
                 setPresetId(p.id);
                 setSelections(p.dishes);
                 setGuests(p.defaultGuests);
@@ -239,7 +245,7 @@ export default function DinnerClockTabScreen() {
               min={1}
               max={40}
               unitLabel="guest count"
-              onChange={setGuests}
+              onChange={(value) => { resetPlanClock(); setGuests(value); }}
               formatValue={(n) => String(n)}
             />
           </View>
@@ -490,18 +496,15 @@ export default function DinnerClockTabScreen() {
             }
             disabled={!validTime && !running}
             iconName={running ? 'pause' : 'play'}
-            onPress={() => clock.toggle()}
+            onPress={() => {
+              if (remainingSeconds === 0) announcedIdsRef.current.clear();
+              clock.toggle();
+            }}
           />
           <AdaptiveButton
             variant="secondary"
             label="Reset"
-            onPress={() => {
-              announcedIdsRef.current.clear();
-              stopSpeech();
-              Speech.stop();
-              setInspectedPhaseId(null);
-              clock.reset();
-            }}
+            onPress={resetPlanClock}
           />
         </View>
 
