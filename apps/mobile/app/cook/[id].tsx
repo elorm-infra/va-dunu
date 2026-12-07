@@ -362,13 +362,24 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                   </VaText>
                 ))
               : recipe.ingredients.map((ing) => (
-                  <VaText key={ing.name} role="small" tone="onForest">
-                    •{' '}
-                    {hub.defaultUnit === 'us'
-                      ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
-                      : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale)}{' '}
-                    {ing.name}
-                  </VaText>
+                  <View
+                    key={ing.name}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'baseline',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                    }}
+                  >
+                    <VaText role="small" tone="onForest" style={{ flex: 1 }}>
+                      {ing.name}
+                    </VaText>
+                    <VaText role="measure" tone="measureOnForest">
+                      {hub.defaultUnit === 'us'
+                        ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
+                        : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale)}
+                    </VaText>
+                  </View>
                 ))}
           </View>
         )}

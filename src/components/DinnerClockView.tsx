@@ -1173,7 +1173,7 @@ export function DinnerClockView({
                         {ing.retailPack.retailName}
                       </span>
                       <span className="clock-manifest-sub">
-                        Recipe needs {ing.amountSummary} · {ing.sourceDishes.join(', ')}
+                        Recipe needs <span className="measure-inline-subtle">{ing.amountSummary}</span> · {ing.sourceDishes.join(', ')}
                         {ing.retailPack.pantryStatus === 'pantry_staple' ? ' · Pantry staple' : ''}
                       </span>
                     </div>

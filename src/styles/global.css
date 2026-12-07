@@ -1026,6 +1026,19 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
+.measure-inline {
+  font-size: var(--text-measure);
+  font-weight: 700;
+  color: var(--measure-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.measure-inline-subtle {
+  font-weight: 700;
+  color: var(--measure-ink);
+  font-variant-numeric: tabular-nums;
+}
+
 .method-list {
   list-style: none;
   margin: 1.25rem 0 0;
@@ -4407,7 +4420,10 @@ body.has-active-timer .site-footer {
   flex-shrink: 0;
   display: grid;
   gap: 0.15rem;
-  font-size: 0.86rem;
+  font-size: var(--text-measure);
+  font-weight: 700;
+  color: var(--measure-ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .fresh-addition-row {
@@ -5975,9 +5991,10 @@ body.has-active-timer .site-footer {
 .clock-stepper-val {
   min-width: 36px;
   text-align: center;
-  font-size: var(--text-sm);
+  font-size: var(--text-measure);
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--measure-ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .clock-time-input {
@@ -6720,18 +6737,19 @@ body.has-active-timer .site-footer {
 }
 
 .clock-manifest-sub {
-  font-size: 0.82rem;
+  font-size: var(--text-caption);
   color: var(--text-muted);
 }
 
 .clock-manifest-pack {
   padding: 0.28rem 0.68rem;
   border-radius: var(--radius-sm);
-  background-color: var(--surface-tinted);
+  background-color: var(--measure-changed-bg);
   border: 1px solid var(--border-subtle);
-  font-size: 0.82rem;
+  font-size: var(--text-measure);
   font-weight: 700;
-  color: var(--accent);
+  color: var(--measure-ink);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -6813,7 +6831,7 @@ body.has-active-timer .site-footer {
 }
 
 .retail-pack-need {
-  font-size: 0.8125rem;
+  font-size: var(--text-caption);
   color: var(--text-muted);
   display: flex;
   flex-wrap: wrap;
@@ -6879,9 +6897,10 @@ body.has-active-timer .site-footer {
 
 .retail-pack-badge {
   padding: 0 0.55rem;
-  font-size: var(--text-caption);
+  font-size: var(--text-measure);
   font-weight: 700;
   color: var(--measure-ink);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 

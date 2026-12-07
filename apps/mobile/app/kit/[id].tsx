@@ -24,11 +24,12 @@ import {
   AdaptiveSegmentedControl,
   AsankaGroovePattern,
   VaGradientScrim,
+  VaText,
   sharedNativeStyles,
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
 import { useAppState } from '@/src/state/AppStateContext';
-import { BRAND_FONTS, useVaDunuTheme } from '@/src/theme/tokens';
+import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 import { MissingDestination } from '@/src/components/MissingDestination';
 
@@ -284,9 +285,9 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
               <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 18, color: t.textPrimary }}>
                 What’s inside ({scaledComponents.length} items)
               </Text>
-              <Text style={[{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 12.5, color: t.textMuted }, sharedNativeStyles.tabular]}>
+              <VaText role="caption" tone="measure" tabular style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
                 {totalBoxWeight}
-              </Text>
+              </VaText>
             </View>
 
             {scaledComponents.map(({ item, displayQtyLabel, isBonus }, idx) => (
@@ -303,9 +304,22 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
                   <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 11, color: isBonus ? t.fresh : t.accent, textTransform: 'uppercase' }}>
                     {isBonus ? `★ BONUS · ${item.role}` : item.role}
                   </Text>
-                  <Text style={[{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12.5, color: t.textPrimary }, sharedNativeStyles.tabular]}>
-                    {displayQtyLabel}
-                  </Text>
+                  <View
+                    style={
+                      sizeId !== 'table'
+                        ? {
+                            backgroundColor: t.measureChangedBg,
+                            paddingHorizontal: f.space.sm,
+                            paddingVertical: 2,
+                            borderRadius: f.radius.sm,
+                          }
+                        : undefined
+                    }
+                  >
+                    <VaText role="measure" tone="measure">
+                      {displayQtyLabel}
+                    </VaText>
+                  </View>
                 </View>
                 <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 14.5, color: t.textPrimary }}>
                   {item.name}
@@ -339,13 +353,13 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
                     gap: 3,
                   }}
                 >
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
                     <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13.5, color: t.textPrimary, flex: 1 }}>
                       {fresh.name}
                     </Text>
-                    <Text style={[{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12.5, color: t.textPrimary }, sharedNativeStyles.tabular]}>
+                    <VaText role="measure" tone="measure">
                       {hub.defaultUnit === 'metric' ? fresh.amountMetric : fresh.amountUs}
-                    </Text>
+                    </VaText>
                   </View>
                   {fresh.plantBasedSwap && (
                     <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12, color: t.fresh }}>

@@ -849,18 +849,18 @@ export default function DinnerClockTabScreen() {
                     paddingHorizontal: 9,
                     paddingVertical: 4,
                     borderRadius: f.radius.sm,
-                    backgroundColor: t.surfaceTinted,
+                    backgroundColor: t.measureChangedBg,
                     borderWidth: 1,
                     borderColor: t.borderHairline,
                   }}
                 >
-                  <VaText role="caption" tone="accent" tabular style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+                  <VaText role="measure" tone="measure">
                     {ing.retailPack.retailSummary}
                   </VaText>
                 </View>
               </View>
               <VaText role="caption" tone="muted">
-                Recipe needs {ing.amountSummary} · {ing.sourceDishes.join(', ')}
+                Recipe needs <VaText role="caption" tone="measure" tabular style={{ fontFamily: BRAND_FONTS.bodyBold }}>{ing.amountSummary}</VaText> · {ing.sourceDishes.join(', ')}
                 {ing.retailPack.pantryStatus === 'pantry_staple' ? ' · Pantry staple' : ''}
               </VaText>
             </View>

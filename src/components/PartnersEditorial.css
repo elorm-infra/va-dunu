@@ -289,7 +289,12 @@
   line-height: 1.15;
 }
 .hosting-missing-piece p { color: var(--text-muted); font-size: var(--text-sm); }
-.hosting-missing-piece-amount strong { color: var(--text-primary); }
+.hosting-missing-piece-amount strong {
+  color: var(--measure-ink);
+  font-size: var(--text-measure);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
 .hosting-missing-piece-actions {
   display: flex;
   align-items: start;

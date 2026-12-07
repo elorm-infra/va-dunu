@@ -169,7 +169,7 @@ export function KitDetailView({
                 {scaledComponents.map(({ item, count, displayQtyLabel, isBonus }) => (
                   <li key={item.id}>
                     <div><strong>{item.name}</strong><span>{isBonus ? 'Box bonus · ' : ''}{item.role}</span></div>
-                    <div className="kit-edit-quantity tabular">
+                    <div className={`kit-edit-quantity tabular${sizeId !== 'table' ? ' is-scaled' : ''}`}>
                       <strong>{displayQtyLabel}</strong>
                       <span>{hub.defaultUnit === 'metric' ? item.netWeightMetric : item.netWeightUs}{count > 1 && !item.netWeightUs.includes('total') && item.netWeightUs !== 'Included' ? ' each' : ''}</span>
                     </div>
@@ -187,7 +187,7 @@ export function KitDetailView({
                     return (
                       <li key={fresh.name}>
                         <div><strong>{fresh.name}{fresh.optional ? ' (optional)' : ''}</strong>{fresh.plantBasedSwap && <span>Plant-based swap: {fresh.plantBasedSwap}</span>}</div>
-                        <div className="kit-edit-quantity tabular"><strong>{line.displayAmount}</strong></div>
+                        <div className={`kit-edit-quantity tabular${sizeId !== 'table' ? ' is-scaled' : ''}`}><strong>{line.displayAmount}</strong></div>
                       </li>
                     );
                   })}

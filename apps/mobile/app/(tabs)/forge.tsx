@@ -31,6 +31,7 @@ import {
   AdaptiveSegmentedControl,
   AsankaGroovePattern,
   VaGradientScrim,
+  VaText,
   sharedNativeStyles,
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
@@ -365,9 +366,9 @@ export default function ShopScreen() {
                         {formatHubPrice(prod.priceUsd, hub)}
                       </Text>
                     </View>
-                    <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12, color: t.fresh }}>
+                    <VaText role="measure" tone="measure">
                       {prod.servingsOrSize}
-                    </Text>
+                    </VaText>
                     <Text numberOfLines={2} style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textMuted }}>
                       {prod.tagline}
                     </Text>

@@ -90,7 +90,7 @@ export function ShopPantryBases({ hub, onAddToCart }: ShopPantryBasesProps) {
                 </div>
               </div>
               <div className="pantry-bases-edit-spec">
-                <span>{copy.size}</span>
+                <span className="pantry-bases-edit-size">{copy.size}</span>
                 <span>Example <strong>{formatHubPrice(product.priceUsd, hub)}</strong></span>
               </div>
               <button
