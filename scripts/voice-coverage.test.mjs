@@ -146,7 +146,7 @@ test('Pantry helpers avoid Scotch bonnet/Shito collision and apply authentic Gha
   // Unicode-aware boundaries, question-mark preservation, and syllabic nasal cleanup
   assert.equal(normalizeForSpeech('Eɖunu a?'), 'Eh-doo-noo ah?');
   assert.equal(normalizeForSpeech('Nuɖuɖu bi!'), 'Noo-doo-doo bee!');
-  assert.equal(normalizeForSpeech('Woezor · Va ɖu nu!'), 'Woh-eh-zaw, Vah doo noo!');
+  assert.equal(normalizeForSpeech('Woezor · Va ɖu nu!'), 'Way-zaw, Vah doo noo!');
   assert.equal(normalizeForSpeech('eɖunu always'), 'eɖunu always');
   assert.equal(normalizeForSpeech('Mpotompoto', 'mm-paw-tawm-PAW-taw'), 'um-paw-tawm-paw-taw');
   assert.equal(normalizeForSpeech('Nkatenkwan', 'n-KAH-tehn-kwahn'), 'un-kah-tehn-kwahn');
@@ -178,10 +178,14 @@ test('TTS catalog strips language parentheticals and preserves phonetic guides i
   assert.equal(stripLanguageParentheticals('Apatram (Twi) / Akpa (Ga & Ewe)'), 'Apatram / Akpa');
   assert.equal(stripLanguageParentheticals('Atadwe Milk / Fio (Ewe)'), 'Atadwe Milk / Fio');
   assert.equal(formatPronunciationForBatch('Komi (Ga) / Dokono (Fante)'), 'Komi, Dokono.');
-  assert.equal(formatPronunciationForBatch('Atadwe Milk / Fio (Ewe)'), 'Atadwe Milk, Fio.');
+  assert.equal(formatPronunciationForBatch('Atadwe Milk / Fio (Ewe)'), 'Ah-tah-jweh Milk, Fee-yoh.');
   assert.equal(formatPronunciationForBatch('Gob3 (Yoo ke Gari)'), 'Gobɛ, Yoo ke Gari.');
   assert.equal(formatPronunciationForBatch('Waakye'), 'Wah-cheh.');
-  assert.equal(formatPronunciationForBatch('Woezor · Va ɖu nu!'), 'Woezɔ, Va ɖu nu!');
+  assert.equal(formatPronunciationForBatch('Woezor · Va ɖu nu!'), 'Way-zaw, Va ɖu nu!');
+  assert.equal(formatPronunciationForBatch('Tsile / Whole Red Fish'), 'Chee-leh, Whole Red Fish.');
+  assert.equal(formatPronunciationForBatch('Hwentia'), 'Shwen-tee-ah.');
+  assert.equal(formatPronunciationForBatch('Ɛta / Banku ta'), 'Eh-tah, Banku ta.');
+  assert.equal(formatPronunciationForBatch('Kpokpoi / Kpekple'), 'Kpoh-kpoy, Kpeh-kpleh.');
 
   const stepHint = extractPhoneticHintsFromMap(
     'Simmer Fetri Detsi alongside Tsile and bruised Hwentia pods.',
