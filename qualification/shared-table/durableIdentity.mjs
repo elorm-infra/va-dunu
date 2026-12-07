@@ -204,6 +204,18 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
       return row ? op(tx, table, row.member_key) : deny('guest-required');
     }, admittedKey);
   }
+  function protectedGuestMenu(id, session, readRef, admittedKey) {
+    const readHash = hash(readRef);
+    if (!readHash || !protectedKey(admittedKey)) return deny('menu-unavailable');
+    return asGuest(id,session,(tx,table,member) => {
+      if (table.read_hash !== readHash) return deny('menu-unavailable');
+      const {occasion,slots} = guestMenu(table.menu,member);
+      return {ok:true,menu:{occasion,serveAt:table.menu.serveAt,slots:slots.map(slot=>({
+        id:slot.id,dish:slot.dish,portions:slot.portions,bringBy:slot.bringBy,
+        coverage:slot.coverage,revision:slot.revision,mine:slot.mine,
+      }))}};
+    },admittedKey);
+  }
   async function readGuestMenu(id, session) {
     return asGuest(id, session, async (tx, table, member) => {
       const view = guestMenu(table.menu, member);
@@ -378,5 +390,5 @@ export function createDurableIdentityFixture(sql, verifySyntheticHost, { publica
       return ok;
     });
   }
-  return { publish, publishReviewedDraft, protectedPublish, protectedRedeem, protectedClaim, readCookAmendments, amendCookCommitment, publicMenu, stopSharing, issuePass, redeem, guestMenu: readGuestMenu, guestAction, guestSuggestion, hostSuggestion, guestSuggestions, hostSuggestions, withPreparedRequest, withGuestPreparedRequest, withHostPreparedMenu, guestPreparedChange, revokeGuest };
+  return { publish, publishReviewedDraft, protectedPublish, protectedRedeem, protectedClaim, protectedGuestMenu, readCookAmendments, amendCookCommitment, publicMenu, stopSharing, issuePass, redeem, guestMenu: readGuestMenu, guestAction, guestSuggestion, hostSuggestion, guestSuggestions, hostSuggestions, withPreparedRequest, withGuestPreparedRequest, withHostPreparedMenu, guestPreparedChange, revokeGuest };
 }
