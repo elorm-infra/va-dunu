@@ -68,7 +68,7 @@ export const GHANAIAN_PHONETIC_MAP: ReadonlyArray<readonly [RegExp, string]> = [
   wordRule('va\\s+dunu', 'Vah doo noo'),
   wordRule('[eè]?ɖu\\s*nu\\s+a', 'Eh-doo-noo ah'),
   wordRule('nu[dɖ]u[dɖ]u\\s+bi', 'Noo-doo-doo bee'),
-  wordRule('woezor|wòezɔ|woezɔ', 'Way-zaw'),
+  wordRule('w[oò]ez[oɔ]r?', 'Way-zaw'),
   wordRule('akwaaba', 'Ah-kwah-bah'),
   wordRule('bra\\s+bedzi', 'brah beh-dzee'),
   wordRule('ojekoo', 'Oh-jeh-koh'),

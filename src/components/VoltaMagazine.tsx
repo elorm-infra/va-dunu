@@ -11,7 +11,7 @@ const issueWelcomeMeta: Record<string, { lang: string; buttonLabel: string; clip
   'volta-ewe': {
     lang: 'ee',
     buttonLabel: 'Hear the Ewe welcome',
-    clip: 'audio/pronunciations/phrase-woezor-va-du-nu.mp3',
+    clip: 'audio/pronunciations/phrase-woezo-va-du-nu.mp3',
   },
   'coastal-ga': {
     lang: 'gaa',
@@ -26,7 +26,7 @@ const issueWelcomeMeta: Record<string, { lang: string; buttonLabel: string; clip
   'northern-savannah': {
     lang: 'dag',
     buttonLabel: 'Hear the Northern welcome',
-    clip: 'audio/pronunciations/phrase-desiba-maraba.mp3',
+    clip: 'audio/pronunciations/phrase-dasuba-maraba.mp3',
   },
   'central-fante': {
     lang: 'fat',

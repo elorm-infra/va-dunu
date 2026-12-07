@@ -65,6 +65,24 @@ test('all five Ghana Table issues and static UI cues resolve to packaged studio 
     const clipId = makePhraseClipId(cue);
     assert.ok(manifest.clips[clipId], `Missing packaged UI cue clip ${clipId}`);
   }
+
+  for (const componentPath of ['src/components/VoltaMagazine.tsx', 'src/components/AtlasVoltaLead.tsx']) {
+    const src = readFileSync(componentPath, 'utf8');
+    const referenced = [...src.matchAll(/audio\/(pronunciations\/[a-z0-9-]+\.mp3)/gi)];
+    assert.ok(referenced.length > 0, `Expected packaged audio references in ${componentPath}`);
+    for (const match of referenced) {
+      const relPath = match[1];
+      assert.equal(
+        existsSync(join('public/audio', relPath)),
+        true,
+        `Stale audio path in ${componentPath}: ${relPath}`
+      );
+      assert.ok(
+        Object.values(manifest.clips).includes(relPath),
+        `Unregistered audio path in ${componentPath}: ${relPath}`
+      );
+    }
+  }
 });
 
 test('voice catalog drift detection flags new, edited text, and edited pronunciation hints without blocking content PRs', () => {
@@ -146,13 +164,15 @@ test('Pantry helpers avoid Scotch bonnet/Shito collision and apply authentic Gha
   // Unicode-aware boundaries, question-mark preservation, and syllabic nasal cleanup
   assert.equal(normalizeForSpeech('Eɖunu a?'), 'Eh-doo-noo ah?');
   assert.equal(normalizeForSpeech('Nuɖuɖu bi!'), 'Noo-doo-doo bee!');
+  assert.equal(normalizeForSpeech('Woezɔ · Va ɖu nu!'), 'Way-zaw, Vah doo noo!');
   assert.equal(normalizeForSpeech('Woezor · Va ɖu nu!'), 'Way-zaw, Vah doo noo!');
   assert.equal(normalizeForSpeech('eɖunu always'), 'eɖunu always');
   assert.equal(normalizeForSpeech('Mpotompoto', 'mm-paw-tawm-PAW-taw'), 'um-paw-tawm-paw-taw');
   assert.equal(normalizeForSpeech('Nkatenkwan', 'n-KAH-tehn-kwahn'), 'un-kah-tehn-kwahn');
   assert.equal(normalizeForSpeech('Come & Eat, Anywhere', 'Va ɖu nu · Akwaaba'), 'vah doo noo, ah-kwah-bah');
 
-  // slugifyClipKey handles Ghanaian extended-Latin ŋ and ƒ cleanly
+  // slugifyClipKey handles Ghanaian extended-Latin ɔ, ŋ, and ƒ cleanly
+  assert.equal(slugifyClipKey('Woezɔ'), 'woezo');
   assert.equal(slugifyClipKey('Mankani Aŋgba'), 'mankani-anggba');
   assert.equal(slugifyClipKey('Ŋmɛ'), 'ngme');
   assert.equal(slugifyClipKey('Ƒome'), 'fome');
@@ -181,6 +201,7 @@ test('TTS catalog strips language parentheticals and preserves phonetic guides i
   assert.equal(formatPronunciationForBatch('Atadwe Milk / Fio (Ewe)'), 'Ah-tah-jweh Milk, Fee-yoh.');
   assert.equal(formatPronunciationForBatch('Gob3 (Yoo ke Gari)'), 'Gobɛ, Yoo ke Gari.');
   assert.equal(formatPronunciationForBatch('Waakye'), 'Wah-cheh.');
+  assert.equal(formatPronunciationForBatch('Woezɔ · Va ɖu nu!'), 'Way-zaw, Va ɖu nu!');
   assert.equal(formatPronunciationForBatch('Woezor · Va ɖu nu!'), 'Way-zaw, Va ɖu nu!');
   assert.equal(formatPronunciationForBatch('Tsile / Whole Red Fish'), 'Chee-leh, Whole Red Fish.');
   assert.equal(formatPronunciationForBatch('Hwentia'), 'Shwen-tee-ah.');

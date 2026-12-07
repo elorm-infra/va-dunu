@@ -7,7 +7,7 @@ import test from 'node:test';
 
 const require = createRequire(import.meta.url);
 const origin = 'http://127.0.0.1:4208';
-const clip = '/audio/pronunciations/phrase-woezor-va-du-nu.mp3';
+const clip = '/audio/pronunciations/phrase-woezo-va-du-nu.mp3';
 
 test('Volta editorial cover links to food, place and pantry without changing Cook Mode', { timeout: 90000 }, async () => {
   const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4208', '--strictPort'], { stdio: 'ignore' });
