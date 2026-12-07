@@ -222,11 +222,12 @@ export function RecipeDetailView({
   return (
     <main className={`page-top-offset recipe-reading${(GHANA_TABLE_NOTE_STEPS[recipe.id] || GHANA_TABLE_CHEF_NOTES[recipe.id]) ? ' volta-recipe-spread' : ''}`}>
       <div className="container" style={{ paddingBottom: '5rem' }}>
-        <div className="recipe-opening-back">
-          <button type="button" className="btn-secondary" onClick={onBack}>
-            <ArrowLeft size={15} />
+        <div className="recipe-opening-back recipe-opening-toolbar" role="group" aria-label="Recipe navigation and sharing">
+          <button type="button" className="recipe-opening-utility recipe-opening-return" onClick={onBack}>
+            <ArrowLeft size={16} aria-hidden="true" />
             Back to recipes
           </button>
+          <RecipeShareAction key={recipe.id} id={recipe.id} title={recipe.title} />
         </div>
 
         {/* Hero Split */}
@@ -286,49 +287,6 @@ export function RecipeDetailView({
                 <button type="button" onClick={() => jumpToReading(ingredientsHeading.current)}>Jump to ingredients</button>
                 <button type="button" onClick={() => jumpToReading(methodHeading.current)}>Read the method</button>
               </div>
-              <RecipeShareAction id={recipe.id} title={recipe.title} />
-            </div>
-            <div className="recipe-reading-tools" role="group" aria-label="Grocery tools">
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => {
-                  onOrderGroceries({
-                    mode: 'recipe',
-                    title: `${recipe.title} (${guests} guests)`,
-                    servings: guests,
-                    cookTimeMinutes: displayTime,
-                    imageUrl: recipe.featuredImage
-                      ? `https://elorm-infra.github.io/va-dunu/${recipe.featuredImage.replace(/^\.\//, '')}`
-                      : undefined,
-                    instructions: activeSteps.map((s) => `${s.title}: ${s.instruction}`),
-                    defaultKitProductId: recipe.kitMode?.kitProductId,
-                    items: groceryLines(),
-                  });
-                }}
-              >
-                <Truck size={15} />
-                Build grocery list
-              </button>
-
-              {savedSizes.length > 0 && (
-                <>
-                  <p className="meta-line recipe-fresh-list-note" id={groceryChoiceId}>
-                    The Fresh list already has this recipe for {savedSizes.join(', ')} servings. Add {guests} only if you’re shopping for another batch.
-                  </p>
-                  <button type="button" className="btn-secondary" aria-haspopup="dialog"
-                    aria-describedby={groceryChoiceId} onClick={() => onReviewRecipeGroceries([])}>
-                    View saved list
-                  </button>
-                </>
-              )}
-              <button type="button" className="btn-secondary" aria-haspopup="dialog"
-                aria-describedby={savedSizes.length ? groceryChoiceId : undefined}
-                onClick={() => onReviewRecipeGroceries(groceryLines().map(toFreshListItem))}>
-                <ShoppingBag size={15} aria-hidden="true" />
-                {savedSizes.length ? `Add a separate batch for ${guests}` : isKitMode ? 'Add fresh items & view list' : 'Add ingredients & view list'}
-              </button>
-
             </div>
             <details className="recipe-reading-more">
               <summary>More recipe actions</summary>
@@ -463,6 +421,47 @@ export function RecipeDetailView({
                   </div>
                 </div>
               )}
+            </div>
+            <div className="recipe-reading-tools recipe-ingredient-tools" role="group" aria-label="Grocery tools">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  onOrderGroceries({
+                    mode: 'recipe',
+                    title: `${recipe.title} (${guests} guests)`,
+                    servings: guests,
+                    cookTimeMinutes: displayTime,
+                    imageUrl: recipe.featuredImage
+                      ? `https://elorm-infra.github.io/va-dunu/${recipe.featuredImage.replace(/^\.\//, '')}`
+                      : undefined,
+                    instructions: activeSteps.map((s) => `${s.title}: ${s.instruction}`),
+                    defaultKitProductId: recipe.kitMode?.kitProductId,
+                    items: groceryLines(),
+                  });
+                }}
+              >
+                <Truck size={15} />
+                Build grocery list
+              </button>
+
+              {savedSizes.length > 0 && (
+                <>
+                  <p className="meta-line recipe-fresh-list-note" id={groceryChoiceId}>
+                    The Fresh list already has this recipe for {savedSizes.join(', ')} servings. Add {guests} only if you’re shopping for another batch.
+                  </p>
+                  <button type="button" className="btn-secondary" aria-haspopup="dialog"
+                    aria-describedby={groceryChoiceId} onClick={() => onReviewRecipeGroceries([])}>
+                    View saved list
+                  </button>
+                </>
+              )}
+              <button type="button" className="btn-secondary" aria-haspopup="dialog"
+                aria-describedby={savedSizes.length ? groceryChoiceId : undefined}
+                onClick={() => onReviewRecipeGroceries(groceryLines().map(toFreshListItem))}>
+                <ShoppingBag size={15} aria-hidden="true" />
+                {savedSizes.length ? `Add a separate batch for ${guests}` : isKitMode ? 'Add fresh items & view list' : 'Add ingredients & view list'}
+              </button>
             </div>
 
             {isKitMode && recipe.kitMode ? (

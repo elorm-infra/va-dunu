@@ -57,7 +57,11 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       }
       await reading.getByRole('button', { name: 'Metric', exact: true }).click();
       assert.equal(await reading.getByRole('button', { name: 'Metric', exact: true }).getAttribute('aria-pressed'), 'true');
-      await reading.getByRole('button', { name: 'Build grocery list', exact: true }).click();
+      const ingredients = reading.getByRole('heading', { name: 'Ingredients', exact: true });
+      const groceries = reading.getByRole('group', { name: 'Grocery tools' });
+      assert.equal(await reading.locator('.recipe-detail-hero').getByRole('group', { name: 'Grocery tools' }).count(), 0);
+      assert((await groceries.boundingBox()).y > (await ingredients.boundingBox()).y, 'grocery tools belong with ingredient controls');
+      await groceries.getByRole('button', { name: 'Build grocery list', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'Grocery shopping list' });
       await dialog.waitFor();
       await page.getByRole('button', { name: 'Close grocery shopping list' }).click();
