@@ -510,7 +510,8 @@ test('unmounted protected HTTP contract separates confirmed host, read-only menu
       trusted={...trusted,enabled:false};
       assert.equal((await probe(hostName,'/recipient')).statusCode,404);
       trusted={...trusted,enabled:true};
-      browser = await chromium.launch({executablePath:process.env.VA_DUNU_CHROMIUM,
+      browser = await chromium.launch({...(process.env.VA_DUNU_CHROMIUM
+        ? {executablePath:process.env.VA_DUNU_CHROMIUM} : {channel:'chrome'}),
         headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--disable-background-networking']});
       const page = await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
       // Browser traffic for this synthetic origin is relayed only to the
@@ -563,6 +564,7 @@ test('unmounted protected HTTP contract separates confirmed host, read-only menu
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
       const {menu:finalPublic} = await (await request('menu',{readRef:readLink})).json();
       assert.deepEqual(finalPublic.slots[2],{id:'cake',dish:'Coconut cake',portions:8,bringBy:'18:00',coverage:'covered'});
+      t.diagnostic('Recipient browser verified over loopback HTTPS against disposable Postgres.');
     } finally {
       await browser?.close();
       await new Promise(resolve=>server.close(resolve));

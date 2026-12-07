@@ -194,12 +194,21 @@ jobs:
           cache: npm
       - name: Install locked application dependencies
         run: npm ci
-      - name: Verify Shared Table passes and receipts on disposable Postgres
-        run: |
-          psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE va_dunu_shared_table_fixture"
-          PGDATABASE=va_dunu_shared_table_fixture node --test scripts/shared-table-postgres.test.mjs
       - name: Install isolated pinned browser test driver
         run: npm install --prefix "$RUNNER_TEMP/va-dunu-browser" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
+      - name: Verify Shared Table recipient in Chrome over loopback HTTPS and Postgres
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_RECIPIENT_BROWSER: '1'
+        run: |
+          tls_dir="$(mktemp -d "${RUNNER_TEMP}/va-dunu-recipient-tls.XXXXXX")"
+          trap 'rm -f "$tls_dir/key.pem" "$tls_dir/cert.pem"; rmdir "$tls_dir"' EXIT
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=vd-protected-fixture.vercel.app \
+            -addext subjectAltName=DNS:vd-protected-fixture.vercel.app \
+            -keyout "$tls_dir/key.pem" -out "$tls_dir/cert.pem"
+          export VA_DUNU_TLS_TEST_KEY="$tls_dir/key.pem" VA_DUNU_TLS_TEST_CERT="$tls_dir/cert.pem"
+          psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE va_dunu_shared_table_fixture"
+          PGDATABASE=va_dunu_shared_table_fixture node --test scripts/shared-table-postgres.test.mjs
       - name: Verify forwarded Shared Table suggestion after a Postgres reconnect
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
