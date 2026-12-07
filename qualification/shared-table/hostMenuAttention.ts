@@ -15,7 +15,7 @@ function preparedState(prepared?: PreparedRow): CardState {
     case 'schedule_confirmed': return card('covered', 0, 'Cook confirmed', 'Not received yet.');
     case 'in_preparation': return card('covered', 0, 'In preparation', 'Not received yet.');
     case 'received': return card('covered', 0, 'Received', 'The receiver acknowledged this dish.');
-    default: return card('waiting', 0, 'Cook requested', 'Waiting for a cook’s offer. Not covered yet.');
+    default: return card('waiting', 1, 'Cook requested', 'Waiting for a cook’s offer. Not covered yet.');
   }
 }
 
@@ -25,7 +25,8 @@ export function projectHostMenu(table: SharedTable, prepared: ReadonlyMap<string
     const { id, dish, portions, bringBy } = slot;
     const info = slot.coverage === 'host' ? card('covered', 0, 'You’re cooking', 'Keep this on your own prep list.')
       : slot.coverage === 'covered' ? card('covered', 0, 'Guest is cooking', 'A guest committed to bringing the dish.')
-      : slot.coverage === 'needs-reconfirmation' ? card('attention', 3, 'Reconfirm changed dish', 'The previous promise no longer covers this version.')
+      : slot.coverage === 'needs-reconfirmation' ? card('waiting', 0, 'Guest confirmation needed',
+        'Only the guest who claimed this dish can confirm the change. It isn’t covered yet.')
       : slot.coverage === 'open' ? card('attention', 4, 'Open dish', 'Ask a guest to bring it or plan to make it yourself.')
       : preparedState(prepared.get(id));
     return { dish, portions, bringBy, ...info };
