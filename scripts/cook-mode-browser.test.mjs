@@ -183,6 +183,9 @@ test('cook step, checklist and one wall-clock timer recover after background and
     const stepOnTimer = await dialog.locator('.cook-step-index').innerText();
     const countdown = dialog.getByLabel('Step countdown timer').locator('text');
     const initial = await countdown.textContent();
+    assert.match(await dialog.getByRole('timer').ariaSnapshot(),
+      /timer "Step countdown timer: 15 minutes remaining"/);
+
     const seconds = (value) => value.split(':').reduce((sum, part) => 60 * sum + Number(part), 0);
     await timer.click();
     await dialog.getByRole('button', { name: 'Pause timer' }).waitFor();
@@ -198,6 +201,9 @@ test('cook step, checklist and one wall-clock timer recover after background and
     await resume.click();
     assert.equal(await dialog.locator('.cook-step-index').innerText(), stepOnTimer);
     assert(seconds(await countdown.textContent()) <= seconds(initial) - 119);
+    const restoredName = await dialog.getByRole('timer').getAttribute('aria-label');
+    assert.notEqual(restoredName, 'Step countdown timer: 15 minutes remaining');
+    assert.match(restoredName, /^Step countdown timer: [0-9].+ remaining$/);
     await checklist.click();
     assert.equal(await dialog.getByRole('checkbox').first().isChecked(), true);
 
@@ -277,6 +283,8 @@ test('kitchen timer is glanceable and announces completion without ticking annou
     const count = card.getByRole('timer');
     await card.getByText('Running', { exact: true }).waitFor();
     assert.equal(await count.getAttribute('aria-live'), 'off');
+    assert.match(await count.ariaSnapshot(),/timer "[^"]+: [0-9][^"]+ remaining"/);
+
     assert.ok(await count.evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 28));
     assert.equal((await card.getByRole('status').textContent()).trim(), '');
     for (const control of await card.getByRole('button').all()) {
@@ -292,8 +300,10 @@ test('kitchen timer is glanceable and announces completion without ticking annou
     await card.getByRole('button', { name: 'Pause timer' }).click();
     await card.getByText('Paused', { exact: true }).waitFor();
     before = await count.textContent();
+    const pausedName = await count.getAttribute('aria-label');
     await shiftClock(30_000);
     assert.equal(await count.textContent(), before);
+    assert.equal(await count.getAttribute('aria-label'), pausedName);
     await card.getByRole('button', { name: 'Resume timer' }).click();
     await card.getByText('Running', { exact: true }).waitFor();
     await shiftClock(24 * 60 * 60 * 1000);

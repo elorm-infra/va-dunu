@@ -14,6 +14,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import { formatTimerRemainingForSpeech } from '../utils/cookTimers';
 import type { KitchenTimer, Recipe } from '../types/cookbook';
 import {
   NO_PRESET_TIMER_CUE,
@@ -504,7 +505,7 @@ export function CookModeOverlay({
                           : ''
                   }`}
                 >
-                  <svg width="108" height="108" viewBox="0 0 108 108" role="timer" aria-live="off" aria-label="Step countdown timer">
+                  <svg width="108" height="108" viewBox="0 0 108 108" role="timer" aria-live="off" aria-label={`Step countdown timer: ${formatTimerRemainingForSpeech(stepTimerSec)}`}>
                     <circle
                       cx="54"
                       cy="54"
@@ -527,6 +528,7 @@ export function CookModeOverlay({
                       transform="rotate(-90 54 54)"
                     />
                     <text
+                      aria-hidden="true"
                       x="54"
                       y="58"
                       textAnchor="middle"
