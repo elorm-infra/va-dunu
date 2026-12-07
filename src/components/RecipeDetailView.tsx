@@ -38,6 +38,7 @@ import { RollingNumber } from './MotionPrimitives';
 import { PrekeseSubstitutions } from './PrekeseSubstitutions';
 
 interface RecipeDetailViewProps {
+  kitUnavailable?: boolean;
   focusStep?: typeof TOMATO_BASE_JUMP;
   recipe: Recipe;
   hub: GlobalHub;
@@ -78,6 +79,7 @@ export function RecipeDetailView({
   initialGuests,
   initialPrepMode,
   focusStep,
+  kitUnavailable,
   resumeCook,
   dishComplete,
   onBack,
@@ -235,6 +237,7 @@ export function RecipeDetailView({
           <div className="recipe-reading-intro">
             <p className="recipe-reading-kicker">{recipe.part} · {recipe.regionLabel}</p>
             <h1>{recipe.title}</h1>
+            {kitUnavailable && <p role="status" className="meta-line">This kit isn’t available right now. You can cook the recipe from scratch.</p>}
 
             {recipe.localName && (
               <div className="recipe-opening-language">

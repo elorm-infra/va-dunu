@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChefHat, Clock, Globe, Package, QrCode, Search, UtensilsCrossed, X } from 'lucide-react';
+import { mealKitPreview } from '../utils/mealKitPreview';
 import { GLOBAL_HUBS, STORE_PRODUCTS } from '../data/commerce';
 import { CERTIFIED_PARTNERS } from '../data/partners';
 import { ALL_RECIPES } from '../data/recipes';
@@ -9,7 +10,7 @@ import type { AppSection } from './SiteHeader';
 import './CommandPaletteWayfinding.css';
 
 const SEARCHABLE_PRODUCTS = STORE_PRODUCTS.filter(
-  (product) => product.category === 'Meal Kits' || product.category === 'Pantry Bases',
+  (product) => (mealKitPreview && product.category === 'Meal Kits') || product.category === 'Pantry Bases',
 );
 
 interface CommandPaletteModalProps {
@@ -165,7 +166,7 @@ export function CommandPaletteModal({
             aria-label="Search recipes and previews"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Recipe, ingredient, or kit…"
+            placeholder={mealKitPreview ? "Recipe, ingredient, or kit…" : "Recipe or ingredient…"}
             className="command-palette-input"
           />
           {query && (
@@ -191,6 +192,7 @@ export function CommandPaletteModal({
                 Quick actions
               </div>
               <div style={{ display: 'grid', gap: '0.35rem' }}>
+                {mealKitPreview && <>
                 <button
                   type="button"
                   className="cmd-row"
@@ -219,6 +221,7 @@ export function CommandPaletteModal({
                   </span>
                   <span className="meta-line">Plan three sample boxes</span>
                 </button>
+                </>}
                 <button
                   type="button"
                   className="cmd-row"
@@ -289,7 +292,7 @@ export function CommandPaletteModal({
           {matchingProducts.length > 0 && (
             <div>
               <div className="meta-line" style={{ fontWeight: 600, marginBottom: '0.5rem' }}>
-                Meal kits &amp; pantry bases
+                {mealKitPreview ? 'Meal kits & pantry bases' : 'Pantry bases'}
               </div>
               <div style={{ display: 'grid', gap: '0.3rem' }}>
                 {matchingProducts.map((p) => (

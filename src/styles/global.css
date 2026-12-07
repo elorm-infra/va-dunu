@@ -344,6 +344,10 @@ a {
   box-shadow: 0 24px 56px rgba(0, 0, 0, 0.34);
 }
 
+@media (min-width: 1041px) {
+  .cook-launcher-bar[data-meal-kits="off"] { grid-template-columns: 1.45fr 1fr auto; }
+}
+
 .launcher-field {
   display: flex;
   flex-direction: column;

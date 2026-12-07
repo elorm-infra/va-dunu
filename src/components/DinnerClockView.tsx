@@ -17,6 +17,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import { availablePrepMode, mealKitPreview } from '../utils/mealKitPreview';
 import { formatHubPrice, PRODUCT_BY_ID } from '../data/commerce';
 import { toFreshListItem, type GroceryListLine } from '../data/freshList';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
@@ -58,7 +59,12 @@ interface DinnerClockViewProps {
 }
 
 const recoveryPath = () => window.location.pathname + window.location.search + window.location.hash;
-const currentRecovery = () => readDinnerRecovery(recoveryPath(), Date.now(), id => Object.hasOwn(RECIPE_BY_ID, id));
+const currentRecovery = () => {
+  const saved = readDinnerRecovery(recoveryPath(), Date.now(), id => Object.hasOwn(RECIPE_BY_ID, id));
+  return !mealKitPreview && saved?.selections.some(dish => dish.mode === 'kit') ? null : saved;
+};
+const availableDishesForPlan = (dishes: DinnerDishSelection[]) =>
+  mealKitPreview ? dishes : dishes.map(dish => ({ ...dish, mode: availablePrepMode(dish.mode) }));
 const scheduleKey = (phases: ScheduledPhase[]) => JSON.stringify(phases.map(p => [p.id, p.startBeforeServe, p.endBeforeServe, p.stepTitle, p.instruction]));
 
 const LANE_TOKENS = [
@@ -84,15 +90,15 @@ export function DinnerClockView({
     DINNER_PRESETS.find((p) => p.id === initialPresetId) || DINNER_PRESETS[0];
 
   const [selections, setSelections] = useState<DinnerDishSelection[]>(() => {
-    if (!initialDish) return initialPreset.dishes;
-    const base = initialPreset.dishes;
+    const base = availableDishesForPlan(initialPreset.dishes);
+    if (!initialDish) return base;
     if (base.some((d) => d.recipeId === initialDish.recipeId)) {
       return base.map((d) =>
-        d.recipeId === initialDish.recipeId ? { ...d, mode: initialDish.mode } : d
+        d.recipeId === initialDish.recipeId ? { ...d, mode: availablePrepMode(initialDish.mode) } : d
       );
     }
     return [
-      { recipeId: initialDish.recipeId, mode: initialDish.mode },
+      { recipeId: initialDish.recipeId, mode: availablePrepMode(initialDish.mode) },
       ...base.slice(0, 3),
     ];
   });
@@ -322,7 +328,7 @@ export function DinnerClockView({
     const found = DINNER_PRESETS.find((p) => p.id === presetId);
     if (!found) return;
     resetClock();
-    setSelections(found.dishes);
+    setSelections(availableDishesForPlan(found.dishes));
     setGuests(found.defaultGuests);
   };
 
@@ -487,8 +493,7 @@ export function DinnerClockView({
             <h1 className="clock-hero-title">Synchronized dinner clock</h1>
             <p className="clock-hero-lead">
               Cook up to four Ghanaian dishes together so Jollof, charred skewers, crisp plantain,
-              and chilled sobolo land hot on one master timeline. Switch any dish to a Va Dunu Box
-              Kit, where available, to see how the prep and timeline change.
+              and chilled sobolo land on one master timeline.{mealKitPreview && ' Switch a kit-ready dish to Box Kit to see how prep changes.'}
             </p>
             <p className="clock-mobile-lead">Choose a menu and a serve time. The Clock works backward so up to four dishes finish together.</p>
           </div>
@@ -629,7 +634,7 @@ export function DinnerClockView({
                   </div>
 
                   <div className="clock-dish-footer">
-                    {entry.recipe.kitMode ? (
+                    {mealKitPreview && entry.recipe.kitMode ? (
                       <div className="clock-mode-toggle" role="group" aria-label={`Preparation mode for ${entry.recipe.title}`}>
                         <button
                           type="button"
@@ -1069,8 +1074,8 @@ export function DinnerClockView({
         </section>
 
         {/* Bottom Split: Warm Paper Box Kits Panel + Store-Ready Combined Grocery Manifest */}
-        <div className="clock-bottom-split">
-          <section className="clock-paper-panel">
+        <div className={mealKitPreview ? "clock-bottom-split" : undefined}>
+          {mealKitPreview && <section className="clock-paper-panel">
             <h2 className="clock-section-title">Box kits powering this table</h2>
             <p className="clock-section-sub">
               Kit concepts for this menu. Ordering is not open.
@@ -1132,7 +1137,7 @@ export function DinnerClockView({
                 </div>
               </>
             )}
-          </section>
+          </section>}
 
           <section className="clock-paper-panel">
             <div className="clock-grocery-head">
