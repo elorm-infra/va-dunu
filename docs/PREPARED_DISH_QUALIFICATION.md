@@ -109,3 +109,36 @@ role are refused. This browser fixture has a single in-memory service slot, so
 it blocks accepting another quote until any actual prior transfer is resolved.
 This does not qualify durable custody history, concurrent orders, or a live
 receipt route.
+
+## Sandbox order: payment through delivery and settlement
+
+`node --test scripts/prepared-order-browser.test.mjs` uses loopback Chromium, five
+separate synthetic role sessions and temporary file-backed order snapshots.
+It never imports the production API, reaches a payment or dispatch provider,
+collects card/guest information, or opens a public route.
+
+- **Paid and received:** the host accepts the quoted revision, then separately
+  consents to the exact all-in total. Only the simulated provider can confirm
+  capture. After a decline the host gives fresh consent, and replaying the
+  capture creates no second entry. The cook binds a label to the order, the
+  courier records pickup, and the named host acknowledges the current handoff.
+  Settlement verifies the cook and courier allocations independently against
+  the exact captured amount. A missing receiver leaves custody with the
+  courier, with the operator owning the next update. Restart the local server
+  at that point and recover the same paid order and delivery state.
+- **Canceled before pickup:** operator cancellation does not claim a refund
+  has occurred. A separate matching refund event returns the test balance to
+  zero, with no delivery receipt or settlement.
+- **Returned after pickup:** when delivery cannot be retried, the named courier
+  offers the return of the labeled package, the cook accepts it independently,
+  and only then can the operator close the order and the simulator refund it.
+  No customer receipt or courier settlement is inferred.
+
+This adds a one-order fixture, not a production ledger or carrier integration.
+The payout split is synthetic; it does not establish tax, fees, margins or a
+commercial policy. Before calling the work ready for live use: qualify a real
+payment-provider sandbox and signed event ingestion against an authorized
+transactional store, reconcile its payout and refund receipts, and run one
+approved operational delivery with a named operator, handling and labeling
+rules, an agreed handoff window, a return path and support. No paid activation,
+dispatch, or tester access is authorized by this rehearsal.

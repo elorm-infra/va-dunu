@@ -137,6 +137,10 @@ jobs:
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
         run: node scripts/hosting-booking-browser.mjs
+      - name: Browser qualification — synthetic prepared-order payment and delivery
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+        run: node --test scripts/prepared-order-browser.test.mjs
       - name: Browser qualification — scratch-only recipe beta
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
