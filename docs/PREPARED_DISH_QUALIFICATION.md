@@ -142,3 +142,10 @@ transactional store, reconcile its payout and refund receipts, and run one
 approved operational delivery with a named operator, handling and labeling
 rules, an agreed handoff window, a return path and support. No paid activation,
 dispatch, or tester access is authorized by this rehearsal.
+
+The browser also cancels while payment is pending. The provider can still
+report a late capture; the order stays canceled and shows a refund due.
+Replayed capture and refund notices are no-ops. Cook, courier and settlement
+actions stay blocked, and one confirmed refund reconciles the balance to zero
+without any pickup or receiver receipt. This checks local ordering of events,
+not the availability, delivery or signature of real provider callbacks.
