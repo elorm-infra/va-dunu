@@ -59,13 +59,6 @@
   margin-block: 0.4rem;
 }
 
-.kitchen-timer-readout {
-  font-size: clamp(1.75rem, 7vw, 2.4rem);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.025em;
-}
-
 .timer-dock .kitchen-timer-control {
   display: grid;
   place-items: center;

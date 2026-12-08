@@ -760,7 +760,7 @@ export function DinnerClockView({
                 · Serve hot at{' '}
                 <strong>{serveLabel}</strong>
               </div>
-              <div className="live-clock-readout tabular">
+              <div className={remainingSeconds === 0 ? "live-clock-readout" : "live-clock-readout timer-type"}>
                 {remainingSeconds === 0 ? 'SERVING WINDOW' : `T-${formatTimerSeconds(remainingSeconds)}`}
               </div>
               {plan.minutesSavedByKits > 0 && (
