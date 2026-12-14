@@ -216,7 +216,7 @@
     gap: 0.15rem;
   }
 
-  .mobile-launcher-summary span {
+  .mobile-launcher-summary span:not(.measure-inline-subtle) {
     font-size: var(--text-sm);
     color: var(--text-muted);
   }

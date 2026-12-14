@@ -147,9 +147,9 @@ export default function ShopScreen() {
                         <Text style={[{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: t.textOnForest }, sharedNativeStyles.tabular]}>
                           ~{formatHubExactPrice(perPlate, hub)} / plate{kit.id !== 'KIT-JOLLOF' && kit.prepTimeLabel ? ` · Est. ${kit.prepTimeLabel}` : ''}
                         </Text>
-                        <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13, color: t.textOnForestMuted }}>
-                          {tableTier.feedsLabel} · {components.length} items
-                        </Text>
+                        <VaText role="caption" tone="onForestMuted" tabular>
+                          <VaText role="caption" tone="measureOnForest" tabular style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>{tableTier.feedsLabel}</VaText> · {components.length} items
+                        </VaText>
                       </View>
                     </View>
 

@@ -236,6 +236,20 @@ export function formatScaledAmount(amount: number | null, unit: string, scale: n
   return `${toKitchenFraction(scaled)}${trimmedUnit ? ` ${trimmedUnit}` : ''}`;
 }
 
+/**
+ * Splits a leading culinary quantity from an ingredient string (e.g. "3 lb cubed beef" ->
+ * { quantity: "3 lb", rest: "cubed beef" }) so box-kit and text-embedded lines can render
+ * amounts with canonical measurement tokens.
+ */
+export function splitLeadingQuantity(text: string): { quantity: string | null; rest: string } {
+  const trimmed = text.trim();
+  const match = trimmed.match(
+    /^(\d+(?:\s+\d+\/\d+|[./]\d+)?(?:\s*(?:to|–|-)\s*\d+(?:\s+\d+\/\d+|[./]\d+)?)?(?:\s*(?:cups?|tbsp|tsp|fl\s*oz|oz|lbs?|lb|g|kg|ml|l|qt|pints?|cans?|cloves?|sprigs?|pods?|leaves?|stalks?|bunches?|pieces?|packs?|pouches?|jars?|tins?|bottles?)\b)?)\s+(.+)$/i
+  );
+  if (!match) return { quantity: null, rest: trimmed };
+  return { quantity: match[1].trim(), rest: match[2].trim() };
+}
+
 export function toKitchenFraction(value: number): string {
   if (value <= 0) return '0';
   const whole = Math.floor(value);

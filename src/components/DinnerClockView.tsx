@@ -1135,7 +1135,7 @@ export function DinnerClockView({
                         )}
                         <span className="product-price tabular">{formatHubPrice(product.priceUsd, hub)}</span>
                       </div>
-                      <span className="meta-line">{product.servingsOrSize}</span>
+                      <span className="meta-line measure-inline-subtle">{product.servingsOrSize}</span>
                     </li>
                   ))}
                 </ul>

@@ -109,7 +109,7 @@ export function KitDetailView({
           <div>
             <p className="shop-edit-eyebrow">Meal kit preview · Not available to buy</p>
             <h1>{product.name}</h1>
-            <p>{tier.feedsLabel}{!isJollof && ` · Est. ${product.prepTimeLabel}`}</p>
+            <p><span className="measure-inline-subtle">{tier.feedsLabel}</span>{!isJollof && ` · Est. ${product.prepTimeLabel}`}</p>
             <p>{isJollof
               ? 'A proposed kit for separate-grain Ghanaian jollof, built around a slow-reduced tomato base.'
               : product.tagline}</p>
@@ -132,7 +132,7 @@ export function KitDetailView({
                   {details.tiers.map((option) => (
                     <label key={option.id}>
                       <input type="radio" name="box-size" checked={option.id === sizeId} onChange={() => { setSizeId(option.id); setAddedToBag(false); setFreshAdded(false); }} />
-                      <span><strong>{option.label}</strong> <small>{option.feedsLabel}</small></span>
+                      <span><strong>{option.label}</strong> <small className="measure-inline-subtle">{option.feedsLabel}</small></span>
                     </label>
                   ))}
                 </div>
@@ -164,7 +164,7 @@ export function KitDetailView({
           <div className="kit-edit-contents">
             <section aria-labelledby="kit-contents-heading">
               <h2 id="kit-contents-heading">What’s inside</h2>
-              <p className="meta-line">{tier.label} · {scaledComponents.length} items · {totalBoxWeight}</p>
+              <p className="meta-line">{tier.label} · {scaledComponents.length} items · <span className="measure-inline-subtle">{totalBoxWeight}</span></p>
               <ul>
                 {scaledComponents.map(({ item, count, displayQtyLabel, isBonus }) => (
                   <li key={item.id}>

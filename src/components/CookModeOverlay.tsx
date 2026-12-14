@@ -28,6 +28,7 @@ import {
   makeStepClipId,
   speakPronunciation,
   speakRecipeStep,
+  splitLeadingQuantity,
   stopSpeech,
   type VoiceOptionInfo,
 } from '../utils/formatters';
@@ -618,7 +619,7 @@ export function CookModeOverlay({
               <summary>{isKit ? 'Meal kit checklist' : 'Ingredients checklist'}</summary>
               <div className="cook-extra-content">
                   <h2 className="subheading" style={{ color: 'var(--text-on-forest)', marginBottom: '0.35rem' }}>
-                    {isKit ? 'Meal kit + fresh checklist' : `Scaled ingredients (${guests} guests)`}
+                    {isKit ? 'Meal kit + fresh checklist' : <>Scaled ingredients (<span className="measure-inline-subtle-on-forest">{guests} guests</span>)</>}
                   </h2>
                   <p style={{ marginTop: 0, fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
                     Check off each ingredient as it hits the pot.
@@ -629,25 +630,29 @@ export function CookModeOverlay({
                       {[
                         ...recipe.kitMode.includedInBox.map((x) => ({ label: x, tag: 'In box' })),
                         ...recipe.kitMode.freshItemsNeeded.map((x) => ({ label: x, tag: 'Fresh' })),
-                      ].map((entry, idx) => (
-                        <li
-                          key={entry.label}
-                          className="ingredient-row"
-                          style={{ borderBottomColor: 'var(--border-on-forest)' }}
-                        >
-                          <label className="cook-check-label">
-                            <input
-                              type="checkbox"
-                              checked={Boolean(checkedItems.has(idx))}
-                              onChange={() => toggleItem(idx)}
-                              style={{ marginTop: '0.28rem', accentColor: 'var(--accent)' }}
-                            />
-                            <span className={`cook-ing-text ${checkedItems.has(idx) ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
-                              <strong style={{ color: '#f39a82' }}>{entry.tag}:</strong> {entry.label}
-                            </span>
-                          </label>
-                        </li>
-                      ))}
+                      ].map((entry, idx) => {
+                        const { quantity, rest } = splitLeadingQuantity(entry.label);
+                        return (
+                          <li
+                            key={entry.label}
+                            className="ingredient-row"
+                            style={{ borderBottomColor: 'var(--border-on-forest)' }}
+                          >
+                            <label className="cook-check-label">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(checkedItems.has(idx))}
+                                onChange={() => toggleItem(idx)}
+                                style={{ marginTop: '0.28rem', accentColor: 'var(--accent)' }}
+                              />
+                              <span className={`cook-ing-text ${checkedItems.has(idx) ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
+                                <strong style={{ color: 'var(--measure-ink-on-forest)' }}>{entry.tag}:</strong>{' '}
+                                {quantity ? <><strong className="cook-ing-qty tabular">{quantity}</strong> {rest}</> : entry.label}
+                              </span>
+                            </label>
+                          </li>
+                        );
+                      })}
                     </ul>
                   ) : (
                     <ul className="ingredient-list">

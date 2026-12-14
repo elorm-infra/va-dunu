@@ -140,12 +140,12 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
               alignItems: 'center',
             }}
           >
-            <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: t.textOnForest }}>
+            <VaText role="caption" tone="measureOnForest" tabular style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
               {tier.feedsLabel}
-            </Text>
-            <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 13, color: t.textOnForestMuted }}>
-              {scaledComponents.length} items · {totalBoxWeight}
-            </Text>
+            </VaText>
+            <VaText role="caption" tone="onForestMuted" tabular>
+              {scaledComponents.length} items · <VaText role="caption" tone="measureOnForest" tabular style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>{totalBoxWeight}</VaText>
+            </VaText>
           </View>
         </View>
 

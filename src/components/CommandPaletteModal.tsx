@@ -312,7 +312,7 @@ export function CommandPaletteModal({
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
                       <Package size={14} className="text-accent" />
                       <strong>{p.name}</strong>
-                      <span className="meta-line">{p.servingsOrSize}</span>
+                      <span className="meta-line measure-inline-subtle">{p.servingsOrSize}</span>
                     </span>
                     <span className="meta-line">Preview</span>
                   </button>

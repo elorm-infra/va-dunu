@@ -286,10 +286,10 @@ export function KitchenDock({
                                 <Minus size={13} />
                               </button>
                               <span
-                                className="tabular"
+                                className="measure-inline tabular"
                                 role="status"
                                 aria-label={`Quantity of ${label}`}
-                                style={{ padding: '0.3rem 0.75rem', fontSize: 'var(--text-sm)', fontWeight: 600 }}
+                                style={{ padding: '0.3rem 0.75rem' }}
                               >
                                 {item.quantity}
                               </span>

@@ -394,8 +394,8 @@ a {
   grid-template-columns: 40px 1fr 40px;
   align-items: center;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(17, 22, 20, 0.18);
-  background-color: #ffffff;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-paper);
   overflow: hidden;
 }
 
@@ -404,18 +404,19 @@ a {
   border: 0;
   background: transparent;
   font-weight: 600;
-  color: #111614;
+  color: var(--text-primary);
   transition: background-color var(--t-fast) var(--ease-out);
 }
 
 .launcher-stepper button:hover {
-  background-color: #ecece5;
+  background-color: var(--surface-tinted);
 }
 
-.launcher-stepper span {
+.launcher-stepper > span {
   text-align: center;
-  font-size: var(--text-sm);
-  font-weight: 600;
+  font-size: var(--text-measure);
+  font-weight: 700;
+  color: var(--measure-ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1031,19 +1032,6 @@ a {
   font-size: var(--text-measure);
   font-weight: 700;
   color: var(--measure-ink-on-forest);
-  font-variant-numeric: tabular-nums;
-}
-
-.measure-inline {
-  font-size: var(--text-measure);
-  font-weight: 700;
-  color: var(--measure-ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.measure-inline-subtle {
-  font-weight: 700;
-  color: var(--measure-ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -5482,7 +5470,7 @@ body.has-active-timer .site-footer {
   color: var(--text-primary);
 }
 
-.hosting-playbook-body span {
+.hosting-playbook-body span:not(.measure-inline-subtle) {
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
@@ -7025,6 +7013,33 @@ body.has-active-timer .site-footer {
     justify-content: space-between;
     padding-left: 1.6rem;
   }
+}
+
+.measure-inline,
+.hosting-page .input-control.measure-inline {
+  font-size: var(--text-measure);
+  font-weight: 700;
+  color: var(--measure-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.measure-inline-subtle {
+  font-weight: 700;
+  color: var(--measure-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.measure-inline-on-forest {
+  font-size: var(--text-measure);
+  font-weight: 700;
+  color: var(--measure-ink-on-forest);
+  font-variant-numeric: tabular-nums;
+}
+
+.measure-inline-subtle-on-forest {
+  font-weight: 700;
+  color: var(--measure-ink-on-forest);
+  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {

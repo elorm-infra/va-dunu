@@ -332,7 +332,7 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
               <label className="planner-field">
                 <span className="hosting-field-label">Guests</span>
                 <input
-                  className="input-control hosting-tabular"
+                  className="input-control hosting-tabular measure-inline"
                   type="number"
                   min={1}
                   max={500}
@@ -430,7 +430,7 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
                     </span>
                     <span className="hosting-playbook-body">
                       <strong>{p.title}</strong>
-                      <span>{p.guestRange.join('–')} guests suggested</span>
+                      <span><span className="measure-inline-subtle">{p.guestRange.join('–')} guests</span> suggested</span>
                     </span>
                   </button>
                 );
@@ -442,7 +442,7 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
                 <div className="hosting-menu-detail-head">
                   <h3>{menu.title}</h3>
                   <span className="hosting-tabular hosting-menu-range">
-                    Suggested for {menu.guestRange.join('–')} guests
+                    Suggested for <span className="measure-inline-subtle">{menu.guestRange.join('–')} guests</span>
                   </span>
                 </div>
                 {(guests < menu.guestRange[0] || guests > menu.guestRange[1]) && (
@@ -475,7 +475,7 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
             <header className="hosting-plan-cover">
               <p className="hosting-rail-kicker">03 · At the table</p>
               <h2 ref={reviewHeading} tabIndex={-1} id="hosting-review">Your gathering plan</h2>
-              <p>{menu?.title ?? 'Choose a menu'} <span aria-hidden="true">·</span> <span className="hosting-tabular">{guests} guests</span></p>
+              <p>{menu?.title ?? 'Choose a menu'} <span aria-hidden="true">·</span> <span className="hosting-tabular measure-inline-subtle-on-forest">{guests} guests</span></p>
             </header>
 
             <div className="hosting-plan-paper">
@@ -570,7 +570,7 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
                           <h3>{p.kitchenName}</h3>
                           <p className="hosting-cook-dishes">{p.dishes.join(' · ')}</p>
                           <p className="hosting-cook-capacity hosting-tabular">
-                            Example capacity: {p.capacity} guests
+                            Example capacity: <span className="measure-inline-subtle">{p.capacity} guests</span>
                           </p>
                         </div>
                       </article>
