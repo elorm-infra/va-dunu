@@ -203,20 +203,13 @@ export default function BagAndFreshListScreen() {
                         >
                           <Ionicons name="remove" size={16} color={t.textPrimary} />
                         </Pressable>
-                        <Text
-                          style={[
-                            sharedNativeStyles.tabular,
-                            {
-                              fontFamily: BRAND_FONTS.bodyBold,
-                              fontSize: 15,
-                              color: t.textPrimary,
-                              minWidth: 20,
-                              textAlign: 'center',
-                            },
-                          ]}
+                        <VaText
+                          role="measure"
+                          tone="measure"
+                          style={{ minWidth: 20, textAlign: 'center' }}
                         >
                           {item.quantity}
-                        </Text>
+                        </VaText>
                         <Pressable
                           accessibilityRole="button"
                           accessibilityLabel={`Increase quantity of ${item.name}, currently ${item.quantity}`}

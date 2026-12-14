@@ -15,6 +15,7 @@ import {
   PRODUCT_BY_ID,
   recipeForTable,
   speakPronunciation,
+  splitLeadingQuantity,
   stopSpeech,
   toFreshListItem,
   type GroceryListLine,
@@ -279,7 +280,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
               Cook {recipe.title} with {kitProduct.name}
             </VaText>
             <VaText role="small" tone="onForestMuted">
-              {kitProduct.servingsOrSize} · Est. {recipe.kitMode.expressMinutes} min
+              <VaText role="small" tone="measureOnForest" tabular style={{ fontFamily: BRAND_FONTS.bodyBold }}>{kitProduct.servingsOrSize}</VaText> · Est. {recipe.kitMode.expressMinutes} min
             </VaText>
             <AdaptiveButton
               fullWidth
@@ -325,26 +326,36 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
               ? [
                   ...recipe.kitMode.includedInBox.map((x) => ({ label: x, tag: 'In box' })),
                   ...recipe.kitMode.freshItemsNeeded.map((x) => ({ label: x, tag: 'Fresh' })),
-                ].map((row, idx, arr) => (
-                  <View
-                    key={row.label}
-                    style={{
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                      gap: 10,
-                      paddingVertical: 9,
-                      borderBottomWidth: idx < arr.length - 1 ? Math.max(t.separatorWidth, 1) : 0,
-                      borderBottomColor: t.borderHairline,
-                    }}
-                  >
-                    <VaText role="small" tone="primary" style={{ flex: 1 }}>
-                      {row.label}
-                    </VaText>
-                    <VaText role="caption" tone={row.tag === 'In box' ? 'fresh' : 'accent'} style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-                      {row.tag}
-                    </VaText>
-                  </View>
-                ))
+                ].map((row, idx, arr) => {
+                  const { quantity, rest } = splitLeadingQuantity(row.label);
+                  return (
+                    <View
+                      key={row.label}
+                      style={{
+                        flexDirection: 'row',
+                        justifyContent: 'space-between',
+                        alignItems: 'baseline',
+                        gap: 10,
+                        paddingVertical: 9,
+                        borderBottomWidth: idx < arr.length - 1 ? Math.max(t.separatorWidth, 1) : 0,
+                        borderBottomColor: t.borderHairline,
+                      }}
+                    >
+                      <VaText role="small" tone="primary" style={{ flex: 1 }}>
+                        {quantity ? (
+                          <>
+                            <VaText role="measure" tone="measure">{quantity}</VaText> {rest}
+                          </>
+                        ) : (
+                          row.label
+                        )}
+                      </VaText>
+                      <VaText role="caption" tone={row.tag === 'In box' ? 'fresh' : 'accent'} style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+                        {row.tag}
+                      </VaText>
+                    </View>
+                  );
+                })
               : recipe.ingredients.map((ing, idx) => (
                   <View
                     key={ing.name}

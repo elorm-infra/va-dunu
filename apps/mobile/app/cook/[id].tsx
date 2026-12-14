@@ -14,6 +14,7 @@ import {
   SENSORY_GUIDES,
   speakPronunciation,
   speakRecipeStep,
+  splitLeadingQuantity,
   stopSpeech,
 } from '@va-dunu/core';
 import {
@@ -367,11 +368,29 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
               Scaled for {guests} guests
             </VaText>
             {isKit && recipe.kitMode
-              ? [...recipe.kitMode.includedInBox, ...recipe.kitMode.freshItemsNeeded].map((item) => (
-                  <VaText key={item} role="small" tone="onForest">
-                    • {item}
-                  </VaText>
-                ))
+              ? [...recipe.kitMode.includedInBox, ...recipe.kitMode.freshItemsNeeded].map((item) => {
+                  const { quantity, rest } = splitLeadingQuantity(item);
+                  return (
+                    <View
+                      key={item}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'baseline',
+                        justifyContent: 'space-between',
+                        gap: 10,
+                      }}
+                    >
+                      <VaText role="small" tone="onForest" style={{ flex: 1 }}>
+                        {quantity ? rest : item}
+                      </VaText>
+                      {quantity ? (
+                        <VaText role="measure" tone="measureOnForest">
+                          {quantity}
+                        </VaText>
+                      ) : null}
+                    </View>
+                  );
+                })
               : recipe.ingredients.map((ing) => (
                   <View
                     key={ing.name}

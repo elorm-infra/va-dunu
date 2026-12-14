@@ -153,7 +153,7 @@ export function HomeView({
                 <div>
                   <span>Tonight’s table</span>
                   <strong>{selectedLauncherRecipe.title}</strong>
-                  <span>{launcherGuests} {launcherGuests === 1 ? 'person' : 'people'} · {launcherMode === 'kit' ? 'Meal kit' : 'From scratch'}</span>
+                  <span><span className="measure-inline-subtle">{launcherGuests} {launcherGuests === 1 ? 'person' : 'people'}</span> · {launcherMode === 'kit' ? 'Meal kit' : 'From scratch'}</span>
                 </div>
                 <button ref={launcherChange} type="button" className="btn-secondary"
                   aria-controls="launcher-fields" aria-expanded={launcherExpanded}

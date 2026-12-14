@@ -114,7 +114,7 @@ export function ShopView({
                     <img src={kit.image} alt="" loading="lazy" />
                     <div>
                       <h3>{kit.name}</h3>
-                      <p>{tier.feedsLabel}{kit.id !== 'KIT-JOLLOF' && kit.prepTimeLabel ? ` · Est. ${kit.prepTimeLabel}` : ''}</p>
+                      <p><span className="measure-inline-subtle">{tier.feedsLabel}</span>{kit.id !== 'KIT-JOLLOF' && kit.prepTimeLabel ? ` · Est. ${kit.prepTimeLabel}` : ''}</p>
                       <a href={`#/kit/${kit.id}`} onClick={(event) => {
                         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                         event.preventDefault();

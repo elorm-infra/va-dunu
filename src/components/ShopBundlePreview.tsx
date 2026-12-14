@@ -69,7 +69,7 @@ export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true
         <section className="bundle-edit-review" aria-labelledby="bundle-edit-review">
           <h2 id="bundle-edit-review">Your bundle</h2>
           <p className="bundle-edit-progress" role="status">
-            {summary.count} of 3 boxes selected{summary.isComplete ? ' · Ready to save' : ''}
+            <span className="measure-inline-subtle">{summary.count} of 3</span> boxes selected{summary.isComplete ? ' · Ready to save' : ''}
           </p>
 
           <div className="bundle-edit-options">
@@ -98,7 +98,7 @@ export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true
               return <li key={index}>
                 <span className="bundle-edit-slot-number" aria-hidden="true">0{index + 1}</span>
                 {kit ? <>
-                  <span><strong>{kit.name}</strong><br /><small>{getKitTier(kit, size.id).feedsLabel}</small></span>
+                  <span><strong>{kit.name}</strong><br /><small className="measure-inline-subtle">{getKitTier(kit, size.id).feedsLabel}</small></span>
                   <button type="button" className="bundle-edit-remove" aria-label={`Remove ${kit.name} from box ${index + 1}`} onClick={() => removeBox(index)}>Remove</button>
                 </> : <span className="bundle-edit-empty">Box {index + 1} · No kit selected</span>}
               </li>;
@@ -108,7 +108,7 @@ export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true
           {summary.count > 0 ? <div className="bundle-edit-total">
             <span>{summary.isComplete ? 'Example total' : 'Example subtotal'}</span>
             <strong>{formatHubPrice(summary.retailTotalUsd, hub)}</strong>
-            <small>Feeds {summary.totalFeedsMin}–{summary.totalFeedsMax}</small>
+            <small className="measure-inline-subtle">Feeds {summary.totalFeedsMin}–{summary.totalFeedsMax}</small>
           </div> : <p className="bundle-edit-empty">Add a kit to see an example subtotal and servings.</p>}
           {!summary.isComplete && <button type="button" className="bundle-edit-remove" onClick={() => pickHeading.current?.focus()}>
             Go to the box choices
@@ -127,8 +127,8 @@ export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true
                 <article className="bundle-edit-card" key={kit.id}>
                   <div>
                     <h3>{kit.name}</h3>
-                    <p>{tier.feedsLabel} · Example {formatHubPrice(tier.priceUsd, hub)}</p>
-                    {count > 0 && <p className="bundle-edit-included">In your bundle: {count}</p>}
+                    <p><span className="measure-inline-subtle">{tier.feedsLabel}</span> · Example {formatHubPrice(tier.priceUsd, hub)}</p>
+                    {count > 0 && <p className="bundle-edit-included">In your bundle: <span className="measure-inline-subtle">{count}</span></p>}
                   </div>
                   <div className="bundle-edit-card-actions">
                     <a href={`#/kit/${kit.id}`} onClick={(event) => {

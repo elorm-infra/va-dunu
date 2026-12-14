@@ -32,6 +32,7 @@ import {
   formatScaledAmount,
   makeDishClipId,
   speakPronunciation,
+  splitLeadingQuantity,
 } from '../utils/formatters';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { RollingNumber } from './MotionPrimitives';
@@ -329,7 +330,7 @@ export function RecipeDetailView({
           </div>
           <div>
             <div className="spec-label">Scaled for</div>
-            <div className="spec-value">
+            <div className={`spec-value measure-inline tabular${scale !== 1 ? ' ingredient-qty is-scaled' : ''}`}>
               <RollingNumber value={guests} /> {guests === 1 ? 'person' : 'people'}
             </div>
           </div>
@@ -474,11 +475,17 @@ export function RecipeDetailView({
                     Included in {recipe.kitMode.kitName}
                   </h3>
                   <ul className="ingredient-list" style={{ marginTop: 0 }}>
-                    {recipe.kitMode.includedInBox.map((item) => (
-                      <li key={item} className="ingredient-row">
-                        <span>{item}</span>
-                      </li>
-                    ))}
+                    {recipe.kitMode.includedInBox.map((item) => {
+                      const { quantity, rest } = splitLeadingQuantity(item);
+                      return (
+                        <li key={item} className="ingredient-row">
+                          <div className="ingredient-main">
+                            <span>{quantity ? rest : item}</span>
+                            {quantity && <span className="ingredient-qty">{quantity}</span>}
+                          </div>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
 
@@ -487,11 +494,17 @@ export function RecipeDetailView({
                     Fresh items to pick up ({hub.name})
                   </h3>
                   <ul className="ingredient-list" style={{ marginTop: 0 }}>
-                    {recipe.kitMode.freshItemsNeeded.map((item) => (
-                      <li key={item} className="ingredient-row">
-                        <span>{item}</span>
-                      </li>
-                    ))}
+                    {recipe.kitMode.freshItemsNeeded.map((item) => {
+                      const { quantity, rest } = splitLeadingQuantity(item);
+                      return (
+                        <li key={item} className="ingredient-row">
+                          <div className="ingredient-main">
+                            <span>{quantity ? rest : item}</span>
+                            {quantity && <span className="ingredient-qty">{quantity}</span>}
+                          </div>
+                        </li>
+                      );
+                    })}
                   </ul>
                   <p className="meta-line" style={{ marginTop: '0.65rem' }}>
                     {hub.localGrocersNote}
@@ -765,7 +778,7 @@ export function RecipeDetailView({
                 See the box-kit preview
               </div>
               <p style={{ margin: '0.35rem 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-                {kitProduct.servingsOrSize} · {kitProduct.whatsInside.length} proposed pantry items · Not available to buy.
+                <span className="measure-inline-subtle-on-forest">{kitProduct.servingsOrSize}</span> · {kitProduct.whatsInside.length} proposed pantry items · Not available to buy.
               </p>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>

@@ -1132,7 +1132,7 @@ export function AdaptiveStepper({
             style={{
               fontFamily: BRAND_FONTS.displayBold,
               fontSize: 18,
-              color: forest ? t.textOnForest : t.textPrimary,
+              color: forest ? t.measureInkOnForest : t.measureInk,
             }}
           />
         </View>
