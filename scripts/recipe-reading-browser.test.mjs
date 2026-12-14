@@ -42,6 +42,11 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       await page.goto(origin + '/#/recipe/VD-023');
       const reading = page.locator('.recipe-reading');
       await reading.getByRole('heading', { name: /Light Soup/ }).first().waitFor();
+      const hint = reading.locator('.recipe-opening-language .phonetic-guide');
+      assert.match(await hint.textContent(), /^\(.+\)$/);
+      assert.equal(await hint.evaluate(el =>
+        parseFloat(getComputedStyle(el).fontSize) / parseFloat(getComputedStyle(document.documentElement).fontSize)), 13 / 16);
+      await reading.getByRole('button', { name: 'Listen', exact: true }).waitFor();
       const mainAction = reading.getByRole('button', { name: 'Cook step-by-step' });
       assert.equal(await mainAction.count(), 1);
       const print = reading.getByRole('button', { name: 'Print', exact: true });

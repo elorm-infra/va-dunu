@@ -147,7 +147,7 @@ export function KitchenDock({
                     role="timer"
                     aria-label={`${timer.label}: ${formatTimerRemainingForSpeech(timer.remainingSeconds)}`}
                     aria-live="off"
-                    className="kitchen-timer-readout tabular"
+                    className="kitchen-timer-readout timer-type"
                   >
                     <span aria-hidden="true">{formatTimerSeconds(timer.remainingSeconds)}</span>
                   </span>

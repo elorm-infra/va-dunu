@@ -96,7 +96,7 @@ export function DinnerNowNextServe({
           ) : (
             <>
               <p className="dinner-live-plan__clock">
-                <span role="timer" aria-label="Time to planned serve" aria-live="off" className="tabular">
+                <span role="timer" aria-label="Time to planned serve" aria-live="off" className="timer-type timer-type--compact">
                   {formatTimerSeconds(Math.max(0, remainingSeconds))}
                 </span>
                 <span className="dinner-live-plan__clock-label">

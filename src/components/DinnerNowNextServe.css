@@ -98,11 +98,6 @@
   gap: var(--space-xs) var(--space-sm);
 }
 
-.dinner-live-plan__clock [role="timer"] {
-  font-size: 1.45rem;
-  font-weight: 700;
-}
-
 .dinner-live-plan__control,
 .dinner-live-plan__inspect {
   box-sizing: border-box;

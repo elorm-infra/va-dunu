@@ -139,7 +139,7 @@ test('native touch targets, typography ramp, elevation ladder, and motion bounds
     assert.ok(spec.lineHeight >= spec.size, `Typography role ${role} lineHeight must be >= size`);
   }
 
-  for (const tabularRole of ['measure', 'numeric', 'timer']) {
+  for (const tabularRole of ['measure', 'numeric', 'timer', 'timerCompact']) {
     assert.equal(f.typography[tabularRole].tabular, true, `Typography role ${tabularRole} must enforce tabular-nums`);
   }
 

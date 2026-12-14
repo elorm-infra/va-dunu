@@ -96,6 +96,11 @@ test('390px guided cook: step first, keyboard modal, rescue, checklist, timer an
       await next.click();
     }
     const countdown = dialog.getByLabel('Step countdown timer').locator('text');
+    assert.deepEqual(await countdown.evaluate(el => {
+      const style = getComputedStyle(el);
+      return [parseFloat(style.fontSize) / parseFloat(getComputedStyle(document.documentElement).fontSize),
+        style.fontVariantNumeric, el.getBBox().width < 90];
+    }), [22 / 16, 'tabular-nums', true], 'compact timer typography fits inside the ring');
     const originalTime = await countdown.textContent();
     assert.notEqual(originalTime, '0:00');
     const timer = dialog.getByRole('button', { name: 'Start timer', exact: true });
@@ -286,6 +291,8 @@ test('kitchen timer is glanceable and announces completion without ticking annou
     assert.match(await count.ariaSnapshot(),/timer "[^"]+: [0-9][^"]+ remaining"/);
 
     assert.ok(await count.evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 28));
+    assert.equal(await count.evaluate(el => getComputedStyle(el).fontVariantNumeric), 'tabular-nums');
+    assert.equal(await count.evaluate(el => el.classList.contains('timer-type')), true);
     assert.equal((await card.getByRole('status').textContent()).trim(), '');
     for (const control of await card.getByRole('button').all()) {
       const size = await control.boundingBox();

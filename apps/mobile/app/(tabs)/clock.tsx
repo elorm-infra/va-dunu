@@ -448,21 +448,9 @@ export default function DinnerClockTabScreen() {
             Start {formatClockFromOffset(serveHour, serveMinute, -plan.totalLeadMinutes)} · Serve hot{' '}
             {formatClockFromOffset(serveHour, serveMinute, 0)}
           </VaText>
-          <Text
-            style={[
-              {
-                fontFamily: BRAND_FONTS.displayBold,
-                fontSize: 40,
-                lineHeight: 44,
-                letterSpacing: -0.8,
-                color: t.textOnForest,
-                marginTop: 2,
-              },
-              sharedNativeStyles.tabular,
-            ]}
-          >
+          <VaText role="timer" tone="onForest" style={{ marginTop: 2 }}>
             {remainingSeconds === 0 ? 'T-0:00' : `T-${formatTimerSeconds(remainingSeconds)}`}
-          </Text>
+          </VaText>
           {remainingSeconds === 0 && (
             <VaText role="small" tone="onForest" aria-live="polite">
               Planned serve time reached. Check each dish before serving.

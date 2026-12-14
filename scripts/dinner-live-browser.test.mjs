@@ -127,7 +127,12 @@ test('four-dish plan has readable steps and prep; live serve time changes only o
       assert.equal(await main.getByRole('button', { name: 'Pause clock', exact: true }).count(), 1);
 
       const toSeconds = value => value.split(':').reduce((sum, n) => sum * 60 + Number(n), 0);
-      const beforeDelay = toSeconds(await live.getByLabel('Time to planned serve').textContent());
+      const liveTime = live.getByLabel('Time to planned serve');
+      assert.deepEqual(await liveTime.evaluate(el => [
+        parseFloat(getComputedStyle(el).fontSize) / parseFloat(getComputedStyle(document.documentElement).fontSize),
+        getComputedStyle(el).fontVariantNumeric,
+      ]), [22 / 16, 'tabular-nums']);
+      const beforeDelay = toSeconds(await liveTime.textContent());
       await late.click();
       await live.getByLabel('Delay serve time').selectOption({ label: '10 minutes' });
       await live.getByRole('button', { name: 'Apply delay', exact: true }).click();
