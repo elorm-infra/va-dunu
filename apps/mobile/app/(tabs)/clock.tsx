@@ -362,7 +362,7 @@ export default function DinnerClockTabScreen() {
   }
 
   function toggleRun() {
-    if (remainingSeconds <= 0 || totalSeconds <= 0) return;
+    if (totalSeconds <= 0) return;
     if (!runStarted) {
       if (savedDinner) {
         void AsyncStorage.removeItem(LIVE_DINNER_STORAGE_KEY).catch(() => {});
@@ -370,13 +370,19 @@ export default function DinnerClockTabScreen() {
       }
       setRunStarted(true);
     }
-    if (delayedDeadline !== null) {
+    if (remainingSeconds === 0) {
+      announcedIdsRef.current.clear();
+      prevMinutesRef.current = null;
+      wasRunningRef.current = false;
+      wakeSyncRef.current = false;
+      setCatchUpPhases([]);
+      setDelayedDeadline(null);
+    } else if (delayedDeadline !== null) {
       const seconds = Math.max(0, Math.ceil((delayedDeadline - Date.now()) / 1000));
       setDelayedDeadline(null);
       clock.seek(seconds);
       if (seconds === 0) return;
     }
-    if (remainingSeconds === 0) announcedIdsRef.current.clear();
     clock.toggle();
   }
 
@@ -934,7 +940,7 @@ export default function DinnerClockTabScreen() {
                     ? 'Start dinner clock'
                     : 'Start rehearsal'
             }
-            disabled={(!validTime && !running) || remainingSeconds === 0}
+            disabled={(!validTime && !running) || totalSeconds <= 0}
             iconName={running ? 'pause' : 'play'}
             onPress={toggleRun}
           />
