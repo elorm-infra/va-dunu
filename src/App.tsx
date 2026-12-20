@@ -36,7 +36,15 @@ import type {
 import { configureVoiceEngine, loadVoiceManifest, playTimerChime } from './utils/formatters';
 import { launchFlyToBag, runViewTransition } from './utils/motion';
 import { COOK_PROGRESS_KEY, COOK_TIMERS_KEY, cookSessionKey, readCookProgress, type CookProgress } from './utils/cookSessions';
-import { makeWebTimer, readWebTimers, resetWebTimer, tickWebTimer, toggleWebTimer } from './utils/cookTimers';
+import {
+  makeWebTimer,
+  nextWebTimerDeadlineMs,
+  readWebTimers,
+  resetWebTimer,
+  shouldPersistWebTimers,
+  tickWebTimer,
+  toggleWebTimer,
+} from './utils/cookTimers';
 import { availablePrepMode, lidVerificationEnabled, mealKitPreview } from './utils/mealKitPreview';
 import { parseWebRoute, webAppRoot, type WebRoute } from './utils/routes';
 import {
@@ -305,9 +313,9 @@ export function App() {
     if (route.section === 'not-found') notFoundHeading.current?.focus({ preventScroll: true });
   }, [page, route]);
 
-  const hasLiveTimers = timers.some((timer) => timer.running);
   useEffect(() => {
-    if (!hasLiveTimers) return;
+    const delay = nextWebTimerDeadlineMs(timers, Date.now());
+    if (delay === null) return;
     const sync = () => {
       const now = Date.now();
       setTimers((previous) => {
@@ -315,18 +323,17 @@ export function App() {
         return next.every((timer, index) => timer === previous[index]) ? previous : next;
       });
     };
-    sync();
-    const interval = window.setInterval(sync, 250);
+    const timeout = window.setTimeout(sync, delay > 0 ? Math.min(delay + 1, 2_147_483_647) : 0);
     window.addEventListener('pageshow', sync);
     window.addEventListener('focus', sync);
     document.addEventListener('visibilitychange', sync);
     return () => {
-      window.clearInterval(interval);
+      window.clearTimeout(timeout);
       window.removeEventListener('pageshow', sync);
       window.removeEventListener('focus', sync);
       document.removeEventListener('visibilitychange', sync);
     };
-  }, [hasLiveTimers]);
+  }, [timers]);
 
   useEffect(() => {
     if (timers.some(timer => timer.completed && previousTimers.current?.some(prior => prior.id === timer.id && !prior.completed))) {
@@ -334,10 +341,7 @@ export function App() {
     }
     const old = previousTimers.current;
     previousTimers.current = timers;
-    if (!old || old.length !== timers.length || timers.some((timer, index) =>
-      old[index]?.id !== timer.id || old[index]?.deadlineAt !== timer.deadlineAt ||
-      old[index]?.remainingSeconds !== timer.remainingSeconds || old[index]?.running !== timer.running ||
-      old[index]?.completed !== timer.completed)) {
+    if (shouldPersistWebTimers(old, timers)) {
       try { localStorage.setItem(COOK_TIMERS_KEY, JSON.stringify(timers)); } catch { /* Local storage may be unavailable. */ }
     }
   }, [timers]);
