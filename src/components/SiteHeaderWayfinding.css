@@ -37,7 +37,7 @@
   }
 
   .site-header .header-actions .icon-control {
-    padding-inline: 0.55rem;
+    padding-inline: var(--space-xs);
   }
 
   .header-mobile-hub {

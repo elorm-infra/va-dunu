@@ -152,7 +152,8 @@ a {
   background: transparent;
   padding: 0;
   color: inherit;
-  flex-shrink: 0;
+  min-width: 0;
+  flex-shrink: 1;
 }
 
 .brand-wordmark {
@@ -476,14 +477,17 @@ a {
   justify-content: center;
   gap: 0.5rem;
   min-height: var(--min-tap-height);
-  padding: 0 1.45rem;
+  max-width: 100%;
+  padding: 0.5rem clamp(12px, 3vw, 23px);
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   background-color: var(--accent);
   color: var(--accent-ink);
   font-size: var(--text-body);
   font-weight: 600;
-  white-space: nowrap;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
   transition: background-color var(--t-fast) var(--ease-out),
     transform var(--t-fast) var(--ease-out);
 }
@@ -499,14 +503,17 @@ a {
   justify-content: center;
   gap: 0.45rem;
   min-height: var(--min-tap-height);
-  padding: 0 1.15rem;
+  max-width: 100%;
+  padding: 0.4rem clamp(10px, 2.5vw, 18px);
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
   background-color: transparent;
   color: var(--text-primary);
   font-size: var(--text-sm);
   font-weight: 600;
-  white-space: nowrap;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
   transition: background-color var(--t-fast) var(--ease-out),
     border-color var(--t-fast) var(--ease-out);
 }
@@ -879,15 +886,18 @@ a {
   border: 1px solid transparent;
   border-radius: calc(var(--radius-sm) - 2px);
   background: transparent;
-  padding: 0.45rem 0.85rem;
+  max-width: 100%;
+  flex: 1 1 auto;
+  padding: 0.45rem clamp(10px, 2.5vw, 14px);
   font-size: var(--text-sm);
   font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
   color: var(--text-muted);
   white-space: normal;
-  text-align: center;
   min-width: 0;
   max-width: 100%;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   transition: background-color var(--t-fast) var(--ease-out),
     color var(--t-fast) var(--ease-out),
     border-color var(--t-fast) var(--ease-out);
@@ -2112,19 +2122,19 @@ a {
   }
 
   .header-inner {
-    gap: 0.5rem;
+    gap: var(--space-xs) var(--space-sm);
   }
 
   .brand-mark {
-    gap: 0.45rem;
+    gap: var(--space-xs);
   }
 
   .brand-wordmark {
-    font-size: 1.15rem;
+    font-size: var(--text-title);
   }
 
   .header-actions {
-    gap: 0.35rem;
+    gap: var(--space-xs);
   }
 
   .header-actions .action-label {
@@ -2134,6 +2144,7 @@ a {
   .icon-control {
     min-height: var(--min-tap-height);
     min-width: var(--min-tap-height);
+    height: auto;
     padding: 0.25rem 0.5rem;
     gap: 0.25rem;
   }
@@ -2874,7 +2885,7 @@ body.has-active-timer .site-footer {
 /* Searchable Glossary Soundboard */
 .atlas-glossary-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 1rem;
 }
 
@@ -5557,6 +5568,8 @@ body.has-active-timer .site-footer {
   position: sticky;
   top: 88px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 1.25rem;
 }
 
@@ -5567,6 +5580,8 @@ body.has-active-timer .site-footer {
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-floating);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 0.95rem;
 }
 
@@ -5855,8 +5870,10 @@ body.has-active-timer .site-footer {
 
 .clock-control-group {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.55rem;
+  max-width: 100%;
 }
 
 .clock-control-label {
@@ -5910,6 +5927,8 @@ body.has-active-timer .site-footer {
 
 .clock-time-input {
   min-height: var(--min-tap-height);
+  max-width: 100%;
+  min-width: 0;
   padding: 0 0.8rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
@@ -5959,8 +5978,9 @@ body.has-active-timer .site-footer {
 
 .clock-dish-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: 0.85rem;
+  gap: 0.5rem 0.85rem;
 }
 
 .clock-dish-thumb {
@@ -6018,6 +6038,7 @@ body.has-active-timer .site-footer {
   font-weight: 700;
   line-height: 1.25;
   color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
 
 .clock-dish-title-btn:hover .clock-dish-name {
@@ -6052,6 +6073,7 @@ body.has-active-timer .site-footer {
 
 .clock-dish-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.65rem;
@@ -6061,6 +6083,8 @@ body.has-active-timer .site-footer {
 
 .clock-mode-toggle {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   padding: 3px;
   border-radius: var(--radius-md);
   background-color: var(--surface-tinted);
@@ -6232,6 +6256,8 @@ body.has-active-timer .site-footer {
 
 .clock-speed-group {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   padding: 3px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-on-forest);
@@ -6387,6 +6413,7 @@ body.has-active-timer .site-footer {
 .clock-stage-panel,
 .clock-run-of-show {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.9rem;
   min-width: 0;
 }
@@ -6518,8 +6545,9 @@ body.has-active-timer .site-footer {
 .clock-ros-row {
   width: 100%;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.35rem 0.65rem;
   padding: 0.68rem 0.55rem;
   border: 0;
   border-radius: var(--radius-sm);
@@ -6647,9 +6675,10 @@ body.has-active-timer .site-footer {
 
 .clock-manifest-main {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.9rem;
+  gap: 0.5rem 0.9rem;
 }
 
 .clock-manifest-title-col {
@@ -6678,8 +6707,9 @@ body.has-active-timer .site-footer {
   font-weight: 700;
   color: var(--measure-ink);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  flex-shrink: 0;
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 /* Retail Pack Grocery Modal Styles */

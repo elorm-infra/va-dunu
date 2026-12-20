@@ -635,12 +635,12 @@ export function RecipeDetailView({
                             {prod.category} concept
                           </div>
                         </div>
-                        <div className="recipe-recommended-actions" style={{ display: 'flex', gap: '0.45rem', flexShrink: 0 }}>
+                        <div className="recipe-recommended-actions" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', maxWidth: '100%' }}>
                           {isKit && onSelectKit && (
                             <button
                               type="button"
                               className="btn-secondary"
-                              style={{ padding: '0 0.75rem' }}
+                              style={{ padding: '0.35rem 0.75rem' }}
                               onClick={() => onSelectKit(prod.id)}
                             >
                               Unbox
@@ -649,7 +649,7 @@ export function RecipeDetailView({
                           <button
                             type="button"
                             className="btn-secondary"
-                            style={{ padding: '0 0.8rem' }}
+                            style={{ padding: '0.35rem 0.8rem' }}
                             onClick={() =>
                               onAddToCart({
                                 productId: prod.id,

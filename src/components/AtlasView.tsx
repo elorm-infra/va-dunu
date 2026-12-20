@@ -627,12 +627,12 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                   key={item.term}
                   className={`atlas-glossary-card ${playing ? 'is-speaking' : ''}`}
                 >
-                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem' }}>
-                    <div>
-                      <h3 className="subheading" style={{ fontSize: '1.1rem', margin: 0 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.75rem' }}>
+                    <div style={{ minWidth: 0, flex: '1 1 auto' }}>
+                      <h3 className="subheading" style={{ fontSize: '1.1rem', margin: 0, overflowWrap: 'anywhere' }}>
                         {item.term}
                       </h3>
-                      <div className="meta-line" style={{ fontSize: '0.82rem', marginTop: '0.15rem' }}>
+                      <div className="meta-line" style={{ fontSize: '0.82rem', marginTop: '0.15rem', overflowWrap: 'anywhere' }}>
                         {item.pronunciation || 'Audio not available'}
                       </div>
                     </div>
@@ -641,7 +641,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                         type="button"
                         className="icon-control"
                         style={{
-                          padding: '0 0.75rem',
+                          padding: '0.3rem 0.65rem',
                           borderColor: playing ? 'var(--accent)' : undefined,
                           color: playing ? 'var(--accent)' : undefined,
                         }}
