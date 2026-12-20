@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -44,6 +44,7 @@ import {
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 
 import { DinnerClock } from '../../packages/core/src/utils/dinnerClock';
+import { useDinnerClockControls, useDinnerClockSnapshot } from '../utils/useDinnerClock';
 
 interface DinnerClockViewProps {
   hub: GlobalHub;
@@ -105,7 +106,10 @@ export function DinnerClockView({
   const [guests, setGuests] = useState<number>(initialDish?.guests || initialPreset.defaultGuests);
   const [serveTime, setServeTime] = useState<string>('19:00');
   const [preferredDishId, setPreferredDishId] = useState<string>('VD-026');
-  const availableDishes = ALL_RECIPES.filter(recipe => !selections.some(s => s.recipeId === recipe.id));
+  const availableDishes = useMemo(() => {
+    const selectedIds = new Set(selections.map((s) => s.recipeId));
+    return ALL_RECIPES.filter((recipe) => !selectedIds.has(recipe.id));
+  }, [selections]);
   const addDishId = availableDishes.find(recipe => recipe.id === preferredDishId)?.id ?? availableDishes[0]?.id ?? '';
   const [inspectedPhaseId, setInspectedPhaseId] = useState<string | null>(null);
   const [marketExported, setMarketExported] = useState(false);
@@ -140,12 +144,16 @@ export function DinnerClockView({
     return timer;
   }, [totalClockSeconds, checkpoint]);
   const {
-    remainingSeconds,
     running: clockRunning,
     speed: speedMultiplier,
-  } = useSyncExternalStore(clock.subscribe, clock.getSnapshot);
+  } = useDinnerClockControls(clock, isActive);
   const announcedIdsRef = useRef<Set<string>>(new Set());
   const finished = useRef(false);
+  const voiceAnnouncementsRef = useRef(voiceAnnouncements);
+
+  useEffect(() => {
+    voiceAnnouncementsRef.current = voiceAnnouncements;
+  }, [voiceAnnouncements]);
 
   function resetClock() {
     if (isActive && (runStarted || savedDinner)) {
@@ -156,6 +164,7 @@ export function DinnerClockView({
     setLivePath('');
     setCheckpoint(null);
     announcedIdsRef.current.clear();
+    finished.current = false;
     setInspectedPhaseId(null);
     setRunStarted(false);
     setCheckedPrep([]);
@@ -224,40 +233,43 @@ export function DinnerClockView({
     setRunStarted(true);
   }
 
+  // Fire finish and phase-activation alerts imperatively so ticks never trigger root React renders
   useEffect(() => {
-    if (remainingSeconds === 0 && !finished.current) {
-      playTimerChime();
-      if (voiceAnnouncements) {
-        speakPronunciation(DINNER_SERVE_READY_CUE, {
-          clipId: makePhraseClipId(DINNER_SERVE_READY_CUE),
-        });
+    const handleClockUpdate = () => {
+      const { remainingSeconds, running } = clock.getSnapshot();
+      if (remainingSeconds === 0 && !finished.current) {
+        playTimerChime();
+        if (voiceAnnouncementsRef.current) {
+          speakPronunciation(DINNER_SERVE_READY_CUE, {
+            clipId: makePhraseClipId(DINNER_SERVE_READY_CUE),
+          });
+        }
       }
-    }
-    finished.current = remainingSeconds === 0;
-  }, [remainingSeconds, voiceAnnouncements]);
+      finished.current = remainingSeconds === 0;
+
+      if (!running) return;
+      const currentMinutesBeforeServe = remainingSeconds / 60;
+      const newlyActive = plan.phases.filter(
+        (phase) =>
+          currentMinutesBeforeServe <= phase.startBeforeServe &&
+          currentMinutesBeforeServe > phase.endBeforeServe &&
+          !announcedIdsRef.current.has(phase.id)
+      );
+      if (newlyActive.length > 0) {
+        newlyActive.forEach((p) => announcedIdsRef.current.add(p.id));
+        playTimerChime();
+        if (voiceAnnouncementsRef.current) {
+          const first = newlyActive[0];
+          speakPronunciation(`Now starting ${first.recipeTitle}: ${first.stepTitle}`);
+        }
+      }
+    };
+
+    handleClockUpdate();
+    return clock.subscribe(handleClockUpdate);
+  }, [clock, plan.phases]);
 
   useEffect(() => () => stopSpeech(), []);
-
-  const currentMinutesBeforeServe = remainingSeconds / 60;
-
-  // Fire alerts as new parallel phases activate
-  useEffect(() => {
-    if (!clockRunning) return;
-    const newlyActive = plan.phases.filter(
-      (phase) =>
-        currentMinutesBeforeServe <= phase.startBeforeServe &&
-        currentMinutesBeforeServe > phase.endBeforeServe &&
-        !announcedIdsRef.current.has(phase.id)
-    );
-    if (newlyActive.length > 0) {
-      newlyActive.forEach((p) => announcedIdsRef.current.add(p.id));
-      playTimerChime();
-      if (voiceAnnouncements) {
-        const first = newlyActive[0];
-        speakPronunciation(`Now starting ${first.recipeTitle}: ${first.stepTitle}`);
-      }
-    }
-  }, [clockRunning, currentMinutesBeforeServe, plan.phases, voiceAnnouncements]);
 
   const [serveHour, serveMinute] = useMemo(() => {
     const [h, m] = serveTime.split(':').map(Number);
@@ -266,7 +278,6 @@ export function DinnerClockView({
   }, [serveTime, serveShift]);
 
   const showLiveSummary = runStarted && speedMultiplier === 1;
-  const flow = useMemo(() => dinnerRunOfShow(plan.phases, remainingSeconds), [plan.phases, remainingSeconds]);
   const serveLabel = formatShiftedServeTime(serveTime, serveShift);
 
   useEffect(() => {
@@ -279,7 +290,7 @@ export function DinnerClockView({
   }, [showLiveSummary, isActive]);
 
   function toggleRun() {
-    if (remainingSeconds > 0 && totalClockSeconds > 0) {
+    if (clock.getSnapshot().remainingSeconds > 0 && totalClockSeconds > 0) {
       if (!runStarted) {
         if (savedDinner && !keepDinnerRecovery(null)) {
           setRecoveryNotice('This browser could not clear the saved clock.');
@@ -299,7 +310,7 @@ export function DinnerClockView({
   }
 
   function applyDelay() {
-    if (!runStarted || remainingSeconds <= 0 || !delayOpen) return;
+    if (!runStarted || clock.getSnapshot().remainingSeconds <= 0 || !delayOpen) return;
     if (clock.getSnapshot().running) clock.toggle();
     const now = Date.now();
     const deadline = (delayedDeadline ?? now + clock.getSnapshot().remainingSeconds * 1000) + delayMinutes * 60000;
@@ -310,23 +321,10 @@ export function DinnerClockView({
     setDelayOpen(false);
   }
 
-  const activePhases = useMemo(
-    () =>
-      plan.phases.filter(
-        (p) =>
-          currentMinutesBeforeServe <= p.startBeforeServe + 0.01 &&
-          currentMinutesBeforeServe > p.endBeforeServe
-      ),
-    [plan.phases, currentMinutesBeforeServe]
+  const prepFieldsetKey = useMemo(
+    () => JSON.stringify([selections, guests, plan.preparedIngredients]),
+    [selections, guests, plan.preparedIngredients]
   );
-
-  // Only show the dedicated Inspector view when the user taps a step that is NOT already active
-  const inspectedPhase: ScheduledPhase | undefined = useMemo(() => {
-    if (!inspectedPhaseId) return undefined;
-    const found = plan.phases.find((p) => p.id === inspectedPhaseId);
-    if (!found) return undefined;
-    return found;
-  }, [inspectedPhaseId, plan.phases]);
 
   const bundleProducts = useMemo(
     () =>
@@ -431,16 +429,6 @@ export function DinnerClockView({
     });
   };
 
-  const phaseWindowNote = (state: ReturnType<typeof dinnerPhaseWindow>) => !runStarted ? 'Planned step, clock not started.'
-    : state === 'elapsed' ? 'Planned window passed. Check the dish.'
-    : state === 'scheduled' ? 'Scheduled at this point in the plan.'
-    : state === 'upcoming' ? 'Upcoming planned step.' : 'Planned timing unavailable.';
-
-  const elapsedPct =
-    totalClockSeconds > 0
-      ? Math.min(100, Math.max(0, ((totalClockSeconds - remainingSeconds) / totalClockSeconds) * 100))
-      : 0;
-
   const buyableManifestItems = useMemo(
     () => plan.consolidatedIngredients.filter((ing) => ing.retailPack.pantryStatus !== 'tap_water'),
     [plan.consolidatedIngredients]
@@ -461,13 +449,14 @@ export function DinnerClockView({
       {recoveryNotice && <p className="container" role="status">{recoveryNotice}</p>}
       {showLiveSummary && (
         <div className="container" tabIndex={-1} ref={liveSummary} style={{ scrollMarginTop: '6rem', paddingBlock: '1rem' }}>
-          <DinnerNowNextServe
-            now={flow.now}
-            next={flow.next}
-            status={remainingSeconds === 0 ? 'finished' : clockRunning ? 'running' : 'paused'}
-            remainingSeconds={remainingSeconds}
+          <DinnerLiveSummary
+            clock={clock}
+            isActive={isActive}
+            phases={plan.phases}
+            serveTime={serveTime}
+            serveShift={serveShift}
             serveLabel={serveLabel}
-            proposedServeLabel={delayOpen && remainingSeconds > 0 ? formatShiftedServeTime(serveTime, serveShift + delayMinutes) : null}
+            delayOpen={delayOpen}
             delayMinutes={delayMinutes}
             onDelayMinutesChange={setDelayMinutes}
             onOpenDelay={() => setDelayOpen(true)}
@@ -477,13 +466,8 @@ export function DinnerClockView({
               setInspectedPhaseId(phase.id);
               requestAnimationFrame(() => document.getElementById('dinner-clock-inspector')?.scrollIntoView({ block: 'center' }));
             }}
+            onToggleRun={toggleRun}
           />
-          {remainingSeconds > 0 && (
-            <button type="button" className="btn-primary" style={{ minHeight: 44, marginBlockStart: '0.75rem' }} onClick={toggleRun}>
-              {clockRunning ? <Pause size={16} /> : <Play size={16} />}
-              {clockRunning ? 'Pause clock' : 'Resume clock'}
-            </button>
-          )}
         </div>
       )}
       {/* Volta Forest Editorial Masthead */}
@@ -724,7 +708,7 @@ export function DinnerClockView({
 
           {plan.preparedIngredients.length > 0 && (
             <fieldset
-              key={JSON.stringify([selections, guests, plan.preparedIngredients])}
+              key={prepFieldsetKey}
               className="clock-callout clock-callout-prep"
               aria-describedby="dinner-prep-explanation"
             >
@@ -751,341 +735,27 @@ export function DinnerClockView({
         </section>
 
         {/* Live Synchronized Master Clock Console (Deep Volta Forest Command Deck) */}
-        <section className="live-clock-deck" aria-label="Live synchronized multi-dish kitchen clock">
-          <div className="live-clock-top">
-            <div className="live-clock-headline">
-              <div className="live-clock-caption tabular">
-                Start cooking at{' '}
-                <strong>{formatClockFromOffset(serveHour, serveMinute, -plan.totalLeadMinutes)}</strong>{' '}
-                · Serve hot at{' '}
-                <strong>{serveLabel}</strong>
-              </div>
-              <div className="live-clock-readout tabular">
-                {remainingSeconds === 0 ? 'SERVING WINDOW' : `T-${formatTimerSeconds(remainingSeconds)}`}
-              </div>
-              {plan.minutesSavedByKits > 0 && (
-                <div className="live-clock-savings">
-                  This plan estimates {formatMinutesReadable(plan.minutesSavedByKits)} less lead time than the same menu from scratch
-                </div>
-              )}
-            </div>
-
-            <div className="live-clock-actions">
-              {!showLiveSummary && (
-                <button type="button" className="btn-primary" onClick={toggleRun} disabled={remainingSeconds === 0}>
-                  {clockRunning ? <Pause size={16} /> : <Play size={16} />}
-                  {clockRunning ? 'Pause clock' : runStarted ? 'Resume clock' : speedMultiplier === 1
-                    ? 'Start live dinner clock' : 'Start rehearsal'}
-                </button>
-              )}
-
-              <button
-                type="button"
-                className="btn-secondary clock-deck-secondary-btn"
-                onClick={() => runStarted ? setConfirmReset(true) : resetClock()}
-              >
-                <RotateCcw size={15} /> Reset
-              </button>
-              {confirmReset && (
-                <div role="group" aria-label="Confirm reset" style={{ display: 'grid', gap: '0.5rem' }}>
-                  <p>Reset the schedule and return to planning? Individual timers you started stay in the Kitchen Dock.</p>
-                  <button type="button" className="btn-secondary" onClick={resetClock}>Reset dinner plan</button>
-                  <button type="button" className="btn-secondary" onClick={() => setConfirmReset(false)}>Keep dinner plan</button>
-                </div>
-              )}
-
-              <button
-                type="button"
-                className={`btn-secondary clock-deck-secondary-btn ${voiceAnnouncements ? 'is-on' : ''}`}
-                onClick={() => setVoiceAnnouncements((v) => !v)}
-              >
-                <Volume2 size={15} />
-                {voiceAnnouncements ? 'Voice cues on' : 'Voice cues'}
-              </button>
-
-              <div className="clock-speed-group" role="group" aria-label="Clock rehearsal speed">
-                {([1, 30, 120] as const).map((spd) => (
-                  <button
-                    key={spd}
-                    type="button"
-                    className={`clock-speed-btn ${speedMultiplier === spd ? 'is-active' : ''}`}
-                    disabled={runStarted}
-                    onClick={() => clock.setSpeed(spd)}
-                    title={spd === 1 ? 'Real-time kitchen clock' : `Fast-forward rehearsal (${spd}x)`}
-                  >
-                    {spd === 1 ? 'Live 1×' : `${spd}×`}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Spacious Synchronized Horizontal Multi-Track Gantt Timeline */}
-          <div className={runStarted ? "gantt-shell" : "gantt-shell is-planning"}>
-            <div className="gantt-axis tabular">
-              <span>{formatClockFromOffset(serveHour, serveMinute, -plan.totalLeadMinutes)} · Start</span>
-              <span>
-                {formatClockFromOffset(serveHour, serveMinute, -Math.round(plan.totalLeadMinutes * 0.5))}
-              </span>
-              <span className="gantt-axis-serve">
-                {serveLabel} · Target
-              </span>
-            </div>
-
-            <div className="gantt-tracks">
-              {plan.dishes.map((entry, laneIdx) => {
-                const lanePhases = plan.phases.filter((p) => p.recipeId === entry.recipe.id);
-                const lane = LANE_TOKENS[laneIdx % LANE_TOKENS.length];
-                return (
-                  <div key={entry.recipe.id} className="gantt-row">
-                    <div className="gantt-row-label">
-                      <span className="gantt-row-title">
-                        <span className="clock-lane-dot" style={{ backgroundColor: lane.bg }} aria-hidden="true" />
-                        {entry.recipe.title}
-                      </span>
-                      <span className="tabular gantt-row-meta">
-                        {entry.mode === 'kit' ? 'Box kit' : 'Scratch'} · {entry.effectiveMinutes} min
-                      </span>
-                    </div>
-
-                    <div className="gantt-bar-lane">
-                      <div className="gantt-lane-playhead" style={{ left: `${elapsedPct}%` }} />
-                      {lanePhases.map((phase, pIdx) => {
-                        const leftPct =
-                          ((plan.totalLeadMinutes - phase.startBeforeServe) / plan.totalLeadMinutes) * 100;
-                        const widthPct = (phase.durationMinutes / plan.totalLeadMinutes) * 100;
-                        const windowState = dinnerPhaseWindow(phase, remainingSeconds);
-                        const isActive = windowState === 'scheduled';
-                        const isUpcoming = windowState === 'upcoming' &&
-                          currentMinutesBeforeServe - phase.startBeforeServe <= 5;
-                        const isElapsed = runStarted && windowState === 'elapsed';
-                        const isSelected = inspectedPhase?.id === phase.id;
-
-                        return (
-                          <button
-                            key={`${plan.totalLeadMinutes}-${phase.id}`}
-                            type="button"
-                            className={`gantt-phase-bar ${isActive ? 'is-active' : ''} ${isUpcoming ? 'is-upcoming' : ''} ${isSelected ? 'is-selected' : ''} ${isElapsed ? 'is-elapsed' : ''}`}
-                            style={{
-                              left: `${leftPct}%`,
-                              width: `${widthPct}%`,
-                              backgroundColor: isElapsed ? undefined : lane.bg,
-                              color: isElapsed ? undefined : lane.ink,
-                              animationDelay: `${laneIdx * 55 + pIdx * 35}ms`,
-                            }}
-                            onClick={() => setInspectedPhaseId(phase.id)}
-                            aria-label={`${phase.recipeTitle}: ${phase.stepTitle}`}
-                            aria-description={phaseWindowNote(windowState)}
-                            title={`${phaseWindowNote(windowState)} ${formatClockFromOffset(serveHour, serveMinute, -phase.startBeforeServe)} to ${formatClockFromOffset(serveHour, serveMinute, -phase.endBeforeServe)} · ${phase.recipeTitle}: ${phase.stepTitle} (${phase.durationMinutes} min)`}
-                          >
-                            <span className="gantt-bar-text">{phase.stepTitle}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    {!runStarted && (
-                      <details className="gantt-mobile-schedule">
-                        <summary aria-label={`Step times for ${entry.recipe.title}`}>Step times <span>({lanePhases.length})</span></summary>
-                        <ol>
-                          {lanePhases.map((phase) => (
-                            <li key={phase.id}>
-                              <strong>{phase.stepTitle}</strong>
-                              <span className="tabular">
-                                {formatClockFromOffset(serveHour, serveMinute, -phase.startBeforeServe)} to{' '}
-                                {formatClockFromOffset(serveHour, serveMinute, -phase.endBeforeServe)} ·{' '}
-                                {phase.durationMinutes} min
-                              </span>
-                            </li>
-                          ))}
-                        </ol>
-                      </details>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Interactive Scrub Bar */}
-            <div className="gantt-scrub-row">
-              <span className="gantt-scrub-label">Scrub timeline</span>
-              <input
-                type="range"
-                aria-label="Scrub synchronized dinner timeline"
-                min={0}
-                max={totalClockSeconds}
-                step={30}
-                disabled={showLiveSummary}
-                value={totalClockSeconds - remainingSeconds}
-                onChange={(e) => {
-                  const elapsed = Number(e.target.value);
-                  announcedIdsRef.current.clear();
-                  clock.seek(totalClockSeconds - elapsed);
-                }}
-                className="gantt-scrub-slider"
-              />
-            </div>
-          </div>
-
-          {/* Unified 60/40 Focus Split: Live Stage OR Step Inspector on Left, Calm Run-of-Show Timeline on Right */}
-          <div className="clock-focus-split">
-            <div className="clock-stage-panel" id="dinner-clock-inspector">
-              {inspectedPhase ? (
-                <>
-                  <div className="clock-stage-head">
-                    <h3 className="clock-stage-heading">
-                      Inspecting step · {inspectedPhase.recipeTitle}
-                    </h3>
-                    <button
-                      type="button"
-                      className="clock-back-live-btn"
-                      onClick={() => setInspectedPhaseId(null)}
-                    >
-                      <ArrowLeft size={14} /> Back to live
-                    </button>
-                  </div>
-                  <div className="active-burner-card clock-stage-card">
-                    <div className="clock-stage-meta-row">
-                      <span className="clock-stage-window tabular">
-                        {formatClockFromOffset(serveHour, serveMinute, -inspectedPhase.startBeforeServe)} to{' '}
-                        {formatClockFromOffset(serveHour, serveMinute, -inspectedPhase.endBeforeServe)}
-                      </span>
-                      <span className="clock-stage-dur tabular">
-                        {inspectedPhase.durationMinutes} min block
-                      </span>
-                    </div>
-                    <p className="clock-stage-window-note">{phaseWindowNote(dinnerPhaseWindow(inspectedPhase, remainingSeconds))}</p>
-                    <div className="clock-stage-step-title">{inspectedPhase.stepTitle}</div>
-                    <p className="clock-stage-instruction">{inspectedPhase.instruction}</p>
-                    {inspectedPhase.checkpoint && (
-                      <div className="clock-stage-checkpoint">
-                        <strong>Sensory cue:</strong> {inspectedPhase.checkpoint}
-                      </div>
-                    )}
-                    {inspectedPhase.timerMinutes && (
-                      <button
-                        type="button"
-                        className="btn-secondary clock-deck-secondary-btn"
-                        style={{ marginTop: '0.85rem', height: '36px' }}
-                        onClick={() =>
-                          onStartTimer(
-                            inspectedPhase.stepTitle,
-                            inspectedPhase.recipeTitle,
-                            inspectedPhase.timerMinutes!
-                          )
-                        }
-                      >
-                        <Timer size={14} /> Start {inspectedPhase.timerMinutes}m timer
-                      </button>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="clock-stage-head">
-                    <h3 className="clock-stage-heading">
-                      Active right now ({activePhases.length}{' '}
-                      {activePhases.length === 1 ? 'burner' : 'burners'})
-                    </h3>
-                  </div>
-
-                  {activePhases.length === 0 ? (
-                    <div className="active-burner-card clock-stage-card">
-                      <p className="clock-stage-instruction" style={{ margin: 0 }}>
-                        {remainingSeconds === 0
-                          ? 'Planned service window reached. Check each dish before serving.'
-                          : 'Press Start live dinner clock or tap any timeline block to inspect a step.'}
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="clock-stage-list">
-                      {activePhases.map((phase) => {
-                        const lane = LANE_TOKENS[phase.laneIndex % LANE_TOKENS.length];
-                        return (
-                          <div key={phase.id} className="active-burner-card clock-stage-card">
-                            <div className="clock-stage-meta-row">
-                              <span className="clock-stage-dish">
-                                <span
-                                  className="clock-lane-dot"
-                                  style={{ backgroundColor: lane.bg }}
-                                  aria-hidden="true"
-                                />
-                                {phase.recipeTitle}
-                              </span>
-                              <span className="clock-stage-dur tabular">
-                                {phase.durationMinutes} min block
-                              </span>
-                            </div>
-                            <div className="clock-stage-step-title">{phase.stepTitle}</div>
-                            <p className="clock-stage-instruction">{phase.instruction}</p>
-                            {phase.checkpoint && (
-                              <div className="clock-stage-checkpoint">
-                                <strong>Sensory cue:</strong> {phase.checkpoint}
-                              </div>
-                            )}
-                            {phase.timerMinutes && (
-                              <button
-                                type="button"
-                                className="btn-secondary clock-deck-secondary-btn"
-                                style={{ marginTop: '0.85rem', height: '36px' }}
-                                onClick={() =>
-                                  onStartTimer(phase.stepTitle, phase.recipeTitle, phase.timerMinutes!)
-                                }
-                              >
-                                <Timer size={14} /> Start {phase.timerMinutes}m timer
-                              </button>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-
-            <div className="clock-run-of-show" aria-label="Chronological dinner run of show">
-              <div className="clock-stage-head">
-                <h3 className="clock-stage-heading">Run of show ({plan.phases.length} steps)</h3>
-                <span className="clock-ros-hint">Planned timing, not step completion</span>
-              </div>
-
-              <ol className="clock-ros-list">
-                {plan.phases.map((phase) => {
-                  const lane = LANE_TOKENS[phase.laneIndex % LANE_TOKENS.length];
-                  const windowState = dinnerPhaseWindow(phase, remainingSeconds);
-                  const isActive = windowState === 'scheduled';
-                  const isElapsed = runStarted && windowState === 'elapsed';
-                  const isSelected = inspectedPhase?.id === phase.id;
-                  const startClock = formatClockFromOffset(serveHour, serveMinute, -phase.startBeforeServe);
-
-                  return (
-                    <li key={`ros-${phase.id}`} className="clock-ros-li">
-                      <button
-                        type="button"
-                        className={`clock-ros-row ${isActive ? 'is-active' : ''} ${isSelected ? 'is-selected' : ''} ${isElapsed ? 'is-elapsed' : ''}`}
-                        aria-description={phaseWindowNote(windowState)}
-                        onClick={() => setInspectedPhaseId(phase.id)}
-                      >
-                        <span className="clock-ros-time tabular">{startClock}</span>
-                        <span
-                          className="clock-lane-dot"
-                          style={{ backgroundColor: lane.bg }}
-                          aria-hidden="true"
-                        />
-                        <span className="clock-ros-copy">
-                          <strong>{phase.recipeTitle}</strong>
-                          <span>{phase.stepTitle}</span>
-                          {isElapsed && <span className="clock-ros-status" aria-hidden="true">{phaseWindowNote(windowState)}</span>}
-                        </span>
-                        <span className="clock-ros-dur tabular">{phase.durationMinutes}m</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-          </div>
-        </section>
+        <DinnerLiveClockDeck
+          clock={clock}
+          isActive={isActive}
+          plan={plan}
+          totalClockSeconds={totalClockSeconds}
+          serveHour={serveHour}
+          serveMinute={serveMinute}
+          serveLabel={serveLabel}
+          runStarted={runStarted}
+          showLiveSummary={showLiveSummary}
+          confirmReset={confirmReset}
+          voiceAnnouncements={voiceAnnouncements}
+          inspectedPhaseId={inspectedPhaseId}
+          onToggleRun={toggleRun}
+          onResetClock={resetClock}
+          onConfirmResetChange={setConfirmReset}
+          onToggleVoiceAnnouncements={() => setVoiceAnnouncements((v) => !v)}
+          onSelectInspectedPhase={setInspectedPhaseId}
+          onClearAnnounced={() => announcedIdsRef.current.clear()}
+          onStartTimer={onStartTimer}
+        />
 
         {/* Bottom Split: Warm Paper Box Kits Panel + Store-Ready Combined Grocery Manifest */}
         <div className={mealKitPreview ? "clock-bottom-split" : undefined}>
@@ -1207,5 +877,495 @@ export function DinnerClockView({
         </div>
       </div>
     </Wrapper>
+  );
+}
+
+interface DinnerLiveSummaryProps {
+  clock: DinnerClock;
+  isActive: boolean;
+  phases: ScheduledPhase[];
+  serveTime: string;
+  serveShift: number;
+  serveLabel: string;
+  delayOpen: boolean;
+  delayMinutes: 5 | 10 | 15;
+  onDelayMinutesChange: (minutes: 5 | 10 | 15) => void;
+  onOpenDelay: () => void;
+  onCancelDelay: () => void;
+  onConfirmDelay: () => void;
+  onInspect: (phase: ScheduledPhase) => void;
+  onToggleRun: () => void;
+}
+
+function DinnerLiveSummary({
+  clock,
+  isActive,
+  phases,
+  serveTime,
+  serveShift,
+  serveLabel,
+  delayOpen,
+  delayMinutes,
+  onDelayMinutesChange,
+  onOpenDelay,
+  onCancelDelay,
+  onConfirmDelay,
+  onInspect,
+  onToggleRun,
+}: DinnerLiveSummaryProps) {
+  const { remainingSeconds, running: clockRunning } = useDinnerClockSnapshot(clock, isActive);
+  const flow = useMemo(() => dinnerRunOfShow(phases, remainingSeconds), [phases, remainingSeconds]);
+
+  return (
+    <>
+      <DinnerNowNextServe
+        now={flow.now}
+        next={flow.next}
+        status={remainingSeconds === 0 ? 'finished' : clockRunning ? 'running' : 'paused'}
+        remainingSeconds={remainingSeconds}
+        serveLabel={serveLabel}
+        proposedServeLabel={delayOpen && remainingSeconds > 0 ? formatShiftedServeTime(serveTime, serveShift + delayMinutes) : null}
+        delayMinutes={delayMinutes}
+        onDelayMinutesChange={onDelayMinutesChange}
+        onOpenDelay={onOpenDelay}
+        onCancelDelay={onCancelDelay}
+        onConfirmDelay={onConfirmDelay}
+        onInspect={onInspect}
+      />
+      {remainingSeconds > 0 && (
+        <button type="button" className="btn-primary" style={{ minHeight: 44, marginBlockStart: '0.75rem' }} onClick={onToggleRun}>
+          {clockRunning ? <Pause size={16} /> : <Play size={16} />}
+          {clockRunning ? 'Pause clock' : 'Resume clock'}
+        </button>
+      )}
+    </>
+  );
+}
+
+interface DinnerLiveClockDeckProps {
+  clock: DinnerClock;
+  isActive: boolean;
+  plan: ReturnType<typeof buildOrchestratedDinnerPlan>;
+  totalClockSeconds: number;
+  serveHour: number;
+  serveMinute: number;
+  serveLabel: string;
+  runStarted: boolean;
+  showLiveSummary: boolean;
+  confirmReset: boolean;
+  voiceAnnouncements: boolean;
+  inspectedPhaseId: string | null;
+  onToggleRun: () => void;
+  onResetClock: () => void;
+  onConfirmResetChange: (open: boolean) => void;
+  onToggleVoiceAnnouncements: () => void;
+  onSelectInspectedPhase: (phaseId: string | null) => void;
+  onClearAnnounced: () => void;
+  onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
+}
+
+function DinnerLiveClockDeck({
+  clock,
+  isActive,
+  plan,
+  totalClockSeconds,
+  serveHour,
+  serveMinute,
+  serveLabel,
+  runStarted,
+  showLiveSummary,
+  confirmReset,
+  voiceAnnouncements,
+  inspectedPhaseId,
+  onToggleRun,
+  onResetClock,
+  onConfirmResetChange,
+  onToggleVoiceAnnouncements,
+  onSelectInspectedPhase,
+  onClearAnnounced,
+  onStartTimer,
+}: DinnerLiveClockDeckProps) {
+  const {
+    remainingSeconds,
+    running: clockRunning,
+    speed: speedMultiplier,
+  } = useDinnerClockSnapshot(clock, isActive);
+
+  const currentMinutesBeforeServe = remainingSeconds / 60;
+
+  const phasesByRecipeId = useMemo(() => {
+    const grouped = new Map<string, ScheduledPhase[]>();
+    for (const phase of plan.phases) {
+      const list = grouped.get(phase.recipeId);
+      if (list) list.push(phase);
+      else grouped.set(phase.recipeId, [phase]);
+    }
+    return grouped;
+  }, [plan.phases]);
+
+  const activePhases = useMemo(
+    () =>
+      plan.phases.filter(
+        (p) =>
+          currentMinutesBeforeServe <= p.startBeforeServe + 0.01 &&
+          currentMinutesBeforeServe > p.endBeforeServe
+      ),
+    [plan.phases, currentMinutesBeforeServe]
+  );
+
+  // Only show the dedicated Inspector view when the user taps a step that is NOT already active
+  const inspectedPhase: ScheduledPhase | undefined = useMemo(() => {
+    if (!inspectedPhaseId) return undefined;
+    const found = plan.phases.find((p) => p.id === inspectedPhaseId);
+    if (!found) return undefined;
+    return found;
+  }, [inspectedPhaseId, plan.phases]);
+
+  const phaseWindowNote = (state: ReturnType<typeof dinnerPhaseWindow>) => !runStarted ? 'Planned step, clock not started.'
+    : state === 'elapsed' ? 'Planned window passed. Check the dish.'
+    : state === 'scheduled' ? 'Scheduled at this point in the plan.'
+    : state === 'upcoming' ? 'Upcoming planned step.' : 'Planned timing unavailable.';
+
+  const elapsedPct =
+    totalClockSeconds > 0
+      ? Math.min(100, Math.max(0, ((totalClockSeconds - remainingSeconds) / totalClockSeconds) * 100))
+      : 0;
+
+  return (
+    <section className="live-clock-deck" aria-label="Live synchronized multi-dish kitchen clock">
+      <div className="live-clock-top">
+        <div className="live-clock-headline">
+          <div className="live-clock-caption tabular">
+            Start cooking at{' '}
+            <strong>{formatClockFromOffset(serveHour, serveMinute, -plan.totalLeadMinutes)}</strong>{' '}
+            · Serve hot at{' '}
+            <strong>{serveLabel}</strong>
+          </div>
+          <div className="live-clock-readout tabular">
+            {remainingSeconds === 0 ? 'SERVING WINDOW' : `T-${formatTimerSeconds(remainingSeconds)}`}
+          </div>
+          {plan.minutesSavedByKits > 0 && (
+            <div className="live-clock-savings">
+              This plan estimates {formatMinutesReadable(plan.minutesSavedByKits)} less lead time than the same menu from scratch
+            </div>
+          )}
+        </div>
+
+        <div className="live-clock-actions">
+          {!showLiveSummary && (
+            <button type="button" className="btn-primary" onClick={onToggleRun} disabled={remainingSeconds === 0}>
+              {clockRunning ? <Pause size={16} /> : <Play size={16} />}
+              {clockRunning ? 'Pause clock' : runStarted ? 'Resume clock' : speedMultiplier === 1
+                ? 'Start live dinner clock' : 'Start rehearsal'}
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="btn-secondary clock-deck-secondary-btn"
+            onClick={() => runStarted ? onConfirmResetChange(true) : onResetClock()}
+          >
+            <RotateCcw size={15} /> Reset
+          </button>
+          {confirmReset && (
+            <div role="group" aria-label="Confirm reset" style={{ display: 'grid', gap: '0.5rem' }}>
+              <p>Reset the schedule and return to planning? Individual timers you started stay in the Kitchen Dock.</p>
+              <button type="button" className="btn-secondary" onClick={onResetClock}>Reset dinner plan</button>
+              <button type="button" className="btn-secondary" onClick={() => onConfirmResetChange(false)}>Keep dinner plan</button>
+            </div>
+          )}
+
+          <button
+            type="button"
+            className={`btn-secondary clock-deck-secondary-btn ${voiceAnnouncements ? 'is-on' : ''}`}
+            onClick={onToggleVoiceAnnouncements}
+          >
+            <Volume2 size={15} />
+            {voiceAnnouncements ? 'Voice cues on' : 'Voice cues'}
+          </button>
+
+          <div className="clock-speed-group" role="group" aria-label="Clock rehearsal speed">
+            {([1, 30, 120] as const).map((spd) => (
+              <button
+                key={spd}
+                type="button"
+                className={`clock-speed-btn ${speedMultiplier === spd ? 'is-active' : ''}`}
+                disabled={runStarted}
+                onClick={() => clock.setSpeed(spd)}
+                title={spd === 1 ? 'Real-time kitchen clock' : `Fast-forward rehearsal (${spd}x)`}
+              >
+                {spd === 1 ? 'Live 1×' : `${spd}×`}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Spacious Synchronized Horizontal Multi-Track Gantt Timeline */}
+      <div className={runStarted ? "gantt-shell" : "gantt-shell is-planning"}>
+        <div className="gantt-axis tabular">
+          <span>{formatClockFromOffset(serveHour, serveMinute, -plan.totalLeadMinutes)} · Start</span>
+          <span>
+            {formatClockFromOffset(serveHour, serveMinute, -Math.round(plan.totalLeadMinutes * 0.5))}
+          </span>
+          <span className="gantt-axis-serve">
+            {serveLabel} · Target
+          </span>
+        </div>
+
+        <div className="gantt-tracks">
+          {plan.dishes.map((entry, laneIdx) => {
+            const lanePhases = phasesByRecipeId.get(entry.recipe.id) ?? [];
+            const lane = LANE_TOKENS[laneIdx % LANE_TOKENS.length];
+            return (
+              <div key={entry.recipe.id} className="gantt-row">
+                <div className="gantt-row-label">
+                  <span className="gantt-row-title">
+                    <span className="clock-lane-dot" style={{ backgroundColor: lane.bg }} aria-hidden="true" />
+                    {entry.recipe.title}
+                  </span>
+                  <span className="tabular gantt-row-meta">
+                    {entry.mode === 'kit' ? 'Box kit' : 'Scratch'} · {entry.effectiveMinutes} min
+                  </span>
+                </div>
+
+                <div className="gantt-bar-lane">
+                  <div className="gantt-lane-playhead" style={{ left: `${elapsedPct}%` }} />
+                  {lanePhases.map((phase, pIdx) => {
+                    const leftPct =
+                      ((plan.totalLeadMinutes - phase.startBeforeServe) / plan.totalLeadMinutes) * 100;
+                    const widthPct = (phase.durationMinutes / plan.totalLeadMinutes) * 100;
+                    const windowState = dinnerPhaseWindow(phase, remainingSeconds);
+                    const isPhaseActive = windowState === 'scheduled';
+                    const isUpcoming = windowState === 'upcoming' &&
+                      currentMinutesBeforeServe - phase.startBeforeServe <= 5;
+                    const isElapsed = runStarted && windowState === 'elapsed';
+                    const isSelected = inspectedPhase?.id === phase.id;
+
+                    return (
+                      <button
+                        key={`${plan.totalLeadMinutes}-${phase.id}`}
+                        type="button"
+                        className={`gantt-phase-bar ${isPhaseActive ? 'is-active' : ''} ${isUpcoming ? 'is-upcoming' : ''} ${isSelected ? 'is-selected' : ''} ${isElapsed ? 'is-elapsed' : ''}`}
+                        style={{
+                          left: `${leftPct}%`,
+                          width: `${widthPct}%`,
+                          backgroundColor: isElapsed ? undefined : lane.bg,
+                          color: isElapsed ? undefined : lane.ink,
+                          animationDelay: `${laneIdx * 55 + pIdx * 35}ms`,
+                        }}
+                        onClick={() => onSelectInspectedPhase(phase.id)}
+                        aria-label={`${phase.recipeTitle}: ${phase.stepTitle}`}
+                        aria-description={phaseWindowNote(windowState)}
+                        title={`${phaseWindowNote(windowState)} ${formatClockFromOffset(serveHour, serveMinute, -phase.startBeforeServe)} to ${formatClockFromOffset(serveHour, serveMinute, -phase.endBeforeServe)} · ${phase.recipeTitle}: ${phase.stepTitle} (${phase.durationMinutes} min)`}
+                      >
+                        <span className="gantt-bar-text">{phase.stepTitle}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {!runStarted && (
+                  <details className="gantt-mobile-schedule">
+                    <summary aria-label={`Step times for ${entry.recipe.title}`}>Step times <span>({lanePhases.length})</span></summary>
+                    <ol>
+                      {lanePhases.map((phase) => (
+                        <li key={phase.id}>
+                          <strong>{phase.stepTitle}</strong>
+                          <span className="tabular">
+                            {formatClockFromOffset(serveHour, serveMinute, -phase.startBeforeServe)} to{' '}
+                            {formatClockFromOffset(serveHour, serveMinute, -phase.endBeforeServe)} ·{' '}
+                            {phase.durationMinutes} min
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  </details>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Interactive Scrub Bar */}
+        <div className="gantt-scrub-row">
+          <span className="gantt-scrub-label">Scrub timeline</span>
+          <input
+            type="range"
+            aria-label="Scrub synchronized dinner timeline"
+            min={0}
+            max={totalClockSeconds}
+            step={30}
+            disabled={showLiveSummary}
+            value={totalClockSeconds - remainingSeconds}
+            onChange={(e) => {
+              const elapsed = Number(e.target.value);
+              onClearAnnounced();
+              clock.seek(totalClockSeconds - elapsed);
+            }}
+            className="gantt-scrub-slider"
+          />
+        </div>
+      </div>
+
+      {/* Unified 60/40 Focus Split: Live Stage OR Step Inspector on Left, Calm Run-of-Show Timeline on Right */}
+      <div className="clock-focus-split">
+        <div className="clock-stage-panel" id="dinner-clock-inspector">
+          {inspectedPhase ? (
+            <>
+              <div className="clock-stage-head">
+                <h3 className="clock-stage-heading">
+                  Inspecting step · {inspectedPhase.recipeTitle}
+                </h3>
+                <button
+                  type="button"
+                  className="clock-back-live-btn"
+                  onClick={() => onSelectInspectedPhase(null)}
+                >
+                  <ArrowLeft size={14} /> Back to live
+                </button>
+              </div>
+              <div className="active-burner-card clock-stage-card">
+                <div className="clock-stage-meta-row">
+                  <span className="clock-stage-window tabular">
+                    {formatClockFromOffset(serveHour, serveMinute, -inspectedPhase.startBeforeServe)} to{' '}
+                    {formatClockFromOffset(serveHour, serveMinute, -inspectedPhase.endBeforeServe)}
+                  </span>
+                  <span className="clock-stage-dur tabular">
+                    {inspectedPhase.durationMinutes} min block
+                  </span>
+                </div>
+                <p className="clock-stage-window-note">{phaseWindowNote(dinnerPhaseWindow(inspectedPhase, remainingSeconds))}</p>
+                <div className="clock-stage-step-title">{inspectedPhase.stepTitle}</div>
+                <p className="clock-stage-instruction">{inspectedPhase.instruction}</p>
+                {inspectedPhase.checkpoint && (
+                  <div className="clock-stage-checkpoint">
+                    <strong>Sensory cue:</strong> {inspectedPhase.checkpoint}
+                  </div>
+                )}
+                {inspectedPhase.timerMinutes && (
+                  <button
+                    type="button"
+                    className="btn-secondary clock-deck-secondary-btn"
+                    style={{ marginTop: '0.85rem', height: '36px' }}
+                    onClick={() =>
+                      onStartTimer(
+                        inspectedPhase.stepTitle,
+                        inspectedPhase.recipeTitle,
+                        inspectedPhase.timerMinutes!
+                      )
+                    }
+                  >
+                    <Timer size={14} /> Start {inspectedPhase.timerMinutes}m timer
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="clock-stage-head">
+                <h3 className="clock-stage-heading">
+                  Active right now ({activePhases.length}{' '}
+                  {activePhases.length === 1 ? 'burner' : 'burners'})
+                </h3>
+              </div>
+
+              {activePhases.length === 0 ? (
+                <div className="active-burner-card clock-stage-card">
+                  <p className="clock-stage-instruction" style={{ margin: 0 }}>
+                    {remainingSeconds === 0
+                      ? 'Planned service window reached. Check each dish before serving.'
+                      : 'Press Start live dinner clock or tap any timeline block to inspect a step.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="clock-stage-list">
+                  {activePhases.map((phase) => {
+                    const lane = LANE_TOKENS[phase.laneIndex % LANE_TOKENS.length];
+                    return (
+                      <div key={phase.id} className="active-burner-card clock-stage-card">
+                        <div className="clock-stage-meta-row">
+                          <span className="clock-stage-dish">
+                            <span
+                              className="clock-lane-dot"
+                              style={{ backgroundColor: lane.bg }}
+                              aria-hidden="true"
+                            />
+                            {phase.recipeTitle}
+                          </span>
+                          <span className="clock-stage-dur tabular">
+                            {phase.durationMinutes} min block
+                          </span>
+                        </div>
+                        <div className="clock-stage-step-title">{phase.stepTitle}</div>
+                        <p className="clock-stage-instruction">{phase.instruction}</p>
+                        {phase.checkpoint && (
+                          <div className="clock-stage-checkpoint">
+                            <strong>Sensory cue:</strong> {phase.checkpoint}
+                          </div>
+                        )}
+                        {phase.timerMinutes && (
+                          <button
+                            type="button"
+                            className="btn-secondary clock-deck-secondary-btn"
+                            style={{ marginTop: '0.85rem', height: '36px' }}
+                            onClick={() =>
+                              onStartTimer(phase.stepTitle, phase.recipeTitle, phase.timerMinutes!)
+                            }
+                          >
+                            <Timer size={14} /> Start {phase.timerMinutes}m timer
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        <div className="clock-run-of-show" aria-label="Chronological dinner run of show">
+          <div className="clock-stage-head">
+            <h3 className="clock-stage-heading">Run of show ({plan.phases.length} steps)</h3>
+            <span className="clock-ros-hint">Planned timing, not step completion</span>
+          </div>
+
+          <ol className="clock-ros-list">
+            {plan.phases.map((phase) => {
+              const lane = LANE_TOKENS[phase.laneIndex % LANE_TOKENS.length];
+              const windowState = dinnerPhaseWindow(phase, remainingSeconds);
+              const isPhaseActive = windowState === 'scheduled';
+              const isElapsed = runStarted && windowState === 'elapsed';
+              const isSelected = inspectedPhase?.id === phase.id;
+              const startClock = formatClockFromOffset(serveHour, serveMinute, -phase.startBeforeServe);
+
+              return (
+                <li key={`ros-${phase.id}`} className="clock-ros-li">
+                  <button
+                    type="button"
+                    className={`clock-ros-row ${isPhaseActive ? 'is-active' : ''} ${isSelected ? 'is-selected' : ''} ${isElapsed ? 'is-elapsed' : ''}`}
+                    aria-description={phaseWindowNote(windowState)}
+                    onClick={() => onSelectInspectedPhase(phase.id)}
+                  >
+                    <span className="clock-ros-time tabular">{startClock}</span>
+                    <span
+                      className="clock-lane-dot"
+                      style={{ backgroundColor: lane.bg }}
+                      aria-hidden="true"
+                    />
+                    <span className="clock-ros-copy">
+                      <strong>{phase.recipeTitle}</strong>
+                      <span>{phase.stepTitle}</span>
+                      {isElapsed && <span className="clock-ros-status" aria-hidden="true">{phaseWindowNote(windowState)}</span>}
+                    </span>
+                    <span className="clock-ros-dur tabular">{phase.durationMinutes}m</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </div>
+    </section>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,6 +19,7 @@ import {
   speakPronunciation,
   stopSpeech,
   type DinnerDishSelection,
+  type ScheduledPhase,
 } from '@va-dunu/core';
 import {
   AdaptiveButton,
@@ -35,6 +36,7 @@ import {
 import { resolveDishImage } from '@/src/assets/dishImages';
 import { useAppState } from '@/src/state/AppStateContext';
 import { BRAND_FONTS, IS_ANDROID, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
+import { useDinnerClockControls, useDinnerClockSnapshot } from '@/src/utils/useDinnerClock';
 
 const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -64,7 +66,12 @@ export default function DinnerClockTabScreen() {
 
   const totalSeconds = plan.totalLeadMinutes * 60;
   const clock = useMemo(() => new DinnerClock(totalSeconds), [totalSeconds]);
-  const { remainingSeconds, running, speed } = useSyncExternalStore(clock.subscribe, clock.getSnapshot);
+  useDinnerClockControls(clock);
+  const voiceOnRef = useRef(voiceOn);
+
+  useEffect(() => {
+    voiceOnRef.current = voiceOn;
+  }, [voiceOn]);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
@@ -88,72 +95,55 @@ export default function DinnerClockTabScreen() {
     };
   }, []);
 
+  // Fire finish haptic/voice and phase-activation voice cues imperatively so ticks never re-render the root screen
   useEffect(() => {
-    if (remainingSeconds === 0 && !finishedRef.current) {
-      triggerHaptic('success');
-      if (voiceOn) {
+    const handleClockUpdate = () => {
+      const { remainingSeconds, running } = clock.getSnapshot();
+      if (remainingSeconds === 0 && !finishedRef.current) {
+        triggerHaptic('success');
+        if (voiceOnRef.current) {
+          if (Platform.OS === 'web') {
+            speakPronunciation(DINNER_SERVE_READY_CUE, {
+              clipId: makePhraseClipId(DINNER_SERVE_READY_CUE),
+            });
+          } else {
+            Speech.stop();
+            Speech.speak(normalizeForSpeech(DINNER_SERVE_READY_CUE), {
+              rate: 0.96,
+              voice: bestNativeVoiceRef.current,
+            });
+          }
+        }
+      }
+      finishedRef.current = remainingSeconds === 0;
+
+      if (!running || !voiceOnRef.current) return;
+      const minsBeforeServe = remainingSeconds / 60;
+      const newlyActive = plan.phases.filter(
+        (phase) =>
+          minsBeforeServe <= phase.startBeforeServe + 0.01 &&
+          minsBeforeServe > phase.endBeforeServe &&
+          !announcedIdsRef.current.has(phase.id)
+      );
+      if (newlyActive.length > 0) {
+        newlyActive.forEach((p) => announcedIdsRef.current.add(p.id));
+        const first = newlyActive[0];
+        const cue = `Now starting ${first.recipeTitle}: ${first.stepTitle}`;
         if (Platform.OS === 'web') {
-          speakPronunciation(DINNER_SERVE_READY_CUE, {
-            clipId: makePhraseClipId(DINNER_SERVE_READY_CUE),
-          });
+          speakPronunciation(cue);
         } else {
           Speech.stop();
-          Speech.speak(normalizeForSpeech(DINNER_SERVE_READY_CUE), {
+          Speech.speak(normalizeForSpeech(cue), {
             rate: 0.96,
             voice: bestNativeVoiceRef.current,
           });
         }
       }
-    }
-    finishedRef.current = remainingSeconds === 0;
-  }, [remainingSeconds, voiceOn]);
+    };
 
-  const minsBeforeServe = remainingSeconds / 60;
-
-  useEffect(() => {
-    if (!running || !voiceOn) return;
-    const newlyActive = plan.phases.filter(
-      (phase) =>
-        minsBeforeServe <= phase.startBeforeServe + 0.01 &&
-        minsBeforeServe > phase.endBeforeServe &&
-        !announcedIdsRef.current.has(phase.id)
-    );
-    if (newlyActive.length > 0) {
-      newlyActive.forEach((p) => announcedIdsRef.current.add(p.id));
-      const first = newlyActive[0];
-      const cue = `Now starting ${first.recipeTitle}: ${first.stepTitle}`;
-      if (Platform.OS === 'web') {
-        speakPronunciation(cue);
-      } else {
-        Speech.stop();
-        Speech.speak(normalizeForSpeech(cue), {
-          rate: 0.96,
-          voice: bestNativeVoiceRef.current,
-        });
-      }
-    }
-  }, [running, voiceOn, minsBeforeServe, plan.phases]);
-  const elapsedPct =
-    totalSeconds > 0
-      ? Math.min(100, Math.max(0, ((totalSeconds - remainingSeconds) / totalSeconds) * 100))
-      : 0;
-
-  const activePhases = useMemo(
-    () =>
-      plan.phases.filter(
-        (p) => minsBeforeServe <= p.startBeforeServe + 0.01 && minsBeforeServe > p.endBeforeServe
-      ),
-    [plan.phases, minsBeforeServe]
-  );
-
-  const inspectedPhase = useMemo(() => {
-    if (!inspectedPhaseId) return undefined;
-    const found = plan.phases.find((p) => p.id === inspectedPhaseId);
-    if (!found) return undefined;
-    if (activePhases.some((a) => a.id === found.id)) return undefined;
-    return found;
-  }, [inspectedPhaseId, plan.phases, activePhases]);
-
+    handleClockUpdate();
+    return clock.subscribe(handleClockUpdate);
+  }, [clock, plan.phases, voiceOn]);
 
   const buyableManifest = useMemo(
     () => plan.consolidatedIngredients.filter((ing) => ing.retailPack.pantryStatus !== 'tap_water'),
@@ -170,6 +160,7 @@ export default function DinnerClockTabScreen() {
 
   function resetPlanClock() {
     announcedIdsRef.current.clear();
+    finishedRef.current = false;
     stopSpeech();
     Speech.stop();
     setInspectedPhaseId(null);
@@ -436,356 +427,30 @@ export default function DinnerClockTabScreen() {
       )}
 
       {/* Live Master Dinner Clock Deck */}
-      <AdaptiveCard
-        forest
-        elevation="floating"
-        style={{ gap: f.space.md + 2, overflow: 'hidden', position: 'relative' }}
-      >
-        <AsankaGroovePattern opacity={0.08} align="right" />
-
-        <View style={{ gap: 4 }}>
-          <VaText role="caption" tone="onForestMuted" tabular>
-            Start {formatClockFromOffset(serveHour, serveMinute, -plan.totalLeadMinutes)} · Serve hot{' '}
-            {formatClockFromOffset(serveHour, serveMinute, 0)}
-          </VaText>
-          <Text
-            style={[
-              {
-                fontFamily: BRAND_FONTS.displayBold,
-                fontSize: 40,
-                lineHeight: 44,
-                letterSpacing: -0.8,
-                color: t.textOnForest,
-                marginTop: 2,
-              },
-              sharedNativeStyles.tabular,
-            ]}
-          >
-            {remainingSeconds === 0 ? 'T-0:00' : `T-${formatTimerSeconds(remainingSeconds)}`}
-          </Text>
-          {remainingSeconds === 0 && (
-            <VaText role="small" tone="onForest" aria-live="polite">
-              Planned serve time reached. Check each dish before serving.
-            </VaText>
-          )}
-          {plan.minutesSavedByKits > 0 && (
-            <VaText role="caption" tone="freshOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-              This plan estimates {formatMinutesReadable(plan.minutesSavedByKits)} less lead time than cooking from scratch
-            </VaText>
-          )}
-        </View>
-
-        <VaCulinaryProgressBar
-          forest
-          progress={elapsedPct / 100}
-          accessibilityLabel={`Dinner schedule ${Math.round(elapsedPct)}% elapsed`}
-        />
-
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <AdaptiveButton
-            style={{ flex: 1 }}
-            fullWidth
-            label={
-              running
-                ? 'Pause clock'
-                : remainingSeconds > 0 && remainingSeconds < totalSeconds
-                  ? 'Resume clock'
-                  : speed === 1
-                    ? 'Start dinner clock'
-                    : 'Start rehearsal'
-            }
-            disabled={!validTime && !running}
-            iconName={running ? 'pause' : 'play'}
-            onPress={() => {
-              if (remainingSeconds === 0) announcedIdsRef.current.clear();
-              clock.toggle();
-            }}
-          />
-          <AdaptiveButton
-            variant="secondary"
-            label="Reset"
-            onPress={resetPlanClock}
-          />
-        </View>
-
-        <AdaptiveSegmentedControl
-          inverted
-          value={String(speed)}
-          onChange={(value) => clock.setSpeed(Number(value) as ClockSpeed)}
-          options={[
-            { value: '1', label: 'Live · 1×' },
-            { value: '30', label: 'Rehearse · 30×' },
-            { value: '120', label: 'Rehearse · 120×' },
-          ]}
-        />
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={voiceOn ? 'Mute dinner voice cues' : 'Enable dinner voice cues'}
-          accessibilityState={{ selected: voiceOn }}
-          onPress={() => {
-            triggerHaptic('light');
-            const next = !voiceOn;
-            setVoiceOn(next);
-            if (!next) {
-              stopSpeech();
-              Speech.stop();
-            }
-          }}
-          style={{
-            minHeight: t.minTapHeight,
-            paddingHorizontal: 14,
-            borderRadius: f.radius.sm,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 8,
-            backgroundColor: t.bgForestElevated,
-            borderWidth: 1,
-            borderColor: voiceOn ? t.freshOnForest : t.borderOnForest,
-          }}
-        >
-          <Ionicons
-            name={voiceOn ? 'volume-high' : 'volume-mute'}
-            size={16}
-            color={voiceOn ? t.freshOnForest : t.textOnForestMuted}
-          />
-          <VaText
-            role="small"
-            tone={voiceOn ? 'freshOnForest' : 'onForest'}
-            style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
-          >
-            {voiceOn ? 'Voice cues on' : 'Voice cues off'}
-          </VaText>
-        </Pressable>
-
-        {/* Spacious Tappable 36px Multi-Track Gantt Lanes */}
-        <View style={{ gap: 12, paddingTop: 4 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <VaText role="caption" tone="onForestMuted" tabular>
-              {formatClockFromOffset(serveHour, serveMinute, -plan.totalLeadMinutes)}
-            </VaText>
-            <VaText role="caption" tone="onForestMuted">
-              Tap any block to inspect
-            </VaText>
-            <VaText role="caption" tone="accentOnForest" tabular style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-              {formatClockFromOffset(serveHour, serveMinute, 0)}
-            </VaText>
-          </View>
-
-          {plan.dishes.map((entry, idx) => {
-            const lanePhases = plan.phases.filter((p) => p.recipeId === entry.recipe.id);
-            const lane = lanePalettes[idx % lanePalettes.length];
-            return (
-              <View key={entry.recipe.id} style={{ gap: 6 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flex: 1 }}>
-                    <View
-                      style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: 4,
-                        backgroundColor: lane.fill,
-                      }}
-                    />
-                    <VaText role="label" tone="onForest" numberOfLines={1} style={{ flex: 1 }}>
-                      {entry.recipe.title}
-                    </VaText>
-                  </View>
-                  <VaText role="caption" tone="onForestMuted" tabular>
-                    {entry.mode === 'kit' ? 'Box kit' : 'Scratch'} · {entry.effectiveMinutes}m
-                  </VaText>
-                </View>
-
-                <View
-                  style={{
-                    height: 36,
-                    borderRadius: f.radius.sm + 2,
-                    backgroundColor: t.bgForestElevated,
-                    borderWidth: 1,
-                    borderColor: t.borderOnForest,
-                    overflow: 'hidden',
-                    position: 'relative',
-                  }}
-                >
-                  {lanePhases.map((phase) => {
-                    const leftPct =
-                      ((plan.totalLeadMinutes - phase.startBeforeServe) / plan.totalLeadMinutes) * 100;
-                    const widthPct = (phase.durationMinutes / plan.totalLeadMinutes) * 100;
-                    const isElapsed = minsBeforeServe <= phase.endBeforeServe;
-                    const isSelected = inspectedPhase?.id === phase.id;
-                    return (
-                      <Pressable
-                        key={phase.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${phase.recipeTitle}: ${phase.stepTitle}${isElapsed ? ' (scheduled time passed)' : ''}`}
-                        onPress={() => {
-                          triggerHaptic('light');
-                          setInspectedPhaseId(phase.id);
-                        }}
-                        style={{
-                          position: 'absolute',
-                          top: 3,
-                          bottom: 3,
-                          left: `${leftPct}%`,
-                          width: `${widthPct}%`,
-                          borderRadius: 6,
-                          backgroundColor: isElapsed ? t.borderOnForest : lane.fill,
-                          borderWidth: isSelected ? 2 : 0,
-                          borderColor: t.textOnForest,
-                          paddingHorizontal: 6,
-                          justifyContent: 'center',
-                        }}
-                      >
-                        <Text
-                          numberOfLines={1}
-                          style={{
-                            fontFamily: BRAND_FONTS.bodySemiBold,
-                            fontSize: 11.5,
-                            color: isElapsed ? t.textOnForestMuted : lane.ink,
-                          }}
-                        >
-                          {phase.stepTitle}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                  <View
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      bottom: 0,
-                      left: `${elapsedPct}%`,
-                      width: 2,
-                      backgroundColor: t.textOnForest,
-                    }}
-                  />
-                </View>
-              </View>
-            );
-          })}
-        </View>
-
-        {/* Unified Live Stage OR Inspected Step Detail */}
-        {inspectedPhase ? (
-          <View style={{ gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: t.borderOnForest }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-              <VaText role="label" tone="accentOnForest" style={{ flex: 1 }}>
-                Inspecting · {inspectedPhase.recipeTitle}
-              </VaText>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  triggerHaptic('light');
-                  setInspectedPhaseId(null);
-                }}
-                style={{
-                  paddingHorizontal: 10,
-                  minHeight: t.minTapHeight,
-                  justifyContent: 'center',
-                  paddingVertical: 5,
-                  borderRadius: 999,
-                  backgroundColor: t.bgForestElevated,
-                  borderWidth: 1,
-                  borderColor: t.borderOnForest,
-                }}
-              >
-                <VaText role="caption" tone="onForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-                  Back to live
-                </VaText>
-              </Pressable>
-            </View>
-            <View
-              style={{
-                padding: f.space.md,
-                borderRadius: f.radius.md,
-                backgroundColor: t.bgForestElevated,
-                borderWidth: 1,
-                borderColor: t.borderOnForest,
-                gap: 5,
-              }}
-            >
-              <VaText role="caption" tone="freshOnForest" tabular style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-                {formatClockFromOffset(serveHour, serveMinute, -inspectedPhase.startBeforeServe)} to{' '}
-                {formatClockFromOffset(serveHour, serveMinute, -inspectedPhase.endBeforeServe)} ·{' '}
-                {inspectedPhase.durationMinutes} min
-              </VaText>
-              <VaText role="label" tone="onForest">
-                {inspectedPhase.stepTitle}
-              </VaText>
-              <VaText role="small" tone="onForestMuted">
-                {inspectedPhase.instruction}
-              </VaText>
-              {inspectedPhase.checkpoint && (
-                <View style={{ paddingLeft: 10, borderLeftWidth: 2, borderLeftColor: t.freshOnForest, marginTop: 4 }}>
-                  <VaText role="caption" tone="onForest">
-                    {inspectedPhase.checkpoint}
-                  </VaText>
-                </View>
-              )}
-              {inspectedPhase.timerMinutes && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() =>
-                    startTimer(inspectedPhase.stepTitle, inspectedPhase.recipeTitle, inspectedPhase.timerMinutes!)
-                  }
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: t.minTapHeight }}
-                >
-                  <Ionicons name="timer-outline" size={16} color={t.accentOnForest} />
-                  <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-                    Start {inspectedPhase.timerMinutes}m timer
-                  </VaText>
-                </Pressable>
-              )}
-            </View>
-          </View>
-        ) : activePhases.length > 0 ? (
-          <View style={{ gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: t.borderOnForest }}>
-            <VaText role="label" tone="freshOnForest">
-              {running ? 'Scheduled now' : 'At this point in the plan'} ({activePhases.length})
-            </VaText>
-            {activePhases.map((phase) => (
-              <View
-                key={phase.id}
-                style={{
-                  padding: f.space.md,
-                  borderRadius: f.radius.md,
-                  backgroundColor: t.bgForestElevated,
-                  borderWidth: 1,
-                  borderColor: t.borderOnForest,
-                  gap: 5,
-                }}
-              >
-                <VaText role="label" tone="onForest">
-                  {phase.recipeTitle}: {phase.stepTitle}
-                </VaText>
-                <VaText role="small" tone="onForestMuted">
-                  {phase.instruction}
-                </VaText>
-                {phase.checkpoint && (
-                  <View style={{ paddingLeft: 10, borderLeftWidth: 2, borderLeftColor: t.freshOnForest, marginTop: 2 }}>
-                    <VaText role="caption" tone="onForest">
-                      {phase.checkpoint}
-                    </VaText>
-                  </View>
-                )}
-                {phase.timerMinutes && (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => startTimer(phase.stepTitle, phase.recipeTitle, phase.timerMinutes!)}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: t.minTapHeight }}
-                  >
-                    <Ionicons name="timer-outline" size={16} color={t.accentOnForest} />
-                    <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-                      Start {phase.timerMinutes}m timer
-                    </VaText>
-                  </Pressable>
-                )}
-              </View>
-            ))}
-          </View>
-        ) : null}
-      </AdaptiveCard>
+      <MobileLiveClockDeck
+        clock={clock}
+        plan={plan}
+        totalSeconds={totalSeconds}
+        serveHour={serveHour}
+        serveMinute={serveMinute}
+        validTime={validTime}
+        voiceOn={voiceOn}
+        inspectedPhaseId={inspectedPhaseId}
+        lanePalettes={lanePalettes}
+        onToggleVoice={() => {
+          triggerHaptic('light');
+          const next = !voiceOn;
+          setVoiceOn(next);
+          if (!next) {
+            stopSpeech();
+            Speech.stop();
+          }
+        }}
+        onResetClock={resetPlanClock}
+        onClearAnnounced={() => announcedIdsRef.current.clear()}
+        onSelectInspectedPhase={setInspectedPhaseId}
+        onStartTimer={startTimer}
+      />
 
       {/* Store-Ready Combined Grocery Manifest + One-Tap Grocer Delivery */}
       <AdaptiveCard tone="paper" style={{ gap: f.space.md }}>
@@ -871,5 +536,419 @@ export default function DinnerClockTabScreen() {
         </View>
       </AdaptiveCard>
     </ScrollView>
+  );
+}
+
+interface MobileLiveClockDeckProps {
+  clock: DinnerClock;
+  plan: ReturnType<typeof buildOrchestratedDinnerPlan>;
+  totalSeconds: number;
+  serveHour: number;
+  serveMinute: number;
+  validTime: boolean;
+  voiceOn: boolean;
+  inspectedPhaseId: string | null;
+  lanePalettes: Array<{ fill: string; ink: string }>;
+  onToggleVoice: () => void;
+  onResetClock: () => void;
+  onClearAnnounced: () => void;
+  onSelectInspectedPhase: (phaseId: string | null) => void;
+  onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
+}
+
+function MobileLiveClockDeck({
+  clock,
+  plan,
+  totalSeconds,
+  serveHour,
+  serveMinute,
+  validTime,
+  voiceOn,
+  inspectedPhaseId,
+  lanePalettes,
+  onToggleVoice,
+  onResetClock,
+  onClearAnnounced,
+  onSelectInspectedPhase,
+  onStartTimer,
+}: MobileLiveClockDeckProps) {
+  const t = useVaDunuTheme();
+  const { remainingSeconds, running, speed } = useDinnerClockSnapshot(clock);
+  const minsBeforeServe = remainingSeconds / 60;
+
+  const elapsedPct =
+    totalSeconds > 0
+      ? Math.min(100, Math.max(0, ((totalSeconds - remainingSeconds) / totalSeconds) * 100))
+      : 0;
+
+  const phasesByRecipeId = useMemo(() => {
+    const grouped = new Map<string, ScheduledPhase[]>();
+    for (const phase of plan.phases) {
+      const list = grouped.get(phase.recipeId);
+      if (list) list.push(phase);
+      else grouped.set(phase.recipeId, [phase]);
+    }
+    return grouped;
+  }, [plan.phases]);
+
+  const activePhases = useMemo(
+    () =>
+      plan.phases.filter(
+        (p) => minsBeforeServe <= p.startBeforeServe + 0.01 && minsBeforeServe > p.endBeforeServe
+      ),
+    [plan.phases, minsBeforeServe]
+  );
+
+  const inspectedPhase = useMemo(() => {
+    if (!inspectedPhaseId) return undefined;
+    const found = plan.phases.find((p) => p.id === inspectedPhaseId);
+    if (!found) return undefined;
+    if (activePhases.some((a) => a.id === found.id)) return undefined;
+    return found;
+  }, [inspectedPhaseId, plan.phases, activePhases]);
+
+  return (
+    <AdaptiveCard
+      forest
+      elevation="floating"
+      style={{ gap: f.space.md + 2, overflow: 'hidden', position: 'relative' }}
+    >
+      <AsankaGroovePattern opacity={0.08} align="right" />
+
+      <View style={{ gap: 4 }}>
+        <VaText role="caption" tone="onForestMuted" tabular>
+          Start {formatClockFromOffset(serveHour, serveMinute, -plan.totalLeadMinutes)} · Serve hot{' '}
+          {formatClockFromOffset(serveHour, serveMinute, 0)}
+        </VaText>
+        <Text
+          style={[
+            {
+              fontFamily: BRAND_FONTS.displayBold,
+              fontSize: 40,
+              lineHeight: 44,
+              letterSpacing: -0.8,
+              color: t.textOnForest,
+              marginTop: 2,
+            },
+            sharedNativeStyles.tabular,
+          ]}
+        >
+          {remainingSeconds === 0 ? 'T-0:00' : `T-${formatTimerSeconds(remainingSeconds)}`}
+        </Text>
+        {remainingSeconds === 0 && (
+          <VaText role="small" tone="onForest" aria-live="polite">
+            Planned serve time reached. Check each dish before serving.
+          </VaText>
+        )}
+        {plan.minutesSavedByKits > 0 && (
+          <VaText role="caption" tone="freshOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+            This plan estimates {formatMinutesReadable(plan.minutesSavedByKits)} less lead time than cooking from scratch
+          </VaText>
+        )}
+      </View>
+
+      <VaCulinaryProgressBar
+        forest
+        progress={elapsedPct / 100}
+        accessibilityLabel={`Dinner schedule ${Math.round(elapsedPct)}% elapsed`}
+      />
+
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <AdaptiveButton
+          style={{ flex: 1 }}
+          fullWidth
+          label={
+            running
+              ? 'Pause clock'
+              : remainingSeconds > 0 && remainingSeconds < totalSeconds
+                ? 'Resume clock'
+                : speed === 1
+                  ? 'Start dinner clock'
+                  : 'Start rehearsal'
+          }
+          disabled={!validTime && !running}
+          iconName={running ? 'pause' : 'play'}
+          onPress={() => {
+            if (remainingSeconds === 0) onClearAnnounced();
+            clock.toggle();
+          }}
+        />
+        <AdaptiveButton
+          variant="secondary"
+          label="Reset"
+          onPress={onResetClock}
+        />
+      </View>
+
+      <AdaptiveSegmentedControl
+        inverted
+        value={String(speed)}
+        onChange={(value) => clock.setSpeed(Number(value) as ClockSpeed)}
+        options={[
+          { value: '1', label: 'Live · 1×' },
+          { value: '30', label: 'Rehearse · 30×' },
+          { value: '120', label: 'Rehearse · 120×' },
+        ]}
+      />
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={voiceOn ? 'Mute dinner voice cues' : 'Enable dinner voice cues'}
+        accessibilityState={{ selected: voiceOn }}
+        onPress={onToggleVoice}
+        style={{
+          minHeight: t.minTapHeight,
+          paddingHorizontal: 14,
+          borderRadius: f.radius.sm,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 8,
+          backgroundColor: t.bgForestElevated,
+          borderWidth: 1,
+          borderColor: voiceOn ? t.freshOnForest : t.borderOnForest,
+        }}
+      >
+        <Ionicons
+          name={voiceOn ? 'volume-high' : 'volume-mute'}
+          size={16}
+          color={voiceOn ? t.freshOnForest : t.textOnForestMuted}
+        />
+        <VaText
+          role="small"
+          tone={voiceOn ? 'freshOnForest' : 'onForest'}
+          style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
+        >
+          {voiceOn ? 'Voice cues on' : 'Voice cues off'}
+        </VaText>
+      </Pressable>
+
+      {/* Spacious Tappable 36px Multi-Track Gantt Lanes */}
+      <View style={{ gap: 12, paddingTop: 4 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <VaText role="caption" tone="onForestMuted" tabular>
+            {formatClockFromOffset(serveHour, serveMinute, -plan.totalLeadMinutes)}
+          </VaText>
+          <VaText role="caption" tone="onForestMuted">
+            Tap any block to inspect
+          </VaText>
+          <VaText role="caption" tone="accentOnForest" tabular style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+            {formatClockFromOffset(serveHour, serveMinute, 0)}
+          </VaText>
+        </View>
+
+        {plan.dishes.map((entry, idx) => {
+          const lanePhases = phasesByRecipeId.get(entry.recipe.id) ?? [];
+          const lane = lanePalettes[idx % lanePalettes.length];
+          return (
+            <View key={entry.recipe.id} style={{ gap: 6 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flex: 1 }}>
+                  <View
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: 4,
+                      backgroundColor: lane.fill,
+                    }}
+                  />
+                  <VaText role="label" tone="onForest" numberOfLines={1} style={{ flex: 1 }}>
+                    {entry.recipe.title}
+                  </VaText>
+                </View>
+                <VaText role="caption" tone="onForestMuted" tabular>
+                  {entry.mode === 'kit' ? 'Box kit' : 'Scratch'} · {entry.effectiveMinutes}m
+                </VaText>
+              </View>
+
+              <View
+                style={{
+                  height: 36,
+                  borderRadius: f.radius.sm + 2,
+                  backgroundColor: t.bgForestElevated,
+                  borderWidth: 1,
+                  borderColor: t.borderOnForest,
+                  overflow: 'hidden',
+                  position: 'relative',
+                }}
+              >
+                {lanePhases.map((phase) => {
+                  const leftPct =
+                    ((plan.totalLeadMinutes - phase.startBeforeServe) / plan.totalLeadMinutes) * 100;
+                  const widthPct = (phase.durationMinutes / plan.totalLeadMinutes) * 100;
+                  const isElapsed = minsBeforeServe <= phase.endBeforeServe;
+                  const isSelected = inspectedPhase?.id === phase.id;
+                  return (
+                    <Pressable
+                      key={phase.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${phase.recipeTitle}: ${phase.stepTitle}${isElapsed ? ' (scheduled time passed)' : ''}`}
+                      onPress={() => {
+                        triggerHaptic('light');
+                        onSelectInspectedPhase(phase.id);
+                      }}
+                      style={{
+                        position: 'absolute',
+                        top: 3,
+                        bottom: 3,
+                        left: `${leftPct}%`,
+                        width: `${widthPct}%`,
+                        borderRadius: 6,
+                        backgroundColor: isElapsed ? t.borderOnForest : lane.fill,
+                        borderWidth: isSelected ? 2 : 0,
+                        borderColor: t.textOnForest,
+                        paddingHorizontal: 6,
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          fontFamily: BRAND_FONTS.bodySemiBold,
+                          fontSize: 11.5,
+                          color: isElapsed ? t.textOnForestMuted : lane.ink,
+                        }}
+                      >
+                        {phase.stepTitle}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+                <View
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    bottom: 0,
+                    left: `${elapsedPct}%`,
+                    width: 2,
+                    backgroundColor: t.textOnForest,
+                  }}
+                />
+              </View>
+            </View>
+          );
+        })}
+      </View>
+
+      {/* Unified Live Stage OR Inspected Step Detail */}
+      {inspectedPhase ? (
+        <View style={{ gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: t.borderOnForest }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <VaText role="label" tone="accentOnForest" style={{ flex: 1 }}>
+              Inspecting · {inspectedPhase.recipeTitle}
+            </VaText>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                triggerHaptic('light');
+                onSelectInspectedPhase(null);
+              }}
+              style={{
+                paddingHorizontal: 10,
+                minHeight: t.minTapHeight,
+                justifyContent: 'center',
+                paddingVertical: 5,
+                borderRadius: 999,
+                backgroundColor: t.bgForestElevated,
+                borderWidth: 1,
+                borderColor: t.borderOnForest,
+              }}
+            >
+              <VaText role="caption" tone="onForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+                Back to live
+              </VaText>
+            </Pressable>
+          </View>
+          <View
+            style={{
+              padding: f.space.md,
+              borderRadius: f.radius.md,
+              backgroundColor: t.bgForestElevated,
+              borderWidth: 1,
+              borderColor: t.borderOnForest,
+              gap: 5,
+            }}
+          >
+            <VaText role="caption" tone="freshOnForest" tabular style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+              {formatClockFromOffset(serveHour, serveMinute, -inspectedPhase.startBeforeServe)} to{' '}
+              {formatClockFromOffset(serveHour, serveMinute, -inspectedPhase.endBeforeServe)} ·{' '}
+              {inspectedPhase.durationMinutes} min
+            </VaText>
+            <VaText role="label" tone="onForest">
+              {inspectedPhase.stepTitle}
+            </VaText>
+            <VaText role="small" tone="onForestMuted">
+              {inspectedPhase.instruction}
+            </VaText>
+            {inspectedPhase.checkpoint && (
+              <View style={{ paddingLeft: 10, borderLeftWidth: 2, borderLeftColor: t.freshOnForest, marginTop: 4 }}>
+                <VaText role="caption" tone="onForest">
+                  {inspectedPhase.checkpoint}
+                </VaText>
+              </View>
+            )}
+            {inspectedPhase.timerMinutes && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  onStartTimer(inspectedPhase.stepTitle, inspectedPhase.recipeTitle, inspectedPhase.timerMinutes!)
+                }
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: t.minTapHeight }}
+              >
+                <Ionicons name="timer-outline" size={16} color={t.accentOnForest} />
+                <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+                  Start {inspectedPhase.timerMinutes}m timer
+                </VaText>
+              </Pressable>
+            )}
+          </View>
+        </View>
+      ) : activePhases.length > 0 ? (
+        <View style={{ gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: t.borderOnForest }}>
+          <VaText role="label" tone="freshOnForest">
+            {running ? 'Scheduled now' : 'At this point in the plan'} ({activePhases.length})
+          </VaText>
+          {activePhases.map((phase) => (
+            <View
+              key={phase.id}
+              style={{
+                padding: f.space.md,
+                borderRadius: f.radius.md,
+                backgroundColor: t.bgForestElevated,
+                borderWidth: 1,
+                borderColor: t.borderOnForest,
+                gap: 5,
+              }}
+            >
+              <VaText role="label" tone="onForest">
+                {phase.recipeTitle}: {phase.stepTitle}
+              </VaText>
+              <VaText role="small" tone="onForestMuted">
+                {phase.instruction}
+              </VaText>
+              {phase.checkpoint && (
+                <View style={{ paddingLeft: 10, borderLeftWidth: 2, borderLeftColor: t.freshOnForest, marginTop: 2 }}>
+                  <VaText role="caption" tone="onForest">
+                    {phase.checkpoint}
+                  </VaText>
+                </View>
+              )}
+              {phase.timerMinutes && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => onStartTimer(phase.stepTitle, phase.recipeTitle, phase.timerMinutes!)}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: t.minTapHeight }}
+                >
+                  <Ionicons name="timer-outline" size={16} color={t.accentOnForest} />
+                  <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+                    Start {phase.timerMinutes}m timer
+                  </VaText>
+                </Pressable>
+              )}
+            </View>
+          ))}
+        </View>
+      ) : null}
+    </AdaptiveCard>
   );
 }
