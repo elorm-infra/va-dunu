@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   appendFreshListItems,
@@ -37,7 +37,6 @@ interface AppStateValue {
   addMarketItems: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
   toggleMarketItem: (id: string) => void;
   clearMarket: () => void;
-  timers: KitchenTimer[];
   startTimer: (label: string, recipeTitle: string, minutes: number) => void;
   toggleTimer: (id: string) => void;
   removeTimer: (id: string) => void;
@@ -47,6 +46,7 @@ interface AppStateValue {
 }
 
 const AppStateContext = createContext<AppStateValue | null>(null);
+const KitchenTimerContext = createContext<KitchenTimer[] | null>(null);
 
 const STORAGE_KEYS = {
   hub: 'va-dunu-mobile-hub',
@@ -201,8 +201,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setTimers((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  const hasRunningTimer = timers.some((t) => t.running && !t.completed);
+
   useEffect(() => {
-    if (!timers.some((t) => t.running && !t.completed)) return;
+    if (!hasRunningTimer) return;
     const id = setInterval(() => {
       setTimers((prev) =>
         prev.map((timer) => {
@@ -216,38 +218,64 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       );
     }, 1000);
     return () => clearInterval(id);
-  }, [timers]);
+  }, [hasRunningTimer]);
 
   const hub = HUB_BY_ID[hubId] || HUB_BY_ID.us;
-  const totalBagCount =
-    cartItems.reduce((sum, i) => sum + i.quantity, 0) +
-    marketItems.filter((i) => !i.checked).length;
+  const totalBagCount = useMemo(
+    () =>
+      cartItems.reduce((sum, i) => sum + i.quantity, 0) +
+      marketItems.filter((i) => !i.checked).length,
+    [cartItems, marketItems]
+  );
+
+  const appStateValue = useMemo<AppStateValue>(
+    () => ({
+      hubId,
+      hub,
+      setHubId,
+      cartItems,
+      addToCart,
+      updateCartQty,
+      removeCartItem,
+      clearCart,
+      marketItems,
+      addMarketItems,
+      toggleMarketItem,
+      clearMarket,
+      startTimer,
+      toggleTimer,
+      removeTimer,
+      pendingGroceryRequest,
+      prepareGroceryRequest,
+      totalBagCount,
+    }),
+    [
+      hubId,
+      hub,
+      setHubId,
+      cartItems,
+      addToCart,
+      updateCartQty,
+      removeCartItem,
+      clearCart,
+      marketItems,
+      addMarketItems,
+      toggleMarketItem,
+      clearMarket,
+      startTimer,
+      toggleTimer,
+      removeTimer,
+      pendingGroceryRequest,
+      prepareGroceryRequest,
+      totalBagCount,
+    ]
+  );
 
   return (
-    <AppStateContext.Provider
-      value={{
-        hubId,
-        hub,
-        setHubId,
-        cartItems,
-        addToCart,
-        updateCartQty,
-        removeCartItem,
-        clearCart,
-        marketItems,
-        addMarketItems,
-        toggleMarketItem,
-        clearMarket,
-        timers,
-        startTimer,
-        toggleTimer,
-        removeTimer,
-        pendingGroceryRequest,
-        prepareGroceryRequest,
-        totalBagCount,
-      }}
-    >
-      {children}
+    <AppStateContext.Provider value={appStateValue}>
+      <KitchenTimerContext.Provider value={timers}>
+        {children}
+      </KitchenTimerContext.Provider>
     </AppStateContext.Provider>
   );
 }
@@ -256,4 +284,10 @@ export function useAppState(): AppStateValue {
   const ctx = useContext(AppStateContext);
   if (!ctx) throw new Error('useAppState must be used inside AppStateProvider');
   return ctx;
+}
+
+export function useKitchenTimers(): KitchenTimer[] {
+  const timers = useContext(KitchenTimerContext);
+  if (timers === null) throw new Error('useKitchenTimers must be used inside AppStateProvider');
+  return timers;
 }

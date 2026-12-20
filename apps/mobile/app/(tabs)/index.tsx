@@ -28,7 +28,7 @@ import {
   VaText,
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
-import { useAppState } from '@/src/state/AppStateContext';
+import { useAppState, useKitchenTimers } from '@/src/state/AppStateContext';
 import {
   BRAND_FONTS,
   IS_ANDROID,
@@ -39,10 +39,40 @@ import {
 
 const FEATURED_LAUNCHER_IDS = ['VD-009', 'VD-010', 'VD-015', 'VD-012', 'VD-031', 'VD-025'];
 
+function ActiveTimersBanner() {
+  const timers = useKitchenTimers();
+  if (timers.length === 0) return null;
+
+  return (
+    <AdaptiveCard
+      forest
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingVertical: f.space.md,
+      }}
+    >
+      <View style={{ flex: 1, gap: 2 }}>
+        <VaText role="label" tone="onForest">
+          {timers[0].label}
+        </VaText>
+        <VaText role="caption" tone="onForestMuted">
+          {timers[0].recipeTitle} · {timers.length} active {timers.length === 1 ? 'timer' : 'timers'}
+        </VaText>
+      </View>
+      <VaText role="numeric" tone="accentOnForest" tabular>
+        {Math.floor(timers[0].remainingSeconds / 60)}:
+        {String(timers[0].remainingSeconds % 60).padStart(2, '0')}
+      </VaText>
+    </AdaptiveCard>
+  );
+}
+
 export default function CookTabScreen() {
   const router = useRouter();
   const t = useVaDunuTheme();
-  const { hub, timers } = useAppState();
+  const { hub } = useAppState();
 
   const [launcherId, setLauncherId] = useState('VD-009');
   const [guests, setGuests] = useState(6);
@@ -78,30 +108,7 @@ export default function CookTabScreen() {
       contentContainerStyle={{ padding: f.space.lg, gap: f.space.xl, paddingBottom: f.space.section }}
     >
       {/* Active Kitchen Timers Banner when timers are running */}
-      {timers.length > 0 && (
-        <AdaptiveCard
-          forest
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingVertical: f.space.md,
-          }}
-        >
-          <View style={{ flex: 1, gap: 2 }}>
-            <VaText role="label" tone="onForest">
-              {timers[0].label}
-            </VaText>
-            <VaText role="caption" tone="onForestMuted">
-              {timers[0].recipeTitle} · {timers.length} active {timers.length === 1 ? 'timer' : 'timers'}
-            </VaText>
-          </View>
-          <VaText role="numeric" tone="accentOnForest" tabular>
-            {Math.floor(timers[0].remainingSeconds / 60)}:
-            {String(timers[0].remainingSeconds % 60).padStart(2, '0')}
-          </VaText>
-        </AdaptiveCard>
-      )}
+      <ActiveTimersBanner />
 
       {/* Hero Editorial Card + Meal Launcher */}
       <AdaptiveCard
