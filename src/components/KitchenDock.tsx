@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { BellRing, Copy, Minus, Pause, Play, Plus, RotateCcw, Trash2, Truck, X } from 'lucide-react';
+import { BellRing, ChevronDown, ChevronUp, Copy, Minus, Pause, Play, Plus, RotateCcw, Trash2, Truck, X } from 'lucide-react';
 import type {
   CartItem,
   GlobalHub,
@@ -92,6 +92,12 @@ export function KitchenDock({
     document.getElementById(next === 'cart' ? cartTabId : listTabId)?.focus();
   };
   const [copyResult, setCopyResult] = useState<{ text: string; fallback: boolean; attempt: number } | null>(null);
+  const [mobileExpanded, setMobileExpanded] = useState(false);
+  const isMobileExpanded = mobileExpanded && timers.length > 0;
+  const primaryTimer =
+    timers.find((t) => t.completed) ??
+    timers.find((t) => t.running) ??
+    timers[0];
   const copyField = useRef<HTMLTextAreaElement>(null);
   const remaining = marketItems.filter(item => !item.checked);
   const hasChecked = remaining.length < marketItems.length;
@@ -121,8 +127,75 @@ export function KitchenDock({
 
   return (
     <>
-      {timers.length > 0 && (
-        <aside className="timer-dock" aria-label="Active kitchen timers">
+      {timers.length > 0 && primaryTimer && (
+        <aside
+          className={`timer-dock ${isMobileExpanded ? 'timer-dock--expanded' : 'timer-dock--collapsed'}`}
+          data-expanded={isMobileExpanded ? 'true' : 'false'}
+          aria-label="Active kitchen timers"
+        >
+          {!isMobileExpanded && (
+            <div
+              className={`timer-dock-pill ${primaryTimer.completed ? 'completed' : ''}`}
+              data-timer-state={primaryTimer.completed ? 'done' : primaryTimer.running ? 'running' : 'paused'}
+            >
+              <button
+                type="button"
+                className="timer-dock-pill-main"
+                aria-expanded={false}
+                aria-label={`Expand ${primaryTimer.label} timer (${formatTimerRemainingForSpeech(primaryTimer.remainingSeconds)})`}
+                onClick={() => setMobileExpanded(true)}
+              >
+                <span className="timer-dock-pill-dot" aria-hidden="true" />
+                <span className="timer-dock-pill-label">{primaryTimer.label}</span>
+                {timers.length > 1 && (
+                  <span className="timer-dock-pill-count tabular">+{timers.length - 1}</span>
+                )}
+                <span className="timer-dock-pill-time tabular" aria-hidden="true">
+                  {formatTimerSeconds(primaryTimer.remainingSeconds)}
+                </span>
+              </button>
+              <div className="timer-dock-pill-actions">
+                {!primaryTimer.completed && (
+                  <button
+                    type="button"
+                    className="timer-dock-pill-btn"
+                    onClick={() => onToggleTimer(primaryTimer.id)}
+                    aria-label={primaryTimer.running ? 'Pause timer' : 'Resume timer'}
+                  >
+                    {primaryTimer.running ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="timer-dock-pill-btn"
+                  aria-expanded={false}
+                  aria-label="Expand kitchen timers"
+                  onClick={() => setMobileExpanded(true)}
+                >
+                  <ChevronUp size={16} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {isMobileExpanded && (
+            <div className="timer-dock-mobile-bar">
+              <span className="timer-dock-mobile-title">
+                Kitchen timers ({timers.length})
+              </span>
+              <button
+                type="button"
+                className="timer-dock-pill-btn"
+                aria-expanded={true}
+                aria-label="Collapse kitchen timers"
+                onClick={() => setMobileExpanded(false)}
+              >
+                <ChevronDown size={16} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          <div className="timer-dock-stack">
           {timers.map((timer) => {
             const state = timer.completed ? 'Done' : timer.running ? 'Running' : 'Paused';
             const elapsed = Math.min(1, Math.max(0, 1 - timer.remainingSeconds / timer.totalSeconds));
@@ -194,6 +267,7 @@ export function KitchenDock({
               </div>
             );
           })}
+          </div>
         </aside>
       )}
 

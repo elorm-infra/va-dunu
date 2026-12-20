@@ -76,6 +76,14 @@
 
   body:has(.mobile-bottom-dock) .timer-dock {
     bottom: var(--mobile-dock-clearance);
+  }
+
+  body:has(.mobile-bottom-dock) .timer-dock.timer-dock--collapsed {
+    max-height: 56px;
+    overflow: visible;
+  }
+
+  body:has(.mobile-bottom-dock) .timer-dock.timer-dock--expanded {
     max-height: 38dvh;
     overflow: auto;
   }

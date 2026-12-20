@@ -1605,6 +1605,32 @@ a {
   text-overflow: ellipsis;
 }
 
+.gantt-phase-bar.is-narrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  text-align: center;
+}
+
+.gantt-phase-bar.is-narrow .gantt-bar-text {
+  display: none;
+}
+
+.gantt-bar-badge {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-caption);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.gantt-phase-bar.is-narrow .gantt-bar-badge {
+  display: inline-flex;
+}
+
 .orchestrator-live-grid {
   display: grid;
   grid-template-columns: 1.1fr 1fr;
@@ -6424,6 +6450,68 @@ body.has-active-timer .site-footer {
   outline-offset: 1px;
 }
 
+.clock-page .gantt-phase-bar.is-narrow {
+  padding: 0;
+}
+
+.clock-wake-sync-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--bg-forest-elevated);
+  border: 1px solid var(--border-on-forest);
+  color: var(--text-on-forest);
+  font-size: var(--text-caption);
+}
+
+.clock-wake-sync-copy {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  flex: 1;
+}
+
+.clock-wake-sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--fresh-on-forest);
+  flex-shrink: 0;
+}
+
+.clock-wake-sync-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.clock-wake-sync-list {
+  color: var(--text-on-forest-muted);
+  overflow-wrap: anywhere;
+}
+
+.clock-wake-sync-dismiss {
+  display: grid;
+  place-items: center;
+  min-width: var(--min-tap-height);
+  min-height: var(--min-tap-height);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-on-forest-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.clock-wake-sync-dismiss:hover {
+  color: var(--text-on-forest);
+  border-color: var(--border-on-forest);
+}
+
 .gantt-scrub-row {
   display: flex;
   align-items: center;
@@ -6962,6 +7050,26 @@ body.has-active-timer .site-footer {
 
   .clock-page .gantt-scrub-slider {
     min-width: 0;
+  }
+
+  .clock-page .gantt-phase-bar {
+    padding-inline: 0.35rem;
+  }
+
+  .clock-page .gantt-phase-bar.is-narrow-mobile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    text-align: center;
+  }
+
+  .clock-page .gantt-phase-bar.is-narrow-mobile .gantt-bar-badge {
+    display: inline-flex;
+  }
+
+  .clock-page .gantt-phase-bar.is-narrow-mobile .gantt-bar-text {
+    display: none;
   }
 
   .clock-page .is-planning .gantt-phase-bar {

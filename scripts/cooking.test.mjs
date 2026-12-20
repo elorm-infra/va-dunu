@@ -68,6 +68,47 @@ test('elapsed wall time, pause, rehearsal, seek, completion and reset', () => {
   assert.deepEqual(clock.getSnapshot(), { running: false, remainingSeconds: 600, speed: 1 });
 });
 
+test('DinnerClock clamps backward 60s wall-clock jumps and publishes immediately on sync()', () => {
+  let now = 1_000_000;
+  const clock = new DinnerClock(600, () => now);
+  let notifications = 0;
+  const unsubscribe = clock.subscribe(() => {
+    notifications += 1;
+  });
+  try {
+    clock.toggle();
+    assert.equal(clock.getSnapshot().remainingSeconds, 600);
+    // Advance 30 seconds and sync immediately without waiting for setInterval.
+    now += 30_000;
+    clock.sync();
+    assert.equal(clock.getSnapshot().remainingSeconds, 570);
+    const afterAdvanceNotifications = notifications;
+
+    // Simulate a backward wall-clock jump of 60 seconds (e.g. NTP/DST adjustment).
+    now -= 60_000;
+    clock.sync();
+    assert.equal(
+      clock.getSnapshot().remainingSeconds,
+      570,
+      'backward wall-clock jump must never inflate remainingSeconds',
+    );
+    assert.equal(notifications, afterAdvanceNotifications);
+
+    // Pausing during a backward jump must also never inflate remainingSeconds.
+    clock.toggle();
+    assert.equal(clock.getSnapshot().remainingSeconds, 570);
+    assert.equal(clock.getSnapshot().running, false);
+
+    // Resume and jump forward 120 seconds, then sync immediately.
+    clock.toggle();
+    now += 120_000;
+    clock.sync();
+    assert.equal(clock.getSnapshot().remainingSeconds, 450);
+  } finally {
+    unsubscribe();
+  }
+});
+
 test('every recipe timeline fits its timers, without shortening a cook to meet a serving time', () => {
   for (const recipe of ALL_RECIPES) {
     for (const mode of recipe.kitMode ? ['scratch', 'kit'] : ['scratch']) {

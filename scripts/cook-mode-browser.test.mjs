@@ -279,6 +279,11 @@ test('kitchen timer is glanceable and announces completion without ticking annou
     await start.click();
     await cook.getByRole('button', { name: 'Exit cook mode' }).click();
     const dock = page.getByLabel('Active kitchen timers');
+    const pill = dock.locator('.timer-dock-pill');
+    await pill.waitFor();
+    const collapsedBox = await dock.boundingBox();
+    assert.ok(collapsedBox && collapsedBox.height <= 56, 'mobile timer dock defaults to a compact single-line pill');
+    await dock.getByRole('button', { name: 'Expand kitchen timers', exact: true }).click();
     const card = dock.locator('.timer-card');
     const count = card.getByRole('timer');
     await card.getByText('Running', { exact: true }).waitFor();
