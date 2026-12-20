@@ -20,9 +20,9 @@
     text-align: start;
   }
 
-  .first-screen-target { scroll-margin-top: 5.5rem; }
+  .first-screen-target { scroll-margin-top: calc(var(--site-header-height, 4.5rem) + 1rem); }
 
-  .page-top-offset.recipe-reading { padding-top: 5.15rem; }
+  .page-top-offset.recipe-reading { padding-top: calc(var(--site-header-height, 4.5rem) + 0.65rem); }
   .recipe-reading .recipe-opening-back { margin-bottom: 0.35rem; }
   .recipe-reading .recipe-reading-kicker { margin-bottom: 0.25rem; letter-spacing: 0.03em; }
   .recipe-reading .recipe-opening-language { margin-top: 0.4rem; gap: 0.4rem; }
@@ -82,7 +82,7 @@
   .pantry-page .pantry-sections { gap: 0.3rem; }
   .pantry-page .pantry-sections .tab-item { min-height: 44px; padding-inline: 0.55rem; }
 
-  .page-top-offset.shop-opening-page { padding-top: 5.15rem; }
+  .page-top-offset.shop-opening-page { padding-top: calc(var(--site-header-height, 4.5rem) + 0.65rem); }
   .shop-opening-page .shop-edit-tabs { gap: 0.35rem; margin-bottom: 0.65rem; }
   .shop-opening-page .forge-pot-archive { gap: 0.45rem; }
   .shop-opening-page .forge-pot-archive > p:not(.forge-pot-kicker) { font-size: var(--text-sm); }
