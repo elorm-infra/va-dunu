@@ -338,3 +338,258 @@ test('kitchen timer is glanceable and announces completion without ticking annou
     await browser.close();
   }
 });
+
+test('cook mode hardens wake lock recovery, speech recognition errors, TTS mic pause/resume, and voice disclosure scroll', { timeout: 60000 }, async () => {
+  const origin = new URL(process.env.VA_DUNU_COOK_TEST_ORIGIN || 'http://127.0.0.1:4181/');
+  assert.equal(origin.protocol, 'http:');
+  assert.equal(origin.hostname, '127.0.0.1');
+  const require = createRequire(import.meta.url);
+  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
+  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
+    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
+    : { channel: 'chrome', headless: true });
+
+  const installCookMocks = async (page) => {
+    await page.addInitScript(() => {
+      // 1. Mock Screen Wake Lock API with controllable release events
+      const wakeState = { requests: 0, sentinels: [] };
+      window.__wakeMock = {
+        get requests() { return wakeState.requests; },
+        releaseLatest() {
+          const latest = wakeState.sentinels[wakeState.sentinels.length - 1];
+          if (!latest || latest.released) return;
+          latest.released = true;
+          for (const fn of [...latest._listeners]) fn();
+        },
+      };
+      Object.defineProperty(navigator, 'wakeLock', {
+        configurable: true,
+        value: {
+          async request(type) {
+            if (type !== 'screen') throw new Error('Unsupported wake lock type');
+            wakeState.requests += 1;
+            const sentinel = {
+              released: false,
+              _listeners: [],
+              addEventListener(eventName, fn) {
+                if (eventName === 'release') this._listeners.push(fn);
+              },
+              removeEventListener(eventName, fn) {
+                if (eventName === 'release') {
+                  this._listeners = this._listeners.filter((cb) => cb !== fn);
+                }
+              },
+              async release() {
+                if (this.released) return;
+                this.released = true;
+                for (const fn of [...this._listeners]) fn();
+              },
+            };
+            wakeState.sentinels.push(sentinel);
+            return sentinel;
+          },
+        },
+      });
+
+      // 2. Mock SpeechRecognition with controllable errors and lifecycle counters
+      const speechRecState = { starts: 0, stops: 0, active: false, latest: null };
+      window.__speechRecMock = {
+        get starts() { return speechRecState.starts; },
+        get stops() { return speechRecState.stops; },
+        get active() { return speechRecState.active; },
+        triggerError(code, alsoEnd = true) {
+          const rec = speechRecState.latest;
+          if (!rec) return;
+          rec.onerror?.({ error: code });
+          if (alsoEnd) {
+            speechRecState.active = false;
+            rec.onend?.();
+          }
+        },
+      };
+      window.SpeechRecognition = class MockSpeechRecognition {
+        constructor() {
+          this.continuous = false;
+          this.interimResults = false;
+          this.lang = 'en-US';
+          this.onresult = null;
+          this.onerror = null;
+          this.onend = null;
+          speechRecState.latest = this;
+        }
+        start() {
+          speechRecState.starts += 1;
+          speechRecState.active = true;
+        }
+        stop() {
+          speechRecState.stops += 1;
+          speechRecState.active = false;
+          this.onend?.();
+        }
+      };
+
+      // 3. Controllable speechSynthesis mock so TTS stays active until finished by test
+      let pendingUtterance = null;
+      window.__ttsMock = {
+        get active() { return Boolean(pendingUtterance); },
+        finish() {
+          const u = pendingUtterance;
+          pendingUtterance = null;
+          u?.onend?.();
+        },
+      };
+      Object.defineProperty(window, 'speechSynthesis', {
+        configurable: true,
+        value: {
+          cancel() {
+            pendingUtterance = null;
+          },
+          getVoices() {
+            return [{ name: 'Mock Voice', lang: 'en-GB', voiceURI: 'mock-voice' }];
+          },
+          addEventListener() {},
+          removeEventListener() {},
+          speak(utterance) {
+            pendingUtterance = utterance;
+          },
+        },
+      });
+      window.SpeechSynthesisUtterance = class MockUtterance {
+        constructor(text) {
+          this.text = text;
+          this.onend = null;
+          this.onerror = null;
+        }
+      };
+    });
+  };
+
+  const checkVoiceDisclosureAboveFooter = async (page, label) => {
+    const dialog = page.getByRole('dialog');
+    const summary = dialog.getByText('Voice & hands-free controls', { exact: true });
+    await summary.click();
+    await delay(120);
+
+    const footerBox = await dialog.locator('.cook-step-footer').boundingBox();
+    const scrollBox = await dialog.locator('.cook-step-scroll').boundingBox();
+    assert.ok(footerBox && scrollBox, `${label}: footer and scroll container have bounding boxes`);
+
+    const controls = [
+      dialog.getByRole('button', { name: /Hands-free mic|Listening hands-free/ }),
+      dialog.getByRole('button', { name: /Read steps aloud|Auto-read on/ }),
+      ...['Next step', 'Start timer', 'Read ingredients', 'Pot rescue', 'Repeat'].map((phrase) =>
+        dialog.getByRole('button', { name: `“${phrase}”`, exact: true })
+      ),
+    ];
+
+    for (const control of controls) {
+      const box = await control.boundingBox();
+      assert.ok(box, `${label}: voice control is visible`);
+      assert.ok(box.width >= 44 && box.height >= 44, `${label}: voice control meets 44x44 touch target`);
+      assert.ok(
+        box.y >= scrollBox.y - 1 && box.y + box.height <= footerBox.y + 1,
+        `${label}: voice control (${box.y}..${box.y + box.height}) fits above footer (${footerBox.y})`
+      );
+    }
+  };
+
+  try {
+    // --- Mobile 390x844 verification (wake lock, speech errors, TTS pause/resume, disclosure scroll) ---
+    const mobilePage = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      reducedMotion: 'reduce',
+      serviceWorkers: 'block',
+    });
+    await installCookMocks(mobilePage);
+    await mobilePage.route('**/*', (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin.origin) return route.abort();
+      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Offline' } });
+      return route.continue();
+    });
+
+    await mobilePage.goto(origin.href + '#/recipe/VD-009');
+    await mobilePage.getByRole('button', { name: 'Cook step-by-step', exact: true }).click();
+    const dialog = mobilePage.getByRole('dialog');
+    await dialog.waitFor();
+
+    // Wake lock: active on open -> clears on sentinel release -> restores on visibilitychange(visible)
+    const headerDetail = dialog.locator('.cook-header-detail');
+    await headerDetail.filter({ hasText: 'Screen awake' }).waitFor();
+    await mobilePage.evaluate(() => window.__wakeMock.releaseLatest());
+    await mobilePage.waitForFunction(() => !document.querySelector('.cook-header-detail')?.textContent?.includes('Screen awake'));
+    await mobilePage.evaluate(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await headerDetail.filter({ hasText: 'Screen awake' }).waitFor();
+    assert.ok((await mobilePage.evaluate(() => window.__wakeMock.requests)) >= 2, 'wake lock re-acquired on visibilitychange');
+
+    // Voice disclosure scrolls cleanly above footer on 390x844 mobile
+    await checkVoiceDisclosureAboveFooter(mobilePage, 'mobile 390x844');
+
+    // SpeechRecognition error mapping: distinct messages for not-allowed, no-speech, network
+    const micBtn = dialog.getByRole('button', { name: /Hands-free mic|Listening hands-free/ });
+    const voiceLog = dialog.locator('.voice-copilot-bar > span').first();
+
+    await micBtn.click();
+    await mobilePage.evaluate(() => window.__speechRecMock.triggerError('not-allowed'));
+    const notAllowedMsg = (await voiceLog.innerText()).trim();
+    assert.doesNotMatch(notAllowedMsg, /Mic permission skipped/i);
+    assert.match(notAllowedMsg, /permission/i);
+
+    await micBtn.click();
+    await mobilePage.evaluate(() => window.__speechRecMock.triggerError('network'));
+    const networkMsg = (await voiceLog.innerText()).trim();
+    assert.doesNotMatch(networkMsg, /Mic permission skipped/i);
+    assert.match(networkMsg, /network/i);
+
+    await micBtn.click();
+    await mobilePage.evaluate(() => window.__speechRecMock.triggerError('no-speech', false));
+    const noSpeechMsg = (await voiceLog.innerText()).trim();
+    assert.doesNotMatch(noSpeechMsg, /Mic permission skipped/i);
+    assert.match(noSpeechMsg, /No speech/i);
+    assert.equal(new Set([notAllowedMsg, networkMsg, noSpeechMsg]).size, 3, 'each error code displays a distinct message');
+
+    // TTS pauses active SpeechRecognition and resumes after onEnd
+    const startsBeforeTts = await mobilePage.evaluate(() => window.__speechRecMock.starts);
+    const stopsBeforeTts = await mobilePage.evaluate(() => window.__speechRecMock.stops);
+    await dialog.getByRole('button', { name: '“Read ingredients”', exact: true }).click();
+    await mobilePage.waitForFunction(() => window.__ttsMock.active === true);
+    const duringTts = await mobilePage.evaluate(() => ({
+      active: window.__speechRecMock.active,
+      starts: window.__speechRecMock.starts,
+      stops: window.__speechRecMock.stops,
+    }));
+    assert.equal(duringTts.active, false, 'recognition pauses while TTS is speaking');
+    assert.equal(duringTts.stops, stopsBeforeTts + 1, 'recognition stop() called before TTS');
+    assert.equal(duringTts.starts, startsBeforeTts, 'recognition does not restart while TTS is speaking');
+
+    await mobilePage.evaluate(() => window.__ttsMock.finish());
+    await mobilePage.waitForFunction((prevStarts) => window.__speechRecMock.starts === prevStarts + 1, startsBeforeTts);
+    assert.equal(await mobilePage.evaluate(() => window.__speechRecMock.active), true, 'recognition resumes after TTS onEnd');
+
+    await mobilePage.close();
+
+    // --- Desktop 1440x900 verification (disclosure scroll clearance above footer) ---
+    const desktopPage = await browser.newPage({
+      viewport: { width: 1440, height: 900 },
+      reducedMotion: 'reduce',
+      serviceWorkers: 'block',
+    });
+    await desktopPage.route('**/*', (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin.origin) return route.abort();
+      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Offline' } });
+      return route.continue();
+    });
+    await desktopPage.goto(origin.href + '#/recipe/VD-009');
+    await desktopPage.getByRole('button', { name: 'Cook step-by-step', exact: true }).click();
+    await desktopPage.getByRole('dialog').waitFor();
+    await checkVoiceDisclosureAboveFooter(desktopPage, 'desktop 1440x900');
+    await desktopPage.close();
+  } finally {
+    await browser.close();
+  }
+});
