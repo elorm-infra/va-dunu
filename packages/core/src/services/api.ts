@@ -4,7 +4,6 @@ import type {
   GlobalHubId,
   PartnerDispatchOrder,
 } from '../types/cookbook';
-import { LIVE_DISPATCH_ORDERS } from '../data/partners';
 import { configureVoiceEngine } from '../utils/voiceEngine';
 import { fetchLidVerification, type LidLookupResult } from './lidVerification';
 export type { QrBatchRecord } from './lidVerification';
@@ -69,7 +68,6 @@ export type ApiFetchResult<T> =
   | { ok: false; kind: 'http'; status: number; code?: string; message?: string }
   | { ok: false; kind: 'timeout' }
   | { ok: false; kind: 'network'; error: unknown };
-
 // A reachable prototype API is not evidence of authorization or settlement.
 export const COMMERCE_PREVIEW_MESSAGE = 'Va Dunu is in preview. This action is not available yet; nothing was submitted or charged.';
 export class CommercePreviewError extends Error {
@@ -79,115 +77,13 @@ export class CommercePreviewError extends Error {
   }
 }
 
-// Pluggable base URL & in-memory/web storage adapter for Web PWA + React Native (iOS/Android)
+// Pluggable base URL for Web PWA + React Native (iOS/Android)
 let configuredApiBase = '/api';
-const memoryCache = new Map<string, string>();
 
 export function configureVaDunuApi(options: { baseUrl?: string }): void {
   if (options.baseUrl) {
     configuredApiBase = options.baseUrl.replace(/\/$/, '');
     configureVoiceEngine({ apiBaseUrl: configuredApiBase });
-  }
-}
-
-export const DEFAULT_FORGE_BATCHES: ForgeBatchStatus[] = [
-  {
-    sku: 'FORGE-01',
-    name: 'FORGE 01: Wide-Floor Jollof Dutch Oven (7.5 qt)',
-    batch_code: 'Batch #001',
-    total_allocation: 500,
-    reserved_count: 318,
-    full_price_usd: 185,
-    deposit_usd: 45,
-    ship_window: 'Ships Q2 2027',
-  },
-  {
-    sku: 'FORGE-02',
-    name: 'FORGE 02: Kpando Ribbed Asanka & Tapoli Vessel',
-    batch_code: 'Batch #001',
-    total_allocation: 300,
-    reserved_count: 204,
-    full_price_usd: 68,
-    deposit_usd: 20,
-    ship_window: 'Ships Q2 2027',
-  },
-  {
-    sku: 'FORGE-03',
-    name: 'FORGE 03: Two-Zone Fire & Whole-Fish Grill Kit',
-    batch_code: 'Batch #001',
-    total_allocation: 250,
-    reserved_count: 162,
-    full_price_usd: 94,
-    deposit_usd: 25,
-    ship_window: 'Ships Q2 2027',
-  },
-  {
-    sku: 'FORGE-04',
-    name: 'FORGE 04: Banku Ta Hardwood Paddle & Crisp-Fry Rack',
-    batch_code: 'Batch #001',
-    total_allocation: 400,
-    reserved_count: 241,
-    full_price_usd: 46,
-    deposit_usd: 15,
-    ship_window: 'Ships Q2 2027',
-  },
-  {
-    sku: 'FORGE-05',
-    name: 'FORGE 05: Volta Damascus Chef Knife (8 in)',
-    batch_code: 'Batch #001',
-    total_allocation: 350,
-    reserved_count: 211,
-    full_price_usd: 148,
-    deposit_usd: 35,
-    ship_window: 'Ships Q2 2027',
-  },
-  {
-    sku: 'FORGE-06',
-    name: 'FORGE 06: End-Grain Iroko & Walnut Cutting Board',
-    batch_code: 'Batch #001',
-    total_allocation: 300,
-    reserved_count: 176,
-    full_price_usd: 128,
-    deposit_usd: 30,
-    ship_window: 'Ships Q2 2027',
-  },
-  {
-    sku: 'FORGE-SUITE',
-    name: 'FORGE COMPLETE: Founding Chef 6-Piece Suite',
-    batch_code: 'Founder #001',
-    total_allocation: 100,
-    reserved_count: 64,
-    full_price_usd: 569,
-    deposit_usd: 135,
-    ship_window: 'Priority Q2 2027',
-  },
-];
-
-const LOCAL_PREORDER_KEY = 'va-dunu-v4-forge-batches';
-const LOCAL_DISPATCH_KEY = 'va-dunu-v4-dispatch';
-
-function loadLocal<T>(key: string, fallback: T): T {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      const raw = localStorage.getItem(key);
-      if (raw) return JSON.parse(raw) as T;
-    }
-    const mem = memoryCache.get(key);
-    return mem ? (JSON.parse(mem) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function saveLocal<T>(key: string, value: T): void {
-  const serialized = JSON.stringify(value);
-  memoryCache.set(key, serialized);
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(key, serialized);
-    }
-  } catch {
-    // ignore storage errors
   }
 }
 
@@ -278,22 +174,6 @@ export async function checkBackendHealth(): Promise<BackendHealth> {
     geminiTtsEnabled: false,
   };
 }
-
-export async function fetchForgeBatchStats(): Promise<{
-  batches: ForgeBatchStatus[];
-  live: boolean;
-}> {
-  const result = await apiFetch<{ batches: ForgeBatchStatus[] }>('/preorders/stats');
-  if (result.ok && result.data?.batches?.length) {
-    saveLocal(LOCAL_PREORDER_KEY, result.data.batches);
-    return { batches: result.data.batches, live: true };
-  }
-  return {
-    batches: loadLocal<ForgeBatchStatus[]>(LOCAL_PREORDER_KEY, DEFAULT_FORGE_BATCHES),
-    live: false,
-  };
-}
-
 export async function submitForgePreorder(payload: {
   sku: string;
   finish: string;
@@ -316,23 +196,6 @@ export async function submitCheckoutOrder(payload: {
 }): Promise<OrderConfirmation> {
   void payload;
   throw new CommercePreviewError();
-}
-
-export async function fetchDispatchQueue(): Promise<PartnerDispatchOrder[]> {
-  const result = await apiFetch<{ orders: PartnerDispatchOrder[] }>('/partners/dispatch');
-  if (result.ok && result.data?.orders?.length) {
-    const enriched = result.data.orders.map((ord, idx) => {
-      const seedMatch = LIVE_DISPATCH_ORDERS.find((s) => s.id === ord.id) || LIVE_DISPATCH_ORDERS[idx % LIVE_DISPATCH_ORDERS.length];
-      return {
-        ...ord,
-        hostName: ord.hostName || seedMatch?.hostName || 'Verified Host',
-        repeatClientNote: ord.repeatClientNote || seedMatch?.repeatClientNote,
-      };
-    });
-    saveLocal(LOCAL_DISPATCH_KEY, enriched);
-    return enriched;
-  }
-  return loadLocal<PartnerDispatchOrder[]>(LOCAL_DISPATCH_KEY, LIVE_DISPATCH_ORDERS);
 }
 
 export async function advanceDispatchOrderStage(
