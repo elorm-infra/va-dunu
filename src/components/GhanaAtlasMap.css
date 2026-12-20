@@ -79,7 +79,7 @@
 
 .ghana-story-pin text {
   font-size: 13px;
-  font-weight: 750;
+  font-weight: 700;
   paint-order: stroke;
   stroke: var(--bg-forest);
   stroke-width: 3;
@@ -122,7 +122,7 @@
   color: var(--text-on-forest-muted);
   font-size: var(--text-sm);
 }
-.atlas-lens-kicker { font-weight: 750; letter-spacing: .045em; text-transform: uppercase; }
+.atlas-lens-kicker { font-weight: 700; letter-spacing: .045em; text-transform: uppercase; }
 .atlas-lens-disclaimer { border-block-start: 1px solid var(--border-on-forest); padding-block-start: var(--space-sm); }
 
 .atlas-lens-select {

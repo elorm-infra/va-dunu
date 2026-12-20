@@ -183,7 +183,7 @@ function RootNavigator() {
         <Stack.Screen
           name="grocery"
           options={{
-            title: 'Order Ingredients',
+            title: 'Preview Ingredients',
             presentation: IS_IOS ? 'formSheet' : 'modal',
             ...(IS_IOS ? { sheetAllowedDetents: [0.7, 1.0], sheetGrabberVisible: true } : {}),
           }}

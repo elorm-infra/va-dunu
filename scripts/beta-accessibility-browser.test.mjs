@@ -259,6 +259,73 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       await page.goto(base + '/#/recipe/VD-025');
       await page.getByRole('heading', { name: /Palm.Nut Soup/i }).first().waitFor();
       assert.equal(await swap.count(), 0);
+
+      // Verify >= 44px tap targets, aria-pressed state, and plain copy on RecipeDetailView
+      await page.goto(base + '/#/recipe/VD-009');
+      await page.getByRole('heading', { name: /Party Jollof/i }).first().waitFor();
+      const listenBtn = page.getByRole('button', { name: 'Listen', exact: true });
+      if (await listenBtn.count()) {
+        await listenBtn.scrollIntoViewIfNeeded();
+        assert((await listenBtn.boundingBox()).height >= 44, `Listen button must be >= 44px at ${width}px`);
+      }
+      const prepGroup = page.getByRole('group', { name: 'Scratch or Box Kit' });
+      const scratchPrep = prepGroup.getByRole('button', { name: 'From scratch', exact: true });
+      const kitPrep = prepGroup.getByRole('button', { name: 'Box kit express', exact: true });
+      await scratchPrep.scrollIntoViewIfNeeded();
+      assert((await scratchPrep.boundingBox()).height >= 44, `From scratch prep button must be >= 44px at ${width}px`);
+      assert((await kitPrep.boundingBox()).height >= 44, `Box kit express prep button must be >= 44px at ${width}px`);
+      assert.equal(await scratchPrep.getAttribute('aria-pressed'), 'true');
+      assert.equal(await kitPrep.getAttribute('aria-pressed'), 'false');
+      await kitPrep.click();
+      assert.equal(await scratchPrep.getAttribute('aria-pressed'), 'false');
+      assert.equal(await kitPrep.getAttribute('aria-pressed'), 'true');
+      await scratchPrep.click();
+      assert.equal(await scratchPrep.getAttribute('aria-pressed'), 'true');
+      assert.equal(await kitPrep.getAttribute('aria-pressed'), 'false');
+
+      const timerBtn = page.getByRole('button', { name: /^Start \d+ min timer$/ }).first();
+      await timerBtn.scrollIntoViewIfNeeded();
+      assert((await timerBtn.boundingBox()).height >= 44, `Timer button must be >= 44px at ${width}px`);
+
+      const unboxBtn = page.getByRole('button', { name: 'Unbox', exact: true }).first();
+      if (await unboxBtn.count()) {
+        await unboxBtn.scrollIntoViewIfNeeded();
+        assert((await unboxBtn.boundingBox()).height >= 44, `Unbox button must be >= 44px at ${width}px`);
+      }
+      const savePreviewBtn = page.getByRole('button', { name: 'Save to preview bag', exact: true }).first();
+      if (await savePreviewBtn.count()) {
+        await savePreviewBtn.scrollIntoViewIfNeeded();
+        assert((await savePreviewBtn.boundingBox()).height >= 44, `Save to preview bag button must be >= 44px at ${width}px`);
+      }
+      const troubleshootingTab = page.getByRole('tab', { name: 'Troubleshooting and fixes', exact: true });
+      await troubleshootingTab.scrollIntoViewIfNeeded();
+      assert((await troubleshootingTab.boundingBox()).height >= 44, `Troubleshooting tab must be >= 44px at ${width}px`);
+      assert(await noPageOverflow(), `Recipe view must not overflow horizontally at ${width}px`);
+
+      // Verify >= 44px tap targets and aria-pressed state on HomeView cooking-mode toggles
+      await page.goto(base + '/#/home');
+      const changeLauncherBtn = page.getByRole('button', { name: 'Change', exact: true });
+      await changeLauncherBtn.scrollIntoViewIfNeeded();
+      assert((await changeLauncherBtn.boundingBox()).height >= 44, `Home Change button must be >= 44px at ${width}px`);
+      await changeLauncherBtn.click();
+      const cookingModeGroup = page.getByRole('group', { name: 'Cooking mode' });
+      const homeKitBtn = cookingModeGroup.getByRole('button', { name: 'Meal kit', exact: true });
+      const homeScratchBtn = cookingModeGroup.getByRole('button', { name: 'From scratch', exact: true });
+      await homeScratchBtn.scrollIntoViewIfNeeded();
+      assert((await homeKitBtn.boundingBox()).height >= 44, `Home Meal kit button must be >= 44px at ${width}px`);
+      assert((await homeScratchBtn.boundingBox()).height >= 44, `Home From scratch button must be >= 44px at ${width}px`);
+      assert.equal(await homeScratchBtn.getAttribute('aria-pressed'), 'true');
+      assert.equal(await homeKitBtn.getAttribute('aria-pressed'), 'false');
+      if (await homeKitBtn.isEnabled()) {
+        await homeKitBtn.click();
+        assert.equal(await homeKitBtn.getAttribute('aria-pressed'), 'true');
+        assert.equal(await homeScratchBtn.getAttribute('aria-pressed'), 'false');
+        await homeScratchBtn.click();
+        assert.equal(await homeScratchBtn.getAttribute('aria-pressed'), 'true');
+        assert.equal(await homeKitBtn.getAttribute('aria-pressed'), 'false');
+      }
+      assert(await noPageOverflow(), `Home view must not overflow horizontally at ${width}px`);
+
       assert.deepEqual(writes, []);
       await page.close();
     }

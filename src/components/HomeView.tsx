@@ -216,6 +216,7 @@ export function HomeView({
                       <button
                         type="button"
                         className={launcherMode === 'kit' && kitAvailableForLauncher ? 'active' : ''}
+                        aria-pressed={launcherMode === 'kit' && kitAvailableForLauncher}
                         disabled={!kitAvailableForLauncher}
                         style={{ opacity: kitAvailableForLauncher ? 1 : 0.45 }}
                         onClick={() => setLauncherMode('kit')}
@@ -225,6 +226,7 @@ export function HomeView({
                       <button
                         type="button"
                         className={launcherMode === 'scratch' || !kitAvailableForLauncher ? 'active' : ''}
+                        aria-pressed={launcherMode === 'scratch' || !kitAvailableForLauncher}
                         onClick={() => setLauncherMode('scratch')}
                       >
                         From scratch

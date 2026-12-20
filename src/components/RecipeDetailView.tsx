@@ -67,7 +67,7 @@ interface RecipeDetailViewProps {
 }
 
 const REFERENCE_TABS = [
-  ['failures', 'Failure modes and rescue'],
+  ['failures', 'Troubleshooting and fixes'],
   ['storage', 'Storage, safety, and pairings'],
   ['research', 'Culinary rationale'],
   ['log', 'My cook log'],
@@ -250,7 +250,7 @@ export function RecipeDetailView({
                   <button
                     type="button"
                     className="icon-control"
-                    style={{ height: '30px', padding: '0 0.6rem' }}
+                    style={{ padding: '0 0.6rem' }}
                     onClick={() =>
                       speakPronunciation(recipe.localName || recipe.title, {
                         clipId: makeDishClipId(recipe.id),
@@ -411,6 +411,7 @@ export function RecipeDetailView({
                     <button
                       type="button"
                       className={`segmented-option ${!isKitMode ? 'active' : ''}`}
+                      aria-pressed={!isKitMode}
                       onClick={() => setPrepMode('scratch')}
                     >
                       From scratch
@@ -418,6 +419,7 @@ export function RecipeDetailView({
                     <button
                       type="button"
                       className={`segmented-option ${isKitMode ? 'active' : ''}`}
+                      aria-pressed={isKitMode}
                       onClick={() => setPrepMode('kit')}
                     >
                       Box kit express
@@ -637,7 +639,7 @@ export function RecipeDetailView({
                             <button
                               type="button"
                               className="btn-secondary"
-                              style={{ height: '34px', padding: '0 0.75rem' }}
+                              style={{ padding: '0 0.75rem' }}
                               onClick={() => onSelectKit(prod.id)}
                             >
                               Unbox
@@ -646,7 +648,7 @@ export function RecipeDetailView({
                           <button
                             type="button"
                             className="btn-secondary"
-                            style={{ height: '34px', padding: '0 0.8rem' }}
+                            style={{ padding: '0 0.8rem' }}
                             onClick={() =>
                               onAddToCart({
                                 productId: prod.id,
@@ -698,7 +700,7 @@ export function RecipeDetailView({
                         <button
                           type="button"
                           className="btn-secondary"
-                          style={{ height: '34px', padding: '0 0.8rem' }}
+                          style={{ padding: '0 0.8rem' }}
                           onClick={() =>
                             onStartTimer(
                               step.timerLabel || step.title,

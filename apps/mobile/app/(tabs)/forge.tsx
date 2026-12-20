@@ -159,9 +159,9 @@ export default function ShopScreen() {
                           <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 17.5, color: t.textPrimary }}>
                             {kit.name}
                           </Text>
-                          <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12.5, color: t.fresh, marginTop: 2 }}>
+                          <VaText role="caption" tone="fresh" style={{ marginTop: 2 }}>
                             3 box sizes (4–16 guests)
-                          </Text>
+                          </VaText>
                         </View>
                         <View style={{ alignItems: 'flex-end' }}>
                           <Text style={[{ fontFamily: BRAND_FONTS.displayBold, fontSize: 18, color: t.accent }, sharedNativeStyles.tabular]}>
@@ -182,9 +182,9 @@ export default function ShopScreen() {
                               backgroundColor: t.bgElevated,
                             }}
                           >
-                            <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 11.5, color: t.textPrimary }}>
+                            <VaText role="caption" tone="primary">
                               {item.name}
-                            </Text>
+                            </VaText>
                           </View>
                         ))}
                         {components.length > 3 && (
@@ -196,19 +196,19 @@ export default function ShopScreen() {
                               backgroundColor: 'rgba(35, 122, 83, 0.13)',
                             }}
                           >
-                            <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 11.5, color: t.fresh }}>
+                            <VaText role="caption" tone="fresh" style={{ fontFamily: BRAND_FONTS.bodyBold }}>
                               +{components.length - 3} more
-                            </Text>
+                            </VaText>
                           </View>
                         )}
                       </View>
 
-                      <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textMuted }}>
+                      <VaText role="caption" tone="muted" style={{ fontFamily: BRAND_FONTS.bodyRegular }}>
                         <Text style={{ fontFamily: BRAND_FONTS.bodyBold, color: t.textPrimary }}>
                           Just add (~{formatHubPrice(freshEst, hub)}):{' '}
                         </Text>
                         {freshLine}
-                      </Text>
+                      </VaText>
 
                       <View style={{ flexDirection: 'row', gap: 8, marginTop: 2 }}>
                         <View style={{ flex: 1.25 }}>
@@ -251,9 +251,9 @@ export default function ShopScreen() {
             <AdaptiveCard forest style={{ gap: 12, overflow: 'hidden', position: 'relative' }}>
               <AsankaGroovePattern opacity={0.08} align="right" />
               <View>
-                <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12, letterSpacing: 0.6, color: t.accentOnForest }}>
+                <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodyBold, letterSpacing: 0.6 }}>
                   BUNDLE PREVIEW
-                </Text>
+                </VaText>
                 <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 20, color: t.textOnForest, marginTop: 3 }}>
                   Build a 3-Box Feast Bundle ({bundleSummary.count}/3)
                 </Text>
@@ -295,9 +295,9 @@ export default function ShopScreen() {
                         borderColor: count > 0 ? t.accent : t.borderOnForest,
                       }}
                     >
-                      <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 12.5, color: count > 0 ? t.accentInk : t.textOnForest }}>
+                      <VaText role="caption" tone={count > 0 ? 'accentInk' : 'onForest'} style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
                         {name}{full ? count > 0 ? ` − ×${count}` : '' : count > 0 ? ` + ×${count}` : ' +'}
-                      </Text>
+                      </VaText>
                     </Pressable>
                   );
                 })}
@@ -369,9 +369,9 @@ export default function ShopScreen() {
                     <VaText role="measure" tone="measure">
                       {prod.servingsOrSize}
                     </VaText>
-                    <Text numberOfLines={2} style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textMuted }}>
+                    <VaText role="caption" tone="muted" numberOfLines={2} style={{ fontFamily: BRAND_FONTS.bodyRegular }}>
                       {prod.tagline}
-                    </Text>
+                    </VaText>
                   </View>
                 </View>
                 <AdaptiveButton
@@ -404,12 +404,12 @@ export default function ShopScreen() {
               </Text>
 
               <AdaptiveCard style={{ gap: 6, borderLeftWidth: 3, borderLeftColor: t.accent }}>
-                <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 12.5, color: t.textPrimary }}>
+                <VaText role="caption" tone="primary" style={{ fontFamily: BRAND_FONTS.bodyBold }}>
                   FTC Disclosure · Partner Links
-                </Text>
-                <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12, lineHeight: 17, color: t.textMuted }}>
+                </VaText>
+                <VaText role="caption" tone="muted" style={{ fontFamily: BRAND_FONTS.bodyRegular }}>
                   {EQUIPMENT_FTC_DISCLOSURE}
-                </Text>
+                </VaText>
               </AdaptiveCard>
 
               {KITCHEN_EQUIPMENT.filter((eq) => eq.monetization === 'affiliate').map((eq) => {
@@ -418,9 +418,9 @@ export default function ShopScreen() {
                 return (
                   <AdaptiveCard key={eq.id} style={{ gap: 8 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                      <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 11, letterSpacing: 0.5, color: t.accent, textTransform: 'uppercase' }}>
+                      <VaText role="caption" tone="accent" style={{ fontFamily: BRAND_FONTS.bodyBold, letterSpacing: 0.5, textTransform: 'uppercase' }}>
                         {eq.slot}
-                      </Text>
+                      </VaText>
                       <View
                         style={{
                           paddingHorizontal: 7,
@@ -431,9 +431,9 @@ export default function ShopScreen() {
                           borderColor: t.borderStrong,
                         }}
                       >
-                        <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 10.5, color: t.textPrimary }}>
+                        <VaText role="caption" tone="primary" style={{ fontFamily: BRAND_FONTS.bodyBold }}>
                           Paid link
-                        </Text>
+                        </VaText>
                       </View>
                     </View>
                     <Text style={{ fontFamily: BRAND_FONTS.displaySemiBold, fontSize: 15.5, color: t.textPrimary }}>

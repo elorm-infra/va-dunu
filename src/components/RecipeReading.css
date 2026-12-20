@@ -37,7 +37,7 @@
   margin: 0 0 var(--space-sm);
   color: var(--brand-clay);
   font-size: var(--text-sm);
-  font-weight: 750;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .06em;
 }
@@ -63,12 +63,14 @@
   padding: var(--space-xs) 0;
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 750;
+  font-weight: 700;
   text-decoration: underline;
   text-underline-offset: .2em;
   cursor: pointer;
 }
 .recipe-fresh-list-note { flex-basis: 100%; margin-block: 0; }
+.recipe-reading-intro .icon-control,
+.recipe-reading .segmented-option { height: auto; min-block-size: var(--min-tap-height); }
 .recipe-reading :is(.recipe-reading-tools,.recipe-reading-actions) button { min-block-size: var(--min-tap-height); white-space: normal; }
 .recipe-reading-more summary { min-block-size: var(--min-tap-height); align-content: center; cursor: pointer; color: var(--text-muted); font-weight: 650; }
 .recipe-reading-section-title {

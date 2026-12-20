@@ -43,7 +43,7 @@
 .partners-edition-label {
   color: var(--brand-clay);
   font-size: var(--text-sm);
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: .08em;
   text-transform: uppercase;
 }
@@ -268,7 +268,7 @@
   text-underline-offset: .2em;
 }
 .partners-studio-previews a[aria-current='page'] {
-  font-weight: 750;
+  font-weight: 700;
   text-decoration-thickness: .16em;
 }
 

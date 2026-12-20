@@ -1,6 +1,6 @@
 .table-lab { padding-block-end: var(--space-section); }
 .table-lab-heading { display: grid; gap: var(--space-sm); max-inline-size: 55ch; }
-.table-lab-kicker { color: var(--brand-clay); letter-spacing: .11em; text-transform: uppercase; font-weight: 750; font-size: var(--text-sm); }
+.table-lab-kicker { color: var(--brand-clay); letter-spacing: .11em; text-transform: uppercase; font-weight: 700; font-size: var(--text-sm); }
 .table-lab-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-block: var(--space-sm); }
 .table-lab button, .table-lab summary { min-block-size: var(--min-tap-height); }
 .table-lab button { padding: var(--space-sm) var(--space-md); color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }

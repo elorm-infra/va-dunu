@@ -1,0 +1,106 @@
+{
+  "loadedFontWeights": [
+    400,
+    500,
+    600,
+    700
+  ],
+  "minFontSizePx": 13,
+  "files": {
+    "apps/mobile/app/(tabs)/clock.tsx": {
+      "hex": 0,
+      "sub13": 1,
+      "unloadedWeight": 0
+    },
+    "apps/mobile/app/kit/[id].tsx": {
+      "hex": 0,
+      "sub13": 11,
+      "unloadedWeight": 0
+    },
+    "apps/mobile/app/scan.tsx": {
+      "hex": 0,
+      "sub13": 5,
+      "unloadedWeight": 0
+    },
+    "src/components/AtlasView.tsx": {
+      "hex": 3,
+      "sub13": 9,
+      "unloadedWeight": 0
+    },
+    "src/components/CookModeOverlay.css": {
+      "hex": 5,
+      "sub13": 0,
+      "unloadedWeight": 1
+    },
+    "src/components/CookModeOverlay.tsx": {
+      "hex": 7,
+      "sub13": 3,
+      "unloadedWeight": 0
+    },
+    "src/components/DinnerNowNextServe.css": {
+      "hex": 0,
+      "sub13": 0,
+      "unloadedWeight": 1
+    },
+    "src/components/HomeEditorial.css": {
+      "hex": 0,
+      "sub13": 0,
+      "unloadedWeight": 1
+    },
+    "src/components/PantryEquipment.css": {
+      "hex": 0,
+      "sub13": 0,
+      "unloadedWeight": 1
+    },
+    "src/components/PantryView.css": {
+      "hex": 0,
+      "sub13": 0,
+      "unloadedWeight": 1
+    },
+    "src/components/PartnersEditorial.css": {
+      "hex": 0,
+      "sub13": 0,
+      "unloadedWeight": 2
+    },
+    "src/components/PrekeseSubstitutions.css": {
+      "hex": 0,
+      "sub13": 0,
+      "unloadedWeight": 1
+    },
+    "src/components/RecipeReading.css": {
+      "hex": 2,
+      "sub13": 0,
+      "unloadedWeight": 1
+    },
+    "src/components/ShopBundlePreview.css": {
+      "hex": 0,
+      "sub13": 0,
+      "unloadedWeight": 1
+    },
+    "src/components/ShopPantryBases.css": {
+      "hex": 0,
+      "sub13": 0,
+      "unloadedWeight": 1
+    },
+    "src/components/VaDunuMark.tsx": {
+      "hex": 1,
+      "sub13": 0,
+      "unloadedWeight": 0
+    },
+    "src/components/hosting/HostingRequestWorkspace.tsx": {
+      "hex": 4,
+      "sub13": 0,
+      "unloadedWeight": 0
+    },
+    "src/components/hosting/ProfessionalOnboarding.tsx": {
+      "hex": 4,
+      "sub13": 0,
+      "unloadedWeight": 0
+    },
+    "src/styles/global.css": {
+      "hex": 93,
+      "sub13": 28,
+      "unloadedWeight": 0
+    }
+  }
+}

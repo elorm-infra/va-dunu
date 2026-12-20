@@ -91,7 +91,7 @@ export default function BagAndFreshListScreen() {
           options={[
             {
               value: 'bag',
-              label: `Store Bag (${cartItems.reduce((s, i) => s + i.quantity, 0)})`,
+              label: `Preview Bag (${cartItems.reduce((s, i) => s + i.quantity, 0)})`,
             },
             {
               value: 'market',
@@ -159,15 +159,13 @@ export default function BagAndFreshListScreen() {
                         >
                           {item.name}
                         </Text>
-                        <Text
-                          style={{
-                            fontFamily: BRAND_FONTS.bodyRegular,
-                            fontSize: 12.5,
-                            color: t.textMuted,
-                          }}
+                        <VaText
+                          role="caption"
+                          tone="muted"
+                          style={{ fontFamily: BRAND_FONTS.bodyRegular }}
                         >
                           {item.variantLabel}
-                        </Text>
+                        </VaText>
                         <Text
                           style={[
                             sharedNativeStyles.tabular,

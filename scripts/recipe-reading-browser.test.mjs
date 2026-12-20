@@ -171,7 +171,7 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       await reading.locator('.food-steam[data-scene="kelewele"]').waitFor({ state: 'attached' });
       await page.goto(origin + '/#/recipe/VD-009');
       const reference = reading.getByRole('tablist', { name: 'Kitchen reference' });
-      const tabs = ['Failure modes and rescue', 'Storage, safety, and pairings', 'Culinary rationale', 'My cook log'];
+      const tabs = ['Troubleshooting and fixes', 'Storage, safety, and pairings', 'Culinary rationale', 'My cook log'];
       const tab = name => reference.getByRole('tab', { name, exact: true });
       const assertSelected = async index => {
         const selected = tab(tabs[index]);

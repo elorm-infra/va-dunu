@@ -443,7 +443,6 @@ export function GroceryOrderModal({
                         type="button"
                         className="btn-secondary"
                         style={{
-                          height: '34px',
                           padding: '0 0.8rem',
                           borderColor: 'var(--border-on-forest)',
                           color: added ? 'var(--fresh-on-forest)' : 'var(--text-on-forest)',
@@ -458,7 +457,6 @@ export function GroceryOrderModal({
                           type="button"
                           className="btn-secondary"
                           style={{
-                            height: '34px',
                             padding: '0 0.8rem',
                             borderColor: 'var(--border-on-forest)',
                             color: 'var(--text-on-forest)',

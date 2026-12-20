@@ -421,7 +421,7 @@ a {
 }
 
 .launcher-mode-toggle {
-  height: 44px;
+  min-height: var(--min-tap-height);
   display: grid;
   grid-template-columns: 1fr 1fr;
   border-radius: var(--radius-sm);
@@ -431,6 +431,7 @@ a {
 }
 
 .launcher-mode-toggle button {
+  min-height: var(--min-tap-height);
   border: 0;
   background: transparent;
   font-size: var(--text-sm);
@@ -474,7 +475,7 @@ a {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  height: 40px;
+  min-height: var(--min-tap-height);
   padding: 0 1.15rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
