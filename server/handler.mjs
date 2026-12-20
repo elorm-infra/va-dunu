@@ -570,6 +570,7 @@ export async function handleApiRequest(req, res, options = {}) {
           engine: 'disabled',
           stripeConnectMode: 'disabled',
           commerceEnabled: false,
+          cookLogsEnabled: false,
           geminiTtsEnabled: liveTtsEnabled,
           geminiTtsAuthRequired: true,
         });
@@ -591,6 +592,7 @@ export async function handleApiRequest(req, res, options = {}) {
         engine: store.engine,
         stripeConnectMode: 'connect_test_mode',
         commerceEnabled: false,
+        cookLogsEnabled: true,
         demoMode: true,
         instacartIdpMode: 'disabled',
         geminiTtsEnabled: liveTtsEnabled,
