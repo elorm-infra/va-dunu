@@ -1,18 +1,14 @@
 import type { Sql } from 'postgres';
-import { HostingRuleError } from '../../packages/core/src/hosting/request.ts';
 import { requireRule,obj,str,int } from './service.ts';
-import type { HostingIdentity } from './service.ts';
+import { isUuid, verifyUuidIdentity, runPostgresTransaction, type VerifyIdentity } from './postgres-tx.ts';
 
 // Separate, server-only operator pool and independently authorized operator identity.
 // No public router. A regular marketplace session never confers operator access.
-export function createProfessionalOperator(sql:Sql,verifyOperator:(token:string)=>Promise<HostingIdentity|null>){
+export function createProfessionalOperator(sql:Sql,verifyOperator:VerifyIdentity){
   return async function review(token:string,applicationId:string,raw:unknown,expectedVersion:number){
-    let identity:HostingIdentity|null;
-    try{identity=await verifyOperator(token);}catch{throw new HostingRuleError('FORBIDDEN','Operator authorization required.');}
-    const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    requireRule(identity&&uuid.test(identity.subject),'FORBIDDEN','Operator authorization required.');
-    requireRule(uuid.test(applicationId),'INVALID','Invalid application reference.');
-    const who=identity.subject,version=int(expectedVersion,0,2147483646);
+    const who=await verifyUuidIdentity(verifyOperator,token,{deniedMessage:'Operator authorization required.'});
+    requireRule(isUuid(applicationId),'INVALID','Invalid application reference.');
+    const version=int(expectedVersion,0,2147483646);
     const p=obj(raw,['decision','reviewReference','checks']);
     const decision=p.decision,reference=str(p.reviewReference,200);
     requireRule(decision==='approved'||decision==='rejected'||decision==='published'||decision==='revoked','INVALID','Invalid decision.');
@@ -20,10 +16,7 @@ export function createProfessionalOperator(sql:Sql,verifyOperator:(token:string)
       const checks=obj(p.checks,['identity','business','foodSafety','insurance','serviceArea']);
       requireRule(['identity','business','foodSafety','insurance','serviceArea'].every(k=>checks[k]===true),'INVALID','All review checks must be recorded.');
     }else requireRule(p.checks===undefined,'INVALID','Unexpected review checks.');
-    return sql.begin(async tx=>{
-      await tx`SET LOCAL ROLE va_dunu_hosting_operator`;
-      await tx`SET LOCAL statement_timeout='5s'`;
-      await tx`SET LOCAL lock_timeout='2s'`;
+    return runPostgresTransaction(sql,{role:'operator'},async tx=>{
       const [r]=await tx<{id:string;applicant:string;display_name:string;city:string;capacity:number;livefire:boolean;status:string;version:number;business_id:string|null}[]>`SELECT id,applicant,display_name,city,capacity,livefire,status,version,business_id FROM hosting_private.applications WHERE id=${applicationId}::uuid FOR UPDATE`;
       requireRule(r,'FORBIDDEN','Application unavailable.');
       requireRule(r.applicant.toLowerCase()!==who.toLowerCase(),'FORBIDDEN','Self-approval is prohibited.');

@@ -5,7 +5,8 @@ import { hostingRequestSummary } from '../../packages/core/src/hosting/directory
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { createHostingRequest, transitionHostingRequest, HostingRuleError } from '../../packages/core/src/hosting/request.ts';
-import type { HostingAction, HostingActor, HostingRequest } from '../../packages/core/src/hosting/request.ts';
+import type { HostingActor, HostingRequest } from '../../packages/core/src/hosting/request.ts';
+import { parseCreateCommand, parseActCommand, buildHostingAction, SAFE_ACT_BOUNDS } from './commands.ts';
 
 // Isolated repository for integration qualification. No HTTP routes or production database connection.
 export function initializeHostingRepository(db: DatabaseSync): void {
@@ -59,7 +60,6 @@ export interface HostingBoundary {
 type Row = { id: string; host_id: string; business_id: string; version: number; payload: string };
 type Business = { id: string; city: string; capacity: number; livefire: number; verified: number };
 type Replay = { fingerprint: string; request_id: string; response: string };
-type PublicAction = Exclude<HostingAction, { type: 'expire' }>;
 export function requireRule(ok: unknown, code: HostingRuleError['code'], message: string): asserts ok {
   if (!ok) throw new HostingRuleError(code, message);
 }
@@ -204,11 +204,7 @@ export function createHostingService(db: DatabaseSync, boundary: HostingBoundary
     },
     async create(token: string, input: unknown, idempotencyKey: string): Promise<HostingRequest> {
       const who = await subject(token);
-      const p = obj(input,['cookId','city','guests','eventDate','service']);
-      const cookId = str(p.cookId,128), city = str(p.city,128), guests = int(p.guests,1,500), eventDate = str(p.eventDate,10);
-      requireRule(p.service === 'dropoff' || p.service === 'livefire', 'INVALID', 'Unsupported service.');
-      const service = p.service as 'dropoff' | 'livefire';
-      const key = str(idempotencyKey,128), fingerprint = digest(['create',cookId,city,guests,eventDate,service]);
+      const { cookId, city, guests, eventDate, service, key, fingerprint } = parseCreateCommand(input, idempotencyKey);
       return atomic(() => {
         const existing = replay(who,key,fingerprint);
         if (existing) return existing;
@@ -228,36 +224,18 @@ export function createHostingService(db: DatabaseSync, boundary: HostingBoundary
       });
     },
     async act(token: string, requestId: string, raw: unknown, expected: number, idempotencyKey: string): Promise<HostingRequest> {
-      const who = await subject(token), id = str(requestId,128), version = int(expected,0,Number.MAX_SAFE_INTEGER), key = str(idempotencyKey,128);
-      const preliminary = obj(raw,['type','quote','quoteRevision']);
-      const type = preliminary.type;
-      requireRule(type === 'submit' || type === 'quote' || type === 'accept' || type === 'decline' || type === 'cancel','INVALID','Unsupported action.');
-      const fields = type === 'quote' ? ['type','quote'] : type === 'accept' ? ['type','quoteRevision'] : ['type'];
-      const command = obj(raw,fields);
-      const quoteInput = type === 'quote' ? obj(command.quote,['subtotalCents','inclusions','cancellationTerms','expiresAt']) : undefined;
-      const proposal = quoteInput ? {
-        subtotalCents:int(quoteInput.subtotalCents,1,100000000),
-        inclusions:str(quoteInput.inclusions,4000),cancellationTerms:str(quoteInput.cancellationTerms,4000),
-        expiresAt:int(quoteInput.expiresAt,1,Number.MAX_SAFE_INTEGER)
-      } : undefined;
-      const revision = type === 'accept' ? int(command.quoteRevision,1,Number.MAX_SAFE_INTEGER) : undefined;
-      const fingerprint = digest(['act',id,version,type,proposal,revision]);
+      const who = await subject(token), id = str(requestId,128);
+      const parsed = parseActCommand(id, raw, expected, idempotencyKey, SAFE_ACT_BOUNDS);
+      const { type, version, key, fingerprint, isCook } = parsed;
       return atomic(() => {
         const current = requestFrom(row(id));
-        const isCook = type === 'quote' || type === 'decline';
         requireRule(isCook ? current.status !== 'draft' && member(current.cookId,who) : current.hostId === who, 'FORBIDDEN', 'Request unavailable.');
         if (type === 'quote' || type === 'accept') requireEligibleBusiness(current.cookId,current.city,current.guests,current.service);
         const existing = replay(who,key,fingerprint,id);
         if (existing) return existing;
         if (type === 'submit') requireEligibleBusiness(current.cookId,current.city,current.guests,current.service,true);
         const actor: HostingActor = isCook ? {role:'cook',id:current.cookId} : {role:'host',id:who};
-        let action: PublicAction;
-        if (type === 'quote' && proposal) {
-          const price = boundary.priceQuote({subtotalCents:proposal.subtotalCents,city:current.city,guests:current.guests});
-          action = {type:'quote',quote:{...proposal,feesCents:price.feesCents,taxCents:price.taxCents,currency:'USD'}};
-        } else if (type === 'accept' && revision !== undefined) action = {type:'accept',quoteRevision:revision};
-        else if (type === 'submit' || type === 'decline' || type === 'cancel') action = {type};
-        else throw new HostingRuleError('INVALID','Invalid action.');
+        const action = buildHostingAction(parsed, current, boundary.priceQuote);
         const now=clock();
         const next=transitionHostingRequest(current,actor,action,version,now);
         const result=db.prepare('UPDATE hosting_requests SET version=?, payload=? WHERE id=? AND version=?').run(next.version,JSON.stringify(next),id,version);
