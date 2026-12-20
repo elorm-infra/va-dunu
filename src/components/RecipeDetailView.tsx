@@ -209,7 +209,7 @@ export function RecipeDetailView({
     });
   };
 
-  const handleSaveLog = (e: React.FormEvent) => {
+  const handleSaveLog = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     onSaveCookLog({
       recipeId: recipe.id,

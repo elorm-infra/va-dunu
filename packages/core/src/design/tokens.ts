@@ -140,16 +140,6 @@ export const designFoundations = {
     lg: 14,
     xl: 24,
   },
-  // Legacy numeric scale kept for backward compatibility
-  type: {
-    caption: 13,
-    body: 16,
-    small: 14,
-    measure: 15,
-    button: 15,
-    title: 22,
-    heading: 30,
-  },
   // Canonical v2 editorial typographic ramp (2 font families + tabular-nums)
   typography: {
     hero: { size: 34, lineHeight: 38, letterSpacing: -0.7, font: 'displayBold', tabular: false },
