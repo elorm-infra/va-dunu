@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { addFamilyDish, applyCourseRecipeSwap, applyLighterMenuOption, applyTableDirection, assignOpenDishToHost, courseRecipeChoices, lighterMenuOptions, oneOvenHandoff, tableDirections } from '../../../packages/core/src/gathering/composeMenu';
 import { RECIPE_BY_ID } from '../../../packages/core/src/data/recipes';
 import { buildGatheringHandoff } from '../../../packages/core/src/gathering/tableHandoff';
@@ -149,7 +149,7 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
     setDraftStatus(saveLocalTableDraft(next, time) ? 'saved' : 'unavailable');
   }
 
-  function saveOccasion(event: FormEvent<HTMLFormElement>) {
+  function saveOccasion(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
     const occasion = String(values.get('occasion')).trim();
