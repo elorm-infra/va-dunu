@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, Easing, Platform, Pressable, SafeAreaView, ScrollView, Text, View } from 'react-native';
+import { Animated, AppState, Easing, Platform, SafeAreaView, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as Speech from 'expo-speech';
@@ -19,6 +19,7 @@ import {
 } from '@va-dunu/core';
 import {
   AdaptiveButton,
+  AdaptivePressable,
   AsankaGroovePattern,
   VaCulinaryProgressBar,
   VaText,
@@ -209,10 +210,10 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Pressable
+          <AdaptivePressable
             accessibilityRole="button"
             accessibilityLabel="Toggle voice guide"
-            accessibilityState={{ selected: voiceOn }}
+            selected={voiceOn}
             onPress={() => {
               triggerHaptic('light');
               const next = !voiceOn;
@@ -222,8 +223,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
               }
             }}
             style={{
-              minWidth: 40,
-              minHeight: 40,
+              minWidth: t.minTapHeight,
               alignItems: 'center',
               justifyContent: 'center',
               borderRadius: 10,
@@ -237,16 +237,16 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
               size={18}
               color={voiceOn ? t.accentInk : t.textOnForest}
             />
-          </Pressable>
+          </AdaptivePressable>
 
-          <Pressable
+          <AdaptivePressable
             accessibilityRole="button"
+            accessibilityLabel="Done"
             onPress={() => {
               triggerHaptic('light');
               leave();
             }}
             style={{
-              minHeight: 40,
               justifyContent: 'center',
               paddingHorizontal: 14,
               borderRadius: 10,
@@ -258,7 +258,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
             <VaText role="label" tone="onForest">
               Done
             </VaText>
-          </Pressable>
+          </AdaptivePressable>
         </View>
       </View>
 
@@ -289,16 +289,16 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
 
       {/* Quick Overlay Drawer Toggles (Ingredients / Pot Rescue) */}
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: f.space.lg, paddingTop: 10 }}>
-        <Pressable
+        <AdaptivePressable
           accessibilityRole="button"
-          accessibilityState={{ selected: panel === 'ingredients' }}
+          accessibilityLabel="Ingredients"
+          selected={panel === 'ingredients'}
           onPress={() => {
             triggerHaptic('light');
             setPanel((p) => (p === 'ingredients' ? 'none' : 'ingredients'));
           }}
           style={{
             flex: 1,
-            minHeight: 40,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
@@ -318,18 +318,18 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
           <VaText role="caption" tone={panel === 'ingredients' ? 'accentInk' : 'onForest'} style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
             Ingredients
           </VaText>
-        </Pressable>
+        </AdaptivePressable>
 
-        <Pressable
+        <AdaptivePressable
           accessibilityRole="button"
-          accessibilityState={{ selected: panel === 'rescue' }}
+          accessibilityLabel="Pot rescue"
+          selected={panel === 'rescue'}
           onPress={() => {
             triggerHaptic('light');
             setPanel((p) => (p === 'rescue' ? 'none' : 'rescue'));
           }}
           style={{
             flex: 1,
-            minHeight: 40,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
@@ -349,7 +349,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
           <VaText role="caption" tone={panel === 'rescue' ? 'accentInk' : 'onForest'} style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
             Pot rescue
           </VaText>
-        </Pressable>
+        </AdaptivePressable>
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 32 }}>
@@ -558,10 +558,11 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
               {guide.swatches.map((sw) => {
                 const active = sw.id === activeSwatch?.id;
                 return (
-                  <Pressable
+                  <AdaptivePressable
                     key={sw.id}
                     accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={`${guide.title}: ${sw.label}`}
+                    selected={active}
                     onPress={() => {
                       triggerHaptic('light');
                       setSelection({ step: stepIdx, id: sw.id });
@@ -570,7 +571,6 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: 7,
-                      minHeight: 38,
                       paddingHorizontal: 11,
                       paddingVertical: 7,
                       borderRadius: 9,
@@ -583,7 +583,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                     <VaText role="caption" tone="onForest" style={{ fontFamily: BRAND_FONTS.bodyMedium }}>
                       {sw.label}
                     </VaText>
-                  </Pressable>
+                  </AdaptivePressable>
                 );
               })}
             </View>

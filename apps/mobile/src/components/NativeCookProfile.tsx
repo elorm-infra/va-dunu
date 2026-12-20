@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { HostingClientError, type HostingClient, type ProfessionalApplication, type ProfessionalApplicationInput } from '@va-dunu/core';
-import { AdaptiveButton, AdaptiveField, AdaptiveSectionHeader, AdaptiveStatus, VaText } from './NativePrimitives';
+import { AdaptiveButton, AdaptiveField, AdaptivePressable, AdaptiveSectionHeader, AdaptiveStatus, VaText } from './NativePrimitives';
 import { designFoundations as f, useVaDunuTheme } from '../theme/tokens';
 
 type Form = { name: string; city: string; capacity: string; specialty: string; livefire: boolean; acknowledged: boolean };
@@ -20,19 +20,19 @@ function fromApplication(a: ProfessionalApplication): Form {
 
 function Check({ label, checked, disabled, onPress }: { label: string; checked: boolean; disabled: boolean; onPress: () => void }) {
   const t = useVaDunuTheme();
-  return <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked, disabled }} aria-checked={checked}
+  return <AdaptivePressable accessibilityRole="checkbox" accessibilityLabel={label} checked={checked} disabled={disabled}
     {...(Platform.OS === 'web' ? {
       // RN Web synthesizes Space activation for buttons but not custom checkboxes.
-      onKeyDown: (event: Parameters<NonNullable<ComponentProps<typeof Pressable>['onKeyDown']>>[0]) => {
+      onKeyDown: (event: Parameters<NonNullable<ComponentProps<typeof AdaptivePressable>['onKeyDown']>>[0]) => {
         if (event.nativeEvent.key !== ' ') return;
         event.preventDefault();
         if (!disabled && !event.nativeEvent.repeat) onPress();
       },
     } : {})}
-    disabled={disabled} onPress={onPress} style={{ minHeight: t.minTapHeight, flexDirection: 'row', alignItems: 'center', padding: f.space.sm, gap: f.space.sm, borderRadius: f.radius.md, backgroundColor: t.surfaceTinted, opacity: disabled ? 0.6 : 1 }}>
+    onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', padding: f.space.sm, gap: f.space.sm, borderRadius: f.radius.md, backgroundColor: t.surfaceTinted, opacity: disabled ? 0.6 : 1 }}>
     <VaText role="label" tone="primary" style={{ flexShrink: 0 }}>{checked ? '✓' : '□'}</VaText>
     <VaText role="body" tone="primary" style={{ flex: 1 }}>{label}</VaText>
-  </Pressable>;
+  </AdaptivePressable>;
 }
 
 export function NativeCookProfile({ client }: { client: HostingClient }) {

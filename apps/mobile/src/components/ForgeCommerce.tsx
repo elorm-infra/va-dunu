@@ -125,6 +125,7 @@ export function Disclosure({
     <View style={{ borderBottomWidth: Math.max(t.separatorWidth, 1), borderBottomColor: t.borderHairline }}>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={title}
         accessibilityState={{ expanded: open }}
         android_ripple={IS_ANDROID ? { color: t.ripple } : undefined}
         onPress={() => {

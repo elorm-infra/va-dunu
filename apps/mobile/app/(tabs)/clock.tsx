@@ -23,6 +23,7 @@ import {
 import {
   AdaptiveButton,
   AdaptiveCard,
+  AdaptivePressable,
   AdaptiveSectionHeader,
   AdaptiveSegmentedControl,
   AdaptiveStepper,
@@ -199,10 +200,11 @@ export default function DinnerClockTabScreen() {
         {DINNER_PRESETS.map((p) => {
           const active = p.id === presetId;
           return (
-            <Pressable
+            <AdaptivePressable
               key={p.id}
               accessibilityRole="button"
-              aria-pressed={active}
+              accessibilityLabel={p.name}
+              selected={active}
               onPress={() => {
                 triggerHaptic('light');
                 resetPlanClock();
@@ -211,7 +213,6 @@ export default function DinnerClockTabScreen() {
                 setGuests(p.defaultGuests);
               }}
               style={{
-                minHeight: t.minTapHeight,
                 justifyContent: 'center',
                 paddingHorizontal: 14,
                 paddingVertical: 9,
@@ -228,7 +229,7 @@ export default function DinnerClockTabScreen() {
               >
                 {p.name}
               </VaText>
-            </Pressable>
+            </AdaptivePressable>
           );
         })}
       </ScrollView>
@@ -256,7 +257,8 @@ export default function DinnerClockTabScreen() {
             </VaText>
             <TextInput
               accessibilityLabel="Serve time in 24-hour format"
-              aria-invalid={!validTime}
+              accessibilityHint={!validTime ? `Enter a valid time from 00:00 to 23:59. The plan still uses ${serveTime}.` : undefined}
+              {...(Platform.OS === 'web' ? ({ accessibilityInvalid: !validTime } as Record<string, unknown>) : {})}
               value={draftTime}
               placeholder="19:00"
               placeholderTextColor={t.textMuted}
@@ -284,7 +286,7 @@ export default function DinnerClockTabScreen() {
           </View>
         </View>
         {!validTime && (
-          <VaText role="caption" tone="danger" aria-live="polite">
+          <VaText role="caption" tone="danger" accessibilityLiveRegion="polite">
             Enter a valid time from 00:00 to 23:59. The plan still uses {serveTime}.
           </VaText>
         )}
@@ -355,11 +357,12 @@ export default function DinnerClockTabScreen() {
                 </View>
 
                 {hasKit ? (
-                  <Pressable
+                  <AdaptivePressable
                     accessibilityRole="button"
+                    accessibilityLabel={`${entry.recipe.title}: ${entry.mode === 'kit' ? 'Box kit mode, switch to from scratch' : 'From scratch, switch to box kit mode'}`}
+                    selected={entry.mode === 'kit'}
                     onPress={() => handleToggleDishMode(entry.recipe.id)}
                     style={{
-                      minHeight: 32,
                       paddingHorizontal: 10,
                       borderRadius: f.radius.sm,
                       backgroundColor: entry.mode === 'kit' ? t.bgForest : t.bgPaper,
@@ -382,7 +385,7 @@ export default function DinnerClockTabScreen() {
                       size={14}
                       color={entry.mode === 'kit' ? t.accentOnForest : t.textMuted}
                     />
-                  </Pressable>
+                  </AdaptivePressable>
                 ) : (
                   <View style={{ minHeight: 32, justifyContent: 'center' }}>
                     <VaText role="caption" tone="muted">
@@ -398,9 +401,10 @@ export default function DinnerClockTabScreen() {
 
       {/* Collapsible Before You Start Note (keeps Master Clock above the fold) */}
       {plan.preparedIngredients.length > 0 && (
-        <Pressable
+        <AdaptivePressable
           accessibilityRole="button"
-          aria-expanded={prepExpanded}
+          accessibilityLabel={`Before you start, ${plan.preparedIngredients.length} ${plan.preparedIngredients.length === 1 ? 'base' : 'bases'} ready`}
+          expanded={prepExpanded}
           onPress={() => {
             triggerHaptic('light');
             setPrepExpanded((v) => !v);
@@ -432,7 +436,7 @@ export default function DinnerClockTabScreen() {
               Have {plan.preparedIngredients.join(', ')} ready before starting the countdown.
             </VaText>
           )}
-        </Pressable>
+        </AdaptivePressable>
       )}
 
       {/* Live Master Dinner Clock Deck */}
@@ -464,7 +468,7 @@ export default function DinnerClockTabScreen() {
             {remainingSeconds === 0 ? 'T-0:00' : `T-${formatTimerSeconds(remainingSeconds)}`}
           </Text>
           {remainingSeconds === 0 && (
-            <VaText role="small" tone="onForest" aria-live="polite">
+            <VaText role="small" tone="onForest" accessibilityLiveRegion="polite">
               Planned serve time reached. Check each dish before serving.
             </VaText>
           )}
@@ -675,6 +679,7 @@ export default function DinnerClockTabScreen() {
               </VaText>
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel="Back to live"
                 onPress={() => {
                   triggerHaptic('light');
                   setInspectedPhaseId(null);
@@ -726,6 +731,7 @@ export default function DinnerClockTabScreen() {
               {inspectedPhase.timerMinutes && (
                 <Pressable
                   accessibilityRole="button"
+                  accessibilityLabel={`Start ${inspectedPhase.timerMinutes} minute timer for ${inspectedPhase.stepTitle}`}
                   onPress={() =>
                     startTimer(inspectedPhase.stepTitle, inspectedPhase.recipeTitle, inspectedPhase.timerMinutes!)
                   }
@@ -772,6 +778,7 @@ export default function DinnerClockTabScreen() {
                 {phase.timerMinutes && (
                   <Pressable
                     accessibilityRole="button"
+                    accessibilityLabel={`Start ${phase.timerMinutes} minute timer for ${phase.recipeTitle}: ${phase.stepTitle}`}
                     onPress={() => startTimer(phase.stepTitle, phase.recipeTitle, phase.timerMinutes!)}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: t.minTapHeight }}
                   >

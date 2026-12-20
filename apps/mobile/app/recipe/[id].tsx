@@ -24,6 +24,7 @@ import { resolveDishImage } from '@/src/assets/dishImages';
 import {
   AdaptiveButton,
   AdaptiveCard,
+  AdaptivePressable,
   AdaptiveSegmentedControl,
   AdaptiveStepper,
   AsankaGroovePattern,
@@ -422,16 +423,17 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                 </VaText>
               )}
               {step.timerMinutes && (
-                <Pressable
+                <AdaptivePressable
                   accessibilityRole="button"
+                  accessibilityLabel={`Start ${step.timerMinutes} minute timer for ${step.timerLabel || step.title}`}
                   onPress={() => startTimer(step.timerLabel || step.title, recipe.title, step.timerMinutes!)}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: 36 }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}
                 >
                   <Ionicons name="timer-outline" size={16} color={t.accent} />
                   <VaText role="caption" tone="accent" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
                     Start {step.timerMinutes}m timer
                   </VaText>
-                </Pressable>
+                </AdaptivePressable>
               )}
             </View>
           ))}
