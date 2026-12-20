@@ -74,10 +74,23 @@ jobs:
         if: steps.coverage.outputs.needs_sync == 'true'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          VOICE_SCOPE: ${{ inputs.scope }}
+          STEP_BATCH_SIZE: ${{ inputs.step_batch_size }}
         run: |
+          case "$VOICE_SCOPE" in
+            all|pronunciations|steps) ;;
+            *)
+              echo "Invalid scope: $VOICE_SCOPE (expected all, pronunciations, or steps)" >&2
+              exit 1
+              ;;
+          esac
+          if [[ ! "$STEP_BATCH_SIZE" =~ ^[1-9][0-9]*$ ]] || [ "${#STEP_BATCH_SIZE}" -gt 3 ] || [ "$STEP_BATCH_SIZE" -lt 1 ] || [ "$STEP_BATCH_SIZE" -gt 100 ]; then
+            echo "Invalid step_batch_size: $STEP_BATCH_SIZE (expected integer 1..100)" >&2
+            exit 1
+          fi
           node scripts/generate-gemini-batch-pack.mjs \
-            --scope "${{ inputs.scope }}" \
-            --step-batch-size "${{ inputs.step_batch_size }}" \
+            --scope "$VOICE_SCOPE" \
+            --step-batch-size "$STEP_BATCH_SIZE" \
             --prune
 
       - name: Verify strict voice coverage and unit tests
@@ -90,6 +103,7 @@ jobs:
         if: steps.coverage.outputs.needs_sync == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          VOICE_SCOPE: ${{ inputs.scope }}
         run: |
           if [ -z "$(git status --porcelain public/audio)" ]; then
             echo "No audio pack changes to commit."
@@ -106,4 +120,4 @@ jobs:
             --base main \
             --head "$BRANCH" \
             --title "Sync studio voice pack delta clips" \
-            --body "Automated delta sync triggered via workflow_dispatch (scope: \`${{ inputs.scope }}\`). Synthesizes missing/changed clips with the custom voice in \`public/audio/manifest.json\`, prunes superseded MP3s and manifest keys, and passes \`npm run voices:coverage -- --strict\` + \`npm test\`."
+            --body "Automated delta sync triggered via workflow_dispatch (scope: \`$VOICE_SCOPE\`). Synthesizes missing/changed clips with the custom voice in \`public/audio/manifest.json\`, prunes superseded MP3s and manifest keys, and passes \`npm run voices:coverage -- --strict\` + \`npm test\`."

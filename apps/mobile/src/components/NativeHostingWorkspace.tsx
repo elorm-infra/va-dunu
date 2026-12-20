@@ -72,7 +72,7 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
     if(subtotalCents===null||!inclusions.trim()||!terms.trim()){setError('Enter a valid price, inclusions and cancellation terms.');return;}
     act({type:'quote',quote:{subtotalCents,inclusions,cancellationTerms:terms,expiresAt:Date.now()+86400000}});
   }
-  const body={fontFamily:BRAND_FONTS.bodyRegular,fontSize:f.type.small,color:t.textMuted};
+  const body={fontFamily:BRAND_FONTS.bodyRegular,fontSize:f.typography.small.size,color:t.textMuted};
   return <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" style={{flex:1,backgroundColor:t.bgPage}} contentContainerStyle={{padding:f.space.lg,paddingBottom:f.space.section,gap:f.space.lg,alignItems:'center'}}>
     <View style={{width:'100%',maxWidth:720,gap:f.space.lg}}>
       <AdaptiveCard forest style={{gap:f.space.sm}}>
