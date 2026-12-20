@@ -1,4 +1,5 @@
 import { FirstScreenJump } from './FirstScreenJump';
+import { SafeImage } from './SafeImage';
 import { useState } from 'react';
 import { ArrowRight, Check, ShoppingBag } from 'lucide-react';
 import { formatHubPrice, PANTRY_BASES } from '../data/commerce';
@@ -76,7 +77,7 @@ export function ShopPantryBases({ hub, onAddToCart }: ShopPantryBasesProps) {
       <div className="pantry-bases-edit-grid">
         {collection.map(({ product, copy }) => (
           <article className="pantry-bases-edit-card" key={product.id} aria-labelledby={`pantry-base-${product.id}`}>
-            <img src={product.image} alt="" loading="lazy" width="600" height="360" />
+            <SafeImage src={product.image} alt="" loading="lazy" width={600} height={360} />
             <div className="pantry-bases-edit-body">
               <div className="pantry-bases-edit-copy">
                 <p className="pantry-bases-kicker">{copy.role}</p>

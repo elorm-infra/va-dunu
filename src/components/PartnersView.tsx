@@ -4,6 +4,7 @@ import { CookoutDayCard } from './hosting/CookoutDayCard';
 import { GATHERING_PLAN_KEY, readGatheringPlan, type LocalGatheringPlan } from './hosting/localGatheringPlan';
 import { MISSING_PIECE_BASE_ID, MISSING_PIECE_BASE_NAME, canMarkMissingPiece, estimateMissingPiece } from './hosting/missingPiece';
 import { HostingPilot, getHostingPilotConfig } from './hosting/HostingPilot';
+import { SafeImage } from './SafeImage';
 import { GLOBAL_HUBS } from '../data/commerce';
 import { CERTIFIED_PARTNERS } from '../data/partners';
 import type { RouteStudioTab } from '../utils/routes';
@@ -266,7 +267,12 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
             </div>
           </div>
           <figure className="partners-feature-photo">
-            <img src={`${import.meta.env.BASE_URL}images/hero-ghana-table.jpg`} alt="A spread of Ghanaian dishes on a shared table" />
+            <SafeImage
+              src={`${import.meta.env.BASE_URL}images/hero-ghana-table.jpg`}
+              alt="A spread of Ghanaian dishes on a shared table"
+              width={1376}
+              height={768}
+            />
             <figcaption>Gathering inspiration · Not a bookable menu</figcaption>
           </figure>
         </div>
@@ -426,7 +432,7 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
                     className={`hosting-playbook-card${selected ? ' is-selected' : ''}`}
                   >
                     <span className="hosting-playbook-media">
-                      <img src={p.image} alt="" loading="lazy" />
+                      <SafeImage src={p.image} alt="" width={1200} height={896} loading="lazy" />
                     </span>
                     <span className="hosting-playbook-body">
                       <strong>{p.title}</strong>
@@ -563,7 +569,7 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
                     {matches.map((p) => (
                       <article key={p.id} className="hosting-cook-card">
                         <div className="hosting-cook-media">
-                          <img src={p.image} alt="" loading="lazy" />
+                          <SafeImage src={p.image} alt="" width={1200} height={896} loading="lazy" />
                         </div>
                         <div className="hosting-cook-body">
                           <p className="hosting-cook-eyebrow">Example profile · {p.city}</p>

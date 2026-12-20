@@ -22,6 +22,7 @@ import { formatHubPrice, PRODUCT_BY_ID } from '../data/commerce';
 import { toFreshListItem, type GroceryListLine } from '../data/freshList';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import { DinnerNowNextServe } from './DinnerNowNextServe';
+import { SafeImage } from './SafeImage';
 import { keepDinnerRecovery, readDinnerRecovery } from '../utils/dinnerRecovery';
 import { dinnerPhaseWindow, dinnerRunOfShow, formatShiftedServeTime } from '../utils/dinnerRunOfShow';
 import type { CartItem, GlobalHub, ShoppingItem } from '../types/cookbook';
@@ -50,6 +51,7 @@ interface DinnerClockViewProps {
   isActive?: boolean;
   initialPresetId?: string;
   initialDish?: { recipeId: string; guests: number; mode: 'kit' | 'scratch' };
+  onRunStartedChange?: (started: boolean) => void;
   onSelectRecipe: (recipeId: string, guests: number, mode: 'kit' | 'scratch') => void;
   onSelectKit?: (kitId: string) => void;
   onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
@@ -79,6 +81,7 @@ export function DinnerClockView({
   isActive = true,
   initialPresetId,
   initialDish,
+  onRunStartedChange,
   onSelectRecipe,
   onSelectKit,
   onStartTimer,
@@ -112,6 +115,10 @@ export function DinnerClockView({
   const [kitsAdded, setKitsAdded] = useState(false);
   const [voiceAnnouncements, setVoiceAnnouncements] = useState(false);
   const [runStarted, setRunStarted] = useState(false);
+
+  useEffect(() => {
+    onRunStartedChange?.(runStarted);
+  }, [onRunStartedChange, runStarted]);
   const [checkedPrep, setCheckedPrep] = useState<string[]>([]);
   const [delayOpen, setDelayOpen] = useState(false);
   const [delayMinutes, setDelayMinutes] = useState<5 | 10 | 15>(5);
@@ -609,9 +616,11 @@ export function DinnerClockView({
                 <article key={entry.recipe.id} className="clock-dish-card">
                   <div className="clock-dish-top">
                     <div className="clock-dish-thumb">
-                      <img
+                      <SafeImage
                         src={entry.recipe.featuredImage || './images/hero-ghana-table.jpg'}
                         alt={entry.recipe.title}
+                        width={1200}
+                        height={896}
                         loading="lazy"
                       />
                     </div>

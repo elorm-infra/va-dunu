@@ -19,6 +19,7 @@ import { QUICK_PANTRY_TOKENS, scoreRecipesByPantry } from '../utils/orchestrator
 import type { AppSection } from './SiteHeader';
 import { RollingNumber } from './MotionPrimitives';
 import { FoodSteam } from './FoodSteam';
+import { SafeImage } from './SafeImage';
 import { VoltaMagazine } from './VoltaMagazine';
 import './HomeEditorial.css';
 
@@ -125,9 +126,11 @@ export function HomeView({
       {/* Monumental Volta Forest + Full-Bleed Culinary OS Hero with Wide Interactive Meal Launcher */}
       <section className="hero-os" aria-label="Va Dunu Ghanaian home kitchen">
         <div className="hero-os-backdrop">
-          <img
+          <SafeImage
             src="./images/hero-ghana-table.jpg"
             alt="Ghanaian feast featuring Party Jollof, charred chichinga skewers, kelewele, black and green shito, and chilled ruby sobolo"
+            width={1376}
+            height={768}
           />
           <div className="hero-os-scrim" />
           <FoodSteam scene="home" />
@@ -284,7 +287,7 @@ export function HomeView({
               const recipe = RECIPE_BY_ID[id];
               return (
                 <article key={id}>
-                  <img src={recipe.featuredImage} alt="" loading="lazy" />
+                  <SafeImage src={recipe.featuredImage} alt="" width={1200} height={896} loading="lazy" />
                   <div>
                     <p className="home-editorial-kicker">{recipe.part}</p>
                     <h3><a href={`#/recipe/${id}`}>{recipe.title} <ArrowRight size={16} aria-hidden="true" /></a></h3>

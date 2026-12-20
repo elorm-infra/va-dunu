@@ -27,6 +27,7 @@ import type {
 import { formatMinutesReadable, makePhraseClipId, speakPronunciation } from '../utils/formatters';
 import { AtlasVoltaLead } from './AtlasVoltaLead';
 import { GhanaAtlasMap } from './GhanaAtlasMap';
+import { SafeImage } from './SafeImage';
 
 interface AtlasViewProps {
   onSelectRecipe: (id: string) => void;
@@ -328,9 +329,11 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
             {/* Hero Photo Banner + Spoken Greeting */}
             <div className="atlas-hero-card">
               {activeProfile.heroImage && (
-                <img
+                <SafeImage
                   src={activeProfile.heroImage}
                   alt={activeProfile.name}
+                  width={1200}
+                  height={896}
                   className="atlas-hero-img"
                 />
               )}
@@ -433,7 +436,14 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                       onClick={() => cookFromStory(dish.id, 'region-' + dish.id)}
                     >
                       {dish.featuredImage && (
-                        <img src={dish.featuredImage} alt="" className="atlas-dish-thumb" />
+                        <SafeImage
+                          src={dish.featuredImage}
+                          alt=""
+                          width={1200}
+                          height={896}
+                          loading="lazy"
+                          className="atlas-dish-thumb"
+                        />
                       )}
                       <div style={{ minWidth: 0, textAlign: 'left', flex: 1 }}>
                         <div className="atlas-dish-title">{dish.title}</div>

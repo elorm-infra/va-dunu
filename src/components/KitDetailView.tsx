@@ -1,4 +1,5 @@
 import { FirstScreenJump } from './FirstScreenJump';
+import { SafeImage } from './SafeImage';
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import {
@@ -117,7 +118,7 @@ export function KitDetailView({
             <FirstScreenJump target="kit-options-heading">Choose box size</FirstScreenJump>
           </div>
           <figure>
-            <img src={product.image} alt="" />
+            <SafeImage src={product.image} alt="" width={1200} height={896} />
             <figcaption>Serving inspiration · Not a picture of box contents</figcaption>
           </figure>
         </header>
