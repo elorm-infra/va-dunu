@@ -63,7 +63,15 @@ try {
       writes = [];
       await page.goto(new URL(path, origin).href, { waitUntil: 'domcontentloaded' });
       const issue = await page.evaluate(async ({ expected, group }) => {
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const twoFrames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        await twoFrames();
+        if (document.querySelector('main[aria-busy="true"]')) {
+          const deadline = performance.now() + 5000;
+          while (document.querySelector('main[aria-busy="true"]') && performance.now() < deadline) {
+            await new Promise(resolve => requestAnimationFrame(resolve));
+          }
+          await twoFrames();
+        }
         const root = document.documentElement;
         const headings = [...document.querySelectorAll('h1')]
           .filter(el => el.getClientRects().length && !el.closest('[hidden], [aria-hidden=true]'))
