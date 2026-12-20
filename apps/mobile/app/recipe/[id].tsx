@@ -30,7 +30,7 @@ import {
   VaGradientScrim,
   VaText,
 } from '@/src/components/NativePrimitives';
-import { useAppState } from '@/src/state/AppStateContext';
+import { useAppState } from '@/src/state/appStateStore';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 import { MissingDestination } from '@/src/components/MissingDestination';

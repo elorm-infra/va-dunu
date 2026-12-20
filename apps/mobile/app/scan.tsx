@@ -24,9 +24,8 @@ import {
 import {
   AdaptiveButton,
   AdaptiveCard,
-  sharedNativeStyles,
-  triggerHaptic,
 } from '@/src/components/NativePrimitives';
+import { sharedNativeStyles, triggerHaptic } from '@/src/components/nativePrimitiveUtils';
 import { BRAND_FONTS, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
 
 export default function ScanBoxKitScreen() {

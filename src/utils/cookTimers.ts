@@ -17,8 +17,15 @@ const numeric = (x: unknown): x is number => typeof x === 'number' && Number.isF
 const wallTime = (value: number): number => numeric(value) && Math.abs(value) <= MAX_DATE_MS - LIMIT_MS ? value : 0;
 const remainingLimit = (timer: WebKitchenTimer): number => timer.totalSeconds * SECONDS;
 const ceilSeconds = (ms: number): number => Math.ceil(ms / SECONDS);
+function hasControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
 const validId = (value: unknown): value is string =>
-  typeof value === 'string' && value.length <= 96 && value.trim() !== '' && !/[\x00-\x1f\x7f]/.test(value);
+  typeof value === 'string' && value.length <= 96 && value.trim() !== '' && !hasControlChar(value);
 
 function exactRemaining(timer: WebKitchenTimer): number {
   const max = remainingLimit(timer);

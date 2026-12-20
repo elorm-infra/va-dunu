@@ -6,9 +6,8 @@ import { resolveDishImage } from '@/src/assets/dishImages';
 import {
   VaGradientScrim,
   VaText,
-  sharedNativeStyles,
-  triggerHaptic,
 } from '@/src/components/NativePrimitives';
+import { sharedNativeStyles, triggerHaptic } from '@/src/components/nativePrimitiveUtils';
 import {
   BRAND_FONTS,
   IS_ANDROID,
@@ -16,7 +15,7 @@ import {
   getElevationStyle,
   useVaDunuTheme,
 } from '@/src/theme/tokens';
-import { usePressScale } from '@/src/theme/motion';
+import { usePressScale } from '@/src/theme/motionHooks';
 
 export function PriceTag({ amountUsd, hub, size = 16, color }: {
   amountUsd: number;

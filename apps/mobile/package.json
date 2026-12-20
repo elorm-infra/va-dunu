@@ -40,6 +40,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings -c ../../.oxlintrc.json .",
     "build:web": "expo export --platform web"
   },
   "private": true

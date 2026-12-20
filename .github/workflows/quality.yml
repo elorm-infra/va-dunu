@@ -40,7 +40,9 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: node scripts/design-drift.mjs "$BASE_SHA"
       - name: Lint
-        run: npm run lint
+        run: |
+          npm run lint
+          npm run lint:mobile
       - name: Web typecheck and build
         run: npm run build
       - name: Install mobile dependencies

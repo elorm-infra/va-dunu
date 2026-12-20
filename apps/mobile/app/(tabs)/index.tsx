@@ -26,9 +26,9 @@ import {
   VaDunuDivider,
   VaGradientScrim,
   VaText,
-  triggerHaptic,
 } from '@/src/components/NativePrimitives';
-import { useAppState } from '@/src/state/AppStateContext';
+import { triggerHaptic } from '@/src/components/nativePrimitiveUtils';
+import { useAppState } from '@/src/state/appStateStore';
 import {
   BRAND_FONTS,
   IS_ANDROID,

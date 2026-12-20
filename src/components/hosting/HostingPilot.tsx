@@ -1,31 +1,29 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
-import {createHostingClient} from '../../../packages/core/src/hosting/client';
-import {admitPilotSession,createPilotAuth,pilotConfig,type PilotSession} from '../../services/hostingPilotAuth';
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {createHostingClient,type HostingClient} from '../../../packages/core/src/hosting/client';
+import {admitPilotSession,createPilotAuth,type PilotSession} from '../../services/hostingPilotAuth';
+import {getHostingPilotConfig} from './hostingPilotConfig';
 import {HostingRequestWorkspace} from './HostingRequestWorkspace';
 import {ProfessionalOnboarding} from './ProfessionalOnboarding';
 
-declare const __VA_DUNU_PILOT_HOST__:string;
-export function getHostingPilotConfig(){
-  return pilotConfig({buildHost:__VA_DUNU_PILOT_HOST__,hostname:window.location.hostname,protocol:window.location.protocol,projectUrl:import.meta.env.VITE_VA_DUNU_STAGING_AUTH_URL,key:import.meta.env.VITE_VA_DUNU_STAGING_PUBLISHABLE_KEY});
-}
 type Role='host'|'cook'|'applicant';
 export function HostingPilot({config,role,onClose}:{config:NonNullable<ReturnType<typeof getHostingPilotConfig>>;role:Role;onClose:()=>void}){
-  const auth=useMemo(()=>createPilotAuth(config),[config.projectUrl,config.key]);
-  const [session,setSession]=useState<PilotSession|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+  const auth=useMemo(()=>createPilotAuth(config),[config]);
+  const [session,setSession]=useState<PilotSession|null>(null),[client,setClient]=useState<HostingClient|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const active=useRef<AbortController|null>(null);
   const live=useRef<PilotSession|null>(null);
   const lock=useRef(false);
   const passwordRef=useRef<HTMLInputElement>(null);
-  const client=useMemo(()=>session?createHostingClient({
-    token:async()=>{if(live.current!==session||Date.now()>=session.expiresAt)throw Error('Session expired');return session.accessToken;},
-    onAccessDenied:()=>{if(live.current===session)signOut('Access ended. Sign in again to check your invitation.');}
-  }):null,[session,auth]);
+  const signOut=useCallback((message='')=>{
+    const previous=live.current;live.current=null;setSession(null);setClient(null);setError(message);
+    if(previous)void auth.signOut(previous);
+  },[auth]);
   useEffect(()=>()=>{active.current?.abort();const previous=live.current;live.current=null;if(previous)void auth.signOut(previous);},[auth]);
   useEffect(()=>{
     if(!session)return;
-    const id=setTimeout(()=>{if(live.current===session)signOut('Your session expired. Sign in again.');},Math.max(0,session.expiresAt-Date.now()));
+    const delay=Math.max(0,session.expiresAt-Date.now());
+    const id=setTimeout(()=>{if(live.current===session)signOut('Your session expired. Sign in again.');},delay);
     return ()=>clearTimeout(id);
-  },[session]);
+  },[session,signOut]);
   async function submit(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();if(lock.current)return;
     lock.current=true;setBusy(true);setError('');
@@ -36,15 +34,16 @@ export function HostingPilot({config,role,onClose}:{config:NonNullable<ReturnTyp
       if(passwordRef.current)passwordRef.current.value='';
       next=await pending;
       if(controller.signal.aborted){void auth.signOut(next);return;}
-      live.current=next;setSession(next);
+      const admitted=next;
+      live.current=admitted;setSession(admitted);
+      setClient(createHostingClient({
+        token:async()=>{if(live.current!==admitted||Date.now()>=admitted.expiresAt)throw Error('Session expired');return admitted.accessToken;},
+        onAccessDenied:()=>{if(live.current===admitted)signOut('Access ended. Sign in again to check your invitation.');}
+      }));
     }catch{
       if(next)void auth.signOut(next);
       if(!controller.signal.aborted)setError('Unable to access the pilot. Check your credentials and invitation.');
     }finally{lock.current=false;setBusy(false);active.current=null;}
-  }
-  function signOut(message=''){
-    const previous=live.current;live.current=null;setSession(null);setError(message);
-    if(previous)void auth.signOut(previous);
   }
   function close(){signOut();active.current?.abort();onClose();}
   return <main className="page-top-offset"><div className="container" style={{maxWidth:760,paddingBottom:'4rem',display:'grid',gap:16}}>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { HostingClientError, type HostingClient, type ProfessionalApplication, type ProfessionalApplicationInput } from '@va-dunu/core';
 import { AdaptiveButton, AdaptiveField, AdaptiveSectionHeader, AdaptiveStatus, VaText } from './NativePrimitives';
@@ -46,24 +46,18 @@ export function NativeCookProfile({ client }: { client: HostingClient }) {
   const [error, setError] = useState('');
   const active = useRef(false);
   const lock = useRef(false);
+  const needsRefreshRef = useRef(false);
+  useEffect(() => { needsRefreshRef.current = needsRefresh; }, [needsRefresh]);
   const change = <K extends keyof Form>(key: K, value: Form[K]) => setForm(previous => ({ ...previous, [key]: value }));
 
-  // Keep private state mounted only within the live session. Ignore late
-  // responses after sign-out/unmount; the client owns session invalidation.
-  useEffect(() => {
-    active.current = true;
-    void refresh();
-    return () => { active.current = false; };
-  }, [client]);
-
-  async function refresh() {
+  const refresh = useCallback(async () => {
     if (lock.current) return;
     lock.current = true; setBusy(true); setError('');
     try {
       const latest = await client.getApplication();
       if (!active.current) return;
       setApplication(latest); setLoaded(true);
-      if (latest || needsRefresh) {
+      if (latest || needsRefreshRef.current) {
         setForm(latest ? fromApplication(latest) : empty);
         setEditing(false); setPending(null); setNeedsRefresh(false);
       }
@@ -74,7 +68,15 @@ export function NativeCookProfile({ client }: { client: HostingClient }) {
       lock.current = false;
       if (active.current) setBusy(false);
     }
-  }
+  }, [client]);
+
+  // Keep private state mounted only within the live session. Ignore late
+  // responses after sign-out/unmount; the client owns session invalidation.
+  useEffect(() => {
+    active.current = true;
+    queueMicrotask(() => { if (active.current) void refresh(); });
+    return () => { active.current = false; };
+  }, [refresh]);
 
   async function save() {
     if (lock.current || !loaded || needsRefresh || (application && (!editing || application.status !== 'submitted'))) return;

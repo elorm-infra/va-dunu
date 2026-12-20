@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root"
+
+js_ts_files=()
+needs_design_check=0
+
+while IFS= read -r -d '' file; do
+  case "$file" in
+    *.js|*.jsx|*.mjs|*.cjs|*.ts|*.tsx|*.mts|*.cts)
+      js_ts_files+=("$file")
+      ;;
+  esac
+
+  case "$file" in
+    packages/core/src/design/*|src/styles/*|*.css|apps/mobile/src/theme/*|scripts/generate-design-css.mjs|scripts/design-tokens.test.mjs|scripts/design-drift.mjs|scripts/design-drift.test.mjs)
+      needs_design_check=1
+      ;;
+  esac
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+if [ "${#js_ts_files[@]}" -gt 0 ]; then
+  if [ -x "./node_modules/.bin/oxlint" ]; then
+    ./node_modules/.bin/oxlint --deny-warnings "${js_ts_files[@]}"
+  else
+    echo "Pre-commit check failed: ./node_modules/.bin/oxlint not found. Run 'npm install' first." >&2
+    exit 1
+  fi
+fi
+
+if [ "$needs_design_check" -eq 1 ]; then
+  npm run design:check
+fi

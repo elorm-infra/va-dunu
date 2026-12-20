@@ -1,5 +1,5 @@
 import type { HostingBusinessCard,HostingPage,HostingRequestSummary } from '../../../packages/core/src/hosting/directory';
-import { useRef,useState,type ReactNode } from 'react';
+import { useEffect,useRef,useState,type ReactNode } from 'react';
 import type { HostingRequest } from '../../../packages/core/src/hosting/request';
 import { HostingClientError } from '../../../packages/core/src/hosting/client';
 import type { HostingClient,HostingClientAction } from '../../../packages/core/src/hosting/client';
@@ -29,7 +29,15 @@ export function HostingRequestWorkspace({role,client,renderQualificationService}
   const lock=useRef(false);
   const [retryable,setRetryable]=useState(false);
   const [refreshNeeded,setRefreshNeeded]=useState(false);
+  const [now,setNow]=useState(()=>Date.now());
   const quote=request?.quotes.at(-1);
+  useEffect(()=>{
+    if(!quote)return;
+    const remaining=quote.expiresAt-Date.now();
+    if(remaining<=0)return;
+    const id=setTimeout(()=>setNow(Date.now()),remaining);
+    return()=>clearTimeout(id);
+  },[quote]);
   const editable=!busy&&!retryable&&!refreshNeeded;
   async function run(task:()=>Promise<HostingRequest>,mutation:boolean){
     if(lock.current)return;
@@ -37,7 +45,7 @@ export function HostingRequestWorkspace({role,client,renderQualificationService}
     if(mutation)pending.current=task;
     try{
       const next=await task();
-      setRequest(next);setInbox(null);setRetryable(false);setRefreshNeeded(false);pending.current=null;
+      setNow(Date.now());setRequest(next);setInbox(null);setRetryable(false);setRefreshNeeded(false);pending.current=null;
     }catch(e){
       const status=e instanceof HostingClientError?e.status:0;
       setError(e instanceof HostingClientError?e.message:'The action could not be completed.');
@@ -121,7 +129,7 @@ export function HostingRequestWorkspace({role,client,renderQualificationService}
         <h3 style={{margin:0}}>Quote {quote.revision}</h3>
         <p>{quote.inclusions}</p><dl><dt>Food and service</dt><dd>{dollars(quote.subtotalCents)}</dd><dt>Fees</dt><dd>{dollars(quote.feesCents)}</dd><dt>Tax</dt><dd>{dollars(quote.taxCents)}</dd><dt>Total</dt><dd><strong>{dollars(quote.totalCents)}</strong></dd></dl>
         <p>Expires: {new Date(quote.expiresAt).toLocaleString()}</p><p>Cancellation terms: {quote.cancellationTerms}</p>
-        {role==='host'&&request.status==='quoted'&&<button style={button} disabled={!editable||Date.now()>=quote.expiresAt} onClick={()=>act({type:'accept',quoteRevision:quote.revision})}>Accept quote · {dollars(quote.totalCents)}</button>}
+        {role==='host'&&request.status==='quoted'&&<button style={button} disabled={!editable||now>=quote.expiresAt} onClick={()=>act({type:'accept',quoteRevision:quote.revision})}>Accept quote · {dollars(quote.totalCents)}</button>}
       </div>}
       {role==='cook'&&['submitted','quoted'].includes(request.status)&&<form style={panel} onSubmit={e=>{e.preventDefault();issueQuote();}}>
         <h3 style={{margin:0}}>{request.status==='quoted'?'Revise quote':'Prepare quote'}</h3>

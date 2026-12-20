@@ -29,11 +29,10 @@ import {
   AsankaGroovePattern,
   VaCulinaryProgressBar,
   VaText,
-  sharedNativeStyles,
-  triggerHaptic,
 } from '@/src/components/NativePrimitives';
+import { sharedNativeStyles, triggerHaptic } from '@/src/components/nativePrimitiveUtils';
 import { resolveDishImage } from '@/src/assets/dishImages';
-import { useAppState } from '@/src/state/AppStateContext';
+import { useAppState } from '@/src/state/appStateStore';
 import { BRAND_FONTS, IS_ANDROID, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;

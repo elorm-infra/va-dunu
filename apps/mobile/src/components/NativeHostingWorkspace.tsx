@@ -1,4 +1,4 @@
-import React,{useRef,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {ScrollView,Text,View} from 'react-native';
 import type {HostingClient,HostingClientAction,HostingRequest,HostingRequestSummary,HostingBusinessCard,HostingPage,HostingRequestScope} from '@va-dunu/core';
 import {HostingClientError} from '@va-dunu/core';
@@ -20,8 +20,16 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
   const [profileOpen,setProfileOpen]=useState(false);
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[retryable,setRetryable]=useState(false),[refreshNeeded,setRefreshNeeded]=useState(false);
   const lock=useRef(false),pending=useRef<(()=>Promise<HostingRequest>)|null>(null);
+  const [now,setNow]=useState(()=>Date.now());
   const latest=request?.quotes.at(-1);
-  const available=request?hostingAvailableActions(request,role,Date.now()):[];
+  useEffect(()=>{
+    if(!latest)return;
+    const remaining=latest.expiresAt-Date.now();
+    if(remaining<=0)return;
+    const id=setTimeout(()=>setNow(Date.now()),remaining);
+    return()=>clearTimeout(id);
+  },[latest]);
+  const available=request?hostingAvailableActions(request,role,now):[];
   const editable=!busy&&!retryable&&!refreshNeeded;
   function begin(){if(lock.current)return false;lock.current=true;setBusy(true);onBusyChange?.(true);setError('');return true;}
   function end(uncertain=false){lock.current=false;setBusy(false);onBusyChange?.(uncertain);}
@@ -46,7 +54,7 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
     if(mutation)pending.current=task;
     let uncertain=false;
     try{
-      const result=await task();setRequest(result);setInbox(null);setRetryable(false);setRefreshNeeded(false);pending.current=null;
+      const result=await task();setNow(Date.now());setRequest(result);setInbox(null);setRetryable(false);setRefreshNeeded(false);pending.current=null;
     }catch(e){
       report(e);
       const status=e instanceof HostingClientError?e.status:0;

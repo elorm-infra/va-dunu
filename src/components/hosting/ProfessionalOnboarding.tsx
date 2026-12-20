@@ -12,10 +12,14 @@ export function ProfessionalOnboarding({client}:{client:HostingClient}){
   const [name,setName]=useState(''),[city,setCity]=useState('Washington DC'),[capacity,setCapacity]=useState(40),[livefire,setLivefire]=useState(false),[specialty,setSpecialty]=useState(''),[ack,setAck]=useState(false);
   const [editing,setEditing]=useState(false);
   const [pending,setPending]=useState<ProfessionalApplicationInput|null>(null);
+  const [prevClient,setPrevClient]=useState(client);
+  if(prevClient!==client){
+    setPrevClient(client);
+    setLoaded(false);setApplication(null);setPending(null);setError('');setEditing(false);
+  }
   const lock=useRef(false);
   useEffect(()=>{
     let active=true;
-    setLoaded(false);setApplication(null);setPending(null);setError('');setEditing(false);
     void client.getApplication().then(a=>{if(active){setApplication(a);setLoaded(true);}}).catch(()=>{if(active)setError('Unable to load your application. Refresh to try again.');});
     return()=>{active=false;};
   },[client]);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -16,7 +16,7 @@ import {
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { AsankaGroovePattern, VaDunuMarkNative } from '@/src/components/NativePrimitives';
 import { AppStateProvider } from '@/src/state/AppStateContext';
-import { useReducedMotion } from '@/src/theme/motion';
+import { useReducedMotion } from '@/src/theme/motionHooks';
 import { BRAND_FONTS, IS_IOS, designFoundations, useVaDunuTheme } from '@/src/theme/tokens';
 
 if (Platform.OS !== 'web') {
@@ -26,16 +26,13 @@ if (Platform.OS !== 'web') {
 function BrandedLaunchOverlay({ ready }: { ready: boolean }) {
   const t = useVaDunuTheme();
   const reduceMotion = useReducedMotion();
-  const [visible, setVisible] = useState(true);
-  const opacity = useRef(new Animated.Value(1)).current;
-  const scale = useRef(new Animated.Value(1)).current;
+  const [dismissed, setDismissed] = useState(false);
+  const [opacity] = useState(() => new Animated.Value(1));
+  const [scale] = useState(() => new Animated.Value(1));
+  const visible = !dismissed && !(ready && reduceMotion);
 
   useEffect(() => {
-    if (!ready) return;
-    if (reduceMotion) {
-      setVisible(false);
-      return;
-    }
+    if (!ready || reduceMotion) return;
     const timer = setTimeout(() => {
       Animated.parallel([
         Animated.timing(opacity, {
@@ -48,7 +45,7 @@ function BrandedLaunchOverlay({ ready }: { ready: boolean }) {
           duration: designFoundations.motion.slow,
           useNativeDriver: Platform.OS !== 'web',
         }),
-      ]).start(() => setVisible(false));
+      ]).start(() => setDismissed(true));
     }, 280);
     return () => clearTimeout(timer);
   }, [ready, opacity, scale, reduceMotion]);

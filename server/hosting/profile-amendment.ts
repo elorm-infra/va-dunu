@@ -41,8 +41,15 @@ function ensure(condition: unknown, code: HostingRuleError['code'], message: str
 }
 const FIELDS = ['capacity','city','displayName','livefire'];
 const CHECKS = ['business','foodSafety','insurance','serviceArea'];
+function hasControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
 function text(value: unknown, limit: number): string {
-  ensure(typeof value === 'string' && value.trim().length > 0 && value.trim().length <= limit && !/[\u0000-\u001f\u007f]/.test(value), 'INVALID', 'Invalid profile field.');
+  ensure(typeof value === 'string' && value.trim().length > 0 && value.trim().length <= limit && !hasControlChar(value), 'INVALID', 'Invalid profile field.');
   return value.trim();
 }
 function fields(value: unknown): PublicDetails {

@@ -11,10 +11,9 @@ import {
   AdaptiveCard,
   AdaptiveSegmentedControl,
   VaText,
-  sharedNativeStyles,
-  triggerHaptic,
 } from '@/src/components/NativePrimitives';
-import { useAppState } from '@/src/state/AppStateContext';
+import { sharedNativeStyles, triggerHaptic } from '@/src/components/nativePrimitiveUtils';
+import { useAppState } from '@/src/state/appStateStore';
 import { BRAND_FONTS, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
 
 export default function BagAndFreshListScreen() {

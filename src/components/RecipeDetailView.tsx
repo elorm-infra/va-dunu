@@ -140,9 +140,16 @@ export function RecipeDetailView({
   const methodHeading = useRef<HTMLHeadingElement>(null);
   const tomatoBaseHeading = useRef<HTMLHeadingElement>(null);
   const baseWay = tomatoBaseWay(recipe.id);
+  const focusKey = focusStep ? `${recipe.id}:${focusStep}` : '';
+  const [prevFocusKey, setPrevFocusKey] = useState(focusKey);
+  if (focusKey && focusKey !== prevFocusKey) {
+    setPrevFocusKey(focusKey);
+    if (prepMode !== 'scratch') setPrepMode('scratch');
+  } else if (!focusKey && prevFocusKey) {
+    setPrevFocusKey('');
+  }
   useEffect(() => {
     if (!focusStep) return;
-    setPrepMode('scratch');
     const frame = requestAnimationFrame(() => {
       const heading = tomatoBaseHeading.current;
       heading?.focus({ preventScroll: true });

@@ -59,10 +59,19 @@ Set `EXPO_PUBLIC_API_URL` (for example `https://vadunu.com/api`) to point native
 
 ## Verification Commands
 
+Running `npm install` in a local git checkout configures `.githooks/pre-commit` automatically to run strict `oxlint --deny-warnings` on staged JS/TS files and `npm run design:check` on design/style changes. See [`AGENTS.md`](AGENTS.md) for full contributor and agent guidelines.
+
 ```bash
-npm test                  # Unit, referential integrity, brand-voice, and Vercel+Supabase readiness tests
-npm run lint              # oxlint static checks
-npm run build             # Type-check & build Web PWA
-npm run typecheck:mobile  # Type-check Expo Mobile App
-npm run build:vercel      # Combined Vercel Web (/) + Expo Mobile (/mobile) bundle
+npm test                                                    # Unit, referential integrity, brand-voice, and readiness tests
+node scripts/hosting-ui-smoke.mjs                           # Smoke-test local Hosting web workspace
+node scripts/hosting-ui-smoke.mjs --native                  # Smoke-test local Hosting native workspace
+npm run design:check                                        # Design token CSS sync, contrast, and drift unit tests
+node scripts/design-drift.mjs main                          # Reject new raw color/fontSize literals vs base branch
+npm run lint                                                # Strict oxlint static checks (--deny-warnings)
+npm run lint:mobile                                         # Strict oxlint static checks for apps/mobile
+npm run build                                               # Type-check & build Web PWA
+npm run typecheck:mobile                                    # Type-check Expo Mobile App
+EXPO_WEB_BASE_URL=/va-dunu/mobile npm run build:mobile-web  # Export Expo Mobile Web bundle
+node scripts/assemble-pages.mjs                             # Assemble combined GitHub Pages bundle
+npm run build:vercel                                        # Combined Vercel Web (/) + Expo Mobile (/mobile) bundle
 ```

@@ -25,10 +25,9 @@ import {
   AsankaGroovePattern,
   VaGradientScrim,
   VaText,
-  sharedNativeStyles,
-  triggerHaptic,
 } from '@/src/components/NativePrimitives';
-import { useAppState } from '@/src/state/AppStateContext';
+import { sharedNativeStyles, triggerHaptic } from '@/src/components/nativePrimitiveUtils';
+import { useAppState } from '@/src/state/appStateStore';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 import { MissingDestination } from '@/src/components/MissingDestination';

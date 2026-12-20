@@ -22,11 +22,10 @@ import {
   AsankaGroovePattern,
   VaCulinaryProgressBar,
   VaText,
-  sharedNativeStyles,
-  triggerHaptic,
 } from '@/src/components/NativePrimitives';
-import { useAppState } from '@/src/state/AppStateContext';
-import { useReducedMotion } from '@/src/theme/motion';
+import { sharedNativeStyles, triggerHaptic } from '@/src/components/nativePrimitiveUtils';
+import { useAppState } from '@/src/state/appStateStore';
+import { useReducedMotion } from '@/src/theme/motionHooks';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 import { MissingDestination } from '@/src/components/MissingDestination';
@@ -638,8 +637,8 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
 
 function AnimatedStepStage({ stepKey, children }: { stepKey: number; children: React.ReactNode }) {
   const reducedMotion = useReducedMotion();
-  const opacity = useRef(new Animated.Value(1)).current;
-  const translateX = useRef(new Animated.Value(0)).current;
+  const [opacity] = useState(() => new Animated.Value(1));
+  const [translateX] = useState(() => new Animated.Value(0));
   const prevKey = useRef(stepKey);
 
   useEffect(() => {

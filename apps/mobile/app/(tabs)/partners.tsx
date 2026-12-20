@@ -25,12 +25,13 @@ import {
   VaDunuMarkNative,
   VaGradientScrim,
   VaText,
-  triggerHaptic,
 } from '@/src/components/NativePrimitives';
+import { triggerHaptic } from '@/src/components/nativePrimitiveUtils';
 import { AdaptiveChoice, AdaptiveDiscoveryCard } from '@/src/components/NativePatterns';
-import { NativeHostingPilot, getNativeHostingPilotConfig } from '@/src/components/NativeHostingPilot';
+import { NativeHostingPilot } from '@/src/components/NativeHostingPilot';
+import { getNativeHostingPilotConfig } from '@/src/components/nativeHostingPilotConfig';
 import { resolveDishImage } from '@/src/assets/dishImages';
-import { useAppState } from '@/src/state/AppStateContext';
+import { useAppState } from '@/src/state/appStateStore';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 export default function HostingScreen() {

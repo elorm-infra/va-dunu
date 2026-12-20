@@ -1,42 +1,30 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
-import {Platform,ScrollView,View} from 'react-native';
-import {admitPilotSession,createHostingClient,createPilotAuth,nativeWebPilotConfig,type HostingRequestScope,type PilotSession} from '@va-dunu/core';
+import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {ScrollView,View} from 'react-native';
+import {admitPilotSession,createHostingClient,createPilotAuth,type HostingClient,type HostingRequestScope,type PilotSession} from '@va-dunu/core';
 import {AdaptiveButton,AdaptiveCard,AdaptiveField,AdaptiveSectionHeader,AdaptiveStatus} from './NativePrimitives';
 import {NativeHostingWorkspace} from './NativeHostingWorkspace';
+import {getNativeHostingPilotConfig} from './nativeHostingPilotConfig';
 import {useVaDunuTheme,designFoundations as f} from '../theme/tokens';
 
-export function getNativeHostingPilotConfig(){
-  return nativeWebPilotConfig({
-    platform:Platform.OS,
-    buildHost:process.env.EXPO_PUBLIC_VA_DUNU_PILOT_HOST??'',
-    origin:Platform.OS==='web'&&typeof window!=='undefined'?window.location.origin:'',
-    projectUrl:process.env.EXPO_PUBLIC_VA_DUNU_STAGING_AUTH_URL,
-    key:process.env.EXPO_PUBLIC_VA_DUNU_STAGING_PUBLISHABLE_KEY
-  });
-}
 type Config=NonNullable<ReturnType<typeof getNativeHostingPilotConfig>>;
 
 export function NativeHostingPilot({role,config}:{role:HostingRequestScope;config:Config}){
   const t=useVaDunuTheme();
-  const auth=useMemo(()=>createPilotAuth(config.auth),[config.auth.projectUrl,config.auth.key]);
+  const auth=useMemo(()=>createPilotAuth(config.auth),[config.auth]);
   const [email,setEmail]=useState(''),[password,setPassword]=useState('');
-  const [session,setSession]=useState<PilotSession|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const [session,setSession]=useState<PilotSession|null>(null),[client,setClient]=useState<HostingClient|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const live=useRef<PilotSession|null>(null),active=useRef<AbortController|null>(null);
-  const client=useMemo(()=>session?createHostingClient({apiOrigin:config.apiOrigin,token:async()=>{
-    if(live.current!==session||Date.now()>=session.expiresAt)throw Error('Session expired');
-    return session.accessToken;
-  },onAccessDenied:()=>{if(live.current===session)signOut('Access ended. Sign in again to check your invitation.');}}):null,[session,config.apiOrigin,auth]);
-  useEffect(()=>()=>{active.current?.abort();const previous=live.current;live.current=null;if(previous)void auth.signOut(previous);},[auth]);
-  function signOut(message=''){
+  const signOut=useCallback((message='')=>{
     active.current?.abort();
-    const previous=live.current;live.current=null;setSession(null);setPassword('');setError(message);
+    const previous=live.current;live.current=null;setSession(null);setClient(null);setPassword('');setError(message);
     if(previous)void auth.signOut(previous);
-  }
+  },[auth]);
+  useEffect(()=>()=>{active.current?.abort();const previous=live.current;live.current=null;if(previous)void auth.signOut(previous);},[auth]);
   useEffect(()=>{
     if(!session)return;
     const timer=setTimeout(()=>{if(live.current===session)signOut('Your session expired. Sign in again.');},Math.max(0,session.expiresAt-Date.now()));
     return ()=>clearTimeout(timer);
-  },[session]);
+  },[session,signOut]);
   async function submit(){
     if(active.current||live.current)return;
     const controller=new AbortController();active.current=controller;setBusy(true);setError('');
@@ -45,6 +33,10 @@ export function NativeHostingPilot({role,config}:{role:HostingRequestScope;confi
       const next=await admitPilotSession(auth,email,credential,{apiOrigin:config.apiOrigin,signal:controller.signal});
       if(controller.signal.aborted){void auth.signOut(next);return;}
       live.current=next;setSession(next);
+      setClient(createHostingClient({apiOrigin:config.apiOrigin,token:async()=>{
+        if(live.current!==next||Date.now()>=next.expiresAt)throw Error('Session expired');
+        return next.accessToken;
+      },onAccessDenied:()=>{if(live.current===next)signOut('Access ended. Sign in again to check your invitation.');}}));
     }catch{if(!controller.signal.aborted)setError('Unable to access the pilot. Check your credentials and invitation.');}
     finally{if(active.current===controller){active.current=null;if(!controller.signal.aborted)setBusy(false);}}
   }

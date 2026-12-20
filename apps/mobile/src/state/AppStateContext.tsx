@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   appendFreshListItems,
@@ -6,47 +6,14 @@ import {
   configureVoiceEngine,
   HUB_BY_ID,
   type CartItem,
-  type GlobalHub,
   type GlobalHubId,
   type KitchenTimer,
-  type GroceryListLine,
   type ShoppingItem,
 } from '@va-dunu/core';
-import { triggerHaptic } from '../components/NativePrimitives';
+import { triggerHaptic } from '../components/nativePrimitiveUtils';
+import { AppStateContext, type MobileGroceryRequest } from './appStateStore';
 
-export interface MobileGroceryRequest {
-  mode: 'recipe' | 'shopping_list';
-  title: string;
-  servings: number;
-  cookTimeMinutes: number;
-  instructions?: string[];
-  defaultKitProductId?: string;
-  items: GroceryListLine[];
-}
-
-interface AppStateValue {
-  hubId: GlobalHubId;
-  hub: GlobalHub;
-  setHubId: (id: GlobalHubId) => void;
-  cartItems: CartItem[];
-  addToCart: (item: Omit<CartItem, 'id'>) => void;
-  updateCartQty: (id: string, delta: number) => void;
-  removeCartItem: (id: string) => void;
-  clearCart: () => void;
-  marketItems: ShoppingItem[];
-  addMarketItems: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
-  toggleMarketItem: (id: string) => void;
-  clearMarket: () => void;
-  timers: KitchenTimer[];
-  startTimer: (label: string, recipeTitle: string, minutes: number) => void;
-  toggleTimer: (id: string) => void;
-  removeTimer: (id: string) => void;
-  pendingGroceryRequest: (MobileGroceryRequest & { requestId: string }) | null;
-  prepareGroceryRequest: (req: MobileGroceryRequest) => string;
-  totalBagCount: number;
-}
-
-const AppStateContext = createContext<AppStateValue | null>(null);
+export type { MobileGroceryRequest };
 
 const STORAGE_KEYS = {
   hub: 'va-dunu-mobile-hub',
@@ -250,10 +217,4 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       {children}
     </AppStateContext.Provider>
   );
-}
-
-export function useAppState(): AppStateValue {
-  const ctx = useContext(AppStateContext);
-  if (!ctx) throw new Error('useAppState must be used inside AppStateProvider');
-  return ctx;
 }

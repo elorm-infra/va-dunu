@@ -175,7 +175,13 @@ export function DinnerClockView({
       guests, serveTime: serveTime || '19:00', serveShift, selections, schedule: scheduleKey(plan.phases),
       checkedPrep, ...(delayedDeadline === null ? {} : { delayedDeadline }),
     });
-    setRecoveryNotice(stored ? '' : 'This browser could not save the live clock. Keep this tab open.');
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        setRecoveryNotice(stored ? '' : 'This browser could not save the live clock. Keep this tab open.');
+      }
+    });
+    return () => { cancelled = true; };
   }, [isActive, runStarted, speedMultiplier, clock, clockRunning, guests, serveTime, serveShift, selections, plan.phases, livePath, checkedPrep, delayedDeadline]);
 
   useEffect(() => {

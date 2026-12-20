@@ -14,8 +14,8 @@ import {
   AdaptiveCard,
   VaGradientScrim,
   VaText,
-  triggerHaptic,
 } from './NativePrimitives';
+import { triggerHaptic } from './nativePrimitiveUtils';
 import {
   BRAND_FONTS,
   IS_ANDROID,
@@ -23,7 +23,7 @@ import {
   getElevationStyle,
   useVaDunuTheme,
 } from '../theme/tokens';
-import { usePressScale } from '../theme/motion';
+import { usePressScale } from '../theme/motionHooks';
 
 /**
  * Tactile selectable choice row with spring press physics, Warm Paper rest surface,
