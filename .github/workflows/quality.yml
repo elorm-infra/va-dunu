@@ -228,6 +228,21 @@ jobs:
         run: |
           psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE va_dunu_shared_table_browser_fixture"
           PGDATABASE=va_dunu_shared_table_browser_fixture node --test scripts/menu-suggestion-browser.test.mjs
+      - name: Verify prepared dish Shared Table browser rehearsal over Postgres
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS va_dunu_shared_table_fixture"
+          psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE va_dunu_shared_table_fixture"
+          PGDATABASE=va_dunu_shared_table_fixture node --test scripts/prepared-dish-browser.test.mjs
+      - name: Verify prepared dish Shared Table composer browser rehearsal over Postgres
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PREPARED_BROWSER_COMPOSER: '1'
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS va_dunu_shared_table_fixture"
+          psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE va_dunu_shared_table_fixture"
+          PGDATABASE=va_dunu_shared_table_fixture node --test scripts/prepared-dish-browser.test.mjs
       - name: Create restricted disposable application login
         run: |
           psql -X -v ON_ERROR_STOP=1 -c "CREATE ROLE va_dunu_qualification_login LOGIN NOINHERIT NOBYPASSRLS PASSWORD 'qualification-runtime-only'; GRANT va_dunu_hosting_runtime TO va_dunu_qualification_login; CREATE ROLE va_dunu_qualification_operator LOGIN NOINHERIT NOBYPASSRLS PASSWORD 'qualification-operator-only'; GRANT va_dunu_hosting_operator TO va_dunu_qualification_operator;"
