@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Menu, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
-import { GLOBAL_HUBS } from '../data/commerce';
+import { GLOBAL_HUBS } from '../data/hubs';
 import type { GlobalHubId } from '../types/cookbook';
 import { MobileBottomDock } from './MobileBottomDock';
 import { VaDunuMark } from './VaDunuMark';

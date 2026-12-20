@@ -7,6 +7,7 @@ import {
   formatHubPrice,
   getKitTier,
   getScaledKitComponents,
+  PRODUCT_BY_ID,
 } from '../data/commerce';
 import { RECIPE_BY_ID } from '../data/recipes';
 import { kitFreshGroceryLine, toFreshListItem } from '../data/freshList';
@@ -15,13 +16,12 @@ import type {
   GlobalHub,
   KitBoxSizeId,
   ShoppingItem,
-  StoreProduct,
 } from '../types/cookbook';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import './ShopEditorial.css';
 
 interface KitDetailViewProps {
-  product: StoreProduct;
+  kitId: string;
   hub: GlobalHub;
   onBack: () => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
@@ -32,7 +32,7 @@ interface KitDetailViewProps {
 }
 
 export function KitDetailView({
-  product,
+  kitId,
   hub,
   onBack,
   onAddToCart,
@@ -41,18 +41,21 @@ export function KitDetailView({
   onLaunchMeal,
   onOpenBundle,
 }: KitDetailViewProps) {
-  const details = product.kitDetails;
-  const isJollof = product.id === 'KIT-JOLLOF';
+  const product = PRODUCT_BY_ID[kitId];
+  const details = product?.kitDetails;
+  const isJollof = product?.id === 'KIT-JOLLOF';
   const [sizeId, setSizeId] = useState<KitBoxSizeId>('table');
   const [heatPref, setHeatPref] = useState<'Mild' | 'House Medium' | 'Accra Fire'>('House Medium');
   const [addedToBag, setAddedToBag] = useState(false);
   const [freshAdded, setFreshAdded] = useState(false);
 
-  const tier = useMemo(() => getKitTier(product, sizeId), [product, sizeId]);
+  const tier = useMemo(() => (product ? getKitTier(product, sizeId) : null), [product, sizeId]);
   const scaledComponents = useMemo(
-    () => getScaledKitComponents(product, sizeId),
+    () => (product ? getScaledKitComponents(product, sizeId) : []),
     [product, sizeId]
   );
+
+  if (!product || !tier) return null;
 
   const unitPriceUsd = tier.priceUsd;
   const perPlateUsd = computePerPlateUsd(unitPriceUsd, tier);

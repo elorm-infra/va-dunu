@@ -39,3 +39,28 @@ test('root and Pages builds reject unknown pathname even with a valid hash', () 
   }
   assert.equal(parseWebRoute('/va-dunu/', '#/atlas', './').section, 'atlas');
 });
+
+test('lightweight routeRegistry stays synchronized with commerce, partners, and orchestrator data', async () => {
+  const registry = await vite.ssrLoadModule('/packages/core/src/data/routeRegistry.ts');
+  const commerce = await vite.ssrLoadModule('/packages/core/src/data/commerce.ts');
+  const partners = await vite.ssrLoadModule('/packages/core/src/data/partners.ts');
+  const orchestrator = await vite.ssrLoadModule('/packages/core/src/utils/orchestrator.ts');
+
+  const mealKits = commerce.STORE_PRODUCTS.filter((product) => product.category === 'Meal Kits');
+  assert.deepEqual(
+    Object.keys(registry.MEAL_KIT_ROUTE_META).sort(),
+    mealKits.map((kit) => kit.id).sort()
+  );
+  for (const kit of mealKits) {
+    assert.equal(registry.MEAL_KIT_ROUTE_META[kit.id].name, kit.name);
+    assert.deepEqual(registry.MEAL_KIT_ROUTE_META[kit.id].linkedRecipeIds, kit.linkedRecipeIds ?? []);
+  }
+  assert.deepEqual(
+    [...registry.DINNER_PRESET_IDS].sort(),
+    orchestrator.DINNER_PRESETS.map((preset) => preset.id).sort()
+  );
+  assert.deepEqual(
+    [...registry.CERTIFIED_PARTNER_IDS].sort(),
+    partners.CERTIFIED_PARTNERS.map((partner) => partner.id).sort()
+  );
+});
