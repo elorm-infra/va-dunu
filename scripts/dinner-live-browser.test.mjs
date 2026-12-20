@@ -293,3 +293,131 @@ test('the same tab can restore a live or paused dinner after reload without repl
     await browser.close();
   }
 });
+
+test('dinner clock phase bars meet 24px targets without overlap, manifest is focusable, and upcoming glow is finite', { timeout: 45000 }, async () => {
+  const origin = new URL(process.env.VA_DUNU_DINNER_TEST_ORIGIN || 'http://127.0.0.1:4181/');
+  assert.equal(origin.hostname, '127.0.0.1');
+  assert.equal(origin.protocol, 'http:');
+  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
+  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
+    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
+    : { channel: 'chrome', headless: true });
+  try {
+    for (const width of [320, 390]) {
+      const page = await browser.newPage({
+        viewport: { width, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+        serviceWorkers: 'block',
+      });
+      page.setDefaultTimeout(8000);
+      await page.route('**/*', route => {
+        const url = new URL(route.request().url());
+        if (url.origin !== origin.origin) return route.abort();
+        if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
+        return route.continue();
+      });
+
+      await page.goto(origin.href + '#/dinner/friday-jollof-fire');
+      const main = page.getByRole('main');
+      await main.getByRole('heading', { name: 'Table lineup (4 of 4 dishes)', exact: true }).waitFor();
+      await page.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((anim) => anim instanceof CSSAnimation && anim.animationName === 'ganttBarReveal')
+            .map((anim) => anim.finished.catch(() => {}))
+        )
+      );
+
+      const laneAudit = await page.evaluate(() => {
+        const lanes = Array.from(document.querySelectorAll('.gantt-bar-lane'));
+        return lanes.map((lane) => {
+          const bars = Array.from(lane.querySelectorAll('.gantt-phase-bar')).map((bar) => {
+            const rect = bar.getBoundingClientRect();
+            return {
+              label: bar.getAttribute('aria-label') || '',
+              left: rect.left,
+              right: rect.right,
+              width: rect.width,
+              height: rect.height,
+            };
+          });
+          bars.sort((a, b) => a.left - b.left);
+          const overlaps = [];
+          for (let i = 0; i < bars.length - 1; i++) {
+            if (bars[i].right > bars[i + 1].left + 0.5) {
+              overlaps.push({ first: bars[i].label, second: bars[i + 1].label, overlapPx: bars[i].right - bars[i + 1].left });
+            }
+          }
+          return {
+            overflowing: lane.scrollWidth > lane.clientWidth + 1,
+            tabIndex: lane.tabIndex,
+            barCount: bars.length,
+            minWidth: Math.min(...bars.map((b) => b.width)),
+            minHeight: Math.min(...bars.map((b) => b.height)),
+            overlaps,
+          };
+        });
+      });
+
+      assert(laneAudit.length === 4, `expected 4 Gantt lanes at ${width}px, got ${laneAudit.length}`);
+      for (const lane of laneAudit) {
+        assert(lane.barCount > 0, `expected phase bars in lane at ${width}px`);
+        assert(lane.minWidth >= 24, `expected every phase bar width >= 24px at ${width}px, got ${lane.minWidth}`);
+        assert(lane.minHeight >= 24, `expected every phase bar height >= 24px at ${width}px, got ${lane.minHeight}`);
+        assert.deepEqual(lane.overlaps, [], `expected no overlapping phase bars at ${width}px`);
+        if (lane.overflowing) {
+          assert.equal(lane.tabIndex, 0, `expected overflowing .gantt-bar-lane to have tabIndex=0 at ${width}px`);
+        }
+      }
+
+      assert(
+        await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+        `expected no document horizontal overflow at ${width}px`
+      );
+
+      const manifest = main.getByRole('region', { name: 'Combined grocery manifest', exact: true });
+      await manifest.scrollIntoViewIfNeeded();
+      assert.equal(await manifest.evaluate((el) => el.tabIndex), 0);
+      await manifest.focus();
+      assert.equal(
+        await manifest.evaluate((el) => document.activeElement === el),
+        true,
+        `expected .clock-manifest-list to receive keyboard focus at ${width}px`
+      );
+
+      const slider = main.getByRole('slider', { name: 'Scrub synchronized dinner timeline' });
+      const maxSeconds = Number(await slider.getAttribute('max'));
+      let upcomingStyle = null;
+      for (let elapsed = 0; elapsed <= maxSeconds; elapsed += 60) {
+        await slider.fill(String(elapsed));
+        upcomingStyle = await page.evaluate(() => {
+          const bar = document.querySelector('.gantt-phase-bar.is-upcoming');
+          if (!bar) return null;
+          const style = getComputedStyle(bar);
+          return {
+            animationName: style.animationName,
+            animationDuration: style.animationDuration,
+            animationIterationCount: style.animationIterationCount,
+            animationFillMode: style.animationFillMode,
+          };
+        });
+        if (upcomingStyle) break;
+      }
+
+      assert(upcomingStyle, `expected at least one .gantt-phase-bar.is-upcoming state when scrubbing at ${width}px`);
+      assert.equal(upcomingStyle.animationName, 'ganttUpcomingGlow');
+      assert.notEqual(upcomingStyle.animationIterationCount, 'infinite');
+      const iterations = Number(upcomingStyle.animationIterationCount);
+      const durationSeconds = parseFloat(upcomingStyle.animationDuration);
+      assert(Number.isFinite(iterations) && iterations > 0, `expected finite positive iteration count, got ${upcomingStyle.animationIterationCount}`);
+      assert(durationSeconds * iterations <= 5, `expected upcoming glow duration <= 5s, got ${durationSeconds * iterations}s`);
+      assert.equal(upcomingStyle.animationFillMode, 'forwards');
+
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
