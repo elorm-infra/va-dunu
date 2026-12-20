@@ -490,12 +490,16 @@ a {
   background-color: var(--bg-interactive);
 }
 
-.section-forest .btn-secondary {
+.section-forest .btn-secondary,
+.kit-upsell-strip .btn-secondary,
+.kit-edit-hero .btn-secondary {
   border-color: var(--border-on-forest);
   color: var(--text-on-forest);
 }
 
-.section-forest .btn-secondary:hover {
+.section-forest .btn-secondary:hover,
+.kit-upsell-strip .btn-secondary:hover,
+.kit-edit-hero .btn-secondary:hover {
   background-color: var(--bg-forest-elevated);
 }
 
@@ -862,7 +866,7 @@ a {
 
 [data-theme='dark'] .segmented-option.active {
   background-color: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
 }
 
 /* ========================
@@ -3133,7 +3137,7 @@ body.has-active-timer .site-footer {
 .chef-heart-btn.saved {
   background-color: var(--accent);
   border-color: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
 }
 
 .chef-card-availability {
@@ -3787,7 +3791,7 @@ body.has-active-timer .site-footer {
   padding: 0.22rem 0.6rem;
   border-radius: 999px;
   background-color: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
   font-size: 0.75rem;
   font-weight: 700;
 }
