@@ -184,34 +184,149 @@ function sendJson(res, statusCode, payload, headers = {}, corsHeaders = {}) {
   res.end(JSON.stringify(payload));
 }
 
-function readBody(req) {
-  if (req.body && typeof req.body === 'object') {
-    return Promise.resolve(req.body);
+const MAX_BODY_BYTES = 1_000_000;
+
+function parseJsonText(raw) {
+  if (!raw) return {};
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new HttpError(400, 'Invalid JSON payload');
   }
-  if (typeof req.body === 'string') {
-    try {
-      return Promise.resolve(req.body ? JSON.parse(req.body) : {});
-    } catch {
-      return Promise.reject(new HttpError(400, 'Invalid JSON payload'));
+}
+
+function hasOversizedContentLength(req) {
+  const headers = req?.headers;
+  if (!headers || typeof headers !== 'object') return false;
+  let raw = headers['content-length'];
+  if (raw === undefined) {
+    for (const [key, value] of Object.entries(headers)) {
+      if (key.toLowerCase() === 'content-length') {
+        raw = value;
+        break;
+      }
     }
   }
+  if (raw === undefined || raw === null) return false;
+  const values = Array.isArray(raw) ? raw : [raw];
+  for (const entry of values) {
+    const trimmed = String(entry).trim();
+    if (/^\d+$/.test(trimmed) && Number(trimmed) > MAX_BODY_BYTES) {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function readBody(req) {
+  if (hasOversizedContentLength(req)) {
+    throw new HttpError(413, 'Payload too large');
+  }
+
+  if (req.body !== undefined && req.body !== null) {
+    if (Buffer.isBuffer(req.body)) {
+      if (req.body.byteLength > MAX_BODY_BYTES) {
+        throw new HttpError(413, 'Payload too large');
+      }
+      return parseJsonText(req.body.toString('utf8'));
+    }
+    if (typeof req.body === 'string') {
+      if (Buffer.byteLength(req.body, 'utf8') > MAX_BODY_BYTES) {
+        throw new HttpError(413, 'Payload too large');
+      }
+      return parseJsonText(req.body);
+    }
+    if (typeof req.body === 'object') {
+      const serialized = JSON.stringify(req.body) || '';
+      if (Buffer.byteLength(serialized, 'utf8') > MAX_BODY_BYTES) {
+        throw new HttpError(413, 'Payload too large');
+      }
+      return req.body;
+    }
+  }
+
+  if (typeof req?.[Symbol.asyncIterator] === 'function') {
+    const chunks = [];
+    let totalBytes = 0;
+    for await (const chunk of req) {
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      totalBytes += buf.byteLength;
+      if (totalBytes > MAX_BODY_BYTES) {
+        chunks.length = 0;
+        if (typeof req.on === 'function') {
+          req.on('error', () => {});
+        }
+        throw new HttpError(413, 'Payload too large');
+      }
+      chunks.push(buf);
+    }
+    if (totalBytes === 0) return {};
+    return parseJsonText(Buffer.concat(chunks, totalBytes).toString('utf8'));
+  }
+
+  if (typeof req?.on !== 'function') {
+    return {};
+  }
+
   return new Promise((resolve, reject) => {
-    let raw = '';
-    req.on('data', (chunk) => {
-      raw += chunk;
-      if (raw.length > 1_000_000) {
+    const chunks = [];
+    let totalBytes = 0;
+    let settled = false;
+
+    const cleanup = () => {
+      if (typeof req.off === 'function') {
+        req.off('data', onData);
+        req.off('end', onEnd);
+        req.off('error', onError);
+      } else if (typeof req.removeListener === 'function') {
+        req.removeListener('data', onData);
+        req.removeListener('end', onEnd);
+        req.removeListener('error', onError);
+      }
+    };
+
+    const onData = (chunk) => {
+      if (settled) return;
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      totalBytes += buf.byteLength;
+      if (totalBytes > MAX_BODY_BYTES) {
+        settled = true;
+        chunks.length = 0;
+        cleanup();
+        if (typeof req.pause === 'function') req.pause();
+        if (typeof req.destroy === 'function') {
+          req.on('error', () => {});
+          req.destroy();
+        }
         reject(new HttpError(413, 'Payload too large'));
+        return;
       }
-    });
-    req.on('end', () => {
-      if (!raw) return resolve({});
+      chunks.push(buf);
+    };
+
+    const onEnd = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (totalBytes === 0) return resolve({});
       try {
-        resolve(JSON.parse(raw));
-      } catch {
-        reject(new HttpError(400, 'Invalid JSON payload'));
+        resolve(parseJsonText(Buffer.concat(chunks, totalBytes).toString('utf8')));
+      } catch (err) {
+        reject(err);
       }
-    });
-    req.on('error', reject);
+    };
+
+    const onError = (err) => {
+      if (settled) return;
+      settled = true;
+      chunks.length = 0;
+      cleanup();
+      reject(err);
+    };
+
+    req.on('data', onData);
+    req.on('end', onEnd);
+    req.on('error', onError);
   });
 }
 
@@ -841,7 +956,8 @@ export async function handleApiRequest(req, res, options = {}) {
     return respond(404, { error: `Unknown endpoint: ${req.method} ${pathname}` });
   } catch (err) {
     if (err instanceof HttpError) {
-      return respond(err.statusCode, { error: err.message });
+      const headers = err.statusCode === 413 ? { Connection: 'close' } : {};
+      return respond(err.statusCode, { error: err.message }, headers);
     }
     return respond(500, { error: err instanceof Error ? err.message : 'Server error' });
   }
