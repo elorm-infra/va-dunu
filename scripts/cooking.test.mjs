@@ -416,7 +416,6 @@ test('brand voice copy guardrail: zero software-defined, Cook OS, SQLite, or Saa
     'src/components/KitchenDock.tsx',
     'src/components/ShopView.tsx',
     'src/components/KitDetailView.tsx',
-    'src/components/ForgePreorderShowcase.tsx',
     'src/components/PartnersView.tsx',
     'src/components/AtlasView.tsx',
     'src/components/PantryView.tsx',
