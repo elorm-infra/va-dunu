@@ -1,4 +1,4 @@
-import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -136,7 +136,7 @@ const LANE_TOKENS = [
   { bg: 'var(--clock-lane-4-bg)', ink: 'var(--clock-lane-4-ink)' },
 ];
 
-export function DinnerClockView({
+export const DinnerClockView = memo(function DinnerClockView({
   hub,
   isActive = true,
   initialPresetId,
@@ -1051,7 +1051,7 @@ export function DinnerClockView({
       </div>
     </Wrapper>
   );
-}
+});
 
 interface DinnerLiveSummaryProps {
   clock: DinnerClock;

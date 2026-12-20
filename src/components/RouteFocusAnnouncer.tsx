@@ -36,14 +36,36 @@ export function RouteFocusAnnouncer({
       setAnnouncement(nextLabel);
     }
 
+    let observer: MutationObserver | undefined;
     if (!skipFocus) {
-      const main = document.getElementById('main-content');
-      if (main instanceof HTMLElement) {
+      const focusMain = () => {
+        const main = document.getElementById('main-content');
+        if (!(main instanceof HTMLElement)) return false;
         main.focus({ preventScroll: true });
+        return !main.hasAttribute('data-route-fallback');
+      };
+
+      if (!focusMain() && typeof MutationObserver !== 'undefined') {
+        observer = new MutationObserver(() => {
+          const active = document.activeElement;
+          const stillOnFallbackOrBody =
+            !active ||
+            active === document.body ||
+            (active instanceof HTMLElement && active.hasAttribute('data-route-fallback'));
+          if (!stillOnFallbackOrBody) {
+            observer?.disconnect();
+            return;
+          }
+          if (focusMain()) {
+            observer?.disconnect();
+          }
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
       }
     }
 
     return () => {
+      observer?.disconnect();
       if (frameId !== undefined) {
         window.cancelAnimationFrame(frameId);
       }
