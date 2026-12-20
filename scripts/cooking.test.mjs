@@ -465,6 +465,71 @@ test('Vercel + Supabase migration readiness: 12-table schema parity, vercel.json
   }
   assert.match(postgresSql, /create or replace function public\.reserve_forge_preorder/i);
 
+  // Every SECURITY DEFINER function in supabase/schema.sql must pin search_path = pg_catalog
+  // and explicitly revoke EXECUTE from PUBLIC, anon, and authenticated.
+  const fnMatches = [
+    ...postgresSql.matchAll(
+      /create\s+(?:or\s+replace\s+)?function\s+([\w.]+)\s*\(([^)]*)\)([\s\S]*?)\bas\s+\$/gi
+    ),
+  ];
+  const securityDefinerFns = fnMatches.filter((m) => /\bsecurity\s+definer\b/i.test(m[3]));
+  assert.ok(securityDefinerFns.length >= 1, 'Expected at least one SECURITY DEFINER function in supabase/schema.sql');
+  for (const [, fnName, rawParams, fnHeader] of securityDefinerFns) {
+    assert.match(
+      fnHeader,
+      /\bset\s+search_path\s*=\s*pg_catalog\b/i,
+      `SECURITY DEFINER function ${fnName} must set search_path = pg_catalog`
+    );
+    const paramTypes = rawParams
+      .split(',')
+      .map((param) => param.trim())
+      .filter(Boolean)
+      .map((param) => param.replace(/^(?:in|out|inout|variadic)\s+/i, '').split(/\s+/).slice(1).join(' ') || param);
+    const escapedFnName = fnName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escapedParams = paramTypes
+      .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'))
+      .join('\\s*,\\s*');
+    const revokeRegex = new RegExp(
+      `revoke\\s+(?:all|execute)\\s+on\\s+function\\s+${escapedFnName}\\s*\\(\\s*${escapedParams}\\s*\\)\\s+from\\s+([^;]+);`,
+      'gi'
+    );
+    const revokedRoles = new Set(
+      [...postgresSql.matchAll(revokeRegex)].flatMap((m) =>
+        m[1]
+          .split(',')
+          .map((r) => r.trim().toLowerCase())
+          .filter(Boolean)
+      )
+    );
+    for (const role of ['public', 'anon', 'authenticated']) {
+      assert.ok(
+        revokedRoles.has(role),
+        `SECURITY DEFINER function ${fnName} must revoke EXECUTE from ${role} in supabase/schema.sql`
+      );
+    }
+  }
+
+  // Forward migration for existing deployments must guard on to_regprocedure(...) and revoke PUBLIC/anon/authenticated
+  const revokeMigrationSql = readFileSync(
+    'supabase/migrations/20261220153700_revoke_public_execute_reserve_forge_preorder.sql',
+    'utf8'
+  );
+  assert.match(
+    revokeMigrationSql,
+    /to_regprocedure\([^)]+\)\s+is\s+not\s+null/i,
+    'Forward migration must guard on to_regprocedure(...) IS NOT NULL'
+  );
+  assert.match(
+    revokeMigrationSql,
+    /alter\s+function\s+public\.reserve_forge_preorder\s*\([^)]+\)\s+set\s+search_path\s*=\s*pg_catalog/i,
+    'Forward migration must harden search_path = pg_catalog'
+  );
+  assert.match(
+    revokeMigrationSql,
+    /revoke\s+all\s+on\s+function\s+public\.reserve_forge_preorder\s*\(\s*text(?:\s*,\s*text){8}\s*\)\s+from\s+public\s*,\s*anon\s*,\s*authenticated\s*;/i,
+    'Forward migration must revoke ALL on public.reserve_forge_preorder from PUBLIC, anon, authenticated'
+  );
+
   // 2. Verify vercel.json configures build:vercel, outputDirectory dist, and /mobile + SPA rewrites
   const vercelConfig = JSON.parse(readFileSync('vercel.json', 'utf8'));
   assert.equal(vercelConfig.buildCommand, 'npm run build:vercel');
