@@ -404,7 +404,12 @@ function ensureHooks() {
         const transpiled = transformSync(filePath, sourceText, {
           lang: 'tsx',
           jsx: { runtime: 'automatic' },
+          tsconfig: false,
         });
+        if (transpiled.errors?.length) {
+          const messages = transpiled.errors.map((err) => err?.message ?? String(err)).join('\n');
+          throw new Error(`Failed to transpile ${filePath}:\n${messages}`);
+        }
         return {
           format: 'module',
           source: transpiled.code,
