@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { AtlasView } from './components/AtlasView';
 import { BoxScannerModal } from './components/BoxScannerModal';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
@@ -9,6 +9,7 @@ import { GroceryOrderModal, type GroceryOrderRequest } from './components/Grocer
 import { HomeView } from './components/HomeView';
 import { KitchenDock } from './components/KitchenDock';
 import { KitDetailView } from './components/KitDetailView';
+import { MobileBottomDock } from './components/MobileBottomDock';
 import { PantryView } from './components/PantryView';
 import { PartnersView } from './components/PartnersView';
 import { RecipeDetailView } from './components/RecipeDetailView';
@@ -483,8 +484,20 @@ export function App() {
     activeCartItems.reduce((s, i) => s + i.quantity, 0) +
     marketItems.filter((i) => !i.checked).length;
 
+  const handleSkipToMain = useCallback((event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    const main = document.getElementById('main-content');
+    if (!main) return;
+    main.focus({ preventScroll: true });
+    main.scrollIntoView({ block: 'start', behavior: 'auto' });
+  }, []);
+
   return (
     <>
+      <a href="#main-content" className="skip-link" onClick={handleSkipToMain}>
+        Skip to main content
+      </a>
+
       <SiteHeader
         activeSection={section === 'not-found' ? undefined : section}
         onNavigate={navigate}
@@ -502,7 +515,6 @@ export function App() {
           setDrawerOpen(true);
         }}
         onOpenCommandPalette={() => setPaletteOpen(true)}
-        hideMobileDock={Boolean(cookModeState)}
       />
 
       {TableRehearsal && rehearsalEnabled && (
@@ -643,7 +655,7 @@ export function App() {
       )}
 
       {section === 'not-found' && (
-        <main className="page-top-offset recovery-page">
+        <main id="main-content" tabIndex={-1} className="page-top-offset recovery-page">
           <div className="container">
             <section className="recovery-card">
               <span className="recovery-kicker">Va Dunu kitchen</span>
@@ -662,6 +674,15 @@ export function App() {
             </section>
           </div>
         </main>
+      )}
+
+      {!cookModeState && (
+        <MobileBottomDock
+          activeSection={section === 'not-found' ? undefined : section}
+          hubId={hubId}
+          onNavigate={navigate}
+          onChangeHub={setHubId}
+        />
       )}
 
       <footer className="site-footer">

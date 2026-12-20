@@ -193,7 +193,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
   };
 
   return (
-    <main className="page-top-offset">
+    <main id="main-content" tabIndex={-1} className="page-top-offset">
       <div className="container" style={{ paddingBottom: '5rem' }}>
         {/* Editorial Header */}
         <header className="atlas-opening-heading">
