@@ -22,8 +22,10 @@ import { formatHubPrice, PRODUCT_BY_ID } from '../data/commerce';
 import { toFreshListItem, type GroceryListLine } from '../data/freshList';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import { DinnerNowNextServe } from './DinnerNowNextServe';
+import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { keepDinnerRecovery, readDinnerRecovery } from '../utils/dinnerRecovery';
 import { dinnerPhaseWindow, dinnerRunOfShow, formatShiftedServeTime } from '../utils/dinnerRunOfShow';
+import { formatActivePhasesAnnouncement } from '../utils/statusAnnouncer';
 import type { CartItem, GlobalHub, ShoppingItem } from '../types/cookbook';
 import {
   DINNER_SERVE_READY_CUE,
@@ -124,6 +126,7 @@ export function DinnerClockView({
   const [recoveryNotice, setRecoveryNotice] = useState('');
   const recoveryPanel = useRef<HTMLElement>(null);
   const liveSummary = useRef<HTMLDivElement>(null);
+  const { announce } = useStatusAnnouncer();
 
   const plan = useMemo(
     () => buildOrchestratedDinnerPlan(selections, guests, hub.defaultUnit),
@@ -225,8 +228,15 @@ export function DinnerClockView({
   }
 
   useEffect(() => {
+    if (recoveryNotice) {
+      announce(`Dinner clock: ${recoveryNotice}`, { dedupeKey: `dinner-recovery:${recoveryNotice}` });
+    }
+  }, [recoveryNotice, announce]);
+
+  useEffect(() => {
     if (remainingSeconds === 0 && !finished.current) {
       playTimerChime();
+      announce(DINNER_SERVE_READY_CUE, { dedupeKey: 'dinner-serving-window' });
       if (voiceAnnouncements) {
         speakPronunciation(DINNER_SERVE_READY_CUE, {
           clipId: makePhraseClipId(DINNER_SERVE_READY_CUE),
@@ -234,7 +244,7 @@ export function DinnerClockView({
       }
     }
     finished.current = remainingSeconds === 0;
-  }, [remainingSeconds, voiceAnnouncements]);
+  }, [remainingSeconds, voiceAnnouncements, announce]);
 
   useEffect(() => () => stopSpeech(), []);
 
@@ -252,12 +262,13 @@ export function DinnerClockView({
     if (newlyActive.length > 0) {
       newlyActive.forEach((p) => announcedIdsRef.current.add(p.id));
       playTimerChime();
+      announce(formatActivePhasesAnnouncement(newlyActive));
       if (voiceAnnouncements) {
         const first = newlyActive[0];
         speakPronunciation(`Now starting ${first.recipeTitle}: ${first.stepTitle}`);
       }
     }
-  }, [clockRunning, currentMinutesBeforeServe, plan.phases, voiceAnnouncements]);
+  }, [clockRunning, currentMinutesBeforeServe, plan.phases, voiceAnnouncements, announce]);
 
   const [serveHour, serveMinute] = useMemo(() => {
     const [h, m] = serveTime.split(':').map(Number);
@@ -391,6 +402,7 @@ export function DinnerClockView({
       });
     });
     setKitsAdded(true);
+    announce('Kits saved to preview bag.');
     setTimeout(() => setKitsAdded(false), 2200);
   };
 
@@ -417,6 +429,7 @@ export function DinnerClockView({
       .map(toFreshListItem);
     onAddItemsToMarket(items);
     setMarketExported(true);
+    announce('Saved to fresh list.');
     setTimeout(() => setMarketExported(false), 2200);
   };
 
@@ -458,7 +471,7 @@ export function DinnerClockView({
           <button className="btn-secondary" type="button" onClick={resetClock}>Start a new plan</button>
         </section>
       )}
-      {recoveryNotice && <p className="container" role="status">{recoveryNotice}</p>}
+      {recoveryNotice && <p className="container">{recoveryNotice}</p>}
       {showLiveSummary && (
         <div className="container" tabIndex={-1} ref={liveSummary} style={{ scrollMarginTop: '6rem', paddingBlock: '1rem' }}>
           <DinnerNowNextServe
@@ -473,6 +486,7 @@ export function DinnerClockView({
             onOpenDelay={() => setDelayOpen(true)}
             onCancelDelay={() => setDelayOpen(false)}
             onConfirmDelay={applyDelay}
+            announceCompletion={false}
             onInspect={(phase) => {
               setInspectedPhaseId(phase.id);
               requestAnimationFrame(() => document.getElementById('dinner-clock-inspector')?.scrollIntoView({ block: 'center' }));

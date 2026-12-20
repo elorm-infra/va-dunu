@@ -8,6 +8,7 @@ import { GroceryOrderModal, type GroceryOrderRequest } from './components/Grocer
 import { HomeView } from './components/HomeView';
 import { KitchenDock } from './components/KitchenDock';
 import { KitDetailView } from './components/KitDetailView';
+import { LiveStatusRegion } from './components/LiveStatusRegion';
 import { PantryView } from './components/PantryView';
 import { PartnersView, type PartnerStudioTab } from './components/PartnersView';
 import { RecipeDetailView } from './components/RecipeDetailView';
@@ -465,7 +466,7 @@ export function App() {
     marketItems.filter((i) => !i.checked).length;
 
   return (
-    <>
+    <LiveStatusRegion>
       <SiteHeader
         activeSection={section === 'not-found' ? undefined : section}
         onNavigate={navigate}
@@ -772,7 +773,7 @@ export function App() {
           onClose={() => setGroceryRequest(null)}
         />
       )}
-    </>
+    </LiveStatusRegion>
   );
 }
 

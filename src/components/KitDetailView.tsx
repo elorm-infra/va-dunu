@@ -18,6 +18,7 @@ import type {
   StoreProduct,
 } from '../types/cookbook';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
+import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import './ShopEditorial.css';
 
 interface KitDetailViewProps {
@@ -47,6 +48,7 @@ export function KitDetailView({
   const [heatPref, setHeatPref] = useState<'Mild' | 'House Medium' | 'Accra Fire'>('House Medium');
   const [addedToBag, setAddedToBag] = useState(false);
   const [freshAdded, setFreshAdded] = useState(false);
+  const { announce } = useStatusAnnouncer();
 
   const tier = useMemo(() => getKitTier(product, sizeId), [product, sizeId]);
   const scaledComponents = useMemo(
@@ -72,6 +74,7 @@ export function KitDetailView({
       image: product.image,
     });
     setAddedToBag(true);
+    announce(`Added ${tier.label} to preview bag.`);
     window.setTimeout(() => setAddedToBag(false), 2000);
   };
 
@@ -84,6 +87,7 @@ export function KitDetailView({
     if (!details) return;
     onAddItemsToMarket(freshGroceryLines().map(toFreshListItem));
     setFreshAdded(true);
+    announce('Saved to Fresh List.');
     window.setTimeout(() => setFreshAdded(false), 2200);
   };
 
