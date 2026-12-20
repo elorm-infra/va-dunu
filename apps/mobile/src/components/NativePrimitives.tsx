@@ -434,7 +434,7 @@ export function AdaptiveButton({
             maxFontSizeMultiplier={1.35}
             style={{
               fontFamily: BRAND_FONTS.bodySemiBold,
-              fontSize: size === 'sm' ? designFoundations.type.small : designFoundations.type.button,
+              fontSize: size === 'sm' ? designFoundations.typography.small.size : designFoundations.typography.measure.size,
               flexShrink: 1,
               textAlign: 'center',
               color: fg,
@@ -847,7 +847,7 @@ export function AdaptiveField({
             paddingHorizontal: designFoundations.space.md,
             paddingVertical: designFoundations.space.sm,
             fontFamily: BRAND_FONTS.bodyRegular,
-            fontSize: designFoundations.type.body,
+            fontSize: designFoundations.typography.body.size,
             color: t.textPrimary,
           }}
         />
@@ -953,7 +953,7 @@ export function AdaptiveStatus({
         <Text
           style={{
             fontFamily: BRAND_FONTS.bodySemiBold,
-            fontSize: designFoundations.type.small,
+            fontSize: designFoundations.typography.small.size,
             lineHeight: 20,
             color: toneConfig.fg,
           }}
