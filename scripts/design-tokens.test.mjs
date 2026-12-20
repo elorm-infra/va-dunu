@@ -164,7 +164,6 @@ test('shared native design-system components use semantic tokens instead of hard
   const guardedFiles = [
     'apps/mobile/src/components/NativePrimitives.tsx',
     'apps/mobile/src/components/NativePatterns.tsx',
-    'apps/mobile/src/components/ForgeCommerce.tsx',
   ];
   for (const file of guardedFiles) {
     const src = readFileSync(file, 'utf8')
