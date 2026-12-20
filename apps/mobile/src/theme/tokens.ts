@@ -1,7 +1,6 @@
 import React, { createContext, useContext } from 'react';
 import { Platform, StyleSheet, useColorScheme, type ViewStyle } from 'react-native';
 import {
-  brandSwatches,
   designFoundations,
   designPalettes,
   type DesignPalette,
@@ -73,14 +72,14 @@ export function getElevationStyle(level: ElevationLevel, mode: 'light' | 'dark')
     return { elevation: spec.android };
   }
   return {
-    shadowColor: mode === 'dark' ? brandSwatches.forest : brandSwatches.forest,
+    shadowColor: designPalettes[mode].bgForest,
     shadowOffset: { width: 0, height: spec.ios.offsetY },
     shadowOpacity: mode === 'dark' ? spec.ios.opacityDark : spec.ios.opacityLight,
     shadowRadius: spec.ios.radius,
   };
 }
 
-export { brandSwatches, designFoundations };
+export { designFoundations };
 export type { ElevationLevel, TypographyRole };
 
 export function useVaDunuTheme(): VaDunuNativePalette {

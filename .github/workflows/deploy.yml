@@ -27,14 +27,19 @@ jobs:
         run: |
           npm ci
           npm test
+          npm run design:check
+          npm run lint
           npm run build
-      - name: Install & export Expo Mobile App (/va-dunu/mobile)
+      - name: Install Expo Mobile dependencies
+        working-directory: apps/mobile
+        run: npm ci
+      - name: Typecheck Expo Mobile App
+        run: npm run typecheck:mobile
+      - name: Export Expo Mobile App (/va-dunu/mobile)
         working-directory: apps/mobile
         env:
           EXPO_WEB_BASE_URL: /va-dunu/mobile
-        run: |
-          npm ci
-          npx expo export --platform web
+        run: npx expo export --platform web
       - name: Assemble combined Pages bundle
         run: node scripts/assemble-pages.mjs
       - uses: actions/upload-pages-artifact@v3

@@ -1,0 +1,233 @@
+{
+  "version": 1,
+  "files": {
+    "apps/mobile/app/(tabs)/_layout.tsx": {
+      "total": 20,
+      "sub13": 0
+    },
+    "apps/mobile/app/(tabs)/clock.tsx": {
+      "total": 59,
+      "sub13": 1
+    },
+    "apps/mobile/app/(tabs)/forge.tsx": {
+      "total": 76,
+      "sub13": 11
+    },
+    "apps/mobile/app/(tabs)/index.tsx": {
+      "total": 27,
+      "sub13": 0
+    },
+    "apps/mobile/app/(tabs)/partners.tsx": {
+      "total": 5,
+      "sub13": 0
+    },
+    "apps/mobile/app/_layout.tsx": {
+      "total": 7,
+      "sub13": 0
+    },
+    "apps/mobile/app/bag.tsx": {
+      "total": 31,
+      "sub13": 1
+    },
+    "apps/mobile/app/chef-studio.tsx": {
+      "total": 1,
+      "sub13": 0
+    },
+    "apps/mobile/app/cook/[id].tsx": {
+      "total": 49,
+      "sub13": 0
+    },
+    "apps/mobile/app/design-reference.tsx": {
+      "total": 10,
+      "sub13": 0
+    },
+    "apps/mobile/app/grocery.tsx": {
+      "total": 23,
+      "sub13": 0
+    },
+    "apps/mobile/app/kit/[id].tsx": {
+      "total": 57,
+      "sub13": 11
+    },
+    "apps/mobile/app/recipe/[id].tsx": {
+      "total": 20,
+      "sub13": 0
+    },
+    "apps/mobile/app/scan.tsx": {
+      "total": 40,
+      "sub13": 5
+    },
+    "apps/mobile/src/components/ForgeCommerce.tsx": {
+      "total": 6,
+      "sub13": 0
+    },
+    "apps/mobile/src/components/MissingDestination.tsx": {
+      "total": 4,
+      "sub13": 0
+    },
+    "apps/mobile/src/components/NativePatterns.tsx": {
+      "total": 13,
+      "sub13": 0
+    },
+    "apps/mobile/src/components/NativePrimitives.tsx": {
+      "total": 34,
+      "sub13": 0
+    },
+    "src/App.css": {
+      "total": 18,
+      "sub13": 0
+    },
+    "src/App.tsx": {
+      "total": 6,
+      "sub13": 0
+    },
+    "src/components/AtlasView.tsx": {
+      "total": 51,
+      "sub13": 9
+    },
+    "src/components/AtlasVoltaLead.css": {
+      "total": 10,
+      "sub13": 0
+    },
+    "src/components/CommandPaletteModal.tsx": {
+      "total": 18,
+      "sub13": 0
+    },
+    "src/components/CommandPaletteWayfinding.css": {
+      "total": 6,
+      "sub13": 0
+    },
+    "src/components/CookModeOverlay.css": {
+      "total": 38,
+      "sub13": 0
+    },
+    "src/components/CookModeOverlay.tsx": {
+      "total": 30,
+      "sub13": 3
+    },
+    "src/components/DinnerClockView.tsx": {
+      "total": 9,
+      "sub13": 0
+    },
+    "src/components/DinnerNowNextServe.css": {
+      "total": 3,
+      "sub13": 0
+    },
+    "src/components/FirstScreens.css": {
+      "total": 52,
+      "sub13": 0
+    },
+    "src/components/ForgePreorderShowcase.css": {
+      "total": 19,
+      "sub13": 0
+    },
+    "src/components/GhanaAtlasMap.css": {
+      "total": 1,
+      "sub13": 0
+    },
+    "src/components/GroceryOrderModal.tsx": {
+      "total": 28,
+      "sub13": 0
+    },
+    "src/components/HomeEditorial.css": {
+      "total": 1,
+      "sub13": 0
+    },
+    "src/components/HomeView.tsx": {
+      "total": 4,
+      "sub13": 0
+    },
+    "src/components/KitchenDock.tsx": {
+      "total": 12,
+      "sub13": 0
+    },
+    "src/components/KitchenTimers.css": {
+      "total": 7,
+      "sub13": 0
+    },
+    "src/components/MobileCoverDock.css": {
+      "total": 20,
+      "sub13": 0
+    },
+    "src/components/MotionPrimitives.tsx": {
+      "total": 1,
+      "sub13": 0
+    },
+    "src/components/PantryView.css": {
+      "total": 7,
+      "sub13": 0
+    },
+    "src/components/PartnersEditorial.css": {
+      "total": 2,
+      "sub13": 0
+    },
+    "src/components/PartnersView.tsx": {
+      "total": 1,
+      "sub13": 0
+    },
+    "src/components/PrekeseSubstitutions.css": {
+      "total": 5,
+      "sub13": 0
+    },
+    "src/components/RecipeDetailView.tsx": {
+      "total": 52,
+      "sub13": 0
+    },
+    "src/components/RecipeReading.css": {
+      "total": 6,
+      "sub13": 0
+    },
+    "src/components/ShopEditorial.css": {
+      "total": 3,
+      "sub13": 0
+    },
+    "src/components/ShopView.tsx": {
+      "total": 1,
+      "sub13": 0
+    },
+    "src/components/ShoppingDialogs.css": {
+      "total": 6,
+      "sub13": 0
+    },
+    "src/components/SiteHeaderWayfinding.css": {
+      "total": 5,
+      "sub13": 0
+    },
+    "src/components/VaDunuMark.tsx": {
+      "total": 1,
+      "sub13": 0
+    },
+    "src/components/VoltaMagazine.css": {
+      "total": 4,
+      "sub13": 0
+    },
+    "src/components/WebRecovery.css": {
+      "total": 8,
+      "sub13": 0
+    },
+    "src/components/hosting/HostingPilot.tsx": {
+      "total": 5,
+      "sub13": 0
+    },
+    "src/components/hosting/HostingRequestWorkspace.tsx": {
+      "total": 22,
+      "sub13": 0
+    },
+    "src/components/hosting/ProfessionalOnboarding.tsx": {
+      "total": 16,
+      "sub13": 0
+    },
+    "src/index.css": {
+      "total": 11,
+      "sub13": 0
+    },
+    "src/styles/global.css": {
+      "total": 930,
+      "sub13": 28
+    },
+    "src/utils/motion.ts": {
+      "total": 4,
+      "sub13": 0
+    }
+  }
+}

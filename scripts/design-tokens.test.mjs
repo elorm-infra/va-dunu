@@ -6,6 +6,11 @@ import {
   designFoundations as f,
   cssColorNames,
 } from '../packages/core/src/design/tokens.ts';
+import {
+  collectInScopeFiles,
+  DEFAULT_BASELINE_PATH,
+  readLiterals,
+} from './design-drift.mjs';
 
 function parseRgb(color) {
   if (color.startsWith('#')) {
@@ -127,7 +132,8 @@ test('native touch targets, typography ramp, elevation ladder, and motion bounds
   assert.ok(f.geometry.ios.minTapHeight >= 44);
   assert.ok(f.geometry.android.minTapHeight >= 48);
   assert.ok(f.geometry.web.minTapHeight >= 44);
-  assert.ok(f.type.body >= 16);
+  assert.ok(f.typography.body.size >= 16);
+  assert.equal('type' in f, false, 'Legacy designFoundations.type must be removed');
   assert.ok(f.motion.fast <= f.motion.base);
   assert.ok(f.motion.base <= f.motion.slow);
   assert.ok(f.motion.pressScale > 0.9 && f.motion.pressScale < 1);
@@ -160,21 +166,60 @@ test('native touch targets, typography ramp, elevation ladder, and motion bounds
   }
 });
 
-test('shared native design-system components use semantic tokens instead of hard-coded hex colors', () => {
-  const guardedFiles = [
+test('shared primitives and clean UI screens have zero raw color literals, zero brandSwatches imports, and zero legacy typography usage', () => {
+  const baseline = JSON.parse(readFileSync(DEFAULT_BASELINE_PATH, 'utf8'));
+  const baselineFiles = new Set(Object.keys(baseline.files ?? {}));
+  const allUiFiles = collectInScopeFiles();
+
+  const sharedNativePrimitives = [
     'apps/mobile/src/components/NativePrimitives.tsx',
     'apps/mobile/src/components/NativePatterns.tsx',
     'apps/mobile/src/components/ForgeCommerce.tsx',
+    'apps/mobile/src/components/NativeHostingWorkspace.tsx',
+    'apps/mobile/src/components/NativeCookProfile.tsx',
+    'apps/mobile/src/components/NativeHostingPilot.tsx',
+    'apps/mobile/src/components/MissingDestination.tsx',
   ];
-  for (const file of guardedFiles) {
+
+  // Zero brandSwatches or legacy designFoundations.type usage across all UI files and mobile theme
+  for (const file of [...allUiFiles, 'apps/mobile/src/theme/tokens.ts']) {
     const src = readFileSync(file, 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/^\s*\/\/.*$/gm, '');
-    const hexMatches = src.match(/#[0-9A-Fa-f]{3,8}\b/g) || [];
     assert.equal(
-      hexMatches.length,
+      /\bbrandSwatches\b/.test(src),
+      false,
+      `Forbidden raw brandSwatches reference found in ${file}`
+    );
+    assert.equal(
+      /\b(?:designFoundations|f)\.type\.[a-zA-Z]+/.test(src),
+      false,
+      `Forbidden legacy designFoundations.type usage found in ${file}`
+    );
+  }
+
+  // Zero raw color literals (#hex, rgb/rgba, hsl/hsla) in all shared native primitives
+  for (const file of sharedNativePrimitives) {
+    const colorLiterals = readLiterals(file, readFileSync(file, 'utf8')).filter(
+      (item) => item.rule === 'color'
+    );
+    assert.equal(
+      colorLiterals.length,
       0,
-      `Hard-coded hex color(s) found in ${file}: ${hexMatches.join(', ')}`
+      `Raw color literal(s) found in ${file}: ${colorLiterals.map((c) => `${c.key}=${c.value}@L${c.line}`).join(', ')}`
+    );
+  }
+
+  // Zero raw color literals across all UI files not grandfathered in the baseline
+  for (const file of allUiFiles) {
+    if (baselineFiles.has(file)) continue;
+    const colorLiterals = readLiterals(file, readFileSync(file, 'utf8')).filter(
+      (item) => item.rule === 'color'
+    );
+    assert.equal(
+      colorLiterals.length,
+      0,
+      `Raw color literal(s) found in clean UI file ${file}: ${colorLiterals.map((c) => `${c.key}=${c.value}@L${c.line}`).join(', ')}`
     );
   }
 });

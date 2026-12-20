@@ -35,10 +35,14 @@ jobs:
       - name: Design tokens and contrast qualification
         run: npm run design:check
       - name: Reject new Accra Atelier style literals
-        if: github.event_name == 'pull_request'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: node scripts/design-drift.mjs "$BASE_SHA"
+        run: |
+          if [ -n "$BASE_SHA" ]; then
+            node scripts/design-drift.mjs "$BASE_SHA"
+          else
+            node scripts/design-drift.mjs
+          fi
       - name: Lint
         run: npm run lint
       - name: Web typecheck and build

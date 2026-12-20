@@ -206,14 +206,24 @@ export function AsankaGroovePattern({
   );
 }
 
+function parseScrimStop(stop: string, fallbackColor: string): { rgb: string; opacity: number } {
+  const match = stop.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+  if (!match) return { rgb: fallbackColor, opacity: 1 };
+  const [, r, g, b, a] = match;
+  return {
+    rgb: `rgb(${r}, ${g}, ${b})`,
+    opacity: a !== undefined ? Number(a) : 1,
+  };
+}
+
 /**
  * Smooth multi-stop Volta Forest gradient clearing for full-bleed photography.
  * Built on react-native-svg with zero extra dependencies so dish photos breathe cleanly.
  */
 export function VaGradientScrim({
-  fromOpacity = 0,
-  midOpacity = 0.44,
-  toOpacity = 0.9,
+  fromOpacity,
+  midOpacity,
+  toOpacity,
   direction = 'bottom',
   style,
 }: {
@@ -227,6 +237,9 @@ export function VaGradientScrim({
   const rawId = useId();
   const gradId = `va_scrim_${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const isBottom = direction === 'bottom';
+  const [fromStop, midStop, toStop] = designFoundations.scrims.photoBottom[t.mode].map((stop) =>
+    parseScrimStop(stop, t.bgForest)
+  );
 
   return (
     <View style={[StyleSheet.absoluteFill, styles.nonInteractiveOverlay, style]} accessible={false}>
@@ -239,9 +252,9 @@ export function VaGradientScrim({
             x2="0"
             y2={isBottom ? '1' : '0'}
           >
-            <Stop offset="0" stopColor={t.bgForest} stopOpacity={fromOpacity} />
-            <Stop offset="0.48" stopColor={t.bgForest} stopOpacity={midOpacity} />
-            <Stop offset="1" stopColor={t.bgForest} stopOpacity={toOpacity} />
+            <Stop offset="0" stopColor={fromStop.rgb} stopOpacity={fromOpacity ?? fromStop.opacity} />
+            <Stop offset="0.58" stopColor={midStop.rgb} stopOpacity={midOpacity ?? midStop.opacity} />
+            <Stop offset="1" stopColor={toStop.rgb} stopOpacity={toOpacity ?? toStop.opacity} />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="100" height="100" fill={`url(#${gradId})`} />
@@ -397,7 +410,14 @@ export function AdaptiveButton({
           accessibilityState={{ disabled: unavailable, busy: loading }}
           android_ripple={
             IS_ANDROID
-              ? { color: variant === 'primary' ? t.ripple : t.ripple }
+              ? {
+                  color:
+                    variant === 'primary'
+                      ? t.accentHover
+                      : variant === 'forest'
+                        ? t.borderOnForest
+                        : t.ripple,
+                }
               : undefined
           }
           onPressIn={onPressIn}
@@ -434,7 +454,10 @@ export function AdaptiveButton({
             maxFontSizeMultiplier={1.35}
             style={{
               fontFamily: BRAND_FONTS.bodySemiBold,
-              fontSize: size === 'sm' ? designFoundations.type.small : designFoundations.type.button,
+              fontSize:
+                size === 'sm'
+                  ? designFoundations.typography.label.size
+                  : designFoundations.typography.bodyStrong.size,
               flexShrink: 1,
               textAlign: 'center',
               color: fg,
@@ -847,7 +870,7 @@ export function AdaptiveField({
             paddingHorizontal: designFoundations.space.md,
             paddingVertical: designFoundations.space.sm,
             fontFamily: BRAND_FONTS.bodyRegular,
-            fontSize: designFoundations.type.body,
+            fontSize: designFoundations.typography.body.size,
             color: t.textPrimary,
           }}
         />
@@ -953,7 +976,7 @@ export function AdaptiveStatus({
         <Text
           style={{
             fontFamily: BRAND_FONTS.bodySemiBold,
-            fontSize: designFoundations.type.small,
+            fontSize: designFoundations.typography.small.size,
             lineHeight: 20,
             color: toneConfig.fg,
           }}
