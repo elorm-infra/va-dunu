@@ -683,7 +683,7 @@ export function App() {
                 <button
                   type="button"
                   className="btn-secondary"
-                  style={{ height: '30px', padding: '0 0.7rem' }}
+                  style={{ padding: '0 0.7rem' }}
                   onClick={async () => {
                     await installPrompt.prompt();
                     await installPrompt.userChoice;

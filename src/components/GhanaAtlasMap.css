@@ -94,12 +94,20 @@
 
 .ghana-map-sea {
   fill: var(--text-on-forest-muted);
-  font: 650 12px var(--font-body);
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  font-weight: 600;
   letter-spacing: .12em;
 }
 
 .ghana-map-source { padding-inline: var(--space-sm); }
-.ghana-map-source a { color: inherit; text-decoration: underline; }
+.ghana-map-source a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--min-tap-height);
+  color: inherit;
+  text-decoration: underline;
+}
 
 /* Editorial lenses sit alongside the common map; their notes are not layers of data. */
 .atlas-map-plate:has(.atlas-lens-note) { position: static; }
@@ -116,6 +124,11 @@
 }
 
 .atlas-lens-note :is(p, h3, dl, dd, ul) { margin: 0; }
+.atlas-lens-note a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--min-tap-height);
+}
 
 .atlas-lens-note h3 { font: 750 1.3rem / 1.15 var(--font-display); }
 .atlas-lens-kicker, .atlas-lens-disclaimer {
