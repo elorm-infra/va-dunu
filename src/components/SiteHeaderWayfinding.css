@@ -1,6 +1,6 @@
 .header-wayfinding-panel {
   gap: 0.35rem;
-  max-height: calc(100dvh - 72px);
+  max-height: calc(100dvh - var(--site-header-height, 4.5rem));
   overflow-y: auto;
 }
 

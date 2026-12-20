@@ -499,11 +499,11 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                   <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
                     {trail.note}
                   </p>
-                  <div style={{ display: 'flex', gap: '0.5rem', marginTop: 'auto', paddingTop: '0.45rem' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: 'auto', paddingTop: '0.45rem', minWidth: 0 }}>
                     <button
                       type="button"
                       className="btn-secondary"
-                      style={{ padding: '0 0.7rem', fontSize: 'var(--text-caption)', flex: 1 }}
+                      style={{ minHeight: 'var(--min-tap-height)', height: 'auto', padding: '0.35rem 0.7rem', fontSize: 'var(--text-caption)', flex: '1 1 auto', whiteSpace: 'normal', maxWidth: '100%' }}
                       onClick={() => {
                         selectTrail(trail);
                         mapHeading.current?.focus({ preventScroll: true });
@@ -515,7 +515,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                     <button
                       type="button"
                       className="btn-secondary"
-                      style={{ padding: '0 0.7rem', fontSize: 'var(--text-caption)' }}
+                      style={{ minHeight: 'var(--min-tap-height)', height: 'auto', padding: '0.35rem 0.7rem', fontSize: 'var(--text-caption)', whiteSpace: 'normal', maxWidth: '100%' }}
                       id={cookButtonId(trail.id)}
                       onClick={() => cookFromStory(trail.recipeId, trail.id)}
                     >

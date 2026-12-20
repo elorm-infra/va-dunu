@@ -195,8 +195,8 @@ export function GroceryOrderModal({
         </div>
 
         {/* Provider Switcher Bar for Active Region */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.85rem', marginBottom: '1.35rem' }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.65rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.85rem', marginBottom: '1.35rem', minWidth: 0 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.65rem', minWidth: 0, maxWidth: '100%' }}>
             <span className="meta-line" style={{ fontWeight: 600 }}>
               Look up groceries ({hub.name}):
             </span>
