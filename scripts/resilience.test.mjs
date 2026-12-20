@@ -220,10 +220,21 @@ test('storage guards validate all five localStorage keys and reject corrupted sh
     { ...validCartItem, quantity: Number.NaN },
     { ...validCartItem, quantity: Number.POSITIVE_INFINITY },
     { ...validCartItem, unitPriceUsd: -1 },
+    { ...validCartItem, variantLabel: 42 },
     { ...validCartItem, category: 'Unknown Category' },
+    { id: 'old-kit', productId: 'KIT-JOLLOF', name: 'Saved test meal kit', category: 'Meal Kits', quantity: 1, price: 10 },
     { ...validCartItem, image: 12345 }, // image is optional; invalid image stripped, item preserved
     validCartItem,
   ]), [
+    {
+      id: 'old-kit',
+      productId: 'KIT-JOLLOF',
+      name: 'Saved test meal kit',
+      category: 'Meal Kits',
+      variantLabel: '',
+      unitPriceUsd: 10,
+      quantity: 1,
+    },
     {
       id: 'cart-1',
       productId: 'jollof-kit',

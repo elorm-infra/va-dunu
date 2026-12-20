@@ -107,16 +107,17 @@ export function readCartItems(raw: unknown): CartItem[] {
   const valid: CartItem[] = [];
   for (const entry of raw) {
     if (!isPlainObject(entry)) continue;
-    const { id, productId, name, category, variantLabel, unitPriceUsd, quantity, image } = entry;
+    const { id, productId, name, category, variantLabel, unitPriceUsd, price, quantity, image } = entry;
+    const resolvedPrice = unitPriceUsd !== undefined ? unitPriceUsd : price;
     if (
       !isNonEmptyString(id) ||
       !isNonEmptyString(productId) ||
       !isNonEmptyString(name) ||
       typeof category !== 'string' ||
       !VALID_CART_CATEGORIES.has(category as CartItem['category']) ||
-      typeof variantLabel !== 'string' ||
-      !isFiniteNumber(unitPriceUsd) ||
-      unitPriceUsd < 0 ||
+      (variantLabel !== undefined && typeof variantLabel !== 'string') ||
+      !isFiniteNumber(resolvedPrice) ||
+      resolvedPrice < 0 ||
       !isFiniteNumber(quantity) ||
       quantity <= 0
     ) {
@@ -127,8 +128,8 @@ export function readCartItems(raw: unknown): CartItem[] {
       productId,
       name,
       category: category as CartItem['category'],
-      variantLabel,
-      unitPriceUsd,
+      variantLabel: typeof variantLabel === 'string' ? variantLabel : '',
+      unitPriceUsd: resolvedPrice,
       quantity,
     };
     if (typeof image === 'string') {
