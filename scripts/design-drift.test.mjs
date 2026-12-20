@@ -94,3 +94,61 @@ test('CI command passes unchanged legacy debt but rejects added web and native l
     rmSync(cwd, { recursive: true, force: true });
   }
 });
+
+test('mobile TSX catches raw Text elements and deprecated designFoundations.type references', () => {
+  const code = `import { designFoundations as f } from '../theme/tokens';
+  export const view = (
+    <View>
+      <VaText role="body">Canonical</VaText>
+      <Text style={{ fontSize: designFoundations.type.small }}>Raw</Text>
+      <TextInput style={{ fontSize: f.type.body }} />
+    </View>
+  );`;
+  const findings = readLiterals('apps/mobile/app/sample.tsx', code);
+  assert.deepEqual(
+    findings.map(x => [x.rule, x.key, x.value, x.line]),
+    [
+      ['raw-text', 'JSXElement', 'Text', 5],
+      ['legacy-type', 'designFoundations.type', 'small', 5],
+      ['legacy-type', 'designFoundations.type', 'body', 6],
+    ]
+  );
+  // Web TSX does not trigger mobile raw-text or designFoundations.type rules
+  assert.deepEqual(readLiterals('src/components/Sample.tsx', 'export const x = <Text>Hi</Text>;'), []);
+});
+
+test('CI command blocks newly added raw Text or designFoundations.type in apps/mobile/ while grandfathering legacy counts', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'va-dunu-mobile-drift-'));
+  try {
+    const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    const save = (file, value) => writeFileSync(join(cwd, file), value);
+    mkdirSync(join(cwd, 'apps/mobile/app'), { recursive: true });
+    git('init', '--quiet');
+    save('apps/mobile/app/legacy.tsx', 'export const a = <Text>Legacy</Text>;');
+    save('apps/mobile/app/screen.tsx', 'export const b = <VaText role="body">Clean</VaText>;');
+    git('add', '.');
+    git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '--quiet', '-m', 'baseline');
+    const base = git('rev-parse', 'HEAD');
+    const check = () => spawnSync(process.execPath,
+      [fileURLToPath(new URL('./design-drift.mjs', import.meta.url)), base], { cwd, encoding: 'utf8' });
+
+    // Moving or editing around existing legacy <Text> stays green
+    save('apps/mobile/app/legacy.tsx', 'export const a = <View><Text>Legacy</Text></View>;');
+    assert.equal(check().status, 0);
+
+    // Adding a new raw <Text> or designFoundations.type reference fails
+    save('apps/mobile/app/screen.tsx', `import { designFoundations as f } from '../theme/tokens';
+export const b = <Text style={{ fontSize: f.type.small }}>Regressed</Text>;`);
+    const result = check();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /apps\/mobile\/app\/screen\.tsx:2: new raw <Text> element/);
+    assert.match(result.stderr, /apps\/mobile\/app\/screen\.tsx:2: new deprecated designFoundations\.type\.small reference/);
+
+    // Switching back to VaText and designFoundations.typography passes
+    save('apps/mobile/app/screen.tsx', `import { designFoundations as f } from '../theme/tokens';
+export const b = <VaText role="small" style={{ lineHeight: f.typography.small.lineHeight }}>Fixed</VaText>;`);
+    assert.equal(check().status, 0);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
