@@ -132,15 +132,17 @@ export function createPostgresHostingService(sql:Sql, boundary:HostingBoundary) 
     async discover(token:string,input:unknown):Promise<HostingPage<HostingBusinessCard>>{
       const who=await subject(token),{city,guests,service,cursor}=directoryInput(input);
       return atomic(who,async tx=>{
-        const rows=await tx<HostingBusinessCard[]>`SELECT b.id,p.display_name AS "displayName",b.city,b.capacity,b.livefire FROM hosting_private.businesses b JOIN hosting_private.profiles p ON p.business_id=b.id WHERE b.verified AND p.published AND lower(b.city)=lower(${city}) AND b.capacity>=${guests} AND (${service}<>'livefire' OR b.livefire) AND b.id>${cursor} ORDER BY b.id LIMIT ${HOSTING_PAGE_SIZE+1}`;
+        const rows=await tx<HostingBusinessCard[]>`SELECT b.id,p.display_name AS "displayName",b.city,b.capacity,b.livefire FROM hosting_private.businesses b JOIN hosting_private.profiles p ON p.business_id=b.id WHERE b.verified AND p.published AND b.city_lower=lower(${city}) AND b.capacity>=${guests} AND (${service}<>'livefire' OR b.livefire) AND b.id>${cursor} ORDER BY b.id LIMIT ${HOSTING_PAGE_SIZE+1}`;
         return hostingPage(rows);
       });
     },
     async list(token:string,scopeInput:unknown,cursorInput?:unknown):Promise<HostingPage<HostingRequestSummary>>{
       const who=await subject(token),{scope,cursor}=listInput(scopeInput,cursorInput);
-      if(cursor)requestId(cursor);
+      const afterId=cursor?requestId(cursor):'00000000-0000-0000-0000-000000000000';
       return atomic(who,async tx=>{
-        const rows=await tx<HostingRequestSummary[]>`SELECT r.id,r.business_id AS "cookId",r.city,r.guests,r.event_date::text AS "eventDate",r.service,r.status,r.version FROM hosting_private.requests r WHERE r.id>coalesce(nullif(${cursor},'')::uuid,'00000000-0000-0000-0000-000000000000'::uuid) AND ((${scope}='host' AND r.host_id=${who}::uuid) OR (${scope}='cook' AND r.status<>'draft' AND EXISTS (SELECT 1 FROM hosting_private.memberships m WHERE m.business_id=r.business_id AND m.subject=${who}::uuid))) ORDER BY r.id LIMIT ${HOSTING_PAGE_SIZE+1}`;
+        const rows=scope==='host'?
+          await tx<HostingRequestSummary[]>`SELECT r.id,r.business_id AS "cookId",r.city,r.guests,r.event_date::text AS "eventDate",r.service,r.status,r.version FROM hosting_private.requests r WHERE r.host_id=${who}::uuid AND r.id>${afterId}::uuid ORDER BY r.id LIMIT ${HOSTING_PAGE_SIZE+1}`:
+          await tx<HostingRequestSummary[]>`SELECT r.id,r.business_id AS "cookId",r.city,r.guests,r.event_date::text AS "eventDate",r.service,r.status,r.version FROM hosting_private.requests r JOIN hosting_private.memberships m ON m.business_id=r.business_id WHERE m.subject=${who}::uuid AND m.active AND r.status<>'draft' AND r.id>${afterId}::uuid ORDER BY r.id LIMIT ${HOSTING_PAGE_SIZE+1}`;
         return hostingPage(rows);
       });
     },
