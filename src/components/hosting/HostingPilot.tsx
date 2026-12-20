@@ -13,7 +13,7 @@ export function HostingPilot({config,role,onClose}:{config:NonNullable<ReturnTyp
   const {session,client,busy,error}=useSyncExternalStore(controller.subscribe,controller.getSnapshot);
   const passwordRef=useRef<HTMLInputElement>(null);
   useEffect(()=>()=>controller.dispose(),[controller]);
-  function submit(event:React.FormEvent<HTMLFormElement>){
+  function submit(event:React.SubmitEvent<HTMLFormElement>){
     event.preventDefault();
     if(busy)return;
     const data=new FormData(event.currentTarget);

@@ -114,7 +114,7 @@ export function HomeView({
     });
   }, [query, selectedPart, selectedFamily, selectedRegion, selectedHeat, kitOnly]);
 
-  const handleLauncherSubmit = (e: React.FormEvent) => {
+  const handleLauncherSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const resolvedMode = launcherMode === 'kit' && kitAvailableForLauncher ? 'kit' : 'scratch';
     onLaunchMeal(launcherDishId, launcherGuests, resolvedMode);
