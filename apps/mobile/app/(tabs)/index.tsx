@@ -20,6 +20,7 @@ import { resolveDishImage } from '@/src/assets/dishImages';
 import {
   AdaptiveButton,
   AdaptiveCard,
+  AdaptivePressable,
   AdaptiveSegmentedControl,
   AdaptiveStepper,
   AsankaGroovePattern,
@@ -111,17 +112,17 @@ export default function CookTabScreen() {
               if (!r) return null;
               const active = id === launcherId;
               return (
-                <Pressable
+                <AdaptivePressable
                   key={id}
                   accessibilityRole="button"
-                  aria-pressed={active}
+                  accessibilityLabel={r.title}
+                  selected={active}
                   onPress={() => {
                     triggerHaptic('light');
                     setLauncherId(id);
                     if (!r.kitMode) setTrack('scratch');
                   }}
                   style={{
-                    minHeight: t.minTapHeight,
                     justifyContent: 'center',
                     paddingHorizontal: 13,
                     paddingVertical: 7,
@@ -138,7 +139,7 @@ export default function CookTabScreen() {
                   >
                     {r.title}
                   </VaText>
-                </Pressable>
+                </AdaptivePressable>
               );
             })}
           </ScrollView>
@@ -194,6 +195,7 @@ export default function CookTabScreen() {
           {lidVerificationEnabled && (
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel="Have a Va Dunu box? Scan QR for express timers"
               onPress={() => {
                 triggerHaptic('light');
                 router.push('/scan');
@@ -276,10 +278,11 @@ export default function CookTabScreen() {
               {QUICK_PANTRY_TOKENS.map((tok) => {
                 const active = pantryIds.includes(tok.id);
                 return (
-                  <Pressable
+                  <AdaptivePressable
                     key={tok.id}
                     accessibilityRole="button"
-                    aria-pressed={active}
+                    accessibilityLabel={tok.label}
+                    selected={active}
                     onPress={() => {
                       triggerHaptic('light');
                       setPantryIds((prev) =>
@@ -287,7 +290,6 @@ export default function CookTabScreen() {
                       );
                     }}
                     style={{
-                      minHeight: t.minTapHeight,
                       justifyContent: 'center',
                       paddingHorizontal: 13,
                       paddingVertical: 7,
@@ -304,7 +306,7 @@ export default function CookTabScreen() {
                     >
                       {tok.label}
                     </VaText>
-                  </Pressable>
+                  </AdaptivePressable>
                 );
               })}
             </View>
@@ -316,6 +318,7 @@ export default function CookTabScreen() {
                   <Pressable
                     key={m.recipe.id}
                     accessibilityRole="button"
+                    accessibilityLabel={`${m.recipe.title}, ${m.matchPercent}% match`}
                     onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: m.recipe.id } })}
                     style={{
                       flexDirection: 'row',
@@ -358,7 +361,7 @@ export default function CookTabScreen() {
         <AdaptiveCard tone="paper" padding="none" style={{ overflow: 'hidden' }}>
           {filteredRecipes.length === 0 && (
             <View style={{ gap: f.space.xs, padding: f.space.md }}>
-              <VaText role="label" aria-live="polite">No matching recipes</VaText>
+              <VaText role="label" accessibilityLiveRegion="polite">No matching recipes</VaText>
               <VaText role="small" tone="muted">Try another dish name or ingredient.</VaText>
             </View>
           )}
@@ -366,6 +369,7 @@ export default function CookTabScreen() {
             <Pressable
               key={recipe.id}
               accessibilityRole="button"
+              accessibilityLabel={`Open ${recipe.title}`}
               android_ripple={IS_ANDROID ? { color: t.ripple } : undefined}
               onPress={() => {
                 triggerHaptic('light');
