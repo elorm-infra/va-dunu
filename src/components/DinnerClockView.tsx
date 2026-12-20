@@ -23,6 +23,7 @@ import { toFreshListItem, type GroceryListLine } from '../data/freshList';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import { DinnerNowNextServe } from './DinnerNowNextServe';
 import { DishImage } from './DishImage';
+import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import {
   computeRestoredRemainingSeconds,
   dinnerScheduleKey,
@@ -30,6 +31,7 @@ import {
   readDinnerRecovery,
 } from '../utils/dinnerRecovery';
 import { dinnerPhaseWindow, dinnerRunOfShow, formatShiftedServeTime } from '../utils/dinnerRunOfShow';
+import { formatActivePhasesAnnouncement } from '../utils/statusAnnouncer';
 import type { CartItem, GlobalHub, ShoppingItem } from '../types/cookbook';
 import {
   DINNER_SERVE_READY_CUE,
@@ -186,6 +188,7 @@ export function DinnerClockView({
   const recoveryPanel = useRef<HTMLElement>(null);
   const liveSummary = useRef<HTMLDivElement>(null);
   const dishGridRef = useRef<HTMLDivElement>(null);
+  const { announce } = useStatusAnnouncer();
 
   const plan = useMemo(
     () => buildOrchestratedDinnerPlan(selections, guests, hub.defaultUnit),
@@ -312,6 +315,12 @@ export function DinnerClockView({
     setRunStarted(true);
   }
 
+  useEffect(() => {
+    if (recoveryNotice) {
+      announce(`Dinner clock: ${recoveryNotice}`, { dedupeKey: `dinner-recovery:${recoveryNotice}` });
+    }
+  }, [recoveryNotice, announce]);
+
   // Resync immediately on browser visibilitychange or pageshow after background/sleep
   useEffect(() => {
     const handleWake = () => {
@@ -333,6 +342,7 @@ export function DinnerClockView({
       const { remainingSeconds, running, speed } = clock.getSnapshot();
       if (remainingSeconds === 0 && !finished.current) {
         playTimerChime();
+        announce(DINNER_SERVE_READY_CUE, { dedupeKey: 'dinner-serving-window' });
         if (voiceAnnouncementsRef.current) {
           speakPronunciation(DINNER_SERVE_READY_CUE, {
             clipId: makePhraseClipId(DINNER_SERVE_READY_CUE),
@@ -378,6 +388,7 @@ export function DinnerClockView({
       }
 
       playTimerChime();
+      announce(formatActivePhasesAnnouncement(newlyCrossed));
       if (voiceAnnouncementsRef.current) {
         if (jumpedWhileAway) {
           const summary =
@@ -397,7 +408,7 @@ export function DinnerClockView({
 
     handleClockUpdate();
     return clock.subscribe(handleClockUpdate);
-  }, [clock, plan.phases]);
+  }, [clock, plan.phases, announce]);
 
   useEffect(() => () => stopSpeech(), []);
 
@@ -528,6 +539,7 @@ export function DinnerClockView({
       });
     });
     setKitsAdded(true);
+    announce('Kits saved to preview bag.');
     setTimeout(() => setKitsAdded(false), 2200);
   };
 
@@ -554,6 +566,7 @@ export function DinnerClockView({
       .map(toFreshListItem);
     onAddItemsToMarket(items);
     setMarketExported(true);
+    announce('Saved to fresh list.');
     setTimeout(() => setMarketExported(false), 2200);
   };
 
@@ -589,7 +602,7 @@ export function DinnerClockView({
           <button className="btn-secondary" type="button" onClick={resetClock}>Start a new plan</button>
         </section>
       )}
-      {recoveryNotice && <p className="container" role="status">{recoveryNotice}</p>}
+      {recoveryNotice && <p className="container">{recoveryNotice}</p>}
       {showLiveSummary && (
         <DinnerLiveSummary
           clock={clock}
@@ -1092,6 +1105,7 @@ function DinnerLiveSummary({
         onOpenDelay={onOpenDelay}
         onCancelDelay={onCancelDelay}
         onConfirmDelay={onConfirmDelay}
+        announceCompletion={false}
         onInspect={onInspect}
       />
       {remainingSeconds > 0 && (

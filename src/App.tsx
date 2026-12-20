@@ -9,6 +9,7 @@ import { GroceryOrderModal, type GroceryOrderRequest } from './components/Grocer
 import { HomeView } from './components/HomeView';
 import { KitchenDock } from './components/KitchenDock';
 import { KitDetailView } from './components/KitDetailView';
+import { LiveStatusRegion } from './components/LiveStatusRegion';
 import { MobileBottomDock } from './components/MobileBottomDock';
 import { PantryView } from './components/PantryView';
 import { PartnersView } from './components/PartnersView';
@@ -531,7 +532,7 @@ export function App() {
   }, []);
 
   return (
-    <>
+    <LiveStatusRegion>
       <a href="#main-content" className="skip-link" onClick={handleSkipToMain}>
         Skip to main content
       </a>
@@ -923,7 +924,7 @@ export function App() {
           />
         </ErrorBoundary>
       )}
-    </>
+    </LiveStatusRegion>
   );
 }
 
