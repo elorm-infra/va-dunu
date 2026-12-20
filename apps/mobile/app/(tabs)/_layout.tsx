@@ -248,13 +248,6 @@ export default function TabsLayout() {
           ),
         }}
       />
-      <Tabs.Screen
-        name="partners"
-        options={{
-          href: null,
-          title: 'Host & chefs',
-        }}
-      />
     </Tabs>
   );
 }
