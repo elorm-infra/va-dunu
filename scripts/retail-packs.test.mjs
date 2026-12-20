@@ -18,7 +18,12 @@ const {
   buildOrchestratedDinnerPlan,
   classifyTwoBasket,
   convertToRetailPack,
+  estimateActiveSupermarketUsd,
+  getActiveSupermarketItems,
+  partitionGroceryListLines,
+  stepBasketPackOverrides,
   toInstacartPackLine,
+  toggleBasketItemExclusion,
   stepRetailPackCount,
 } = await vite.ssrLoadModule('/packages/core/src/index.ts');
 
@@ -666,4 +671,132 @@ test('manual grocery pack edits remain one step above twenty', () => {
   assert.equal(stepRetailPackCount(20,1),21);
   assert.equal(stepRetailPackCount(1,-1),1);
   assert.equal(stepRetailPackCount(Number.MAX_SAFE_INTEGER,1),Number.MAX_SAFE_INTEGER);
+});
+
+test('partitionGroceryListLines keeps qualitative tap water out of manual review and passes it to classifyTwoBasket', () => {
+  const { knownLines, manualLines } = partitionGroceryListLines(
+    [
+      {
+        name: 'Cold water',
+        quantity: null,
+        unit: '',
+        displayAmount: 'As needed',
+        marketSection: 'Supermarket Pantry',
+        sourceLabel: 'Banku',
+      },
+      {
+        name: 'Fresh ginger',
+        quantity: null,
+        unit: '',
+        displayAmount: 'To taste',
+        marketSection: 'Produce',
+        sourceLabel: 'Kelewele',
+      },
+      {
+        name: 'Roma tomatoes',
+        quantity: 6,
+        unit: 'each',
+        displayAmount: '6 medium',
+        marketSection: 'Produce',
+        sourceLabel: 'Party Jollof',
+      },
+    ],
+    'us'
+  );
+
+  assert.deepEqual(
+    manualLines.map((line) => line.name),
+    ['Fresh ginger']
+  );
+  assert.deepEqual(
+    knownLines.map((line) => line.name),
+    ['Cold water', 'Roma tomatoes']
+  );
+
+  const split = classifyTwoBasket(knownLines, undefined, 'us');
+  assert.equal(split.excludedTapItems.length, 1);
+  assert.equal(split.excludedTapItems[0].retailName, 'Water');
+  assert.equal(split.supermarketItems.length, 1);
+});
+
+test('shared two-basket helpers filter active items, round USD totals, toggle exclusions, and step pack overrides', () => {
+  const split = classifyTwoBasket(
+    [
+      {
+        name: 'Golden Sella parboiled basmati rice',
+        quantity: 2,
+        unit: 'cups',
+        displayAmount: '2 cups',
+        marketSection: 'Supermarket Pantry',
+        sourceLabel: 'Party Jollof',
+      },
+      {
+        name: 'Fine sea / kosher salt',
+        quantity: 2,
+        unit: 'tsp',
+        displayAmount: '2 tsp',
+        marketSection: 'Supermarket Pantry',
+        sourceLabel: 'Party Jollof',
+      },
+    ],
+    undefined,
+    'us'
+  );
+
+  const rice = split.supermarketItems.find((item) => /basmati rice/i.test(item.retailName));
+  const salt = split.supermarketItems.find((item) => /salt/i.test(item.retailName));
+  assert.ok(rice && rice.selected === true);
+  assert.ok(salt && salt.selected === false);
+
+  // Default active filtering excludes auto-unchecked pantry staples
+  assert.deepEqual(
+    getActiveSupermarketItems(split.supermarketItems).map((item) => item.id),
+    [rice.id]
+  );
+
+  // Toggling exclusions flips default-selected and default-unselected items without mutating input
+  const initialOverrides = {};
+  const riceExcluded = toggleBasketItemExclusion(initialOverrides, rice.id, rice.selected);
+  assert.deepEqual(initialOverrides, {});
+  assert.equal(riceExcluded[rice.id], true);
+  assert.deepEqual(getActiveSupermarketItems(split.supermarketItems, riceExcluded), []);
+
+  const riceRestored = toggleBasketItemExclusion(riceExcluded, rice.id, rice.selected);
+  assert.equal(riceRestored[rice.id], false);
+
+  const saltIncluded = toggleBasketItemExclusion(initialOverrides, salt.id, salt.selected);
+  assert.equal(saltIncluded[salt.id], false);
+  assert.deepEqual(
+    getActiveSupermarketItems(split.supermarketItems, saltIncluded).map((item) => item.id),
+    [rice.id, salt.id]
+  );
+
+  // Rounded USD estimation respects packOverrides and clamps non-positive overrides to 1
+  const activeBoth = getActiveSupermarketItems(split.supermarketItems, saltIncluded);
+  assert.equal(
+    estimateActiveSupermarketUsd(activeBoth, {}),
+    Math.round(rice.packCount * rice.unitPackPriceUsd + salt.packCount * salt.unitPackPriceUsd)
+  );
+  assert.equal(
+    estimateActiveSupermarketUsd(activeBoth, { [rice.id]: 3, [salt.id]: 0 }),
+    Math.round(3 * rice.unitPackPriceUsd + 1 * salt.unitPackPriceUsd)
+  );
+
+  // Decrement clamps at 1 and leaves excludedOverrides unchanged
+  const excludedState = {
+    excludedOverrides: { [rice.id]: true },
+    packOverrides: {},
+  };
+  const decremented = stepBasketPackOverrides(excludedState, rice.id, 1, -1);
+  assert.equal(decremented.packOverrides[rice.id], 1);
+  assert.equal(decremented.excludedOverrides[rice.id], true);
+
+  // Positive increment steps count and clears exclusion override (sets to false)
+  const incremented = stepBasketPackOverrides(decremented, rice.id, 1, 1);
+  assert.equal(incremented.packOverrides[rice.id], 2);
+  assert.equal(incremented.excludedOverrides[rice.id], false);
+  assert.deepEqual(
+    getActiveSupermarketItems(split.supermarketItems, incremented.excludedOverrides).map((item) => item.id),
+    [rice.id]
+  );
 });
