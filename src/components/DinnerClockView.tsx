@@ -23,7 +23,12 @@ import { toFreshListItem, type GroceryListLine } from '../data/freshList';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import { DinnerNowNextServe } from './DinnerNowNextServe';
 import { DishImage } from './DishImage';
-import { keepDinnerRecovery, readDinnerRecovery } from '../utils/dinnerRecovery';
+import {
+  computeRestoredRemainingSeconds,
+  dinnerScheduleKey,
+  keepDinnerRecovery,
+  readDinnerRecovery,
+} from '../utils/dinnerRecovery';
 import { dinnerPhaseWindow, dinnerRunOfShow, formatShiftedServeTime } from '../utils/dinnerRunOfShow';
 import type { CartItem, GlobalHub, ShoppingItem } from '../types/cookbook';
 import {
@@ -67,7 +72,7 @@ const currentRecovery = () => {
 };
 const availableDishesForPlan = (dishes: DinnerDishSelection[]) =>
   mealKitPreview ? dishes : dishes.map(dish => ({ ...dish, mode: availablePrepMode(dish.mode) }));
-const scheduleKey = (phases: ScheduledPhase[]) => JSON.stringify(phases.map(p => [p.id, p.startBeforeServe, p.endBeforeServe, p.stepTitle, p.instruction]));
+const scheduleKey = dinnerScheduleKey;
 
 const LANE_TOKENS = [
   { bg: 'var(--clock-lane-1-bg)', ink: 'var(--clock-lane-1-ink)' },
@@ -124,6 +129,7 @@ export function DinnerClockView({
   const [savedDinner, setSavedDinner] = useState(() => isActive ? currentRecovery() : null);
   const [checkpoint, setCheckpoint] = useState<{ seconds: number; running: boolean } | null>(null);
   const [recoveryNotice, setRecoveryNotice] = useState('');
+  const [catchUpPhases, setCatchUpPhases] = useState<ScheduledPhase[]>([]);
   const recoveryPanel = useRef<HTMLElement>(null);
   const liveSummary = useRef<HTMLDivElement>(null);
 
@@ -148,6 +154,9 @@ export function DinnerClockView({
   } = useSyncExternalStore(clock.subscribe, clock.getSnapshot);
   const announcedIdsRef = useRef<Set<string>>(new Set());
   const finished = useRef(false);
+  const prevMinutesRef = useRef<number | null>(null);
+  const wasRunningRef = useRef(false);
+  const wakeSyncRef = useRef(false);
 
   function resetClock() {
     if (isActive && (runStarted || savedDinner)) {
@@ -158,6 +167,10 @@ export function DinnerClockView({
     setLivePath('');
     setCheckpoint(null);
     announcedIdsRef.current.clear();
+    prevMinutesRef.current = null;
+    wasRunningRef.current = false;
+    wakeSyncRef.current = false;
+    setCatchUpPhases([]);
     setInspectedPhaseId(null);
     setRunStarted(false);
     setCheckedPrep([]);
@@ -208,10 +221,14 @@ export function DinnerClockView({
       setRecoveryNotice('The saved schedule has changed. Review your plan before starting.');
       return;
     }
-    const seconds = Math.max(0, saved.remainingSeconds - (saved.running ? Math.floor((Date.now() - saved.savedAt) / 1000) : 0));
+    const seconds = computeRestoredRemainingSeconds(saved, Date.now());
     // No old step alerts or finish chime on restoration.
     announcedIdsRef.current = new Set(restored.phases
       .filter(p => seconds / 60 <= p.startBeforeServe).map(p => p.id));
+    prevMinutesRef.current = seconds / 60;
+    wasRunningRef.current = saved.running;
+    wakeSyncRef.current = false;
+    setCatchUpPhases([]);
     finished.current = seconds === 0;
     setSelections(saved.selections);
     setGuests(saved.guests);
@@ -242,24 +259,75 @@ export function DinnerClockView({
 
   const currentMinutesBeforeServe = remainingSeconds / 60;
 
-  // Fire alerts as new parallel phases activate
+  // Resync immediately on browser visibilitychange or pageshow after background/sleep
   useEffect(() => {
-    if (!clockRunning) return;
-    const newlyActive = plan.phases.filter(
+    const handleWake = () => {
+      if (document.visibilityState === 'hidden') return;
+      wakeSyncRef.current = true;
+      clock.sync();
+    };
+    document.addEventListener('visibilitychange', handleWake);
+    window.addEventListener('pageshow', handleWake);
+    return () => {
+      document.removeEventListener('visibilitychange', handleWake);
+      window.removeEventListener('pageshow', handleWake);
+    };
+  }, [clock]);
+
+  // Fire alerts as new parallel phases activate, including phases passed while backgrounded
+  useEffect(() => {
+    const isTickingOrJustFinished = clockRunning || (wasRunningRef.current && remainingSeconds === 0);
+    const prevMinutes = prevMinutesRef.current;
+    prevMinutesRef.current = currentMinutesBeforeServe;
+    wasRunningRef.current = clockRunning;
+    if (!isTickingOrJustFinished) return;
+
+    const newlyCrossed = plan.phases.filter(
       (phase) =>
         currentMinutesBeforeServe <= phase.startBeforeServe &&
-        currentMinutesBeforeServe > phase.endBeforeServe &&
         !announcedIdsRef.current.has(phase.id)
     );
-    if (newlyActive.length > 0) {
-      newlyActive.forEach((p) => announcedIdsRef.current.add(p.id));
-      playTimerChime();
-      if (voiceAnnouncements) {
-        const first = newlyActive[0];
+    if (newlyCrossed.length === 0) {
+      wakeSyncRef.current = false;
+      return;
+    }
+
+    newlyCrossed.forEach((p) => announcedIdsRef.current.add(p.id));
+    const missedFinished = newlyCrossed.filter(
+      (phase) => currentMinutesBeforeServe <= phase.endBeforeServe
+    );
+    const jumpedWhileAway =
+      speedMultiplier === 1 &&
+      (missedFinished.length > 0 ||
+        wakeSyncRef.current ||
+        (prevMinutes !== null && prevMinutes - currentMinutesBeforeServe >= 0.5));
+    wakeSyncRef.current = false;
+
+    if (jumpedWhileAway) {
+      setCatchUpPhases((prev) => {
+        const seen = new Set(prev.map((p) => p.id));
+        const additions = newlyCrossed.filter((p) => !seen.has(p.id));
+        return additions.length > 0 ? [...prev, ...additions] : prev;
+      });
+    }
+
+    playTimerChime();
+    if (voiceAnnouncements) {
+      if (jumpedWhileAway) {
+        const summary =
+          newlyCrossed.length === 1
+            ? `Synced after sleep. ${newlyCrossed[0].recipeTitle}: ${newlyCrossed[0].stepTitle}.`
+            : `Synced after sleep. ${newlyCrossed.length} steps started while away: ${newlyCrossed
+                .slice(0, 3)
+                .map((p) => `${p.recipeTitle} ${p.stepTitle}`)
+                .join(', ')}.`;
+        speakPronunciation(summary);
+      } else {
+        const first = newlyCrossed[0];
         speakPronunciation(`Now starting ${first.recipeTitle}: ${first.stepTitle}`);
       }
     }
-  }, [clockRunning, currentMinutesBeforeServe, plan.phases, voiceAnnouncements]);
+  }, [clockRunning, currentMinutesBeforeServe, remainingSeconds, speedMultiplier, plan.phases, voiceAnnouncements]);
 
   const [serveHour, serveMinute] = useMemo(() => {
     const [h, m] = serveTime.split(':').map(Number);
@@ -830,6 +898,31 @@ export function DinnerClockView({
             </div>
           </div>
 
+          {catchUpPhases.length > 0 && (
+            <div className="clock-wake-sync-strip" role="status" aria-live="polite">
+              <div className="clock-wake-sync-copy">
+                <span className="clock-wake-sync-dot" aria-hidden="true" />
+                <div className="clock-wake-sync-text">
+                  <strong>
+                    Synced after sleep · {catchUpPhases.length}{' '}
+                    {catchUpPhases.length === 1 ? 'step' : 'steps'} started while away
+                  </strong>
+                  <span className="clock-wake-sync-list">
+                    {catchUpPhases.map((phase) => `${phase.recipeTitle}: ${phase.stepTitle}`).join(' · ')}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="clock-wake-sync-dismiss"
+                aria-label="Dismiss sync notice"
+                onClick={() => setCatchUpPhases([])}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
           {/* Spacious Synchronized Horizontal Multi-Track Gantt Timeline */}
           <div className={runStarted ? "gantt-shell" : "gantt-shell is-planning"}>
             <div className="gantt-axis tabular">
@@ -870,12 +963,15 @@ export function DinnerClockView({
                           currentMinutesBeforeServe - phase.startBeforeServe <= 5;
                         const isElapsed = runStarted && windowState === 'elapsed';
                         const isSelected = inspectedPhase?.id === phase.id;
+                        const isNarrow = widthPct < 14;
+                        const isNarrowMobile = widthPct < 24;
+                        const stepNumber = pIdx + 1;
 
                         return (
                           <button
                             key={`${plan.totalLeadMinutes}-${phase.id}`}
                             type="button"
-                            className={`gantt-phase-bar ${isActive ? 'is-active' : ''} ${isUpcoming ? 'is-upcoming' : ''} ${isSelected ? 'is-selected' : ''} ${isElapsed ? 'is-elapsed' : ''}`}
+                            className={`gantt-phase-bar ${isNarrow ? 'is-narrow' : ''} ${isNarrowMobile ? 'is-narrow-mobile' : ''} ${isActive ? 'is-active' : ''} ${isUpcoming ? 'is-upcoming' : ''} ${isSelected ? 'is-selected' : ''} ${isElapsed ? 'is-elapsed' : ''}`}
                             style={{
                               left: `${leftPct}%`,
                               width: `${widthPct}%`,
@@ -885,10 +981,15 @@ export function DinnerClockView({
                             }}
                             onClick={() => setInspectedPhaseId(phase.id)}
                             aria-pressed={isSelected}
-                            aria-label={`${phase.recipeTitle}: ${phase.stepTitle}`}
+                            aria-label={`Step ${stepNumber}, ${phase.recipeTitle}: ${phase.stepTitle} (${phase.durationMinutes} min)`}
                             aria-description={phaseWindowNote(windowState)}
                             title={`${phaseWindowNote(windowState)} ${formatClockFromOffset(serveHour, serveMinute, -phase.startBeforeServe)} to ${formatClockFromOffset(serveHour, serveMinute, -phase.endBeforeServe)} · ${phase.recipeTitle}: ${phase.stepTitle} (${phase.durationMinutes} min)`}
                           >
+                            {isNarrowMobile && (
+                              <span className="gantt-bar-badge" aria-hidden="true">
+                                {stepNumber}
+                              </span>
+                            )}
                             <span className="gantt-bar-text">{phase.stepTitle}</span>
                           </button>
                         );
@@ -930,6 +1031,9 @@ export function DinnerClockView({
                 onChange={(e) => {
                   const elapsed = Number(e.target.value);
                   announcedIdsRef.current.clear();
+                  prevMinutesRef.current = (totalClockSeconds - elapsed) / 60;
+                  wakeSyncRef.current = false;
+                  setCatchUpPhases([]);
                   clock.seek(totalClockSeconds - elapsed);
                 }}
                 className="gantt-scrub-slider"

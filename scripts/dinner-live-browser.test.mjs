@@ -303,3 +303,110 @@ test('the same tab can restore a live or paused dinner after reload without repl
       await page.close();
     }
   }));
+
+test('wake-sync catches missed phases, narrow Gantt blocks use step badges, and mobile timer dock collapses to a pill', { timeout: 50000 }, () =>
+  withExternalOriginBrowser({ originEnv: 'VA_DUNU_DINNER_TEST_ORIGIN' }, async ({ browser, origin }) => {
+    // 1. Mobile 390x844: narrow Gantt badges, wake-sync catch-up across a completed phase, and compact timer pill
+    const mobilePage = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      reducedMotion: 'reduce',
+      serviceWorkers: 'block',
+    });
+    mobilePage.setDefaultTimeout(8000);
+    await mobilePage.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin.origin) return route.abort();
+      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
+      return route.continue();
+    });
+    await mobilePage.addInitScript(() => {
+      const now = Date.now.bind(Date);
+      Date.now = () => now() + Number(sessionStorage.getItem('wake-sync-shift') || 0);
+    });
+    await mobilePage.goto(origin.href + '#/dinner/friday-jollof-fire');
+    const main = mobilePage.getByRole('main');
+    await main.getByRole('heading', { name: 'Table lineup (4 of 4 dishes)', exact: true }).waitFor();
+
+    // Narrow Gantt blocks (< 14% width) render numbered badges with full aria-label instead of clipped text
+    const narrowBars = main.locator('.gantt-phase-bar.is-narrow');
+    assert.ok(await narrowBars.count() > 0, 'friday-jollof-fire has narrow Gantt blocks');
+    const firstNarrow = narrowBars.first();
+    const badgeText = (await firstNarrow.locator('.gantt-bar-badge').textContent())?.trim();
+    assert.match(badgeText || '', /^\d+$/);
+    assert.equal(await firstNarrow.locator('.gantt-bar-badge').isVisible(), true);
+    assert.equal(await firstNarrow.locator('.gantt-bar-text').isVisible(), false);
+    const narrowAria = await firstNarrow.getAttribute('aria-label');
+    assert.match(narrowAria || '', /^Step \d+, .+: .+ \(\d+ min\)$/);
+
+    // Tapping a narrow block displays its full title and time window in the stage inspector
+    await firstNarrow.click();
+    const inspector = main.locator('#dinner-clock-inspector');
+    await inspector.getByText(/Inspecting step/).waitFor();
+    assert.ok((await inspector.locator('.clock-stage-step-title').textContent())?.trim().length > 3);
+
+    // Start a step timer so the floating .timer-dock appears, and verify collapsed single-line pill <= 56px above bottom dock
+    const timerBtn = main.locator('#dinner-clock-inspector').getByRole('button', { name: /Start \d+m timer/ });
+    if (await timerBtn.count() === 0) {
+      const allBars = main.locator('.gantt-phase-bar');
+      const barCount = await allBars.count();
+      for (let i = 0; i < barCount; i++) {
+        await allBars.nth(i).click();
+        if (await timerBtn.count() > 0) break;
+      }
+    }
+    await timerBtn.first().click();
+    const timerDock = mobilePage.getByLabel('Active kitchen timers');
+    const bottomDock = mobilePage.getByRole('navigation', { name: 'Mobile navigation', exact: true });
+    await timerDock.waitFor();
+    await bottomDock.waitFor();
+    const pillBox = await timerDock.boundingBox();
+    const navBox = await bottomDock.boundingBox();
+    assert.ok(pillBox && pillBox.height <= 56, `collapsed timer dock height ${pillBox?.height} must be <= 56px`);
+    assert.ok(pillBox && navBox && pillBox.y + pillBox.height <= navBox.y + 1, 'timer pill sits above mobile bottom dock');
+    // Expand on tap
+    await timerDock.getByRole('button', { name: 'Expand kitchen timers', exact: true }).click();
+    await timerDock.locator('.timer-card').first().waitFor({ state: 'visible' });
+    await timerDock.getByRole('button', { name: 'Collapse kitchen timers', exact: true }).click();
+    await timerDock.locator('.timer-dock-pill').waitFor({ state: 'visible' });
+
+    // Start live dinner clock and simulate backgrounding 25 minutes across a completed phase
+    await main.getByRole('button', { name: 'Start live dinner clock', exact: true }).click();
+    await main.getByRole('button', { name: 'Pause clock', exact: true }).waitFor();
+    await mobilePage.evaluate(() => {
+      sessionStorage.setItem('wake-sync-shift', String(25 * 60 * 1000));
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    const wakeStrip = main.locator('.clock-wake-sync-strip');
+    await wakeStrip.waitFor({ state: 'visible' });
+    assert.match(await wakeStrip.innerText(), /Synced after sleep · \d+ steps? started while away/);
+    const dismissBtn = wakeStrip.getByRole('button', { name: 'Dismiss sync notice', exact: true });
+    const dismissBox = await dismissBtn.boundingBox();
+    assert.ok(dismissBox && dismissBox.width >= 44 && dismissBox.height >= 44, 'dismiss button meets 44px tap target');
+    await dismissBtn.click();
+    await wakeStrip.waitFor({ state: 'hidden' });
+    await mobilePage.close();
+
+    // 2. Desktop 1440x900: verify narrow Gantt blocks still render readable step badges without clipped text
+    const desktopPage = await browser.newPage({
+      viewport: { width: 1440, height: 900 },
+      reducedMotion: 'reduce',
+      serviceWorkers: 'block',
+    });
+    desktopPage.setDefaultTimeout(8000);
+    await desktopPage.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin.origin) return route.abort();
+      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
+      return route.continue();
+    });
+    await desktopPage.goto(origin.href + '#/dinner/friday-jollof-fire');
+    const desktopMain = desktopPage.getByRole('main');
+    await desktopMain.getByRole('heading', { name: 'Table lineup (4 of 4 dishes)', exact: true }).waitFor();
+    const desktopNarrow = desktopMain.locator('.gantt-phase-bar.is-narrow').first();
+    await desktopNarrow.waitFor();
+    assert.equal(await desktopNarrow.locator('.gantt-bar-badge').isVisible(), true);
+    assert.equal(await desktopNarrow.locator('.gantt-bar-text').isVisible(), false);
+    await desktopPage.close();
+  }));
