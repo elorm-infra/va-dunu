@@ -128,23 +128,8 @@ test('phone web: malformed or removed destinations recover without rendering a d
           value: () => { window.cameraRequests++; return Promise.reject(new Error('Camera must stay off')); },
         });
       });
-      const scannerTrigger = page.getByRole('button', { name: 'Preview the kit lid scanner', exact: true });
-      await scannerTrigger.click();
-      const scanner = page.getByRole('dialog', { name: 'Lid verification isn’t open yet' });
-      const closeScanner = scanner.getByRole('button', { name: 'Close scanner' });
-      await scanner.waitFor();
-      assert(await closeScanner.evaluate(button => document.activeElement === button));
-      assert.equal(await scanner.locator('input, video').count(), 0);
-      await page.keyboard.press('Shift+Tab');
-      assert(await scanner.evaluate(dialog => dialog.contains(document.activeElement)));
-      await page.keyboard.press('Escape');
-      await scanner.waitFor({ state: 'hidden' });
-      assert(await scannerTrigger.evaluate(button => document.activeElement === button));
-      await scannerTrigger.click();
+      assert.equal(await page.getByRole('button', { name: 'Preview the kit lid scanner', exact: true }).count(), 0);
       assert.equal(await page.evaluate(() => window.cameraRequests), 0);
-      await scanner.getByRole('button', { name: 'Browse kit previews' }).click();
-      await page.waitForURL('**/#/shop');
-      await scanner.waitFor({ state: 'hidden' });
       await page.goto(url + '#/recipe/VD-009');
       await page.getByRole('heading', { name: /Party Jollof/ }).first().waitFor();
       await page.goto(url + '#/recipe/DOES-NOT-EXIST');

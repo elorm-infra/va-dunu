@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChefHat, Clock, Globe, Package, QrCode, Search, UtensilsCrossed, X } from 'lucide-react';
-import { mealKitPreview } from '../utils/mealKitPreview';
+import { lidVerificationEnabled, mealKitPreview } from '../utils/mealKitPreview';
 import { GLOBAL_HUBS, STORE_PRODUCTS } from '../data/commerce';
 import { CERTIFIED_PARTNERS } from '../data/partners';
 import { ALL_RECIPES } from '../data/recipes';
@@ -22,7 +22,7 @@ interface CommandPaletteModalProps {
   onOpenShopTarget: (tab: 'kits' | 'bundle' | 'pantry') => void;
   onOpenPartnersTarget: (
     mode: 'host' | 'studio',
-    options?: { studioTab?: 'bookings' | 'wholesale' | 'kits' | 'kitchens' | 'tiers'; chefId?: string }
+    options?: { chefId?: string }
   ) => void;
   onChangeHub: (hubId: GlobalHubId) => void;
   onOpenScanner: () => void;
@@ -192,50 +192,6 @@ export function CommandPaletteModal({
                 Quick actions
               </div>
               <div style={{ display: 'grid', gap: '0.35rem' }}>
-                {mealKitPreview && <>
-                <button
-                  type="button"
-                  className="cmd-row"
-                  onClick={() => {
-                    onClose();
-                    onOpenScanner();
-                  }}
-                >
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
-                    <QrCode size={15} className="text-accent" />
-                    <strong>Preview the kit lid scanner</strong>
-                  </span>
-                  <span className="meta-line">Live lid verification is not open</span>
-                </button>
-                <button
-                  type="button"
-                  className="cmd-row"
-                  onClick={() => {
-                    onOpenShopTarget('bundle');
-                    onClose();
-                  }}
-                >
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
-                    <Package size={15} className="text-accent" />
-                    <strong>Build a 3-Box Ghana Feast Bundle</strong>
-                  </span>
-                  <span className="meta-line">Plan three sample boxes</span>
-                </button>
-                </>}
-                <button
-                  type="button"
-                  className="cmd-row"
-                  onClick={() => {
-                    onOpenPartnersTarget('studio', { studioTab: 'wholesale' });
-                    onClose();
-                  }}
-                >
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
-                    <ChefHat size={15} className="text-accent" />
-                    <strong>Open Chef Studio (Wholesale, Kits &amp; Kitchens)</strong>
-                  </span>
-                  <span className="meta-line">For chefs &amp; caterers</span>
-                </button>
                 {DINNER_PRESETS.slice(0, 2).map((preset) => (
                   <button
                     key={preset.id}
@@ -253,6 +209,38 @@ export function CommandPaletteModal({
                     <span className="meta-line">{preset.dishes.length} synced dishes</span>
                   </button>
                 ))}
+                {mealKitPreview && (
+                  <button
+                    type="button"
+                    className="cmd-row"
+                    onClick={() => {
+                      onOpenShopTarget('bundle');
+                      onClose();
+                    }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
+                      <Package size={15} className="text-accent" />
+                      <strong>Build a 3-Box Ghana Feast Bundle</strong>
+                    </span>
+                    <span className="meta-line">Plan three sample boxes</span>
+                  </button>
+                )}
+                {mealKitPreview && lidVerificationEnabled && (
+                  <button
+                    type="button"
+                    className="cmd-row"
+                    onClick={() => {
+                      onClose();
+                      onOpenScanner();
+                    }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
+                      <QrCode size={15} className="text-accent" />
+                      <strong>Preview the kit lid scanner</strong>
+                    </span>
+                    <span className="meta-line">Live lid verification is not open</span>
+                  </button>
+                )}
               </div>
             </div>
           )}

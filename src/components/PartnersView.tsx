@@ -13,7 +13,6 @@ import { MISSING_PIECE_BASE_ID, MISSING_PIECE_BASE_NAME, canMarkMissingPiece, es
 import { HostingPilot, getHostingPilotConfig } from './hosting/HostingPilot';
 import { GLOBAL_HUBS } from '../data/commerce';
 import { CERTIFIED_PARTNERS } from '../data/partners';
-import type { RouteStudioTab } from '../utils/routes';
 import { HOSTING_PLAYBOOKS } from '../data/playbooks';
 import type { CartItem, GlobalHub, GlobalHubId, ShoppingItem } from '../types/cookbook';
 import {
@@ -29,19 +28,9 @@ import {
 
 import './PartnersEditorial.css';
 
-export type PartnerStudioTab = RouteStudioTab;
-const studioPreviewLabels: Record<PartnerStudioTab, string> = {
-  bookings: 'Bookings & customers',
-  wholesale: 'Wholesale & equipment',
-  kits: 'Freshness kits',
-  kitchens: 'Kitchen access',
-  tiers: 'Professional tiers',
-};
-
 interface PartnersViewProps {
   hub: GlobalHub;
   initialAudienceMode?: 'host' | 'studio';
-  initialStudioTab?: PartnerStudioTab;
   initialChefId?: string;
   orderRefreshNonce?: number;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
@@ -76,7 +65,6 @@ function AsankaGroovesSvg() {
 export function PartnersView({
   hub,
   initialAudienceMode = 'host',
-  initialStudioTab,
   initialChefId,
 }: PartnersViewProps) {
   const pilotConfig = useMemo(() => getHostingPilotConfig(), []);
@@ -235,23 +223,9 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
         </section>
 
         <div className="container hosting-studio-body">
-          {initialStudioTab && (
-            <section className="hosting-paper-card" aria-labelledby="linked-studio-area" style={{ marginBottom: '1rem' }}>
-              <h2 id="linked-studio-area" className="hosting-card-title">{studioPreviewLabels[initialStudioTab]} preview</h2>
-              <p className="hosting-card-copy">This is an overview. These tools are not open to the public.</p>
-            </section>
-          )}
           <section aria-labelledby="studio-intent-title">
             <p className="partners-edition-label">For independent cooks</p>
             <h2 id="studio-intent-title" className="hosting-section-title">What we’re building</h2>
-            <nav className="partners-studio-previews" aria-label="Chef Studio previews">
-              <a href="#/partners/studio" aria-current={!initialStudioTab ? 'page' : undefined}>Overview</a>
-              {(Object.keys(studioPreviewLabels) as PartnerStudioTab[]).map(tab => (
-                <a key={tab} href={`#/partners/studio/${tab}`} aria-current={tab === initialStudioTab ? 'page' : undefined}>
-                  {studioPreviewLabels[tab]}
-                </a>
-              ))}
-            </nav>
             <ol className="partners-studio-index">
               {CHEF_STUDIO_CAPABILITIES.map((item, index) => (
                 <li key={item.title}>

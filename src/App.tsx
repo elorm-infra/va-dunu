@@ -10,7 +10,7 @@ import { HomeView } from './components/HomeView';
 import { KitchenDock } from './components/KitchenDock';
 import { KitDetailView } from './components/KitDetailView';
 import { PantryView } from './components/PantryView';
-import { PartnersView, type PartnerStudioTab } from './components/PartnersView';
+import { PartnersView } from './components/PartnersView';
 import { RecipeDetailView } from './components/RecipeDetailView';
 import { SiteHeader, type AppSection } from './components/SiteHeader';
 import './components/FirstScreens.css';
@@ -36,7 +36,7 @@ import { configureVoiceEngine, loadVoiceManifest, playTimerChime } from './utils
 import { launchFlyToBag, runViewTransition } from './utils/motion';
 import { COOK_PROGRESS_KEY, COOK_TIMERS_KEY, cookSessionKey, readCookProgress, type CookProgress } from './utils/cookSessions';
 import { makeWebTimer, readWebTimers, resetWebTimer, tickWebTimer, toggleWebTimer } from './utils/cookTimers';
-import { availablePrepMode, mealKitPreview } from './utils/mealKitPreview';
+import { availablePrepMode, lidVerificationEnabled, mealKitPreview } from './utils/mealKitPreview';
 import { parseWebRoute, webAppRoot, type WebRoute } from './utils/routes';
 import {
   CART_STORAGE_KEY,
@@ -366,10 +366,10 @@ export function App() {
 
   const openPartnersTarget = useCallback((
     mode: 'host' | 'studio',
-    options?: { studioTab?: PartnerStudioTab; chefId?: string },
+    options?: { chefId?: string },
   ) => {
     const hash = mode === 'studio'
-      ? options?.studioTab ? `#/partners/studio/${options.studioTab}` : '#/partners/studio'
+      ? '#/partners/studio'
       : options?.chefId ? `#/partners/chef/${encodeURIComponent(options.chefId)}` : '#/partners';
     runViewTransition(() => pushPage(hash));
   }, [pushPage]);
@@ -623,7 +623,6 @@ export function App() {
             key={page.urlKey}
             hub={activeHub}
             initialAudienceMode={route.mode}
-            initialStudioTab={route.mode === 'studio' ? route.studioTab : undefined}
             initialChefId={route.mode === 'host' ? route.chefId : undefined}
             onAddToCart={handleAddToCart}
             onAddItemsToMarket={handleAddItemsToMarket}
@@ -789,7 +788,7 @@ export function App() {
         </ErrorBoundary>
       )}
 
-      {mealKitPreview && scannerOpen && (
+      {mealKitPreview && lidVerificationEnabled && scannerOpen && (
         <ErrorBoundary
           scope="modal"
           resetKey={page.urlKey}
