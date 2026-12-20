@@ -53,7 +53,7 @@ test('invited web beta smoke: find, adapt, list, resume and finish one recipe', 
     assert.equal(await swap.evaluate(el => document.activeElement === el), true);
     assert.equal(Number((await guests.innerText()).match(/\d+/)?.[0]), after);
 
-    const addAndView = page.getByRole('button', { name: 'Add ingredients & view list', exact: true });
+    const addAndView = page.getByRole('button', { name: 'Add to Fresh list', exact: true });
     await addAndView.press('Enter');
     const bag = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
     await bag.waitFor();

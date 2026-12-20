@@ -103,7 +103,7 @@ test('public pages explain preview limits and a recipe can produce a local groce
       await page.keyboard.press('Escape');
       await bagDrawer.waitFor({ state: 'hidden' });
       await page.goto(origin + '/#/recipe/VD-009');
-      await page.getByRole('button', { name: /build grocery list/i }).first().click();
+      await page.getByRole('button', { name: 'Plan store packs', exact: true }).first().click();
       const modal = page.getByRole('dialog', { name: 'Grocery shopping list' });
       await modal.waitFor();
       assert.doesNotMatch(await modal.innerText(), forbidden);
@@ -126,7 +126,7 @@ test('public pages explain preview limits and a recipe can produce a local groce
       if (width === 1440) {
         const drawer = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
         const openGrocery = (fromDrawer = false) => (fromDrawer ? drawer : page)
-          .getByRole('button', { name: 'Build grocery list', exact: true }).first().click();
+          .getByRole('button', { name: /^(?:Plan store packs|Build grocery list)$/ }).first().click();
         const closeGroceries = () => modal.getByRole('button', { name: 'Close grocery shopping list' }).click();
         const openFresh = async () => {
           await page.getByRole('button', { name: /Open preview bag and fresh list/ }).click();
@@ -142,7 +142,7 @@ test('public pages explain preview limits and a recipe can produce a local groce
           return values;
         };
         for (const [hash, savedButton, savedStatus, item] of [
-          ['recipe/VD-009', 'Add ingredients & view list', null, /basmati rice/i],
+          ['recipe/VD-009', 'Add to Fresh list', null, /basmati rice/i],
           ['kit/KIT-JOLLOF', 'Add to Fresh List', 'Saved to Fresh List', /plantains/i],
           ['dinner', 'Save to fresh list', 'Saved to list', /basmati rice/i],
         ]) {

@@ -61,7 +61,7 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       const groceries = reading.getByRole('group', { name: 'Grocery tools' });
       assert.equal(await reading.locator('.recipe-detail-hero').getByRole('group', { name: 'Grocery tools' }).count(), 0);
       assert((await groceries.boundingBox()).y > (await ingredients.boundingBox()).y, 'grocery tools belong with ingredient controls');
-      await groceries.getByRole('button', { name: 'Build grocery list', exact: true }).click();
+      await groceries.getByRole('button', { name: 'Plan store packs', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'Grocery shopping list' });
       await dialog.waitFor();
       await page.getByRole('button', { name: 'Close grocery shopping list' }).click();
@@ -72,7 +72,7 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       await reading.getByRole('heading', { name: 'Party Jollof', exact: true }).first().waitFor();
       if (width === 390) {
         const market = () => page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-market') || '[]'));
-        const add = reading.getByRole('button', { name: 'Add ingredients & view list', exact: true });
+        const add = reading.getByRole('button', { name: 'Add to Fresh list', exact: true });
         const close = page.getByRole('button', { name: 'Close drawer' });
         await add.click();
         await page.getByRole('checkbox').first().check();
@@ -85,7 +85,7 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
         const people = reading.getByRole('group', { name: 'Adjust guest count' });
         await people.getByRole('button', { name: 'More people' }).click();
         await reading.getByText(/Add 13 only if you’re shopping for another batch/).waitFor();
-        await reading.getByRole('button', { name: 'View saved list', exact: true }).press('Enter');
+        await reading.getByRole('button', { name: 'View saved Fresh list', exact: true }).press('Enter');
         await close.waitFor();
         assert.deepEqual(await market(), before, 'viewing instead preserves the checked item and all saved amounts');
         await close.click();
@@ -96,8 +96,8 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
         await close.click();
         await people.getByRole('button', { name: 'Fewer people' }).click();
         await page.goto(origin + '/#/recipe/VD-023');
-        await reading.getByRole('button', { name: 'Add ingredients & view list', exact: true }).waitFor();
-        assert.equal(await reading.getByRole('button', { name: 'View saved list', exact: true }).count(), 0);
+        await reading.getByRole('button', { name: 'Add to Fresh list', exact: true }).waitFor();
+        assert.equal(await reading.getByRole('button', { name: 'View saved Fresh list', exact: true }).count(), 0);
         await page.goto(origin + '/#/recipe/VD-009');
         await reading.getByRole('heading', { name: 'Party Jollof', exact: true }).first().waitFor();
       }
@@ -152,7 +152,7 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
         const paper = await reading.innerText();
         assert(paper.includes(selectedServings), 'printed recipe retains scaled portions');
         assert(paper.includes('(Metric)'), 'printed recipe retains selected units');
-        assert(!paper.includes('Build grocery list'));
+        assert(!paper.includes('Plan store packs'));
         assert(!paper.includes('My cook log'));
         assert.equal(paper.includes('Included in Party Jollof Box Kit'), inKit);
         if (!inKit) {

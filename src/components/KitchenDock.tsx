@@ -36,6 +36,8 @@ interface KitchenDockProps {
   onClearCheckedMarket: () => void;
   onClearAllMarket: () => void;
   onOrderGroceries: (req: GroceryOrderRequest) => void;
+  onBrowseShop?: () => void;
+  onBrowseRecipes?: () => void;
 }
 
 const MARKET_SECTIONS: MarketSection[] = [
@@ -64,6 +66,8 @@ export function KitchenDock({
   onClearCheckedMarket,
   onClearAllMarket,
   onOrderGroceries,
+  onBrowseShop,
+  onBrowseRecipes,
 }: KitchenDockProps) {
   const { dialogRef, closeButtonRef, onKeyDown } = useModalFocus(drawerOpen, onCloseDrawer);
   const panelPrefix = useId();
@@ -255,9 +259,23 @@ export function KitchenDock({
                   </div>
 
                   {cartItems.length === 0 ? (
-                    <p className="prose-muted">
-                      Nothing saved yet. {mealKitPreview ? 'Browse Shop to save meal kits, bundles, or pantry bases.' : 'Browse Shop to save pantry bases.'}
-                    </p>
+                    <div className="drawer-empty-state">
+                      <p className="prose-muted">
+                        Nothing saved yet. {mealKitPreview ? 'Browse Shop to save meal kits, bundles, or pantry bases.' : 'Browse Shop to save pantry bases.'}
+                      </p>
+                      {onBrowseShop && (
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={() => {
+                            onCloseDrawer();
+                            onBrowseShop();
+                          }}
+                        >
+                          Browse Shop
+                        </button>
+                      )}
+                    </div>
                   ) : (
                     <ul className="ingredient-list" style={{ marginTop: 0 }}>
                       {cartItems.map((item) => {
@@ -354,9 +372,23 @@ export function KitchenDock({
                   {visibleCopy?.fallback && <textarea ref={copyField} aria-label="Fresh list text" readOnly value={listText} rows={5} style={{ width: '100%' }} />}
                   {marketItems.length > 0 && !remaining.length && <p className="meta-line">Everything is checked off.</p>}
                   {marketItems.length === 0 ? (
-                    <p className="prose-muted">
-                      No ingredients yet. Open a recipe and choose “Add ingredients & view list”.
-                    </p>
+                    <div className="drawer-empty-state">
+                      <p className="prose-muted">
+                        No ingredients yet. Open any recipe to add its ingredients to your Fresh list.
+                      </p>
+                      {onBrowseRecipes && (
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={() => {
+                            onCloseDrawer();
+                            onBrowseRecipes();
+                          }}
+                        >
+                          Browse Recipes
+                        </button>
+                      )}
+                    </div>
                   ) : (
                     MARKET_SECTIONS.map((section) => {
                       const items = marketItems.filter((item) => item.marketSection === section);

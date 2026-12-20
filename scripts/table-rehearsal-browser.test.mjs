@@ -62,7 +62,7 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       await action(kitchen, 'Open recipe').click();
       await page.waitForURL(url => url.hash === '#/recipe/VD-012');
       await page.getByRole('heading', { name: /Red Red/ }).first().waitFor();
-      await page.getByRole('button', { name: 'Add ingredients & view list' }).click();
+      await page.getByRole('button', { name: 'Add to Fresh list' }).click();
       const savedPeas = page.getByRole('dialog').getByRole('checkbox', {name:/black.eyed peas/i});
       await savedPeas.check();
       const checkedCopy = () => page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-market') || '[]')

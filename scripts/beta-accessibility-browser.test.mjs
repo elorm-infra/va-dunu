@@ -82,7 +82,7 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       await closeSwap.click();
       assert.equal(await focused(swap), true);
 
-      const grocery = page.getByRole('button', { name: 'Build grocery list', exact: true }).first();
+      const grocery = page.getByRole('button', { name: 'Plan store packs', exact: true }).first();
       await swap.click();
       // Native dialog.close() restores focus synchronously, then queues the
       // close event. Move focus before that event can reach the React handler.
@@ -127,7 +127,7 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       await page.keyboard.press('Escape');
       await bag.waitFor({ state: 'hidden' });
       assert.equal(await focused(bagTrigger), true);
-      const addAndView = page.getByRole('button', { name: 'Add ingredients & view list', exact: true });
+      const addAndView = page.getByRole('button', { name: 'Add to Fresh list', exact: true });
       await addAndView.press('Enter');
       await bag.waitFor();
       assert(await containsFocus(bag));

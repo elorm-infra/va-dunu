@@ -42,7 +42,7 @@ test('Scratch-only build keeps recipes and Pantry Bases without meal-kit entry p
       assert.equal(await recipe.getByText('Box kit express',{exact:true}).count(),0);
       await recipe.getByRole('button',{name:'Share recipe',exact:true}).waitFor();
       await recipe.getByRole('button',{name:'Jump to ingredients',exact:true}).click();
-      await recipe.getByRole('button',{name:'Build grocery list',exact:true}).click();
+      await recipe.getByRole('button',{name:'Plan store packs',exact:true}).click();
       const grocery = page.getByRole('dialog',{name:'Grocery shopping list'});
       await grocery.waitFor();
       assert.equal(await grocery.getByText('Specialty bases and kits',{exact:true}).count(),0);

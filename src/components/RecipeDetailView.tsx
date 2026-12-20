@@ -427,6 +427,46 @@ export function RecipeDetailView({
               )}
             </div>
             <div className="recipe-reading-tools recipe-ingredient-tools" role="group" aria-label="Grocery tools">
+              {savedSizes.length > 0 && (
+                <p className="meta-line recipe-fresh-list-note" id={groceryChoiceId}>
+                  The Fresh list already has this recipe for {savedSizes.join(', ')} servings. Add {guests} only if you’re shopping for another batch.
+                </p>
+              )}
+
+              {savedSizes.length > 0 ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    aria-haspopup="dialog"
+                    aria-describedby={groceryChoiceId}
+                    onClick={() => onReviewRecipeGroceries([])}
+                  >
+                    <ShoppingBag size={15} aria-hidden="true" />
+                    View saved Fresh list
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    aria-haspopup="dialog"
+                    aria-describedby={groceryChoiceId}
+                    onClick={() => onReviewRecipeGroceries(groceryLines().map(toFreshListItem))}
+                  >
+                    Add a separate batch for {guests}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  aria-haspopup="dialog"
+                  onClick={() => onReviewRecipeGroceries(groceryLines().map(toFreshListItem))}
+                >
+                  <ShoppingBag size={15} aria-hidden="true" />
+                  {isKitMode ? 'Add fresh items to Fresh list' : 'Add to Fresh list'}
+                </button>
+              )}
+
               <button
                 type="button"
                 className="btn-secondary"
@@ -445,26 +485,8 @@ export function RecipeDetailView({
                   });
                 }}
               >
-                <Truck size={15} />
-                Build grocery list
-              </button>
-
-              {savedSizes.length > 0 && (
-                <>
-                  <p className="meta-line recipe-fresh-list-note" id={groceryChoiceId}>
-                    The Fresh list already has this recipe for {savedSizes.join(', ')} servings. Add {guests} only if you’re shopping for another batch.
-                  </p>
-                  <button type="button" className="btn-secondary" aria-haspopup="dialog"
-                    aria-describedby={groceryChoiceId} onClick={() => onReviewRecipeGroceries([])}>
-                    View saved list
-                  </button>
-                </>
-              )}
-              <button type="button" className="btn-secondary" aria-haspopup="dialog"
-                aria-describedby={savedSizes.length ? groceryChoiceId : undefined}
-                onClick={() => onReviewRecipeGroceries(groceryLines().map(toFreshListItem))}>
-                <ShoppingBag size={15} aria-hidden="true" />
-                {savedSizes.length ? `Add a separate batch for ${guests}` : isKitMode ? 'Add fresh items & view list' : 'Add ingredients & view list'}
+                <Truck size={15} aria-hidden="true" />
+                Plan store packs
               </button>
             </div>
 
