@@ -31,6 +31,14 @@ export * from './hosting/onboarding';
 
 export * from './hosting/pilot-auth';
 
+export * from './hosting/presentation';
+
+export * from './hosting/pilot-session-controller';
+
+export * from './hosting/workspace-controller';
+
+export * from './hosting/onboarding-controller';
+
 export * from './gathering/sharedTable';
 
 export * from './gathering/tableHandoff';
