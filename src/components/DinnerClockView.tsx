@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -73,6 +73,56 @@ const currentRecovery = () => {
 const availableDishesForPlan = (dishes: DinnerDishSelection[]) =>
   mealKitPreview ? dishes : dishes.map(dish => ({ ...dish, mode: availablePrepMode(dish.mode) }));
 const scheduleKey = dinnerScheduleKey;
+
+const MIN_PHASE_BAR_WIDTH_PX = 25;
+
+function GanttBarLane({
+  dishTitle,
+  minTrackWidthPx,
+  children,
+}: {
+  dishTitle: string;
+  minTrackWidthPx: number;
+  children: ReactNode;
+}) {
+  const laneRef = useRef<HTMLDivElement>(null);
+  const [isOverflowing, setIsOverflowing] = useState(false);
+
+  useEffect(() => {
+    const lane = laneRef.current;
+    if (!lane) return;
+    const updateOverflow = () => {
+      setIsOverflowing(lane.scrollWidth > lane.clientWidth + 1);
+    };
+    updateOverflow();
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(updateOverflow);
+      observer.observe(lane);
+      return () => observer.disconnect();
+    }
+    window.addEventListener('resize', updateOverflow);
+    return () => window.removeEventListener('resize', updateOverflow);
+  }, [minTrackWidthPx]);
+
+  return (
+    <div
+      ref={laneRef}
+      className="gantt-bar-lane"
+      tabIndex={isOverflowing ? 0 : undefined}
+      role={isOverflowing ? 'region' : undefined}
+      aria-label={isOverflowing ? `${dishTitle} timeline` : undefined}
+    >
+      <div
+        className="gantt-bar-track"
+        style={{
+          width: minTrackWidthPx > 0 ? `max(100%, ${minTrackWidthPx}px)` : '100%',
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
 
 const LANE_TOKENS = [
   { bg: 'var(--clock-lane-1-bg)', ink: 'var(--clock-lane-1-ink)' },
@@ -939,6 +989,14 @@ export function DinnerClockView({
               {plan.dishes.map((entry, laneIdx) => {
                 const lanePhases = plan.phases.filter((p) => p.recipeId === entry.recipe.id);
                 const lane = LANE_TOKENS[laneIdx % LANE_TOKENS.length];
+                const shortestPhaseMinutes = lanePhases.reduce(
+                  (min, phase) => (phase.durationMinutes > 0 ? Math.min(min, phase.durationMinutes) : min),
+                  Number.POSITIVE_INFINITY
+                );
+                const minTrackWidthPx =
+                  Number.isFinite(shortestPhaseMinutes) && plan.totalLeadMinutes > 0
+                    ? Math.ceil((MIN_PHASE_BAR_WIDTH_PX * plan.totalLeadMinutes) / shortestPhaseMinutes)
+                    : 0;
                 return (
                   <div key={entry.recipe.id} className="gantt-row">
                     <div className="gantt-row-label">
@@ -951,7 +1009,7 @@ export function DinnerClockView({
                       </span>
                     </div>
 
-                    <div className="gantt-bar-lane">
+                    <GanttBarLane dishTitle={entry.recipe.title} minTrackWidthPx={minTrackWidthPx}>
                       <div className="gantt-lane-playhead" style={{ left: `${elapsedPct}%` }} />
                       {lanePhases.map((phase, pIdx) => {
                         const leftPct =
@@ -977,7 +1035,7 @@ export function DinnerClockView({
                               width: `${widthPct}%`,
                               backgroundColor: isElapsed ? undefined : lane.bg,
                               color: isElapsed ? undefined : lane.ink,
-                              animationDelay: `${laneIdx * 55 + pIdx * 35}ms`,
+                              animationDelay: isUpcoming ? '0ms' : `${laneIdx * 55 + pIdx * 35}ms`,
                             }}
                             onClick={() => setInspectedPhaseId(phase.id)}
                             aria-pressed={isSelected}
@@ -994,7 +1052,7 @@ export function DinnerClockView({
                           </button>
                         );
                       })}
-                    </div>
+                    </GanttBarLane>
                     {!runStarted && (
                       <details className="gantt-mobile-schedule">
                         <summary aria-label={`Step times for ${entry.recipe.title}`}>Step times <span>({lanePhases.length})</span></summary>
@@ -1299,7 +1357,12 @@ export function DinnerClockView({
               </div>
             </div>
 
-            <ul className="clock-manifest-list">
+            <ul
+              className="clock-manifest-list"
+              tabIndex={0}
+              role="region"
+              aria-label="Combined grocery manifest"
+            >
               {buyableManifestItems.map((ing) => (
                 <li key={`${ing.marketSection}-${ing.name}`} className="clock-manifest-row">
                   <div className="clock-manifest-main">
