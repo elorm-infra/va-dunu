@@ -18,6 +18,7 @@ import { formatMinutesReadable } from '../utils/formatters';
 import { QUICK_PANTRY_TOKENS, scoreRecipesByPantry } from '../utils/orchestrator';
 import type { AppSection } from './SiteHeader';
 import { RollingNumber } from './MotionPrimitives';
+import { ToggleGroup } from './ToggleGroup';
 import { FoodSteam } from './FoodSteam';
 import { VoltaMagazine } from './VoltaMagazine';
 import './HomeEditorial.css';
@@ -212,24 +213,24 @@ export function HomeView({
                 {mealKitPreview && (
                   <div className="launcher-field">
                     <span className="launcher-label">How you’re cooking</span>
-                    <div className="launcher-mode-toggle" role="group" aria-label="Cooking mode">
-                      <button
-                        type="button"
-                        className={launcherMode === 'kit' && kitAvailableForLauncher ? 'active' : ''}
-                        disabled={!kitAvailableForLauncher}
-                        style={{ opacity: kitAvailableForLauncher ? 1 : 0.45 }}
-                        onClick={() => setLauncherMode('kit')}
-                      >
-                        Meal kit
-                      </button>
-                      <button
-                        type="button"
-                        className={launcherMode === 'scratch' || !kitAvailableForLauncher ? 'active' : ''}
-                        onClick={() => setLauncherMode('scratch')}
-                      >
-                        From scratch
-                      </button>
-                    </div>
+                    <ToggleGroup<'kit' | 'scratch'>
+                      className="launcher-mode-toggle"
+                      ariaLabel="Cooking mode"
+                      value={kitAvailableForLauncher ? launcherMode : 'scratch'}
+                      onChange={setLauncherMode}
+                      options={[
+                        {
+                          value: 'kit',
+                          label: 'Meal kit',
+                          disabled: !kitAvailableForLauncher,
+                          style: { opacity: kitAvailableForLauncher ? 1 : 0.45 },
+                        },
+                        {
+                          value: 'scratch',
+                          label: 'From scratch',
+                        },
+                      ]}
+                    />
                   </div>
                 )}
 

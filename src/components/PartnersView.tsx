@@ -4,6 +4,7 @@ import { CookoutDayCard } from './hosting/CookoutDayCard';
 import { GATHERING_PLAN_KEY, readGatheringPlan, type LocalGatheringPlan } from './hosting/localGatheringPlan';
 import { MISSING_PIECE_BASE_ID, MISSING_PIECE_BASE_NAME, canMarkMissingPiece, estimateMissingPiece } from './hosting/missingPiece';
 import { HostingPilot, getHostingPilotConfig } from './hosting/HostingPilot';
+import { ToggleGroup } from './ToggleGroup';
 import { GLOBAL_HUBS } from '../data/commerce';
 import { CERTIFIED_PARTNERS } from '../data/partners';
 import type { RouteStudioTab } from '../utils/routes';
@@ -359,30 +360,30 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
             </div>
 
             <div className="hosting-subsection">
-              <h3 className="hosting-subsection-title">How would you like to host?</h3>
-              <div className="hosting-choice-grid">
-                {HOSTING_SERVICES.map((s) => {
-                  const selected = service === s.id;
-                  return (
-                    <button
-                      type="button"
-                      key={s.id}
-                      aria-pressed={selected}
-                      onClick={() => {
-                        setService(s.id);
-                        if (!canMarkMissingPiece({ menuId, service: s.id })) setNeedsStewBase(false);
-                      }}
-                      className={`hosting-choice-tile${selected ? ' is-selected' : ''}`}
-                    >
+              <h3 id="hosting-service-heading" className="hosting-subsection-title">How would you like to host?</h3>
+              <ToggleGroup<HostingService>
+                className="hosting-choice-grid"
+                optionClassName="hosting-choice-tile"
+                activeClassName="is-selected"
+                ariaLabelledBy="hosting-service-heading"
+                value={service}
+                onChange={(nextService) => {
+                  setService(nextService);
+                  if (!canMarkMissingPiece({ menuId, service: nextService })) setNeedsStewBase(false);
+                }}
+                options={HOSTING_SERVICES.map((s) => ({
+                  value: s.id,
+                  label: (
+                    <>
                       <span className="hosting-choice-head">
                         <strong>{s.label}</strong>
                         <span className="hosting-choice-dot" aria-hidden="true" />
                       </span>
                       <span className="hosting-choice-desc">{s.description}</span>
-                    </button>
-                  );
-                })}
-              </div>
+                    </>
+                  ),
+                }))}
+              />
 
               <label className="hosting-checkbox-row">
                 <input
@@ -411,20 +412,20 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
               </div>
             </div>
 
-            <div className="hosting-playbook-grid">
-              {HOSTING_PLAYBOOKS.map((p) => {
-                const selected = menuId === p.id;
-                return (
-                  <button
-                    type="button"
-                    key={p.id}
-                    aria-pressed={selected}
-                    onClick={() => {
-                      setMenuId(p.id);
-                      if (!canMarkMissingPiece({ menuId: p.id, service })) setNeedsStewBase(false);
-                    }}
-                    className={`hosting-playbook-card${selected ? ' is-selected' : ''}`}
-                  >
+            <ToggleGroup<string>
+              className="hosting-playbook-grid"
+              optionClassName="hosting-playbook-card"
+              activeClassName="is-selected"
+              ariaLabelledBy="hosting-table"
+              value={menuId}
+              onChange={(nextMenuId) => {
+                setMenuId(nextMenuId);
+                if (!canMarkMissingPiece({ menuId: nextMenuId, service })) setNeedsStewBase(false);
+              }}
+              options={HOSTING_PLAYBOOKS.map((p) => ({
+                value: p.id,
+                label: (
+                  <>
                     <span className="hosting-playbook-media">
                       <img src={p.image} alt="" loading="lazy" />
                     </span>
@@ -432,10 +433,10 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
                       <strong>{p.title}</strong>
                       <span><span className="measure-inline-subtle">{p.guestRange.join('–')} guests</span> suggested</span>
                     </span>
-                  </button>
-                );
-              })}
-            </div>
+                  </>
+                ),
+              }))}
+            />
 
             {menu && (
               <div className="hosting-menu-detail">
