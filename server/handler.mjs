@@ -6,12 +6,87 @@ import {
   synthesizeGeminiSpeech,
 } from './geminiTts.mjs';
 
-const ttsCache = new Map();
-const TTS_CACHE_LIMIT = 120;
+export const TTS_CACHE_LIMIT = 120;
+export const TTS_CACHE_MAX_BYTES = 16 * 1024 * 1024;
+export const DEFAULT_LIVE_TTS_TIMEOUT_MS = 5_000;
+export const MAX_TTS_TIMEOUT_MS = 14_000;
+
 const MAX_TTS_TEXT_LENGTH = 900;
 const MAX_TTS_STYLE_LENGTH = 160;
 const ALLOWED_CORS_METHODS = 'GET, POST, PUT, PATCH, OPTIONS';
 const ALLOWED_CORS_HEADERS = 'Content-Type, Authorization';
+
+const ttsCache = new Map();
+const inFlightTts = new Map();
+let ttsCacheBytes = 0;
+
+export function resolveTtsTimeoutMs(env) {
+  const raw = env?.GEMINI_TTS_TIMEOUT_MS;
+  if (raw === undefined || raw === null || String(raw).trim() === '') {
+    return DEFAULT_LIVE_TTS_TIMEOUT_MS;
+  }
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return DEFAULT_LIVE_TTS_TIMEOUT_MS;
+  }
+  return Math.max(1, Math.min(Math.floor(parsed), MAX_TTS_TIMEOUT_MS));
+}
+
+function isTimeoutOrAbortError(err) {
+  if (!err || typeof err !== 'object') return false;
+  if (err.name === 'TimeoutError' || err.name === 'AbortError') return true;
+  const cause = err.cause;
+  return Boolean(
+    cause && typeof cause === 'object' && (cause.name === 'TimeoutError' || cause.name === 'AbortError')
+  );
+}
+
+function getCachedTts(cacheKey) {
+  const entry = ttsCache.get(cacheKey);
+  if (!entry) return undefined;
+  ttsCache.delete(cacheKey);
+  ttsCache.set(cacheKey, entry);
+  return entry;
+}
+
+function setCachedTts(cacheKey, entry) {
+  const entryBytes = entry?.audioBuffer?.length || 0;
+  if (entryBytes > TTS_CACHE_MAX_BYTES) {
+    return false;
+  }
+  const existing = ttsCache.get(cacheKey);
+  if (existing) {
+    ttsCacheBytes -= existing.audioBuffer?.length || 0;
+    ttsCache.delete(cacheKey);
+  }
+  while (
+    ttsCache.size > 0 &&
+    (ttsCache.size >= TTS_CACHE_LIMIT || ttsCacheBytes + entryBytes > TTS_CACHE_MAX_BYTES)
+  ) {
+    const oldestKey = ttsCache.keys().next().value;
+    const oldest = ttsCache.get(oldestKey);
+    ttsCache.delete(oldestKey);
+    ttsCacheBytes -= oldest?.audioBuffer?.length || 0;
+  }
+  ttsCache.set(cacheKey, entry);
+  ttsCacheBytes += entryBytes;
+  return true;
+}
+
+export function getTtsCacheStats() {
+  return {
+    entries: ttsCache.size,
+    bytes: ttsCacheBytes,
+    maxEntries: TTS_CACHE_LIMIT,
+    maxBytes: TTS_CACHE_MAX_BYTES,
+    inFlight: inFlightTts.size,
+  };
+}
+
+export function clearTtsCache() {
+  ttsCache.clear();
+  ttsCacheBytes = 0;
+}
 
 const DISPATCH_STAGES = [
   'Bulk kit shipped',
@@ -421,6 +496,7 @@ export async function handleApiRequest(req, res, options = {}) {
       const model = env.GEMINI_TTS_LIVE_MODEL || DEFAULT_LIVE_TTS_MODEL;
       const voiceName = env.GEMINI_VOICE_NAME || DEFAULT_VOICE_NAME;
       const voiceId = env.GEMINI_VOICE_ID || '';
+      const timeoutMs = resolveTtsTimeoutMs(env);
       const cacheKey = hashTtsCacheKey({
         model,
         voiceRef: voiceId || voiceName,
@@ -428,22 +504,40 @@ export async function handleApiRequest(req, res, options = {}) {
         text,
       });
 
-      let cached = ttsCache.get(cacheKey);
+      let cached = getCachedTts(cacheKey);
       if (!cached) {
-        cached = await synthesizeGeminiSpeech({
-          apiKey: GEMINI_API_KEY,
-          text,
-          style: style || undefined,
-          model,
-          voiceName,
-          voiceId,
-          fetchImpl: options.fetchImpl || fetch,
-        });
-        if (ttsCache.size >= TTS_CACHE_LIMIT) {
-          const oldestKey = ttsCache.keys().next().value;
-          if (oldestKey) ttsCache.delete(oldestKey);
+        let pending = inFlightTts.get(cacheKey);
+        if (!pending) {
+          pending = (async () => {
+            try {
+              const result = await synthesizeGeminiSpeech({
+                apiKey: GEMINI_API_KEY,
+                text,
+                style: style || undefined,
+                model,
+                voiceName,
+                voiceId,
+                timeoutMs,
+                fetchImpl: options.fetchImpl || fetch,
+              });
+              setCachedTts(cacheKey, result);
+              return result;
+            } finally {
+              if (inFlightTts.get(cacheKey) === pending) {
+                inFlightTts.delete(cacheKey);
+              }
+            }
+          })();
+          inFlightTts.set(cacheKey, pending);
         }
-        ttsCache.set(cacheKey, cached);
+        try {
+          cached = await pending;
+        } catch (err) {
+          if (isTimeoutOrAbortError(err)) {
+            return respond(504, { error: 'Gemini TTS request timed out.' });
+          }
+          throw err;
+        }
       }
 
       res.writeHead(200, {
