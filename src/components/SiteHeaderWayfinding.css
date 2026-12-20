@@ -1,3 +1,122 @@
+.nav-explore-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.nav-link-explore {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.nav-explore-chevron {
+  transition: transform var(--t-fast) var(--ease-out);
+}
+
+.nav-explore-chevron.open {
+  transform: rotate(180deg);
+}
+
+.desktop-explore-popover {
+  position: absolute;
+  top: calc(100% + var(--space-md));
+  left: 0;
+  min-width: 18rem;
+  display: grid;
+  gap: var(--space-xs);
+  padding: var(--space-sm);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-paper);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-floating);
+  z-index: var(--z-nav-sheet);
+}
+
+.desktop-explore-item {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: var(--min-tap-height);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-out),
+    border-color var(--t-fast) var(--ease-out);
+}
+
+.desktop-explore-item:hover,
+.desktop-explore-item.active {
+  background: var(--surface-tinted);
+  border-color: var(--border-hairline);
+}
+
+.desktop-explore-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  font-size: var(--text-sm);
+}
+
+.desktop-explore-item-detail {
+  font-size: var(--text-caption);
+  color: var(--text-muted);
+}
+
+.nav-preview-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-sm);
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.market-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 var(--space-md);
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-tinted);
+  color: inherit;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-out),
+    border-color var(--t-fast) var(--ease-out);
+}
+
+.market-pill-btn:hover {
+  background: var(--bg-interactive);
+  border-color: var(--border-strong);
+}
+
+.site-header.over-hero .market-pill-btn {
+  border-color: var(--border-on-forest);
+  background: var(--surface-on-forest);
+  color: var(--text-on-forest);
+  backdrop-filter: blur(8px);
+}
+
+.site-header.over-hero .market-pill-btn:hover {
+  background: var(--bg-forest-elevated);
+}
+
 .header-wayfinding-panel {
   gap: 0.35rem;
   max-height: calc(100dvh - 72px);
@@ -5,18 +124,32 @@
 }
 
 .header-wayfinding-panel .nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
   min-height: 44px;
   text-align: left;
   padding-block: 0.55rem;
   font-size: var(--text-body);
 }
 
-.header-search-shortcut {
-  opacity: 0.72;
+.mobile-nav-explore-group {
+  display: grid;
+  gap: var(--space-xs);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--border-hairline);
 }
 
-.header-mobile-hub {
-  display: none;
+.mobile-nav-group-label {
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: var(--text-muted);
+  padding-inline: 0.25rem;
+}
+
+.header-search-shortcut {
+  opacity: 0.72;
 }
 
 @media (max-width: 1040px) {
@@ -25,34 +158,22 @@
   }
 
   .site-header .header-actions .icon-control:not(.desktop-only-control),
-  .site-header .header-actions .hub-select {
+  .site-header .header-actions .market-pill-btn {
     min-width: 44px;
     min-height: 44px;
   }
 }
 
 @media (max-width: 480px) {
-  .site-header .header-actions .header-main-hub {
+  .site-header .header-actions .header-theme-btn {
     display: none;
   }
 
   .site-header .header-actions .icon-control {
-    padding-inline: 0.55rem;
+    padding-inline: 0.5rem;
   }
 
-  .header-mobile-hub {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.65rem;
-    min-height: 44px;
+  .site-header .header-actions .market-pill-btn {
     padding-inline: 0.65rem;
-    font-size: var(--text-body);
-  }
-
-  .header-mobile-hub .hub-select {
-    min-height: 44px;
-    max-width: 120px;
-    background-position: calc(100% - 10px) center, calc(100% - 5px) center;
   }
 }

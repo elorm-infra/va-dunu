@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Tabs, usePathname, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { NAVIGATION_PILLAR_BY_ID, formatHubPillLabel } from '@va-dunu/core';
 import { useAppState } from '@/src/state/AppStateContext';
+import { MarketUnitsSheet } from '@/src/components/MarketUnitsSheet';
 import {
   VaDunuMarkNative,
   VaText,
@@ -12,7 +14,7 @@ import { BRAND_FONTS, IS_ANDROID, IS_IOS, useVaDunuTheme } from '@/src/theme/tok
 
 function BrandHeaderTitle() {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <VaDunuMarkNative size={22} />
       <VaText role="title" tone="primary" style={{ fontFamily: BRAND_FONTS.displayBold }}>
         Va Dunu
@@ -24,13 +26,45 @@ function BrandHeaderTitle() {
 function HeaderActions({ tabName }: { tabName: string }) {
   const router = useRouter();
   const t = useVaDunuTheme();
-  const { totalBagCount } = useAppState();
+  const { hub, totalBagCount } = useAppState();
   const path = usePathname();
+  const [marketOpen, setMarketOpen] = useState(false);
   // Once visited, inactive web tab headers stay mounted. Expose actions only for the current one.
   if (path !== (tabName === 'index' ? '/' : `/${tabName}`)) return null;
 
+  const pillLabel = formatHubPillLabel(hub);
+
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginRight: 12 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: 8 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Select market and units (${hub.name}, ${hub.currencyCode})`}
+        onPress={() => {
+          triggerHaptic('light');
+          setMarketOpen(true);
+        }}
+        style={({ pressed }) => ({
+          minWidth: t.minTapHeight,
+          minHeight: t.minTapHeight,
+          paddingHorizontal: 10,
+          paddingVertical: 6,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: 999,
+          backgroundColor: pressed ? t.bgInteractive : t.surfaceTinted,
+          borderWidth: 1,
+          borderColor: t.borderSubtle,
+        })}
+      >
+        <VaText
+          role="caption"
+          tone="primary"
+          style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
+        >
+          {pillLabel}
+        </VaText>
+      </Pressable>
+
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Scan Box Kit QR code"
@@ -64,8 +98,8 @@ function HeaderActions({ tabName }: { tabName: string }) {
           justifyContent: 'center',
           minWidth: t.minTapHeight,
           minHeight: t.minTapHeight,
-          gap: 5,
-          paddingHorizontal: 10,
+          gap: 4,
+          paddingHorizontal: 8,
           paddingVertical: 6,
           borderRadius: IS_ANDROID ? 18 : 10,
           backgroundColor: totalBagCount > 0 ? t.accentSoft : t.surfaceTinted,
@@ -90,6 +124,8 @@ function HeaderActions({ tabName }: { tabName: string }) {
           {totalBagCount}
         </Text>
       </Pressable>
+
+      <MarketUnitsSheet visible={marketOpen} onClose={() => setMarketOpen(false)} />
     </View>
   );
 }
@@ -162,7 +198,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Cook',
+          title: NAVIGATION_PILLAR_BY_ID.cook.label,
           headerTitle: () => <BrandHeaderTitle />,
           tabBarIcon: ({ color, focused }) => (
             <TabIcon
@@ -176,7 +212,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="clock"
         options={{
-          title: 'Dinner Clock',
+          title: NAVIGATION_PILLAR_BY_ID.dinner.label,
           tabBarIcon: ({ color, focused }) => (
             <TabIcon
               name={focused ? 'timer' : 'timer-outline'}
@@ -189,7 +225,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="forge"
         options={{
-          title: 'Shop',
+          title: NAVIGATION_PILLAR_BY_ID.shop.label,
           tabBarIcon: ({ color, focused }) => (
             <TabIcon
               name={focused ? 'cube' : 'cube-outline'}
@@ -200,16 +236,23 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="partners"
+        name="explore"
         options={{
-          title: 'Hosting',
+          title: NAVIGATION_PILLAR_BY_ID.explore.label,
           tabBarIcon: ({ color, focused }) => (
             <TabIcon
-              name={focused ? 'people' : 'people-outline'}
+              name={focused ? 'compass' : 'compass-outline'}
               focused={focused}
               color={String(color)}
             />
           ),
+        }}
+      />
+      <Tabs.Screen
+        name="partners"
+        options={{
+          href: null,
+          title: 'Host & chefs',
         }}
       />
     </Tabs>

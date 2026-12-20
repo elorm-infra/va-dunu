@@ -15,14 +15,17 @@
   }
 
   .site-header .header-actions .mobile-menu-btn,
-  .header-wayfinding-panel,
-  .site-header .header-actions .header-main-hub {
+  .header-wayfinding-panel {
     display: none;
   }
 
-  .site-header .header-actions .icon-control {
+  .site-header .header-actions .icon-control,
+  .site-header .header-actions .market-pill-btn {
     min-inline-size: 44px;
     min-block-size: 44px;
+  }
+
+  .site-header .header-actions .icon-control {
     padding-inline: 0.4rem;
   }
 
@@ -35,7 +38,7 @@
     max-width: 33rem;
     margin-inline: auto;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.12rem;
     padding: 0.22rem;
     border: 1px solid var(--border-hairline);
@@ -57,8 +60,9 @@
     border-radius: var(--radius-lg);
     background: transparent;
     color: var(--text-primary);
-    font: 600 var(--text-sm)/1.12 var(--font-body);
+    font: 600 var(--text-caption)/1.12 var(--font-body);
     text-decoration: none;
+    white-space: nowrap;
   }
 
   .mobile-dock-link[aria-current] {
@@ -136,15 +140,16 @@
     text-decoration: none;
   }
 
-  .mobile-explore-link span,
-  .mobile-explore-market span {
-    font-size: var(--text-sm);
-    color: var(--text-muted);
+  .mobile-explore-link-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
   }
 
-  .mobile-explore-market {
-    padding-block-start: 0.6rem;
-    border-block-start: 1px solid var(--border-hairline);
+  .mobile-explore-link-detail {
+    font-size: var(--text-sm);
+    color: var(--text-muted);
   }
 
   main > .hero-os {

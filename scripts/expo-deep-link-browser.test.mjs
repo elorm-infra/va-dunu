@@ -12,9 +12,9 @@ test('Expo shared navigation works on a narrow screen', { timeout: 60000 }, asyn
     page.setDefaultTimeout(10000);
     await page.goto(origin + mount + '/');
     for (const [name, path, heading] of [
-      ['Dinner Clock', '/clock', 'Friday Party Jollof & Fire Table'],
+      ['Dinner clock', '/clock', 'Friday Party Jollof & Fire Table'],
       ['Shop', '/forge', 'Inspect Box & Sizes'],
-      ['Hosting', '/partners', 'Va Dunu Hosting'],
+      ['Explore', '/explore', 'Va Dunu Explore'],
       ['Cook', '/', 'Cook Ghana anywhere'],
     ]) {
       const tab = page.getByRole('tab', { name }).or(page.getByRole('link', { name })).first();
@@ -25,12 +25,17 @@ test('Expo shared navigation works on a narrow screen', { timeout: 60000 }, asyn
       await page.getByText(heading, { exact: true }).first().waitFor();
     }
 
+    const market = page.getByRole('button', { name: /Select market and units/ });
     const bag = page.getByRole('button', { name: 'Open bag (0 items)', exact: true });
     const scanner = page.getByRole('button', { name: 'Scan Box Kit QR code', exact: true });
-    for (const control of [bag, scanner]) {
+    for (const control of [market, bag, scanner]) {
       const rect = await control.boundingBox();
       assert.ok(rect && rect.width >= 44 && rect.height >= 44 && rect.x + rect.width <= 320, JSON.stringify(rect));
     }
+    await market.click();
+    await page.getByText('Market & units', { exact: true }).waitFor();
+    await page.getByRole('radio', { name: /United Kingdom/ }).click();
+    await page.getByText('UK · GBP', { exact: true }).waitFor();
     await bag.getByText('0', { exact: true }).waitFor();
     await bag.press('Enter');
     await page.getByText('Your Va Dunu preview bag is empty', { exact: true }).waitFor();
@@ -437,6 +442,9 @@ async function publicDestinations() {
       ['/', 'Cook Ghana anywhere'],
       ['/clock', 'Friday Party Jollof & Fire Table'],
       ['/forge', 'Inspect Box & Sizes'],
+      ['/explore', 'Va Dunu Explore'],
+      ['/atlas', 'Ghana Atlas'],
+      ['/pantry', 'Pantry & techniques'],
       ['/partners', 'Va Dunu Hosting'],
       ['/bag', 'Your Va Dunu preview bag is empty'],
       ['/grocery', 'No grocery list open'],

@@ -156,6 +156,20 @@ function RootNavigator() {
         />
         <Stack.Screen name="chef-studio" options={{ title: 'Chef Studio' }} />
         <Stack.Screen
+          name="atlas"
+          options={{
+            title: 'Ghana Atlas',
+            headerLargeTitle: false,
+          }}
+        />
+        <Stack.Screen
+          name="pantry"
+          options={{
+            title: 'Pantry & techniques',
+            headerLargeTitle: false,
+          }}
+        />
+        <Stack.Screen
           name="partner/[id]"
           options={{
             title: 'Chef Profile',

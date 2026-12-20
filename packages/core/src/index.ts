@@ -2,6 +2,7 @@
 
 export * from './types/cookbook';
 export * from './data/commerce';
+export * from './data/navigation';
 export * from './data/forge';
 export * from './data/groceryProviders';
 export * from './data/retailPacks';

@@ -17,6 +17,7 @@ import { ShopView, type StoreTab } from './components/ShopView';
 import { VaDunuMark } from './components/VaDunuMark';
 import { WebRecoveryStatus } from './components/WebRecoveryStatus';
 import { HUB_BY_ID, PRODUCT_BY_ID } from './data/commerce';
+import { EXPLORE_DESTINATIONS, NAVIGATION_PILLARS } from './data/navigation';
 import { appendFreshListItems } from './data/freshList';
 import { RECIPE_BY_ID } from './data/recipes';
 import {
@@ -657,25 +658,29 @@ export function App() {
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.4rem' }}>
-            <button type="button" className="nav-link" onClick={() => navigate('home')}>
-              Recipes
-            </button>
-            <button type="button" className="nav-link" onClick={() => navigate('dinner')}>
-              Dinner clock
-            </button>
-            <button type="button" className="nav-link" onClick={() => navigate('shop')}>
-              Shop
-            </button>
-            <button type="button" className="nav-link" onClick={() => navigate('partners')}>
-              Host &amp; chefs
-            </button>
-            <button type="button" className="nav-link" onClick={() => navigate('atlas')}>
-              Culinary atlas
-            </button>
-            <button type="button" className="nav-link" onClick={() => navigate('pantry')}>
-              Pantry &amp; techniques
-            </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.4rem', alignItems: 'center' }}>
+            {NAVIGATION_PILLARS.map((pillar) => (
+              <button
+                key={pillar.id}
+                type="button"
+                className="nav-link"
+                onClick={() =>
+                  navigate(pillar.webSection === 'explore' ? 'atlas' : pillar.webSection)
+                }
+              >
+                {pillar.label}
+              </button>
+            ))}
+            {EXPLORE_DESTINATIONS.map((dest) => (
+              <button
+                key={dest.id}
+                type="button"
+                className="nav-link"
+                onClick={() => navigate(dest.webSection)}
+              >
+                {dest.label}
+              </button>
+            ))}
           </div>
         </div>
       </footer>

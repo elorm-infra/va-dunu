@@ -103,13 +103,27 @@ test('mobile cover launches without a scroll and bottom dock stays out of Cook M
         await sheet.waitFor({ state: 'hidden' });
         assert(await explore.evaluate(el => el === document.activeElement));
         await explore.click();
-        await sheet.getByRole('link', { name: /Pantry & Techniques/ }).click();
+        await sheet.getByRole('link', { name: /Pantry & techniques/ }).click();
         await page.waitForURL('**/#/pantry');
         assert.equal(await explore.getAttribute('aria-current'), 'true');
-        for (const [label, path] of [['Plan', 'dinner'], ['Shop', 'shop'], ['Host', 'partners'], ['Cook', 'home']]) {
+        await explore.click();
+        await sheet.getByRole('link', { name: /Host & chefs/ }).click();
+        await page.waitForURL('**/#/partners');
+        assert.equal(await explore.getAttribute('aria-current'), 'true');
+        for (const [label, path] of [['Dinner clock', 'dinner'], ['Shop', 'shop'], ['Cook', 'home']]) {
           await dock.getByRole('link', { name: label, exact: true }).click();
           await page.waitForURL('**/#/' + path);
         }
+        const marketTrigger = page.getByRole('button', { name: /Select market and units/ });
+        await marketTrigger.waitFor();
+        const marketBox = await marketTrigger.boundingBox();
+        assert(marketBox && marketBox.width >= 44 && marketBox.height >= 44, 'market pill needs a 44px target');
+        await marketTrigger.click();
+        const marketSheet = page.getByRole('dialog', { name: 'Market & units', exact: true });
+        await marketSheet.waitFor();
+        await marketSheet.getByRole('radio', { name: /United Kingdom/ }).click();
+        await marketSheet.waitFor({ state: 'hidden' });
+        assert.equal((await marketTrigger.innerText()).trim(), 'UK · GBP');
       }
       assert.deepEqual(writes, []);
       await page.close();
