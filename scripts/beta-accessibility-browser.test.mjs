@@ -289,6 +289,19 @@ function contrastRatio(foreground, background) {
   return (bright + 0.05) / (dark + 0.05);
 }
 
+async function waitForStylesToSettle(page, expectedTheme) {
+  await page.waitForFunction((theme) => {
+    const attr = document.documentElement.getAttribute('data-theme');
+    return theme === 'dark' ? attr === 'dark' : attr === null;
+  }, expectedTheme);
+  await page.evaluate(async () => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const transitions = document.getAnimations({ subtree: true })
+      .filter(anim => typeof CSSTransition !== 'undefined' && anim instanceof CSSTransition);
+    await Promise.allSettled(transitions.map(anim => anim.finished));
+  });
+}
+
 test('dark-mode semantic tokens keep hero launcher, kit buttons, and active mic controls WCAG AA readable', { timeout: 90000 }, async () => {
   const origin = 'http://127.0.0.1:4188';
   const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4188', '--strictPort'], { stdio: 'ignore' });
@@ -331,6 +344,7 @@ test('dark-mode semantic tokens keep hero launcher, kit buttons, and active mic 
     await page.goto(origin + '/');
     const launcher = page.locator('.cook-launcher-bar');
     await launcher.waitFor();
+    await waitForStylesToSettle(page, 'dark');
     const launcherStyles = await page.evaluate(() => {
       const bar = document.querySelector('.cook-launcher-bar');
       const select = document.querySelector('.launcher-select');
@@ -363,6 +377,7 @@ test('dark-mode semantic tokens keep hero launcher, kit buttons, and active mic 
     await page.goto(origin + '/#/recipe/VD-009');
     const strip = page.locator('.kit-upsell-strip');
     await strip.waitFor();
+    await waitForStylesToSettle(page, 'dark');
     const kitContrast = await page.evaluate(() => {
       const container = document.querySelector('.kit-upsell-strip');
       const stripBg = getComputedStyle(container).backgroundColor;
@@ -387,6 +402,7 @@ test('dark-mode semantic tokens keep hero launcher, kit buttons, and active mic 
     await micButton.click();
     const activeMic = dialog.getByRole('button', { name: /Listening hands-free/ });
     await activeMic.waitFor();
+    await waitForStylesToSettle(page, 'dark');
     assert.equal(await activeMic.getAttribute('aria-pressed'), 'true');
     const micStyles = await activeMic.evaluate(btn => {
       const s = getComputedStyle(btn);
@@ -407,6 +423,7 @@ test('dark-mode semantic tokens keep hero launcher, kit buttons, and active mic 
     await voiceAutoBtn.click();
     const activeVoiceAuto = dialog.getByRole('button', { name: /Auto-read on/ });
     await activeVoiceAuto.waitFor();
+    await waitForStylesToSettle(page, 'dark');
     const voiceAutoStyles = await activeVoiceAuto.evaluate(btn => {
       const s = getComputedStyle(btn);
       return { color: s.color, backgroundColor: s.backgroundColor };
@@ -433,6 +450,7 @@ test('dark-mode semantic tokens keep hero launcher, kit buttons, and active mic 
     });
     await lightPage.goto(origin + '/#/recipe/VD-009');
     await lightPage.locator('.kit-upsell-strip').waitFor();
+    await waitForStylesToSettle(lightPage, 'light');
     const lightKitContrast = await lightPage.evaluate(() => {
       const container = document.querySelector('.kit-upsell-strip');
       const stripBg = getComputedStyle(container).backgroundColor;
