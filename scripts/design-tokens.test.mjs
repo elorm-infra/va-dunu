@@ -127,7 +127,7 @@ test('native touch targets, typography ramp, elevation ladder, and motion bounds
   assert.ok(f.geometry.ios.minTapHeight >= 44);
   assert.ok(f.geometry.android.minTapHeight >= 48);
   assert.ok(f.geometry.web.minTapHeight >= 44);
-  assert.ok(f.type.body >= 16);
+  assert.ok(f.typography.body.size >= 16);
   assert.ok(f.motion.fast <= f.motion.base);
   assert.ok(f.motion.base <= f.motion.slow);
   assert.ok(f.motion.pressScale > 0.9 && f.motion.pressScale < 1);
