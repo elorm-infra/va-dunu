@@ -315,3 +315,31 @@
   color: var(--text-primary);
   font-weight: 700;
 }
+
+.hosting-fields-grid .planner-field {
+  align-content: start;
+}
+
+.hosting-field-hint {
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  line-height: 1.35;
+}
+
+.hosting-field-error {
+  margin: 0;
+  color: var(--state-danger);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.hosting-page .input-control[aria-invalid='true'] {
+  border-color: var(--state-danger);
+  box-shadow: 0 0 0 1px var(--state-danger);
+}
+
+.hosting-page .input-control[aria-invalid='true']:focus-visible {
+  border-color: var(--state-danger);
+  box-shadow: 0 0 0 3px var(--state-danger-soft);
+}
