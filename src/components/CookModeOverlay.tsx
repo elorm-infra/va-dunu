@@ -14,8 +14,13 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { formatTimerRemainingForSpeech } from '../utils/cookTimers';
-import type { KitchenTimer, Recipe } from '../types/cookbook';
+import {
+  formatTimerRemainingForSpeech,
+  nextWebTimerBoundaryMs,
+  webTimerDisplaySeconds,
+  type WebKitchenTimer,
+} from '../utils/cookTimers';
+import type { Recipe } from '../types/cookbook';
 import {
   NO_PRESET_TIMER_CUE,
   configureVoiceEngine,
@@ -46,7 +51,7 @@ interface CookModeOverlayProps {
   stepIndex: number;
   checkedIndices: number[];
   onProgressChange: (stepIndex: number, checkedIndices: number[]) => void;
-  timers: KitchenTimer[];
+  timers: WebKitchenTimer[];
   onStartTimer: (timerId: string, label: string, minutes: number) => void;
   onToggleTimer: (timerId: string) => void;
   onResetTimer: (timerId: string) => void;
@@ -201,10 +206,8 @@ export function CookModeOverlay({
   const stepTimerTotal = (currentStep.timerMinutes || 0) * 60;
   const stepTimerId = `${sessionKey}:step:${stepIdx}`;
   const stepTimer = timers.find((timer) => timer.id === stepTimerId);
-  const stepTimerSec = stepTimer?.remainingSeconds ?? stepTimerTotal;
   const stepTimerRunning = Boolean(stepTimer?.running);
   const stepTimerDone = Boolean(stepTimer?.completed);
-  const timerState = stepTimerDone ? 'Done' : stepTimerRunning ? 'Running' : stepTimer ? 'Paused' : 'Ready';
   const canResumeStepTimer = Boolean(stepTimer && !stepTimer.completed);
   const stepTimerMinutes = currentStep.timerMinutes;
   const stepTimerLabel = currentStep.timerLabel || currentStep.title;
@@ -421,13 +424,6 @@ export function CookModeOverlay({
     onProgressChange(stepIdx, checkedItems.has(idx) ? checkedIndices.filter((item) => item !== idx) : [...checkedIndices, idx]);
   };
 
-  // Circular SVG ring math
-  const ringRadius = 42;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringProgress =
-    stepTimerTotal > 0 ? Math.max(0, Math.min(1, stepTimerSec / stepTimerTotal)) : 1;
-  const ringOffset = ringCircumference * (1 - ringProgress);
-
   return (
     <dialog
       ref={dialogRef}
@@ -494,87 +490,16 @@ export function CookModeOverlay({
               <p className="cook-checkpoint"><strong>Sensory checkpoint:</strong> {currentStep.checkpoint}</p>
             )}
             {Boolean(currentStep.timerMinutes) && (
-              <div className="cook-ring-card" data-step-timer-state={timerState.toLowerCase()}>
-                <div
-                  className={`cook-timer-ring-wrap ${
-                    stepTimerSec === 0
-                      ? 'is-complete'
-                      : stepTimerRunning && stepTimerSec <= 10
-                        ? 'is-urgent'
-                        : stepTimerRunning
-                          ? 'is-running'
-                          : ''
-                  }`}
-                >
-                  <svg width="108" height="108" viewBox="0 0 108 108" role="timer" aria-live="off" aria-label={`Step countdown timer: ${formatTimerRemainingForSpeech(stepTimerSec)}`}>
-                    <circle
-                      cx="54"
-                      cy="54"
-                      r={ringRadius}
-                      fill="none"
-                      stroke="rgba(246, 246, 242, 0.14)"
-                      strokeWidth="6"
-                    />
-                    <circle
-                      cx="54"
-                      cy="54"
-                      r={ringRadius}
-                      fill="none"
-                      stroke="currentColor"
-                      className="cook-step-timer-progress"
-                      strokeWidth="6"
-                      strokeLinecap="round"
-                      strokeDasharray={ringCircumference}
-                      strokeDashoffset={ringOffset}
-                      transform="rotate(-90 54 54)"
-                    />
-                    <text
-                      aria-hidden="true"
-                      x="54"
-                      y="58"
-                      textAnchor="middle"
-                      fill="var(--text-on-forest)"
-                      fontSize="24"
-                      fontWeight="700"
-                      fontFamily="Plus Jakarta Sans, sans-serif"
-                    >
-                      {formatTimerSeconds(stepTimerSec)}
-                    </text>
-                  </svg>
-                </div>
-
-                <span className="cook-step-timer-state">{timerState}</span>
-                <div style={{ display: 'flex', gap: '0.45rem', marginTop: '0.5rem' }}>
-                  <button
-                    type="button"
-                    className="cook-action-secondary cook-timer-action"
-                    onClick={() => {
-                      if (stepTimerRunning) onToggleTimer(stepTimerId);
-                      else handleStartStepTimer();
-                    }}
-                  >
-                    {stepTimerRunning ? <Pause size={14} /> : <Play size={14} />}
-                    {stepTimerRunning ? 'Pause timer' : canResumeStepTimer && stepTimerSec < stepTimerTotal ? 'Resume timer' : stepTimerDone ? 'Start timer again' : 'Start timer'}
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-control"
-                    style={{
-                      borderColor: 'var(--border-on-forest)',
-                      color: 'var(--text-on-forest)',
-                    }}
-                    disabled={!stepTimer}
-                    onClick={() => onResetTimer(stepTimerId)}
-                    aria-label="Reset step timer"
-                  >
-                    <RotateCcw size={14} />
-                  </button>
-                </div>
-                <div style={{ fontSize: '0.8125rem', color: 'var(--text-on-forest-muted)', marginTop: '0.35rem', textAlign: 'center' }}>
-                  <Timer size={12} style={{ display: 'inline', verticalAlign: '-2px', marginRight: '0.25rem' }} />
-                  {currentStep.timerLabel || `${currentStep.timerMinutes} min target`}
-                </div>
-              </div>
+              <CookStepTimer
+                key={stepTimerId}
+                stepTimer={stepTimer}
+                stepTimerId={stepTimerId}
+                stepTimerTotal={stepTimerTotal}
+                timerCaption={currentStep.timerLabel || `${currentStep.timerMinutes} min target`}
+                onStartStepTimer={handleStartStepTimer}
+                onToggleTimer={onToggleTimer}
+                onResetTimer={onResetTimer}
+              />
             )}
           </div>
           {sensoryGauge && <div className="sensory-dial-panel">
@@ -849,5 +774,153 @@ export function CookModeOverlay({
         </nav>
       </footer>
     </dialog>
+  );
+}
+
+interface CookStepTimerProps {
+  stepTimer: WebKitchenTimer | undefined;
+  stepTimerId: string;
+  stepTimerTotal: number;
+  timerCaption: string;
+  onStartStepTimer: () => void;
+  onToggleTimer: (timerId: string) => void;
+  onResetTimer: (timerId: string) => void;
+}
+
+export function CookStepTimer({
+  stepTimer,
+  stepTimerId,
+  stepTimerTotal,
+  timerCaption,
+  onStartStepTimer,
+  onToggleTimer,
+  onResetTimer,
+}: CookStepTimerProps) {
+  const [now, setNow] = useState(Date.now);
+  const stepTimerRunning = Boolean(stepTimer?.running && !stepTimer.completed && stepTimer.deadlineAt !== null);
+  const stepTimerDone = Boolean(stepTimer?.completed);
+  const canResumeStepTimer = Boolean(stepTimer && !stepTimer.completed);
+
+  useEffect(() => {
+    if (!stepTimer || !stepTimerRunning) return;
+    let timeoutId: number | undefined;
+    const active = [stepTimer];
+    const schedule = () => {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      const delay = nextWebTimerBoundaryMs(active, Date.now());
+      if (delay === null) return;
+      timeoutId = window.setTimeout(() => {
+        setNow(Date.now());
+        schedule();
+      }, delay);
+    };
+    const resync = () => {
+      setNow(Date.now());
+      schedule();
+    };
+    schedule();
+    window.addEventListener('pageshow', resync);
+    window.addEventListener('focus', resync);
+    document.addEventListener('visibilitychange', resync);
+    return () => {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      window.removeEventListener('pageshow', resync);
+      window.removeEventListener('focus', resync);
+      document.removeEventListener('visibilitychange', resync);
+    };
+  }, [stepTimer, stepTimerRunning]);
+
+  const stepTimerSec = stepTimer ? webTimerDisplaySeconds(stepTimer, now) : stepTimerTotal;
+  const timerState = stepTimerDone ? 'Done' : stepTimerRunning ? 'Running' : stepTimer ? 'Paused' : 'Ready';
+
+  // Circular SVG ring math
+  const ringRadius = 42;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringProgress =
+    stepTimerTotal > 0 ? Math.max(0, Math.min(1, stepTimerSec / stepTimerTotal)) : 1;
+  const ringOffset = ringCircumference * (1 - ringProgress);
+
+  return (
+    <div className="cook-ring-card" data-step-timer-state={timerState.toLowerCase()}>
+      <div
+        className={`cook-timer-ring-wrap ${
+          stepTimerSec === 0
+            ? 'is-complete'
+            : stepTimerRunning && stepTimerSec <= 10
+              ? 'is-urgent'
+              : stepTimerRunning
+                ? 'is-running'
+                : ''
+        }`}
+      >
+        <svg width="108" height="108" viewBox="0 0 108 108" role="timer" aria-live="off" aria-label={`Step countdown timer: ${formatTimerRemainingForSpeech(stepTimerSec)}`}>
+          <circle
+            cx="54"
+            cy="54"
+            r={ringRadius}
+            fill="none"
+            stroke="rgba(246, 246, 242, 0.14)"
+            strokeWidth="6"
+          />
+          <circle
+            cx="54"
+            cy="54"
+            r={ringRadius}
+            fill="none"
+            stroke="currentColor"
+            className="cook-step-timer-progress"
+            strokeWidth="6"
+            strokeLinecap="round"
+            strokeDasharray={ringCircumference}
+            strokeDashoffset={ringOffset}
+            transform="rotate(-90 54 54)"
+          />
+          <text
+            aria-hidden="true"
+            x="54"
+            y="58"
+            textAnchor="middle"
+            fill="var(--text-on-forest)"
+            fontSize="24"
+            fontWeight="700"
+            fontFamily="Plus Jakarta Sans, sans-serif"
+          >
+            {formatTimerSeconds(stepTimerSec)}
+          </text>
+        </svg>
+      </div>
+
+      <span className="cook-step-timer-state">{timerState}</span>
+      <div style={{ display: 'flex', gap: '0.45rem', marginTop: '0.5rem' }}>
+        <button
+          type="button"
+          className="cook-action-secondary cook-timer-action"
+          onClick={() => {
+            if (stepTimerRunning) onToggleTimer(stepTimerId);
+            else onStartStepTimer();
+          }}
+        >
+          {stepTimerRunning ? <Pause size={14} /> : <Play size={14} />}
+          {stepTimerRunning ? 'Pause timer' : canResumeStepTimer && stepTimerSec < stepTimerTotal ? 'Resume timer' : stepTimerDone ? 'Start timer again' : 'Start timer'}
+        </button>
+        <button
+          type="button"
+          className="icon-control"
+          style={{
+            borderColor: 'var(--border-on-forest)',
+            color: 'var(--text-on-forest)',
+          }}
+          disabled={!stepTimer}
+          onClick={() => onResetTimer(stepTimerId)}
+          aria-label="Reset step timer"
+        >
+          <RotateCcw size={14} />
+        </button>
+      </div>
+      <div style={{ fontSize: '0.8125rem', color: 'var(--text-on-forest-muted)', marginTop: '0.35rem', textAlign: 'center' }}>
+        <Timer size={12} style={{ display: 'inline', verticalAlign: '-2px', marginRight: '0.25rem' }} />
+        {timerCaption}
+      </div>
+    </div>
   );
 }
