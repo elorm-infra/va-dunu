@@ -1,14 +1,14 @@
-import { useId, useRef } from 'react';
+import { useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { PANTRY_INGREDIENTS } from '../data/pantryAndTechniques';
+import { ModalDialog } from './ui';
 import './PrekeseSubstitutions.css';
 
 const prekese = PANTRY_INGREDIENTS.find(({ id }) => id === 'VD-I005');
 
 export function PrekeseSubstitutions() {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   const dialogId = useId();
   const headingId = useId();
   const guideId = useId();
@@ -19,45 +19,24 @@ export function PrekeseSubstitutions() {
   return (
     <div className="prekese-swap">
       <button
-        ref={triggerRef}
         type="button"
         className="btn-secondary prekese-swap-trigger"
         aria-haspopup="dialog"
         aria-controls={dialogId}
-        onClick={() => {
-          dialogRef.current?.showModal();
-          headingRef.current?.focus({ preventScroll: true });
-        }}
+        onClick={() => setOpen(true)}
       >
         Can’t find prekese?
       </button>
-      <dialog
-        ref={dialogRef}
+      <ModalDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        keepMounted
+        initialFocusRef={headingRef}
+        fallbackFocusSelector=".prekese-swap-trigger"
         id={dialogId}
         className="prekese-swap-dialog"
         aria-labelledby={headingId}
         aria-describedby={guideId}
-        onClose={(event) => {
-          const dialog = event.currentTarget;
-          const doc = dialog.ownerDocument;
-          const active = doc.activeElement;
-          // Native close restores focus synchronously. The queued close event
-          // is only a fallback if no other control or dialog has taken focus.
-          if (doc.querySelector('dialog[open]')) return;
-          if (active && active !== doc.body && active !== doc.documentElement && !dialog.contains(active)) return;
-          triggerRef.current?.focus({ preventScroll: true });
-        }}
-        onKeyDown={(event) => {
-          if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-            event.preventDefault();
-            event.stopPropagation();
-          }
-          // Close is the only interactive control in this dialog.
-          if (event.key === 'Tab') {
-            event.preventDefault();
-            closeRef.current?.focus();
-          }
-        }}
       >
         <h2 ref={headingRef} id={headingId} tabIndex={-1}>Prekese substitutions</h2>
         <p id={guideId}>
@@ -70,14 +49,13 @@ export function PrekeseSubstitutions() {
         </dl>
         <p><strong>Using the whole pod:</strong> {prekese.workingNote}</p>
         <button
-          ref={closeRef}
           type="button"
           className="btn-secondary prekese-swap-close"
-          onClick={() => dialogRef.current?.close()}
+          onClick={() => flushSync(() => setOpen(false))}
         >
           Close substitutions
         </button>
-      </dialog>
+      </ModalDialog>
     </div>
   );
 }

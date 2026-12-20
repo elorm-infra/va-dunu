@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import {
   designPalettes,
@@ -160,11 +161,30 @@ test('native touch targets, typography ramp, elevation ladder, and motion bounds
   }
 });
 
-test('shared native design-system components use semantic tokens instead of hard-coded hex colors', () => {
+function collectFiles(dir) {
+  const results = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectFiles(fullPath));
+    } else if (/\.(?:ts|tsx|css)$/.test(entry.name)) {
+      results.push(fullPath);
+    }
+  }
+  return results.sort();
+}
+
+test('shared native and web design-system components use semantic tokens instead of hard-coded hex colors', () => {
+  const webUiFiles = collectFiles('src/components/ui');
+  assert.ok(webUiFiles.length > 0, 'Expected web UI primitive files under src/components/ui/');
+
   const guardedFiles = [
     'apps/mobile/src/components/NativePrimitives.tsx',
     'apps/mobile/src/components/NativePatterns.tsx',
     'apps/mobile/src/components/ForgeCommerce.tsx',
+    ...webUiFiles,
+    'src/components/hosting/HostingRequestWorkspace.tsx',
+    'src/components/hosting/ProfessionalOnboarding.tsx',
   ];
   for (const file of guardedFiles) {
     const src = readFileSync(file, 'utf8')

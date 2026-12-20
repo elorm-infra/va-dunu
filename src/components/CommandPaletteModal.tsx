@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ChefHat, Clock, Globe, Package, QrCode, Search, UtensilsCrossed, X } from 'lucide-react';
 import { mealKitPreview } from '../utils/mealKitPreview';
 import { GLOBAL_HUBS, STORE_PRODUCTS } from '../data/commerce';
@@ -7,6 +7,7 @@ import { ALL_RECIPES } from '../data/recipes';
 import type { GlobalHub, GlobalHubId } from '../types/cookbook';
 import { DINNER_PRESETS } from '../utils/orchestrator';
 import type { AppSection } from './SiteHeader';
+import { ModalDialog } from './ui';
 import './CommandPaletteWayfinding.css';
 
 const SEARCHABLE_PRODUCTS = STORE_PRODUCTS.filter(
@@ -42,30 +43,6 @@ export function CommandPaletteModal({
 }: CommandPaletteModalProps) {
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
-
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialog.showModal();
-    inputRef.current?.focus({ preventScroll: true });
-    return () => {
-      dialog.close();
-      queueMicrotask(() => {
-        if (dialog.open) return;
-        const focused = document.activeElement;
-        if (focused !== document.body && focused !== trigger && focused && !dialog.contains(focused)) return;
-        const canFocus = (element: HTMLElement | null) => element?.isConnected && element.getClientRects().length > 0;
-        if (trigger && trigger !== document.body && canFocus(trigger)) {
-          trigger.focus({ preventScroll: true });
-        } else {
-          const headerTrigger = [...document.querySelectorAll<HTMLElement>('[data-search-trigger]')].find(canFocus);
-          headerTrigger?.focus({ preventScroll: true });
-        }
-      });
-    };
-  }, []);
 
   const q = query.trim().toLowerCase();
 
@@ -123,39 +100,14 @@ export function CommandPaletteModal({
   };
 
   return (
-    <dialog
-      ref={dialogRef}
+    <ModalDialog
+      open
+      onClose={onClose}
+      initialFocusRef={inputRef}
+      fallbackFocusSelector="[data-search-trigger]"
       className="modal-backdrop command-palette-dialog"
       aria-modal="true"
       aria-label="Va Dunu command palette"
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          event.stopPropagation();
-          onClose();
-          return;
-        }
-        if (event.key !== 'Tab') return;
-        const controls = [...event.currentTarget.querySelectorAll<HTMLElement>(
-          'input:not(:disabled), button:not(:disabled), a[href], select:not(:disabled), [tabindex="0"]'
-        )].filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
-        const first = controls[0];
-        const last = controls.at(-1);
-        if (event.shiftKey && document.activeElement === first && last) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last && first) {
-          event.preventDefault();
-          first.focus();
-        }
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
     >
       <div className="modal-shell command-palette-shell">
         <div className="command-palette-head">
@@ -382,6 +334,6 @@ export function CommandPaletteModal({
           )}
         </div>
       </div>
-    </dialog>
+    </ModalDialog>
   );
 }

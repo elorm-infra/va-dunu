@@ -36,6 +36,7 @@ import {
 import { SENSORY_GUIDES } from '../../packages/core/src/data/sensoryGuides';
 import { recipeForTable } from '../data/recipes';
 import { AcousticWaveform } from './MotionPrimitives';
+import { ModalDialog } from './ui';
 
 interface CookModeOverlayProps {
   recipe: Recipe;
@@ -93,7 +94,6 @@ export function CookModeOverlay({
   const [voiceAuto, setVoiceAuto] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [rescueOpen, setRescueOpen] = useState(false);
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const stepTitleRef = useRef<HTMLHeadingElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const rescueButtonRef = useRef<HTMLButtonElement>(null);
@@ -101,18 +101,6 @@ export function CookModeOverlay({
   const lastStepRef = useRef(0);
   const recipeLabelId = useId();
   const rescueId = useId();
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    const opener = document.activeElement;
-    dialog.showModal();
-    stepTitleRef.current?.focus({ preventScroll: true });
-    return () => {
-      dialog.close();
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
-    };
-  }, []);
 
   useEffect(() => {
     if (lastStepRef.current === stepIdx) return;
@@ -145,34 +133,6 @@ export function CookModeOverlay({
   );
 
   function handleDialogKeys(event: ReactKeyboardEvent<HTMLDialogElement>) {
-    // Keep the app's global palette from opening behind the native cook dialog.
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-      event.preventDefault();
-      event.stopPropagation();
-      return;
-    }
-    if (event.key === 'Tab') {
-      const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
-        'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], summary, [tabindex="0"]'
-      )).filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
-      const index = focusable.findIndex((element) => element === document.activeElement);
-      // Preserve the native DOM tab order after a programmatically focused heading.
-      const active = document.activeElement;
-      if (index < 0 && active && event.currentTarget.contains(active) && active !== event.currentTarget) {
-        const preceding = focusable.filter((element) =>
-          Boolean(active.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_PRECEDING)
-        );
-        const next = event.shiftKey ? preceding.at(-1) ?? focusable.at(-1) : focusable[preceding.length] ?? focusable[0];
-        if (next) {
-          event.preventDefault();
-          next.focus();
-        }
-      } else if (index < 0 || (event.shiftKey ? index === 0 : index === focusable.length - 1)) {
-        event.preventDefault();
-        (event.shiftKey ? focusable.at(-1) : focusable[0])?.focus();
-      }
-      return;
-    }
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
     if (rescueOpen || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const target = event.target;
@@ -429,15 +389,14 @@ export function CookModeOverlay({
   const ringOffset = ringCircumference * (1 - ringProgress);
 
   return (
-    <dialog
-      ref={dialogRef}
+    <ModalDialog
+      open
+      onClose={onClose}
+      initialFocusRef={stepTitleRef}
+      dismissOnBackdrop={false}
       className="cook-mode-overlay cook-step-first"
       aria-labelledby={recipeLabelId}
       onKeyDown={handleDialogKeys}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
     >
       <header className="cook-mode-header">
         <div className="cook-header-recipe">
@@ -848,6 +807,6 @@ export function CookModeOverlay({
           )}
         </nav>
       </footer>
-    </dialog>
+    </ModalDialog>
   );
 }

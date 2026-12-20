@@ -12,7 +12,7 @@ import { formatTimerRemainingForSpeech } from '../utils/cookTimers';
 import { formatTimerSeconds } from '../utils/formatters';
 import { freshListToGroceryLines } from '../data/freshList';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
-import { useModalFocus } from '../utils/useModalFocus';
+import { ModalDialog } from './ui';
 import './ShoppingDialogs.css';
 import { mealKitPreview } from '../utils/mealKitPreview';
 import './KitchenTimers.css';
@@ -65,7 +65,8 @@ export function KitchenDock({
   onClearAllMarket,
   onOrderGroceries,
 }: KitchenDockProps) {
-  const { dialogRef, closeButtonRef, onKeyDown } = useModalFocus(drawerOpen, onCloseDrawer);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const panelPrefix = useId();
   const cartTabId = `${panelPrefix}-cart-tab`;
   const listTabId = `${panelPrefix}-list-tab`;
@@ -197,17 +198,14 @@ export function KitchenDock({
         </aside>
       )}
 
-      {drawerOpen && (
-        <dialog
-          ref={dialogRef}
-          className="drawer-backdrop va-dunu-shopping-dialog"
-          aria-label="Preview bag and fresh grocery list"
-          onKeyDown={onKeyDown}
-          onCancel={(event) => { event.preventDefault(); onCloseDrawer(); }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) onCloseDrawer();
-          }}
-        >
+      <ModalDialog
+        open={drawerOpen}
+        onClose={onCloseDrawer}
+        dialogRef={dialogRef}
+        initialFocusRef={closeButtonRef}
+        className="drawer-backdrop va-dunu-shopping-dialog"
+        aria-label="Preview bag and fresh grocery list"
+      >
           <div className="drawer-panel">
             <div className="drawer-head">
               <div className="segmented-control" role="tablist" aria-label="Shopping lists" onKeyDown={onDrawerTabKeys}>
@@ -440,8 +438,7 @@ export function KitchenDock({
                 )}
             </div>
           </div>
-        </dialog>
-      )}
+      </ModalDialog>
     </>
   );
 }

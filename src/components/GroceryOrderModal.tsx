@@ -19,7 +19,7 @@ import {
 } from '../data/groceryProviders';
 import { convertToRetailPack, formatRetailPackLabel, stepRetailPackCount } from '../data/retailPacks';
 import type { CartItem, GlobalHub } from '../types/cookbook';
-import { useModalFocus } from '../utils/useModalFocus';
+import { ModalDialog } from './ui';
 import './ShoppingDialogs.css';
 
 export interface GroceryOrderRequest {
@@ -48,7 +48,7 @@ export function GroceryOrderModal({
   onSelectKit,
   onClose,
 }: GroceryOrderModalProps) {
-  const { dialogRef, closeButtonRef, onKeyDown } = useModalFocus(true, onClose);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const providers = useMemo(() => getProvidersForHub(hub.id), [hub.id]);
   const [providerId, setProviderId] = useState<string>(providers[0].id);
 
@@ -183,15 +183,12 @@ export function GroceryOrderModal({
   };
 
   return (
-    <dialog
-      ref={dialogRef}
+    <ModalDialog
+      open
+      onClose={onClose}
+      initialFocusRef={closeButtonRef}
       className="modal-backdrop va-dunu-shopping-dialog"
       aria-label="Grocery shopping list"
-      onKeyDown={onKeyDown}
-      onCancel={(event) => { event.preventDefault(); onClose(); }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
     >
       <div className="modal-shell" style={{ maxWidth: '1040px' }}>
         <div className="modal-head">
@@ -491,6 +488,6 @@ export function GroceryOrderModal({
           </section>
         </div>
       </div>
-    </dialog>
+    </ModalDialog>
   );
 }
