@@ -800,7 +800,6 @@ a {
 }
 
 .search-input:focus {
-  outline: none;
   border-color: var(--accent);
 }
 
@@ -1999,7 +1998,6 @@ a {
 }
 
 .forge-input:focus {
-  outline: none;
   border-color: #d43e1c;
 }
 
@@ -5304,9 +5302,7 @@ body.has-active-timer .site-footer {
 }
 
 .hosting-page .input-control:focus-visible {
-  outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 [data-theme='dark'] .hosting-page .input-control {
