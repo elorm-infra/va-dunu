@@ -57,6 +57,14 @@ export const designPalettes = {
     headerScrolled: 'rgba(246, 246, 242, 0.94)',
     scrimDark: 'rgba(9, 23, 18, 0.82)',
     ripple: 'rgba(13, 36, 28, 0.12)',
+    clockLane1Bg: '#BA3418',
+    clockLane1Ink: '#FFFFFF',
+    clockLane2Bg: '#72D4A0',
+    clockLane2Ink: '#0D241C',
+    clockLane3Bg: '#845912',
+    clockLane3Ink: '#F6F6F2',
+    clockLane4Bg: '#8C4A2F',
+    clockLane4Ink: '#F6F6F2',
   },
   dark: {
     bgPage: '#091712',
@@ -103,6 +111,14 @@ export const designPalettes = {
     headerScrolled: 'rgba(9, 23, 18, 0.94)',
     scrimDark: 'rgba(6, 16, 13, 0.86)',
     ripple: 'rgba(244, 244, 238, 0.14)',
+    clockLane1Bg: '#F17857',
+    clockLane1Ink: '#091712',
+    clockLane2Bg: '#72C99A',
+    clockLane2Ink: '#06100D',
+    clockLane3Bg: '#E4BA6F',
+    clockLane3Ink: '#06100D',
+    clockLane4Bg: '#E4A88B',
+    clockLane4Ink: '#06100D',
   },
 } as const;
 
@@ -227,6 +243,13 @@ export const designFoundations = {
   layout: {
     max: 1280,
   },
+  // Canonical 4-tier responsive breakpoint scale (px)
+  breakpoints: {
+    sm: 480,
+    md: 680,
+    lg: 960,
+    xl: 1120,
+  },
   geometry: {
     ios: {
       cardRadius: 14,
@@ -296,4 +319,12 @@ export const cssColorNames = {
   headerScrolled: 'bg-header-scrolled',
   scrimDark: 'scrim-dark',
   ripple: 'ripple',
+  clockLane1Bg: 'clock-lane-1-bg',
+  clockLane1Ink: 'clock-lane-1-ink',
+  clockLane2Bg: 'clock-lane-2-bg',
+  clockLane2Ink: 'clock-lane-2-ink',
+  clockLane3Bg: 'clock-lane-3-bg',
+  clockLane3Ink: 'clock-lane-3-ink',
+  clockLane4Bg: 'clock-lane-4-bg',
+  clockLane4Ink: 'clock-lane-4-ink',
 } as const;

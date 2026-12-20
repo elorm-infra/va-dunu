@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import {
   designPalettes,
   designFoundations as f,
   cssColorNames,
 } from '../packages/core/src/design/tokens.ts';
+import {
+  ALLOWED_BREAKPOINTS,
+  checkCssLayers,
+  readInvalidBreakpoints,
+} from './design-drift.mjs';
 
 function parseRgb(color) {
   if (color.startsWith('#')) {
@@ -85,6 +91,10 @@ test('semantic text, action, and tinted status pairs meet 4.5:1 WCAG AA contrast
     ['clay', 'bgSurface'],
     ['gold', 'bgPage'],
     ['gold', 'bgSurface'],
+    ['clockLane1Ink', 'clockLane1Bg'],
+    ['clockLane2Ink', 'clockLane2Bg'],
+    ['clockLane3Ink', 'clockLane3Bg'],
+    ['clockLane4Ink', 'clockLane4Bg'],
   ];
 
   const tintedPairs = [
@@ -157,6 +167,88 @@ test('native touch targets, typography ramp, elevation ladder, and motion bounds
 
   for (const level of ['flat', 'raised', 'floating', 'sheet']) {
     assert.ok(f.elevation[level], `Missing elevation tier: ${level}`);
+  }
+});
+
+function walkCssFiles(dir) {
+  const out = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walkCssFiles(full));
+    else if (entry.name.endsWith('.css')) out.push(full);
+  }
+  return out.sort();
+}
+
+test('CSS layers, canonical breakpoints, dark color-scheme, and domain stylesheet deduplication are enforced', () => {
+  const canonicalBreakpoints = Object.values(f.breakpoints).sort((a, b) => a - b);
+  assert.deepEqual(
+    [...ALLOWED_BREAKPOINTS].sort((a, b) => a - b),
+    canonicalBreakpoints,
+    'design-drift.mjs ALLOWED_BREAKPOINTS must match packages/core/src/design/tokens.ts'
+  );
+
+  const tokensCss = readFileSync('src/styles/tokens.css', 'utf8');
+  assert.match(
+    tokensCss,
+    /^@layer tokens, base, components, features, overrides;$/m,
+    'src/styles/tokens.css must declare the canonical @layer cascade order'
+  );
+  assert.match(
+    tokensCss,
+    /\[data-theme='dark'\]\s*\{[^}]*color-scheme:\s*dark;/s,
+    'src/styles/tokens.css must set color-scheme: dark on [data-theme="dark"]'
+  );
+
+  const cssFiles = walkCssFiles('src');
+  assert.ok(cssFiles.length > 0, 'Expected CSS files under src/');
+
+  for (const file of cssFiles) {
+    const text = readFileSync(file, 'utf8');
+    const layerIssues = checkCssLayers(file, text);
+    assert.equal(
+      layerIssues.length,
+      0,
+      `Layer violation(s) in ${file}: ${layerIssues.map((i) => `L${i.line} ${i.message}`).join('; ')}`
+    );
+    const bpIssues = readInvalidBreakpoints(file, text);
+    assert.equal(
+      bpIssues.length,
+      0,
+      `Non-canonical breakpoint(s) in ${file}: ${bpIssues.map((i) => `L${i.line} ${i.raw}`).join('; ')}`
+    );
+  }
+
+  // Ensure zero duplicate top-level single-class selectors across src/styles/*.css
+  const styleFiles = walkCssFiles('src/styles').filter((p) => !p.endsWith('tokens.css'));
+  const seenSelectors = new Map();
+  for (const file of styleFiles) {
+    const clean = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    let depth = 0;
+    let buf = '';
+    for (let i = 0; i < clean.length; i += 1) {
+      const ch = clean[i];
+      if (ch === '{') {
+        if (depth === 1) {
+          const sel = buf.trim().replace(/\s+/g, ' ');
+          if (/^\.[a-zA-Z0-9_-]+$/.test(sel)) {
+            assert.equal(
+              seenSelectors.has(sel),
+              false,
+              `Duplicate top-level single-class selector ${sel} in ${file} (already in ${seenSelectors.get(sel)})`
+            );
+            seenSelectors.set(sel, file);
+          }
+        }
+        buf = '';
+        depth += 1;
+      } else if (ch === '}') {
+        depth = Math.max(0, depth - 1);
+        buf = '';
+      } else if (depth === 1) {
+        buf += ch;
+      }
+    }
   }
 });
 

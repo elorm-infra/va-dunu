@@ -20,6 +20,7 @@ Canonical source: [`packages/core/src/design/tokens.ts`](../packages/core/src/de
 | Ashanti Brass | `gold` / `--brand-gold` | `#845912` | `#E4BA6F` | Heirloom accents & star ratings (`goldOnForest` for forest surfaces; never a second primary CTA) |
 | Kontomire Fresh | `fresh` / `freshOnForest` | `#196A45` / `#72D4A0` | `#72C99A` | Completion, sensory checkpoints, and kit savings |
 | Forest Status Suite | `fireOnForest`, `dangerOnForest`, `surfaceOnForest` | `#F2B56B`, `#FFA48D`, `8% ivory` | `#F09C38`, `#FFA48D`, `8% ivory` | Calibrated stove heat, overdue timers, rescue alerts, and recessed surfaces on Volta Forest |
+| Dinner Clock Lanes | `clockLane1Bg`..`clockLane4Ink` / `--clock-lane-*-bg`, `--clock-lane-*-ink` | Vermilion/Fresh/Gold/Clay pairs | Dark-calibrated accent/fresh/gold/clay pairs | Multi-dish Gantt lane bars and high-contrast labels in Dinner Clock |
 | Keyboard Focus Ring | `focusRing` / `focusRingOnForest` | `#0D241C` / `#F39A82` | `#F39A82` / `#F39A82` | Consistent `2px` focus indicator (`--focus-ring-width`, `--focus-ring-offset`) that stays distinct around vermilion CTAs |
 
 The defined semantic foreground/background pairs and tinted status combinations are checked at **≥ 4.5:1** in both Light and Dark Mode via `npm run design:check`. This verifies the token contract, not contrast on every rendered screen. Check the actual page when text sits on photography, gradients, or custom surfaces.
@@ -51,6 +52,12 @@ Defined in `designFoundations.elevation`, `designFoundations.scrims`, and `desig
 - **`sheet`**: Cross-platform bottom sheets (`AdaptiveSheet`).
 - **Stacking order (`--z-*`)**: `base (0)` < `sticky (20)` < `nav-sheet (55)` < `header (60)` < `dock (94)` < `timer-dock (95)` < `drawer (110)` < `cook (120)` < `modal (130)` < `toast (140)`.
 - **Media scrims (`scrims.photoBottom` / `--scrim-photo-bottom`)**: Shared three-stop Volta Forest gradient stops keep dish photography clear while preserving text contrast.
+- **Web CSS Cascade Layers (`@layer`)**: Declared at the root entry in `src/styles/tokens.css` and `src/main.tsx` as `@layer tokens, base, components, features, overrides;`. Generated design tokens live in `@layer tokens`, resets in `@layer base`, domain stylesheets (`src/styles/{base,navigation,overlays,cook-mode,dinner-clock,hosting,shop,atlas,motion}.css`) in `@layer components`, component feature stylesheets (`src/components/**/*.css`) in `@layer features`, and reduced-motion / print guards in `@layer overrides`.
+- **Canonical 4-Tier Responsive Breakpoint Scale (`designFoundations.breakpoints`)**: All active Web `@media` width queries align to four canonical cutoffs while preserving the `320px` small-screen-first floor:
+  - `sm`: `480px` (compact phone controls & narrow stacks)
+  - `md`: `680px` (single-column phone layout & mobile bottom dock)
+  - `lg`: `960px` (tablet / split workbench collapse & mobile nav sheet)
+  - `xl`: `1120px` (wide editorial & multi-column grid expansion)
 
 Organize pages through Volta Forest bands, open Limestone canvas, Warm Paper cards, and `VaDunuDivider` hairlines rather than stacked bordered boxes.
 
@@ -112,6 +119,6 @@ Start with one proven specimen before adding variants. The [Jollof walkthrough a
 
 ### PR drift check
 
-Run `node scripts/design-drift.mjs <base-commit>` to check changes against the PR's base. CI runs it on pull requests. The check counts direct hex colors and fixed font-size declarations in changed web CSS and inline web/native TSX presentation, excluding generated tokens. Existing literal counts are grandfathered per file; adding a literal, adding another occurrence, or replacing one with a different literal fails with the file, line and recommended fix. Moving the same declaration within a file is fine; moving it into another file is a new occurrence there.
+Run `node scripts/design-drift.mjs <base-commit>` to check changes against the PR's base. CI runs it on pull requests. The check counts direct hex colors and fixed font-size declarations in changed web CSS and inline web/native TSX presentation, excluding generated tokens, and also validates that changed `src/**/*.css` files use explicit `@layer` blocks and only canonical `@media` width breakpoints (`480px`, `680px`, `960px`, `1120px`). Existing literal counts are grandfathered per file; adding a literal, adding another occurrence, or replacing one with a different literal fails with the file, line and recommended fix. Moving the same declaration within a file is fine; moving it into another file is a new occurrence there.
 
 Use a semantic role or typography primitive instead of a new literal. If a visual treatment genuinely needs a new role, propose it in the canonical token contract with its rendered example. This is deliberately not a full CSS or accessibility audit: it doesn't resolve computed values, arbitrary color formats, template interpolation, or visual contrast. Don't use indirection to pass the check; show the rendered state.

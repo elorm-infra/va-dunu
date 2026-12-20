@@ -63,24 +63,35 @@ export function renderDesignCss() {
     `  --t-slow: ${f.motion.slow}ms;`,
   ].join('\n');
 
+  const indent = (block) =>
+    block
+      .split('\n')
+      .map((line) => (line ? `  ${line}` : line))
+      .join('\n');
+
   return [
     '/* Generated from packages/core/src/design/tokens.ts. Run npm run design:generate. */',
-    ':root {',
-    colors(designPalettes.light),
-    shadows('light'),
-    scrims('light'),
-    shared,
-    '}',
+    '@layer tokens, base, components, features, overrides;',
     '',
-    "[data-theme='dark'] {",
-    colors(designPalettes.dark),
-    shadows('dark'),
-    scrims('dark'),
-    '}',
+    '@layer tokens {',
+    '  :root {',
+    indent(colors(designPalettes.light)),
+    indent(shadows('light')),
+    indent(scrims('light')),
+    indent(shared),
+    '  }',
     '',
-    '@media (prefers-reduced-motion: reduce) {',
-    '  :root { --t-fast: 0ms; --t-base: 0ms; --t-slow: 0ms; }',
-    '  html { scroll-behavior: auto !important; }',
+    "  [data-theme='dark'] {",
+    '    color-scheme: dark;',
+    indent(colors(designPalettes.dark)),
+    indent(shadows('dark')),
+    indent(scrims('dark')),
+    '  }',
+    '',
+    '  @media (prefers-reduced-motion: reduce) {',
+    '    :root { --t-fast: 0ms; --t-base: 0ms; --t-slow: 0ms; }',
+    '    html { scroll-behavior: auto !important; }',
+    '  }',
     '}',
     '',
   ].join('\n');

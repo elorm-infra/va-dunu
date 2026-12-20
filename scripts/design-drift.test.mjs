@@ -5,7 +5,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { inScope, newLiterals, readLiterals } from './design-drift.mjs';
+import {
+  checkCssLayers,
+  inScope,
+  newLiterals,
+  readInvalidBreakpoints,
+  readLiterals,
+} from './design-drift.mjs';
 
 test('checks web and native presentation but not tokens, data or docs', () => {
   for (const file of ['src/styles/global.css', 'src/components/Card.tsx', 'apps/mobile/app/(tabs)/cook.tsx']) assert(inScope(file));
@@ -67,4 +73,33 @@ test('CI command passes unchanged legacy debt but rejects added web and native l
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
+});
+
+test('CSS breakpoint check allows canonical tiers and rejects ad-hoc widths', () => {
+  const valid = `
+    @layer features {
+      @media (max-width: 480px) { .a { display: grid; } }
+      @media (max-width: 680px) { .a { display: block; } }
+      @media (width > 960px) { .a { display: flex; } }
+      @media (min-width: 1120px) { .a { max-width: 720px; } }
+    }
+  `;
+  assert.deepEqual(readInvalidBreakpoints('src/components/Demo.css', valid), []);
+
+  const invalid = `
+    @layer features {
+      @media (max-width: 730px) { .a { display: block; } }
+      @media (min-width: 1041px) { .a { display: grid; } }
+    }
+  `;
+  assert.deepEqual(
+    readInvalidBreakpoints('src/components/Demo.css', invalid).map((x) => x.px),
+    [730, 1041]
+  );
+});
+
+test('CSS layer check requires known @layer wrappers and rejects unlayered rules', () => {
+  assert.deepEqual(checkCssLayers('src/components/Demo.css', '@layer features { .a { color: var(--accent); } }'), []);
+  assert.ok(checkCssLayers('src/components/Demo.css', '.a { color: var(--accent); }').length > 0);
+  assert.ok(checkCssLayers('src/components/Demo.css', '@layer custom { .a { color: var(--accent); } }').length > 0);
 });

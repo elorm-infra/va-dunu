@@ -7,8 +7,81 @@ const hex = /#[\da-f]{8}\b|#[\da-f]{6}\b|#[\da-f]{4}\b|#[\da-f]{3}\b/gi;
 const cssProperty = /^(?:color|background(?:-color|-image)?|(?:border|outline)(?:-[a-z]+)*|(?:box|text)-shadow|fill|stroke|font-size)$/i;
 const tsProperty = /^(?:color|[a-z]+Color|fill|stroke|fontSize)$/;
 const isCss = file => file.endsWith('.css');
+export const ALLOWED_BREAKPOINTS = new Set([480, 680, 960, 1120]);
+export const ALLOWED_LAYERS = new Set(['tokens', 'base', 'components', 'features', 'overrides']);
 export const inScope = file => /^(?:src\/.*\.(?:css|tsx)|apps\/mobile\/(?:app|src)\/.*\.tsx)$/.test(file)
   && file !== 'src/styles/tokens.css';
+
+function stripCssComments(text) {
+  return text.replace(/\/\*[\s\S]*?\*\//g, value => value.replace(/[^\n]/g, ' '));
+}
+
+export function readInvalidBreakpoints(file, text) {
+  if (!isCss(file)) return [];
+  const clean = stripCssComments(text);
+  const issues = [];
+  for (const media of clean.matchAll(/@media\b([^{]+)/gi)) {
+    const query = media[1];
+    for (const widthMatch of query.matchAll(/(?:(?:min|max)-width\s*:\s*|width\s*(?:<=|>=|<|>)\s*)(\d+(?:\.\d+)?)px\b|(\d+(?:\.\d+)?)px\s*(?:<=|>=|<|>)\s*width\b/gi)) {
+      const px = Number(widthMatch[1] ?? widthMatch[2]);
+      if (!ALLOWED_BREAKPOINTS.has(px)) {
+        const offset = media.index + media[0].indexOf(widthMatch[0]);
+        const line = clean.slice(0, offset).split('\n').length;
+        issues.push({ px, raw: widthMatch[0].trim(), line });
+      }
+    }
+  }
+  return issues;
+}
+
+export function checkCssLayers(file, text) {
+  if (!isCss(file)) return [];
+  const clean = stripCssComments(text);
+  const issues = [];
+  let depth = 0;
+  let buf = '';
+  let bufStart = 0;
+  let hasLayerBlock = false;
+
+  for (let i = 0; i < clean.length; i += 1) {
+    const ch = clean[i];
+    if (ch === '{') {
+      if (depth === 0) {
+        const prelude = buf.trim().replace(/\s+/g, ' ');
+        const line = clean.slice(0, bufStart).split('\n').length;
+        const layerMatch = prelude.match(/^@layer\s+([a-z0-9_-]+)$/i);
+        if (layerMatch) {
+          hasLayerBlock = true;
+          if (!ALLOWED_LAYERS.has(layerMatch[1])) {
+            issues.push({ line, message: `unknown @layer "${layerMatch[1]}"` });
+          }
+        } else if (prelude) {
+          issues.push({ line, message: `unlayered top-level CSS rule "${prelude.slice(0, 60)}"` });
+        }
+        buf = '';
+      }
+      depth += 1;
+    } else if (ch === '}') {
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) buf = '';
+    } else if (ch === ';' && depth === 0) {
+      const stmt = buf.trim().replace(/\s+/g, ' ');
+      if (stmt && !/^@(?:layer|charset|import)\b/i.test(stmt)) {
+        const line = clean.slice(0, bufStart).split('\n').length;
+        issues.push({ line, message: `unlayered top-level statement "${stmt.slice(0, 60)}"` });
+      }
+      buf = '';
+    } else if (depth === 0) {
+      if (!buf.trim() && ch.trim()) bufStart = i;
+      buf += ch;
+    }
+  }
+
+  if (!hasLayerBlock && clean.trim().length > 0) {
+    issues.push({ line: 1, message: 'CSS file must wrap rules inside an explicit @layer block' });
+  }
+  return issues;
+}
 
 export function readLiterals(file, text) {
   const matches = [];
@@ -83,10 +156,26 @@ function main() {
   let found = 0;
   for (const file of files) {
     const before = paths.has(file) ? git('show', base + ':' + file) : '';
-    for (const issue of newLiterals(file, before, readFileSync(file, 'utf8'))) {
+    const after = readFileSync(file, 'utf8');
+    for (const issue of newLiterals(file, before, after)) {
       found++;
       const suggestion = issue.rule === 'type' ? 'use a shared typography role' : 'use a semantic color token';
       console.error(`${file}:${issue.line}: new ${issue.key} literal ${issue.value}; ${suggestion}.`);
+    }
+    if (isCss(file)) {
+      for (const issue of readInvalidBreakpoints(file, after)) {
+        found++;
+        console.error(
+          `${file}:${issue.line}: non-canonical @media width ${issue.raw}; use one of ${[...ALLOWED_BREAKPOINTS].join('px, ')}px.`
+        );
+      }
+      const enforceLayer = !before || checkCssLayers(file, before).length === 0;
+      if (enforceLayer) {
+        for (const issue of checkCssLayers(file, after)) {
+          found++;
+          console.error(`${file}:${issue.line}: ${issue.message}; wrap rules in @layer.`);
+        }
+      }
     }
   }
   if (found) process.exitCode = 1;
