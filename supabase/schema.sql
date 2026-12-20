@@ -211,7 +211,7 @@ create or replace function public.reserve_forge_preorder(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog
 as $$
 declare
   v_batch public.forge_batches%rowtype;
@@ -266,6 +266,9 @@ begin
   );
 end;
 $$;
+
+revoke all on function public.reserve_forge_preorder(text, text, text, text, text, text, text, text, text) from public, anon, authenticated;
+grant execute on function public.reserve_forge_preorder(text, text, text, text, text, text, text, text, text) to service_role;
 
 -- Row-Level Security (RLS): enable on all 12 tables.
 -- Vercel serverless API uses SUPABASE_SERVICE_ROLE_KEY (bypasses RLS securely server-side).
