@@ -71,7 +71,8 @@ jobs:
   browser-qualification:
     name: Browser qualification (${{ matrix.shard }})
     needs: [build]
-    runs-on: ubuntu-latest
+    # Playwright 1.56.1 does not support the Ubuntu 26.04 runner image.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -270,7 +271,8 @@ jobs:
 
   hosting-postgres:
     name: Hosting Postgres authorization and concurrency
-    runs-on: ubuntu-latest
+    # Playwright 1.56.1 does not support the Ubuntu 26.04 runner image.
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     services:
       postgres:
