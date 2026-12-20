@@ -165,11 +165,11 @@ test('Atlas keeps shared Ghana geography across all food stories, offline', { ti
         assert.equal(await filter.getAttribute('aria-pressed'), 'true');
         assert.equal(await soundboard.count(), 0, 'overview does not override the filter');
         assert(await languages.getByRole('heading', { name: word, exact: true }).isVisible());
-        if (language === 'Fante') assert.equal(await languages.getByRole('button', { name: 'Pronounce Dokono' }).count(), 1);
+        if (language === 'Fante') assert.equal(await languages.getByRole('button', { name: 'Listen to Dokono' }).count(), 1);
         if (language === 'Ga') {
           await languages.getByRole('heading', { name: 'Komi', exact: true }).waitFor();
           assert.equal(await languages.getByRole('heading', { name: 'Dokono', exact: true }).count(), 0);
-          assert.equal(await languages.getByRole('button', { name: 'Pronounce Komi' }).count(), 1);
+          assert.equal(await languages.getByRole('button', { name: 'Listen to Komi' }).count(), 1);
         }
         const otherWord = language === 'Ewe' ? 'Shito' : 'Va ɖu nu!';
         assert.equal(await languages.getByRole('heading', { name: otherWord, exact: true }).count(), 0);

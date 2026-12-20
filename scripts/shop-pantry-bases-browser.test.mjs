@@ -60,7 +60,7 @@ test('Pantry Bases explains the concepts and keeps cooking and preview saving se
       assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-cart') || '[]').length), 0);
       await page.goBack();
       await shelf.waitFor();
-      await base.getByRole('button', { name: 'Save Tomato Stew Base to preview bag' }).press('Enter');
+      await base.getByRole('button', { name: /^Save to preview bag\s*:\s*Tomato Stew Base$/ }).press('Enter');
       const drawer = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
       await drawer.waitFor();
       assert.match(await drawer.innerText(), /tomato stew base/i);

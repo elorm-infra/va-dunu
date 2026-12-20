@@ -27,6 +27,7 @@ import type {
 import { formatMinutesReadable, makePhraseClipId, speakPronunciation } from '../utils/formatters';
 import { AtlasVoltaLead } from './AtlasVoltaLead';
 import { GhanaAtlasMap } from './GhanaAtlasMap';
+import { PronounceButton } from './PronounceButton';
 
 interface AtlasViewProps {
   onSelectRecipe: (id: string) => void;
@@ -637,21 +638,21 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                       </div>
                     </div>
                     {item.pronunciation && (
-                      <button
-                        type="button"
+                      <PronounceButton
+                        term={item.term}
+                        playing={playing}
+                        activeLabel="Speaking"
                         className="icon-control"
+                        iconSize={14}
                         style={{
                           height: '32px',
                           padding: '0 0.65rem',
                           borderColor: playing ? 'var(--accent)' : undefined,
                           color: playing ? 'var(--accent)' : undefined,
                         }}
+                        labelStyle={{ fontSize: '0.78rem' }}
                         onClick={() => handleSpeak(item.term, item.pronunciation)}
-                        aria-label={`Pronounce ${item.term}`}
-                      >
-                        <Volume2 size={14} />
-                        <span style={{ fontSize: '0.78rem' }}>{playing ? 'Speaking' : 'Listen'}</span>
-                      </button>
+                      />
                     )}
                   </div>
 

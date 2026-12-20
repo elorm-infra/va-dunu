@@ -57,7 +57,7 @@ test('Scratch-only build keeps recipes and Pantry Bases without meal-kit entry p
       assert.equal(await page.getByText(kit.name,{exact:true}).count(),0);
       assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-cart'))[0].productId),'KIT-JOLLOF');
       await page.getByRole('button',{name:'Close drawer'}).click();
-      await page.getByRole('button',{name:'Save Tomato Stew Base to preview bag'}).click();
+      await page.getByRole('button',{name:/^Save to preview bag\s*:\s*Tomato Stew Base$/}).click();
       const bag = page.getByRole('dialog',{name:'Preview bag and fresh grocery list'});
       await bag.getByText('Tomato Stew Base',{exact:true}).waitFor();
       assert.equal(await bag.getByText(kit.name,{exact:true}).count(),0);
@@ -65,7 +65,7 @@ test('Scratch-only build keeps recipes and Pantry Bases without meal-kit entry p
       await page.getByRole('heading',{name:'Cook Ghana anywhere',exact:true}).waitFor();
       assert.equal(await page.getByText('Preview the kit lid scanner',{exact:true}).count(),0);
       assert.equal(await page.getByRole('group',{name:'Cooking mode'}).count(),0);
-      await page.getByRole('button',{name:'Search Va Dunu',exact:true}).click();
+      await page.getByRole('button',{name: width > 1040 ? 'Search Va Dunu ⌘K' : 'Search Va Dunu', exact: true}).click();
       const search = page.getByRole('dialog',{name:'Va Dunu command palette'});
       await search.waitFor();
       assert.equal(await search.getByText('Build a 3-Box Ghana Feast Bundle',{exact:true}).count(),0);
