@@ -223,7 +223,11 @@ export function RecipeDetailView({
   };
 
   return (
-    <main className={`page-top-offset recipe-reading${(GHANA_TABLE_NOTE_STEPS[recipe.id] || GHANA_TABLE_CHEF_NOTES[recipe.id]) ? ' volta-recipe-spread' : ''}`}>
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className={`page-top-offset recipe-reading${(GHANA_TABLE_NOTE_STEPS[recipe.id] || GHANA_TABLE_CHEF_NOTES[recipe.id]) ? ' volta-recipe-spread' : ''}`}
+    >
       <div className="container" style={{ paddingBottom: '5rem' }}>
         <div className="recipe-opening-back recipe-opening-toolbar" role="group" aria-label="Recipe navigation and sharing">
           <button type="button" className="recipe-opening-utility recipe-opening-return" onClick={onBack}>

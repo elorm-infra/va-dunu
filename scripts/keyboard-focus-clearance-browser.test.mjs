@@ -39,6 +39,12 @@ async function inspectActiveFocus(page) {
     const inHeader = Boolean(header && header.contains(active));
     const inDock = Boolean(dock && dock.contains(active));
     const visible = rect.width > 0 && rect.height > 0;
+    const cx = Math.min(window.innerWidth - 1, Math.max(0, rect.left + rect.width / 2));
+    const cy = Math.min(window.innerHeight - 1, Math.max(0, rect.top + rect.height / 2));
+    const topEl = visible ? document.elementFromPoint(cx, cy) : null;
+    const obscuredByHeader = Boolean(
+      header && topEl && header.contains(topEl) && !active.contains(topEl) && topEl !== active,
+    );
     const label = (
       active.getAttribute('aria-label') ||
       active.textContent ||
@@ -54,6 +60,7 @@ async function inspectActiveFocus(page) {
       visible,
       inHeader,
       inDock,
+      obscuredByHeader,
       rect: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right },
       headerBottom: headerRect ? headerRect.bottom : 0,
       dockTop: dockRect ? dockRect.top : null,
@@ -100,7 +107,7 @@ async function sweepRouteKeyboardFocus(page, { checkDock }) {
     const info = await inspectActiveFocus(page);
     if (info.isBody) break;
     if (info.visible && !info.inHeader && !info.inDock) {
-      if (info.rect.bottom <= info.headerBottom + 0.5) {
+      if (info.rect.bottom <= info.headerBottom + 0.5 && info.obscuredByHeader) {
         headerObscured.push({
           direction: 'Shift+Tab',
           step,

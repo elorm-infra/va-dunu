@@ -186,7 +186,7 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
 
   if (initialAudienceMode === 'studio') {
     return (
-      <main className="page-top-offset hosting-page">
+      <main id="main-content" tabIndex={-1} className="page-top-offset hosting-page">
         <section className="hosting-hero-band partners-studio-front">
           <div className="container hosting-hero-inner">
             <AsankaGroovesSvg />
@@ -241,7 +241,7 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
   }
 
   return (
-    <main className="page-top-offset hosting-page">
+    <main id="main-content" tabIndex={-1} className="page-top-offset hosting-page">
       <section className="partners-front-door container" aria-labelledby="partners-host-title">
         <div className="partners-feature">
           <div className="partners-feature-copy">
