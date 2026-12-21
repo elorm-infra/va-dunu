@@ -15,7 +15,7 @@
 
 .volta-issue-masthead p { margin: 0; }
 .volta-issue-masthead p:first-child {
-  font: 700 clamp(1.6rem, 3.8vw, 3rem) / 1.05 Georgia, serif;
+  font: 700 clamp(1.6rem, 3.8vw, 3rem) / 1.05 var(--font-display);
   letter-spacing: -.045em;
 }
 .volta-issue-masthead p:last-child,
@@ -49,7 +49,7 @@
 .volta-issue-figure { margin: 0; }
 
 .volta-issue-copy h2 {
-  font: 700 clamp(2.35rem, 5.6vw, 5.5rem) / .97 Georgia, serif;
+  font: 700 clamp(2.35rem, 5.6vw, 5.5rem) / .97 var(--font-display);
   letter-spacing: -.055em;
   overflow-wrap: break-word;
 }
@@ -143,7 +143,7 @@
 }
 .volta-issue-index a + a { border-inline-start: 1px solid var(--border-subtle); }
 .volta-issue-index a > span:first-child {
-  font: 700 1.65rem / 1 Georgia, serif;
+  font: 700 1.65rem / 1 var(--font-display);
   color: var(--brand-clay);
 }
 .volta-issue-index strong { display: block; color: var(--text-primary); }
@@ -166,7 +166,7 @@
 }
 .volta-recipe-note p {
   margin: 0;
-  font: 600 clamp(1.1rem, 2.2vw, 1.45rem) / 1.25 Georgia, serif;
+  font: 600 clamp(1.1rem, 2.2vw, 1.45rem) / 1.25 var(--font-display);
 }
 
 @media (min-width: 1100px) {
@@ -292,7 +292,7 @@
 }
 .ghana-chef-note h4 {
   margin: 0 0 var(--space-sm);
-  font: 700 clamp(1.2rem, 2.2vw, 1.65rem) / 1.12 Georgia, serif;
+  font: 700 clamp(1.2rem, 2.2vw, 1.65rem) / 1.12 var(--font-display);
   letter-spacing: -.03em;
 }
 .ghana-chef-note p {

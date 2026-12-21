@@ -81,7 +81,8 @@ jobs:
       - name: Browser qualification — cooking accessibility
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
-        run: node --test scripts/beta-accessibility-browser.test.mjs
+        run: |
+          node --test --test-concurrency=1 scripts/beta-accessibility-browser.test.mjs scripts/contrast-accessibility-browser.test.mjs scripts/keyboard-focus-clearance-browser.test.mjs
       - name: Browser qualification — meal kit storefront and detail
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
