@@ -1,9 +1,9 @@
 import React,{useRef,useState} from 'react';
-import {ScrollView,Text,View} from 'react-native';
+import {ScrollView,View} from 'react-native';
 import type {HostingClient,HostingClientAction,HostingRequest,HostingRequestSummary,HostingBusinessCard,HostingPage,HostingRequestScope} from '@va-dunu/core';
 import {HostingClientError} from '@va-dunu/core';
 import {hostingAvailableActions,hostingTimeline,hostingStatusLabel,parseQuoteSubtotal} from '../../../../packages/core/src/hosting/presentation';
-import {AdaptiveButton,AdaptiveCard,AdaptiveField,AdaptiveSectionHeader,AdaptiveStatus} from './NativePrimitives';
+import {AdaptiveButton,AdaptiveCard,AdaptiveField,AdaptiveSectionHeader,AdaptiveStatus,VaText} from './NativePrimitives';
 import {AdaptiveChoice,AdaptiveDiscoveryCard,AdaptiveTimeline,AdaptiveMoneyBreakdown} from './NativePatterns';
 import {NativeCookProfile} from './NativeCookProfile';
 import {BRAND_FONTS,useVaDunuTheme,designFoundations as f} from '../theme/tokens';
@@ -72,11 +72,10 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
     if(subtotalCents===null||!inclusions.trim()||!terms.trim()){setError('Enter a valid price, inclusions and cancellation terms.');return;}
     act({type:'quote',quote:{subtotalCents,inclusions,cancellationTerms:terms,expiresAt:Date.now()+86400000}});
   }
-  const body={fontFamily:BRAND_FONTS.bodyRegular,fontSize:f.typography.small.size,color:t.textMuted};
   return <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" style={{flex:1,backgroundColor:t.bgPage}} contentContainerStyle={{padding:f.space.lg,paddingBottom:f.space.section,gap:f.space.lg,alignItems:'center'}}>
     <View style={{width:'100%',maxWidth:720,gap:f.space.lg}}>
       <AdaptiveCard forest style={{gap:f.space.sm}}>
-        <Text style={{...body,color:t.accentOnForest,fontFamily:BRAND_FONTS.bodyBold}}>VA DUNU · {role==='host'?'HOSTING':'CHEF STUDIO'}</Text>
+        <VaText role="small" tone="accentOnForest" style={{fontFamily:BRAND_FONTS.bodyBold}}>VA DUNU · {role==='host'?'HOSTING':'CHEF STUDIO'}</VaText>
         <AdaptiveSectionHeader title={role==='host'?'Your gathering':'Your enquiries'} description="Agree on a quote before booking. No payment is collected here." forest/>
       </AdaptiveCard>
       {error?<AdaptiveStatus title="Unable to complete action" detail={error} tone="error"/>:null}
@@ -90,7 +89,7 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
         <AdaptiveChoice label="Chef-prepared delivery" selected={service==='dropoff'} disabled={!editable} onPress={()=>{setService('dropoff');resetDirectory();}}/>
         <AdaptiveChoice label="Cook at my event" selected={service==='livefire'} disabled={!editable} onPress={()=>{setService('livefire');resetDirectory();}}/>
         <AdaptiveButton label="Find eligible cooks" fullWidth disabled={!editable} onPress={()=>void browse('directory')}/>
-        {directory?<><Text style={body}>Matching capacity and service, not confirmed availability.</Text>
+        {directory?<><VaText role="small" tone="muted">Matching capacity and service, not confirmed availability.</VaText>
           {directory.items.map(b=><AdaptiveDiscoveryCard key={b.id} title={b.displayName} eyebrow={b.city} detail={'Up to '+b.capacity+' guests'} selected={selected===b.id} onPress={editable?()=>setSelected(b.id):undefined}/>)}
           {!directory.items.length?<AdaptiveStatus title="No matching profiles"/>:null}
           {directory.nextCursor?<AdaptiveButton label="More cooks" variant="secondary" disabled={!editable} onPress={()=>void browse('directory',directory.nextCursor??undefined)}/>:null}
@@ -116,11 +115,11 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
         <AdaptiveTimeline steps={hostingTimeline(request)}/>
         {latest?<><AdaptiveSectionHeader title={'Quote '+latest.revision} description={latest.inclusions}/>
           <AdaptiveMoneyBreakdown lines={[{label:'Food and service',value:usd(latest.subtotalCents)},{label:'Fees',value:usd(latest.feesCents)},{label:'Tax',value:usd(latest.taxCents)}]} total={usd(latest.totalCents)}/>
-          <Text style={body}>Expires: {new Date(latest.expiresAt).toLocaleString()}</Text><Text style={body}>Cancellation terms: {latest.cancellationTerms}</Text>
+          <VaText role="small" tone="muted">Expires: {new Date(latest.expiresAt).toLocaleString()}</VaText><VaText role="small" tone="muted">Cancellation terms: {latest.cancellationTerms}</VaText>
         </>:null}
         {available.includes('submit')?<AdaptiveButton label="Send enquiry" fullWidth disabled={!editable} onPress={()=>act({type:'submit'})}/>:null}
         {available.includes('accept')&&latest?<AdaptiveButton label={'Accept quote · '+usd(latest.totalCents)} fullWidth disabled={!editable} onPress={()=>act({type:'accept',quoteRevision:latest.revision})}/>:null}
-        {available.includes('quote')?<><AdaptiveField label="Food and service (USD)" keyboardType="decimal-pad" value={price} editable={editable} onChangeText={setPrice}/><AdaptiveField label="Inclusions" multiline value={inclusions} editable={editable} onChangeText={setInclusions}/><AdaptiveField label="Cancellation terms" multiline value={terms} editable={editable} onChangeText={setTerms}/><Text style={body}>Quote expires in 24 hours. The server calculates fees and tax.</Text><AdaptiveButton label="Send quote" fullWidth disabled={!editable} onPress={quote}/></>:null}
+        {available.includes('quote')?<><AdaptiveField label="Food and service (USD)" keyboardType="decimal-pad" value={price} editable={editable} onChangeText={setPrice}/><AdaptiveField label="Inclusions" multiline value={inclusions} editable={editable} onChangeText={setInclusions}/><AdaptiveField label="Cancellation terms" multiline value={terms} editable={editable} onChangeText={setTerms}/><VaText role="small" tone="muted">Quote expires in 24 hours. The server calculates fees and tax.</VaText><AdaptiveButton label="Send quote" fullWidth disabled={!editable} onPress={quote}/></>:null}
         {available.includes('decline')?<AdaptiveButton label="Decline enquiry" variant="secondary" fullWidth disabled={!editable} onPress={()=>act({type:'decline'})}/>:null}
         {available.includes('cancel')?<AdaptiveButton label="Cancel request" variant="secondary" fullWidth disabled={!editable} onPress={()=>act({type:'cancel'})}/>:null}
         <AdaptiveButton label="Refresh request" variant="secondary" fullWidth disabled={busy||retryable} onPress={()=>void run(()=>client.read(request.id),false)}/>

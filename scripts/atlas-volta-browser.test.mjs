@@ -54,6 +54,58 @@ test('Atlas keeps shared Ghana geography across all food stories, offline', { ti
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
       assert.equal(audioRequests, 0, 'welcome does not autoplay');
 
+      if (width === 320 || width === 390) {
+        const audit = await page.evaluate(() => {
+          const isVisible = (el) => {
+            if (!el || el.closest('[hidden], [aria-hidden="true"]')) return false;
+            const details = el.closest('details');
+            if (details && !details.open && !el.closest('summary')) return false;
+            const style = getComputedStyle(el);
+            if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) === 0) return false;
+            const rect = el.getBoundingClientRect();
+            return rect.width > 0 && rect.height > 0;
+          };
+          const undersizedControls = [];
+          const selector = 'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=link], [role=slider]';
+          for (const el of document.querySelectorAll(selector)) {
+            if (!isVisible(el)) continue;
+            if (el.tagName === 'INPUT' && el.type === 'checkbox') {
+              const label = el.closest('label');
+              const h = (label ?? el).getBoundingClientRect().height;
+              if (h < 44) undersizedControls.push({ tag: 'checkbox-label', text: (label?.textContent ?? '').trim().slice(0, 40), height: h });
+              continue;
+            }
+            const rect = el.getBoundingClientRect();
+            if (rect.height < 43.5) {
+              undersizedControls.push({
+                tag: el.tagName,
+                className: typeof el.className === 'string' ? el.className : (el.className?.baseVal ?? ''),
+                text: (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40),
+                height: Math.round(rect.height * 10) / 10,
+              });
+            }
+          }
+          const smallText = [];
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          let node;
+          while ((node = walker.nextNode())) {
+            if (!node.nodeValue?.trim()) continue;
+            const el = node.parentElement;
+            if (!el || !isVisible(el)) continue;
+            const fontSize = parseFloat(getComputedStyle(el).fontSize);
+            if (fontSize < 13) {
+              smallText.push({ tag: el.tagName, fontSize, text: node.nodeValue.trim().slice(0, 40) });
+            }
+          }
+          const seaLabel = document.querySelector('.ghana-map-sea');
+          const seaFontSize = seaLabel ? parseFloat(getComputedStyle(seaLabel).fontSize) : 13;
+          return { undersizedControls, smallText, seaFontSize };
+        });
+        assert.deepEqual(audit.undersizedControls, [], `all visible Atlas controls >= 44px at ${width}px`);
+        assert.deepEqual(audit.smallText, [], `all visible Atlas text >= 13px at ${width}px`);
+        assert(audit.seaFontSize >= 13, `Ghana map sea label >= 13px at ${width}px (got ${audit.seaFontSize})`);
+      }
+
       if (width === 390) {
         await hear.press('Enter');
         await start.getByRole('button', { name: 'Pause welcome' }).waitFor();
