@@ -9,9 +9,9 @@ import {
 } from '../../../packages/core/src/index';
 
 type Props={role:'host'|'cook';client:HostingClient;renderQualificationService?:(request:HostingRequest)=>ReactNode};
-const panel={border:'1px solid #d2ddd4',borderRadius:16,padding:20,display:'grid',gap:12};
-const control={font:'inherit',padding:'10px 12px',border:'1px solid #b7c6ba',borderRadius:8,width:'100%',boxSizing:'border-box' as const};
-const button={...control,background:'#153b29',color:'#fff',cursor:'pointer',fontWeight:600};
+const panel={border:'1px solid var(--border-subtle)',borderRadius:16,padding:20,display:'grid',gap:12};
+const control={font:'inherit',padding:'10px 12px',border:'1px solid var(--border-strong)',background:'var(--bg-paper)',color:'var(--text-primary)',borderRadius:8,width:'100%',boxSizing:'border-box' as const};
+const button={...control,border:'1px solid var(--border-on-forest)',background:'var(--bg-forest)',color:'var(--text-on-forest)',cursor:'pointer',fontWeight:600};
 const field={display:'grid',gap:5,fontWeight:600};
 
 export function HostingRequestWorkspace({role,client,renderQualificationService}:Props){
@@ -32,8 +32,8 @@ export function HostingRequestWorkspace({role,client,renderQualificationService}
   function issueQuote(){
     void controller.issueQuote({price,inclusions,cancellationTerms:terms,invalidMessage:'Enter a positive price, inclusions and cancellation terms.'});
   }
-  return <section style={{...panel,maxWidth:680,margin:'0 auto',background:'#fff',color:'#183326'}}>
-    <header><p style={{color:'#53745d',margin:0,fontSize:13,fontWeight:700,letterSpacing:1}}>{role==='host'?'HOSTING':'CHEF STUDIO'}</p><h1 style={{fontSize:30,margin:'6px 0'}}>{role==='host'?'Your gathering':'Your enquiries'}</h1><p>Plan and agree a quote. No payment or booking is made here.</p></header>
+  return <section style={{...panel,maxWidth:680,margin:'0 auto',background:'var(--bg-surface)',color:'var(--text-primary)'}}>
+    <header><p style={{color:'var(--text-muted)',margin:0,fontSize:13,fontWeight:700,letterSpacing:1}}>{role==='host'?'HOSTING':'CHEF STUDIO'}</p><h1 style={{fontSize:30,margin:'6px 0'}}>{role==='host'?'Your gathering':'Your enquiries'}</h1><p>Plan and agree a quote. No payment or booking is made here.</p></header>
     {role==='host'&&!request&&<form style={panel} onSubmit={e=>{e.preventDefault();create();}}>
       <h2 style={{margin:0,fontSize:20}}>Create a request</h2>
       <label style={field}>City<input required style={control} value={city} disabled={busy||retryable} onChange={e=>{setCity(e.target.value);controller.resetDirectory();}}/></label>
@@ -43,7 +43,7 @@ export function HostingRequestWorkspace({role,client,renderQualificationService}
       <button type="button" style={button} disabled={busy||retryable} onClick={()=>void controller.browseDirectory({city,guests,service})}>Find eligible cooks</button>
       {directory&&<div style={panel}><h3 style={{margin:0}}>Available profiles</h3><p>Matching service and capacity, not a guarantee of availability on your date.</p>
         {!directory.items.length&&<p>No matching profiles yet.</p>}
-        {directory.items.map(b=><button type="button" key={b.id} aria-pressed={selected?.id===b.id} style={{...control,textAlign:'left',background:selected?.id===b.id?'#dfece0':'#fff'}} disabled={busy||retryable} onClick={()=>controller.selectBusiness(b)}><strong>{b.displayName}</strong><br/>{b.city} · Up to {b.capacity} guests</button>)}
+        {directory.items.map(b=><button type="button" key={b.id} aria-pressed={selected?.id===b.id} style={{...control,textAlign:'left',background:selected?.id===b.id?'var(--state-fresh-soft)':'var(--bg-surface)'}} disabled={busy||retryable} onClick={()=>controller.selectBusiness(b)}><strong>{b.displayName}</strong><br/>{b.city} · Up to {b.capacity} guests</button>)}
         {directory.nextCursor&&<button type="button" style={control} disabled={busy||retryable} onClick={()=>void controller.browseDirectory({city,guests,service},directory.nextCursor??undefined)}>More cooks</button>}
       </div>}
       <button style={button} disabled={!editable||!selected}>Create draft{selected?' with '+selected.displayName:''}</button>
@@ -56,7 +56,7 @@ export function HostingRequestWorkspace({role,client,renderQualificationService}
       {request&&<button style={control} disabled={busy||retryable} onClick={()=>void controller.readRequest(request.id)}>Refresh open request</button>}
       {request&&role==='host'&&<button style={control} disabled={busy||retryable} onClick={()=>controller.clearRequest()}>Plan another gathering</button>}
     </section>
-    {error&&<p role="alert" style={{color:'#9a3025'}}>{error}</p>}
+    {error&&<p role="alert" style={{color:'var(--state-danger)'}}>{error}</p>}
     {retryable&&<button style={button} disabled={busy} onClick={()=>void controller.retryPending()}>Retry the same action</button>}
     {refreshNeeded&&<p role="status">Refresh the request before making another change.</p>}
     {busy&&<p role="status">Working…</p>}

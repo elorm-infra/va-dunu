@@ -150,7 +150,7 @@
   main > .hero-os {
     min-height: 0;
     background: var(--bg-forest);
-    padding-block: 5.15rem 1.2rem;
+    padding-block: calc(var(--site-header-height, 4.5rem) + 0.65rem) 1.2rem;
   }
 
   .hero-os .hero-os-backdrop {
