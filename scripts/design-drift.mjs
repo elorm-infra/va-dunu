@@ -10,6 +10,7 @@ const cssKeyword = /^(?:inherit|initial|unset|revert|revert-layer)$/i;
 const cssVar = /^var\(--[\w-]+\)$/i;
 const fontTokenShorthand = /\bvar\(--[\w-]+\)\s*$/i;
 const isCss = file => file.endsWith('.css');
+const isMobile = file => /^apps\/mobile\/(?:app|src)\/.*\.tsx$/.test(file);
 export const inScope = file => /^(?:src\/.*\.(?:css|tsx)|apps\/mobile\/(?:app|src)\/.*\.tsx)$/.test(file)
   && file !== 'src/styles/tokens.css';
 
@@ -61,7 +62,19 @@ export function readLiterals(file, text) {
     return matches;
   }
   const source = parse(text, { sourceType: 'unambiguous', plugins: ['typescript', 'jsx'] });
-  const visit = node => {
+  const mobile = isMobile(file);
+  const designFoundationIds = new Set(['designFoundations']);
+  if (mobile) {
+    for (const stmt of source.program.body) {
+      if (stmt.type !== 'ImportDeclaration') continue;
+      for (const spec of stmt.specifiers) {
+        if (spec.type === 'ImportSpecifier' && spec.imported.type === 'Identifier' && spec.imported.name === 'designFoundations') {
+          designFoundationIds.add(spec.local.name);
+        }
+      }
+    }
+  }
+  const visit = (node, parent) => {
     if (node.type === 'ObjectProperty' || node.type === 'JSXAttribute') {
       const name = node.key ?? node.name;
       const key = !node.computed && ['Identifier', 'StringLiteral', 'JSXIdentifier'].includes(name.type)
@@ -72,13 +85,42 @@ export function readLiterals(file, text) {
         add(key, String(value.value).trim(), node.loc.start.line);
       }
     }
+    if (mobile && node.type === 'JSXOpeningElement') {
+      const rawText =
+        (node.name.type === 'JSXIdentifier' && node.name.name === 'Text') ||
+        (node.name.type === 'JSXMemberExpression' && node.name.property.type === 'JSXIdentifier' && node.name.property.name === 'Text');
+      if (rawText) {
+        matches.push({ rule: 'raw-text', key: 'JSXElement', value: 'Text', line: node.loc.start.line });
+      }
+    }
+    if (mobile && node.type === 'MemberExpression' && !node.computed) {
+      const isLegacyTypeProp =
+        node.object.type === 'MemberExpression' &&
+        !node.object.computed &&
+        node.object.object.type === 'Identifier' &&
+        designFoundationIds.has(node.object.object.name) &&
+        node.object.property.type === 'Identifier' &&
+        node.object.property.name === 'type' &&
+        node.property.type === 'Identifier';
+      if (isLegacyTypeProp) {
+        matches.push({ rule: 'legacy-type', key: 'designFoundations.type', value: node.property.name, line: node.loc.start.line });
+      } else if (
+        node.object.type === 'Identifier' &&
+        designFoundationIds.has(node.object.name) &&
+        node.property.type === 'Identifier' &&
+        node.property.name === 'type' &&
+        !(parent?.type === 'MemberExpression' && !parent.computed && parent.object === node)
+      ) {
+        matches.push({ rule: 'legacy-type', key: 'designFoundations.type', value: 'type', line: node.loc.start.line });
+      }
+    }
     for (const child of Object.values(node)) {
       if (Array.isArray(child)) {
-        for (const item of child) if (item?.type) visit(item);
-      } else if (child?.type) visit(child);
+        for (const item of child) if (item?.type) visit(item, node);
+      } else if (child?.type) visit(child, node);
     }
   };
-  visit(source.program);
+  visit(source.program, null);
   return matches;
 }
 
@@ -109,8 +151,15 @@ function main() {
     const before = paths.has(file) ? git('show', base + ':' + file) : '';
     for (const issue of newLiterals(file, before, readFileSync(file, 'utf8'))) {
       found++;
-      const suggestion = issue.rule === 'type' ? 'use a shared typography role' : 'use a semantic color token';
-      console.error(`${file}:${issue.line}: new ${issue.key} literal ${issue.value}; ${suggestion}.`);
+      if (issue.rule === 'raw-text') {
+        console.error(`${file}:${issue.line}: new raw <${issue.value}> element; use VaText from NativePrimitives.`);
+      } else if (issue.rule === 'legacy-type') {
+        const ref = issue.value === 'type' ? issue.key : `${issue.key}.${issue.value}`;
+        console.error(`${file}:${issue.line}: new deprecated ${ref} reference; use designFoundations.typography or VaText.`);
+      } else {
+        const suggestion = issue.rule === 'type' ? 'use a shared typography role' : 'use a semantic color token';
+        console.error(`${file}:${issue.line}: new ${issue.key} literal ${issue.value}; ${suggestion}.`);
+      }
     }
   }
   if (found) process.exitCode = 1;
