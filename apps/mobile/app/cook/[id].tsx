@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, Easing, Platform, Pressable, SafeAreaView, ScrollView, Text, View } from 'react-native';
+import { Animated, AppState, Easing, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as Speech from 'expo-speech';
 import { Ionicons } from '@expo/vector-icons';
@@ -179,13 +180,13 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
   const progressFraction = (stepIdx + 1) / Math.max(1, steps.length);
 
   if (!session) {
-    return <SafeAreaView style={{ flex: 1, backgroundColor: t.bgForest, justifyContent: 'center', padding: 24 }}>
+    return <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={{ flex: 1, backgroundColor: t.bgForest, justifyContent: 'center', padding: 24 }}>
       <VaText tone="onForest" accessibilityRole="header">Opening your cook…</VaText>
     </SafeAreaView>;
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.bgForest }}>
+    <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={{ flex: 1, backgroundColor: t.bgForest }}>
       <AsankaGroovePattern opacity={0.05} align="right" />
 
       {/* Stove-Ready Top Controls: Always know how to operate & leave */}

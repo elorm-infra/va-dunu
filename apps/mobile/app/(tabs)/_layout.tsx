@@ -9,6 +9,9 @@ import {
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
 import { BRAND_FONTS, IS_ANDROID, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
+import { lidVerificationEnabled } from '@/src/utils/lidVerification';
+
+export { lidVerificationEnabled };
 
 function BrandHeaderTitle() {
   return (
@@ -31,25 +34,27 @@ function HeaderActions({ tabName }: { tabName: string }) {
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginRight: 12 }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Scan Box Kit QR code"
-        onPress={() => {
-          triggerHaptic('light');
-          router.push('/scan');
-        }}
-        style={({ pressed }) => ({
-          minWidth: t.minTapHeight,
-          minHeight: t.minTapHeight,
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: 10,
-          backgroundColor: pressed ? t.surfaceTinted : 'transparent',
-          opacity: pressed ? 0.8 : 1,
-        })}
-      >
-        <Ionicons name={IS_IOS ? 'qr-code-outline' : 'qr-code'} size={21} color={t.textPrimary} />
-      </Pressable>
+      {lidVerificationEnabled && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Scan Box Kit QR code"
+          onPress={() => {
+            triggerHaptic('light');
+            router.push('/scan');
+          }}
+          style={({ pressed }) => ({
+            minWidth: t.minTapHeight,
+            minHeight: t.minTapHeight,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: 10,
+            backgroundColor: pressed ? t.surfaceTinted : 'transparent',
+            opacity: pressed ? 0.8 : 1,
+          })}
+        >
+          <Ionicons name={IS_IOS ? 'qr-code-outline' : 'qr-code'} size={21} color={t.textPrimary} />
+        </Pressable>
+      )}
 
       <Pressable
         accessibilityRole="button"

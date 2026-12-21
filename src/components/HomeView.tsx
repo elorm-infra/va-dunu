@@ -1,4 +1,4 @@
-import { mealKitPreview } from '../utils/mealKitPreview';
+import { lidVerificationEnabled, mealKitPreview } from '../utils/mealKitPreview';
 import { useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -114,7 +114,7 @@ export function HomeView({
     });
   }, [query, selectedPart, selectedFamily, selectedRegion, selectedHeat, kitOnly]);
 
-  const handleLauncherSubmit = (e: React.FormEvent) => {
+  const handleLauncherSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const resolvedMode = launcherMode === 'kit' && kitAvailableForLauncher ? 'kit' : 'scratch';
     onLaunchMeal(launcherDishId, launcherGuests, resolvedMode);
@@ -246,7 +246,7 @@ export function HomeView({
               </button>
             )}
             <div className="hero-os-quicklinks">
-              {mealKitPreview && (
+              {mealKitPreview && lidVerificationEnabled && (
                 <button
                   type="button"
                   className="hero-utility-link"
@@ -294,7 +294,7 @@ export function HomeView({
               );
             })}
           </div>
-          {mealKitPreview && (
+          {mealKitPreview && lidVerificationEnabled && (
             <button type="button" className="btn-secondary mobile-scanner-link" data-scanner-trigger
               aria-haspopup="dialog" onClick={(event) => {
                 event.currentTarget.focus({ preventScroll: true });

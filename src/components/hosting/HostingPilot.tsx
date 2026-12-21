@@ -26,7 +26,7 @@ export function HostingPilot({config,role,onClose}:{config:NonNullable<ReturnTyp
     const id=setTimeout(()=>{if(live.current===session)signOut('Your session expired. Sign in again.');},Math.max(0,session.expiresAt-Date.now()));
     return ()=>clearTimeout(id);
   },[session]);
-  async function submit(event:React.FormEvent<HTMLFormElement>){
+  async function submit(event:React.SubmitEvent<HTMLFormElement>){
     event.preventDefault();if(lock.current)return;
     lock.current=true;setBusy(true);setError('');
     const data=new FormData(event.currentTarget),controller=new AbortController();active.current=controller;

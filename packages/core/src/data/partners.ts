@@ -2,8 +2,6 @@ import type {
   BrandedFreshnessKit,
   CertifiedPartner,
   CommissaryKitchen,
-  PartnerDispatchOrder,
-  PartnerTierName,
   WholesaleBulkItem,
 } from '../types/cookbook';
 
@@ -733,117 +731,5 @@ export const COMMISSARY_KITCHENS: CommissaryKitchen[] = [
       { id: 'fullday', label: 'Full Event Day (7 AM – 3 PM)', hours: 8 },
     ],
     notes: 'Connected directly to the Va Dunu Accra roasting & shito hub for zero-fee morning bulk pickups.',
-  },
-];
-
-export const PARTNER_TIERS: {
-  tier: PartnerTierName;
-  requirement: string;
-  wholesaleDiscount: string;
-  perks: string[];
-}[] = [
-  {
-    tier: 'Certified Cook',
-    requirement: 'Food-handler certificate + signature taste verification',
-    wholesaleDiscount: '18% off bulk bases',
-    perks: [
-      'Public chef profile & verified host reviews',
-      'Access to hourly commercial commissary kitchens',
-      'Per-event Thermal Fleet Carrier rentals',
-    ],
-  },
-  {
-    tier: 'Pro Caterer',
-    requirement: '15+ completed events · 4.8+ average rating',
-    wholesaleDiscount: '24% off bulk bases',
-    perks: [
-      'Direct walk-in bulk delivery to reserved commissary bays',
-      'Custom QR Rebook table cards printed with your kitchen name',
-      'Priority placement in Host a Gathering search',
-    ],
-  },
-  {
-    tier: 'Guild Master',
-    requirement: '50+ completed events · 65%+ host rebook rate',
-    wholesaleDiscount: '30% off bulk bases',
-    perks: [
-      'Featured regional showcase & corporate event matching',
-      'Complimentary Monthly Pro Prep Pass credits',
-    ],
-  },
-];
-
-export const LIVE_DISPATCH_ORDERS: PartnerDispatchOrder[] = [
-  {
-    id: 'ORD-8421',
-    partnerId: 'PTN-US-01',
-    eventName: 'Silver Spring 20-Guest Fire & Feast',
-    hubId: 'us',
-    city: 'Washington DC',
-    partnerName: 'Potomac Gold Kitchen',
-    hostName: 'Kofi & Nadia M.',
-    repeatClientNote: '3rd booking · Repeat Host',
-    guests: 20,
-    playbookTitle: 'Va Dunu Fire & Feast',
-    eventDateLabel: 'Saturday · 6:00 PM',
-    stage: 'Temp check verified',
-    orderTotalUsd: 740,
-    bulkSupplyRevenueUsd: 198,
-    platformFeeUsd: 89,
-    partnerPayoutUsd: 453,
-  },
-  {
-    id: 'ORD-8415',
-    partnerId: 'PTN-UK-01',
-    eventName: 'Hackney 30-Guest Milestone Feast',
-    hubId: 'uk',
-    city: 'London',
-    partnerName: 'Thames Table Culinary Studio',
-    hostName: 'Ama & Tom H.',
-    repeatClientNote: '2nd booking · QR Rebook',
-    guests: 30,
-    playbookTitle: 'Holiday or Milestone Gathering',
-    eventDateLabel: 'Sunday · 4:00 PM',
-    stage: 'Prep in progress',
-    orderTotalUsd: 1020,
-    bulkSupplyRevenueUsd: 285,
-    platformFeeUsd: 122,
-    partnerPayoutUsd: 613,
-  },
-  {
-    id: 'ORD-8412',
-    partnerId: 'PTN-AU-01',
-    eventName: 'Surry Hills 24-Guest Ghana Cookout',
-    hubId: 'au',
-    city: 'Sydney',
-    partnerName: 'Harbour Hearth Ghanaian Kitchen',
-    hostName: 'Chloe & Kweku W.',
-    repeatClientNote: '2nd booking · Repeat Host',
-    guests: 24,
-    playbookTitle: 'Casual Ghana Cookout',
-    eventDateLabel: 'Saturday · 6:30 PM',
-    stage: 'Bulk kit shipped',
-    orderTotalUsd: 792,
-    bulkSupplyRevenueUsd: 216,
-    platformFeeUsd: 95,
-    partnerPayoutUsd: 481,
-  },
-  {
-    id: 'ORD-8419',
-    partnerId: 'PTN-AU-02',
-    eventName: 'Fitzroy 16-Guest Banku & Tilapia Table',
-    hubId: 'au',
-    city: 'Melbourne',
-    partnerName: 'Yarra Ember & Spice',
-    hostName: 'Liam T.',
-    repeatClientNote: 'New corporate client',
-    guests: 16,
-    playbookTitle: 'Banku and Tilapia Table',
-    eventDateLabel: 'Friday · 7:00 PM',
-    stage: 'Dispatched',
-    orderTotalUsd: 544,
-    bulkSupplyRevenueUsd: 148,
-    platformFeeUsd: 65,
-    partnerPayoutUsd: 331,
   },
 ];
