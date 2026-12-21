@@ -692,7 +692,7 @@ export const DinnerClockView = memo(function DinnerClockView({
                   <select
                     id="add-dish-select"
                     className="select-control"
-                    style={{ flex: 1, height: '40px' }}
+                    style={{ flex: 1 }}
                     value={addDishId}
                     disabled={runStarted}
                     onChange={(e) => setPreferredDishId(e.target.value)}
@@ -703,7 +703,7 @@ export const DinnerClockView = memo(function DinnerClockView({
                       </option>
                     ))}
                   </select>
-                  <button type="button" className="btn-secondary" style={{ height: '40px' }} onClick={addDish} disabled={runStarted || !addDishId}>
+                  <button type="button" className="btn-secondary" onClick={addDish} disabled={runStarted || !addDishId}>
                     <Plus size={15} /> Add
                   </button>
                 </div>
@@ -965,7 +965,7 @@ export const DinnerClockView = memo(function DinnerClockView({
                       <button
                         type="button"
                         className="btn-secondary clock-deck-secondary-btn"
-                        style={{ marginTop: '0.85rem', height: '36px' }}
+                        style={{ marginTop: '0.85rem' }}
                         onClick={() =>
                           onStartTimer(
                             inspectedPhase.stepTitle,
@@ -1026,7 +1026,7 @@ export const DinnerClockView = memo(function DinnerClockView({
                               <button
                                 type="button"
                                 className="btn-secondary clock-deck-secondary-btn"
-                                style={{ marginTop: '0.85rem', height: '36px' }}
+                                style={{ marginTop: '0.85rem' }}
                                 onClick={() =>
                                   onStartTimer(phase.stepTitle, phase.recipeTitle, phase.timerMinutes!)
                                 }
@@ -1170,13 +1170,13 @@ export const DinnerClockView = memo(function DinnerClockView({
                 <button
                   type="button"
                   className="btn-primary"
-                  style={{ height: '40px', fontSize: 'var(--text-sm)' }}
+                  style={{ fontSize: 'var(--text-sm)' }}
                   onClick={handleOpenGrocerModal}
                 >
                   <Truck size={15} />
                   Build grocery list
                 </button>
-                <button type="button" className="btn-secondary" style={{ height: '40px' }} onClick={handleExportMergedMarket}>
+                <button type="button" className="btn-secondary" onClick={handleExportMergedMarket}>
                   {marketExported ? <Check size={15} /> : <Clock size={15} />}
                   {marketExported ? 'Saved to list' : 'Save to fresh list'}
                 </button>

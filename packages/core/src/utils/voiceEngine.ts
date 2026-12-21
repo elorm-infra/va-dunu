@@ -32,6 +32,8 @@ export interface SpeakOptions {
   preferredVoiceURI?: string;
   /** Optional style hint when calling live Gemini TTS */
   style?: string;
+  /** Optional Bearer token for authenticated live Gemini TTS requests */
+  authToken?: string;
   /** Callback invoked when speech starts */
   onStart?: (source: 'gemini-pack' | 'gemini-live' | 'neural-device') => void;
   /** Callback invoked when speech finishes or stops */
@@ -616,6 +618,8 @@ export function pickBestWebVoice<T extends MinimalSpeechVoice>(
 let audioBaseUrl = './audio';
 let apiBaseUrl = '/api';
 let liveTtsEnabled = false;
+let liveTtsAuthRequired = true;
+let authTokenProvider: (() => string | null | undefined | Promise<string | null | undefined>) | null = null;
 let preferredVoiceURI: string | undefined;
 let manifestCache: VoiceManifest | null = null;
 let manifestPromise: Promise<VoiceManifest | null> | null = null;
@@ -628,6 +632,9 @@ export function configureVoiceEngine(options: {
   audioBaseUrl?: string;
   apiBaseUrl?: string;
   liveTtsEnabled?: boolean;
+  liveTtsAuthRequired?: boolean;
+  authToken?: string | null;
+  getAuthToken?: (() => string | null | undefined | Promise<string | null | undefined>) | null;
   preferredVoiceURI?: string;
 }): void {
   if (options.audioBaseUrl !== undefined) {
@@ -638,6 +645,16 @@ export function configureVoiceEngine(options: {
   }
   if (options.liveTtsEnabled !== undefined) {
     liveTtsEnabled = options.liveTtsEnabled;
+  }
+  if (options.liveTtsAuthRequired !== undefined) {
+    liveTtsAuthRequired = options.liveTtsAuthRequired;
+  }
+  if (options.authToken !== undefined) {
+    const trimmed = options.authToken ? options.authToken.trim() : '';
+    authTokenProvider = trimmed ? () => trimmed : null;
+  }
+  if (options.getAuthToken !== undefined) {
+    authTokenProvider = options.getAuthToken ?? null;
   }
   if (options.preferredVoiceURI !== undefined) {
     preferredVoiceURI = options.preferredVoiceURI || undefined;
@@ -748,7 +765,7 @@ export function getVoiceEngineStatus(clipId?: string): VoiceEngineStatus {
       selectedVoiceName: manifestCache?.voiceLabel || 'Gemini 3.8 Studio',
     };
   }
-  if (liveTtsEnabled) {
+  if (liveTtsEnabled && (!liveTtsAuthRequired || Boolean(authTokenProvider))) {
     return {
       mode: 'gemini-live',
       label: 'Va Dunu Studio Voice (Live)',
@@ -922,37 +939,58 @@ export function speakPronunciation(text: string, options: SpeakOptions = {}): vo
 
     // Tier 2: Optional live Gemini 3.8 Flash-Lite TTS API (cached in-browser as Blob URL)
     if (liveTtsEnabled && typeof fetch !== 'undefined') {
-      const cacheKey = `${options.clipId || ''}|${spokenText}`;
-      let blobUrl = liveBlobCache.get(cacheKey);
-      if (!blobUrl) {
+      let bearerToken: string | null = null;
+      if (typeof options.authToken === 'string' && options.authToken.trim()) {
+        bearerToken = options.authToken.trim();
+      } else if (authTokenProvider) {
         try {
-          const res = await fetch(`${apiBaseUrl}/tts`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              text: spokenText,
-              clipId: options.clipId,
-              style:
-                options.style ||
-                (isShort
-                  ? 'Speak warmly and clearly as a Ghanaian chef teaching how to pronounce a beloved dish.'
-                  : 'Speak warmly, calmly, and clearly as a Ghanaian home cook guiding a friend at the stove.'),
-            }),
-          });
-          if (res.ok && res.headers.get('content-type')?.startsWith('audio/')) {
-            const blob = await res.blob();
-            blobUrl = URL.createObjectURL(blob);
-            liveBlobCache.set(cacheKey, blobUrl);
+          const resolved = await Promise.resolve(authTokenProvider());
+          if (typeof resolved === 'string' && resolved.trim()) {
+            bearerToken = resolved.trim();
           }
         } catch {
-          // Graceful fallback to Tier 3
+          bearerToken = null;
         }
       }
       if (gen !== playbackGeneration) return;
-      if (blobUrl) {
-        options.onStart?.('gemini-live');
-        const played = await playAudioUrl(blobUrl, gen, options.onEnd);
-        if (played || gen !== playbackGeneration) return;
+
+      if (!liveTtsAuthRequired || bearerToken) {
+        const cacheKey = `${options.clipId || ''}|${spokenText}`;
+        let blobUrl = liveBlobCache.get(cacheKey);
+        if (!blobUrl) {
+          try {
+            const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+            if (bearerToken) {
+              headers.Authorization = `Bearer ${bearerToken}`;
+            }
+            const res = await fetch(`${apiBaseUrl}/tts`, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({
+                text: spokenText,
+                clipId: options.clipId,
+                style:
+                  options.style ||
+                  (isShort
+                    ? 'Speak warmly and clearly as a Ghanaian chef teaching how to pronounce a beloved dish.'
+                    : 'Speak warmly, calmly, and clearly as a Ghanaian home cook guiding a friend at the stove.'),
+              }),
+            });
+            if (res.ok && res.headers.get('content-type')?.startsWith('audio/')) {
+              const blob = await res.blob();
+              blobUrl = URL.createObjectURL(blob);
+              liveBlobCache.set(cacheKey, blobUrl);
+            }
+          } catch {
+            // Graceful fallback to Tier 3
+          }
+        }
+        if (gen !== playbackGeneration) return;
+        if (blobUrl) {
+          options.onStart?.('gemini-live');
+          const played = await playAudioUrl(blobUrl, gen, options.onEnd);
+          if (played || gen !== playbackGeneration) return;
+        }
       }
     }
 

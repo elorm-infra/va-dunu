@@ -704,27 +704,33 @@ test('voice engine & Gemini 3.8 Flash TTS pipeline: Ghanaian phonetics, neural v
   assert.equal(manifest.provider, 'gemini-3.8-flash-tts');
   assert.equal(typeof manifest.clips, 'object');
 
-  // 5. POST /api/tts returns 503 cleanly when GEMINI_API_KEY is absent, and valid RIFF/WAV when configured
-  const runTts = async (env, body, fetchImpl) => {
+  // 5. POST /api/tts fails closed without opt-in/auth, and returns valid RIFF/WAV in local demo mode
+  const runTts = async (env, body, fetchImpl, headers = {}) => {
     let statusCode = 0;
-    let headers = {};
+    let responseHeaders = {};
     const chunksOut = [];
-    const req = { method: 'POST', url: '/api/tts', body };
+    const req = { method: 'POST', url: '/api/tts', body, headers };
     const res = {
       writeHead(code, hdrs = {}) {
         statusCode = code;
-        headers = hdrs;
+        responseHeaders = hdrs;
       },
       end(chunk) {
         if (chunk) chunksOut.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
       },
     };
     await handleApiRequest(req, res, { env, fetchImpl });
-    return { statusCode, headers, buffer: Buffer.concat(chunksOut) };
+    return { statusCode, headers: responseHeaders, buffer: Buffer.concat(chunksOut) };
   };
 
   const disabledRes = await runTts({}, { text: 'Va du nu' });
   assert.equal(disabledRes.statusCode, 503);
+
+  const ungatedRes = await runTts(
+    { GEMINI_API_KEY: 'test-gemini-key', GEMINI_VOICE_NAME: 'Aoede' },
+    { text: 'Va du nu' }
+  );
+  assert.equal(ungatedRes.statusCode, 503);
 
   const fakePcm = Buffer.alloc(480, 0).toString('base64');
   const mockGeminiFetch = async (url, init) => {
@@ -751,12 +757,13 @@ test('voice engine & Gemini 3.8 Flash TTS pipeline: Ghanaian phonetics, neural v
   };
 
   const wavRes = await runTts(
-    { GEMINI_API_KEY: 'test-gemini-key', GEMINI_VOICE_NAME: 'Aoede' },
+    { VA_DUNU_ENABLE_LOCAL_DEMO_API: 'true', GEMINI_API_KEY: 'test-gemini-key', GEMINI_VOICE_NAME: 'Aoede' },
     { text: 'Va du nu, come and eat.' },
     mockGeminiFetch
   );
   assert.equal(wavRes.statusCode, 200);
   assert.equal(wavRes.headers['Content-Type'], 'audio/wav');
+  assert.equal(wavRes.headers['Access-Control-Allow-Origin'], undefined);
   assert.equal(wavRes.buffer.subarray(0, 4).toString('ascii'), 'RIFF');
   assert.equal(wavRes.buffer.subarray(8, 12).toString('ascii'), 'WAVE');
   assert.equal(wavRes.buffer.length, 44 + 480);
