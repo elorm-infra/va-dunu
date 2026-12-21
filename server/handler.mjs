@@ -8,6 +8,10 @@ import {
 
 const ttsCache = new Map();
 const TTS_CACHE_LIMIT = 120;
+const MAX_TTS_TEXT_LENGTH = 900;
+const MAX_TTS_STYLE_LENGTH = 160;
+const ALLOWED_CORS_METHODS = 'GET, POST, PUT, PATCH, OPTIONS';
+const ALLOWED_CORS_HEADERS = 'Content-Type, Authorization';
 
 const DISPATCH_STAGES = [
   'Bulk kit shipped',
@@ -16,13 +20,166 @@ const DISPATCH_STAGES = [
   'Dispatched',
 ];
 
-function sendJson(res, statusCode, payload, headers = {}) {
+function getSingleHeader(req, name) {
+  const target = name.toLowerCase();
+  if (Array.isArray(req?.rawHeaders)) {
+    const values = [];
+    for (let i = 0; i < req.rawHeaders.length; i += 2) {
+      if (String(req.rawHeaders[i]).toLowerCase() === target) {
+        values.push(req.rawHeaders[i + 1]);
+      }
+    }
+    if (values.length > 1) return { duplicate: true, value: undefined };
+    if (values.length === 1) return { duplicate: false, value: String(values[0]) };
+  }
+  const headers = req?.headers;
+  if (headers && typeof headers === 'object') {
+    for (const [key, value] of Object.entries(headers)) {
+      if (key.toLowerCase() === target) {
+        if (Array.isArray(value)) return { duplicate: true, value: undefined };
+        return { duplicate: false, value: typeof value === 'string' ? value : undefined };
+      }
+    }
+  }
+  return { duplicate: false, value: undefined };
+}
+
+function normalizeAllowedOrigin(raw, allowLoopbackHttp) {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === '*') return null;
+  try {
+    const url = new URL(trimmed);
+    if (url.pathname !== '/' || url.search || url.hash || url.username || url.password) return null;
+    if (url.protocol === 'https:') return url.origin;
+    if (
+      allowLoopbackHttp &&
+      url.protocol === 'http:' &&
+      (url.hostname === 'localhost' || url.hostname === '127.0.0.1')
+    ) {
+      return url.origin;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function isAllowedOrigin(origin, env, localDemo) {
+  const normalized = normalizeAllowedOrigin(origin, localDemo);
+  if (!normalized) return false;
+
+  if (localDemo) {
+    try {
+      const parsed = new URL(normalized);
+      if (parsed.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')) {
+        return true;
+      }
+    } catch {
+      return false;
+    }
+  }
+
+  const allowlist = new Set();
+  const configured = String(env.VA_DUNU_ALLOWED_ORIGINS || '').split(',');
+  for (const entry of configured) {
+    const allowed = normalizeAllowedOrigin(entry, localDemo);
+    if (allowed) allowlist.add(allowed);
+  }
+  for (const host of [env.VERCEL_URL, env.VERCEL_BRANCH_URL, env.VERCEL_PROJECT_PRODUCTION_URL]) {
+    if (typeof host === 'string' && /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(host)) {
+      allowlist.add(`https://${host}`);
+    }
+  }
+
+  return allowlist.has(normalized);
+}
+
+function resolveCors(req, env, localDemo) {
+  const { duplicate, value: origin } = getSingleHeader(req, 'origin');
+  if (duplicate) {
+    return { originPresent: true, allowed: false, headers: { Vary: 'Origin' } };
+  }
+  if (!origin) {
+    return { originPresent: false, allowed: true, headers: {} };
+  }
+  const normalized = normalizeAllowedOrigin(origin, localDemo);
+  if (normalized && isAllowedOrigin(normalized, env, localDemo)) {
+    return {
+      originPresent: true,
+      allowed: true,
+      headers: {
+        'Access-Control-Allow-Origin': normalized,
+        Vary: 'Origin',
+        'Access-Control-Allow-Methods': ALLOWED_CORS_METHODS,
+        'Access-Control-Allow-Headers': ALLOWED_CORS_HEADERS,
+      },
+    };
+  }
+  return { originPresent: true, allowed: false, headers: { Vary: 'Origin' } };
+}
+
+function extractBearerToken(req) {
+  const { duplicate, value } = getSingleHeader(req, 'authorization');
+  if (duplicate || !value) return null;
+  const match = /^Bearer\s+([A-Za-z0-9._-]{1,8192})$/i.exec(value.trim());
+  return match ? match[1] : null;
+}
+
+function createTtsIdentityVerifier(env, options) {
+  if (typeof options.verifyIdentity === 'function') {
+    return options.verifyIdentity;
+  }
+  const projectUrl = env.SUPABASE_URL || '';
+  const publishableKey = env.SUPABASE_PUBLISHABLE_KEY || '';
+  if (!projectUrl || !publishableKey) return null;
+  try {
+    const url = new URL(projectUrl);
+    if (
+      url.protocol !== 'https:' ||
+      !/^[a-z0-9-]+\.supabase\.co$/.test(url.hostname) ||
+      url.port ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      url.pathname !== '/'
+    ) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+  if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey)) {
+    return null;
+  }
+  let verifierPromise = null;
+  const fetchImpl = options.authFetchImpl || options.fetchImpl || fetch;
+  return async (token) => {
+    if (!verifierPromise) {
+      verifierPromise = import('./hosting/identity.ts')
+        .then(({ createSupabaseIdentityVerifier }) =>
+          createSupabaseIdentityVerifier({ projectUrl, publishableKey, fetchImpl })
+        )
+        .catch(() => null);
+    }
+    const verify = await verifierPromise;
+    return verify ? verify(token) : null;
+  };
+}
+
+export function hashTtsCacheKey({ model, voiceRef, style, text }) {
+  return crypto
+    .createHash('sha256')
+    .update(JSON.stringify([model, voiceRef, style, text]))
+    .digest('hex');
+}
+
+function sendJson(res, statusCode, payload, headers = {}, corsHeaders = {}) {
   res.writeHead(statusCode, {
+    ...corsHeaders,
     ...headers,
     'Content-Type': 'application/json; charset=utf-8',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
   });
   res.end(JSON.stringify(payload));
 }
@@ -75,14 +232,20 @@ export async function handleApiRequest(req, res, options = {}) {
     env.NODE_ENV !== 'production' && !env.VERCEL && !env.VERCEL_ENV && !env.VERCEL_URL &&
     !env.SUPABASE_URL && !env.SUPABASE_SERVICE_ROLE_KEY && !env.STRIPE_SECRET_KEY;
   const GEMINI_API_KEY = env.GEMINI_API_KEY || '';
+  const cors = resolveCors(req, env, localDemo);
+  const respond = (statusCode, payload, headers = {}) =>
+    sendJson(res, statusCode, payload, headers, cors.headers);
+  const ttsIdentityVerifier = !localDemo ? createTtsIdentityVerifier(env, options) : null;
+  const liveTtsEnabled = localDemo
+    ? Boolean(GEMINI_API_KEY)
+    : env.VA_DUNU_ENABLE_LIVE_TTS === 'true' && Boolean(GEMINI_API_KEY) && Boolean(ttsIdentityVerifier);
 
-  if (!req.url) return sendJson(res, 400, { error: 'Missing URL' });
+  if (!req.url) return respond(400, { error: 'Missing URL' });
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-    });
+    if (cors.originPresent && !cors.allowed) {
+      return respond(403, { error: 'Origin not allowed.' }, { 'Cache-Control': 'no-store' });
+    }
+    res.writeHead(204, { ...cors.headers });
     return res.end();
   }
 
@@ -94,19 +257,61 @@ export async function handleApiRequest(req, res, options = {}) {
   try {
     // 0. Live Gemini 3.8 TTS synthesis (non-commerce, optional, cached in memory; works without DB)
     if (req.method === 'POST' && pathname === '/api/tts') {
-      if (!GEMINI_API_KEY) {
-        return sendJson(res, 503, { error: 'Gemini live TTS is not configured on this server.' });
+      if (!liveTtsEnabled) {
+        return respond(
+          503,
+          { error: 'Gemini live TTS is not enabled on this server.' },
+          { 'Cache-Control': 'no-store' }
+        );
+      }
+      if (cors.originPresent && !cors.allowed) {
+        return respond(403, { error: 'Origin not allowed.' }, { 'Cache-Control': 'no-store' });
+      }
+      if (!localDemo) {
+        const token = extractBearerToken(req);
+        if (!token) {
+          return respond(
+            401,
+            { error: 'Authentication required for live TTS.' },
+            { 'Cache-Control': 'no-store', 'WWW-Authenticate': 'Bearer' }
+          );
+        }
+        const identity = await ttsIdentityVerifier(token);
+        if (!identity) {
+          return respond(
+            401,
+            { error: 'Invalid or expired authentication token.' },
+            { 'Cache-Control': 'no-store', 'WWW-Authenticate': 'Bearer' }
+          );
+        }
       }
       const body = await readBody(req);
-      const text = String(body.text || '').trim();
-      const style = String(body.style || '').trim();
-      if (!text || text.length > 900) {
-        return sendJson(res, 400, { error: 'Text must be between 1 and 900 characters.' });
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return respond(400, { error: 'Invalid JSON payload.' });
+      }
+      if (body.text !== undefined && typeof body.text !== 'string') {
+        return respond(400, { error: 'Text must be a string.' });
+      }
+      if (body.style !== undefined && typeof body.style !== 'string') {
+        return respond(400, { error: 'Style must be a string.' });
+      }
+      const text = typeof body.text === 'string' ? body.text.trim() : '';
+      const style = typeof body.style === 'string' ? body.style.trim() : '';
+      if (!text || text.length > MAX_TTS_TEXT_LENGTH) {
+        return respond(400, { error: `Text must be between 1 and ${MAX_TTS_TEXT_LENGTH} characters.` });
+      }
+      if (style.length > MAX_TTS_STYLE_LENGTH) {
+        return respond(400, { error: `Style must be ${MAX_TTS_STYLE_LENGTH} characters or fewer.` });
       }
       const model = env.GEMINI_TTS_LIVE_MODEL || DEFAULT_LIVE_TTS_MODEL;
       const voiceName = env.GEMINI_VOICE_NAME || DEFAULT_VOICE_NAME;
       const voiceId = env.GEMINI_VOICE_ID || '';
-      const cacheKey = `${model}|${voiceId || voiceName}|${style}|${text}`;
+      const cacheKey = hashTtsCacheKey({
+        model,
+        voiceRef: voiceId || voiceName,
+        style,
+        text,
+      });
 
       let cached = ttsCache.get(cacheKey);
       if (!cached) {
@@ -127,10 +332,10 @@ export async function handleApiRequest(req, res, options = {}) {
       }
 
       res.writeHead(200, {
+        ...cors.headers,
         'Content-Type': cached.contentType,
         'Content-Length': String(cached.audioBuffer.length),
-        'Cache-Control': 'public, max-age=86400',
-        'Access-Control-Allow-Origin': '*',
+        'Cache-Control': 'private, max-age=86400',
       });
       return res.end(cached.audioBuffer);
     }
@@ -138,31 +343,32 @@ export async function handleApiRequest(req, res, options = {}) {
     // This legacy API never represents a customer cart or an Instacart order.
     // Keep public and local runtimes closed while the new contract is qualified.
     if (pathname === '/api/grocery/checkout-link' || pathname === '/api/grocery/handoffs') {
-      return sendJson(res, 503, { code: 'GROCERY_PROVIDER_DISABLED', error: 'Use your local grocery list.' },
+      return respond(503, { code: 'GROCERY_PROVIDER_DISABLED', error: 'Use your local grocery list.' },
         { 'Cache-Control': 'no-store' });
     }
 
     // Retired cookware surface. No store access, parsing, or reservation receipt.
     if (pathname === '/api/preorders' || pathname.startsWith('/api/preorders/')) {
-      return sendJson(res, 410, { code: 'PREORDERS_RETIRED', error: 'Cookware preorders are no longer offered.' },
+      return respond(410, { code: 'PREORDERS_RETIRED', error: 'Cookware preorders are no longer offered.' },
         { 'Cache-Control': 'no-store' });
     }
 
     if (!localDemo) {
       if (req.method === 'GET' && pathname === '/api/health') {
-        return sendJson(res, 200, {
+        return respond(200, {
           status: 'ok',
           service: 'va-dunu-api',
           engine: 'disabled',
           stripeConnectMode: 'disabled',
           commerceEnabled: false,
-          geminiTtsEnabled: Boolean(GEMINI_API_KEY),
+          geminiTtsEnabled: liveTtsEnabled,
+          geminiTtsAuthRequired: true,
         });
       }
       if (req.method === 'GET' && (pathname === '/api/batches' || pathname.startsWith('/api/batches/'))) {
-        return sendJson(res, 503, { status: 'unavailable' }, { 'Cache-Control': 'no-store' });
+        return respond(503, { status: 'unavailable' }, { 'Cache-Control': 'no-store' });
       }
-      return sendJson(res, 503, { error: 'Prototype API unavailable. Live commerce has not been enabled.', code: 'COMMERCE_DISABLED' });
+      return respond(503, { error: 'Prototype API unavailable. Live commerce has not been enabled.', code: 'COMMERCE_DISABLED' });
     }
 
     const store = options.store || (await getStore(env));
@@ -170,7 +376,7 @@ export async function handleApiRequest(req, res, options = {}) {
     // 1. Health, Stripe Connect, Instacart IDP & Gemini TTS Status
     if (req.method === 'GET' && pathname === '/api/health') {
       const counts = await store.getHealthCounts();
-      return sendJson(res, 200, {
+      return respond(200, {
         status: 'ok',
         service: 'va-dunu-api',
         engine: store.engine,
@@ -178,7 +384,8 @@ export async function handleApiRequest(req, res, options = {}) {
         commerceEnabled: false,
         demoMode: true,
         instacartIdpMode: 'disabled',
-        geminiTtsEnabled: Boolean(GEMINI_API_KEY),
+        geminiTtsEnabled: liveTtsEnabled,
+        geminiTtsAuthRequired: false,
         ordersCount: counts.ordersCount,
         preordersCount: counts.preordersCount,
         groceryHandoffsCount: counts.groceryHandoffsCount,
@@ -631,11 +838,11 @@ export async function handleApiRequest(req, res, options = {}) {
       });
     }
 
-    return sendJson(res, 404, { error: `Unknown endpoint: ${req.method} ${pathname}` });
+    return respond(404, { error: `Unknown endpoint: ${req.method} ${pathname}` });
   } catch (err) {
     if (err instanceof HttpError) {
-      return sendJson(res, err.statusCode, { error: err.message });
+      return respond(err.statusCode, { error: err.message });
     }
-    return sendJson(res, 500, { error: err instanceof Error ? err.message : 'Server error' });
+    return respond(500, { error: err instanceof Error ? err.message : 'Server error' });
   }
 }
