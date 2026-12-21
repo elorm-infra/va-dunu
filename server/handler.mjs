@@ -6,12 +6,87 @@ import {
   synthesizeGeminiSpeech,
 } from './geminiTts.mjs';
 
-const ttsCache = new Map();
-const TTS_CACHE_LIMIT = 120;
+export const TTS_CACHE_LIMIT = 120;
+export const TTS_CACHE_MAX_BYTES = 16 * 1024 * 1024;
+export const DEFAULT_LIVE_TTS_TIMEOUT_MS = 5_000;
+export const MAX_TTS_TIMEOUT_MS = 14_000;
+
 const MAX_TTS_TEXT_LENGTH = 900;
 const MAX_TTS_STYLE_LENGTH = 160;
 const ALLOWED_CORS_METHODS = 'GET, POST, PUT, PATCH, OPTIONS';
 const ALLOWED_CORS_HEADERS = 'Content-Type, Authorization';
+
+const ttsCache = new Map();
+const inFlightTts = new Map();
+let ttsCacheBytes = 0;
+
+export function resolveTtsTimeoutMs(env) {
+  const raw = env?.GEMINI_TTS_TIMEOUT_MS;
+  if (raw === undefined || raw === null || String(raw).trim() === '') {
+    return DEFAULT_LIVE_TTS_TIMEOUT_MS;
+  }
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return DEFAULT_LIVE_TTS_TIMEOUT_MS;
+  }
+  return Math.max(1, Math.min(Math.floor(parsed), MAX_TTS_TIMEOUT_MS));
+}
+
+function isTimeoutOrAbortError(err) {
+  if (!err || typeof err !== 'object') return false;
+  if (err.name === 'TimeoutError' || err.name === 'AbortError') return true;
+  const cause = err.cause;
+  return Boolean(
+    cause && typeof cause === 'object' && (cause.name === 'TimeoutError' || cause.name === 'AbortError')
+  );
+}
+
+function getCachedTts(cacheKey) {
+  const entry = ttsCache.get(cacheKey);
+  if (!entry) return undefined;
+  ttsCache.delete(cacheKey);
+  ttsCache.set(cacheKey, entry);
+  return entry;
+}
+
+function setCachedTts(cacheKey, entry) {
+  const entryBytes = entry?.audioBuffer?.length || 0;
+  if (entryBytes > TTS_CACHE_MAX_BYTES) {
+    return false;
+  }
+  const existing = ttsCache.get(cacheKey);
+  if (existing) {
+    ttsCacheBytes -= existing.audioBuffer?.length || 0;
+    ttsCache.delete(cacheKey);
+  }
+  while (
+    ttsCache.size > 0 &&
+    (ttsCache.size >= TTS_CACHE_LIMIT || ttsCacheBytes + entryBytes > TTS_CACHE_MAX_BYTES)
+  ) {
+    const oldestKey = ttsCache.keys().next().value;
+    const oldest = ttsCache.get(oldestKey);
+    ttsCache.delete(oldestKey);
+    ttsCacheBytes -= oldest?.audioBuffer?.length || 0;
+  }
+  ttsCache.set(cacheKey, entry);
+  ttsCacheBytes += entryBytes;
+  return true;
+}
+
+export function getTtsCacheStats() {
+  return {
+    entries: ttsCache.size,
+    bytes: ttsCacheBytes,
+    maxEntries: TTS_CACHE_LIMIT,
+    maxBytes: TTS_CACHE_MAX_BYTES,
+    inFlight: inFlightTts.size,
+  };
+}
+
+export function clearTtsCache() {
+  ttsCache.clear();
+  ttsCacheBytes = 0;
+}
 
 const DISPATCH_STAGES = [
   'Bulk kit shipped',
@@ -184,34 +259,149 @@ function sendJson(res, statusCode, payload, headers = {}, corsHeaders = {}) {
   res.end(JSON.stringify(payload));
 }
 
-function readBody(req) {
-  if (req.body && typeof req.body === 'object') {
-    return Promise.resolve(req.body);
+const MAX_BODY_BYTES = 1_000_000;
+
+function parseJsonText(raw) {
+  if (!raw) return {};
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new HttpError(400, 'Invalid JSON payload');
   }
-  if (typeof req.body === 'string') {
-    try {
-      return Promise.resolve(req.body ? JSON.parse(req.body) : {});
-    } catch {
-      return Promise.reject(new HttpError(400, 'Invalid JSON payload'));
+}
+
+function hasOversizedContentLength(req) {
+  const headers = req?.headers;
+  if (!headers || typeof headers !== 'object') return false;
+  let raw = headers['content-length'];
+  if (raw === undefined) {
+    for (const [key, value] of Object.entries(headers)) {
+      if (key.toLowerCase() === 'content-length') {
+        raw = value;
+        break;
+      }
     }
   }
+  if (raw === undefined || raw === null) return false;
+  const values = Array.isArray(raw) ? raw : [raw];
+  for (const entry of values) {
+    const trimmed = String(entry).trim();
+    if (/^\d+$/.test(trimmed) && Number(trimmed) > MAX_BODY_BYTES) {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function readBody(req) {
+  if (hasOversizedContentLength(req)) {
+    throw new HttpError(413, 'Payload too large');
+  }
+
+  if (req.body !== undefined && req.body !== null) {
+    if (Buffer.isBuffer(req.body)) {
+      if (req.body.byteLength > MAX_BODY_BYTES) {
+        throw new HttpError(413, 'Payload too large');
+      }
+      return parseJsonText(req.body.toString('utf8'));
+    }
+    if (typeof req.body === 'string') {
+      if (Buffer.byteLength(req.body, 'utf8') > MAX_BODY_BYTES) {
+        throw new HttpError(413, 'Payload too large');
+      }
+      return parseJsonText(req.body);
+    }
+    if (typeof req.body === 'object') {
+      const serialized = JSON.stringify(req.body) || '';
+      if (Buffer.byteLength(serialized, 'utf8') > MAX_BODY_BYTES) {
+        throw new HttpError(413, 'Payload too large');
+      }
+      return req.body;
+    }
+  }
+
+  if (typeof req?.[Symbol.asyncIterator] === 'function') {
+    const chunks = [];
+    let totalBytes = 0;
+    for await (const chunk of req) {
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      totalBytes += buf.byteLength;
+      if (totalBytes > MAX_BODY_BYTES) {
+        chunks.length = 0;
+        if (typeof req.on === 'function') {
+          req.on('error', () => {});
+        }
+        throw new HttpError(413, 'Payload too large');
+      }
+      chunks.push(buf);
+    }
+    if (totalBytes === 0) return {};
+    return parseJsonText(Buffer.concat(chunks, totalBytes).toString('utf8'));
+  }
+
+  if (typeof req?.on !== 'function') {
+    return {};
+  }
+
   return new Promise((resolve, reject) => {
-    let raw = '';
-    req.on('data', (chunk) => {
-      raw += chunk;
-      if (raw.length > 1_000_000) {
+    const chunks = [];
+    let totalBytes = 0;
+    let settled = false;
+
+    const cleanup = () => {
+      if (typeof req.off === 'function') {
+        req.off('data', onData);
+        req.off('end', onEnd);
+        req.off('error', onError);
+      } else if (typeof req.removeListener === 'function') {
+        req.removeListener('data', onData);
+        req.removeListener('end', onEnd);
+        req.removeListener('error', onError);
+      }
+    };
+
+    const onData = (chunk) => {
+      if (settled) return;
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      totalBytes += buf.byteLength;
+      if (totalBytes > MAX_BODY_BYTES) {
+        settled = true;
+        chunks.length = 0;
+        cleanup();
+        if (typeof req.pause === 'function') req.pause();
+        if (typeof req.destroy === 'function') {
+          req.on('error', () => {});
+          req.destroy();
+        }
         reject(new HttpError(413, 'Payload too large'));
+        return;
       }
-    });
-    req.on('end', () => {
-      if (!raw) return resolve({});
+      chunks.push(buf);
+    };
+
+    const onEnd = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (totalBytes === 0) return resolve({});
       try {
-        resolve(JSON.parse(raw));
-      } catch {
-        reject(new HttpError(400, 'Invalid JSON payload'));
+        resolve(parseJsonText(Buffer.concat(chunks, totalBytes).toString('utf8')));
+      } catch (err) {
+        reject(err);
       }
-    });
-    req.on('error', reject);
+    };
+
+    const onError = (err) => {
+      if (settled) return;
+      settled = true;
+      chunks.length = 0;
+      cleanup();
+      reject(err);
+    };
+
+    req.on('data', onData);
+    req.on('end', onEnd);
+    req.on('error', onError);
   });
 }
 
@@ -306,6 +496,7 @@ export async function handleApiRequest(req, res, options = {}) {
       const model = env.GEMINI_TTS_LIVE_MODEL || DEFAULT_LIVE_TTS_MODEL;
       const voiceName = env.GEMINI_VOICE_NAME || DEFAULT_VOICE_NAME;
       const voiceId = env.GEMINI_VOICE_ID || '';
+      const timeoutMs = resolveTtsTimeoutMs(env);
       const cacheKey = hashTtsCacheKey({
         model,
         voiceRef: voiceId || voiceName,
@@ -313,22 +504,40 @@ export async function handleApiRequest(req, res, options = {}) {
         text,
       });
 
-      let cached = ttsCache.get(cacheKey);
+      let cached = getCachedTts(cacheKey);
       if (!cached) {
-        cached = await synthesizeGeminiSpeech({
-          apiKey: GEMINI_API_KEY,
-          text,
-          style: style || undefined,
-          model,
-          voiceName,
-          voiceId,
-          fetchImpl: options.fetchImpl || fetch,
-        });
-        if (ttsCache.size >= TTS_CACHE_LIMIT) {
-          const oldestKey = ttsCache.keys().next().value;
-          if (oldestKey) ttsCache.delete(oldestKey);
+        let pending = inFlightTts.get(cacheKey);
+        if (!pending) {
+          pending = (async () => {
+            try {
+              const result = await synthesizeGeminiSpeech({
+                apiKey: GEMINI_API_KEY,
+                text,
+                style: style || undefined,
+                model,
+                voiceName,
+                voiceId,
+                timeoutMs,
+                fetchImpl: options.fetchImpl || fetch,
+              });
+              setCachedTts(cacheKey, result);
+              return result;
+            } finally {
+              if (inFlightTts.get(cacheKey) === pending) {
+                inFlightTts.delete(cacheKey);
+              }
+            }
+          })();
+          inFlightTts.set(cacheKey, pending);
         }
-        ttsCache.set(cacheKey, cached);
+        try {
+          cached = await pending;
+        } catch (err) {
+          if (isTimeoutOrAbortError(err)) {
+            return respond(504, { error: 'Gemini TTS request timed out.' });
+          }
+          throw err;
+        }
       }
 
       res.writeHead(200, {
@@ -361,6 +570,7 @@ export async function handleApiRequest(req, res, options = {}) {
           engine: 'disabled',
           stripeConnectMode: 'disabled',
           commerceEnabled: false,
+          cookLogsEnabled: false,
           geminiTtsEnabled: liveTtsEnabled,
           geminiTtsAuthRequired: true,
         });
@@ -382,6 +592,7 @@ export async function handleApiRequest(req, res, options = {}) {
         engine: store.engine,
         stripeConnectMode: 'connect_test_mode',
         commerceEnabled: false,
+        cookLogsEnabled: true,
         demoMode: true,
         instacartIdpMode: 'disabled',
         geminiTtsEnabled: liveTtsEnabled,
@@ -841,7 +1052,8 @@ export async function handleApiRequest(req, res, options = {}) {
     return respond(404, { error: `Unknown endpoint: ${req.method} ${pathname}` });
   } catch (err) {
     if (err instanceof HttpError) {
-      return respond(err.statusCode, { error: err.message });
+      const headers = err.statusCode === 413 ? { Connection: 'close' } : {};
+      return respond(err.statusCode, { error: err.message }, headers);
     }
     return respond(500, { error: err instanceof Error ? err.message : 'Server error' });
   }

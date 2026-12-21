@@ -68,7 +68,7 @@ export function GhanaAtlasMap({ story, onSelectStory }: { story: GhanaRegionId; 
               onSelectStory(city.story);
             }}
           >
-            <circle cx={city.x} cy={city.y} r="26" className="ghana-pin-hit" />
+            <circle cx={city.x} cy={city.y} r="33" className="ghana-pin-hit" />
             <circle cx={city.x} cy={city.y} r="4.5" className="ghana-pin-dot" />
             <text x={city.x + city.dx} y={city.y + city.dy} textAnchor={city.dx < 0 ? 'end' : 'start'} aria-hidden="true">{city.name}</text>
           </g>
