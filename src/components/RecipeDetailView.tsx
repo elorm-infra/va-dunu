@@ -207,7 +207,7 @@ export function RecipeDetailView({
     });
   };
 
-  const handleSaveLog = (e: React.FormEvent) => {
+  const handleSaveLog = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     onSaveCookLog({
       recipeId: recipe.id,
@@ -795,7 +795,6 @@ export function RecipeDetailView({
               <button
                 type="button"
                 className="btn-secondary"
-                style={{ borderColor: 'var(--border-on-forest)', color: 'var(--text-on-forest)' }}
                 onClick={() => setPrepMode(isKitMode ? 'scratch' : 'kit')}
               >
                 {isKitMode ? 'Switch to from scratch' : 'Preview box kit steps'}
