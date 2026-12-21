@@ -1,6 +1,7 @@
 import { ArrowUpRight, Check } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CookoutDayCard } from './hosting/CookoutDayCard';
+import { DishImage } from './DishImage';
 import { GATHERING_PLAN_KEY, readGatheringPlan, type LocalGatheringPlan } from './hosting/localGatheringPlan';
 import {
   GUEST_INTEGER_ERROR,
@@ -287,7 +288,12 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
             </div>
           </div>
           <figure className="partners-feature-photo">
-            <img src={`${import.meta.env.BASE_URL}images/hero-ghana-table.jpg`} alt="A spread of Ghanaian dishes on a shared table" />
+            <DishImage
+              src={`${import.meta.env.BASE_URL}images/hero-ghana-table.jpg`}
+              alt="A spread of Ghanaian dishes on a shared table"
+              variant="detail"
+              loading="eager"
+            />
             <figcaption>Gathering inspiration · Not a bookable menu</figcaption>
           </figure>
         </div>
@@ -470,7 +476,7 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
                     className={`hosting-playbook-card${selected ? ' is-selected' : ''}`}
                   >
                     <span className="hosting-playbook-media">
-                      <img src={p.image} alt="" loading="lazy" />
+                      <DishImage src={p.image} alt="" variant="card" loading="lazy" />
                     </span>
                     <span className="hosting-playbook-body">
                       <strong>{p.title}</strong>
@@ -607,7 +613,7 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
                     {matches.map((p) => (
                       <article key={p.id} className="hosting-cook-card">
                         <div className="hosting-cook-media">
-                          <img src={p.image} alt="" loading="lazy" />
+                          <DishImage src={p.image} alt="" variant="card" loading="lazy" />
                         </div>
                         <div className="hosting-cook-body">
                           <p className="hosting-cook-eyebrow">Example profile · {p.city}</p>
