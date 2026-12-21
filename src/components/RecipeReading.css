@@ -43,7 +43,7 @@
 }
 .recipe-reading-intro h1 {
   margin: 0;
-  font: 700 clamp(2.45rem, 5vw, 4.7rem) / .98 Georgia, serif;
+  font: 700 clamp(2.45rem, 5vw, 4.7rem) / .98 var(--font-display);
   letter-spacing: -.045em;
   overflow-wrap: break-word;
 }
@@ -73,7 +73,7 @@
 .recipe-reading-more summary { min-block-size: var(--min-tap-height); align-content: center; cursor: pointer; color: var(--text-muted); font-weight: 650; }
 .recipe-reading-section-title {
   margin: 0 0 var(--space-sm);
-  font: 700 clamp(1.8rem, 3.1vw, 2.7rem) / 1.1 Georgia, serif;
+  font: 700 clamp(1.8rem, 3.1vw, 2.7rem) / 1.1 var(--font-display);
   letter-spacing: -.025em;
   scroll-margin-block-start: 6rem;
 }

@@ -3,9 +3,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parse } from '@babel/parser';
 
-const hex = /#[\da-f]{8}\b|#[\da-f]{6}\b|#[\da-f]{4}\b|#[\da-f]{3}\b/gi;
-const cssProperty = /^(?:color|background(?:-color|-image)?|(?:border|outline)(?:-[a-z]+)*|(?:box|text)-shadow|fill|stroke|font-size)$/i;
-const tsProperty = /^(?:color|[a-z]+Color|fill|stroke|fontSize)$/;
+const colorLiteral = /#[\da-f]{8}\b|#[\da-f]{6}\b|#[\da-f]{4}\b|#[\da-f]{3}\b|\brgba?\(\s*[^)]+\)/gi;
+const cssProperty = /^(?:color|background(?:-color|-image)?|(?:border|outline)(?:-[a-z]+)*|(?:box|text)-shadow|fill|stroke|font(?:-(?:size|family))?)$/i;
+const tsProperty = /^(?:color|[a-z]+Color|background|border(?:[A-Z][a-zA-Z]*)?|fill|stroke|font(?:Size|Family)?)$/;
+const cssKeyword = /^(?:inherit|initial|unset|revert|revert-layer)$/i;
+const cssVar = /^var\(--[\w-]+\)$/i;
+const fontTokenShorthand = /\bvar\(--[\w-]+\)\s*$/i;
 const isCss = file => file.endsWith('.css');
 export const inScope = file => /^(?:src\/.*\.(?:css|tsx)|apps\/mobile\/(?:app|src)\/.*\.tsx)$/.test(file)
   && file !== 'src/styles/tokens.css';
@@ -20,8 +23,23 @@ export function readLiterals(file, text) {
       }
       return;
     }
-    for (const found of value.matchAll(hex)) {
-      matches.push({ rule: 'color', key, value: found[0].toLowerCase(), line });
+    const fontFamily = key === 'font-family' || key === 'fontFamily';
+    if (fontFamily || key === 'font') {
+      const normalized = value.replace(/\s+/g, ' ').trim();
+      if (!normalized || cssKeyword.test(normalized) || cssVar.test(normalized)) return;
+      if (key === 'font' && fontTokenShorthand.test(normalized)) return;
+      matches.push({ rule: 'type', key, value: normalized.toLowerCase(), line });
+      return;
+    }
+    for (const found of value.matchAll(colorLiteral)) {
+      if (/\bvar\s*\(/i.test(found[0])) continue;
+      const normalized = found[0]
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .replace(/\(\s+/g, '(')
+        .replace(/\s+\)/g, ')')
+        .replace(/\s*,\s*/g, ',');
+      matches.push({ rule: 'color', key, value: normalized, line });
     }
   };
   if (isCss(file)) {
@@ -30,8 +48,14 @@ export function readLiterals(file, text) {
       value => value.replace(/[^\n]/g, ' '));
     for (const m of clean.matchAll(/(?:^|[;{])\s*([\w-]+)\s*:\s*([^;{}]+)/g)) {
       if (cssProperty.test(m[1])) {
+        const key = m[1].toLowerCase();
         const line = clean.slice(0, m.index + m[0].indexOf(m[1])).split('\n').length;
-        add(m[1].toLowerCase(), m[2].replace(/\s*!important\s*$/i, '').trim(), line);
+        const valStart = m.index + m[0].indexOf(':') + 1;
+        const valEnd = m.index + m[0].length;
+        const raw = (key === 'font' || key === 'font-family')
+          ? text.slice(valStart, valEnd).replace(/\/\*[\s\S]*?\*\//g, ' ')
+          : m[2];
+        add(key, raw.replace(/\s*!important\s*$/i, '').trim(), line);
       }
     }
     return matches;

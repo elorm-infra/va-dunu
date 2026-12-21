@@ -714,7 +714,7 @@ export function CookModeOverlay({
                     className="btn-secondary"
                     style={{
                       borderColor: 'var(--border-on-forest)',
-                      color: voiceAuto ? '#ffffff' : 'var(--text-on-forest)',
+                      color: 'var(--text-on-forest)',
                       backgroundColor: voiceAuto ? 'var(--bg-forest-elevated)' : 'transparent',
                     }}
                     aria-pressed={voiceAuto}

@@ -38,6 +38,29 @@ test('old literals may move or be removed, but repeats and replacements fail', (
 });
 
 
+test('CSS catches rgba/rgb color literals and font/font-family shorthands while allowing tokens and inherit', () => {
+  const source = `.ok { color: var(--text-primary); font: inherit; font-family: var(--font-display); }
+  .ok-shorthand { font: 700 clamp(1.5rem, 3vw, 2.5rem) / 1.1 var(--font-display); }
+  .bad { background-color: rgba(246, 246, 242, 0.97); border: 1px solid rgb(17, 22, 20); font: 700 1.5rem / 1.1 Georgia, serif; }
+  .bad-family { font-family: 'Georgia', serif; }`;
+  assert.deepEqual(readLiterals('src/styles/global.css', source).map(x => [x.rule, x.key, x.value, x.line]), [
+    ['color', 'background-color', 'rgba(246,246,242,0.97)', 3],
+    ['color', 'border', 'rgb(17,22,20)', 3],
+    ['type', 'font', '700 1.5rem / 1.1 georgia, serif', 3],
+    ['type', 'font-family', "'georgia', serif", 4],
+  ]);
+});
+
+test('TSX catches rgba/rgb color literals and fontFamily overrides while allowing tokens and inherit', () => {
+  const code = `export const ok = <Box style={{ background: 'var(--bg-surface)', font: 'inherit', fontFamily: 'var(--font-display)' }} />;
+  export const bad = <Box style={{ backgroundColor: 'rgba(246, 246, 242, 0.97)', color: 'rgb(17, 22, 20)', fontFamily: 'Georgia, serif' }} />;`;
+  assert.deepEqual(readLiterals('apps/mobile/app/home.tsx', code).map(x => [x.rule, x.key, x.value, x.line]), [
+    ['color', 'backgroundColor', 'rgba(246,246,242,0.97)', 2],
+    ['color', 'color', 'rgb(17,22,20)', 2],
+    ['type', 'fontFamily', 'georgia, serif', 2],
+  ]);
+});
+
 test('CI command passes unchanged legacy debt but rejects added web and native literals', () => {
   const cwd = mkdtempSync(join(tmpdir(), 'va-dunu-design-gate-'));
   try {
@@ -55,13 +78,16 @@ test('CI command passes unchanged legacy debt but rejects added web and native l
       [fileURLToPath(new URL('./design-drift.mjs', import.meta.url)), base], { cwd, encoding: 'utf8' });
     save('src/page.css', '.old { color: #abc; padding: 10px; }');
     assert.equal(check().status, 0);
-    save('src/page.css', '.old { color: #abc; } .new { color: #aaa; }');
-    save('apps/mobile/app/home.tsx', 'export const label = <Text style={{ fontSize: 11 }}>Hi</Text>;');
+    save('src/page.css', '.old { color: #abc; } .new { color: #aaa; background: rgba(255, 255, 255, 0.9); font: 700 1.5rem / 1.1 Georgia, serif; }');
+    save('apps/mobile/app/home.tsx', "export const label = <Text style={{ fontSize: 11, fontFamily: 'Georgia' }}>Hi</Text>;");
     const result = check();
     assert.equal(result.status, 1);
     assert.match(result.stderr, /src\/page\.css:1: new color literal #aaa/);
+    assert.match(result.stderr, /src\/page\.css:1: new background literal rgba\(255,255,255,0\.9\)/);
+    assert.match(result.stderr, /src\/page\.css:1: new font literal 700 1\.5rem \/ 1\.1 georgia, serif/);
     assert.match(result.stderr, /apps\/mobile\/app\/home\.tsx:1: new fontSize literal 11/);
-    save('src/page.css', '.old { color: #abc; } .new { color: var(--text-primary); }');
+    assert.match(result.stderr, /apps\/mobile\/app\/home\.tsx:1: new fontFamily literal georgia/);
+    save('src/page.css', '.old { color: #abc; } .new { color: var(--text-primary); font: 700 1.5rem / 1.1 var(--font-display); }');
     save('apps/mobile/app/home.tsx', 'export const label = <VaText role="caption">Hi</VaText>;');
     assert.equal(check().status, 0);
   } finally {
