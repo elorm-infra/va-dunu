@@ -102,15 +102,16 @@ create table if not exists public.qr_batches (
 
 -- 7. Personal kitchen cook logs (synced across Web PWA and Expo Mobile)
 create table if not exists public.cook_logs (
-  recipe_id text primary key,
-  user_id uuid references auth.users(id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  recipe_id text not null,
   date text not null,
   cook_mode_used text not null,
   guests_cooked_for integer not null,
   rating integer not null check (rating between 1 and 5),
   notes text not null default '',
   verdict text not null default 'Saved',
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  primary key (user_id, recipe_id)
 );
 
 -- 8. Grocery delivery & Instacart checkout handoffs
