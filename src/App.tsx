@@ -11,6 +11,7 @@ import { KitDetailView } from './components/KitDetailView';
 import { PantryView } from './components/PantryView';
 import { PartnersView, type PartnerStudioTab } from './components/PartnersView';
 import { RecipeDetailView } from './components/RecipeDetailView';
+import { RouteFocusAnnouncer } from './components/RouteFocusAnnouncer';
 import { SiteHeader, type AppSection } from './components/SiteHeader';
 import './components/FirstScreens.css';
 import { ShopView, type StoreTab } from './components/ShopView';
@@ -110,7 +111,6 @@ function dinnerForPage(page: BrowserPage) {
 export function App() {
   const [page, setPage] = useState(readBrowserPage);
   const pageKey = useRef(page.urlKey);
-  const notFoundHeading = useRef<HTMLHeadingElement>(null);
   const { route } = page;
   const { section } = route;
   const rehearsalEnabled = localTableRehearsal();
@@ -268,22 +268,23 @@ export function App() {
     };
   }, [applyBrowserPage]);
 
+  const routeTitles: Record<WebRoute['section'], string> = {
+    home: 'Va Dunu | Cook Ghana Anywhere',
+    dinner: 'Synchronized Dinner Clock | Va Dunu',
+    recipe: route.section === 'recipe' ? `${RECIPE_BY_ID[route.recipeId].title} | Va Dunu` : 'Recipe | Va Dunu',
+    shop: mealKitPreview ? 'Meal Kits & Pantry Bases | Va Dunu' : 'Pantry Bases | Va Dunu',
+    kit: route.section === 'kit' ? `${PRODUCT_BY_ID[route.kitId].name} | Va Dunu` : 'Meal Kit | Va Dunu',
+    partners: route.section === 'partners' && route.mode === 'studio' ? 'Chef Studio | Va Dunu' : 'Host a Gathering | Va Dunu',
+    atlas: 'Culinary Atlas of Ghana | Va Dunu',
+    pantry: 'Ghanaian Pantry & Techniques | Va Dunu',
+    'not-found': 'Page not found | Va Dunu',
+  };
+  const documentTitle = routeTitles[route.section];
+
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-    const titles: Record<WebRoute['section'], string> = {
-      home: 'Va Dunu | Cook Ghana Anywhere',
-      dinner: 'Synchronized Dinner Clock | Va Dunu',
-      recipe: route.section === 'recipe' ? `${RECIPE_BY_ID[route.recipeId].title} | Va Dunu` : 'Recipe | Va Dunu',
-      shop: mealKitPreview ? 'Meal Kits & Pantry Bases | Va Dunu' : 'Pantry Bases | Va Dunu',
-      kit: route.section === 'kit' ? `${PRODUCT_BY_ID[route.kitId].name} | Va Dunu` : 'Meal Kit | Va Dunu',
-      partners: route.section === 'partners' && route.mode === 'studio' ? 'Chef Studio | Va Dunu' : 'Host a Gathering | Va Dunu',
-      atlas: 'Culinary Atlas of Ghana | Va Dunu',
-      pantry: 'Ghanaian Pantry & Techniques | Va Dunu',
-      'not-found': 'Page not found | Va Dunu',
-    };
-    document.title = titles[route.section];
-    if (route.section === 'not-found') notFoundHeading.current?.focus({ preventScroll: true });
-  }, [page, route]);
+    document.title = documentTitle;
+  }, [page, documentTitle]);
 
   const hasLiveTimers = timers.some((timer) => timer.running);
   useEffect(() => {
@@ -466,6 +467,11 @@ export function App() {
 
   return (
     <>
+      <RouteFocusAnnouncer
+        urlKey={page.urlKey}
+        documentTitle={documentTitle}
+        skipFocus={route.section === 'recipe' && Boolean(route.focusStep)}
+      />
       <SiteHeader
         activeSection={section === 'not-found' ? undefined : section}
         onNavigate={navigate}
@@ -605,11 +611,11 @@ export function App() {
       )}
 
       {section === 'not-found' && (
-        <main className="page-top-offset recovery-page">
+        <main id="main-content" tabIndex={-1} className="page-top-offset recovery-page">
           <div className="container">
             <section className="recovery-card">
               <span className="recovery-kicker">Va Dunu kitchen</span>
-              <h1 ref={notFoundHeading} tabIndex={-1} className="section-heading">Page not found</h1>
+              <h1 className="section-heading">Page not found</h1>
               <p className="section-intro">This page may have moved, or the link may be incomplete. Your saved lists and notes have not changed.</p>
               <nav aria-label="Page recovery" className="recovery-actions">
                 <a className="btn-primary" href={recoveryLink('#/home')}>Go to Va Dunu home</a>

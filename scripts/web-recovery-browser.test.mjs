@@ -149,7 +149,7 @@ test('phone web: malformed or removed destinations recover without rendering a d
       await page.getByRole('heading', { name: /Party Jollof/ }).first().waitFor();
       await page.goto(url + '#/recipe/DOES-NOT-EXIST');
       await heading(page).waitFor();
-      assert(await heading(page).evaluate(element => element === document.activeElement));
+      assert(await page.locator('main#main-content').evaluate(element => element === document.activeElement));
       const recoveryHelp = page.getByRole('navigation', { name: 'Page recovery' }).getByRole('link', { name: 'Preview help' });
       assert.equal(await recoveryHelp.getAttribute('href'), base + 'about-preview.html');
       assert.equal(await page.getByRole('button', { name: 'Cook step-by-step' }).count(), 0);

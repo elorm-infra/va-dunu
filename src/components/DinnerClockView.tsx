@@ -449,7 +449,11 @@ export function DinnerClockView({
   const Wrapper = isActive ? 'main' : 'div';
 
   return (
-    <Wrapper className="page-top-offset clock-page">
+    <Wrapper
+      id={isActive ? 'main-content' : undefined}
+      tabIndex={isActive ? -1 : undefined}
+      className="page-top-offset clock-page"
+    >
       {savedDinner && !runStarted && (
         <section ref={recoveryPanel} tabIndex={-1} className="container" aria-label="Saved dinner clock">
           <h2>Continue your dinner</h2>

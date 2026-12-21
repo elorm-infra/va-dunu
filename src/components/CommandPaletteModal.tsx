@@ -43,6 +43,13 @@ export function CommandPaletteModal({
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const navigatedRef = useRef(false);
+
+  const navigateAndClose = (action: () => void) => {
+    navigatedRef.current = true;
+    action();
+    onClose();
+  };
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -53,7 +60,7 @@ export function CommandPaletteModal({
     return () => {
       dialog.close();
       queueMicrotask(() => {
-        if (dialog.open) return;
+        if (navigatedRef.current || dialog.open) return;
         const focused = document.activeElement;
         if (focused !== document.body && focused !== trigger && focused && !dialog.contains(focused)) return;
         const canFocus = (element: HTMLElement | null) => element?.isConnected && element.getClientRects().length > 0;
@@ -210,10 +217,7 @@ export function CommandPaletteModal({
                 <button
                   type="button"
                   className="cmd-row"
-                  onClick={() => {
-                    onOpenShopTarget('bundle');
-                    onClose();
-                  }}
+                  onClick={() => navigateAndClose(() => onOpenShopTarget('bundle'))}
                 >
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
                     <Package size={15} className="text-accent" />
@@ -225,10 +229,7 @@ export function CommandPaletteModal({
                 <button
                   type="button"
                   className="cmd-row"
-                  onClick={() => {
-                    onOpenPartnersTarget('studio', { studioTab: 'wholesale' });
-                    onClose();
-                  }}
+                  onClick={() => navigateAndClose(() => onOpenPartnersTarget('studio', { studioTab: 'wholesale' }))}
                 >
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
                     <ChefHat size={15} className="text-accent" />
@@ -241,10 +242,7 @@ export function CommandPaletteModal({
                     key={preset.id}
                     type="button"
                     className="cmd-row"
-                    onClick={() => {
-                      onLoadDinnerPreset(preset.id);
-                      onClose();
-                    }}
+                    onClick={() => navigateAndClose(() => onLoadDinnerPreset(preset.id))}
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
                       <Clock size={15} className="text-accent" />
@@ -269,10 +267,7 @@ export function CommandPaletteModal({
                     key={r.id}
                     type="button"
                     className="cmd-row"
-                    onClick={() => {
-                      onSelectRecipe(r.id);
-                      onClose();
-                    }}
+                    onClick={() => navigateAndClose(() => onSelectRecipe(r.id))}
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
                       <UtensilsCrossed size={14} className="text-accent" />
@@ -300,14 +295,15 @@ export function CommandPaletteModal({
                     key={p.id}
                     type="button"
                     className="cmd-row"
-                    onClick={() => {
-                      if (p.category === 'Meal Kits') {
-                        onSelectKit(p.id);
-                      } else {
-                        onOpenShopTarget('pantry');
-                      }
-                      onClose();
-                    }}
+                    onClick={() =>
+                      navigateAndClose(() => {
+                        if (p.category === 'Meal Kits') {
+                          onSelectKit(p.id);
+                        } else {
+                          onOpenShopTarget('pantry');
+                        }
+                      })
+                    }
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
                       <Package size={14} className="text-accent" />
@@ -333,10 +329,7 @@ export function CommandPaletteModal({
                     key={chef.id}
                     type="button"
                     className="cmd-row"
-                    onClick={() => {
-                      onOpenPartnersTarget('host', { chefId: chef.id });
-                      onClose();
-                    }}
+                    onClick={() => navigateAndClose(() => onOpenPartnersTarget('host', { chefId: chef.id }))}
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
                       <ChefHat size={14} className="text-accent" />

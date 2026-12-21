@@ -121,7 +121,7 @@ export function HomeView({
   };
 
   return (
-    <main>
+    <main id="main-content" tabIndex={-1}>
       {/* Monumental Volta Forest + Full-Bleed Culinary OS Hero with Wide Interactive Meal Launcher */}
       <section className="hero-os" aria-label="Va Dunu Ghanaian home kitchen">
         <div className="hero-os-backdrop">

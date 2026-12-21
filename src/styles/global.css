@@ -66,6 +66,11 @@ a {
   box-shadow: 0 0 0 var(--focus-ring-offset) var(--focus-ring-on-forest);
 }
 
+main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
 .cook-mode-overlay :focus-visible,
 .cook-overlay :focus-visible,
 .orchestrator-stage :focus-visible,
