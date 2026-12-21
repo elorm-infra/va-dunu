@@ -2,6 +2,13 @@ import { ArrowUpRight, Check } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CookoutDayCard } from './hosting/CookoutDayCard';
 import { GATHERING_PLAN_KEY, readGatheringPlan, type LocalGatheringPlan } from './hosting/localGatheringPlan';
+import {
+  GUEST_INTEGER_ERROR,
+  GUEST_RANGE_HINT,
+  MAX_GUESTS,
+  MIN_GUESTS,
+  validateGuestInput,
+} from './hosting/guestValidation';
 import { MISSING_PIECE_BASE_ID, MISSING_PIECE_BASE_NAME, canMarkMissingPiece, estimateMissingPiece } from './hosting/missingPiece';
 import { HostingPilot, getHostingPilotConfig } from './hosting/HostingPilot';
 import { GLOBAL_HUBS } from '../data/commerce';
@@ -80,6 +87,7 @@ export function PartnersView({
   const [city, setCity] = useState(savedPlan?.city ?? '');
   const [guests, setGuests] = useState(savedPlan?.guests ?? 12);
   const [guestField, setGuestField] = useState(String(savedPlan?.guests ?? 12));
+  const [guestError, setGuestError] = useState('');
   const [date, setDate] = useState(savedPlan?.date ?? '');
   const [menuId, setMenuId] = useState(savedPlan?.menuId ?? HOSTING_PLAYBOOKS[0].id);
   const [service, setService] = useState<HostingService>(savedPlan?.service ?? 'dropoff');
@@ -91,6 +99,7 @@ export function PartnersView({
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const planTextArea = useRef<HTMLTextAreaElement>(null);
   const savePlanButton = useRef<HTMLButtonElement>(null);
+  const guestInputRef = useRef<HTMLInputElement>(null);
   const [planNotice, setPlanNotice] = useState('');
   useEffect(() => {
     if (!manualCopyRequest) return;
@@ -106,7 +115,8 @@ export function PartnersView({
     ? `
 Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount ? ` (recipe estimate: ${missingPieceAmount} for ${guests} guests)` : ''}. Not ordered.`
     : '');
-  const isSavedVersion = !!savedPlan && (Object.keys(localPlan) as (keyof LocalGatheringPlan)[])
+  const guestValidation = validateGuestInput(guestField);
+  const isSavedVersion = !!savedPlan && guestValidation.valid && !guestError && (Object.keys(localPlan) as (keyof LocalGatheringPlan)[])
     .every(key => localPlan[key] === savedPlan[key]);
   function jumpToHeading(heading: HTMLHeadingElement | null) {
     heading?.focus({ preventScroll: true });
@@ -118,6 +128,7 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
     setCity(savedPlan.city);
     setGuests(savedPlan.guests);
     setGuestField(String(savedPlan.guests));
+    setGuestError('');
     setDate(savedPlan.date);
     setMenuId(savedPlan.menuId);
     setService(savedPlan.service);
@@ -140,6 +151,16 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
     }
   }
   function savePlan() {
+    if (guestInputRef.current?.validity.badInput) {
+      setGuestError(GUEST_INTEGER_ERROR);
+      guestInputRef.current.focus();
+      return;
+    }
+    if (!guestValidation.valid) {
+      setGuestError(guestValidation.error);
+      guestInputRef.current?.focus();
+      return;
+    }
     if (isSavedVersion) return;
     try {
       window.localStorage.setItem(GATHERING_PLAN_KEY, JSON.stringify(localPlan));
@@ -329,23 +350,46 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
                 </select>
               </label>
 
-              <label className="planner-field">
-                <span className="hosting-field-label">Guests</span>
+              <div className="planner-field">
+                <label className="hosting-field-label" htmlFor="hosting-guests">Guests</label>
                 <input
+                  ref={guestInputRef}
+                  id="hosting-guests"
                   className="input-control hosting-tabular measure-inline"
                   type="number"
-                  min={1}
-                  max={500}
+                  min={MIN_GUESTS}
+                  max={MAX_GUESTS}
+                  step={1}
                   value={guestField}
                   inputMode="numeric"
+                  aria-describedby={guestError ? 'hosting-guests-hint hosting-guests-error' : 'hosting-guests-hint'}
+                  aria-invalid={guestError ? true : undefined}
                   onChange={(e) => {
-                    setGuestField(e.target.value);
-                    const value = e.target.valueAsNumber;
-                    if (Number.isInteger(value) && value >= 1 && value <= 500) setGuests(value);
+                    const nextValue = e.target.value;
+                    setGuestField(nextValue);
+                    if (e.target.validity.badInput) return;
+                    const result = validateGuestInput(nextValue);
+                    if (result.valid) {
+                      setGuests(result.value);
+                      if (guestError) setGuestError('');
+                    }
                   }}
-                  onBlur={() => setGuestField(String(guests))}
+                  onBlur={(e) => {
+                    if (e.currentTarget.validity.badInput) {
+                      setGuestError(GUEST_INTEGER_ERROR);
+                      return;
+                    }
+                    const result = validateGuestInput(e.currentTarget.value);
+                    setGuestError(result.valid ? '' : result.error);
+                  }}
                 />
-              </label>
+                <span id="hosting-guests-hint" className="hosting-field-hint">{GUEST_RANGE_HINT}</span>
+                {guestError && (
+                  <p id="hosting-guests-error" className="hosting-field-error" role="alert">
+                    {guestError}
+                  </p>
+                )}
+              </div>
 
               <label className="planner-field">
                 <span className="hosting-field-label">Date (optional)</span>
