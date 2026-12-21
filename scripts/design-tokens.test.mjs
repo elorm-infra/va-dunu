@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import {
   designPalettes,
@@ -57,6 +58,7 @@ test('semantic text, action, and tinted status pairs meet 4.5:1 WCAG AA contrast
     ['textMuted', 'bgSurface'],
     ['textPrimary', 'bgPaper'],
     ['textMuted', 'bgPaper'],
+    ['textPrimary', 'bgElevated'],
     ['textPrimary', 'surfaceTinted'],
     ['textMuted', 'surfaceTinted'],
     ['accentInk', 'accent'],
@@ -177,3 +179,66 @@ test('shared native design-system components use semantic tokens instead of hard
     );
   }
 });
+
+function walkFiles(dir, predicate, out = []) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) walkFiles(full, predicate, out);
+    else if (predicate(full)) out.push(full);
+  }
+  return out;
+}
+
+test('web stylesheets and components never pair var(--accent) fills with literal #ffffff foregrounds', () => {
+  const cssFiles = walkFiles('src', (file) => file.endsWith('.css') && file !== 'src/styles/tokens.css');
+  for (const file of cssFiles) {
+    const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const block of css.matchAll(/([^{}]+)\{([^{}]+)\}/g)) {
+      const selector = block[1].trim();
+      const body = block[2];
+      const hasAccentBg = /background(?:-color)?\s*:\s*[^;]*var\(--accent\)/i.test(body);
+      const hasLiteralWhiteFg = /(?:^|;)\s*color\s*:\s*(?:#fff(?:fff)?\b|white\b)/i.test(body);
+      assert.equal(
+        hasAccentBg && hasLiteralWhiteFg,
+        false,
+        `${file} selector "${selector}" pairs var(--accent) background with literal white foreground; use var(--accent-ink)`
+      );
+    }
+  }
+
+  const cookMode = readFileSync('src/components/CookModeOverlay.tsx', 'utf8');
+  assert.doesNotMatch(
+    cookMode,
+    /micListening\s*\?\s*['"]#fff(?:fff)?['"]/i,
+    'CookModeOverlay active mic button must use var(--accent-ink) instead of literal white'
+  );
+  assert.doesNotMatch(
+    cookMode,
+    /<AcousticWaveform[^>]*color=['"]#fff(?:fff)?['"]/i,
+    'CookModeOverlay AcousticWaveform must use var(--accent-ink) instead of literal white'
+  );
+});
+
+test('shared on-forest button, Volta map button, and kit hero serving contrast rules remain tokenized', () => {
+  const globalCss = readFileSync('src/styles/global.css', 'utf8');
+  assert.match(
+    globalCss,
+    /\.section-forest\s+\.btn-secondary[\s\S]*?\.kit-upsell-strip\s+\.btn-secondary[\s\S]*?\.kit-edit-hero\s+\.btn-secondary\s*\{[^}]*color:\s*var\(--text-on-forest\)/,
+    'global.css must share --text-on-forest and --border-on-forest across .section-forest, .kit-upsell-strip, and .kit-edit-hero .btn-secondary'
+  );
+
+  const atlasCss = readFileSync('src/components/AtlasVoltaLead.css', 'utf8');
+  assert.match(
+    atlasCss,
+    /\.atlas-volta-map-link\s*\{[^}]*background:\s*transparent\s*;[^}]*color:\s*var\(--text-primary\)/,
+    'AtlasVoltaLead.css must reset .atlas-volta-map-link background to transparent over --bg-elevated'
+  );
+
+  const kitDetail = readFileSync('src/components/KitDetailView.tsx', 'utf8');
+  assert.match(
+    kitDetail,
+    /<header className="kit-edit-hero">[\s\S]*?className="measure-inline-subtle-on-forest"/,
+    'KitDetailView.tsx must use .measure-inline-subtle-on-forest inside .kit-edit-hero'
+  );
+});
+
