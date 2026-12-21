@@ -251,7 +251,7 @@ export function RecipeDetailView({
                   <button
                     type="button"
                     className="icon-control"
-                    style={{ height: '30px', padding: '0 0.6rem' }}
+                    style={{ padding: '0 0.75rem' }}
                     onClick={() =>
                       speakPronunciation(recipe.localName || recipe.title, {
                         clipId: makeDishClipId(recipe.id),
@@ -567,9 +567,12 @@ export function RecipeDetailView({
                             type="button"
                             onClick={() => setExpandedSubIdx(isSubOpen ? null : idx)}
                             style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              minHeight: 'var(--min-tap-height)',
                               border: 0,
                               background: 'transparent',
-                              padding: '0.15rem 0',
+                              padding: '0.25rem 0',
                               color: 'var(--accent)',
                               fontSize: 'var(--text-sm)',
                               fontWeight: 600,
@@ -639,12 +642,12 @@ export function RecipeDetailView({
                             {prod.category} concept
                           </div>
                         </div>
-                        <div className="recipe-recommended-actions" style={{ display: 'flex', gap: '0.45rem', flexShrink: 0 }}>
+                        <div className="recipe-recommended-actions" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', maxWidth: '100%' }}>
                           {isKit && onSelectKit && (
                             <button
                               type="button"
                               className="btn-secondary"
-                              style={{ height: '34px', padding: '0 0.75rem' }}
+                              style={{ padding: '0.35rem 0.75rem' }}
                               onClick={() => onSelectKit(prod.id)}
                             >
                               Unbox
@@ -653,7 +656,7 @@ export function RecipeDetailView({
                           <button
                             type="button"
                             className="btn-secondary"
-                            style={{ height: '34px', padding: '0 0.8rem' }}
+                            style={{ padding: '0.35rem 0.8rem' }}
                             onClick={() =>
                               onAddToCart({
                                 productId: prod.id,
@@ -705,7 +708,7 @@ export function RecipeDetailView({
                         <button
                           type="button"
                           className="btn-secondary"
-                          style={{ height: '34px', padding: '0 0.8rem' }}
+                          style={{ padding: '0 0.8rem' }}
                           onClick={() =>
                             onStartTimer(
                               step.timerLabel || step.title,
@@ -802,7 +805,6 @@ export function RecipeDetailView({
               <button
                 type="button"
                 className="btn-secondary"
-                style={{ borderColor: 'var(--border-on-forest)', color: 'var(--text-on-forest)' }}
                 onClick={() => setPrepMode(isKitMode ? 'scratch' : 'kit')}
               >
                 {isKitMode ? 'Switch to from scratch' : 'Preview box kit steps'}

@@ -2,9 +2,9 @@ import {useEffect,useRef,useState} from 'react';
 import type {HostingClient} from '../../../packages/core/src/hosting/client';
 import type {ProfessionalApplication,ProfessionalApplicationInput} from '../../../packages/core/src/hosting/onboarding';
 
-const card={background:'#fff',border:'1px solid #d2ddd4',borderRadius:16,padding:20,display:'grid',gap:14};
-const input={font:'inherit',padding:'10px 12px',border:'1px solid #b7c6ba',borderRadius:8,width:'100%',boxSizing:'border-box' as const};
-const action={...input,background:'#153b29',color:'#fff',fontWeight:600,cursor:'pointer'};
+const card={background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius:16,padding:20,display:'grid',gap:14};
+const input={font:'inherit',padding:'10px 12px',border:'1px solid var(--border-strong)',background:'var(--bg-paper)',color:'var(--text-primary)',borderRadius:8,width:'100%',boxSizing:'border-box' as const};
+const action={...input,border:'1px solid var(--border-on-forest)',background:'var(--bg-forest)',color:'var(--text-on-forest)',fontWeight:600,cursor:'pointer'};
 const labels={submitted:'Submitted for review',approved:'Approved — awaiting publication',rejected:'Application not approved',published:'Business profile published',revoked:'Business profile withdrawn'};
 export function ProfessionalOnboarding({client}:{client:HostingClient}){
   const [application,setApplication]=useState<ProfessionalApplication|null>(null);
@@ -44,9 +44,9 @@ export function ProfessionalOnboarding({client}:{client:HostingClient}){
     setName(application.displayName);setCity(application.city);setCapacity(application.capacity);
     setLivefire(application.livefire);setSpecialty(application.specialty);setAck(true);setEditing(true);setError('');
   }
-  return <section style={{...card,maxWidth:680,margin:'0 auto',color:'#183326'}}>
-    <header><p style={{fontSize:13,fontWeight:700,color:'#53745d',letterSpacing:1,margin:0}}>CHEF STUDIO</p><h1 style={{fontSize:30,margin:'6px 0'}}>Bring your kitchen to Va Dunu</h1><p>Tell us about your business. A separate review is required before your listing can be published or receive enquiries.</p></header>
-    {error&&<p role="alert" style={{color:'#9a3025'}}>{error}</p>}
+  return <section style={{...card,maxWidth:680,margin:'0 auto',color:'var(--text-primary)'}}>
+    <header><p style={{fontSize:13,fontWeight:700,color:'var(--text-muted)',letterSpacing:1,margin:0}}>CHEF STUDIO</p><h1 style={{fontSize:30,margin:'6px 0'}}>Bring your kitchen to Va Dunu</h1><p>Tell us about your business. A separate review is required before your listing can be published or receive enquiries.</p></header>
+    {error&&<p role="alert" style={{color:'var(--state-danger)'}}>{error}</p>}
     <button style={input} disabled={busy} onClick={()=>void refresh()}>Refresh application status</button>
     {!loaded&&!error&&<p role="status">Loading application…</p>}
     {application&&!editing?<article style={card}><h2 style={{margin:0}}>{labels[application.status]}</h2><strong>{application.displayName}</strong><span>{application.city} · Up to {application.capacity} guests</span><p>{application.status==='submitted'?'Your profile has not been published.':application.status==='approved'?'Publication is a separate step.':application.status==='published'?'Your business can receive eligible enquiries.':application.status==='revoked'?'This listing is no longer visible or eligible for enquiries. Contact the team about existing enquiries.':'This application is closed. Contact the team about next steps.'}</p>
