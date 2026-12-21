@@ -34,6 +34,14 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
   min-height: 44px;
 }
 
+.va-dunu-shopping-dialog :is(.btn-primary, .btn-secondary) {
+  height: auto;
+  max-width: 100%;
+  padding-block: 0.55rem;
+  white-space: normal;
+  text-align: center;
+}
+
 .va-dunu-shopping-dialog :is(button, a[href], textarea):focus-visible,
 .va-dunu-shopping-dialog :is(.retail-pack-check, .fresh-list-item-check):has(input:focus-visible) {
   outline: 2px solid var(--accent);
@@ -123,10 +131,6 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
 
 .va-dunu-shopping-dialog .drawer-head {
   gap: .5rem;
-}
-
-.va-dunu-shopping-dialog .drawer-head .segmented-control {
-  flex-wrap: wrap;
 }
 
 .va-dunu-fresh-panel:not([hidden]) {

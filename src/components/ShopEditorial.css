@@ -88,10 +88,13 @@
 }
 .kit-edit-back { justify-self: start; min-block-size: var(--min-tap-height); }
 .kit-edit-layout { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.2fr); gap: var(--space-xl); align-items: start; }
+.kit-edit-contents { min-inline-size: 0; }
 .kit-edit-options, .kit-edit-contents > * {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-md);
   min-inline-size: 0;
+  overflow-wrap: anywhere;
   padding: clamp(var(--space-lg), 3vw, var(--space-xl));
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
