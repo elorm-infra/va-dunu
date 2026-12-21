@@ -100,9 +100,20 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--text-primary);
   text-align: start;
   text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (forced-colors: active) {
+  .atlas-volta-map-link:focus-visible {
+    outline: 2px solid Highlight;
+  }
 }
 
 @media (max-width: 640px) {

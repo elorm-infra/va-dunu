@@ -11,7 +11,7 @@
  */
 
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import {
@@ -32,7 +32,11 @@ const audioRoot = join(rootDir, 'public', 'audio');
 const manifestPath = join(audioRoot, 'manifest.json');
 const tmpBatchDir = '/tmp/va_dunu_tts_batches';
 
-function parseArgs(argv) {
+export const VALID_SCOPES = new Set(['all', 'pronunciations', 'steps']);
+export const MIN_STEP_BATCH_SIZE = 1;
+export const MAX_STEP_BATCH_SIZE = 100;
+
+export function parseArgs(argv) {
   const args = {
     scope: 'all', // 'pronunciations' | 'steps' | 'all'
     pronBatchSize: 20,
@@ -51,10 +55,31 @@ function parseArgs(argv) {
 
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
-    if (flag === '--scope' && argv[i + 1]) args.scope = argv[++i];
-    else if (flag === '--pron-batch-size' && argv[i + 1]) args.pronBatchSize = Number(argv[++i]) || 20;
-    else if (flag === '--step-batch-size' && argv[i + 1]) args.stepBatchSize = Number(argv[++i]) || 10;
-    else if (flag === '--max-batches' && argv[i + 1]) args.maxBatches = Number(argv[++i]) || 0;
+    if (flag === '--scope') {
+      const value = argv[++i];
+      if (typeof value !== 'string' || !VALID_SCOPES.has(value)) {
+        throw new Error(
+          `Invalid --scope value: "${value ?? ''}". Expected one of: all, pronunciations, steps.`
+        );
+      }
+      args.scope = value;
+    } else if (flag === '--pron-batch-size' && argv[i + 1]) {
+      args.pronBatchSize = Number(argv[++i]) || 20;
+    } else if (flag === '--step-batch-size') {
+      const raw = argv[++i];
+      if (typeof raw !== 'string' || !/^[1-9][0-9]*$/.test(raw)) {
+        throw new Error(
+          `Invalid --step-batch-size value: "${raw ?? ''}". Expected an integer between ${MIN_STEP_BATCH_SIZE} and ${MAX_STEP_BATCH_SIZE}.`
+        );
+      }
+      const parsed = Number.parseInt(raw, 10);
+      if (!Number.isSafeInteger(parsed) || parsed < MIN_STEP_BATCH_SIZE || parsed > MAX_STEP_BATCH_SIZE) {
+        throw new Error(
+          `Invalid --step-batch-size value: "${raw}". Expected an integer between ${MIN_STEP_BATCH_SIZE} and ${MAX_STEP_BATCH_SIZE}.`
+        );
+      }
+      args.stepBatchSize = parsed;
+    } else if (flag === '--max-batches' && argv[i + 1]) args.maxBatches = Number(argv[++i]) || 0;
     else if (flag === '--delay-ms' && argv[i + 1]) args.delayMs = Number(argv[++i]) || 1200;
     else if (flag === '--model' && argv[i + 1]) args.model = argv[++i];
     else if (flag === '--voice-id' && argv[i + 1]) args.voiceId = argv[++i];
@@ -542,7 +567,7 @@ async function synthesizeBatchWithRetry(params, maxAttempts = 4) {
       const isDailyExhausted = /PerDay|requests_per_day|requests per day|daily/i.test(msg);
       const retryable =
         !isDailyExhausted &&
-        /429|500|502|503|504|fetch failed|ECONNRESET|ETIMEDOUT|inline audio/i.test(msg);
+        /429|500|502|503|504|fetch failed|ECONNRESET|ETIMEDOUT|TimeoutError|aborted due to timeout|inline audio/i.test(msg);
       if (!retryable || attempt === maxAttempts) {
         throw err;
       }
@@ -718,7 +743,12 @@ async function main() {
   );
 }
 
-main().catch((err) => {
-  console.error('\nBatch generation halted:', err instanceof Error ? err.message : String(err));
-  process.exit(1);
-});
+const isDirectExecution =
+  Boolean(process.argv[1]) && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
+
+if (isDirectExecution) {
+  main().catch((err) => {
+    console.error('\nBatch generation halted:', err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  });
+}
