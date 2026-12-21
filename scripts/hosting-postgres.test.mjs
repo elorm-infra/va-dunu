@@ -176,10 +176,8 @@ test('keyset pagination across multiple pages and EXPLAIN index scans on seeded 
       for(const child of node.Plans??[])walkPlan(child,out);
       return out;
     };
-    const explainAs=async(who,queryFn)=>runtime.begin('isolation level serializable',async tx=>{
-      await tx`SET LOCAL ROLE va_dunu_hosting_runtime`;
-      await tx`SET LOCAL statement_timeout = '5s'`;
-      await tx`SELECT set_config('va_dunu.subject',${who},true)`;
+    const explainAs=async(who,queryFn)=>runtime.begin('isolation level read committed read only',async tx=>{
+      await tx`SELECT set_config('role','va_dunu_hosting_runtime',true),set_config('statement_timeout','5s',true),set_config('lock_timeout','2s',true),set_config('va_dunu.subject',${who},true)`;
       const [row]=await queryFn(tx);
       return walkPlan(row['QUERY PLAN'][0].Plan);
     });
@@ -226,4 +224,106 @@ test('keyset pagination across multiple pages and EXPLAIN index scans on seeded 
       DELETE FROM hosting_private.businesses WHERE id LIKE 'idx-biz-%';
     `);
   }
+});
+
+test('query-count budgets per endpoint and single-transaction qualification authorization',async()=>{
+  let queries=0,txBegins=0;
+  const wrapTx=tx=>new Proxy(tx,{
+    apply(target,thisArg,args){queries++;return Reflect.apply(target,thisArg,args);},
+    get(target,prop,receiver){
+      const value=Reflect.get(target,prop,receiver);
+      if(prop==='unsafe')return(...args)=>{queries++;return value.apply(target,args);};
+      return value;
+    }
+  });
+  const countedSql=new Proxy(runtime,{
+    apply(target,thisArg,args){queries++;return Reflect.apply(target,thisArg,args);},
+    get(target,prop,receiver){
+      const value=Reflect.get(target,prop,receiver);
+      if(prop==='begin')return(...args)=>{
+        txBegins++;
+        queries++;
+        const fnIndex=typeof args[0]==='function'?0:1;
+        const orig=args[fnIndex];
+        args[fnIndex]=async tx=>{
+          try{const res=await orig(wrapTx(tx));queries++;return res;}
+          catch(err){queries++;throw err;}
+        };
+        return value.apply(target,args);
+      };
+      return value;
+    }
+  });
+  const counted=createPostgresHostingService(countedSql,{verifyIdentity:async token=>subjects[token]?{subject:subjects[token]}:null,priceQuote:()=>({feesCents:5000,taxCents:2500})});
+  const measure=async fn=>{queries=0;txBegins=0;const value=await fn();return {value,queries,txBegins};};
+
+  const created=await measure(()=>counted.create('host',input,'budget-create-1'));
+  assert.ok(created.queries<=8,`create used ${created.queries} queries (expected <= 8)`);
+  assert.equal(created.txBegins,1);
+
+  const submitted=await measure(()=>counted.act('host',created.value.id,{type:'submit'},0,'budget-submit-1'));
+  assert.ok(submitted.queries<=8,`act(submit) used ${submitted.queries} queries (expected <= 8)`);
+
+  const quoted=await measure(()=>counted.act('cook',created.value.id,quote,1,'budget-quote-1'));
+  assert.ok(quoted.queries<=8,`act(quote) used ${quoted.queries} queries (expected <= 8)`);
+
+  const accepted=await measure(()=>counted.act('host',created.value.id,{type:'accept',quoteRevision:1},2,'budget-accept-1'));
+  assert.ok(accepted.queries<=8,`act(accept) used ${accepted.queries} queries (expected <= 8)`);
+
+  const forDecline=await counted.create('host',input,'budget-create-2');
+  await counted.act('host',forDecline.id,{type:'submit'},0,'budget-submit-2');
+  const declined=await measure(()=>counted.act('cook',forDecline.id,{type:'decline'},1,'budget-decline-2'));
+  assert.ok(declined.queries<=8,`act(decline) used ${declined.queries} queries (expected <= 8)`);
+
+  const forCancel=await counted.create('host',input,'budget-create-3');
+  const cancelled=await measure(()=>counted.act('host',forCancel.id,{type:'cancel'},0,'budget-cancel-3'));
+  assert.ok(cancelled.queries<=8,`act(cancel) used ${cancelled.queries} queries (expected <= 8)`);
+
+  const appRead=await measure(()=>counted.getApplication('host'));
+  assert.ok(appRead.queries<=4,`getApplication used ${appRead.queries} queries (expected <= 4)`);
+
+  const disc=await measure(()=>counted.discover('host',{city:'Washington DC',guests:24,service:'dropoff'}));
+  assert.ok(disc.queries<=4,`discover used ${disc.queries} queries (expected <= 4)`);
+
+  const listed=await measure(()=>counted.list('host','host'));
+  assert.ok(listed.queries<=4,`list used ${listed.queries} queries (expected <= 4)`);
+
+  const detail=await measure(()=>counted.read('host',created.value.id));
+  assert.ok(detail.queries<=4,`read used ${detail.queries} queries (expected <= 4)`);
+
+  // Verify transaction-scoped authorization executes inside the single endpoint transaction with runtime role active.
+  let authAllowed=true;
+  const authService=createPostgresHostingService(countedSql,{
+    verifyIdentity:async token=>subjects[token]?{subject:subjects[token]}:null,
+    authorizeTransaction:async(tx,who)=>{
+      const [row]=await tx`SELECT current_user::text AS role, current_setting('va_dunu.subject',true) AS actor`;
+      assert.equal(row.role,'va_dunu_hosting_runtime');
+      assert.equal(row.actor,who);
+      return authAllowed;
+    },
+    priceQuote:()=>({feesCents:5000,taxCents:2500})
+  });
+  const allowedRead=await measure(()=>authService.read('host',created.value.id));
+  assert.equal(allowedRead.txBegins,1);
+  assert.equal(allowedRead.value.id,created.value.id);
+
+  authAllowed=false;
+  queries=0;txBegins=0;
+  await assert.rejects(authService.read('host',created.value.id),{code:'FORBIDDEN'});
+  assert.equal(txBegins,1);
+  // Uninvited callers submitting malformed inputs must always receive FORBIDDEN, never INVALID.
+  await assert.rejects(authService.discover('host',null),{code:'FORBIDDEN'});
+  await assert.rejects(authService.list('host','bad-scope','not-a-uuid'),{code:'FORBIDDEN'});
+  await assert.rejects(authService.applyProfessional('host',null),{code:'FORBIDDEN'});
+  await assert.rejects(authService.editProfessional('host',-1,null),{code:'FORBIDDEN'});
+  await assert.rejects(authService.create('host',null,''),{code:'FORBIDDEN'});
+  await assert.rejects(authService.act('host','not-a-uuid',null,-1,''),{code:'FORBIDDEN'});
+
+  // DB permission/auth error inside authorizeTransaction must fail closed as FORBIDDEN.
+  const failingAuthService=createPostgresHostingService(countedSql,{
+    verifyIdentity:async token=>subjects[token]?{subject:subjects[token]}:null,
+    authorizeTransaction:async()=>{const err=new Error('permission denied');err.code='42501';throw err;},
+    priceQuote:()=>({feesCents:5000,taxCents:2500})
+  });
+  await assert.rejects(failingAuthService.discover('host',null),{code:'FORBIDDEN'});
 });

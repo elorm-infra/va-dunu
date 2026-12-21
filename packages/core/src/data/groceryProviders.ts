@@ -3,10 +3,12 @@ import {
   buildInstacartDisplayText,
   convertToRetailPack,
   formatRetailPackLabel,
+  stepRetailPackCount,
   type PantryStatus,
   type RetailPackUnit,
 } from './retailPacks';
-import type { GlobalHubId, MarketSection, StoreProduct } from '../types/cookbook';
+import type { GlobalHubId, GroceryListLine, MarketSection, StoreProduct } from '../types/cookbook';
+import { normalizeGroceryListLine } from '../utils/freshList';
 
 export interface GroceryProvider {
   id: string;
@@ -429,5 +431,88 @@ export function classifyTwoBasket(
     recommendedVaDunuProducts: Array.from(productMap.values()),
     estimatedSupermarketUsd,
     estimatedAffiliateCommissionUsd,
+  };
+}
+
+export interface PartitionedGroceryLines {
+  knownLines: GroceryListLine[];
+  manualLines: GroceryListLine[];
+}
+
+export function partitionGroceryListLines(
+  items: readonly GroceryListLine[],
+  unitSystem: 'us' | 'metric' = 'us'
+): PartitionedGroceryLines {
+  const knownLines: GroceryListLine[] = [];
+  const manualLines: GroceryListLine[] = [];
+  for (const raw of items) {
+    const line = normalizeGroceryListLine(raw);
+    // Kitchen tap water and ice are excluded even when the authored amount is qualitative.
+    if (
+      line.quantityNeedsReview &&
+      convertToRetailPack({ ...line, unitSystem }).pantryStatus !== 'tap_water'
+    ) {
+      manualLines.push(line);
+    } else {
+      knownLines.push(line);
+    }
+  }
+  return { knownLines, manualLines };
+}
+
+export function getActiveSupermarketItems(
+  supermarketItems: readonly GroceryBasketItem[],
+  excludedOverrides: Readonly<Record<string, boolean>> = {}
+): GroceryBasketItem[] {
+  return supermarketItems.filter((item) => {
+    const override = excludedOverrides[item.id];
+    return override !== undefined ? !override : item.selected;
+  });
+}
+
+export function estimateActiveSupermarketUsd(
+  activeItems: readonly GroceryBasketItem[],
+  packOverrides: Readonly<Record<string, number>> = {}
+): number {
+  return Math.round(
+    activeItems.reduce((sum, item) => {
+      const count = Math.max(1, packOverrides[item.id] ?? item.packCount);
+      return sum + count * item.unitPackPriceUsd;
+    }, 0)
+  );
+}
+
+export interface BasketOverrideState {
+  excludedOverrides: Record<string, boolean>;
+  packOverrides: Record<string, number>;
+}
+
+export function toggleBasketItemExclusion(
+  excludedOverrides: Readonly<Record<string, boolean>>,
+  id: string,
+  defaultSelected: boolean
+): Record<string, boolean> {
+  const currentlyExcluded =
+    excludedOverrides[id] !== undefined ? excludedOverrides[id] : !defaultSelected;
+  return { ...excludedOverrides, [id]: !currentlyExcluded };
+}
+
+export function stepBasketPackOverrides(
+  state: {
+    excludedOverrides: Readonly<Record<string, boolean>>;
+    packOverrides: Readonly<Record<string, number>>;
+  },
+  id: string,
+  fallback: number,
+  delta: -1 | 1
+): BasketOverrideState {
+  const current = state.packOverrides[id] ?? fallback;
+  const next = stepRetailPackCount(current, delta);
+  return {
+    packOverrides: { ...state.packOverrides, [id]: next },
+    excludedOverrides:
+      delta > 0
+        ? { ...state.excludedOverrides, [id]: false }
+        : { ...state.excludedOverrides },
   };
 }

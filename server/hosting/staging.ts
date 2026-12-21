@@ -1,5 +1,5 @@
 import postgres from 'postgres';
-import type { Sql } from 'postgres';
+import type { Sql, TransactionSql } from 'postgres';
 import { createSupabaseIdentityVerifier } from './identity.ts';
 import { createPostgresHostingService } from './postgres.ts';
 import { createHostingRequestHandler } from './http.ts';
@@ -67,15 +67,19 @@ export function createStagingHostingRuntime(env:Env){
   if(!config)return {handle:async(_request:Request)=>unavailable(),close:async()=>{}};
   const sql=postgres(config.databaseUrl,{ssl:{rejectUnauthorized:true},max:2,prepare:false,connect_timeout:5,idle_timeout:15});
   let readiness:Promise<void>|undefined;
-  const service=createPostgresHostingService(sql,{verifyIdentity:stagingIdentity(config,undefined,env.VA_DUNU_QUALIFICATION_REGISTRY==='true'?async subject=>{
-    const sha=env.VERCEL_GIT_COMMIT_SHA;
-    if(!sha||!/^[0-9a-f]{40}$/.test(sha))return false;
-    return sql.begin(async tx=>{
-      await tx`SET LOCAL ROLE va_dunu_hosting_runtime`;
-      const [row]=await tx`SELECT qualification_private.invited(${subject}::uuid,${sha}) AS invited`;
-      return row?.invited===true;
-    });
-  }:undefined),priceQuote:()=>({feesCents:0,taxCents:0})});
+  const registrySha=env.VA_DUNU_QUALIFICATION_REGISTRY==='true'&&env.VERCEL_GIT_COMMIT_SHA&&/^[0-9a-f]{40}$/.test(env.VERCEL_GIT_COMMIT_SHA)
+    ? env.VERCEL_GIT_COMMIT_SHA : undefined;
+  const verifyIdentity=registrySha
+    ? createSupabaseIdentityVerifier({projectUrl:config.projectUrl,publishableKey:config.publishableKey})
+    : stagingIdentity(config);
+  const authorizeTransaction=registrySha
+    ? async(tx:TransactionSql,subject:string)=>{
+        if(config.subjects.has(subject))return true;
+        const [row]=await tx`SELECT qualification_private.invited(${subject}::uuid,${registrySha}) AS invited`;
+        return row?.invited===true;
+      }
+    : undefined;
+  const service=createPostgresHostingService(sql,{verifyIdentity,authorizeTransaction,priceQuote:()=>({feesCents:0,taxCents:0})});
   const handler=createHostingRequestHandler(service,{enabled:true});
   return {
     async handle(request:Request){
