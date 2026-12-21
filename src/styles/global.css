@@ -69,7 +69,6 @@ a {
 .cook-mode-overlay :focus-visible,
 .cook-overlay :focus-visible,
 .orchestrator-stage :focus-visible,
-.forge-stage :focus-visible,
 .timer-card :focus-visible,
 .shop-edit-hero :focus-visible {
   outline-color: var(--focus-ring-on-forest);
@@ -143,6 +142,7 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 0.65rem;
+  min-height: var(--min-tap-height);
   border: 0;
   background: transparent;
   padding: 0;
@@ -169,6 +169,9 @@ a {
 
 .nav-link {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--min-tap-height);
   border: 0;
   background: transparent;
   padding: 0.35rem 0;
@@ -240,7 +243,8 @@ a {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  min-height: 2.25rem;
+  min-height: var(--min-tap-height);
+  min-width: var(--min-tap-height);
   max-width: 100%;
   padding: 0.35rem 0.75rem;
   border-radius: var(--radius-sm);
@@ -357,9 +361,10 @@ a {
   align-items: end;
   padding: 1.25rem 1.35rem;
   border-radius: var(--radius-md);
-  background-color: rgba(246, 246, 242, 0.97);
-  color: #111614;
-  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.34);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-paper);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-floating);
 }
 
 @media (min-width: 1041px) {
@@ -376,7 +381,7 @@ a {
 .launcher-label {
   font-size: var(--text-sm);
   font-weight: 600;
-  color: #4e5853;
+  color: var(--text-muted);
 }
 
 .launcher-select {
@@ -386,17 +391,17 @@ a {
   height: 44px;
   padding: 0 2rem 0 0.85rem;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(17, 22, 20, 0.18);
-  background-color: #ffffff;
-  color: #111614;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
   font-size: var(--text-sm);
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   appearance: none;
-  background-image: linear-gradient(45deg, transparent 50%, #4e5853 50%),
-    linear-gradient(135deg, #4e5853 50%, transparent 50%);
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
   background-position: calc(100% - 15px) 19px, calc(100% - 10px) 19px;
   background-size: 5px 5px, 5px 5px;
   background-repeat: no-repeat;
@@ -439,8 +444,8 @@ a {
   display: grid;
   grid-template-columns: 1fr 1fr;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(17, 22, 20, 0.18);
-  background-color: #ecece5;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
   overflow: hidden;
 }
 
@@ -449,14 +454,14 @@ a {
   background: transparent;
   font-size: var(--text-sm);
   font-weight: 600;
-  color: #4e5853;
+  color: var(--text-muted);
   transition: background-color var(--t-fast) var(--ease-out),
     color var(--t-fast) var(--ease-out);
 }
 
 .launcher-mode-toggle button.active {
-  background-color: #0d241c;
-  color: #f6f6f2;
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
 }
 
 /* Primary & Secondary Buttons */
@@ -465,7 +470,7 @@ a {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  height: 44px;
+  min-height: var(--min-tap-height);
   padding: 0 1.45rem;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
@@ -488,7 +493,7 @@ a {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  height: 40px;
+  min-height: var(--min-tap-height);
   padding: 0 1.15rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
@@ -505,12 +510,16 @@ a {
   background-color: var(--bg-interactive);
 }
 
-.section-forest .btn-secondary {
+.section-forest .btn-secondary,
+.kit-upsell-strip .btn-secondary,
+.kit-edit-hero .btn-secondary {
   border-color: var(--border-on-forest);
   color: var(--text-on-forest);
 }
 
-.section-forest .btn-secondary:hover {
+.section-forest .btn-secondary:hover,
+.kit-upsell-strip .btn-secondary:hover,
+.kit-edit-hero .btn-secondary:hover {
   background-color: var(--bg-forest-elevated);
 }
 
@@ -808,7 +817,7 @@ a {
 
 .search-input {
   width: 100%;
-  height: 42px;
+  min-height: var(--min-tap-height);
   padding: 0 1rem 0 2.6rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
@@ -819,14 +828,13 @@ a {
 }
 
 .search-input:focus {
-  outline: none;
   border-color: var(--accent);
 }
 
 .select-control {
   max-width: 100%;
   min-width: 0;
-  height: 42px;
+  min-height: var(--min-tap-height);
   padding: 0 2.2rem 0 0.85rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
@@ -859,6 +867,10 @@ a {
 }
 
 .segmented-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--min-tap-height);
   border: 1px solid transparent;
   border-radius: calc(var(--radius-sm) - 2px);
   background: transparent;
@@ -888,7 +900,7 @@ a {
 
 [data-theme='dark'] .segmented-option.active {
   background-color: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
 }
 
 /* ========================
@@ -1379,6 +1391,12 @@ a {
   justify-content: space-between;
   gap: 2rem;
   align-items: flex-start;
+}
+
+.site-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--min-tap-height);
 }
 
 .mobile-nav-panel {
@@ -1933,108 +1951,6 @@ a {
 }
 
 /* ========================
-   VA DUNU V4: VA DUNU FORGE HARDWARE & PRE-ORDER STAGE
-   ======================== */
-.forge-stage {
-  padding: clamp(1.25rem, 3.2vw, 2.65rem);
-  border-radius: var(--radius-lg);
-  background-color: var(--bg-forest);
-  color: var(--text-on-forest);
-  margin-bottom: 3rem;
-  display: grid;
-  gap: 1.75rem;
-  overflow: hidden;
-}
-
-.forge-stage > *,
-.forge-split > *,
-.forge-config-panel {
-  min-width: 0;
-}
-
-.forge-stage-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 1.25rem;
-}
-
-.forge-sku-strip {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.65rem;
-}
-
-.forge-sku-tab {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  padding: 0.85rem 0.9rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-on-forest);
-  background-color: rgba(246, 246, 242, 0.04);
-  text-align: left;
-  transition: border-color var(--t-fast) var(--ease-out),
-    background-color var(--t-fast) var(--ease-out);
-}
-
-.forge-sku-tab:hover {
-  background-color: rgba(246, 246, 242, 0.09);
-}
-
-.forge-sku-tab.active {
-  border-color: #d43e1c;
-  background-color: rgba(212, 62, 28, 0.16);
-}
-
-.forge-split {
-  display: grid;
-  grid-template-columns: 1.08fr 1fr;
-  gap: clamp(1.5rem, 3vw, 2.5rem);
-  align-items: start;
-}
-
-.forge-blueprint-box {
-  padding: 1.2rem 1.35rem;
-  border-radius: var(--radius-md);
-  background-color: rgba(7, 20, 15, 0.52);
-  border: 1px solid var(--border-on-forest);
-}
-
-.forge-config-panel {
-  padding: 1.4rem 1.5rem;
-  border-radius: var(--radius-md);
-  background-color: var(--bg-forest-elevated);
-  border: 1px solid var(--border-on-forest);
-  display: grid;
-  gap: 1.2rem;
-}
-
-.forge-input {
-  width: 100%;
-  height: 40px;
-  padding: 0 0.8rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-on-forest);
-  background-color: rgba(13, 36, 28, 0.72);
-  color: #f6f6f2;
-  font-size: var(--text-sm);
-}
-
-.forge-input:focus {
-  outline: none;
-  border-color: #d43e1c;
-}
-
-.forge-certificate {
-  padding: 1.25rem;
-  border-radius: var(--radius-md);
-  background-color: rgba(7, 20, 15, 0.65);
-  border: 1px solid #45b37c;
-}
-
-/* ========================
    VA DUNU V5: TWO-BASKET GROCERY & INSTACART IDP MODAL
    ======================== */
 .two-basket-grid {
@@ -2089,8 +2005,7 @@ a {
    RESPONSIVE BREAKPOINTS
    ======================== */
 @media (max-width: 1120px) {
-  .pipeline-grid,
-  .forge-sku-strip {
+  .pipeline-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -2117,7 +2032,6 @@ a {
   .orchestrator-live-grid,
   .cook-step-main-grid,
   .modal-body-grid,
-  .forge-split,
   .two-basket-grid {
     grid-template-columns: 1fr;
   }
@@ -2213,7 +2127,8 @@ a {
   }
 
   .icon-control {
-    min-height: 2.125rem;
+    min-height: var(--min-tap-height);
+    min-width: var(--min-tap-height);
     padding: 0.25rem 0.5rem;
     gap: 0.25rem;
   }
@@ -2233,8 +2148,7 @@ a {
 
 /* Dark forest overlays: never turn hover light-on-light */
 .cook-overlay .btn-secondary,
-.orchestrator-stage .btn-secondary,
-.forge-stage .btn-secondary {
+.orchestrator-stage .btn-secondary {
   border-color: var(--border-on-forest);
   color: var(--text-on-forest);
 }
@@ -2242,9 +2156,7 @@ a {
 .cook-overlay .btn-secondary:hover,
 .cook-overlay .btn-secondary:focus-visible,
 .orchestrator-stage .btn-secondary:hover,
-.orchestrator-stage .btn-secondary:focus-visible,
-.forge-stage .btn-secondary:hover,
-.forge-stage .btn-secondary:focus-visible {
+.orchestrator-stage .btn-secondary:focus-visible {
   background-color: var(--bg-forest-elevated);
   color: #ffffff;
 }
@@ -2832,6 +2744,12 @@ body.has-active-timer .site-footer {
   align-content: start;
 }
 
+.atlas-culture-card a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--min-tap-height);
+}
+
 .atlas-culture-kicker {
   display: inline-flex;
   align-items: center;
@@ -2895,7 +2813,7 @@ body.has-active-timer .site-footer {
 }
 
 .atlas-dish-meta {
-  font-size: 0.76rem;
+  font-size: var(--text-caption);
   color: var(--text-muted);
   margin-top: 0.12rem;
 }
@@ -3266,7 +3184,7 @@ body.has-active-timer .site-footer {
 .chef-heart-btn.saved {
   background-color: var(--accent);
   border-color: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
 }
 
 .chef-card-availability {
@@ -3920,7 +3838,7 @@ body.has-active-timer .site-footer {
   padding: 0.22rem 0.6rem;
   border-radius: 999px;
   background-color: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -5097,46 +5015,6 @@ body.has-active-timer .site-footer {
   animation: ganttUpcomingGlow 1.5s ease-in-out infinite;
 }
 
-/* 8. Forge Foundry Finish Ink-Wipe Reveal & Metallic Sheen */
-@keyframes forgeInkWipe {
-  from {
-    clip-path: circle(0% at 82% 85%);
-    opacity: 0.75;
-  }
-  to {
-    clip-path: circle(145% at 82% 85%);
-    opacity: 1;
-  }
-}
-
-.forge-photo-wipe {
-  animation: forgeInkWipe 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes forgeSheenSweep {
-  from {
-    transform: translateX(-120%) skewX(-20deg);
-  }
-  to {
-    transform: translateX(220%) skewX(-20deg);
-  }
-}
-
-.forge-cert-sheen {
-  position: relative;
-  overflow: hidden;
-}
-
-.forge-cert-sheen::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  width: 45%;
-  background: linear-gradient(90deg, transparent, rgba(255, 240, 210, 0.22), transparent);
-  animation: forgeSheenSweep 950ms cubic-bezier(0.22, 1, 0.36, 1) 1;
-  pointer-events: none;
-}
-
 /* 9. Subtle Editorial Entrance on View Mount (always visible at rest) */
 @keyframes vdCardRise {
   from {
@@ -5336,9 +5214,7 @@ body.has-active-timer .site-footer {
 }
 
 .hosting-page .input-control:focus-visible {
-  outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 [data-theme='dark'] .hosting-page .input-control {
@@ -5427,6 +5303,7 @@ body.has-active-timer .site-footer {
 .hosting-checkbox-row {
   display: inline-flex;
   align-items: center;
+  min-height: var(--min-tap-height);
   gap: 0.6rem;
   font-size: 0.94rem;
   font-weight: 500;
@@ -5986,7 +5863,7 @@ body.has-active-timer .site-footer {
 .clock-stepper {
   display: inline-flex;
   align-items: center;
-  height: 40px;
+  min-height: var(--min-tap-height);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-paper);
@@ -5995,7 +5872,8 @@ body.has-active-timer .site-footer {
 }
 
 .clock-stepper-btn {
-  width: 38px;
+  min-width: var(--min-tap-height);
+  min-height: var(--min-tap-height);
   height: 100%;
   border: 0;
   background: transparent;
@@ -6026,7 +5904,7 @@ body.has-active-timer .site-footer {
 }
 
 .clock-time-input {
-  height: 40px;
+  min-height: var(--min-tap-height);
   padding: 0 0.8rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
@@ -6100,11 +5978,13 @@ body.has-active-timer .site-footer {
 .clock-dish-title-btn {
   flex: 1 1 auto;
   min-width: 0;
+  min-height: var(--min-tap-height);
   border: 0;
   background: transparent;
   padding: 0;
   text-align: left;
   display: grid;
+  align-content: center;
   gap: 0.25rem;
   cursor: pointer;
 }
@@ -6145,6 +6025,11 @@ body.has-active-timer .site-footer {
 }
 
 .clock-dish-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--min-tap-height);
+  min-height: var(--min-tap-height);
   border: 0;
   background: transparent;
   color: var(--text-muted);
@@ -6178,6 +6063,10 @@ body.has-active-timer .site-footer {
 }
 
 .clock-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--min-tap-height);
   border: 0;
   background: transparent;
   color: var(--text-muted);
@@ -6345,6 +6234,10 @@ body.has-active-timer .site-footer {
 }
 
 .clock-speed-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--min-tap-height);
   border: 0;
   background: transparent;
   color: var(--text-on-forest-muted);
@@ -6405,7 +6298,7 @@ body.has-active-timer .site-footer {
 }
 
 .clock-page .gantt-bar-lane {
-  height: 50px;
+  height: 54px;
   border-radius: var(--radius-md);
   background-color: var(--bg-forest-elevated);
   background-image: linear-gradient(
@@ -6424,8 +6317,9 @@ body.has-active-timer .site-footer {
 }
 
 .clock-page .gantt-phase-bar {
-  top: 5px;
-  bottom: 5px;
+  top: 4px;
+  bottom: 4px;
+  min-height: var(--min-tap-height);
   border-radius: var(--radius-sm);
   border: 1px solid rgba(6, 16, 13, 0.25);
   padding: 0 0.65rem;
@@ -6471,6 +6365,7 @@ body.has-active-timer .site-footer {
 
 .gantt-scrub-slider {
   width: 100%;
+  min-height: var(--min-tap-height);
   accent-color: var(--accent);
 }
 

@@ -400,7 +400,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                     <Calendar size={14} color="var(--accent)" />
                     {festival.name}
                   </div>
-                  <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                  <div style={{ fontSize: 'var(--text-caption)', fontWeight: 600, color: 'var(--text-primary)' }}>
                     {festival.timing}{festival.ceremonialDish && ` · ${festival.ceremonialDish}`}
                   </div>
                   <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
@@ -454,7 +454,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
         <section style={{ marginTop: '4rem', paddingTop: '2.75rem', borderTop: '1px solid var(--border-subtle)' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1rem', marginBottom: '1.35rem' }}>
             <div>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: 'var(--accent)', fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: 'var(--accent)', fontSize: 'var(--text-caption)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                 <Sparkles size={14} />
                 From harvest to pot
               </div>
@@ -484,7 +484,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                         backgroundColor: trail.color,
                       }}
                     />
-                    <span className="meta-line" style={{ fontSize: '0.75rem', flex: 1 }}>
+                    <span className="meta-line" style={{ fontSize: 'var(--text-caption)', flex: 1 }}>
                       {trail.originLabel} → {trail.destinationLabel}
                     </span>
                   </div>
@@ -492,7 +492,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                     <h3 className="subheading" style={{ fontSize: '1.05rem', margin: 0 }}>
                       {trail.name}
                     </h3>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--accent)', fontWeight: 600 }}>
+                    <div style={{ fontSize: 'var(--text-caption)', color: 'var(--accent)', fontWeight: 600 }}>
                       {trail.localName}
                     </div>
                   </div>
@@ -503,7 +503,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                     <button
                       type="button"
                       className="btn-secondary"
-                      style={{ minHeight: '2rem', height: 'auto', padding: '0.35rem 0.7rem', fontSize: '0.8rem', flex: '1 1 auto', whiteSpace: 'normal', maxWidth: '100%' }}
+                      style={{ height: 'auto', padding: '0.35rem 0.7rem', fontSize: 'var(--text-caption)', flex: '1 1 auto', whiteSpace: 'normal', maxWidth: '100%' }}
                       onClick={() => {
                         selectTrail(trail);
                         mapHeading.current?.focus({ preventScroll: true });
@@ -515,7 +515,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                     <button
                       type="button"
                       className="btn-secondary"
-                      style={{ minHeight: '2rem', height: 'auto', padding: '0.35rem 0.7rem', fontSize: '0.8rem', whiteSpace: 'normal', maxWidth: '100%' }}
+                      style={{ height: 'auto', padding: '0.35rem 0.7rem', fontSize: 'var(--text-caption)', whiteSpace: 'normal', maxWidth: '100%' }}
                       id={cookButtonId(trail.id)}
                       onClick={() => cookFromStory(trail.recipeId, trail.id)}
                     >
@@ -561,7 +561,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                 const contents = (
                   <>
                     <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                      <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#F39A82' }}>
+                      <span style={{ fontSize: 'var(--text-caption)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#F39A82' }}>
                         {languageLabel(phrase.language)}
                       </span>
                       {phrase.pronunciation && <Volume2 size={15} color={playing ? '#45B37C' : '#F6F6F2'} />}
@@ -569,7 +569,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                     <span style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 700, color: '#F6F6F2' }}>
                       {phrase.term}
                     </span>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--text-on-forest-muted)' }}>
+                    <span style={{ fontSize: 'var(--text-caption)', color: 'var(--text-on-forest-muted)' }}>
                       “{phrase.meaning}” · {phrase.pronunciation || 'Audio not available'}
                     </span>
                   </>
@@ -641,8 +641,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                         type="button"
                         className="icon-control"
                         style={{
-                          height: '32px',
-                          padding: '0 0.65rem',
+                          padding: '0 0.75rem',
                           borderColor: playing ? 'var(--accent)' : undefined,
                           color: playing ? 'var(--accent)' : undefined,
                         }}
@@ -650,7 +649,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                         aria-label={`Pronounce ${item.term}`}
                       >
                         <Volume2 size={14} />
-                        <span style={{ fontSize: '0.78rem' }}>{playing ? 'Speaking' : 'Listen'}</span>
+                        <span style={{ fontSize: 'var(--text-caption)' }}>{playing ? 'Speaking' : 'Listen'}</span>
                       </button>
                     )}
                   </div>
@@ -671,14 +670,16 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
+                          minHeight: 'var(--min-tap-height)',
                           gap: '0.35rem',
                           border: 0,
                           background: 'transparent',
-                          padding: 0,
+                          padding: '0.45rem 0',
                           color: 'var(--text-primary)',
                           fontWeight: 600,
                           fontSize: '0.84rem',
                           textDecoration: 'underline',
+                          textAlign: 'left',
                           cursor: 'pointer',
                         }}
                       >
