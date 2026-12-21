@@ -4985,8 +4985,8 @@ body.has-active-timer .site-footer {
 }
 
 @keyframes ganttUpcomingGlow {
-  0% { box-shadow: 0 0 0 1px rgba(243, 154, 130, 0.45); }
-  50% { box-shadow: 0 0 0 3px rgba(243, 154, 130, 0.9); }
+  0% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-on-forest) 45%, transparent); }
+  50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-on-forest) 90%, transparent); }
   100% { box-shadow: 0 0 0 2px var(--accent-on-forest); }
 }
 
