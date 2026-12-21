@@ -5,7 +5,11 @@ import { PassThrough, Readable } from 'node:stream';
 import { test } from 'node:test';
 import { handleApiRequest } from '../server/handler.mjs';
 
-const TTS_ENV = { GEMINI_API_KEY: 'test-gemini-key', GEMINI_VOICE_NAME: 'Aoede' };
+const TTS_ENV = {
+  VA_DUNU_ENABLE_LOCAL_DEMO_API: 'true',
+  GEMINI_API_KEY: 'test-gemini-key',
+  GEMINI_VOICE_NAME: 'Aoede',
+};
 
 function createMockResponse() {
   let statusCode = 0;

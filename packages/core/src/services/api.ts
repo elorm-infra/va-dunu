@@ -208,11 +208,19 @@ export async function checkBackendHealth(): Promise<BackendHealth> {
     status: string;
     engine: string;
     stripeConnectMode: string;
+    demoMode?: boolean;
     geminiTtsEnabled?: boolean;
+    geminiTtsAuthRequired?: boolean;
   }>('/health');
   if (data && data.status === 'ok') {
     const geminiTtsEnabled = Boolean(data.geminiTtsEnabled);
-    configureVoiceEngine({ apiBaseUrl: configuredApiBase, liveTtsEnabled: geminiTtsEnabled });
+    const liveTtsAuthRequired =
+      data.geminiTtsAuthRequired !== undefined ? Boolean(data.geminiTtsAuthRequired) : !data.demoMode;
+    configureVoiceEngine({
+      apiBaseUrl: configuredApiBase,
+      liveTtsEnabled: geminiTtsEnabled,
+      liveTtsAuthRequired,
+    });
     return {
       connected: true,
       engine: data.engine || 'node-sqlite',
@@ -220,7 +228,7 @@ export async function checkBackendHealth(): Promise<BackendHealth> {
       geminiTtsEnabled,
     };
   }
-  configureVoiceEngine({ liveTtsEnabled: false });
+  configureVoiceEngine({ liveTtsEnabled: false, liveTtsAuthRequired: true });
   return {
     connected: false,
     engine: 'local-offline-cache',
