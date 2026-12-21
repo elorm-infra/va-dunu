@@ -24,6 +24,17 @@ const VIEWPORTS = [
   { name: 'mobile', width: 320, height: 640, isMobile: true, hasTouch: true },
 ];
 
+async function waitForRouteReady(page) {
+  await page.locator('header.site-header').waitFor();
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.waitForFunction(() => {
+    if (document.querySelector('main[role="status"]')) return false;
+    return [...document.querySelectorAll('h1')]
+      .some((el) => el.getClientRects().length > 0 && !el.closest('[hidden], [aria-hidden="true"]'));
+  }, null, { timeout: 5000 });
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+}
+
 async function inspectActiveFocus(page) {
   return page.evaluate(() => {
     const active = document.activeElement;
@@ -163,8 +174,7 @@ test('root scroll-padding-top prevents fixed header focus obscuration across all
 
       for (const [routeName, hash] of ROUTES) {
         await page.goto(`${base}/${hash}`, { waitUntil: 'domcontentloaded' });
-        await page.locator('header.site-header').waitFor();
-        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        await waitForRouteReady(page);
 
         const metrics = await page.evaluate(() => {
           const rootStyle = getComputedStyle(document.documentElement);
@@ -206,7 +216,7 @@ test('root scroll-padding-top prevents fixed header focus obscuration across all
 
       // Regression guard: verify the check catches missing scroll-padding-top on a long route (pantry)
       await page.goto(`${base}/#/pantry`, { waitUntil: 'domcontentloaded' });
-      await page.locator('header.site-header').waitFor();
+      await waitForRouteReady(page);
       await page.evaluate(() => {
         document.documentElement.style.scrollPaddingTop = '0px';
       });
