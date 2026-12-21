@@ -43,7 +43,7 @@ const FEATURED_LAUNCHER_IDS = ['VD-009', 'VD-010', 'VD-015', 'VD-012', 'VD-031',
 export default function CookTabScreen() {
   const router = useRouter();
   const t = useVaDunuTheme();
-  const { hub, timers } = useAppState();
+  const { hub } = useAppState();
 
   const [launcherId, setLauncherId] = useState('VD-009');
   const [guests, setGuests] = useState(6);
@@ -78,32 +78,6 @@ export default function CookTabScreen() {
       style={{ flex: 1, backgroundColor: t.bgPage }}
       contentContainerStyle={{ padding: f.space.lg, gap: f.space.xl, paddingBottom: f.space.section }}
     >
-      {/* Active Kitchen Timers Banner when timers are running */}
-      {timers.length > 0 && (
-        <AdaptiveCard
-          forest
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            paddingVertical: f.space.md,
-          }}
-        >
-          <View style={{ flex: 1, gap: 2 }}>
-            <VaText role="label" tone="onForest">
-              {timers[0].label}
-            </VaText>
-            <VaText role="caption" tone="onForestMuted">
-              {timers[0].recipeTitle} · {timers.length} active {timers.length === 1 ? 'timer' : 'timers'}
-            </VaText>
-          </View>
-          <VaText role="numeric" tone="accentOnForest" tabular>
-            {Math.floor(timers[0].remainingSeconds / 60)}:
-            {String(timers[0].remainingSeconds % 60).padStart(2, '0')}
-          </VaText>
-        </AdaptiveCard>
-      )}
-
       {/* Hero Editorial Card + Meal Launcher */}
       <AdaptiveCard
         forest

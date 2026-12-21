@@ -18,6 +18,7 @@ import {
   type OrchestratedDinnerPlan,
   type ScheduledPhase,
   formatClockFromOffset,
+  formatCompactTimerSeconds,
   formatMinutesReadable,
   formatShiftedServeTime,
   formatTimerSeconds,
@@ -1387,18 +1388,12 @@ function MobileLiveClockDeck({
               </View>
             )}
             {inspectedPhase.timerMinutes && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() =>
-                  onStartTimer(inspectedPhase.stepTitle, inspectedPhase.recipeTitle, inspectedPhase.timerMinutes!)
-                }
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: t.minTapHeight }}
-              >
-                <Ionicons name="timer-outline" size={16} color={t.accentOnForest} />
-                <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-                  Start {inspectedPhase.timerMinutes}m timer
-                </VaText>
-              </Pressable>
+              <ClockStepTimerChip
+                recipeTitle={inspectedPhase.recipeTitle}
+                stepTitle={inspectedPhase.stepTitle}
+                timerMinutes={inspectedPhase.timerMinutes}
+                onStartTimer={onStartTimer}
+              />
             )}
           </View>
         </View>
@@ -1433,21 +1428,88 @@ function MobileLiveClockDeck({
                 </View>
               )}
               {phase.timerMinutes && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => onStartTimer(phase.stepTitle, phase.recipeTitle, phase.timerMinutes!)}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: t.minTapHeight }}
-                >
-                  <Ionicons name="timer-outline" size={16} color={t.accentOnForest} />
-                  <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-                    Start {phase.timerMinutes}m timer
-                  </VaText>
-                </Pressable>
+                <ClockStepTimerChip
+                  recipeTitle={phase.recipeTitle}
+                  stepTitle={phase.stepTitle}
+                  timerMinutes={phase.timerMinutes}
+                  onStartTimer={onStartTimer}
+                />
               )}
             </View>
           ))}
         </View>
       ) : null}
     </AdaptiveCard>
+  );
+}
+
+function ClockStepTimerChip({
+  recipeTitle,
+  stepTitle,
+  timerMinutes,
+  onStartTimer,
+}: {
+  recipeTitle: string;
+  stepTitle: string;
+  timerMinutes: number;
+  onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
+}) {
+  const t = useVaDunuTheme();
+  const { timers, openTimerSheet } = useAppState();
+  const activeTimer = timers.find(
+    (item) => item.recipeTitle === recipeTitle && item.label === stepTitle
+  );
+  const isRunningOrDone = Boolean(activeTimer && (activeTimer.running || activeTimer.completed));
+  const chipLabel = activeTimer
+    ? activeTimer.completed
+      ? 'Done · 0:00'
+      : `${activeTimer.running ? 'Running' : 'Paused'} · ${formatCompactTimerSeconds(
+          activeTimer.remainingSeconds
+        )}`
+    : `Start ${timerMinutes}m timer`;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        activeTimer
+          ? `${stepTitle} timer ${chipLabel}. Tap to manage active timers.`
+          : `Start ${timerMinutes} minute timer for ${stepTitle}`
+      }
+      onPress={() => {
+        if (activeTimer) {
+          openTimerSheet();
+        } else {
+          onStartTimer(stepTitle, recipeTitle, timerMinutes);
+        }
+      }}
+      style={({ pressed }) => ({
+        alignSelf: 'flex-start',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        marginTop: 6,
+        minHeight: t.minTapHeight,
+        paddingHorizontal: f.space.md,
+        borderRadius: f.radius.md,
+        backgroundColor: isRunningOrDone ? t.accent : t.surfaceOnForest,
+        borderWidth: 1,
+        borderColor: isRunningOrDone ? t.accent : t.borderOnForest,
+        opacity: pressed ? 0.85 : 1,
+      })}
+    >
+      <Ionicons
+        name={activeTimer?.completed ? 'notifications' : 'timer-outline'}
+        size={16}
+        color={isRunningOrDone ? t.accentInk : t.accentOnForest}
+      />
+      <VaText
+        role="label"
+        tone={isRunningOrDone ? 'accentInk' : 'accentOnForest'}
+        tabular
+      >
+        {chipLabel}
+      </VaText>
+    </Pressable>
   );
 }

@@ -4,6 +4,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
   COOK_TIME_ESTIMATE_NOTE,
+  formatCompactTimerSeconds,
   formatHubPrice,
   formatMinutesReadable,
   formatScaledAmount,
@@ -49,7 +50,7 @@ export default function RecipeDetailScreen() {
 function RecipeDetail({ link }: { link: RecipeLink }) {
   const router = useRouter();
   const t = useVaDunuTheme();
-  const { hub, marketItems, addMarketItems, startTimer, prepareGroceryRequest } = useAppState();
+  const { hub, marketItems, addMarketItems, timers, startTimer, openTimerSheet, prepareGroceryRequest } = useAppState();
 
   const baseRecipe = link.recipe;
   const hasKit = Boolean(baseRecipe.kitMode);
@@ -563,18 +564,65 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                   Sensory cue: {step.checkpoint}
                 </VaText>
               )}
-              {step.timerMinutes && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => startTimer(step.timerLabel || step.title, recipe.title, step.timerMinutes!)}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: 36 }}
-                >
-                  <Ionicons name="timer-outline" size={16} color={t.accent} />
-                  <VaText role="caption" tone="accent" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-                    Start {step.timerMinutes}m timer
-                  </VaText>
-                </Pressable>
-              )}
+              {step.timerMinutes && (() => {
+                const timerLabel = step.timerLabel || step.title;
+                const activeTimer = timers.find(
+                  (item) => item.recipeTitle === recipe.title && item.label === timerLabel
+                );
+                const isRunningOrDone = Boolean(activeTimer && (activeTimer.running || activeTimer.completed));
+                const chipLabel = activeTimer
+                  ? activeTimer.completed
+                    ? 'Done · 0:00'
+                    : `${activeTimer.running ? 'Running' : 'Paused'} · ${formatCompactTimerSeconds(
+                        activeTimer.remainingSeconds
+                      )}`
+                  : `Start ${step.timerMinutes}m timer`;
+
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      activeTimer
+                        ? `${timerLabel} timer ${chipLabel}. Tap to manage active timers.`
+                        : `Start ${step.timerMinutes} minute timer for ${timerLabel}`
+                    }
+                    onPress={() => {
+                      if (activeTimer) {
+                        openTimerSheet();
+                      } else {
+                        startTimer(timerLabel, recipe.title, step.timerMinutes!);
+                      }
+                    }}
+                    style={({ pressed }) => ({
+                      alignSelf: 'flex-start',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 6,
+                      marginTop: 6,
+                      minHeight: t.minTapHeight,
+                      paddingHorizontal: f.space.md,
+                      borderRadius: f.radius.md,
+                      backgroundColor: isRunningOrDone ? t.accent : t.accentSoft,
+                      borderWidth: activeTimer && !isRunningOrDone ? 1 : 0,
+                      borderColor: t.accent,
+                      opacity: pressed ? 0.85 : 1,
+                    })}
+                  >
+                    <Ionicons
+                      name={activeTimer?.completed ? 'notifications' : 'timer-outline'}
+                      size={16}
+                      color={isRunningOrDone ? t.accentInk : t.accent}
+                    />
+                    <VaText
+                      role="label"
+                      tone={isRunningOrDone ? 'accentInk' : 'accent'}
+                      tabular
+                    >
+                      {chipLabel}
+                    </VaText>
+                  </Pressable>
+                );
+              })()}
             </View>
           ))}
         </AdaptiveCard>
