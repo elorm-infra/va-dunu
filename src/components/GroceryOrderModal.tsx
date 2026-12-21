@@ -12,12 +12,18 @@ import {
   X,
 } from 'lucide-react';
 import { formatHubPrice } from '../data/commerce';
-import { normalizeGroceryListLine, type GroceryListLine } from '../data/freshList';
+import type { GroceryListLine } from '../data/freshList';
 import {
   classifyTwoBasket,
+  estimateActiveSupermarketUsd,
+  getActiveSupermarketItems,
   getProvidersForHub,
+  partitionGroceryListLines,
+  stepBasketPackOverrides,
+  toggleBasketItemExclusion,
+  type BasketOverrideState,
 } from '../data/groceryProviders';
-import { convertToRetailPack, formatRetailPackLabel, stepRetailPackCount } from '../data/retailPacks';
+import { formatRetailPackLabel } from '../data/retailPacks';
 import type { CartItem, GlobalHub } from '../types/cookbook';
 import { useModalFocus } from '../utils/useModalFocus';
 import './ShoppingDialogs.css';
@@ -60,26 +66,18 @@ export function GroceryOrderModal({
 
   const { split, manualLines } = useMemo(() => {
     const unitSystem = hub.defaultUnit;
-    const known: GroceryListLine[] = [];
-    const manual: GroceryListLine[] = [];
-    for (const raw of request.items) {
-      const line = normalizeGroceryListLine(raw);
-      // Kitchen tap water and ice are excluded even when the authored amount is qualitative.
-      if (line.quantityNeedsReview && convertToRetailPack({ ...line, unitSystem }).pantryStatus !== 'tap_water') {
-        manual.push(line);
-      } else {
-        known.push(line);
-      }
-    }
-    const split = classifyTwoBasket(known, mealKitPreview ? request.defaultKitProductId : undefined, unitSystem);
+    const { knownLines, manualLines } = partitionGroceryListLines(request.items, unitSystem);
+    const split = classifyTwoBasket(knownLines, mealKitPreview ? request.defaultKitProductId : undefined, unitSystem);
     return { split: mealKitPreview ? split : {
       ...split, recommendedVaDunuProducts: split.recommendedVaDunuProducts.filter(({ product }) => product.category !== 'Meal Kits'),
-    }, manualLines: manual };
+    }, manualLines };
   }, [request.items, request.defaultKitProductId, hub.defaultUnit]);
 
   // Override maps keyed by item id; defaults come straight from split (auto-unchecking pantry staples)
-  const [excludedOverrides, setExcludedOverrides] = useState<Record<string, boolean>>({});
-  const [packOverrides, setPackOverrides] = useState<Record<string, number>>({});
+  const [{ excludedOverrides, packOverrides }, setOverrides] = useState<BasketOverrideState>({
+    excludedOverrides: {},
+    packOverrides: {},
+  });
   const [copyResult, setCopyResult] = useState<{ text: string; manual: boolean; attempt: number } | null>(null);
   const [showList, setShowList] = useState(false);
   const listId = useId();
@@ -93,43 +91,26 @@ export function GroceryOrderModal({
   const [addedSpecialtyIds, setAddedSpecialtyIds] = useState<Record<string, boolean>>({});
 
   const activeSupermarketItems = useMemo(
-    () =>
-      split.supermarketItems.filter((item) => {
-        const override = excludedOverrides[item.id];
-        return override !== undefined ? !override : item.selected;
-      }),
+    () => getActiveSupermarketItems(split.supermarketItems, excludedOverrides),
     [split.supermarketItems, excludedOverrides]
   );
 
   const estimatedActiveUsd = useMemo(
-    () =>
-      Math.round(
-        activeSupermarketItems.reduce((sum, item) => {
-          const count = Math.max(1, packOverrides[item.id] ?? item.packCount);
-          return sum + count * item.unitPackPriceUsd;
-        }, 0)
-      ),
+    () => estimateActiveSupermarketUsd(activeSupermarketItems, packOverrides),
     [activeSupermarketItems, packOverrides]
   );
 
   const toggleItem = (id: string, defaultSelected: boolean) => {
     setCopyResult(null);
-    setExcludedOverrides((prev) => {
-      const currentlyExcluded = prev[id] !== undefined ? prev[id] : !defaultSelected;
-      return { ...prev, [id]: !currentlyExcluded };
-    });
+    setOverrides((prev) => ({
+      ...prev,
+      excludedOverrides: toggleBasketItemExclusion(prev.excludedOverrides, id, defaultSelected),
+    }));
   };
 
   const adjustPackCount = (id: string, fallback: number, delta: -1 | 1) => {
     setCopyResult(null);
-    setPackOverrides((prev) => {
-      const current = prev[id] ?? fallback;
-      const next = stepRetailPackCount(current, delta);
-      return { ...prev, [id]: next };
-    });
-    if (delta > 0) {
-      setExcludedOverrides((prev) => ({ ...prev, [id]: false }));
-    }
+    setOverrides((prev) => stepBasketPackOverrides(prev, id, fallback, delta));
   };
 
   // This public preview never creates a store cart or sends the list to a backend.

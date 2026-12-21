@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type SubmitEvent } from 'react';
 import { guestMenuSuggestions, needsGuestConfirmation, type MenuSuggestionState, type changeMenuSuggestion } from '../../../packages/core/src/gathering/menuSuggestions';
 import { formatShiftedServeTime } from '../../utils/dinnerRunOfShow';
 
@@ -66,7 +66,7 @@ export default function MenuSuggestionRehearsal({ state, guest, serveTime, submi
   const panelTitle = useRef<HTMLHeadingElement>(null);
   const suggestOpen = useRef<HTMLDetailsElement>(null);
   const summary = useRef<HTMLElement>(null);
-  function sendSuggestion(event: FormEvent<HTMLFormElement>) {
+  function sendSuggestion(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const fields = new FormData(form);

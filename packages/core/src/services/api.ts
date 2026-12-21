@@ -59,8 +59,16 @@ export interface BackendHealth {
   connected: boolean;
   engine: string;
   stripeConnectMode: string;
+  cookLogsEnabled: boolean;
   geminiTtsEnabled?: boolean;
 }
+
+export type ApiFetchResult<T> =
+  | { ok: true; status: number; data: T }
+  | { ok: false; kind: 'disabled'; status: 503; code: 'COMMERCE_DISABLED'; message?: string }
+  | { ok: false; kind: 'http'; status: number; code?: string; message?: string }
+  | { ok: false; kind: 'timeout' }
+  | { ok: false; kind: 'network'; error: unknown };
 
 // A reachable prototype API is not evidence of authorization or settlement.
 export const COMMERCE_PREVIEW_MESSAGE = 'Va Dunu is in preview. This action is not available yet; nothing was submitted or charged.';
@@ -183,48 +191,90 @@ function saveLocal<T>(key: string, value: T): void {
   }
 }
 
-async function apiFetch<T>(path: string, init?: RequestInit): Promise<T | null> {
+export async function apiFetch<T>(
+  path: string,
+  init?: RequestInit & { timeoutMs?: number }
+): Promise<ApiFetchResult<T>> {
+  const { timeoutMs = 3500, ...fetchInit } = init || {};
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3500);
     const res = await fetch(`${configuredApiBase}${path}`, {
-      ...init,
+      ...fetchInit,
       headers: {
         'Content-Type': 'application/json',
-        ...(init?.headers || {}),
+        ...(fetchInit.headers || {}),
       },
       signal: controller.signal,
     });
+    if (!res.ok) {
+      let body: Record<string, unknown> | null = null;
+      try {
+        const parsed = await res.json();
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          body = parsed as Record<string, unknown>;
+        }
+      } catch {
+        // Non-JSON error response body
+      }
+      const code = typeof body?.code === 'string' ? body.code : undefined;
+      const message = typeof body?.error === 'string' ? body.error : undefined;
+      if (res.status === 503 && code === 'COMMERCE_DISABLED') {
+        return { ok: false, kind: 'disabled', status: 503, code: 'COMMERCE_DISABLED', message };
+      }
+      return { ok: false, kind: 'http', status: res.status, code, message };
+    }
+    const data = (await res.json()) as T;
+    return { ok: true, status: res.status, data };
+  } catch (error) {
+    if (timedOut || (error instanceof Error && error.name === 'AbortError')) {
+      return { ok: false, kind: 'timeout' };
+    }
+    return { ok: false, kind: 'network', error };
+  } finally {
     clearTimeout(timer);
-    if (!res.ok) return null;
-    return (await res.json()) as T;
-  } catch {
-    return null;
   }
 }
 
 export async function checkBackendHealth(): Promise<BackendHealth> {
-  const data = await apiFetch<{
+  const result = await apiFetch<{
     status: string;
     engine: string;
     stripeConnectMode: string;
+    demoMode?: boolean;
+    cookLogsEnabled?: boolean;
     geminiTtsEnabled?: boolean;
+    geminiTtsAuthRequired?: boolean;
   }>('/health');
-  if (data && data.status === 'ok') {
-    const geminiTtsEnabled = Boolean(data.geminiTtsEnabled);
-    configureVoiceEngine({ apiBaseUrl: configuredApiBase, liveTtsEnabled: geminiTtsEnabled });
+  if (result.ok && result.data.status === 'ok') {
+    const geminiTtsEnabled = Boolean(result.data.geminiTtsEnabled);
+    const liveTtsAuthRequired =
+      result.data.geminiTtsAuthRequired !== undefined
+        ? Boolean(result.data.geminiTtsAuthRequired)
+        : !result.data.demoMode;
+    configureVoiceEngine({
+      apiBaseUrl: configuredApiBase,
+      liveTtsEnabled: geminiTtsEnabled,
+      liveTtsAuthRequired,
+    });
     return {
       connected: true,
-      engine: data.engine || 'node-sqlite',
-      stripeConnectMode: data.stripeConnectMode || 'connect_test_mode',
+      engine: result.data.engine || 'node-sqlite',
+      stripeConnectMode: result.data.stripeConnectMode || 'connect_test_mode',
+      cookLogsEnabled: Boolean(result.data.cookLogsEnabled),
       geminiTtsEnabled,
     };
   }
-  configureVoiceEngine({ liveTtsEnabled: false });
+  configureVoiceEngine({ liveTtsEnabled: false, liveTtsAuthRequired: true });
   return {
     connected: false,
     engine: 'local-offline-cache',
     stripeConnectMode: 'offline_preview',
+    cookLogsEnabled: false,
     geminiTtsEnabled: false,
   };
 }
@@ -233,10 +283,10 @@ export async function fetchForgeBatchStats(): Promise<{
   batches: ForgeBatchStatus[];
   live: boolean;
 }> {
-  const data = await apiFetch<{ batches: ForgeBatchStatus[] }>('/preorders/stats');
-  if (data?.batches?.length) {
-    saveLocal(LOCAL_PREORDER_KEY, data.batches);
-    return { batches: data.batches, live: true };
+  const result = await apiFetch<{ batches: ForgeBatchStatus[] }>('/preorders/stats');
+  if (result.ok && result.data?.batches?.length) {
+    saveLocal(LOCAL_PREORDER_KEY, result.data.batches);
+    return { batches: result.data.batches, live: true };
   }
   return {
     batches: loadLocal<ForgeBatchStatus[]>(LOCAL_PREORDER_KEY, DEFAULT_FORGE_BATCHES),
@@ -269,9 +319,9 @@ export async function submitCheckoutOrder(payload: {
 }
 
 export async function fetchDispatchQueue(): Promise<PartnerDispatchOrder[]> {
-  const data = await apiFetch<{ orders: PartnerDispatchOrder[] }>('/partners/dispatch');
-  if (data?.orders?.length) {
-    const enriched = data.orders.map((ord, idx) => {
+  const result = await apiFetch<{ orders: PartnerDispatchOrder[] }>('/partners/dispatch');
+  if (result.ok && result.data?.orders?.length) {
+    const enriched = result.data.orders.map((ord, idx) => {
       const seedMatch = LIVE_DISPATCH_ORDERS.find((s) => s.id === ord.id) || LIVE_DISPATCH_ORDERS[idx % LIVE_DISPATCH_ORDERS.length];
       return {
         ...ord,
@@ -309,19 +359,19 @@ export function verifyQrBatchCode(code: string, signal?: AbortSignal): Promise<L
 }
 
 export async function fetchCookLogs(): Promise<Record<string, CookLogEntry> | null> {
-  const data = await apiFetch<{ cookLogs: Record<string, CookLogEntry> }>('/cook-logs');
-  return data?.cookLogs || null;
+  const result = await apiFetch<{ cookLogs: Record<string, CookLogEntry> }>('/cook-logs');
+  return result.ok ? result.data?.cookLogs || null : null;
 }
 
 export async function syncCookLogToBackend(entry: CookLogEntry): Promise<boolean> {
-  const data = await apiFetch<{ saved: boolean }>(
+  const result = await apiFetch<{ saved: boolean }>(
     `/cook-logs/${encodeURIComponent(entry.recipeId)}`,
     {
       method: 'PUT',
       body: JSON.stringify(entry),
     }
   );
-  return Boolean(data?.saved);
+  return result.ok && Boolean(result.data?.saved);
 }
 
 export interface HostBookingConfirmation {
