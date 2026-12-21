@@ -11,12 +11,15 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
   classifyTwoBasket,
-  convertToRetailPack,
+  estimateActiveSupermarketUsd,
   formatHubPrice,
   formatRetailPackLabel,
+  getActiveSupermarketItems,
   getProvidersForHub,
-  normalizeGroceryListLine,
-  stepRetailPackCount,
+  partitionGroceryListLines,
+  stepBasketPackOverrides,
+  toggleBasketItemExclusion,
+  type BasketOverrideState,
 } from '@va-dunu/core';
 import {
   AdaptiveBadge,
@@ -60,45 +63,28 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
   const activeProvider =
     providers.find((p) => p.id === selectedProviderId) || providers[0];
 
-  const normalized = useMemo(() => request.items.map(normalizeGroceryListLine), [request.items]);
-  const { knownItems, manualItems } = useMemo(() => {
-    const manualItems: MobileGroceryRequest['items'] = [];
-    const knownItems: MobileGroceryRequest['items'] = [];
-    for (const line of normalized) {
-      if (line.quantityNeedsReview && convertToRetailPack({ ...line, unitSystem: hub.defaultUnit }).pantryStatus !== 'tap_water') {
-        manualItems.push(line);
-      } else {
-        knownItems.push(line);
-      }
-    }
-    return { knownItems, manualItems };
-  }, [normalized, hub.defaultUnit]);
+  const { knownLines: knownItems, manualLines: manualItems } = useMemo(
+    () => partitionGroceryListLines(request.items, hub.defaultUnit),
+    [request.items, hub.defaultUnit]
+  );
   const split = useMemo(
     () => classifyTwoBasket(knownItems, request.defaultKitProductId, hub.defaultUnit),
     [knownItems, request.defaultKitProductId, hub.defaultUnit]
   );
 
-  const [excludedOverrides, setExcludedOverrides] = useState<Record<string, boolean>>({});
-  const [packOverrides, setPackOverrides] = useState<Record<string, number>>({});
+  const [{ excludedOverrides, packOverrides }, setOverrides] = useState<BasketOverrideState>({
+    excludedOverrides: {},
+    packOverrides: {},
+  });
   const [addedProducts, setAddedProducts] = useState<Record<string, boolean>>({});
 
   const selectedSupermarketItems = useMemo(
-    () =>
-      split.supermarketItems.filter((item) => {
-        const override = excludedOverrides[item.id];
-        return override !== undefined ? !override : item.selected;
-      }),
+    () => getActiveSupermarketItems(split.supermarketItems, excludedOverrides),
     [excludedOverrides, split.supermarketItems]
   );
 
   const estimatedActiveUsd = useMemo(
-    () =>
-      Math.round(
-        selectedSupermarketItems.reduce((sum, item) => {
-          const count = Math.max(1, packOverrides[item.id] ?? item.packCount);
-          return sum + count * item.unitPackPriceUsd;
-        }, 0)
-      ),
+    () => estimateActiveSupermarketUsd(selectedSupermarketItems, packOverrides),
     [selectedSupermarketItems, packOverrides]
   );
 
@@ -111,22 +97,15 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
   ];
   const toggleExclude = (id: string, defaultSelected: boolean) => {
     triggerHaptic('light');
-    setExcludedOverrides((prev) => {
-      const currentlyExcluded = prev[id] !== undefined ? prev[id] : !defaultSelected;
-      return { ...prev, [id]: !currentlyExcluded };
-    });
+    setOverrides((prev) => ({
+      ...prev,
+      excludedOverrides: toggleBasketItemExclusion(prev.excludedOverrides, id, defaultSelected),
+    }));
   };
 
   const adjustPackCount = (id: string, fallback: number, delta: -1 | 1) => {
     triggerHaptic('light');
-    setPackOverrides((prev) => {
-      const current = prev[id] ?? fallback;
-      const next = stepRetailPackCount(current, delta);
-      return { ...prev, [id]: next };
-    });
-    if (delta > 0) {
-      setExcludedOverrides((prev) => ({ ...prev, [id]: false }));
-    }
+    setOverrides((prev) => stepBasketPackOverrides(prev, id, fallback, delta));
   };
 
   const [providerError, setProviderError] = useState(false);
