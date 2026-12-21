@@ -35,7 +35,7 @@
 }
 
 .partners-feature h1 {
-  font: 700 clamp(2.65rem, 5.7vw, 5.75rem) / .96 Georgia, serif;
+  font: 700 clamp(2.65rem, 5.7vw, 5.75rem) / .96 var(--font-display);
   letter-spacing: -.05em;
   overflow-wrap: break-word;
 }
@@ -106,7 +106,7 @@
 }
 
 .partners-cook-entry h2 {
-  font: 700 clamp(1.5rem, 3vw, 2.15rem) / 1.12 Georgia, serif;
+  font: 700 clamp(1.5rem, 3vw, 2.15rem) / 1.12 var(--font-display);
 }
 
 .partners-cook-entry > p {
@@ -118,7 +118,7 @@
 }
 
 .partners-studio-front .hosting-hero-title {
-  font: 700 clamp(2.85rem, 6vw, 6rem) / .95 Georgia, serif;
+  font: 700 clamp(2.85rem, 6vw, 6rem) / .95 var(--font-display);
   letter-spacing: -.045em;
 }
 
@@ -141,7 +141,7 @@
 
 .partners-studio-index li > span {
   color: var(--brand-clay);
-  font: 700 1.55rem / 1 Georgia, serif;
+  font: 700 1.55rem / 1 var(--font-display);
 }
 
 @media (max-width: 740px) {
@@ -176,7 +176,7 @@
 }
 .hosting-plan-cover .hosting-rail-kicker { color: var(--text-on-forest); }
 .hosting-plan-cover h2 {
-  font: 700 clamp(1.65rem, 3vw, 2.4rem) / 1.03 Georgia, serif;
+  font: 700 clamp(1.65rem, 3vw, 2.4rem) / 1.03 var(--font-display);
   margin: var(--space-xs) 0 var(--space-sm);
   scroll-margin-block-start: 6rem;
 }

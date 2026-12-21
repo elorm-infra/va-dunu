@@ -502,6 +502,15 @@ export function AdaptiveButton({
           ? t.accent
           : t.textPrimary;
 
+  const fgTone: VaTextTone =
+    variant === 'primary'
+      ? 'accentInk'
+      : variant === 'forest'
+        ? 'onForest'
+        : variant === 'ghost'
+          ? 'accent'
+          : 'primary';
+
   const borderColor = variant === 'secondary' ? t.borderSubtle : 'transparent';
   const elevationStyle =
     !unavailable && (variant === 'primary' || variant === 'forest')
@@ -566,18 +575,15 @@ export function AdaptiveButton({
           ) : (
             icon
           )}
-          <Text
+          <VaText
+            role={size === 'sm' ? 'label' : 'bodyStrong'}
+            tone={fgTone}
+            align="center"
             maxFontSizeMultiplier={1.35}
-            style={{
-              fontFamily: BRAND_FONTS.bodySemiBold,
-              fontSize: size === 'sm' ? designFoundations.typography.small.size : designFoundations.typography.measure.size,
-              flexShrink: 1,
-              textAlign: 'center',
-              color: fg,
-            }}
+            style={{ flexShrink: 1 }}
           >
             {label}
-          </Text>
+          </VaText>
           {!loading && trailingIconName ? (
             <Ionicons name={trailingIconName} size={iconSize} color={fg} />
           ) : null}
@@ -692,23 +698,25 @@ export function AdaptiveSegmentedControl<T extends string>({
                   color={inverted ? t.accentInk : t.textOnForest}
                 />
               ) : null}
-              <Text
+              <VaText
+                role="caption"
+                tone={
+                  active
+                    ? inverted
+                      ? 'accentInk'
+                      : 'onForest'
+                    : inverted
+                      ? 'onForestMuted'
+                      : 'primary'
+                }
+                align="center"
+                maxFontSizeMultiplier={1.3}
                 style={{
                   fontFamily: active ? BRAND_FONTS.bodySemiBold : BRAND_FONTS.bodyMedium,
-                  fontSize: 13,
-                  lineHeight: 17,
-                  textAlign: 'center',
-                  color: active
-                    ? inverted
-                      ? t.accentInk
-                      : t.textOnForest
-                    : inverted
-                      ? t.textOnForestMuted
-                      : t.textPrimary,
                 }}
               >
                 {opt.label}
-              </Text>
+              </VaText>
             </Pressable>
           );
         })}
@@ -787,23 +795,25 @@ export function AdaptiveSegmentedControl<T extends string>({
               zIndex: 1,
             }}
           >
-            <Text
+            <VaText
+              role="caption"
+              tone={
+                active
+                  ? inverted
+                    ? 'accentInk'
+                    : 'primary'
+                  : inverted
+                    ? 'onForestMuted'
+                    : 'muted'
+              }
+              align="center"
+              maxFontSizeMultiplier={1.3}
               style={{
                 fontFamily: active ? BRAND_FONTS.bodySemiBold : BRAND_FONTS.bodyMedium,
-                fontSize: 13,
-                lineHeight: 17,
-                textAlign: 'center',
-                color: active
-                  ? inverted
-                    ? t.accentInk
-                    : t.textPrimary
-                  : inverted
-                    ? t.textOnForestMuted
-                    : t.textMuted,
               }}
             >
               {opt.label}
-            </Text>
+            </VaText>
           </Pressable>
         );
       })}
@@ -964,6 +974,7 @@ export function AdaptiveField({
       >
         <TextInput
           {...props}
+          maxFontSizeMultiplier={1.45}
           value={value}
           onChangeText={onChangeText}
           editable={editable}
@@ -1039,24 +1050,28 @@ export function AdaptiveStatus({
       bg: t.surfaceTinted,
       bar: t.borderStrong,
       fg: t.textPrimary,
+      textTone: 'primary' as VaTextTone,
       icon: 'information-circle-outline' as IoniconsName,
     },
     success: {
       bg: t.freshSoft,
       bar: t.fresh,
       fg: t.fresh,
+      textTone: 'fresh' as VaTextTone,
       icon: 'checkmark-circle' as IoniconsName,
     },
     warning: {
       bg: t.fireSoft,
       bar: t.fire,
       fg: t.fire,
+      textTone: 'fire' as VaTextTone,
       icon: 'alert-circle' as IoniconsName,
     },
     error: {
       bg: t.dangerSoft,
       bar: t.danger,
       fg: t.danger,
+      textTone: 'danger' as VaTextTone,
       icon: 'close-circle' as IoniconsName,
     },
   }[tone];
@@ -1088,16 +1103,14 @@ export function AdaptiveStatus({
         style={{ marginTop: 1 }}
       />
       <View style={{ flex: 1, gap: designFoundations.space.xs }}>
-        <Text
-          style={{
-            fontFamily: BRAND_FONTS.bodySemiBold,
-            fontSize: designFoundations.typography.small.size,
-            lineHeight: 20,
-            color: toneConfig.fg,
-          }}
+        <VaText
+          role="label"
+          tone={toneConfig.textTone}
+          maxFontSizeMultiplier={1.45}
+          style={{ lineHeight: designFoundations.typography.small.lineHeight }}
         >
           {title}
-        </Text>
+        </VaText>
         {detail ? (
           <VaText role="small" tone="muted">
             {detail}
@@ -1135,14 +1148,14 @@ export function AdaptiveBadge({
 }) {
   const t = useVaDunuTheme();
   const palette = {
-    neutral: { bg: t.surfaceTinted, fg: t.textPrimary },
-    fresh: { bg: t.freshSoft, fg: t.fresh },
-    fire: { bg: t.fireSoft, fg: t.fire },
-    danger: { bg: t.dangerSoft, fg: t.danger },
-    accent: { bg: t.accentSoft, fg: t.accent },
-    gold: { bg: t.goldSoft, fg: t.gold },
-    clay: { bg: t.claySoft, fg: t.clay },
-    forest: { bg: t.bgForest, fg: t.textOnForest },
+    neutral: { bg: t.surfaceTinted, fg: t.textPrimary, textTone: 'primary' as VaTextTone },
+    fresh: { bg: t.freshSoft, fg: t.fresh, textTone: 'fresh' as VaTextTone },
+    fire: { bg: t.fireSoft, fg: t.fire, textTone: 'fire' as VaTextTone },
+    danger: { bg: t.dangerSoft, fg: t.danger, textTone: 'danger' as VaTextTone },
+    accent: { bg: t.accentSoft, fg: t.accent, textTone: 'accent' as VaTextTone },
+    gold: { bg: t.goldSoft, fg: t.gold, textTone: 'gold' as VaTextTone },
+    clay: { bg: t.claySoft, fg: t.clay, textTone: 'clay' as VaTextTone },
+    forest: { bg: t.bgForest, fg: t.textOnForest, textTone: 'onForest' as VaTextTone },
   }[tone];
 
   return (
@@ -1164,17 +1177,14 @@ export function AdaptiveBadge({
       ]}
     >
       {iconName ? <Ionicons name={iconName} size={13} color={palette.fg} /> : null}
-      <Text
+      <VaText
+        role="caption"
+        tone={palette.textTone}
         maxFontSizeMultiplier={1.3}
-        style={{
-          fontFamily: BRAND_FONTS.bodySemiBold,
-          fontSize: 13,
-          lineHeight: 17,
-          color: palette.fg,
-        }}
+        style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
       >
         {label}
-      </Text>
+      </VaText>
     </View>
   );
 }
@@ -1269,7 +1279,8 @@ export function AdaptiveStepper({
             format={formatValue ?? ((n) => (unitLabel ? `${n} ${unitLabel}` : String(n)))}
             style={{
               fontFamily: BRAND_FONTS.displayBold,
-              fontSize: 18,
+              fontSize: designFoundations.typography.title.size,
+              lineHeight: designFoundations.typography.title.lineHeight,
               color: forest ? t.measureInkOnForest : t.measureInk,
             }}
           />

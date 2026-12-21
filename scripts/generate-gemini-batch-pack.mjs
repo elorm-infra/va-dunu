@@ -567,7 +567,7 @@ async function synthesizeBatchWithRetry(params, maxAttempts = 4) {
       const isDailyExhausted = /PerDay|requests_per_day|requests per day|daily/i.test(msg);
       const retryable =
         !isDailyExhausted &&
-        /429|500|502|503|504|fetch failed|ECONNRESET|ETIMEDOUT|inline audio/i.test(msg);
+        /429|500|502|503|504|fetch failed|ECONNRESET|ETIMEDOUT|TimeoutError|aborted due to timeout|inline audio/i.test(msg);
       if (!retryable || attempt === maxAttempts) {
         throw err;
       }

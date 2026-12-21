@@ -5,7 +5,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   TextInput,
   View,
 } from 'react-native';
@@ -25,10 +24,10 @@ import {
   AdaptiveButton,
   AdaptiveCard,
   AdaptivePressable,
-  sharedNativeStyles,
+  VaText,
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
-import { BRAND_FONTS, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
+import { BRAND_FONTS, IS_IOS, designFoundations, useVaDunuTheme } from '@/src/theme/tokens';
 
 export default function ScanBoxKitScreen() {
   const router = useRouter();
@@ -87,15 +86,9 @@ export default function ScanBoxKitScreen() {
               }}
               style={{ minHeight: t.minTapHeight, justifyContent: 'center', paddingHorizontal: 12 }}
             >
-              <Text
-                style={{
-                  fontFamily: BRAND_FONTS.bodySemiBold,
-                  fontSize: 15,
-                  color: t.textOnForest,
-                }}
-              >
+              <VaText role="label" tone="onForest">
                 {IS_IOS ? 'Done' : 'Close'}
-              </Text>
+              </VaText>
             </Pressable>
           ),
         }}
@@ -109,7 +102,7 @@ export default function ScanBoxKitScreen() {
         {/* Native Viewfinder Frame */}
         <View
           style={{
-            height: 290,
+            minHeight: 290,
             borderRadius: t.cardRadius + 4,
             overflow: 'hidden',
             backgroundColor: t.bgForest,
@@ -169,15 +162,13 @@ export default function ScanBoxKitScreen() {
                   size={16}
                   color={torchOn ? t.accentInk : t.textOnForest}
                 />
-                <Text
-                  style={{
-                    fontFamily: BRAND_FONTS.bodySemiBold,
-                    fontSize: 12.5,
-                    color: torchOn ? t.accentInk : t.textOnForest,
-                  }}
+                <VaText
+                  role="caption"
+                  tone={torchOn ? 'accentInk' : 'onForest'}
+                  style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
                 >
                   {torchOn ? 'Torch On' : 'Torch'}
-                </Text>
+                </VaText>
               </AdaptivePressable>
             </>
           ) : (
@@ -194,31 +185,16 @@ export default function ScanBoxKitScreen() {
               >
                 <Ionicons name="qr-code-outline" size={28} color={t.textOnForest} />
               </View>
-              <Text
-                style={{
-                  fontFamily: BRAND_FONTS.displaySemiBold,
-                  fontSize: 18,
-                  color: t.textOnForest,
-                  textAlign: 'center',
-                }}
-              >
+              <VaText role="title" tone="onForest" align="center">
                 {isWeb
                   ? 'Camera QR runs natively on iPhone & Android'
                   : 'Enable Camera to Scan Box Lid'}
-              </Text>
-              <Text
-                style={{
-                  fontFamily: BRAND_FONTS.bodyRegular,
-                  fontSize: 13.5,
-                  color: t.textOnForestMuted,
-                  textAlign: 'center',
-                  lineHeight: 19,
-                }}
-              >
+              </VaText>
+              <VaText role="small" tone="onForestMuted" align="center">
                 {isWeb
                   ? 'Enter your printed lid code below to check the Va Dunu batch registry.'
                   : 'Point at the QR code printed inside your Va Dunu Box Kit lid, or enter the code below.'}
-              </Text>
+              </VaText>
               {!isWeb && (
                 <AdaptiveButton
                   label="Allow Camera Access"
@@ -233,9 +209,14 @@ export default function ScanBoxKitScreen() {
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 }}>
           {loading && <ActivityIndicator color={t.accent} />}
-          <Text accessibilityLiveRegion="polite" style={{ flex: 1, fontFamily: BRAND_FONTS.bodyMedium, fontSize: 14, color: t.textOnForest }}>
+          <VaText
+            role="small"
+            tone="onForest"
+            accessibilityLiveRegion="polite"
+            style={{ flex: 1, fontFamily: BRAND_FONTS.bodyMedium }}
+          >
             {lidScanMessage(scan)}
-          </Text>
+          </VaText>
         </View>
 
         {/* Verified Provenance Result */}
@@ -251,40 +232,38 @@ export default function ScanBoxKitScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Ionicons name="checkmark-circle" size={18} color={t.fresh} />
-                <Text
+                <VaText
+                  role="caption"
+                  tone="fresh"
                   style={{
                     fontFamily: BRAND_FONTS.bodyBold,
-                    fontSize: 12,
                     letterSpacing: 0.6,
-                    color: t.fresh,
                   }}
                 >
                   BATCH VERIFIED
-                </Text>
+                </VaText>
               </View>
-              <Text
-                style={[
-                  sharedNativeStyles.tabular,
-                  { fontFamily: BRAND_FONTS.bodyBold, fontSize: 12.5, color: t.textMuted },
-                ]}
+              <VaText
+                role="caption"
+                tone="muted"
+                tabular
+                style={{ fontFamily: BRAND_FONTS.bodyBold }}
               >
                 {verifiedBatch.code}
-              </Text>
+              </VaText>
             </View>
 
             <View style={{ gap: 4 }}>
-              <Text
-                style={{
-                  fontFamily: BRAND_FONTS.displayBold,
-                  fontSize: 22,
-                  color: t.textPrimary,
-                }}
+              <VaText
+                role="title"
+                tone="primary"
+                style={{ fontFamily: BRAND_FONTS.displayBold }}
               >
                 {matchedProduct?.name || matchedRecipe.title}
-              </Text>
-              <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 14, color: t.textMuted }}>
+              </VaText>
+              <VaText role="small" tone="muted">
                 {verifiedBatch.origin_trace}
-              </Text>
+              </VaText>
             </View>
 
             <View
@@ -295,12 +274,12 @@ export default function ScanBoxKitScreen() {
                 gap: 6,
               }}
             >
-              <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 12.5, color: t.textPrimary }}>
+              <VaText role="caption" tone="primary" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
                 {verifiedBatch.packed_at_hub}
-              </Text>
-              <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textMuted }}>
+              </VaText>
+              <VaText role="caption" tone="muted" style={{ fontFamily: BRAND_FONTS.bodyRegular }}>
                 Heat: {verifiedBatch.heat_profile} · {verifiedBatch.fresh_date}
-              </Text>
+              </VaText>
             </View>
 
             <View style={{ gap: 10 }}>
@@ -368,20 +347,19 @@ export default function ScanBoxKitScreen() {
             gap: 12,
           }}
         >
-          <Text
-            style={{
-              fontFamily: BRAND_FONTS.displaySemiBold,
-              fontSize: 16,
-              color: t.textOnForest,
-            }}
+          <VaText
+            role="bodyStrong"
+            tone="onForest"
+            style={{ fontFamily: BRAND_FONTS.displaySemiBold }}
           >
             Enter Lid Batch Code Manually
-          </Text>
+          </VaText>
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <TextInput
               accessibilityLabel="Lid batch code"
               accessibilityHint={scan.status === 'invalid' ? lidScanMessage(scan) : undefined}
               {...(Platform.OS === 'web' ? ({ accessibilityInvalid: scan.status === 'invalid' } as Record<string, unknown>) : {})}
+              maxFontSizeMultiplier={1.45}
               value={manualCode}
               onChangeText={(value) => {
                 pauseCameraScanning();
@@ -396,6 +374,7 @@ export default function ScanBoxKitScreen() {
               onSubmitEditing={() => void resolveBatchCode(manualCode)}
               style={{
                 flex: 1,
+                minWidth: 0,
                 minHeight: t.minTapHeight,
                 borderRadius: t.buttonRadius,
                 paddingHorizontal: 14,
@@ -404,7 +383,7 @@ export default function ScanBoxKitScreen() {
                 borderColor: t.borderOnForest,
                 color: t.textOnForest,
                 fontFamily: BRAND_FONTS.bodySemiBold,
-                fontSize: 15,
+                fontSize: designFoundations.typography.body.size,
               }}
             />
             <AdaptiveButton

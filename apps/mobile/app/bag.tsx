@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -12,7 +12,6 @@ import {
   AdaptivePressable,
   AdaptiveSegmentedControl,
   VaText,
-  sharedNativeStyles,
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
 import { useAppState } from '@/src/state/AppStateContext';
@@ -69,15 +68,9 @@ export default function BagAndFreshListScreen() {
               accessibilityLabel={IS_IOS ? 'Done' : 'Close'}
               style={{ minHeight: tapSize, justifyContent: 'center', paddingHorizontal: 12 }}
             >
-              <Text
-                style={{
-                  fontFamily: BRAND_FONTS.bodySemiBold,
-                  fontSize: 15,
-                  color: t.accent,
-                }}
-              >
+              <VaText role="label" tone="accent">
                 {IS_IOS ? 'Done' : 'Close'}
-              </Text>
+              </VaText>
             </Pressable>
           ),
         }}
@@ -107,25 +100,17 @@ export default function BagAndFreshListScreen() {
             {cartItems.length === 0 ? (
               <AdaptiveCard style={{ alignItems: 'center', paddingVertical: 32, gap: 10 }}>
                 <Ionicons name="bag-outline" size={34} color={t.textMuted} />
-                <Text
-                  style={{
-                    fontFamily: BRAND_FONTS.displayBold,
-                    fontSize: 18,
-                    color: t.textPrimary,
-                  }}
+                <VaText
+                  role="title"
+                  tone="primary"
+                  align="center"
+                  style={{ fontFamily: BRAND_FONTS.displayBold }}
                 >
                   Your Va Dunu preview bag is empty
-                </Text>
-                <Text
-                  style={{
-                    fontFamily: BRAND_FONTS.bodyRegular,
-                    fontSize: 13.5,
-                    color: t.textMuted,
-                    textAlign: 'center',
-                  }}
-                >
+                </VaText>
+                <VaText role="small" tone="muted" align="center">
                   Browse Box Kits and Pantry Bases in Shop.
-                </Text>
+                </VaText>
                 <AdaptiveButton
                   label="Browse Shop"
                   variant="forest"
@@ -152,37 +137,28 @@ export default function BagAndFreshListScreen() {
                       }}
                     >
                       <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 130 }}>
-                        <Text
-                          style={{
-                            fontFamily: BRAND_FONTS.bodyBold,
-                            fontSize: 15,
-                            color: t.textPrimary,
-                          }}
+                        <VaText
+                          role="bodyStrong"
+                          tone="primary"
+                          style={{ fontFamily: BRAND_FONTS.bodyBold }}
                         >
                           {item.name}
-                        </Text>
-                        <Text
-                          style={{
-                            fontFamily: BRAND_FONTS.bodyRegular,
-                            fontSize: 12.5,
-                            color: t.textMuted,
-                          }}
+                        </VaText>
+                        <VaText
+                          role="caption"
+                          tone="muted"
+                          style={{ fontFamily: BRAND_FONTS.bodyRegular }}
                         >
                           {item.variantLabel}
-                        </Text>
-                        <Text
-                          style={[
-                            sharedNativeStyles.tabular,
-                            {
-                              fontFamily: BRAND_FONTS.bodySemiBold,
-                              fontSize: 14,
-                              color: t.textPrimary,
-                              marginTop: 4,
-                            },
-                          ]}
+                        </VaText>
+                        <VaText
+                          role="label"
+                          tone="primary"
+                          tabular
+                          style={{ marginTop: 4 }}
                         >
                           {formatHubPrice(item.unitPriceUsd * item.quantity, hub)}
-                        </Text>
+                        </VaText>
                       </View>
 
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -246,19 +222,16 @@ export default function BagAndFreshListScreen() {
 
                 <AdaptiveCard style={{ gap: 10 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 14, color: t.textMuted }}>
+                    <VaText role="small" tone="muted">
                       Item estimate ({hub.currencyCode})
-                    </Text>
-                    <Text
-                      style={[
-                        sharedNativeStyles.tabular,
-                        { fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 14, color: t.textPrimary },
-                      ]}
-                    >
+                    </VaText>
+                    <VaText role="label" tone="primary" tabular>
                       {formatHubPrice(subtotalUsd, hub)}
-                    </Text>
+                    </VaText>
                   </View>
-                  <Text style={{ color: t.textMuted }}>Bag preview only. Items are saved on this device. Checkout is not available.</Text>
+                  <VaText role="small" tone="muted">
+                    Bag preview only. Items are saved on this device. Checkout is not available.
+                  </VaText>
                 </AdaptiveCard>
               </>
             )}
@@ -268,26 +241,18 @@ export default function BagAndFreshListScreen() {
             {marketItems.length === 0 ? (
               <AdaptiveCard style={{ alignItems: 'center', paddingVertical: 32, gap: 10 }}>
                 <Ionicons name="list-outline" size={34} color={t.textMuted} />
-                <Text
-                  style={{
-                    fontFamily: BRAND_FONTS.displayBold,
-                    fontSize: 18,
-                    color: t.textPrimary,
-                  }}
+                <VaText
+                  role="title"
+                  tone="primary"
+                  align="center"
+                  style={{ fontFamily: BRAND_FONTS.displayBold }}
                 >
                   Fresh market list is empty
-                </Text>
-                <Text
-                  style={{
-                    fontFamily: BRAND_FONTS.bodyRegular,
-                    fontSize: 13.5,
-                    color: t.textMuted,
-                    textAlign: 'center',
-                  }}
-                >
+                </VaText>
+                <VaText role="small" tone="muted" align="center">
                   Send merged ingredients from any Recipe or the Synchronized Dinner Clock here,
                   then review the list before searching for products.
-                </Text>
+                </VaText>
               </AdaptiveCard>
             ) : (
               <>
@@ -332,16 +297,15 @@ export default function BagAndFreshListScreen() {
                         color={item.checked ? t.fresh : t.textMuted}
                       />
                       <View style={{ flex: 1 }}>
-                        <Text
+                        <VaText
+                          role="label"
+                          tone={item.checked ? 'muted' : 'primary'}
                           style={{
-                            fontFamily: BRAND_FONTS.bodySemiBold,
-                            fontSize: 14.5,
-                            color: item.checked ? t.textMuted : t.textPrimary,
                             textDecorationLine: item.checked ? 'line-through' : 'none',
                           }}
                         >
                           {item.name}
-                        </Text>
+                        </VaText>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 6 }}>
                           <VaText role="measure" tone="measure">
                             {item.amountLabel}
