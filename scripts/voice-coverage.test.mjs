@@ -15,6 +15,7 @@ import {
   stripLanguageParentheticals,
   validateBatchSegments,
 } from './voice-catalog.mjs';
+import { parseArgs } from './generate-gemini-batch-pack.mjs';
 
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false }, logLevel: 'error' });
 const core = await vite.ssrLoadModule('/packages/core/src/index.ts');
@@ -457,7 +458,7 @@ test('voiceEngine aborts stalled Tier 2 /api/tts requests and falls back to Tier
 
   try {
     clearLiveBlobCache();
-    configureVoiceEngine({ liveTtsEnabled: true, liveTtsTimeoutMs: 40 });
+    configureVoiceEngine({ liveTtsEnabled: true, authToken: 'test-token', liveTtsTimeoutMs: 40 });
 
     const startedModes = [];
     await new Promise((resolve) => {
@@ -472,7 +473,7 @@ test('voiceEngine aborts stalled Tier 2 /api/tts requests and falls back to Tier
     assert.equal(uttered.length, 1);
     assert.match(uttered[0], /Simmer gently until sweet/);
   } finally {
-    configureVoiceEngine({ liveTtsEnabled: false, liveTtsTimeoutMs: 8000 });
+    configureVoiceEngine({ liveTtsEnabled: false, authToken: null, liveTtsTimeoutMs: 8000 });
     clearLiveBlobCache();
     globalThis.window = prevWindow;
     globalThis.Audio = prevAudio;
@@ -510,7 +511,7 @@ test('voiceEngine bounds liveBlobCache as LRU and revokes evicted and cleared ob
 
   try {
     clearLiveBlobCache();
-    configureVoiceEngine({ liveTtsEnabled: true, maxLiveBlobCacheSize: 2, liveTtsTimeoutMs: 500 });
+    configureVoiceEngine({ liveTtsEnabled: true, authToken: 'test-token', maxLiveBlobCacheSize: 2, liveTtsTimeoutMs: 500 });
 
     const speakOnce = (phrase) =>
       new Promise((resolve) => {
@@ -530,7 +531,7 @@ test('voiceEngine bounds liveBlobCache as LRU and revokes evicted and cleared ob
     clearLiveBlobCache();
     assert.deepEqual(revokedUrls, ['blob:test-2', 'blob:test-1', 'blob:test-3'], 'clearing cache revokes remaining URLs');
   } finally {
-    configureVoiceEngine({ liveTtsEnabled: false, maxLiveBlobCacheSize: 24, liveTtsTimeoutMs: 8000 });
+    configureVoiceEngine({ liveTtsEnabled: false, authToken: null, maxLiveBlobCacheSize: 24, liveTtsTimeoutMs: 8000 });
     clearLiveBlobCache();
     globalThis.window = prevWindow;
     globalThis.Audio = prevAudio;
@@ -579,4 +580,89 @@ test('pruneStaleClips removes stale manifest keys and orphaned MP3s without touc
   } finally {
     rmSync(tempRoot, { recursive: true, force: true });
   }
+});
+
+test('generate-gemini-batch-pack parseArgs validates --scope and --step-batch-size strictly', () => {
+  const defaults = parseArgs([]);
+  assert.equal(defaults.scope, 'all');
+  assert.equal(defaults.stepBatchSize, 10);
+  assert.equal(defaults.prune, null);
+
+  assert.equal(parseArgs(['--scope', 'all', '--step-batch-size', '1', '--prune']).stepBatchSize, 1);
+  assert.equal(parseArgs(['--scope', 'pronunciations', '--step-batch-size', '10']).scope, 'pronunciations');
+  assert.equal(parseArgs(['--scope', 'steps', '--step-batch-size', '100']).stepBatchSize, 100);
+
+  for (const badScopeArgs of [
+    ['--scope'],
+    ['--scope', ''],
+    ['--scope', 'unknown'],
+    ['--scope', 'all; id'],
+    ['--scope', '$(whoami)'],
+  ]) {
+    assert.throws(
+      () => parseArgs(badScopeArgs),
+      /Invalid --scope value/,
+      `Expected parseArgs(${JSON.stringify(badScopeArgs)}) to reject invalid scope`
+    );
+  }
+
+  for (const badBatchArgs of [
+    ['--step-batch-size'],
+    ['--step-batch-size', ''],
+    ['--step-batch-size', '0'],
+    ['--step-batch-size', '-1'],
+    ['--step-batch-size', '101'],
+    ['--step-batch-size', '999999999999999999999'],
+    ['--step-batch-size', '1.5'],
+    ['--step-batch-size', '01'],
+    ['--step-batch-size', '10abc'],
+    ['--step-batch-size', 'abc'],
+    ['--step-batch-size', '10 $(id)'],
+  ]) {
+    assert.throws(
+      () => parseArgs(badBatchArgs),
+      /Invalid --step-batch-size value/,
+      `Expected parseArgs(${JSON.stringify(badBatchArgs)}) to reject invalid step batch size`
+    );
+  }
+});
+
+test('voices-sync.yml never interpolates workflow inputs directly inside run blocks', () => {
+  const workflow = readFileSync('.github/workflows/voices-sync.yml', 'utf8');
+  const lines = workflow.split('\n');
+  let inRunBlock = false;
+  let runIndent = 0;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    const runMatch = line.match(/^(\s*)run:\s*(.*)$/);
+    if (runMatch) {
+      const rest = runMatch[2].trim();
+      assert.doesNotMatch(
+        rest,
+        /\$\{\{\s*inputs\./,
+        `voices-sync.yml:${i + 1} must not interpolate inputs.* directly in run:`
+      );
+      inRunBlock = rest === '|' || rest === '>' || rest === '|-' || rest === '>-';
+      runIndent = runMatch[1].length;
+      continue;
+    }
+
+    if (inRunBlock) {
+      if (line.trim() === '') continue;
+      const indent = line.match(/^(\s*)/)[1].length;
+      if (indent <= runIndent) {
+        inRunBlock = false;
+      } else {
+        assert.doesNotMatch(
+          line,
+          /\$\{\{\s*inputs\./,
+          `voices-sync.yml:${i + 1} must not interpolate inputs.* inside a run: block`
+        );
+      }
+    }
+  }
+
+  assert.match(workflow, /VOICE_SCOPE:\s*\$\{\{\s*inputs\.scope\s*\}\}/);
+  assert.match(workflow, /STEP_BATCH_SIZE:\s*\$\{\{\s*inputs\.step_batch_size\s*\}\}/);
 });

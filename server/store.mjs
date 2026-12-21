@@ -196,16 +196,25 @@ export function createSupabaseStore({ url, serviceRoleKey, fetchImpl = fetch }) 
       });
     },
 
-    async listCookLogs() {
-      const { data } = await rest('cook_logs?select=*');
+    async listCookLogs(userId) {
+      const rawUserId = typeof userId === 'object' && userId !== null ? userId.userId : userId;
+      const scopedUserId = typeof rawUserId === 'string' ? rawUserId.trim() : '';
+      if (!scopedUserId) {
+        throw new HttpError(400, 'user_id is required to list cook logs in Supabase Postgres.');
+      }
+      const { data } = await rest(`cook_logs?select=*&user_id=eq.${encodeURIComponent(scopedUserId)}`);
       return data || [];
     },
 
     async upsertCookLog(row) {
-      await rest('cook_logs?on_conflict=recipe_id', {
+      const userId = typeof row?.user_id === 'string' ? row.user_id.trim() : '';
+      if (!userId) {
+        throw new HttpError(400, 'user_id is required to save cook logs in Supabase Postgres.');
+      }
+      await rest('cook_logs?on_conflict=user_id,recipe_id', {
         method: 'POST',
         prefer: 'resolution=merge-duplicates,return=minimal',
-        body: row,
+        body: { ...row, user_id: userId },
       });
     },
 

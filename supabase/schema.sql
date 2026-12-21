@@ -102,15 +102,16 @@ create table if not exists public.qr_batches (
 
 -- 7. Personal kitchen cook logs (synced across Web PWA and Expo Mobile)
 create table if not exists public.cook_logs (
-  recipe_id text primary key,
-  user_id uuid references auth.users(id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  recipe_id text not null,
   date text not null,
   cook_mode_used text not null,
   guests_cooked_for integer not null,
   rating integer not null check (rating between 1 and 5),
   notes text not null default '',
   verdict text not null default 'Saved',
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  primary key (user_id, recipe_id)
 );
 
 -- 8. Grocery delivery & Instacart checkout handoffs
@@ -211,7 +212,7 @@ create or replace function public.reserve_forge_preorder(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog
 as $$
 declare
   v_batch public.forge_batches%rowtype;
@@ -266,6 +267,9 @@ begin
   );
 end;
 $$;
+
+revoke all on function public.reserve_forge_preorder(text, text, text, text, text, text, text, text, text) from public, anon, authenticated;
+grant execute on function public.reserve_forge_preorder(text, text, text, text, text, text, text, text, text) to service_role;
 
 -- Row-Level Security (RLS): enable on all 12 tables.
 -- Vercel serverless API uses SUPABASE_SERVICE_ROLE_KEY (bypasses RLS securely server-side).
