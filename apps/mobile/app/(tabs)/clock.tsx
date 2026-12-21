@@ -10,6 +10,7 @@ import {
   DinnerClock,
   type ClockSpeed,
   formatClockFromOffset,
+  formatCompactTimerSeconds,
   formatMinutesReadable,
   formatTimerSeconds,
   makePhraseClipId,
@@ -41,7 +42,7 @@ const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 export default function DinnerClockTabScreen() {
   const router = useRouter();
   const t = useVaDunuTheme();
-  const { hub, startTimer, prepareGroceryRequest } = useAppState();
+  const { hub, timers, startTimer, openTimerSheet, prepareGroceryRequest } = useAppState();
 
   const [presetId, setPresetId] = useState(DINNER_PRESETS[0].id);
   const [selections, setSelections] = useState<DinnerDishSelection[]>(DINNER_PRESETS[0].dishes);
@@ -723,20 +724,70 @@ export default function DinnerClockTabScreen() {
                   </VaText>
                 </View>
               )}
-              {inspectedPhase.timerMinutes && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() =>
-                    startTimer(inspectedPhase.stepTitle, inspectedPhase.recipeTitle, inspectedPhase.timerMinutes!)
-                  }
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: t.minTapHeight }}
-                >
-                  <Ionicons name="timer-outline" size={16} color={t.accentOnForest} />
-                  <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-                    Start {inspectedPhase.timerMinutes}m timer
-                  </VaText>
-                </Pressable>
-              )}
+              {inspectedPhase.timerMinutes && (() => {
+                const activeTimer = timers.find(
+                  (item) =>
+                    item.recipeTitle === inspectedPhase.recipeTitle &&
+                    item.label === inspectedPhase.stepTitle
+                );
+                const isRunningOrDone = Boolean(activeTimer && (activeTimer.running || activeTimer.completed));
+                const chipLabel = activeTimer
+                  ? activeTimer.completed
+                    ? 'Done · 0:00'
+                    : `${activeTimer.running ? 'Running' : 'Paused'} · ${formatCompactTimerSeconds(
+                        activeTimer.remainingSeconds
+                      )}`
+                  : `Start ${inspectedPhase.timerMinutes}m timer`;
+
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      activeTimer
+                        ? `${inspectedPhase.stepTitle} timer ${chipLabel}. Tap to manage active timers.`
+                        : `Start ${inspectedPhase.timerMinutes} minute timer for ${inspectedPhase.stepTitle}`
+                    }
+                    onPress={() => {
+                      if (activeTimer) {
+                        openTimerSheet();
+                      } else {
+                        startTimer(
+                          inspectedPhase.stepTitle,
+                          inspectedPhase.recipeTitle,
+                          inspectedPhase.timerMinutes!
+                        );
+                      }
+                    }}
+                    style={({ pressed }) => ({
+                      alignSelf: 'flex-start',
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 6,
+                      marginTop: 6,
+                      minHeight: t.minTapHeight,
+                      paddingHorizontal: f.space.md,
+                      borderRadius: f.radius.md,
+                      backgroundColor: isRunningOrDone ? t.accent : t.surfaceOnForest,
+                      borderWidth: 1,
+                      borderColor: isRunningOrDone ? t.accent : t.borderOnForest,
+                      opacity: pressed ? 0.85 : 1,
+                    })}
+                  >
+                    <Ionicons
+                      name={activeTimer?.completed ? 'notifications' : 'timer-outline'}
+                      size={16}
+                      color={isRunningOrDone ? t.accentInk : t.accentOnForest}
+                    />
+                    <VaText
+                      role="label"
+                      tone={isRunningOrDone ? 'accentInk' : 'accentOnForest'}
+                      tabular
+                    >
+                      {chipLabel}
+                    </VaText>
+                  </Pressable>
+                );
+              })()}
             </View>
           </View>
         ) : activePhases.length > 0 ? (
@@ -769,18 +820,66 @@ export default function DinnerClockTabScreen() {
                     </VaText>
                   </View>
                 )}
-                {phase.timerMinutes && (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => startTimer(phase.stepTitle, phase.recipeTitle, phase.timerMinutes!)}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: t.minTapHeight }}
-                  >
-                    <Ionicons name="timer-outline" size={16} color={t.accentOnForest} />
-                    <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-                      Start {phase.timerMinutes}m timer
-                    </VaText>
-                  </Pressable>
-                )}
+                {phase.timerMinutes && (() => {
+                  const activeTimer = timers.find(
+                    (item) =>
+                      item.recipeTitle === phase.recipeTitle &&
+                      item.label === phase.stepTitle
+                  );
+                  const isRunningOrDone = Boolean(activeTimer && (activeTimer.running || activeTimer.completed));
+                  const chipLabel = activeTimer
+                    ? activeTimer.completed
+                      ? 'Done · 0:00'
+                      : `${activeTimer.running ? 'Running' : 'Paused'} · ${formatCompactTimerSeconds(
+                          activeTimer.remainingSeconds
+                        )}`
+                    : `Start ${phase.timerMinutes}m timer`;
+
+                  return (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        activeTimer
+                          ? `${phase.stepTitle} timer ${chipLabel}. Tap to manage active timers.`
+                          : `Start ${phase.timerMinutes} minute timer for ${phase.stepTitle}`
+                      }
+                      onPress={() => {
+                        if (activeTimer) {
+                          openTimerSheet();
+                        } else {
+                          startTimer(phase.stepTitle, phase.recipeTitle, phase.timerMinutes!);
+                        }
+                      }}
+                      style={({ pressed }) => ({
+                        alignSelf: 'flex-start',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                        marginTop: 6,
+                        minHeight: t.minTapHeight,
+                        paddingHorizontal: f.space.md,
+                        borderRadius: f.radius.md,
+                        backgroundColor: isRunningOrDone ? t.accent : t.surfaceOnForest,
+                        borderWidth: 1,
+                        borderColor: isRunningOrDone ? t.accent : t.borderOnForest,
+                        opacity: pressed ? 0.85 : 1,
+                      })}
+                    >
+                      <Ionicons
+                        name={activeTimer?.completed ? 'notifications' : 'timer-outline'}
+                        size={16}
+                        color={isRunningOrDone ? t.accentInk : t.accentOnForest}
+                      />
+                      <VaText
+                        role="label"
+                        tone={isRunningOrDone ? 'accentInk' : 'accentOnForest'}
+                        tabular
+                      >
+                        {chipLabel}
+                      </VaText>
+                    </Pressable>
+                  );
+                })()}
               </View>
             ))}
           </View>

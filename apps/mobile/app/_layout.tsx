@@ -15,6 +15,7 @@ import {
   PlusJakartaSans_700Bold,
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { AsankaGroovePattern, VaDunuMarkNative } from '@/src/components/NativePrimitives';
+import { MobileTimerDock } from '@/src/components/MobileTimerDock';
 import { AppStateProvider } from '@/src/state/AppStateContext';
 import { useReducedMotion } from '@/src/theme/motion';
 import { BRAND_FONTS, IS_IOS, designFoundations, useVaDunuTheme } from '@/src/theme/tokens';
@@ -197,6 +198,7 @@ function RootNavigator() {
           }}
         />
       </Stack>
+      <MobileTimerDock />
     </View>
   );
 }
