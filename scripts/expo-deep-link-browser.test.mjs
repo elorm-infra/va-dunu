@@ -306,11 +306,16 @@ test('Expo export recovers from invalid detail links and opens only the requeste
 
     for (const recipeId of ['VD-009', 'VD-010', 'VD-011', 'VD-019']) {
       await open('/recipe/' + recipeId);
-      await page.getByRole('heading', { name: 'Storing cooked rice', exact: true }).waitFor();
+      await page.getByRole('heading', { name: 'Kitchen reference', exact: true }).waitFor();
+      await page.getByRole('heading', { name: 'Holding and food safety', exact: true }).waitFor();
       await page.getByText(/shallow containers.*1 hour.*24 hours.*165 F/).waitFor();
+      await page.getByText(/^Make-ahead window:/).waitFor();
     }
     await open('/recipe/VD-023');
     await page.getByRole('button', { name: /Cook step-by-step/ }).first().waitFor();
+    await page.getByRole('heading', { name: 'Kitchen reference', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Holding and food safety', exact: true }).waitFor();
+    await page.getByText(/^Make-ahead window:/).waitFor();
     assert.equal(await page.getByRole('heading', { name: 'Storing cooked rice', exact: true }).count(), 0);
 
     await open('/kit/KIT-JOLLOF');
@@ -571,6 +576,67 @@ test('Expo labels Jollof timing as an estimate and explains variability', { time
     await page.goto(origin + mount + '/recipe/VD-009?mode=kit');
     await page.getByRole('button', { name: 'Cook step-by-step (est. 1 hr)', exact: true }).waitFor();
     await page.getByText(/^Cook times are estimates/).waitFor();
+    await page.getByRole('heading', { name: 'Kitchen reference', exact: true }).waitFor();
+    assert.deepEqual(writes, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('Expo recipe detail surfaces inline diaspora substitutions, sub-recipe links, prekese guidance, and Kitchen reference', { timeout: 60000 }, async () => {
+  const { browser, context, writes } = await openExpoBrowser({ width: 320, height: 640 });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+
+    await page.goto(origin + mount + '/recipe/VD-009');
+    const subToggle = page.getByRole('button', { name: /^Local substitutions \(/ }).first();
+    await subToggle.waitFor();
+    assert.ok((await subToggle.boundingBox()).height >= 44);
+    const qtyBadge = page.getByText('5 cups', { exact: true }).first();
+    const beforeQtyBox = await qtyBadge.boundingBox();
+    await subToggle.click();
+    await page.getByText(/Preferred:/).first().waitFor();
+    await page.getByText(/Acceptable:/).first().waitFor();
+    await page.getByText(/Emergency:/).first().waitFor();
+    await page.getByText(/Flavor note:/).first().waitFor();
+    const afterQtyBox = await qtyBadge.boundingBox();
+    assert.ok(beforeQtyBox && afterQtyBox && Math.abs(beforeQtyBox.x - afterQtyBox.x) <= 1, 'quantity badge stays aligned when substitutions expand');
+    await page.getByRole('button', { name: 'Hide local substitutions', exact: true }).click();
+    assert.equal(await page.getByText(/Flavor note:/).count(), 0);
+
+    const subRecipeLink = page.getByRole('button', { name: 'Ghana Tomato Stew Base', exact: true });
+    await subRecipeLink.waitFor();
+    assert.ok((await subRecipeLink.boundingBox()).height >= 44);
+    await subRecipeLink.click();
+    await page.waitForURL(url => url.pathname === mount + '/recipe/VD-003');
+    await page.getByRole('heading', { name: 'Ghana Tomato Stew Base', exact: true }).last().waitFor();
+    await page.goBack();
+    await page.waitForURL(url => url.pathname === mount + '/recipe/VD-009');
+
+    await page.getByRole('heading', { name: 'Kitchen reference', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Holding and food safety', exact: true }).waitFor();
+    await page.getByText(/^Make-ahead window:/).waitFor();
+    await page.getByRole('button', { name: 'Rescue & notes', exact: true }).click();
+    await page.getByRole('heading', { name: 'Pot rescue', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Culinary consensus', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Va Dunu standard', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Storage & pairings', exact: true }).click();
+    const pairingChip = page.getByRole('button', { name: 'Black Shito', exact: true });
+    await pairingChip.waitFor();
+    assert.ok((await pairingChip.boundingBox()).height >= 44);
+    await pairingChip.click();
+    await page.waitForURL(url => url.pathname === mount + '/recipe/VD-001');
+
+    await page.goto(origin + mount + '/recipe/VD-023');
+    const prekeseToggle = page.getByRole('button', { name: "Can't find prekese?", exact: true });
+    await prekeseToggle.waitFor();
+    assert.ok((await prekeseToggle.boundingBox()).height >= 44);
+    await prekeseToggle.click();
+    await page.getByText(/Closest substitute:/).waitFor();
+    await page.getByText(/Flavor echo only:/).waitFor();
+    await page.getByText(/Using the whole pod:/).waitFor();
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no horizontal overflow at 320px');
     assert.deepEqual(writes, []);
   } finally {
     await browser.close();

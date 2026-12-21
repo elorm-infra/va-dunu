@@ -11,8 +11,10 @@ import {
   makeDishClipId,
   normalizeForSpeech,
   otherFreshListRecipeBatchSizes,
+  PANTRY_INGREDIENTS,
   pickBestWebVoice,
   PRODUCT_BY_ID,
+  RECIPE_BY_ID,
   recipeForTable,
   speakPronunciation,
   splitLeadingQuantity,
@@ -34,7 +36,10 @@ import { useAppState } from '@/src/state/AppStateContext';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 import { MissingDestination } from '@/src/components/MissingDestination';
+import { RecipeReferenceSection } from '@/src/components/RecipeReferenceSection';
 import { resolveRecipeLink, type RecipeLink } from '@/src/navigation/recipeLink';
+
+const PREKESE_PANTRY_ITEM = PANTRY_INGREDIENTS.find((item) => item.id === 'VD-I005');
 
 export default function RecipeDetailScreen() {
   const { id, guests, mode } = useLocalSearchParams();
@@ -54,6 +59,8 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
   const [guests, setGuests] = useState(link.guests);
   const [prepMode, setPrepMode] = useState<'kit' | 'scratch'>(link.mode);
   const [speakingDish, setSpeakingDish] = useState(false);
+  const [expandedSubIdx, setExpandedSubIdx] = useState<number | null>(null);
+  const [prekeseOpen, setPrekeseOpen] = useState(false);
   const bestNativeVoiceRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
@@ -290,13 +297,6 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
           </AdaptiveCard>
         )}
 
-        {['VD-009', 'VD-010', 'VD-011', 'VD-019'].includes(recipe.id) && (
-          <AdaptiveCard tone="paper" style={{ gap: f.space.xs }}>
-            <VaText role="title" accessibilityRole="header">Storing cooked rice</VaText>
-            <VaText role="body">{recipe.holdingAndStorage}</VaText>
-          </AdaptiveCard>
-        )}
-
         {/* Guest Stepper + Track Toggle */}
         <AdaptiveCard tone="paper" style={{ gap: f.space.md }}>
           <AdaptiveStepper
@@ -356,42 +356,229 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                     </View>
                   );
                 })
-              : recipe.ingredients.map((ing, idx) => (
-                  <View
-                    key={ing.name}
-                    style={{
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                      gap: 10,
-                      paddingVertical: 9,
-                      borderBottomWidth: idx < recipe.ingredients.length - 1 ? Math.max(t.separatorWidth, 1) : 0,
-                      borderBottomColor: t.borderHairline,
-                    }}
-                  >
-                    <VaText role="small" tone="primary" style={{ flex: 1 }}>
-                      {ing.name}
-                      {ing.prep ? `, ${ing.prep}` : ''}
-                    </VaText>
+              : recipe.ingredients.map((ing, idx) => {
+                  const linkedRecipe =
+                    ing.dependencyRecipeId && Object.hasOwn(RECIPE_BY_ID, ing.dependencyRecipeId)
+                      ? RECIPE_BY_ID[ing.dependencyRecipeId]
+                      : undefined;
+                  const showPrekeseHelp =
+                    recipe.id === 'VD-023' && ing.pantryId === 'VD-I005' && Boolean(PREKESE_PANTRY_ITEM);
+                  const isSubOpen = expandedSubIdx === idx;
+                  const scaledQty =
+                    hub.defaultUnit === 'us'
+                      ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
+                      : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale);
+
+                  return (
                     <View
-                      style={
-                        scale !== 1
-                          ? {
-                              backgroundColor: t.measureChangedBg,
-                              paddingHorizontal: f.space.sm,
-                              paddingVertical: 2,
-                              borderRadius: f.radius.sm,
-                            }
-                          : undefined
-                      }
+                      key={`${ing.name}-${idx}`}
+                      style={{
+                        paddingVertical: 9,
+                        gap: 4,
+                        borderBottomWidth: idx < recipe.ingredients.length - 1 ? Math.max(t.separatorWidth, 1) : 0,
+                        borderBottomColor: t.borderHairline,
+                      }}
                     >
-                      <VaText role="measure" tone="measure">
-                        {hub.defaultUnit === 'us'
-                          ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
-                          : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale)}
-                      </VaText>
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          justifyContent: 'space-between',
+                          alignItems: 'flex-start',
+                          gap: 10,
+                        }}
+                      >
+                        <View style={{ flex: 1, gap: 2 }}>
+                          {linkedRecipe ? (
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={linkedRecipe.title}
+                              onPress={() =>
+                                router.push({ pathname: '/recipe/[id]', params: { id: linkedRecipe.id } })
+                              }
+                              style={{
+                                minHeight: t.minTapHeight,
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                alignSelf: 'flex-start',
+                                gap: 4,
+                                maxWidth: '100%',
+                              }}
+                            >
+                              <VaText
+                                role="small"
+                                tone="accent"
+                                style={{
+                                  flexShrink: 1,
+                                  fontFamily: BRAND_FONTS.bodyMedium,
+                                  textDecorationLine: 'underline',
+                                }}
+                              >
+                                {ing.name}
+                                {ing.optional ? ' (optional)' : ''}
+                              </VaText>
+                              <Ionicons name="chevron-forward" size={16} color={t.accent} />
+                            </Pressable>
+                          ) : (
+                            <VaText role="small" tone="primary">
+                              {ing.name}
+                              {ing.optional ? ' (optional)' : ''}
+                              {ing.prep ? `, ${ing.prep}` : ''}
+                            </VaText>
+                          )}
+                          {linkedRecipe && ing.prep ? (
+                            <VaText role="caption" tone="muted">
+                              {ing.prep}
+                            </VaText>
+                          ) : null}
+                        </View>
+                        <View
+                          style={[
+                            { flexShrink: 0 },
+                            scale !== 1
+                              ? {
+                                  backgroundColor: t.measureChangedBg,
+                                  paddingHorizontal: f.space.sm,
+                                  paddingVertical: 2,
+                                  borderRadius: f.radius.sm,
+                                }
+                              : undefined,
+                          ]}
+                        >
+                          <VaText role="measure" tone="measure">
+                            {scaledQty}
+                          </VaText>
+                        </View>
+                      </View>
+
+                      {showPrekeseHelp && PREKESE_PANTRY_ITEM && (
+                        <View style={{ gap: f.space.xs }}>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityState={{ expanded: prekeseOpen }}
+                            onPress={() => setPrekeseOpen((prev) => !prev)}
+                            style={{
+                              minHeight: t.minTapHeight,
+                              justifyContent: 'center',
+                              alignSelf: 'flex-start',
+                            }}
+                          >
+                            <VaText
+                              role="label"
+                              tone="accent"
+                              style={{ textDecorationLine: 'underline' }}
+                            >
+                              {prekeseOpen ? 'Hide prekese substitutions' : "Can't find prekese?"}
+                            </VaText>
+                          </Pressable>
+                          {prekeseOpen && (
+                            <View
+                              style={{
+                                borderLeftWidth: 2,
+                                borderLeftColor: t.accent,
+                                backgroundColor: t.surfaceTinted,
+                                paddingHorizontal: f.space.md,
+                                paddingVertical: f.space.sm,
+                                borderTopRightRadius: f.radius.md,
+                                borderBottomRightRadius: f.radius.md,
+                                gap: 6,
+                              }}
+                            >
+                              <VaText role="caption" tone="muted">
+                                Prekese is optional in this Light Soup. These are Pantry suggestions; your recipe and grocery list stay as they are.
+                              </VaText>
+                              <VaText role="caption" tone="primary">
+                                <VaText role="caption" tone="primary" style={{ fontFamily: BRAND_FONTS.bodyBold }}>
+                                  Preferred:{' '}
+                                </VaText>
+                                {PREKESE_PANTRY_ITEM.substitutions.preferred}
+                              </VaText>
+                              <VaText role="caption" tone="primary">
+                                <VaText role="caption" tone="primary" style={{ fontFamily: BRAND_FONTS.bodyBold }}>
+                                  Closest substitute:{' '}
+                                </VaText>
+                                {PREKESE_PANTRY_ITEM.substitutions.acceptable}
+                              </VaText>
+                              <VaText role="caption" tone="primary">
+                                <VaText role="caption" tone="primary" style={{ fontFamily: BRAND_FONTS.bodyBold }}>
+                                  Flavor echo only:{' '}
+                                </VaText>
+                                {PREKESE_PANTRY_ITEM.substitutions.emergency}
+                              </VaText>
+                              <VaText role="caption" tone="muted">
+                                <VaText role="caption" tone="primary" style={{ fontFamily: BRAND_FONTS.bodyBold }}>
+                                  Using the whole pod:{' '}
+                                </VaText>
+                                {PREKESE_PANTRY_ITEM.workingNote}
+                              </VaText>
+                            </View>
+                          )}
+                        </View>
+                      )}
+
+                      {!showPrekeseHelp && ing.substitution && (
+                        <View style={{ gap: f.space.xs }}>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityState={{ expanded: isSubOpen }}
+                            onPress={() => setExpandedSubIdx(isSubOpen ? null : idx)}
+                            style={{
+                              minHeight: t.minTapHeight,
+                              justifyContent: 'center',
+                              alignSelf: 'flex-start',
+                            }}
+                          >
+                            <VaText
+                              role="label"
+                              tone="accent"
+                              style={{ textDecorationLine: 'underline' }}
+                            >
+                              {isSubOpen ? 'Hide local substitutions' : `Local substitutions (${hub.name})`}
+                            </VaText>
+                          </Pressable>
+                          {isSubOpen && (
+                            <View
+                              style={{
+                                borderLeftWidth: 2,
+                                borderLeftColor: t.accent,
+                                backgroundColor: t.surfaceTinted,
+                                paddingHorizontal: f.space.md,
+                                paddingVertical: f.space.sm,
+                                borderTopRightRadius: f.radius.md,
+                                borderBottomRightRadius: f.radius.md,
+                                gap: 6,
+                              }}
+                            >
+                              <VaText role="caption" tone="primary">
+                                <VaText role="caption" tone="primary" style={{ fontFamily: BRAND_FONTS.bodyBold }}>
+                                  Preferred:{' '}
+                                </VaText>
+                                {ing.substitution.preferred}
+                              </VaText>
+                              <VaText role="caption" tone="primary">
+                                <VaText role="caption" tone="primary" style={{ fontFamily: BRAND_FONTS.bodyBold }}>
+                                  Acceptable:{' '}
+                                </VaText>
+                                {ing.substitution.acceptable}
+                              </VaText>
+                              <VaText role="caption" tone="primary">
+                                <VaText role="caption" tone="primary" style={{ fontFamily: BRAND_FONTS.bodyBold }}>
+                                  Emergency:{' '}
+                                </VaText>
+                                {ing.substitution.emergency}
+                              </VaText>
+                              <VaText role="caption" tone="muted">
+                                <VaText role="caption" tone="primary" style={{ fontFamily: BRAND_FONTS.bodyBold }}>
+                                  Flavor note:{' '}
+                                </VaText>
+                                {ing.substitution.impact}
+                              </VaText>
+                            </View>
+                          )}
+                        </View>
+                      )}
                     </View>
-                  </View>
-                ))}
+                  );
+                })}
           </View>
         </AdaptiveCard>
 
@@ -436,6 +623,12 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
             </View>
           ))}
         </AdaptiveCard>
+
+        {/* Kitchen Reference: Storage, Pairings, Rescue & Research Notes */}
+        <RecipeReferenceSection
+          recipe={recipe}
+          onSelectRecipe={(nextId) => router.push({ pathname: '/recipe/[id]', params: { id: nextId } })}
+        />
       </ScrollView>
     </>
   );
