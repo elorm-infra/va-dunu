@@ -1,5 +1,7 @@
 .ghana-map {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
   gap: var(--space-md);
 }
 
@@ -9,6 +11,7 @@
   align-items: end;
   justify-content: space-between;
   gap: var(--space-sm) var(--space-lg);
+  min-inline-size: 0;
   padding: var(--space-sm);
 }
 
@@ -29,6 +32,9 @@
 
 .ghana-map-heading label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  max-inline-size: 100%;
   gap: var(--space-xs);
   font-size: var(--text-sm);
   font-weight: 700;
