@@ -41,7 +41,7 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
   function quote(){
     void controller.issueQuote({price,inclusions,cancellationTerms:terms});
   }
-  const body={fontFamily:BRAND_FONTS.bodyRegular,fontSize:f.type.small,color:t.textMuted};
+  const body={fontFamily:BRAND_FONTS.bodyRegular,fontSize:f.typography.small.size,color:t.textMuted};
   return <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" style={{flex:1,backgroundColor:t.bgPage}} contentContainerStyle={{padding:f.space.lg,paddingBottom:f.space.section,gap:f.space.lg,alignItems:'center'}}>
     <View style={{width:'100%',maxWidth:720,gap:f.space.lg}}>
       <AdaptiveCard forest style={{gap:f.space.sm}}>
