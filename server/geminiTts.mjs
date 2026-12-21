@@ -10,6 +10,7 @@
 export const DEFAULT_TTS_MODEL = 'gemini-3.8-flash-tts';
 export const DEFAULT_LIVE_TTS_MODEL = 'gemini-3.8-flash-lite-tts';
 export const DEFAULT_VOICE_NAME = 'Aoede';
+export const DEFAULT_TTS_TIMEOUT_MS = 30_000;
 
 export const VA_DUNU_VOICE_DESIGN_PROMPT =
   'Warm, grounded Ghanaian woman in her late 30s from Accra speaking clear, natural Ghanaian-influenced English. Unhurried, encouraging, confident home-cook warmth—like a trusted auntie or chef friend standing beside you at the stove. Crisp pronunciation of West African culinary terms, soft natural pauses, never robotic or overly theatrical.';
@@ -61,6 +62,7 @@ export async function synthesizeGeminiSpeech({
   model = DEFAULT_TTS_MODEL,
   voiceName = DEFAULT_VOICE_NAME,
   voiceId = '',
+  timeoutMs = DEFAULT_TTS_TIMEOUT_MS,
   fetchImpl = fetch,
 }) {
   if (!apiKey) {
@@ -72,6 +74,9 @@ export async function synthesizeGeminiSpeech({
     throw new Error('Text to synthesize cannot be empty.');
   }
 
+  const effectiveTimeoutMs =
+    Number.isFinite(timeoutMs) && timeoutMs > 0 ? Math.floor(timeoutMs) : DEFAULT_TTS_TIMEOUT_MS;
+
   const part = style
     ? { text: trimmedText, speechMetadata: { style } }
     : { text: trimmedText };
@@ -80,6 +85,7 @@ export async function synthesizeGeminiSpeech({
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const res = await fetchImpl(endpoint, {
     method: 'POST',
+    signal: AbortSignal.timeout(effectiveTimeoutMs),
     headers: {
       'Content-Type': 'application/json',
       'x-goog-api-key': apiKey,

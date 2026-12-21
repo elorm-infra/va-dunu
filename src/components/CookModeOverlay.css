@@ -18,14 +18,15 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
 
 .cook-step-first .cook-mode-header {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   flex: none;
-  gap: .55rem;
-  padding: max(.75rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) .75rem max(1rem, env(safe-area-inset-left));
+  gap: var(--space-xs) var(--space-sm);
+  padding: max(var(--space-md), env(safe-area-inset-top)) max(var(--space-md), env(safe-area-inset-right)) var(--space-md) max(var(--space-md), env(safe-area-inset-left));
 }
 
-.cook-step-first .cook-header-recipe { min-width: 0; }
+.cook-step-first .cook-header-recipe { flex: 1 1 120px; min-width: 0; }
 .cook-step-first .cook-recipe-label {
   font-weight: 700;
   line-height: 1.2;
@@ -39,9 +40,11 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
 .cook-step-first .cook-header-actions,
 .cook-step-first .cook-rescue-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  flex: none;
-  gap: .4rem;
+  flex: 0 1 auto;
+  max-width: 100%;
+  gap: var(--space-xs);
 }
 .cook-step-first .cook-voice-actions {
   display: grid;
@@ -87,7 +90,7 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
 }
 .cook-step-first .cook-rescue-btn {
   color: #ffbca8;
-  white-space: nowrap;
+  white-space: normal;
 }
 .cook-step-first .cook-rescue-btn[aria-expanded="true"] { background-color: var(--bg-forest-elevated); }
 .cook-step-first .cook-exit-btn { padding: .5rem; }
@@ -198,8 +201,8 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
 }
 .cook-step-first .cook-step-navigation {
   display: grid;
-  grid-template-columns: minmax(5.5rem, 1fr) minmax(0, 2.25fr);
-  gap: .55rem;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: var(--space-sm);
 }
 .cook-step-first .cook-step-navigation button { min-height: 52px; }
 .cook-step-first .cook-step-navigation .btn-primary { justify-content: center; }

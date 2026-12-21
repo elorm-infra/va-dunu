@@ -973,7 +973,7 @@ export function CookModeOverlay({
                     className="btn-secondary"
                     style={{
                       borderColor: 'var(--border-on-forest)',
-                      color: micListening ? '#ffffff' : 'var(--text-on-forest)',
+                      color: micListening ? 'var(--accent-ink)' : 'var(--text-on-forest)',
                       backgroundColor: micListening ? 'var(--accent)' : 'transparent',
                     }}
                     aria-pressed={micListening}
@@ -981,7 +981,7 @@ export function CookModeOverlay({
                   >
                     {micListening ? <Mic size={15} /> : <MicOff size={15} />}
                     <span className="cook-voice-btn-label">{micListening ? 'Listening hands-free' : 'Hands-free mic'}</span>
-                    {micListening && <AcousticWaveform active color="#ffffff" label="Microphone listening" />}
+                    {micListening && <AcousticWaveform active color="var(--accent-ink)" label="Microphone listening" />}
                   </button>
 
                   <button
@@ -989,7 +989,7 @@ export function CookModeOverlay({
                     className="btn-secondary"
                     style={{
                       borderColor: 'var(--border-on-forest)',
-                      color: voiceAuto ? '#ffffff' : 'var(--text-on-forest)',
+                      color: 'var(--text-on-forest)',
                       backgroundColor: voiceAuto ? 'var(--bg-forest-elevated)' : 'transparent',
                     }}
                     aria-pressed={voiceAuto}
