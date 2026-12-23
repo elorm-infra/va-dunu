@@ -338,3 +338,100 @@ test('kitchen timer is glanceable and announces completion without ticking annou
     await browser.close();
   }
 });
+
+test('cook mode exposes always-mounted polite status live regions for voice, sensory dial, and timer reset', { timeout: 60000 }, async () => {
+  const origin = new URL(process.env.VA_DUNU_COOK_TEST_ORIGIN || 'http://127.0.0.1:4181/');
+  assert.equal(origin.protocol, 'http:');
+  assert.equal(origin.hostname, '127.0.0.1');
+  const require = createRequire(import.meta.url);
+  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
+  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
+    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
+    : { channel: 'chrome', headless: true });
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      reducedMotion: 'reduce',
+      serviceWorkers: 'block',
+    });
+    await page.route('**/*', (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (url.origin !== origin.origin || request.method() !== 'GET') return route.abort();
+      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Public preview' } });
+      return route.continue();
+    });
+
+    await page.goto(origin.href + '#/recipe/VD-009');
+    await page.getByRole('button', { name: 'Cook step-by-step', exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.waitFor();
+
+    // Expand voice controls and verify always-mounted status live region before clicks.
+    await dialog.getByText('Voice & hands-free controls', { exact: true }).click();
+    const voiceStatus = dialog.locator('.voice-copilot-bar [role="status"][aria-live="polite"][aria-atomic="true"]');
+    assert.equal(await voiceStatus.count(), 1, 'voice log status region is mounted before clicks');
+    assert.match(await voiceStatus.innerText(), /Voice guide ready/);
+
+    const voiceStatusHandle = await voiceStatus.elementHandle();
+    await dialog.locator('.voice-trigger-btn', { hasText: 'Start timer' }).click();
+    assert.match(await voiceStatus.innerText(), /Heard "Start timer"/);
+    assert.equal(
+      await voiceStatus.evaluate((node, original) => node === original, voiceStatusHandle),
+      true,
+      'voice status container stays mounted on update'
+    );
+
+    await dialog.locator('.voice-trigger-btn', { hasText: 'Read ingredients' }).click();
+    assert.match(await voiceStatus.innerText(), /Heard "Read ingredients" -> Read scaled quantities/);
+    const firstInnerSpan = await voiceStatus.locator('span').elementHandle();
+    await dialog.locator('.voice-trigger-btn', { hasText: 'Read ingredients' }).click();
+    assert.match(await voiceStatus.innerText(), /Heard "Read ingredients" -> Read scaled quantities/);
+    assert.equal(
+      await voiceStatus.locator('span').evaluate((node, previous) => node !== previous, firstInnerSpan),
+      true,
+      'repeated identical voice command replaces inner span to re-announce'
+    );
+
+    // Navigate to Step 2 of 5 on VD-009 (sensory calibration + step timer).
+    await dialog.getByRole('button', { name: 'Next step', exact: true }).click();
+    assert.equal(await dialog.locator('.cook-step-index').innerText(), 'Step 2 of 5');
+
+    const sensoryLiveRegions = dialog.locator('.sensory-dial-panel [role="status"][aria-live="polite"][aria-atomic="true"]');
+    assert.equal(await sensoryLiveRegions.count(), 1, 'sensory dial has one always-mounted status region');
+    assert.equal((await sensoryLiveRegions.textContent()).trim(), '', 'sensory status region starts empty');
+    const sensoryStatusHandle = await sensoryLiveRegions.elementHandle();
+
+    await dialog.getByRole('button', { name: 'Pale watery orange', exact: true }).click();
+    assert.equal(await sensoryLiveRegions.count(), 1, 'clicking swatch does not insert a new live region');
+    assert.equal(
+      await sensoryLiveRegions.evaluate((node, original) => node === original, sensoryStatusHandle),
+      true,
+      'clicking swatch populates the existing sensory live region node'
+    );
+    assert.match(await sensoryLiveRegions.innerText(), /Too raw \(keep reducing\):/);
+
+    // Advance to a timed step and verify step timer reset updates the dedicated sr-only polite status region
+    // while the countdown <svg role="timer"> keeps aria-live="off".
+    const next = dialog.getByRole('button', { name: 'Next step', exact: true });
+    const startTimer = dialog.getByRole('button', { name: 'Start timer', exact: true });
+    while (!(await startTimer.count())) {
+      assert.equal(await next.count(), 1, 'VD-009 has a timed step');
+      await next.click();
+    }
+    const timerResetStatus = dialog.locator('.cook-ring-card .sr-only[role="status"][aria-live="polite"][aria-atomic="true"]');
+    assert.equal(await timerResetStatus.count(), 1, 'step timer reset status region is mounted before reset');
+    assert.equal((await timerResetStatus.textContent()).trim(), '');
+    assert.equal(await dialog.getByRole('timer').getAttribute('aria-live'), 'off');
+
+    await startTimer.click();
+    await dialog.getByRole('button', { name: 'Pause timer', exact: true }).waitFor();
+    await dialog.getByRole('button', { name: 'Reset step timer', exact: true }).click();
+    assert.equal((await timerResetStatus.textContent()).trim(), 'Step timer reset.');
+    assert.equal(await dialog.getByRole('timer').getAttribute('aria-live'), 'off');
+  } finally {
+    await browser.close();
+  }
+});

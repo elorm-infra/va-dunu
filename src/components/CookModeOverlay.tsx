@@ -183,7 +183,14 @@ export function CookModeOverlay({
 
   // Two-way voice co-pilot state
   const [micListening, setMicListening] = useState(false);
-  const [lastVoiceLog, setLastVoiceLog] = useState<string>('Voice guide ready. Say or tap "Next step", "Start timer", or "Pot rescue".');
+  const [voiceLog, setVoiceLog] = useState<{ text: string; seq: number }>({
+    text: 'Voice guide ready. Say or tap "Next step", "Start timer", or "Pot rescue".',
+    seq: 0,
+  });
+  const updateVoiceLog = useCallback((text: string) => {
+    setVoiceLog((prev) => ({ text, seq: prev.seq + 1 }));
+  }, []);
+  const [timerResetNotice, setTimerResetNotice] = useState<{ stepId: string; seq: number } | null>(null);
   const [voiceOptions, setVoiceOptions] = useState<VoiceOptionInfo[]>(() => getNaturalWebVoices());
   const [selectedVoiceUri, setSelectedVoiceUri] = useState<string>('');
   const [voiceRefreshTick, setVoiceRefreshTick] = useState(0);
@@ -220,6 +227,7 @@ export function CookModeOverlay({
 
   const handleStartStepTimer = useCallback(() => {
     if (!stepTimerMinutes || stepTimerRunning) return;
+    setTimerResetNotice(null);
     if (canResumeStepTimer) {
       onToggleTimer(stepTimerId);
     } else {
@@ -232,26 +240,26 @@ export function CookModeOverlay({
       const cmd = rawCommand.toLowerCase().trim();
       if (cmd.includes('next') || cmd.includes('forward')) {
         goToStep(1);
-        setLastVoiceLog(`Heard "${rawCommand}" -> Advanced to next step.`);
+        updateVoiceLog(`Heard "${rawCommand}" -> Advanced to next step.`);
         return;
       }
       if (cmd.includes('previous') || cmd.includes('back')) {
         goToStep(-1);
-        setLastVoiceLog(`Heard "${rawCommand}" -> Returned to previous step.`);
+        updateVoiceLog(`Heard "${rawCommand}" -> Returned to previous step.`);
         return;
       }
       if (cmd.includes('timer') || cmd.includes('clock')) {
         if (stepTimerRunning) {
-          setLastVoiceLog(`Heard "${rawCommand}" -> This step’s timer is already running.`);
+          updateVoiceLog(`Heard "${rawCommand}" -> This step’s timer is already running.`);
         } else if (currentStep.timerMinutes) {
           handleStartStepTimer();
-          setLastVoiceLog(`Heard "${rawCommand}" -> Started ${currentStep.timerMinutes}-minute timer.`);
+          updateVoiceLog(`Heard "${rawCommand}" -> Started ${currentStep.timerMinutes}-minute timer.`);
           speakPronunciation(`Starting ${currentStep.timerMinutes} minute timer for ${currentStep.title}.`, {
             onStart: () => setIsSpeaking(true),
             onEnd: () => setIsSpeaking(false),
           });
         } else {
-          setLastVoiceLog(`Heard "${rawCommand}" -> ${NO_PRESET_TIMER_CUE}`);
+          updateVoiceLog(`Heard "${rawCommand}" -> ${NO_PRESET_TIMER_CUE}`);
           speakPronunciation(NO_PRESET_TIMER_CUE, {
             clipId: makePhraseClipId(NO_PRESET_TIMER_CUE),
             onStart: () => setIsSpeaking(true),
@@ -263,7 +271,7 @@ export function CookModeOverlay({
       if (cmd.includes('rescue') || cmd.includes('burn') || cmd.includes('help') || cmd.includes('soggy')) {
         setRescueOpen(true);
         const firstFix = recipe.failureModes[0];
-        setLastVoiceLog(`Heard "${rawCommand}" -> Opened Pot Rescue matrix.`);
+        updateVoiceLog(`Heard "${rawCommand}" -> Opened Pot Rescue matrix.`);
         if (firstFix) {
           speakPronunciation(`Pot rescue opened. ${firstFix.failure}: ${firstFix.countermeasure}`, {
             onStart: () => setIsSpeaking(true),
@@ -283,7 +291,7 @@ export function CookModeOverlay({
             return `${qty} ${ing.name}`;
           })
           .join(', ');
-        setLastVoiceLog(`Heard "${rawCommand}" -> Read scaled quantities for ${guests} guests.`);
+        updateVoiceLog(`Heard "${rawCommand}" -> Read scaled quantities for ${guests} guests.`);
         speakPronunciation(`For ${guests} guests: ${previewList}.`, {
           onStart: () => setIsSpeaking(true),
           onEnd: () => setIsSpeaking(false),
@@ -291,16 +299,16 @@ export function CookModeOverlay({
         return;
       }
       if (cmd.includes('repeat') || cmd.includes('read')) {
-        setLastVoiceLog(`Heard "${rawCommand}" -> Reading step ${stepIdx + 1} aloud.`);
+        updateVoiceLog(`Heard "${rawCommand}" -> Reading step ${stepIdx + 1} aloud.`);
         speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction, {
           onStart: () => setIsSpeaking(true),
           onEnd: () => setIsSpeaking(false),
         });
         return;
       }
-      setLastVoiceLog(`Heard "${rawCommand}" -> Try "Next step", "Start timer", "Read ingredients", or "Pot rescue".`);
+      updateVoiceLog(`Heard "${rawCommand}" -> Try "Next step", "Start timer", "Read ingredients", or "Pot rescue".`);
     },
-    [currentStep, goToStep, guests, handleStartStepTimer, isKit, recipe.id, recipe.kitMode, recipe.failureModes, recipe.ingredients, scale, stepIdx, stepTimerRunning, unitSystem]
+    [currentStep, goToStep, guests, handleStartStepTimer, isKit, recipe.id, recipe.kitMode, recipe.failureModes, recipe.ingredients, scale, stepIdx, stepTimerRunning, unitSystem, updateVoiceLog]
   );
 
   const voiceCommandRef = useRef(executeVoiceCommand);
@@ -312,7 +320,7 @@ export function CookModeOverlay({
     if (micListening) {
       recognitionRef.current?.stop();
       setMicListening(false);
-      setLastVoiceLog('Microphone paused. Tap any quick command below anytime.');
+      updateVoiceLog('Microphone paused. Tap any quick command below anytime.');
       return;
     }
 
@@ -323,7 +331,7 @@ export function CookModeOverlay({
     const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
 
     if (!SpeechRec) {
-      setLastVoiceLog('Live mic unavailable in this browser. Tap the instant voice-command triggers below.');
+      updateVoiceLog('Live mic unavailable in this browser. Tap the instant voice-command triggers below.');
       return;
     }
 
@@ -341,7 +349,7 @@ export function CookModeOverlay({
       };
       rec.onerror = () => {
         setMicListening(false);
-        setLastVoiceLog('Mic permission skipped. Tap any instant voice-command trigger below.');
+        updateVoiceLog('Mic permission skipped. Tap any instant voice-command trigger below.');
       };
       rec.onend = () => {
         setMicListening(false);
@@ -349,10 +357,10 @@ export function CookModeOverlay({
       recognitionRef.current = rec;
       rec.start();
       setMicListening(true);
-      setLastVoiceLog('Listening hands-free: say "Next step", "Start timer", "Repeat", or "Pot rescue".');
+      updateVoiceLog('Listening hands-free: say "Next step", "Start timer", "Repeat", or "Pot rescue".');
     } catch {
       setMicListening(false);
-      setLastVoiceLog('Mic unavailable. Use the instant voice-command triggers below.');
+      updateVoiceLog('Mic unavailable. Use the instant voice-command triggers below.');
     }
   };
 
@@ -564,11 +572,19 @@ export function CookModeOverlay({
                       color: 'var(--text-on-forest)',
                     }}
                     disabled={!stepTimer}
-                    onClick={() => onResetTimer(stepTimerId)}
+                    onClick={() => {
+                      onResetTimer(stepTimerId);
+                      setTimerResetNotice((prev) => ({ stepId: stepTimerId, seq: (prev?.seq ?? 0) + 1 }));
+                    }}
                     aria-label="Reset step timer"
                   >
                     <RotateCcw size={14} />
                   </button>
+                </div>
+                <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+                  {timerResetNotice?.stepId === stepTimerId && (
+                    <span key={timerResetNotice.seq}>Step timer reset.</span>
+                  )}
                 </div>
                 <div style={{ fontSize: '0.8125rem', color: 'var(--text-on-forest-muted)', marginTop: '0.35rem', textAlign: 'center' }}>
                   <Timer size={12} style={{ display: 'inline', verticalAlign: '-2px', marginRight: '0.25rem' }} />
@@ -608,10 +624,14 @@ export function CookModeOverlay({
               })}
             </div>
 
-            {activeSwatch && <div aria-live="polite" style={{ marginTop: '0.85rem', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest)' }}>
-              <strong style={{ color: '#45b37c' }}>{activeSwatch.status}:</strong>{' '}
-              <span style={{ color: 'var(--text-on-forest-muted)' }}>{activeSwatch.guidance}</span>
-            </div>}
+            <div role="status" aria-live="polite" aria-atomic="true">
+              {activeSwatch && (
+                <div style={{ marginTop: '0.85rem', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest)' }}>
+                  <strong style={{ color: '#45b37c' }}>{activeSwatch.status}:</strong>{' '}
+                  <span style={{ color: 'var(--text-on-forest-muted)' }}>{activeSwatch.guidance}</span>
+                </div>
+              )}
+            </div>
             </div>}
 
           <div className="cook-extras">
@@ -737,10 +757,16 @@ export function CookModeOverlay({
                   </button>
 
                 </div>
+                {/* Note: `.voice-copilot-bar` sits inside collapsible `<details className="cook-extra">`; if hands-free mic use later needs collapsed-state announcements, add an `.sr-only` mirror outside `<details>`. */}
                 <div className="voice-copilot-bar">
-                  <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-                    {lastVoiceLog}
-                  </span>
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    aria-atomic="true"
+                    style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}
+                  >
+                    <span key={voiceLog.seq}>{voiceLog.text}</span>
+                  </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
                     {['Next step', 'Start timer', 'Read ingredients', 'Pot rescue', 'Repeat'].map((phrase) => (
                       <button
