@@ -40,6 +40,7 @@ import {
 } from '@/src/theme/tokens';
 
 const FEATURED_LAUNCHER_IDS = ['VD-009', 'VD-010', 'VD-015', 'VD-012', 'VD-031', 'VD-025'];
+const PANTRY_PAGE_SIZE = 4;
 
 export default function CookTabScreen() {
   const router = useRouter();
@@ -51,15 +52,23 @@ export default function CookTabScreen() {
   const [track, setTrack] = useState<'kit' | 'scratch'>('scratch');
   const [query, setQuery] = useState('');
   const [pantryIds, setPantryIds] = useState<string[]>([]);
+  const [pantryExpanded, setPantryExpanded] = useState<{ key: string; limit: number }>();
   const [matcherOpen, setMatcherOpen] = useState(false);
 
   const selectedLauncher = RECIPE_BY_ID[launcherId] || ALL_RECIPES[0];
   const hasKit = Boolean(selectedLauncher?.kitMode);
+  const pantryKey = JSON.stringify(pantryIds);
+  const pantryLimit = pantryExpanded?.key === pantryKey ? pantryExpanded.limit : PANTRY_PAGE_SIZE;
 
-  const pantryMatches = useMemo(
-    () => (matcherOpen ? scoreRecipesByPantry(pantryIds).slice(0, 4) : []),
+  const allPantryMatches = useMemo(
+    () => (matcherOpen ? scoreRecipesByPantry(pantryIds) : []),
     [matcherOpen, pantryIds]
   );
+  const visiblePantryMatches = useMemo(
+    () => allPantryMatches.slice(0, pantryLimit),
+    [allPantryMatches, pantryLimit]
+  );
+  const nextPantryPageCount = Math.min(PANTRY_PAGE_SIZE, allPantryMatches.length - visiblePantryMatches.length);
 
   const filteredRecipes = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -311,36 +320,59 @@ export default function CookTabScreen() {
               })}
             </View>
 
-            {pantryMatches.length > 0 && (
+            <VaText role="caption" tone="muted" accessibilityLiveRegion="polite">
+              {pantryIds.length === 0
+                ? 'Tap an ingredient to see recipe ideas.'
+                : allPantryMatches.length > PANTRY_PAGE_SIZE
+                  ? `Showing ${visiblePantryMatches.length} of ${allPantryMatches.length} recipe ideas`
+                  : allPantryMatches.length > 0
+                    ? `${allPantryMatches.length} ${allPantryMatches.length === 1 ? 'recipe idea' : 'recipe ideas'}`
+                    : 'No recipe ideas for that selection. Try another ingredient.'}
+            </VaText>
+
+            {visiblePantryMatches.length > 0 && (
               <View style={{ gap: 8 }}>
                 <VaDunuDivider />
-                {pantryMatches.map((m) => (
-                  <Pressable
-                    key={m.recipe.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${m.recipe.title}, ${m.matchPercent}% match`}
-                    onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: m.recipe.id } })}
-                    style={{
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      paddingVertical: 6,
-                      minHeight: t.minTapHeight,
+                {visiblePantryMatches.map((m) => {
+                  const missingLabel = `${m.missingCount} other ${m.missingCount === 1 ? 'ingredient' : 'ingredients'}`;
+                  return (
+                    <Pressable
+                      key={m.recipe.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${m.recipe.title}, uses ${m.matchedLabels.join(', ')}, ${missingLabel}, ${m.matchPercent}% match`}
+                      onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: m.recipe.id } })}
+                      style={{
+                        flexDirection: 'row',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        paddingVertical: 6,
+                        minHeight: t.minTapHeight,
+                      }}
+                    >
+                      <View style={{ flex: 1, paddingRight: 8 }}>
+                        <VaText role="label" tone="primary">
+                          {m.recipe.title}
+                        </VaText>
+                        <VaText role="caption" tone="muted">
+                          Uses {m.matchedLabels.join(', ')} · {missingLabel}
+                        </VaText>
+                      </View>
+                      <VaText role="label" tone="fresh" tabular>
+                        {m.matchPercent}% match
+                      </VaText>
+                    </Pressable>
+                  );
+                })}
+                {nextPantryPageCount > 0 && (
+                  <AdaptiveButton
+                    variant="secondary"
+                    label={`Show ${nextPantryPageCount} more ${nextPantryPageCount === 1 ? 'recipe idea' : 'recipe ideas'}`}
+                    onPress={() => {
+                      triggerHaptic('light');
+                      setPantryExpanded({ key: pantryKey, limit: pantryLimit + PANTRY_PAGE_SIZE });
                     }}
-                  >
-                    <View style={{ flex: 1, paddingRight: 8 }}>
-                      <VaText role="label" tone="primary">
-                        {m.recipe.title}
-                      </VaText>
-                      <VaText role="caption" tone="muted">
-                        Uses {m.matchedLabels.join(', ')}
-                      </VaText>
-                    </View>
-                    <VaText role="label" tone="fresh" tabular>
-                      {m.matchPercent}% match
-                    </VaText>
-                  </Pressable>
-                ))}
+                  />
+                )}
               </View>
             )}
           </AdaptiveCard>
