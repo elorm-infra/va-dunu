@@ -287,3 +287,113 @@ export const cssColorNames = {
   scrimDark: 'scrim-dark',
   ripple: 'ripple',
 } as const;
+
+// Increased-contrast overrides for @media (prefers-contrast: more).
+// Every foreground/background pair meets WCAG 2.2 SC 1.4.3 (>= 4.5:1) and
+// every structural border meets SC 1.4.11 (>= 3:1).
+export const highContrastPalettes = {
+  light: {
+    bgPage: '#FFFFFF',
+    bgSurface: '#FFFFFF',
+    bgPaper: '#FFFFFF',
+    bgElevated: '#F0F0EC',
+    surfaceTinted: '#F0F0EC',
+    bgInteractive: '#E0E0D8',
+    bgForest: '#000000',
+    bgForestElevated: '#111C18',
+    textPrimary: '#000000',
+    textMuted: '#262B28',
+    textOnForest: '#FFFFFF',
+    textOnForestMuted: '#E2ECE7',
+    accent: '#9A230B',
+    accentHover: '#7A1A07',
+    accentInk: '#FFFFFF',
+    accentOnForest: '#FFB49E',
+    focusRing: '#000000',
+    focusRingOnForest: '#FFFFFF',
+    borderHairline: '#4A524E',
+    borderSubtle: '#262B28',
+    borderStrong: '#000000',
+    borderOnForest: '#FFFFFF',
+  },
+  dark: {
+    bgPage: '#000000',
+    bgSurface: '#08120E',
+    bgPaper: '#08120E',
+    bgElevated: '#11221B',
+    surfaceTinted: '#11221B',
+    bgInteractive: '#1B342A',
+    bgForest: '#000000',
+    bgForestElevated: '#11221B',
+    textPrimary: '#FFFFFF',
+    textMuted: '#DAE6E0',
+    textOnForest: '#FFFFFF',
+    textOnForestMuted: '#DAE6E0',
+    accent: '#FF9B7F',
+    accentHover: '#FFB8A3',
+    accentInk: '#000000',
+    accentOnForest: '#FF9B7F',
+    focusRing: '#FFFFFF',
+    focusRingOnForest: '#FFFFFF',
+    borderHairline: '#A8B8B0',
+    borderSubtle: '#DAE6E0',
+    borderStrong: '#FFFFFF',
+    borderOnForest: '#FFFFFF',
+  },
+} as const;
+
+// System color keyword mappings for @media (forced-colors: active).
+export const forcedColorsTokens = {
+  bgPage: 'Canvas',
+  bgSurface: 'Canvas',
+  bgPaper: 'Canvas',
+  bgElevated: 'Canvas',
+  surfaceTinted: 'Canvas',
+  bgInteractive: 'ButtonFace',
+  bgForest: 'Canvas',
+  bgForestElevated: 'Canvas',
+  textPrimary: 'CanvasText',
+  textMuted: 'CanvasText',
+  textOnForest: 'CanvasText',
+  textOnForestMuted: 'CanvasText',
+  accent: 'ButtonFace',
+  accentHover: 'ButtonFace',
+  accentInk: 'ButtonText',
+  accentOnForest: 'Highlight',
+  focusRing: 'Highlight',
+  focusRingOnForest: 'Highlight',
+  borderHairline: 'CanvasText',
+  borderSubtle: 'CanvasText',
+  borderStrong: 'CanvasText',
+  borderOnForest: 'CanvasText',
+} as const;
+
+// Semantic structural active-state tokens shared across default, high-contrast,
+// and forced-colors modes so inactive controls reserve border geometry without layout shifts.
+export const activeStateTokens = {
+  default: {
+    'active-border-color': 'transparent',
+    'active-border-on-forest': 'transparent',
+    'active-indicator-color': 'var(--accent)',
+    'active-indicator-on-forest': 'var(--accent-on-forest)',
+    'active-outline-width': '0px',
+    'active-outline-color': 'transparent',
+  },
+  highContrast: {
+    'active-border-color': 'var(--text-primary)',
+    'active-border-on-forest': 'var(--text-on-forest)',
+    'active-indicator-color': 'var(--text-primary)',
+    'active-indicator-on-forest': 'var(--text-on-forest)',
+    'active-outline-width': '2px',
+    'active-outline-color': 'var(--text-primary)',
+  },
+  forcedColors: {
+    'active-border-color': 'Highlight',
+    'active-border-on-forest': 'Highlight',
+    'active-indicator-color': 'Highlight',
+    'active-indicator-on-forest': 'Highlight',
+    'active-outline-width': '2px',
+    'active-outline-color': 'Highlight',
+  },
+} as const;
+

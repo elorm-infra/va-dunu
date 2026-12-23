@@ -1,6 +1,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import {
   designPalettes,
+  highContrastPalettes,
+  forcedColorsTokens,
+  activeStateTokens,
   designFoundations as f,
   designFonts,
   cssColorNames,
@@ -9,7 +12,19 @@ import {
 export function renderDesignCss() {
   const colors = (palette) =>
     Object.entries(cssColorNames)
+      .filter(([key]) => Object.hasOwn(palette, key))
       .map(([key, cssVar]) => `  --${cssVar}: ${palette[key]};`)
+      .join('\n');
+
+  const cssVars = (entries, indent = '  ') =>
+    Object.entries(entries)
+      .map(([cssVar, value]) => `${indent}--${cssVar}: ${value};`)
+      .join('\n');
+
+  const indentedColors = (palette, indent = '    ') =>
+    Object.entries(cssColorNames)
+      .filter(([key]) => Object.hasOwn(palette, key))
+      .map(([key, cssVar]) => `${indent}--${cssVar}: ${palette[key]};`)
       .join('\n');
 
   const shadows = (mode) =>
@@ -69,6 +84,7 @@ export function renderDesignCss() {
     colors(designPalettes.light),
     shadows('light'),
     scrims('light'),
+    cssVars(activeStateTokens.default),
     shared,
     '}',
     '',
@@ -76,6 +92,26 @@ export function renderDesignCss() {
     colors(designPalettes.dark),
     shadows('dark'),
     scrims('dark'),
+    '}',
+    '',
+    '@media (prefers-contrast: more) {',
+    '  :root {',
+    indentedColors(highContrastPalettes.light),
+    cssVars(activeStateTokens.highContrast, '    '),
+    '  }',
+    '',
+    "  [data-theme='dark'] {",
+    indentedColors(highContrastPalettes.dark),
+    cssVars(activeStateTokens.highContrast, '    '),
+    '  }',
+    '}',
+    '',
+    '@media (forced-colors: active) {',
+    '  :root,',
+    "  [data-theme='dark'] {",
+    indentedColors(forcedColorsTokens),
+    cssVars(activeStateTokens.forcedColors, '    '),
+    '  }',
     '}',
     '',
     '@media (prefers-reduced-motion: reduce) {',

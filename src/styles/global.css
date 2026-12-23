@@ -249,8 +249,9 @@ main#main-content:focus {
   left: 0;
   right: 0;
   bottom: -2px;
-  height: 2px;
-  background-color: var(--accent);
+  height: 0;
+  border-bottom: 2px solid var(--active-indicator-color);
+  background-color: transparent;
 }
 
 .header-actions {
@@ -505,17 +506,20 @@ main#main-content:focus {
 }
 
 .launcher-mode-toggle button {
-  border: 0;
+  border: 2px solid transparent;
+  border-radius: calc(var(--radius-sm) - 1px);
   background: transparent;
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text-muted);
   transition: background-color var(--t-fast) var(--ease-out),
+    border-color var(--t-fast) var(--ease-out),
     color var(--t-fast) var(--ease-out);
 }
 
 .launcher-mode-toggle button.active {
   background-color: var(--bg-forest);
+  border-color: var(--active-border-color);
   color: var(--text-on-forest);
 }
 
@@ -847,8 +851,9 @@ main#main-content:focus {
   left: 0;
   right: 0;
   bottom: -1px;
-  height: 2px;
-  background-color: var(--accent);
+  height: 0;
+  border-bottom: 2px solid var(--active-indicator-color);
+  background-color: transparent;
 }
 
 .filter-bar {
@@ -932,7 +937,7 @@ main#main-content:focus {
   align-items: center;
   justify-content: center;
   min-height: var(--min-tap-height);
-  border: 1px solid transparent;
+  border: 2px solid transparent;
   border-radius: calc(var(--radius-sm) - 2px);
   background: transparent;
   max-width: 100%;
@@ -958,12 +963,14 @@ main#main-content:focus {
 
 .segmented-option.active {
   background-color: var(--bg-forest);
+  border-color: var(--active-border-color);
   color: var(--text-on-forest);
   font-weight: 600;
 }
 
 [data-theme='dark'] .segmented-option.active {
   background-color: var(--accent);
+  border-color: var(--active-border-color);
   color: var(--accent-ink);
 }
 
@@ -1697,6 +1704,8 @@ main#main-content:focus {
 
 .gantt-phase-bar.is-active {
   box-shadow: 0 0 0 2px #f6f6f2;
+  outline: var(--active-outline-width) solid var(--active-outline-color);
+  outline-offset: 1px;
   z-index: 2;
 }
 
@@ -2514,14 +2523,14 @@ body.has-active-timer .site-footer {
   gap: 0.35rem;
   height: 32px;
   padding: 0 0.7rem;
-  border: 0;
+  border: 2px solid transparent;
   border-radius: 6px;
   background: transparent;
   color: var(--text-on-forest-muted);
   font-size: 0.825rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out);
 }
 
 .atlas-lens-btn:hover {
@@ -2531,6 +2540,7 @@ body.has-active-timer .site-footer {
 
 .atlas-lens-btn.active {
   background-color: #d43e1c;
+  border-color: var(--active-border-on-forest);
   color: #ffffff;
 }
 
@@ -3564,6 +3574,7 @@ body.has-active-timer .site-footer {
 
 .dark-segmented .segmented-option.active {
   background-color: #f6f6f2;
+  border-color: var(--active-border-on-forest);
   color: #0d241c;
 }
 
@@ -4602,9 +4613,10 @@ body.has-active-timer .site-footer {
   position: absolute;
   bottom: 0;
   left: 0;
-  height: 2px;
+  height: 0;
+  border-bottom: 2px solid var(--active-indicator-color);
   border-radius: 999px;
-  background-color: var(--accent);
+  background-color: transparent;
   pointer-events: none;
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
     width 280ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -4613,7 +4625,7 @@ body.has-active-timer .site-footer {
 }
 
 .site-header.over-hero .nav-sliding-indicator {
-  background-color: #f39a82;
+  border-bottom-color: var(--active-indicator-on-forest);
 }
 
 .nav-link.active::after {
@@ -4625,7 +4637,7 @@ body.has-active-timer .site-footer {
 }
 
 .site-header.over-hero .nav-links[data-wrapped='true'] .nav-link.active::after {
-  background-color: var(--accent-on-forest);
+  border-bottom-color: var(--active-indicator-on-forest);
 }
 
 @keyframes bagSpringBump {
@@ -5334,6 +5346,8 @@ body.has-active-timer .site-footer {
 .hosting-choice-tile.is-selected {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent), var(--shadow-raised);
+  outline: var(--active-outline-width) solid var(--active-outline-color);
+  outline-offset: 1px;
   background-color: var(--accent-soft);
 }
 
@@ -5411,6 +5425,8 @@ body.has-active-timer .site-footer {
 .hosting-playbook-card.is-selected {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent), var(--shadow-raised);
+  outline: var(--active-outline-width) solid var(--active-outline-color);
+  outline-offset: 1px;
 }
 
 .hosting-playbook-media {
@@ -5872,6 +5888,8 @@ body.has-active-timer .site-footer {
 .clock-blueprint-pill.is-active {
   background-color: var(--accent);
   border-color: var(--accent);
+  outline: var(--active-outline-width) solid var(--active-outline-color);
+  outline-offset: 1px;
   color: var(--accent-ink);
 }
 
@@ -6145,7 +6163,7 @@ body.has-active-timer .site-footer {
   align-items: center;
   justify-content: center;
   min-height: var(--min-tap-height);
-  border: 0;
+  border: 2px solid transparent;
   background: transparent;
   color: var(--text-muted);
   font-family: var(--font-body);
@@ -6154,11 +6172,12 @@ body.has-active-timer .site-footer {
   padding: 0.34rem 0.72rem;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+  transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
 }
 
 .clock-mode-btn.is-active {
   background-color: var(--bg-forest);
+  border-color: var(--active-border-color);
   color: var(--text-on-forest);
 }
 
@@ -6318,7 +6337,7 @@ body.has-active-timer .site-footer {
   align-items: center;
   justify-content: center;
   min-height: var(--min-tap-height);
-  border: 0;
+  border: 2px solid transparent;
   background: transparent;
   color: var(--text-on-forest-muted);
   font-family: var(--font-body);
@@ -6327,11 +6346,12 @@ body.has-active-timer .site-footer {
   padding: 0.42rem 0.72rem;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+  transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
 }
 
 .clock-speed-btn.is-active {
   background-color: var(--accent);
+  border-color: var(--active-border-on-forest);
   color: var(--accent-ink);
 }
 
@@ -6422,6 +6442,8 @@ body.has-active-timer .site-footer {
 .clock-page .gantt-phase-bar.is-active {
   opacity: 1;
   box-shadow: 0 0 0 2px var(--text-on-forest);
+  outline: var(--active-outline-width) solid var(--active-outline-color);
+  outline-offset: 1px;
 }
 
 .clock-page .gantt-phase-bar.is-selected {
@@ -6598,13 +6620,13 @@ body.has-active-timer .site-footer {
   align-items: center;
   gap: 0.35rem 0.65rem;
   padding: 0.68rem 0.55rem;
-  border: 0;
+  border: 2px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-on-forest);
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--t-fast) var(--ease-out);
+  transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out);
 }
 
 .clock-ros-row:hover {
@@ -6613,6 +6635,7 @@ body.has-active-timer .site-footer {
 
 .clock-ros-row.is-active {
   background-color: rgba(186, 52, 24, 0.22);
+  border-color: var(--active-border-on-forest);
 }
 
 .clock-ros-row.is-selected {
@@ -7060,6 +7083,150 @@ body.has-active-timer .site-footer {
   font-weight: 700;
   color: var(--measure-ink-on-forest);
   font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-contrast: more) {
+  .nav-link {
+    opacity: 1;
+  }
+
+  .nav-link.active,
+  .tab-item.active {
+    font-weight: 700;
+  }
+
+  .nav-link.active::after,
+  .nav-sliding-indicator,
+  .tab-item.active::after {
+    border-bottom-width: 3px;
+  }
+
+  .clock-dish-card,
+  .clock-stepper,
+  .clock-time-input,
+  .hosting-choice-tile,
+  .hosting-playbook-card {
+    border-width: 2px;
+    border-color: var(--border-strong);
+  }
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+    box-shadow: none;
+  }
+
+  .nav-sliding-indicator {
+    display: none;
+  }
+
+  .nav-link {
+    opacity: 1;
+  }
+
+  .nav-link.active,
+  .tab-item.active {
+    font-weight: 700;
+  }
+
+  .nav-link.active::after {
+    opacity: 1;
+    border-bottom: 3px solid var(--active-indicator-color);
+  }
+
+  .site-header.over-hero .nav-links[data-wrapped='true'] .nav-link.active::after {
+    border-bottom-color: var(--active-indicator-on-forest);
+  }
+
+  .tab-item.active::after {
+    border-bottom: 3px solid var(--active-indicator-color);
+  }
+
+  .btn-primary {
+    border: 2px solid ButtonText;
+  }
+
+  .clock-blueprint-pill {
+    border-color: ButtonText;
+    background-color: ButtonFace;
+    color: ButtonText;
+  }
+
+  .launcher-mode-toggle button:not(.active),
+  .segmented-option:not(.active),
+  .atlas-lens-btn:not(.active),
+  .clock-mode-btn:not(.is-active),
+  .clock-speed-btn:not(.is-active),
+  .clock-ros-row:not(.is-active) {
+    border-color: Canvas;
+  }
+
+  .launcher-mode-toggle button.active,
+  .segmented-option.active,
+  [data-theme='dark'] .segmented-option.active,
+  .dark-segmented .segmented-option.active,
+  .atlas-lens-btn.active,
+  .clock-blueprint-pill.is-active,
+  .clock-mode-btn.is-active,
+  .clock-speed-btn.is-active,
+  .clock-page .gantt-phase-bar.is-active,
+  .clock-ros-row.is-active {
+    background-color: ButtonFace;
+    color: ButtonText;
+    border-color: Highlight;
+    outline: var(--active-outline-width) solid var(--active-outline-color);
+    outline-offset: -3px;
+    font-weight: 700;
+  }
+
+  .clock-ros-row.is-active .clock-ros-time {
+    color: ButtonText;
+  }
+
+  .clock-blueprint-pill.is-active {
+    outline: var(--active-outline-width) solid var(--active-outline-color);
+    outline-offset: 1px;
+  }
+
+  .hosting-choice-tile.is-selected,
+  .hosting-playbook-card.is-selected {
+    border-color: Highlight;
+    outline: var(--active-outline-width) solid var(--active-outline-color);
+    outline-offset: 1px;
+  }
+
+  .hosting-choice-tile.is-selected .hosting-choice-dot {
+    border: 4px solid Highlight;
+    background-color: Highlight;
+  }
+
+  .clock-page .gantt-phase-bar {
+    border-color: ButtonText;
+  }
+
+  .clock-page .gantt-phase-bar.is-active {
+    outline: var(--active-outline-width) solid var(--active-outline-color);
+    outline-offset: 1px;
+  }
+
+  .clock-page .gantt-phase-bar.is-selected,
+  .clock-ros-row.is-selected {
+    outline: var(--active-outline-width) solid Highlight;
+    outline-offset: 1px;
+  }
+
+  :is(
+    .hosting-choice-tile,
+    .hosting-playbook-card,
+    .clock-blueprint-pill,
+    .gantt-phase-bar,
+    .clock-ros-row
+  ):focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -115,10 +115,9 @@
   cursor: pointer;
 }
 
-@media (forced-colors: active) {
-  .atlas-volta-map-link:focus-visible {
-    outline: 2px solid Highlight;
-  }
+.atlas-volta-map-link:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 @media (max-width: 640px) {
