@@ -11,7 +11,7 @@
 
 @media (max-width: 680px) {
   :root {
-    --mobile-dock-clearance: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+    --mobile-dock-clearance: calc(max(5.25rem, 88px) + env(safe-area-inset-bottom, 0px));
   }
 
   .site-header .header-actions .mobile-menu-btn,
@@ -23,21 +23,21 @@
   .site-header .header-actions .icon-control {
     min-inline-size: 44px;
     min-block-size: 44px;
-    padding-inline: 0.4rem;
+    padding-inline: var(--space-xs);
   }
 
   .mobile-bottom-dock {
     position: fixed;
     z-index: var(--z-dock);
-    inset-inline: max(0.6rem, env(safe-area-inset-left, 0px)) max(0.6rem, env(safe-area-inset-right, 0px));
-    inset-block-end: max(0.6rem, env(safe-area-inset-bottom, 0px));
+    inset-inline: max(var(--space-sm), env(safe-area-inset-left, 0px)) max(var(--space-sm), env(safe-area-inset-right, 0px));
+    inset-block-end: max(var(--space-sm), env(safe-area-inset-bottom, 0px));
     width: auto;
     max-width: 33rem;
     margin-inline: auto;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.12rem;
-    padding: 0.22rem;
+    gap: 2px;
+    padding: var(--space-xs);
     border: 1px solid var(--border-hairline);
     border-radius: var(--radius-xl);
     background: var(--bg-paper);
@@ -49,16 +49,23 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.2rem;
+    gap: var(--space-xs);
+    min-width: 0;
     min-inline-size: 44px;
     min-block-size: 48px;
-    padding: 0.25rem 0.12rem;
+    padding: var(--space-xs) 2px;
     border: 0;
     border-radius: var(--radius-lg);
     background: transparent;
     color: var(--text-primary);
-    font: 600 var(--text-sm)/1.12 var(--font-body);
+    font: 600 clamp(13px, 3.8vw, 14px)/1.12 var(--font-body);
+    text-align: center;
     text-decoration: none;
+  }
+
+  .mobile-dock-link span {
+    max-width: 100%;
+    overflow-wrap: break-word;
   }
 
   .mobile-dock-link[aria-current] {
@@ -251,6 +258,9 @@
     align-items: center;
     gap: 0.5rem;
     min-height: 44px;
+    max-width: 100%;
+    white-space: normal;
+    text-align: start;
     margin-top: 1rem;
   }
 }

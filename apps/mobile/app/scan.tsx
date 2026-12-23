@@ -24,12 +24,92 @@ import {
   AdaptiveButton,
   AdaptiveCard,
   AdaptivePressable,
+  AdaptiveSectionHeader,
+  AdaptiveStatus,
   VaText,
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
 import { BRAND_FONTS, IS_IOS, designFoundations, useVaDunuTheme } from '@/src/theme/tokens';
+import { lidVerificationEnabled } from '@/src/utils/lidVerification';
+
+const f = designFoundations;
+
+function ScanCloseButton({ onPress }: { onPress: () => void }) {
+  const t = useVaDunuTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={IS_IOS ? 'Done' : 'Close'}
+      onPress={onPress}
+      style={{ minHeight: t.minTapHeight, justifyContent: 'center', paddingHorizontal: 12 }}
+    >
+      <VaText role="label" tone="onForest">
+        {IS_IOS ? 'Done' : 'Close'}
+      </VaText>
+    </Pressable>
+  );
+}
 
 export default function ScanBoxKitScreen() {
+  if (!lidVerificationEnabled) {
+    return <ClosedLidVerificationScreen />;
+  }
+  return <ActiveScanBoxKitScreen />;
+}
+
+function ClosedLidVerificationScreen() {
+  const router = useRouter();
+  const t = useVaDunuTheme();
+  const handleClose = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
+
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          title: 'Scan Box Kit',
+          headerRight: () => <ScanCloseButton onPress={handleClose} />,
+        }}
+      />
+
+      <ScrollView
+        style={{ flex: 1, backgroundColor: t.bgPage }}
+        contentContainerStyle={{
+          alignItems: 'center',
+          padding: f.space.lg,
+          paddingBottom: f.space.section,
+        }}
+      >
+        <View style={{ width: '100%', maxWidth: 640, gap: f.space.lg }}>
+          <AdaptiveCard forest padding="xl" style={{ gap: f.space.md }}>
+            <AdaptiveSectionHeader
+              title="Lid verification isn’t open yet"
+              description="You don’t need to scan a lid to cook or see what’s inside a kit."
+              forest
+            />
+          </AdaptiveCard>
+
+          <AdaptiveStatus
+            title="Batch verification registry is closed"
+            detail="Camera scanning and printed lid code lookups are disabled until Va Dunu meal kits open to the public."
+          />
+
+          <AdaptiveButton
+            label="Browse kit previews"
+            variant="primary"
+            fullWidth
+            trailingIconName="arrow-forward"
+            onPress={() => router.replace('/forge')}
+          />
+        </View>
+      </ScrollView>
+    </>
+  );
+}
+
+function ActiveScanBoxKitScreen() {
   const router = useRouter();
   const t = useVaDunuTheme();
   const [permission, requestPermission] = useCameraPermissions();
@@ -76,20 +156,13 @@ export default function ScanBoxKitScreen() {
         options={{
           title: 'Scan Box Kit',
           headerRight: () => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={IS_IOS ? 'Done' : 'Close'}
+            <ScanCloseButton
               onPress={() => {
                 scanner.cancel();
                 if (router.canGoBack()) router.back();
                 else router.replace('/');
               }}
-              style={{ minHeight: t.minTapHeight, justifyContent: 'center', paddingHorizontal: 12 }}
-            >
-              <VaText role="label" tone="onForest">
-                {IS_IOS ? 'Done' : 'Close'}
-              </VaText>
-            </Pressable>
+            />
           ),
         }}
       />

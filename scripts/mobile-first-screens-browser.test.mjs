@@ -22,7 +22,7 @@ const representativeScreens = [
   ['partners', '.partners-feature-actions .btn-primary', 'Start with the gathering'],
   ['partners/chef/PTN-US-01', '.partners-feature-actions .btn-primary'],
   ['partners/studio', '#studio-intent-title'],
-  ...['bookings','wholesale','kits','kitchens','tiers'].map(tab => ['partners/studio/' + tab, '#linked-studio-area']),
+  ...['bookings','wholesale','kits','kitchens','tiers'].map(tab => ['partners/studio/' + tab, '#studio-intent-title']),
   ['not-a-route', 'nav[aria-label="Page recovery"] .btn-primary'],
 ];
 
