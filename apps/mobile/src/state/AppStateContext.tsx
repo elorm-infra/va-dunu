@@ -5,12 +5,14 @@ import {
   configureVaDunuApi,
   configureVoiceEngine,
   HUB_BY_ID,
+  readThemePreference,
   type CartItem,
   type GlobalHub,
   type GlobalHubId,
   type KitchenTimer,
   type GroceryListLine,
   type ShoppingItem,
+  type ThemePreference,
 } from '@va-dunu/core';
 import { triggerHaptic } from '../components/NativePrimitives';
 
@@ -28,6 +30,8 @@ interface AppStateValue {
   hubId: GlobalHubId;
   hub: GlobalHub;
   setHubId: (id: GlobalHubId) => void;
+  themePreference: ThemePreference;
+  setThemePreference: (pref: ThemePreference) => void;
   cartItems: CartItem[];
   addToCart: (item: Omit<CartItem, 'id'>) => void;
   updateCartQty: (id: string, delta: number) => void;
@@ -50,6 +54,7 @@ const AppStateContext = createContext<AppStateValue | null>(null);
 
 const STORAGE_KEYS = {
   hub: 'va-dunu-mobile-hub',
+  theme: 'va-dunu-mobile-theme',
   cart: 'va-dunu-mobile-cart',
   market: 'va-dunu-mobile-market',
 };
@@ -80,6 +85,7 @@ configureVoiceEngine({ audioBaseUrl: mobileAudioBase, apiBaseUrl: apiBase });
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [hubId, setHubIdState] = useState<GlobalHubId>('us');
+  const [themePreference, setThemePreferenceState] = useState<ThemePreference>('system');
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [marketItems, setMarketItems] = useState<ShoppingItem[]>([]);
   const [timers, setTimers] = useState<KitchenTimer[]>([]);
@@ -95,12 +101,14 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void (async () => {
       try {
-        const [h, c, m] = await Promise.all([
+        const [h, th, c, m] = await Promise.all([
           AsyncStorage.getItem(STORAGE_KEYS.hub),
+          AsyncStorage.getItem(STORAGE_KEYS.theme),
           AsyncStorage.getItem(STORAGE_KEYS.cart),
           AsyncStorage.getItem(STORAGE_KEYS.market),
         ]);
         if (h) setHubIdState(JSON.parse(h) as GlobalHubId);
+        if (th) setThemePreferenceState(readThemePreference(JSON.parse(th)));
         if (c) setCartItems(JSON.parse(c) as CartItem[]);
         if (m) setMarketItems(JSON.parse(m) as ShoppingItem[]);
       } catch {
@@ -112,6 +120,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const setHubId = useCallback((next: GlobalHubId) => {
     setHubIdState(next);
     void AsyncStorage.setItem(STORAGE_KEYS.hub, JSON.stringify(next));
+  }, []);
+
+  const setThemePreference = useCallback((next: ThemePreference) => {
+    setThemePreferenceState(next);
+    void AsyncStorage.setItem(STORAGE_KEYS.theme, JSON.stringify(next));
   }, []);
 
   const addToCart = useCallback((item: Omit<CartItem, 'id'>) => {
@@ -229,6 +242,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         hubId,
         hub,
         setHubId,
+        themePreference,
+        setThemePreference,
         cartItems,
         addToCart,
         updateCartQty,

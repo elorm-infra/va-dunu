@@ -115,6 +115,8 @@ test('semantic text, action, and tinted status pairs meet 4.5:1 WCAG AA contrast
 
 test('generated tokens.css has zero duplicate CSS custom property names per rule block', () => {
   const css = readFileSync('src/styles/tokens.css', 'utf8');
+  assert.match(css, /:root\s*\{[^}]*\bcolor-scheme:\s*light;/);
+  assert.match(css, /\[data-theme='dark'\]\s*\{[^}]*\bcolor-scheme:\s*dark;/);
   for (const block of css.matchAll(/(?::root|\[data-theme='dark'\])\s*\{([^}]+)\}/g)) {
     const seen = new Set();
     for (const decl of block[1].matchAll(/(--[a-z0-9-]+)\s*:/gi)) {

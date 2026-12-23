@@ -5282,10 +5282,6 @@ body.has-active-timer .site-footer {
   border-color: var(--accent);
 }
 
-[data-theme='dark'] .hosting-page .input-control {
-  color-scheme: dark;
-}
-
 .hosting-tabular {
   font-variant-numeric: tabular-nums;
 }
@@ -5987,10 +5983,6 @@ body.has-active-timer .site-footer {
   font-size: var(--text-sm);
   font-weight: 600;
   box-shadow: var(--shadow-raised);
-}
-
-[data-theme='dark'] .clock-time-input {
-  color-scheme: dark;
 }
 
 .clock-dish-grid {

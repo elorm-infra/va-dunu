@@ -34,3 +34,11 @@ export * from './hosting/pilot-auth';
 export * from './gathering/sharedTable';
 
 export * from './gathering/tableHandoff';
+
+export {
+  readThemePreference,
+  resolveThemePreference,
+  type ResolvedTheme,
+  type ThemePreference,
+} from './design/tokens';
+

@@ -1,3 +1,7 @@
+import {
+  readThemePreference,
+  type ThemePreference,
+} from '../../packages/core/src/design/tokens';
 import { HUB_BY_ID } from '../data/commerce';
 import type {
   CartItem,
@@ -98,8 +102,8 @@ export function readHubId(raw: unknown): GlobalHubId {
   return 'us';
 }
 
-export function readTheme(raw: unknown): 'light' | 'dark' {
-  return raw === 'dark' ? 'dark' : 'light';
+export function readTheme(raw: unknown): ThemePreference {
+  return readThemePreference(raw);
 }
 
 export function readCartItems(raw: unknown): CartItem[] {

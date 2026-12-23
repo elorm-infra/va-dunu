@@ -66,6 +66,7 @@ export function renderDesignCss() {
   return [
     '/* Generated from packages/core/src/design/tokens.ts. Run npm run design:generate. */',
     ':root {',
+    '  color-scheme: light;',
     colors(designPalettes.light),
     shadows('light'),
     scrims('light'),
@@ -73,6 +74,7 @@ export function renderDesignCss() {
     '}',
     '',
     "[data-theme='dark'] {",
+    '  color-scheme: dark;',
     colors(designPalettes.dark),
     shadows('dark'),
     scrims('dark'),
