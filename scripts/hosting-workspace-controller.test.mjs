@@ -286,3 +286,126 @@ test('workspace controller computes availableActions for host and cook roles bef
   assert.deepEqual(cookController.getSnapshot().availableActions, []);
 });
 
+test('workspace controller preserves inbox on readRequest and reconciles createRequest and act in place', async () => {
+  let stored = sampleRequest({ id: 'req-1', status: 'submitted', version: 1 });
+  let listCalls = 0;
+
+  const client = {
+    list: async () => {
+      listCalls += 1;
+      return {
+        items: [
+          {
+            id: 'req-1',
+            cookId: 'cook-1',
+            city: 'Washington DC',
+            guests: 24,
+            eventDate: '2027-01-10',
+            service: 'dropoff',
+            status: 'submitted',
+            version: 1,
+          },
+          {
+            id: 'req-2',
+            cookId: 'cook-2',
+            city: 'Silver Spring',
+            guests: 40,
+            eventDate: '2027-01-18',
+            service: 'livefire',
+            status: 'quoted',
+            version: 2,
+          },
+        ],
+        nextCursor: 'cursor-next',
+      };
+    },
+    read: async () => stored,
+    create: async () => sampleRequest({ id: 'req-3', city: 'Alexandria', guests: 18, status: 'draft', version: 0 }),
+    act: async (_id, version, action) => {
+      stored = sampleRequest({
+        id: 'req-1',
+        status: action.type === 'quote' ? 'quoted' : action.type === 'decline' ? 'declined' : 'submitted',
+        version: version + 1,
+      });
+      return stored;
+    },
+  };
+
+  const controller = createHostingWorkspaceController({ role: 'cook', client, newKey: () => 'k-1', clock: () => 1000 });
+
+  // Track inboxLoading during initial browseInbox
+  const loadingStates = [];
+  const unsubscribe = controller.subscribe(() => {
+    loadingStates.push(controller.getSnapshot().inboxLoading);
+  });
+  await controller.browseInbox();
+  unsubscribe();
+  assert.equal(listCalls, 1);
+  assert.deepEqual(loadingStates, [true, false]);
+  assert.equal(controller.getSnapshot().inbox?.items.length, 2);
+  assert.equal(controller.getSnapshot().inbox?.nextCursor, 'cursor-next');
+
+  // Opening a request preserves inbox and nextCursor
+  await controller.readRequest('req-1');
+  assert.equal(controller.getSnapshot().request?.id, 'req-1');
+  assert.equal(controller.getSnapshot().inbox?.items.length, 2);
+  assert.equal(controller.getSnapshot().inbox?.nextCursor, 'cursor-next');
+
+  // Acting on a request reconciles the updated summary in place
+  await controller.issueQuote({ price: '450.00', inclusions: 'Jollof', cancellationTerms: '24h notice' });
+  const afterQuote = controller.getSnapshot();
+  assert.equal(afterQuote.request?.status, 'quoted');
+  assert.equal(afterQuote.request?.version, 2);
+  assert.deepEqual(
+    afterQuote.inbox?.items.map((item) => [item.id, item.status, item.version]),
+    [
+      ['req-1', 'quoted', 2],
+      ['req-2', 'quoted', 2],
+    ],
+  );
+  assert.equal(afterQuote.inbox?.nextCursor, 'cursor-next');
+
+  // Creating a new request reconciles it into the visible inbox without wiping existing items
+  await controller.createRequest({
+    cookId: 'cook-1',
+    city: 'Alexandria',
+    guests: 18,
+    eventDate: '2027-02-02',
+    service: 'dropoff',
+  });
+  const afterCreate = controller.getSnapshot();
+  assert.deepEqual(
+    afterCreate.inbox?.items.map((item) => [item.id, item.status]),
+    [
+      ['req-3', 'draft'],
+      ['req-1', 'quoted'],
+      ['req-2', 'quoted'],
+    ],
+  );
+  assert.equal(afterCreate.inbox?.nextCursor, 'cursor-next');
+});
+
+test('browseInbox does not fire when retryable is true', async () => {
+  let listCalls = 0;
+  const client = {
+    list: async () => {
+      listCalls += 1;
+      return { items: [], nextCursor: null };
+    },
+    create: async () => {
+      throw new HostingClientError(503, 'Unavailable');
+    },
+  };
+  const controller = createHostingWorkspaceController({ role: 'host', client, newKey: () => 'k-retry' });
+  await controller.createRequest({
+    cookId: 'cook-1',
+    city: 'Washington DC',
+    guests: 24,
+    eventDate: '2027-01-10',
+    service: 'dropoff',
+  });
+  assert.equal(controller.getSnapshot().retryable, true);
+  await controller.browseInbox();
+  assert.equal(listCalls, 0);
+  assert.equal(controller.getSnapshot().inboxLoading, false);
+});
