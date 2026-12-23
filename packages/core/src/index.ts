@@ -16,6 +16,8 @@ export * from './utils/recipeCraft';
 export * from './utils/freshList';
 export * from './utils/orchestrator';
 export * from './utils/dinnerClock';
+export * from './utils/dinnerRunOfShow';
+export * from './utils/dinnerRecovery';
 export * from './utils/threeBoxBundle';
 export * from './services/api';
 export { createLidScan, lidCode, lidScanMessage, type LidScanState } from './services/lidVerification';
@@ -32,6 +34,14 @@ export * from './hosting/directory';
 export * from './hosting/onboarding';
 
 export * from './hosting/pilot-auth';
+
+export * from './hosting/presentation';
+
+export * from './hosting/pilot-session-controller';
+
+export * from './hosting/workspace-controller';
+
+export * from './hosting/onboarding-controller';
 
 export * from './gathering/sharedTable';
 

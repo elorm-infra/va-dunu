@@ -37,7 +37,16 @@ export class DinnerClock {
 
   private currentMs() {
     if (this.startedAt === null) return this.remainingMs;
-    return Math.max(0, this.remainingMs - (this.now() - this.startedAt) * this.reading.speed);
+    const now = this.now();
+    const elapsedMs = Math.max(0, now - this.startedAt);
+    const nextMs = Math.max(0, this.remainingMs - elapsedMs * this.reading.speed);
+    this.remainingMs = nextMs;
+    this.startedAt = now;
+    return nextMs;
+  }
+
+  sync() {
+    this.publish();
   }
 
   private publish(speed = this.reading.speed) {
