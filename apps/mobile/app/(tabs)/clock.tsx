@@ -3,7 +3,6 @@ import { AppState, Image, Platform, Pressable, ScrollView, TextInput, View } fro
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import * as Speech from 'expo-speech';
 import {
   buildOrchestratedDinnerPlan,
   computeRestoredRemainingSeconds,
@@ -19,21 +18,19 @@ import {
   type OrchestratedDinnerPlan,
   type ScheduledPhase,
   formatClockFromOffset,
+  formatCompactTimerSeconds,
   formatMinutesReadable,
   formatShiftedServeTime,
   formatTimerSeconds,
   makePhraseClipId,
-  normalizeForSpeech,
-  pickBestWebVoice,
   RECIPE_BY_ID,
-  speakPronunciation,
-  stopSpeech,
   validateDinnerRecovery,
   type DinnerDishSelection,
 } from '@va-dunu/core';
 import {
   AdaptiveButton,
   AdaptiveCard,
+  AdaptivePressable,
   AdaptiveSectionHeader,
   AdaptiveSegmentedControl,
   AdaptiveStepper,
@@ -44,7 +41,8 @@ import {
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
 import { resolveDishImage } from '@/src/assets/dishImages';
-import { useAppState } from '@/src/state/AppStateContext';
+import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
+import { useAppState, useKitchenTimers } from '@/src/state/AppStateContext';
 import { BRAND_FONTS, IS_ANDROID, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 import { useDinnerClockControls, useDinnerClockSnapshot } from '@/src/utils/useDinnerClock';
 
@@ -56,6 +54,7 @@ export default function DinnerClockTabScreen() {
   const router = useRouter();
   const t = useVaDunuTheme();
   const { hub, startTimer, prepareGroceryRequest } = useAppState();
+  const { speak, stop } = useMobileSpeech();
 
   const [presetId, setPresetId] = useState(DINNER_PRESETS[0].id);
   const [selections, setSelections] = useState<DinnerDishSelection[]>(DINNER_PRESETS[0].dishes);
@@ -80,7 +79,6 @@ export default function DinnerClockTabScreen() {
   const prevMinutesRef = useRef<number | null>(null);
   const wasRunningRef = useRef(false);
   const wakeSyncRef = useRef(false);
-  const bestNativeVoiceRef = useRef<string | undefined>(undefined);
   const voiceOnRef = useRef(voiceOn);
 
   useEffect(() => {
@@ -183,28 +181,6 @@ export default function DinnerClockTabScreen() {
     return () => sub.remove();
   }, [clock]);
 
-  useEffect(() => {
-    if (Platform.OS === 'web') return;
-    void Speech.getAvailableVoicesAsync()
-      .then((voices) => {
-        const rankedInput = voices.map((v) => ({
-          name: `${v.name || ''} ${v.quality === Speech.VoiceQuality.Enhanced ? 'Enhanced' : ''}`.trim(),
-          lang: v.language || 'en-US',
-          voiceURI: v.identifier,
-        }));
-        const chosen = pickBestWebVoice(rankedInput);
-        if (chosen) bestNativeVoiceRef.current = chosen.voiceURI;
-      })
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      stopSpeech();
-      Speech.stop();
-    };
-  }, []);
-
   // Fire finish haptic/voice and phase-activation alerts imperatively so ticks never re-render the root screen
   useEffect(() => {
     const handleClockUpdate = () => {
@@ -212,17 +188,10 @@ export default function DinnerClockTabScreen() {
       if (remainingSeconds === 0 && !finishedRef.current) {
         triggerHaptic('success');
         if (voiceOnRef.current) {
-          if (Platform.OS === 'web') {
-            speakPronunciation(DINNER_SERVE_READY_CUE, {
-              clipId: makePhraseClipId(DINNER_SERVE_READY_CUE),
-            });
-          } else {
-            Speech.stop();
-            Speech.speak(normalizeForSpeech(DINNER_SERVE_READY_CUE), {
-              rate: 0.96,
-              voice: bestNativeVoiceRef.current,
-            });
-          }
+          speak(DINNER_SERVE_READY_CUE, {
+            clipId: makePhraseClipId(DINNER_SERVE_READY_CUE),
+            rate: 0.96,
+          });
         }
       }
       finishedRef.current = remainingSeconds === 0;
@@ -272,20 +241,12 @@ export default function DinnerClockTabScreen() {
               .map((p) => `${p.recipeTitle} ${p.stepTitle}`)
               .join(', ')}.`
         : `Now starting ${newlyCrossed[0].recipeTitle}: ${newlyCrossed[0].stepTitle}`;
-      if (Platform.OS === 'web') {
-        speakPronunciation(cue);
-      } else {
-        Speech.stop();
-        Speech.speak(normalizeForSpeech(cue), {
-          rate: 0.96,
-          voice: bestNativeVoiceRef.current,
-        });
-      }
+      speak(cue, { rate: 0.96 });
     };
 
     handleClockUpdate();
     return clock.subscribe(handleClockUpdate);
-  }, [clock, plan.phases]);
+  }, [clock, plan.phases, speak]);
 
   const buyableManifest = useMemo(
     () => plan.consolidatedIngredients.filter((ing) => ing.retailPack.pantryStatus !== 'tap_water'),
@@ -306,8 +267,7 @@ export default function DinnerClockTabScreen() {
     prevMinutesRef.current = null;
     wasRunningRef.current = false;
     wakeSyncRef.current = false;
-    stopSpeech();
-    Speech.stop();
+    stop();
     setInspectedPhaseId(null);
     setCatchUpPhases([]);
     setRunStarted(false);
@@ -441,7 +401,7 @@ export default function DinnerClockTabScreen() {
       )}
 
       {recoveryNotice !== '' && (
-        <VaText role="caption" tone="muted" aria-live="polite">
+        <VaText role="caption" tone="muted" accessibilityLiveRegion="polite">
           {recoveryNotice}
         </VaText>
       )}
@@ -468,10 +428,11 @@ export default function DinnerClockTabScreen() {
         {DINNER_PRESETS.map((p) => {
           const active = p.id === presetId;
           return (
-            <Pressable
+            <AdaptivePressable
               key={p.id}
               accessibilityRole="button"
-              aria-pressed={active}
+              accessibilityLabel={p.name}
+              selected={active}
               disabled={runStarted}
               onPress={() => {
                 if (runStarted) return;
@@ -482,7 +443,6 @@ export default function DinnerClockTabScreen() {
                 setGuests(p.defaultGuests);
               }}
               style={{
-                minHeight: t.minTapHeight,
                 justifyContent: 'center',
                 paddingHorizontal: 14,
                 paddingVertical: 9,
@@ -499,7 +459,7 @@ export default function DinnerClockTabScreen() {
               >
                 {p.name}
               </VaText>
-            </Pressable>
+            </AdaptivePressable>
           );
         })}
       </ScrollView>
@@ -527,7 +487,8 @@ export default function DinnerClockTabScreen() {
             </VaText>
             <TextInput
               accessibilityLabel="Serve time in 24-hour format"
-              aria-invalid={!validTime}
+              accessibilityHint={!validTime ? `Enter a valid time from 00:00 to 23:59. The plan still uses ${serveTime}.` : undefined}
+              {...(Platform.OS === 'web' ? ({ accessibilityInvalid: !validTime } as Record<string, unknown>) : {})}
               value={draftTime}
               placeholder="19:00"
               placeholderTextColor={t.textMuted}
@@ -555,7 +516,7 @@ export default function DinnerClockTabScreen() {
           </View>
         </View>
         {!validTime && (
-          <VaText role="caption" tone="danger" aria-live="polite">
+          <VaText role="caption" tone="danger" accessibilityLiveRegion="polite">
             Enter a valid time from 00:00 to 23:59. The plan still uses {serveTime}.
           </VaText>
         )}
@@ -628,9 +589,10 @@ export default function DinnerClockTabScreen() {
                 {hasKit ? (
                   <Pressable
                     accessibilityRole="button"
+                    accessibilityLabel={`${entry.recipe.title}: ${entry.mode === 'kit' ? 'Box kit mode' : 'From scratch'}. Tap to switch preparation mode.`}
                     onPress={() => handleToggleDishMode(entry.recipe.id)}
                     style={{
-                      minHeight: 32,
+                      minHeight: t.minTapHeight,
                       paddingHorizontal: 10,
                       borderRadius: f.radius.sm,
                       backgroundColor: entry.mode === 'kit' ? t.bgForest : t.bgPaper,
@@ -655,7 +617,7 @@ export default function DinnerClockTabScreen() {
                     />
                   </Pressable>
                 ) : (
-                  <View style={{ minHeight: 32, justifyContent: 'center' }}>
+                  <View style={{ minHeight: t.minTapHeight, justifyContent: 'center' }}>
                     <VaText role="caption" tone="muted">
                       Fresh prep track
                     </VaText>
@@ -669,9 +631,10 @@ export default function DinnerClockTabScreen() {
 
       {/* Collapsible Before You Start Note (keeps Master Clock above the fold) */}
       {plan.preparedIngredients.length > 0 && (
-        <Pressable
+        <AdaptivePressable
           accessibilityRole="button"
-          aria-expanded={prepExpanded}
+          accessibilityLabel={`Before you start, ${plan.preparedIngredients.length} ${plan.preparedIngredients.length === 1 ? 'base' : 'bases'} ready`}
+          expanded={prepExpanded}
           onPress={() => {
             triggerHaptic('light');
             setPrepExpanded((v) => !v);
@@ -703,7 +666,7 @@ export default function DinnerClockTabScreen() {
               Have {plan.preparedIngredients.join(', ')} ready before starting the countdown.
             </VaText>
           )}
-        </Pressable>
+        </AdaptivePressable>
       )}
 
       {/* Live Master Dinner Clock Deck */}
@@ -732,8 +695,7 @@ export default function DinnerClockTabScreen() {
           const next = !voiceOn;
           setVoiceOn(next);
           if (!next) {
-            stopSpeech();
-            Speech.stop();
+            stop();
           }
         }}
         onSelectInspectedPhase={setInspectedPhaseId}
@@ -953,7 +915,7 @@ function MobileLiveSummary({
           </VaText>
         </VaText>
         {remainingSeconds === 0 ? (
-          <VaText role="small" tone="muted" aria-live="polite">
+          <VaText role="small" tone="muted" accessibilityLiveRegion="polite">
             The schedule has ended. Check each dish before serving.
           </VaText>
         ) : (
@@ -989,17 +951,17 @@ function MobileLiveSummary({
                   {DINNER_DELAY_OPTIONS.map((mins) => {
                     const selected = delayMinutes === mins;
                     return (
-                      <Pressable
+                      <AdaptivePressable
                         key={mins}
                         accessibilityRole="button"
-                        accessibilityState={{ selected }}
+                        accessibilityLabel={`Delay serve time by ${mins} minutes`}
+                        selected={selected}
                         onPress={() => {
                           triggerHaptic('light');
                           onDelayMinutesChange(mins);
                         }}
                         style={{
                           flex: 1,
-                          minHeight: t.minTapHeight,
                           alignItems: 'center',
                           justifyContent: 'center',
                           borderRadius: f.radius.md,
@@ -1015,7 +977,7 @@ function MobileLiveSummary({
                         >
                           +{mins}m
                         </VaText>
-                      </Pressable>
+                      </AdaptivePressable>
                     );
                   })}
                 </View>
@@ -1128,7 +1090,7 @@ function MobileLiveClockDeck({
           {remainingSeconds === 0 ? 'T-0:00' : `T-${formatTimerSeconds(remainingSeconds)}`}
         </VaText>
         {remainingSeconds === 0 && (
-          <VaText role="small" tone="onForest" aria-live="polite">
+          <VaText role="small" tone="onForest" accessibilityLiveRegion="polite">
             Planned serve time reached. Check each dish before serving.
           </VaText>
         )}
@@ -1381,6 +1343,7 @@ function MobileLiveClockDeck({
             </VaText>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel="Back to live"
               onPress={() => {
                 triggerHaptic('light');
                 onSelectInspectedPhase(null);
@@ -1430,18 +1393,12 @@ function MobileLiveClockDeck({
               </View>
             )}
             {inspectedPhase.timerMinutes && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() =>
-                  onStartTimer(inspectedPhase.stepTitle, inspectedPhase.recipeTitle, inspectedPhase.timerMinutes!)
-                }
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: t.minTapHeight }}
-              >
-                <Ionicons name="timer-outline" size={16} color={t.accentOnForest} />
-                <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-                  Start {inspectedPhase.timerMinutes}m timer
-                </VaText>
-              </Pressable>
+              <ClockStepTimerChip
+                recipeTitle={inspectedPhase.recipeTitle}
+                stepTitle={inspectedPhase.stepTitle}
+                timerMinutes={inspectedPhase.timerMinutes}
+                onStartTimer={onStartTimer}
+              />
             )}
           </View>
         </View>
@@ -1476,21 +1433,88 @@ function MobileLiveClockDeck({
                 </View>
               )}
               {phase.timerMinutes && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => onStartTimer(phase.stepTitle, phase.recipeTitle, phase.timerMinutes!)}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: t.minTapHeight }}
-                >
-                  <Ionicons name="timer-outline" size={16} color={t.accentOnForest} />
-                  <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-                    Start {phase.timerMinutes}m timer
-                  </VaText>
-                </Pressable>
+                <ClockStepTimerChip
+                  recipeTitle={phase.recipeTitle}
+                  stepTitle={phase.stepTitle}
+                  timerMinutes={phase.timerMinutes}
+                  onStartTimer={onStartTimer}
+                />
               )}
             </View>
           ))}
         </View>
       ) : null}
     </AdaptiveCard>
+  );
+}
+
+function ClockStepTimerChip({
+  recipeTitle,
+  stepTitle,
+  timerMinutes,
+  onStartTimer,
+}: {
+  recipeTitle: string;
+  stepTitle: string;
+  timerMinutes: number;
+  onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
+}) {
+  const t = useVaDunuTheme();
+  const { timers, openTimerSheet } = useKitchenTimers();
+  const activeTimer = timers.find(
+    (item) => item.recipeTitle === recipeTitle && item.label === stepTitle
+  );
+  const isRunningOrDone = Boolean(activeTimer && (activeTimer.running || activeTimer.completed));
+  const chipLabel = activeTimer
+    ? activeTimer.completed
+      ? 'Done · 0:00'
+      : `${activeTimer.running ? 'Running' : 'Paused'} · ${formatCompactTimerSeconds(
+          activeTimer.remainingSeconds
+        )}`
+    : `Start ${timerMinutes}m timer`;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        activeTimer
+          ? `${stepTitle} timer ${chipLabel}. Tap to manage active timers.`
+          : `Start ${timerMinutes} minute timer for ${stepTitle}`
+      }
+      onPress={() => {
+        if (activeTimer) {
+          openTimerSheet();
+        } else {
+          onStartTimer(stepTitle, recipeTitle, timerMinutes);
+        }
+      }}
+      style={({ pressed }) => ({
+        alignSelf: 'flex-start',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        marginTop: 6,
+        minHeight: t.minTapHeight,
+        paddingHorizontal: f.space.md,
+        borderRadius: f.radius.md,
+        backgroundColor: isRunningOrDone ? t.accent : t.surfaceOnForest,
+        borderWidth: 1,
+        borderColor: isRunningOrDone ? t.accent : t.borderOnForest,
+        opacity: pressed ? 0.85 : 1,
+      })}
+    >
+      <Ionicons
+        name={activeTimer?.completed ? 'notifications' : 'timer-outline'}
+        size={16}
+        color={isRunningOrDone ? t.accentInk : t.accentOnForest}
+      />
+      <VaText
+        role="label"
+        tone={isRunningOrDone ? 'accentInk' : 'accentOnForest'}
+        tabular
+      >
+        {chipLabel}
+      </VaText>
+    </Pressable>
   );
 }
