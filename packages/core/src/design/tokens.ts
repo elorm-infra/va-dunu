@@ -163,6 +163,7 @@ export const designFoundations = {
     md: 10,
     lg: 14,
     xl: 24,
+    pill: 999,
   },
   // Canonical v2 editorial typographic ramp (2 font families + tabular-nums)
   typography: {

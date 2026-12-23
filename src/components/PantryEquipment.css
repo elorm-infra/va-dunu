@@ -75,7 +75,7 @@
   min-block-size: var(--min-tap-height);
   padding: var(--space-xs) var(--space-md);
   border: 1px solid var(--border-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--bg-paper);
   color: var(--text-primary);
   font: inherit;

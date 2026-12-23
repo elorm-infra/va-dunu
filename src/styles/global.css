@@ -1984,7 +1984,7 @@ body.has-active-timer .site-footer {
   gap: 0.38rem;
   height: 34px;
   padding: 0 0.8rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid rgba(229, 173, 74, 0.45);
   background-color: rgba(229, 173, 74, 0.12);
   color: #f3d082;
@@ -2055,7 +2055,7 @@ body.has-active-timer .site-footer {
   align-items: center;
   gap: 0.5rem;
   padding: 0.48rem 0.85rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid rgba(246, 246, 242, 0.32);
   background-color: rgba(13, 36, 28, 0.78);
   color: #f6f6f2;
@@ -2074,7 +2074,7 @@ body.has-active-timer .site-footer {
 
 .atlas-crop-pill {
   padding: 0.26rem 0.65rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   font-size: 0.82rem;
@@ -2255,7 +2255,7 @@ body.has-active-timer .site-footer {
 .filter-chip {
   min-height: var(--min-tap-height);
   padding: 0.45rem 0.95rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-surface);
   color: var(--text-primary);
@@ -2315,7 +2315,7 @@ body.has-active-timer .site-footer {
   left: 0;
   height: 0;
   border-bottom: 2px solid var(--active-indicator-color);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: transparent;
   pointer-events: none;
   transition: transform var(--t-base) var(--ease-out),
@@ -2420,7 +2420,7 @@ body.has-active-timer .site-footer {
   top: 50%;
   width: 14px;
   height: 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   transform: translate(50%, -50%);
   background: radial-gradient(circle, #ffd2b8 0%, #d43e1c 58%, transparent 72%);
   pointer-events: none;
@@ -2476,7 +2476,7 @@ body.has-active-timer .site-footer {
 .acoustic-wave-bar {
   width: 2.5px;
   height: 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   transform-origin: center;
   transform: scaleY(0.28);
 }
@@ -2496,7 +2496,7 @@ body.has-active-timer .site-footer {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .cook-timer-ring-wrap.is-running {
@@ -2570,7 +2570,7 @@ body.has-active-timer .site-footer {
   left: 50%;
   width: 8px;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: #f39a82;
   transform: translateX(-50%);
   box-shadow: var(--glow-playhead-dot);
@@ -2852,7 +2852,7 @@ body.has-active-timer .site-footer {
 .hosting-choice-dot {
   width: 14px;
   height: 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1.5px solid var(--border-strong);
   flex-shrink: 0;
   transition: border-color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out);
@@ -3317,7 +3317,7 @@ body.has-active-timer .site-footer {
 .clock-blueprint-pill {
   min-height: var(--min-tap-height);
   padding: 0.5rem 1rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border-on-forest);
   background-color: var(--bg-forest-elevated);
   color: var(--text-on-forest);
@@ -3557,7 +3557,7 @@ body.has-active-timer .site-footer {
 .clock-lane-dot {
   width: 9px;
   height: 9px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   flex-shrink: 0;
 }
 
@@ -3950,7 +3950,7 @@ body.has-active-timer .site-footer {
 .clock-wake-sync-dot {
   width: 8px;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--fresh-on-forest);
   flex-shrink: 0;
 }
@@ -4048,7 +4048,7 @@ body.has-active-timer .site-footer {
   gap: 0.35rem;
   height: 32px;
   padding: 0 0.75rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border-on-forest);
   background-color: var(--bg-forest-elevated);
   color: var(--text-on-forest);
@@ -4405,7 +4405,7 @@ body.has-active-timer .site-footer {
   display: inline-flex;
   align-items: center;
   padding: 0.08rem 0.48rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--surface-tinted);
   border: 1px solid var(--border-subtle);
   font-size: 0.74rem;

@@ -203,7 +203,7 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
 }
 .cook-step-first .voice-trigger-btn {
   height: auto;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: .45rem .85rem;
 }
 

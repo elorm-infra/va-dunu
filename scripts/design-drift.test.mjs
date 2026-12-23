@@ -76,7 +76,7 @@ test('CI command passes unchanged legacy debt but rejects added web and native l
     const base = git('rev-parse', 'HEAD');
     const check = () => spawnSync(process.execPath,
       [fileURLToPath(new URL('./design-drift.mjs', import.meta.url)), base], { cwd, encoding: 'utf8' });
-    save('src/page.css', '.old { color: #abc; padding: 10px; }');
+    save('src/page.css', '.old { color: #abc; padding: var(--space-sm); }');
     assert.equal(check().status, 0);
     save('src/page.css', '.old { color: #abc; } .new { color: #aaa; background: rgba(255, 255, 255, 0.9); font: 700 1.5rem / 1.1 Georgia, serif; }');
     save('apps/mobile/app/home.tsx', "export const label = <Text style={{ fontSize: 11, fontFamily: 'Georgia' }}>Hi</Text>;");
@@ -209,6 +209,48 @@ test('CSS catches clamp() font-size, line-height, letter-spacing, and font-weigh
   );
 });
 
+test('CSS catches raw spacing and border-radius literals while allowing tokens, clamp, and resets', () => {
+  const source = `.ok {
+    padding: 0 var(--space-md);
+    margin: -1px auto 0;
+    gap: var(--space-sm);
+    padding-inline: clamp(1rem, 4vw, 3rem);
+    padding-top: max(var(--space-md), env(safe-area-inset-top));
+    border-radius: var(--radius-pill);
+    border-top-left-radius: 50%;
+    border-bottom-right-radius: 100%;
+    border-bottom-left-radius: 0;
+    margin-top: inherit;
+  }
+  .bad {
+    padding: 12px 16px;
+    margin-top: 0.75rem;
+    row-gap: 10px;
+    border-radius: 999px;
+    border-top-right-radius: 6px;
+  }`;
+  assert.deepEqual(readLiterals('src/components/Sample.css', source).map(x => [x.rule, x.key, x.value, x.line]), [
+    ['space', 'padding', '12px 16px', 14],
+    ['space', 'margin-top', '0.75rem', 15],
+    ['space', 'row-gap', '10px', 16],
+    ['radius', 'border-radius', '999px', 17],
+    ['radius', 'border-top-right-radius', '6px', 18],
+  ]);
+});
+
+test('TSX catches raw spacing and borderRadius literals while allowing tokens, 0, auto, and circular percentages', () => {
+  const code = `import { designFoundations as f } from '../theme/tokens';
+  export const ok = <View style={{ padding: f.space.lg, marginTop: 0, marginHorizontal: 'auto', borderRadius: f.radius.pill, borderTopLeftRadius: '50%' }} />;
+  export const bad = <View style={{ paddingHorizontal: 14, gap: 6, marginTop: -8, borderRadius: 999, borderBottomLeftRadius: 12 }} />;`;
+  assert.deepEqual(readLiterals('apps/mobile/app/sample.tsx', code).map(x => [x.rule, x.key, x.value, x.line]), [
+    ['space', 'paddingHorizontal', '14', 3],
+    ['space', 'gap', '6', 3],
+    ['space', 'marginTop', '-8', 3],
+    ['radius', 'borderRadius', '999', 3],
+    ['radius', 'borderBottomLeftRadius', '12', 3],
+  ]);
+});
+
 test('CI command blocks new sub-13px font-size and unloaded font-weight in changed web files', () => {
   const cwd = mkdtempSync(join(tmpdir(), 'va-dunu-type-floor-'));
   try {
@@ -282,6 +324,45 @@ test('CI command blocks newly added web CSS clamp(), line-height, letter-spacing
       `.legacy { font-size: var(--text-heading); line-height: var(--leading-heading); letter-spacing: var(--tracking-heading); font-weight: var(--weight-heading); }\n`
     );
     assert.equal(check().status, 0);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('CI command blocks newly added raw spacing and border-radius literals while grandfathering baseline counts', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'va-dunu-space-radius-drift-'));
+  try {
+    const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    const save = (file, value) => writeFileSync(join(cwd, file), value);
+    mkdirSync(join(cwd, 'src'));
+    mkdirSync(join(cwd, 'apps/mobile/app'), { recursive: true });
+    git('init', '--quiet');
+    save('src/legacy.css', '.legacy { padding: 1.25rem; border-radius: 6px; }');
+    save('apps/mobile/app/screen.tsx', 'export const card = <View style={{ padding: 10, borderRadius: 8 }} />;');
+    git('add', '.');
+    git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '--quiet', '-m', 'baseline');
+    const base = git('rev-parse', 'HEAD');
+    const check = () => spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL('./design-drift.mjs', import.meta.url)), base],
+      { cwd, encoding: 'utf8' }
+    );
+
+    // Moving unchanged legacy literals or replacing with tokens stays green
+    save('src/legacy.css', '.moved { border-radius: 6px; padding: 1.25rem; gap: var(--space-sm); }');
+    save('apps/mobile/app/screen.tsx', 'export const card = <View style={{ padding: f.space.md, borderRadius: f.radius.pill }} />;');
+    assert.equal(check().status, 0);
+
+    // Adding or replacing with different raw spacing/radius literals fails
+    save('src/legacy.css', '.moved { border-radius: 999px; padding: 1.5rem; gap: 10px; }');
+    save('apps/mobile/app/screen.tsx', 'export const card = <View style={{ padding: 14, borderRadius: 999 }} />;');
+    const result = check();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /src\/legacy\.css:1: new border-radius literal 999px; use a shared radius token/);
+    assert.match(result.stderr, /src\/legacy\.css:1: new padding literal 1\.5rem; use a shared spacing token/);
+    assert.match(result.stderr, /src\/legacy\.css:1: new gap literal 10px; use a shared spacing token/);
+    assert.match(result.stderr, /apps\/mobile\/app\/screen\.tsx:1: new padding literal 14; use a shared spacing token/);
+    assert.match(result.stderr, /apps\/mobile\/app\/screen\.tsx:1: new borderRadius literal 999; use a shared radius token/);
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }

@@ -55,7 +55,7 @@
 .shop-edit-filters, .kit-edit-list-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 .shop-edit-filters button {
   min-block-size: var(--min-tap-height);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   white-space: normal;
 }
 .shop-edit-filters button[aria-pressed='true'] {

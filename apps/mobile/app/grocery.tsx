@@ -431,7 +431,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                   style={{
                     paddingHorizontal: 10,
                     paddingVertical: 5,
-                    borderRadius: 999,
+                    borderRadius: f.radius.pill,
                     backgroundColor: t.bgForestElevated,
                     borderWidth: 1,
                     borderColor: t.borderOnForest,
