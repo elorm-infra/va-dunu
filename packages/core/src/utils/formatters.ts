@@ -332,6 +332,7 @@ export {
   DINNER_SERVE_READY_CUE,
   GHANAIAN_PHONETIC_MAP,
   NO_PRESET_TIMER_CUE,
+  clearLiveBlobCache,
   configureVoiceEngine,
   getNaturalWebVoices,
   getPantryPhraseFallbackIds,
