@@ -753,3 +753,51 @@ test('normalizeForSpeech and cleanStepTextForGemini share culinary shorthand exp
   assert.equal(report.outdated.length, 0);
   assert.deepEqual(report.staleKeys, []);
 });
+
+test('registerExternalSpeechStopper invokes stoppers in stopSpeech, isolates errors, and unregisters cleanly', () => {
+  const { registerExternalSpeechStopper, stopSpeech } = core;
+  const events = [];
+  const originalWindow = globalThis.window;
+  let cancelCalls = 0;
+
+  globalThis.window = {
+    speechSynthesis: {
+      cancel() {
+        cancelCalls += 1;
+        events.push('speechSynthesis.cancel');
+      },
+    },
+  };
+
+  const unregisterThrowing = registerExternalSpeechStopper(() => {
+    events.push('throwing');
+    throw new Error('simulated external audio failure');
+  });
+  const unregisterHealthy = registerExternalSpeechStopper(() => {
+    events.push('healthy');
+  });
+
+  try {
+    assert.doesNotThrow(() => stopSpeech());
+    assert.deepEqual(events, ['throwing', 'healthy', 'speechSynthesis.cancel']);
+    assert.equal(cancelCalls, 1);
+
+    events.length = 0;
+    unregisterThrowing();
+    stopSpeech();
+    assert.deepEqual(events, ['healthy', 'speechSynthesis.cancel']);
+
+    events.length = 0;
+    unregisterHealthy();
+    stopSpeech();
+    assert.deepEqual(events, ['speechSynthesis.cancel']);
+  } finally {
+    unregisterThrowing();
+    unregisterHealthy();
+    if (originalWindow === undefined) {
+      delete globalThis.window;
+    } else {
+      globalThis.window = originalWindow;
+    }
+  }
+});

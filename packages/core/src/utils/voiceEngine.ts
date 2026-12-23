@@ -638,6 +638,7 @@ let manifestPromise: Promise<VoiceManifest | null> | null = null;
 let activeAudioElement: HTMLAudioElement | null = null;
 let activeTtsAbortController: AbortController | null = null;
 let playbackGeneration = 0;
+const externalSpeechStoppers = new Set<() => void>();
 const liveBlobCache = new Map<string, string>();
 let voicesReadyHooked = false;
 
@@ -854,8 +855,22 @@ export function getVoiceEngineStatus(clipId?: string): VoiceEngineStatus {
   };
 }
 
+export function registerExternalSpeechStopper(stopper: () => void): () => void {
+  externalSpeechStoppers.add(stopper);
+  return () => {
+    externalSpeechStoppers.delete(stopper);
+  };
+}
+
 export function stopSpeech(): void {
   playbackGeneration += 1;
+  for (const stopper of Array.from(externalSpeechStoppers)) {
+    try {
+      stopper();
+    } catch {
+      // Ignore external audio stopper errors so built-in cancellation still runs
+    }
+  }
   if (activeTtsAbortController) {
     try {
       activeTtsAbortController.abort();

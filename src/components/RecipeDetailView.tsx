@@ -21,7 +21,6 @@ import {
   ShoppingBag,
   Timer,
   Truck,
-  Volume2,
 } from 'lucide-react';
 import { PRODUCT_BY_ID } from '@va-dunu/core';
 import { otherFreshListRecipeBatchSizes, toFreshListItem, type GroceryListLine } from '@va-dunu/core';
@@ -40,6 +39,7 @@ import {
   makeDishClipId,
   speakPronunciation,
   splitLeadingQuantity,
+  stopSpeech,
 } from '@va-dunu/core';
 import {
   getBatchBarGuide,
@@ -57,6 +57,7 @@ import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { RollingNumber } from './MotionPrimitives';
 import { PrekeseSubstitutions } from './PrekeseSubstitutions';
+import { PronounceButton } from './PronounceButton';
 import { ToggleGroup } from './ToggleGroup';
 
 interface RecipeDetailViewProps {
@@ -133,6 +134,8 @@ export function RecipeDetailView({
   const [barServiceMode, setBarServiceMode] = useState<'prebatched' | 'spirit-on-side'>('prebatched');
   const [isEditingPrivateNote, setIsEditingPrivateNote] = useState(false);
   const [privateNoteSaved, setPrivateNoteSaved] = useState(false);
+  const [speakingRecipeId, setSpeakingRecipeId] = useState<string | null>(null);
+  const isSpeakingDish = speakingRecipeId === recipe.id;
   const [prepChecksByRecipe, setPrepChecksByRecipe] = useState<Record<string, string[]>>(() =>
     loadValidatedJSON(PREP_CHECKS_STORAGE_KEY, {}, readPrepChecks)
   );
@@ -182,6 +185,31 @@ export function RecipeDetailView({
     });
     return () => cancelAnimationFrame(frame);
   }, [focusStep, recipe.id]);
+  useEffect(() => {
+    stopSpeech();
+    return () => {
+      stopSpeech();
+    };
+  }, [recipe.id]);
+
+  const handleToggleDishPronunciation = () => {
+    if (isSpeakingDish) {
+      stopSpeech();
+      setSpeakingRecipeId(null);
+      return;
+    }
+    const targetRecipeId = recipe.id;
+    setSpeakingRecipeId(targetRecipeId);
+    speakPronunciation(recipe.localName || recipe.title, {
+      clipId: makeDishClipId(targetRecipeId),
+      pronunciationHint: recipe.pronunciation,
+      isShortPhrase: true,
+      onEnd: () => {
+        setSpeakingRecipeId((current) => (current === targetRecipeId ? null : current));
+      },
+    });
+  };
+
   useEffect(() => {
     try {
       localStorage.setItem(PREP_CHECKS_STORAGE_KEY, JSON.stringify(prepChecksByRecipe));
@@ -390,21 +418,20 @@ export function RecipeDetailView({
                   {recipe.pronunciation ? ` (${recipe.pronunciation})` : ''}
                 </span>
                 {recipe.pronunciation && (
-                  <button
-                    type="button"
+                  <PronounceButton
+                    term={recipe.localName || recipe.title}
+                    playing={isSpeakingDish}
+                    activeLabel="Stop"
                     className="icon-control"
-                    style={{ padding: '0 0.75rem' }}
-                    onClick={() =>
-                      speakPronunciation(recipe.localName || recipe.title, {
-                        clipId: makeDishClipId(recipe.id),
-                        pronunciationHint: recipe.pronunciation,
-                        isShortPhrase: true,
-                      })
-                    }
-                  >
-                    <Volume2 size={14} />
-                    Listen
-                  </button>
+                    iconSize={14}
+                    style={{
+                      padding: '0 0.75rem',
+                      borderColor: isSpeakingDish ? 'var(--accent)' : undefined,
+                      backgroundColor: isSpeakingDish ? 'var(--accent-soft)' : undefined,
+                      color: isSpeakingDish ? 'var(--accent)' : undefined,
+                    }}
+                    onClick={handleToggleDishPronunciation}
+                  />
                 )}
               </div>
             )}

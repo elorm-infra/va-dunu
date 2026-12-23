@@ -114,7 +114,7 @@ test('Accessible names match visible labels across all six components and dynami
       assert.equal(visibleText, mobileExpectedIssues[i]);
     }
 
-    // 2. AtlasView glossary PronounceButton (desktop + dynamic Listen -> Speaking transition)
+    // 2. AtlasView glossary PronounceButton (desktop + dynamic Listen -> Stop -> Listen transition)
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(origin + '/#/atlas');
     await page.locator('.atlas-glossary-card button.icon-control').first().waitFor();
@@ -130,8 +130,32 @@ test('Accessible names match visible labels across all six components and dynami
 
     await firstAtlasBtn.click();
     assert.equal(await firstAtlasBtn.getAttribute('aria-pressed'), 'true');
-    assert.equal(await firstAtlasBtn.evaluate((el) => Array.from(el.childNodes).filter((n) => !(n instanceof HTMLElement && n.classList.contains('sr-only'))).map((n) => n.textContent).join('').trim()), 'Speaking');
-    assert.equal(await getAxNameViaCdp(page, '.atlas-glossary-card button.icon-control', 0), `Speaking to ${firstAtlasTerm}`);
+    assert.equal(await firstAtlasBtn.evaluate((el) => Array.from(el.childNodes).filter((n) => !(n instanceof HTMLElement && n.classList.contains('sr-only'))).map((n) => n.textContent).join('').trim()), 'Stop');
+    assert.equal(await getAxNameViaCdp(page, '.atlas-glossary-card button.icon-control', 0), `Stop to ${firstAtlasTerm}`);
+
+    await firstAtlasBtn.click();
+    assert.equal(await firstAtlasBtn.getAttribute('aria-pressed'), 'false');
+    assert.equal(await firstAtlasBtn.evaluate((el) => Array.from(el.childNodes).filter((n) => !(n instanceof HTMLElement && n.classList.contains('sr-only'))).map((n) => n.textContent).join('').trim()), 'Listen');
+    assert.equal(await getAxNameViaCdp(page, '.atlas-glossary-card button.icon-control', 0), `Listen to ${firstAtlasTerm}`);
+
+    // 2b. RecipeDetailView PronounceButton (desktop + dynamic Listen -> Stop -> Listen transition)
+    await page.goto(origin + '/#/recipe/VD-026');
+    const recipePronounceBtn = page.locator('.recipe-opening-language button.icon-control').first();
+    await recipePronounceBtn.waitFor();
+    assert.equal(await recipePronounceBtn.getAttribute('aria-label'), null);
+    assert.equal(await recipePronounceBtn.getAttribute('aria-pressed'), 'false');
+    assert.equal(await recipePronounceBtn.locator('svg').getAttribute('aria-hidden'), 'true');
+    assert.equal(await getAxNameViaCdp(page, '.recipe-opening-language button.icon-control', 0), 'Listen to Fetri Detsi');
+
+    await recipePronounceBtn.click();
+    assert.equal(await recipePronounceBtn.getAttribute('aria-pressed'), 'true');
+    assert.equal(await recipePronounceBtn.evaluate((el) => Array.from(el.childNodes).filter((n) => !(n instanceof HTMLElement && n.classList.contains('sr-only'))).map((n) => n.textContent).join('').trim()), 'Stop');
+    assert.equal(await getAxNameViaCdp(page, '.recipe-opening-language button.icon-control', 0), 'Stop to Fetri Detsi');
+
+    await recipePronounceBtn.click();
+    assert.equal(await recipePronounceBtn.getAttribute('aria-pressed'), 'false');
+    assert.equal(await recipePronounceBtn.evaluate((el) => Array.from(el.childNodes).filter((n) => !(n instanceof HTMLElement && n.classList.contains('sr-only'))).map((n) => n.textContent).join('').trim()), 'Listen');
+    assert.equal(await getAxNameViaCdp(page, '.recipe-opening-language button.icon-control', 0), 'Listen to Fetri Detsi');
 
     // 3. PantryView PronounceButton (desktop + dynamic Listen -> Stop -> Listen transition)
     await page.goto(origin + '/#/pantry');
