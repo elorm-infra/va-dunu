@@ -462,6 +462,17 @@
   }
 }
 
+@media (max-width: 380px) {
+  .recipe-reading .recipe-reading-intro .recipe-reading-dek {
+    margin-block: var(--space-xs);
+    font-size: var(--text-sm);
+    line-height: 1.35;
+  }
+  .recipe-reading .recipe-reading-intro .recipe-reading-actions {
+    margin-block: var(--space-xs);
+  }
+}
+
 #tomato-base-method-step { scroll-margin-top: 7rem; }
 
 

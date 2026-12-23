@@ -186,6 +186,12 @@
   .shop-edit-shelf { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
   .kit-edit-quantity { justify-items: start; text-align: start; }
 }
+@media (max-width: 380px) {
+  .kit-edit .container { gap: var(--space-sm); }
+  .kit-edit-hero > div { padding: var(--space-md); gap: var(--space-xs); }
+  .kit-edit-hero h1 { font-size: var(--text-heading); line-height: 1.05; }
+  .kit-edit-hero p { font-size: var(--text-sm); line-height: 1.35; }
+}
 
 .shop-edit-tabs {
   flex-wrap: wrap;
