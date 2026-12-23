@@ -239,7 +239,8 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
         const box = await fallback.boundingBox();
         assert(box && box.y + box.height <= viewportHeight, 'the closest swap fits on the first phone screen');
       }
-      const more = prekeseEntry.getByText('Buying, using & storing', { exact: true });
+      const more = prekeseEntry.locator('summary');
+      assert.match(await more.innerText(), /^Buying, using & storing/);
       await more.press('Enter');
       assert.equal(await prekeseEntry.locator('details').getAttribute('open'), '');
       await more.press('Enter');
@@ -398,7 +399,7 @@ test('Dinner Clock dish removals and Kitchen Dock timer dismissals restore keybo
 
     // 2. Kitchen Dock timer dismissals (multiple -> adjacent dismiss button, last -> #main-content without scroll jump)
     await page.goto(base + '/#/recipe/VD-023');
-    const startTimerButtons = page.getByRole('button', { name: /^Start \d+ min timer$/ });
+    const startTimerButtons = page.getByRole('button', { name: /^Start \d+ min timer for / });
     await startTimerButtons.first().waitFor();
     const timerTriggerCount = await startTimerButtons.count();
     assert(timerTriggerCount >= 3, `expected at least 3 timer triggers on VD-023, found ${timerTriggerCount}`);

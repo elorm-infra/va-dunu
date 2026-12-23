@@ -59,6 +59,7 @@ import { RollingNumber } from './MotionPrimitives';
 import { PrekeseSubstitutions } from './PrekeseSubstitutions';
 import { PronounceButton } from './PronounceButton';
 import { QuantityStepper } from './QuantityStepper';
+import { SrOnlyContext } from './SrOnlyContext';
 import { ToggleGroup } from './ToggleGroup';
 
 interface RecipeDetailViewProps {
@@ -896,6 +897,7 @@ export function RecipeDetailView({
                             }}
                           >
                             {isSubOpen ? 'Hide local substitutions' : `Local substitutions (${hub.name})`}
+                            <SrOnlyContext context={ing.name} separator=" for " />
                           </button>
                           {isSubOpen && (
                             <div
@@ -1010,7 +1012,7 @@ export function RecipeDetailView({
                               style={{ padding: '0.35rem 0.75rem' }}
                               onClick={() => onSelectKit(prod.id)}
                             >
-                              Unbox
+                              Unbox<SrOnlyContext context={prod.name} separator=" " />
                             </button>
                           )}
                           <button
@@ -1029,7 +1031,7 @@ export function RecipeDetailView({
                               })
                             }
                           >
-                            Save to preview bag
+                            Save to preview bag<SrOnlyContext context={prod.name} separator=": " />
                           </button>
                         </div>
                       </div>
@@ -1096,8 +1098,8 @@ export function RecipeDetailView({
                               )
                             }
                           >
-                            <Timer size={14} />
-                            Start {step.timerMinutes} min timer
+                            <Timer size={14} aria-hidden="true" />
+                            Start {step.timerMinutes} min timer<SrOnlyContext context={step.title} separator=" for " />
                           </button>
                         )}
                       </div>

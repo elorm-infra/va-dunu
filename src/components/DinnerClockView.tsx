@@ -23,6 +23,7 @@ import { toFreshListItem, type GroceryListLine } from '@va-dunu/core';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import { DinnerNowNextServe } from './DinnerNowNextServe';
 import { DishImage } from './DishImage';
+import { SrOnlyContext } from './SrOnlyContext';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import {
   computeRestoredRemainingSeconds,
@@ -812,7 +813,7 @@ export const DinnerClockView = memo(function DinnerClockView({
                           aria-pressed={entry.mode === 'kit'}
                           onClick={() => entry.mode !== 'kit' && toggleDishMode(entry.recipe.id)}
                         >
-                          Box kit
+                          Box kit<SrOnlyContext context={entry.recipe.title} separator=" for " />
                         </button>
                         <button
                           type="button"
@@ -821,7 +822,7 @@ export const DinnerClockView = memo(function DinnerClockView({
                           aria-pressed={entry.mode === 'scratch'}
                           onClick={() => entry.mode !== 'scratch' && toggleDishMode(entry.recipe.id)}
                         >
-                          Scratch
+                          Scratch<SrOnlyContext context={entry.recipe.title} separator=" for " />
                         </button>
                       </div>
                     ) : (
@@ -1536,7 +1537,11 @@ function DinnerLiveClockDeck({
                       )
                     }
                   >
-                    <Timer size={14} /> Start {inspectedPhase.timerMinutes}m timer
+                    <Timer size={14} aria-hidden="true" /> Start {inspectedPhase.timerMinutes}m timer
+                    <SrOnlyContext
+                      context={`${inspectedPhase.recipeTitle}: ${inspectedPhase.stepTitle}`}
+                      separator=" for "
+                    />
                   </button>
                 )}
               </div>
@@ -1593,7 +1598,11 @@ function DinnerLiveClockDeck({
                               onStartTimer(phase.stepTitle, phase.recipeTitle, phase.timerMinutes!)
                             }
                           >
-                            <Timer size={14} /> Start {phase.timerMinutes}m timer
+                            <Timer size={14} aria-hidden="true" /> Start {phase.timerMinutes}m timer
+                            <SrOnlyContext
+                              context={`${phase.recipeTitle}: ${phase.stepTitle}`}
+                              separator=" for "
+                            />
                           </button>
                         )}
                       </div>
