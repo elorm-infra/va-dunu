@@ -98,7 +98,7 @@
 
 .timer-dock .timer-card.completed {
   border-color: var(--accent-on-forest);
-  animation: kitchen-timer-arrival 320ms ease-out both;
+  animation: kitchen-timer-arrival var(--t-slow) var(--ease-out) both;
 }
 
 .timer-card.completed .kitchen-timer-state,
