@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BellRing, ChevronDown, ChevronUp, Pause, Play, RotateCcw, X } from 'lucide-react';
 import {
   formatTimerRemainingForSpeech,
@@ -7,6 +7,7 @@ import {
   type WebKitchenTimer,
 } from '../utils/cookTimers';
 import { formatTimerSeconds } from '../utils/formatters';
+import { useListRemovalFocus } from '../utils/useListRemovalFocus';
 import './KitchenTimers.css';
 
 export interface KitchenTimerDockProps {
@@ -24,6 +25,13 @@ export function KitchenTimerDock({
 }: KitchenTimerDockProps) {
   const [now, setNow] = useState(Date.now);
   const [mobileExpanded, setMobileExpanded] = useState(false);
+  const timerDockRef = useRef<HTMLElement>(null);
+  const { prepareRemoval: prepareTimerRemoval } = useListRemovalFocus({
+    itemCount: timers.length,
+    getItemTargets: () =>
+      Array.from(timerDockRef.current?.querySelectorAll<HTMLElement>('button[aria-label="Dismiss timer"]') ?? []),
+    getFallbackTargets: () => [document.getElementById('main-content')],
+  });
   const hasRunningTimers = timers.some(
     (timer) => timer.running && !timer.completed && timer.deadlineAt !== null
   );
@@ -68,6 +76,7 @@ export function KitchenTimerDock({
 
   return (
     <aside
+      ref={timerDockRef}
       className={`timer-dock ${isMobileExpanded ? 'timer-dock--expanded' : 'timer-dock--collapsed'}`}
       data-expanded={isMobileExpanded ? 'true' : 'false'}
       aria-label="Active kitchen timers"
@@ -135,7 +144,7 @@ export function KitchenTimerDock({
       )}
 
       <div className="timer-dock-stack">
-      {timers.map((timer) => {
+      {timers.map((timer, idx) => {
         const remainingSeconds = webTimerDisplaySeconds(timer, now);
         const state = timer.completed ? 'Done' : timer.running ? 'Running' : 'Paused';
         const elapsed = Math.min(1, Math.max(0, 1 - remainingSeconds / timer.totalSeconds));
@@ -186,7 +195,13 @@ export function KitchenTimerDock({
                 <button
                   type="button"
                   className="icon-control kitchen-timer-control"
-                  onClick={() => onRemoveTimer(timer.id)}
+                  onClick={(event) => {
+                    prepareTimerRemoval(
+                      idx,
+                      event.currentTarget.closest<HTMLElement>('.timer-card') ?? event.currentTarget
+                    );
+                    onRemoveTimer(timer.id);
+                  }}
                   aria-label="Dismiss timer"
                 >
                   <X size={16} aria-hidden="true" />
