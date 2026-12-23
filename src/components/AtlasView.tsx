@@ -25,7 +25,13 @@ import type {
   GlossaryTerm,
   RegionProfile,
 } from '../types/cookbook';
-import { formatMinutesReadable, makePhraseClipId, speakPronunciation } from '../utils/formatters';
+import {
+  formatMinutesReadable,
+  makePhraseClipId,
+  registerExternalSpeechStopper,
+  speakPronunciation,
+  stopSpeech,
+} from '../utils/formatters';
 import { AtlasVoltaLead } from './AtlasVoltaLead';
 import { GhanaAtlasMap } from './GhanaAtlasMap';
 import { PronounceButton } from './PronounceButton';
@@ -116,6 +122,19 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
   const [selectedLanguage, setSelectedLanguage] = useState<'All' | GlossaryTerm['language']>(returnTo?.language ?? 'All');
   const [glossaryQuery, setGlossaryQuery] = useState(returnTo?.query ?? '');
   const [speakingTerm, setSpeakingTerm] = useState<string | null>(null);
+  const startingSpeechRef = useRef(false);
+
+  useEffect(() => {
+    const unregister = registerExternalSpeechStopper(() => {
+      if (!startingSpeechRef.current) {
+        setSpeakingTerm(null);
+      }
+    });
+    return () => {
+      unregister();
+      stopSpeech();
+    };
+  }, []);
 
   useEffect(() => {
     if (!returnTo) return;
@@ -166,18 +185,25 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
   }, [selectedLanguage, glossaryQuery]);
 
   const handleSpeak = (phrase: string, pronunciationHint?: string) => {
-    setSpeakingTerm(phrase);
-    speakPronunciation(phrase, {
-      clipId: makePhraseClipId(phrase),
-      pronunciationHint,
-      isShortPhrase: true,
-      onEnd: () => {
-        setSpeakingTerm((cur) => (cur === phrase ? null : cur));
-      },
-    });
-    window.setTimeout(() => {
-      setSpeakingTerm((cur) => (cur === phrase ? null : cur));
-    }, 3200);
+    if (speakingTerm === phrase) {
+      stopSpeech();
+      setSpeakingTerm(null);
+      return;
+    }
+    startingSpeechRef.current = true;
+    try {
+      setSpeakingTerm(phrase);
+      speakPronunciation(phrase, {
+        clipId: makePhraseClipId(phrase),
+        pronunciationHint,
+        isShortPhrase: true,
+        onEnd: () => {
+          setSpeakingTerm((cur) => (cur === phrase ? null : cur));
+        },
+      });
+    } finally {
+      startingSpeechRef.current = false;
+    }
   };
 
   const selectTrail = (trail: IngredientOriginTrail) => {
@@ -351,6 +377,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                 {activeProfile.greeting && (
                   <button
                     type="button"
+                    aria-pressed={speakingTerm === activeProfile.greeting.phrase}
                     className={`atlas-greeting-btn ${speakingTerm === activeProfile.greeting.phrase ? 'is-speaking' : ''}`}
                     onClick={() =>
                       handleSpeak(activeProfile.greeting!.phrase, activeProfile.greeting!.pronunciation)
@@ -591,6 +618,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                   <button
                     key={phrase.term}
                     type="button"
+                    aria-pressed={playing}
                     className={`atlas-welcome-tile ${playing ? 'is-speaking' : ''}`}
                     onClick={() => handleSpeak(phrase.term, phrase.pronunciation)}
                   >
@@ -653,7 +681,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                       <PronounceButton
                         term={item.term}
                         playing={playing}
-                        activeLabel="Speaking"
+                        activeLabel="Stop"
                         className="icon-control"
                         iconSize={14}
                         style={{

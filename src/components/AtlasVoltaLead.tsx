@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Pause, Volume2 } from 'lucide-react';
 import { GHANA_REGIONS } from '../data/atlasAndGlossary';
 import { RECIPE_BY_ID } from '../data/recipes';
-import { formatMinutesReadable, stopSpeech } from '../utils/formatters';
+import { formatMinutesReadable, registerExternalSpeechStopper, stopSpeech } from '../utils/formatters';
 import { GhanaVoltaInset } from './GhanaAtlasMap';
 import { DishImage } from './DishImage';
 import './AtlasVoltaLead.css';
@@ -21,6 +21,28 @@ export function AtlasVoltaLead({ cookId, onSelectRecipe, onExploreMap }: Props) 
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [audioError, setAudioError] = useState(false);
+
+  useEffect(() => {
+    const stopClip = () => {
+      const clip = audio.current;
+      if (!clip) return;
+      if (!clip.paused) {
+        clip.pause();
+      }
+      try {
+        clip.currentTime = 0;
+      } catch {
+        // Ignore media seek errors when audio metadata is not loaded
+      }
+      setPlaying(false);
+    };
+    const unregister = registerExternalSpeechStopper(stopClip);
+    return () => {
+      unregister();
+      stopClip();
+    };
+  }, []);
+
   const greeting = place?.greeting;
   if (!place || !greeting || !dish) return null;
 
