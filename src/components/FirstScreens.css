@@ -82,7 +82,9 @@
   .pantry-page .pantry-sections { gap: 0.3rem; }
   .pantry-page .pantry-sections .tab-item { min-height: 44px; padding-inline: 0.55rem; }
 
-  .page-top-offset.shop-opening-page { padding-top: calc(var(--site-header-height, 4.5rem) + 0.65rem); }
+  .page-top-offset.shop-opening-page,
+  .page-top-offset.kit-edit { padding-top: calc(var(--site-header-height, 4.5rem) + 0.65rem); }
+  .kit-edit .container { gap: var(--space-md); }
   .shop-opening-page .shop-edit-tabs { gap: 0.35rem; margin-bottom: 0.65rem; }
   .shop-opening-page .shop-edit-tabs a { padding-inline: 0.55rem; min-height: 44px; }
   .shop-opening-page .shop-edit-hero > div,
@@ -112,4 +114,11 @@
   .hosting-page .hosting-back-link { min-height: 44px; display: inline-flex; align-items: center; }
 
   .recovery-page .recovery-card { margin-top: 0.8rem; }
+}
+
+@media (max-width: 380px) {
+  .page-top-offset.recipe-reading { padding-top: calc(var(--site-header-height, 4.5rem) + 0.25rem); }
+  .recipe-reading .recipe-opening-back { margin-bottom: 0.15rem; }
+  .recipe-reading .recipe-reading-dek { margin-block: 0.25rem 0.35rem; }
+  .recipe-reading .recipe-reading-actions { margin-block: 0.35rem 0.25rem; }
 }

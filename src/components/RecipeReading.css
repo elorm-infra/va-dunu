@@ -37,6 +37,12 @@
   border: 1px solid var(--border-subtle);
   background: var(--bg-paper);
 }
+@media (max-width: 380px) {
+  .recipe-opening-actions { display: contents; }
+  .recipe-opening-return { grid-column: 1; grid-row: 1; }
+  .recipe-opening-share { grid-column: 2; grid-row: 1; justify-self: end; }
+  .recipe-cooked-toggle { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
+}
 .recipe-cooked-toggle.is-cooked {
   border-color: var(--state-fresh);
   background: var(--state-fresh-soft);
