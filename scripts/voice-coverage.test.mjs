@@ -458,7 +458,7 @@ test('voiceEngine aborts stalled Tier 2 /api/tts requests and falls back to Tier
 
   try {
     clearLiveBlobCache();
-    configureVoiceEngine({ liveTtsEnabled: true, liveTtsTimeoutMs: 40 });
+    configureVoiceEngine({ liveTtsEnabled: true, authToken: 'test-token', liveTtsTimeoutMs: 40 });
 
     const startedModes = [];
     await new Promise((resolve) => {
@@ -473,7 +473,7 @@ test('voiceEngine aborts stalled Tier 2 /api/tts requests and falls back to Tier
     assert.equal(uttered.length, 1);
     assert.match(uttered[0], /Simmer gently until sweet/);
   } finally {
-    configureVoiceEngine({ liveTtsEnabled: false, liveTtsTimeoutMs: 8000 });
+    configureVoiceEngine({ liveTtsEnabled: false, authToken: null, liveTtsTimeoutMs: 8000 });
     clearLiveBlobCache();
     globalThis.window = prevWindow;
     globalThis.Audio = prevAudio;
@@ -511,7 +511,7 @@ test('voiceEngine bounds liveBlobCache as LRU and revokes evicted and cleared ob
 
   try {
     clearLiveBlobCache();
-    configureVoiceEngine({ liveTtsEnabled: true, maxLiveBlobCacheSize: 2, liveTtsTimeoutMs: 500 });
+    configureVoiceEngine({ liveTtsEnabled: true, authToken: 'test-token', maxLiveBlobCacheSize: 2, liveTtsTimeoutMs: 500 });
 
     const speakOnce = (phrase) =>
       new Promise((resolve) => {
@@ -531,7 +531,7 @@ test('voiceEngine bounds liveBlobCache as LRU and revokes evicted and cleared ob
     clearLiveBlobCache();
     assert.deepEqual(revokedUrls, ['blob:test-2', 'blob:test-1', 'blob:test-3'], 'clearing cache revokes remaining URLs');
   } finally {
-    configureVoiceEngine({ liveTtsEnabled: false, maxLiveBlobCacheSize: 24, liveTtsTimeoutMs: 8000 });
+    configureVoiceEngine({ liveTtsEnabled: false, authToken: null, maxLiveBlobCacheSize: 24, liveTtsTimeoutMs: 8000 });
     clearLiveBlobCache();
     globalThis.window = prevWindow;
     globalThis.Audio = prevAudio;
