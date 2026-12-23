@@ -59,15 +59,30 @@ test('Equipment retains the affiliate tool guide without the retired cookware', 
       assert.equal(await byTask.getAttribute('aria-pressed'), 'true');
       assert.equal(await retail.getByRole('status').innerText(), '2 tools');
       assert.equal(await retail.getByRole('article').count(), 2);
-      const direct = retail.getByRole('link', { name: /View at ThermoWorks/ });
+      const direct = retail.getByRole('link', { name: /View at ThermoWorks for ThermoWorks Thermapen ONE/ });
       assert.equal(new URL(await direct.getAttribute('href')).hostname, 'www.thermoworks.com');
-      await retail.getByText('Another place to look').press('Enter');
-      const search = retail.getByRole('link', { name: /Search Amazon for/ }).first();
-      assert.equal(new URL(await search.getAttribute('href')).pathname, '/s');
-      assert.match(await retail.getByRole('link', { name: /Search Amazon/ }).last().innerText(), /Paid link/);
+      await retail.getByText('Another place to look for ThermoWorks Thermapen ONE').press('Enter');
+      const liveFireSecondary = retail.locator('details.gear-alternatives').getByRole('link', { name: /Search Amazon for ThermoWorks Thermapen ONE/ });
+      assert.equal(await liveFireSecondary.count(), 1);
+      assert.equal(new URL(await liveFireSecondary.getAttribute('href')).pathname, '/s');
+      assert.match(await liveFireSecondary.innerText(), /Paid link/);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+      await retail.getByRole('button', { name: 'All tools' }).click();
+      await retail.getByText('Another place to look for Vitamix 5200').press('Enter');
+      assert.equal(await retail.locator('details.gear-alternatives[open]').count(), 2);
+      for (const [title, expectedName] of [
+        ['Vitamix 5200', /Search Williams Sonoma for Vitamix 5200/],
+        ['ThermoWorks Thermapen ONE', /Search Amazon for ThermoWorks Thermapen ONE/],
+      ]) {
+        const card = retail.getByRole('article').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+        const secondaryLinks = card.locator('details.gear-alternatives').getByRole('link');
+        assert.equal(await secondaryLinks.count(), 1);
+        const namedSecondary = card.locator('details.gear-alternatives').getByRole('link', { name: expectedName });
+        assert.equal(await namedSecondary.count(), 1);
+        assert.match(await namedSecondary.innerText(), /Paid link/);
+      }
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
       if (process.env.GEAR_SCREENSHOT_DIR && width !== 320) {
-        await retail.getByRole('button', { name: 'All tools' }).click();
         await page.evaluate(() => window.scrollTo(0, 0));
         await page.screenshot({ path: `${process.env.GEAR_SCREENSHOT_DIR}/equipment-${width}.png` });
       }
