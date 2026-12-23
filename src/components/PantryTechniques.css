@@ -22,7 +22,7 @@
 
 .pantry-techniques-head h1 {
   margin-block: var(--space-xs) var(--space-sm);
-  font: 750 var(--text-heading) / 1.08 var(--font-display);
+  font: 700 var(--text-heading) / 1.08 var(--font-display);
   letter-spacing: -0.025em;
 }
 
@@ -34,7 +34,7 @@
 
 .pantry-techniques-kicker {
   font-size: var(--text-sm);
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.055em;
   text-transform: uppercase;
   color: var(--text-muted);
@@ -48,7 +48,7 @@
 
 .pantry-techniques-search label {
   font-size: var(--text-sm);
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .pantry-techniques-search > div {
@@ -107,7 +107,7 @@
   border-color: var(--text-primary);
   background: var(--text-primary);
   color: var(--bg-page);
-  font-weight: 750;
+  font-weight: 700;
 }
 
 .pantry-techniques-count {
@@ -164,7 +164,7 @@
 .pantry-technique-steps summary {
   align-content: center;
   min-block-size: var(--min-tap-height);
-  font-weight: 750;
+  font-weight: 700;
   cursor: pointer;
 }
 

@@ -32,12 +32,12 @@
 .dinner-live-plan__card h2 {
   margin-block-end: var(--space-sm);
   font-family: var(--font-display);
-  font-size: 1.45rem;
+  font-size: var(--text-numeric);
   line-height: 1.2;
 }
 
 .dinner-live-plan__card h3 {
-  font-size: 1.15rem;
+  font-size: var(--text-title);
   line-height: 1.25;
 }
 
@@ -83,7 +83,7 @@
 }
 
 .dinner-live-plan__step-title {
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .dinner-live-plan__card .dinner-live-plan__serve-target,
@@ -99,7 +99,7 @@
 }
 
 .dinner-live-plan__clock [role="timer"] {
-  font-size: 1.45rem;
+  font-size: var(--text-numeric);
   font-weight: 700;
 }
 

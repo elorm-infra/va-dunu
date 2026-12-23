@@ -43,7 +43,7 @@
 .partners-edition-label {
   color: var(--brand-clay);
   font-size: var(--text-sm);
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: .08em;
   text-transform: uppercase;
 }
@@ -59,7 +59,7 @@
 .partners-preview-note {
   color: var(--text-on-forest-muted);
   font-size: var(--text-sm);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .partners-feature-actions {
@@ -185,7 +185,7 @@
 .hosting-plan-paper .hosting-brief-summary { padding-inline: var(--space-sm); }
 .hosting-plan-paper .hosting-brief-summary dd { overflow-wrap: anywhere; }
 .hosting-plan-diet, .hosting-plan-saved { font-size: var(--text-sm); margin: 0; }
-.hosting-plan-saved { color: var(--text-primary); font-weight: 650; }
+.hosting-plan-saved { color: var(--text-primary); font-weight: 600; }
 .hosting-plan-actions { margin-block-start: 0; }
 .hosting-plan-actions > button { flex: 1 1 auto; justify-content: center; }
 .hosting-plan-actions > [aria-disabled="true"] {

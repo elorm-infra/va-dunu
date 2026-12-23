@@ -33,11 +33,17 @@ export function HostingRequestWorkspace({role,client,renderQualificationService}
     void controller.issueQuote({price,inclusions,cancellationTerms:terms,invalidMessage:'Enter a positive price, inclusions and cancellation terms.'});
   }
   return <section style={{...panel,maxWidth:680,margin:'0 auto',background:'var(--bg-surface)',color:'var(--text-primary)'}}>
-    <header><p style={{color:'var(--text-muted)',margin:0,fontSize:13,fontWeight:700,letterSpacing:1}}>{role==='host'?'HOSTING':'CHEF STUDIO'}</p><h1 style={{fontSize:30,margin:'6px 0'}}>{role==='host'?'Your gathering':'Your enquiries'}</h1><p>Plan and agree a quote. No payment or booking is made here.</p></header>
+    <header><p style={{color:'var(--text-muted)',margin:0,fontSize:'var(--text-caption)',fontWeight:700,letterSpacing:1}}>{role==='host'?'HOSTING':'CHEF STUDIO'}</p><h1 style={{fontSize:'var(--text-heading)',margin:'6px 0'}}>{role==='host'?'Your gathering':'Your enquiries'}</h1><p>Plan and agree a quote. No payment or booking is made here.</p></header>
     {role==='host'&&!request&&<form style={panel} onSubmit={e=>{e.preventDefault();create();}}>
+<<<<<<< HEAD
       <h2 style={{margin:0,fontSize:20}}>Create a request</h2>
       <label style={field}>City<input required style={control} value={city} disabled={busy||retryable} onChange={e=>{setCity(e.target.value);controller.resetDirectory();}}/></label>
       <label style={field}>Guests<input required type="number" min={1} max={500} style={control} value={guests} disabled={busy||retryable} onChange={e=>{setGuests(Number(e.target.value));controller.resetDirectory();}}/></label>
+=======
+      <h2 style={{margin:0,fontSize:'var(--text-title)'}}>Create a request</h2>
+      <label style={field}>City<input required style={control} value={city} disabled={busy||retryable} onChange={e=>{setCity(e.target.value);resetDirectory();}}/></label>
+      <label style={field}>Guests<input required type="number" min={1} max={500} style={control} value={guests} disabled={busy||retryable} onChange={e=>{setGuests(Number(e.target.value));resetDirectory();}}/></label>
+>>>>>>> f8f7006 (Enforce 13px typography floor, loaded font weights, and core component tokens)
       <label style={field}>Event date<input required type="date" style={control} value={date} onChange={e=>setDate(e.target.value)}/></label>
       <label style={field}>Service<select style={control} value={service} disabled={busy||retryable} onChange={e=>{setService(e.target.value as 'dropoff'|'livefire');controller.resetDirectory();}}><option value="dropoff">Chef-prepared delivery</option><option value="livefire">Cook at my event</option></select></label>
       <button type="button" style={button} disabled={busy||retryable} onClick={()=>void controller.browseDirectory({city,guests,service})}>Find eligible cooks</button>
@@ -49,7 +55,7 @@ export function HostingRequestWorkspace({role,client,renderQualificationService}
       <button style={button} disabled={!editable||!selected}>Create draft{selected?' with '+selected.displayName:''}</button>
     </form>}
     <section style={panel}>
-      <h2 style={{margin:0,fontSize:20}}>{role==='host'?'My requests':'Enquiry inbox'}</h2>
+      <h2 style={{margin:0,fontSize:'var(--text-title)'}}>{role==='host'?'My requests':'Enquiry inbox'}</h2>
       <button style={button} disabled={busy||retryable} onClick={()=>void controller.browseInbox()}>Refresh {role==='host'?'requests':'enquiries'}</button>
       {inbox&&(!inbox.items.length?<p>No requests to show.</p>:inbox.items.map(item=><button key={item.id} style={{...control,textAlign:'left'}} disabled={busy||retryable} onClick={()=>void controller.readRequest(item.id)}><strong>{item.city} · {item.guests} guests</strong><br/>{item.eventDate} · {item.status==='accepted'?'Quote accepted — not booked':item.status}</button>))}
       {inbox?.nextCursor&&<button style={control} disabled={busy||retryable} onClick={()=>void controller.browseInbox(inbox.nextCursor??undefined)}>More requests</button>}
@@ -61,7 +67,7 @@ export function HostingRequestWorkspace({role,client,renderQualificationService}
     {refreshNeeded&&<p role="status">Refresh the request before making another change.</p>}
     {busy&&<p role="status">Working…</p>}
     {request&&<article style={panel}>
-      <h2 style={{margin:0,fontSize:22}}>{request.city} · {request.guests} guests</h2>
+      <h2 style={{margin:0,fontSize:'var(--text-title)'}}>{request.city} · {request.guests} guests</h2>
       <p>{request.eventDate} · {request.service==='dropoff'?'Chef-prepared delivery':'Cook at event'}</p>
       <strong>Status: {request.status==='accepted'?hostingStatusLabel.accepted:request.status}</strong>
       {available.includes('submit')&&<button style={button} disabled={!editable} onClick={()=>void controller.act({type:'submit'})}>Send request to cook</button>}
