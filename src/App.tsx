@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
-import { AtlasView } from './components/AtlasView';
+import { AtlasView, type AtlasTarget } from './components/AtlasView';
 import { BoxScannerModal } from './components/BoxScannerModal';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { CookModeOverlay } from './components/CookModeOverlay';
@@ -10,7 +10,7 @@ import { HomeView } from './components/HomeView';
 import { KitchenDock } from './components/KitchenDock';
 import { KitDetailView } from './components/KitDetailView';
 import { MobileBottomDock } from './components/MobileBottomDock';
-import { PantryView } from './components/PantryView';
+import { PantryView, type PantryTarget } from './components/PantryView';
 import { PartnersView } from './components/PartnersView';
 import { RecipeDetailView } from './components/RecipeDetailView';
 import { SiteHeader, type AppSection } from './components/SiteHeader';
@@ -138,6 +138,9 @@ export function App() {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [groceryRequest, setGroceryRequest] = useState<GroceryOrderRequest | null>(null);
+  const [pantryTarget, setPantryTarget] = useState<PantryTarget | null>(null);
+  const [atlasTarget, setAtlasTarget] = useState<AtlasTarget | null>(null);
+  const targetNonceRef = useRef(0);
 
   const [cartItems, setCartItems] = useState<CartItem[]>(() =>
     loadValidatedJSON(CART_STORAGE_KEY, [], readCartItems)
@@ -363,16 +366,6 @@ export function App() {
 
   const openShopTarget = useCallback((tab: StoreTab) => {
     runViewTransition(() => pushPage(tab === 'kits' ? '#/shop' : `#/shop/${tab}`));
-  }, [pushPage]);
-
-  const openPartnersTarget = useCallback((
-    mode: 'host' | 'studio',
-    options?: { chefId?: string },
-  ) => {
-    const hash = mode === 'studio'
-      ? '#/partners/studio'
-      : options?.chefId ? `#/partners/chef/${encodeURIComponent(options.chefId)}` : '#/partners';
-    runViewTransition(() => pushPage(hash));
   }, [pushPage]);
 
   const openKit = useCallback((kitId: string) => {
@@ -644,13 +637,20 @@ export function App() {
 
       {section === 'atlas' && (
         <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
-          <AtlasView onSelectRecipe={openRecipe} />
+          <AtlasView
+            key={atlasTarget ? `atlas-${atlasTarget.nonce}` : 'atlas-default'}
+            onSelectRecipe={openRecipe}
+            target={atlasTarget}
+          />
         </ErrorBoundary>
       )}
 
       {section === 'pantry' && (
         <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
-          <PantryView />
+          <PantryView
+            key={pantryTarget ? `pantry-${pantryTarget.nonce}` : 'pantry-default'}
+            target={pantryTarget}
+          />
         </ErrorBoundary>
       )}
 
@@ -844,10 +844,25 @@ export function App() {
             onSelectRecipe={openRecipe}
             onSelectKit={openKit}
             onOpenShopTarget={openShopTarget}
-            onOpenPartnersTarget={openPartnersTarget}
             onChangeHub={setHubId}
             onOpenScanner={() => setScannerOpen(true)}
             onLoadDinnerPreset={loadDinnerPreset}
+            onSelectPantryIngredient={(ingredientName) => {
+              targetNonceRef.current += 1;
+              setPantryTarget({ section: 'encyclopedia', query: ingredientName, nonce: targetNonceRef.current });
+            }}
+            onSelectTechnique={(techniqueTitle) => {
+              targetNonceRef.current += 1;
+              setPantryTarget({ section: 'techniques', query: techniqueTitle, nonce: targetNonceRef.current });
+            }}
+            onSelectRegion={(regionId) => {
+              targetNonceRef.current += 1;
+              setAtlasTarget({ kind: 'region', regionId, nonce: targetNonceRef.current });
+            }}
+            onSelectGlossaryTerm={(term) => {
+              targetNonceRef.current += 1;
+              setAtlasTarget({ kind: 'glossary', query: term, nonce: targetNonceRef.current });
+            }}
           />
         </ErrorBoundary>
       )}

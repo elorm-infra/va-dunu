@@ -200,7 +200,7 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       assert(triggerSize.x >= 0 && triggerSize.x + triggerSize.width <= width);
       await searchTrigger.click();
       const palette = page.getByRole('dialog', { name: 'Va Dunu command palette' });
-      const find = palette.getByRole('searchbox', { name: 'Search recipes and previews' });
+      const find = palette.getByRole('combobox', { name: 'Search Va Dunu' });
       await palette.waitFor();
       assert.equal(await focused(find), true);
       const sheet = await palette.locator('.command-palette-shell').boundingBox();
