@@ -6,10 +6,15 @@ import { RecipeShareAction } from './RecipeShareAction';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { TOMATO_BASE_JUMP, tomatoBaseWay } from '../data/tomatoBaseWays';
 import {
+  AlertTriangle,
   ArrowLeft,
+  ArrowUpRight,
+  CalendarClock,
+  Check,
   ChefHat,
   Clock,
   Flame,
+  GlassWater,
   Package,
   Printer,
   ShoppingBag,
@@ -24,6 +29,7 @@ import type {
   CartItem,
   CookLogEntry,
   GlobalHub,
+  IngredientItem,
   Recipe,
   ShoppingItem,
 } from '../types/cookbook';
@@ -34,6 +40,18 @@ import {
   speakPronunciation,
   splitLeadingQuantity,
 } from '../utils/formatters';
+import {
+  getBatchBarGuide,
+  getBatchMultiplierPresets,
+  getPotentScalingWarning,
+  getRecipeTimeBreakdown,
+  getRecipeYieldUnit,
+} from '../utils/recipeCraft';
+import {
+  loadValidatedJSON,
+  PREP_CHECKS_STORAGE_KEY,
+  readPrepChecks,
+} from '../utils/storageGuards';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { RollingNumber } from './MotionPrimitives';
 import { PrekeseSubstitutions } from './PrekeseSubstitutions';
@@ -64,6 +82,7 @@ interface RecipeDetailViewProps {
   onSelectKit?: (kitId: string) => void;
   savedCookLog?: CookLogEntry;
   onSaveCookLog: (entry: CookLogEntry) => void;
+  onRemoveCookLog?: (recipeId: string) => void;
 }
 
 const REFERENCE_TABS = [
@@ -95,6 +114,7 @@ export function RecipeDetailView({
   onSelectKit,
   savedCookLog,
   onSaveCookLog,
+  onRemoveCookLog,
 }: RecipeDetailViewProps) {
   const hasKit = Boolean(baseRecipe.kitMode);
   const [guests, setGuests] = useState<number>(initialGuests || baseRecipe.baseServings);
@@ -105,6 +125,13 @@ export function RecipeDetailView({
   );
   const [expandedSubIdx, setExpandedSubIdx] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<ReferenceTab>('failures');
+  const [activeStepState, setActiveStepState] = useState<{ scope: string; index: number } | null>(null);
+  const [barServiceMode, setBarServiceMode] = useState<'prebatched' | 'spirit-on-side'>('prebatched');
+  const [isEditingPrivateNote, setIsEditingPrivateNote] = useState(false);
+  const [privateNoteSaved, setPrivateNoteSaved] = useState(false);
+  const [prepChecksByRecipe, setPrepChecksByRecipe] = useState<Record<string, string[]>>(() =>
+    loadValidatedJSON(PREP_CHECKS_STORAGE_KEY, {}, readPrepChecks)
+  );
   const referenceId = useId();
   const referenceButtons = useRef<Partial<Record<ReferenceTab, HTMLButtonElement | null>>>({});
   function navigateReference(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -139,6 +166,7 @@ export function RecipeDetailView({
   const ingredientsHeading = useRef<HTMLHeadingElement>(null);
   const methodHeading = useRef<HTMLHeadingElement>(null);
   const tomatoBaseHeading = useRef<HTMLHeadingElement>(null);
+  const privateNotesCardRef = useRef<HTMLElement>(null);
   const baseWay = tomatoBaseWay(recipe.id);
   useEffect(() => {
     if (!focusStep) return;
@@ -150,6 +178,14 @@ export function RecipeDetailView({
     });
     return () => cancelAnimationFrame(frame);
   }, [focusStep, recipe.id]);
+  useEffect(() => {
+    try {
+      localStorage.setItem(PREP_CHECKS_STORAGE_KEY, JSON.stringify(prepChecksByRecipe));
+    } catch {
+      // Ignore storage failures
+    }
+  }, [prepChecksByRecipe]);
+
   const jumpToReading = (heading: HTMLHeadingElement | null) => {
     heading?.focus({ preventScroll: true });
     heading?.scrollIntoView({ block: 'start' });
@@ -160,8 +196,70 @@ export function RecipeDetailView({
   const scale = useMemo(() => guests / recipe.baseServings, [guests, recipe.baseServings]);
   const isKitMode = prepMode === 'kit' && Boolean(recipe.kitMode);
   const activeSteps = isKitMode && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
-  const displayTime =
-    isKitMode && recipe.kitMode ? recipe.kitMode.expressMinutes : recipe.totalMinutes;
+  const timeBreakdown = useMemo(
+    () => getRecipeTimeBreakdown(recipe, isKitMode),
+    [recipe, isKitMode]
+  );
+  const displayTime = timeBreakdown.totalMinutes;
+  const yieldUnit = useMemo(() => getRecipeYieldUnit(recipe), [recipe]);
+  const batchPresets = useMemo(
+    () => getBatchMultiplierPresets(recipe.baseServings),
+    [recipe.baseServings]
+  );
+  const batchBarGuide = useMemo(
+    () => getBatchBarGuide(recipe, guests, unitSystem),
+    [recipe, guests, unitSystem]
+  );
+  const isSpiritOnSide =
+    !isKitMode && Boolean(batchBarGuide?.supportsSpiritOnSide) && barServiceMode === 'spirit-on-side';
+  const spiritPerGlassByIndex = useMemo(() => {
+    const map = new Map<number, string>();
+    if (!batchBarGuide) return map;
+    for (const item of batchBarGuide.spiritPerGlass) {
+      map.set(item.index, item.perGlassLabel);
+    }
+    return map;
+  }, [batchBarGuide]);
+
+  const stepScopeKey = `${recipe.id}:${prepMode}`;
+  const activeStepIndex = activeStepState?.scope === stepScopeKey ? activeStepState.index : null;
+  const toggleActiveStep = (idx: number) =>
+    setActiveStepState((current) =>
+      current?.scope === stepScopeKey && current.index === idx
+        ? null
+        : { scope: stepScopeKey, index: idx }
+    );
+
+  const checkedSet = useMemo(
+    () => new Set(prepChecksByRecipe[recipe.id] ?? []),
+    [prepChecksByRecipe, recipe.id]
+  );
+  const checkedIngredientCount = recipe.ingredients.reduce(
+    (count, ing) => (checkedSet.has(ing.name) ? count + 1 : count),
+    0
+  );
+  const toggleIngredientCheck = (name: string) => {
+    setPrepChecksByRecipe((prev) => {
+      const current = prev[recipe.id] || [];
+      const nextList = current.includes(name)
+        ? current.filter((item) => item !== name)
+        : [...current, name];
+      if (nextList.length === 0) {
+        const next = { ...prev };
+        delete next[recipe.id];
+        return next;
+      }
+      return { ...prev, [recipe.id]: nextList };
+    });
+  };
+  const clearIngredientChecks = () => {
+    setPrepChecksByRecipe((prev) => {
+      if (!(recipe.id in prev)) return prev;
+      const next = { ...prev };
+      delete next[recipe.id];
+      return next;
+    });
+  };
 
   const recommendedProducts = useMemo(
     () =>
@@ -207,30 +305,70 @@ export function RecipeDetailView({
     });
   };
 
-  const handleSaveLog = (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const persistCookLog = (nextNotes = notes) => {
     onSaveCookLog({
       recipeId: recipe.id,
       date: new Date().toISOString().slice(0, 10),
       cookModeUsed: isKitMode ? 'kit' : 'scratch',
       guestsCookedFor: guests,
       rating,
-      notes: notes.trim(),
+      notes: nextNotes.trim(),
       verdict,
     });
+  };
+
+  const handleToggleCooked = () => {
+    if (!savedCookLog) {
+      persistCookLog();
+      return;
+    }
+    if (!savedCookLog.notes.trim() && onRemoveCookLog) {
+      onRemoveCookLog(recipe.id);
+      return;
+    }
+    setIsEditingPrivateNote(true);
+    privateNotesCardRef.current?.scrollIntoView({ block: 'nearest' });
+  };
+
+  const handleSaveLog = (e: React.SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    persistCookLog();
     setLogSaved(true);
     setTimeout(() => setLogSaved(false), 2200);
   };
 
+  const handleSavePrivateNote = (e: React.SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    persistCookLog();
+    setIsEditingPrivateNote(false);
+    setPrivateNoteSaved(true);
+    setTimeout(() => setPrivateNoteSaved(false), 2200);
+  };
+
   return (
-    <main id="main-content" tabIndex={-1} className={`page-top-offset recipe-reading${(GHANA_TABLE_NOTE_STEPS[recipe.id] || GHANA_TABLE_CHEF_NOTES[recipe.id]) ? ' volta-recipe-spread' : ''}`}>
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className={`page-top-offset recipe-reading${(GHANA_TABLE_NOTE_STEPS[recipe.id] || GHANA_TABLE_CHEF_NOTES[recipe.id]) ? ' volta-recipe-spread' : ''}`}
+    >
       <div className="container" style={{ paddingBottom: '5rem' }}>
         <div className="recipe-opening-back recipe-opening-toolbar" role="group" aria-label="Recipe navigation and sharing">
           <button type="button" className="recipe-opening-utility recipe-opening-return" onClick={onBack}>
             <ArrowLeft size={16} aria-hidden="true" />
             Back to recipes
           </button>
-          <RecipeShareAction key={recipe.id} id={recipe.id} title={recipe.title} />
+          <div className="recipe-opening-actions">
+            <button
+              type="button"
+              className={`recipe-opening-utility recipe-cooked-toggle${savedCookLog ? ' is-cooked' : ''}`}
+              aria-pressed={Boolean(savedCookLog)}
+              onClick={handleToggleCooked}
+            >
+              {savedCookLog && <Check size={15} aria-hidden="true" />}
+              {savedCookLog ? 'Cooked' : 'Mark as cooked'}
+            </button>
+            <RecipeShareAction key={recipe.id} id={recipe.id} title={recipe.title} />
+          </div>
         </div>
 
         {/* Hero Split */}
@@ -327,12 +465,20 @@ export function RecipeDetailView({
             <div className="spec-value">
               {formatMinutesReadable(displayTime)}
             </div>
+            {!isKitMode && timeBreakdown.passiveMinutes > 0 && (
+              <div className="spec-subvalue">
+                {formatMinutesReadable(timeBreakdown.activeMinutes)} active · {formatMinutesReadable(timeBreakdown.passiveMinutes)} {timeBreakdown.passiveLabel.toLowerCase()}
+              </div>
+            )}
           </div>
           <div>
             <div className="spec-label">Scaled for</div>
             <div className={`spec-value measure-inline tabular${scale !== 1 ? ' ingredient-qty is-scaled' : ''}`}>
-              <RollingNumber value={guests} /> {guests === 1 ? 'person' : 'people'}
+              <RollingNumber value={guests} /> {guests === 1 ? yieldUnit.singular : yieldUnit.plural}
             </div>
+            {scale === 1 && recipe.yieldText && (
+              <div className="spec-subvalue">{recipe.yieldText}</div>
+            )}
           </div>
           <div>
             <div className="spec-label">Heat and allergens</div>
@@ -346,8 +492,76 @@ export function RecipeDetailView({
               {hub.name} ({unitSystem === 'metric' ? 'Metric' : 'U.S.'})
             </div>
           </div>
+          {recipe.makeAhead && (
+            <div className="recipe-make-ahead-strip">
+              <CalendarClock size={15} aria-hidden="true" />
+              <span>
+                <strong>Make ahead:</strong> {recipe.makeAhead}
+              </span>
+            </div>
+          )}
           <p className="recipe-timing-note">{COOK_TIME_ESTIMATE_NOTE}</p>
         </section>
+
+        {batchBarGuide && !isKitMode && (
+          <section className="recipe-bar-host-card" aria-label="Large-batch bar guide">
+            <div className="recipe-bar-host-header">
+              <div>
+                <p className="recipe-bar-host-kicker">
+                  <GlassWater size={14} aria-hidden="true" />
+                  {batchBarGuide.supportsSpiritOnSide ? 'The Bar · Batch & hosting guide' : 'The Bar · Batch guide'}
+                </p>
+                <h2 className="recipe-bar-host-title">
+                  {isSpiritOnSide ? 'Zero-proof pitcher + spirit on the side' : 'Pitcher sizing & pre-dilution'}
+                </h2>
+              </div>
+              {batchBarGuide.supportsSpiritOnSide && (
+                <div className="segmented-control recipe-bar-spirit-toggle" role="group" aria-label="Cocktail service style">
+                  <button
+                    type="button"
+                    className={`segmented-option ${!isSpiritOnSide ? 'active' : ''}`}
+                    aria-pressed={!isSpiritOnSide}
+                    onClick={() => setBarServiceMode('prebatched')}
+                  >
+                    Pre-batched cocktail
+                  </button>
+                  <button
+                    type="button"
+                    className={`segmented-option ${isSpiritOnSide ? 'active' : ''}`}
+                    aria-pressed={isSpiritOnSide}
+                    onClick={() => setBarServiceMode('spirit-on-side')}
+                  >
+                    Zero-proof base + spirit on the side
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="recipe-bar-host-metrics">
+              <div>
+                <div className="spec-label">
+                  {isSpiritOnSide ? 'Zero-proof pitcher volume' : 'Estimated batch volume'}
+                </div>
+                <div className="spec-value measure-inline tabular">
+                  {isSpiritOnSide ? batchBarGuide.zeroProofVolumeLabel : batchBarGuide.estimatedVolumeLabel}
+                </div>
+              </div>
+              <div>
+                <div className="spec-label">Recommended vessel</div>
+                <div className="spec-value">
+                  {isSpiritOnSide ? batchBarGuide.zeroProofVesselRecommendation : batchBarGuide.vesselRecommendation}
+                </div>
+              </div>
+            </div>
+
+            <p className="recipe-bar-host-note">{batchBarGuide.dilutionGuidance}</p>
+            {isSpiritOnSide && (
+              <p className="recipe-bar-host-note">
+                <strong>Mixed-age hosting:</strong> {batchBarGuide.spiritOnSideGuidance}
+              </p>
+            )}
+          </section>
+        )}
 
         {/* Main Workbench: Live Scaled Ingredients + Guided Timed Steps */}
         <section className="recipe-workbench">
@@ -378,31 +592,51 @@ export function RecipeDetailView({
                 </div>
               </div>
 
-              {/* Exact People Stepper */}
+              {/* Exact Yield Stepper */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
-                <span className="meta-line">Cooking for:</span>
+                <span className="meta-line">{yieldUnit.controlVerb}</span>
                 <div className="segmented-control" role="group" aria-label="Adjust guest count">
                   <button
                     type="button"
                     className="segmented-option"
                     onClick={() => setGuests((g) => Math.max(1, g - 1))}
-                    aria-label="Fewer people"
+                    aria-label={yieldUnit.plural === 'people' ? 'Fewer people' : `Fewer ${yieldUnit.plural}`}
                   >
                     -
                   </button>
                   <span className="measure-inline tabular" style={{ padding: '0.5rem 0.95rem' }}>
-                    {guests} {guests === 1 ? 'person' : 'people'}
+                    {guests} {guests === 1 ? yieldUnit.singular : yieldUnit.plural}
                   </span>
                   <button
                     type="button"
                     className="segmented-option"
                     onClick={() => setGuests((g) => Math.min(40, g + 1))}
-                    aria-label="More people"
+                    aria-label={yieldUnit.plural === 'people' ? 'More people' : `More ${yieldUnit.plural}`}
                   >
                     +
                   </button>
                 </div>
               </div>
+
+              {batchPresets.length > 1 && (
+                <div className="recipe-batch-presets-row">
+                  <span className="meta-line">Batch preset:</span>
+                  <div className="recipe-batch-presets" role="group" aria-label="Quick batch size">
+                    {batchPresets.map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        className={`recipe-batch-preset-btn${guests === preset.servings ? ' active' : ''}`}
+                        aria-pressed={guests === preset.servings}
+                        aria-label={`${preset.label} batch (${preset.servings} ${preset.servings === 1 ? yieldUnit.singular : yieldUnit.plural})`}
+                        onClick={() => setGuests(preset.servings)}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {hasKit && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
@@ -512,43 +746,67 @@ export function RecipeDetailView({
                 </div>
               </div>
             ) : (
-              <ul className="ingredient-list">
-                {recipe.ingredients.map((ing, idx) => {
+              (() => {
+                const renderScratchIngredient = (ing: IngredientItem, idx: number) => {
                   const qty =
                     unitSystem === 'us'
                       ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
                       : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale);
                   const isSubOpen = expandedSubIdx === idx;
                   const showPrekeseHelp = recipe.id === 'VD-023' && ing.pantryId === 'VD-I005';
+                  const isChecked = checkedSet.has(ing.name);
+                  const potentWarning = getPotentScalingWarning(ing, scale);
+                  const perGlassLabel = isSpiritOnSide ? spiritPerGlassByIndex.get(idx) : undefined;
+                  const dependencyRecipe =
+                    ing.dependencyRecipeId ? RECIPE_BY_ID[ing.dependencyRecipeId] : undefined;
                   return (
-                    <li key={ing.name} className="ingredient-row">
-                      <div className="ingredient-main">
-                        <span>
-                          {ing.dependencyRecipeId && RECIPE_BY_ID[ing.dependencyRecipeId] ? (
-                            <>
-                              <span className="recipe-print-only recipe-print-ingredient-name">{ing.name}</span>
-                              <button
-                                type="button"
-                                onClick={() => onSelectRecipe(ing.dependencyRecipeId!)}
-                                style={{
-                                  border: 0,
-                                  background: 'transparent',
-                                  padding: 0,
-                                  color: 'var(--accent)',
-                                  textDecoration: 'underline',
-                                  textAlign: 'left',
-                                }}
-                              >
-                                {ing.name}
-                              </button>
-                            </>
-                          ) : (
-                            ing.name
-                          )}
-                          {ing.optional ? ' (optional)' : ''}
-                        </span>
-                        <span className={`ingredient-qty${scale !== 1 ? ' is-scaled' : ''}`}>{qty}</span>
+                    <li key={ing.name} className={`ingredient-row${isChecked ? ' is-checked' : ''}`}>
+                      <div className="ingredient-row-head">
+                        <button
+                          type="button"
+                          className="ingredient-check-btn"
+                          aria-pressed={isChecked}
+                          aria-label={`${isChecked ? 'Uncheck' : 'Check off'} ${ing.name}`}
+                          onClick={() => toggleIngredientCheck(ing.name)}
+                        >
+                          <span className="ingredient-check-box" aria-hidden="true">
+                            {isChecked && <Check size={13} strokeWidth={3} />}
+                          </span>
+                        </button>
+                        <div className="ingredient-main">
+                          <span>
+                            {dependencyRecipe ? (
+                              <>
+                                <span className="recipe-print-only recipe-print-ingredient-name">{ing.name}</span>
+                                <button
+                                  type="button"
+                                  className="ingredient-dependency-link"
+                                  onClick={() => onSelectRecipe(ing.dependencyRecipeId!)}
+                                  title={`Open base recipe: ${dependencyRecipe.title}`}
+                                >
+                                  {ing.name}
+                                  <ArrowUpRight size={14} aria-hidden="true" />
+                                </button>
+                              </>
+                            ) : (
+                              ing.name
+                            )}
+                            {ing.optional ? ' (optional)' : ''}
+                          </span>
+                          <span className={`ingredient-qty${scale !== 1 ? ' is-scaled' : ''}`}>{qty}</span>
+                        </div>
                       </div>
+
+                      {perGlassLabel && (
+                        <div className="ingredient-pour-note">Per glass: {perGlassLabel}</div>
+                      )}
+
+                      {potentWarning && (
+                        <div className="ingredient-scale-caution">
+                          <AlertTriangle size={13} aria-hidden="true" />
+                          <span>{potentWarning}</span>
+                        </div>
+                      )}
 
                       {ing.prep && <div className="meta-line">{ing.prep}</div>}
 
@@ -603,8 +861,50 @@ export function RecipeDetailView({
                       )}
                     </li>
                   );
-                })}
-              </ul>
+                };
+
+                return (
+                  <>
+                    <div className="recipe-prep-status">
+                      <span className="meta-line" role="status">
+                        {checkedIngredientCount > 0
+                          ? `${checkedIngredientCount} of ${recipe.ingredients.length} prepped`
+                          : 'Tap items to check off while prepping'}
+                      </span>
+                      {checkedIngredientCount > 0 && (
+                        <button
+                          type="button"
+                          className="recipe-prep-clear-btn"
+                          onClick={clearIngredientChecks}
+                        >
+                          Clear checked
+                        </button>
+                      )}
+                    </div>
+
+                    {isSpiritOnSide && batchBarGuide ? (
+                      <>
+                        <h3 className="subheading recipe-ingredient-group-title">Zero-proof pitcher base</h3>
+                        <ul className="ingredient-list" style={{ marginTop: 0 }}>
+                          {batchBarGuide.baseIndices.map((idx) =>
+                            renderScratchIngredient(recipe.ingredients[idx], idx)
+                          )}
+                        </ul>
+                        <h3 className="subheading recipe-ingredient-group-title">Spirit station on the side</h3>
+                        <ul className="ingredient-list" style={{ marginTop: 0 }}>
+                          {batchBarGuide.spiritIndices.map((idx) =>
+                            renderScratchIngredient(recipe.ingredients[idx], idx)
+                          )}
+                        </ul>
+                      </>
+                    ) : (
+                      <ul className="ingredient-list">
+                        {recipe.ingredients.map((ing, idx) => renderScratchIngredient(ing, idx))}
+                      </ul>
+                    )}
+                  </>
+                );
+              })()
             )}
 
             {/* Cross-Merchandised Recommended Gear & Pantry */}
@@ -687,8 +987,17 @@ export function RecipeDetailView({
                 const featureNote = !isKitMode && Boolean(step.checkpoint) && step.title === GHANA_TABLE_NOTE_STEPS[recipe.id];
                 const chefNote = !isKitMode && GHANA_TABLE_CHEF_NOTES[recipe.id]?.find(note => note.step === step.title);
                 const pantryNote = !isKitMode && baseWay?.step === step.title ? baseWay : undefined;
+                const isActiveStep = activeStepIndex === idx;
                 return (
-                  <li key={step.title} className={`method-step${featureNote || chefNote ? ' volta-note-step' : ''}`}>
+                  <li
+                    key={step.title}
+                    className={`method-step${featureNote || chefNote ? ' volta-note-step' : ''}${isActiveStep ? ' is-active-step' : ''}`}
+                    onClick={(event) => {
+                      const target = event.target as HTMLElement | null;
+                      if (target?.closest('button, a, summary, input, textarea')) return;
+                      toggleActiveStep(idx);
+                    }}
+                  >
                     <div className="step-header">
                       <h3 className="step-title" ref={pantryNote ? tomatoBaseHeading : undefined}
                         tabIndex={pantryNote ? -1 : undefined} id={pantryNote ? 'tomato-base-method-step' : undefined}>
@@ -697,23 +1006,34 @@ export function RecipeDetailView({
                       {step.timerMinutes && (
                         <span className="recipe-print-only">{step.timerMinutes} min</span>
                       )}
-                      {step.timerMinutes && (
+                      <div className="recipe-step-actions">
                         <button
                           type="button"
-                          className="btn-secondary"
-                          style={{ padding: '0 0.8rem' }}
-                          onClick={() =>
-                            onStartTimer(
-                              step.timerLabel || step.title,
-                              recipe.title,
-                              step.timerMinutes!
-                            )
-                          }
+                          className="recipe-step-pin"
+                          aria-pressed={isActiveStep}
+                          aria-label={isActiveStep ? `Unfocus step ${idx + 1}: ${step.title}` : `Focus step ${idx + 1}: ${step.title}`}
+                          onClick={() => toggleActiveStep(idx)}
                         >
-                          <Timer size={14} />
-                          Start {step.timerMinutes} min timer
+                          {isActiveStep ? 'Current step' : 'Focus step'}
                         </button>
-                      )}
+                        {step.timerMinutes && (
+                          <button
+                            type="button"
+                            className="btn-secondary"
+                            style={{ padding: '0 0.8rem' }}
+                            onClick={() =>
+                              onStartTimer(
+                                step.timerLabel || step.title,
+                                recipe.title,
+                                step.timerMinutes!
+                              )
+                            }
+                          >
+                            <Timer size={14} />
+                            Start {step.timerMinutes} min timer
+                          </button>
+                        )}
+                      </div>
                     </div>
                     <p className="prose" style={{ margin: 0 }}>
                       {step.instruction}
@@ -769,6 +1089,72 @@ export function RecipeDetailView({
                 ))}
               </ul>
             </div>
+
+            <section
+              ref={privateNotesCardRef}
+              className="recipe-private-notes-card"
+              aria-label="My kitchen notes"
+            >
+              <div className="recipe-private-notes-head">
+                <div>
+                  <h3 className="subheading" style={{ margin: 0 }}>My kitchen notes</h3>
+                  <p className="meta-line" style={{ margin: '0.25rem 0 0' }}>
+                    {savedCookLog ? `Cooked ${savedCookLog.date}` : 'Not cooked yet'}
+                    {privateNoteSaved ? ' · Note saved' : ''}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className={`recipe-opening-utility recipe-cooked-toggle${savedCookLog ? ' is-cooked' : ''}`}
+                  aria-pressed={Boolean(savedCookLog)}
+                  onClick={handleToggleCooked}
+                >
+                  {savedCookLog && <Check size={15} aria-hidden="true" />}
+                  {savedCookLog ? 'Cooked' : 'Mark as cooked'}
+                </button>
+              </div>
+
+              {isEditingPrivateNote ? (
+                <form className="recipe-private-notes-form" onSubmit={handleSavePrivateNote}>
+                  <label htmlFor={`${referenceId}-private-note`} className="meta-line">
+                    Private recipe note
+                  </label>
+                  <textarea
+                    id={`${referenceId}-private-note`}
+                    rows={3}
+                    className="search-input"
+                    value={notes}
+                    onChange={(e) => setDraftNotes(e.target.value)}
+                    placeholder="Adjustments, salt level, preferred brands, or timing tweaks for next time."
+                  />
+                  <div className="recipe-private-notes-actions">
+                    <button type="submit" className="btn-primary">
+                      Save note
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => setIsEditingPrivateNote(false)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="recipe-private-notes-actions" style={{ justifyContent: 'space-between' }}>
+                  <p className={notes.trim() ? 'prose' : 'meta-line'} style={{ margin: 0 }}>
+                    {notes.trim() || 'Save personal adjustments here. Stored privately on this device unless cook log sync is enabled.'}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setIsEditingPrivateNote(true)}
+                  >
+                    {notes.trim() ? 'Edit note' : 'Add private note'}
+                  </button>
+                </div>
+              )}
+            </section>
           </div>
         </section>
 
