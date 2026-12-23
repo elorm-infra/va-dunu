@@ -4,12 +4,13 @@ import {
   type HostingClientAction,
   type HostingCreateInput,
 } from './client';
-import type {
-  HostingBusinessCard,
-  HostingDirectoryQuery,
-  HostingPage,
-  HostingRequestScope,
-  HostingRequestSummary,
+import {
+  hostingRequestSummary,
+  type HostingBusinessCard,
+  type HostingDirectoryQuery,
+  type HostingPage,
+  type HostingRequestScope,
+  type HostingRequestSummary,
 } from './directory';
 import { parseQuoteSubtotal } from './presentation';
 import type { HostingQuote, HostingRequest } from './request';
@@ -21,6 +22,7 @@ export function formatHostingUsd(cents: number): string {
 export interface HostingWorkspaceState {
   directory: HostingPage<HostingBusinessCard> | null;
   inbox: HostingPage<HostingRequestSummary> | null;
+  inboxLoading: boolean;
   selected: HostingBusinessCard | null;
   request: HostingRequest | null;
   busy: boolean;
@@ -79,6 +81,7 @@ export function createHostingWorkspaceController(
 
   let directory: HostingPage<HostingBusinessCard> | null = null;
   let inbox: HostingPage<HostingRequestSummary> | null = null;
+  let inboxLoading = false;
   let selected: HostingBusinessCard | null = null;
   let request: HostingRequest | null = null;
   let busy = false;
@@ -90,6 +93,7 @@ export function createHostingWorkspaceController(
     return {
       directory,
       inbox,
+      inboxLoading,
       selected,
       request,
       busy,
@@ -99,6 +103,25 @@ export function createHostingWorkspaceController(
       editable: !busy && !retryable && !refreshNeeded,
       latestQuote: request?.quotes.at(-1),
     };
+  }
+
+  function reconcileInbox(
+    current: HostingPage<HostingRequestSummary> | null,
+    next: HostingRequest,
+    insertIfMissing: boolean,
+  ): HostingPage<HostingRequestSummary> | null {
+    if (!current) return null;
+    const summary = hostingRequestSummary(next);
+    const index = current.items.findIndex((item) => item.id === next.id);
+    if (index >= 0) {
+      const items = current.items.slice();
+      items[index] = summary;
+      return { items, nextCursor: current.nextCursor };
+    }
+    if (insertIfMissing) {
+      return { items: [summary, ...current.items], nextCursor: current.nextCursor };
+    }
+    return current;
   }
 
   let snapshot: HostingWorkspaceState = buildSnapshot();
@@ -132,7 +155,7 @@ export function createHostingWorkspaceController(
     try {
       const next = await task();
       request = next;
-      inbox = null;
+      inbox = reconcileInbox(inbox, next, mutation);
       retryable = false;
       refreshNeeded = false;
       pending = null;
@@ -171,7 +194,12 @@ export function createHostingWorkspaceController(
   }
 
   async function browseInbox(cursor?: string): Promise<void> {
-    if (retryable || !begin()) return;
+    if (retryable || lock) return;
+    inboxLoading = true;
+    if (!begin()) {
+      inboxLoading = false;
+      return;
+    }
     try {
       const result = await options.client.list(options.role, cursor);
       inbox =
@@ -182,6 +210,7 @@ export function createHostingWorkspaceController(
       inbox = null;
       error = e instanceof HostingClientError ? e.message : browseErrorMessage;
     } finally {
+      inboxLoading = false;
       end();
     }
   }

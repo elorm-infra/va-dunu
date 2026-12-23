@@ -1,5 +1,6 @@
 import { useMemo,useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import '../../src/styles/tokens.css';
 import { createHostingClient } from '../../packages/core/src/hosting/client';
 import { ProfessionalOnboarding } from '../../src/components/hosting/ProfessionalOnboarding';
 import { HostingRequestWorkspace } from '../../src/components/hosting/HostingRequestWorkspace';
