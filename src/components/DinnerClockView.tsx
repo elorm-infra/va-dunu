@@ -44,6 +44,7 @@ import {
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 
 import { DinnerClock } from '../../packages/core/src/utils/dinnerClock';
+import { useListRemovalFocus } from '../utils/useListRemovalFocus';
 
 interface DinnerClockViewProps {
   hub: GlobalHub;
@@ -124,11 +125,22 @@ export function DinnerClockView({
   const [recoveryNotice, setRecoveryNotice] = useState('');
   const recoveryPanel = useRef<HTMLElement>(null);
   const liveSummary = useRef<HTMLDivElement>(null);
+  const dishGridRef = useRef<HTMLDivElement>(null);
 
   const plan = useMemo(
     () => buildOrchestratedDinnerPlan(selections, guests, hub.defaultUnit),
     [selections, guests, hub.defaultUnit]
   );
+
+  const { prepareRemoval: prepareDishRemoval } = useListRemovalFocus({
+    itemCount: plan.dishes.length,
+    getItemTargets: () =>
+      Array.from(dishGridRef.current?.querySelectorAll<HTMLElement>('button.clock-dish-remove') ?? []),
+    getFallbackTargets: () => [
+      dishGridRef.current?.querySelector<HTMLElement>('button.clock-dish-title-btn') ?? null,
+      document.getElementById('add-dish-select'),
+    ],
+  });
 
   const totalClockSeconds = (plan.totalLeadMinutes + serveShift) * 60;
   const clock = useMemo(() => {
@@ -359,9 +371,10 @@ export function DinnerClockView({
     );
   };
 
-  const removeDish = (recipeId: string) => {
+  const removeDish = (recipeId: string, index: number, scope?: HTMLElement | null) => {
     if (runStarted) return;
     if (selections.length <= 1) return;
+    prepareDishRemoval(index, scope);
     resetClock();
     setSelections((prev) => prev.filter((s) => s.recipeId !== recipeId));
   };
@@ -598,7 +611,7 @@ export function DinnerClockView({
             </div>
           </div>
 
-          <div className="clock-dish-grid">
+          <div className="clock-dish-grid" ref={dishGridRef}>
             {plan.dishes.map((entry, idx) => {
               const lane = LANE_TOKENS[idx % LANE_TOKENS.length];
               const finishOffset =
@@ -643,7 +656,13 @@ export function DinnerClockView({
                         type="button"
                         className="clock-dish-remove"
                         disabled={runStarted}
-                        onClick={() => removeDish(entry.recipe.id)}
+                        onClick={(event) =>
+                          removeDish(
+                            entry.recipe.id,
+                            idx,
+                            event.currentTarget.closest<HTMLElement>('.clock-dish-card') ?? event.currentTarget
+                          )
+                        }
                         aria-label={`Remove ${entry.recipe.title}`}
                       >
                         <X size={15} />

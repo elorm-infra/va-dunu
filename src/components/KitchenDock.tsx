@@ -13,6 +13,7 @@ import { formatTimerSeconds } from '../utils/formatters';
 import { freshListToGroceryLines } from '../data/freshList';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { useModalFocus } from '../utils/useModalFocus';
+import { useListRemovalFocus } from '../utils/useListRemovalFocus';
 import './ShoppingDialogs.css';
 import { mealKitPreview } from '../utils/mealKitPreview';
 import './KitchenTimers.css';
@@ -66,6 +67,13 @@ export function KitchenDock({
   onOrderGroceries,
 }: KitchenDockProps) {
   const { dialogRef, closeButtonRef, onKeyDown } = useModalFocus(drawerOpen, onCloseDrawer);
+  const timerDockRef = useRef<HTMLElement>(null);
+  const { prepareRemoval: prepareTimerRemoval } = useListRemovalFocus({
+    itemCount: timers.length,
+    getItemTargets: () =>
+      Array.from(timerDockRef.current?.querySelectorAll<HTMLElement>('button[aria-label="Dismiss timer"]') ?? []),
+    getFallbackTargets: () => [document.getElementById('main-content')],
+  });
   const panelPrefix = useId();
   const cartTabId = `${panelPrefix}-cart-tab`;
   const listTabId = `${panelPrefix}-list-tab`;
@@ -122,8 +130,8 @@ export function KitchenDock({
   return (
     <>
       {timers.length > 0 && (
-        <aside className="timer-dock" aria-label="Active kitchen timers">
-          {timers.map((timer) => {
+        <aside ref={timerDockRef} className="timer-dock" aria-label="Active kitchen timers">
+          {timers.map((timer, idx) => {
             const state = timer.completed ? 'Done' : timer.running ? 'Running' : 'Paused';
             const elapsed = Math.min(1, Math.max(0, 1 - timer.remainingSeconds / timer.totalSeconds));
             return (
@@ -173,7 +181,13 @@ export function KitchenDock({
                     <button
                       type="button"
                       className="icon-control kitchen-timer-control"
-                      onClick={() => onRemoveTimer(timer.id)}
+                      onClick={(event) => {
+                        prepareTimerRemoval(
+                          idx,
+                          event.currentTarget.closest<HTMLElement>('.timer-card') ?? event.currentTarget
+                        );
+                        onRemoveTimer(timer.id);
+                      }}
                       aria-label="Dismiss timer"
                     >
                       <X size={16} aria-hidden="true" />
