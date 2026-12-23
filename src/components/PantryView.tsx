@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search, Volume2 } from 'lucide-react';
+import { Search } from 'lucide-react';
+import { PronounceButton } from './PronounceButton';
 import {
   PANTRY_INGREDIENTS,
   getPantryPhraseFallbackIds,
@@ -238,16 +239,14 @@ export function PantryView() {
                     <h2>{item.name}</h2>
                     <div className="pantry-entry-names-row">
                       <p className="pantry-entry-names">{item.localNames}</p>
-                      <button
-                        type="button"
+                      <PronounceButton
+                        term={item.name}
+                        playing={speakingId === item.id}
+                        activeLabel="Stop"
                         className="pantry-listen-btn"
-                        aria-label={`Hear pronunciation of ${item.name}`}
-                        aria-pressed={speakingId === item.id}
+                        iconSize={15}
                         onClick={() => handleSpeakIngredient(item)}
-                      >
-                        <Volume2 size={15} aria-hidden="true" />
-                        {speakingId === item.id ? 'Stop' : 'Listen'}
-                      </button>
+                      />
                     </div>
                   </div>
 

@@ -12,8 +12,10 @@ import { formatMinutesReadable, QUICK_PANTRY_TOKENS, scoreRecipesByPantry } from
 import type { BookPart, GhanaRegionId, HeatLevel, RecipeFamily } from '@va-dunu/core';
 import type { AppSection } from './SiteHeader';
 import { RollingNumber } from './MotionPrimitives';
+import { ToggleGroup } from './ToggleGroup';
 import { FoodSteam } from './FoodSteam';
 import { VoltaMagazine } from './VoltaMagazine';
+import { DishImage } from './DishImage';
 import './HomeEditorial.css';
 
 interface HomeViewProps {
@@ -119,9 +121,13 @@ export function HomeView({
       {/* Monumental Volta Forest + Full-Bleed Culinary OS Hero with Wide Interactive Meal Launcher */}
       <section className="hero-os" aria-label="Va Dunu Ghanaian home kitchen">
         <div className="hero-os-backdrop">
-          <img
+          <DishImage
             src="./images/hero-ghana-table.jpg"
             alt="Ghanaian feast featuring Party Jollof, charred chichinga skewers, kelewele, black and green shito, and chilled ruby sobolo"
+            variant="hero"
+            loading="eager"
+            fetchPriority="high"
+            sizes="100vw"
           />
           <div className="hero-os-scrim" />
           <FoodSteam scene="home" />
@@ -206,24 +212,24 @@ export function HomeView({
                 {mealKitPreview && (
                   <div className="launcher-field">
                     <span className="launcher-label">How you’re cooking</span>
-                    <div className="launcher-mode-toggle" role="group" aria-label="Cooking mode">
-                      <button
-                        type="button"
-                        className={launcherMode === 'kit' && kitAvailableForLauncher ? 'active' : ''}
-                        disabled={!kitAvailableForLauncher}
-                        style={{ opacity: kitAvailableForLauncher ? 1 : 0.45 }}
-                        onClick={() => setLauncherMode('kit')}
-                      >
-                        Meal kit
-                      </button>
-                      <button
-                        type="button"
-                        className={launcherMode === 'scratch' || !kitAvailableForLauncher ? 'active' : ''}
-                        onClick={() => setLauncherMode('scratch')}
-                      >
-                        From scratch
-                      </button>
-                    </div>
+                    <ToggleGroup<'kit' | 'scratch'>
+                      className="launcher-mode-toggle"
+                      ariaLabel="Cooking mode"
+                      value={kitAvailableForLauncher ? launcherMode : 'scratch'}
+                      onChange={setLauncherMode}
+                      options={[
+                        {
+                          value: 'kit',
+                          label: 'Meal kit',
+                          disabled: !kitAvailableForLauncher,
+                          style: { opacity: kitAvailableForLauncher ? 1 : 0.45 },
+                        },
+                        {
+                          value: 'scratch',
+                          label: 'From scratch',
+                        },
+                      ]}
+                    />
                   </div>
                 )}
 
@@ -278,7 +284,13 @@ export function HomeView({
               const recipe = RECIPE_BY_ID[id];
               return (
                 <article key={id}>
-                  <img src={recipe.featuredImage} alt="" loading="lazy" />
+                  <DishImage
+                    src={recipe.featuredImage ?? './images/hero-ghana-table.jpg'}
+                    alt=""
+                    variant="card"
+                    loading="lazy"
+                    sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 300px"
+                  />
                   <div>
                     <p className="home-editorial-kicker">{recipe.part}</p>
                     <h3><a href={`#/recipe/${id}`}>{recipe.title} <ArrowRight size={16} aria-hidden="true" /></a></h3>

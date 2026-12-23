@@ -1,7 +1,9 @@
 import { FirstScreenJump } from './FirstScreenJump';
+import { DishImage } from './DishImage';
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import {
+  computeFreshEstimateUsd,
   computePerPlateUsd,
   formatHubExactPrice,
   formatHubPrice,
@@ -51,6 +53,10 @@ export function KitDetailView({
 
   const unitPriceUsd = tier.priceUsd;
   const perPlateUsd = computePerPlateUsd(unitPriceUsd, tier);
+  const freshEstimateUsd = useMemo(
+    () => computeFreshEstimateUsd(product, sizeId),
+    [product, sizeId]
+  );
   const totalBoxWeight =
     hub.defaultUnit === 'metric' ? tier.totalWeightMetric : tier.totalWeightUs;
 
@@ -108,11 +114,15 @@ export function KitDetailView({
             <p>{isJollof
               ? 'A proposed kit for separate-grain Ghanaian jollof, built around a slow-reduced tomato base.'
               : product.tagline}</p>
-            {isJollof && <p><strong>Proposed Black Shito contains fish and crustacean shellfish.</strong></p>}
+            {details?.allergensLabel && (
+              <p className="kit-edit-hero-allergens">
+                <strong>Allergens: {details.allergensLabel}</strong>
+              </p>
+            )}
             <FirstScreenJump target="kit-options-heading">Choose box size</FirstScreenJump>
           </div>
           <figure>
-            <img src={product.image} alt="" />
+            <DishImage src={product.image} alt="" variant="detail" loading="eager" />
             <figcaption>Serving inspiration · Not a picture of box contents</figcaption>
           </figure>
         </header>
@@ -175,7 +185,9 @@ export function KitDetailView({
             {details && (
               <section aria-labelledby="kit-fresh-heading">
                 <h2 id="kit-fresh-heading">Add fresh</h2>
-                <p className="meta-line">These ingredients aren’t in the proposed kit.</p>
+                <p className="meta-line" aria-live="polite">
+                  Fresh additions est. <span className="measure-inline-subtle tabular">{formatHubPrice(freshEstimateUsd, hub)}</span> · These ingredients aren’t in the proposed kit.
+                </p>
                 <ul>
                   {freshGroceryLines().map((line, index) => {
                     const fresh = details.freshAdditions[index];
@@ -195,7 +207,9 @@ export function KitDetailView({
             )}
             <aside className="kit-edit-allergens">
               <h2>Ingredients and allergies</h2>
+              {details?.allergensLabel && <p><strong>Allergens:</strong> {details.allergensLabel}</p>}
               <p>This is a concept ingredient list, not a verified product label. Check the actual labels of every ingredient you use for allergens, cross-contact warnings, and storage instructions.</p>
+              {details?.storageBadge && <p><strong>Storage:</strong> {details.storageBadge}</p>}
               {isJollof && <a href="#/recipe/VD-009/tomato-base">See where the base goes in scratch Jollof</a>}
             </aside>
           </div>

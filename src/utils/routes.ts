@@ -5,7 +5,6 @@ import { TOMATO_BASE_JUMP, tomatoBaseWay } from '../data/tomatoBaseWays';
 export const shopTabs = ['kits', 'bundle', 'pantry'] as const;
 export const studioTabs = ['bookings', 'wholesale', 'kits', 'kitchens', 'tiers'] as const;
 export type RouteShopTab = (typeof shopTabs)[number];
-export type RouteStudioTab = (typeof studioTabs)[number];
 
 export type WebRoute =
   | { section: 'home' | 'atlas' | 'pantry' }

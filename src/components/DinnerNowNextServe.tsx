@@ -77,11 +77,11 @@ export function DinnerNowNextServe({
                   <button
                     className="dinner-live-plan__inspect"
                     type="button"
-                    aria-label={`Inspect ${phase.stepTitle} for ${phase.recipeTitle}`}
                     onClick={() => onInspect(phase)}
                   >
-                    <span className="dinner-live-plan__dish">{phase.recipeTitle}</span>
+                    <span className="dinner-live-plan__dish">{phase.recipeTitle}</span>{' '}
                     <span className="dinner-live-plan__step-title">{phase.stepTitle}</span>
+                    <span className="sr-only">, inspect step</span>
                   </button>
                 </li>
               ))}

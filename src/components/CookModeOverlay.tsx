@@ -642,7 +642,6 @@ export function CookModeOverlay({
                                 type="checkbox"
                                 checked={Boolean(checkedItems.has(idx))}
                                 onChange={() => toggleItem(idx)}
-                                style={{ marginTop: '0.28rem', accentColor: 'var(--accent)' }}
                               />
                               <span className={`cook-ing-text ${checkedItems.has(idx) ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
                                 <strong style={{ color: 'var(--measure-ink-on-forest)' }}>{entry.tag}:</strong>{' '}
@@ -671,7 +670,6 @@ export function CookModeOverlay({
                                 type="checkbox"
                                 checked={Boolean(checkedItems.has(idx))}
                                 onChange={() => toggleItem(idx)}
-                                style={{ marginTop: '0.28rem', accentColor: 'var(--accent)' }}
                               />
                               <span className={`cook-ing-text ${checkedItems.has(idx) ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
                                 <strong className="cook-ing-qty tabular">

@@ -4,6 +4,7 @@ import { GHANA_TABLE_ISSUES } from '../data/ghanaTableIssues';
 import { GHANA_REGIONS } from '@va-dunu/core';
 import { GhanaVoltaInset } from './GhanaAtlasMap';
 import { FoodSteam } from './FoodSteam';
+import { DishImage } from './DishImage';
 import './VoltaMagazine.css';
 
 const regionById = new Map(GHANA_REGIONS.map((region) => [region.id, region]));
@@ -103,11 +104,11 @@ export function VoltaMagazine() {
         <div className="ghana-issue-shelf" role="group" aria-label="The Ghana Table issues">
           {GHANA_TABLE_ISSUES.map((edition, index) => (
             <button key={edition.number} type="button" aria-pressed={index === selected}
-              aria-label={`Issue ${edition.number} ${edition.regionLabel}`}
               onClick={(event) => selectIssue(index, event.detail > 0)}>
-              <span className="ghana-issue-number"><span className="ghana-issue-number-prefix">Issue </span>{edition.number}</span>
-              <strong className="ghana-issue-wide-label">{edition.regionLabel}</strong>
-              <strong className="ghana-issue-short-label">{shortIssueLabels[index]}</strong>
+              <span className="ghana-issue-number">{mobileLayout ? edition.number : `Issue ${edition.number}`}</span>{' '}
+              <strong className={mobileLayout ? 'ghana-issue-short-label' : 'ghana-issue-wide-label'}>
+                {mobileLayout ? shortIssueLabels[index] : edition.regionLabel}
+              </strong>
             </button>
           ))}
         </div>
@@ -145,7 +146,13 @@ export function VoltaMagazine() {
           <figure className="volta-issue-figure">
             <div key={issue.number} ref={artwork} className={`volta-issue-image${hasTurnedCover ? ' ghana-issue-reveal' : ''}`}>
               {'image' in issue.cover ? (
-                <img src={`${import.meta.env.BASE_URL}images/${issue.cover.image}`} alt={issue.cover.alt} loading="lazy" />
+                <DishImage
+                  src={`${import.meta.env.BASE_URL}images/${issue.cover.image}`}
+                  alt={issue.cover.alt}
+                  variant="card"
+                  loading="lazy"
+                  sizes="(max-width: 768px) 92vw, 480px"
+                />
               ) : (
                 <svg className="ghana-issue-leaf" viewBox="0 0 600 450" aria-hidden="true">
                   <path d="M-60 488C88 208 291 137 629 88 558 339 295 474-60 488Z" fill="none" stroke="currentColor" strokeWidth="2" />

@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { mealKitPreview } from '../utils/mealKitPreview';
-import { getKitTier, MEAL_KITS, PRODUCT_BY_ID } from '@va-dunu/core';
+import { formatHubPrice, getKitTier, MEAL_KITS, PRODUCT_BY_ID } from '@va-dunu/core';
 import type { CartItem, GlobalHub } from '@va-dunu/core';
 import { ShopBundlePreview } from './ShopBundlePreview';
 import { ShopPantryBases } from './ShopPantryBases';
+import { DishImage } from './DishImage';
 import type { RouteShopTab } from '../utils/routes';
 import './ShopEditorial.css';
 
@@ -33,7 +34,8 @@ export function ShopView({
         return kit.kitDetails?.dietaryTags.some((t) => /vegan|plant-based/i.test(t));
       }
       if (kitFilter === 'fast') {
-        const estimatedMinutes = Number(kit.prepTimeLabel?.match(/^(\d+) min box-to-table$/)?.[1]);
+        const match = kit.prepTimeLabel?.match(/^(\d+)\s*min\b/i);
+        const estimatedMinutes = match ? Number(match[1]) : Number.NaN;
         return Number.isFinite(estimatedMinutes) && estimatedMinutes <= 40;
       }
       if (kitFilter === 'fire') {
@@ -85,7 +87,12 @@ export function ShopView({
                 </a>
               </div>
               <figure>
-                <img src={PRODUCT_BY_ID['KIT-JOLLOF'].image} alt="A serving of Ghanaian Party Jollof rice" />
+                <DishImage
+                  src={PRODUCT_BY_ID['KIT-JOLLOF'].image}
+                  alt="A serving of Ghanaian Party Jollof rice"
+                  variant="detail"
+                  loading="eager"
+                />
                 <figcaption>Party Jollof · Serving inspiration</figcaption>
               </figure>
             </header>
@@ -111,10 +118,11 @@ export function ShopView({
                 const tier = getKitTier(kit, 'table');
                 return (
                   <article key={kit.id} className="shop-edit-card">
-                    <img src={kit.image} alt="" loading="lazy" />
+                    <DishImage src={kit.image} alt="" variant="card" loading="lazy" />
                     <div>
                       <h3>{kit.name}</h3>
                       <p><span className="measure-inline-subtle">{tier.feedsLabel}</span>{kit.id !== 'KIT-JOLLOF' && kit.prepTimeLabel ? ` · Est. ${kit.prepTimeLabel}` : ''}</p>
+                      <p className="shop-edit-card-price">Example <strong className="tabular">{formatHubPrice(tier.priceUsd, hub)}</strong></p>
                       <a href={`#/kit/${kit.id}`} onClick={(event) => {
                         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                         event.preventDefault();

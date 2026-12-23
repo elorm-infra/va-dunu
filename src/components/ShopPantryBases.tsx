@@ -1,4 +1,5 @@
 import { FirstScreenJump } from './FirstScreenJump';
+import { DishImage } from './DishImage';
 import { useState } from 'react';
 import { ArrowRight, Check, ShoppingBag } from 'lucide-react';
 import { formatHubPrice, PANTRY_BASES } from '@va-dunu/core';
@@ -76,7 +77,7 @@ export function ShopPantryBases({ hub, onAddToCart }: ShopPantryBasesProps) {
       <div className="pantry-bases-edit-grid">
         {collection.map(({ product, copy }) => (
           <article className="pantry-bases-edit-card" key={product.id} aria-labelledby={`pantry-base-${product.id}`}>
-            <img src={product.image} alt="" loading="lazy" width="600" height="360" />
+            <DishImage src={product.image} alt="" variant="card" loading="lazy" width={600} height={360} />
             <div className="pantry-bases-edit-body">
               <div className="pantry-bases-edit-copy">
                 <p className="pantry-bases-kicker">{copy.role}</p>
@@ -96,7 +97,6 @@ export function ShopPantryBases({ hub, onAddToCart }: ShopPantryBasesProps) {
               <button
                 type="button"
                 className="btn-secondary pantry-bases-edit-save"
-                aria-label={`Save ${copy.title} to preview bag`}
                 onClick={() => {
                   onAddToCart({
                     productId: product.id,
@@ -111,7 +111,7 @@ export function ShopPantryBases({ hub, onAddToCart }: ShopPantryBasesProps) {
                 }}
               >
                 {saved?.id === product.id ? <Check size={16} aria-hidden="true" /> : <ShoppingBag size={16} aria-hidden="true" />}
-                Save to preview bag
+                Save to preview bag<span className="sr-only">: {copy.title}</span>
               </button>
             </div>
           </article>
