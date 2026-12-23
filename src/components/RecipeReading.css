@@ -466,6 +466,17 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+@media (max-width: 480px) {
+  main.recipe-reading .recipe-opening-back {
+    margin-bottom: 0;
+  }
+  main.recipe-reading .recipe-reading-dek {
+    margin-block: var(--space-xs);
+  }
+  main.recipe-reading .recipe-reading-actions {
+    margin-block: var(--space-xs);
+  }
+}
 
 .recipe-print-only { display: none; }
 
