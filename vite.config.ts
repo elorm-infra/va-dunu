@@ -36,7 +36,11 @@ export default defineConfig({
         warm: pilotHost ? [] : warm,
         networkOnly: Boolean(pilotHost),
       };
-      const id = createHash('sha256').update(source).update(JSON.stringify(snapshot)).digest('hex').slice(0, 20);
+      const hash = createHash('sha256').update(source).update(JSON.stringify(snapshot));
+      for (const path of snapshot.warm) {
+        hash.update('\0').update(path).update('\0').update(readFileSync(join(dir, path)));
+      }
+      const id = hash.digest('hex').slice(0, 20);
       writeFileSync(workerPath, source.replace(marker, () => JSON.stringify({ id, ...snapshot })));
     },
   }],
