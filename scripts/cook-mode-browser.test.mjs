@@ -1,20 +1,12 @@
 // Isolated mobile-web browser qualification. Requires Playwright + Chromium
 // supplied by the caller, and the built app served on an explicit loopback port.
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
+import { withExternalOriginBrowser } from './lib/browser-test-harness.mjs';
 
-test('390px guided cook: step first, keyboard modal, rescue, checklist, timer and completion', async () => {
-  const origin = new URL(process.env.VA_DUNU_COOK_TEST_ORIGIN || 'http://127.0.0.1:4181/');
-  assert.equal(origin.protocol, 'http:');
-  assert.equal(origin.hostname, '127.0.0.1');
-  const require = createRequire(import.meta.url);
-  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-    : { channel: 'chrome', headless: true });
-  try {
+test('390px guided cook: step first, keyboard modal, rescue, checklist, timer and completion', () =>
+  withExternalOriginBrowser({ originEnv: 'VA_DUNU_COOK_TEST_ORIGIN' }, async ({ browser, origin, isolate }) => {
     const page = await browser.newPage({
       viewport: { width: 390, height: 844 },
       isMobile: true,
@@ -22,12 +14,7 @@ test('390px guided cook: step first, keyboard modal, rescue, checklist, timer an
       reducedMotion: 'reduce',
       serviceWorkers: 'block',
     });
-    await page.route('**/*', async (route) => {
-      const url = new URL(route.request().url());
-      if (url.origin !== origin.origin) return route.abort();
-      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Not needed in this test' } });
-      return route.continue();
-    });
+    await isolate(page, { apiError: 'Not needed in this test' });
     await page.goto(origin.href);
     await page.getByRole('button', { name: 'Start cooking', exact: true }).click();
     const opener = page.getByRole('button', { name: 'Cook step-by-step', exact: true });
@@ -132,32 +119,13 @@ test('390px guided cook: step first, keyboard modal, rescue, checklist, timer an
     assert.equal(await focused(opener), true);
     assert.equal(await page.getByText('My cook log', { exact: true }).count(), 1, 'completion leaves the recipe and cook log available');
     console.log(JSON.stringify({ viewport: [390, 844], openingInstruction: visibleAtLoad }));
-  } finally {
-    await browser.close();
-  }
-});
+  }));
 
-test('cook step, checklist and one wall-clock timer recover after background and reload', { timeout: 60000 }, async () => {
-  const origin = new URL(process.env.VA_DUNU_COOK_TEST_ORIGIN || 'http://127.0.0.1:4181/');
-  assert.equal(origin.hostname, '127.0.0.1');
-  assert.equal(origin.protocol, 'http:');
-  const require = createRequire(import.meta.url);
-  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-    : { channel: 'chrome', headless: true });
-  try {
+test('cook step, checklist and one wall-clock timer recover after background and reload', { timeout: 60000 }, () =>
+  withExternalOriginBrowser({ originEnv: 'VA_DUNU_COOK_TEST_ORIGIN' }, async ({ browser, origin, isolate }) => {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true,
       hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' });
-    const writes = [];
-    await page.route('**/*', (route) => {
-      const request = route.request();
-      const url = new URL(request.url());
-      if (request.method() !== 'GET') writes.push(request.method() + ' ' + url.pathname);
-      if (url.origin !== origin.origin) return route.abort();
-      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Public preview' } });
-      return route.continue();
-    });
+    const writes = await isolate(page, { apiError: 'Public preview' });
     // Change the tab's observed wall time without waiting real minutes or touching OS time.
     await page.addInitScript(() => {
       const originalNow = Date.now.bind(Date);
@@ -238,30 +206,13 @@ test('cook step, checklist and one wall-clock timer recover after background and
     assert.deepEqual(writes, [], 'progress and timer actions stay local');
     await page.reload();
     assert.equal(await resume.count(), 0);
-  } finally {
-    await browser.close();
-  }
-});
+  }));
 
-test('kitchen timer is glanceable and announces completion without ticking announcements', { timeout: 60000 }, async () => {
-  const origin = new URL(process.env.VA_DUNU_COOK_TEST_ORIGIN || 'http://127.0.0.1:4181/');
-  assert.equal(origin.protocol, 'http:');
-  assert.equal(origin.hostname, '127.0.0.1');
-  const require = createRequire(import.meta.url);
-  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-    : { channel: 'chrome', headless: true });
-  try {
+test('kitchen timer is glanceable and announces completion without ticking announcements', { timeout: 60000 }, () =>
+  withExternalOriginBrowser({ originEnv: 'VA_DUNU_COOK_TEST_ORIGIN' }, async ({ browser, origin, isolate }) => {
     const page = await browser.newPage({ viewport: { width: 320, height: 640 }, isMobile: true,
       hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' });
-    await page.route('**/*', (route) => {
-      const request = route.request();
-      const url = new URL(request.url());
-      if (url.origin !== origin.origin || request.method() !== 'GET') return route.abort();
-      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Public preview' } });
-      return route.continue();
-    });
+    await isolate(page, { apiError: 'Public preview' });
     await page.addInitScript(() => {
       const originalNow = Date.now.bind(Date);
       Date.now = () => originalNow() + Number(sessionStorage.getItem('dock-clock') || 0);
@@ -334,7 +285,4 @@ test('kitchen timer is glanceable and announces completion without ticking annou
     assert.equal(await cards.count(), 1);
     await dock.getByRole('group', { name: firstLabel, exact: true }).getByRole('button', { name: 'Dismiss timer' }).click();
     await dock.waitFor({ state: 'hidden' });
-  } finally {
-    await browser.close();
-  }
-});
+  }));

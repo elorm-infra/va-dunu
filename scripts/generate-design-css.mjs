@@ -27,11 +27,34 @@ export function renderDesignCss() {
       .map(([key, cssVar]) => `${indent}--${cssVar}: ${palette[key]};`)
       .join('\n');
 
+  const toKebab = (key) => key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`);
+
   const shadows = (mode) =>
     Object.entries(f.elevation)
       .filter(([level]) => level !== 'flat')
       .map(([level, spec]) => `  --shadow-${level}: ${mode === 'dark' ? spec.webDark : spec.webLight};`)
       .join('\n');
+
+  const rings = (mode) =>
+    Object.entries(f.rings)
+      .map(([name, spec]) => `  --ring-${toKebab(name)}: ${mode === 'dark' ? spec.webDark : spec.webLight};`)
+      .join('\n');
+
+  const glows = (mode) =>
+    Object.entries(f.glows)
+      .map(([name, spec]) => `  --glow-${toKebab(name)}: ${mode === 'dark' ? spec.webDark : spec.webLight};`)
+      .join('\n');
+
+  const motionDurationKeys = [
+    ['fast', 't-fast'],
+    ['base', 't-base'],
+    ['slow', 't-slow'],
+    ['deliberate', 't-deliberate'],
+    ['ambientFast', 't-ambient-fast'],
+    ['ambientBase', 't-ambient-base'],
+    ['ambientSlow', 't-ambient-slow'],
+    ['ambientSteam', 't-ambient-steam'],
+  ];
 
   const scrims = (mode) => {
     const [top, mid, bottom] = f.scrims.photoBottom[mode];
@@ -73,16 +96,20 @@ export function renderDesignCss() {
     `  --focus-ring-offset: ${f.focus.offset}px;`,
     ...Object.entries(f.zIndex).map(([k, v]) => `  --${zIndexNames[k]}: ${v};`),
     '  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);',
-    `  --t-fast: ${f.motion.fast}ms;`,
-    `  --t-base: ${f.motion.base}ms;`,
-    `  --t-slow: ${f.motion.slow}ms;`,
+    ...motionDurationKeys.map(([key, cssVar]) => `  --${cssVar}: ${f.motion[key]}ms;`),
   ].join('\n');
+
+  const reducedMotionVars = motionDurationKeys
+    .map(([, cssVar]) => `--${cssVar}: 0ms;`)
+    .join(' ');
 
   return [
     '/* Generated from packages/core/src/design/tokens.ts. Run npm run design:generate. */',
     ':root {',
     colors(designPalettes.light),
     shadows('light'),
+    rings('light'),
+    glows('light'),
     scrims('light'),
     cssVars(activeStateTokens.default),
     shared,
@@ -91,6 +118,8 @@ export function renderDesignCss() {
     "[data-theme='dark'] {",
     colors(designPalettes.dark),
     shadows('dark'),
+    rings('dark'),
+    glows('dark'),
     scrims('dark'),
     '}',
     '',
@@ -115,7 +144,7 @@ export function renderDesignCss() {
     '}',
     '',
     '@media (prefers-reduced-motion: reduce) {',
-    '  :root { --t-fast: 0ms; --t-base: 0ms; --t-slow: 0ms; }',
+    `  :root { ${reducedMotionVars} }`,
     '  html { scroll-behavior: auto !important; }',
     '}',
     '',
