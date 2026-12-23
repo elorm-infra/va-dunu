@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { EXPO_MOUNT as mount, EXPO_ORIGIN as origin, openExpoBrowser } from './lib/browser-test-harness.mjs';
 
@@ -361,7 +362,7 @@ test('Expo preview bag and Fresh List have keyboard-operable, named controls at 
 async function publicDestinations() {
   const vite = await createServer({
     configFile: false,
-    resolve: { alias: { '@va-dunu/core': resolve('packages/core/src/index.ts') } },
+    resolve: { alias: { '@va-dunu/core': fileURLToPath(new URL('../packages/core/src/index.ts', import.meta.url)) } },
     server: { middlewareMode: true, hmr: false },
   });
   try {
