@@ -599,10 +599,10 @@ export default function CookTabScreen() {
                         {m.recipe.title}
                       </VaText>
                       <VaText role="caption" tone="muted">
-                        Approximate match: {m.matchedLabels.join(', ')}
+                        Uses {m.matchedLabels.join(', ')}
                       </VaText>
                       <VaText role="caption" tone="muted">
-                        Needs {m.missingCount}+ other {m.missingCount === 1 ? 'ingredient' : 'ingredients'}
+                        Approximate match · needs {m.missingCount}+ other {m.missingCount === 1 ? 'ingredient' : 'ingredients'}
                       </VaText>
                     </View>
                     <AdaptiveBadge
