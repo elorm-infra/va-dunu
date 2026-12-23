@@ -20,6 +20,7 @@ import {
 } from '../data/atlasAndGlossary';
 import { RECIPE_BY_ID } from '../data/recipes';
 import { DishImage } from './DishImage';
+import { SrOnlyContext } from './SrOnlyContext';
 import type {
   GhanaRegionId,
   GlossaryTerm,
@@ -481,6 +482,8 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
           <div className="atlas-trails-grid">
             {INGREDIENT_TRAILS.map((trail) => {
               const isSelected = mapLens === 'trails' && activeTrail.id === trail.id;
+              const trailRecipe = RECIPE_BY_ID[trail.recipeId];
+              const cookContext = trailRecipe ? `${trailRecipe.title} (${trail.name})` : trail.name;
               return (
                 <article
                   key={trail.id}
@@ -523,7 +526,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                         mapHeading.current?.scrollIntoView({ block: 'start' });
                       }}
                     >
-                      Open trail notes
+                      Open trail notes<SrOnlyContext context={trail.name} separator=" for " />
                     </button>
                     <button
                       type="button"
@@ -532,7 +535,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                       id={cookButtonId(trail.id)}
                       onClick={() => cookFromStory(trail.recipeId, trail.id)}
                     >
-                      Cook <ArrowRight size={13} />
+                      Cook<SrOnlyContext context={cookContext} separator=" " /> <ArrowRight size={13} aria-hidden="true" />
                     </button>
                   </div>
                 </article>

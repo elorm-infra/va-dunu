@@ -5,6 +5,7 @@ import { PantryEquipment } from './PantryEquipment';
 import { TomatoBaseWays } from './TomatoBaseWays';
 import { PantryTechniques } from './PantryTechniques';
 import { PronounceButton } from './PronounceButton';
+import { ContextualDisclosure } from './ContextualDisclosure';
 import { RECIPE_BY_ID } from '../data/recipes';
 import type { PantryIngredient } from '../types/cookbook';
 import {
@@ -255,8 +256,12 @@ export function PantryView() {
                     <p>{item.substitutions.acceptable}</p>
                   </section>
 
-                  <details className="pantry-entry-details" open={returnTo?.ingredient === item.id && returnTo.expanded}>
-                    <summary>Buying, using &amp; storing</summary>
+                  <ContextualDisclosure
+                    className="pantry-entry-details"
+                    open={returnTo?.ingredient === item.id && returnTo.expanded}
+                    summary="Buying, using & storing"
+                    context={item.name}
+                  >
                     <p>{item.description}</p>
                     <dl>
                       <div><dt>Look for</dt><dd>{item.substitutions.preferred}</dd></div>
@@ -266,7 +271,7 @@ export function PantryView() {
                       <div><dt>Store it</dt><dd>{item.storage}</dd></div>
                       {item.botanicalName && <div><dt>Botanical name</dt><dd><i>{item.botanicalName}</i></dd></div>}
                     </dl>
-                  </details>
+                  </ContextualDisclosure>
 
                   {item.usedInIds.some((rId) => RECIPE_BY_ID[rId]) && (
                     <div className="pantry-used-in">

@@ -3,6 +3,7 @@ import { ArrowUpRight, Search } from 'lucide-react';
 import { TECHNIQUE_GUIDES } from '../data/pantryAndTechniques';
 import { RECIPE_BY_ID } from '../data/recipes';
 import type { TechniqueGuide } from '../types/cookbook';
+import { ContextualDisclosure } from './ContextualDisclosure';
 import './PantryTechniques.css';
 
 const categories = [
@@ -33,8 +34,11 @@ function TechniqueCard({ guide }: { guide: TechniqueGuide }) {
         <p>{guide.sensoryCue}</p>
       </div>
 
-      <details className="pantry-technique-steps">
-        <summary>How to do it <span>{guide.steps.length} steps</span></summary>
+      <ContextualDisclosure
+        className="pantry-technique-steps"
+        summary={<>How to do it <span>{guide.steps.length} steps</span></>}
+        context={guide.title}
+      >
         <ol>
           {guide.steps.map((step) => <li key={step}>{step}</li>)}
         </ol>
@@ -51,7 +55,7 @@ function TechniqueCard({ guide }: { guide: TechniqueGuide }) {
             </ul>
           </div>
         )}
-      </details>
+      </ContextualDisclosure>
     </article>
   );
 }
