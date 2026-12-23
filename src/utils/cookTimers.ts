@@ -10,6 +10,7 @@ const MAX_TIMERS = 64;
 const MAX_TOTAL_SECONDS = 7 * 24 * 60 * 60;
 const MAX_SAVED_LENGTH = 128 * 1024;
 const MAX_DATE_MS = 8.64e15;
+const MAX_TIMEOUT_MS = 2_147_483_647;
 const SECONDS = 1000;
 const LIMIT_MS = MAX_TOTAL_SECONDS * SECONDS;
 
@@ -25,6 +26,63 @@ function exactRemaining(timer: WebKitchenTimer): number {
   const stored = timer.remainingMs;
   if (numeric(stored) && stored >= 0 && stored <= max && ceilSeconds(stored) === timer.remainingSeconds) return stored;
   return Math.max(0, Math.min(max, timer.remainingSeconds * SECONDS));
+}
+
+export function webTimerRemainingMs(timer: WebKitchenTimer, now: number): number {
+  if (timer.completed) return 0;
+  const captured = exactRemaining(timer);
+  if (!timer.running || timer.deadlineAt === null) return captured;
+  const untilDeadline = timer.deadlineAt - wallTime(now);
+  return Math.max(0, Math.min(captured, untilDeadline));
+}
+
+export function webTimerDisplaySeconds(timer: WebKitchenTimer, now: number): number {
+  return ceilSeconds(webTimerRemainingMs(timer, now));
+}
+
+export function nextWebTimerBoundaryMs(timers: readonly WebKitchenTimer[], now: number): number | null {
+  let earliest: number | null = null;
+  for (const timer of timers) {
+    if (timer.completed || !timer.running || timer.deadlineAt === null) continue;
+    const remainingMs = webTimerRemainingMs(timer, now);
+    if (remainingMs <= 0) continue;
+    const delay = ((remainingMs % SECONDS) || SECONDS) + 1;
+    if (earliest === null || delay < earliest) earliest = delay;
+  }
+  return earliest;
+}
+
+export function nextWebTimerDeadlineMs(timers: readonly WebKitchenTimer[], now: number): number | null {
+  let earliest: number | null = null;
+  for (const timer of timers) {
+    if (timer.completed || !timer.running || timer.deadlineAt === null) continue;
+    const remainingMs = webTimerRemainingMs(timer, now);
+    if (earliest === null || remainingMs < earliest) earliest = remainingMs;
+  }
+  return earliest === null ? null : Math.min(earliest, MAX_TIMEOUT_MS);
+}
+
+export function shouldPersistWebTimers(
+  previous: readonly WebKitchenTimer[] | null,
+  next: readonly WebKitchenTimer[],
+): boolean {
+  if (!previous || previous.length !== next.length) return true;
+  for (let index = 0; index < next.length; index++) {
+    const prior = previous[index];
+    const timer = next[index];
+    if (
+      prior.id !== timer.id ||
+      prior.deadlineAt !== timer.deadlineAt ||
+      prior.running !== timer.running ||
+      prior.completed !== timer.completed
+    ) {
+      return true;
+    }
+    if (!timer.running && (prior.remainingMs !== timer.remainingMs || prior.remainingSeconds !== timer.remainingSeconds)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function finish(timer: WebKitchenTimer): WebKitchenTimer {

@@ -32,7 +32,13 @@ import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme
 
 import { MissingDestination } from '@/src/components/MissingDestination';
 import { resolveRecipeLink, type RecipeLink } from '@/src/navigation/recipeLink';
-import { changeCookTimer, cookRemaining } from '@/src/navigation/cookRecovery';
+import {
+  changeCookTimer,
+  cookRemaining,
+  nextCookTimerBoundaryMs,
+  nextCookTimerDeadlineMs,
+  type StepTimer,
+} from '@/src/navigation/cookRecovery';
 import { useCookRecovery } from '@/src/navigation/useCookRecovery';
 
 export default function FullScreenCookOSScreen() {
@@ -73,15 +79,11 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
   const timerTotal = (currentStep.timerMinutes || 0) * 60;
   const timer = session?.timers[stepIdx];
   const [now, setNow] = useState(Date.now);
-  const timerSec = timer ? Math.ceil(cookRemaining(timer, now) / 1000) : timerTotal;
-  const timerRunning = timer?.deadlineAt != null && timerSec > 0;
-  const timerExpired = !!timer && timerSec === 0;
   const activeTimers = Object.entries(session?.timers ?? {}).filter(([, value]) => value.deadlineAt != null && cookRemaining(value, now) > 0);
   const otherActiveSteps = activeTimers.filter(([index]) => Number(index) !== stepIdx).map(([index]) => Number(index) + 1);
   const otherExpiredSteps = Object.entries(session?.timers ?? {})
     .filter(([index, value]) => Number(index) !== stepIdx && cookRemaining(value, now) === 0)
     .map(([index]) => Number(index) + 1);
-  const hasRunningTimers = activeTimers.length > 0;
   const previousActive = useRef<Set<string>>(new Set());
   const finishing = useRef(false);
 
@@ -132,17 +134,19 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
   }, []);
 
   useEffect(() => {
-    if (!hasRunningTimers) return;
+    if (!session) return;
+    const delay = nextCookTimerDeadlineMs(session.timers, Date.now());
+    if (delay === null) return;
     const refresh = () => setNow(Date.now());
-    const interval = setInterval(refresh, 250);
+    const timeout = setTimeout(refresh, Math.min(delay + 1, 2_147_483_647));
     const listener = AppState.addEventListener('change', state => {
       if (state === 'active') refresh();
     });
     return () => {
-      clearInterval(interval);
+      clearTimeout(timeout);
       listener.remove();
     };
-  }, [hasRunningTimers]);
+  }, [session, now]);
 
   useEffect(() => {
     if (!session) return;
@@ -173,9 +177,6 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
   const guide = currentStep.sensoryGuide && SENSORY_GUIDES[currentStep.sensoryGuide];
   const activeSwatch = selection?.step === stepIdx ? guide?.swatches.find((sw) => sw.id === selection.id) : undefined;
 
-  const ringRadius = 46;
-  const ringCirc = 2 * Math.PI * ringRadius;
-  const ringOffset = timerTotal > 0 ? ringCirc * (1 - timerSec / timerTotal) : 0;
   const progressFraction = (stepIdx + 1) / Math.max(1, steps.length);
 
   if (!session) {
@@ -467,74 +468,19 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
 
         {/* Live Circular Native SVG Timer Ring */}
         {currentStep.timerMinutes && (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: f.space.lg,
-              borderRadius: f.radius.lg,
-              backgroundColor: t.bgForestElevated,
-              borderWidth: 1,
-              borderColor: t.borderOnForest,
+          <StepTimerCard
+            key={stepIdx}
+            timer={timer}
+            timerTotal={timerTotal}
+            timerLabel={currentStep.timerLabel || `${currentStep.timerMinutes}-minute target`}
+            onToggleTimer={(time) => {
+              setNow(time);
+              save(previous => ({
+                ...previous,
+                timers: { ...previous.timers, [stepIdx]: changeCookTimer(previous.timers[stepIdx], timerTotal * 1000, time) },
+              }));
             }}
-          >
-            <View style={{ width: 108, height: 108, alignItems: 'center', justifyContent: 'center' }}>
-              <Svg width={108} height={108} viewBox="0 0 108 108">
-                <Circle
-                  cx={54}
-                  cy={54}
-                  r={ringRadius}
-                  stroke={t.borderOnForest}
-                  strokeWidth={6}
-                  fill="none"
-                />
-                <Circle
-                  cx={54}
-                  cy={54}
-                  r={ringRadius}
-                  stroke={timerSec === 0 ? t.freshOnForest : t.accentOnForest}
-                  strokeWidth={6}
-                  strokeLinecap="round"
-                  strokeDasharray={ringCirc}
-                  strokeDashoffset={ringOffset}
-                  fill="none"
-                  rotation={-90}
-                  origin="54, 54"
-                />
-              </Svg>
-              <Text
-                style={[
-                  { position: 'absolute', fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: t.textOnForest },
-                  sharedNativeStyles.tabular,
-                ]}
-              >
-                {formatTimerSeconds(timerSec)}
-              </Text>
-            </View>
-
-            <View style={{ flex: 1, paddingLeft: f.space.lg, gap: f.space.md }}>
-              <VaText role="label" tone="onForest">
-                {currentStep.timerLabel || `${currentStep.timerMinutes}-minute target`}
-              </VaText>
-              <VaText role="small" tone="onForestMuted" accessibilityLiveRegion="polite">
-                {timerExpired ? 'Timer finished. Check the food before moving on.' : 'Check the timer here after leaving the app.'}
-              </VaText>
-              <AdaptiveButton
-                fullWidth
-                iconName={timerRunning ? 'pause' : 'play'}
-                label={timerRunning ? 'Pause timer' : timerExpired ? 'Restart timer' : timer ? 'Resume timer' : 'Start timer'}
-                onPress={() => {
-                  const time = Date.now();
-                  setNow(time);
-                  save(previous => ({
-                    ...previous,
-                    timers: { ...previous.timers, [stepIdx]: changeCookTimer(previous.timers[stepIdx], timerTotal * 1000, time) },
-                  }));
-                }}
-              />
-            </View>
-          </View>
+          />
         )}
 
         {/* Ghanaian Visual Sensory Calibration Dial */}
@@ -612,7 +558,10 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
           variant="secondary"
           disabled={stepIdx === 0}
           label="Previous"
-          onPress={() => save(previous => ({ ...previous, step: Math.max(0, previous.step - 1) }))}
+          onPress={() => {
+            setNow(Date.now());
+            save(previous => ({ ...previous, step: Math.max(0, previous.step - 1) }));
+          }}
           style={{ flex: 0.85 }}
           fullWidth
         />
@@ -621,6 +570,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
           trailingIconName={stepIdx < steps.length - 1 ? 'arrow-forward' : 'checkmark'}
           onPress={() => {
             if (stepIdx < steps.length - 1) {
+              setNow(Date.now());
               save(previous => ({ ...previous, step: Math.min(steps.length - 1, previous.step + 1) }));
             } else {
               if (finishing.current) return;
@@ -674,5 +624,118 @@ function AnimatedStepStage({ stepKey, children }: { stepKey: number; children: R
     <Animated.View style={{ gap: f.space.md, opacity, transform: [{ translateX }] }}>
       {children}
     </Animated.View>
+  );
+}
+
+interface StepTimerCardProps {
+  timer: StepTimer | undefined;
+  timerTotal: number;
+  timerLabel: string;
+  onToggleTimer: (now: number) => void;
+}
+
+function StepTimerCard({ timer, timerTotal, timerLabel, onToggleTimer }: StepTimerCardProps) {
+  const t = useVaDunuTheme();
+  const [now, setNow] = useState(Date.now);
+
+  useEffect(() => {
+    if (!timer || timer.deadlineAt === null) return;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      if (timeoutId !== undefined) clearTimeout(timeoutId);
+      const delay = nextCookTimerBoundaryMs(timer, Date.now());
+      if (delay === null) return;
+      timeoutId = setTimeout(() => {
+        setNow(Date.now());
+        schedule();
+      }, delay);
+    };
+    const resync = () => {
+      setNow(Date.now());
+      schedule();
+    };
+    schedule();
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state === 'active') resync();
+    });
+    return () => {
+      if (timeoutId !== undefined) clearTimeout(timeoutId);
+      listener.remove();
+    };
+  }, [timer]);
+
+  const timerSec = timer ? Math.ceil(cookRemaining(timer, now) / 1000) : timerTotal;
+  const timerRunning = timer?.deadlineAt != null && timerSec > 0;
+  const timerExpired = !!timer && timerSec === 0;
+  const ringRadius = 46;
+  const ringCirc = 2 * Math.PI * ringRadius;
+  const ringOffset = timerTotal > 0 ? ringCirc * (1 - timerSec / timerTotal) : 0;
+
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: f.space.lg,
+        borderRadius: f.radius.lg,
+        backgroundColor: t.bgForestElevated,
+        borderWidth: 1,
+        borderColor: t.borderOnForest,
+      }}
+    >
+      <View style={{ width: 108, height: 108, alignItems: 'center', justifyContent: 'center' }}>
+        <Svg width={108} height={108} viewBox="0 0 108 108">
+          <Circle
+            cx={54}
+            cy={54}
+            r={ringRadius}
+            stroke={t.borderOnForest}
+            strokeWidth={6}
+            fill="none"
+          />
+          <Circle
+            cx={54}
+            cy={54}
+            r={ringRadius}
+            stroke={timerSec === 0 ? t.freshOnForest : t.accentOnForest}
+            strokeWidth={6}
+            strokeLinecap="round"
+            strokeDasharray={ringCirc}
+            strokeDashoffset={ringOffset}
+            fill="none"
+            rotation={-90}
+            origin="54, 54"
+          />
+        </Svg>
+        <Text
+          style={[
+            { position: 'absolute', fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: t.textOnForest },
+            sharedNativeStyles.tabular,
+          ]}
+        >
+          {formatTimerSeconds(timerSec)}
+        </Text>
+      </View>
+
+      <View style={{ flex: 1, paddingLeft: f.space.lg, gap: f.space.md }}>
+        <VaText role="label" tone="onForest">
+          {timerLabel}
+        </VaText>
+        <VaText role="small" tone="onForestMuted" accessibilityLiveRegion="polite">
+          {timerExpired ? 'Timer finished. Check the food before moving on.' : 'Check the timer here after leaving the app.'}
+        </VaText>
+        <AdaptiveButton
+          fullWidth
+          iconName={timerRunning ? 'pause' : 'play'}
+          label={timerRunning ? 'Pause timer' : timerExpired ? 'Restart timer' : timer ? 'Resume timer' : 'Start timer'}
+          onPress={() => {
+            const time = Date.now();
+            setNow(time);
+            onToggleTimer(time);
+          }}
+        />
+      </View>
+    </View>
   );
 }
