@@ -98,7 +98,7 @@ jobs:
       - name: Browser qualification — recipe reading
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
-        run: node --test --test-concurrency=1 scripts/recipe-reading-browser.test.mjs scripts/recipe-share-browser.test.mjs
+        run: node --test --test-concurrency=1 scripts/recipe-reading-browser.test.mjs scripts/recipe-share-browser.test.mjs scripts/print-styles-browser.test.mjs
       - name: Browser qualification — local Shared Table
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright

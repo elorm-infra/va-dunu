@@ -7078,3 +7078,103 @@ body.has-active-timer .site-footer {
     scroll-behavior: auto !important;
   }
 }
+
+@media print {
+  :root,
+  [data-theme='dark'] {
+    --bg-page: #ffffff;
+    --bg-surface: #ffffff;
+    --bg-paper: #ffffff;
+    --bg-elevated: #ffffff;
+    --surface-tinted: #ffffff;
+    --bg-interactive: #ffffff;
+    --bg-forest: #ffffff;
+    --bg-forest-elevated: #ffffff;
+    --text-primary: #171717;
+    --text-muted: #171717;
+    --text-on-forest: #171717;
+    --text-on-forest-muted: #171717;
+    --accent: #171717;
+    --accent-hover: #171717;
+    --accent-ink: #171717;
+    --accent-on-forest: #171717;
+    --measure-ink: #171717;
+    --measure-ink-on-forest: #171717;
+    --state-fresh: #171717;
+    --fresh-on-forest: #171717;
+    --state-fire: #171717;
+    --fire-on-forest: #171717;
+    --state-danger: #171717;
+    --danger-on-forest: #171717;
+    --brand-clay: #171717;
+    --brand-gold: #171717;
+    --gold-on-forest: #171717;
+    --border-hairline: #c7c7c7;
+    --border-subtle: #c7c7c7;
+    --border-strong: #c7c7c7;
+    --border-on-forest: #c7c7c7;
+    --shadow-raised: none;
+    --shadow-floating: none;
+    --shadow-sheet: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .skip-link,
+  .site-header,
+  .site-footer,
+  .mobile-bottom-dock,
+  .mobile-explore-dialog,
+  .mobile-nav-panel,
+  .timer-dock,
+  .drawer-backdrop,
+  .modal-backdrop,
+  .cook-mode-overlay,
+  .hero-os-backdrop,
+  .hero-os-scrim {
+    display: none !important;
+  }
+
+  .hero-os {
+    min-height: auto !important;
+    padding-top: 0 !important;
+  }
+
+  html,
+  body {
+    background: var(--bg-page) !important;
+    color: var(--text-primary) !important;
+    overflow: visible !important;
+    padding-bottom: 0 !important;
+  }
+
+  .hero-title,
+  main,
+  main * {
+    color: var(--text-primary) !important;
+    background: transparent !important;
+    border-color: var(--border-subtle) !important;
+    box-shadow: none !important;
+  }
+
+  .page-top-offset {
+    padding-top: 0 !important;
+  }
+
+  .container {
+    width: auto;
+    max-width: none;
+    padding-inline: 0;
+  }
+
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}
