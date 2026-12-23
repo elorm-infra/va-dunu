@@ -59,15 +59,24 @@ test('Shop leads with a truthful Jollof preview and the kit keeps one sized cont
       assert.equal(await shop.getByRole('article').count(), 6);
       for (const card of await shop.getByRole('article').all()) {
         const href = await card.getByRole('link').getAttribute('href');
-        if (href === '#/kit/KIT-JOLLOF') assert.doesNotMatch(await card.innerText(), /box-to-table|Est\. \d+ min/i);
-        else assert.match(await card.innerText(), /Est\. \d+ min/);
-        assert.doesNotMatch(await card.innerText(), /saves? \d/i);
+        const cardText = await card.innerText();
+        if (href === '#/kit/KIT-JOLLOF') assert.doesNotMatch(cardText, /box-to-table|Est\. \d+ min/i);
+        else assert.match(cardText, /Est\. \d+ min/);
+        assert.match(cardText, /Example\s+\$\d+/);
+        assert.doesNotMatch(cardText, /saves? \d/i);
       }
       const fast = shop.getByRole('button', { name: '40 min or less (est.)' });
       await fast.press('Enter');
       assert.equal(await fast.getAttribute('aria-pressed'), 'true');
-      assert.equal(await shop.getByRole('article').count(), 2);
-      for (const card of await shop.getByRole('article').all()) assert.equal(await card.getByRole('link').count(), 1);
+      assert.equal(await shop.getByRole('status').innerText(), '3 kits');
+      const fastCards = await shop.getByRole('article').all();
+      assert.equal(fastCards.length, 3);
+      const fastHrefs = [];
+      for (const card of fastCards) {
+        assert.equal(await card.getByRole('link').count(), 1);
+        fastHrefs.push(await card.getByRole('link').getAttribute('href'));
+      }
+      assert.deepEqual(fastHrefs, ['#/kit/KIT-CHICHINGA', '#/kit/KIT-REDRED', '#/kit/KIT-BANKU']);
       const noOverflow = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
       assert(await noOverflow());
       if (process.env.SHOP_CAPTURE_DIR && width !== 320) await page.screenshot({ path: `${process.env.SHOP_CAPTURE_DIR}/shop-lead-${width}.png` });
@@ -76,15 +85,22 @@ test('Shop leads with a truthful Jollof preview and the kit keeps one sized cont
       const detail = page.locator('.kit-edit');
       assert.doesNotMatch(await detail.innerText(), /Est\. 60 min box-to-table/);
       assert.match(await detail.innerText(), /Black Shito contains fish and crustacean shellfish/);
+      assert.match(await detail.locator('.kit-edit-allergens').innerText(), /Follow storage directions on the ingredients you actually use/);
       assert.doesNotMatch(await detail.innerText(), /saves? \d/i);
       const contents = detail.getByRole('region', { name: 'What’s inside' });
+      const freshSection = detail.getByRole('region', { name: 'Add fresh' });
       assert.equal(await detail.getByRole('heading', { name: 'What’s inside', exact: true }).count(), 1);
       const table = await contents.innerText();
+      const tableFreshHeader = await freshSection.locator('.meta-line').innerText();
+      assert.match(tableFreshHeader, /Fresh additions est\. \$\d+/);
       const gathering = detail.getByRole('radio', { name: /^Gathering/ });
       await gathering.focus();
       await page.keyboard.press('Space');
       assert(await gathering.isChecked());
       assert.notEqual(await contents.innerText(), table);
+      const gatheringFreshHeader = await freshSection.locator('.meta-line').innerText();
+      assert.match(gatheringFreshHeader, /Fresh additions est\. \$\d+/);
+      assert.notEqual(gatheringFreshHeader, tableFreshHeader);
       assert.match(await detail.innerText(), /example price/i);
       assert.match(await detail.innerText(), /not available to buy/i);
       await detail.getByRole('button', { name: 'Build grocery list' }).click();
@@ -101,6 +117,17 @@ test('Shop leads with a truthful Jollof preview and the kit keeps one sized cont
       if (process.env.SHOP_CAPTURE_DIR && width !== 320) {
         await page.evaluate(() => window.scrollTo(0, 0));
         await page.screenshot({ path: `${process.env.SHOP_CAPTURE_DIR}/shop-kit-${width}.png` });
+      }
+      for (const [kitId, allergenPattern] of [
+        ['KIT-CHICHINGA', /proposed crust contains peanuts.*fish and crustacean shellfish/i],
+        ['KIT-SOUPS', /proposed groundnut paste contains peanuts.*shrimp or fish/i],
+      ]) {
+        await page.goto(`${origin}/#/kit/${kitId}`);
+        await detail.locator('.kit-edit-hero-allergens').waitFor();
+        assert.match(await detail.locator('.kit-edit-hero').innerText(), allergenPattern);
+        assert.match(await detail.locator('.kit-edit-allergens').innerText(), allergenPattern);
+        assert.match(await detail.locator('.kit-edit-allergens').innerText(), /Follow storage directions on the ingredients you actually use/);
+        assert(await noOverflow());
       }
       await detail.getByRole('button', { name: 'Back to Meal Kits' }).click();
       await page.waitForURL(/#\/shop(?:\/kits)?$/);
