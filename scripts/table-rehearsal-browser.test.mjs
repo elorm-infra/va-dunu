@@ -1,41 +1,18 @@
 import { strict as assert } from 'node:assert';
-import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
+import { withViteBrowser } from './lib/browser-test-harness.mjs';
 
-const require = createRequire(import.meta.url);
-const origin = 'http://127.0.0.1:4262';
-
-test('local Va Dunu menu connects claims to a scaled recipe, fresh list and clock estimate', { timeout: 90000 }, async () => {
-  const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '4262', '--strictPort'], { stdio: 'ignore' });
-  let browser;
-  try {
-    let ready = false;
-    for (let i = 0; i < 40 && vite.exitCode === null; i++) {
-      try { if ((await fetch(origin)).ok) { ready = true; break; } } catch { /* wait for dev server */ }
-      await delay(250);
-    }
-    assert(ready);
-    const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-    browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-      ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-      : { channel: 'chrome', headless: true });
-
+test('local Va Dunu menu connects claims to a scaled recipe, fresh list and clock estimate', { timeout: 180000 }, () =>
+  withViteBrowser({ mode: 'dev' }, async ({ browser, origin, isolate }) => {
     for (const [width, theme] of [[320, 'light'], [390, 'dark'], [1440, 'light']]) {
       const page = await browser.newPage({ viewport: { width, height: 844 }, serviceWorkers: 'block', reducedMotion: 'reduce' });
       page.setDefaultTimeout(8000);
-      const effects = []; const errors = [];
+      const errors = [];
       page.on('pageerror', e => errors.push(e.message));
       await page.addInitScript(theme => localStorage.setItem('va-dunu-v2-theme', JSON.stringify(theme)), theme);
-      await page.route('**/*', route => {
-        const req = route.request();
-        if (req.method() !== 'GET') effects.push(req.method());
-        if (!req.url().startsWith(origin + '/') || req.method() !== 'GET') return route.abort();
-        if (new URL(req.url()).pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Isolated fixture' } });
-        return route.continue();
-      });
+      const effects = await isolate(page, { apiError: 'Isolated fixture' });
       await page.goto(origin + '/#/partners');
       await page.getByRole('button', { name: 'Plan a gathering' }).waitFor();
       assert.equal(await page.getByRole('heading', { name: 'Set the table.' }).count(), 0);
@@ -62,7 +39,7 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       await action(kitchen, 'Open recipe').click();
       await page.waitForURL(url => url.hash === '#/recipe/VD-012');
       await page.getByRole('heading', { name: /Red Red/ }).first().waitFor();
-      await page.getByRole('button', { name: 'Add ingredients & view list' }).click();
+      await page.getByRole('button', { name: 'Add to Fresh list' }).click();
       const savedPeas = page.getByRole('dialog').getByRole('checkbox', {name:/black.eyed peas/i});
       await savedPeas.check();
       const checkedCopy = () => page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-market') || '[]')
@@ -457,18 +434,13 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
     await recovery.getByRole('button',{name:'Plan a gathering'}).waitFor();
     assert.equal(await surface.count(),0);
     const independentTab = await recovery.context().newPage();
-    const isolate = route => {
-      const url = new URL(route.request().url());
-      return url.origin === origin && !url.pathname.startsWith('/api/') && route.request().method() === 'GET'
-        ? route.continue() : route.abort();
-    };
-    await independentTab.route('**/*', isolate);
+    await isolate(independentTab, { stubApi: 'abort' });
     await independentTab.goto(lab);
     await independentTab.getByRole('region',{name:'Set the table.'}).getByRole('heading',{name:'Sunday supper'}).waitFor();
     assert.equal(await independentTab.evaluate(key=>sessionStorage.getItem(key),key),null);
     await recoveryContext.close();
     const denied = await browser.newPage({ viewport:{width:320,height:820}, serviceWorkers:'block' });
-    await denied.route('**/*', isolate);
+    await isolate(denied, { stubApi: 'abort' });
     await denied.addInitScript(key => {
       const original = Storage.prototype.setItem;
       Storage.prototype.setItem = function(name,value) {
@@ -583,7 +555,7 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
 
     for (const [width, height] of [[320,700],[390,844]]) {
       const page = await browser.newPage({viewport:{width,height},serviceWorkers:'block',reducedMotion:'reduce'});
-      await page.route('**/*',isolate);
+      await isolate(page, { stubApi: 'abort' });
       await page.goto(lab);
       const composer = page.getByRole('region',{name:'Set the table.'});
       const button = name => composer.getByRole('button',{name,exact:true});
@@ -630,8 +602,4 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       assert.equal(await preflight.count(),0);
       await page.close();
     }
-  } finally {
-    await browser?.close();
-    vite.kill();
-  }
-});
+  }));

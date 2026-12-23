@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { createSyntheticReview, moderateSyntheticReview, repeatServiceDraftInput, syntheticReviewView, type ServiceReview } from '../../packages/core/src/hosting/service-followup.ts';
 import type { QualifiedService, ServiceActor } from '../../packages/core/src/hosting/service-lifecycle.ts';
 import { HostingRuleError, type HostingRequest } from '../../packages/core/src/hosting/request.ts';
+import { jsonResponse, readBoundedJson } from '../../server/fetchJson.ts';
 
 type Service = {
   read(token:string,id:string):Promise<HostingRequest>;
@@ -9,26 +10,14 @@ type Service = {
 };
 const path=/^\/api\/hosting\/v1\/qualification\/service\/([0-9a-f-]{36})\/(review|moderate-review|repeat)$/;
 const subjects=new Map([['fixture-host','qualification-host'],['fixture-cook','qualification-cook']]);
-const respond=(status:number,data:unknown)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
+const respond=(status:number,data:unknown)=>jsonResponse(status,data,{cacheControl:'no-store',includeCharset:false,nosniff:false});
 async function payload(req:Request){
-  if(req.headers.get('content-type')?.split(';')[0]!=='application/json')throw new HostingRuleError('INVALID','JSON required.');
-  const reader=req.body?.getReader();
-  if(!reader)throw new HostingRuleError('INVALID','JSON required.');
-  try{
-    const decoder=new TextDecoder('utf-8',{fatal:true});
-    let size=0,text='';
-    for(;;){
-      const {value,done}=await reader.read();
-      if(done)break;
-      size+=value.byteLength;
-      if(size>2048){await reader.cancel();throw new Error('length');}
-      text+=decoder.decode(value,{stream:true});
-    }
-    const object:unknown=JSON.parse(text+decoder.decode());
-    if(!object||typeof object!=='object'||Array.isArray(object))throw new Error('object');
-    return object as Record<string,unknown>;
-  }catch{throw new HostingRuleError('INVALID','Invalid synthetic request.');}
-  finally{reader.releaseLock();}
+  const result=await readBoundedJson(req,{maxBytes:2048,contentTypeMode:'exact',requirePlainObject:true});
+  if(!result.ok){
+    if(result.reason==='content-type'||result.reason==='missing-body')throw new HostingRuleError('INVALID','JSON required.');
+    throw new HostingRuleError('INVALID','Invalid synthetic request.');
+  }
+  return result.value;
 }
 export function createServiceFollowupFixture(db:DatabaseSync,service:Service){
   db.exec('CREATE TABLE qualification_service_reviews (service_id TEXT PRIMARY KEY REFERENCES qualification_services(request_id),revision INTEGER NOT NULL,payload TEXT NOT NULL)');
