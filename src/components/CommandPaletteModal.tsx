@@ -27,6 +27,8 @@ import { DINNER_PRESETS } from '../utils/orchestrator';
 import type { AppSection } from './SiteHeader';
 import './CommandPaletteWayfinding.css';
 
+const EMPTY_STATUS_MESSAGE =
+  'No matches. Try a dish, ingredient, technique, or region like jollof, prekese, or asanka.';
 interface CommandPaletteModalProps {
   hub: GlobalHub;
   onClose: () => void;
@@ -52,6 +54,7 @@ interface PaletteOption {
   subtitle?: string;
   meta?: string;
   tabularMeta?: boolean;
+  navigates?: boolean;
   onSelect: () => void;
 }
 
@@ -92,10 +95,20 @@ export function CommandPaletteModal({
   const [activeIndex, setActiveIndex] = useState(0);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [keyboardNavTick, setKeyboardNavTick] = useState(0);
+  const [debouncedStatus, setDebouncedStatus] = useState({ query: '', message: '' });
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const optionRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const navigatedRef = useRef(false);
+  const statusTimerRef = useRef<number | null>(null);
   const listboxId = useId();
+
+  const activateOption = (option: PaletteOption) => {
+    if (option.navigates) {
+      navigatedRef.current = true;
+    }
+    option.onSelect();
+  };
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -106,7 +119,7 @@ export function CommandPaletteModal({
     return () => {
       dialog.close();
       queueMicrotask(() => {
-        if (dialog.open) return;
+        if (navigatedRef.current || dialog.open) return;
         const focused = document.activeElement;
         if (focused !== document.body && focused !== trigger && focused && !dialog.contains(focused)) return;
         const canFocus = (element: HTMLElement | null) => element?.isConnected && element.getClientRects().length > 0;
@@ -139,6 +152,7 @@ export function CommandPaletteModal({
         icon: <Clock size={15} className="text-accent" aria-hidden="true" />,
         title: `Dinner clock: ${preset.name}`,
         meta: `${preset.dishes.length} synced dishes`,
+        navigates: true,
         onSelect: () => {
           onLoadDinnerPreset(preset.id);
           onClose();
@@ -153,6 +167,7 @@ export function CommandPaletteModal({
           icon: <Package size={15} className="text-accent" aria-hidden="true" />,
           title: 'Build a 3-Box Ghana Feast Bundle',
           meta: 'Plan three sample boxes',
+          navigates: true,
           onSelect: () => {
             onOpenShopTarget('bundle');
             onClose();
@@ -231,6 +246,7 @@ export function CommandPaletteModal({
         subtitle: r.localName ? `(${r.localName})` : undefined,
         meta: r.kitMode ? `Est. ${r.kitMode.expressMinutes} min kit` : `Est. ${r.totalMinutes} min`,
         tabularMeta: true,
+        navigates: true,
         onSelect: () => {
           onSelectRecipe(r.id);
           onClose();
@@ -252,6 +268,7 @@ export function CommandPaletteModal({
         title: item.name,
         subtitle: item.localNames ? item.localNames.split(',')[0]?.trim() : undefined,
         meta: 'Pantry',
+        navigates: true,
         onSelect: () => {
           onSelectPantryIngredient?.(item.name);
           onNavigate('pantry');
@@ -273,6 +290,7 @@ export function CommandPaletteModal({
         icon: <Flame size={14} className="text-accent" aria-hidden="true" />,
         title: guide.title,
         meta: 'Technique',
+        navigates: true,
         onSelect: () => {
           onSelectTechnique?.(guide.title);
           onNavigate('pantry');
@@ -297,6 +315,7 @@ export function CommandPaletteModal({
               title: entry.region.name,
               subtitle: entry.region.biomeLabel?.split('·')[0]?.trim(),
               meta: 'Atlas region',
+              navigates: true,
               onSelect: () => {
                 onSelectRegion?.(entry.region.id);
                 onNavigate('atlas');
@@ -311,6 +330,7 @@ export function CommandPaletteModal({
               title: entry.term.term,
               subtitle: entry.term.meaning,
               meta: 'Glossary',
+              navigates: true,
               onSelect: () => {
                 onSelectGlossaryTerm?.(entry.term.term);
                 onNavigate('atlas');
@@ -333,6 +353,7 @@ export function CommandPaletteModal({
         title: p.name,
         subtitle: p.servingsOrSize,
         meta: 'Preview',
+        navigates: true,
         onSelect: () => {
           if (p.category === 'Meal Kits') {
             onSelectKit(p.id);
@@ -402,17 +423,53 @@ export function CommandPaletteModal({
 
   const safeActiveIndex = flatOptions.length > 0 ? Math.min(activeIndex, flatOptions.length - 1) : -1;
   const activeOption = safeActiveIndex >= 0 ? flatOptions[safeActiveIndex] : null;
-  const noMatches = Boolean(q) && flatOptions.length === 0;
+  const totalMatches =
+    searchResults.recipes.length +
+    searchResults.pantry.length +
+    searchResults.techniques.length +
+    searchResults.atlasGlossary.length +
+    searchResults.products.length +
+    searchResults.hubs.length;
+  const noMatches = Boolean(q) && totalMatches === 0;
+  const statusMessage = q && debouncedStatus.query === q ? debouncedStatus.message : '';
 
   useEffect(() => {
     if (keyboardNavTick === 0 || !activeOption) return;
     optionRefs.current[activeOption.optionId]?.scrollIntoView({ block: 'nearest' });
   }, [keyboardNavTick, activeOption]);
 
+  useEffect(() => {
+    if (statusTimerRef.current !== null) {
+      window.clearTimeout(statusTimerRef.current);
+      statusTimerRef.current = null;
+    }
+    if (!q) return;
+    statusTimerRef.current = window.setTimeout(() => {
+      statusTimerRef.current = null;
+      setDebouncedStatus({
+        query: q,
+        message: noMatches
+          ? EMPTY_STATUS_MESSAGE
+          : `${totalMatches} ${totalMatches === 1 ? 'result' : 'results'} found.`,
+      });
+    }, 150);
+    return () => {
+      if (statusTimerRef.current !== null) {
+        window.clearTimeout(statusTimerRef.current);
+        statusTimerRef.current = null;
+      }
+    };
+  }, [q, noMatches, totalMatches]);
+
   const clearSearch = () => {
+    if (statusTimerRef.current !== null) {
+      window.clearTimeout(statusTimerRef.current);
+      statusTimerRef.current = null;
+    }
     setQuery('');
     setActiveIndex(0);
     setExpandedGroups({});
+    setDebouncedStatus({ query: '', message: '' });
     inputRef.current?.focus({ preventScroll: true });
   };
 
@@ -433,7 +490,6 @@ export function CommandPaletteModal({
           onClose();
           return;
         }
-
         if (flatOptions.length > 0) {
           if (event.key === 'ArrowDown') {
             event.preventDefault();
@@ -465,9 +521,18 @@ export function CommandPaletteModal({
             setKeyboardNavTick((tick) => tick + 1);
             return;
           }
-          if (event.key === 'Enter' && document.activeElement === inputRef.current && activeOption) {
+          if (
+            event.key === 'Enter' &&
+            !event.nativeEvent.isComposing &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !event.altKey &&
+            !event.shiftKey &&
+            document.activeElement === inputRef.current &&
+            activeOption
+          ) {
             event.preventDefault();
-            activeOption.onSelect();
+            activateOption(activeOption);
             return;
           }
         }
@@ -522,11 +587,13 @@ export function CommandPaletteModal({
         </div>
 
         <div className="command-palette-results">
-          {noMatches && (
-            <p className="command-palette-empty" role="status">
-              No matches. Try a dish, ingredient, technique, or region like jollof, prekese, or asanka.
-            </p>
-          )}
+          <p
+            role="status"
+            aria-atomic="true"
+            className={noMatches && statusMessage === EMPTY_STATUS_MESSAGE ? 'command-palette-empty' : 'sr-only'}
+          >
+            {statusMessage}
+          </p>
 
           {flatOptions.length > 0 && (
             <div id={listboxId} role="listbox" aria-label="Search results" className="command-palette-listbox">
@@ -556,7 +623,7 @@ export function CommandPaletteModal({
                             onMouseEnter={() => {
                               if (index >= 0) setActiveIndex(index);
                             }}
-                            onClick={option.onSelect}
+                            onClick={() => activateOption(option)}
                           >
                             <span className="cmd-row-main">
                               {option.icon}

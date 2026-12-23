@@ -1,16 +1,28 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Speech from 'expo-speech';
 import {
   appendFreshListItems,
   configureVaDunuApi,
   configureVoiceEngine,
   HUB_BY_ID,
+  makeWebTimer,
+  normalizeForSpeech,
+  pickBestWebVoice,
+  playTimerChime,
+  readWebTimers,
+  resetWebTimer,
+  shouldPersistWebTimers,
+  speakPronunciation,
+  tickWebTimer,
+  toggleWebTimer,
   type CartItem,
   type GlobalHub,
   type GlobalHubId,
-  type KitchenTimer,
   type GroceryListLine,
   type ShoppingItem,
+  type WebKitchenTimer,
 } from '@va-dunu/core';
 import { triggerHaptic } from '../components/NativePrimitives';
 
@@ -37,21 +49,35 @@ interface AppStateValue {
   addMarketItems: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
   toggleMarketItem: (id: string) => void;
   clearMarket: () => void;
-  timers: KitchenTimer[];
   startTimer: (label: string, recipeTitle: string, minutes: number) => void;
-  toggleTimer: (id: string) => void;
-  removeTimer: (id: string) => void;
+  openTimerSheet: () => void;
   pendingGroceryRequest: (MobileGroceryRequest & { requestId: string }) | null;
   prepareGroceryRequest: (req: MobileGroceryRequest) => string;
   totalBagCount: number;
 }
 
+export interface KitchenTimerValue {
+  timers: WebKitchenTimer[];
+  startTimer: (label: string, recipeTitle: string, minutes: number) => void;
+  toggleTimer: (id: string) => void;
+  resetTimer: (id: string) => void;
+  removeTimer: (id: string) => void;
+  timerSheetOpen: boolean;
+  setTimerSheetOpen: (open: boolean) => void;
+  openTimerSheet: () => void;
+  timerVoiceCues: boolean;
+  setTimerVoiceCues: (enabled: boolean) => void;
+}
+
 const AppStateContext = createContext<AppStateValue | null>(null);
+const KitchenTimerContext = createContext<KitchenTimerValue | null>(null);
 
 const STORAGE_KEYS = {
   hub: 'va-dunu-mobile-hub',
   cart: 'va-dunu-mobile-cart',
   market: 'va-dunu-mobile-market',
+  timers: 'va-dunu-mobile-timers',
+  timerVoiceCues: 'va-dunu-mobile-timer-voice-cues',
 };
 
 // Configure shared @va-dunu/core API client for native/Expo and Vercel web runtimes
@@ -82,9 +108,33 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [hubId, setHubIdState] = useState<GlobalHubId>('us');
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [marketItems, setMarketItems] = useState<ShoppingItem[]>([]);
-  const [timers, setTimers] = useState<KitchenTimer[]>([]);
+  const [timers, setTimers] = useState<WebKitchenTimer[]>([]);
+  const [timerSheetOpen, setTimerSheetOpen] = useState(false);
+  const [timerVoiceCues, setTimerVoiceCuesState] = useState(true);
+  const timersHydratedRef = useRef(false);
+  const previousTimersRef = useRef<WebKitchenTimer[] | null>(null);
+  const bestNativeVoiceRef = useRef<string | undefined>(undefined);
   const [pendingGroceryRequest, setPendingGroceryRequest] =
     useState<(MobileGroceryRequest & { requestId: string }) | null>(null);
+
+  const openTimerSheet = useCallback(() => {
+    setTimerSheetOpen(true);
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    void Speech.getAvailableVoicesAsync()
+      .then((voices) => {
+        const rankedInput = voices.map((v) => ({
+          name: `${v.name || ''} ${v.quality === Speech.VoiceQuality.Enhanced ? 'Enhanced' : ''}`.trim(),
+          lang: v.language || 'en-US',
+          voiceURI: v.identifier,
+        }));
+        const chosen = pickBestWebVoice(rankedInput);
+        if (chosen) bestNativeVoiceRef.current = chosen.voiceURI;
+      })
+      .catch(() => {});
+  }, []);
 
   const prepareGroceryRequest = useCallback((req: MobileGroceryRequest) => {
     const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -95,18 +145,40 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void (async () => {
       try {
-        const [h, c, m] = await Promise.all([
+        const [h, c, m, rawTimers, rawVoice] = await Promise.all([
           AsyncStorage.getItem(STORAGE_KEYS.hub),
           AsyncStorage.getItem(STORAGE_KEYS.cart),
           AsyncStorage.getItem(STORAGE_KEYS.market),
+          AsyncStorage.getItem(STORAGE_KEYS.timers),
+          AsyncStorage.getItem(STORAGE_KEYS.timerVoiceCues),
         ]);
         if (h) setHubIdState(JSON.parse(h) as GlobalHubId);
         if (c) setCartItems(JSON.parse(c) as CartItem[]);
         if (m) setMarketItems(JSON.parse(m) as ShoppingItem[]);
+        if (rawVoice !== null) {
+          const parsedVoice = JSON.parse(rawVoice);
+          if (typeof parsedVoice === 'boolean') setTimerVoiceCuesState(parsedVoice);
+        }
+        const restored = readWebTimers(rawTimers, Date.now());
+        if (restored.length > 0) {
+          setTimers((prev) => {
+            const seen = new Set(prev.map((timer) => timer.id));
+            const merged = [...prev, ...restored.filter((timer) => !seen.has(timer.id))];
+            previousTimersRef.current = merged;
+            return merged;
+          });
+        }
       } catch {
         // Ignore storage hydrate failures
+      } finally {
+        timersHydratedRef.current = true;
       }
     })();
+  }, []);
+
+  const setTimerVoiceCues = useCallback((enabled: boolean) => {
+    setTimerVoiceCuesState(enabled);
+    void AsyncStorage.setItem(STORAGE_KEYS.timerVoiceCues, JSON.stringify(enabled));
   }, []);
 
   const setHubId = useCallback((next: GlobalHubId) => {
@@ -179,75 +251,194 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const startTimer = useCallback((label: string, recipeTitle: string, minutes: number) => {
     triggerHaptic('medium');
     const totalSeconds = Math.max(60, Math.round(minutes * 60));
-    setTimers((prev) => [
-      ...prev,
-      {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-        label,
-        recipeTitle,
-        totalSeconds,
-        remainingSeconds: totalSeconds,
-        running: true,
-        completed: false,
-      },
-    ]);
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+    const nextTimer = makeWebTimer(id, label, recipeTitle, totalSeconds, Date.now());
+    setTimers((prev) => [...prev, nextTimer]);
   }, []);
 
   const toggleTimer = useCallback((id: string) => {
-    setTimers((prev) => prev.map((t) => (t.id === id ? { ...t, running: !t.running } : t)));
+    triggerHaptic('light');
+    const now = Date.now();
+    setTimers((prev) => prev.map((t) => (t.id === id ? toggleWebTimer(t, now) : t)));
+  }, []);
+
+  const resetTimer = useCallback((id: string) => {
+    triggerHaptic('light');
+    setTimers((prev) => prev.map((t) => (t.id === id ? resetWebTimer(t) : t)));
   }, []);
 
   const removeTimer = useCallback((id: string) => {
+    triggerHaptic('light');
     setTimers((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  const hasRunningTimers = timers.some((t) => t.running && !t.completed);
+
   useEffect(() => {
-    if (!timers.some((t) => t.running && !t.completed)) return;
-    const id = setInterval(() => {
-      setTimers((prev) =>
-        prev.map((timer) => {
-          if (!timer.running || timer.completed) return timer;
-          if (timer.remainingSeconds <= 1) {
-            triggerHaptic('success');
-            return { ...timer, remainingSeconds: 0, running: false, completed: true };
+    if (!hasRunningTimers) return;
+    const sync = () => {
+      const now = Date.now();
+      setTimers((prev) => {
+        const next = prev.map((timer) => tickWebTimer(timer, now));
+        return next.every((timer, index) => timer === prev[index]) ? prev : next;
+      });
+    };
+    sync();
+    const interval = setInterval(sync, 250);
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') sync();
+    });
+
+    const handleWebResume = () => sync();
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.addEventListener('pageshow', handleWebResume);
+      window.addEventListener('focus', handleWebResume);
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', handleWebResume);
+      }
+    }
+
+    return () => {
+      clearInterval(interval);
+      subscription.remove();
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        window.removeEventListener('pageshow', handleWebResume);
+        window.removeEventListener('focus', handleWebResume);
+        if (typeof document !== 'undefined') {
+          document.removeEventListener('visibilitychange', handleWebResume);
+        }
+      }
+    };
+  }, [hasRunningTimers]);
+
+  useEffect(() => {
+    const previous = previousTimersRef.current;
+    const newlyCompleted = previous
+      ? timers.filter(
+          (timer) =>
+            timer.completed &&
+            previous.some((prior) => prior.id === timer.id && !prior.completed)
+        )
+      : [];
+
+    if (
+      newlyCompleted.length > 0 &&
+      (AppState.currentState === 'active' || Platform.OS === 'web')
+    ) {
+      triggerHaptic('success');
+      if (Platform.OS === 'web') {
+        playTimerChime();
+      }
+      if (timerVoiceCues) {
+        const message =
+          newlyCompleted.length === 1
+            ? `${newlyCompleted[0].label} timer is done. Check the food before moving on.`
+            : `${newlyCompleted.length} kitchen timers are done. Check the food before moving on.`;
+        if (Platform.OS === 'web') {
+          speakPronunciation(message);
+        } else {
+          try {
+            Speech.speak(normalizeForSpeech(message), {
+              rate: 0.98,
+              pitch: 1.0,
+              voice: bestNativeVoiceRef.current,
+            });
+          } catch {
+            // Ignore speech synthesis failures on restricted devices
           }
-          return { ...timer, remainingSeconds: timer.remainingSeconds - 1 };
-        })
-      );
-    }, 1000);
-    return () => clearInterval(id);
-  }, [timers]);
+        }
+      }
+    }
+
+    previousTimersRef.current = timers;
+
+    if (!timersHydratedRef.current) return;
+    if (shouldPersistWebTimers(previous, timers)) {
+      void AsyncStorage.setItem(STORAGE_KEYS.timers, JSON.stringify(timers));
+    }
+  }, [timers, timerVoiceCues]);
 
   const hub = HUB_BY_ID[hubId] || HUB_BY_ID.us;
-  const totalBagCount =
-    cartItems.reduce((sum, i) => sum + i.quantity, 0) +
-    marketItems.filter((i) => !i.checked).length;
+  const totalBagCount = useMemo(
+    () =>
+      cartItems.reduce((sum, i) => sum + i.quantity, 0) +
+      marketItems.filter((i) => !i.checked).length,
+    [cartItems, marketItems]
+  );
+
+  const appStateValue = useMemo<AppStateValue>(
+    () => ({
+      hubId,
+      hub,
+      setHubId,
+      cartItems,
+      addToCart,
+      updateCartQty,
+      removeCartItem,
+      clearCart,
+      marketItems,
+      addMarketItems,
+      toggleMarketItem,
+      clearMarket,
+      startTimer,
+      openTimerSheet,
+      pendingGroceryRequest,
+      prepareGroceryRequest,
+      totalBagCount,
+    }),
+    [
+      hubId,
+      hub,
+      setHubId,
+      cartItems,
+      addToCart,
+      updateCartQty,
+      removeCartItem,
+      clearCart,
+      marketItems,
+      addMarketItems,
+      toggleMarketItem,
+      clearMarket,
+      startTimer,
+      openTimerSheet,
+      pendingGroceryRequest,
+      prepareGroceryRequest,
+      totalBagCount,
+    ]
+  );
+
+  const kitchenTimerValue = useMemo<KitchenTimerValue>(
+    () => ({
+      timers,
+      startTimer,
+      toggleTimer,
+      resetTimer,
+      removeTimer,
+      timerSheetOpen,
+      setTimerSheetOpen,
+      openTimerSheet,
+      timerVoiceCues,
+      setTimerVoiceCues,
+    }),
+    [
+      timers,
+      startTimer,
+      toggleTimer,
+      resetTimer,
+      removeTimer,
+      timerSheetOpen,
+      setTimerSheetOpen,
+      openTimerSheet,
+      timerVoiceCues,
+      setTimerVoiceCues,
+    ]
+  );
 
   return (
-    <AppStateContext.Provider
-      value={{
-        hubId,
-        hub,
-        setHubId,
-        cartItems,
-        addToCart,
-        updateCartQty,
-        removeCartItem,
-        clearCart,
-        marketItems,
-        addMarketItems,
-        toggleMarketItem,
-        clearMarket,
-        timers,
-        startTimer,
-        toggleTimer,
-        removeTimer,
-        pendingGroceryRequest,
-        prepareGroceryRequest,
-        totalBagCount,
-      }}
-    >
-      {children}
+    <AppStateContext.Provider value={appStateValue}>
+      <KitchenTimerContext.Provider value={kitchenTimerValue}>
+        {children}
+      </KitchenTimerContext.Provider>
     </AppStateContext.Provider>
   );
 }
@@ -255,5 +446,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 export function useAppState(): AppStateValue {
   const ctx = useContext(AppStateContext);
   if (!ctx) throw new Error('useAppState must be used inside AppStateProvider');
+  return ctx;
+}
+
+export function useKitchenTimers(): KitchenTimerValue {
+  const ctx = useContext(KitchenTimerContext);
+  if (!ctx) throw new Error('useKitchenTimers must be used inside AppStateProvider');
   return ctx;
 }

@@ -93,6 +93,11 @@
   border-inline-start: 3px solid var(--accent);
 }
 
+.command-palette-results .cmd-row:focus-visible {
+  border-color: var(--accent);
+  background-color: var(--bg-elevated);
+}
+
 .command-palette-results .cmd-row-main {
   display: inline-flex;
   align-items: center;

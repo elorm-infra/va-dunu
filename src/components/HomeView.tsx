@@ -15,7 +15,7 @@ import type {
   RecipeFamily,
 } from '../types/cookbook';
 import { formatMinutesReadable } from '../utils/formatters';
-import { QUICK_PANTRY_TOKENS, scoreRecipesByPantry } from '../utils/orchestrator';
+import { QUICK_PANTRY_TOKENS, scoreRecipesByPantry } from '../utils/pantryMatcher';
 import type { AppSection } from './SiteHeader';
 import { RollingNumber } from './MotionPrimitives';
 import { ToggleGroup } from './ToggleGroup';
