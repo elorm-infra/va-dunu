@@ -478,21 +478,37 @@ test('cook mode hardens wake lock recovery, speech recognition errors, TTS mic p
     const micBtn = dialog.getByRole('button', { name: /Hands-free mic|Listening hands-free/ });
     const voiceLog = dialog.locator('.voice-copilot-bar [role="status"]').first();
 
+    const waitForVoiceLogChange = async (previousText) => {
+      await mobilePage.waitForFunction(
+        (prev) => {
+          const el = document.querySelector('dialog .voice-copilot-bar [role="status"]');
+          const text = el?.textContent?.trim() || '';
+          return text.length > 0 && text !== prev;
+        },
+        previousText
+      );
+      return (await voiceLog.innerText()).trim();
+    };
+
     await micBtn.click();
+    const listeningMsg = 'Listening hands-free. Mic pauses automatically while reading.';
+    await voiceLog.filter({ hasText: listeningMsg }).waitFor();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('not-allowed'));
-    const notAllowedMsg = (await voiceLog.innerText()).trim();
+    const notAllowedMsg = await waitForVoiceLogChange(listeningMsg);
     assert.doesNotMatch(notAllowedMsg, /Mic permission skipped/i);
     assert.match(notAllowedMsg, /permission/i);
 
     await micBtn.click();
+    await voiceLog.filter({ hasText: listeningMsg }).waitFor();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('network'));
-    const networkMsg = (await voiceLog.innerText()).trim();
+    const networkMsg = await waitForVoiceLogChange(listeningMsg);
     assert.doesNotMatch(networkMsg, /Mic permission skipped/i);
     assert.match(networkMsg, /network/i);
 
     await micBtn.click();
+    await voiceLog.filter({ hasText: listeningMsg }).waitFor();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('no-speech', false));
-    const noSpeechMsg = (await voiceLog.innerText()).trim();
+    const noSpeechMsg = await waitForVoiceLogChange(listeningMsg);
     assert.doesNotMatch(noSpeechMsg, /Mic permission skipped/i);
     assert.match(noSpeechMsg, /No speech/i);
     assert.equal(new Set([notAllowedMsg, networkMsg, noSpeechMsg]).size, 3, 'each error code displays a distinct message');

@@ -27,7 +27,9 @@ function Check({ label, checked, disabled, onPress }: { label: string; checked: 
   const t = useVaDunuTheme();
   return <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked, disabled }}
     {...(Platform.OS === 'web' ? {
-      // RN Web synthesizes Space activation for buttons but not custom checkboxes.
+      // RN Web synthesizes Space activation for buttons but not custom checkboxes,
+      // and react-native-web does not map accessibilityState.checked to aria-checked.
+      'aria-checked': checked,
       onKeyDown: (event: Parameters<NonNullable<ComponentProps<typeof Pressable>['onKeyDown']>>[0]) => {
         if (event.nativeEvent.key !== ' ') return;
         event.preventDefault();
