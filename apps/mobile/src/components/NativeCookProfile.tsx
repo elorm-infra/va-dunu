@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore, type ComponentProps } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import {
   classifyOnboardingStatusError,
@@ -42,19 +42,13 @@ function Check({ label, checked, disabled, onPress }: { label: string; checked: 
 
 export function NativeCookProfile({ client }: { client: HostingClient }) {
   const [form, setForm] = useState<Form>(empty);
-  const onSyncRef = useRef((latest: ProfessionalApplication | null) => {
-    setForm(latest ? fromApplication(latest) : empty);
-  });
-  onSyncRef.current = (latest: ProfessionalApplication | null) => {
-    setForm(latest ? fromApplication(latest) : empty);
-  };
   const controller = useMemo(
     () =>
       createOnboardingController({
         client,
         classifySubmitError: classifyOnboardingStatusError,
         refreshErrorMessage: 'Could not check your application. Try refreshing again.',
-        onApplicationSync: latest => onSyncRef.current(latest),
+        onApplicationSync: latest => setForm(latest ? fromApplication(latest) : empty),
       }),
     [client],
   );

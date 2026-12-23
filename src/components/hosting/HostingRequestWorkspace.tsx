@@ -2,7 +2,6 @@ import { useMemo,useState,useSyncExternalStore,type ReactNode } from 'react';
 import {
   createHostingWorkspaceController,
   formatHostingUsd,
-  hostingAvailableActions,
   hostingStatusLabel,
   type HostingClient,
   type HostingRequest,
@@ -16,7 +15,7 @@ const field={display:'grid',gap:5,fontWeight:600};
 
 export function HostingRequestWorkspace({role,client,renderQualificationService}:Props){
   const controller=useMemo(()=>createHostingWorkspaceController({role,client,browseErrorMessage:'Unable to load results.'}),[role,client]);
-  const {directory,inbox,selected,request,busy,error,retryable,refreshNeeded,editable,latestQuote:quote}=useSyncExternalStore(controller.subscribe,controller.getSnapshot);
+  const {directory,inbox,selected,request,busy,error,retryable,refreshNeeded,editable,latestQuote:quote,availableActions:available}=useSyncExternalStore(controller.subscribe,controller.getSnapshot);
   const [city,setCity]=useState('Washington DC');
   const [guests,setGuests]=useState(24);
   const [date,setDate]=useState('');
@@ -24,7 +23,6 @@ export function HostingRequestWorkspace({role,client,renderQualificationService}
   const [price,setPrice]=useState('450.00');
   const [inclusions,setInclusions]=useState('');
   const [terms,setTerms]=useState('');
-  const available=request?hostingAvailableActions(request,role,Date.now()):[];
   function create(){
     if(!editable||!selected)return;
     void controller.createRequest({cookId:selected.id,city,guests,eventDate:date,service});
