@@ -595,6 +595,14 @@ export function App() {
                 void syncCookLogToBackend(entry);
               }
             }}
+            onRemoveCookLog={(recipeId) => {
+              setCookLogs((prev) => {
+                if (!(recipeId in prev)) return prev;
+                const next = { ...prev };
+                delete next[recipeId];
+                return next;
+              });
+            }}
           />
         </ErrorBoundary>
       )}
