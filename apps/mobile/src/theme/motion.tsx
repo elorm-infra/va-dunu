@@ -65,7 +65,7 @@ export function usePressScale(
   disabled = false
 ) {
   const reducedMotion = useReducedMotion();
-  const scale = useRef(new Animated.Value(1)).current;
+  const scale = useState(() => new Animated.Value(1))[0];
 
   const onPressIn = () => {
     if (disabled || reducedMotion) return;
@@ -115,8 +115,8 @@ export function VaRollingCounter({
 }) {
   const reducedMotion = useReducedMotion();
   const prevValueRef = useRef(value);
-  const translateY = useRef(new Animated.Value(0)).current;
-  const opacity = useRef(new Animated.Value(1)).current;
+  const translateY = useState(() => new Animated.Value(0))[0];
+  const opacity = useState(() => new Animated.Value(1))[0];
 
   useEffect(() => {
     if (prevValueRef.current === value) return;
