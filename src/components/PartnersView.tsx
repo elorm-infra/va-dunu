@@ -1,6 +1,7 @@
 import { ArrowUpRight, Check } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CookoutDayCard } from './hosting/CookoutDayCard';
+import { DishImage } from './DishImage';
 import { GATHERING_PLAN_KEY, readGatheringPlan, type LocalGatheringPlan } from './hosting/localGatheringPlan';
 import {
   GUEST_INTEGER_ERROR,
@@ -11,10 +12,11 @@ import {
 } from './hosting/guestValidation';
 import { MISSING_PIECE_BASE_ID, MISSING_PIECE_BASE_NAME, canMarkMissingPiece, estimateMissingPiece } from './hosting/missingPiece';
 import { HostingPilot, getHostingPilotConfig } from './hosting/HostingPilot';
+import { ToggleGroup } from './ToggleGroup';
 import { GLOBAL_HUBS } from '../data/commerce';
 import { CERTIFIED_PARTNERS } from '../data/partners';
 import { HOSTING_PLAYBOOKS } from '../data/playbooks';
-import type { CartItem, GlobalHub, GlobalHubId, ShoppingItem } from '../types/cookbook';
+import type { GlobalHub, GlobalHubId } from '../types/cookbook';
 import {
   CHEF_STUDIO_CAPABILITIES,
   HOSTING_SERVICES,
@@ -32,9 +34,6 @@ interface PartnersViewProps {
   hub: GlobalHub;
   initialAudienceMode?: 'host' | 'studio';
   initialChefId?: string;
-  orderRefreshNonce?: number;
-  onAddToCart: (item: Omit<CartItem, 'id'>) => void;
-  onAddItemsToMarket: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
 }
 
 function AsankaGroovesSvg() {
@@ -261,7 +260,12 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
             </div>
           </div>
           <figure className="partners-feature-photo">
-            <img src={`${import.meta.env.BASE_URL}images/hero-ghana-table.jpg`} alt="A spread of Ghanaian dishes on a shared table" />
+            <DishImage
+              src={`${import.meta.env.BASE_URL}images/hero-ghana-table.jpg`}
+              alt="A spread of Ghanaian dishes on a shared table"
+              variant="detail"
+              loading="eager"
+            />
             <figcaption>Gathering inspiration · Not a bookable menu</figcaption>
           </figure>
         </div>
@@ -377,30 +381,30 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
             </div>
 
             <div className="hosting-subsection">
-              <h3 className="hosting-subsection-title">How would you like to host?</h3>
-              <div className="hosting-choice-grid">
-                {HOSTING_SERVICES.map((s) => {
-                  const selected = service === s.id;
-                  return (
-                    <button
-                      type="button"
-                      key={s.id}
-                      aria-pressed={selected}
-                      onClick={() => {
-                        setService(s.id);
-                        if (!canMarkMissingPiece({ menuId, service: s.id })) setNeedsStewBase(false);
-                      }}
-                      className={`hosting-choice-tile${selected ? ' is-selected' : ''}`}
-                    >
+              <h3 id="hosting-service-heading" className="hosting-subsection-title">How would you like to host?</h3>
+              <ToggleGroup<HostingService>
+                className="hosting-choice-grid"
+                optionClassName="hosting-choice-tile"
+                activeClassName="is-selected"
+                ariaLabelledBy="hosting-service-heading"
+                value={service}
+                onChange={(nextService) => {
+                  setService(nextService);
+                  if (!canMarkMissingPiece({ menuId, service: nextService })) setNeedsStewBase(false);
+                }}
+                options={HOSTING_SERVICES.map((s) => ({
+                  value: s.id,
+                  label: (
+                    <>
                       <span className="hosting-choice-head">
                         <strong>{s.label}</strong>
                         <span className="hosting-choice-dot" aria-hidden="true" />
                       </span>
                       <span className="hosting-choice-desc">{s.description}</span>
-                    </button>
-                  );
-                })}
-              </div>
+                    </>
+                  ),
+                }))}
+              />
 
               <label className="hosting-checkbox-row">
                 <input
@@ -429,31 +433,31 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
               </div>
             </div>
 
-            <div className="hosting-playbook-grid">
-              {HOSTING_PLAYBOOKS.map((p) => {
-                const selected = menuId === p.id;
-                return (
-                  <button
-                    type="button"
-                    key={p.id}
-                    aria-pressed={selected}
-                    onClick={() => {
-                      setMenuId(p.id);
-                      if (!canMarkMissingPiece({ menuId: p.id, service })) setNeedsStewBase(false);
-                    }}
-                    className={`hosting-playbook-card${selected ? ' is-selected' : ''}`}
-                  >
+            <ToggleGroup<string>
+              className="hosting-playbook-grid"
+              optionClassName="hosting-playbook-card"
+              activeClassName="is-selected"
+              ariaLabelledBy="hosting-table"
+              value={menuId}
+              onChange={(nextMenuId) => {
+                setMenuId(nextMenuId);
+                if (!canMarkMissingPiece({ menuId: nextMenuId, service })) setNeedsStewBase(false);
+              }}
+              options={HOSTING_PLAYBOOKS.map((p) => ({
+                value: p.id,
+                label: (
+                  <>
                     <span className="hosting-playbook-media">
-                      <img src={p.image} alt="" loading="lazy" />
+                      <DishImage src={p.image} alt="" variant="card" loading="lazy" />
                     </span>
                     <span className="hosting-playbook-body">
                       <strong>{p.title}</strong>
                       <span><span className="measure-inline-subtle">{p.guestRange.join('–')} guests</span> suggested</span>
                     </span>
-                  </button>
-                );
-              })}
-            </div>
+                  </>
+                ),
+              }))}
+            />
 
             {menu && (
               <div className="hosting-menu-detail">
@@ -581,7 +585,7 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
                     {matches.map((p) => (
                       <article key={p.id} className="hosting-cook-card">
                         <div className="hosting-cook-media">
-                          <img src={p.image} alt="" loading="lazy" />
+                          <DishImage src={p.image} alt="" variant="card" loading="lazy" />
                         </div>
                         <div className="hosting-cook-body">
                           <p className="hosting-cook-eyebrow">Example profile · {p.city}</p>

@@ -62,7 +62,7 @@ Set `EXPO_PUBLIC_API_URL` (for example `https://vadunu.com/api`) to point native
 ```bash
 npm test                  # Unit, referential integrity, brand-voice, and Vercel+Supabase readiness tests
 npm run lint              # oxlint static checks
-npm run build             # Type-check & build Web PWA
+npm run build             # Type-check web, server hosting, and qualification TypeScript files & build Web PWA
 npm run typecheck:mobile  # Type-check Expo Mobile App
 npm run build:vercel      # Combined Vercel Web (/) + Expo Mobile (/mobile) bundle
 ```

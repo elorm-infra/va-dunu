@@ -1,45 +1,29 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
-import { createRequire } from 'node:module';
 import test from 'node:test';
-import { setTimeout as delay } from 'node:timers/promises';
+import { withViteBrowser } from './lib/browser-test-harness.mjs';
 
-const require = createRequire(import.meta.url);
-const origin = 'http://127.0.0.1:4192';
-const atlas = origin + '/#/atlas';
 const clip = '/audio/pronunciations/phrase-woezo-va-du-nu.mp3';
 
-test('Atlas keeps shared Ghana geography across all food stories, offline', { timeout: 60000 }, async () => {
-  const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4192', '--strictPort'], { stdio: 'ignore' });
-  let browser;
-  try {
-    let ready = false;
-    for (let attempt = 0; attempt < 45 && vite.exitCode === null; attempt++) {
-      try { if ((await fetch(origin)).ok) { ready = true; break; } } catch { /* Starting. */ }
-      await delay(200);
-    }
-    assert(ready && vite.exitCode === null, 'fresh Atlas preview not available');
-    const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-    browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-      ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-      : { channel: 'chrome', headless: true });
+test('Atlas keeps shared Ghana geography across all food stories, offline', { timeout: 60000 }, () =>
+  withViteBrowser(async ({ browser, origin, isolate }) => {
+    const atlas = origin + '/#/atlas';
 
     for (const [width, height, mode] of [[320, 640, 'light'], [390, 844, 'dark'], [1440, 844, 'light']]) {
       const context = await browser.newContext({ viewport: { width, height }, colorScheme: mode, reducedMotion: 'reduce', serviceWorkers: 'block' });
       let audioRequests = 0;
       let blockAudio = false;
-      const writes = [];
-      await context.route('**/*', route => {
-        const request = route.request();
-        const url = new URL(request.url());
-        if (request.method() !== 'GET') writes.push(request.method());
-        if (url.origin !== origin || request.method() !== 'GET') return route.abort();
-        if (url.pathname === clip) {
-          audioRequests++;
-          if (blockAudio) return route.abort();
-        }
-        return route.continue();
+      const writes = await isolate(context, {
+        stubApi: false,
+        onAllowedRequest: async (route, _request, url) => {
+          if (url.pathname === clip) {
+            audioRequests++;
+            if (blockAudio) {
+              await route.abort();
+              return true;
+            }
+          }
+          return false;
+        },
       });
       const page = await context.newPage();
       page.setDefaultTimeout(9000);
@@ -62,6 +46,7 @@ test('Atlas keeps shared Ghana geography across all food stories, offline', { ti
             if (details && !details.open && !el.closest('summary')) return false;
             const style = getComputedStyle(el);
             if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) === 0) return false;
+            if (style.clipPath === 'inset(50%)' || style.clip === 'rect(0px, 0px, 0px, 0px)') return false;
             const rect = el.getBoundingClientRect();
             return rect.width > 0 && rect.height > 0;
           };
@@ -217,11 +202,11 @@ test('Atlas keeps shared Ghana geography across all food stories, offline', { ti
         assert.equal(await filter.getAttribute('aria-pressed'), 'true');
         assert.equal(await soundboard.count(), 0, 'overview does not override the filter');
         assert(await languages.getByRole('heading', { name: word, exact: true }).isVisible());
-        if (language === 'Fante') assert.equal(await languages.getByRole('button', { name: 'Pronounce Dokono' }).count(), 1);
+        if (language === 'Fante') assert.equal(await languages.getByRole('button', { name: 'Listen to Dokono' }).count(), 1);
         if (language === 'Ga') {
           await languages.getByRole('heading', { name: 'Komi', exact: true }).waitFor();
           assert.equal(await languages.getByRole('heading', { name: 'Dokono', exact: true }).count(), 0);
-          assert.equal(await languages.getByRole('button', { name: 'Pronounce Komi' }).count(), 1);
+          assert.equal(await languages.getByRole('button', { name: 'Listen to Komi' }).count(), 1);
         }
         const otherWord = language === 'Ewe' ? 'Shito' : 'Va ɖu nu!';
         assert.equal(await languages.getByRole('heading', { name: otherWord, exact: true }).count(), 0);
@@ -263,12 +248,4 @@ test('Atlas keeps shared Ghana geography across all food stories, offline', { ti
       assert.deepEqual(writes, []);
       await context.close();
     }
-  } finally {
-    await browser?.close();
-    if (vite.exitCode === null && vite.signalCode === null) {
-      const exited = once(vite, 'exit');
-      vite.kill();
-      await exited;
-    }
-  }
-});
+  }));
