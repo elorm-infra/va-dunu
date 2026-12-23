@@ -82,7 +82,9 @@
   .pantry-page .pantry-sections { gap: 0.3rem; }
   .pantry-page .pantry-sections .tab-item { min-height: 44px; padding-inline: 0.55rem; }
 
-  .page-top-offset.shop-opening-page { padding-top: calc(var(--site-header-height, 4.5rem) + 0.65rem); }
+  .page-top-offset.shop-opening-page,
+  .page-top-offset.kit-edit { padding-top: calc(var(--site-header-height, 4.5rem) + 0.65rem); }
+  .kit-edit .container { gap: var(--space-md); }
   .shop-opening-page .shop-edit-tabs { gap: 0.35rem; margin-bottom: 0.65rem; }
   .shop-opening-page .shop-edit-tabs a { padding-inline: 0.55rem; min-height: 44px; }
   .shop-opening-page .shop-edit-hero > div,
