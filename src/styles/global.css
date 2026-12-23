@@ -218,9 +218,9 @@ a {
   clip: auto;
   clip-path: none;
   white-space: nowrap;
+  border-radius: var(--radius-md);
   opacity: 1;
   pointer-events: auto;
-  border-radius: var(--radius-md);
   background-color: var(--bg-forest);
   color: var(--text-on-forest);
   font-size: var(--text-sm);

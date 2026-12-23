@@ -1,30 +1,11 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
-import { once } from 'node:events';
-import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
+import { withViteBrowser } from './lib/browser-test-harness.mjs';
 
-const require = createRequire(import.meta.url);
-const base = 'http://127.0.0.1:4187';
 const viewportHeight = 844;
 
-test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists intact', { timeout: 90000 }, async () => {
-  const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4187', '--strictPort'], { stdio: 'ignore' });
-  let browser;
-  try {
-    let ready = false;
-    for (let attempt = 0; attempt < 40; attempt++) {
-      if (vite.exitCode !== null) break;
-      try { if ((await fetch(base)).ok) { ready = true; break; } } catch {}
-      await delay(250);
-    }
-    assert(ready && vite.exitCode === null, 'fresh Vite preview not available');
-    const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-    browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-      ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-      : { channel: 'chrome', headless: true });
-
+test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists intact', { timeout: 90000 }, () =>
+  withViteBrowser(async ({ browser, origin: base, isolate }) => {
     for (const width of [320, 390]) {
       const page = await browser.newPage({ viewport: { width, height: viewportHeight }, isMobile: true, hasTouch: true,
         reducedMotion: 'reduce', colorScheme: width === 320 ? 'light' : 'dark', serviceWorkers: 'block' });
@@ -39,15 +20,7 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
         localStorage.setItem('va-dunu-v2-theme', JSON.stringify(dark ? 'dark' : 'light'));
         if (!dark) document.documentElement.style.fontSize = '20px';
       }, { dark: width === 390 });
-      const writes = [];
-      await page.route('**/*', route => {
-        const request = route.request();
-        const url = new URL(request.url());
-        if (request.method() !== 'GET') writes.push(request.method() + ' ' + url.pathname);
-        if (url.origin !== base) return route.abort();
-        if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
-        return route.continue();
-      });
+      const writes = await isolate(page, { apiError: 'Preview only' });
       const focused = (locator) => locator.evaluate(element => document.activeElement === element);
       const containsFocus = (locator) => locator.evaluate(element => element.contains(document.activeElement));
       const noPageOverflow = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
@@ -262,28 +235,10 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       assert.deepEqual(writes, []);
       await page.close();
     }
-  } finally {
-    if (browser) await browser.close();
-    if (vite.exitCode === null) { vite.kill('SIGTERM'); await once(vite, 'exit'); }
-  }
-});
+  }));
 
-test('320x640 mobile touch targets keep footer nav links and checkboxes at least 44x44px without overflow', { timeout: 60000 }, async () => {
-  const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4187', '--strictPort'], { stdio: 'ignore' });
-  let browser;
-  try {
-    let ready = false;
-    for (let attempt = 0; attempt < 40; attempt++) {
-      if (vite.exitCode !== null) break;
-      try { if ((await fetch(base)).ok) { ready = true; break; } } catch {}
-      await delay(250);
-    }
-    assert(ready && vite.exitCode === null, 'fresh Vite preview not available');
-    const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-    browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-      ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-      : { channel: 'chrome', headless: true });
-
+test('320x640 mobile touch targets keep footer nav links and checkboxes at least 44x44px without overflow', { timeout: 60000 }, () =>
+  withViteBrowser(async ({ browser, origin: base, isolate }) => {
     const page = await browser.newPage({
       viewport: { width: 320, height: 640 },
       isMobile: true,
@@ -293,12 +248,7 @@ test('320x640 mobile touch targets keep footer nav links and checkboxes at least
       serviceWorkers: 'block',
     });
     page.setDefaultTimeout(9000);
-    await page.route('**/*', route => {
-      const url = new URL(route.request().url());
-      if (url.origin !== base) return route.abort();
-      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
-      return route.continue();
-    });
+    await isolate(page, { apiError: 'Preview only' });
 
     for (const hash of ['#/dinner', '#/partners']) {
       await page.goto(`${base}/${hash}`, { waitUntil: 'domcontentloaded' });
@@ -353,8 +303,4 @@ test('320x640 mobile touch targets keep footer nav links and checkboxes at least
     }
 
     await page.close();
-  } finally {
-    if (browser) await browser.close();
-    if (vite.exitCode === null) { vite.kill('SIGTERM'); await once(vite, 'exit'); }
-  }
-});
+  }));
