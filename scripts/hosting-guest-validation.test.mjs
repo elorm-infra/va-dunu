@@ -12,6 +12,12 @@ const {
   validateGuestInput,
 } = await vite.ssrLoadModule('/src/components/hosting/guestValidation.ts');
 
+const corePlanner = await vite.ssrLoadModule('/packages/core/src/hosting/planner.ts');
+
+test('web guestValidation re-exports core planner validation', () => {
+  assert.equal(validateGuestInput, corePlanner.validateGuestInput);
+});
+
 test('accepts whole numbers within the 1 to 500 guest range', () => {
   for (const [input, expected] of [['1', 1], ['12', 12], ['500', 500], [' 42 ', 42]]) {
     assert.deepEqual(validateGuestInput(input), { valid: true, value: expected, error: '' });
