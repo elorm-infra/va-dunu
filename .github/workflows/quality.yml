@@ -146,9 +146,7 @@ jobs:
         if: matrix.shard == 'web-core'
         env:
           VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
-        run: |
-          node --test scripts/beta-accessibility-browser.test.mjs
-          node --test scripts/contrast-accessibility-browser.test.mjs
+        run: node --test --test-concurrency=1 scripts/beta-accessibility-browser.test.mjs scripts/contrast-accessibility-browser.test.mjs scripts/keyboard-focus-clearance-browser.test.mjs
       - name: Browser qualification — recipe-first Home
         if: matrix.shard == 'web-core'
         env:

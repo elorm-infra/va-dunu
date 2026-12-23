@@ -1,4 +1,4 @@
-import { mealKitPreview } from '../utils/mealKitPreview';
+import { lidVerificationEnabled, mealKitPreview } from '../utils/mealKitPreview';
 import { useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -20,6 +20,7 @@ import type { AppSection } from './SiteHeader';
 import { RollingNumber } from './MotionPrimitives';
 import { FoodSteam } from './FoodSteam';
 import { VoltaMagazine } from './VoltaMagazine';
+import { DishImage } from './DishImage';
 import './HomeEditorial.css';
 
 interface HomeViewProps {
@@ -121,13 +122,17 @@ export function HomeView({
   };
 
   return (
-    <main>
+    <main id="main-content" tabIndex={-1}>
       {/* Monumental Volta Forest + Full-Bleed Culinary OS Hero with Wide Interactive Meal Launcher */}
       <section className="hero-os" aria-label="Va Dunu Ghanaian home kitchen">
         <div className="hero-os-backdrop">
-          <img
+          <DishImage
             src="./images/hero-ghana-table.jpg"
             alt="Ghanaian feast featuring Party Jollof, charred chichinga skewers, kelewele, black and green shito, and chilled ruby sobolo"
+            variant="hero"
+            loading="eager"
+            fetchPriority="high"
+            sizes="100vw"
           />
           <div className="hero-os-scrim" />
           <FoodSteam scene="home" />
@@ -246,7 +251,7 @@ export function HomeView({
               </button>
             )}
             <div className="hero-os-quicklinks">
-              {mealKitPreview && (
+              {mealKitPreview && lidVerificationEnabled && (
                 <button
                   type="button"
                   className="hero-utility-link"
@@ -284,7 +289,13 @@ export function HomeView({
               const recipe = RECIPE_BY_ID[id];
               return (
                 <article key={id}>
-                  <img src={recipe.featuredImage} alt="" loading="lazy" />
+                  <DishImage
+                    src={recipe.featuredImage ?? './images/hero-ghana-table.jpg'}
+                    alt=""
+                    variant="card"
+                    loading="lazy"
+                    sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 300px"
+                  />
                   <div>
                     <p className="home-editorial-kicker">{recipe.part}</p>
                     <h3><a href={`#/recipe/${id}`}>{recipe.title} <ArrowRight size={16} aria-hidden="true" /></a></h3>
@@ -294,7 +305,7 @@ export function HomeView({
               );
             })}
           </div>
-          {mealKitPreview && (
+          {mealKitPreview && lidVerificationEnabled && (
             <button type="button" className="btn-secondary mobile-scanner-link" data-scanner-trigger
               aria-haspopup="dialog" onClick={(event) => {
                 event.currentTarget.focus({ preventScroll: true });

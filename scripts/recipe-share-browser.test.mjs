@@ -1,29 +1,12 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
-import { createRequire } from 'node:module';
-import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
+import { withViteBrowser } from './lib/browser-test-harness.mjs';
 
-const require = createRequire(import.meta.url);
-const origin = 'http://127.0.0.1:4587';
 const previewSlugs = { 'VD-009': 'party-jollof', 'VD-023': 'light-soup' };
 const publicOrigin = 'https://theghanatable.com';
 
-test('Public recipe sharing uses the phone share sheet or an accessible copy fallback', { timeout: 90000 }, async () => {
-  const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4587', '--strictPort'], { stdio: 'ignore' });
-  let browser;
-  try {
-    let ready = false;
-    for (let i = 0; i < 40 && vite.exitCode === null; i++) {
-      try { if ((await fetch(origin)).ok) { ready = true; break; } } catch { /* Preview starting. */ }
-      await delay(250);
-    }
-    assert(ready && vite.exitCode === null);
-    const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-    browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-      ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-      : { channel: 'chrome', headless: true });
+test('Public recipe sharing uses the phone share sheet or an accessible copy fallback', { timeout: 90000 }, () =>
+  withViteBrowser(async ({ browser, origin, isolate }) => {
     for (const [width, id, title, behavior] of [
       [390, 'VD-009', 'Party Jollof', 'native'],
       [390, 'VD-009', 'Party Jollof', 'cancel'],
@@ -57,17 +40,10 @@ test('Public recipe sharing uses the phone share sheet or an accessible copy fal
           } },
         });
       }, { behavior, width });
-      const unexpected = [];
-      await page.route('**/*', route => {
-        const req = route.request();
-        const url = new URL(req.url());
-        if (req.method() === 'GET' && ['fonts.googleapis.com', 'fonts.gstatic.com'].includes(url.hostname)) return route.abort();
-        if (req.method() !== 'GET' || url.origin !== origin) {
-          unexpected.push(req.method() + ' ' + url.origin);
-          return route.abort();
-        }
-        if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Local fixture' } });
-        return route.continue();
+      const unexpected = await isolate(page, {
+        apiError: 'Local fixture',
+        trackCrossOrigin: true,
+        abortHosts: ['fonts.googleapis.com', 'fonts.gstatic.com'],
       });
 
       await page.goto(origin + '/#/recipe/' + id);
@@ -148,8 +124,4 @@ test('Public recipe sharing uses the phone share sheet or an accessible copy fal
       await open.press('Enter');
       assert.equal(new URL(fallback.url()).hash, '#/recipe/' + id);
     }
-  } finally {
-    await browser?.close();
-    if (vite.exitCode === null) { vite.kill(); await once(vite, 'exit'); }
-  }
-});
+  }));

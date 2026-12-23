@@ -195,8 +195,8 @@ export function GroceryOrderModal({
         </div>
 
         {/* Provider Switcher Bar for Active Region */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.85rem', marginBottom: '1.35rem' }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.65rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.85rem', marginBottom: '1.35rem', minWidth: 0 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.65rem', minWidth: 0, maxWidth: '100%' }}>
             <span className="meta-line" style={{ fontWeight: 600 }}>
               Look up groceries ({hub.name}):
             </span>
@@ -261,7 +261,7 @@ export function GroceryOrderModal({
                   return (
                     <li
                       key={item.id}
-                      className={`retail-pack-row ${excluded ? 'is-excluded' : ''}`}
+                      className={`retail-pack-row${excluded ? ' is-excluded is-shopping-row-muted' : ''}`}
                     >
                       <div className="retail-pack-info">
                         <label className="retail-pack-check">
@@ -273,9 +273,14 @@ export function GroceryOrderModal({
                           <span className="retail-pack-title-wrap">
                             <strong className="retail-pack-name">{item.retailName}</strong>
                             <span className="retail-pack-need">
-                              Recipe needs <span className="measure-inline-subtle">{item.recipeNeedLabel}</span>
+                              <span>
+                                Recipe needs <span className="measure-inline-subtle">{item.recipeNeedLabel}</span>
+                              </span>
                               {isStaple && (
                                 <span className="retail-staple-pill">Pantry staple</span>
+                              )}
+                              {excluded && (
+                                <span className="shopping-row-status-pill" aria-hidden="true">Excluded</span>
                               )}
                               {!isStaple && item.leftoverNote && (
                                 <span className="retail-pack-note"> · {item.leftoverNote}</span>
@@ -424,7 +429,6 @@ export function GroceryOrderModal({
                         type="button"
                         className="btn-secondary"
                         style={{
-                          height: '34px',
                           padding: '0 0.8rem',
                           borderColor: 'var(--border-on-forest)',
                           color: added ? 'var(--fresh-on-forest)' : 'var(--text-on-forest)',
@@ -439,7 +443,6 @@ export function GroceryOrderModal({
                           type="button"
                           className="btn-secondary"
                           style={{
-                            height: '34px',
                             padding: '0 0.8rem',
                             borderColor: 'var(--border-on-forest)',
                             color: 'var(--text-on-forest)',

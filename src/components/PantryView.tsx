@@ -128,7 +128,7 @@ export function PantryView() {
   }, [category, query]);
 
   return (
-    <main className="page-top-offset pantry-page">
+    <main id="main-content" tabIndex={-1} className="page-top-offset pantry-page">
       <div className="container pantry-container">
         {section === 'encyclopedia' && (
           <header className="pantry-masthead">
