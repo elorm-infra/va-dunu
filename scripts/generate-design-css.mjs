@@ -59,19 +59,56 @@ export function renderDesignCss() {
     toast: 'z-toast',
   };
 
+  const fontMeta = {
+    displayBold: { family: 'var(--font-display)', weight: 700 },
+    displaySemiBold: { family: 'var(--font-display)', weight: 600 },
+    bodyRegular: { family: 'var(--font-body)', weight: 400 },
+    bodyMedium: { family: 'var(--font-body)', weight: 500 },
+    bodySemiBold: { family: 'var(--font-body)', weight: 600 },
+    bodyBold: { family: 'var(--font-body)', weight: 700 },
+  };
+
+  const formatRem = (px) => `${Number((px / 16).toFixed(4))}rem`;
+  const formatLeading = (spec) => `${Number((spec.lineHeight / spec.size).toFixed(4))}`;
+  const formatTracking = (px) => (px === 0 ? '0' : `${px}px`);
+
+  const typographyVars = Object.entries(f.typography).flatMap(([role, spec]) => {
+    const slug = toKebab(role);
+    const sizeValue = spec.webFluid
+      ? `clamp(${formatRem(spec.webFluid.min)}, ${spec.webFluid.preferred}, ${formatRem(spec.webFluid.max)})`
+      : formatRem(spec.size);
+    const { weight } = fontMeta[spec.font];
+    const lines = [
+      `  --text-${slug}: ${sizeValue};`,
+      ...(role === 'small' ? ['  --text-sm: var(--text-small);'] : []),
+      `  --leading-${slug}: ${formatLeading(spec)};`,
+      `  --tracking-${slug}: ${formatTracking(spec.letterSpacing)};`,
+      `  --weight-${slug}: ${weight};`,
+    ];
+    return lines;
+  });
+
+  const typographyUtilities = Object.entries(f.typography)
+    .map(([role, spec]) => {
+      const slug = toKebab(role);
+      const { family } = fontMeta[spec.font];
+      return [
+        `.va-type-${slug} {`,
+        `  font-family: ${family};`,
+        `  font-size: var(--text-${slug});`,
+        `  line-height: var(--leading-${slug});`,
+        `  letter-spacing: var(--tracking-${slug});`,
+        `  font-weight: var(--weight-${slug});`,
+        ...(spec.tabular ? ['  font-variant-numeric: tabular-nums;'] : []),
+        '}',
+      ].join('\n');
+    })
+    .join('\n\n');
+
   const shared = [
     `  --font-display: '${designFonts.display}', -apple-system, BlinkMacSystemFont, sans-serif;`,
     `  --font-body: '${designFonts.body}', -apple-system, BlinkMacSystemFont, sans-serif;`,
-    '  --text-hero: clamp(2.125rem, 4.5vw, 3.1rem);',
-    '  --text-heading: clamp(1.75rem, 2.8vw, 2.45rem);',
-    `  --text-title: ${f.typography.title.size / 16}rem;`,
-    `  --text-numeric: ${f.typography.numeric.size / 16}rem;`,
-    '  --text-timer: clamp(2rem, 6vw, 3.25rem);',
-    `  --text-body: ${f.typography.body.size / 16}rem;`,
-    `  --text-measure: ${f.typography.measure.size / 16}rem;`,
-    `  --text-sm: ${f.typography.small.size / 16}rem;`,
-    `  --text-caption: ${f.typography.caption.size / 16}rem;`,
-    `  --text-phonetic: ${f.typography.phonetic.size / 16}rem;`,
+    ...typographyVars,
     `  --container-max: ${f.layout.max}px;`,
     '  --gutter: clamp(12px, 4vw, 48px);',
     ...Object.entries(f.space).map(([k, v]) => `  --space-${k}: ${v}px;`),
@@ -111,6 +148,8 @@ export function renderDesignCss() {
     `  :root { ${reducedMotionVars} }`,
     '  html { scroll-behavior: auto !important; }',
     '}',
+    '',
+    typographyUtilities,
     '',
   ].join('\n');
 }

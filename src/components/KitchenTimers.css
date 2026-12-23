@@ -210,10 +210,12 @@
 }
 
 .kitchen-timer-readout {
-  font-size: clamp(1.75rem, 7vw, 2.4rem);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.025em;
+  font-family: var(--font-display);
+  font-size: var(--text-timer);
+  font-weight: var(--weight-timer);
+  line-height: var(--leading-timer);
+  letter-spacing: var(--tracking-timer);
+  font-variant-numeric: tabular-nums;
 }
 
 .timer-dock .kitchen-timer-control {

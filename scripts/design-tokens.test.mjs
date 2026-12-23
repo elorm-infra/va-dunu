@@ -182,7 +182,14 @@ test('native touch targets, typography ramp, elevation ladder, and motion bounds
   for (const [role, spec] of Object.entries(f.typography)) {
     assert.ok(spec.size >= 13, `Typography role ${role} must be >= 13px (got ${spec.size})`);
     assert.ok(spec.lineHeight >= spec.size, `Typography role ${role} lineHeight must be >= size`);
+    if ('webFluid' in spec && spec.webFluid) {
+      assert.ok(spec.webFluid.min >= 13, `Typography role ${role} webFluid.min must be >= 13px`);
+      assert.ok(spec.webFluid.max >= spec.webFluid.min, `Typography role ${role} webFluid.max must be >= min`);
+      assert.ok(typeof spec.webFluid.preferred === 'string' && spec.webFluid.preferred.length > 0);
+    }
   }
+  assert.equal(f.typography.hero.webFluid.min, f.typography.hero.size, 'hero webFluid floor must match hero.size');
+  assert.equal(f.typography.heading.webFluid.min, f.typography.heading.size, 'heading webFluid floor must match heading.size');
 
   for (const tabularRole of ['measure', 'numeric', 'timer']) {
     assert.equal(f.typography[tabularRole].tabular, true, `Typography role ${tabularRole} must enforce tabular-nums`);
@@ -464,3 +471,144 @@ test('non-color token bypass guard rejects hardcoded shadows, outline colors, an
 });
 
 
+const toKebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+
+function parseDefinedTokens(css) {
+  const defined = new Set();
+  for (const block of css.matchAll(/(?::root|\[data-theme='dark'\])\s*\{([^}]+)\}/g)) {
+    for (const decl of block[1].matchAll(/(--[a-z0-9-]+)\s*:/gi)) {
+      defined.add(decl[1]);
+    }
+  }
+  return defined;
+}
+
+function assertTypographyCssCoverage(css, typography) {
+  const defined = parseDefinedTokens(css);
+  assert.ok(defined.has('--text-sm'), 'tokens.css must preserve backward-compatible --text-sm alias');
+
+  for (const [role, spec] of Object.entries(typography)) {
+    const slug = toKebab(role);
+    for (const prop of [`--text-${slug}`, `--leading-${slug}`, `--tracking-${slug}`, `--weight-${slug}`]) {
+      assert.ok(defined.has(prop), `tokens.css is missing typography variable ${prop} for role "${role}"`);
+    }
+
+    const utilMatch = css.match(new RegExp(`\\.va-type-${slug}\\s*\\{([^}]+)\\}`));
+    assert.ok(utilMatch, `tokens.css is missing atomic typography utility .va-type-${slug}`);
+    const body = utilMatch[1];
+    const expectedFamily = spec.font.startsWith('display') ? 'var(--font-display)' : 'var(--font-body)';
+    assert.match(body, new RegExp(`font-family:\\s*${expectedFamily.replace(/[()]/g, '\\$&')};`));
+    assert.match(body, new RegExp(`font-size:\\s*var\\(--text-${slug}\\);`));
+    assert.match(body, new RegExp(`line-height:\\s*var\\(--leading-${slug}\\);`));
+    assert.match(body, new RegExp(`letter-spacing:\\s*var\\(--tracking-${slug}\\);`));
+    assert.match(body, new RegExp(`font-weight:\\s*var\\(--weight-${slug}\\);`));
+    if (spec.tabular) {
+      assert.match(body, /font-variant-numeric:\s*tabular-nums;/);
+    } else {
+      assert.doesNotMatch(body, /font-variant-numeric:\s*tabular-nums;/);
+    }
+  }
+}
+
+function findUndefinedCssTokenRefs(definedTokens, entries) {
+  const localDefined = new Set();
+  const refs = [];
+  for (const { file, content } of entries) {
+    const stripped = content.replace(/\/\*[\s\S]*?\*\//g, '');
+    if (file.endsWith('.css')) {
+      for (const m of stripped.matchAll(/(?:^|[;{\s])(--[a-z0-9-]+)\s*:/gi)) {
+        localDefined.add(m[1]);
+      }
+    } else {
+      for (const m of stripped.matchAll(/['"](--[a-z0-9-]+)['"]\s*:/gi)) {
+        localDefined.add(m[1]);
+      }
+      for (const m of stripped.matchAll(/setProperty\(\s*['"](--[a-z0-9-]+)['"]/gi)) {
+        localDefined.add(m[1]);
+      }
+    }
+    for (const m of stripped.matchAll(/var\(\s*(--[a-z0-9-]+)/gi)) {
+      refs.push({ file, token: m[1] });
+    }
+  }
+  return refs.filter(({ token }) => !definedTokens.has(token) && !localDefined.has(token));
+}
+
+// Cross-platform tokens intentionally emitted in src/styles/tokens.css for native/web parity
+// even when not yet directly referenced outside tokens.css. Adopting any token below stays green.
+const RESERVED_CROSS_PLATFORM_TOKENS = new Set([
+  '--fire-on-forest',
+  '--danger-on-forest',
+  '--state-danger-soft',
+  '--brand-clay-soft',
+  '--brand-gold-soft',
+  '--gold-on-forest',
+  '--surface-on-forest',
+  '--ripple',
+  '--shadow-sheet',
+  '--glow-scan-line',
+  '--t-ambient-slow',
+  '--scrim-photo-bottom',
+  '--z-base',
+  '--z-sticky',
+]);
+
+test('generated tokens.css covers all 12 typography roles with variables and .va-type-* utilities', () => {
+  const css = readFileSync('src/styles/tokens.css', 'utf8');
+  assert.equal(Object.keys(f.typography).length, 12);
+  assertTypographyCssCoverage(css, f.typography);
+
+  // Negative fixture: omitting a role variable must fail coverage verification
+  const missingRoleCss = css.replace(/^\s*--text-label:.*$/m, '');
+  assert.throws(
+    () => assertTypographyCssCoverage(missingRoleCss, f.typography),
+    /missing typography variable --text-label/
+  );
+});
+
+test('src/ has zero undefined CSS custom property references and explicitly tracks unused generated tokens', () => {
+  const tokensCss = readFileSync('src/styles/tokens.css', 'utf8');
+  const definedTokens = parseDefinedTokens(tokensCss);
+  const srcFiles = walkFiles(
+    'src',
+    (file) => /\.(?:css|ts|tsx)$/.test(file) && file !== 'src/styles/tokens.css'
+  );
+  const entries = srcFiles.map((file) => ({ file, content: readFileSync(file, 'utf8') }));
+
+  const undefinedRefs = findUndefinedCssTokenRefs(definedTokens, entries);
+  assert.deepEqual(
+    undefinedRefs,
+    [],
+    `Undefined CSS custom property reference(s) in src/: ${undefinedRefs.map((r) => `${r.file}:${r.token}`).join(', ')}`
+  );
+
+  // Negative fixture: an undefined --text-h3 reference must be caught
+  const fixtureUndefined = findUndefinedCssTokenRefs(definedTokens, [
+    { file: 'src/components/Fixture.css', content: '.dialog h2 { font-size: var(--text-h3, 1.35rem); }' },
+  ]);
+  assert.deepEqual(fixtureUndefined, [{ file: 'src/components/Fixture.css', token: '--text-h3' }]);
+
+  // Track unused generated tokens: every token in tokens.css must be referenced in src/,
+  // wired into a generated .va-type-* utility, or explicitly documented as cross-platform reserved.
+  const referencedInSrc = new Set();
+  for (const { content } of entries) {
+    for (const m of content.matchAll(/var\(\s*(--[a-z0-9-]+)/gi)) {
+      referencedInSrc.add(m[1]);
+    }
+  }
+  const utilitySection = tokensCss.slice(tokensCss.indexOf('.va-type-'));
+  const referencedByUtilities = new Set(
+    [...utilitySection.matchAll(/var\(\s*(--[a-z0-9-]+)/gi)].map((m) => m[1])
+  );
+  const untrackedUnused = [...definedTokens].filter(
+    (token) =>
+      !referencedInSrc.has(token) &&
+      !referencedByUtilities.has(token) &&
+      !RESERVED_CROSS_PLATFORM_TOKENS.has(token)
+  );
+  assert.deepEqual(
+    untrackedUnused,
+    [],
+    `Untracked unused generated token(s) in src/styles/tokens.css: ${untrackedUnused.join(', ')}`
+  );
+});

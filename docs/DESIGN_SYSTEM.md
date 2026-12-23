@@ -28,18 +28,20 @@ The defined semantic foreground/background pairs and tinted status combinations 
 
 Two font families only (`Bricolage Grotesque` for editorial authority + `Plus Jakarta Sans` for scannable kitchen legibility), paired with `font-variant-numeric: tabular-nums` for timers, prices, and scaled measurements:
 
-| Role | Size / Line Height | Tracking | Weight / Font |
-| --- | --- | --- | --- |
-| `hero` | `34 / 38` | `-0.7px` | Bricolage Grotesque Bold |
-| `heading` | `26 / 31` | `-0.5px` | Bricolage Grotesque Bold |
-| `title` | `20 / 25` | `-0.3px` | Bricolage Grotesque SemiBold |
-| `body` / `bodyStrong` | `16 / 24` | `0` | Plus Jakarta Sans Regular / SemiBold |
-| `measure` | `15 / 20` | `0` | Plus Jakarta Sans Bold + `tabular-nums` (ingredient & pack quantities) |
-| `small` / `label` | `14 / 20` · `14 / 18` | `0` | Plus Jakarta Sans Regular / SemiBold |
-| `caption` | `13 / 18` | `+0.1px` | Plus Jakarta Sans Medium (`13px` minimum floor) |
-| `phonetic` | `13 / 18` | `+0.4px` | Plus Jakarta Sans Medium (Ghanaian pronunciation guides) |
-| `numeric` | `22 / 26` | `-0.3px` | Bricolage Grotesque Bold + `tabular-nums` |
-| `timer` | `44 / 48` (`clamp(2rem, 6vw, 3.25rem)` web) | `-0.8px` | Bricolage Grotesque Bold + `tabular-nums` (Cook Mode & Dinner Clock countdowns) |
+| Role | Size / Line Height | Tracking | Weight / Font | Web Fluid Bounds / Utility |
+| --- | --- | --- | --- | --- |
+| `hero` | `34 / 38` | `-0.7px` | Bricolage Grotesque Bold (`700`) | `clamp(2.125rem, 4.5vw, 3.1rem)` · `.va-type-hero` |
+| `heading` | `26 / 31` | `-0.5px` | Bricolage Grotesque Bold (`700`) | `clamp(1.625rem, 2.8vw, 2.45rem)` · `.va-type-heading` |
+| `title` | `20 / 25` | `-0.3px` | Bricolage Grotesque SemiBold (`600`) | `1.25rem` · `.va-type-title` |
+| `body` / `bodyStrong` | `16 / 24` | `0` | Plus Jakarta Sans Regular (`400`) / SemiBold (`600`) | `1rem` · `.va-type-body` / `.va-type-body-strong` |
+| `measure` | `15 / 20` | `0` | Plus Jakarta Sans Bold (`700`) + `tabular-nums` (ingredient & pack quantities) | `0.9375rem` · `.va-type-measure` |
+| `small` / `label` | `14 / 20` · `14 / 18` | `0` | Plus Jakarta Sans Regular (`400`) / SemiBold (`600`) | `0.875rem` · `.va-type-small` (`--text-sm` alias) / `.va-type-label` |
+| `caption` | `13 / 18` | `+0.1px` | Plus Jakarta Sans Medium (`500`, `13px` minimum floor) | `0.8125rem` · `.va-type-caption` |
+| `phonetic` | `13 / 18` | `+0.4px` | Plus Jakarta Sans Medium (`500`, Ghanaian pronunciation guides) | `0.8125rem` · `.va-type-phonetic` |
+| `numeric` | `22 / 26` | `-0.3px` | Bricolage Grotesque Bold (`700`) + `tabular-nums` | `1.375rem` · `.va-type-numeric` |
+| `timer` | `44 / 48` | `-0.8px` | Bricolage Grotesque Bold (`700`) + `tabular-nums` (Cook Mode & Dinner Clock countdowns) | `clamp(2rem, 6vw, 3.25rem)` · `.va-type-timer` |
+
+Generated web CSS (`src/styles/tokens.css`, from `npm run design:generate`) emits four custom properties for every role (`--text-<role>`, `--leading-<role>`, `--tracking-<role>`, `--weight-<role>`, using kebab-case for `body-strong` and keeping `--text-sm` as a backward-compatible alias for `--text-small`) plus atomic `.va-type-<role>` utility classes that apply `font-family`, `font-size`, `line-height`, `letter-spacing`, `font-weight`, and `font-variant-numeric: tabular-nums` for tabular roles. Fluid `clamp()` bounds live on `designFoundations.typography.<role>.webFluid` in `packages/core/src/design/tokens.ts`.
 
 ## 3. Elevation, Scrims & Layer Rhythm
 
@@ -112,6 +114,6 @@ Start with one proven specimen before adding variants. The [Jollof walkthrough a
 
 ### PR drift check
 
-Run `node scripts/design-drift.mjs <base-commit>` to check changes against the PR's base. CI runs it on pull requests. The check counts direct hex colors and fixed font-size declarations in changed web CSS and inline web/native TSX presentation, excluding generated tokens. Existing literal counts are grandfathered per file; adding a literal, adding another occurrence, or replacing one with a different literal fails with the file, line and recommended fix. Moving the same declaration within a file is fine; moving it into another file is a new occurrence there.
+Run `node scripts/design-drift.mjs <base-commit>` to check changes against the PR's base. CI runs it on pull requests. The check counts direct hex/rgb colors, fixed or `clamp()` `font-size`, raw `line-height`, `letter-spacing`, `font-weight`, and `font`/`font-family` literals in changed web CSS and inline web/native TSX presentation, excluding generated tokens. Existing literal counts are grandfathered per file; adding a literal, adding another occurrence, or replacing one with a different literal fails with the file, line and recommended fix. Moving the same declaration within a file is fine; moving it into another file is a new occurrence there.
 
 Use a semantic role or typography primitive instead of a new literal. If a visual treatment genuinely needs a new role, propose it in the canonical token contract with its rendered example. This is deliberately not a full CSS or accessibility audit: it doesn't resolve computed values, arbitrary color formats, template interpolation, or visual contrast. Don't use indirection to pass the check; show the rendered state.

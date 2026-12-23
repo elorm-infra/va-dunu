@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { parse } from '@babel/parser';
 
 const colorLiteral = /#[\da-f]{8}\b|#[\da-f]{6}\b|#[\da-f]{4}\b|#[\da-f]{3}\b|\brgba?\(\s*[^)]+\)/gi;
-const cssProperty = /^(?:color|background(?:-color|-image)?|(?:border|outline)(?:-[a-z]+)*|(?:box|text)-shadow|fill|stroke|font(?:-(?:size|family|weight))?)$/i;
+const cssProperty = /^(?:color|background(?:-color|-image)?|(?:border|outline)(?:-[a-z]+)*|(?:box|text)-shadow|fill|stroke|font(?:-(?:size|family|weight))?|line-height|letter-spacing)$/i;
 const tsProperty = /^(?:color|[a-z]+Color|background|border(?:[A-Z][a-zA-Z]*)?|fill|stroke|font(?:Size|Family|Weight)?)$/;
 const cssKeyword = /^(?:inherit|initial|unset|revert|revert-layer)$/i;
 const cssVar = /^var\(--[\w-]+\)$/i;
@@ -39,14 +39,23 @@ function isSub13px(value) {
 export function readLiterals(file, text) {
   const matches = [];
   const mobile = isMobile(file);
+  const normalizeFn = raw => raw
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/\(\s+/g, '(')
+    .replace(/\s+\)/g, ')')
+    .replace(/\s*,\s*/g, ',');
   const add = (key, value, line) => {
     const weight = key === 'fontWeight' || key === 'font-weight';
     if (weight) {
-      if (!mobile) {
-        const trimmed = value.trim();
-        if (/^\d+$/.test(trimmed) && !loadedWebWeights.has(trimmed)) {
-          matches.push({ rule: 'font-weight', key, value: trimmed, line });
-        }
+      const normalized = value.replace(/\s+/g, ' ').trim();
+      if (!normalized || cssKeyword.test(normalized) || cssVar.test(normalized)) return;
+      if (!mobile && /^\d+$/.test(normalized) && !loadedWebWeights.has(normalized)) {
+        matches.push({ rule: 'font-weight', key, value: normalized, line });
+        return;
+      }
+      if (key === 'font-weight' && /^(?:(?:\d*\.)?\d+|normal|bold|bolder|lighter)$/i.test(normalized)) {
+        matches.push({ rule: 'type', key, value: normalized.toLowerCase(), line });
       }
       return;
     }
@@ -57,8 +66,28 @@ export function readLiterals(file, text) {
         const entry = { rule: 'type', key, value: lower, line };
         if (!mobile && isSub13px(lower)) entry.subFloor = true;
         matches.push(entry);
+      } else if (key === 'font-size' && /^clamp\(.+\)$/i.test(value)) {
+        const entry = { rule: 'type', key, value: normalizeFn(value), line };
+        if (!mobile && isSub13px(value)) entry.subFloor = true;
+        matches.push(entry);
       } else if (!mobile && isSub13px(value)) {
         matches.push({ rule: 'type', key, value: value.toLowerCase(), line, subFloor: true });
+      }
+      return;
+    }
+    if (key === 'line-height') {
+      const normalized = value.replace(/\s+/g, ' ').trim();
+      if (!normalized || cssKeyword.test(normalized) || cssVar.test(normalized) || /^normal$/i.test(normalized)) return;
+      if (/^(?:\d*\.)?\d+(?:px|rem|em|pt|%)?$/i.test(normalized)) {
+        matches.push({ rule: 'type', key, value: normalized.toLowerCase(), line });
+      }
+      return;
+    }
+    if (key === 'letter-spacing') {
+      const normalized = value.replace(/\s+/g, ' ').trim();
+      if (!normalized || cssKeyword.test(normalized) || cssVar.test(normalized) || /^normal$/i.test(normalized)) return;
+      if (/^[+-]?(?:\d*\.)?\d+(?:px|rem|em|pt|ch)?$/i.test(normalized)) {
+        matches.push({ rule: 'type', key, value: normalized.toLowerCase(), line });
       }
       return;
     }
@@ -83,13 +112,7 @@ export function readLiterals(file, text) {
     }
     for (const found of value.matchAll(colorLiteral)) {
       if (/\bvar\s*\(/i.test(found[0])) continue;
-      const normalized = found[0]
-        .toLowerCase()
-        .replace(/\s+/g, ' ')
-        .replace(/\(\s+/g, '(')
-        .replace(/\s+\)/g, ')')
-        .replace(/\s*,\s*/g, ',');
-      matches.push({ rule: 'color', key, value: normalized, line });
+      matches.push({ rule: 'color', key, value: normalizeFn(found[0]), line });
     }
   };
   if (isCss(file)) {
