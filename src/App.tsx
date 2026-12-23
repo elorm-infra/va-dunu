@@ -644,8 +644,6 @@ export function App() {
             hub={activeHub}
             initialAudienceMode={route.mode}
             initialChefId={route.mode === 'host' ? route.chefId : undefined}
-            onAddToCart={handleAddToCart}
-            onAddItemsToMarket={handleAddItemsToMarket}
           />
         </ErrorBoundary>
       )}
