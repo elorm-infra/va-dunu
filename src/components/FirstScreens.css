@@ -22,10 +22,10 @@
 
   .first-screen-target { scroll-margin-top: calc(var(--site-header-height, 4.5rem) + 1rem); }
 
-  .page-top-offset.recipe-reading { padding-top: calc(var(--site-header-height, 4.5rem) + 0.65rem); }
-  .recipe-reading .recipe-opening-back { margin-bottom: 0.35rem; }
-  .recipe-reading .recipe-reading-kicker { margin-bottom: 0.25rem; letter-spacing: 0.03em; }
-  .recipe-reading .recipe-opening-language { margin-top: 0.4rem; gap: 0.4rem; }
+  .page-top-offset.recipe-reading { padding-top: calc(var(--site-header-height, 4.5rem) + var(--space-xs)); }
+  .recipe-reading .recipe-opening-back { margin-bottom: var(--space-xs); }
+  .recipe-reading .recipe-reading-kicker { margin-bottom: var(--space-xs); letter-spacing: 0.03em; }
+  .recipe-reading .recipe-opening-language { margin-top: var(--space-xs); gap: var(--space-xs); }
   .recipe-opening-back .btn-secondary { min-height: 44px; }
   .recipe-reading .recipe-reading-intro h1,
   .shop-opening-page .shop-edit-hero h1,
@@ -40,11 +40,11 @@
   }
 
   .recipe-reading .recipe-reading-dek {
-    margin-block: 0.45rem 0.55rem;
+    margin-block: var(--space-xs);
     font-size: var(--text-body);
     line-height: 1.4;
   }
-  .recipe-reading .recipe-reading-actions { margin-block: 0.65rem 0.35rem; gap: 0.4rem; }
+  .recipe-reading .recipe-reading-actions { margin-block: var(--space-sm) var(--space-xs); gap: var(--space-xs); }
   .recipe-reading-intro .icon-control { min-height: 44px; }
   .recipe-reading .recipe-detail-hero { gap: 1rem; }
 
@@ -82,13 +82,18 @@
   .pantry-page .pantry-sections { gap: 0.3rem; }
   .pantry-page .pantry-sections .tab-item { min-height: 44px; padding-inline: 0.55rem; }
 
-  .page-top-offset.shop-opening-page { padding-top: calc(var(--site-header-height, 4.5rem) + 0.65rem); }
+  .page-top-offset.shop-opening-page,
+  .page-top-offset.kit-edit { padding-top: calc(var(--site-header-height, 4.5rem) + var(--space-sm)); }
   .shop-opening-page .shop-edit-tabs { gap: 0.35rem; margin-bottom: 0.65rem; }
   .shop-opening-page .shop-edit-tabs a { padding-inline: 0.55rem; min-height: 44px; }
   .shop-opening-page .shop-edit-hero > div,
-  .kit-edit .kit-edit-hero > div,
   .shop-opening-page .bundle-edit-lead,
   .shop-opening-page .pantry-bases-edit-lead { padding: 0.85rem; gap: 0.55rem; }
+
+  .kit-edit .container { gap: var(--space-sm); }
+  .kit-edit .kit-edit-hero > div { padding: var(--space-md); gap: var(--space-xs); }
+  .kit-edit .kit-edit-hero h1 { font-size: var(--text-title); line-height: 1.12; }
+  .kit-edit .kit-edit-hero p { font-size: var(--text-sm); line-height: 1.35; }
 
   .shop-opening-page .shop-edit-hero img,
   .kit-edit .kit-edit-hero img {
