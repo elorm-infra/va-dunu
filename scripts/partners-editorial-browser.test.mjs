@@ -225,20 +225,18 @@ test('Partners makes a clear, local-only host plan and a separate Chef Studio fr
       assert.match(await page.locator('main').innerText(), /Professional access isn’t open to the public/);
       assert.equal(await page.getByRole('button', { name: /sign in/i }).count(), 0);
       assert(await noOverflow(), `Studio overflow at ${width}px`);
-      const previews = page.getByRole('navigation', { name: 'Chef Studio previews' });
-      for (const [hash, name] of [
-        ['bookings', 'Bookings & customers'], ['wholesale', 'Wholesale & equipment'],
-        ['kits', 'Freshness kits'], ['kitchens', 'Kitchen access'], ['tiers', 'Professional tiers'],
+      assert.equal(await page.getByRole('navigation', { name: 'Chef Studio previews' }).count(), 0);
+      assert.equal(await page.locator('main').getByRole('button', { name: /sign in|enrol|book|order|pay/i }).count(), 0);
+      for (const title of [
+        'Bookings & customers', 'Menus & production', 'Wholesale & equipment', 'Freshness & logistics', 'Kitchen access',
       ]) {
-        const tab = previews.getByRole('link', { name, exact: true });
-        assert((await tab.boundingBox()).height >= 44);
-        await tab.press('Enter');
-        await page.waitForURL('**/#/partners/studio/' + hash);
-        await page.getByRole('heading', { name: name + ' preview', exact: true }).waitFor();
-        assert.equal(await tab.getAttribute('aria-current'), 'page');
-        assert.equal(await page.locator('main').getByRole('button', { name: /sign in|enrol|book|order|pay/i }).count(), 0);
-        await previews.getByRole('link', { name: 'Overview', exact: true }).press('Enter');
-        await page.waitForURL('**/#/partners/studio');
+        await page.getByRole('heading', { name: title, exact: true }).waitFor();
+      }
+      for (const hash of ['bookings', 'wholesale', 'kits', 'kitchens', 'tiers']) {
+        await page.goto(origin + '/#/partners/studio/' + hash);
+        await page.getByRole('heading', { name: 'Chef Studio', exact: true }).waitFor();
+        assert.equal(await page.getByRole('navigation', { name: 'Chef Studio previews' }).count(), 0);
+        assert.equal(await page.getByRole('heading', { name: /preview$/i }).count(), 0);
       }
       for (const [id, kitchen] of [
         ['US-01', 'Potomac Gold Kitchen'], ['US-02', 'Peachtree Live-Fire Collective'], ['US-03', 'Hudson Volta Table'],

@@ -20,9 +20,9 @@
     text-align: start;
   }
 
-  .first-screen-target { scroll-margin-top: 5.5rem; }
+  .first-screen-target { scroll-margin-top: calc(var(--site-header-height, 4.5rem) + 1rem); }
 
-  .page-top-offset.recipe-reading { padding-top: 5.15rem; }
+  .page-top-offset.recipe-reading { padding-top: calc(var(--site-header-height, 4.5rem) + 0.65rem); }
   .recipe-reading .recipe-opening-back { margin-bottom: 0.35rem; }
   .recipe-reading .recipe-reading-kicker { margin-bottom: 0.25rem; letter-spacing: 0.03em; }
   .recipe-reading .recipe-opening-language { margin-top: 0.4rem; gap: 0.4rem; }
@@ -49,7 +49,8 @@
   .recipe-reading .recipe-detail-hero { gap: 1rem; }
 
   .clock-page .clock-hero-inner { padding-block: 0.95rem; gap: 0.8rem; }
-  .clock-page .clock-hero-title { font-size: clamp(1.8rem, 7.5vw, 2.6rem); }
+  .clock-page .clock-hero-copy { min-width: 0; }
+  .clock-page .clock-hero-title { overflow-wrap: anywhere; }
   .clock-page .clock-hero-lead { display: none; }
   .clock-mobile-lead { display: block; margin: 0; color: var(--text-on-forest-muted); }
   .clock-page .clock-blueprint-strip {
@@ -81,7 +82,7 @@
   .pantry-page .pantry-sections { gap: 0.3rem; }
   .pantry-page .pantry-sections .tab-item { min-height: 44px; padding-inline: 0.55rem; }
 
-  .page-top-offset.shop-opening-page { padding-top: 5.15rem; }
+  .page-top-offset.shop-opening-page { padding-top: calc(var(--site-header-height, 4.5rem) + 0.65rem); }
   .shop-opening-page .shop-edit-tabs { gap: 0.35rem; margin-bottom: 0.65rem; }
   .shop-opening-page .shop-edit-tabs a { padding-inline: 0.55rem; min-height: 44px; }
   .shop-opening-page .shop-edit-hero > div,

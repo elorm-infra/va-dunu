@@ -126,7 +126,7 @@ async function synthesizeWithRetry(params, maxAttempts = 4) {
     } catch (err) {
       lastErr = err;
       const msg = err instanceof Error ? err.message : String(err);
-      const retryable = /429|500|502|503|504|fetch failed|ECONNRESET|ETIMEDOUT|inline audio/i.test(msg);
+      const retryable = /429|500|502|503|504|fetch failed|ECONNRESET|ETIMEDOUT|TimeoutError|aborted due to timeout|inline audio/i.test(msg);
       if (!retryable || attempt === maxAttempts) {
         throw err;
       }

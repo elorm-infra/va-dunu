@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Menu, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
 import { GLOBAL_HUBS } from '../data/commerce';
 import type { GlobalHubId } from '../types/cookbook';
-import { MobileBottomDock } from './MobileBottomDock';
 import { VaDunuMark } from './VaDunuMark';
 import './SiteHeaderWayfinding.css';
 
@@ -18,7 +17,6 @@ interface SiteHeaderProps {
   bagCount: number;
   onOpenBag: () => void;
   onOpenCommandPalette: () => void;
-  hideMobileDock?: boolean;
 }
 
 const NAV_ITEMS: { id: AppSection; label: string }[] = [
@@ -40,17 +38,18 @@ export function SiteHeader({
   bagCount,
   onOpenBag,
   onOpenCommandPalette,
-  hideMobileDock,
 }: SiteHeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
   const mobileMenuRef = useRef<HTMLButtonElement>(null);
   const navRef = useRef<HTMLElement | null>(null);
   const itemRefs = useRef<Partial<Record<AppSection, HTMLButtonElement | null>>>({});
-  const [indicator, setIndicator] = useState<{ left: number; width: number; ready: boolean }>({
+  const [indicator, setIndicator] = useState<{ left: number; width: number; ready: boolean; wrapped: boolean }>({
     left: 0,
     width: 0,
     ready: false,
+    wrapped: false,
   });
 
   useEffect(() => {
@@ -60,6 +59,28 @@ export function SiteHeader({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  useLayoutEffect(() => {
+    const headerEl = headerRef.current;
+    if (!headerEl) return;
+
+    const updateHeaderHeight = () => {
+      const height = Math.ceil(headerEl.getBoundingClientRect().height);
+      if (height > 0) {
+        document.documentElement.style.setProperty('--site-header-height', `${height}px`);
+      }
+    };
+
+    updateHeaderHeight();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateHeaderHeight) : null;
+    ro?.observe(headerEl);
+    window.addEventListener('resize', updateHeaderHeight);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', updateHeaderHeight);
+      document.documentElement.style.removeProperty('--site-header-height');
+    };
+  }, []);
+
   const activeNavId =
     activeSection === 'recipe' ? 'home' : activeSection === 'kit' ? 'shop' : activeSection;
 
@@ -67,11 +88,22 @@ export function SiteHeader({
     const measure = () => {
       const btn = activeNavId ? itemRefs.current[activeNavId] : undefined;
       if (!btn) return;
-      setIndicator({ left: btn.offsetLeft, width: btn.offsetWidth, ready: true });
+      const visibleButtons = NAV_ITEMS
+        .map((item) => itemRefs.current[item.id])
+        .filter((el): el is HTMLButtonElement => Boolean(el && el.offsetWidth > 0));
+      const firstTop = visibleButtons[0]?.offsetTop ?? btn.offsetTop;
+      const wrapped = visibleButtons.some((el) => Math.abs(el.offsetTop - firstTop) > 4);
+      setIndicator({ left: btn.offsetLeft, width: btn.offsetWidth, ready: true, wrapped });
     };
     measure();
+    const navEl = navRef.current;
+    const ro = typeof ResizeObserver !== 'undefined' && navEl ? new ResizeObserver(measure) : null;
+    if (ro && navEl) ro.observe(navEl);
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+    };
   }, [activeNavId]);
 
   const isOverHero = activeSection === 'home' && !scrolled && !mobileOpen;
@@ -84,6 +116,7 @@ export function SiteHeader({
   return (
     <>
       <header
+        ref={headerRef}
         className={`site-header ${isOverHero ? 'over-hero' : 'scrolled'}`}
         aria-label="Primary navigation"
       >
@@ -98,7 +131,12 @@ export function SiteHeader({
             <span className="brand-wordmark">Va Dunu</span>
           </button>
 
-          <nav ref={navRef} className="nav-links" aria-label="Main platform views">
+          <nav
+            ref={navRef}
+            className="nav-links"
+            aria-label="Main platform views"
+            data-wrapped={indicator.wrapped ? 'true' : undefined}
+          >
             {NAV_ITEMS.map((item) => (
               <button
                 key={item.id}
@@ -119,7 +157,7 @@ export function SiteHeader({
               style={{
                 width: `${indicator.width}px`,
                 transform: `translate3d(${indicator.left}px, 0, 0)`,
-                opacity: activeNavId && indicator.ready ? 1 : 0,
+                opacity: activeNavId && indicator.ready && !indicator.wrapped ? 1 : 0,
               }}
             />
           </nav>
@@ -195,10 +233,6 @@ export function SiteHeader({
           </div>
         </div>
       </header>
-
-      {!hideMobileDock && (
-        <MobileBottomDock activeSection={activeSection} hubId={hubId} onNavigate={handleNav} onChangeHub={onChangeHub} />
-      )}
 
       {mobileOpen && (
         <nav
