@@ -219,7 +219,6 @@
   cursor: pointer;
   overflow-wrap: anywhere;
 }
-.ghana-issue-short-label { display: none; }
 .ghana-issue-shelf button:first-child { border-inline-start: 0; }
 .ghana-issue-shelf button[aria-pressed='true'] {
   border-block-end-color: var(--brand-clay);
@@ -263,9 +262,6 @@
     font-size: var(--text-sm);
     line-height: 1.15;
   }
-  .ghana-issue-wide-label,
-  .ghana-issue-number-prefix { display: none; }
-  .ghana-issue-short-label { display: block; }
   .ghana-issue-number { font-variant-numeric: tabular-nums; }
   .volta-issue-cover { padding-block: var(--space-md); }
   .volta-issue-figure { order: -1; }
