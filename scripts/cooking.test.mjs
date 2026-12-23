@@ -21,9 +21,6 @@ const {
   HOSTING_PLAYBOOKS,
   GLOBAL_HUBS,
   CERTIFIED_PARTNERS,
-  WHOLESALE_BULK_CATALOG,
-  BRANDED_FRESHNESS_KITS,
-  COMMISSARY_KITCHENS,
   MEAL_KITS,
   HUB_BY_ID,
   DINNER_PRESETS,
@@ -238,7 +235,7 @@ test('forge ship windows are 2027, pantry photos are distinct, and equipment spl
   }
 });
 
-test('host marketplace and chef studio datasets are complete and leak zero raw IDs', () => {
+test('host marketplace datasets are complete and leak zero raw IDs', () => {
   for (const pb of HOSTING_PLAYBOOKS) {
     const pbCopy = [
       pb.title,
@@ -265,29 +262,7 @@ test('host marketplace and chef studio datasets are complete and leak zero raw I
       assert.ok(chef.repeatRatePct >= 50, `${chef.id} should track repeat host rate`);
       assert.ok(chef.ratingBreakdown.taste >= 4.5);
     }
-
-    const hubKitchens = COMMISSARY_KITCHENS.filter((k) => k.hubId === hub.id);
-    assert.ok(hubKitchens.length >= 1, `Hub ${hub.id} needs at least one licensed commissary kitchen`);
-    for (const kitchen of hubKitchens) {
-      assert.ok(kitchen.hourlyPartnerUsd < kitchen.hourlyWalkInUsd, `${kitchen.id} partner rate should beat walk-in`);
-      assert.ok(kitchen.monthlyPassUsd > 0 && kitchen.monthlyPassHours >= 15);
-    }
   }
-
-  assert.ok(WHOLESALE_BULK_CATALOG.length >= 6);
-  for (const bulk of WHOLESALE_BULK_CATALOG) {
-    assert.ok(bulk.wholesalePriceUsd < bulk.retailCompareUsd, `${bulk.id} wholesale price must beat retail`);
-  }
-
-  assert.ok(BRANDED_FRESHNESS_KITS.length >= 4);
-  assert.ok(
-    BRANDED_FRESHNESS_KITS.some((k) => typeof k.rentPerEventUsd === 'number'),
-    'Freshness kits must support per-event rentals'
-  );
-  assert.ok(
-    BRANDED_FRESHNESS_KITS.some((k) => Boolean(k.viralGrowthNote)),
-    'Freshness kits must include QR rebook viral loop kit'
-  );
 });
 
 test('every meal kit defines live-scaled Table/Gathering/Feast tiers, unboxing contents, fresh items, and bundle math', () => {
@@ -413,12 +388,9 @@ test('cross-platform referential integrity across Recipes, Kits, Forge, Dinner C
     }
   }
 
-  // 7. Every Partner & Commissary hubId resolves and every Global Hub has grocery providers
+  // 7. Every Partner hubId resolves and every Global Hub has grocery providers
   for (const p of CERTIFIED_PARTNERS) {
     assert.ok(HUB_BY_ID[p.hubId], `Partner ${p.id} references unknown hub ${p.hubId}`);
-  }
-  for (const k of COMMISSARY_KITCHENS) {
-    assert.ok(HUB_BY_ID[k.hubId], `Commissary ${k.id} references unknown hub ${k.hubId}`);
   }
   for (const hub of GLOBAL_HUBS) {
     const providers = getProvidersForHub(hub.id);
