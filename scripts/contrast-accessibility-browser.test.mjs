@@ -1,12 +1,9 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
 import { createRequire } from 'node:module';
-import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
+import { withViteBrowser } from './lib/browser-test-harness.mjs';
 
 const require = createRequire(import.meta.url);
-const base = 'http://127.0.0.1:4188';
 const axePath = require.resolve('axe-core');
 
 const ROUTES = [
@@ -39,34 +36,8 @@ async function runAxeContrast(page) {
   });
 }
 
-test('all core routes, KIT-JOLLOF, and Cook Mode pass axe-core color-contrast in light and dark themes', { timeout: 120000 }, async () => {
-  const vite = spawn(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4188', '--strictPort'],
-    { stdio: 'ignore' }
-  );
-  let browser;
-  try {
-    let ready = false;
-    for (let attempt = 0; attempt < 40; attempt++) {
-      if (vite.exitCode !== null) break;
-      try {
-        if ((await fetch(base)).ok) {
-          ready = true;
-          break;
-        }
-      } catch {}
-      await delay(250);
-    }
-    assert(ready && vite.exitCode === null, 'fresh Vite preview not available');
-
-    const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-    browser = await chromium.launch(
-      process.env.VA_DUNU_CHROMIUM
-        ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-        : { channel: 'chrome', headless: true }
-    );
-
+test('all core routes, KIT-JOLLOF, and Cook Mode pass axe-core color-contrast in light and dark themes', { timeout: 120000 }, () =>
+  withViteBrowser(async ({ browser, origin: base, isolate }) => {
     const failures = [];
 
     for (const theme of ['light', 'dark']) {
@@ -87,14 +58,7 @@ test('all core routes, KIT-JOLLOF, and Cook Mode pass axe-core color-contrast in
         window.SpeechRecognition = MockSpeechRecognition;
       }, { selectedTheme: theme });
 
-      await page.route('**/*', (route) => {
-        const url = new URL(route.request().url());
-        if (url.origin !== base) return route.abort();
-        if (url.pathname.startsWith('/api/')) {
-          return route.fulfill({ status: 503, json: { error: 'Preview only' } });
-        }
-        return route.continue();
-      });
+      await isolate(page, { apiError: 'Preview only' });
 
       for (const route of ROUTES) {
         await page.goto(`${base}/${route.hash}`, { waitUntil: 'domcontentloaded' });
@@ -134,11 +98,4 @@ test('all core routes, KIT-JOLLOF, and Cook Mode pass axe-core color-contrast in
       [],
       `axe-core color-contrast violations found:\n${JSON.stringify(failures, null, 2)}`
     );
-  } finally {
-    if (browser) await browser.close();
-    if (vite.exitCode === null) {
-      vite.kill('SIGTERM');
-      await once(vite, 'exit');
-    }
-  }
-});
+  }));
