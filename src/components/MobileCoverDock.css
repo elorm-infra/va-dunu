@@ -36,7 +36,7 @@
     margin-inline: auto;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 2px;
+    gap: var(--space-xs);
     padding: var(--space-xs);
     border: 1px solid var(--border-hairline);
     border-radius: var(--radius-xl);
@@ -53,7 +53,7 @@
     min-width: 0;
     min-inline-size: 44px;
     min-block-size: 48px;
-    padding: var(--space-xs) 2px;
+    padding: var(--space-xs) 0;
     border: 0;
     border-radius: var(--radius-lg);
     background: transparent;

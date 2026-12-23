@@ -29,8 +29,8 @@
 .command-palette-head {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1.25rem;
+  gap: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -55,9 +55,9 @@
   min-height: 0;
   overflow-y: auto;
   align-content: start;
-  padding: 1rem 1.25rem;
+  padding: var(--space-lg);
   display: grid;
-  gap: 1.25rem;
+  gap: var(--space-lg);
 }
 
 .command-palette-results .cmd-row {
@@ -99,18 +99,18 @@ body:has(dialog.command-palette-dialog[open]) {
   }
 
   .command-palette-head {
-    gap: 0.35rem;
-    padding-top: max(0.75rem, env(safe-area-inset-top));
+    gap: var(--space-xs);
+    padding-top: max(var(--space-md), env(safe-area-inset-top));
   }
 
   .command-palette-results {
     flex: 1;
     max-height: none;
-    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    padding-bottom: max(var(--space-lg), env(safe-area-inset-bottom));
   }
 
   .command-palette-head,
   .command-palette-results {
-    padding-inline: 0.75rem;
+    padding-inline: var(--space-md);
   }
 }

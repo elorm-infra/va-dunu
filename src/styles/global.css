@@ -1625,6 +1625,7 @@ main#main-content:focus {
 }
 
 .gantt-shell {
+  --gantt-label-width: 195px;
   display: grid;
   gap: 0.65rem;
 }
@@ -1634,7 +1635,7 @@ main#main-content:focus {
   justify-content: space-between;
   font-size: var(--text-sm);
   color: var(--text-on-forest-muted);
-  padding-left: 205px;
+  padding-left: calc(var(--gantt-label-width) + var(--space-sm));
 }
 
 .gantt-tracks {
@@ -1657,8 +1658,8 @@ main#main-content:focus {
 
 .gantt-row {
   display: grid;
-  grid-template-columns: 195px 1fr;
-  gap: 10px;
+  grid-template-columns: var(--gantt-label-width) 1fr;
+  gap: var(--space-sm);
   align-items: center;
 }
 
@@ -1683,7 +1684,7 @@ main#main-content:focus {
   top: 4px;
   bottom: 4px;
   border: 1px solid rgba(13, 36, 28, 0.4);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   padding: 0 0.45rem;
   color: #ffffff;
   font-size: 0.78rem;
@@ -2307,7 +2308,7 @@ body.has-active-timer .site-footer {
 .gantt-step-num {
   min-width: 20px;
   height: 20px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: rgba(246, 246, 242, 0.14);
   color: #f6f6f2;
   font-size: 0.72rem;
@@ -2321,7 +2322,7 @@ body.has-active-timer .site-footer {
 .gantt-step-dot {
   width: 8px;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   flex-shrink: 0;
 }
 
@@ -2392,7 +2393,7 @@ body.has-active-timer .site-footer {
   align-items: center;
   gap: 0.35rem;
   padding: 0.22rem 0.6rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -2455,7 +2456,7 @@ body.has-active-timer .site-footer {
   display: inline-flex;
   align-items: center;
   padding: 0.18rem 0.5rem;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
   background-color: var(--bg-elevated);
   color: var(--text-primary);
@@ -2515,7 +2516,7 @@ body.has-active-timer .site-footer {
   height: 32px;
   padding: 0 0.7rem;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-on-forest-muted);
   font-size: 0.825rem;
@@ -2540,7 +2541,7 @@ body.has-active-timer .site-footer {
   gap: 0.38rem;
   height: 34px;
   padding: 0 0.8rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid rgba(229, 173, 74, 0.45);
   background-color: rgba(229, 173, 74, 0.12);
   color: #f3d082;
@@ -2566,7 +2567,7 @@ body.has-active-timer .site-footer {
 .atlas-axis-chip {
   height: 28px;
   padding: 0 0.65rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid rgba(246, 246, 242, 0.2);
   background-color: rgba(246, 246, 242, 0.06);
   color: var(--text-on-forest-muted);
@@ -2687,7 +2688,7 @@ body.has-active-timer .site-footer {
   align-self: flex-start;
   justify-self: start;
   padding: 0.22rem 0.65rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: #ffffff;
   font-size: 0.72rem;
   font-weight: 700;
@@ -2702,7 +2703,7 @@ body.has-active-timer .site-footer {
   align-items: center;
   gap: 0.5rem;
   padding: 0.48rem 0.85rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid rgba(246, 246, 242, 0.32);
   background-color: rgba(13, 36, 28, 0.78);
   color: #f6f6f2;
@@ -2745,7 +2746,7 @@ body.has-active-timer .site-footer {
   gap: 0.6rem;
   padding: 0.22rem 0.35rem;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   cursor: pointer;
   text-align: left;
@@ -2763,7 +2764,7 @@ body.has-active-timer .site-footer {
 
 .atlas-meter-track {
   height: 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--bg-elevated);
   overflow: hidden;
   display: block;
@@ -2772,7 +2773,7 @@ body.has-active-timer .site-footer {
 .atlas-meter-fill {
   display: block;
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   transition: width 320ms var(--ease-out);
 }
 
@@ -2785,7 +2786,7 @@ body.has-active-timer .site-footer {
 
 .atlas-crop-pill {
   padding: 0.26rem 0.65rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   font-size: 0.82rem;
@@ -2865,7 +2866,7 @@ body.has-active-timer .site-footer {
 .atlas-dish-thumb {
   width: 48px;
   height: 48px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   object-fit: cover;
   flex-shrink: 0;
 }
@@ -2995,7 +2996,7 @@ body.has-active-timer .site-footer {
 .audience-role-switcher {
   display: inline-flex;
   padding: 0.3rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   gap: 0.25rem;
@@ -3007,7 +3008,7 @@ body.has-active-timer .site-footer {
   gap: 0.45rem;
   height: 40px;
   padding: 0 1.15rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: none;
   background: transparent;
   color: var(--text-muted);
@@ -3140,7 +3141,7 @@ body.has-active-timer .site-footer {
 .filter-chip {
   height: 34px;
   padding: 0 0.85rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-surface);
   color: var(--text-primary);
@@ -3225,7 +3226,7 @@ body.has-active-timer .site-footer {
   align-items: center;
   gap: 0.3rem;
   padding: 0.28rem 0.65rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: rgba(13, 36, 28, 0.88);
   color: #f6f6f2;
   font-size: 0.76rem;
@@ -3391,7 +3392,7 @@ body.has-active-timer .site-footer {
   align-items: center;
   gap: 0.28rem;
   padding: 0.2rem 0.55rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: rgba(25, 106, 69, 0.11);
   color: var(--state-fresh);
   font-size: 0.76rem;
@@ -3417,14 +3418,14 @@ body.has-active-timer .site-footer {
 
 .rating-axis-track {
   height: 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--bg-elevated);
   overflow: hidden;
 }
 
 .rating-axis-fill {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--bg-forest);
 }
 
@@ -3491,7 +3492,7 @@ body.has-active-timer .site-footer {
   align-items: center;
   gap: 0.25rem;
   padding: 0.16rem 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: rgba(25, 106, 69, 0.14);
   color: var(--state-fresh);
   font-size: 0.74rem;
@@ -3755,7 +3756,7 @@ body.has-active-timer .site-footer {
   align-items: center;
   gap: 0.3rem;
   padding: 0.25rem 0.65rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: rgba(243, 154, 130, 0.18);
   color: #f39a82;
   font-size: 0.78rem;
@@ -3842,7 +3843,7 @@ body.has-active-timer .site-footer {
 
 .stage-status-pill {
   padding: 0.25rem 0.65rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--accent-soft);
   color: var(--accent);
   font-size: 0.78rem;
@@ -3901,7 +3902,7 @@ body.has-active-timer .site-footer {
   top: 0.7rem;
   left: 0.7rem;
   padding: 0.22rem 0.6rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--accent);
   color: var(--accent-ink);
   font-size: 0.75rem;
@@ -4101,7 +4102,7 @@ body.has-active-timer .site-footer {
   align-items: center;
   gap: 0.3rem;
   padding: 0.28rem 0.65rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: rgba(13, 36, 28, 0.9);
   color: #f6f6f2;
   font-size: 0.76rem;
@@ -4114,7 +4115,7 @@ body.has-active-timer .site-footer {
   align-items: center;
   gap: 0.3rem;
   padding: 0.28rem 0.65rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: rgba(246, 246, 242, 0.92);
   color: #0d241c;
   font-size: 0.76rem;
@@ -4392,7 +4393,7 @@ body.has-active-timer .site-footer {
 
 .kit-weight-pill {
   padding: 0.35rem 0.75rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--bg-elevated);
   font-size: 0.82rem;
 }
@@ -4603,7 +4604,7 @@ body.has-active-timer .site-footer {
   bottom: 0;
   left: 0;
   height: 2px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--accent);
   pointer-events: none;
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -4738,7 +4739,7 @@ body.has-active-timer .site-footer {
   align-items: center;
   gap: 0.45rem;
   padding: 0.48rem 0.9rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid rgba(243, 154, 130, 0.55);
   background: rgba(212, 62, 28, 0.18);
   color: #f6f6f2;
@@ -4764,7 +4765,7 @@ body.has-active-timer .site-footer {
 .kit-box-lid {
   position: absolute;
   inset: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: linear-gradient(145deg, #13382b 0%, #0a1d16 100%);
   border: 1px solid rgba(243, 154, 130, 0.32);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
@@ -4807,7 +4808,7 @@ body.has-active-timer .site-footer {
 
 .kit-pouch-card {
   position: relative;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 0.72rem 0.78rem;
   background: rgba(246, 246, 242, 0.08);
   border: 1px solid rgba(246, 246, 242, 0.16);
@@ -4853,7 +4854,7 @@ body.has-active-timer .site-footer {
 
 .kit-pouch-count {
   padding: 0.1rem 0.45rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgba(212, 62, 28, 0.28);
   color: #ffffff;
   font-size: 0.8125rem;
@@ -4884,7 +4885,7 @@ body.has-active-timer .site-footer {
   top: 50%;
   width: 14px;
   height: 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   transform: translate(50%, -50%);
   background: radial-gradient(circle, #ffd2b8 0%, #d43e1c 58%, transparent 72%);
   pointer-events: none;
@@ -4924,7 +4925,7 @@ body.has-active-timer .site-footer {
 .acoustic-wave {
   display: inline-flex;
   align-items: center;
-  gap: 2.5px;
+  gap: var(--space-xs);
   height: 16px;
   vertical-align: middle;
   opacity: 0;
@@ -4940,7 +4941,7 @@ body.has-active-timer .site-footer {
 .acoustic-wave-bar {
   width: 2.5px;
   height: 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   transform-origin: center;
   transform: scaleY(0.28);
 }
@@ -4960,7 +4961,7 @@ body.has-active-timer .site-footer {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .cook-timer-ring-wrap.is-running {
@@ -5048,7 +5049,7 @@ body.has-active-timer .site-footer {
   left: 50%;
   width: 8px;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: #f39a82;
   transform: translateX(-50%);
   box-shadow: 0 0 8px rgba(243, 154, 130, 0.85);
@@ -5348,7 +5349,7 @@ body.has-active-timer .site-footer {
 .hosting-choice-dot {
   width: 14px;
   height: 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1.5px solid var(--border-strong);
   flex-shrink: 0;
   transition: border-color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out);
@@ -5852,7 +5853,7 @@ body.has-active-timer .site-footer {
 .clock-blueprint-pill {
   min-height: 40px;
   padding: 0.5rem 1rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border-on-forest);
   background-color: var(--bg-forest-elevated);
   color: var(--text-on-forest);
@@ -6077,7 +6078,7 @@ body.has-active-timer .site-footer {
 .clock-lane-dot {
   width: 9px;
   height: 9px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   flex-shrink: 0;
 }
 
@@ -6134,7 +6135,7 @@ body.has-active-timer .site-footer {
   display: inline-flex;
   flex-wrap: wrap;
   max-width: 100%;
-  padding: 3px;
+  padding: var(--space-xs);
   border-radius: var(--radius-md);
   background-color: var(--surface-tinted);
   border: 1px solid var(--border-hairline);
@@ -6307,7 +6308,7 @@ body.has-active-timer .site-footer {
   display: inline-flex;
   flex-wrap: wrap;
   max-width: 100%;
-  padding: 3px;
+  padding: var(--space-xs);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-on-forest);
   background-color: var(--bg-forest-elevated);
@@ -6337,11 +6338,12 @@ body.has-active-timer .site-footer {
 
 /* Spacious 50px Gantt Tracks with Time-Tick Gridlines */
 .clock-page .gantt-shell {
+  --gantt-label-width: 210px;
   gap: 0.85rem;
 }
 
 .clock-page .gantt-axis {
-  padding-left: 224px;
+  padding-left: calc(var(--gantt-label-width) + var(--space-lg));
 }
 
 .gantt-mobile-schedule {
@@ -6358,8 +6360,8 @@ body.has-active-timer .site-footer {
 }
 
 .clock-page .gantt-row {
-  grid-template-columns: 210px 1fr;
-  gap: 14px;
+  grid-template-columns: var(--gantt-label-width) 1fr;
+  gap: var(--space-lg);
 }
 
 .gantt-row-title {
@@ -6494,7 +6496,7 @@ body.has-active-timer .site-footer {
   gap: 0.35rem;
   height: 32px;
   padding: 0 0.75rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border-on-forest);
   background-color: var(--bg-forest-elevated);
   color: var(--text-on-forest);
@@ -6857,7 +6859,7 @@ body.has-active-timer .site-footer {
   display: inline-flex;
   align-items: center;
   padding: 0.08rem 0.48rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--surface-tinted);
   border: 1px solid var(--border-subtle);
   font-size: 0.74rem;

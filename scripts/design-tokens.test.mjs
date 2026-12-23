@@ -242,3 +242,34 @@ test('shared on-forest button, Volta map button, and kit hero serving contrast r
   );
 });
 
+test('pill radius token is exposed in TS and CSS and no hardcoded 999px/999 pill radii remain', () => {
+  assert.equal(f.radius.pill, 999);
+  const tokensCss = readFileSync('src/styles/tokens.css', 'utf8');
+  assert.match(tokensCss, /--radius-pill:\s*999px;/);
+
+  const webCssFiles = walkFiles('src', (file) => file.endsWith('.css') && file !== 'src/styles/tokens.css');
+  for (const file of webCssFiles) {
+    const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.doesNotMatch(
+      css,
+      /border(?:-[a-z]+)*-radius\s*:\s*[^;]*\b999px\b/i,
+      `${file} must use var(--radius-pill) instead of hardcoded 999px`
+    );
+  }
+
+  const mobileTsxFiles = [
+    ...walkFiles('apps/mobile/app', (file) => file.endsWith('.tsx')),
+    ...walkFiles('apps/mobile/src', (file) => file.endsWith('.tsx')),
+  ];
+  for (const file of mobileTsxFiles) {
+    const src = readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(
+      src,
+      /\bborder(?:[A-Z][a-zA-Z]*)?Radius\s*:\s*999\b/,
+      `${file} must use designFoundations.radius.pill instead of hardcoded 999`
+    );
+  }
+});
+

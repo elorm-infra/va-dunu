@@ -4,8 +4,12 @@ import { pathToFileURL } from 'node:url';
 import { parse } from '@babel/parser';
 
 const colorLiteral = /#[\da-f]{8}\b|#[\da-f]{6}\b|#[\da-f]{4}\b|#[\da-f]{3}\b|\brgba?\(\s*[^)]+\)/gi;
-const cssProperty = /^(?:color|background(?:-color|-image)?|(?:border|outline)(?:-[a-z]+)*|(?:box|text)-shadow|fill|stroke|font(?:-(?:size|family))?)$/i;
-const tsProperty = /^(?:color|[a-z]+Color|background|border(?:[A-Z][a-zA-Z]*)?|fill|stroke|font(?:Size|Family)?)$/;
+const cssSpacingProperty = /^(?:(?:padding|margin)(?:-(?:top|right|bottom|left|block|block-start|block-end|inline|inline-start|inline-end))?|(?:row-|column-)?gap)$/i;
+const tsSpacingProperty = /^(?:(?:padding|margin)(?:Top|Right|Bottom|Left|Horizontal|Vertical|Start|End|Block|BlockStart|BlockEnd|Inline|InlineStart|InlineEnd)?|(?:row|column)Gap|gap)$/;
+const cssRadiusProperty = /^border-(?:(?:top-left|top-right|bottom-left|bottom-right|start-start|start-end|end-start|end-end)-)?radius$/i;
+const tsRadiusProperty = /^border(?:TopLeft|TopRight|BottomLeft|BottomRight|TopStart|TopEnd|BottomStart|BottomEnd|StartStart|StartEnd|EndStart|EndEnd)?Radius$/;
+const cssProperty = /^(?:color|background(?:-color|-image)?|(?:border|outline)(?:-[a-z]+)*|(?:box|text)-shadow|fill|stroke|font(?:-(?:size|family))?|(?:padding|margin)(?:-(?:top|right|bottom|left|block|block-start|block-end|inline|inline-start|inline-end))?|(?:row-|column-)?gap)$/i;
+const tsProperty = /^(?:color|[a-z]+Color|background|border(?:[A-Z][a-zA-Z]*)?|fill|stroke|font(?:Size|Family)?|(?:padding|margin)(?:Top|Right|Bottom|Left|Horizontal|Vertical|Start|End|Block|BlockStart|BlockEnd|Inline|InlineStart|InlineEnd)?|(?:row|column)Gap|gap)$/;
 const cssKeyword = /^(?:inherit|initial|unset|revert|revert-layer)$/i;
 const cssVar = /^var\(--[\w-]+\)$/i;
 const fontTokenShorthand = /\bvar\(--[\w-]+\)\s*$/i;
@@ -13,6 +17,41 @@ const isCss = file => file.endsWith('.css');
 const isMobile = file => /^apps\/mobile\/(?:app|src)\/.*\.tsx$/.test(file);
 export const inScope = file => /^(?:src\/.*\.(?:css|tsx)|apps\/mobile\/(?:app|src)\/.*\.tsx)$/.test(file)
   && file !== 'src/styles/tokens.css';
+
+function stripBalancedFunctions(value, fnNames) {
+  const fnRe = new RegExp(`\\b(?:${fnNames.join('|')})\\(`, 'gi');
+  let out = '';
+  let i = 0;
+  while (i < value.length) {
+    fnRe.lastIndex = i;
+    const match = fnRe.exec(value);
+    if (!match) {
+      out += value.slice(i);
+      break;
+    }
+    out += value.slice(i, match.index) + ' ';
+    let depth = 1;
+    let j = match.index + match[0].length;
+    while (j < value.length && depth > 0) {
+      if (value[j] === '(') depth += 1;
+      else if (value[j] === ')') depth -= 1;
+      j += 1;
+    }
+    i = j;
+  }
+  return out;
+}
+
+function hasDisallowedLength(value, { allowHairlinePx = false } = {}) {
+  const stripped = stripBalancedFunctions(value, ['var', 'env', 'clamp']);
+  const tokens = stripped.match(/-?(?:\d*\.)?\d+(?:[a-z%]+)?/gi) ?? [];
+  return tokens.some(tok => {
+    if (/^-?0(?:\.0+)?(?:[a-z%]+)?$/i.test(tok)) return false;
+    if (/^(?:50|100)%$/i.test(tok)) return false;
+    if (allowHairlinePx && /^-?1px$/i.test(tok)) return false;
+    return true;
+  });
+}
 
 export function readLiterals(file, text) {
   const matches = [];
@@ -30,6 +69,22 @@ export function readLiterals(file, text) {
       if (!normalized || cssKeyword.test(normalized) || cssVar.test(normalized)) return;
       if (key === 'font' && fontTokenShorthand.test(normalized)) return;
       matches.push({ rule: 'type', key, value: normalized.toLowerCase(), line });
+      return;
+    }
+    if (cssRadiusProperty.test(key) || tsRadiusProperty.test(key)) {
+      const normalized = value.replace(/\s+/g, ' ').trim();
+      if (!normalized || cssKeyword.test(normalized) || cssVar.test(normalized)) return;
+      if (hasDisallowedLength(normalized)) {
+        matches.push({ rule: 'radius', key, value: normalized.toLowerCase(), line });
+      }
+      return;
+    }
+    if (cssSpacingProperty.test(key) || tsSpacingProperty.test(key)) {
+      const normalized = value.replace(/\s+/g, ' ').trim();
+      if (!normalized || cssKeyword.test(normalized) || cssVar.test(normalized) || /^auto$/i.test(normalized)) return;
+      if (hasDisallowedLength(normalized, { allowHairlinePx: true })) {
+        matches.push({ rule: 'space', key, value: normalized.toLowerCase(), line });
+      }
       return;
     }
     for (const found of value.matchAll(colorLiteral)) {
@@ -81,8 +136,12 @@ export function readLiterals(file, text) {
         ? name.name ?? name.value : '';
       let value = node.value;
       if (value?.type === 'JSXExpressionContainer') value = value.expression;
-      if (value && tsProperty.test(key) && ['StringLiteral', 'NumericLiteral'].includes(value.type)) {
-        add(key, String(value.value).trim(), node.loc.start.line);
+      if (value && tsProperty.test(key)) {
+        if (['StringLiteral', 'NumericLiteral'].includes(value.type)) {
+          add(key, String(value.value).trim(), node.loc.start.line);
+        } else if (value.type === 'UnaryExpression' && value.operator === '-' && value.argument.type === 'NumericLiteral') {
+          add(key, String(-value.argument.value), node.loc.start.line);
+        }
       }
     }
     if (mobile && node.type === 'JSXOpeningElement') {
@@ -156,6 +215,10 @@ function main() {
       } else if (issue.rule === 'legacy-type') {
         const ref = issue.value === 'type' ? issue.key : `${issue.key}.${issue.value}`;
         console.error(`${file}:${issue.line}: new deprecated ${ref} reference; use designFoundations.typography or VaText.`);
+      } else if (issue.rule === 'space') {
+        console.error(`${file}:${issue.line}: new ${issue.key} literal ${issue.value}; use a shared spacing token (--space-* / designFoundations.space).`);
+      } else if (issue.rule === 'radius') {
+        console.error(`${file}:${issue.line}: new ${issue.key} literal ${issue.value}; use a shared radius token (--radius-* / designFoundations.radius).`);
       } else {
         const suggestion = issue.rule === 'type' ? 'use a shared typography role' : 'use a semantic color token';
         console.error(`${file}:${issue.line}: new ${issue.key} literal ${issue.value}; ${suggestion}.`);

@@ -34,7 +34,7 @@ import {
 } from '@/src/components/NativePrimitives';
 import { resolveDishImage } from '@/src/assets/dishImages';
 import { useAppState } from '@/src/state/AppStateContext';
-import { BRAND_FONTS, IS_ANDROID, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
+import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -195,7 +195,7 @@ export default function DinnerClockTabScreen() {
       contentContainerStyle={{ padding: f.space.lg, gap: f.space.lg, paddingBottom: f.space.section }}
     >
       {/* Curated Multi-Dish Blueprints */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: f.space.sm }}>
         {DINNER_PRESETS.map((p) => {
           const active = p.id === presetId;
           return (
@@ -213,9 +213,9 @@ export default function DinnerClockTabScreen() {
               style={{
                 minHeight: t.minTapHeight,
                 justifyContent: 'center',
-                paddingHorizontal: 14,
-                paddingVertical: 9,
-                borderRadius: IS_ANDROID ? 20 : 10,
+                paddingHorizontal: f.space.md,
+                paddingVertical: f.space.sm,
+                borderRadius: t.buttonRadius,
                 backgroundColor: active ? t.bgForest : t.bgPaper,
                 borderWidth: 1,
                 borderColor: active ? t.bgForest : t.borderSubtle,
@@ -235,8 +235,8 @@ export default function DinnerClockTabScreen() {
 
       {/* Compact Table & Service Settings */}
       <AdaptiveCard tone="paper" style={{ gap: f.space.md }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-          <View style={{ flex: 1, gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: f.space.md }}>
+          <View style={{ flex: 1, gap: f.space.sm }}>
             <VaText role="caption" tone="muted" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
               Guests
             </VaText>
@@ -250,7 +250,7 @@ export default function DinnerClockTabScreen() {
             />
           </View>
 
-          <View style={{ width: 98, gap: 6 }}>
+          <View style={{ width: 98, gap: f.space.sm }}>
             <VaText role="caption" tone="muted" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
               Serve hot
             </VaText>
@@ -269,7 +269,7 @@ export default function DinnerClockTabScreen() {
                 sharedNativeStyles.tabular,
                 {
                   minHeight: t.minTapHeight,
-                  paddingHorizontal: 10,
+                  paddingHorizontal: f.space.md,
                   borderRadius: f.radius.md,
                   borderWidth: 1,
                   borderColor: validTime ? t.borderSubtle : t.danger,
@@ -293,7 +293,7 @@ export default function DinnerClockTabScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 10, paddingTop: 2 }}
+          contentContainerStyle={{ gap: f.space.md, paddingTop: f.space.xs }}
         >
           {plan.dishes.map((entry, idx) => {
             const lane = lanePalettes[idx % lanePalettes.length];
@@ -310,15 +310,15 @@ export default function DinnerClockTabScreen() {
                 key={entry.recipe.id}
                 style={{
                   width: 204,
-                  padding: 10,
+                  padding: f.space.md,
                   borderRadius: f.radius.md,
                   backgroundColor: t.surfaceTinted,
                   borderWidth: 1,
                   borderColor: t.borderHairline,
-                  gap: 8,
+                  gap: f.space.sm,
                 }}
               >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.sm }}>
                   <View
                     style={{
                       width: 42,
@@ -334,13 +334,13 @@ export default function DinnerClockTabScreen() {
                       resizeMode="cover"
                     />
                   </View>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                  <View style={{ flex: 1, gap: f.space.xs }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.xs }}>
                       <View
                         style={{
                           width: 8,
                           height: 8,
-                          borderRadius: 4,
+                          borderRadius: f.radius.pill,
                           backgroundColor: lane.fill,
                         }}
                       />
@@ -360,7 +360,7 @@ export default function DinnerClockTabScreen() {
                     onPress={() => handleToggleDishMode(entry.recipe.id)}
                     style={{
                       minHeight: 32,
-                      paddingHorizontal: 10,
+                      paddingHorizontal: f.space.md,
                       borderRadius: f.radius.sm,
                       backgroundColor: entry.mode === 'kit' ? t.bgForest : t.bgPaper,
                       borderWidth: 1,
@@ -407,17 +407,17 @@ export default function DinnerClockTabScreen() {
           }}
           style={{
             paddingHorizontal: f.space.md,
-            paddingVertical: 11,
+            paddingVertical: f.space.md,
             borderRadius: f.radius.md,
             backgroundColor: t.surfaceTinted,
             borderWidth: 1,
             borderColor: t.borderHairline,
             borderLeftWidth: 3,
             borderLeftColor: t.clay,
-            gap: 6,
+            gap: f.space.sm,
           }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: f.space.sm }}>
             <VaText role="label" tone="primary">
               Before you start ({plan.preparedIngredients.length} {plan.preparedIngredients.length === 1 ? 'base' : 'bases'} ready)
             </VaText>
@@ -439,11 +439,11 @@ export default function DinnerClockTabScreen() {
       <AdaptiveCard
         forest
         elevation="floating"
-        style={{ gap: f.space.md + 2, overflow: 'hidden', position: 'relative' }}
+        style={{ gap: f.space.lg, overflow: 'hidden', position: 'relative' }}
       >
         <AsankaGroovePattern opacity={0.08} align="right" />
 
-        <View style={{ gap: 4 }}>
+        <View style={{ gap: f.space.xs }}>
           <VaText role="caption" tone="onForestMuted" tabular>
             Start {formatClockFromOffset(serveHour, serveMinute, -plan.totalLeadMinutes)} · Serve hot{' '}
             {formatClockFromOffset(serveHour, serveMinute, 0)}
@@ -456,7 +456,7 @@ export default function DinnerClockTabScreen() {
                 lineHeight: 44,
                 letterSpacing: -0.8,
                 color: t.textOnForest,
-                marginTop: 2,
+                marginTop: f.space.xs,
               },
               sharedNativeStyles.tabular,
             ]}
@@ -481,7 +481,7 @@ export default function DinnerClockTabScreen() {
           accessibilityLabel={`Dinner schedule ${Math.round(elapsedPct)}% elapsed`}
         />
 
-        <View style={{ flexDirection: 'row', gap: 10 }}>
+        <View style={{ flexDirection: 'row', gap: f.space.md }}>
           <AdaptiveButton
             style={{ flex: 1 }}
             fullWidth
@@ -534,12 +534,12 @@ export default function DinnerClockTabScreen() {
           }}
           style={{
             minHeight: t.minTapHeight,
-            paddingHorizontal: 14,
+            paddingHorizontal: f.space.md,
             borderRadius: f.radius.sm,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 8,
+            gap: f.space.sm,
             backgroundColor: t.bgForestElevated,
             borderWidth: 1,
             borderColor: voiceOn ? t.freshOnForest : t.borderOnForest,
@@ -560,7 +560,7 @@ export default function DinnerClockTabScreen() {
         </Pressable>
 
         {/* Spacious Tappable 36px Multi-Track Gantt Lanes */}
-        <View style={{ gap: 12, paddingTop: 4 }}>
+        <View style={{ gap: f.space.md, paddingTop: f.space.xs }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <VaText role="caption" tone="onForestMuted" tabular>
               {formatClockFromOffset(serveHour, serveMinute, -plan.totalLeadMinutes)}
@@ -577,14 +577,14 @@ export default function DinnerClockTabScreen() {
             const lanePhases = plan.phases.filter((p) => p.recipeId === entry.recipe.id);
             const lane = lanePalettes[idx % lanePalettes.length];
             return (
-              <View key={entry.recipe.id} style={{ gap: 6 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flex: 1 }}>
+              <View key={entry.recipe.id} style={{ gap: f.space.sm }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: f.space.sm }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.sm, flex: 1 }}>
                     <View
                       style={{
                         width: 8,
                         height: 8,
-                        borderRadius: 4,
+                        borderRadius: f.radius.pill,
                         backgroundColor: lane.fill,
                       }}
                     />
@@ -600,7 +600,7 @@ export default function DinnerClockTabScreen() {
                 <View
                   style={{
                     height: 36,
-                    borderRadius: f.radius.sm + 2,
+                    borderRadius: f.radius.md,
                     backgroundColor: t.bgForestElevated,
                     borderWidth: 1,
                     borderColor: t.borderOnForest,
@@ -629,11 +629,11 @@ export default function DinnerClockTabScreen() {
                           bottom: 3,
                           left: `${leftPct}%`,
                           width: `${widthPct}%`,
-                          borderRadius: 6,
+                          borderRadius: f.radius.sm,
                           backgroundColor: isElapsed ? t.borderOnForest : lane.fill,
                           borderWidth: isSelected ? 2 : 0,
                           borderColor: t.textOnForest,
-                          paddingHorizontal: 6,
+                          paddingHorizontal: f.space.sm,
                           justifyContent: 'center',
                         }}
                       >
@@ -668,8 +668,8 @@ export default function DinnerClockTabScreen() {
 
         {/* Unified Live Stage OR Inspected Step Detail */}
         {inspectedPhase ? (
-          <View style={{ gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: t.borderOnForest }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <View style={{ gap: f.space.sm, paddingTop: f.space.md, borderTopWidth: 1, borderTopColor: t.borderOnForest }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: f.space.sm }}>
               <VaText role="label" tone="accentOnForest" style={{ flex: 1 }}>
                 Inspecting · {inspectedPhase.recipeTitle}
               </VaText>
@@ -680,11 +680,11 @@ export default function DinnerClockTabScreen() {
                   setInspectedPhaseId(null);
                 }}
                 style={{
-                  paddingHorizontal: 10,
+                  paddingHorizontal: f.space.md,
                   minHeight: t.minTapHeight,
                   justifyContent: 'center',
-                  paddingVertical: 5,
-                  borderRadius: 999,
+                  paddingVertical: f.space.xs,
+                  borderRadius: f.radius.pill,
                   backgroundColor: t.bgForestElevated,
                   borderWidth: 1,
                   borderColor: t.borderOnForest,
@@ -702,7 +702,7 @@ export default function DinnerClockTabScreen() {
                 backgroundColor: t.bgForestElevated,
                 borderWidth: 1,
                 borderColor: t.borderOnForest,
-                gap: 5,
+                gap: f.space.xs,
               }}
             >
               <VaText role="caption" tone="freshOnForest" tabular style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
@@ -717,7 +717,7 @@ export default function DinnerClockTabScreen() {
                 {inspectedPhase.instruction}
               </VaText>
               {inspectedPhase.checkpoint && (
-                <View style={{ paddingLeft: 10, borderLeftWidth: 2, borderLeftColor: t.freshOnForest, marginTop: 4 }}>
+                <View style={{ paddingLeft: f.space.md, borderLeftWidth: 2, borderLeftColor: t.freshOnForest, marginTop: f.space.xs }}>
                   <VaText role="caption" tone="onForest">
                     {inspectedPhase.checkpoint}
                   </VaText>
@@ -729,7 +729,7 @@ export default function DinnerClockTabScreen() {
                   onPress={() =>
                     startTimer(inspectedPhase.stepTitle, inspectedPhase.recipeTitle, inspectedPhase.timerMinutes!)
                   }
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: t.minTapHeight }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.sm, marginTop: f.space.xs, minHeight: t.minTapHeight }}
                 >
                   <Ionicons name="timer-outline" size={16} color={t.accentOnForest} />
                   <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
@@ -740,7 +740,7 @@ export default function DinnerClockTabScreen() {
             </View>
           </View>
         ) : activePhases.length > 0 ? (
-          <View style={{ gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: t.borderOnForest }}>
+          <View style={{ gap: f.space.sm, paddingTop: f.space.md, borderTopWidth: 1, borderTopColor: t.borderOnForest }}>
             <VaText role="label" tone="freshOnForest">
               {running ? 'Scheduled now' : 'At this point in the plan'} ({activePhases.length})
             </VaText>
@@ -753,7 +753,7 @@ export default function DinnerClockTabScreen() {
                   backgroundColor: t.bgForestElevated,
                   borderWidth: 1,
                   borderColor: t.borderOnForest,
-                  gap: 5,
+                  gap: f.space.xs,
                 }}
               >
                 <VaText role="label" tone="onForest">
@@ -763,7 +763,7 @@ export default function DinnerClockTabScreen() {
                   {phase.instruction}
                 </VaText>
                 {phase.checkpoint && (
-                  <View style={{ paddingLeft: 10, borderLeftWidth: 2, borderLeftColor: t.freshOnForest, marginTop: 2 }}>
+                  <View style={{ paddingLeft: f.space.md, borderLeftWidth: 2, borderLeftColor: t.freshOnForest, marginTop: f.space.xs }}>
                     <VaText role="caption" tone="onForest">
                       {phase.checkpoint}
                     </VaText>
@@ -773,7 +773,7 @@ export default function DinnerClockTabScreen() {
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => startTimer(phase.stepTitle, phase.recipeTitle, phase.timerMinutes!)}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, minHeight: t.minTapHeight }}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.sm, marginTop: f.space.xs, minHeight: t.minTapHeight }}
                   >
                     <Ionicons name="timer-outline" size={16} color={t.accentOnForest} />
                     <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
@@ -830,16 +830,16 @@ export default function DinnerClockTabScreen() {
             <View
               key={`${ing.marketSection}-${ing.name}`}
               style={{
-                paddingVertical: 10,
+                paddingVertical: f.space.md,
                 borderBottomWidth:
                   idx < Math.min(14, buyableManifest.length) - 1
                     ? Math.max(t.separatorWidth, 1)
                     : 0,
                 borderBottomColor: t.borderHairline,
-                gap: 3,
+                gap: f.space.xs,
               }}
             >
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: f.space.md }}>
                 <VaText
                   role={ing.mergedAcrossDishes ? 'label' : 'small'}
                   tone="primary"
@@ -849,8 +849,8 @@ export default function DinnerClockTabScreen() {
                 </VaText>
                 <View
                   style={{
-                    paddingHorizontal: 9,
-                    paddingVertical: 4,
+                    paddingHorizontal: f.space.sm,
+                    paddingVertical: f.space.xs,
                     borderRadius: f.radius.sm,
                     backgroundColor: t.measureChangedBg,
                     borderWidth: 1,

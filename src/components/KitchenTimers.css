@@ -10,7 +10,7 @@
 
 .timer-dock .timer-card {
   display: block;
-  padding: 0.75rem 0.85rem;
+  padding: var(--space-md) var(--space-lg);
   min-width: 0;
   flex: 0 0 auto;
 }
@@ -19,7 +19,7 @@
 .kitchen-timer-readout-row,
 .kitchen-timer-controls {
   display: flex;
-  gap: 0.4rem;
+  gap: var(--space-sm);
   align-items: center;
 }
 
@@ -38,11 +38,11 @@
 .kitchen-timer-state {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: var(--space-xs);
   flex: none;
   border: 1px solid var(--border-on-forest);
-  border-radius: 999px;
-  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-pill);
+  padding: var(--space-xs) var(--space-sm);
   font-size: var(--text-sm);
   line-height: 1.15;
 }
@@ -56,7 +56,7 @@
 
 .kitchen-timer-readout-row {
   flex-wrap: wrap;
-  margin-block: 0.4rem;
+  margin-block: var(--space-sm);
 }
 
 .kitchen-timer-readout {
@@ -80,7 +80,7 @@
 .kitchen-timer-track {
   block-size: 0.25rem;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--border-on-forest);
 }
 
@@ -109,7 +109,7 @@
 }
 
 .timer-card.completed .kitchen-timer-finish {
-  margin-top: 0.4rem;
+  margin-top: var(--space-sm);
 }
 
 @keyframes kitchen-timer-arrival {

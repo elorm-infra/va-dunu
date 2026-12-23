@@ -224,7 +224,7 @@ function ActiveScanBoxKitScreen() {
                   backgroundColor: torchOn ? t.accent : t.scrimDark,
                   paddingHorizontal: 12,
                   paddingVertical: 8,
-                  borderRadius: 999,
+                  borderRadius: f.radius.pill,
                   borderWidth: 1,
                   borderColor: t.borderOnForest,
                 }}

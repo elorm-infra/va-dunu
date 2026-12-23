@@ -295,7 +295,7 @@ export function VaDunuDivider({
         style={{
           width: 5,
           height: 5,
-          borderRadius: 2.5,
+          borderRadius: designFoundations.radius.pill,
           backgroundColor: forest ? t.accentOnForest : t.accent,
         }}
       />
@@ -427,7 +427,7 @@ export function AdaptiveButton({
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: 8,
+              gap: designFoundations.space.sm,
               opacity: IS_IOS && pressed ? 0.84 : 1,
             },
           ]}
@@ -515,7 +515,7 @@ export function AdaptiveSegmentedControl<T extends string>({
         style={[
           {
             flexDirection: 'row',
-            borderRadius: 22,
+            borderRadius: t.buttonRadius,
             borderWidth: 1,
             borderColor: inverted ? t.borderOnForest : t.borderSubtle,
             backgroundColor: inverted ? t.bgForestElevated : t.surfaceTinted,
@@ -542,9 +542,9 @@ export function AdaptiveSegmentedControl<T extends string>({
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: 5,
-                paddingHorizontal: 10,
-                paddingVertical: 9,
+                gap: designFoundations.space.xs,
+                paddingHorizontal: designFoundations.space.md,
+                paddingVertical: designFoundations.space.sm,
                 borderRightWidth: idx < options.length - 1 ? 1 : 0,
                 borderRightColor: inverted ? t.borderOnForest : t.borderHairline,
                 backgroundColor: active
@@ -601,7 +601,7 @@ export function AdaptiveSegmentedControl<T extends string>({
         {
           flexDirection: 'row',
           padding: trackPadding,
-          borderRadius: 11,
+          borderRadius: t.buttonRadius,
           backgroundColor: inverted ? t.bgForestElevated : t.surfaceTinted,
           borderWidth: 1,
           borderColor: inverted ? t.borderOnForest : t.borderHairline,
@@ -619,7 +619,7 @@ export function AdaptiveSegmentedControl<T extends string>({
               bottom: trackPadding,
               left: trackPadding,
               width: segmentWidth,
-              borderRadius: 8,
+              borderRadius: designFoundations.radius.sm,
               backgroundColor: inverted ? t.accent : t.bgPaper,
               transform: [{ translateX: slideX }],
             },
@@ -648,11 +648,11 @@ export function AdaptiveSegmentedControl<T extends string>({
             style={{
               flex: 1,
               minHeight: Math.max(t.minTapHeight - 4, 40),
-              borderRadius: 8,
+              borderRadius: designFoundations.radius.sm,
               alignItems: 'center',
               justifyContent: 'center',
-              paddingHorizontal: 8,
-              paddingVertical: 6,
+              paddingHorizontal: designFoundations.space.sm,
+              paddingVertical: designFoundations.space.xs,
               backgroundColor: fallbackBg,
               zIndex: 1,
             }}
@@ -962,7 +962,6 @@ export function AdaptiveStatus({
         name={toneConfig.icon}
         size={19}
         color={toneConfig.fg}
-        style={{ marginTop: 1 }}
       />
       <View style={{ flex: 1, gap: designFoundations.space.xs }}>
         <VaText
@@ -1027,10 +1026,10 @@ export function AdaptiveBadge({
           alignSelf: 'flex-start',
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 5,
-          paddingHorizontal: 10,
-          paddingVertical: 4,
-          borderRadius: 999,
+          gap: designFoundations.space.xs,
+          paddingHorizontal: designFoundations.space.md,
+          paddingVertical: designFoundations.space.xs,
+          borderRadius: designFoundations.radius.pill,
           backgroundColor: palette.bg,
           borderWidth: tone === 'forest' ? 0 : 1,
           borderColor: t.borderHairline,
@@ -1103,10 +1102,10 @@ export function AdaptiveStepper({
           alignItems: 'center',
           justifyContent: 'space-between',
           backgroundColor: containerBg,
-          borderRadius: t.buttonRadius + 2,
+          borderRadius: t.buttonRadius,
           borderWidth: 1,
           borderColor,
-          padding: 4,
+          padding: designFoundations.space.xs,
           gap: designFoundations.space.sm,
         }}
       >
@@ -1135,7 +1134,7 @@ export function AdaptiveStepper({
           <Ionicons name="remove" size={20} color={iconColor} />
         </Pressable>
 
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: designFoundations.space.sm }}>
           <VaRollingCounter
             value={value}
             format={formatValue ?? ((n) => (unitLabel ? `${n} ${unitLabel}` : String(n)))}
@@ -1195,7 +1194,7 @@ export function AdaptiveListGroup({
   return (
     <View style={[{ gap: designFoundations.space.sm }, style]}>
       {header ? (
-        <VaText role="label" tone="muted" style={{ paddingHorizontal: 4 }}>
+        <VaText role="label" tone="muted" style={{ paddingHorizontal: designFoundations.space.xs }}>
           {header}
         </VaText>
       ) : null}
@@ -1214,7 +1213,7 @@ export function AdaptiveListGroup({
         {children}
       </View>
       {footer ? (
-        <VaText role="caption" tone="muted" style={{ paddingHorizontal: 4 }}>
+        <VaText role="caption" tone="muted" style={{ paddingHorizontal: designFoundations.space.xs }}>
           {footer}
         </VaText>
       ) : null}
@@ -1261,7 +1260,7 @@ export function AdaptiveListRow({
           <Ionicons name={iconName} size={18} color={iconColors.fg} />
         </View>
       ) : null}
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1, gap: designFoundations.space.xs }}>
         <VaText role="bodyStrong" tone="primary">
           {title}
         </VaText>
@@ -1310,7 +1309,9 @@ export function AdaptiveListRow({
           style={{
             height: Math.max(t.separatorWidth, 1),
             backgroundColor: t.borderHairline,
-            marginLeft: iconName ? 60 : designFoundations.space.lg,
+            marginLeft: iconName
+              ? designFoundations.space.section + designFoundations.space.md
+              : designFoundations.space.lg,
           }}
         />
       ) : null}
@@ -1407,7 +1408,7 @@ export function AdaptiveSheet({
           </View>
           {title ? (
             <View style={styles.sheetHeader}>
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, gap: designFoundations.space.xs }}>
                 <VaText role="title" tone="primary" accessibilityRole="header">
                   {title}
                 </VaText>
@@ -1553,7 +1554,7 @@ const styles = StyleSheet.create({
   ornamentDividerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: designFoundations.space.md,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -1562,7 +1563,7 @@ const styles = StyleSheet.create({
     gap: designFoundations.space.md,
   },
   sectionHeaderAction: {
-    paddingTop: 2,
+    paddingTop: designFoundations.space.xs,
   },
   clearBtn: {
     width: 34,
@@ -1580,7 +1581,7 @@ const styles = StyleSheet.create({
   listRowIconWrap: {
     width: 32,
     height: 32,
-    borderRadius: 9,
+    borderRadius: designFoundations.radius.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1600,13 +1601,13 @@ const styles = StyleSheet.create({
   },
   sheetGrabberWrap: {
     alignItems: 'center',
-    paddingTop: 10,
-    paddingBottom: 6,
+    paddingTop: designFoundations.space.md,
+    paddingBottom: designFoundations.space.sm,
   },
   sheetGrabber: {
     width: 38,
     height: 4,
-    borderRadius: 2,
+    borderRadius: designFoundations.radius.pill,
   },
   sheetHeader: {
     flexDirection: 'row',
@@ -1619,7 +1620,7 @@ const styles = StyleSheet.create({
   sheetCloseBtn: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: designFoundations.radius.pill,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

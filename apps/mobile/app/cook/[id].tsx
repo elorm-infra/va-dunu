@@ -179,7 +179,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
   const progressFraction = (stepIdx + 1) / Math.max(1, steps.length);
 
   if (!session) {
-    return <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={{ flex: 1, backgroundColor: t.bgForest, justifyContent: 'center', padding: 24 }}>
+    return <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={{ flex: 1, backgroundColor: t.bgForest, justifyContent: 'center', padding: f.space.xl }}>
       <VaText tone="onForest" accessibilityRole="header">Opening your cook…</VaText>
     </SafeAreaView>;
   }
@@ -200,7 +200,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
           borderBottomColor: t.borderOnForest,
         }}
       >
-        <View style={{ flex: 1, paddingRight: 10 }}>
+        <View style={{ flex: 1, paddingRight: f.space.md }}>
           <VaText role="bodyStrong" tone="onForest" numberOfLines={1} style={{ fontFamily: BRAND_FONTS.displaySemiBold }}>
             {recipe.title}
           </VaText>
@@ -209,7 +209,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
           </VaText>
         </View>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.sm }}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Toggle voice guide"
@@ -227,7 +227,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
               minHeight: 40,
               alignItems: 'center',
               justifyContent: 'center',
-              borderRadius: 10,
+              borderRadius: f.radius.md,
               backgroundColor: voiceOn ? t.accent : t.bgForestElevated,
               borderWidth: 1,
               borderColor: voiceOn ? t.accent : t.borderOnForest,
@@ -249,8 +249,8 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
             style={{
               minHeight: 40,
               justifyContent: 'center',
-              paddingHorizontal: 14,
-              borderRadius: 10,
+              paddingHorizontal: f.space.md,
+              borderRadius: f.radius.md,
               backgroundColor: t.bgForestElevated,
               borderWidth: 1,
               borderColor: t.borderOnForest,
@@ -264,7 +264,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
       </View>
 
       {otherActiveSteps.length > 0 && (
-        <View style={{ paddingHorizontal: f.space.lg, paddingBottom: 8 }}>
+        <View style={{ paddingHorizontal: f.space.lg, paddingBottom: f.space.sm }}>
           <VaText role="small" tone="onForestMuted">
             {otherActiveSteps.length === 1 ? 'Timer running on step' : 'Timers running on steps'} {otherActiveSteps.join(', ')}
           </VaText>
@@ -272,7 +272,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
       )}
 
       {otherExpiredSteps.length > 0 && (
-        <View style={{ paddingHorizontal: f.space.lg, paddingBottom: 8 }}>
+        <View style={{ paddingHorizontal: f.space.lg, paddingBottom: f.space.sm }}>
           <VaText role="small" tone="onForest" accessibilityLiveRegion="polite">
             {otherExpiredSteps.length === 1 ? 'Timer finished on step' : 'Timers finished on steps'} {otherExpiredSteps.join(', ')}. Check the food.
           </VaText>
@@ -280,7 +280,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
       )}
 
       {/* Glowing Ember Progress Track */}
-      <View style={{ paddingHorizontal: f.space.lg, paddingTop: 10 }}>
+      <View style={{ paddingHorizontal: f.space.lg, paddingTop: f.space.md }}>
         <VaCulinaryProgressBar
           forest
           progress={progressFraction}
@@ -289,7 +289,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
       </View>
 
       {/* Quick Overlay Drawer Toggles (Ingredients / Pot Rescue) */}
-      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: f.space.lg, paddingTop: 10 }}>
+      <View style={{ flexDirection: 'row', gap: f.space.sm, paddingHorizontal: f.space.lg, paddingTop: f.space.md }}>
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ selected: panel === 'ingredients' }}
@@ -303,9 +303,9 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 6,
-            paddingVertical: 8,
-            borderRadius: 10,
+            gap: f.space.sm,
+            paddingVertical: f.space.sm,
+            borderRadius: f.radius.md,
             backgroundColor: panel === 'ingredients' ? t.accent : t.bgForestElevated,
             borderWidth: 1,
             borderColor: panel === 'ingredients' ? t.accent : t.borderOnForest,
@@ -334,9 +334,9 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 6,
-            paddingVertical: 8,
-            borderRadius: 10,
+            gap: f.space.sm,
+            paddingVertical: f.space.sm,
+            borderRadius: f.radius.md,
             backgroundColor: panel === 'rescue' ? t.accent : t.bgForestElevated,
             borderWidth: 1,
             borderColor: panel === 'rescue' ? t.accent : t.borderOnForest,
@@ -353,16 +353,16 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 32 }}>
+      <ScrollView contentContainerStyle={{ padding: f.space.lg, gap: f.space.lg, paddingBottom: f.space.xxl }}>
         {panel === 'ingredients' && (
           <View
             style={{
-              padding: 14,
-              borderRadius: 12,
+              padding: f.space.md,
+              borderRadius: f.radius.lg,
               backgroundColor: t.bgForestElevated,
               borderWidth: 1,
               borderColor: t.borderOnForest,
-              gap: 6,
+              gap: f.space.sm,
             }}
           >
             <VaText role="label" tone="accentOnForest">
@@ -378,7 +378,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                         flexDirection: 'row',
                         alignItems: 'baseline',
                         justifyContent: 'space-between',
-                        gap: 10,
+                        gap: f.space.md,
                       }}
                     >
                       <VaText role="small" tone="onForest" style={{ flex: 1 }}>
@@ -399,7 +399,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                       flexDirection: 'row',
                       alignItems: 'baseline',
                       justifyContent: 'space-between',
-                      gap: 10,
+                      gap: f.space.md,
                     }}
                   >
                     <VaText role="small" tone="onForest" style={{ flex: 1 }}>
@@ -418,12 +418,12 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
         {panel === 'rescue' && (
           <View
             style={{
-              padding: 14,
-              borderRadius: 12,
+              padding: f.space.md,
+              borderRadius: f.radius.lg,
               backgroundColor: t.bgForestElevated,
               borderWidth: 1,
               borderColor: t.borderOnForest,
-              gap: 8,
+              gap: f.space.sm,
             }}
           >
             <VaText role="label" tone="accentOnForest">
@@ -455,11 +455,11 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
         </AnimatedStepStage>
 
         {currentStep.checkpoint && (
-          <View style={{ paddingLeft: 14, borderLeftWidth: 3, borderLeftColor: t.freshOnForest }}>
+          <View style={{ paddingLeft: f.space.md, borderLeftWidth: 3, borderLeftColor: t.freshOnForest }}>
             <VaText role="label" tone="freshOnForest">
               Sensory checkpoint
             </VaText>
-            <VaText role="body" tone="onForestMuted" style={{ marginTop: 2 }}>
+            <VaText role="body" tone="onForestMuted" style={{ marginTop: f.space.xs }}>
               {currentStep.checkpoint}
             </VaText>
           </View>
@@ -472,8 +472,8 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: 16,
-              borderRadius: 14,
+              padding: f.space.lg,
+              borderRadius: f.radius.lg,
               backgroundColor: t.bgForestElevated,
               borderWidth: 1,
               borderColor: t.borderOnForest,
@@ -513,7 +513,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
               </Text>
             </View>
 
-            <View style={{ flex: 1, paddingLeft: 16, gap: 10 }}>
+            <View style={{ flex: 1, paddingLeft: f.space.lg, gap: f.space.md }}>
               <VaText role="label" tone="onForest">
                 {currentStep.timerLabel || `${currentStep.timerMinutes}-minute target`}
               </VaText>
@@ -541,12 +541,12 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
         {guide && (
           <View
             style={{
-              padding: 14,
-              borderRadius: 12,
+              padding: f.space.md,
+              borderRadius: f.radius.lg,
               backgroundColor: t.bgForestElevated,
               borderWidth: 1,
               borderColor: t.borderOnForest,
-              gap: 10,
+              gap: f.space.md,
             }}
           >
             <VaText role="bodyStrong" tone="onForest" style={{ fontFamily: BRAND_FONTS.displaySemiBold }}>
@@ -555,7 +555,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
             <VaText role="small" tone="onForestMuted">
               {guide.subtitle}
             </VaText>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: f.space.sm }}>
               {guide.swatches.map((sw) => {
                 const active = sw.id === activeSwatch?.id;
                 return (
@@ -570,17 +570,17 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
-                      gap: 7,
+                      gap: f.space.sm,
                       minHeight: 38,
-                      paddingHorizontal: 11,
-                      paddingVertical: 7,
-                      borderRadius: 9,
+                      paddingHorizontal: f.space.md,
+                      paddingVertical: f.space.sm,
+                      borderRadius: f.radius.md,
                       borderWidth: 1,
                       borderColor: active ? t.accentOnForest : t.borderOnForest,
                       backgroundColor: active ? t.accentSoft : 'transparent',
                     }}
                   >
-                    <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: sw.color }} />
+                    <View style={{ width: 12, height: 12, borderRadius: f.radius.pill, backgroundColor: sw.color }} />
                     <VaText role="caption" tone="onForest" style={{ fontFamily: BRAND_FONTS.bodyMedium }}>
                       {sw.label}
                     </VaText>
@@ -601,9 +601,9 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
       <View
         style={{
           flexDirection: 'row',
-          gap: 12,
+          gap: f.space.md,
           paddingHorizontal: f.space.lg,
-          paddingVertical: 14,
+          paddingVertical: f.space.md,
           borderTopWidth: 1,
           borderTopColor: t.borderOnForest,
         }}
@@ -671,7 +671,7 @@ function AnimatedStepStage({ stepKey, children }: { stepKey: number; children: R
   }, [stepKey, reducedMotion, opacity, translateX]);
 
   return (
-    <Animated.View style={{ gap: 10, opacity, transform: [{ translateX }] }}>
+    <Animated.View style={{ gap: f.space.md, opacity, transform: [{ translateX }] }}>
       {children}
     </Animated.View>
   );
