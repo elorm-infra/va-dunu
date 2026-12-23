@@ -33,7 +33,7 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
   overflow-wrap: anywhere;
 }
 .cook-step-first .cook-header-detail {
-  font-size: .8125rem;
+  font-size: var(--text-caption);
   color: var(--text-on-forest-muted);
   margin-top: .2rem;
 }
@@ -60,7 +60,7 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
   background: transparent;
   padding: .5rem .65rem;
   font: inherit;
-  font-size: .875rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -70,7 +70,7 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
   border-color: var(--text-on-forest-muted);
 }
 .cook-step-first .cook-rescue-btn {
-  color: #ffbca8;
+  color: var(--accent-on-forest);
   white-space: normal;
 }
 .cook-step-first .cook-rescue-btn[aria-expanded="true"] { background-color: var(--bg-forest-elevated); }
@@ -85,7 +85,7 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
 }
 .cook-step-first :is(button, select, summary, input):focus-visible,
 .cook-step-first :is(.cook-step-title, .cook-rescue-heading h2):focus-visible {
-  outline: 2px solid #ffbca8;
+  outline: var(--focus-ring-width) solid var(--focus-ring-on-forest);
   outline-offset: 3px;
 }
 
@@ -105,8 +105,8 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
   padding: clamp(1.1rem, 5vw, 2.7rem) max(1rem, env(safe-area-inset-right)) 1.75rem max(1rem, env(safe-area-inset-left));
 }
 .cook-step-first .cook-step-index {
-  color: #ffbca8;
-  font-size: .875rem;
+  color: var(--accent-on-forest);
+  font-size: var(--text-sm);
   font-weight: 700;
   margin-bottom: .4rem;
 }
@@ -120,7 +120,7 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
 .cook-step-first .cook-step-text { margin: 0; }
 .cook-step-first .cook-checkpoint {
   margin: 1rem 0 0;
-  border-left: 3px solid #45b37c;
+  border-left: 3px solid var(--fresh-on-forest);
   padding-left: .75rem;
   color: var(--text-on-forest-muted);
 }
@@ -140,7 +140,7 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
   background: var(--bg-forest-elevated);
 }
 .cook-step-first .cook-rescue-heading { justify-content: space-between; flex-wrap: wrap; }
-.cook-step-first .cook-rescue-heading h2 { font-size: 1.2rem; margin: 0; color: #ffbca8; }
+.cook-step-first .cook-rescue-heading h2 { font-size: var(--text-title); margin: 0; color: var(--accent-on-forest); }
 .cook-step-first .cook-rescue-panel ul { padding-left: 1.2rem; }
 .cook-step-first .cook-rescue-panel li + li { margin-top: .55rem; }
 
@@ -153,7 +153,7 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
   box-sizing: border-box;
   padding: .75rem .2rem;
   cursor: pointer;
-  font-weight: 650;
+  font-weight: 600;
 }
 .cook-step-first .cook-extra-content { padding: .35rem 0 1rem; }
 .cook-step-first .cook-check-label {

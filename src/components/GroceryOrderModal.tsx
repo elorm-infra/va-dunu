@@ -179,7 +179,7 @@ export function GroceryOrderModal({
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
               <Truck size={18} className="text-accent" />
-              <h2 className="subheading" style={{ fontSize: '1.25rem' }}>
+              <h2 className="subheading" style={{ fontSize: 'var(--text-title)' }}>
                 Grocery shopping list: {request.title}
               </h2>
             </div>
@@ -229,7 +229,7 @@ export function GroceryOrderModal({
           <section className="basket-column">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.75rem' }}>
               <div>
-                <h3 className="subheading" style={{ fontSize: '1.08rem' }}>
+                <h3 className="subheading" style={{ fontSize: 'var(--text-body)' }}>
                   Supermarket shopping list
                 </h3>
                 <div className="meta-line" style={{ marginTop: '0.18rem' }}>
@@ -384,7 +384,7 @@ export function GroceryOrderModal({
                 <Package size={15} />
                 Va Dunu product preview · Not available to order
               </div>
-              <h3 className="subheading" style={{ fontSize: '1.08rem', color: 'var(--text-on-forest)', marginTop: '0.25rem' }}>
+              <h3 className="subheading" style={{ fontSize: 'var(--text-body)', color: 'var(--text-on-forest)', marginTop: '0.25rem' }}>
                 {mealKitPreview ? 'Specialty bases and kits' : 'Specialty bases'}
               </h3>
               <p style={{ margin: '0.35rem 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)', lineHeight: 1.5 }}>

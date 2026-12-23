@@ -152,3 +152,59 @@ export const b = <VaText role="small" style={{ lineHeight: f.typography.small.li
     rmSync(cwd, { recursive: true, force: true });
   }
 });
+
+test('web files reject sub-13px font-size and unloaded font-weight outside {400, 500, 600, 700}', () => {
+  const css = `.ok { font-size: var(--text-caption); font-weight: 400; }
+  .ok2 { font-weight: 500; font: 700 1rem / 1.4 var(--font-body); }
+  .bad-size { font-size: 0.75rem; }
+  .bad-clamp { font-size: clamp(0.75rem, 2vw, 1rem); }
+  .bad-weight { font-weight: 650; }
+  .bad-shorthand { font: 750 0.75rem / 1.2 var(--font-display); }`;
+  assert.deepEqual(
+    readLiterals('src/components/Sample.css', css).map(x => [x.rule, x.key, x.value, Boolean(x.subFloor), x.line]),
+    [
+      ['type', 'font-size', '0.75rem', true, 3],
+      ['type', 'font-size', 'clamp(0.75rem, 2vw, 1rem)', true, 4],
+      ['font-weight', 'font-weight', '650', false, 5],
+      ['font-weight', 'font', '750', false, 6],
+      ['type', 'font-size', '0.75rem', true, 6],
+    ]
+  );
+
+  const tsx = `export const a = <div style={{ fontSize: 'var(--text-caption)', fontWeight: 600 }} />;
+  export const b = <div style={{ fontSize: '0.75rem', fontWeight: 650 }} />;`;
+  assert.deepEqual(
+    readLiterals('src/components/Sample.tsx', tsx).map(x => [x.rule, x.key, x.value, Boolean(x.subFloor), x.line]),
+    [
+      ['type', 'fontSize', '0.75rem', true, 2],
+      ['font-weight', 'fontWeight', '650', false, 2],
+    ]
+  );
+});
+
+test('CI command blocks new sub-13px font-size and unloaded font-weight in changed web files', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'va-dunu-type-floor-'));
+  try {
+    const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    const save = (file, value) => writeFileSync(join(cwd, file), value);
+    mkdirSync(join(cwd, 'src/components'), { recursive: true });
+    git('init', '--quiet');
+    save('src/components/Card.css', '.card { font-size: var(--text-caption); font-weight: 600; }');
+    git('add', '.');
+    git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '--quiet', '-m', 'baseline');
+    const base = git('rev-parse', 'HEAD');
+    const check = () => spawnSync(process.execPath,
+      [fileURLToPath(new URL('./design-drift.mjs', import.meta.url)), base], { cwd, encoding: 'utf8' });
+
+    save('src/components/Card.css', '.card { font-size: 0.75rem; font-weight: 650; }');
+    const result = check();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /src\/components\/Card\.css:1: new sub-13px font-size literal 0\.75rem/);
+    assert.match(result.stderr, /src\/components\/Card\.css:1: new unloaded font-weight value 650/);
+
+    save('src/components/Card.css', '.card { font-size: var(--text-caption); font-weight: 700; }');
+    assert.equal(check().status, 0);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});

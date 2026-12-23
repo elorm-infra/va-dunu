@@ -20,7 +20,7 @@
 .ghana-map-source { margin: 0; }
 
 .ghana-map-heading h3 {
-  font: 750 1.35rem / 1.15 var(--font-display);
+  font: 700 1.35rem / 1.15 var(--font-display);
   color: var(--text-on-forest);
 }
 
@@ -85,7 +85,7 @@
 
 .ghana-story-pin text {
   font-size: 13px;
-  font-weight: 750;
+  font-weight: 700;
   paint-order: stroke;
   stroke: var(--bg-forest);
   stroke-width: 3;
@@ -136,12 +136,12 @@
   min-block-size: var(--min-tap-height);
 }
 
-.atlas-lens-note h3 { font: 750 1.3rem / 1.15 var(--font-display); }
+.atlas-lens-note h3 { font: 700 1.3rem / 1.15 var(--font-display); }
 .atlas-lens-kicker, .atlas-lens-disclaimer {
   color: var(--text-on-forest-muted);
   font-size: var(--text-sm);
 }
-.atlas-lens-kicker { font-weight: 750; letter-spacing: .045em; text-transform: uppercase; }
+.atlas-lens-kicker { font-weight: 700; letter-spacing: .045em; text-transform: uppercase; }
 .atlas-lens-disclaimer { border-block-start: 1px solid var(--border-on-forest); padding-block-start: var(--space-sm); }
 
 .atlas-lens-select {

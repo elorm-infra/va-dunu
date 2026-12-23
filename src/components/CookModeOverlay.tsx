@@ -512,7 +512,7 @@ export function CookModeOverlay({
                       cy="54"
                       r={ringRadius}
                       fill="none"
-                      stroke="rgba(246, 246, 242, 0.14)"
+                      stroke="var(--border-on-forest)"
                       strokeWidth="6"
                     />
                     <circle
@@ -534,9 +534,9 @@ export function CookModeOverlay({
                       y="58"
                       textAnchor="middle"
                       fill="var(--text-on-forest)"
-                      fontSize="24"
+                      fontSize="var(--text-numeric)"
                       fontWeight="700"
-                      fontFamily="Plus Jakarta Sans, sans-serif"
+                      fontFamily="var(--font-body)"
                     >
                       {formatTimerSeconds(stepTimerSec)}
                     </text>
@@ -570,7 +570,7 @@ export function CookModeOverlay({
                     <RotateCcw size={14} />
                   </button>
                 </div>
-                <div style={{ fontSize: '0.8125rem', color: 'var(--text-on-forest-muted)', marginTop: '0.35rem', textAlign: 'center' }}>
+                <div style={{ fontSize: 'var(--text-caption)', color: 'var(--text-on-forest-muted)', marginTop: '0.35rem', textAlign: 'center' }}>
                   <Timer size={12} style={{ display: 'inline', verticalAlign: '-2px', marginRight: '0.25rem' }} />
                   {currentStep.timerLabel || `${currentStep.timerMinutes} min target`}
                 </div>
@@ -579,7 +579,7 @@ export function CookModeOverlay({
           </div>
           {sensoryGauge && <div className="sensory-dial-panel">
             <div style={{ marginBottom: '0.75rem' }}>
-              <div className="subheading" style={{ color: '#f6f6f2' }}>
+              <div className="subheading" style={{ color: 'var(--text-on-forest)' }}>
                 {sensoryGauge.title}
               </div>
               <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
@@ -609,7 +609,7 @@ export function CookModeOverlay({
             </div>
 
             {activeSwatch && <div aria-live="polite" style={{ marginTop: '0.85rem', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest)' }}>
-              <strong style={{ color: '#45b37c' }}>{activeSwatch.status}:</strong>{' '}
+              <strong style={{ color: 'var(--fresh-on-forest)' }}>{activeSwatch.status}:</strong>{' '}
               <span style={{ color: 'var(--text-on-forest-muted)' }}>{activeSwatch.guidance}</span>
             </div>}
             </div>}
@@ -733,7 +733,7 @@ export function CookModeOverlay({
                   >
                     <Volume2 size={15} />
                     {voiceAuto ? 'Auto-read on' : 'Read steps aloud'}
-                    {isSpeaking && <AcousticWaveform active color="#F39A82" label="Reading step aloud" />}
+                    {isSpeaking && <AcousticWaveform active color="var(--accent-on-forest)" label="Reading step aloud" />}
                   </button>
 
                 </div>
@@ -758,7 +758,7 @@ export function CookModeOverlay({
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '0.35rem',
-                          fontSize: '0.76rem',
+                          fontSize: 'var(--text-caption)',
                           color: 'var(--text-on-forest-muted)',
                         }}
                       >
@@ -778,21 +778,21 @@ export function CookModeOverlay({
                             }
                           }}
                           style={{
-                            background: 'rgba(255,255,255,0.08)',
+                            background: 'var(--surface-on-forest)',
                             color: 'var(--text-on-forest)',
                             border: '1px solid var(--border-on-forest)',
                             borderRadius: '999px',
                             padding: '0.26rem 0.65rem',
-                            fontSize: '0.76rem',
+                            fontSize: 'var(--text-caption)',
                             maxWidth: '175px',
                             cursor: 'pointer',
                           }}
                         >
-                          <option value="" style={{ color: '#0d241c' }}>
+                          <option value="" style={{ color: 'var(--text-primary)', backgroundColor: 'var(--bg-surface)' }}>
                             Best natural voice
                           </option>
                           {voiceOptions.map((v) => (
-                            <option key={v.uri} value={v.uri} style={{ color: '#0d241c' }}>
+                            <option key={v.uri} value={v.uri} style={{ color: 'var(--text-primary)', backgroundColor: 'var(--bg-surface)' }}>
                               {v.name} ({v.lang})
                             </option>
                           ))}
@@ -801,9 +801,9 @@ export function CookModeOverlay({
                     ) : (
                       <span
                         style={{
-                          fontSize: '0.75rem',
-                          color: '#8de2b5',
-                          border: '1px solid rgba(141, 226, 181, 0.35)',
+                          fontSize: 'var(--text-caption)',
+                          color: 'var(--fresh-on-forest)',
+                          border: '1px solid var(--fresh-on-forest)',
                           borderRadius: '999px',
                           padding: '0.22rem 0.6rem',
                           fontWeight: 600,
