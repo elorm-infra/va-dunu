@@ -1,22 +1,17 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import * as Speech from 'expo-speech';
 import {
   COOK_TIME_ESTIMATE_NOTE,
   formatHubPrice,
   formatMinutesReadable,
   formatScaledAmount,
   makeDishClipId,
-  normalizeForSpeech,
   otherFreshListRecipeBatchSizes,
-  pickBestWebVoice,
   PRODUCT_BY_ID,
   recipeForTable,
-  speakPronunciation,
   splitLeadingQuantity,
-  stopSpeech,
   toFreshListItem,
   type GroceryListLine,
 } from '@va-dunu/core';
@@ -30,6 +25,7 @@ import {
   VaGradientScrim,
   VaText,
 } from '@/src/components/NativePrimitives';
+import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
 import { useAppState } from '@/src/state/AppStateContext';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
@@ -54,29 +50,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
   const [guests, setGuests] = useState(link.guests);
   const [prepMode, setPrepMode] = useState<'kit' | 'scratch'>(link.mode);
   const [speakingDish, setSpeakingDish] = useState(false);
-  const bestNativeVoiceRef = useRef<string | undefined>(undefined);
-
-  useEffect(() => {
-    if (Platform.OS === 'web') return;
-    void Speech.getAvailableVoicesAsync()
-      .then((voices) => {
-        const rankedInput = voices.map((v) => ({
-          name: `${v.name || ''} ${v.quality === Speech.VoiceQuality.Enhanced ? 'Enhanced' : ''}`.trim(),
-          lang: v.language || 'en-US',
-          voiceURI: v.identifier,
-        }));
-        const chosen = pickBestWebVoice(rankedInput);
-        if (chosen) bestNativeVoiceRef.current = chosen.voiceURI;
-      })
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      stopSpeech();
-      Speech.stop();
-    };
-  }, []);
+  const { speak, stop } = useMobileSpeech();
 
   const isKit = prepMode === 'kit' && Boolean(baseRecipe.kitMode);
   const recipe = useMemo(() => recipeForTable(baseRecipe, guests, hub.defaultUnit), [baseRecipe, guests, hub.defaultUnit]);
@@ -87,31 +61,20 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
 
   const handleSpeakDishName = () => {
     if (speakingDish) {
-      stopSpeech();
-      Speech.stop();
+      stop();
       setSpeakingDish(false);
       return;
     }
     const phrase = recipe.localName || recipe.title;
     setSpeakingDish(true);
-    if (Platform.OS === 'web') {
-      speakPronunciation(phrase, {
-        clipId: makeDishClipId(recipe.id),
-        pronunciationHint: recipe.pronunciation,
-        isShortPhrase: true,
-        onEnd: () => setSpeakingDish(false),
-      });
-    } else {
-      Speech.stop();
-      Speech.speak(normalizeForSpeech(phrase, recipe.pronunciation), {
-        rate: 0.92,
-        pitch: 1.0,
-        voice: bestNativeVoiceRef.current,
-        onDone: () => setSpeakingDish(false),
-        onStopped: () => setSpeakingDish(false),
-        onError: () => setSpeakingDish(false),
-      });
-    }
+    speak(phrase, {
+      clipId: makeDishClipId(recipe.id),
+      pronunciationHint: recipe.pronunciation,
+      isShortPhrase: true,
+      rate: 0.92,
+      pitch: 1.0,
+      onEnd: () => setSpeakingDish(false),
+    });
   };
 
   const groceryLines = useMemo<GroceryListLine[]>(() => {

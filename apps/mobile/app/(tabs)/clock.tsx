@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Image, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import * as Speech from 'expo-speech';
 import {
   buildOrchestratedDinnerPlan,
   DINNER_PRESETS,
@@ -13,11 +12,7 @@ import {
   formatMinutesReadable,
   formatTimerSeconds,
   makePhraseClipId,
-  normalizeForSpeech,
-  pickBestWebVoice,
   RECIPE_BY_ID,
-  speakPronunciation,
-  stopSpeech,
   type DinnerDishSelection,
 } from '@va-dunu/core';
 import {
@@ -33,6 +28,7 @@ import {
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
 import { resolveDishImage } from '@/src/assets/dishImages';
+import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
 import { useAppState } from '@/src/state/AppStateContext';
 import { BRAND_FONTS, IS_ANDROID, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
@@ -55,7 +51,7 @@ export default function DinnerClockTabScreen() {
   const [voiceOn, setVoiceOn] = useState(false);
   const announcedIdsRef = useRef<Set<string>>(new Set());
   const finishedRef = useRef(false);
-  const bestNativeVoiceRef = useRef<string | undefined>(undefined);
+  const { speak, stop } = useMobileSpeech();
 
   const plan = useMemo(
     () => buildOrchestratedDinnerPlan(selections, guests, hub.defaultUnit),
@@ -67,46 +63,17 @@ export default function DinnerClockTabScreen() {
   const { remainingSeconds, running, speed } = useSyncExternalStore(clock.subscribe, clock.getSnapshot);
 
   useEffect(() => {
-    if (Platform.OS === 'web') return;
-    void Speech.getAvailableVoicesAsync()
-      .then((voices) => {
-        const rankedInput = voices.map((v) => ({
-          name: `${v.name || ''} ${v.quality === Speech.VoiceQuality.Enhanced ? 'Enhanced' : ''}`.trim(),
-          lang: v.language || 'en-US',
-          voiceURI: v.identifier,
-        }));
-        const chosen = pickBestWebVoice(rankedInput);
-        if (chosen) bestNativeVoiceRef.current = chosen.voiceURI;
-      })
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      stopSpeech();
-      Speech.stop();
-    };
-  }, []);
-
-  useEffect(() => {
     if (remainingSeconds === 0 && !finishedRef.current) {
       triggerHaptic('success');
       if (voiceOn) {
-        if (Platform.OS === 'web') {
-          speakPronunciation(DINNER_SERVE_READY_CUE, {
-            clipId: makePhraseClipId(DINNER_SERVE_READY_CUE),
-          });
-        } else {
-          Speech.stop();
-          Speech.speak(normalizeForSpeech(DINNER_SERVE_READY_CUE), {
-            rate: 0.96,
-            voice: bestNativeVoiceRef.current,
-          });
-        }
+        speak(DINNER_SERVE_READY_CUE, {
+          clipId: makePhraseClipId(DINNER_SERVE_READY_CUE),
+          rate: 0.96,
+        });
       }
     }
     finishedRef.current = remainingSeconds === 0;
-  }, [remainingSeconds, voiceOn]);
+  }, [remainingSeconds, voiceOn, speak]);
 
   const minsBeforeServe = remainingSeconds / 60;
 
@@ -122,17 +89,9 @@ export default function DinnerClockTabScreen() {
       newlyActive.forEach((p) => announcedIdsRef.current.add(p.id));
       const first = newlyActive[0];
       const cue = `Now starting ${first.recipeTitle}: ${first.stepTitle}`;
-      if (Platform.OS === 'web') {
-        speakPronunciation(cue);
-      } else {
-        Speech.stop();
-        Speech.speak(normalizeForSpeech(cue), {
-          rate: 0.96,
-          voice: bestNativeVoiceRef.current,
-        });
-      }
+      speak(cue, { rate: 0.96 });
     }
-  }, [running, voiceOn, minsBeforeServe, plan.phases]);
+  }, [running, voiceOn, minsBeforeServe, plan.phases, speak]);
   const elapsedPct =
     totalSeconds > 0
       ? Math.min(100, Math.max(0, ((totalSeconds - remainingSeconds) / totalSeconds) * 100))
@@ -170,8 +129,7 @@ export default function DinnerClockTabScreen() {
 
   function resetPlanClock() {
     announcedIdsRef.current.clear();
-    stopSpeech();
-    Speech.stop();
+    stop();
     setInspectedPhaseId(null);
     clock.reset();
   }
@@ -528,8 +486,7 @@ export default function DinnerClockTabScreen() {
             const next = !voiceOn;
             setVoiceOn(next);
             if (!next) {
-              stopSpeech();
-              Speech.stop();
+              stop();
             }
           }}
           style={{
