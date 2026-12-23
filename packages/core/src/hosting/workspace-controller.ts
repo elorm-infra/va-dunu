@@ -11,7 +11,7 @@ import type {
   HostingRequestScope,
   HostingRequestSummary,
 } from './directory';
-import { parseQuoteSubtotal } from './presentation';
+import { hostingAvailableActions, parseQuoteSubtotal } from './presentation';
 import type { HostingQuote, HostingRequest } from './request';
 
 export function formatHostingUsd(cents: number): string {
@@ -29,6 +29,7 @@ export interface HostingWorkspaceState {
   refreshNeeded: boolean;
   editable: boolean;
   latestQuote: HostingQuote | undefined;
+  availableActions: HostingClientAction['type'][];
 }
 
 export interface HostingWorkspaceControllerOptions {
@@ -98,6 +99,7 @@ export function createHostingWorkspaceController(
       refreshNeeded,
       editable: !busy && !retryable && !refreshNeeded,
       latestQuote: request?.quotes.at(-1),
+      availableActions: request ? hostingAvailableActions(request, options.role, clock()) : [],
     };
   }
 

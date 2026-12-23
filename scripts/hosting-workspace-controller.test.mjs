@@ -204,3 +204,85 @@ test('workspace controller handles 409 conflicts, 401/403 session resets, and qu
   assert.equal(controller.getSnapshot().request, null);
   assert.equal(controller.getSnapshot().retryable, false);
 });
+
+test('workspace controller computes availableActions for host and cook roles before and after quote expiry', async () => {
+  const quote = {
+    revision: 1,
+    subtotalCents: 45000,
+    feesCents: 4500,
+    taxCents: 2705,
+    totalCents: 52205,
+    inclusions: 'Dinner service',
+    cancellationTerms: '24h notice',
+    expiresAt: 2000,
+  };
+
+  let now = 1500;
+  let current = sampleRequest({ status: 'draft' });
+  const client = {
+    read: async () => current,
+  };
+
+  const hostController = createHostingWorkspaceController({
+    role: 'host',
+    client,
+    clock: () => now,
+  });
+
+  // Empty when no request is loaded.
+  assert.deepEqual(hostController.getSnapshot().availableActions, []);
+
+  // Draft -> submit + cancel for host.
+  await hostController.readRequest('req-1');
+  assert.deepEqual(hostController.getSnapshot().availableActions, ['submit', 'cancel']);
+
+  // Submitted -> cancel only for host.
+  current = sampleRequest({ status: 'submitted', version: 1 });
+  await hostController.readRequest('req-1');
+  assert.deepEqual(hostController.getSnapshot().availableActions, ['cancel']);
+
+  // Quoted before expiry -> accept + cancel for host.
+  current = sampleRequest({ status: 'quoted', version: 2, quotes: [quote] });
+  await hostController.readRequest('req-1');
+  assert.deepEqual(hostController.getSnapshot().availableActions, ['accept', 'cancel']);
+
+  // Quoted at/after expiry -> cancel only for host.
+  now = 2000;
+  await hostController.readRequest('req-1');
+  assert.deepEqual(hostController.getSnapshot().availableActions, ['cancel']);
+
+  // Clearing request resets availableActions to empty.
+  hostController.clearRequest();
+  assert.deepEqual(hostController.getSnapshot().availableActions, []);
+
+  // Cook role: draft -> [], submitted -> quote + decline, quoted (before & after expiry) -> quote + decline.
+  let cookNow = 1500;
+  let cookCurrent = sampleRequest({ status: 'draft' });
+  const cookController = createHostingWorkspaceController({
+    role: 'cook',
+    client: { read: async () => cookCurrent },
+    clock: () => cookNow,
+  });
+
+  assert.deepEqual(cookController.getSnapshot().availableActions, []);
+
+  await cookController.readRequest('req-1');
+  assert.deepEqual(cookController.getSnapshot().availableActions, []);
+
+  cookCurrent = sampleRequest({ status: 'submitted', version: 1 });
+  await cookController.readRequest('req-1');
+  assert.deepEqual(cookController.getSnapshot().availableActions, ['quote', 'decline']);
+
+  cookCurrent = sampleRequest({ status: 'quoted', version: 2, quotes: [quote] });
+  await cookController.readRequest('req-1');
+  assert.deepEqual(cookController.getSnapshot().availableActions, ['quote', 'decline']);
+
+  cookNow = 2500;
+  await cookController.readRequest('req-1');
+  assert.deepEqual(cookController.getSnapshot().availableActions, ['quote', 'decline']);
+
+  cookCurrent = sampleRequest({ status: 'accepted', version: 3, quotes: [quote] });
+  await cookController.readRequest('req-1');
+  assert.deepEqual(cookController.getSnapshot().availableActions, []);
+});
+

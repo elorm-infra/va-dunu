@@ -1,9 +1,8 @@
-import React,{useMemo,useRef,useState,useSyncExternalStore} from 'react';
+import React,{useMemo,useState,useSyncExternalStore} from 'react';
 import {ScrollView,View} from 'react-native';
 import {
   createHostingWorkspaceController,
   formatHostingUsd,
-  hostingAvailableActions,
   hostingStatusLabel,
   hostingTimeline,
   type HostingClient,
@@ -17,22 +16,17 @@ import {BRAND_FONTS,useVaDunuTheme,designFoundations as f} from '../theme/tokens
 type Props={role:HostingRequestScope;client:HostingClient;newKey:()=>string;onBusyChange?:(busy:boolean)=>void;allowProfile?:boolean};
 export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowProfile=false}:Props){
   const t=useVaDunuTheme();
-  const newKeyRef=useRef(newKey);
-  newKeyRef.current=newKey;
-  const onBusyChangeRef=useRef(onBusyChange);
-  onBusyChangeRef.current=onBusyChange;
   const controller=useMemo(()=>createHostingWorkspaceController({
     role,
     client,
-    newKey:()=>newKeyRef.current(),
-    onBusyChange:nextBusy=>onBusyChangeRef.current?.(nextBusy),
-  }),[role,client]);
-  const {directory,inbox,selected,request,busy,error,retryable,refreshNeeded,editable,latestQuote:latest}=useSyncExternalStore(controller.subscribe,controller.getSnapshot);
+    newKey,
+    onBusyChange,
+  }),[role,client,newKey,onBusyChange]);
+  const {directory,inbox,selected,request,busy,error,retryable,refreshNeeded,editable,latestQuote:latest,availableActions:available}=useSyncExternalStore(controller.subscribe,controller.getSnapshot);
   const [city,setCity]=useState('Washington DC'),[guests,setGuests]=useState('24'),[date,setDate]=useState('');
   const [service,setService]=useState<'dropoff'|'livefire'>('dropoff');
   const [price,setPrice]=useState('450.00'),[inclusions,setInclusions]=useState(''),[terms,setTerms]=useState('');
   const [profileOpen,setProfileOpen]=useState(false);
-  const available=request?hostingAvailableActions(request,role,Date.now()):[];
   function create(){
     if(!editable||!selected)return;
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isInteger(Number(guests))||Number(guests)<1||Number(guests)>500){controller.setError('Enter a valid date and guest count.');return;}
