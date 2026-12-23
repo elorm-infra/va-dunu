@@ -1,4 +1,4 @@
-import { memo, type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -37,6 +37,7 @@ import {
   DINNER_SERVE_READY_CUE,
   formatClockFromOffset,
   formatMinutesReadable,
+  formatTimelineScrubValueText,
   formatTimerSeconds,
   makePhraseClipId,
   playTimerChime,
@@ -56,6 +57,7 @@ import { ToggleGroup } from './ToggleGroup';
 import { DinnerClock } from '../../packages/core/src/utils/dinnerClock';
 import { useDinnerClockControls, useDinnerClockSnapshot } from '../utils/useDinnerClock';
 import { useListRemovalFocus } from '../utils/useListRemovalFocus';
+import { canFocus } from '../utils/useModalFocus';
 
 interface DinnerClockViewProps {
   hub: GlobalHub;
@@ -188,6 +190,7 @@ export const DinnerClockView = memo(function DinnerClockView({
   const recoveryPanel = useRef<HTMLElement>(null);
   const liveSummary = useRef<HTMLDivElement>(null);
   const dishGridRef = useRef<HTMLDivElement>(null);
+  const inspectTriggerRef = useRef<HTMLElement | null>(null);
   const { announce } = useStatusAnnouncer();
 
   const plan = useMemo(
@@ -243,6 +246,7 @@ export const DinnerClockView = memo(function DinnerClockView({
     wasRunningRef.current = false;
     wakeSyncRef.current = false;
     setCatchUpPhases([]);
+    inspectTriggerRef.current = null;
     setInspectedPhaseId(null);
     setRunStarted(false);
     setCheckedPrep([]);
@@ -620,6 +624,9 @@ export const DinnerClockView = memo(function DinnerClockView({
           onConfirmDelay={applyDelay}
           onToggleRun={toggleRun}
           onInspect={(phase) => {
+            const active = document.activeElement;
+            inspectTriggerRef.current =
+              active instanceof HTMLElement && active !== document.body ? active : null;
             setInspectedPhaseId(phase.id);
             requestAnimationFrame(() => document.getElementById('dinner-clock-inspector')?.scrollIntoView({ block: 'center' }));
           }}
@@ -912,6 +919,7 @@ export const DinnerClockView = memo(function DinnerClockView({
           confirmReset={confirmReset}
           voiceAnnouncements={voiceAnnouncements}
           inspectedPhaseId={inspectedPhaseId}
+          inspectTriggerRef={inspectTriggerRef}
           catchUpPhases={catchUpPhases}
           onToggleRun={toggleRun}
           onRequestReset={() => (runStarted ? setConfirmReset(true) : resetClock())}
@@ -1131,6 +1139,7 @@ interface DinnerLiveClockDeckProps {
   confirmReset: boolean;
   voiceAnnouncements: boolean;
   inspectedPhaseId: string | null;
+  inspectTriggerRef: RefObject<HTMLElement | null>;
   catchUpPhases: ScheduledPhase[];
   onToggleRun: () => void;
   onRequestReset: () => void;
@@ -1157,6 +1166,7 @@ function DinnerLiveClockDeck({
   confirmReset,
   voiceAnnouncements,
   inspectedPhaseId,
+  inspectTriggerRef,
   catchUpPhases,
   onToggleRun,
   onRequestReset,
@@ -1175,6 +1185,14 @@ function DinnerLiveClockDeck({
     speed: speedMultiplier,
   } = useDinnerClockSnapshot(clock, isActive);
 
+  const resetConfirmId = useId();
+  const resetButtonRef = useRef<HTMLButtonElement>(null);
+  const playPauseButtonRef = useRef<HTMLButtonElement>(null);
+  const scrubSliderRef = useRef<HTMLInputElement>(null);
+  const activeStageHeadingRef = useRef<HTMLHeadingElement>(null);
+  const pendingResetFocusRef = useRef(false);
+  const pendingInspectExitFocusRef = useRef(false);
+
   const currentMinutesBeforeServe = remainingSeconds / 60;
 
   const activePhases = useMemo(
@@ -1191,6 +1209,48 @@ function DinnerLiveClockDeck({
     if (!inspectedPhaseId) return undefined;
     return plan.phases.find((p) => p.id === inspectedPhaseId);
   }, [inspectedPhaseId, plan.phases]);
+
+  useLayoutEffect(() => {
+    if (confirmReset || !pendingResetFocusRef.current) return;
+    pendingResetFocusRef.current = false;
+    if (canFocus(resetButtonRef.current)) {
+      resetButtonRef.current.focus({ preventScroll: true });
+    }
+  }, [confirmReset]);
+
+  useLayoutEffect(() => {
+    if (inspectedPhase || !pendingInspectExitFocusRef.current) return;
+    pendingInspectExitFocusRef.current = false;
+    const savedTrigger = inspectTriggerRef.current;
+    inspectTriggerRef.current = null;
+    const target = [
+      savedTrigger,
+      scrubSliderRef.current,
+      activeStageHeadingRef.current,
+      playPauseButtonRef.current,
+    ].find(canFocus);
+    target?.focus({ preventScroll: true });
+  }, [inspectedPhase, inspectTriggerRef]);
+
+  function handleConfirmReset() {
+    pendingResetFocusRef.current = true;
+    onConfirmReset();
+  }
+
+  function handleCancelReset() {
+    pendingResetFocusRef.current = true;
+    onCancelReset();
+  }
+
+  function handleInspectFromTrigger(phaseId: string, trigger: HTMLElement) {
+    inspectTriggerRef.current = trigger;
+    onInspectPhase(phaseId);
+  }
+
+  function handleExitInspection() {
+    pendingInspectExitFocusRef.current = true;
+    onInspectPhase(null);
+  }
 
   const phaseWindowNote = (state: ReturnType<typeof dinnerPhaseWindow>) => !runStarted ? 'Planned step, clock not started.'
     : state === 'elapsed' ? 'Planned window passed. Check the dish.'
@@ -1224,7 +1284,13 @@ function DinnerLiveClockDeck({
 
         <div className="live-clock-actions">
           {!showLiveSummary && (
-            <button type="button" className="btn-primary" onClick={onToggleRun} disabled={remainingSeconds === 0}>
+            <button
+              ref={playPauseButtonRef}
+              type="button"
+              className="btn-primary"
+              onClick={onToggleRun}
+              disabled={remainingSeconds === 0}
+            >
               {clockRunning ? <Pause size={16} /> : <Play size={16} />}
               {clockRunning ? 'Pause clock' : runStarted ? 'Resume clock' : speedMultiplier === 1
                 ? 'Start live dinner clock' : 'Start rehearsal'}
@@ -1232,17 +1298,20 @@ function DinnerLiveClockDeck({
           )}
 
           <button
+            ref={resetButtonRef}
             type="button"
             className="btn-secondary clock-deck-secondary-btn"
+            aria-expanded={confirmReset}
+            aria-controls={confirmReset ? resetConfirmId : undefined}
             onClick={onRequestReset}
           >
             <RotateCcw size={15} /> Reset
           </button>
           {confirmReset && (
-            <div role="group" aria-label="Confirm reset" style={{ display: 'grid', gap: '0.5rem' }}>
+            <div id={resetConfirmId} role="group" aria-label="Confirm reset" style={{ display: 'grid', gap: '0.5rem' }}>
               <p>Reset the schedule and return to planning? Individual timers you started stay in the Kitchen Dock.</p>
-              <button type="button" className="btn-secondary" onClick={onConfirmReset}>Reset dinner plan</button>
-              <button type="button" className="btn-secondary" onClick={onCancelReset}>Keep dinner plan</button>
+              <button type="button" className="btn-secondary" onClick={handleConfirmReset}>Reset dinner plan</button>
+              <button type="button" className="btn-secondary" onClick={handleCancelReset}>Keep dinner plan</button>
             </div>
           )}
 
@@ -1362,7 +1431,7 @@ function DinnerLiveClockDeck({
                           color: isElapsed ? undefined : lane.ink,
                           animationDelay: isUpcoming ? '0ms' : `${laneIdx * 55 + pIdx * 35}ms`,
                         }}
-                        onClick={() => onInspectPhase(phase.id)}
+                        onClick={(event) => handleInspectFromTrigger(phase.id, event.currentTarget)}
                         aria-pressed={isSelected}
                         aria-label={`Step ${stepNumber}, ${phase.recipeTitle}: ${phase.stepTitle} (${phase.durationMinutes} min)`}
                         aria-description={phaseWindowNote(windowState)}
@@ -1404,8 +1473,10 @@ function DinnerLiveClockDeck({
         <div className="gantt-scrub-row">
           <span className="gantt-scrub-label">Scrub timeline</span>
           <input
+            ref={scrubSliderRef}
             type="range"
             aria-label="Scrub synchronized dinner timeline"
+            aria-valuetext={formatTimelineScrubValueText(remainingSeconds, serveHour, serveMinute)}
             min={0}
             max={totalClockSeconds}
             step={30}
@@ -1429,7 +1500,7 @@ function DinnerLiveClockDeck({
                 <button
                   type="button"
                   className="clock-back-live-btn"
-                  onClick={() => onInspectPhase(null)}
+                  onClick={handleExitInspection}
                 >
                   <ArrowLeft size={14} /> Back to live
                 </button>
@@ -1473,7 +1544,7 @@ function DinnerLiveClockDeck({
           ) : (
             <>
               <div className="clock-stage-head">
-                <h3 className="clock-stage-heading">
+                <h3 ref={activeStageHeadingRef} tabIndex={-1} className="clock-stage-heading">
                   Active right now ({activePhases.length}{' '}
                   {activePhases.length === 1 ? 'burner' : 'burners'})
                 </h3>
@@ -1556,7 +1627,7 @@ function DinnerLiveClockDeck({
                     className={`clock-ros-row ${isActive ? 'is-active' : ''} ${isSelected ? 'is-selected' : ''} ${isElapsed ? 'is-elapsed' : ''}`}
                     aria-pressed={isSelected}
                     aria-description={phaseWindowNote(windowState)}
-                    onClick={() => onInspectPhase(phase.id)}
+                    onClick={(event) => handleInspectFromTrigger(phase.id, event.currentTarget)}
                   >
                     <span className="clock-ros-time tabular">{startClock}</span>
                     <span
