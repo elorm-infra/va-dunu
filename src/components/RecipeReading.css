@@ -1,7 +1,7 @@
 .recipe-opening-toolbar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
+  align-items: start;
   gap: var(--space-xs) var(--space-sm);
 }
 .recipe-opening-return { justify-self: start; }
