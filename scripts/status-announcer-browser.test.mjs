@@ -1,33 +1,9 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
+import { withViteBrowser } from './lib/browser-test-harness.mjs';
 
-const require = createRequire(import.meta.url);
-const BASE = 'http://127.0.0.1:4193';
 const SCREENSHOT_DIR = process.env.VA_DUNU_STATUS_SCREENSHOT_DIR || '';
-
-async function startPreviewServer() {
-  const vite = spawn(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4193', '--strictPort'],
-    { stdio: 'ignore' }
-  );
-  let ready = false;
-  for (let attempt = 0; attempt < 40; attempt++) {
-    if (vite.exitCode !== null) break;
-    try {
-      if ((await fetch(BASE)).ok) {
-        ready = true;
-        break;
-      }
-    } catch {}
-    await delay(250);
-  }
-  assert(ready && vite.exitCode === null, 'Vite preview server did not start on 4193');
-  return vite;
-}
 
 async function attachAnnouncementRecorder(page) {
   await page.evaluate(() => {
@@ -48,17 +24,8 @@ async function attachAnnouncementRecorder(page) {
   });
 }
 
-test('shared LiveStatusRegion announces clock phases, serving window, saves, and copy status without focus shifts', { timeout: 90000 }, async () => {
-  const vite = await startPreviewServer();
-  let browser;
-  try {
-    const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-    browser = await chromium.launch(
-      process.env.VA_DUNU_CHROMIUM
-        ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-        : { channel: 'chrome', headless: true }
-    );
-
+test('shared LiveStatusRegion announces clock phases, serving window, saves, and copy status without focus shifts', { timeout: 90000 }, () =>
+  withViteBrowser(async ({ browser, origin: BASE }) => {
     const page = await browser.newPage({
       viewport: { width: 1280, height: 900 },
       reducedMotion: 'reduce',
@@ -303,8 +270,4 @@ test('shared LiveStatusRegion announces clock phases, serving window, saves, and
     }
 
     await page.close();
-  } finally {
-    if (browser) await browser.close();
-    vite.kill('SIGTERM');
-  }
-});
+  }));
