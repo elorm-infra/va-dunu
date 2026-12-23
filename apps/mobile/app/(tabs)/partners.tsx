@@ -27,6 +27,7 @@ import {
   AdaptiveButton,
   AdaptiveCard,
   AdaptiveField,
+  AdaptivePressable,
   AdaptiveSectionHeader,
   AdaptiveStatus,
   AdaptiveStepper,
@@ -324,6 +325,7 @@ function HostingPlanningPreview() {
                 <Pressable
                   key={p.id}
                   accessibilityRole="button"
+                  accessibilityLabel={`${p.title}, ${p.guestRange.join(' to ')} guests suggested`}
                   accessibilityState={{ selected }}
                   onPress={() => {
                     triggerHaptic('light');
@@ -382,15 +384,15 @@ function HostingPlanningPreview() {
               <View style={{ gap: 2 }}>
                 {menu.dishes.map((d, i) =>
                   d.recipeId ? (
-                    <Pressable
+                    <AdaptivePressable
                       key={i}
                       accessibilityRole="button"
+                      accessibilityLabel={`Open ${d.name} recipe`}
                       onPress={() => {
                         triggerHaptic('light');
                         router.push({ pathname: '/recipe/[id]', params: { id: d.recipeId! } });
                       }}
                       style={{
-                        minHeight: 44,
                         flexDirection: 'row',
                         alignItems: 'center',
                         justifyContent: 'space-between',
@@ -402,7 +404,7 @@ function HostingPlanningPreview() {
                         {d.name}
                       </VaText>
                       <Ionicons name="arrow-forward" size={16} color={t.accent} />
-                    </Pressable>
+                    </AdaptivePressable>
                   ) : (
                     <View key={i} style={{ minHeight: 36, justifyContent: 'center' }}>
                       <VaText role="small" tone="muted">
