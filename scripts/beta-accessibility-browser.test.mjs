@@ -174,24 +174,53 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       await searchTrigger.click();
       const palette = page.getByRole('dialog', { name: 'Va Dunu command palette' });
       const find = palette.getByRole('searchbox', { name: 'Search recipes and previews' });
+      const paletteStatus = palette.getByRole('status');
       await palette.waitFor();
       assert.equal(await focused(find), true);
+      assert.equal(await paletteStatus.count(), 1);
+      assert.equal(await paletteStatus.getAttribute('aria-atomic'), 'true');
+      assert.equal((await paletteStatus.textContent())?.trim(), '');
       const sheet = await palette.locator('.command-palette-shell').boundingBox();
       assert(sheet && sheet.width === width && sheet.height >= viewportHeight - 1);
+      const cmdRows = palette.locator('.command-palette-results .cmd-row');
+      assert((await cmdRows.count()) >= 2, 'expected multiple command palette rows on open');
+      await page.keyboard.press('ArrowDown');
+      assert.equal(await focused(cmdRows.first()), true);
+      await page.keyboard.press('ArrowDown');
+      assert.equal(await focused(cmdRows.nth(1)), true);
+      await page.keyboard.press('End');
+      assert.equal(await focused(cmdRows.last()), true);
+      await page.keyboard.press('Home');
+      assert.equal(await focused(cmdRows.first()), true);
+      await page.keyboard.press('ArrowUp');
+      assert.equal(await focused(find), true);
+      await page.keyboard.press('ArrowUp');
+      assert.equal(await focused(cmdRows.last()), true);
+      await page.keyboard.press('Backspace');
+      assert.equal(await focused(find), true);
       await find.fill('no-match-12345');
-      await palette.getByRole('status').filter({ hasText: 'No matches' }).waitFor();
+      await paletteStatus.filter({ hasText: 'No matches' }).waitFor();
       await palette.getByRole('button', { name: 'Clear', exact: true }).click();
       assert.equal(await focused(find), true);
       assert.equal(await find.inputValue(), '');
+      assert.equal((await paletteStatus.textContent())?.trim(), '');
       await find.fill('Light Soup');
       assert.match(await palette.innerText(), /Light Soup/i);
+      await paletteStatus.filter({ hasText: /\d+ results? found\./ }).waitFor();
+      await page.keyboard.press('Enter');
+      await palette.waitFor({ state: 'hidden' });
+      assert.equal(new URL(page.url()).hash, '#/recipe/VD-023');
+
+      await searchTrigger.click();
+      await palette.waitFor();
+      assert.equal(await focused(find), true);
       await page.keyboard.press('Escape');
       await palette.waitFor({ state: 'hidden' });
       assert.equal(await focused(searchTrigger), true);
 
       await searchTrigger.click();
       await find.fill('Wide-Floor Jollof Dutch Oven');
-      await palette.getByRole('status').filter({ hasText: 'No matches' }).waitFor();
+      await paletteStatus.filter({ hasText: 'No matches' }).waitFor();
       await page.keyboard.press('Escape');
       await page.goto(base + '/#/pantry');
       const pantry = page.getByRole('searchbox', { name: 'Search pantry ingredients' });
@@ -306,6 +335,135 @@ test('320x640 mobile touch targets keep footer nav links and checkboxes at least
       await firstCheckbox.click();
       assert.equal(await firstCheckbox.isChecked(), !beforeChecked, `${hash}: checkbox must toggle on click`);
     }
+
+    await page.close();
+  }));
+
+test('Dinner Clock dish removals and Kitchen Dock timer dismissals restore keyboard focus without dropping to body', { timeout: 90000 }, () =>
+  withViteBrowser(async ({ browser, origin: base }) => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+    page.setDefaultTimeout(9000);
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== base) return route.abort();
+      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
+      return route.continue();
+    });
+
+    const activeSnapshot = () => page.evaluate(() => {
+      const el = document.activeElement;
+      return {
+        tagName: el?.tagName ?? null,
+        id: el?.id ?? '',
+        className: typeof el?.className === 'string' ? el.className : '',
+        ariaLabel: el?.getAttribute('aria-label') ?? '',
+        inDishGrid: Boolean(el?.closest('.clock-dish-grid')),
+        timerGroupLabel: el?.closest('.timer-card')?.getAttribute('aria-label') ?? '',
+      };
+    });
+
+    // 1. Dinner Clock dish removals (first/middle -> next, last -> previous, 2->1 -> remaining dish title button)
+    await page.goto(base + '/#/dinner/friday-jollof-fire');
+    const dishGrid = page.locator('.clock-dish-grid');
+    const removeButtons = dishGrid.locator('button.clock-dish-remove');
+    await removeButtons.nth(3).waitFor();
+    const initialLabels = await removeButtons.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')));
+    assert.equal(initialLabels.length, 4);
+
+    // Remove first dish via Enter -> focus moves to next remaining remove button (index 0 -> former index 1)
+    await removeButtons.nth(0).focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelectorAll('.clock-dish-grid button.clock-dish-remove').length === 3);
+    let active = await activeSnapshot();
+    assert.notEqual(active.tagName, 'BODY', 'removing first dish must not drop focus to BODY');
+    assert.equal(active.inDishGrid, true);
+    assert.equal(active.ariaLabel, initialLabels[1]);
+
+    // Remove last dish via Space -> focus moves to previous remove button (index 2 -> index 1)
+    await removeButtons.nth(2).focus();
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => document.querySelectorAll('.clock-dish-grid button.clock-dish-remove').length === 2);
+    active = await activeSnapshot();
+    assert.notEqual(active.tagName, 'BODY', 'removing last dish must not drop focus to BODY');
+    assert.equal(active.inDishGrid, true);
+    assert.equal(active.ariaLabel, initialLabels[2]);
+
+    // Remove second-to-last dish via Enter -> only 1 dish remains, remove buttons unmount, focus moves to remaining dish title button
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelectorAll('.clock-dish-grid button.clock-dish-remove').length === 0);
+    active = await activeSnapshot();
+    assert.notEqual(active.tagName, 'BODY', 'dropping to 1 dish must not drop focus to BODY');
+    assert.equal(active.inDishGrid, true);
+    assert.match(active.className, /\bclock-dish-title-btn\b/);
+
+    // 2. Kitchen Dock timer dismissals (multiple -> adjacent dismiss button, last -> #main-content without scroll jump)
+    await page.goto(base + '/#/recipe/VD-023');
+    const startTimerButtons = page.getByRole('button', { name: /^Start \d+ min timer$/ });
+    await startTimerButtons.first().waitFor();
+    const timerTriggerCount = await startTimerButtons.count();
+    assert(timerTriggerCount >= 3, `expected at least 3 timer triggers on VD-023, found ${timerTriggerCount}`);
+    for (let i = 0; i < 3; i++) {
+      await startTimerButtons.nth(i).click();
+    }
+
+    const timerDock = page.locator('aside.timer-dock');
+    const timerCards = timerDock.locator('.timer-card');
+    const dismissButtons = timerDock.locator('button[aria-label="Dismiss timer"]');
+    await dismissButtons.nth(2).waitFor();
+    const timerLabels = await timerCards.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')));
+    assert.equal(timerLabels.length, 3);
+
+    // Dismiss first timer via Enter -> focus moves to next timer's Dismiss button
+    await dismissButtons.nth(0).focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelectorAll('aside.timer-dock .timer-card').length === 2);
+    active = await activeSnapshot();
+    assert.notEqual(active.tagName, 'BODY', 'dismissing first timer must not drop focus to BODY');
+    assert.equal(active.ariaLabel, 'Dismiss timer');
+    assert.equal(active.timerGroupLabel, timerLabels[1]);
+
+    // Dismiss last timer via Space -> focus moves to previous timer's Dismiss button
+    await dismissButtons.nth(1).focus();
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => document.querySelectorAll('aside.timer-dock .timer-card').length === 1);
+    active = await activeSnapshot();
+    assert.notEqual(active.tagName, 'BODY', 'dismissing last timer must not drop focus to BODY');
+    assert.equal(active.ariaLabel, 'Dismiss timer');
+    assert.equal(active.timerGroupLabel, timerLabels[1]);
+
+    // Dismiss final timer via Enter -> .timer-dock unmounts, focus moves to #main-content without scrolling
+    await page.evaluate(() => window.scrollTo(0, 320));
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+    await dismissButtons.nth(0).focus();
+    await page.keyboard.press('Enter');
+    await timerDock.waitFor({ state: 'hidden' });
+    active = await activeSnapshot();
+    assert.notEqual(active.tagName, 'BODY', 'dismissing final timer must not drop focus to BODY');
+    assert.equal(active.id, 'main-content');
+    const scrollAfter = await page.evaluate(() => window.scrollY);
+    assert.equal(scrollAfter, scrollBefore, 'focusing #main-content must not scroll the viewport');
+
+    // Open modal dialog guard: if a <dialog open> holds focus, focus is not stolen to #main-content
+    await startTimerButtons.first().click();
+    await dismissButtons.first().waitFor();
+    const modalKeptFocus = await page.evaluate(() => {
+      const dialog = document.createElement('dialog');
+      const modalButton = document.createElement('button');
+      modalButton.type = 'button';
+      modalButton.textContent = 'Modal control';
+      dialog.appendChild(modalButton);
+      document.body.appendChild(dialog);
+      const dismiss = document.querySelector('aside.timer-dock button[aria-label="Dismiss timer"]');
+      dismiss.focus();
+      dialog.showModal();
+      modalButton.focus();
+      dismiss.click();
+      const stayedInDialog = dialog.contains(document.activeElement);
+      dialog.close();
+      dialog.remove();
+      return stayedInDialog;
+    });
+    assert.equal(modalKeptFocus, true, 'open modal dialog must keep focus');
 
     await page.close();
   }));

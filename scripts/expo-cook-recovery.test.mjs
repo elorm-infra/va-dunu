@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { changeCookTimer, cookRemaining, readCookRecovery } from '../apps/mobile/src/navigation/cookRecovery.ts';
+import {
+  changeCookTimer,
+  cookRemaining,
+  nextCookTimerBoundaryMs,
+  nextCookTimerDeadlineMs,
+  readCookRecovery,
+} from '../apps/mobile/src/navigation/cookRecovery.ts';
 
 test('cook recovery preserves timers for another step and uses wall-clock time after reopening', () => {
   const plan = 'steps-v1';
@@ -25,4 +31,20 @@ test('invalid, stale or out-of-range cook recovery is ignored', () => {
   assert.deepEqual(readCookRecovery(JSON.stringify({ version: 1, plan: 'v1', step: 0, timers: {
     0: { remainingMs: 60001, deadlineAt: 1 }, 99: { remainingMs: 1, deadlineAt: 2 },
   } }), 'v1', [60000]), empty);
+});
+
+test('mobile deadline and whole-second boundary scheduling track earliest running step timers', () => {
+  const step0 = changeCookTimer(undefined, 10_000, 1000);
+  const step1 = changeCookTimer(undefined, 3_000, 1250);
+  const paused = changeCookTimer(step0, 10_000, 2250);
+
+  assert.equal(nextCookTimerDeadlineMs({ 0: step0, 1: step1 }, 1500), 2750);
+  assert.equal(nextCookTimerDeadlineMs({ 0: step0, 1: step1 }, 4250), 6750);
+  assert.equal(nextCookTimerDeadlineMs({ 0: paused }, 5000), null);
+
+  assert.equal(nextCookTimerBoundaryMs(step0, 1000), 1001);
+  assert.equal(nextCookTimerBoundaryMs(step0, 1250), 751);
+  assert.equal(nextCookTimerBoundaryMs(step0, 11_000), null);
+  assert.equal(nextCookTimerBoundaryMs(paused, 5000), null);
+  assert.equal(nextCookTimerBoundaryMs(undefined, 5000), null);
 });
