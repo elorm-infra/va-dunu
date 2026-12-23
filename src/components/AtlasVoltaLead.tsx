@@ -4,6 +4,7 @@ import { GHANA_REGIONS } from '../data/atlasAndGlossary';
 import { RECIPE_BY_ID } from '../data/recipes';
 import { formatMinutesReadable, stopSpeech } from '../utils/formatters';
 import { GhanaVoltaInset } from './GhanaAtlasMap';
+import { DishImage } from './DishImage';
 import './AtlasVoltaLead.css';
 
 const place = GHANA_REGIONS.find(region => region.id === 'volta-ewe');
@@ -68,7 +69,14 @@ export function AtlasVoltaLead({ cookId, onSelectRecipe, onExploreMap }: Props) 
       </div>
 
       <figure className="atlas-volta-visual">
-        {place.heroImage && <img src={place.heroImage} alt="Fetri detsi served with akple" />}
+        {place.heroImage && (
+          <DishImage
+            src={place.heroImage}
+            alt="Fetri detsi served with akple"
+            variant="detail"
+            loading="eager"
+          />
+        )}
         <figcaption>
           <GhanaVoltaInset />
           <div><strong>Volta Region, Ghana</strong><button type="button" className="atlas-volta-map-link" onClick={onExploreMap}>Explore the map <ArrowRight size={15} aria-hidden="true" /></button></div>

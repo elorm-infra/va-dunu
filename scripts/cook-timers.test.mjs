@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  formatTimerRemainingForSpeech, makeWebTimer, readWebTimers, resetWebTimer, tickWebTimer, toggleWebTimer,
+  formatTimerRemainingForSpeech,
+  makeWebTimer,
+  nextWebTimerBoundaryMs,
+  nextWebTimerDeadlineMs,
+  readWebTimers,
+  resetWebTimer,
+  shouldPersistWebTimers,
+  tickWebTimer,
+  toggleWebTimer,
+  webTimerDisplaySeconds,
 } from '../src/utils/cookTimers.ts';
 
 test('countdown names speak units, while visual formatting remains separate', () => {
@@ -88,4 +97,61 @@ test('persisted invalid, repeated and oversized states cannot start extra timers
   assert.deepEqual(readWebTimers(' '.repeat(129 * 1024), start), []);
   const many = Array.from({ length: 80 }, (_, index) => ({ ...timer, id: String(index) }));
   assert.equal(readWebTimers(many, start).length, 64);
+});
+
+test('steady-state ticks on running timers do not mark storage dirty, while transitions do', () => {
+  const initial = make(10);
+  assert.equal(shouldPersistWebTimers(null, [initial]), true);
+  assert.equal(shouldPersistWebTimers([initial], [initial]), false);
+
+  // Ticking a running timer forward changes remainingMs/remainingSeconds but keeps deadlineAt intact.
+  const ticked = tickWebTimer(initial, start + 3400);
+  assert.equal(ticked.remainingSeconds, 7);
+  assert.equal(shouldPersistWebTimers([initial], [ticked]), false);
+
+  // Backward clock correction updates deadlineAt and must persist.
+  const corrected = tickWebTimer(ticked, start + 1000);
+  assert.notEqual(corrected.deadlineAt, ticked.deadlineAt);
+  assert.equal(shouldPersistWebTimers([ticked], [corrected]), true);
+
+  // Pausing, resuming, resetting, completing, and adding/removing timers must persist.
+  const paused = toggleWebTimer(initial, start + 250);
+  assert.equal(shouldPersistWebTimers([initial], [paused]), true);
+  assert.equal(shouldPersistWebTimers([paused], [paused]), false);
+  const reset = resetWebTimer(paused);
+  assert.equal(shouldPersistWebTimers([paused], [reset]), true);
+  const resumed = toggleWebTimer(paused, start + 5000);
+  assert.equal(shouldPersistWebTimers([paused], [resumed]), true);
+  const completed = tickWebTimer(resumed, start + 20_000);
+  assert.equal(shouldPersistWebTimers([resumed], [completed]), true);
+  assert.equal(shouldPersistWebTimers([initial], []), true);
+});
+
+test('leaf display seconds, boundary alignment, and deadline scheduling stay accurate', () => {
+  const a = makeWebTimer('a', 'Stew', 'Jollof', 10, start);
+  const b = makeWebTimer('b', 'Rice', 'Jollof', 3, start + 250);
+
+  // Display seconds round up and clamp backward clock jumps.
+  assert.equal(webTimerDisplaySeconds(a, start), 10);
+  assert.equal(webTimerDisplaySeconds(a, start + 1), 10);
+  assert.equal(webTimerDisplaySeconds(a, start + 999), 10);
+  assert.equal(webTimerDisplaySeconds(a, start + 1000), 9);
+  assert.equal(webTimerDisplaySeconds(a, start - 5000), 10);
+  assert.equal(webTimerDisplaySeconds(a, start + 10_000), 0);
+
+  // Whole-second boundary scheduling picks the soonest display transition across running timers.
+  assert.equal(nextWebTimerBoundaryMs([a], start), 1001);
+  assert.equal(nextWebTimerBoundaryMs([a], start + 250), 751);
+  assert.equal(nextWebTimerBoundaryMs([a, b], start + 500), 501);
+  assert.equal(nextWebTimerBoundaryMs([a, b], start + 1000), 251);
+
+  // Earliest deadline scheduling targets the first running timer to expire.
+  assert.equal(nextWebTimerDeadlineMs([a, b], start + 500), 2750);
+  assert.equal(nextWebTimerDeadlineMs([a, b], start + 3500), 0);
+
+  // Paused and completed timers schedule no leaf ticks or deadline wakes.
+  const paused = toggleWebTimer(a, start + 250);
+  const done = tickWebTimer(b, start + 5000);
+  assert.equal(nextWebTimerBoundaryMs([paused, done], start + 5000), null);
+  assert.equal(nextWebTimerDeadlineMs([paused, done], start + 5000), null);
 });
