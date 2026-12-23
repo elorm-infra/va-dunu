@@ -53,6 +53,7 @@ const FAMILIES: ('All' | RecipeFamily)[] = [
 
 const PICK_IDS = ['VD-012', 'VD-010', 'VD-032', 'VD-029'] as const;
 const RECIPE_PAGE_SIZE = 8;
+const PANTRY_PAGE_SIZE = 4;
 
 export function HomeView({
   onLaunchMeal,
@@ -82,15 +83,23 @@ export function HomeView({
   // Pantry choices are explicit, never a guess about what someone has.
   const [matcherOpen, setMatcherOpen] = useState(false);
   const [selectedPantryIds, setSelectedPantryIds] = useState<string[]>([]);
+  const [pantryExpanded, setPantryExpanded] = useState<{ key: string; limit: number }>();
   const firstPantryToken = useRef<HTMLButtonElement>(null);
+  const pantryKey = JSON.stringify(selectedPantryIds);
+  const pantryLimit = pantryExpanded?.key === pantryKey ? pantryExpanded.limit : PANTRY_PAGE_SIZE;
 
   const selectedLauncherRecipe = RECIPE_BY_ID[launcherDishId] || ALL_RECIPES[0];
   const kitAvailableForLauncher = Boolean(selectedLauncherRecipe?.kitMode);
 
-  const pantryMatches = useMemo(
-    () => (matcherOpen ? scoreRecipesByPantry(selectedPantryIds).slice(0, 4) : []),
+  const allPantryMatches = useMemo(
+    () => (matcherOpen ? scoreRecipesByPantry(selectedPantryIds) : []),
     [matcherOpen, selectedPantryIds]
   );
+  const visiblePantryMatches = useMemo(
+    () => allPantryMatches.slice(0, pantryLimit),
+    [allPantryMatches, pantryLimit]
+  );
+  const nextPantryPageCount = Math.min(PANTRY_PAGE_SIZE, allPantryMatches.length - visiblePantryMatches.length);
 
   const togglePantryToken = (tokenId: string) => {
     setSelectedPantryIds((prev) =>
@@ -484,18 +493,47 @@ export function HomeView({
               </div>
 
               <p className="meta-line pantry-matcher-status" role="status">
-                {!selectedPantryIds.length ? 'Choose an ingredient to see recipe ideas.'
-                  : pantryMatches.length ? pantryMatches.length + (pantryMatches.length === 1 ? ' recipe idea' : ' recipe ideas') + '; check the full ingredient lists.'
-                  : 'No recipe ideas for that selection. Try another ingredient.'}
+                {!selectedPantryIds.length
+                  ? 'Choose an ingredient to see recipe ideas.'
+                  : allPantryMatches.length > PANTRY_PAGE_SIZE
+                    ? `Showing ${visiblePantryMatches.length} of ${allPantryMatches.length} recipe ideas. Check full ingredient lists for pantry staples.`
+                    : allPantryMatches.length
+                      ? `${allPantryMatches.length} ${allPantryMatches.length === 1 ? 'recipe idea' : 'recipe ideas'}. Check full ingredient lists for pantry staples.`
+                      : 'No recipe ideas for that selection. Try another ingredient.'}
               </p>
-              {pantryMatches.length > 0 && (
+              {visiblePantryMatches.length > 0 && (
                 <div className="pantry-match-grid">
-                  {pantryMatches.map(({ recipe, matchedLabels }) => (
+                  {visiblePantryMatches.map(({ recipe, matchedLabels, missingCount }) => (
                     <article key={recipe.id} className="pantry-match-card">
                       <h4><a className="home-recipe-link" href={`#/recipe/${recipe.id}`}>{recipe.title}</a></h4>
-                      <p className="meta-line">{matchedLabels.length ? `Approximate pantry match: ${matchedLabels.join(', ')}` : 'See the recipe for the full ingredient list.'}</p>
+                      <p className="meta-line">
+                        {matchedLabels.length
+                          ? `Uses ${matchedLabels.join(', ')} · ${missingCount} other ${missingCount === 1 ? 'ingredient' : 'ingredients'}`
+                          : 'See the recipe for the full ingredient list.'}
+                      </p>
                     </article>
                   ))}
+                </div>
+              )}
+              {nextPantryPageCount > 0 && (
+                <div className="pantry-matcher-actions">
+                  <button
+                    type="button"
+                    className="btn-secondary pantry-more-recipes"
+                    onClick={() => {
+                      const lastVisible = visiblePantryMatches[visiblePantryMatches.length - 1];
+                      setPantryExpanded({ key: pantryKey, limit: pantryLimit + PANTRY_PAGE_SIZE });
+                      if (lastVisible) {
+                        document
+                          .querySelector<HTMLAnchorElement>(
+                            `#home-pantry-matcher a[href="#/recipe/${lastVisible.recipe.id}"].home-recipe-link`
+                          )
+                          ?.focus();
+                      }
+                    }}
+                  >
+                    Show {nextPantryPageCount} more {nextPantryPageCount === 1 ? 'recipe idea' : 'recipe ideas'}
+                  </button>
                 </div>
               )}
             </section>
