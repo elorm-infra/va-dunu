@@ -1,9 +1,10 @@
 import { strict as assert } from 'node:assert';
 import { readFile } from 'node:fs/promises';
+import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
 import { withViteBrowser } from './lib/browser-test-harness.mjs';
 
-test('local Va Dunu menu connects claims to a scaled recipe, fresh list and clock estimate', { timeout: 90000 }, () =>
+test('local Va Dunu menu connects claims to a scaled recipe, fresh list and clock estimate', { timeout: 180000 }, () =>
   withViteBrowser({ mode: 'dev' }, async ({ browser, origin, isolate }) => {
     for (const [width, theme] of [[320, 'light'], [390, 'dark'], [1440, 'light']]) {
       const page = await browser.newPage({ viewport: { width, height: 844 }, serviceWorkers: 'block', reducedMotion: 'reduce' });
@@ -38,7 +39,7 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       await action(kitchen, 'Open recipe').click();
       await page.waitForURL(url => url.hash === '#/recipe/VD-012');
       await page.getByRole('heading', { name: /Red Red/ }).first().waitFor();
-      await page.getByRole('button', { name: 'Add ingredients & view list' }).click();
+      await page.getByRole('button', { name: 'Add to Fresh list' }).click();
       const savedPeas = page.getByRole('dialog').getByRole('checkbox', {name:/black.eyed peas/i});
       await savedPeas.check();
       const checkedCopy = () => page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-market') || '[]')

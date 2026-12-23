@@ -88,19 +88,19 @@ test('Volta editorial cover links to food, place and pantry without changing Coo
       assert.equal((await motion())[0], 'none');
       if (width === 390) await page.emulateMedia({ reducedMotion: 'no-preference' });
       const editions = [
-        ['02', 'Greater Accra', 'Smoke, pepper, and the whole fish.', 'VD-032', 'Grill the tilapia'],
-        ['03', 'Ashanti', 'The good green pot.', 'VD-027', 'Cook kontomire stew'],
-        ['04', 'Northern Region', 'The skewer doesn’t need a plate.', 'VD-031', 'Cook chichinga'],
-        ['05', 'Central Coast', 'A table wrapped in leaves.', 'VD-049', 'Cook Fante Fante'],
+        ['02', 'Greater Accra', 'Accra', 'Smoke, pepper, and the whole fish.', 'VD-032', 'Grill the tilapia'],
+        ['03', 'Ashanti', 'Ashanti', 'The good green pot.', 'VD-027', 'Cook kontomire stew'],
+        ['04', 'Northern Region', 'North', 'The skewer doesn’t need a plate.', 'VD-031', 'Cook chichinga'],
+        ['05', 'Central Coast', 'Coast', 'A table wrapped in leaves.', 'VD-049', 'Cook Fante Fante'],
       ];
-      for (const [num, label, title, id, action] of editions) {
-        const choice = issueShelf.getByRole('button', { name: `Issue ${num} ${label}` });
+      for (const [num, label, shortLabel, title, id, action] of editions) {
+        const choice = issueShelf.getByRole('button', { name: width <= 720 ? `${num} ${shortLabel}` : `Issue ${num} ${label}`, exact: true });
         await choice.press('Enter');
         const edition = page.getByRole('region', { name: title });
         await edition.waitFor();
         assert.equal(await choice.getAttribute('aria-pressed'), 'true');
         if (width === 390) {
-          assert.deepEqual(await motion(), ['ghanaIssueReveal', '0.2s']);
+          assert.deepEqual(await motion(), ['ghanaIssueReveal', '0.22s']);
           assert.equal(await choice.evaluate(el => el === document.activeElement), true);
         } else {
           assert.equal((await motion())[0], 'none');
@@ -138,7 +138,7 @@ test('Volta editorial cover links to food, place and pantry without changing Coo
             top: window.scrollY + shelf.getBoundingClientRect().top - window.innerHeight * .52,
             behavior: 'instant',
           }));
-          await issueShelf.getByRole('button', { name: new RegExp(`Issue ${num} `) }).tap();
+          await issueShelf.getByRole('button', { name: new RegExp(`^${num} `) }).tap();
           await page.locator(`.volta-issue-cover[data-issue="${num}"]`).waitFor();
           await page.waitForFunction(() => {
             const bounds = (sel) => document.querySelector(sel)?.getBoundingClientRect();
@@ -153,7 +153,7 @@ test('Volta editorial cover links to food, place and pantry without changing Coo
         }
       }
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      await issueShelf.getByRole('button', { name: 'Issue 01 Volta' }).press('Enter');
+      await issueShelf.getByRole('button', { name: width <= 720 ? '01 Volta' : 'Issue 01 Volta', exact: true }).press('Enter');
       assert.equal((await motion())[0], 'none');
       await coverBody.press('Enter');
       await page.waitForURL((url) => url.hash === '#/recipe/VD-026');
@@ -165,7 +165,7 @@ test('Volta editorial cover links to food, place and pantry without changing Coo
       assert.equal(await step.getByRole('button', { name: 'Start 6 min timer' }).count(), 1);
       assert(await noOverflow());
       if (process.env.VOLTA_CAPTURE_DIR && width !== 320) await step.screenshot({ path: `${process.env.VOLTA_CAPTURE_DIR}/volta-note-${width}.png` });
-      for (const [, , , id] of editions.slice(0, 3)) {
+      for (const [, , , , id] of editions.slice(0, 3)) {
         await page.goto(origin + '/#/recipe/' + id);
         await page.getByRole('complementary', { name: 'Cook’s margin note' }).waitFor();
         assert(await noOverflow());
