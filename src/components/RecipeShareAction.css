@@ -1,20 +1,23 @@
 .recipe-share-action { display: contents; }
 
-.recipe-opening-share { justify-self: end; }
+.recipe-opening-share { order: 0; }
 
 .recipe-share-status {
-  grid-column: 1 / -1;
-  justify-self: end;
+  order: 2;
+  flex: 1 0 100%;
+  text-align: end;
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
 
-/* Keep the live region mounted without reserving a grid row. */
+/* Keep the live region mounted without reserving a row. */
 .recipe-share-status:empty { position: absolute; }
 
 .recipe-share-fallback {
-  grid-column: 1 / -1;
-  justify-self: end;
+  order: 3;
+  flex: 1 0 100%;
+  margin-inline-start: auto;
+  max-inline-size: 25rem;
   inline-size: min(100%, 25rem);
   display: grid;
   gap: var(--space-xs);

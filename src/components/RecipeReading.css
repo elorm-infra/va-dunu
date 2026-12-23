@@ -1,17 +1,11 @@
 .recipe-opening-toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-xs) var(--space-sm);
-}
-.recipe-opening-return { justify-self: start; }
-.recipe-opening-actions {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  align-items: center;
   gap: var(--space-xs);
 }
+.recipe-opening-return { margin-inline-end: auto; }
+.recipe-opening-toolbar .recipe-cooked-toggle { order: 1; }
 .recipe-opening-utility {
   min-block-size: var(--min-tap-height);
   min-inline-size: var(--min-tap-height);
