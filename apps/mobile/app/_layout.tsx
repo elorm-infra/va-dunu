@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -27,8 +27,8 @@ function BrandedLaunchOverlay({ ready }: { ready: boolean }) {
   const t = useVaDunuTheme();
   const reduceMotion = useReducedMotion();
   const [visible, setVisible] = useState(true);
-  const opacity = useRef(new Animated.Value(1)).current;
-  const scale = useRef(new Animated.Value(1)).current;
+  const opacity = useState(() => new Animated.Value(1))[0];
+  const scale = useState(() => new Animated.Value(1))[0];
 
   useEffect(() => {
     if (!ready) return;

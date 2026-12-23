@@ -484,7 +484,7 @@ export function AdaptiveSegmentedControl<T extends string>({
     0,
     options.findIndex((o) => o.value === value)
   );
-  const slideX = useRef(new Animated.Value(0)).current;
+  const slideX = useState(() => new Animated.Value(0))[0];
   const hasMeasuredRef = useRef(false);
 
   const trackPadding = 3;
@@ -1338,8 +1338,8 @@ export function AdaptiveSheet({
   const t = useVaDunuTheme();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
-  const translateY = useRef(new Animated.Value(360)).current;
-  const backdropOpacity = useRef(new Animated.Value(0)).current;
+  const translateY = useState(() => new Animated.Value(360))[0];
+  const backdropOpacity = useState(() => new Animated.Value(0))[0];
 
   useEffect(() => {
     if (!visible) return;
@@ -1470,7 +1470,7 @@ export function VaCulinaryProgressBar({
   const reducedMotion = useReducedMotion();
   const clamped = Math.max(0, Math.min(1, progress));
   const [trackWidth, setTrackWidth] = useState(0);
-  const animWidth = useRef(new Animated.Value(0)).current;
+  const animWidth = useState(() => new Animated.Value(0))[0];
 
   useEffect(() => {
     if (trackWidth <= 0) return;
