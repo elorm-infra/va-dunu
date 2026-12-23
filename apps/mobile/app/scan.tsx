@@ -38,6 +38,7 @@ function ScanCloseButton({ onPress }: { onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={IS_IOS ? 'Done' : 'Close'}
       onPress={onPress}
       style={{ minHeight: t.minTapHeight, justifyContent: 'center', paddingHorizontal: 12 }}
     >
@@ -208,7 +209,7 @@ function ActiveScanBoxKitScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Flashlight"
-                aria-pressed={torchOn}
+                accessibilityState={{ selected: torchOn }}
                 onPress={() => {
                   triggerHaptic('light');
                   setTorchOn((v) => !v);
@@ -284,7 +285,7 @@ function ActiveScanBoxKitScreen() {
           <VaText
             role="small"
             tone="onForest"
-            aria-live="polite"
+            accessibilityLiveRegion="polite"
             style={{ flex: 1, fontFamily: BRAND_FONTS.bodyMedium }}
           >
             {lidScanMessage(scan)}
@@ -429,7 +430,7 @@ function ActiveScanBoxKitScreen() {
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <TextInput
               accessibilityLabel="Lid batch code"
-              aria-invalid={scan.status === 'invalid'}
+              accessibilityHint={scan.status === 'invalid' ? lidScanMessage(scan) : undefined}
               maxFontSizeMultiplier={1.45}
               value={manualCode}
               onChangeText={(value) => {

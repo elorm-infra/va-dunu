@@ -25,6 +25,7 @@ import {
   AdaptiveBadge,
   AdaptiveButton,
   AdaptiveCard,
+  AdaptivePressable,
   AsankaGroovePattern,
   VaText,
   triggerHaptic,
@@ -127,6 +128,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
             <Pressable
               onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
               accessibilityRole="button"
+              accessibilityLabel={IS_IOS ? 'Done' : 'Close'}
               style={{ minHeight: tapSize, justifyContent: 'center', paddingHorizontal: 12 }}
             >
               <VaText role="label" tone="accent">
@@ -185,10 +187,11 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
             {providers.map((provider) => {
               const active = provider.id === activeProvider?.id;
               return (
-                <Pressable
+                <AdaptivePressable
                   key={provider.id}
                   accessibilityRole="button"
-                  aria-pressed={active}
+                  accessibilityLabel={provider.name}
+                  selected={active}
                   onPress={() => {
                     triggerHaptic('light');
                     setSelectedProviderId(provider.id);
@@ -207,7 +210,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                   <VaText role="label" tone={active ? 'onForest' : 'primary'}>
                     {provider.name}
                   </VaText>
-                </Pressable>
+                </AdaptivePressable>
               );
             })}
           </ScrollView>
@@ -261,13 +264,13 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                     opacity: checked ? 1 : 0.52,
                   }}
                 >
-                  <Pressable
+                  <AdaptivePressable
                     accessibilityRole="checkbox"
                     accessibilityLabel={`Include ${item.retailName}`}
-                    aria-checked={checked}
+                    checked={checked}
                     {...(Platform.OS === 'web' ? {
                       // RN Web only implements Space activation for button roles.
-                      onKeyDown: (event: Parameters<NonNullable<React.ComponentProps<typeof Pressable>['onKeyDown']>>[0]) => {
+                      onKeyDown: (event: Parameters<NonNullable<React.ComponentProps<typeof AdaptivePressable>['onKeyDown']>>[0]) => {
                         if (event.nativeEvent.key !== ' ') return;
                         event.preventDefault();
                         if (!event.nativeEvent.repeat) toggleExclude(item.id, item.selected);
@@ -305,7 +308,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                         {isStaple && <AdaptiveBadge label="Pantry staple" tone="neutral" />}
                       </View>
                     </View>
-                  </Pressable>
+                  </AdaptivePressable>
 
                   {/* Tactile retail pack stepper */}
                   <View

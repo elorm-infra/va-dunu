@@ -235,7 +235,7 @@ a {
   outline-offset: var(--focus-ring-offset);
 }
 
-main#main-content:focus {
+main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
   outline: none;
   box-shadow: none;
 }
