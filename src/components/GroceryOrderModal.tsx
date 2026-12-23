@@ -261,7 +261,7 @@ export function GroceryOrderModal({
                   return (
                     <li
                       key={item.id}
-                      className={`retail-pack-row ${excluded ? 'is-excluded' : ''}`}
+                      className={`retail-pack-row${excluded ? ' is-excluded is-shopping-row-muted' : ''}`}
                     >
                       <div className="retail-pack-info">
                         <label className="retail-pack-check">
@@ -273,9 +273,14 @@ export function GroceryOrderModal({
                           <span className="retail-pack-title-wrap">
                             <strong className="retail-pack-name">{item.retailName}</strong>
                             <span className="retail-pack-need">
-                              Recipe needs <span className="measure-inline-subtle">{item.recipeNeedLabel}</span>
+                              <span>
+                                Recipe needs <span className="measure-inline-subtle">{item.recipeNeedLabel}</span>
+                              </span>
                               {isStaple && (
                                 <span className="retail-staple-pill">Pantry staple</span>
+                              )}
+                              {excluded && (
+                                <span className="shopping-row-status-pill" aria-hidden="true">Excluded</span>
                               )}
                               {!isStaple && item.leftoverNote && (
                                 <span className="retail-pack-note"> · {item.leftoverNote}</span>

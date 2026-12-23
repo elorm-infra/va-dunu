@@ -46,7 +46,7 @@
   padding-inline: var(--space-sm);
   background: var(--bg-forest-elevated);
   color: var(--text-on-forest);
-  border: 1px solid var(--border-on-forest);
+  border: 1px solid var(--border-control-on-forest);
   border-radius: var(--radius-sm);
   font: inherit;
 }
@@ -155,7 +155,7 @@
   inline-size: 100%;
   min-block-size: var(--min-tap-height);
   padding-inline: var(--space-sm);
-  border: 1px solid var(--border-on-forest);
+  border: 1px solid var(--border-control-on-forest);
   border-radius: var(--radius-sm);
   background: var(--bg-forest-elevated);
   color: var(--text-on-forest);

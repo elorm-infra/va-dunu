@@ -277,7 +277,7 @@
 /* The artwork turns; the new headline, recipe link and page layout are already usable. */
 @media (prefers-reduced-motion: no-preference) {
   .ghana-issue-reveal {
-    animation: ghanaIssueReveal 200ms cubic-bezier(.2, .65, .3, 1) both;
+    animation: ghanaIssueReveal var(--t-base) var(--ease-out) both;
   }
 
   @keyframes ghanaIssueReveal {

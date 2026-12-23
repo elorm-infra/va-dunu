@@ -69,6 +69,7 @@
   padding-inline: var(--space-md);
   gap: var(--space-sm);
   min-block-size: 52px;
+  border: 1px solid var(--border-control-on-forest);
   border-radius: var(--radius-sm);
   background: var(--bg-paper);
   color: var(--text-primary);
@@ -89,8 +90,8 @@
 }
 
 .pantry-search:focus-within {
-  outline: 2px solid var(--accent-on-forest);
-  outline-offset: 3px;
+  outline: var(--focus-ring-width) solid var(--focus-ring-on-forest);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .pantry-search input:focus-visible {
@@ -121,7 +122,8 @@
 }
 
 .pantry-shortcuts button:focus-visible {
-  outline-color: var(--accent-on-forest);
+  outline: var(--focus-ring-width) solid var(--focus-ring-on-forest);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .pantry-page .pantry-sections {
@@ -216,7 +218,7 @@
   font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
 }
 
 .pantry-listen-btn:hover {

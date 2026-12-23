@@ -81,7 +81,7 @@
   align-items: center;
   min-block-size: var(--min-tap-height);
 }
-.table-lab-suggestions input[type=checkbox] { inline-size: 1.25rem; block-size: 1.25rem; flex: none; }
+.table-lab-suggestions input[type=checkbox] { margin-inline-start: -0.5rem; flex: none; }
 .table-lab-suggest-terms { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap: var(--space-sm); }
 .table-lab-suggestions button { justify-self: start; }
 .table-lab-suggestion-list { display: grid; list-style: none; padding: 0; gap: var(--space-md); }
