@@ -1,13 +1,14 @@
-import { PRODUCT_BY_ID } from '../data/commerce';
-import { CERTIFIED_PARTNERS } from '../data/partners';
 import { RECIPE_BY_ID } from '../data/recipes';
+import {
+  CERTIFIED_PARTNER_IDS,
+  DINNER_PRESET_IDS,
+  isMealKitProductId,
+} from '../data/routeRegistry';
 import { TOMATO_BASE_JUMP, tomatoBaseWay } from '../data/tomatoBaseWays';
-import { DINNER_PRESETS } from './orchestrator';
 
 export const shopTabs = ['kits', 'bundle', 'pantry'] as const;
 export const studioTabs = ['bookings', 'wholesale', 'kits', 'kitchens', 'tiers'] as const;
 export type RouteShopTab = (typeof shopTabs)[number];
-export type RouteStudioTab = (typeof studioTabs)[number];
 
 export type WebRoute =
   | { section: 'home' | 'atlas' | 'pantry' }
@@ -16,7 +17,7 @@ export type WebRoute =
   | { section: 'shop'; tab: RouteShopTab }
   | { section: 'dinner'; presetId?: string }
   | { section: 'partners'; mode: 'host'; chefId?: string }
-  | { section: 'partners'; mode: 'studio'; studioTab?: RouteStudioTab }
+  | { section: 'partners'; mode: 'studio' }
   | { section: 'not-found' };
 
 function isOneOf<const T extends string>(values: readonly T[], input: string): input is T {
@@ -52,7 +53,7 @@ export function parseHashRoute(hash: string): WebRoute {
       return selection === TOMATO_BASE_JUMP && tomatoBaseWay(id)
         ? { section: 'recipe', recipeId: id, focusStep: TOMATO_BASE_JUMP } : notFound;
     case 'kit':
-      return parts.length === 2 && Object.hasOwn(PRODUCT_BY_ID, id) && PRODUCT_BY_ID[id].category === 'Meal Kits'
+      return parts.length === 2 && isMealKitProductId(id)
         ? { section: 'kit', kitId: id } : notFound;
     case 'shop':
       if (parts.length === 1) return { section: 'shop', tab: 'kits' };
@@ -61,16 +62,16 @@ export function parseHashRoute(hash: string): WebRoute {
       return notFound;
     case 'dinner':
       if (parts.length === 1) return { section: 'dinner' };
-      return parts.length === 2 && DINNER_PRESETS.some((preset) => preset.id === id)
+      return parts.length === 2 && DINNER_PRESET_IDS.includes(id)
         ? { section: 'dinner', presetId: id } : notFound;
     case 'partners':
       if (parts.length === 1) return { section: 'partners', mode: 'host' };
       if (id === 'studio') {
         if (parts.length === 2) return { section: 'partners', mode: 'studio' };
         return isOneOf(studioTabs, selection)
-          ? { section: 'partners', mode: 'studio', studioTab: selection } : notFound;
+          ? { section: 'partners', mode: 'studio' } : notFound;
       }
-      return id === 'chef' && parts.length === 3 && CERTIFIED_PARTNERS.some((chef) => chef.id === selection)
+      return id === 'chef' && parts.length === 3 && CERTIFIED_PARTNER_IDS.includes(selection)
         ? { section: 'partners', mode: 'host', chefId: selection } : notFound;
     default:
       return notFound;

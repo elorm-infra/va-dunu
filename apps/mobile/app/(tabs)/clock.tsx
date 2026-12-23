@@ -1,16 +1,26 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { AppState, Image, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Speech from 'expo-speech';
 import {
   buildOrchestratedDinnerPlan,
+  computeRestoredRemainingSeconds,
+  DINNER_DELAY_OPTIONS,
   DINNER_PRESETS,
   DINNER_SERVE_READY_CUE,
   DinnerClock,
+  dinnerRunOfShow,
+  dinnerScheduleKey,
   type ClockSpeed,
+  type DinnerDelayMinutes,
+  type DinnerRecovery,
+  type OrchestratedDinnerPlan,
+  type ScheduledPhase,
   formatClockFromOffset,
   formatMinutesReadable,
+  formatShiftedServeTime,
   formatTimerSeconds,
   makePhraseClipId,
   normalizeForSpeech,
@@ -18,8 +28,8 @@ import {
   RECIPE_BY_ID,
   speakPronunciation,
   stopSpeech,
+  validateDinnerRecovery,
   type DinnerDishSelection,
-  type ScheduledPhase,
 } from '@va-dunu/core';
 import {
   AdaptiveButton,
@@ -39,6 +49,8 @@ import { BRAND_FONTS, IS_ANDROID, designFoundations as f, useVaDunuTheme } from 
 import { useDinnerClockControls, useDinnerClockSnapshot } from '@/src/utils/useDinnerClock';
 
 const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const LIVE_DINNER_STORAGE_KEY = 'va-dunu-mobile-live-dinner-v1';
+const MOBILE_RECOVERY_PATH = 'mobile:clock';
 
 export default function DinnerClockTabScreen() {
   const router = useRouter();
@@ -51,27 +63,125 @@ export default function DinnerClockTabScreen() {
   const [serveTime, setServeTime] = useState('19:00');
   const [draftTime, setDraftTime] = useState(serveTime);
   const validTime = CLOCK_TIME.test(draftTime);
-  const [serveHour, serveMinute] = serveTime.split(':').map(Number);
+  const [runStarted, setRunStarted] = useState(false);
+  const [serveShift, setServeShift] = useState(0);
+  const [delayedDeadline, setDelayedDeadline] = useState<number | null>(null);
+  const [delayOpen, setDelayOpen] = useState(false);
+  const [delayMinutes, setDelayMinutes] = useState<DinnerDelayMinutes>(5);
+  const [savedDinner, setSavedDinner] = useState<DinnerRecovery | null>(null);
+  const [recoveryNotice, setRecoveryNotice] = useState('');
+  const [checkpoint, setCheckpoint] = useState<{ seconds: number; running: boolean } | null>(null);
+  const [catchUpPhases, setCatchUpPhases] = useState<ScheduledPhase[]>([]);
   const [prepExpanded, setPrepExpanded] = useState(false);
   const [inspectedPhaseId, setInspectedPhaseId] = useState<string | null>(null);
   const [voiceOn, setVoiceOn] = useState(false);
   const announcedIdsRef = useRef<Set<string>>(new Set());
   const finishedRef = useRef(false);
+  const prevMinutesRef = useRef<number | null>(null);
+  const wasRunningRef = useRef(false);
+  const wakeSyncRef = useRef(false);
   const bestNativeVoiceRef = useRef<string | undefined>(undefined);
+  const voiceOnRef = useRef(voiceOn);
+
+  useEffect(() => {
+    voiceOnRef.current = voiceOn;
+  }, [voiceOn]);
+
+  const [serveHour, serveMinute] = useMemo(() => {
+    const [h, m] = serveTime.split(':').map(Number);
+    const baseMinutes = (Number.isFinite(h) ? h : 19) * 60 + (Number.isFinite(m) ? m : 0) + serveShift;
+    return [Math.floor(baseMinutes / 60), baseMinutes % 60];
+  }, [serveTime, serveShift]);
 
   const plan = useMemo(
     () => buildOrchestratedDinnerPlan(selections, guests, hub.defaultUnit),
     [selections, guests, hub.defaultUnit]
   );
 
-  const totalSeconds = plan.totalLeadMinutes * 60;
-  const clock = useMemo(() => new DinnerClock(totalSeconds), [totalSeconds]);
-  useDinnerClockControls(clock);
-  const voiceOnRef = useRef(voiceOn);
+  const totalSeconds = (plan.totalLeadMinutes + serveShift) * 60;
+  const clock = useMemo(() => {
+    const timer = new DinnerClock(totalSeconds);
+    if (checkpoint) {
+      timer.seek(checkpoint.seconds);
+      if (checkpoint.running && checkpoint.seconds > 0) timer.toggle();
+    }
+    return timer;
+  }, [totalSeconds, checkpoint]);
+  const { running, speed } = useDinnerClockControls(clock);
 
+  const showLiveSummary = runStarted && speed === 1;
+  const serveLabel = formatShiftedServeTime(serveTime, serveShift);
+
+  // Hydrate saved live dinner clock from AsyncStorage
   useEffect(() => {
-    voiceOnRef.current = voiceOn;
-  }, [voiceOn]);
+    let active = true;
+    void (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(LIVE_DINNER_STORAGE_KEY);
+        if (!raw || !active) return;
+        const parsed: unknown = JSON.parse(raw);
+        const valid = validateDinnerRecovery(
+          parsed,
+          MOBILE_RECOVERY_PATH,
+          Date.now(),
+          (id) => Object.hasOwn(RECIPE_BY_ID, id)
+        );
+        if (valid && active) {
+          setSavedDinner(valid);
+        } else {
+          await AsyncStorage.removeItem(LIVE_DINNER_STORAGE_KEY);
+        }
+      } catch {
+        // Ignore storage hydrate failures
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Persist live (speed === 1) clock transitions to AsyncStorage; never persist rehearsals
+  useEffect(() => {
+    if (!runStarted || speed !== 1) return;
+    const payload: DinnerRecovery = {
+      path: MOBILE_RECOVERY_PATH,
+      savedAt: Date.now(),
+      remainingSeconds: clock.getSnapshot().remainingSeconds,
+      running,
+      guests,
+      serveTime,
+      serveShift,
+      selections,
+      schedule: dinnerScheduleKey(plan.phases),
+      ...(delayedDeadline === null ? {} : { delayedDeadline }),
+    };
+    void AsyncStorage.setItem(LIVE_DINNER_STORAGE_KEY, JSON.stringify(payload)).catch(() => {});
+  }, [runStarted, speed, clock, running, guests, serveTime, serveShift, selections, plan.phases, delayedDeadline]);
+
+  // Resync immediately on React Native AppState foreground transitions (and web visibility/pageshow)
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        wakeSyncRef.current = true;
+        clock.sync();
+      }
+    });
+    if (Platform.OS === 'web' && typeof document !== 'undefined' && typeof window !== 'undefined') {
+      const handleWebWake = () => {
+        if (document.visibilityState === 'hidden') return;
+        wakeSyncRef.current = true;
+        clock.sync();
+      };
+      document.addEventListener('visibilitychange', handleWebWake);
+      window.addEventListener('pageshow', handleWebWake);
+      return () => {
+        sub.remove();
+        document.removeEventListener('visibilitychange', handleWebWake);
+        window.removeEventListener('pageshow', handleWebWake);
+      };
+    }
+    return () => sub.remove();
+  }, [clock]);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
@@ -95,10 +205,10 @@ export default function DinnerClockTabScreen() {
     };
   }, []);
 
-  // Fire finish haptic/voice and phase-activation voice cues imperatively so ticks never re-render the root screen
+  // Fire finish haptic/voice and phase-activation alerts imperatively so ticks never re-render the root screen
   useEffect(() => {
     const handleClockUpdate = () => {
-      const { remainingSeconds, running } = clock.getSnapshot();
+      const { remainingSeconds, running: isRunning, speed: currentSpeed } = clock.getSnapshot();
       if (remainingSeconds === 0 && !finishedRef.current) {
         triggerHaptic('success');
         if (voiceOnRef.current) {
@@ -117,33 +227,65 @@ export default function DinnerClockTabScreen() {
       }
       finishedRef.current = remainingSeconds === 0;
 
-      if (!running || !voiceOnRef.current) return;
       const minsBeforeServe = remainingSeconds / 60;
-      const newlyActive = plan.phases.filter(
+      const isTickingOrJustFinished = isRunning || (wasRunningRef.current && remainingSeconds === 0);
+      const prevMinutes = prevMinutesRef.current;
+      prevMinutesRef.current = minsBeforeServe;
+      wasRunningRef.current = isRunning;
+      if (!isTickingOrJustFinished) return;
+
+      const newlyCrossed = plan.phases.filter(
         (phase) =>
           minsBeforeServe <= phase.startBeforeServe + 0.01 &&
-          minsBeforeServe > phase.endBeforeServe &&
           !announcedIdsRef.current.has(phase.id)
       );
-      if (newlyActive.length > 0) {
-        newlyActive.forEach((p) => announcedIdsRef.current.add(p.id));
-        const first = newlyActive[0];
-        const cue = `Now starting ${first.recipeTitle}: ${first.stepTitle}`;
-        if (Platform.OS === 'web') {
-          speakPronunciation(cue);
-        } else {
-          Speech.stop();
-          Speech.speak(normalizeForSpeech(cue), {
-            rate: 0.96,
-            voice: bestNativeVoiceRef.current,
-          });
-        }
+      if (newlyCrossed.length === 0) {
+        wakeSyncRef.current = false;
+        return;
+      }
+
+      newlyCrossed.forEach((p) => announcedIdsRef.current.add(p.id));
+      const missedFinished = newlyCrossed.filter(
+        (phase) => minsBeforeServe <= phase.endBeforeServe
+      );
+      const jumpedWhileAway =
+        currentSpeed === 1 &&
+        (missedFinished.length > 0 ||
+          wakeSyncRef.current ||
+          (prevMinutes !== null && prevMinutes - minsBeforeServe >= 0.5));
+      wakeSyncRef.current = false;
+
+      if (jumpedWhileAway) {
+        setCatchUpPhases((prev) => {
+          const seen = new Set(prev.map((p) => p.id));
+          const additions = newlyCrossed.filter((p) => !seen.has(p.id));
+          return additions.length > 0 ? [...prev, ...additions] : prev;
+        });
+      }
+
+      if (!voiceOnRef.current) return;
+      const cue = jumpedWhileAway
+        ? newlyCrossed.length === 1
+          ? `Synced after sleep. ${newlyCrossed[0].recipeTitle}: ${newlyCrossed[0].stepTitle}.`
+          : `Synced after sleep. ${newlyCrossed.length} steps started while away: ${newlyCrossed
+              .slice(0, 3)
+              .map((p) => `${p.recipeTitle} ${p.stepTitle}`)
+              .join(', ')}.`
+        : `Now starting ${newlyCrossed[0].recipeTitle}: ${newlyCrossed[0].stepTitle}`;
+      if (Platform.OS === 'web') {
+        speakPronunciation(cue);
+      } else {
+        Speech.stop();
+        Speech.speak(normalizeForSpeech(cue), {
+          rate: 0.96,
+          voice: bestNativeVoiceRef.current,
+        });
       }
     };
 
     handleClockUpdate();
     return clock.subscribe(handleClockUpdate);
-  }, [clock, plan.phases, voiceOn]);
+  }, [clock, plan.phases]);
 
   const buyableManifest = useMemo(
     () => plan.consolidatedIngredients.filter((ing) => ing.retailPack.pantryStatus !== 'tap_water'),
@@ -161,13 +303,101 @@ export default function DinnerClockTabScreen() {
   function resetPlanClock() {
     announcedIdsRef.current.clear();
     finishedRef.current = false;
+    prevMinutesRef.current = null;
+    wasRunningRef.current = false;
+    wakeSyncRef.current = false;
     stopSpeech();
     Speech.stop();
     setInspectedPhaseId(null);
+    setCatchUpPhases([]);
+    setRunStarted(false);
+    setServeShift(0);
+    setDelayedDeadline(null);
+    setDelayOpen(false);
+    setCheckpoint(null);
+    setSavedDinner(null);
+    setRecoveryNotice('');
+    void AsyncStorage.removeItem(LIVE_DINNER_STORAGE_KEY).catch(() => {});
     clock.reset();
   }
 
+  function restoreSavedDinner() {
+    if (!savedDinner) return;
+    const restored = buildOrchestratedDinnerPlan(savedDinner.selections, savedDinner.guests, hub.defaultUnit);
+    if (
+      dinnerScheduleKey(restored.phases) !== savedDinner.schedule ||
+      savedDinner.remainingSeconds > (restored.totalLeadMinutes + savedDinner.serveShift) * 60
+    ) {
+      void AsyncStorage.removeItem(LIVE_DINNER_STORAGE_KEY).catch(() => {});
+      setSavedDinner(null);
+      setRecoveryNotice('The saved schedule has changed. Review your plan before starting.');
+      return;
+    }
+    const seconds = computeRestoredRemainingSeconds(savedDinner, Date.now());
+    announcedIdsRef.current = new Set(
+      restored.phases.filter((p) => seconds / 60 <= p.startBeforeServe).map((p) => p.id)
+    );
+    prevMinutesRef.current = seconds / 60;
+    wasRunningRef.current = savedDinner.running;
+    wakeSyncRef.current = false;
+    finishedRef.current = seconds === 0;
+    setSelections(savedDinner.selections);
+    setGuests(savedDinner.guests);
+    setServeTime(savedDinner.serveTime);
+    setDraftTime(savedDinner.serveTime);
+    setServeShift(savedDinner.serveShift);
+    setDelayedDeadline(savedDinner.delayedDeadline ?? null);
+    setCheckpoint({ seconds, running: savedDinner.running });
+    setSavedDinner(null);
+    setRecoveryNotice('');
+    setCatchUpPhases([]);
+    setRunStarted(true);
+  }
+
+  function toggleRun() {
+    if (totalSeconds <= 0) return;
+    const currentRemaining = clock.getSnapshot().remainingSeconds;
+    if (!runStarted) {
+      if (savedDinner) {
+        void AsyncStorage.removeItem(LIVE_DINNER_STORAGE_KEY).catch(() => {});
+        setSavedDinner(null);
+      }
+      setRunStarted(true);
+    }
+    if (currentRemaining === 0) {
+      announcedIdsRef.current.clear();
+      finishedRef.current = false;
+      prevMinutesRef.current = null;
+      wasRunningRef.current = false;
+      wakeSyncRef.current = false;
+      setCatchUpPhases([]);
+      setDelayedDeadline(null);
+    } else if (delayedDeadline !== null) {
+      const seconds = Math.max(0, Math.ceil((delayedDeadline - Date.now()) / 1000));
+      setDelayedDeadline(null);
+      clock.seek(seconds);
+      if (seconds === 0) return;
+    }
+    clock.toggle();
+  }
+
+  function applyDelay() {
+    const snap = clock.getSnapshot();
+    if (!runStarted || snap.remainingSeconds <= 0 || !delayOpen) return;
+    triggerHaptic('light');
+    if (snap.running) clock.toggle();
+    const now = Date.now();
+    const deadline =
+      (delayedDeadline ?? now + clock.getSnapshot().remainingSeconds * 1000) + delayMinutes * 60000;
+    const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
+    setCheckpoint({ seconds, running: false });
+    setDelayedDeadline(seconds > 0 ? deadline : null);
+    setServeShift((shift) => shift + delayMinutes);
+    setDelayOpen(false);
+  }
+
   const handleToggleDishMode = (recipeId: string) => {
+    if (runStarted) return;
     triggerHaptic('light');
     resetPlanClock();
     setSelections((prev) =>
@@ -185,6 +415,54 @@ export default function DinnerClockTabScreen() {
       style={{ flex: 1, backgroundColor: t.bgPage }}
       contentContainerStyle={{ padding: f.space.lg, gap: f.space.lg, paddingBottom: f.space.section }}
     >
+      {/* Saved Live Dinner Recovery Banner */}
+      {savedDinner && !runStarted && (
+        <AdaptiveCard tone="paper" style={{ gap: f.space.sm }}>
+          <VaText role="title" tone="primary">
+            Continue your dinner
+          </VaText>
+          <VaText role="small" tone="muted">
+            Restore the last live clock saved on this device, or start a new plan.
+          </VaText>
+          <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+            <AdaptiveButton
+              style={{ flex: 1 }}
+              label="Restore live dinner"
+              iconName="play"
+              onPress={restoreSavedDinner}
+            />
+            <AdaptiveButton
+              variant="secondary"
+              label="Start a new plan"
+              onPress={resetPlanClock}
+            />
+          </View>
+        </AdaptiveCard>
+      )}
+
+      {recoveryNotice !== '' && (
+        <VaText role="caption" tone="muted" aria-live="polite">
+          {recoveryNotice}
+        </VaText>
+      )}
+
+      {/* Live Now / Next / Serve Summary */}
+      {showLiveSummary && (
+        <MobileLiveSummary
+          clock={clock}
+          phases={plan.phases}
+          serveTime={serveTime}
+          serveShift={serveShift}
+          serveLabel={serveLabel}
+          delayOpen={delayOpen}
+          delayMinutes={delayMinutes}
+          onDelayOpenChange={setDelayOpen}
+          onDelayMinutesChange={setDelayMinutes}
+          onApplyDelay={applyDelay}
+          onInspectPhase={setInspectedPhaseId}
+        />
+      )}
+
       {/* Curated Multi-Dish Blueprints */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {DINNER_PRESETS.map((p) => {
@@ -194,7 +472,9 @@ export default function DinnerClockTabScreen() {
               key={p.id}
               accessibilityRole="button"
               aria-pressed={active}
+              disabled={runStarted}
               onPress={() => {
+                if (runStarted) return;
                 triggerHaptic('light');
                 resetPlanClock();
                 setPresetId(p.id);
@@ -433,10 +713,20 @@ export default function DinnerClockTabScreen() {
         totalSeconds={totalSeconds}
         serveHour={serveHour}
         serveMinute={serveMinute}
+        serveLabel={serveLabel}
         validTime={validTime}
+        runStarted={runStarted}
         voiceOn={voiceOn}
         inspectedPhaseId={inspectedPhaseId}
+        catchUpPhases={catchUpPhases}
         lanePalettes={lanePalettes}
+        onToggleRun={toggleRun}
+        onReset={resetPlanClock}
+        onSelectSpeed={(nextSpeed) => {
+          if (runStarted) return;
+          clock.setSpeed(nextSpeed);
+        }}
+        onDismissCatchUp={() => setCatchUpPhases([])}
         onToggleVoice={() => {
           triggerHaptic('light');
           const next = !voiceOn;
@@ -446,8 +736,6 @@ export default function DinnerClockTabScreen() {
             Speech.stop();
           }
         }}
-        onResetClock={resetPlanClock}
-        onClearAnnounced={() => announcedIdsRef.current.clear()}
         onSelectInspectedPhase={setInspectedPhaseId}
         onStartTimer={startTimer}
       />
@@ -539,19 +827,243 @@ export default function DinnerClockTabScreen() {
   );
 }
 
+interface MobileLiveSummaryProps {
+  clock: DinnerClock;
+  phases: ScheduledPhase[];
+  serveTime: string;
+  serveShift: number;
+  serveLabel: string;
+  delayOpen: boolean;
+  delayMinutes: DinnerDelayMinutes;
+  onDelayOpenChange: (open: boolean) => void;
+  onDelayMinutesChange: (mins: DinnerDelayMinutes) => void;
+  onApplyDelay: () => void;
+  onInspectPhase: (phaseId: string) => void;
+}
+
+function MobileLiveSummary({
+  clock,
+  phases,
+  serveTime,
+  serveShift,
+  serveLabel,
+  delayOpen,
+  delayMinutes,
+  onDelayOpenChange,
+  onDelayMinutesChange,
+  onApplyDelay,
+  onInspectPhase,
+}: MobileLiveSummaryProps) {
+  const t = useVaDunuTheme();
+  const { remainingSeconds, running } = useDinnerClockSnapshot(clock);
+  const flow = useMemo(() => dinnerRunOfShow(phases, remainingSeconds), [phases, remainingSeconds]);
+
+  return (
+    <View style={{ gap: f.space.md }}>
+      <AdaptiveCard tone="paper" style={{ gap: f.space.sm, borderColor: t.borderStrong }}>
+        <VaText role="title" tone="primary">
+          Now
+        </VaText>
+        {remainingSeconds === 0 ? (
+          <VaText role="small" tone="muted">
+            The schedule has ended.
+          </VaText>
+        ) : flow.now.length === 0 ? (
+          <VaText role="small" tone="muted">
+            No step scheduled right now.
+          </VaText>
+        ) : (
+          <View style={{ gap: f.space.sm }}>
+            {flow.now.map((phase, idx) => (
+              <View
+                key={phase.id}
+                style={{
+                  gap: 3,
+                  paddingTop: idx > 0 ? f.space.sm : 0,
+                  borderTopWidth: idx > 0 ? Math.max(t.separatorWidth, 1) : 0,
+                  borderTopColor: t.borderHairline,
+                }}
+              >
+                <VaText role="caption" tone="muted">
+                  {phase.recipeTitle}
+                </VaText>
+                <VaText role="label" tone="primary">
+                  {phase.stepTitle}
+                </VaText>
+                <VaText role="small" tone="muted">
+                  {phase.instruction}
+                </VaText>
+              </View>
+            ))}
+          </View>
+        )}
+      </AdaptiveCard>
+
+      <AdaptiveCard tone="paper" style={{ gap: f.space.sm }}>
+        <VaText role="title" tone="primary">
+          Next
+        </VaText>
+        {remainingSeconds === 0 || flow.next.length === 0 ? (
+          <VaText role="small" tone="muted">
+            No upcoming steps.
+          </VaText>
+        ) : (
+          <View style={{ gap: f.space.sm }}>
+            {flow.next.map((phase) => (
+              <Pressable
+                key={phase.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Inspect ${phase.stepTitle} for ${phase.recipeTitle}`}
+                onPress={() => {
+                  triggerHaptic('light');
+                  onInspectPhase(phase.id);
+                }}
+                style={{
+                  minHeight: t.minTapHeight,
+                  paddingHorizontal: f.space.md,
+                  paddingVertical: f.space.sm,
+                  borderRadius: f.radius.md,
+                  backgroundColor: t.surfaceTinted,
+                  borderWidth: 1,
+                  borderColor: t.borderHairline,
+                  justifyContent: 'center',
+                  gap: 2,
+                }}
+              >
+                <VaText role="caption" tone="muted">
+                  {phase.recipeTitle}
+                </VaText>
+                <VaText role="label" tone="primary">
+                  {phase.stepTitle}
+                </VaText>
+              </Pressable>
+            ))}
+          </View>
+        )}
+      </AdaptiveCard>
+
+      <AdaptiveCard tone="paper" style={{ gap: f.space.sm }}>
+        <VaText role="title" tone="primary">
+          Serve
+        </VaText>
+        <VaText role="small" tone="primary">
+          Planned serve time:{' '}
+          <VaText role="label" tone="primary" tabular>
+            {serveLabel}
+          </VaText>
+        </VaText>
+        {remainingSeconds === 0 ? (
+          <VaText role="small" tone="muted" aria-live="polite">
+            The schedule has ended. Check each dish before serving.
+          </VaText>
+        ) : (
+          <View style={{ gap: f.space.sm }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: f.space.sm, flexWrap: 'wrap' }}>
+              <VaText role="numeric" tone="primary" tabular>
+                {formatTimerSeconds(Math.max(0, remainingSeconds))}
+              </VaText>
+              <VaText role="caption" tone="muted">
+                {running ? 'until planned serve' : 'remaining · clock paused'}
+              </VaText>
+            </View>
+
+            <AdaptiveButton
+              variant="secondary"
+              label={delayOpen ? 'Close delay options' : 'Running late?'}
+              onPress={() => onDelayOpenChange(!delayOpen)}
+            />
+
+            {delayOpen && (
+              <View
+                style={{
+                  gap: f.space.sm,
+                  paddingTop: f.space.sm,
+                  borderTopWidth: Math.max(t.separatorWidth, 1),
+                  borderTopColor: t.borderHairline,
+                }}
+              >
+                <VaText role="caption" tone="muted">
+                  Delay serve time
+                </VaText>
+                <View style={{ flexDirection: 'row', gap: f.space.sm }}>
+                  {DINNER_DELAY_OPTIONS.map((mins) => {
+                    const selected = delayMinutes === mins;
+                    return (
+                      <Pressable
+                        key={mins}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        onPress={() => {
+                          triggerHaptic('light');
+                          onDelayMinutesChange(mins);
+                        }}
+                        style={{
+                          flex: 1,
+                          minHeight: t.minTapHeight,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          borderRadius: f.radius.md,
+                          backgroundColor: selected ? t.bgForest : t.surfaceTinted,
+                          borderWidth: 1,
+                          borderColor: selected ? t.bgForest : t.borderSubtle,
+                        }}
+                      >
+                        <VaText
+                          role="label"
+                          tone={selected ? 'onForest' : 'primary'}
+                          tabular
+                        >
+                          +{mins}m
+                        </VaText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                <VaText role="caption" tone="muted" tabular>
+                  Current: {serveLabel} · Proposed: {formatShiftedServeTime(serveTime, serveShift + delayMinutes)}
+                </VaText>
+                <VaText role="caption" tone="muted">
+                  Reminders pause until you resume. Time spent paused counts toward the new serve target.
+                </VaText>
+                <View style={{ flexDirection: 'row', gap: f.space.sm }}>
+                  <AdaptiveButton
+                    style={{ flex: 1 }}
+                    label="Apply delay"
+                    onPress={onApplyDelay}
+                  />
+                  <AdaptiveButton
+                    variant="secondary"
+                    label="Keep current plan"
+                    onPress={() => onDelayOpenChange(false)}
+                  />
+                </View>
+              </View>
+            )}
+          </View>
+        )}
+      </AdaptiveCard>
+    </View>
+  );
+}
+
 interface MobileLiveClockDeckProps {
   clock: DinnerClock;
-  plan: ReturnType<typeof buildOrchestratedDinnerPlan>;
+  plan: OrchestratedDinnerPlan;
   totalSeconds: number;
   serveHour: number;
   serveMinute: number;
+  serveLabel: string;
   validTime: boolean;
+  runStarted: boolean;
   voiceOn: boolean;
   inspectedPhaseId: string | null;
+  catchUpPhases: ScheduledPhase[];
   lanePalettes: Array<{ fill: string; ink: string }>;
+  onToggleRun: () => void;
+  onReset: () => void;
+  onSelectSpeed: (speed: ClockSpeed) => void;
+  onDismissCatchUp: () => void;
   onToggleVoice: () => void;
-  onResetClock: () => void;
-  onClearAnnounced: () => void;
   onSelectInspectedPhase: (phaseId: string | null) => void;
   onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
 }
@@ -562,34 +1074,29 @@ function MobileLiveClockDeck({
   totalSeconds,
   serveHour,
   serveMinute,
+  serveLabel,
   validTime,
+  runStarted,
   voiceOn,
   inspectedPhaseId,
+  catchUpPhases,
   lanePalettes,
+  onToggleRun,
+  onReset,
+  onSelectSpeed,
+  onDismissCatchUp,
   onToggleVoice,
-  onResetClock,
-  onClearAnnounced,
   onSelectInspectedPhase,
   onStartTimer,
 }: MobileLiveClockDeckProps) {
   const t = useVaDunuTheme();
   const { remainingSeconds, running, speed } = useDinnerClockSnapshot(clock);
-  const minsBeforeServe = remainingSeconds / 60;
 
+  const minsBeforeServe = remainingSeconds / 60;
   const elapsedPct =
     totalSeconds > 0
       ? Math.min(100, Math.max(0, ((totalSeconds - remainingSeconds) / totalSeconds) * 100))
       : 0;
-
-  const phasesByRecipeId = useMemo(() => {
-    const grouped = new Map<string, ScheduledPhase[]>();
-    for (const phase of plan.phases) {
-      const list = grouped.get(phase.recipeId);
-      if (list) list.push(phase);
-      else grouped.set(phase.recipeId, [phase]);
-    }
-    return grouped;
-  }, [plan.phases]);
 
   const activePhases = useMemo(
     () =>
@@ -601,11 +1108,8 @@ function MobileLiveClockDeck({
 
   const inspectedPhase = useMemo(() => {
     if (!inspectedPhaseId) return undefined;
-    const found = plan.phases.find((p) => p.id === inspectedPhaseId);
-    if (!found) return undefined;
-    if (activePhases.some((a) => a.id === found.id)) return undefined;
-    return found;
-  }, [inspectedPhaseId, plan.phases, activePhases]);
+    return plan.phases.find((p) => p.id === inspectedPhaseId);
+  }, [inspectedPhaseId, plan.phases]);
 
   return (
     <AdaptiveCard
@@ -618,23 +1122,11 @@ function MobileLiveClockDeck({
       <View style={{ gap: 4 }}>
         <VaText role="caption" tone="onForestMuted" tabular>
           Start {formatClockFromOffset(serveHour, serveMinute, -plan.totalLeadMinutes)} · Serve hot{' '}
-          {formatClockFromOffset(serveHour, serveMinute, 0)}
+          {serveLabel}
         </VaText>
-        <Text
-          style={[
-            {
-              fontFamily: BRAND_FONTS.displayBold,
-              fontSize: 40,
-              lineHeight: 44,
-              letterSpacing: -0.8,
-              color: t.textOnForest,
-              marginTop: 2,
-            },
-            sharedNativeStyles.tabular,
-          ]}
-        >
+        <VaText role="timer" tone="onForest" tabular style={{ marginTop: 2 }}>
           {remainingSeconds === 0 ? 'T-0:00' : `T-${formatTimerSeconds(remainingSeconds)}`}
-        </Text>
+        </VaText>
         {remainingSeconds === 0 && (
           <VaText role="small" tone="onForest" aria-live="polite">
             Planned serve time reached. Check each dish before serving.
@@ -660,36 +1152,83 @@ function MobileLiveClockDeck({
           label={
             running
               ? 'Pause clock'
-              : remainingSeconds > 0 && remainingSeconds < totalSeconds
+              : runStarted && remainingSeconds > 0
                 ? 'Resume clock'
                 : speed === 1
                   ? 'Start dinner clock'
                   : 'Start rehearsal'
           }
-          disabled={!validTime && !running}
+          disabled={(!validTime && !running) || totalSeconds <= 0}
           iconName={running ? 'pause' : 'play'}
-          onPress={() => {
-            if (remainingSeconds === 0) onClearAnnounced();
-            clock.toggle();
-          }}
+          onPress={onToggleRun}
         />
         <AdaptiveButton
           variant="secondary"
           label="Reset"
-          onPress={onResetClock}
+          onPress={onReset}
         />
       </View>
 
       <AdaptiveSegmentedControl
         inverted
         value={String(speed)}
-        onChange={(value) => clock.setSpeed(Number(value) as ClockSpeed)}
+        onChange={(value) => onSelectSpeed(Number(value) as ClockSpeed)}
         options={[
           { value: '1', label: 'Live · 1×' },
           { value: '30', label: 'Rehearse · 30×' },
           { value: '120', label: 'Rehearse · 120×' },
         ]}
       />
+
+      {catchUpPhases.length > 0 && (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: f.space.sm,
+            paddingHorizontal: f.space.md,
+            paddingVertical: f.space.sm,
+            borderRadius: f.radius.md,
+            backgroundColor: t.bgForestElevated,
+            borderWidth: 1,
+            borderColor: t.borderOnForest,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.sm, flex: 1 }}>
+            <View
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: 4,
+                backgroundColor: t.freshOnForest,
+              }}
+            />
+            <View style={{ flex: 1, gap: 2 }}>
+              <VaText role="caption" tone="onForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+                Synced after sleep · {catchUpPhases.length}{' '}
+                {catchUpPhases.length === 1 ? 'step' : 'steps'} started while away
+              </VaText>
+              <VaText role="caption" tone="onForestMuted">
+                {catchUpPhases.map((p) => `${p.recipeTitle}: ${p.stepTitle}`).join(' · ')}
+              </VaText>
+            </View>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss sync notice"
+            onPress={onDismissCatchUp}
+            style={{
+              minWidth: t.minTapHeight,
+              minHeight: t.minTapHeight,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name="close" size={18} color={t.textOnForestMuted} />
+          </Pressable>
+        </View>
+      )}
 
       <Pressable
         accessibilityRole="button"
@@ -738,7 +1277,7 @@ function MobileLiveClockDeck({
         </View>
 
         {plan.dishes.map((entry, idx) => {
-          const lanePhases = phasesByRecipeId.get(entry.recipe.id) ?? [];
+          const lanePhases = plan.phases.filter((p) => p.recipeId === entry.recipe.id);
           const lane = lanePalettes[idx % lanePalettes.length];
           return (
             <View key={entry.recipe.id} style={{ gap: 6 }}>
@@ -772,17 +1311,19 @@ function MobileLiveClockDeck({
                   position: 'relative',
                 }}
               >
-                {lanePhases.map((phase) => {
+                {lanePhases.map((phase, pIdx) => {
                   const leftPct =
                     ((plan.totalLeadMinutes - phase.startBeforeServe) / plan.totalLeadMinutes) * 100;
                   const widthPct = (phase.durationMinutes / plan.totalLeadMinutes) * 100;
                   const isElapsed = minsBeforeServe <= phase.endBeforeServe;
                   const isSelected = inspectedPhase?.id === phase.id;
+                  const isNarrow = widthPct < 14;
+                  const stepNumber = pIdx + 1;
                   return (
                     <Pressable
                       key={phase.id}
                       accessibilityRole="button"
-                      accessibilityLabel={`${phase.recipeTitle}: ${phase.stepTitle}${isElapsed ? ' (scheduled time passed)' : ''}`}
+                      accessibilityLabel={`Step ${stepNumber}, ${phase.recipeTitle}: ${phase.stepTitle} (${phase.durationMinutes} min)${isElapsed ? ' (scheduled time passed)' : ''}`}
                       onPress={() => {
                         triggerHaptic('light');
                         onSelectInspectedPhase(phase.id);
@@ -797,20 +1338,21 @@ function MobileLiveClockDeck({
                         backgroundColor: isElapsed ? t.borderOnForest : lane.fill,
                         borderWidth: isSelected ? 2 : 0,
                         borderColor: t.textOnForest,
-                        paddingHorizontal: 6,
+                        paddingHorizontal: isNarrow ? 0 : 6,
+                        alignItems: isNarrow ? 'center' : 'flex-start',
                         justifyContent: 'center',
                       }}
                     >
-                      <Text
+                      <VaText
+                        role="caption"
                         numberOfLines={1}
                         style={{
                           fontFamily: BRAND_FONTS.bodySemiBold,
-                          fontSize: 11.5,
                           color: isElapsed ? t.textOnForestMuted : lane.ink,
                         }}
                       >
-                        {phase.stepTitle}
-                      </Text>
+                        {isNarrow ? String(stepNumber) : phase.stepTitle}
+                      </VaText>
                     </Pressable>
                   );
                 })}

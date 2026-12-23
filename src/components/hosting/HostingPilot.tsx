@@ -1,6 +1,5 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
-import {createHostingClient} from '../../../packages/core/src/hosting/client';
-import {admitPilotSession,createPilotAuth,pilotConfig,type PilotSession} from '../../services/hostingPilotAuth';
+import {useEffect,useMemo,useRef,useSyncExternalStore} from 'react';
+import {createPilotSessionController,pilotConfig} from '../../../packages/core/src/index';
 import {HostingRequestWorkspace} from './HostingRequestWorkspace';
 import {ProfessionalOnboarding} from './ProfessionalOnboarding';
 
@@ -10,44 +9,21 @@ export function getHostingPilotConfig(){
 }
 type Role='host'|'cook'|'applicant';
 export function HostingPilot({config,role,onClose}:{config:NonNullable<ReturnType<typeof getHostingPilotConfig>>;role:Role;onClose:()=>void}){
-  const auth=useMemo(()=>createPilotAuth(config),[config.projectUrl,config.key]);
-  const [session,setSession]=useState<PilotSession|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
-  const active=useRef<AbortController|null>(null);
-  const live=useRef<PilotSession|null>(null);
-  const lock=useRef(false);
+  const controller=useMemo(()=>createPilotSessionController({config,abortOnSignOut:false}),[config.projectUrl,config.key]);
+  const {session,client,busy,error}=useSyncExternalStore(controller.subscribe,controller.getSnapshot);
   const passwordRef=useRef<HTMLInputElement>(null);
-  const client=useMemo(()=>session?createHostingClient({
-    token:async()=>{if(live.current!==session||Date.now()>=session.expiresAt)throw Error('Session expired');return session.accessToken;},
-    onAccessDenied:()=>{if(live.current===session)signOut('Access ended. Sign in again to check your invitation.');}
-  }):null,[session,auth]);
-  useEffect(()=>()=>{active.current?.abort();const previous=live.current;live.current=null;if(previous)void auth.signOut(previous);},[auth]);
-  useEffect(()=>{
-    if(!session)return;
-    const id=setTimeout(()=>{if(live.current===session)signOut('Your session expired. Sign in again.');},Math.max(0,session.expiresAt-Date.now()));
-    return ()=>clearTimeout(id);
-  },[session]);
-  async function submit(event:React.SubmitEvent<HTMLFormElement>){
-    event.preventDefault();if(lock.current)return;
-    lock.current=true;setBusy(true);setError('');
-    const data=new FormData(event.currentTarget),controller=new AbortController();active.current=controller;
-    let next:PilotSession|null=null;
-    try{
-      const pending=admitPilotSession(auth,String(data.get('email')??''),String(data.get('password')??''),{signal:controller.signal});
-      if(passwordRef.current)passwordRef.current.value='';
-      next=await pending;
-      if(controller.signal.aborted){void auth.signOut(next);return;}
-      live.current=next;setSession(next);
-    }catch{
-      if(next)void auth.signOut(next);
-      if(!controller.signal.aborted)setError('Unable to access the pilot. Check your credentials and invitation.');
-    }finally{lock.current=false;setBusy(false);active.current=null;}
+  useEffect(()=>()=>controller.dispose(),[controller]);
+  function submit(event:React.SubmitEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(busy)return;
+    const data=new FormData(event.currentTarget);
+    const email=String(data.get('email')??''),password=String(data.get('password')??'');
+    if(passwordRef.current)passwordRef.current.value='';
+    void controller.signIn(email,password);
   }
-  function signOut(message=''){
-    const previous=live.current;live.current=null;setSession(null);setError(message);
-    if(previous)void auth.signOut(previous);
-  }
-  function close(){signOut();active.current?.abort();onClose();}
-  return <main className="page-top-offset"><div className="container" style={{maxWidth:760,paddingBottom:'4rem',display:'grid',gap:16}}>
+  function signOut(message=''){controller.signOut(message);}
+  function close(){controller.signOut();controller.abort();onClose();}
+  return <main id="main-content" tabIndex={-1} className="page-top-offset"><div className="container" style={{maxWidth:760,paddingBottom:'4rem',display:'grid',gap:16}}>
     <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}><button className="btn-secondary" type="button" onClick={close}>Back to Hosting</button>{session&&<button className="btn-secondary" type="button" onClick={()=>signOut()}>Sign out</button>}</div>
     <section style={{background:'var(--bg-surface)',color:'var(--text-primary)',border:'1px solid var(--border-subtle)',borderRadius:'var(--radius-lg)',padding:24}}>
       <p style={{color:'var(--text-muted)',fontWeight:700,letterSpacing:1}}>VA DUNU · INVITATION ONLY</p>
