@@ -21,6 +21,7 @@ export * from './utils/pantryMatcher';
 export * from './utils/orchestrator';
 export * from './utils/recipeCatalog';
 export * from './utils/dinnerClock';
+export * from './utils/dinnerClockSession';
 export * from './utils/dinnerRunOfShow';
 export * from './utils/dinnerRecovery';
 export * from './utils/threeBoxBundle';
