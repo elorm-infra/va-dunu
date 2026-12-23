@@ -4,6 +4,7 @@ import { GHANA_TABLE_ISSUES } from '../data/ghanaTableIssues';
 import { GHANA_REGIONS } from '../data/atlasAndGlossary';
 import { GhanaVoltaInset } from './GhanaAtlasMap';
 import { FoodSteam } from './FoodSteam';
+import { DishImage } from './DishImage';
 import './VoltaMagazine.css';
 
 const regionById = new Map(GHANA_REGIONS.map((region) => [region.id, region]));
@@ -145,7 +146,13 @@ export function VoltaMagazine() {
           <figure className="volta-issue-figure">
             <div key={issue.number} ref={artwork} className={`volta-issue-image${hasTurnedCover ? ' ghana-issue-reveal' : ''}`}>
               {'image' in issue.cover ? (
-                <img src={`${import.meta.env.BASE_URL}images/${issue.cover.image}`} alt={issue.cover.alt} loading="lazy" />
+                <DishImage
+                  src={`${import.meta.env.BASE_URL}images/${issue.cover.image}`}
+                  alt={issue.cover.alt}
+                  variant="card"
+                  loading="lazy"
+                  sizes="(max-width: 768px) 92vw, 480px"
+                />
               ) : (
                 <svg className="ghana-issue-leaf" viewBox="0 0 600 450" aria-hidden="true">
                   <path d="M-60 488C88 208 291 137 629 88 558 339 295 474-60 488Z" fill="none" stroke="currentColor" strokeWidth="2" />

@@ -1,12 +1,8 @@
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { createServer } from 'vite';
+import { withExternalOriginBrowser } from './lib/browser-test-harness.mjs';
 
-const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
 const ssr = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
-const origin = new URL(process.env.VA_DUNU_MATRIX_ORIGIN || 'http://127.0.0.1:4181/');
-if (origin.hostname !== '127.0.0.1' || origin.protocol !== 'http:') throw Error('Local fixture only');
 
 const { ALL_RECIPES } = await ssr.ssrLoadModule('/src/data/recipes.ts');
 const { STORE_PRODUCTS } = await ssr.ssrLoadModule('/src/data/commerce.ts');
@@ -33,34 +29,20 @@ const pages = [
   ['Static 404', '404.html', 'Page not found'],
 ];
 
-const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-  ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-  : { channel: 'chrome', headless: true });
 const results = [];
-try {
+await withExternalOriginBrowser({ originEnv: 'VA_DUNU_MATRIX_ORIGIN' }, async ({ browser, origin, isolate }) => {
   for (const [width, scheme, font] of [[320, 'light', '125%'], [390, 'dark', '100%'], [1440, 'light', '100%']]) {
     const page = await browser.newPage({
       viewport: { width, height: 900 }, isMobile: width < 600, hasTouch: width < 600,
       serviceWorkers: 'block', colorScheme: scheme, reducedMotion: 'reduce',
     });
-    let writes = [];
-    await page.route('**/*', (route) => {
-      const req = route.request();
-      const url = new URL(req.url());
-      if (!['GET', 'HEAD'].includes(req.method())) {
-        writes.push(req.method() + ' ' + url.pathname);
-        return route.abort();
-      }
-      if (url.origin !== origin.origin) return route.abort();
-      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Fixture only' } });
-      return route.continue();
-    });
+    const writes = await isolate(page, { allowedMethods: ['GET', 'HEAD'], apiError: 'Fixture only' });
     await page.addInitScript(({ scheme, font }) => {
       localStorage.setItem('va-dunu-v2-theme', JSON.stringify(scheme));
       document.documentElement.style.fontSize = font;
     }, { scheme, font });
     for (const [group, path, expected] of pages) {
-      writes = [];
+      writes.length = 0;
       await page.goto(new URL(path, origin).href, { waitUntil: 'domcontentloaded' });
       const issue = await page.evaluate(async ({ expected, group }) => {
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -86,9 +68,7 @@ try {
     }
     await page.close();
   }
-} finally {
-  await browser.close();
-}
+});
 const failed = results.filter((row) => row.issue.length);
 if (process.env.VA_DUNU_MATRIX_JSON === 'true') console.log(JSON.stringify(results));
 console.log(`Route matrix: ${results.length - failed.length}/${results.length} passed on ${pages.length} destinations.`);

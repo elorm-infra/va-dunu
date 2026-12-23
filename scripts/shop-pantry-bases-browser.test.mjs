@@ -1,27 +1,9 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
-import { createRequire } from 'node:module';
-import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
+import { withViteBrowser } from './lib/browser-test-harness.mjs';
 
-const require = createRequire(import.meta.url);
-const origin = 'http://127.0.0.1:4202';
-
-test('Pantry Bases explains the concepts and keeps cooking and preview saving separate', { timeout: 60000 }, async () => {
-  const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4202', '--strictPort'], { stdio: 'ignore' });
-  let browser;
-  try {
-    let ready = false;
-    for (let attempt = 0; attempt < 40 && vite.exitCode === null; attempt++) {
-      try { if ((await fetch(origin)).ok) { ready = true; break; } } catch { /* Preview is starting. */ }
-      await delay(250);
-    }
-    assert(ready && vite.exitCode === null, 'fresh Vite preview unavailable');
-    const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-    browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-      ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-      : { channel: 'chrome', headless: true });
+test('Pantry Bases explains the concepts and keeps cooking and preview saving separate', { timeout: 60000 }, () =>
+  withViteBrowser(async ({ browser, origin, isolate }) => {
     for (const [width, theme] of [[320, 'light'], [390, 'dark'], [1440, 'light']]) {
       const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
       page.setDefaultTimeout(8000);
@@ -29,15 +11,7 @@ test('Pantry Bases explains the concepts and keeps cooking and preview saving se
         localStorage.setItem('va-dunu-v2-theme', JSON.stringify(theme));
         if (width === 320) document.documentElement.style.fontSize = '20px';
       }, { width, theme });
-      const writes = [];
-      await page.route('**/*', route => {
-        const request = route.request();
-        const url = new URL(request.url());
-        if (request.method() !== 'GET') writes.push(request.method());
-        if (url.origin !== origin || request.method() !== 'GET') return route.abort();
-        if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Local preview' } });
-        return route.continue();
-      });
+      const writes = await isolate(page);
       await page.goto(origin + '/#/shop/pantry');
       const shelf = page.getByRole('region', { name: 'The Ghanaian pantry shelf.' });
       await shelf.waitFor();
@@ -74,8 +48,4 @@ test('Pantry Bases explains the concepts and keeps cooking and preview saving se
       assert.deepEqual(writes, []);
       await page.close();
     }
-  } finally {
-    if (browser) await browser.close();
-    if (vite.exitCode === null) { vite.kill('SIGTERM'); await once(vite, 'exit'); }
-  }
-});
+  }));

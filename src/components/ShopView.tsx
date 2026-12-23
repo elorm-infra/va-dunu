@@ -5,6 +5,7 @@ import { getKitTier, MEAL_KITS, PRODUCT_BY_ID } from '../data/commerce';
 import type { CartItem, GlobalHub } from '../types/cookbook';
 import { ShopBundlePreview } from './ShopBundlePreview';
 import { ShopPantryBases } from './ShopPantryBases';
+import { DishImage } from './DishImage';
 import type { RouteShopTab } from '../utils/routes';
 import './ShopEditorial.css';
 
@@ -85,7 +86,12 @@ export function ShopView({
                 </a>
               </div>
               <figure>
-                <img src={PRODUCT_BY_ID['KIT-JOLLOF'].image} alt="A serving of Ghanaian Party Jollof rice" />
+                <DishImage
+                  src={PRODUCT_BY_ID['KIT-JOLLOF'].image}
+                  alt="A serving of Ghanaian Party Jollof rice"
+                  variant="detail"
+                  loading="eager"
+                />
                 <figcaption>Party Jollof · Serving inspiration</figcaption>
               </figure>
             </header>
@@ -111,7 +117,7 @@ export function ShopView({
                 const tier = getKitTier(kit, 'table');
                 return (
                   <article key={kit.id} className="shop-edit-card">
-                    <img src={kit.image} alt="" loading="lazy" />
+                    <DishImage src={kit.image} alt="" variant="card" loading="lazy" />
                     <div>
                       <h3>{kit.name}</h3>
                       <p><span className="measure-inline-subtle">{tier.feedsLabel}</span>{kit.id !== 'KIT-JOLLOF' && kit.prepTimeLabel ? ` · Est. ${kit.prepTimeLabel}` : ''}</p>
