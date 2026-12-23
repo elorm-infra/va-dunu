@@ -522,3 +522,18 @@ export const activeStateTokens = {
   },
 } as const;
 
+export type ThemePreference = 'system' | 'light' | 'dark';
+export type ResolvedTheme = 'light' | 'dark';
+
+export function readThemePreference(raw: unknown): ThemePreference {
+  if (raw === 'light' || raw === 'dark' || raw === 'system') return raw;
+  return 'system';
+}
+
+export function resolveThemePreference(
+  preference: ThemePreference,
+  systemTheme: ResolvedTheme,
+): ResolvedTheme {
+  return preference === 'system' ? systemTheme : preference;
+}
+

@@ -57,7 +57,7 @@
 }
 
 .prekese-swap-dialog dt {
-  font-weight: 600;
+  font-weight: var(--weight-label);
 }
 
 .prekese-swap-dialog dd {

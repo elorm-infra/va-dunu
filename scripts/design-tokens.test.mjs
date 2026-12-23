@@ -163,6 +163,8 @@ test('semantic control border tokens meet 3:1 WCAG 2.2 SC 1.4.11 non-text contra
 
 test('generated tokens.css has zero duplicate CSS custom property names per rule block', () => {
   const css = readFileSync('src/styles/tokens.css', 'utf8');
+  assert.match(css, /:root\s*\{[^}]*\bcolor-scheme:\s*light;/);
+  assert.match(css, /\[data-theme='dark'\]\s*\{[^}]*\bcolor-scheme:\s*dark;/);
   for (const block of css.matchAll(/(?::root|\[data-theme='dark'\])\s*\{([^}]+)\}/g)) {
     const seen = new Set();
     for (const decl of block[1].matchAll(/(--[a-z0-9-]+)\s*:/gi)) {

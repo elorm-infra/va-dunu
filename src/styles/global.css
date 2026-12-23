@@ -2254,7 +2254,7 @@ body.has-active-timer .site-footer {
 
 .filter-chip {
   min-height: var(--min-tap-height);
-  padding: 0.45rem 0.95rem;
+  padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-surface);
@@ -2782,10 +2782,6 @@ body.has-active-timer .site-footer {
 
 .hosting-page .input-control:focus-visible {
   border-color: var(--accent);
-}
-
-[data-theme='dark'] .hosting-page .input-control {
-  color-scheme: dark;
 }
 
 .hosting-tabular {
@@ -3467,10 +3463,6 @@ body.has-active-timer .site-footer {
   font-size: var(--text-sm);
   font-weight: 600;
   box-shadow: var(--shadow-raised);
-}
-
-[data-theme='dark'] .clock-time-input {
-  color-scheme: dark;
 }
 
 .clock-dish-grid {
@@ -4659,7 +4651,7 @@ body.has-active-timer .site-footer {
 
   .nav-link.active,
   .tab-item.active {
-    font-weight: 700;
+    font-weight: var(--weight-heading);
   }
 
   .nav-link.active::after,
@@ -4695,7 +4687,7 @@ body.has-active-timer .site-footer {
 
   .nav-link.active,
   .tab-item.active {
-    font-weight: 700;
+    font-weight: var(--weight-heading);
   }
 
   .nav-link.active::after {
@@ -4745,7 +4737,7 @@ body.has-active-timer .site-footer {
     border-color: Highlight;
     outline: var(--active-outline-width) solid var(--active-outline-color);
     outline-offset: -3px;
-    font-weight: 700;
+    font-weight: var(--weight-heading);
   }
 
   .clock-ros-row.is-active .clock-ros-time {

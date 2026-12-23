@@ -28,7 +28,7 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
 
 .cook-step-first .cook-header-recipe { flex: 1 1 120px; min-width: 0; }
 .cook-step-first .cook-recipe-label {
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -80,7 +80,7 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
   padding: .5rem .65rem;
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: var(--weight-label);
   cursor: pointer;
 }
 .cook-step-first .cook-action-secondary:disabled,
@@ -135,7 +135,7 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
 .cook-step-first .cook-step-index {
   color: var(--accent-on-forest);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   margin-bottom: .4rem;
 }
 .cook-step-first .cook-step-title {
@@ -184,7 +184,7 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
   box-sizing: border-box;
   padding: .75rem .2rem;
   cursor: pointer;
-  font-weight: 600;
+  font-weight: var(--weight-label);
 }
 .cook-step-first .cook-extra-content { padding: .35rem 0 1rem; }
 .cook-step-first .cook-check-label {
@@ -232,7 +232,7 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
 .cook-step-first .cook-step-timer-state {
   color: var(--text-on-forest);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-heading);
 }
 .cook-step-first .cook-step-timer-progress {
   color: var(--accent-on-forest);

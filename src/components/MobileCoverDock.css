@@ -85,7 +85,7 @@
       border-color: Highlight;
       outline: var(--active-outline-width) solid var(--active-outline-color);
       outline-offset: -3px;
-      font-weight: 700;
+      font-weight: var(--weight-heading);
     }
   }
 

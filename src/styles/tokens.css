@@ -1,5 +1,6 @@
 /* Generated from packages/core/src/design/tokens.ts. Run npm run design:generate. */
 :root {
+  color-scheme: light;
   --bg-page: #F6F6F2;
   --bg-surface: #FFFFFF;
   --bg-paper: #FAF9F5;
@@ -170,6 +171,7 @@
 }
 
 [data-theme='dark'] {
+  color-scheme: dark;
   --bg-page: #091712;
   --bg-surface: #10251E;
   --bg-paper: #122921;

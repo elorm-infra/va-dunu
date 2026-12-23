@@ -22,7 +22,7 @@
 .volta-issue-kicker {
   color: var(--brand-clay);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   letter-spacing: .075em;
   text-transform: uppercase;
 }
@@ -66,7 +66,7 @@
   background: transparent;
   color: var(--text-primary);
   font: inherit;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   text-decoration: underline;
   text-underline-offset: .18em;
   padding: 0;
@@ -161,7 +161,7 @@
   margin-block-end: var(--space-xs);
   color: var(--brand-clay);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   letter-spacing: .045em;
 }
 .volta-recipe-note p {
@@ -252,7 +252,7 @@
     margin-block: 0 var(--space-xs);
     color: var(--text-muted);
     font-size: var(--text-sm);
-    font-weight: 700;
+    font-weight: var(--weight-heading);
   }
   .ghana-issue-shelf button {
     justify-items: center;
