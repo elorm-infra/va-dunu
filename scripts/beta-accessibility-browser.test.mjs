@@ -408,7 +408,7 @@ test('Dinner Clock dish removals and Kitchen Dock timer dismissals restore keybo
 
     const timerDock = page.locator('aside.timer-dock');
     const timerCards = timerDock.locator('.timer-card');
-    const dismissButtons = timerDock.locator('button[aria-label="Dismiss timer"]');
+    const dismissButtons = timerDock.locator('button[data-timer-dismiss="true"]');
     await dismissButtons.nth(2).waitFor();
     const timerLabels = await timerCards.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')));
     assert.equal(timerLabels.length, 3);
@@ -419,7 +419,7 @@ test('Dinner Clock dish removals and Kitchen Dock timer dismissals restore keybo
     await page.waitForFunction(() => document.querySelectorAll('aside.timer-dock .timer-card').length === 2);
     active = await activeSnapshot();
     assert.notEqual(active.tagName, 'BODY', 'dismissing first timer must not drop focus to BODY');
-    assert.equal(active.ariaLabel, 'Dismiss timer');
+    assert.equal(active.ariaLabel, `Dismiss ${timerLabels[1]} timer`);
     assert.equal(active.timerGroupLabel, timerLabels[1]);
 
     // Dismiss last timer via Space -> focus moves to previous timer's Dismiss button
@@ -428,7 +428,7 @@ test('Dinner Clock dish removals and Kitchen Dock timer dismissals restore keybo
     await page.waitForFunction(() => document.querySelectorAll('aside.timer-dock .timer-card').length === 1);
     active = await activeSnapshot();
     assert.notEqual(active.tagName, 'BODY', 'dismissing last timer must not drop focus to BODY');
-    assert.equal(active.ariaLabel, 'Dismiss timer');
+    assert.equal(active.ariaLabel, `Dismiss ${timerLabels[1]} timer`);
     assert.equal(active.timerGroupLabel, timerLabels[1]);
 
     // Dismiss final timer via Enter -> .timer-dock unmounts, focus moves to #main-content without scrolling
@@ -453,7 +453,7 @@ test('Dinner Clock dish removals and Kitchen Dock timer dismissals restore keybo
       modalButton.textContent = 'Modal control';
       dialog.appendChild(modalButton);
       document.body.appendChild(dialog);
-      const dismiss = document.querySelector('aside.timer-dock button[aria-label="Dismiss timer"]');
+      const dismiss = document.querySelector('aside.timer-dock button[data-timer-dismiss="true"]');
       dismiss.focus();
       dialog.showModal();
       modalButton.focus();
