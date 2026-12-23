@@ -43,6 +43,8 @@ interface GroceryOrderModalProps {
   hub: GlobalHub;
   request: GroceryOrderRequest;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
+  onAddManyToCart?: (items: Omit<CartItem, 'id'>[]) => void;
+  onViewPreviewBag?: () => void;
   onSelectKit?: (kitId: string) => void;
   onClose: () => void;
 }
@@ -51,6 +53,8 @@ export function GroceryOrderModal({
   hub,
   request,
   onAddToCart,
+  onAddManyToCart,
+  onViewPreviewBag,
   onSelectKit,
   onClose,
 }: GroceryOrderModalProps) {
@@ -141,27 +145,48 @@ export function GroceryOrderModal({
     }
   };
 
+  const toCartItem = (prod: (typeof split.recommendedVaDunuProducts)[number]['product']): Omit<CartItem, 'id'> => ({
+    productId: prod.id,
+    name: prod.name,
+    category: prod.category,
+    variantLabel: prod.servingsOrSize,
+    unitPriceUsd: prod.priceUsd,
+    quantity: 1,
+    image: prod.image,
+  });
+
   const handleAddSpecialtyProduct = (productId: string) => {
     const match = split.recommendedVaDunuProducts.find((s) => s.product.id === productId);
     if (!match) return;
-    const prod = match.product;
-    onAddToCart({
-      productId: prod.id,
-      name: prod.name,
-      category: prod.category,
-      variantLabel: prod.servingsOrSize,
-      unitPriceUsd: prod.priceUsd,
-      quantity: 1,
-      image: prod.image,
-    });
+    onAddToCart(toCartItem(match.product));
     setAddedSpecialtyIds((prev) => ({ ...prev, [productId]: true }));
   };
 
   const handleAddAllSpecialty = () => {
-    split.recommendedVaDunuProducts.forEach((s) => {
-      handleAddSpecialtyProduct(s.product.id);
+    const unsaved = split.recommendedVaDunuProducts.filter(
+      ({ product }) => !addedSpecialtyIds[product.id]
+    );
+    const targets = unsaved.length > 0 ? unsaved : split.recommendedVaDunuProducts;
+    if (targets.length === 0) return;
+
+    const batch = targets.map(({ product }) => toCartItem(product));
+    if (onAddManyToCart) {
+      onAddManyToCart(batch);
+    } else {
+      batch.forEach((item) => onAddToCart(item));
+    }
+    setAddedSpecialtyIds((prev) => {
+      const next = { ...prev };
+      for (const { product } of targets) {
+        next[product.id] = true;
+      }
+      return next;
     });
   };
+
+  const savedSpecialtyCount = split.recommendedVaDunuProducts.filter(
+    ({ product }) => addedSpecialtyIds[product.id]
+  ).length;
 
   return (
     <dialog
@@ -316,10 +341,10 @@ export function GroceryOrderModal({
                             <Plus size={13} />
                           </button>
                         </div>
-                        <span className="retail-pack-price tabular">
-                          ~{formatHubPrice(linePrice, hub)}
-                        </span>
                       </div>
+                      <span className="retail-pack-price tabular">
+                        ~{formatHubPrice(linePrice, hub)}
+                      </span>
                     </li>
                   );
                 })}
@@ -474,6 +499,28 @@ export function GroceryOrderModal({
             )}
           </section>
         </div>
+
+        {savedSpecialtyCount > 0 && (
+          <div className="grocery-saved-bar" role="status" aria-live="polite">
+            <div className="grocery-saved-bar-message">
+              <span className="grocery-saved-bar-icon" aria-hidden="true">
+                <Check size={14} />
+              </span>
+              <span>
+                {savedSpecialtyCount} specialty {savedSpecialtyCount === 1 ? 'base' : 'bases'} saved to Preview bag
+              </span>
+            </div>
+            {onViewPreviewBag && (
+              <button
+                type="button"
+                className="grocery-saved-bar-action"
+                onClick={onViewPreviewBag}
+              >
+                View preview bag
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </dialog>
   );

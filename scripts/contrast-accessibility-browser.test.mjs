@@ -93,7 +93,7 @@ test('all core routes, KIT-JOLLOF, and Cook Mode pass axe-core color-contrast in
 
       // Open GroceryOrderModal on VD-009 (contains default-excluded pantry staple rows)
       await page.goto(`${base}/#/recipe/VD-009`, { waitUntil: 'domcontentloaded' });
-      await page.getByRole('button', { name: /build grocery list/i }).first().click();
+      await page.getByRole('button', { name: /plan store packs/i }).first().click();
       const groceryDialog = page.getByRole('dialog', { name: 'Grocery shopping list' });
       await groceryDialog.waitFor();
       const excludedRows = groceryDialog.locator('.retail-pack-row.is-shopping-row-muted');
@@ -110,7 +110,7 @@ test('all core routes, KIT-JOLLOF, and Cook Mode pass axe-core color-contrast in
       await groceryDialog.waitFor({ state: 'hidden' });
 
       // Add ingredients to KitchenDock Fresh list and check off rows
-      await page.getByRole('button', { name: /add ingredients/i }).first().click();
+      await page.getByRole('button', { name: /add to fresh list/i }).first().click();
       const dockDialog = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
       await dockDialog.waitFor();
       const freshTab = dockDialog.getByRole('tab', { name: /^Fresh list/ });
