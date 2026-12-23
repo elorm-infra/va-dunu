@@ -91,7 +91,7 @@
   min-block-size: var(--min-tap-height);
   padding: var(--space-xs) var(--space-md);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
   background: transparent;
   color: var(--text-primary);
   font: inherit;
@@ -99,14 +99,14 @@
   cursor: pointer;
 }
 
-.pantry-techniques-filters button:hover {
+.pantry-techniques-filters button:hover:not([aria-pressed='true']) {
   background: var(--bg-interactive);
 }
 
 .pantry-techniques-filters button[aria-pressed='true'] {
-  border-color: var(--text-primary);
-  background: var(--text-primary);
-  color: var(--bg-page);
+  border-color: var(--selected-border);
+  background-color: var(--selected-surface);
+  color: var(--selected-ink);
   font-weight: 700;
 }
 

@@ -34,7 +34,6 @@
   text-underline-offset: .2em;
 }
 .bundle-edit-card-actions .btn-secondary, .bundle-edit-save, .bundle-edit-options select { min-block-size: var(--min-tap-height); white-space: normal; }
-.bundle-edit-card-actions button[aria-disabled='true'], .bundle-edit-save:disabled { opacity: .62; cursor: not-allowed; }
 .bundle-edit-progress { color: var(--text-muted); font-weight: 700; }
 .bundle-edit-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
 .bundle-edit-options label { display: grid; gap: var(--space-xs); font-weight: 700; }

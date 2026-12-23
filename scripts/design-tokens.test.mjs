@@ -87,6 +87,8 @@ test('semantic text, action, and tinted status pairs meet 4.5:1 WCAG AA contrast
     ['clay', 'bgSurface'],
     ['gold', 'bgPage'],
     ['gold', 'bgSurface'],
+    ['selectedInk', 'selectedSurface'],
+    ['selectedInkOnForest', 'selectedSurfaceOnForest'],
   ];
 
   const tintedPairs = [
@@ -611,4 +613,56 @@ test('src/ has zero undefined CSS custom property references and explicitly trac
     [],
     `Untracked unused generated token(s) in src/styles/tokens.css: ${untrackedUnused.join(', ')}`
   );
+});
+
+test('primary, secondary, and on-forest buttons define unified disabled rules and selected controls use semantic tokens', () => {
+  const globalCss = readFileSync('src/styles/global.css', 'utf8');
+
+  assert.match(
+    globalCss,
+    /\.btn-primary:disabled,\s*\.btn-primary\[aria-disabled='true'\]\s*\{[^}]*background-color:\s*var\(--disabled-surface\)[^}]*border-color:\s*var\(--disabled-border\)[^}]*color:\s*var\(--disabled-ink\)[^}]*opacity:\s*var\(--disabled-opacity\)[^}]*cursor:\s*not-allowed[^}]*transform:\s*none/s,
+    'global.css must define unified :disabled and [aria-disabled="true"] rules for .btn-primary using semantic disabled tokens'
+  );
+
+  assert.match(
+    globalCss,
+    /\.btn-secondary:disabled,\s*\.btn-secondary\[aria-disabled='true'\]\s*\{[^}]*background-color:\s*var\(--disabled-surface\)[^}]*border-color:\s*var\(--disabled-border\)[^}]*color:\s*var\(--disabled-ink\)[^}]*opacity:\s*var\(--disabled-opacity\)[^}]*cursor:\s*not-allowed[^}]*transform:\s*none/s,
+    'global.css must define unified :disabled and [aria-disabled="true"] rules for .btn-secondary using semantic disabled tokens'
+  );
+
+  assert.match(
+    globalCss,
+    /\.section-forest\s+\.btn-primary:disabled[\s\S]*?\.kit-edit-hero\s+\.btn-secondary\[aria-disabled='true'\]\s*\{[^}]*color:\s*var\(--disabled-ink-on-forest\)[^}]*opacity:\s*var\(--disabled-opacity\)[^}]*cursor:\s*not-allowed/s,
+    'global.css must define on-forest disabled rules for .btn-primary and .btn-secondary'
+  );
+
+  assert.match(
+    globalCss,
+    /\.atlas-lens-btn\.active\s*\{[^}]*background-color:\s*var\(--selected-surface-on-forest\)[^}]*color:\s*var\(--selected-ink-on-forest\)/s,
+    'global.css .atlas-lens-btn.active must use semantic on-forest selected tokens instead of hardcoded #d43e1c'
+  );
+
+  for (const file of [
+    'src/styles/global.css',
+    'src/components/CookModeOverlay.css',
+    'src/components/ShoppingDialogs.css',
+    'src/components/ShopBundlePreview.css',
+    'src/components/PartnersEditorial.css',
+  ]) {
+    const css = readFileSync(file, 'utf8');
+    for (const block of css.matchAll(/([^{}]*(?::disabled|\[aria-disabled=['"]true['"]\])[^{}]*)\{([^{}]+)\}/g)) {
+      const selector = block[1].trim();
+      const body = block[2];
+      assert.doesNotMatch(
+        body,
+        /opacity\s*:\s*0?\.\d+/,
+        `${file} disabled selector "${selector}" must use var(--disabled-opacity) instead of a literal opacity`
+      );
+      assert.doesNotMatch(
+        body,
+        /cursor\s*:\s*default/,
+        `${file} disabled selector "${selector}" must use cursor: not-allowed instead of cursor: default`
+      );
+    }
+  }
 });
