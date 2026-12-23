@@ -529,6 +529,29 @@ test('Vercel + Supabase migration readiness: 12-table schema parity, vercel.json
     'Forward migration must revoke ALL on public.reserve_forge_preorder from PUBLIC, anon, authenticated'
   );
 
+  // 1b. Verify public.cook_logs scopes primary key to (user_id, recipe_id) and has a forward migration
+  const cookLogsBlock = postgresSql.match(/create table if not exists public\.cook_logs\s*\([\s\S]*?\);/i)?.[0] || '';
+  assert.ok(cookLogsBlock, 'Expected public.cook_logs table definition in supabase/schema.sql');
+  assert.doesNotMatch(cookLogsBlock, /recipe_id\s+text\s+primary\s+key/i, 'public.cook_logs must not use global recipe_id primary key');
+  assert.match(
+    cookLogsBlock,
+    /user_id\s+uuid\s+not\s+null\s+default\s+auth\.uid\(\)\s+references\s+auth\.users\(id\)\s+on\s+delete\s+cascade/i,
+    'public.cook_logs.user_id must be NOT NULL DEFAULT auth.uid() referencing auth.users(id)'
+  );
+  assert.match(cookLogsBlock, /primary\s+key\s*\(\s*user_id\s*,\s*recipe_id\s*\)/i, 'public.cook_logs must use composite primary key (user_id, recipe_id)');
+  assert.match(
+    postgresSql,
+    /create policy "Users manage own cook logs" on public\.cook_logs\s+for all using \(auth\.uid\(\) = user_id\) with check \(auth\.uid\(\) = user_id\)/i,
+    'public.cook_logs must retain RLS policy enforcing auth.uid() = user_id'
+  );
+
+  const cookLogsMigration = readFileSync('supabase/migrations/20261220080000_scope_cook_logs_primary_key.sql', 'utf8');
+  assert.match(cookLogsMigration, /to_regclass\('public\.cook_logs'\)\s+is\s+not\s+null/i);
+  assert.match(cookLogsMigration, /delete\s+from\s+public\.cook_logs\s+where\s+user_id\s+is\s+null/i);
+  assert.match(cookLogsMigration, /drop\s+constraint\s+if\s+exists\s+cook_logs_pkey/i);
+  assert.match(cookLogsMigration, /alter\s+column\s+user_id\s+set\s+default\s+auth\.uid\(\)/i);
+  assert.match(cookLogsMigration, /alter\s+column\s+user_id\s+set\s+not\s+null/i);
+  assert.match(cookLogsMigration, /add\s+constraint\s+cook_logs_pkey\s+primary\s+key\s*\(\s*user_id\s*,\s*recipe_id\s*\)/i);
   // 2. Verify vercel.json configures build:vercel, outputDirectory dist, and /mobile + SPA rewrites
   const vercelConfig = JSON.parse(readFileSync('vercel.json', 'utf8'));
   assert.equal(vercelConfig.buildCommand, 'npm run build:vercel');
@@ -590,6 +613,53 @@ test('Vercel + Supabase migration readiness: 12-table schema parity, vercel.json
   assert.equal(statsRes.statusCode, 410);
   assert.equal(reserveRes.json.code, 'PREORDERS_RETIRED');
   assert.equal(recordedCalls.length, callsBeforeRetired, 'retired surface must not call any store adapter');
+
+  // 4. Verify Supabase cook_logs adapter enforces caller-scoped user_id and composite conflict target
+  await assert.rejects(
+    () => sbStore.upsertCookLog({ recipe_id: 'VD-009', date: '2026-12-20', rating: 5 }),
+    (err) => err.name === 'HttpError' && err.statusCode === 400
+  );
+  await assert.rejects(
+    () => sbStore.upsertCookLog({ user_id: '   ', recipe_id: 'VD-009', date: '2026-12-20', rating: 5 }),
+    (err) => err.name === 'HttpError' && err.statusCode === 400
+  );
+
+  const callsBeforeCookLogs = recordedCalls.length;
+  await sbStore.upsertCookLog({
+    user_id: '11111111-1111-4111-8111-111111111111',
+    recipe_id: 'VD-009',
+    date: '2026-12-20',
+    cook_mode_used: 'scratch',
+    guests_cooked_for: 4,
+    rating: 5,
+    notes: 'Perfect Jollof',
+    verdict: 'Saved',
+  });
+  const upsertCall = recordedCalls[callsBeforeCookLogs];
+  assert.equal(upsertCall.method, 'POST');
+  assert.equal(upsertCall.url, 'https://demo.supabase.co/rest/v1/cook_logs?on_conflict=user_id,recipe_id');
+  assert.equal(upsertCall.headers.Prefer, 'resolution=merge-duplicates,return=minimal');
+  assert.equal(JSON.parse(upsertCall.body).user_id, '11111111-1111-4111-8111-111111111111');
+  assert.equal(JSON.parse(upsertCall.body).recipe_id, 'VD-009');
+
+  await assert.rejects(
+    () => sbStore.listCookLogs(),
+    (err) => err.name === 'HttpError' && err.statusCode === 400
+  );
+  await assert.rejects(
+    () => sbStore.listCookLogs('   '),
+    (err) => err.name === 'HttpError' && err.statusCode === 400
+  );
+  await assert.rejects(
+    () => sbStore.listCookLogs({ userId: '' }),
+    (err) => err.name === 'HttpError' && err.statusCode === 400
+  );
+
+  await sbStore.listCookLogs('11111111-1111-4111-8111-111111111111');
+  assert.equal(
+    recordedCalls[callsBeforeCookLogs + 1].url,
+    'https://demo.supabase.co/rest/v1/cook_logs?select=*&user_id=eq.11111111-1111-4111-8111-111111111111'
+  );
 });
 
 test('voice engine & Gemini 3.8 Flash TTS pipeline: Ghanaian phonetics, neural voice ranking, and /api/tts WAV synthesis', async () => {
@@ -634,27 +704,33 @@ test('voice engine & Gemini 3.8 Flash TTS pipeline: Ghanaian phonetics, neural v
   assert.equal(manifest.provider, 'gemini-3.8-flash-tts');
   assert.equal(typeof manifest.clips, 'object');
 
-  // 5. POST /api/tts returns 503 cleanly when GEMINI_API_KEY is absent, and valid RIFF/WAV when configured
-  const runTts = async (env, body, fetchImpl) => {
+  // 5. POST /api/tts fails closed without opt-in/auth, and returns valid RIFF/WAV in local demo mode
+  const runTts = async (env, body, fetchImpl, headers = {}) => {
     let statusCode = 0;
-    let headers = {};
+    let responseHeaders = {};
     const chunksOut = [];
-    const req = { method: 'POST', url: '/api/tts', body };
+    const req = { method: 'POST', url: '/api/tts', body, headers };
     const res = {
       writeHead(code, hdrs = {}) {
         statusCode = code;
-        headers = hdrs;
+        responseHeaders = hdrs;
       },
       end(chunk) {
         if (chunk) chunksOut.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
       },
     };
     await handleApiRequest(req, res, { env, fetchImpl });
-    return { statusCode, headers, buffer: Buffer.concat(chunksOut) };
+    return { statusCode, headers: responseHeaders, buffer: Buffer.concat(chunksOut) };
   };
 
   const disabledRes = await runTts({}, { text: 'Va du nu' });
   assert.equal(disabledRes.statusCode, 503);
+
+  const ungatedRes = await runTts(
+    { GEMINI_API_KEY: 'test-gemini-key', GEMINI_VOICE_NAME: 'Aoede' },
+    { text: 'Va du nu' }
+  );
+  assert.equal(ungatedRes.statusCode, 503);
 
   const fakePcm = Buffer.alloc(480, 0).toString('base64');
   const mockGeminiFetch = async (url, init) => {
@@ -681,12 +757,13 @@ test('voice engine & Gemini 3.8 Flash TTS pipeline: Ghanaian phonetics, neural v
   };
 
   const wavRes = await runTts(
-    { GEMINI_API_KEY: 'test-gemini-key', GEMINI_VOICE_NAME: 'Aoede' },
+    { VA_DUNU_ENABLE_LOCAL_DEMO_API: 'true', GEMINI_API_KEY: 'test-gemini-key', GEMINI_VOICE_NAME: 'Aoede' },
     { text: 'Va du nu, come and eat.' },
     mockGeminiFetch
   );
   assert.equal(wavRes.statusCode, 200);
   assert.equal(wavRes.headers['Content-Type'], 'audio/wav');
+  assert.equal(wavRes.headers['Access-Control-Allow-Origin'], undefined);
   assert.equal(wavRes.buffer.subarray(0, 4).toString('ascii'), 'RIFF');
   assert.equal(wavRes.buffer.subarray(8, 12).toString('ascii'), 'WAVE');
   assert.equal(wavRes.buffer.length, 44 + 480);

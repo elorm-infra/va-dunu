@@ -1,6 +1,6 @@
 .header-wayfinding-panel {
   gap: 0.35rem;
-  max-height: calc(100dvh - 72px);
+  max-height: calc(100dvh - var(--site-header-height, 4.5rem));
   overflow-y: auto;
 }
 
@@ -37,7 +37,7 @@
   }
 
   .site-header .header-actions .icon-control {
-    padding-inline: 0.55rem;
+    padding-inline: var(--space-xs);
   }
 
   .header-mobile-hub {

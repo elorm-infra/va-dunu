@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Image, ScrollView, Text, View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -25,7 +25,6 @@ import {
   AsankaGroovePattern,
   VaGradientScrim,
   VaText,
-  sharedNativeStyles,
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
 import { useAppState } from '@/src/state/AppStateContext';
@@ -163,77 +162,104 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
               }}
             >
               <Ionicons name="checkmark-circle" size={18} color={t.freshOnForest} />
-              <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13, color: t.textOnForest }}>
+              <VaText
+                role="caption"
+                tone="onForest"
+                style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
+              >
                 {addedToast}
-              </Text>
+              </VaText>
             </View>
           )}
 
           {/* Header & Value Anchor */}
           <View style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 12.5, color: t.fresh }}>
+              <VaText
+                role="caption"
+                tone="fresh"
+                style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
+              >
                 {isJollof ? 'Meal kit preview' : `Est. ${product.prepTimeLabel}`}
-              </Text>
+              </VaText>
             </View>
 
-            <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 24, color: t.textPrimary }}>
+            <VaText role="heading" tone="primary">
               {product.name}
-            </Text>
-            <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 14.5, color: t.textMuted, lineHeight: 21 }}>
+            </VaText>
+            <VaText role="small" tone="muted">
               {isJollof ? 'A proposed kit for separate-grain Ghanaian jollof, built around a slow-reduced tomato base.' : product.tagline}
-            </Text>
+            </VaText>
             {details?.allergensLabel && (
-              <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 13, color: t.textPrimary, lineHeight: 19 }}>
-                <Text style={{ fontFamily: BRAND_FONTS.bodyBold }}>Ingredient note: </Text>{details.allergensLabel}
-              </Text>
+              <VaText
+                role="caption"
+                tone="primary"
+                style={{ fontFamily: BRAND_FONTS.bodyRegular }}
+              >
+                <VaText
+                  role="caption"
+                  tone="primary"
+                  style={{ fontFamily: BRAND_FONTS.bodyBold }}
+                >
+                  Ingredient note:{' '}
+                </VaText>
+                {details.allergensLabel}
+              </VaText>
             )}
           </View>
 
           {/* Transparent Per-Plate Value Banner */}
           <AdaptiveCard forest style={{ gap: 6, overflow: 'hidden', position: 'relative' }}>
             <AsankaGroovePattern opacity={0.08} align="right" />
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12.5, color: t.textOnForestMuted }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+              <VaText role="caption" tone="onForestMuted">
                 {tier.label} · {tier.feedsLabel}
-              </Text>
-              <Text style={[{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 13.5, color: t.accentOnForest }, sharedNativeStyles.tabular]}>
+              </VaText>
+              <VaText
+                role="label"
+                tone="accentOnForest"
+                tabular
+                style={{ fontFamily: BRAND_FONTS.bodyBold }}
+              >
                 ~{formatHubExactPrice(perPlateUsd, hub)} / plate
-              </Text>
+              </VaText>
             </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-                <Text style={[{ fontFamily: BRAND_FONTS.displayBold, fontSize: 28, color: t.textOnForest }, sharedNativeStyles.tabular]}>
+                <VaText role="heading" tone="onForest" tabular>
                   {formatHubPrice(unitPriceUsd, hub)}
-                </Text>
+                </VaText>
                 {cadence === 'monthly' && (
-                  <Text
-                    style={[
-                      {
-                        fontFamily: BRAND_FONTS.bodyRegular,
-                        fontSize: 15,
-                        color: t.textOnForestMuted,
-                        textDecorationLine: 'line-through',
-                      },
-                      sharedNativeStyles.tabular,
-                    ]}
+                  <VaText
+                    role="small"
+                    tone="onForestMuted"
+                    tabular
+                    style={{ textDecorationLine: 'line-through' }}
                   >
                     {formatHubPrice(tier.priceUsd, hub)}
-                  </Text>
+                  </VaText>
                 )}
               </View>
-              <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 12.5, color: t.freshOnForest }}>
+              <VaText
+                role="caption"
+                tone="freshOnForest"
+                style={{ fontFamily: BRAND_FONTS.bodySemiBold, flexShrink: 1 }}
+              >
                 Preview pricing. No checkout or subscription is available.
-              </Text>
+              </VaText>
             </View>
           </AdaptiveCard>
 
           {/* Box Size, Heat & Cadence Controls */}
           <AdaptiveCard style={{ gap: 13 }}>
             <View style={{ gap: 6 }}>
-              <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 13.5, color: t.textPrimary }}>
+              <VaText
+                role="label"
+                tone="primary"
+                style={{ fontFamily: BRAND_FONTS.bodyBold }}
+              >
                 1. Box size (live-scales contents below)
-              </Text>
+              </VaText>
               <AdaptiveSegmentedControl
                 value={sizeId}
                 onChange={setSizeId}
@@ -245,9 +271,13 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
             </View>
 
             <View style={{ gap: 6 }}>
-              <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 13.5, color: t.textPrimary }}>
+              <VaText
+                role="label"
+                tone="primary"
+                style={{ fontFamily: BRAND_FONTS.bodyBold }}
+              >
                 2. Spice level
-              </Text>
+              </VaText>
               <AdaptiveSegmentedControl
                 value={heatPref}
                 onChange={setHeatPref}
@@ -258,16 +288,24 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
                 ]}
               />
               {details && (
-                <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textMuted }}>
+                <VaText
+                  role="caption"
+                  tone="muted"
+                  style={{ fontFamily: BRAND_FONTS.bodyRegular }}
+                >
                   {isJollof ? 'Compare heat options for the proposed separate Black Shito finish.' : details.heatControlNote}
-                </Text>
+                </VaText>
               )}
             </View>
 
             <View style={{ gap: 6 }}>
-              <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 13.5, color: t.textPrimary }}>
+              <VaText
+                role="label"
+                tone="primary"
+                style={{ fontFamily: BRAND_FONTS.bodyBold }}
+              >
                 3. Compare preview prices
-              </Text>
+              </VaText>
               <AdaptiveSegmentedControl
                 value={cadence}
                 onChange={setCadence}
@@ -282,9 +320,14 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
           {/* LIVE-SCALED UNBOXING MANIFEST */}
           <AdaptiveCard style={{ gap: 11 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 18, color: t.textPrimary }}>
+              <VaText
+                role="title"
+                tone="primary"
+                tabular
+                style={{ fontFamily: BRAND_FONTS.displayBold }}
+              >
                 What’s inside ({scaledComponents.length} items)
-              </Text>
+              </VaText>
               <VaText role="caption" tone="measure" tabular style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
                 {totalBoxWeight}
               </VaText>
@@ -301,9 +344,16 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
                 }}
               >
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                  <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 11, color: isBonus ? t.fresh : t.accent, textTransform: 'uppercase' }}>
+                  <VaText
+                    role="caption"
+                    tone={isBonus ? 'fresh' : 'accent'}
+                    style={{
+                      fontFamily: BRAND_FONTS.bodyBold,
+                      textTransform: 'uppercase',
+                    }}
+                  >
                     {isBonus ? `★ BONUS · ${item.role}` : item.role}
-                  </Text>
+                  </VaText>
                   <View
                     style={
                       sizeId !== 'table'
@@ -321,12 +371,20 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
                     </VaText>
                   </View>
                 </View>
-                <Text style={{ fontFamily: BRAND_FONTS.bodyBold, fontSize: 14.5, color: t.textPrimary }}>
+                <VaText
+                  role="label"
+                  tone="primary"
+                  style={{ fontFamily: BRAND_FONTS.bodyBold }}
+                >
                   {item.name}
-                </Text>
-                <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textMuted }}>
+                </VaText>
+                <VaText
+                  role="caption"
+                  tone="muted"
+                  style={{ fontFamily: BRAND_FONTS.bodyRegular }}
+                >
                   {item.originNote} · {hub.defaultUnit === 'metric' ? item.netWeightMetric : item.netWeightUs}
-                </Text>
+                </VaText>
               </View>
             ))}
           </AdaptiveCard>
@@ -335,12 +393,21 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
           {details && (
             <AdaptiveCard style={{ gap: 11 }}>
               <View>
-                <Text style={{ fontFamily: BRAND_FONTS.displayBold, fontSize: 17.5, color: t.textPrimary }}>
+                <VaText
+                  role="title"
+                  tone="primary"
+                  tabular
+                  style={{ fontFamily: BRAND_FONTS.displayBold }}
+                >
                   Just add fresh (~{formatHubPrice(freshEstimateUsd, hub)})
-                </Text>
-                <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textMuted, marginTop: 2 }}>
+                </VaText>
+                <VaText
+                  role="caption"
+                  tone="muted"
+                  style={{ fontFamily: BRAND_FONTS.bodyRegular, marginTop: 2 }}
+                >
                   These items are not in the proposed box.
-                </Text>
+                </VaText>
               </View>
 
               {details.freshAdditions.map((fresh) => (
@@ -354,17 +421,21 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
                   }}
                 >
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-                    <Text style={{ fontFamily: BRAND_FONTS.bodySemiBold, fontSize: 13.5, color: t.textPrimary, flex: 1 }}>
+                    <VaText
+                      role="label"
+                      tone="primary"
+                      style={{ flex: 1 }}
+                    >
                       {fresh.name}
-                    </Text>
+                    </VaText>
                     <VaText role="measure" tone="measure">
                       {hub.defaultUnit === 'metric' ? fresh.amountMetric : fresh.amountUs}
                     </VaText>
                   </View>
                   {fresh.plantBasedSwap && (
-                    <Text style={{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12, color: t.fresh }}>
+                    <VaText role="caption" tone="fresh">
                       Plant swap: {fresh.plantBasedSwap}
-                    </Text>
+                    </VaText>
                   )}
                 </View>
               ))}
@@ -393,13 +464,27 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
           {/* Allergens & Express Cook Flow Preview */}
           {details && (
             <AdaptiveCard style={{ gap: 8 }}>
-              <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textMuted, lineHeight: 18 }}>
+              <VaText
+                role="caption"
+                tone="muted"
+                style={{ fontFamily: BRAND_FONTS.bodyRegular }}
+              >
                 This is a proposed ingredient list, not a verified product label.
-              </Text>
-              <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 12.5, color: t.textMuted, lineHeight: 18 }}>
-                <Text style={{ fontFamily: BRAND_FONTS.bodyBold, color: t.textPrimary }}>Storage: </Text>
+              </VaText>
+              <VaText
+                role="caption"
+                tone="muted"
+                style={{ fontFamily: BRAND_FONTS.bodyRegular }}
+              >
+                <VaText
+                  role="caption"
+                  tone="primary"
+                  style={{ fontFamily: BRAND_FONTS.bodyBold }}
+                >
+                  Storage:{' '}
+                </VaText>
                 {details.storageBadge}
-              </Text>
+              </VaText>
               {product.linkedRecipeIds[0] && (
                 <AdaptiveButton
                   variant="secondary"
@@ -435,12 +520,17 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
         }}
       >
         <View>
-          <Text style={[{ fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: t.textPrimary }, sharedNativeStyles.tabular]}>
+          <VaText
+            role="title"
+            tone="primary"
+            tabular
+            style={{ fontFamily: BRAND_FONTS.displayBold }}
+          >
             {formatHubPrice(unitPriceUsd, hub)}
-          </Text>
-          <Text style={[{ fontFamily: BRAND_FONTS.bodyMedium, fontSize: 12, color: t.fresh }, sharedNativeStyles.tabular]}>
+          </VaText>
+          <VaText role="caption" tone="fresh" tabular>
             {tier.feedsLabel} · {formatHubExactPrice(perPlateUsd, hub)}/plate
-          </Text>
+          </VaText>
         </View>
         <View style={{ flex: 1 }}>
           <AdaptiveButton

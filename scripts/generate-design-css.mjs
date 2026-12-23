@@ -50,7 +50,7 @@ export function renderDesignCss() {
     `  --text-caption: ${f.typography.caption.size / 16}rem;`,
     `  --text-phonetic: ${f.typography.phonetic.size / 16}rem;`,
     `  --container-max: ${f.layout.max}px;`,
-    '  --gutter: clamp(1.25rem, 4vw, 3rem);',
+    '  --gutter: clamp(12px, 4vw, 48px);',
     ...Object.entries(f.space).map(([k, v]) => `  --space-${k}: ${v}px;`),
     ...Object.entries(f.radius).map(([k, v]) => `  --radius-${k}: ${v}px;`),
     `  --min-tap-height: ${f.geometry.web.minTapHeight}px;`,

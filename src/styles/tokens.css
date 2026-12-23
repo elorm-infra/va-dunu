@@ -61,7 +61,7 @@
   --text-caption: 0.8125rem;
   --text-phonetic: 0.8125rem;
   --container-max: 1280px;
-  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --gutter: clamp(12px, 4vw, 48px);
   --space-xs: 4px;
   --space-sm: 8px;
   --space-md: 12px;
