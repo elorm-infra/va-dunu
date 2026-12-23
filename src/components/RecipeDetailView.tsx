@@ -58,6 +58,7 @@ import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { RollingNumber } from './MotionPrimitives';
 import { PrekeseSubstitutions } from './PrekeseSubstitutions';
 import { PronounceButton } from './PronounceButton';
+import { QuantityStepper } from './QuantityStepper';
 import { ToggleGroup } from './ToggleGroup';
 
 interface RecipeDetailViewProps {
@@ -644,27 +645,23 @@ export function RecipeDetailView({
               {/* Exact Yield Stepper */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
                 <span className="meta-line">{yieldUnit.controlVerb}</span>
-                <div className="segmented-control" role="group" aria-label="Adjust guest count">
-                  <button
-                    type="button"
-                    className="segmented-option"
-                    onClick={() => setGuests((g) => Math.max(1, g - 1))}
-                    aria-label={yieldUnit.plural === 'people' ? 'Fewer people' : `Fewer ${yieldUnit.plural}`}
-                  >
-                    -
-                  </button>
-                  <span className="measure-inline tabular" style={{ padding: '0.5rem 0.95rem' }}>
-                    {guests} {guests === 1 ? yieldUnit.singular : yieldUnit.plural}
-                  </span>
-                  <button
-                    type="button"
-                    className="segmented-option"
-                    onClick={() => setGuests((g) => Math.min(40, g + 1))}
-                    aria-label={yieldUnit.plural === 'people' ? 'More people' : `More ${yieldUnit.plural}`}
-                  >
-                    +
-                  </button>
-                </div>
+                <QuantityStepper
+                  className="segmented-control"
+                  buttonClassName="segmented-option"
+                  valueClassName="measure-inline tabular"
+                  valueStyle={{ padding: '0.5rem 0.95rem' }}
+                  ariaLabel="Adjust guest count"
+                  value={guests}
+                  min={1}
+                  max={40}
+                  onChange={setGuests}
+                  decrementLabel={yieldUnit.plural === 'people' ? 'Fewer people' : `Fewer ${yieldUnit.plural}`}
+                  incrementLabel={yieldUnit.plural === 'people' ? 'More people' : `More ${yieldUnit.plural}`}
+                  renderValue={(val) => `${val} ${val === 1 ? yieldUnit.singular : yieldUnit.plural}`}
+                  formatAnnouncement={(nextValue) =>
+                    `${nextValue} ${nextValue === 1 ? yieldUnit.singular : yieldUnit.plural}`
+                  }
+                />
               </div>
 
               {batchPresets.length > 1 && (

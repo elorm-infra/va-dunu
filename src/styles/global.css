@@ -597,8 +597,13 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
   border-radius: 0 calc(var(--radius-sm) - 1px) calc(var(--radius-sm) - 1px) 0;
 }
 
-.launcher-stepper button:hover {
+.launcher-stepper button:hover:not([aria-disabled='true']) {
   background-color: var(--surface-tinted);
+}
+
+.launcher-stepper button[aria-disabled='true'] {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .launcher-stepper > span {
@@ -1014,6 +1019,11 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
 
 .segmented-option:hover:not(:disabled):not([aria-disabled='true']) {
   color: var(--text-primary);
+}
+
+.segmented-option[aria-disabled='true'] {
+  opacity: var(--disabled-opacity);
+  cursor: not-allowed;
 }
 
 .segmented-option.active {
