@@ -1,30 +1,11 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
-import { once } from 'node:events';
-import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
+import { withViteBrowser } from './lib/browser-test-harness.mjs';
 
-const require = createRequire(import.meta.url);
-const base = 'http://127.0.0.1:4187';
 const viewportHeight = 844;
 
-test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists intact', { timeout: 90000 }, async () => {
-  const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4187', '--strictPort'], { stdio: 'ignore' });
-  let browser;
-  try {
-    let ready = false;
-    for (let attempt = 0; attempt < 40; attempt++) {
-      if (vite.exitCode !== null) break;
-      try { if ((await fetch(base)).ok) { ready = true; break; } } catch {}
-      await delay(250);
-    }
-    assert(ready && vite.exitCode === null, 'fresh Vite preview not available');
-    const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-    browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-      ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-      : { channel: 'chrome', headless: true });
-
+test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists intact', { timeout: 90000 }, () =>
+  withViteBrowser(async ({ browser, origin: base, isolate }) => {
     for (const width of [320, 390]) {
       const page = await browser.newPage({ viewport: { width, height: viewportHeight }, isMobile: true, hasTouch: true,
         reducedMotion: 'reduce', colorScheme: width === 320 ? 'light' : 'dark', serviceWorkers: 'block' });
@@ -39,15 +20,7 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
         localStorage.setItem('va-dunu-v2-theme', JSON.stringify(dark ? 'dark' : 'light'));
         if (!dark) document.documentElement.style.fontSize = '20px';
       }, { dark: width === 390 });
-      const writes = [];
-      await page.route('**/*', route => {
-        const request = route.request();
-        const url = new URL(request.url());
-        if (request.method() !== 'GET') writes.push(request.method() + ' ' + url.pathname);
-        if (url.origin !== base) return route.abort();
-        if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
-        return route.continue();
-      });
+      const writes = await isolate(page, { apiError: 'Preview only' });
       const focused = (locator) => locator.evaluate(element => document.activeElement === element);
       const containsFocus = (locator) => locator.evaluate(element => element.contains(document.activeElement));
       const noPageOverflow = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
@@ -82,7 +55,7 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       await closeSwap.click();
       assert.equal(await focused(swap), true);
 
-      const grocery = page.getByRole('button', { name: 'Build grocery list', exact: true }).first();
+      const grocery = page.getByRole('button', { name: 'Plan store packs', exact: true }).first();
       await swap.click();
       // Native dialog.close() restores focus synchronously, then queues the
       // close event. Move focus before that event can reach the React handler.
@@ -127,7 +100,7 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       await page.keyboard.press('Escape');
       await bag.waitFor({ state: 'hidden' });
       assert.equal(await focused(bagTrigger), true);
-      const addAndView = page.getByRole('button', { name: 'Add ingredients & view list', exact: true });
+      const addAndView = page.getByRole('button', { name: 'Add to Fresh list', exact: true });
       await addAndView.press('Enter');
       await bag.waitFor();
       assert(await containsFocus(bag));
@@ -262,8 +235,77 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       assert.deepEqual(writes, []);
       await page.close();
     }
-  } finally {
-    if (browser) await browser.close();
-    if (vite.exitCode === null) { vite.kill('SIGTERM'); await once(vite, 'exit'); }
-  }
-});
+  }));
+
+test('320x640 mobile touch targets keep footer nav links and checkboxes at least 44x44px without overflow', { timeout: 60000 }, () =>
+  withViteBrowser(async ({ browser, origin: base }) => {
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 640 },
+      isMobile: true,
+      hasTouch: true,
+      reducedMotion: 'reduce',
+      colorScheme: 'light',
+      serviceWorkers: 'block',
+    });
+    page.setDefaultTimeout(9000);
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== base) return route.abort();
+      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
+      return route.continue();
+    });
+
+    for (const hash of ['#/dinner', '#/partners']) {
+      await page.goto(`${base}/${hash}`, { waitUntil: 'domcontentloaded' });
+      await page.locator('h1:visible').first().waitFor();
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+      const overflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      assert(
+        overflow.scrollWidth <= overflow.clientWidth,
+        `${hash}: horizontal overflow at 320x640 (${overflow.scrollWidth} > ${overflow.clientWidth})`,
+      );
+
+      const footerLinks = await page.locator('footer .nav-link:visible').evaluateAll(nodes =>
+        nodes.map(node => {
+          const rect = node.getBoundingClientRect();
+          return { text: node.textContent?.trim(), width: rect.width, height: rect.height };
+        }),
+      );
+      assert(footerLinks.length >= 6, `${hash}: expected footer .nav-link buttons`);
+      for (const link of footerLinks) {
+        assert(
+          link.width >= 44 && link.height >= 44,
+          `${hash}: footer .nav-link "${link.text}" measured ${link.width}x${link.height}px (< 44x44px)`,
+        );
+      }
+
+      const checkboxes = await page.locator('input[type="checkbox"]:visible').evaluateAll(nodes =>
+        nodes.map(node => {
+          const rect = node.getBoundingClientRect();
+          return {
+            label: node.closest('label')?.textContent?.trim().slice(0, 60) || node.id || 'checkbox',
+            width: rect.width,
+            height: rect.height,
+          };
+        }),
+      );
+      assert(checkboxes.length >= 1, `${hash}: expected visible checkboxes`);
+      for (const box of checkboxes) {
+        assert(
+          box.width >= 44 && box.height >= 44,
+          `${hash}: checkbox "${box.label}" measured ${box.width}x${box.height}px (< 44x44px)`,
+        );
+      }
+
+      const firstCheckbox = page.locator('input[type="checkbox"]:visible').first();
+      const beforeChecked = await firstCheckbox.isChecked();
+      await firstCheckbox.click();
+      assert.equal(await firstCheckbox.isChecked(), !beforeChecked, `${hash}: checkbox must toggle on click`);
+    }
+
+    await page.close();
+  }));

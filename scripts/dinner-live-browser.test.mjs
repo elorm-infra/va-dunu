@@ -1,31 +1,14 @@
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { test } from 'node:test';
+import { withExternalOriginBrowser } from './lib/browser-test-harness.mjs';
 
-const require = createRequire(import.meta.url);
-
-test('four-dish plan has readable steps and prep; live serve time changes only on confirmation', { timeout: 45000 }, async () => {
-  const origin = new URL(process.env.VA_DUNU_DINNER_TEST_ORIGIN || 'http://127.0.0.1:4181/');
-  assert.equal(origin.hostname, '127.0.0.1');
-  assert.equal(origin.protocol, 'http:');
-  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-    : { channel: 'chrome', headless: true });
-  try {
+test('four-dish plan has readable steps and prep; live serve time changes only on confirmation', { timeout: 45000 }, () =>
+  withExternalOriginBrowser({ originEnv: 'VA_DUNU_DINNER_TEST_ORIGIN' }, async ({ browser, origin, isolate }) => {
     for (const width of [320, 390]) {
       const page = await browser.newPage({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true,
         reducedMotion: 'reduce', serviceWorkers: 'block' });
       page.setDefaultTimeout(8000);
-      const writes = [];
-      await page.route('**/*', route => {
-        const request = route.request();
-        const url = new URL(request.url());
-        if (request.method() !== 'GET') writes.push(request.method() + ' ' + url.pathname);
-        if (url.origin !== origin.origin) return route.abort();
-        if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
-        return route.continue();
-      });
+      const writes = await isolate(page, { apiError: 'Preview only' });
       await page.addInitScript(() => {
         const now = Date.now.bind(Date);
         Date.now = () => now() + Number(sessionStorage.getItem('dinner-test-shift') || 0);
@@ -39,7 +22,8 @@ test('four-dish plan has readable steps and prep; live serve time changes only o
           const details = el.closest('details');
           if (details && !details.open && !el.closest('summary')) return false;
           const style = getComputedStyle(el);
-          if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) === 0 || style.clipPath === 'inset(50%)') return false;
+          if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) === 0) return false;
+          if (style.clipPath === 'inset(50%)' || style.clip === 'rect(0px, 0px, 0px, 0px)') return false;
           const rect = el.getBoundingClientRect();
           return rect.width > 0 && rect.height > 0;
         };
@@ -213,31 +197,14 @@ test('four-dish plan has readable steps and prep; live serve time changes only o
       assert.deepEqual(writes, []);
       await page.close();
     }
-  } finally {
-    await browser.close();
-  }
-});
+  }));
 
-test('the same tab can restore a live or paused dinner after reload without replacing other plans', { timeout: 50000 }, async () => {
-  const origin = new URL(process.env.VA_DUNU_DINNER_TEST_ORIGIN || 'http://127.0.0.1:4181/');
-  assert.equal(origin.hostname, '127.0.0.1');
-  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-    : { channel: 'chrome', headless: true });
-  try {
+test('the same tab can restore a live or paused dinner after reload without replacing other plans', { timeout: 50000 }, () =>
+  withExternalOriginBrowser({ originEnv: 'VA_DUNU_DINNER_TEST_ORIGIN' }, async ({ browser, origin, isolate }) => {
     for (const width of [320, 390]) {
       const page = await browser.newPage({ viewport: { width, height: 844 }, serviceWorkers: 'block' });
       page.setDefaultTimeout(7000);
-      const writes = [];
-      await page.route('**/*', route => {
-        const request = route.request();
-        const url = new URL(request.url());
-        if (request.method() !== 'GET') { writes.push(request.method()); return route.abort(); }
-        if (url.origin !== origin.origin) return route.abort();
-        if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
-        return route.continue();
-      });
+      const writes = await isolate(page, { apiError: 'Preview only' });
       await page.addInitScript(() => {
         const now = Date.now.bind(Date);
         Date.now = () => now() + Number(sessionStorage.getItem('clock-reload-shift') || 0);
@@ -335,7 +302,4 @@ test('the same tab can restore a live or paused dinner after reload without repl
       assert.deepEqual(writes, []);
       await page.close();
     }
-  } finally {
-    await browser.close();
-  }
-});
+  }));
