@@ -1,20 +1,12 @@
 // Isolated mobile-web browser qualification. Requires Playwright + Chromium
 // supplied by the caller, and the built app served on an explicit loopback port.
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
+import { withExternalOriginBrowser } from './lib/browser-test-harness.mjs';
 
-test('390px guided cook: step first, keyboard modal, rescue, checklist, timer and completion', async () => {
-  const origin = new URL(process.env.VA_DUNU_COOK_TEST_ORIGIN || 'http://127.0.0.1:4181/');
-  assert.equal(origin.protocol, 'http:');
-  assert.equal(origin.hostname, '127.0.0.1');
-  const require = createRequire(import.meta.url);
-  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-    : { channel: 'chrome', headless: true });
-  try {
+test('390px guided cook: step first, keyboard modal, rescue, checklist, timer and completion', () =>
+  withExternalOriginBrowser({ originEnv: 'VA_DUNU_COOK_TEST_ORIGIN' }, async ({ browser, origin, isolate }) => {
     const page = await browser.newPage({
       viewport: { width: 390, height: 844 },
       isMobile: true,
@@ -22,12 +14,7 @@ test('390px guided cook: step first, keyboard modal, rescue, checklist, timer an
       reducedMotion: 'reduce',
       serviceWorkers: 'block',
     });
-    await page.route('**/*', async (route) => {
-      const url = new URL(route.request().url());
-      if (url.origin !== origin.origin) return route.abort();
-      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Not needed in this test' } });
-      return route.continue();
-    });
+    await isolate(page, { apiError: 'Not needed in this test' });
     await page.goto(origin.href);
     await page.getByRole('button', { name: 'Start cooking', exact: true }).click();
     const opener = page.getByRole('button', { name: 'Cook step-by-step', exact: true });
@@ -132,32 +119,13 @@ test('390px guided cook: step first, keyboard modal, rescue, checklist, timer an
     assert.equal(await focused(opener), true);
     assert.equal(await page.getByText('My cook log', { exact: true }).count(), 1, 'completion leaves the recipe and cook log available');
     console.log(JSON.stringify({ viewport: [390, 844], openingInstruction: visibleAtLoad }));
-  } finally {
-    await browser.close();
-  }
-});
+  }));
 
-test('cook step, checklist and one wall-clock timer recover after background and reload', { timeout: 60000 }, async () => {
-  const origin = new URL(process.env.VA_DUNU_COOK_TEST_ORIGIN || 'http://127.0.0.1:4181/');
-  assert.equal(origin.hostname, '127.0.0.1');
-  assert.equal(origin.protocol, 'http:');
-  const require = createRequire(import.meta.url);
-  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-    : { channel: 'chrome', headless: true });
-  try {
+test('cook step, checklist and one wall-clock timer recover after background and reload', { timeout: 60000 }, () =>
+  withExternalOriginBrowser({ originEnv: 'VA_DUNU_COOK_TEST_ORIGIN' }, async ({ browser, origin, isolate }) => {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true,
       hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' });
-    const writes = [];
-    await page.route('**/*', (route) => {
-      const request = route.request();
-      const url = new URL(request.url());
-      if (request.method() !== 'GET') writes.push(request.method() + ' ' + url.pathname);
-      if (url.origin !== origin.origin) return route.abort();
-      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Public preview' } });
-      return route.continue();
-    });
+    const writes = await isolate(page, { apiError: 'Public preview' });
     // Change the tab's observed wall time without waiting real minutes or touching OS time.
     await page.addInitScript(() => {
       const originalNow = Date.now.bind(Date);
@@ -238,30 +206,13 @@ test('cook step, checklist and one wall-clock timer recover after background and
     assert.deepEqual(writes, [], 'progress and timer actions stay local');
     await page.reload();
     assert.equal(await resume.count(), 0);
-  } finally {
-    await browser.close();
-  }
-});
+  }));
 
-test('kitchen timer is glanceable and announces completion without ticking announcements', { timeout: 60000 }, async () => {
-  const origin = new URL(process.env.VA_DUNU_COOK_TEST_ORIGIN || 'http://127.0.0.1:4181/');
-  assert.equal(origin.protocol, 'http:');
-  assert.equal(origin.hostname, '127.0.0.1');
-  const require = createRequire(import.meta.url);
-  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-    : { channel: 'chrome', headless: true });
-  try {
+test('kitchen timer is glanceable and announces completion without ticking announcements', { timeout: 60000 }, () =>
+  withExternalOriginBrowser({ originEnv: 'VA_DUNU_COOK_TEST_ORIGIN' }, async ({ browser, origin, isolate }) => {
     const page = await browser.newPage({ viewport: { width: 320, height: 640 }, isMobile: true,
       hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' });
-    await page.route('**/*', (route) => {
-      const request = route.request();
-      const url = new URL(request.url());
-      if (url.origin !== origin.origin || request.method() !== 'GET') return route.abort();
-      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Public preview' } });
-      return route.continue();
-    });
+    await isolate(page, { apiError: 'Public preview' });
     await page.addInitScript(() => {
       const originalNow = Date.now.bind(Date);
       Date.now = () => originalNow() + Number(sessionStorage.getItem('dock-clock') || 0);
@@ -334,166 +285,154 @@ test('kitchen timer is glanceable and announces completion without ticking annou
     assert.equal(await cards.count(), 1);
     await dock.getByRole('group', { name: firstLabel, exact: true }).getByRole('button', { name: 'Dismiss timer' }).click();
     await dock.waitFor({ state: 'hidden' });
-  } finally {
-    await browser.close();
-  }
-});
+  }));
 
-test('cook mode hardens wake lock recovery, speech recognition errors, TTS mic pause/resume, and voice disclosure scroll', { timeout: 60000 }, async () => {
-  const origin = new URL(process.env.VA_DUNU_COOK_TEST_ORIGIN || 'http://127.0.0.1:4181/');
-  assert.equal(origin.protocol, 'http:');
-  assert.equal(origin.hostname, '127.0.0.1');
-  const require = createRequire(import.meta.url);
-  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-    : { channel: 'chrome', headless: true });
-
-  const installCookMocks = async (page) => {
-    await page.addInitScript(() => {
-      // 1. Mock Screen Wake Lock API with controllable release events
-      const wakeState = { requests: 0, sentinels: [] };
-      window.__wakeMock = {
-        get requests() { return wakeState.requests; },
-        releaseLatest() {
-          const latest = wakeState.sentinels[wakeState.sentinels.length - 1];
-          if (!latest || latest.released) return;
-          latest.released = true;
-          for (const fn of [...latest._listeners]) fn();
-        },
-      };
-      Object.defineProperty(navigator, 'wakeLock', {
-        configurable: true,
-        value: {
-          async request(type) {
-            if (type !== 'screen') throw new Error('Unsupported wake lock type');
-            wakeState.requests += 1;
-            const sentinel = {
-              released: false,
-              _listeners: [],
-              addEventListener(eventName, fn) {
-                if (eventName === 'release') this._listeners.push(fn);
-              },
-              removeEventListener(eventName, fn) {
-                if (eventName === 'release') {
-                  this._listeners = this._listeners.filter((cb) => cb !== fn);
-                }
-              },
-              async release() {
-                if (this.released) return;
-                this.released = true;
-                for (const fn of [...this._listeners]) fn();
-              },
-            };
-            wakeState.sentinels.push(sentinel);
-            return sentinel;
+test('cook mode hardens wake lock recovery, speech recognition errors, TTS mic pause/resume, and voice disclosure scroll', { timeout: 60000 }, () =>
+  withExternalOriginBrowser({ originEnv: 'VA_DUNU_COOK_TEST_ORIGIN' }, async ({ browser, origin, isolate }) => {
+    const installCookMocks = async (page) => {
+      await page.addInitScript(() => {
+        // 1. Mock Screen Wake Lock API with controllable release events
+        const wakeState = { requests: 0, sentinels: [] };
+        window.__wakeMock = {
+          get requests() { return wakeState.requests; },
+          releaseLatest() {
+            const latest = wakeState.sentinels[wakeState.sentinels.length - 1];
+            if (!latest || latest.released) return;
+            latest.released = true;
+            for (const fn of [...latest._listeners]) fn();
           },
-        },
-      });
+        };
+        Object.defineProperty(navigator, 'wakeLock', {
+          configurable: true,
+          value: {
+            async request(type) {
+              if (type !== 'screen') throw new Error('Unsupported wake lock type');
+              wakeState.requests += 1;
+              const sentinel = {
+                released: false,
+                _listeners: [],
+                addEventListener(eventName, fn) {
+                  if (eventName === 'release') this._listeners.push(fn);
+                },
+                removeEventListener(eventName, fn) {
+                  if (eventName === 'release') {
+                    this._listeners = this._listeners.filter((cb) => cb !== fn);
+                  }
+                },
+                async release() {
+                  if (this.released) return;
+                  this.released = true;
+                  for (const fn of [...this._listeners]) fn();
+                },
+              };
+              wakeState.sentinels.push(sentinel);
+              return sentinel;
+            },
+          },
+        });
 
-      // 2. Mock SpeechRecognition with controllable errors and lifecycle counters
-      const speechRecState = { starts: 0, stops: 0, active: false, latest: null };
-      window.__speechRecMock = {
-        get starts() { return speechRecState.starts; },
-        get stops() { return speechRecState.stops; },
-        get active() { return speechRecState.active; },
-        triggerError(code, alsoEnd = true) {
-          const rec = speechRecState.latest;
-          if (!rec) return;
-          rec.onerror?.({ error: code });
-          if (alsoEnd) {
-            speechRecState.active = false;
-            rec.onend?.();
+        // 2. Mock SpeechRecognition with controllable errors and lifecycle counters
+        const speechRecState = { starts: 0, stops: 0, active: false, latest: null };
+        window.__speechRecMock = {
+          get starts() { return speechRecState.starts; },
+          get stops() { return speechRecState.stops; },
+          get active() { return speechRecState.active; },
+          triggerError(code, alsoEnd = true) {
+            const rec = speechRecState.latest;
+            if (!rec) return;
+            rec.onerror?.({ error: code });
+            if (alsoEnd) {
+              speechRecState.active = false;
+              rec.onend?.();
+            }
+          },
+        };
+        window.SpeechRecognition = class MockSpeechRecognition {
+          constructor() {
+            this.continuous = false;
+            this.interimResults = false;
+            this.lang = 'en-US';
+            this.onresult = null;
+            this.onerror = null;
+            this.onend = null;
+            speechRecState.latest = this;
           }
-        },
-      };
-      window.SpeechRecognition = class MockSpeechRecognition {
-        constructor() {
-          this.continuous = false;
-          this.interimResults = false;
-          this.lang = 'en-US';
-          this.onresult = null;
-          this.onerror = null;
-          this.onend = null;
-          speechRecState.latest = this;
-        }
-        start() {
-          speechRecState.starts += 1;
-          speechRecState.active = true;
-        }
-        stop() {
-          speechRecState.stops += 1;
-          speechRecState.active = false;
-          this.onend?.();
-        }
-      };
+          start() {
+            speechRecState.starts += 1;
+            speechRecState.active = true;
+          }
+          stop() {
+            speechRecState.stops += 1;
+            speechRecState.active = false;
+            this.onend?.();
+          }
+        };
 
-      // 3. Controllable speechSynthesis mock so TTS stays active until finished by test
-      let pendingUtterance = null;
-      window.__ttsMock = {
-        get active() { return Boolean(pendingUtterance); },
-        finish() {
-          const u = pendingUtterance;
-          pendingUtterance = null;
-          u?.onend?.();
-        },
-      };
-      Object.defineProperty(window, 'speechSynthesis', {
-        configurable: true,
-        value: {
-          cancel() {
+        // 3. Controllable speechSynthesis mock so TTS stays active until finished by test
+        let pendingUtterance = null;
+        window.__ttsMock = {
+          get active() { return Boolean(pendingUtterance); },
+          finish() {
+            const u = pendingUtterance;
             pendingUtterance = null;
+            u?.onend?.();
           },
-          getVoices() {
-            return [{ name: 'Mock Voice', lang: 'en-GB', voiceURI: 'mock-voice' }];
+        };
+        Object.defineProperty(window, 'speechSynthesis', {
+          configurable: true,
+          value: {
+            cancel() {
+              pendingUtterance = null;
+            },
+            getVoices() {
+              return [{ name: 'Mock Voice', lang: 'en-GB', voiceURI: 'mock-voice' }];
+            },
+            addEventListener() {},
+            removeEventListener() {},
+            speak(utterance) {
+              pendingUtterance = utterance;
+            },
           },
-          addEventListener() {},
-          removeEventListener() {},
-          speak(utterance) {
-            pendingUtterance = utterance;
-          },
-        },
+        });
+        window.SpeechSynthesisUtterance = class MockUtterance {
+          constructor(text) {
+            this.text = text;
+            this.onend = null;
+            this.onerror = null;
+          }
+        };
       });
-      window.SpeechSynthesisUtterance = class MockUtterance {
-        constructor(text) {
-          this.text = text;
-          this.onend = null;
-          this.onerror = null;
-        }
-      };
-    });
-  };
+    };
 
-  const checkVoiceDisclosureAboveFooter = async (page, label) => {
-    const dialog = page.getByRole('dialog');
-    const summary = dialog.getByText('Voice & hands-free controls', { exact: true });
-    await summary.click();
-    await delay(120);
+    const checkVoiceDisclosureAboveFooter = async (page, label) => {
+      const dialog = page.getByRole('dialog');
+      const summary = dialog.getByText('Voice & hands-free controls', { exact: true });
+      await summary.click();
+      await delay(120);
 
-    const footerBox = await dialog.locator('.cook-step-footer').boundingBox();
-    const scrollBox = await dialog.locator('.cook-step-scroll').boundingBox();
-    assert.ok(footerBox && scrollBox, `${label}: footer and scroll container have bounding boxes`);
+      const footerBox = await dialog.locator('.cook-step-footer').boundingBox();
+      const scrollBox = await dialog.locator('.cook-step-scroll').boundingBox();
+      assert.ok(footerBox && scrollBox, `${label}: footer and scroll container have bounding boxes`);
 
-    const controls = [
-      dialog.getByRole('button', { name: /Hands-free mic|Listening hands-free/ }),
-      dialog.getByRole('button', { name: /Read steps aloud|Auto-read on/ }),
-      ...['Next step', 'Start timer', 'Read ingredients', 'Pot rescue', 'Repeat'].map((phrase) =>
-        dialog.getByRole('button', { name: `“${phrase}”`, exact: true })
-      ),
-    ];
+      const controls = [
+        dialog.getByRole('button', { name: /Hands-free mic|Listening hands-free/ }),
+        dialog.getByRole('button', { name: /Read steps aloud|Auto-read on/ }),
+        ...['Next step', 'Start timer', 'Read ingredients', 'Pot rescue', 'Repeat'].map((phrase) =>
+          dialog.getByRole('button', { name: `“${phrase}”`, exact: true })
+        ),
+      ];
 
-    for (const control of controls) {
-      const box = await control.boundingBox();
-      assert.ok(box, `${label}: voice control is visible`);
-      assert.ok(box.width >= 44 && box.height >= 44, `${label}: voice control meets 44x44 touch target`);
-      assert.ok(
-        box.y >= scrollBox.y - 1 && box.y + box.height <= footerBox.y + 1,
-        `${label}: voice control (${box.y}..${box.y + box.height}) fits above footer (${footerBox.y})`
-      );
-    }
-  };
+      for (const control of controls) {
+        const box = await control.boundingBox();
+        assert.ok(box, `${label}: voice control is visible`);
+        assert.ok(box.width >= 44 && box.height >= 44, `${label}: voice control meets 44x44 touch target`);
+        assert.ok(
+          box.y >= scrollBox.y - 1 && box.y + box.height <= footerBox.y + 1,
+          `${label}: voice control (${box.y}..${box.y + box.height}) fits above footer (${footerBox.y})`
+        );
+      }
+    };
 
-  try {
     // --- Mobile 390x844 verification (wake lock, speech errors, TTS pause/resume, disclosure scroll) ---
     const mobilePage = await browser.newPage({
       viewport: { width: 390, height: 844 },
@@ -503,12 +442,7 @@ test('cook mode hardens wake lock recovery, speech recognition errors, TTS mic p
       serviceWorkers: 'block',
     });
     await installCookMocks(mobilePage);
-    await mobilePage.route('**/*', (route) => {
-      const url = new URL(route.request().url());
-      if (url.origin !== origin.origin) return route.abort();
-      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Offline' } });
-      return route.continue();
-    });
+    await isolate(mobilePage, { apiError: 'Offline' });
 
     await mobilePage.goto(origin.href + '#/recipe/VD-009');
     await mobilePage.getByRole('button', { name: 'Cook step-by-step', exact: true }).click();
@@ -578,18 +512,10 @@ test('cook mode hardens wake lock recovery, speech recognition errors, TTS mic p
       reducedMotion: 'reduce',
       serviceWorkers: 'block',
     });
-    await desktopPage.route('**/*', (route) => {
-      const url = new URL(route.request().url());
-      if (url.origin !== origin.origin) return route.abort();
-      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Offline' } });
-      return route.continue();
-    });
+    await isolate(desktopPage, { apiError: 'Offline' });
     await desktopPage.goto(origin.href + '#/recipe/VD-009');
     await desktopPage.getByRole('button', { name: 'Cook step-by-step', exact: true }).click();
     await desktopPage.getByRole('dialog').waitFor();
     await checkVoiceDisclosureAboveFooter(desktopPage, 'desktop 1440x900');
     await desktopPage.close();
-  } finally {
-    await browser.close();
-  }
-});
+  }));

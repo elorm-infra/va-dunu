@@ -1,6 +1,7 @@
 // Not registered by server/handler.mjs, the public API or any deployment.
 import { INSTACART_SHOPPING_LIST_PATH, qualifyInstacartShoppingList }
   from '../packages/core/src/services/instacartShoppingList.ts';
+import { jsonResponse, readBoundedJson } from './fetchJson.ts';
 
 export const DEVELOPMENT_ROUTE = '/api/qualification/instacart/shopping-list';
 export const DEVELOPMENT_UPSTREAM = 'https://connect.dev.instacart.tools' + INSTACART_SHOPPING_LIST_PATH;
@@ -28,40 +29,29 @@ const PUBLIC_ORIGINS = new Set([
 const FIXTURE_IDS = new Set(['party-jollof', 'light-soup', 'groundnut-stew']);
 const SUBJECT = /^[A-Za-z0-9_-]{8,128}$/;
 
-const jsonType = (headers) => headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase() === 'application/json';
-const response = (state, status, extra = {}) => Response.json({ state, ...extra }, {
-  status,
-  headers: { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' },
+const response = (state, status, extra = {}) => jsonResponse(status, { state, ...extra }, {
+  cacheControl: 'private, no-store',
+  includeCharset: false,
+  nosniff: true,
 });
 
 async function boundedJson(message, maxBytes, signal) {
-  const length = message.headers.get('content-length');
-  if (!jsonType(message.headers) || !message.body || (length !== null &&
-      (!/^\d+$/.test(length) || Number(length) > maxBytes))) throw new Error('Unsupported JSON body');
-  const reader = message.body.getReader();
-  const timeouts = { once: true };
-  let onAbort;
-  const interrupt = new Promise((_, reject) => {
-    onAbort = () => reject(new Error('Body timeout'));
-    signal.addEventListener('abort', onAbort, timeouts);
-    if (signal.aborted) onAbort();
+  const result = await readBoundedJson(message, {
+    maxBytes,
+    contentTypeMode: 'normalized',
+    checkContentLength: true,
+    signal,
   });
-  const decoder = new TextDecoder('utf-8', { fatal: true });
-  let text = '';
-  let size = 0;
-  try {
-    while (true) {
-      const { done, value } = await Promise.race([reader.read(), interrupt]);
-      if (done) return JSON.parse(text + decoder.decode());
-      size += value.length;
-      if (size > maxBytes) throw new Error('Body too large');
-      text += decoder.decode(value, { stream: true });
-    }
-  } finally {
-    signal.removeEventListener('abort', onAbort, timeouts);
-    void reader.cancel().catch(() => {});
-    reader.releaseLock();
+  if (!result.ok) {
+    throw new Error(
+      result.reason === 'timeout'
+        ? 'Body timeout'
+        : result.reason === 'too-large'
+          ? 'Body too large'
+          : 'Unsupported JSON body',
+    );
   }
+  return result.value;
 }
 
 async function withDeadline(work, timeout) {
