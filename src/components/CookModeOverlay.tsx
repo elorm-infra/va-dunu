@@ -14,8 +14,13 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { formatTimerRemainingForSpeech } from '../utils/cookTimers';
-import type { KitchenTimer, Recipe } from '../types/cookbook';
+import {
+  formatTimerRemainingForSpeech,
+  nextWebTimerBoundaryMs,
+  webTimerDisplaySeconds,
+  type WebKitchenTimer,
+} from '../utils/cookTimers';
+import type { Recipe } from '../types/cookbook';
 import {
   NO_PRESET_TIMER_CUE,
   configureVoiceEngine,
@@ -46,12 +51,17 @@ interface CookModeOverlayProps {
   stepIndex: number;
   checkedIndices: number[];
   onProgressChange: (stepIndex: number, checkedIndices: number[]) => void;
-  timers: KitchenTimer[];
+  timers: WebKitchenTimer[];
   onStartTimer: (timerId: string, label: string, minutes: number) => void;
   onToggleTimer: (timerId: string) => void;
   onResetTimer: (timerId: string) => void;
   onComplete: () => void;
   onClose: () => void;
+}
+
+interface SpeechRecognitionErrorEventLike {
+  error?: string;
+  message?: string;
 }
 
 interface SpeechRecognitionInstance {
@@ -60,9 +70,37 @@ interface SpeechRecognitionInstance {
   lang: string;
   start: () => void;
   stop: () => void;
+  abort?: () => void;
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
   onend: (() => void) | null;
+}
+
+interface WakeLockSentinelLike {
+  released?: boolean;
+  release: () => Promise<void>;
+  addEventListener?: (type: 'release', listener: () => void) => void;
+  removeEventListener?: (type: 'release', listener: () => void) => void;
+}
+
+const MAX_CONSECUTIVE_NO_SPEECH_RESTARTS = 3;
+
+function describeSpeechRecognitionError(code?: string): string {
+  switch (code) {
+    case 'not-allowed':
+    case 'service-not-allowed':
+      return 'Microphone permission was denied. Allow mic access in browser settings or tap a quick command below.';
+    case 'no-speech':
+      return 'No speech detected. Speak closer to the mic or tap any quick command below.';
+    case 'audio-capture':
+      return 'No working microphone was detected. Check your mic input or tap a quick command below.';
+    case 'network':
+      return 'Voice recognition lost its network connection. Check your connection or tap a quick command below.';
+    case 'aborted':
+      return 'Voice listening was interrupted. Tap "Hands-free mic" to resume or use a quick command below.';
+    default:
+      return 'Voice recognition stopped unexpectedly. Tap "Hands-free mic" to retry or use a quick command below.';
+  }
 }
 
 export function CookModeOverlay({
@@ -183,12 +221,33 @@ export function CookModeOverlay({
 
   // Two-way voice co-pilot state
   const [micListening, setMicListening] = useState(false);
-  const [lastVoiceLog, setLastVoiceLog] = useState<string>('Voice guide ready. Say or tap "Next step", "Start timer", or "Pot rescue".');
+  const [voiceLog, setVoiceLog] = useState<{ text: string; seq: number }>({
+    text: 'Voice guide ready. Say or tap "Next step", "Start timer", or "Pot rescue".',
+    seq: 0,
+  });
+  const updateVoiceLog = useCallback((text: string) => {
+    setVoiceLog((prev) => ({ text, seq: prev.seq + 1 }));
+  }, []);
   const [voiceOptions, setVoiceOptions] = useState<VoiceOptionInfo[]>(() => getNaturalWebVoices());
   const [selectedVoiceUri, setSelectedVoiceUri] = useState<string>('');
   const [voiceRefreshTick, setVoiceRefreshTick] = useState(0);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const userWantsMicRef = useRef(false);
+  const pausedForSpeechRef = useRef(false);
+  const micErrorOccurredRef = useRef<string | null>(null);
+  const noSpeechCountRef = useRef(0);
+  const restartTimeoutRef = useRef<number | null>(null);
+  const speechSeqRef = useRef(0);
+  const isSpeakingRef = useRef(false);
+  const unmountedRef = useRef(false);
   const lastAutoSpoken = useRef('');
+
+  const clearMicRestartTimer = useCallback(() => {
+    if (restartTimeoutRef.current !== null) {
+      window.clearTimeout(restartTimeoutRef.current);
+      restartTimeoutRef.current = null;
+    }
+  }, []);
 
   // Embedded circular SVG step timer
   const currentStep = steps[stepIdx] || steps[0];
@@ -201,10 +260,8 @@ export function CookModeOverlay({
   const stepTimerTotal = (currentStep.timerMinutes || 0) * 60;
   const stepTimerId = `${sessionKey}:step:${stepIdx}`;
   const stepTimer = timers.find((timer) => timer.id === stepTimerId);
-  const stepTimerSec = stepTimer?.remainingSeconds ?? stepTimerTotal;
   const stepTimerRunning = Boolean(stepTimer?.running);
   const stepTimerDone = Boolean(stepTimer?.completed);
-  const timerState = stepTimerDone ? 'Done' : stepTimerRunning ? 'Running' : stepTimer ? 'Paused' : 'Ready';
   const canResumeStepTimer = Boolean(stepTimer && !stepTimer.completed);
   const stepTimerMinutes = currentStep.timerMinutes;
   const stepTimerLabel = currentStep.timerLabel || currentStep.title;
@@ -227,48 +284,204 @@ export function CookModeOverlay({
     }
   }, [canResumeStepTimer, onStartTimer, onToggleTimer, stepTimerId, stepTimerLabel, stepTimerMinutes, stepTimerRunning]);
 
+  const voiceCommandRef = useRef<(rawCommand: string) => void>(() => {});
+
+  const startRecognitionSession = useCallback(
+    function startSession(options?: { preserveLog?: boolean }): boolean {
+      if (unmountedRef.current || !userWantsMicRef.current || pausedForSpeechRef.current) return false;
+      clearMicRestartTimer();
+
+      const win = window as unknown as {
+        SpeechRecognition?: new () => SpeechRecognitionInstance;
+        webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
+      };
+      const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
+
+      if (!SpeechRec) {
+        userWantsMicRef.current = false;
+        setMicListening(false);
+        updateVoiceLog('Live mic unavailable in this browser. Tap the instant voice-command triggers below.');
+        return false;
+      }
+
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch {
+          // Ignore stop errors on stale instance
+        }
+        recognitionRef.current = null;
+      }
+
+      try {
+        const rec = new SpeechRec();
+        rec.continuous = true;
+        rec.interimResults = false;
+        rec.lang = 'en-US';
+        micErrorOccurredRef.current = null;
+
+        rec.onresult = (event) => {
+          if (unmountedRef.current || pausedForSpeechRef.current) return;
+          const last = event.results[event.results.length - 1];
+          const transcript = last?.[0]?.transcript;
+          if (transcript) {
+            noSpeechCountRef.current = 0;
+            voiceCommandRef.current(transcript);
+          }
+        };
+
+        rec.onerror = (event) => {
+          if (unmountedRef.current || recognitionRef.current !== rec) return;
+          const code = event?.error || '';
+          if (pausedForSpeechRef.current && (code === 'aborted' || code === 'no-speech')) {
+            return;
+          }
+          micErrorOccurredRef.current = code || 'unknown';
+          updateVoiceLog(describeSpeechRecognitionError(code));
+          if (code === 'no-speech') {
+            noSpeechCountRef.current += 1;
+            if (noSpeechCountRef.current > MAX_CONSECUTIVE_NO_SPEECH_RESTARTS) {
+              userWantsMicRef.current = false;
+              pausedForSpeechRef.current = false;
+              setMicListening(false);
+            }
+            return;
+          }
+          userWantsMicRef.current = false;
+          pausedForSpeechRef.current = false;
+          setMicListening(false);
+        };
+
+        rec.onend = () => {
+          if (unmountedRef.current || recognitionRef.current !== rec) return;
+          recognitionRef.current = null;
+          if (pausedForSpeechRef.current) {
+            return;
+          }
+          if (!userWantsMicRef.current) {
+            setMicListening(false);
+            return;
+          }
+          const lastErr = micErrorOccurredRef.current;
+          const retryDelay = lastErr === 'no-speech' ? 250 : 150;
+          restartTimeoutRef.current = window.setTimeout(() => {
+            restartTimeoutRef.current = null;
+            if (unmountedRef.current || !userWantsMicRef.current || pausedForSpeechRef.current) return;
+            const restarted = startSession({ preserveLog: true });
+            if (!restarted) {
+              updateVoiceLog('Voice listening paused. Tap "Hands-free mic" to resume or use a quick command below.');
+            }
+          }, retryDelay);
+        };
+
+        recognitionRef.current = rec;
+        rec.start();
+        setMicListening(true);
+        if (!options?.preserveLog) {
+          updateVoiceLog('Listening hands-free. Mic pauses automatically while reading.');
+        }
+        return true;
+      } catch {
+        recognitionRef.current = null;
+        userWantsMicRef.current = false;
+        pausedForSpeechRef.current = false;
+        setMicListening(false);
+        updateVoiceLog('Mic unavailable. Use the instant voice-command triggers below.');
+        return false;
+      }
+    },
+    [clearMicRestartTimer]
+  );
+
+  const speakWithMicCoordination = useCallback(
+    (startSpeech: (callbacks: { onStart: () => void; onEnd: () => void }) => void) => {
+      speechSeqRef.current += 1;
+      const seq = speechSeqRef.current;
+
+      if (userWantsMicRef.current || recognitionRef.current) {
+        pausedForSpeechRef.current = true;
+        clearMicRestartTimer();
+        if (recognitionRef.current) {
+          const activeRec = recognitionRef.current;
+          recognitionRef.current = null;
+          try {
+            activeRec.stop();
+          } catch {
+            // Ignore stop errors
+          }
+        }
+      }
+
+      startSpeech({
+        onStart: () => {
+          if (unmountedRef.current || speechSeqRef.current !== seq) return;
+          isSpeakingRef.current = true;
+          setIsSpeaking(true);
+        },
+        onEnd: () => {
+          if (unmountedRef.current || speechSeqRef.current !== seq) return;
+          isSpeakingRef.current = false;
+          setIsSpeaking(false);
+          if (pausedForSpeechRef.current) {
+            pausedForSpeechRef.current = false;
+            if (userWantsMicRef.current) {
+              startRecognitionSession({ preserveLog: true });
+            }
+          }
+        },
+      });
+    },
+    [clearMicRestartTimer, startRecognitionSession]
+  );
+
   const executeVoiceCommand = useCallback(
     (rawCommand: string) => {
       const cmd = rawCommand.toLowerCase().trim();
       if (cmd.includes('next') || cmd.includes('forward')) {
         goToStep(1);
-        setLastVoiceLog(`Heard "${rawCommand}" -> Advanced to next step.`);
+        updateVoiceLog(`Heard "${rawCommand}" -> Advanced to next step.`);
         return;
       }
       if (cmd.includes('previous') || cmd.includes('back')) {
         goToStep(-1);
-        setLastVoiceLog(`Heard "${rawCommand}" -> Returned to previous step.`);
+        updateVoiceLog(`Heard "${rawCommand}" -> Returned to previous step.`);
         return;
       }
       if (cmd.includes('timer') || cmd.includes('clock')) {
         if (stepTimerRunning) {
-          setLastVoiceLog(`Heard "${rawCommand}" -> This step’s timer is already running.`);
+          updateVoiceLog(`Heard "${rawCommand}" -> This step’s timer is already running.`);
         } else if (currentStep.timerMinutes) {
           handleStartStepTimer();
-          setLastVoiceLog(`Heard "${rawCommand}" -> Started ${currentStep.timerMinutes}-minute timer.`);
-          speakPronunciation(`Starting ${currentStep.timerMinutes} minute timer for ${currentStep.title}.`, {
-            onStart: () => setIsSpeaking(true),
-            onEnd: () => setIsSpeaking(false),
-          });
+          updateVoiceLog(`Heard "${rawCommand}" -> Started ${currentStep.timerMinutes}-minute timer.`);
+          speakWithMicCoordination(({ onStart, onEnd }) =>
+            speakPronunciation(`Starting ${currentStep.timerMinutes} minute timer for ${currentStep.title}.`, {
+              onStart,
+              onEnd,
+            })
+          );
         } else {
-          setLastVoiceLog(`Heard "${rawCommand}" -> ${NO_PRESET_TIMER_CUE}`);
-          speakPronunciation(NO_PRESET_TIMER_CUE, {
-            clipId: makePhraseClipId(NO_PRESET_TIMER_CUE),
-            onStart: () => setIsSpeaking(true),
-            onEnd: () => setIsSpeaking(false),
-          });
+          updateVoiceLog(`Heard "${rawCommand}" -> ${NO_PRESET_TIMER_CUE}`);
+          speakWithMicCoordination(({ onStart, onEnd }) =>
+            speakPronunciation(NO_PRESET_TIMER_CUE, {
+              clipId: makePhraseClipId(NO_PRESET_TIMER_CUE),
+              onStart,
+              onEnd,
+            })
+          );
         }
         return;
       }
       if (cmd.includes('rescue') || cmd.includes('burn') || cmd.includes('help') || cmd.includes('soggy')) {
         setRescueOpen(true);
         const firstFix = recipe.failureModes[0];
-        setLastVoiceLog(`Heard "${rawCommand}" -> Opened Pot Rescue matrix.`);
+        updateVoiceLog(`Heard "${rawCommand}" -> Opened Pot Rescue matrix.`);
         if (firstFix) {
-          speakPronunciation(`Pot rescue opened. ${firstFix.failure}: ${firstFix.countermeasure}`, {
-            onStart: () => setIsSpeaking(true),
-            onEnd: () => setIsSpeaking(false),
-          });
+          speakWithMicCoordination(({ onStart, onEnd }) =>
+            speakPronunciation(`Pot rescue opened. ${firstFix.failure}: ${firstFix.countermeasure}`, {
+              onStart,
+              onEnd,
+            })
+          );
         }
         return;
       }
@@ -283,101 +496,127 @@ export function CookModeOverlay({
             return `${qty} ${ing.name}`;
           })
           .join(', ');
-        setLastVoiceLog(`Heard "${rawCommand}" -> Read scaled quantities for ${guests} guests.`);
-        speakPronunciation(`For ${guests} guests: ${previewList}.`, {
-          onStart: () => setIsSpeaking(true),
-          onEnd: () => setIsSpeaking(false),
-        });
+        updateVoiceLog(`Heard "${rawCommand}" -> Read scaled quantities for ${guests} guests.`);
+        speakWithMicCoordination(({ onStart, onEnd }) =>
+          speakPronunciation(`For ${guests} guests: ${previewList}.`, {
+            onStart,
+            onEnd,
+          })
+        );
         return;
       }
       if (cmd.includes('repeat') || cmd.includes('read')) {
-        setLastVoiceLog(`Heard "${rawCommand}" -> Reading step ${stepIdx + 1} aloud.`);
-        speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction, {
-          onStart: () => setIsSpeaking(true),
-          onEnd: () => setIsSpeaking(false),
-        });
+        updateVoiceLog(`Heard "${rawCommand}" -> Reading step ${stepIdx + 1} aloud.`);
+        speakWithMicCoordination(({ onStart, onEnd }) =>
+          speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction, {
+            onStart,
+            onEnd,
+          })
+        );
         return;
       }
-      setLastVoiceLog(`Heard "${rawCommand}" -> Try "Next step", "Start timer", "Read ingredients", or "Pot rescue".`);
+      updateVoiceLog(`Heard "${rawCommand}" -> Try "Next step", "Start timer", "Read ingredients", or "Pot rescue".`);
     },
-    [currentStep, goToStep, guests, handleStartStepTimer, isKit, recipe.id, recipe.kitMode, recipe.failureModes, recipe.ingredients, scale, stepIdx, stepTimerRunning, unitSystem]
+    [currentStep, goToStep, guests, handleStartStepTimer, isKit, recipe.id, recipe.kitMode, recipe.failureModes, recipe.ingredients, scale, speakWithMicCoordination, stepIdx, stepTimerRunning, unitSystem]
   );
 
-  const voiceCommandRef = useRef(executeVoiceCommand);
   useEffect(() => {
     voiceCommandRef.current = executeVoiceCommand;
   }, [executeVoiceCommand]);
 
   const toggleMicrophone = () => {
-    if (micListening) {
-      recognitionRef.current?.stop();
+    if (micListening || userWantsMicRef.current) {
+      userWantsMicRef.current = false;
+      pausedForSpeechRef.current = false;
+      noSpeechCountRef.current = 0;
+      clearMicRestartTimer();
+      const activeRec = recognitionRef.current;
+      recognitionRef.current = null;
+      try {
+        activeRec?.stop();
+      } catch {
+        // Ignore stop errors
+      }
       setMicListening(false);
-      setLastVoiceLog('Microphone paused. Tap any quick command below anytime.');
+      updateVoiceLog('Microphone paused. Tap any quick command below anytime.');
       return;
     }
 
-    const win = window as unknown as {
-      SpeechRecognition?: new () => SpeechRecognitionInstance;
-      webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
-    };
-    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
+    userWantsMicRef.current = true;
+    noSpeechCountRef.current = 0;
 
-    if (!SpeechRec) {
-      setLastVoiceLog('Live mic unavailable in this browser. Tap the instant voice-command triggers below.');
-      return;
-    }
-
-    try {
-      const rec = new SpeechRec();
-      rec.continuous = true;
-      rec.interimResults = false;
-      rec.lang = 'en-US';
-      rec.onresult = (event) => {
-        const last = event.results[event.results.length - 1];
-        const transcript = last?.[0]?.transcript;
-        if (transcript) {
-          voiceCommandRef.current(transcript);
-        }
-      };
-      rec.onerror = () => {
-        setMicListening(false);
-        setLastVoiceLog('Mic permission skipped. Tap any instant voice-command trigger below.');
-      };
-      rec.onend = () => {
-        setMicListening(false);
-      };
-      recognitionRef.current = rec;
-      rec.start();
+    if (isSpeakingRef.current) {
+      pausedForSpeechRef.current = true;
       setMicListening(true);
-      setLastVoiceLog('Listening hands-free: say "Next step", "Start timer", "Repeat", or "Pot rescue".');
-    } catch {
-      setMicListening(false);
-      setLastVoiceLog('Mic unavailable. Use the instant voice-command triggers below.');
+      updateVoiceLog('Listening hands-free. Mic pauses automatically while reading.');
+      return;
     }
+
+    startRecognitionSession();
   };
 
   useEffect(() => {
-    let sentinel: { release: () => Promise<void> } | null = null;
+    unmountedRef.current = false;
+    let sentinel: WakeLockSentinelLike | null = null;
+    let sentinelReleaseHandler: (() => void) | null = null;
+    let requestingWake = false;
     let disposed = false;
+
+    const detachSentinel = () => {
+      if (sentinel && sentinelReleaseHandler) {
+        sentinel.removeEventListener?.('release', sentinelReleaseHandler);
+      }
+      sentinelReleaseHandler = null;
+    };
+
+    const isPageHidden = () => document.visibilityState === 'hidden';
+
     const requestWake = async () => {
+      if (disposed || requestingWake || isPageHidden()) return;
+      if (sentinel && !sentinel.released) return;
+      requestingWake = true;
       try {
         const nav = navigator as Navigator & {
-          wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+          wakeLock?: { request: (type: 'screen') => Promise<WakeLockSentinelLike> };
         };
-        if (nav.wakeLock) {
-          const acquired = await nav.wakeLock.request('screen');
-          if (disposed) {
-            void acquired.release().catch(() => {});
-            return;
-          }
-          sentinel = acquired;
-          setWakeActive(true);
+        if (!nav.wakeLock) {
+          if (!disposed) setWakeActive(false);
+          return;
         }
+        const acquired = await nav.wakeLock.request('screen');
+        if (disposed || isPageHidden()) {
+          void acquired.release().catch(() => {});
+          if (!disposed) setWakeActive(false);
+          return;
+        }
+        detachSentinel();
+        const handleRelease = () => {
+          if (sentinel === acquired) {
+            sentinel = null;
+            sentinelReleaseHandler = null;
+          }
+          if (!disposed) setWakeActive(false);
+        };
+        sentinel = acquired;
+        sentinelReleaseHandler = handleRelease;
+        acquired.addEventListener?.('release', handleRelease);
+        setWakeActive(true);
       } catch {
         if (!disposed) setWakeActive(false);
+      } finally {
+        requestingWake = false;
       }
     };
-    requestWake();
+
+    const handleVisibilityChange = () => {
+      if (disposed) return;
+      if (document.visibilityState === 'visible') {
+        void requestWake();
+      }
+    };
+
+    void requestWake();
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     const refreshVoices = () => {
       setVoiceOptions(getNaturalWebVoices());
@@ -393,25 +632,42 @@ export function CookModeOverlay({
 
     return () => {
       disposed = true;
+      unmountedRef.current = true;
+      userWantsMicRef.current = false;
+      pausedForSpeechRef.current = false;
+      isSpeakingRef.current = false;
+      clearMicRestartTimer();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.removeEventListener?.('voiceschanged', refreshVoices);
       }
-      sentinel?.release().catch(() => {});
-      recognitionRef.current?.stop();
+      detachSentinel();
+      const activeSentinel = sentinel;
+      sentinel = null;
+      activeSentinel?.release().catch(() => {});
+      const activeRec = recognitionRef.current;
+      recognitionRef.current = null;
+      try {
+        activeRec?.stop();
+      } catch {
+        // Ignore stop errors on cleanup
+      }
       stopSpeech();
       setIsSpeaking(false);
     };
-  }, []);
+  }, [clearMicRestartTimer]);
 
   const readStepAutomatically = useCallback(() => {
     const key = `${recipe.id}:${isKit ? 'kit' : 'scratch'}:${stepIdx}`;
     if (lastAutoSpoken.current === key) return;
     lastAutoSpoken.current = key;
-    speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction, {
-      onStart: () => setIsSpeaking(true),
-      onEnd: () => setIsSpeaking(false),
-    });
-  }, [stepIdx, currentStep, recipe.id, isKit]);
+    speakWithMicCoordination(({ onStart, onEnd }) =>
+      speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction, {
+        onStart,
+        onEnd,
+      })
+    );
+  }, [stepIdx, currentStep, recipe.id, isKit, speakWithMicCoordination]);
 
   useEffect(() => {
     if (voiceAuto) readStepAutomatically();
@@ -420,13 +676,6 @@ export function CookModeOverlay({
   const toggleItem = (idx: number) => {
     onProgressChange(stepIdx, checkedItems.has(idx) ? checkedIndices.filter((item) => item !== idx) : [...checkedIndices, idx]);
   };
-
-  // Circular SVG ring math
-  const ringRadius = 42;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringProgress =
-    stepTimerTotal > 0 ? Math.max(0, Math.min(1, stepTimerSec / stepTimerTotal)) : 1;
-  const ringOffset = ringCircumference * (1 - ringProgress);
 
   return (
     <dialog
@@ -494,87 +743,16 @@ export function CookModeOverlay({
               <p className="cook-checkpoint"><strong>Sensory checkpoint:</strong> {currentStep.checkpoint}</p>
             )}
             {Boolean(currentStep.timerMinutes) && (
-              <div className="cook-ring-card" data-step-timer-state={timerState.toLowerCase()}>
-                <div
-                  className={`cook-timer-ring-wrap ${
-                    stepTimerSec === 0
-                      ? 'is-complete'
-                      : stepTimerRunning && stepTimerSec <= 10
-                        ? 'is-urgent'
-                        : stepTimerRunning
-                          ? 'is-running'
-                          : ''
-                  }`}
-                >
-                  <svg width="108" height="108" viewBox="0 0 108 108" role="timer" aria-live="off" aria-label={`Step countdown timer: ${formatTimerRemainingForSpeech(stepTimerSec)}`}>
-                    <circle
-                      cx="54"
-                      cy="54"
-                      r={ringRadius}
-                      fill="none"
-                      stroke="rgba(246, 246, 242, 0.14)"
-                      strokeWidth="6"
-                    />
-                    <circle
-                      cx="54"
-                      cy="54"
-                      r={ringRadius}
-                      fill="none"
-                      stroke="currentColor"
-                      className="cook-step-timer-progress"
-                      strokeWidth="6"
-                      strokeLinecap="round"
-                      strokeDasharray={ringCircumference}
-                      strokeDashoffset={ringOffset}
-                      transform="rotate(-90 54 54)"
-                    />
-                    <text
-                      aria-hidden="true"
-                      x="54"
-                      y="58"
-                      textAnchor="middle"
-                      fill="var(--text-on-forest)"
-                      fontSize="24"
-                      fontWeight="700"
-                      fontFamily="Plus Jakarta Sans, sans-serif"
-                    >
-                      {formatTimerSeconds(stepTimerSec)}
-                    </text>
-                  </svg>
-                </div>
-
-                <span className="cook-step-timer-state">{timerState}</span>
-                <div style={{ display: 'flex', gap: '0.45rem', marginTop: '0.5rem' }}>
-                  <button
-                    type="button"
-                    className="cook-action-secondary cook-timer-action"
-                    onClick={() => {
-                      if (stepTimerRunning) onToggleTimer(stepTimerId);
-                      else handleStartStepTimer();
-                    }}
-                  >
-                    {stepTimerRunning ? <Pause size={14} /> : <Play size={14} />}
-                    {stepTimerRunning ? 'Pause timer' : canResumeStepTimer && stepTimerSec < stepTimerTotal ? 'Resume timer' : stepTimerDone ? 'Start timer again' : 'Start timer'}
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-control"
-                    style={{
-                      borderColor: 'var(--border-on-forest)',
-                      color: 'var(--text-on-forest)',
-                    }}
-                    disabled={!stepTimer}
-                    onClick={() => onResetTimer(stepTimerId)}
-                    aria-label="Reset step timer"
-                  >
-                    <RotateCcw size={14} />
-                  </button>
-                </div>
-                <div style={{ fontSize: '0.8125rem', color: 'var(--text-on-forest-muted)', marginTop: '0.35rem', textAlign: 'center' }}>
-                  <Timer size={12} style={{ display: 'inline', verticalAlign: '-2px', marginRight: '0.25rem' }} />
-                  {currentStep.timerLabel || `${currentStep.timerMinutes} min target`}
-                </div>
-              </div>
+              <CookStepTimer
+                key={stepTimerId}
+                stepTimer={stepTimer}
+                stepTimerId={stepTimerId}
+                stepTimerTotal={stepTimerTotal}
+                timerCaption={currentStep.timerLabel || `${currentStep.timerMinutes} min target`}
+                onStartStepTimer={handleStartStepTimer}
+                onToggleTimer={onToggleTimer}
+                onResetTimer={onResetTimer}
+              />
             )}
           </div>
           {sensoryGauge && <div className="sensory-dial-panel">
@@ -608,10 +786,14 @@ export function CookModeOverlay({
               })}
             </div>
 
-            {activeSwatch && <div aria-live="polite" style={{ marginTop: '0.85rem', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest)' }}>
-              <strong style={{ color: '#45b37c' }}>{activeSwatch.status}:</strong>{' '}
-              <span style={{ color: 'var(--text-on-forest-muted)' }}>{activeSwatch.guidance}</span>
-            </div>}
+            <div role="status" aria-live="polite" aria-atomic="true">
+              {activeSwatch && (
+                <div style={{ marginTop: '0.85rem', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest)' }}>
+                  <strong style={{ color: '#45b37c' }}>{activeSwatch.status}:</strong>{' '}
+                  <span style={{ color: 'var(--text-on-forest-muted)' }}>{activeSwatch.guidance}</span>
+                </div>
+              )}
+            </div>
             </div>}
 
           <div className="cook-extras">
@@ -643,7 +825,6 @@ export function CookModeOverlay({
                                 type="checkbox"
                                 checked={Boolean(checkedItems.has(idx))}
                                 onChange={() => toggleItem(idx)}
-                                style={{ marginTop: '0.28rem', accentColor: 'var(--accent)' }}
                               />
                               <span className={`cook-ing-text ${checkedItems.has(idx) ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
                                 <strong style={{ color: 'var(--measure-ink-on-forest)' }}>{entry.tag}:</strong>{' '}
@@ -672,7 +853,6 @@ export function CookModeOverlay({
                                 type="checkbox"
                                 checked={Boolean(checkedItems.has(idx))}
                                 onChange={() => toggleItem(idx)}
-                                style={{ marginTop: '0.28rem', accentColor: 'var(--accent)' }}
                               />
                               <span className={`cook-ing-text ${checkedItems.has(idx) ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
                                 <strong className="cook-ing-qty tabular">
@@ -689,7 +869,35 @@ export function CookModeOverlay({
                   )}
               </div>
             </details>
-            <details className="cook-extra">
+            <details
+              className="cook-extra"
+              onToggle={(event) => {
+                const details = event.currentTarget;
+                if (!details.open) return;
+                const reducedMotion =
+                  typeof window !== 'undefined' &&
+                  typeof window.matchMedia === 'function' &&
+                  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const behavior: ScrollBehavior = reducedMotion ? 'auto' : 'smooth';
+                window.requestAnimationFrame(() => {
+                  const scrollContainer = bodyRef.current;
+                  if (!scrollContainer) {
+                    details.scrollIntoView({ block: 'nearest', behavior });
+                    return;
+                  }
+                  const containerRect = scrollContainer.getBoundingClientRect();
+                  const detailsRect = details.getBoundingClientRect();
+                  if (detailsRect.bottom > containerRect.bottom || detailsRect.top < containerRect.top) {
+                    const desiredTop =
+                      scrollContainer.scrollTop + (detailsRect.bottom - containerRect.bottom) + 24;
+                    const maxTopForSummary =
+                      scrollContainer.scrollTop + (detailsRect.top - containerRect.top) - 12;
+                    const targetTop = Math.max(0, Math.min(desiredTop, maxTopForSummary));
+                    scrollContainer.scrollTo({ top: targetTop, behavior });
+                  }
+                });
+              }}
+            >
               <summary>Voice & hands-free controls</summary>
               <div className="cook-extra-content">
                 <div className="cook-voice-actions">
@@ -698,15 +906,15 @@ export function CookModeOverlay({
                     className="btn-secondary"
                     style={{
                       borderColor: 'var(--border-on-forest)',
-                      color: micListening ? '#ffffff' : 'var(--text-on-forest)',
+                      color: micListening ? 'var(--accent-ink)' : 'var(--text-on-forest)',
                       backgroundColor: micListening ? 'var(--accent)' : 'transparent',
                     }}
                     aria-pressed={micListening}
                     onClick={toggleMicrophone}
                   >
                     {micListening ? <Mic size={15} /> : <MicOff size={15} />}
-                    {micListening ? 'Listening hands-free' : 'Hands-free mic'}
-                    {micListening && <AcousticWaveform active color="#ffffff" label="Microphone listening" />}
+                    <span className="cook-voice-btn-label">{micListening ? 'Listening hands-free' : 'Hands-free mic'}</span>
+                    {micListening && <AcousticWaveform active color="var(--accent-ink)" label="Microphone listening" />}
                   </button>
 
                   <button
@@ -714,7 +922,7 @@ export function CookModeOverlay({
                     className="btn-secondary"
                     style={{
                       borderColor: 'var(--border-on-forest)',
-                      color: voiceAuto ? '#ffffff' : 'var(--text-on-forest)',
+                      color: 'var(--text-on-forest)',
                       backgroundColor: voiceAuto ? 'var(--bg-forest-elevated)' : 'transparent',
                     }}
                     aria-pressed={voiceAuto}
@@ -726,21 +934,35 @@ export function CookModeOverlay({
                         readStepAutomatically();
                       } else {
                         lastAutoSpoken.current = '';
+                        speechSeqRef.current += 1;
                         stopSpeech();
+                        isSpeakingRef.current = false;
                         setIsSpeaking(false);
+                        if (pausedForSpeechRef.current) {
+                          pausedForSpeechRef.current = false;
+                          if (userWantsMicRef.current) {
+                            startRecognitionSession({ preserveLog: true });
+                          }
+                        }
                       }
                     }}
                   >
                     <Volume2 size={15} />
-                    {voiceAuto ? 'Auto-read on' : 'Read steps aloud'}
+                    <span className="cook-voice-btn-label">{voiceAuto ? 'Auto-read on' : 'Read steps aloud'}</span>
                     {isSpeaking && <AcousticWaveform active color="#F39A82" label="Reading step aloud" />}
                   </button>
 
                 </div>
+                {/* Note: `.voice-copilot-bar` sits inside collapsible `<details className="cook-extra">`; if hands-free mic use later needs collapsed-state announcements, add an `.sr-only` mirror outside `<details>`. */}
                 <div className="voice-copilot-bar">
-                  <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
-                    {lastVoiceLog}
-                  </span>
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    aria-atomic="true"
+                    style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}
+                  >
+                    <span key={voiceLog.seq}>{voiceLog.text}</span>
+                  </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
                     {['Next step', 'Start timer', 'Read ingredients', 'Pot rescue', 'Repeat'].map((phrase) => (
                       <button
@@ -772,9 +994,13 @@ export function CookModeOverlay({
                             configureVoiceEngine({ preferredVoiceURI: uri });
                             setVoiceRefreshTick((tick) => tick + 1);
                             if (currentStep) {
-                              speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction, {
-                                preferredVoiceURI: uri || undefined,
-                              });
+                              speakWithMicCoordination(({ onStart, onEnd }) =>
+                                speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction, {
+                                  preferredVoiceURI: uri || undefined,
+                                  onStart,
+                                  onEnd,
+                                })
+                              );
                             }
                           }}
                           style={{
@@ -849,5 +1075,162 @@ export function CookModeOverlay({
         </nav>
       </footer>
     </dialog>
+  );
+}
+
+interface CookStepTimerProps {
+  stepTimer: WebKitchenTimer | undefined;
+  stepTimerId: string;
+  stepTimerTotal: number;
+  timerCaption: string;
+  onStartStepTimer: () => void;
+  onToggleTimer: (timerId: string) => void;
+  onResetTimer: (timerId: string) => void;
+}
+
+export function CookStepTimer({
+  stepTimer,
+  stepTimerId,
+  stepTimerTotal,
+  timerCaption,
+  onStartStepTimer,
+  onToggleTimer,
+  onResetTimer,
+}: CookStepTimerProps) {
+  const [now, setNow] = useState(Date.now);
+  const [timerResetNotice, setTimerResetNotice] = useState<{ stepId: string; seq: number } | null>(null);
+  const stepTimerRunning = Boolean(stepTimer?.running && !stepTimer.completed && stepTimer.deadlineAt !== null);
+  const stepTimerDone = Boolean(stepTimer?.completed);
+  const canResumeStepTimer = Boolean(stepTimer && !stepTimer.completed);
+
+  useEffect(() => {
+    if (!stepTimer || !stepTimerRunning) return;
+    let timeoutId: number | undefined;
+    const active = [stepTimer];
+    const schedule = () => {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      const delay = nextWebTimerBoundaryMs(active, Date.now());
+      if (delay === null) return;
+      timeoutId = window.setTimeout(() => {
+        setNow(Date.now());
+        schedule();
+      }, delay);
+    };
+    const resync = () => {
+      setNow(Date.now());
+      schedule();
+    };
+    schedule();
+    window.addEventListener('pageshow', resync);
+    window.addEventListener('focus', resync);
+    document.addEventListener('visibilitychange', resync);
+    return () => {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      window.removeEventListener('pageshow', resync);
+      window.removeEventListener('focus', resync);
+      document.removeEventListener('visibilitychange', resync);
+    };
+  }, [stepTimer, stepTimerRunning]);
+
+  const stepTimerSec = stepTimer ? webTimerDisplaySeconds(stepTimer, now) : stepTimerTotal;
+  const timerState = stepTimerDone ? 'Done' : stepTimerRunning ? 'Running' : stepTimer ? 'Paused' : 'Ready';
+
+  // Circular SVG ring math
+  const ringRadius = 42;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringProgress =
+    stepTimerTotal > 0 ? Math.max(0, Math.min(1, stepTimerSec / stepTimerTotal)) : 1;
+  const ringOffset = ringCircumference * (1 - ringProgress);
+
+  return (
+    <div className="cook-ring-card" data-step-timer-state={timerState.toLowerCase()}>
+      <div
+        className={`cook-timer-ring-wrap ${
+          stepTimerSec === 0
+            ? 'is-complete'
+            : stepTimerRunning && stepTimerSec <= 10
+              ? 'is-urgent'
+              : stepTimerRunning
+                ? 'is-running'
+                : ''
+        }`}
+      >
+        <svg width="108" height="108" viewBox="0 0 108 108" role="timer" aria-live="off" aria-label={`Step countdown timer: ${formatTimerRemainingForSpeech(stepTimerSec)}`}>
+          <circle
+            cx="54"
+            cy="54"
+            r={ringRadius}
+            fill="none"
+            stroke="rgba(246, 246, 242, 0.14)"
+            strokeWidth="6"
+          />
+          <circle
+            cx="54"
+            cy="54"
+            r={ringRadius}
+            fill="none"
+            stroke="currentColor"
+            className="cook-step-timer-progress"
+            strokeWidth="6"
+            strokeLinecap="round"
+            strokeDasharray={ringCircumference}
+            strokeDashoffset={ringOffset}
+            transform="rotate(-90 54 54)"
+          />
+          <text
+            aria-hidden="true"
+            x="54"
+            y="58"
+            textAnchor="middle"
+            fill="var(--text-on-forest)"
+            fontSize="24"
+            fontWeight="700"
+            fontFamily="Plus Jakarta Sans, sans-serif"
+          >
+            {formatTimerSeconds(stepTimerSec)}
+          </text>
+        </svg>
+      </div>
+
+      <span className="cook-step-timer-state">{timerState}</span>
+      <div style={{ display: 'flex', gap: '0.45rem', marginTop: '0.5rem' }}>
+        <button
+          type="button"
+          className="cook-action-secondary cook-timer-action"
+          onClick={() => {
+            if (stepTimerRunning) onToggleTimer(stepTimerId);
+            else onStartStepTimer();
+          }}
+        >
+          {stepTimerRunning ? <Pause size={14} /> : <Play size={14} />}
+          {stepTimerRunning ? 'Pause timer' : canResumeStepTimer && stepTimerSec < stepTimerTotal ? 'Resume timer' : stepTimerDone ? 'Start timer again' : 'Start timer'}
+        </button>
+        <button
+          type="button"
+          className="icon-control"
+          style={{
+            borderColor: 'var(--border-on-forest)',
+            color: 'var(--text-on-forest)',
+          }}
+          disabled={!stepTimer}
+          onClick={() => {
+            onResetTimer(stepTimerId);
+            setTimerResetNotice((prev) => ({ stepId: stepTimerId, seq: (prev?.seq ?? 0) + 1 }));
+          }}
+          aria-label="Reset step timer"
+        >
+          <RotateCcw size={14} />
+        </button>
+      </div>
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {timerResetNotice?.stepId === stepTimerId && (
+          <span key={timerResetNotice.seq}>Step timer reset.</span>
+        )}
+      </div>
+      <div style={{ fontSize: '0.8125rem', color: 'var(--text-on-forest-muted)', marginTop: '0.35rem', textAlign: 'center' }}>
+        <Timer size={12} style={{ display: 'inline', verticalAlign: '-2px', marginRight: '0.25rem' }} />
+        {timerCaption}
+      </div>
+    </div>
   );
 }

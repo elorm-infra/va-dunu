@@ -10,8 +10,10 @@ CREATE TABLE hosting_private.businesses (
   city text NOT NULL CHECK (length(trim(city)) BETWEEN 1 AND 128),
   capacity integer NOT NULL CHECK (capacity BETWEEN 1 AND 500),
   livefire boolean NOT NULL DEFAULT false,
-  verified boolean NOT NULL DEFAULT false
+  verified boolean NOT NULL DEFAULT false,
+  city_lower text GENERATED ALWAYS AS (lower(city)) STORED
 );
+CREATE INDEX businesses_verified_city_id_idx ON hosting_private.businesses (city_lower, id) WHERE verified;
 CREATE TABLE hosting_private.profiles (
   business_id text PRIMARY KEY REFERENCES hosting_private.businesses(id),
   display_name text NOT NULL CHECK(length(trim(display_name)) BETWEEN 1 AND 100),
@@ -46,6 +48,7 @@ CREATE TABLE hosting_private.memberships (
   active boolean NOT NULL DEFAULT false,
   PRIMARY KEY(business_id, subject)
 );
+CREATE INDEX memberships_active_subject_business_idx ON hosting_private.memberships (subject, business_id) WHERE active;
 CREATE TABLE hosting_private.requests (
   id uuid PRIMARY KEY,
   host_id uuid NOT NULL,
@@ -59,8 +62,9 @@ CREATE TABLE hosting_private.requests (
   accepted_quote_revision integer,
   CHECK ((status='accepted') = (accepted_quote_revision IS NOT NULL))
 );
-CREATE INDEX requests_host_idx ON hosting_private.requests(host_id);
+CREATE INDEX requests_host_id_idx ON hosting_private.requests (host_id, id);
 CREATE INDEX requests_business_idx ON hosting_private.requests(business_id);
+CREATE INDEX requests_business_non_draft_id_idx ON hosting_private.requests (business_id, id) WHERE status <> 'draft';
 CREATE TABLE hosting_private.quotes (
   request_id uuid NOT NULL REFERENCES hosting_private.requests(id),
   revision integer NOT NULL CHECK(revision > 0),

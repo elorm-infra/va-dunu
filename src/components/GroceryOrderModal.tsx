@@ -12,12 +12,18 @@ import {
   X,
 } from 'lucide-react';
 import { formatHubPrice } from '../data/commerce';
-import { normalizeGroceryListLine, type GroceryListLine } from '../data/freshList';
+import type { GroceryListLine } from '../data/freshList';
 import {
   classifyTwoBasket,
+  estimateActiveSupermarketUsd,
+  getActiveSupermarketItems,
   getProvidersForHub,
+  partitionGroceryListLines,
+  stepBasketPackOverrides,
+  toggleBasketItemExclusion,
+  type BasketOverrideState,
 } from '../data/groceryProviders';
-import { convertToRetailPack, formatRetailPackLabel, stepRetailPackCount } from '../data/retailPacks';
+import { formatRetailPackLabel } from '../data/retailPacks';
 import type { CartItem, GlobalHub } from '../types/cookbook';
 import { useModalFocus } from '../utils/useModalFocus';
 import './ShoppingDialogs.css';
@@ -37,6 +43,8 @@ interface GroceryOrderModalProps {
   hub: GlobalHub;
   request: GroceryOrderRequest;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
+  onAddManyToCart?: (items: Omit<CartItem, 'id'>[]) => void;
+  onViewPreviewBag?: () => void;
   onSelectKit?: (kitId: string) => void;
   onClose: () => void;
 }
@@ -45,6 +53,8 @@ export function GroceryOrderModal({
   hub,
   request,
   onAddToCart,
+  onAddManyToCart,
+  onViewPreviewBag,
   onSelectKit,
   onClose,
 }: GroceryOrderModalProps) {
@@ -56,26 +66,18 @@ export function GroceryOrderModal({
 
   const { split, manualLines } = useMemo(() => {
     const unitSystem = hub.defaultUnit;
-    const known: GroceryListLine[] = [];
-    const manual: GroceryListLine[] = [];
-    for (const raw of request.items) {
-      const line = normalizeGroceryListLine(raw);
-      // Kitchen tap water and ice are excluded even when the authored amount is qualitative.
-      if (line.quantityNeedsReview && convertToRetailPack({ ...line, unitSystem }).pantryStatus !== 'tap_water') {
-        manual.push(line);
-      } else {
-        known.push(line);
-      }
-    }
-    const split = classifyTwoBasket(known, mealKitPreview ? request.defaultKitProductId : undefined, unitSystem);
+    const { knownLines, manualLines } = partitionGroceryListLines(request.items, unitSystem);
+    const split = classifyTwoBasket(knownLines, mealKitPreview ? request.defaultKitProductId : undefined, unitSystem);
     return { split: mealKitPreview ? split : {
       ...split, recommendedVaDunuProducts: split.recommendedVaDunuProducts.filter(({ product }) => product.category !== 'Meal Kits'),
-    }, manualLines: manual };
+    }, manualLines };
   }, [request.items, request.defaultKitProductId, hub.defaultUnit]);
 
   // Override maps keyed by item id; defaults come straight from split (auto-unchecking pantry staples)
-  const [excludedOverrides, setExcludedOverrides] = useState<Record<string, boolean>>({});
-  const [packOverrides, setPackOverrides] = useState<Record<string, number>>({});
+  const [{ excludedOverrides, packOverrides }, setOverrides] = useState<BasketOverrideState>({
+    excludedOverrides: {},
+    packOverrides: {},
+  });
   const [copyResult, setCopyResult] = useState<{ text: string; manual: boolean; attempt: number } | null>(null);
   const [showList, setShowList] = useState(false);
   const listId = useId();
@@ -89,43 +91,26 @@ export function GroceryOrderModal({
   const [addedSpecialtyIds, setAddedSpecialtyIds] = useState<Record<string, boolean>>({});
 
   const activeSupermarketItems = useMemo(
-    () =>
-      split.supermarketItems.filter((item) => {
-        const override = excludedOverrides[item.id];
-        return override !== undefined ? !override : item.selected;
-      }),
+    () => getActiveSupermarketItems(split.supermarketItems, excludedOverrides),
     [split.supermarketItems, excludedOverrides]
   );
 
   const estimatedActiveUsd = useMemo(
-    () =>
-      Math.round(
-        activeSupermarketItems.reduce((sum, item) => {
-          const count = Math.max(1, packOverrides[item.id] ?? item.packCount);
-          return sum + count * item.unitPackPriceUsd;
-        }, 0)
-      ),
+    () => estimateActiveSupermarketUsd(activeSupermarketItems, packOverrides),
     [activeSupermarketItems, packOverrides]
   );
 
   const toggleItem = (id: string, defaultSelected: boolean) => {
     setCopyResult(null);
-    setExcludedOverrides((prev) => {
-      const currentlyExcluded = prev[id] !== undefined ? prev[id] : !defaultSelected;
-      return { ...prev, [id]: !currentlyExcluded };
-    });
+    setOverrides((prev) => ({
+      ...prev,
+      excludedOverrides: toggleBasketItemExclusion(prev.excludedOverrides, id, defaultSelected),
+    }));
   };
 
   const adjustPackCount = (id: string, fallback: number, delta: -1 | 1) => {
     setCopyResult(null);
-    setPackOverrides((prev) => {
-      const current = prev[id] ?? fallback;
-      const next = stepRetailPackCount(current, delta);
-      return { ...prev, [id]: next };
-    });
-    if (delta > 0) {
-      setExcludedOverrides((prev) => ({ ...prev, [id]: false }));
-    }
+    setOverrides((prev) => stepBasketPackOverrides(prev, id, fallback, delta));
   };
 
   // This public preview never creates a store cart or sends the list to a backend.
@@ -160,27 +145,48 @@ export function GroceryOrderModal({
     }
   };
 
+  const toCartItem = (prod: (typeof split.recommendedVaDunuProducts)[number]['product']): Omit<CartItem, 'id'> => ({
+    productId: prod.id,
+    name: prod.name,
+    category: prod.category,
+    variantLabel: prod.servingsOrSize,
+    unitPriceUsd: prod.priceUsd,
+    quantity: 1,
+    image: prod.image,
+  });
+
   const handleAddSpecialtyProduct = (productId: string) => {
     const match = split.recommendedVaDunuProducts.find((s) => s.product.id === productId);
     if (!match) return;
-    const prod = match.product;
-    onAddToCart({
-      productId: prod.id,
-      name: prod.name,
-      category: prod.category,
-      variantLabel: prod.servingsOrSize,
-      unitPriceUsd: prod.priceUsd,
-      quantity: 1,
-      image: prod.image,
-    });
+    onAddToCart(toCartItem(match.product));
     setAddedSpecialtyIds((prev) => ({ ...prev, [productId]: true }));
   };
 
   const handleAddAllSpecialty = () => {
-    split.recommendedVaDunuProducts.forEach((s) => {
-      handleAddSpecialtyProduct(s.product.id);
+    const unsaved = split.recommendedVaDunuProducts.filter(
+      ({ product }) => !addedSpecialtyIds[product.id]
+    );
+    const targets = unsaved.length > 0 ? unsaved : split.recommendedVaDunuProducts;
+    if (targets.length === 0) return;
+
+    const batch = targets.map(({ product }) => toCartItem(product));
+    if (onAddManyToCart) {
+      onAddManyToCart(batch);
+    } else {
+      batch.forEach((item) => onAddToCart(item));
+    }
+    setAddedSpecialtyIds((prev) => {
+      const next = { ...prev };
+      for (const { product } of targets) {
+        next[product.id] = true;
+      }
+      return next;
     });
   };
+
+  const savedSpecialtyCount = split.recommendedVaDunuProducts.filter(
+    ({ product }) => addedSpecialtyIds[product.id]
+  ).length;
 
   return (
     <dialog
@@ -214,8 +220,8 @@ export function GroceryOrderModal({
         </div>
 
         {/* Provider Switcher Bar for Active Region */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.85rem', marginBottom: '1.35rem' }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.65rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.85rem', marginBottom: '1.35rem', minWidth: 0 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.65rem', minWidth: 0, maxWidth: '100%' }}>
             <span className="meta-line" style={{ fontWeight: 600 }}>
               Look up groceries ({hub.name}):
             </span>
@@ -280,7 +286,7 @@ export function GroceryOrderModal({
                   return (
                     <li
                       key={item.id}
-                      className={`retail-pack-row ${excluded ? 'is-excluded' : ''}`}
+                      className={`retail-pack-row${excluded ? ' is-excluded is-shopping-row-muted' : ''}`}
                     >
                       <div className="retail-pack-info">
                         <label className="retail-pack-check">
@@ -292,9 +298,14 @@ export function GroceryOrderModal({
                           <span className="retail-pack-title-wrap">
                             <strong className="retail-pack-name">{item.retailName}</strong>
                             <span className="retail-pack-need">
-                              Recipe needs <span className="measure-inline-subtle">{item.recipeNeedLabel}</span>
+                              <span>
+                                Recipe needs <span className="measure-inline-subtle">{item.recipeNeedLabel}</span>
+                              </span>
                               {isStaple && (
                                 <span className="retail-staple-pill">Pantry staple</span>
+                              )}
+                              {excluded && (
+                                <span className="shopping-row-status-pill" aria-hidden="true">Excluded</span>
                               )}
                               {!isStaple && item.leftoverNote && (
                                 <span className="retail-pack-note"> · {item.leftoverNote}</span>
@@ -330,10 +341,10 @@ export function GroceryOrderModal({
                             <Plus size={13} />
                           </button>
                         </div>
-                        <span className="retail-pack-price tabular">
-                          ~{formatHubPrice(linePrice, hub)}
-                        </span>
                       </div>
+                      <span className="retail-pack-price tabular">
+                        ~{formatHubPrice(linePrice, hub)}
+                      </span>
                     </li>
                   );
                 })}
@@ -443,7 +454,6 @@ export function GroceryOrderModal({
                         type="button"
                         className="btn-secondary"
                         style={{
-                          height: '34px',
                           padding: '0 0.8rem',
                           borderColor: 'var(--border-on-forest)',
                           color: added ? 'var(--fresh-on-forest)' : 'var(--text-on-forest)',
@@ -458,7 +468,6 @@ export function GroceryOrderModal({
                           type="button"
                           className="btn-secondary"
                           style={{
-                            height: '34px',
                             padding: '0 0.8rem',
                             borderColor: 'var(--border-on-forest)',
                             color: 'var(--text-on-forest)',
@@ -490,6 +499,28 @@ export function GroceryOrderModal({
             )}
           </section>
         </div>
+
+        {savedSpecialtyCount > 0 && (
+          <div className="grocery-saved-bar" role="status" aria-live="polite">
+            <div className="grocery-saved-bar-message">
+              <span className="grocery-saved-bar-icon" aria-hidden="true">
+                <Check size={14} />
+              </span>
+              <span>
+                {savedSpecialtyCount} specialty {savedSpecialtyCount === 1 ? 'base' : 'bases'} saved to Preview bag
+              </span>
+            </div>
+            {onViewPreviewBag && (
+              <button
+                type="button"
+                className="grocery-saved-bar-action"
+                onClick={onViewPreviewBag}
+              >
+                View preview bag
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </dialog>
   );

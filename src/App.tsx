@@ -1,15 +1,17 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { AtlasView } from './components/AtlasView';
 import { BoxScannerModal } from './components/BoxScannerModal';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { CookModeOverlay } from './components/CookModeOverlay';
 import { DinnerClockView } from './components/DinnerClockView';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { GroceryOrderModal, type GroceryOrderRequest } from './components/GroceryOrderModal';
 import { HomeView } from './components/HomeView';
 import { KitchenDock } from './components/KitchenDock';
 import { KitDetailView } from './components/KitDetailView';
+import { MobileBottomDock } from './components/MobileBottomDock';
 import { PantryView } from './components/PantryView';
-import { PartnersView, type PartnerStudioTab } from './components/PartnersView';
+import { PartnersView } from './components/PartnersView';
 import { RecipeDetailView } from './components/RecipeDetailView';
 import { SiteHeader, type AppSection } from './components/SiteHeader';
 import './components/FirstScreens.css';
@@ -20,6 +22,7 @@ import { HUB_BY_ID, PRODUCT_BY_ID } from './data/commerce';
 import { appendFreshListItems } from './data/freshList';
 import { RECIPE_BY_ID } from './data/recipes';
 import {
+  checkBackendHealth,
   fetchCookLogs,
   syncCookLogToBackend,
 } from './services/api';
@@ -33,9 +36,30 @@ import type {
 import { configureVoiceEngine, loadVoiceManifest, playTimerChime } from './utils/formatters';
 import { launchFlyToBag, runViewTransition } from './utils/motion';
 import { COOK_PROGRESS_KEY, COOK_TIMERS_KEY, cookSessionKey, readCookProgress, type CookProgress } from './utils/cookSessions';
-import { makeWebTimer, readWebTimers, resetWebTimer, tickWebTimer, toggleWebTimer } from './utils/cookTimers';
-import { availablePrepMode, mealKitPreview } from './utils/mealKitPreview';
+import {
+  makeWebTimer,
+  nextWebTimerDeadlineMs,
+  readWebTimers,
+  resetWebTimer,
+  shouldPersistWebTimers,
+  tickWebTimer,
+  toggleWebTimer,
+} from './utils/cookTimers';
+import { availablePrepMode, lidVerificationEnabled, mealKitPreview } from './utils/mealKitPreview';
 import { parseWebRoute, webAppRoot, type WebRoute } from './utils/routes';
+import {
+  CART_STORAGE_KEY,
+  COOKLOGS_STORAGE_KEY,
+  HUB_STORAGE_KEY,
+  loadValidatedJSON,
+  MARKET_STORAGE_KEY,
+  readCartItems,
+  readCookLogs,
+  readHubId,
+  readMarketItems,
+  readTheme,
+  THEME_STORAGE_KEY,
+} from './utils/storageGuards';
 
 const TableRehearsal = import.meta.env.DEV
   ? lazy(() => import('./components/hosting/TableRehearsal'))
@@ -53,15 +77,6 @@ if (typeof window !== 'undefined') {
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
-
-function loadJSON<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
 }
 
 type LaunchDish = { recipeId: string; guests: number; mode: 'kit' | 'scratch' };
@@ -120,10 +135,10 @@ export function App() {
   const [pwaInstalled, setPwaInstalled] = useState(false);
 
   const [hubId, setHubId] = useState<GlobalHubId>(() =>
-    loadJSON<GlobalHubId>('va-dunu-v2-hub', 'us')
+    loadValidatedJSON(HUB_STORAGE_KEY, 'us', readHubId)
   );
   const [theme, setTheme] = useState<'light' | 'dark'>(() =>
-    loadJSON<'light' | 'dark'>('va-dunu-v2-theme', 'light')
+    loadValidatedJSON(THEME_STORAGE_KEY, 'light', readTheme)
   );
 
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -133,16 +148,21 @@ export function App() {
   const [groceryRequest, setGroceryRequest] = useState<GroceryOrderRequest | null>(null);
 
   const [cartItems, setCartItems] = useState<CartItem[]>(() =>
-    loadJSON<CartItem[]>('va-dunu-v2-cart', [])
+    loadValidatedJSON(CART_STORAGE_KEY, [], readCartItems)
   );
   const [marketItems, setMarketItems] = useState<ShoppingItem[]>(() =>
-    loadJSON<ShoppingItem[]>('va-dunu-v2-market', [])
+    loadValidatedJSON(MARKET_STORAGE_KEY, [], readMarketItems)
   );
   const [cookLogs, setCookLogs] = useState<Record<string, CookLogEntry>>(() =>
-    loadJSON<Record<string, CookLogEntry>>('va-dunu-v2-cooklogs', {})
+    loadValidatedJSON(COOKLOGS_STORAGE_KEY, {}, readCookLogs)
   );
-  const [timers, setTimers] = useState(() => readWebTimers(loadJSON<unknown>(COOK_TIMERS_KEY, []), Date.now()));
-  const [savedCooks, setSavedCooks] = useState(() => readCookProgress(loadJSON<unknown>(COOK_PROGRESS_KEY, [])));
+  const [cookLogsEnabled, setCookLogsEnabled] = useState(false);
+  const [timers, setTimers] = useState(() =>
+    loadValidatedJSON(COOK_TIMERS_KEY, [], (raw) => readWebTimers(raw, Date.now()))
+  );
+  const [savedCooks, setSavedCooks] = useState(() =>
+    loadValidatedJSON(COOK_PROGRESS_KEY, [], readCookProgress)
+  );
   const [completedRecipe, setCompletedRecipe] = useState<string | null>(null);
   const previousTimers = useRef<typeof timers | null>(null);
   const [cookModeState, setCookModeState] = useState<{
@@ -155,10 +175,17 @@ export function App() {
   const activeHub = HUB_BY_ID[hubId] || HUB_BY_ID.us;
 
   useEffect(() => {
-    void fetchCookLogs().then((serverLogs) => {
-      if (serverLogs && Object.keys(serverLogs).length > 0) {
-        setCookLogs((prev) => ({ ...serverLogs, ...prev }));
-      }
+    let cancelled = false;
+    void checkBackendHealth().then((health) => {
+      if (cancelled) return;
+      const enabled = Boolean(health.connected && health.cookLogsEnabled);
+      setCookLogsEnabled(enabled);
+      if (!enabled) return;
+      void fetchCookLogs().then((serverLogs) => {
+        if (!cancelled && serverLogs && Object.keys(serverLogs).length > 0) {
+          setCookLogs((prev) => ({ ...serverLogs, ...prev }));
+        }
+      });
     });
     const onInstallPrompt = (e: Event) => {
       e.preventDefault();
@@ -171,6 +198,7 @@ export function App() {
     window.addEventListener('beforeinstallprompt', onInstallPrompt);
     window.addEventListener('appinstalled', onInstalled);
     return () => {
+      cancelled = true;
       window.removeEventListener('beforeinstallprompt', onInstallPrompt);
       window.removeEventListener('appinstalled', onInstalled);
     };
@@ -285,9 +313,9 @@ export function App() {
     if (route.section === 'not-found') notFoundHeading.current?.focus({ preventScroll: true });
   }, [page, route]);
 
-  const hasLiveTimers = timers.some((timer) => timer.running);
   useEffect(() => {
-    if (!hasLiveTimers) return;
+    const delay = nextWebTimerDeadlineMs(timers, Date.now());
+    if (delay === null) return;
     const sync = () => {
       const now = Date.now();
       setTimers((previous) => {
@@ -295,18 +323,17 @@ export function App() {
         return next.every((timer, index) => timer === previous[index]) ? previous : next;
       });
     };
-    sync();
-    const interval = window.setInterval(sync, 250);
+    const timeout = window.setTimeout(sync, delay > 0 ? Math.min(delay + 1, 2_147_483_647) : 0);
     window.addEventListener('pageshow', sync);
     window.addEventListener('focus', sync);
     document.addEventListener('visibilitychange', sync);
     return () => {
-      window.clearInterval(interval);
+      window.clearTimeout(timeout);
       window.removeEventListener('pageshow', sync);
       window.removeEventListener('focus', sync);
       document.removeEventListener('visibilitychange', sync);
     };
-  }, [hasLiveTimers]);
+  }, [timers]);
 
   useEffect(() => {
     if (timers.some(timer => timer.completed && previousTimers.current?.some(prior => prior.id === timer.id && !prior.completed))) {
@@ -314,10 +341,7 @@ export function App() {
     }
     const old = previousTimers.current;
     previousTimers.current = timers;
-    if (!old || old.length !== timers.length || timers.some((timer, index) =>
-      old[index]?.id !== timer.id || old[index]?.deadlineAt !== timer.deadlineAt ||
-      old[index]?.remainingSeconds !== timer.remainingSeconds || old[index]?.running !== timer.running ||
-      old[index]?.completed !== timer.completed)) {
+    if (shouldPersistWebTimers(old, timers)) {
       try { localStorage.setItem(COOK_TIMERS_KEY, JSON.stringify(timers)); } catch { /* Local storage may be unavailable. */ }
     }
   }, [timers]);
@@ -347,10 +371,10 @@ export function App() {
 
   const openPartnersTarget = useCallback((
     mode: 'host' | 'studio',
-    options?: { studioTab?: PartnerStudioTab; chefId?: string },
+    options?: { chefId?: string },
   ) => {
     const hash = mode === 'studio'
-      ? options?.studioTab ? `#/partners/studio/${options.studioTab}` : '#/partners/studio'
+      ? '#/partners/studio'
       : options?.chefId ? `#/partners/chef/${encodeURIComponent(options.chefId)}` : '#/partners';
     runViewTransition(() => pushPage(hash));
   }, [pushPage]);
@@ -417,28 +441,62 @@ export function App() {
     setCookModeState(null);
   };
 
-  const handleAddToCart = useCallback((item: Omit<CartItem, 'id'>) => {
-    if (!mealKitPreview && (item.category === 'Meal Kits' || PRODUCT_BY_ID[item.productId]?.category === 'Meal Kits')) return;
-    const activeTrigger =
-      typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    launchFlyToBag(activeTrigger, item.image || PRODUCT_BY_ID[item.productId]?.image);
-
-    setCartItems((prev) => {
-      const existing = prev.find(
-        (x) => x.productId === item.productId && x.variantLabel === item.variantLabel
+  const handleAddManyToCart = useCallback(
+    (items: Omit<CartItem, 'id'>[], options?: { openDrawer?: boolean; animate?: boolean }) => {
+      const allowed = items.filter(
+        (item) =>
+          mealKitPreview ||
+          (item.category !== 'Meal Kits' && PRODUCT_BY_ID[item.productId]?.category !== 'Meal Kits')
       );
-      if (existing) {
-        return prev.map((x) =>
-          x.id === existing.id ? { ...x, quantity: x.quantity + item.quantity } : x
-        );
+      if (allowed.length === 0) return;
+
+      const openDrawer = options?.openDrawer ?? true;
+      const animate = options?.animate ?? true;
+
+      if (animate) {
+        const activeTrigger =
+          typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null;
+        const first = allowed[0];
+        launchFlyToBag(activeTrigger, first.image || PRODUCT_BY_ID[first.productId]?.image);
       }
-      return [...prev, { ...item, id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}` }];
-    });
-    setDrawerTab('cart');
-    setDrawerOpen(true);
-  }, []);
+
+      setCartItems((prev) => {
+        const next = [...prev];
+        for (const item of allowed) {
+          const existingIndex = next.findIndex(
+            (x) => x.productId === item.productId && x.variantLabel === item.variantLabel
+          );
+          if (existingIndex >= 0) {
+            next[existingIndex] = {
+              ...next[existingIndex],
+              quantity: next[existingIndex].quantity + item.quantity,
+            };
+          } else {
+            next.push({
+              ...item,
+              id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            });
+          }
+        }
+        return next;
+      });
+
+      if (openDrawer) {
+        setDrawerTab('cart');
+        setDrawerOpen(true);
+      }
+    },
+    []
+  );
+
+  const handleAddToCart = useCallback(
+    (item: Omit<CartItem, 'id'>, options?: { openDrawer?: boolean; animate?: boolean }) => {
+      handleAddManyToCart([item], options);
+    },
+    [handleAddManyToCart]
+  );
 
   const handleAddItemsToMarket = useCallback((items: Omit<ShoppingItem, 'id' | 'checked'>[]) => {
     setMarketItems((prev) => appendFreshListItems(prev, items));
@@ -464,8 +522,20 @@ export function App() {
     activeCartItems.reduce((s, i) => s + i.quantity, 0) +
     marketItems.filter((i) => !i.checked).length;
 
+  const handleSkipToMain = useCallback((event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    const main = document.getElementById('main-content');
+    if (!main) return;
+    main.focus({ preventScroll: true });
+    main.scrollIntoView({ block: 'start', behavior: 'auto' });
+  }, []);
+
   return (
     <>
+      <a href="#main-content" className="skip-link" onClick={handleSkipToMain}>
+        Skip to main content
+      </a>
+
       <SiteHeader
         activeSection={section === 'not-found' ? undefined : section}
         onNavigate={navigate}
@@ -483,129 +553,153 @@ export function App() {
           setDrawerOpen(true);
         }}
         onOpenCommandPalette={() => setPaletteOpen(true)}
-        hideMobileDock={Boolean(cookModeState)}
       />
 
       {TableRehearsal && rehearsalEnabled && (
         <div hidden={!rehearsalActive}>
-          <Suspense fallback={null}>
-            <TableRehearsal active={rehearsalActive} units={activeHub.defaultUnit} onOpenRecipe={launchMeal} />
-          </Suspense>
+          <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
+            <Suspense fallback={null}>
+              <TableRehearsal active={rehearsalActive} units={activeHub.defaultUnit} onOpenRecipe={launchMeal} />
+            </Suspense>
+          </ErrorBoundary>
         </div>
       )}
 
       {section === 'home' && (
-        <HomeView
-          onLaunchMeal={launchMeal}
-          onSelectRecipe={openRecipe}
-          onNavigate={navigate}
-          onOpenScanner={() => setScannerOpen(true)}
-          onStartSharedMenu={rehearsalEnabled ? () => navigate('partners') : undefined}
-        />
+        <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
+          <HomeView
+            onLaunchMeal={launchMeal}
+            onSelectRecipe={openRecipe}
+            onNavigate={navigate}
+            onOpenScanner={() => setScannerOpen(true)}
+            onStartSharedMenu={rehearsalEnabled ? () => navigate('partners') : undefined}
+          />
+        </ErrorBoundary>
       )}
 
       <div hidden={section !== 'dinner'} aria-hidden={section !== 'dinner'}>
-        <DinnerClockView
-          key={dinnerLaunch.key}
-          hub={activeHub}
-          isActive={section === 'dinner'}
-          initialPresetId={dinnerLaunch.presetId}
-          initialDish={dinnerLaunch.initialDish}
-          onSelectRecipe={launchMeal}
-          onSelectKit={openKit}
-          onStartTimer={handleStartTimer}
-          onAddToCart={handleAddToCart}
-          onAddItemsToMarket={handleAddItemsToMarket}
-          onOrderGroceries={setGroceryRequest}
-        />
+        <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
+          <DinnerClockView
+            key={dinnerLaunch.key}
+            hub={activeHub}
+            isActive={section === 'dinner'}
+            initialPresetId={dinnerLaunch.presetId}
+            initialDish={dinnerLaunch.initialDish}
+            onSelectRecipe={launchMeal}
+            onSelectKit={openKit}
+            onStartTimer={handleStartTimer}
+            onAddToCart={handleAddToCart}
+            onAddItemsToMarket={handleAddItemsToMarket}
+            onOrderGroceries={setGroceryRequest}
+          />
+        </ErrorBoundary>
       </div>
 
       {section === 'recipe' && activeRecipe && (
-        <RecipeDetailView
-          key={`${activeRecipe.id}-${launchedGuests ?? 'base'}-${launchedPrepMode ?? 'def'}-${hubId}`}
-          recipe={activeRecipe}
-          hub={activeHub}
-          initialGuests={launchedGuests}
-          initialPrepMode={launchedPrepMode}
-          kitUnavailable={page.kitUnavailable}
-          focusStep={route.section === 'recipe' ? route.focusStep : undefined}
-          onBack={() => navigate('home')}
-          onSelectRecipe={openRecipe}
-          onSelectKit={openKit}
-          onAddToDinnerClock={addRecipeToDinnerClock}
-          onLaunchCookMode={(recipe, guests, unitSystem, prepMode) => {
-            setCompletedRecipe(null);
-            setCookModeState({ recipe, guests, unitSystem, prepMode });
-          }}
-          resumeCook={resumableCook && {
-            step: resumableCook.stepIndex + 1, guests: resumableCook.guests,
-            onResume: () => {
+        <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
+          <RecipeDetailView
+            key={`${activeRecipe.id}-${launchedGuests ?? 'base'}-${launchedPrepMode ?? 'def'}-${hubId}`}
+            recipe={activeRecipe}
+            hub={activeHub}
+            initialGuests={launchedGuests}
+            initialPrepMode={launchedPrepMode}
+            kitUnavailable={page.kitUnavailable}
+            focusStep={route.section === 'recipe' ? route.focusStep : undefined}
+            onBack={() => navigate('home')}
+            onSelectRecipe={openRecipe}
+            onSelectKit={openKit}
+            onAddToDinnerClock={addRecipeToDinnerClock}
+            onLaunchCookMode={(recipe, guests, unitSystem, prepMode) => {
               setCompletedRecipe(null);
-              setCookModeState({ recipe: activeRecipe, guests: resumableCook.guests,
-                prepMode: resumableCook.prepMode, unitSystem: resumableCook.unitSystem });
-            },
-          }}
-          dishComplete={completedRecipe === activeRecipe.id}
-          onStartTimer={handleStartTimer}
-          marketItems={marketItems}
-          onReviewRecipeGroceries={handleReviewRecipeGroceries}
-          onAddToCart={handleAddToCart}
-          onOrderGroceries={setGroceryRequest}
-          savedCookLog={cookLogs[activeRecipe.id]}
-          onSaveCookLog={(entry) => {
-            setCookLogs((prev) => ({ ...prev, [entry.recipeId]: entry }));
-            void syncCookLogToBackend(entry);
-          }}
-        />
+              setCookModeState({ recipe, guests, unitSystem, prepMode });
+            }}
+            resumeCook={resumableCook && {
+              step: resumableCook.stepIndex + 1, guests: resumableCook.guests,
+              onResume: () => {
+                setCompletedRecipe(null);
+                setCookModeState({ recipe: activeRecipe, guests: resumableCook.guests,
+                  prepMode: resumableCook.prepMode, unitSystem: resumableCook.unitSystem });
+              },
+            }}
+            dishComplete={completedRecipe === activeRecipe.id}
+            onStartTimer={handleStartTimer}
+            marketItems={marketItems}
+            onReviewRecipeGroceries={handleReviewRecipeGroceries}
+            onAddToCart={handleAddToCart}
+            onOrderGroceries={setGroceryRequest}
+            savedCookLog={cookLogs[activeRecipe.id]}
+            onSaveCookLog={(entry) => {
+              setCookLogs((prev) => ({ ...prev, [entry.recipeId]: entry }));
+              if (cookLogsEnabled) {
+                void syncCookLogToBackend(entry);
+              }
+            }}
+            onRemoveCookLog={(recipeId) => {
+              setCookLogs((prev) => {
+                if (!(recipeId in prev)) return prev;
+                const next = { ...prev };
+                delete next[recipeId];
+                return next;
+              });
+            }}
+          />
+        </ErrorBoundary>
       )}
 
       {route.section === 'shop' && (
-        <ShopView
-          hub={activeHub}
-          activeTab={route.tab}
-          onChangeTab={openShopTarget}
-          onAddToCart={handleAddToCart}
-          onSelectKit={openKit}
-          onLaunchMeal={launchMeal}
-        />
+        <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
+          <ShopView
+            hub={activeHub}
+            activeTab={route.tab}
+            onChangeTab={openShopTarget}
+            onAddToCart={handleAddToCart}
+            onSelectKit={openKit}
+            onLaunchMeal={launchMeal}
+          />
+        </ErrorBoundary>
       )}
 
       {section === 'kit' && activeKitProduct && (
-        <KitDetailView
-          key={`${activeKitProduct.id}-${hubId}`}
-          product={activeKitProduct}
-          hub={activeHub}
-          onBack={() => navigate('shop')}
-          onAddToCart={handleAddToCart}
-          onAddItemsToMarket={handleAddItemsToMarket}
-          onOrderGroceries={setGroceryRequest}
-          onLaunchMeal={launchMeal}
-          onOpenBundle={() => openShopTarget('bundle')}
-        />
+        <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
+          <KitDetailView
+            key={`${activeKitProduct.id}-${hubId}`}
+            product={activeKitProduct}
+            hub={activeHub}
+            onBack={() => navigate('shop')}
+            onAddToCart={handleAddToCart}
+            onAddItemsToMarket={handleAddItemsToMarket}
+            onOrderGroceries={setGroceryRequest}
+            onLaunchMeal={launchMeal}
+            onOpenBundle={() => openShopTarget('bundle')}
+          />
+        </ErrorBoundary>
       )}
 
       {route.section === 'partners' && (
-        <PartnersView
-          key={page.urlKey}
-          hub={activeHub}
-          initialAudienceMode={route.mode}
-          initialStudioTab={route.mode === 'studio' ? route.studioTab : undefined}
-          initialChefId={route.mode === 'host' ? route.chefId : undefined}
-          onAddToCart={handleAddToCart}
-          onAddItemsToMarket={handleAddItemsToMarket}
-        />
+        <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
+          <PartnersView
+            key={page.urlKey}
+            hub={activeHub}
+            initialAudienceMode={route.mode}
+            initialChefId={route.mode === 'host' ? route.chefId : undefined}
+          />
+        </ErrorBoundary>
       )}
 
       {section === 'atlas' && (
-        <AtlasView onSelectRecipe={openRecipe} />
+        <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
+          <AtlasView onSelectRecipe={openRecipe} />
+        </ErrorBoundary>
       )}
 
       {section === 'pantry' && (
-        <PantryView />
+        <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
+          <PantryView />
+        </ErrorBoundary>
       )}
 
       {section === 'not-found' && (
-        <main className="page-top-offset recovery-page">
+        <main id="main-content" tabIndex={-1} className="page-top-offset recovery-page">
           <div className="container">
             <section className="recovery-card">
               <span className="recovery-kicker">Va Dunu kitchen</span>
@@ -626,6 +720,15 @@ export function App() {
         </main>
       )}
 
+      {!cookModeState && (
+        <MobileBottomDock
+          activeSection={section === 'not-found' ? undefined : section}
+          hubId={hubId}
+          onNavigate={navigate}
+          onChangeHub={setHubId}
+        />
+      )}
+
       <footer className="site-footer">
         <div className="container"><WebRecoveryStatus helpHref={helpHref} /></div>
         <div className="container footer-grid">
@@ -644,7 +747,7 @@ export function App() {
                 <button
                   type="button"
                   className="btn-secondary"
-                  style={{ height: '30px', padding: '0 0.7rem' }}
+                  style={{ padding: '0 0.7rem' }}
                   onClick={async () => {
                     await installPrompt.prompt();
                     await installPrompt.userChoice;
@@ -715,62 +818,110 @@ export function App() {
         }
         onClearAllMarket={() => setMarketItems([])}
         onOrderGroceries={setGroceryRequest}
+        onBrowseShop={() => navigate('shop')}
+        onBrowseRecipes={() => navigate('home')}
       />
 
       {cookModeState && currentCookKey && (
-        <CookModeOverlay
-          key={currentCookKey}
-          sessionKey={currentCookKey}
-          stepIndex={currentProgress?.stepIndex ?? 0}
-          checkedIndices={currentProgress?.checkedIndices ?? []}
-          onProgressChange={saveCookProgress}
-          timers={timers}
-          onToggleTimer={toggleTimer}
-          onResetTimer={resetTimer}
-          onComplete={completeCook}
-          recipe={cookModeState.recipe}
-          guests={cookModeState.guests}
-          unitSystem={cookModeState.unitSystem}
-          prepMode={cookModeState.prepMode}
-          onStartTimer={(timerId, label, minutes) => {
-            saveCookProgress(currentProgress?.stepIndex ?? 0, currentProgress?.checkedIndices ?? []);
-            handleStartTimer(label, cookModeState.recipe.title, minutes, timerId);
-          }}
+        <ErrorBoundary
+          scope="modal"
+          resetKey={`${page.urlKey}:${currentCookKey}`}
           onClose={() => setCookModeState(null)}
-        />
+          onGoHome={() => {
+            setCookModeState(null);
+            navigate('home');
+          }}
+        >
+          <CookModeOverlay
+            key={currentCookKey}
+            sessionKey={currentCookKey}
+            stepIndex={currentProgress?.stepIndex ?? 0}
+            checkedIndices={currentProgress?.checkedIndices ?? []}
+            onProgressChange={saveCookProgress}
+            timers={timers}
+            onToggleTimer={toggleTimer}
+            onResetTimer={resetTimer}
+            onComplete={completeCook}
+            recipe={cookModeState.recipe}
+            guests={cookModeState.guests}
+            unitSystem={cookModeState.unitSystem}
+            prepMode={cookModeState.prepMode}
+            onStartTimer={(timerId, label, minutes) => {
+              saveCookProgress(currentProgress?.stepIndex ?? 0, currentProgress?.checkedIndices ?? []);
+              handleStartTimer(label, cookModeState.recipe.title, minutes, timerId);
+            }}
+            onClose={() => setCookModeState(null)}
+          />
+        </ErrorBoundary>
       )}
 
-      {mealKitPreview && scannerOpen && (
-        <BoxScannerModal
-          helpHref={helpHref}
+      {mealKitPreview && lidVerificationEnabled && scannerOpen && (
+        <ErrorBoundary
+          scope="modal"
+          resetKey={page.urlKey}
           onClose={() => setScannerOpen(false)}
-          onBrowseKits={() => openShopTarget('kits')}
-        />
+          onGoHome={() => {
+            setScannerOpen(false);
+            navigate('home');
+          }}
+        >
+          <BoxScannerModal
+            helpHref={helpHref}
+            onClose={() => setScannerOpen(false)}
+            onBrowseKits={() => openShopTarget('kits')}
+          />
+        </ErrorBoundary>
       )}
 
       {paletteOpen && (
-        <CommandPaletteModal
-          hub={activeHub}
+        <ErrorBoundary
+          scope="modal"
+          resetKey={page.urlKey}
           onClose={() => setPaletteOpen(false)}
-          onNavigate={navigate}
-          onSelectRecipe={openRecipe}
-          onSelectKit={openKit}
-          onOpenShopTarget={openShopTarget}
-          onOpenPartnersTarget={openPartnersTarget}
-          onChangeHub={setHubId}
-          onOpenScanner={() => setScannerOpen(true)}
-          onLoadDinnerPreset={loadDinnerPreset}
-        />
+          onGoHome={() => {
+            setPaletteOpen(false);
+            navigate('home');
+          }}
+        >
+          <CommandPaletteModal
+            hub={activeHub}
+            onClose={() => setPaletteOpen(false)}
+            onNavigate={navigate}
+            onSelectRecipe={openRecipe}
+            onSelectKit={openKit}
+            onOpenShopTarget={openShopTarget}
+            onOpenPartnersTarget={openPartnersTarget}
+            onChangeHub={setHubId}
+            onOpenScanner={() => setScannerOpen(true)}
+            onLoadDinnerPreset={loadDinnerPreset}
+          />
+        </ErrorBoundary>
       )}
 
       {groceryRequest && (
-        <GroceryOrderModal
-          hub={activeHub}
-          request={groceryRequest}
-          onAddToCart={handleAddToCart}
-          onSelectKit={openKit}
+        <ErrorBoundary
+          scope="modal"
+          resetKey={page.urlKey}
           onClose={() => setGroceryRequest(null)}
-        />
+          onGoHome={() => {
+            setGroceryRequest(null);
+            navigate('home');
+          }}
+        >
+          <GroceryOrderModal
+            hub={activeHub}
+            request={groceryRequest}
+            onAddToCart={(item) => handleAddToCart(item, { openDrawer: false, animate: false })}
+            onAddManyToCart={(items) => handleAddManyToCart(items, { openDrawer: false, animate: false })}
+            onViewPreviewBag={() => {
+              setGroceryRequest(null);
+              setDrawerTab('cart');
+              setDrawerOpen(true);
+            }}
+            onSelectKit={openKit}
+            onClose={() => setGroceryRequest(null)}
+          />
+        </ErrorBoundary>
       )}
     </>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { addFamilyDish, applyCourseRecipeSwap, applyLighterMenuOption, applyTableDirection, assignOpenDishToHost, courseRecipeChoices, lighterMenuOptions, oneOvenHandoff, tableDirections } from '../../../packages/core/src/gathering/composeMenu';
 import { RECIPE_BY_ID } from '../../../packages/core/src/data/recipes';
 import { buildGatheringHandoff } from '../../../packages/core/src/gathering/tableHandoff';
@@ -12,6 +12,7 @@ import { toFreshListItem } from '../../data/freshList';
 import { readLocalTableDraft, saveLocalTableDraft } from './localTableDraft';
 import { changeMenuSuggestion, type MenuSuggestionState } from '../../../packages/core/src/gathering/menuSuggestions';
 import MenuSuggestionRehearsal from './MenuSuggestionRehearsal';
+import { DishImage } from '../DishImage';
 import './TableRehearsal.css';
 
 type Guest = 'Ama' | 'Kojo';
@@ -149,7 +150,7 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
     setDraftStatus(saveLocalTableDraft(next, time) ? 'saved' : 'unavailable');
   }
 
-  function saveOccasion(event: FormEvent<HTMLFormElement>) {
+  function saveOccasion(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
     const occasion = String(values.get('occasion')).trim();
@@ -268,7 +269,7 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
             <p>Only you see this timing check; it isn’t added to the menu card or link.</p>
           </aside>}
         <article className="table-lab-cover">
-          <img src={photoPath} alt="Party Jollof on the table" />
+          <DishImage src={photoPath} alt="Party Jollof on the table" variant="detail" loading="eager" />
           <div><p className="table-lab-kicker">The Ghana Table · A menu to share</p>
             <h2>{table.occasion}</h2>
             <p>Serve at {serveLabel} · {readLink ? 'Rehearsal link created' : recovery.kind === 'restored' ? 'No link restored' : 'No link created'}</p>

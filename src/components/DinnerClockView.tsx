@@ -22,6 +22,7 @@ import { formatHubPrice, PRODUCT_BY_ID } from '../data/commerce';
 import { toFreshListItem, type GroceryListLine } from '../data/freshList';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import { DinnerNowNextServe } from './DinnerNowNextServe';
+import { DishImage } from './DishImage';
 import { keepDinnerRecovery, readDinnerRecovery } from '../utils/dinnerRecovery';
 import { dinnerPhaseWindow, dinnerRunOfShow, formatShiftedServeTime } from '../utils/dinnerRunOfShow';
 import type { CartItem, GlobalHub, ShoppingItem } from '../types/cookbook';
@@ -42,6 +43,7 @@ import {
   type ScheduledPhase,
 } from '../utils/orchestrator';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
+import { ToggleGroup } from './ToggleGroup';
 
 import { DinnerClock } from '../../packages/core/src/utils/dinnerClock';
 
@@ -449,7 +451,11 @@ export function DinnerClockView({
   const Wrapper = isActive ? 'main' : 'div';
 
   return (
-    <Wrapper className="page-top-offset clock-page">
+    <Wrapper
+      id={isActive ? 'main-content' : undefined}
+      tabIndex={isActive ? -1 : undefined}
+      className="page-top-offset clock-page"
+    >
       {savedDinner && !runStarted && (
         <section ref={recoveryPanel} tabIndex={-1} className="container" aria-label="Saved dinner clock">
           <h2>Continue your dinner</h2>
@@ -609,9 +615,12 @@ export function DinnerClockView({
                 <article key={entry.recipe.id} className="clock-dish-card">
                   <div className="clock-dish-top">
                     <div className="clock-dish-thumb">
-                      <img
+                      <DishImage
                         src={entry.recipe.featuredImage || './images/hero-ghana-table.jpg'}
                         alt={entry.recipe.title}
+                        variant="thumb"
+                        width={54}
+                        height={54}
                         loading="lazy"
                       />
                     </div>
@@ -692,7 +701,7 @@ export function DinnerClockView({
                   <select
                     id="add-dish-select"
                     className="select-control"
-                    style={{ flex: 1, height: '40px' }}
+                    style={{ flex: 1 }}
                     value={addDishId}
                     disabled={runStarted}
                     onChange={(e) => setPreferredDishId(e.target.value)}
@@ -703,7 +712,7 @@ export function DinnerClockView({
                       </option>
                     ))}
                   </select>
-                  <button type="button" className="btn-secondary" style={{ height: '40px' }} onClick={addDish} disabled={runStarted || !addDishId}>
+                  <button type="button" className="btn-secondary" onClick={addDish} disabled={runStarted || !addDishId}>
                     <Plus size={15} /> Add
                   </button>
                 </div>
@@ -797,26 +806,27 @@ export function DinnerClockView({
               <button
                 type="button"
                 className={`btn-secondary clock-deck-secondary-btn ${voiceAnnouncements ? 'is-on' : ''}`}
+                aria-pressed={voiceAnnouncements}
                 onClick={() => setVoiceAnnouncements((v) => !v)}
               >
                 <Volume2 size={15} />
                 {voiceAnnouncements ? 'Voice cues on' : 'Voice cues'}
               </button>
 
-              <div className="clock-speed-group" role="group" aria-label="Clock rehearsal speed">
-                {([1, 30, 120] as const).map((spd) => (
-                  <button
-                    key={spd}
-                    type="button"
-                    className={`clock-speed-btn ${speedMultiplier === spd ? 'is-active' : ''}`}
-                    disabled={runStarted}
-                    onClick={() => clock.setSpeed(spd)}
-                    title={spd === 1 ? 'Real-time kitchen clock' : `Fast-forward rehearsal (${spd}x)`}
-                  >
-                    {spd === 1 ? 'Live 1×' : `${spd}×`}
-                  </button>
-                ))}
-              </div>
+              <ToggleGroup<1 | 30 | 120>
+                className="clock-speed-group"
+                optionClassName="clock-speed-btn"
+                activeClassName="is-active"
+                ariaLabel="Clock rehearsal speed"
+                value={speedMultiplier}
+                onChange={(spd) => clock.setSpeed(spd)}
+                options={([1, 30, 120] as const).map((spd) => ({
+                  value: spd,
+                  label: spd === 1 ? 'Live 1×' : `${spd}×`,
+                  disabled: runStarted,
+                  title: spd === 1 ? 'Real-time kitchen clock' : `Fast-forward rehearsal (${spd}x)`,
+                }))}
+              />
             </div>
           </div>
 
@@ -874,6 +884,7 @@ export function DinnerClockView({
                               animationDelay: `${laneIdx * 55 + pIdx * 35}ms`,
                             }}
                             onClick={() => setInspectedPhaseId(phase.id)}
+                            aria-pressed={isSelected}
                             aria-label={`${phase.recipeTitle}: ${phase.stepTitle}`}
                             aria-description={phaseWindowNote(windowState)}
                             title={`${phaseWindowNote(windowState)} ${formatClockFromOffset(serveHour, serveMinute, -phase.startBeforeServe)} to ${formatClockFromOffset(serveHour, serveMinute, -phase.endBeforeServe)} · ${phase.recipeTitle}: ${phase.stepTitle} (${phase.durationMinutes} min)`}
@@ -965,7 +976,7 @@ export function DinnerClockView({
                       <button
                         type="button"
                         className="btn-secondary clock-deck-secondary-btn"
-                        style={{ marginTop: '0.85rem', height: '36px' }}
+                        style={{ marginTop: '0.85rem' }}
                         onClick={() =>
                           onStartTimer(
                             inspectedPhase.stepTitle,
@@ -1026,7 +1037,7 @@ export function DinnerClockView({
                               <button
                                 type="button"
                                 className="btn-secondary clock-deck-secondary-btn"
-                                style={{ marginTop: '0.85rem', height: '36px' }}
+                                style={{ marginTop: '0.85rem' }}
                                 onClick={() =>
                                   onStartTimer(phase.stepTitle, phase.recipeTitle, phase.timerMinutes!)
                                 }
@@ -1063,6 +1074,7 @@ export function DinnerClockView({
                       <button
                         type="button"
                         className={`clock-ros-row ${isActive ? 'is-active' : ''} ${isSelected ? 'is-selected' : ''} ${isElapsed ? 'is-elapsed' : ''}`}
+                        aria-pressed={isSelected}
                         aria-description={phaseWindowNote(windowState)}
                         onClick={() => setInspectedPhaseId(phase.id)}
                       >
@@ -1170,13 +1182,13 @@ export function DinnerClockView({
                 <button
                   type="button"
                   className="btn-primary"
-                  style={{ height: '40px', fontSize: 'var(--text-sm)' }}
+                  style={{ fontSize: 'var(--text-sm)' }}
                   onClick={handleOpenGrocerModal}
                 >
                   <Truck size={15} />
                   Build grocery list
                 </button>
-                <button type="button" className="btn-secondary" style={{ height: '40px' }} onClick={handleExportMergedMarket}>
+                <button type="button" className="btn-secondary" onClick={handleExportMergedMarket}>
                   {marketExported ? <Check size={15} /> : <Clock size={15} />}
                   {marketExported ? 'Saved to list' : 'Save to fresh list'}
                 </button>

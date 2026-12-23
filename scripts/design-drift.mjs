@@ -3,10 +3,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { parse } from '@babel/parser';
 
-const hex = /#[\da-f]{8}\b|#[\da-f]{6}\b|#[\da-f]{4}\b|#[\da-f]{3}\b/gi;
-const cssProperty = /^(?:color|background(?:-color|-image)?|(?:border|outline)(?:-[a-z]+)*|(?:box|text)-shadow|fill|stroke|font-size)$/i;
-const tsProperty = /^(?:color|[a-z]+Color|fill|stroke|fontSize)$/;
+const colorLiteral = /#[\da-f]{8}\b|#[\da-f]{6}\b|#[\da-f]{4}\b|#[\da-f]{3}\b|\brgba?\(\s*[^)]+\)/gi;
+const cssProperty = /^(?:color|background(?:-color|-image)?|(?:border|outline)(?:-[a-z]+)*|(?:box|text)-shadow|fill|stroke|font(?:-(?:size|family))?)$/i;
+const tsProperty = /^(?:color|[a-z]+Color|background|border(?:[A-Z][a-zA-Z]*)?|fill|stroke|font(?:Size|Family)?)$/;
+const cssKeyword = /^(?:inherit|initial|unset|revert|revert-layer)$/i;
+const cssVar = /^var\(--[\w-]+\)$/i;
+const fontTokenShorthand = /\bvar\(--[\w-]+\)\s*$/i;
 const isCss = file => file.endsWith('.css');
+const isMobile = file => /^apps\/mobile\/(?:app|src)\/.*\.tsx$/.test(file);
 export const inScope = file => /^(?:src\/.*\.(?:css|tsx)|apps\/mobile\/(?:app|src)\/.*\.tsx)$/.test(file)
   && file !== 'src/styles/tokens.css';
 
@@ -20,8 +24,23 @@ export function readLiterals(file, text) {
       }
       return;
     }
-    for (const found of value.matchAll(hex)) {
-      matches.push({ rule: 'color', key, value: found[0].toLowerCase(), line });
+    const fontFamily = key === 'font-family' || key === 'fontFamily';
+    if (fontFamily || key === 'font') {
+      const normalized = value.replace(/\s+/g, ' ').trim();
+      if (!normalized || cssKeyword.test(normalized) || cssVar.test(normalized)) return;
+      if (key === 'font' && fontTokenShorthand.test(normalized)) return;
+      matches.push({ rule: 'type', key, value: normalized.toLowerCase(), line });
+      return;
+    }
+    for (const found of value.matchAll(colorLiteral)) {
+      if (/\bvar\s*\(/i.test(found[0])) continue;
+      const normalized = found[0]
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .replace(/\(\s+/g, '(')
+        .replace(/\s+\)/g, ')')
+        .replace(/\s*,\s*/g, ',');
+      matches.push({ rule: 'color', key, value: normalized, line });
     }
   };
   if (isCss(file)) {
@@ -30,14 +49,32 @@ export function readLiterals(file, text) {
       value => value.replace(/[^\n]/g, ' '));
     for (const m of clean.matchAll(/(?:^|[;{])\s*([\w-]+)\s*:\s*([^;{}]+)/g)) {
       if (cssProperty.test(m[1])) {
+        const key = m[1].toLowerCase();
         const line = clean.slice(0, m.index + m[0].indexOf(m[1])).split('\n').length;
-        add(m[1].toLowerCase(), m[2].replace(/\s*!important\s*$/i, '').trim(), line);
+        const valStart = m.index + m[0].indexOf(':') + 1;
+        const valEnd = m.index + m[0].length;
+        const raw = (key === 'font' || key === 'font-family')
+          ? text.slice(valStart, valEnd).replace(/\/\*[\s\S]*?\*\//g, ' ')
+          : m[2];
+        add(key, raw.replace(/\s*!important\s*$/i, '').trim(), line);
       }
     }
     return matches;
   }
   const source = parse(text, { sourceType: 'unambiguous', plugins: ['typescript', 'jsx'] });
-  const visit = node => {
+  const mobile = isMobile(file);
+  const designFoundationIds = new Set(['designFoundations']);
+  if (mobile) {
+    for (const stmt of source.program.body) {
+      if (stmt.type !== 'ImportDeclaration') continue;
+      for (const spec of stmt.specifiers) {
+        if (spec.type === 'ImportSpecifier' && spec.imported.type === 'Identifier' && spec.imported.name === 'designFoundations') {
+          designFoundationIds.add(spec.local.name);
+        }
+      }
+    }
+  }
+  const visit = (node, parent) => {
     if (node.type === 'ObjectProperty' || node.type === 'JSXAttribute') {
       const name = node.key ?? node.name;
       const key = !node.computed && ['Identifier', 'StringLiteral', 'JSXIdentifier'].includes(name.type)
@@ -48,13 +85,42 @@ export function readLiterals(file, text) {
         add(key, String(value.value).trim(), node.loc.start.line);
       }
     }
+    if (mobile && node.type === 'JSXOpeningElement') {
+      const rawText =
+        (node.name.type === 'JSXIdentifier' && node.name.name === 'Text') ||
+        (node.name.type === 'JSXMemberExpression' && node.name.property.type === 'JSXIdentifier' && node.name.property.name === 'Text');
+      if (rawText) {
+        matches.push({ rule: 'raw-text', key: 'JSXElement', value: 'Text', line: node.loc.start.line });
+      }
+    }
+    if (mobile && node.type === 'MemberExpression' && !node.computed) {
+      const isLegacyTypeProp =
+        node.object.type === 'MemberExpression' &&
+        !node.object.computed &&
+        node.object.object.type === 'Identifier' &&
+        designFoundationIds.has(node.object.object.name) &&
+        node.object.property.type === 'Identifier' &&
+        node.object.property.name === 'type' &&
+        node.property.type === 'Identifier';
+      if (isLegacyTypeProp) {
+        matches.push({ rule: 'legacy-type', key: 'designFoundations.type', value: node.property.name, line: node.loc.start.line });
+      } else if (
+        node.object.type === 'Identifier' &&
+        designFoundationIds.has(node.object.name) &&
+        node.property.type === 'Identifier' &&
+        node.property.name === 'type' &&
+        !(parent?.type === 'MemberExpression' && !parent.computed && parent.object === node)
+      ) {
+        matches.push({ rule: 'legacy-type', key: 'designFoundations.type', value: 'type', line: node.loc.start.line });
+      }
+    }
     for (const child of Object.values(node)) {
       if (Array.isArray(child)) {
-        for (const item of child) if (item?.type) visit(item);
-      } else if (child?.type) visit(child);
+        for (const item of child) if (item?.type) visit(item, node);
+      } else if (child?.type) visit(child, node);
     }
   };
-  visit(source.program);
+  visit(source.program, null);
   return matches;
 }
 
@@ -85,8 +151,15 @@ function main() {
     const before = paths.has(file) ? git('show', base + ':' + file) : '';
     for (const issue of newLiterals(file, before, readFileSync(file, 'utf8'))) {
       found++;
-      const suggestion = issue.rule === 'type' ? 'use a shared typography role' : 'use a semantic color token';
-      console.error(`${file}:${issue.line}: new ${issue.key} literal ${issue.value}; ${suggestion}.`);
+      if (issue.rule === 'raw-text') {
+        console.error(`${file}:${issue.line}: new raw <${issue.value}> element; use VaText from NativePrimitives.`);
+      } else if (issue.rule === 'legacy-type') {
+        const ref = issue.value === 'type' ? issue.key : `${issue.key}.${issue.value}`;
+        console.error(`${file}:${issue.line}: new deprecated ${ref} reference; use designFoundations.typography or VaText.`);
+      } else {
+        const suggestion = issue.rule === 'type' ? 'use a shared typography role' : 'use a semantic color token';
+        console.error(`${file}:${issue.line}: new ${issue.key} literal ${issue.value}; ${suggestion}.`);
+      }
     }
   }
   if (found) process.exitCode = 1;

@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFile, stat } from 'node:fs/promises';
-import { createRequire } from 'node:module';
-import { extname, resolve, sep } from 'node:path';
 import { test } from 'node:test';
 import { createServer } from 'vite';
+import { EXPO_MOUNT as mount, EXPO_ORIGIN as origin, openExpoBrowser } from './lib/browser-test-harness.mjs';
 
 test('Expo shared navigation works on a narrow screen', { timeout: 60000 }, async () => {
   const { browser, context, writes } = await openExpoBrowser({ width: 320, height: 640 }, 'dark');
@@ -26,18 +24,12 @@ test('Expo shared navigation works on a narrow screen', { timeout: 60000 }, asyn
     }
 
     const bag = page.getByRole('button', { name: 'Open bag (0 items)', exact: true });
-    const scanner = page.getByRole('button', { name: 'Scan Box Kit QR code', exact: true });
-    for (const control of [bag, scanner]) {
-      const rect = await control.boundingBox();
-      assert.ok(rect && rect.width >= 44 && rect.height >= 44 && rect.x + rect.width <= 320, JSON.stringify(rect));
-    }
+    assert.equal(await page.getByRole('button', { name: 'Scan Box Kit QR code', exact: true }).count(), 0);
+    const rect = await bag.boundingBox();
+    assert.ok(rect && rect.width >= 44 && rect.height >= 44 && rect.x + rect.width <= 320, JSON.stringify(rect));
     await bag.getByText('0', { exact: true }).waitFor();
     await bag.press('Enter');
     await page.getByText('Your Va Dunu preview bag is empty', { exact: true }).waitFor();
-    await page.getByText('Close', { exact: true }).click();
-    await page.waitForURL(url => url.pathname.replace(/\/$/, '') === mount);
-    await scanner.press('Enter');
-    await page.getByText('Enter Lid Batch Code Manually', { exact: true }).waitFor();
     await page.getByText('Close', { exact: true }).click();
     await page.waitForURL(url => url.pathname.replace(/\/$/, '') === mount);
     assert.deepEqual(writes, []);
@@ -46,17 +38,6 @@ test('Expo shared navigation works on a narrow screen', { timeout: 60000 }, asyn
   }
 });
 
-const require = createRequire(import.meta.url);
-const root = resolve('apps/mobile/dist');
-const mount = '/va-dunu/mobile';
-const origin = 'https://native-qualification.example';
-const mime = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8', '.json': 'application/json',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp',
-  '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.svg': 'image/svg+xml',
-};
-
 test('Expo scanner and closed Hosting preview explain next steps at 320px', { timeout: 60000 }, async () => {
   const { browser, context, writes } = await openExpoBrowser({ width: 320, height: 640 });
   try {
@@ -64,27 +45,15 @@ test('Expo scanner and closed Hosting preview explain next steps at 320px', { ti
     page.setDefaultTimeout(10000);
     const open = (path) => page.goto(origin + mount + path);
     await open('/scan');
-    const code = page.getByRole('textbox', { name: 'Lid batch code', exact: true });
-    await code.waitFor();
-    assert.ok((await code.boundingBox()).height >= 44);
-    assert.equal(await page.getByRole('button', { name: 'Verify', exact: true }).isDisabled(), true);
     const scans = [];
     await context.route('**/batches/**', async route => {
       scans.push(new URL(route.request().url()).pathname);
       await route.abort();
     });
-    await code.fill('BAD');
-    await code.press('Enter');
-    await page.getByText('Enter the complete printed lid code, including both dashes.', { exact: true }).waitFor();
-    assert.equal(await code.getAttribute('aria-invalid'), 'true');
+    await page.getByText('Lid verification isn’t open yet', { exact: true }).waitFor();
+    assert.equal(await page.getByRole('textbox', { name: 'Lid batch code', exact: true }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Allow Camera Access', exact: true }).count(), 0);
     assert.deepEqual(scans, []);
-    await code.fill('VD-TST-0123');
-    await page.getByRole('button', { name: 'Verify', exact: true }).click();
-    await page.getByText('Unable to verify this lid right now. Check your connection or try again later.', { exact: true }).waitFor();
-    assert.equal(scans.length, 1);
-    await page.getByRole('button', { name: 'Clear Lid Code', exact: true }).click();
-    assert.equal(await code.inputValue(), '');
-    await page.getByText('Not yet verified. Scan your lid or enter its printed code.', { exact: true }).waitFor();
 
     const directScan = await context.newPage();
     await directScan.goto(origin + mount + '/scan');
@@ -113,43 +82,6 @@ test('Expo scanner and closed Hosting preview explain next steps at 320px', { ti
     await browser.close();
   }
 });
-
-async function openExpoBrowser(viewport = { width: 390, height: 844 }, colorScheme = 'light') {
-  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-    : { channel: 'chrome', headless: true });
-  try {
-    const context = await browser.newContext({ viewport, colorScheme, reducedMotion: 'reduce', serviceWorkers: 'block' });
-    const writes = [];
-    await context.route('**/*', async (route) => {
-      const request = route.request();
-      const url = new URL(request.url());
-      if (request.method() !== 'GET') writes.push(request.method() + ' ' + url.pathname);
-      if (request.method() !== 'GET' || url.origin !== origin ||
-          (url.pathname !== mount && !url.pathname.startsWith(mount + '/'))) return route.abort();
-      try {
-        const path = decodeURIComponent(url.pathname.slice(mount.length)) || '/';
-        let file = resolve(root, '.' + path);
-        if (file !== root && !file.startsWith(root + sep)) return route.fulfill({ status: 404 });
-        try {
-          if ((await stat(file)).isDirectory()) file = resolve(file, 'index.html');
-          await stat(file);
-        } catch {
-          if (extname(path)) return route.fulfill({ status: 404 });
-          file = resolve(root, 'index.html');
-        }
-        return route.fulfill({ status: 200, contentType: mime[extname(file)] || 'application/octet-stream', body: await readFile(file) });
-      } catch {
-        return route.fulfill({ status: 404 });
-      }
-    });
-    return { browser, context, writes };
-  } catch (error) {
-    await browser.close();
-    throw error;
-  }
-}
 
 test('Expo grocery pack controls are operable without an external store request', { timeout: 60000 }, async () => {
   const { browser, context, writes } = await openExpoBrowser({ width: 320, height: 640 });
@@ -440,7 +372,7 @@ async function publicDestinations() {
       ['/partners', 'Va Dunu Hosting'],
       ['/bag', 'Your Va Dunu preview bag is empty'],
       ['/grocery', 'No grocery list open'],
-      ['/scan', 'Enter Lid Batch Code Manually'],
+      ['/scan', 'Lid verification isn’t open yet'],
       ['/chef-studio', 'Professional access is not open yet'],
       ['/design-reference', 'Screen not found'],
       ['/hosting-qualification', 'Screen not found'],

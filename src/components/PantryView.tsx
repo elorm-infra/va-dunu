@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Search, Volume2 } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { PANTRY_INGREDIENTS } from '../data/pantryAndTechniques';
 import { PantryEquipment } from './PantryEquipment';
 import { TomatoBaseWays } from './TomatoBaseWays';
 import { PantryTechniques } from './PantryTechniques';
+import { PronounceButton } from './PronounceButton';
 import { RECIPE_BY_ID } from '../data/recipes';
 import type { PantryIngredient } from '../types/cookbook';
 import {
@@ -128,7 +129,7 @@ export function PantryView() {
   }, [category, query]);
 
   return (
-    <main className="page-top-offset pantry-page">
+    <main id="main-content" tabIndex={-1} className="page-top-offset pantry-page">
       <div className="container pantry-container">
         {section === 'encyclopedia' && (
           <header className="pantry-masthead">
@@ -238,16 +239,14 @@ export function PantryView() {
                     <h2>{item.name}</h2>
                     <div className="pantry-entry-names-row">
                       <p className="pantry-entry-names">{item.localNames}</p>
-                      <button
-                        type="button"
+                      <PronounceButton
+                        term={item.name}
+                        playing={speakingId === item.id}
+                        activeLabel="Stop"
                         className="pantry-listen-btn"
-                        aria-label={`Hear pronunciation of ${item.name}`}
-                        aria-pressed={speakingId === item.id}
+                        iconSize={15}
                         onClick={() => handleSpeakIngredient(item)}
-                      >
-                        <Volume2 size={15} aria-hidden="true" />
-                        {speakingId === item.id ? 'Stop' : 'Listen'}
-                      </button>
+                      />
                     </div>
                   </div>
 

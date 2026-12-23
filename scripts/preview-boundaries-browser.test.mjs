@@ -1,42 +1,15 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
-import { once } from 'node:events';
-import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
+import { withViteBrowser } from './lib/browser-test-harness.mjs';
 
-const require = createRequire(import.meta.url);
 const forbidden = /verified home.cook reviews|allergen.free|free shipping|verified ghanaian chefs|store.ready cart prepared|open checkout|reserve your (?:pot|serial)/i;
 
-test('public pages explain preview limits and a recipe can produce a local grocery list without a write', { timeout: 140000 }, async () => {
-  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-  const origin = 'http://127.0.0.1:4186';
-  const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4186', '--strictPort'], { stdio: 'ignore' });
-  let browser;
-  try {
-    let ready = false;
-    for (let attempt = 0; attempt < 40 && vite.exitCode === null; attempt++) {
-      try {
-        if ((await fetch(origin)).ok) { ready = true; break; }
-      } catch {}
-      await delay(250);
-    }
-    assert(ready && vite.exitCode === null, 'Vite preview did not start');
-    browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-      ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-      : { channel: 'chrome', headless: true });
+test('public pages explain preview limits and a recipe can produce a local grocery list without a write', { timeout: 140000 }, () =>
+  withViteBrowser(async ({ browser, origin, isolate }) => {
     for (const width of [320, 390, 1440]) {
       const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
       page.setDefaultTimeout(8000);
-      const writes = [];
-      await page.route('**/*', async (route) => {
-        const req = route.request();
-        const url = new URL(req.url());
-        if (!['GET', 'HEAD'].includes(req.method())) writes.push(req.method() + ' ' + url.pathname);
-        if (url.origin !== origin) return route.abort();
-        if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Public preview' } });
-        return route.continue();
-      });
+      const writes = await isolate(page, { allowedMethods: ['GET', 'HEAD'], apiError: 'Public preview' });
       await page.addInitScript(() => {
         Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => {
           if (!window.allowCopyForTest) throw new Error('Denied for test');
@@ -47,15 +20,14 @@ test('public pages explain preview limits and a recipe can produce a local groce
       await page.getByRole('button', { name: 'Start cooking', exact: true }).waitFor();
       assert.doesNotMatch(await page.locator('body').innerText(), forbidden);
       await page.keyboard.press('Control+k');
-      await page.getByText('Live lid verification is not open', { exact: true }).waitFor();
-      assert.doesNotMatch(await page.locator('body').innerText(), forbidden);
       const palette = page.getByRole('dialog', { name: 'Va Dunu command palette' });
-      await palette.getByRole('button', { name: /Preview the kit lid scanner/ }).click();
-      const scanner = page.getByRole('dialog', { name: 'Lid verification isn’t open yet' });
-      await scanner.waitFor();
-      await palette.waitFor({ state: 'hidden' });
+      await palette.waitFor();
+      assert.doesNotMatch(await page.locator('body').innerText(), forbidden);
+      assert.equal(await palette.getByRole('button', { name: /Preview the kit lid scanner/ }).count(), 0);
+      assert.equal(await palette.getByRole('button', { name: /Open Chef Studio/ }).count(), 0);
+      await palette.getByRole('button', { name: /^Dinner clock:/ }).first().waitFor();
       await page.keyboard.press('Escape');
-      await scanner.waitFor({ state: 'hidden' });
+      await palette.waitFor({ state: 'hidden' });
       await page.goto(origin + '/#/shop/pantry');
       await page.getByText('Black Shito', { exact: false }).first().waitFor();
       assert.doesNotMatch(await page.locator('body').innerText(), /lab.validated|sustainably harvested/i);
@@ -103,7 +75,7 @@ test('public pages explain preview limits and a recipe can produce a local groce
       await page.keyboard.press('Escape');
       await bagDrawer.waitFor({ state: 'hidden' });
       await page.goto(origin + '/#/recipe/VD-009');
-      await page.getByRole('button', { name: /build grocery list/i }).first().click();
+      await page.getByRole('button', { name: 'Plan store packs', exact: true }).first().click();
       const modal = page.getByRole('dialog', { name: 'Grocery shopping list' });
       await modal.waitFor();
       assert.doesNotMatch(await modal.innerText(), forbidden);
@@ -126,7 +98,7 @@ test('public pages explain preview limits and a recipe can produce a local groce
       if (width === 1440) {
         const drawer = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
         const openGrocery = (fromDrawer = false) => (fromDrawer ? drawer : page)
-          .getByRole('button', { name: 'Build grocery list', exact: true }).first().click();
+          .getByRole('button', { name: /^(?:Plan store packs|Build grocery list)$/ }).first().click();
         const closeGroceries = () => modal.getByRole('button', { name: 'Close grocery shopping list' }).click();
         const openFresh = async () => {
           await page.getByRole('button', { name: /Open preview bag and fresh list/ }).click();
@@ -142,7 +114,7 @@ test('public pages explain preview limits and a recipe can produce a local groce
           return values;
         };
         for (const [hash, savedButton, savedStatus, item] of [
-          ['recipe/VD-009', 'Add ingredients & view list', null, /basmati rice/i],
+          ['recipe/VD-009', 'Add to Fresh list', null, /basmati rice/i],
           ['kit/KIT-JOLLOF', 'Add to Fresh List', 'Saved to Fresh List', /plantains/i],
           ['dinner', 'Save to fresh list', 'Saved to list', /basmati rice/i],
         ]) {
@@ -198,8 +170,4 @@ test('public pages explain preview limits and a recipe can produce a local groce
       assert.deepEqual(writes, [], 'Preview must never send a write');
       await page.close();
     }
-  } finally {
-    if (browser) await browser.close();
-    if (vite.exitCode === null) { vite.kill('SIGTERM'); await once(vite, 'exit'); }
-  }
-});
+  }));

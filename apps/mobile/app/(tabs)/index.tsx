@@ -29,6 +29,7 @@ import {
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
 import { useAppState } from '@/src/state/AppStateContext';
+import { lidVerificationEnabled } from '@/src/utils/lidVerification';
 import {
   BRAND_FONTS,
   IS_ANDROID,
@@ -216,26 +217,28 @@ export default function CookTabScreen() {
             }
           />
 
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              triggerHaptic('light');
-              router.push('/scan');
-            }}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 7,
-              minHeight: t.minTapHeight,
-              paddingTop: 2,
-            }}
-          >
-            <Ionicons name="qr-code-outline" size={16} color={t.accentOnForest} />
-            <VaText role="caption" tone="onForestMuted">
-              Have a Va Dunu box? Scan QR for express timers
-            </VaText>
-          </Pressable>
+          {lidVerificationEnabled && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                triggerHaptic('light');
+                router.push('/scan');
+              }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 7,
+                minHeight: t.minTapHeight,
+                paddingTop: 2,
+              }}
+            >
+              <Ionicons name="qr-code-outline" size={16} color={t.accentOnForest} />
+              <VaText role="caption" tone="onForestMuted">
+                Have a Va Dunu box? Scan QR for express timers
+              </VaText>
+            </Pressable>
+          )}
         </View>
       </AdaptiveCard>
 

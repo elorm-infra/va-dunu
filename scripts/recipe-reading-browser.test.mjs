@@ -1,27 +1,9 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
-import { createRequire } from 'node:module';
-import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
+import { withViteBrowser } from './lib/browser-test-harness.mjs';
 
-const require = createRequire(import.meta.url);
-const origin = 'http://127.0.0.1:4212';
-
-test('Recipe reading separates cooking, groceries, and secondary actions', { timeout: 90000 }, async () => {
-  const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4212', '--strictPort'], { stdio: 'ignore' });
-  let browser;
-  try {
-    let ready = false;
-    for (let i = 0; i < 40 && vite.exitCode === null; i++) {
-      try { if ((await fetch(origin)).ok) { ready = true; break; } } catch { /* Preview is starting. */ }
-      await delay(250);
-    }
-    assert(ready && vite.exitCode === null);
-    const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-    browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-      ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-      : { channel: 'chrome', headless: true });
+test('Recipe reading separates cooking, groceries, and secondary actions', { timeout: 90000 }, () =>
+  withViteBrowser(async ({ browser, origin, isolate }) => {
     for (const [width, theme] of [[320, 'light'], [390, 'dark'], [1440, 'light']]) {
       const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
       page.setDefaultTimeout(9000);
@@ -30,15 +12,7 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
         localStorage.setItem('va-dunu-v2-theme', JSON.stringify(theme));
         if (width === 320) document.documentElement.style.fontSize = '20px';
       }, { width, theme });
-      const networkEffects = [];
-      await page.route('**/*', route => {
-        const req = route.request();
-        const url = new URL(req.url());
-        if (req.method() !== 'GET' || url.pathname.startsWith('/api/hosting/')) networkEffects.push(req.method() + ' ' + url.pathname);
-        if (url.origin !== origin || req.method() !== 'GET') return route.abort();
-        if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Local preview' } });
-        return route.continue();
-      });
+      const networkEffects = await isolate(page, { trackPathPrefixes: ['/api/hosting/'] });
       await page.goto(origin + '/#/recipe/VD-023');
       const reading = page.locator('.recipe-reading');
       await reading.getByRole('heading', { name: /Light Soup/ }).first().waitFor();
@@ -61,7 +35,7 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       const groceries = reading.getByRole('group', { name: 'Grocery tools' });
       assert.equal(await reading.locator('.recipe-detail-hero').getByRole('group', { name: 'Grocery tools' }).count(), 0);
       assert((await groceries.boundingBox()).y > (await ingredients.boundingBox()).y, 'grocery tools belong with ingredient controls');
-      await groceries.getByRole('button', { name: 'Build grocery list', exact: true }).click();
+      await groceries.getByRole('button', { name: 'Plan store packs', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'Grocery shopping list' });
       await dialog.waitFor();
       await page.getByRole('button', { name: 'Close grocery shopping list' }).click();
@@ -72,7 +46,7 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       await reading.getByRole('heading', { name: 'Party Jollof', exact: true }).first().waitFor();
       if (width === 390) {
         const market = () => page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-market') || '[]'));
-        const add = reading.getByRole('button', { name: 'Add ingredients & view list', exact: true });
+        const add = reading.getByRole('button', { name: 'Add to Fresh list', exact: true });
         const close = page.getByRole('button', { name: 'Close drawer' });
         await add.click();
         await page.getByRole('checkbox').first().check();
@@ -85,7 +59,7 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
         const people = reading.getByRole('group', { name: 'Adjust guest count' });
         await people.getByRole('button', { name: 'More people' }).click();
         await reading.getByText(/Add 13 only if you’re shopping for another batch/).waitFor();
-        await reading.getByRole('button', { name: 'View saved list', exact: true }).press('Enter');
+        await reading.getByRole('button', { name: 'View saved Fresh list', exact: true }).press('Enter');
         await close.waitFor();
         assert.deepEqual(await market(), before, 'viewing instead preserves the checked item and all saved amounts');
         await close.click();
@@ -96,8 +70,8 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
         await close.click();
         await people.getByRole('button', { name: 'Fewer people' }).click();
         await page.goto(origin + '/#/recipe/VD-023');
-        await reading.getByRole('button', { name: 'Add ingredients & view list', exact: true }).waitFor();
-        assert.equal(await reading.getByRole('button', { name: 'View saved list', exact: true }).count(), 0);
+        await reading.getByRole('button', { name: 'Add to Fresh list', exact: true }).waitFor();
+        assert.equal(await reading.getByRole('button', { name: 'View saved Fresh list', exact: true }).count(), 0);
         await page.goto(origin + '/#/recipe/VD-009');
         await reading.getByRole('heading', { name: 'Party Jollof', exact: true }).first().waitFor();
       }
@@ -152,7 +126,7 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
         const paper = await reading.innerText();
         assert(paper.includes(selectedServings), 'printed recipe retains scaled portions');
         assert(paper.includes('(Metric)'), 'printed recipe retains selected units');
-        assert(!paper.includes('Build grocery list'));
+        assert(!paper.includes('Plan store packs'));
         assert(!paper.includes('My cook log'));
         assert.equal(paper.includes('Included in Party Jollof Box Kit'), inKit);
         if (!inKit) {
@@ -243,11 +217,83 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
         await count.getByText('24 whole plantains', {exact:true}).waitFor();
         assert.match(await textList.inputValue(), /24 whole plantains/);
       }
+
+      // Recipe craft upgrades on VD-009 (batch presets, inline prep check-off, cooked & private notes, base-recipe link)
+      await page.evaluate(() => {
+        localStorage.removeItem('va-dunu-v2-cooklogs');
+        localStorage.removeItem('va-dunu-v2-prep-checks');
+      });
+      await page.goto(origin + '/#/recipe/VD-009');
+      await reading.getByRole('heading', { name: 'Party Jollof', exact: true }).first().waitFor();
+      const presets = reading.getByRole('group', { name: 'Quick batch size' });
+      await presets.getByRole('button', { name: /2× batch/ }).click();
+      await reading.getByRole('group', { name: 'Adjust guest count' }).getByText('24 people', { exact: true }).waitFor();
+
+      const firstCheck = reading.locator('.ingredient-check-btn').first();
+      await firstCheck.click();
+      assert.equal(await firstCheck.getAttribute('aria-pressed'), 'true');
+      await reading.locator('.recipe-prep-status').getByText(/^1 of \d+ prepped$/).waitFor();
+      await reading.getByRole('button', { name: 'Clear checked', exact: true }).click();
+      assert.equal(await firstCheck.getAttribute('aria-pressed'), 'false');
+
+      const openingCooked = reading.locator('.recipe-opening-toolbar').getByRole('button', { name: 'Mark as cooked', exact: true });
+      await openingCooked.click();
+      await reading.locator('.recipe-opening-toolbar').getByRole('button', { name: 'Cooked', exact: true }).waitFor();
+      const privateCard = reading.getByRole('region', { name: 'My kitchen notes' });
+      await privateCard.getByRole('button', { name: 'Add private note', exact: true }).click();
+      await privateCard.getByRole('textbox', { name: 'Private recipe note' }).fill('Slightly less salt next batch');
+      await privateCard.getByRole('button', { name: 'Save note', exact: true }).click();
+      await privateCard.getByText('Slightly less salt next batch', { exact: true }).waitFor();
+      const storedLogs = await page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-cooklogs') || '{}'));
+      assert.equal(storedLogs['VD-009']?.notes, 'Slightly less salt next batch');
+      await reading.getByRole('tab', { name: 'My cook log', exact: true }).click();
+      assert.equal(
+        await reading.getByRole('textbox', { name: 'Kitchen notes', exact: false }).inputValue(),
+        'Slightly less salt next batch'
+      );
+
+      await reading.locator('.ingredient-dependency-link').filter({ hasText: 'Ghana Tomato Stew Base' }).click();
+      await reading.getByRole('heading', { name: 'Ghana Tomato Stew Base', exact: true }).first().waitFor();
+      assert.equal(new URL(page.url()).hash, '#/recipe/VD-003');
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `craft VD-009 overflow at ${width}px`);
+
+      // Large-batch Bar upgrades on VD-036 (yield label, active/chill split, make ahead, vessel sizing, spirit-on-the-side, base link)
+      await page.goto(origin + '/#/recipe/VD-036');
+      await reading.getByRole('heading', { name: 'Va Dunu Sobolo Margarita', exact: true }).first().waitFor();
+      const margTiming = reading.getByRole('region', { name: 'Dish timing and table details' });
+      await margTiming.getByText('12 cocktails', { exact: true }).waitFor();
+      await margTiming.getByText(/15 min active · 2 hr chill \/ steep/i).waitFor();
+      await margTiming.getByText(/Make ahead:/i).waitFor();
+
+      const barGuide = reading.getByRole('region', { name: 'Large-batch bar guide' });
+      await barGuide.getByText(/Estimated batch volume/i).waitFor();
+      const baseVessel = await barGuide.locator('.recipe-bar-host-metrics').innerText();
+      await reading.getByRole('group', { name: 'Quick batch size' }).getByRole('button', { name: /2× batch/ }).click();
+      await reading.getByRole('group', { name: 'Adjust guest count' }).getByText('24 cocktails', { exact: true }).waitFor();
+      const doubledVessel = await barGuide.locator('.recipe-bar-host-metrics').innerText();
+      assert.notEqual(doubledVessel, baseVessel, 'doubling cocktail batch should update vessel/volume sizing');
+
+      await barGuide.getByRole('button', { name: 'Zero-proof base + spirit on the side', exact: true }).click();
+      await reading.getByRole('heading', { name: 'Zero-proof pitcher base', exact: true }).waitFor();
+      await reading.getByRole('heading', { name: 'Spirit station on the side', exact: true }).waitFor();
+      await reading.locator('.ingredient-pour-note').first().waitFor();
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `bar VD-036 overflow at ${width}px`);
+
+      await reading.locator('.ingredient-dependency-link').filter({ hasText: 'Sobolo Concentrate' }).click();
+      await reading.getByRole('heading', { name: 'Sobolo Concentrate', exact: true }).first().waitFor();
+      assert.equal(new URL(page.url()).hash, '#/recipe/VD-008');
+
+      // Non-linear potent spice caution on VD-037 at 2x
+      await page.goto(origin + '/#/recipe/VD-037');
+      await reading.getByRole('heading', { name: 'Smoke in the Garden', exact: true }).first().waitFor();
+      await reading.getByRole('group', { name: 'Quick batch size' }).getByRole('button', { name: /2× batch/ }).click();
+      await reading.getByRole('group', { name: 'Adjust guest count' }).getByText('16 cocktails', { exact: true }).waitFor();
+      const cautions = await reading.locator('.ingredient-scale-caution').allInnerTexts();
+      assert(cautions.length >= 2, `Expected potent spice cautions on VD-037 at 2x, got ${cautions.length}`);
+      assert(cautions.some(text => /Concentrated spice/i.test(text)));
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `bar VD-037 overflow at ${width}px`);
+
       assert.deepEqual(networkEffects, []);
       await page.close();
     }
-  } finally {
-    await browser?.close();
-    if (vite.exitCode === null) { vite.kill(); await once(vite, 'exit'); }
-  }
-});
+  }));

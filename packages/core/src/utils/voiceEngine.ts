@@ -32,6 +32,8 @@ export interface SpeakOptions {
   preferredVoiceURI?: string;
   /** Optional style hint when calling live Gemini TTS */
   style?: string;
+  /** Optional Bearer token for authenticated live Gemini TTS requests */
+  authToken?: string;
   /** Callback invoked when speech starts */
   onStart?: (source: 'gemini-pack' | 'gemini-live' | 'neural-device') => void;
   /** Callback invoked when speech finishes or stops */
@@ -582,21 +584,79 @@ export function pickBestWebVoice<T extends MinimalSpeechVoice>(
 }
 
 // --- Runtime singleton state for Web playback ---
+const DEFAULT_LIVE_TTS_TIMEOUT_MS = 8000;
+const DEFAULT_MAX_LIVE_BLOB_CACHE = 24;
+
 let audioBaseUrl = './audio';
 let apiBaseUrl = '/api';
 let liveTtsEnabled = false;
+let liveTtsTimeoutMs = DEFAULT_LIVE_TTS_TIMEOUT_MS;
+let maxLiveBlobCacheSize = DEFAULT_MAX_LIVE_BLOB_CACHE;
+let liveTtsAuthRequired = true;
+let authTokenProvider: (() => string | null | undefined | Promise<string | null | undefined>) | null = null;
 let preferredVoiceURI: string | undefined;
 let manifestCache: VoiceManifest | null = null;
 let manifestPromise: Promise<VoiceManifest | null> | null = null;
 let activeAudioElement: HTMLAudioElement | null = null;
+let activeTtsAbortController: AbortController | null = null;
 let playbackGeneration = 0;
 const liveBlobCache = new Map<string, string>();
 let voicesReadyHooked = false;
+
+function revokeBlobUrl(url: string): void {
+  try {
+    if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(url);
+    }
+  } catch {
+    // Ignore URL revocation errors
+  }
+}
+
+function evictExcessLiveBlobs(): void {
+  while (liveBlobCache.size > maxLiveBlobCacheSize) {
+    const oldestKey = liveBlobCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    const evictedUrl = liveBlobCache.get(oldestKey);
+    liveBlobCache.delete(oldestKey);
+    if (evictedUrl) revokeBlobUrl(evictedUrl);
+  }
+}
+
+function getLiveBlobCacheEntry(key: string): string | undefined {
+  const existing = liveBlobCache.get(key);
+  if (!existing) return undefined;
+  liveBlobCache.delete(key);
+  liveBlobCache.set(key, existing);
+  return existing;
+}
+
+function setLiveBlobCacheEntry(key: string, url: string): void {
+  const previous = liveBlobCache.get(key);
+  if (previous) {
+    liveBlobCache.delete(key);
+    if (previous !== url) revokeBlobUrl(previous);
+  }
+  liveBlobCache.set(key, url);
+  evictExcessLiveBlobs();
+}
+
+export function clearLiveBlobCache(): void {
+  for (const url of liveBlobCache.values()) {
+    revokeBlobUrl(url);
+  }
+  liveBlobCache.clear();
+}
 
 export function configureVoiceEngine(options: {
   audioBaseUrl?: string;
   apiBaseUrl?: string;
   liveTtsEnabled?: boolean;
+  liveTtsTimeoutMs?: number;
+  maxLiveBlobCacheSize?: number;
+  liveTtsAuthRequired?: boolean;
+  authToken?: string | null;
+  getAuthToken?: (() => string | null | undefined | Promise<string | null | undefined>) | null;
   preferredVoiceURI?: string;
 }): void {
   if (options.audioBaseUrl !== undefined) {
@@ -607,6 +667,23 @@ export function configureVoiceEngine(options: {
   }
   if (options.liveTtsEnabled !== undefined) {
     liveTtsEnabled = options.liveTtsEnabled;
+  }
+  if (options.liveTtsTimeoutMs !== undefined && options.liveTtsTimeoutMs > 0) {
+    liveTtsTimeoutMs = options.liveTtsTimeoutMs;
+  }
+  if (options.maxLiveBlobCacheSize !== undefined && options.maxLiveBlobCacheSize >= 1) {
+    maxLiveBlobCacheSize = Math.floor(options.maxLiveBlobCacheSize);
+    evictExcessLiveBlobs();
+  }
+  if (options.liveTtsAuthRequired !== undefined) {
+    liveTtsAuthRequired = options.liveTtsAuthRequired;
+  }
+  if (options.authToken !== undefined) {
+    const trimmed = options.authToken ? options.authToken.trim() : '';
+    authTokenProvider = trimmed ? () => trimmed : null;
+  }
+  if (options.getAuthToken !== undefined) {
+    authTokenProvider = options.getAuthToken ?? null;
   }
   if (options.preferredVoiceURI !== undefined) {
     preferredVoiceURI = options.preferredVoiceURI || undefined;
@@ -717,7 +794,7 @@ export function getVoiceEngineStatus(clipId?: string): VoiceEngineStatus {
       selectedVoiceName: manifestCache?.voiceLabel || 'Gemini 3.8 Studio',
     };
   }
-  if (liveTtsEnabled) {
+  if (liveTtsEnabled && (!liveTtsAuthRequired || Boolean(authTokenProvider))) {
     return {
       mode: 'gemini-live',
       label: 'Va Dunu Studio Voice (Live)',
@@ -741,6 +818,14 @@ export function getVoiceEngineStatus(clipId?: string): VoiceEngineStatus {
 
 export function stopSpeech(): void {
   playbackGeneration += 1;
+  if (activeTtsAbortController) {
+    try {
+      activeTtsAbortController.abort();
+    } catch {
+      // Ignore abort errors
+    }
+    activeTtsAbortController = null;
+  }
   if (activeAudioElement) {
     try {
       activeAudioElement.pause();
@@ -759,7 +844,12 @@ export function stopSpeech(): void {
   }
 }
 
-function playAudioUrl(url: string, gen: number, onEnd?: () => void): Promise<boolean> {
+function playAudioUrl(
+  url: string,
+  gen: number,
+  onStart?: () => void,
+  onEnd?: () => void
+): Promise<boolean> {
   if (typeof window === 'undefined' || typeof Audio === 'undefined') {
     return Promise.resolve(false);
   }
@@ -769,6 +859,13 @@ function playAudioUrl(url: string, gen: number, onEnd?: () => void): Promise<boo
       audio.preload = 'auto';
       activeAudioElement = audio;
       let settled = false;
+      let started = false;
+
+      const notifyStart = () => {
+        if (settled || started || gen !== playbackGeneration) return;
+        started = true;
+        onStart?.();
+      };
 
       const finish = (ok: boolean) => {
         if (settled) return;
@@ -780,7 +877,10 @@ function playAudioUrl(url: string, gen: number, onEnd?: () => void): Promise<boo
         resolve(ok);
       };
 
-      audio.onended = () => finish(true);
+      audio.onended = () => {
+        notifyStart();
+        finish(true);
+      };
       audio.onerror = () => finish(false);
 
       const playPromise = audio.play();
@@ -790,9 +890,13 @@ function playAudioUrl(url: string, gen: number, onEnd?: () => void): Promise<boo
             if (gen !== playbackGeneration) {
               audio.pause();
               finish(false);
+              return;
             }
+            notifyStart();
           })
           .catch(() => finish(false));
+      } else {
+        notifyStart();
       }
     } catch {
       resolve(false);
@@ -805,10 +909,16 @@ function speakWithRankedWebVoice(
   gen: number,
   options: SpeakOptions = {}
 ): void {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    options.onEnd?.();
+    return;
+  }
   ensureVoicesListener();
   const chunks = splitIntoNaturalChunks(spokenText);
-  if (chunks.length === 0) return;
+  if (chunks.length === 0) {
+    options.onEnd?.();
+    return;
+  }
 
   const pref = options.preferredVoiceURI ?? hydratePreferredVoice();
   const voices = window.speechSynthesis.getVoices();
@@ -861,7 +971,10 @@ function speakWithRankedWebVoice(
  * pre-generated Gemini 3.8 studio clip -> live Gemini 3.8 API (if enabled) -> ranked device neural voice.
  */
 export function speakPronunciation(text: string, options: SpeakOptions = {}): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined') {
+    options.onEnd?.();
+    return;
+  }
   stopSpeech();
   const gen = playbackGeneration;
   const isShort = options.isShortPhrase ?? text.trim().length <= 42;
@@ -883,45 +996,86 @@ export function speakPronunciation(text: string, options: SpeakOptions = {}): vo
         const clipUrl = relPath.startsWith('http') || relPath.startsWith('/')
           ? relPath
           : `${audioBaseUrl}/${relPath.replace(/^\.\//, '')}`;
-        options.onStart?.('gemini-pack');
-        const played = await playAudioUrl(clipUrl, gen, options.onEnd);
+        const played = await playAudioUrl(
+          clipUrl,
+          gen,
+          () => options.onStart?.('gemini-pack'),
+          options.onEnd
+        );
         if (played || gen !== playbackGeneration) return;
       }
     }
 
-    // Tier 2: Optional live Gemini 3.8 Flash-Lite TTS API (cached in-browser as Blob URL)
+    // Tier 2: Optional live Gemini 3.8 Flash-Lite TTS API (cached in-browser as bounded LRU Blob URLs)
     if (liveTtsEnabled && typeof fetch !== 'undefined') {
-      const cacheKey = `${options.clipId || ''}|${spokenText}`;
-      let blobUrl = liveBlobCache.get(cacheKey);
-      if (!blobUrl) {
+      let bearerToken: string | null = null;
+      if (typeof options.authToken === 'string' && options.authToken.trim()) {
+        bearerToken = options.authToken.trim();
+      } else if (authTokenProvider) {
         try {
-          const res = await fetch(`${apiBaseUrl}/tts`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              text: spokenText,
-              clipId: options.clipId,
-              style:
-                options.style ||
-                (isShort
-                  ? 'Speak warmly and clearly as a Ghanaian chef teaching how to pronounce a beloved dish.'
-                  : 'Speak warmly, calmly, and clearly as a Ghanaian home cook guiding a friend at the stove.'),
-            }),
-          });
-          if (res.ok && res.headers.get('content-type')?.startsWith('audio/')) {
-            const blob = await res.blob();
-            blobUrl = URL.createObjectURL(blob);
-            liveBlobCache.set(cacheKey, blobUrl);
+          const resolved = await Promise.resolve(authTokenProvider());
+          if (typeof resolved === 'string' && resolved.trim()) {
+            bearerToken = resolved.trim();
           }
         } catch {
-          // Graceful fallback to Tier 3
+          bearerToken = null;
         }
       }
       if (gen !== playbackGeneration) return;
-      if (blobUrl) {
-        options.onStart?.('gemini-live');
-        const played = await playAudioUrl(blobUrl, gen, options.onEnd);
-        if (played || gen !== playbackGeneration) return;
+
+      if (!liveTtsAuthRequired || bearerToken) {
+        const cacheKey = `${options.clipId || ''}|${spokenText}`;
+        let blobUrl = getLiveBlobCacheEntry(cacheKey);
+        if (!blobUrl) {
+          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          if (controller) activeTtsAbortController = controller;
+          const timeoutId = controller
+            ? setTimeout(() => controller.abort(), liveTtsTimeoutMs)
+            : null;
+          try {
+            const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+            if (bearerToken) {
+              headers.Authorization = `Bearer ${bearerToken}`;
+            }
+            const res = await fetch(`${apiBaseUrl}/tts`, {
+              method: 'POST',
+              headers,
+              signal: controller?.signal,
+              body: JSON.stringify({
+                text: spokenText,
+                clipId: options.clipId,
+                style:
+                  options.style ||
+                  (isShort
+                    ? 'Speak warmly and clearly as a Ghanaian chef teaching how to pronounce a beloved dish.'
+                    : 'Speak warmly, calmly, and clearly as a Ghanaian home cook guiding a friend at the stove.'),
+              }),
+            });
+            if (res.ok && res.headers.get('content-type')?.startsWith('audio/')) {
+              const blob = await res.blob();
+              if (gen !== playbackGeneration) return;
+              blobUrl = URL.createObjectURL(blob);
+              setLiveBlobCacheEntry(cacheKey, blobUrl);
+            }
+          } catch {
+            // Graceful fallback to Tier 3 (including AbortError on timeout)
+          } finally {
+            if (timeoutId !== null) clearTimeout(timeoutId);
+            if (controller && activeTtsAbortController === controller) {
+              activeTtsAbortController = null;
+            }
+          }
+        }
+        if (gen !== playbackGeneration) return;
+        if (blobUrl) {
+          const played = await playAudioUrl(
+            blobUrl,
+            gen,
+            () => options.onStart?.('gemini-live'),
+            options.onEnd
+          );
+          if (played || gen !== playbackGeneration) return;
+        }
       }
     }
 
