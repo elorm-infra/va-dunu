@@ -244,7 +244,7 @@ test('Expo export recovers from invalid detail links and opens only the requeste
 
     await open('/recipe/VD-023?guests=12');
     await page.getByText(/Light Soup/i).first().waitFor();
-    await page.getByText('12 guests', { exact: true }).first().waitFor();
+    await page.getByText('12 people', { exact: true }).first().waitFor();
     await page.getByRole('button', { name: /Cook step-by-step/ }).first().click();
     await page.waitForURL(url => url.pathname === mount + '/cook/VD-023');
     await page.getByRole('button', { name: 'Done', exact: true }).click();
@@ -252,16 +252,16 @@ test('Expo export recovers from invalid detail links and opens only the requeste
 
     await open('/recipe/VD-023?guests=1e99');
     await page.getByRole('button', { name: /Cook step-by-step/ }).first().waitFor();
-    await page.getByText('6 guests', { exact: true }).first().waitFor();
+    await page.getByText('6 people', { exact: true }).first().waitFor();
     await open('/recipe/VD-023?guests=99');
-    await page.getByText('6 guests', { exact: true }).first().waitFor();
+    await page.getByText('6 people', { exact: true }).first().waitFor();
 
     const directCook = await context.newPage();
     directCook.setDefaultTimeout(10000);
     await directCook.goto(origin + mount + '/cook/VD-023?guests=12');
     await directCook.getByRole('button', { name: 'Done', exact: true }).click();
     await directCook.waitForURL(url => url.pathname === mount + '/recipe/VD-023');
-    await directCook.getByText('12 guests', { exact: true }).first().waitFor();
+    await directCook.getByText('12 people', { exact: true }).first().waitFor();
     await directCook.close();
 
     await open('/cook/VD-023?guests=12');
@@ -409,7 +409,11 @@ test('Expo preview bag and Fresh List have keyboard-operable, named controls at 
 });
 
 async function publicDestinations() {
-  const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
+  const vite = await createServer({
+    configFile: false,
+    resolve: { alias: { '@va-dunu/core': resolve('packages/core/src/index.ts') } },
+    server: { middlewareMode: true, hmr: false },
+  });
   try {
     const { ALL_RECIPES } = await vite.ssrLoadModule('/packages/core/src/data/recipes.ts');
     const { STORE_PRODUCTS } = await vite.ssrLoadModule('/packages/core/src/data/commerce.ts');
