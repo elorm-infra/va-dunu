@@ -359,18 +359,16 @@ export function RecipeDetailView({
             <ArrowLeft size={16} aria-hidden="true" />
             Back to recipes
           </button>
-          <div className="recipe-opening-actions">
-            <button
-              type="button"
-              className={`recipe-opening-utility recipe-cooked-toggle${savedCookLog ? ' is-cooked' : ''}`}
-              aria-pressed={Boolean(savedCookLog)}
-              onClick={handleToggleCooked}
-            >
-              {savedCookLog && <Check size={15} aria-hidden="true" />}
-              {savedCookLog ? 'Cooked' : 'Mark as cooked'}
-            </button>
-            <RecipeShareAction key={recipe.id} id={recipe.id} title={recipe.title} />
-          </div>
+          <RecipeShareAction key={recipe.id} id={recipe.id} title={recipe.title} />
+          <button
+            type="button"
+            className={`recipe-opening-utility recipe-cooked-toggle${savedCookLog ? ' is-cooked' : ''}`}
+            aria-pressed={Boolean(savedCookLog)}
+            onClick={handleToggleCooked}
+          >
+            {savedCookLog && <Check size={15} aria-hidden="true" />}
+            {savedCookLog ? 'Cooked' : 'Mark as cooked'}
+          </button>
         </div>
 
         {/* Hero Split */}
