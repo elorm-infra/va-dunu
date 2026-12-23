@@ -51,6 +51,7 @@ import {
   type ScheduledPhase,
 } from '../utils/orchestrator';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
+import { QuantityStepper } from './QuantityStepper';
 import { ToggleGroup } from './ToggleGroup';
 
 import { DinnerClock } from '../../packages/core/src/utils/dinnerClock';
@@ -697,27 +698,26 @@ export const DinnerClockView = memo(function DinnerClockView({
             <div className="clock-service-controls">
               <div className="clock-control-group">
                 <span className="clock-control-label">Guests</span>
-                <div className="clock-stepper" role="group" aria-label="Adjust guest count">
-                  <button
-                    type="button"
-                    className="clock-stepper-btn"
-                    aria-label="Fewer guests"
-                    disabled={runStarted || guests <= 2}
-                    onClick={() => { setCheckedPrep([]); setGuests((g) => Math.max(2, g - 2)); }}
-                  >
-                    <Minus size={14} />
-                  </button>
-                  <span className="clock-stepper-val tabular">{guests}</span>
-                  <button
-                    type="button"
-                    className="clock-stepper-btn"
-                    aria-label="More guests"
-                    disabled={runStarted || guests >= 30}
-                    onClick={() => { setCheckedPrep([]); setGuests((g) => Math.min(30, g + 2)); }}
-                  >
-                    <Plus size={14} />
-                  </button>
-                </div>
+                <QuantityStepper
+                  className="clock-stepper"
+                  buttonClassName="clock-stepper-btn"
+                  valueClassName="clock-stepper-val tabular"
+                  ariaLabel="Adjust guest count"
+                  value={guests}
+                  min={2}
+                  max={30}
+                  step={2}
+                  disabled={runStarted}
+                  onChange={(nextGuests) => {
+                    setCheckedPrep([]);
+                    setGuests(nextGuests);
+                  }}
+                  decrementLabel="Fewer guests"
+                  incrementLabel="More guests"
+                  decrementIcon={<Minus size={14} />}
+                  incrementIcon={<Plus size={14} />}
+                  formatAnnouncement={(nextValue) => `${nextValue} guests`}
+                />
               </div>
 
               <label className="clock-control-group">
