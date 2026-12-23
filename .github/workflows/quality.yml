@@ -179,11 +179,11 @@ jobs:
         env:
           VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test --test-concurrency=1 scripts/equipment-browser.test.mjs scripts/pantry-techniques-browser.test.mjs scripts/tomato-base-ways-browser.test.mjs scripts/pantry-return-browser.test.mjs
-      - name: Browser qualification — recipe reading
+      - name: Browser qualification — recipe reading and print styles
         if: matrix.shard == 'web-shop-pantry'
         env:
           VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
-        run: node --test --test-concurrency=1 scripts/recipe-reading-browser.test.mjs scripts/recipe-share-browser.test.mjs
+        run: node --test --test-concurrency=1 scripts/recipe-reading-browser.test.mjs scripts/recipe-share-browser.test.mjs scripts/print-styles-browser.test.mjs
       - name: Browser qualification — public Partners and Chef Studio
         if: matrix.shard == 'web-shop-pantry'
         env:

@@ -460,24 +460,6 @@
 .recipe-print-only { display: none; }
 
 @media print {
-  /* Isolate the recipe, including when a floating timer is running. */
-  #root:has(> main.recipe-reading) > :not(main.recipe-reading) {
-    display: none !important;
-  }
-
-  body:has(#root > main.recipe-reading) {
-    background: white !important;
-    overflow: visible !important;
-  }
-
-  .recipe-reading,
-  .recipe-reading * {
-    color: var(--text-primary) !important;
-    background: transparent !important;
-    border-color: var(--border-strong) !important;
-    box-shadow: none !important;
-  }
-
   .recipe-reading :is(
     button, .recipe-opening-back, .recipe-detail-media, .recipe-reading-jumps,
     .recipe-reading-more, .recipe-reading-tools, .segmented-control,
