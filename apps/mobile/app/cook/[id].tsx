@@ -3,20 +3,14 @@ import { Animated, AppState, Easing, Platform, Pressable, ScrollView, Text, View
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useKeepAwake } from 'expo-keep-awake';
-import * as Speech from 'expo-speech';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import {
   formatScaledAmount,
   formatTimerSeconds,
-  normalizeForSpeech,
-  pickBestWebVoice,
   recipeForTable,
   SENSORY_GUIDES,
-  speakPronunciation,
-  speakRecipeStep,
   splitLeadingQuantity,
-  stopSpeech,
 } from '@va-dunu/core';
 import {
   AdaptiveButton,
@@ -26,6 +20,7 @@ import {
   sharedNativeStyles,
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
+import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
 import { useAppState } from '@/src/state/AppStateContext';
 import { useReducedMotion } from '@/src/theme/motion';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
@@ -73,7 +68,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
   const [voiceOn, setVoiceOn] = useState(false);
   const [panel, setPanel] = useState<'none' | 'ingredients' | 'rescue'>('none');
   const [selection, setSelection] = useState<{ step: number; id: string } | null>(null);
-  const bestNativeVoiceRef = useRef<string | undefined>(undefined);
+  const { speak, speakStep, stop } = useMobileSpeech();
 
   const currentStep = steps[stepIdx] || steps[0];
   const timerTotal = (currentStep.timerMinutes || 0) * 60;
@@ -88,50 +83,16 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
   const finishing = useRef(false);
 
 
-  // Pick the highest-quality Enhanced / Premium / Neural OS voice once on native iOS & Android
-  useEffect(() => {
-    if (Platform.OS === 'web') return;
-    void Speech.getAvailableVoicesAsync()
-      .then((voices) => {
-        const rankedInput = voices.map((v) => ({
-          name: `${v.name || ''} ${v.quality === Speech.VoiceQuality.Enhanced ? 'Enhanced' : ''}`.trim(),
-          lang: v.language || 'en-US',
-          voiceURI: v.identifier,
-        }));
-        const chosen = pickBestWebVoice(rankedInput);
-        if (chosen) {
-          bestNativeVoiceRef.current = chosen.voiceURI;
-        }
-      })
-      .catch(() => {});
-  }, []);
-
   useEffect(() => {
     if (voiceOn) {
-      if (Platform.OS === 'web') {
-        speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction);
-      } else {
-        Speech.stop();
-        const spoken = normalizeForSpeech(`Step ${stepIdx + 1}. ${currentStep.title}. ${currentStep.instruction}`);
-        Speech.speak(spoken, {
-          rate: 0.98,
-          pitch: 1.0,
-          voice: bestNativeVoiceRef.current,
-        });
-      }
-    } else if (Platform.OS === 'web') {
-      stopSpeech();
+      speakStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction, {
+        rate: 0.98,
+        pitch: 1.0,
+      });
     } else {
-      Speech.stop();
+      stop();
     }
-  }, [stepIdx, currentStep, voiceOn, recipe.id, isKit]);
-
-  useEffect(() => {
-    return () => {
-      stopSpeech();
-      Speech.stop();
-    };
-  }, []);
+  }, [stepIdx, currentStep, voiceOn, recipe.id, isKit, speakStep, stop]);
 
   useEffect(() => {
     if (!session) return;
@@ -159,17 +120,15 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
         triggerHaptic('success');
         if (voiceOn) {
           const message = `Timer finished for step ${Number(index) + 1}. Check the food before moving on.`;
-          if (Platform.OS === 'web') speakPronunciation(message);
-          else Speech.speak(normalizeForSpeech(message), { voice: bestNativeVoiceRef.current });
+          speak(message, { interrupt: false });
         }
       }
     }
     previousActive.current = running;
-  }, [now, session, voiceOn]);
+  }, [now, session, voiceOn, speak]);
 
   const leave = () => {
-    stopSpeech();
-    Speech.stop();
+    stop();
     if (router.canGoBack()) router.back();
     else router.replace({ pathname: '/recipe/[id]', params: { id: baseRecipe.id, guests: String(guests), mode: link.mode } });
   };
@@ -220,7 +179,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
               const next = !voiceOn;
               setVoiceOn(next);
               if (!next) {
-                Speech.stop();
+                stop();
               }
             }}
             style={{

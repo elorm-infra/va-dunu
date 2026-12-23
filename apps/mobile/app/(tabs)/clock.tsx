@@ -3,7 +3,6 @@ import { AppState, Image, Platform, Pressable, ScrollView, TextInput, View } fro
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import * as Speech from 'expo-speech';
 import {
   buildOrchestratedDinnerPlan,
   computeRestoredRemainingSeconds,
@@ -23,11 +22,7 @@ import {
   formatShiftedServeTime,
   formatTimerSeconds,
   makePhraseClipId,
-  normalizeForSpeech,
-  pickBestWebVoice,
   RECIPE_BY_ID,
-  speakPronunciation,
-  stopSpeech,
   validateDinnerRecovery,
   type DinnerDishSelection,
 } from '@va-dunu/core';
@@ -44,6 +39,7 @@ import {
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
 import { resolveDishImage } from '@/src/assets/dishImages';
+import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
 import { useAppState } from '@/src/state/AppStateContext';
 import { BRAND_FONTS, IS_ANDROID, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 import { useDinnerClockControls, useDinnerClockSnapshot } from '@/src/utils/useDinnerClock';
@@ -56,6 +52,7 @@ export default function DinnerClockTabScreen() {
   const router = useRouter();
   const t = useVaDunuTheme();
   const { hub, startTimer, prepareGroceryRequest } = useAppState();
+  const { speak, stop } = useMobileSpeech();
 
   const [presetId, setPresetId] = useState(DINNER_PRESETS[0].id);
   const [selections, setSelections] = useState<DinnerDishSelection[]>(DINNER_PRESETS[0].dishes);
@@ -80,7 +77,6 @@ export default function DinnerClockTabScreen() {
   const prevMinutesRef = useRef<number | null>(null);
   const wasRunningRef = useRef(false);
   const wakeSyncRef = useRef(false);
-  const bestNativeVoiceRef = useRef<string | undefined>(undefined);
   const voiceOnRef = useRef(voiceOn);
 
   useEffect(() => {
@@ -183,28 +179,6 @@ export default function DinnerClockTabScreen() {
     return () => sub.remove();
   }, [clock]);
 
-  useEffect(() => {
-    if (Platform.OS === 'web') return;
-    void Speech.getAvailableVoicesAsync()
-      .then((voices) => {
-        const rankedInput = voices.map((v) => ({
-          name: `${v.name || ''} ${v.quality === Speech.VoiceQuality.Enhanced ? 'Enhanced' : ''}`.trim(),
-          lang: v.language || 'en-US',
-          voiceURI: v.identifier,
-        }));
-        const chosen = pickBestWebVoice(rankedInput);
-        if (chosen) bestNativeVoiceRef.current = chosen.voiceURI;
-      })
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      stopSpeech();
-      Speech.stop();
-    };
-  }, []);
-
   // Fire finish haptic/voice and phase-activation alerts imperatively so ticks never re-render the root screen
   useEffect(() => {
     const handleClockUpdate = () => {
@@ -212,17 +186,10 @@ export default function DinnerClockTabScreen() {
       if (remainingSeconds === 0 && !finishedRef.current) {
         triggerHaptic('success');
         if (voiceOnRef.current) {
-          if (Platform.OS === 'web') {
-            speakPronunciation(DINNER_SERVE_READY_CUE, {
-              clipId: makePhraseClipId(DINNER_SERVE_READY_CUE),
-            });
-          } else {
-            Speech.stop();
-            Speech.speak(normalizeForSpeech(DINNER_SERVE_READY_CUE), {
-              rate: 0.96,
-              voice: bestNativeVoiceRef.current,
-            });
-          }
+          speak(DINNER_SERVE_READY_CUE, {
+            clipId: makePhraseClipId(DINNER_SERVE_READY_CUE),
+            rate: 0.96,
+          });
         }
       }
       finishedRef.current = remainingSeconds === 0;
@@ -272,20 +239,12 @@ export default function DinnerClockTabScreen() {
               .map((p) => `${p.recipeTitle} ${p.stepTitle}`)
               .join(', ')}.`
         : `Now starting ${newlyCrossed[0].recipeTitle}: ${newlyCrossed[0].stepTitle}`;
-      if (Platform.OS === 'web') {
-        speakPronunciation(cue);
-      } else {
-        Speech.stop();
-        Speech.speak(normalizeForSpeech(cue), {
-          rate: 0.96,
-          voice: bestNativeVoiceRef.current,
-        });
-      }
+      speak(cue, { rate: 0.96 });
     };
 
     handleClockUpdate();
     return clock.subscribe(handleClockUpdate);
-  }, [clock, plan.phases]);
+  }, [clock, plan.phases, speak]);
 
   const buyableManifest = useMemo(
     () => plan.consolidatedIngredients.filter((ing) => ing.retailPack.pantryStatus !== 'tap_water'),
@@ -306,8 +265,7 @@ export default function DinnerClockTabScreen() {
     prevMinutesRef.current = null;
     wasRunningRef.current = false;
     wakeSyncRef.current = false;
-    stopSpeech();
-    Speech.stop();
+    stop();
     setInspectedPhaseId(null);
     setCatchUpPhases([]);
     setRunStarted(false);
@@ -732,8 +690,7 @@ export default function DinnerClockTabScreen() {
           const next = !voiceOn;
           setVoiceOn(next);
           if (!next) {
-            stopSpeech();
-            Speech.stop();
+            stop();
           }
         }}
         onSelectInspectedPhase={setInspectedPhaseId}
