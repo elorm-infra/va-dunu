@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { after, test } from 'node:test';
+import { createServer } from 'vite';
 import { dinnerPhaseWindow, dinnerRunOfShow, formatShiftedServeTime } from '../src/utils/dinnerRunOfShow.ts';
 import {
   computeRestoredRemainingSeconds,
   dinnerScheduleKey,
   validateDinnerRecovery,
 } from '../packages/core/src/utils/dinnerRecovery.ts';
+
+const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
+after(() => vite.close());
+const { formatTimelineScrubValueText } = await vite.ssrLoadModule('/packages/core/src/utils/formatters.ts');
 
 const phase = (id, laneIndex, startBeforeServe, endBeforeServe, stepIndex = 0) => ({
   id, recipeId: id, recipeTitle: id, stepIndex, stepTitle: id, instruction: '',
@@ -91,4 +96,30 @@ test('platform-agnostic dinnerRecovery validates payloads and clamps backward cl
   // Mismatched path or stale session (> 12h) is rejected
   assert.equal(validateDinnerRecovery(validPayload, 'other:path', now, () => true), null);
   assert.equal(validateDinnerRecovery({ ...validPayload, savedAt: now - 13 * 60 * 60 * 1000 }, 'mobile:clock', now, () => true), null);
+});
+
+test('formatTimelineScrubValueText formats countdown and clock times for assistive technologies', () => {
+  // Start of 2-hour dinner plan (7:00 PM serve)
+  assert.equal(formatTimelineScrubValueText(7200, 19, 0), '2 hours before serving, 5:00 PM');
+  assert.equal(formatTimelineScrubValueText(6900, 19, 0), '1 hour 55 minutes before serving, 5:05 PM');
+
+  // Half-minute steps
+  assert.equal(formatTimelineScrubValueText(6870, 19, 0), '1 hour 54 minutes 30 seconds before serving, 5:05 PM');
+  assert.equal(formatTimelineScrubValueText(90, 19, 0), '1 minute 30 seconds before serving, 6:58 PM');
+  assert.equal(formatTimelineScrubValueText(30, 19, 0), '30 seconds before serving, 6:59 PM');
+
+  // Under one hour
+  assert.equal(formatTimelineScrubValueText(2700, 19, 0), '45 minutes before serving, 6:15 PM');
+  assert.equal(formatTimelineScrubValueText(60, 19, 0), '1 minute before serving, 6:59 PM');
+
+  // Midnight rollover (serve at 12:15 AM, 30 minutes before serving -> 11:45 PM)
+  assert.equal(formatTimelineScrubValueText(1800, 0, 15), '30 minutes before serving, 11:45 PM');
+  // Shifted serve past midnight (serveHour = 24, serveMinute = 5 -> 12:05 AM)
+  assert.equal(formatTimelineScrubValueText(1800, 24, 5), '30 minutes before serving, 11:35 PM');
+  assert.equal(formatTimelineScrubValueText(0, 24, 5), 'Serving window, 12:05 AM');
+
+  // Zero seconds and clamped invalid values
+  assert.equal(formatTimelineScrubValueText(0, 19, 0), 'Serving window, 7:00 PM');
+  assert.equal(formatTimelineScrubValueText(-30, 19, 0), 'Serving window, 7:00 PM');
+  assert.equal(formatTimelineScrubValueText(NaN, 19, 0), 'Serving window, 7:00 PM');
 });
