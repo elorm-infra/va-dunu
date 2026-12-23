@@ -312,19 +312,6 @@ test('320x640 mobile touch targets keep footer nav links and checkboxes at least
 
 test('Dinner Clock dish removals and Kitchen Dock timer dismissals restore keyboard focus without dropping to body', { timeout: 90000 }, () =>
   withViteBrowser(async ({ browser, origin: base }) => {
-    const base = 'http://127.0.0.1:4188';
-    let ready = false;
-    for (let attempt = 0; attempt < 40; attempt++) {
-      if (vite.exitCode !== null) break;
-      try { if ((await fetch(base)).ok) { ready = true; break; } } catch {}
-      await delay(250);
-    }
-    assert(ready && vite.exitCode === null, 'fresh Vite preview not available');
-    const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-    browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-      ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-      : { channel: 'chrome', headless: true });
-
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
     page.setDefaultTimeout(9000);
     await page.route('**/*', route => {
