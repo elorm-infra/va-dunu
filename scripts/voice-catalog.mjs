@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { createServer } from 'vite';
+import { expandCulinaryShorthand } from '../packages/core/src/utils/voiceEngine.ts';
 
 /**
  * Computes a short, deterministic SHA-256 hash of a clip's canonical spoken text
@@ -149,33 +150,11 @@ export function validateBatchSegments(kind, items, segments) {
  * Ghanaian dish spellings (except TTS traps like Gob3 -> Gobɛ, Waakye -> Wah-cheh, Woezɔ -> Wezɔ).
  */
 export function cleanStepTextForGemini(text) {
-  return String(text || '')
-    .replace(/(\d+)\s*°\s*F\b/gi, '$1 degrees Fahrenheit')
-    .replace(/(\d+)\s*°\s*C\b/gi, '$1 degrees Celsius')
-    .replace(/\b(\d+)\s*[–-]\s*(\d+)\s*(min|mins|minutes)\b/gi, '$1 to $2 minutes')
-    .replace(/\b(\d+)\s*[–-]\s*(\d+)\s*(hrs?|hours?)\b/gi, '$1 to $2 hours')
-    .replace(/\b(\d+(?:\.\d+)?)\s*tbsp\.?\b/gi, '$1 tablespoons')
-    .replace(/\b(\d+(?:\.\d+)?)\s*tsp\.?\b/gi, '$1 teaspoons')
-    .replace(/\b(\d+(?:\.\d+)?)\s*qt\.?\b/gi, '$1 quarts')
-    .replace(/\b(\d+(?:\.\d+)?)\s*oz\.?\b/gi, '$1 ounces')
-    .replace(/\b(\d+(?:\.\d+)?)\s*lbs?\.?\b/gi, '$1 pounds')
-    .replace(/\b(\d+(?:\.\d+)?)\s*mins?\b/gi, '$1 minutes')
-    .replace(/\b1\/2\b/g, 'half')
-    .replace(/\b1\/4\b/g, 'quarter')
-    .replace(/\b3\/4\b/g, 'three quarters')
-    .replace(/\b1\/3\b/g, 'one third')
-    .replace(/\b2\/3\b/g, 'two thirds')
-    .replace(/½/g, ' half ')
-    .replace(/¼/g, ' quarter ')
-    .replace(/¾/g, ' three quarters ')
-    .replace(/⅓/g, ' one third ')
-    .replace(/⅔/g, ' two thirds ')
+  return expandCulinaryShorthand(String(text || ''))
     .replace(/\bgob3\b/gi, 'Gobɛ')
     .replace(/\bwaakye\b/gi, 'Wah-cheh')
     .replace(/\bkyinkyinga\b/gi, 'Chichinga')
     .replace(/(?<![\p{L}\p{N}_])w[oò]ez[oɔ]r?(?![\p{L}\p{N}_])/giu, 'Wezɔ')
-    .replace(/\s*[—–]\s*/g, ', ')
-    .replace(/\s*·\s*/g, ', ')
     .replace(/\s+/g, ' ')
     .trim();
 }
