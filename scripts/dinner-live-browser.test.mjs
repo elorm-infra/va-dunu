@@ -1,31 +1,14 @@
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { test } from 'node:test';
+import { withExternalOriginBrowser } from './lib/browser-test-harness.mjs';
 
-const require = createRequire(import.meta.url);
-
-test('four-dish plan has readable steps and prep; live serve time changes only on confirmation', { timeout: 45000 }, async () => {
-  const origin = new URL(process.env.VA_DUNU_DINNER_TEST_ORIGIN || 'http://127.0.0.1:4181/');
-  assert.equal(origin.hostname, '127.0.0.1');
-  assert.equal(origin.protocol, 'http:');
-  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-    : { channel: 'chrome', headless: true });
-  try {
+test('four-dish plan has readable steps and prep; live serve time changes only on confirmation', { timeout: 45000 }, () =>
+  withExternalOriginBrowser({ originEnv: 'VA_DUNU_DINNER_TEST_ORIGIN' }, async ({ browser, origin, isolate }) => {
     for (const width of [320, 390]) {
       const page = await browser.newPage({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true,
         reducedMotion: 'reduce', serviceWorkers: 'block' });
       page.setDefaultTimeout(8000);
-      const writes = [];
-      await page.route('**/*', route => {
-        const request = route.request();
-        const url = new URL(request.url());
-        if (request.method() !== 'GET') writes.push(request.method() + ' ' + url.pathname);
-        if (url.origin !== origin.origin) return route.abort();
-        if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
-        return route.continue();
-      });
+      const writes = await isolate(page, { apiError: 'Preview only' });
       await page.addInitScript(() => {
         const now = Date.now.bind(Date);
         Date.now = () => now() + Number(sessionStorage.getItem('dinner-test-shift') || 0);
@@ -39,13 +22,8 @@ test('four-dish plan has readable steps and prep; live serve time changes only o
           const details = el.closest('details');
           if (details && !details.open && !el.closest('summary')) return false;
           const style = getComputedStyle(el);
-          if (
-            style.display === 'none' ||
-            style.visibility === 'hidden' ||
-            parseFloat(style.opacity) === 0 ||
-            style.clipPath === 'inset(50%)' ||
-            style.clip === 'rect(0px, 0px, 0px, 0px)'
-          ) return false;
+          if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) === 0) return false;
+          if (style.clipPath === 'inset(50%)' || style.clip === 'rect(0px, 0px, 0px, 0px)') return false;
           const rect = el.getBoundingClientRect();
           return rect.width > 0 && rect.height > 0;
         };
@@ -219,31 +197,14 @@ test('four-dish plan has readable steps and prep; live serve time changes only o
       assert.deepEqual(writes, []);
       await page.close();
     }
-  } finally {
-    await browser.close();
-  }
-});
+  }));
 
-test('the same tab can restore a live or paused dinner after reload without replacing other plans', { timeout: 50000 }, async () => {
-  const origin = new URL(process.env.VA_DUNU_DINNER_TEST_ORIGIN || 'http://127.0.0.1:4181/');
-  assert.equal(origin.hostname, '127.0.0.1');
-  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-    : { channel: 'chrome', headless: true });
-  try {
+test('the same tab can restore a live or paused dinner after reload without replacing other plans', { timeout: 50000 }, () =>
+  withExternalOriginBrowser({ originEnv: 'VA_DUNU_DINNER_TEST_ORIGIN' }, async ({ browser, origin, isolate }) => {
     for (const width of [320, 390]) {
       const page = await browser.newPage({ viewport: { width, height: 844 }, serviceWorkers: 'block' });
       page.setDefaultTimeout(7000);
-      const writes = [];
-      await page.route('**/*', route => {
-        const request = route.request();
-        const url = new URL(request.url());
-        if (request.method() !== 'GET') { writes.push(request.method()); return route.abort(); }
-        if (url.origin !== origin.origin) return route.abort();
-        if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
-        return route.continue();
-      });
+      const writes = await isolate(page, { apiError: 'Preview only' });
       await page.addInitScript(() => {
         const now = Date.now.bind(Date);
         Date.now = () => now() + Number(sessionStorage.getItem('clock-reload-shift') || 0);
@@ -341,7 +302,229 @@ test('the same tab can restore a live or paused dinner after reload without repl
       assert.deepEqual(writes, []);
       await page.close();
     }
-  } finally {
-    await browser.close();
-  }
-});
+  }));
+
+test('wake-sync catches missed phases, narrow Gantt blocks use step badges, and mobile timer dock collapses to a pill', { timeout: 50000 }, () =>
+  withExternalOriginBrowser({ originEnv: 'VA_DUNU_DINNER_TEST_ORIGIN' }, async ({ browser, origin }) => {
+    // 1. Mobile 390x844: narrow Gantt badges, wake-sync catch-up across a completed phase, and compact timer pill
+    const mobilePage = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      reducedMotion: 'reduce',
+      serviceWorkers: 'block',
+    });
+    mobilePage.setDefaultTimeout(8000);
+    await mobilePage.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin.origin) return route.abort();
+      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
+      return route.continue();
+    });
+    await mobilePage.addInitScript(() => {
+      const now = Date.now.bind(Date);
+      Date.now = () => now() + Number(sessionStorage.getItem('wake-sync-shift') || 0);
+    });
+    await mobilePage.goto(origin.href + '#/dinner/friday-jollof-fire');
+    const main = mobilePage.getByRole('main');
+    await main.getByRole('heading', { name: 'Table lineup (4 of 4 dishes)', exact: true }).waitFor();
+
+    // Narrow Gantt blocks (< 14% width) render numbered badges with full aria-label instead of clipped text
+    const narrowBars = main.locator('.gantt-phase-bar.is-narrow');
+    assert.ok(await narrowBars.count() > 0, 'friday-jollof-fire has narrow Gantt blocks');
+    const firstNarrow = narrowBars.first();
+    const badgeText = (await firstNarrow.locator('.gantt-bar-badge').textContent())?.trim();
+    assert.match(badgeText || '', /^\d+$/);
+    assert.equal(await firstNarrow.locator('.gantt-bar-badge').isVisible(), true);
+    assert.equal(await firstNarrow.locator('.gantt-bar-text').isVisible(), false);
+    const narrowAria = await firstNarrow.getAttribute('aria-label');
+    assert.match(narrowAria || '', /^Step \d+, .+: .+ \(\d+ min\)$/);
+
+    // Tapping a narrow block displays its full title and time window in the stage inspector
+    await firstNarrow.click();
+    const inspector = main.locator('#dinner-clock-inspector');
+    await inspector.getByText(/Inspecting step/).waitFor();
+    assert.ok((await inspector.locator('.clock-stage-step-title').textContent())?.trim().length > 3);
+
+    // Start a step timer so the floating .timer-dock appears, and verify collapsed single-line pill <= 56px above bottom dock
+    const timerBtn = main.locator('#dinner-clock-inspector').getByRole('button', { name: /Start \d+m timer/ });
+    if (await timerBtn.count() === 0) {
+      const allBars = main.locator('.gantt-phase-bar');
+      const barCount = await allBars.count();
+      for (let i = 0; i < barCount; i++) {
+        await allBars.nth(i).click();
+        if (await timerBtn.count() > 0) break;
+      }
+    }
+    await timerBtn.first().click();
+    const timerDock = mobilePage.getByLabel('Active kitchen timers');
+    const bottomDock = mobilePage.getByRole('navigation', { name: 'Mobile navigation', exact: true });
+    await timerDock.waitFor();
+    await bottomDock.waitFor();
+    const pillBox = await timerDock.boundingBox();
+    const navBox = await bottomDock.boundingBox();
+    assert.ok(pillBox && pillBox.height <= 56, `collapsed timer dock height ${pillBox?.height} must be <= 56px`);
+    assert.ok(pillBox && navBox && pillBox.y + pillBox.height <= navBox.y + 1, 'timer pill sits above mobile bottom dock');
+    // Expand on tap
+    await timerDock.getByRole('button', { name: 'Expand kitchen timers', exact: true }).click();
+    await timerDock.locator('.timer-card').first().waitFor({ state: 'visible' });
+    await timerDock.getByRole('button', { name: 'Collapse kitchen timers', exact: true }).click();
+    await timerDock.locator('.timer-dock-pill').waitFor({ state: 'visible' });
+
+    // Start live dinner clock and simulate backgrounding 25 minutes across a completed phase
+    await main.getByRole('button', { name: 'Start live dinner clock', exact: true }).click();
+    await main.getByRole('button', { name: 'Pause clock', exact: true }).waitFor();
+    await mobilePage.evaluate(() => {
+      sessionStorage.setItem('wake-sync-shift', String(25 * 60 * 1000));
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    const wakeStrip = main.locator('.clock-wake-sync-strip');
+    await wakeStrip.waitFor({ state: 'visible' });
+    assert.match(await wakeStrip.innerText(), /Synced after sleep · \d+ steps? started while away/);
+    const dismissBtn = wakeStrip.getByRole('button', { name: 'Dismiss sync notice', exact: true });
+    const dismissBox = await dismissBtn.boundingBox();
+    assert.ok(dismissBox && dismissBox.width >= 44 && dismissBox.height >= 44, 'dismiss button meets 44px tap target');
+    await dismissBtn.click();
+    await wakeStrip.waitFor({ state: 'hidden' });
+    await mobilePage.close();
+
+    // 2. Desktop 1440x900: verify narrow Gantt blocks still render readable step badges without clipped text
+    const desktopPage = await browser.newPage({
+      viewport: { width: 1440, height: 900 },
+      reducedMotion: 'reduce',
+      serviceWorkers: 'block',
+    });
+    desktopPage.setDefaultTimeout(8000);
+    await desktopPage.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin.origin) return route.abort();
+      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
+      return route.continue();
+    });
+    await desktopPage.goto(origin.href + '#/dinner/friday-jollof-fire');
+    const desktopMain = desktopPage.getByRole('main');
+    await desktopMain.getByRole('heading', { name: 'Table lineup (4 of 4 dishes)', exact: true }).waitFor();
+    const desktopNarrow = desktopMain.locator('.gantt-phase-bar.is-narrow').first();
+    await desktopNarrow.waitFor();
+    assert.equal(await desktopNarrow.locator('.gantt-bar-badge').isVisible(), true);
+    assert.equal(await desktopNarrow.locator('.gantt-bar-text').isVisible(), false);
+    await desktopPage.close();
+  }));
+
+test('dinner clock phase bars meet 24px targets without overlap, manifest is focusable, and upcoming glow is finite', { timeout: 45000 }, () =>
+  withExternalOriginBrowser({ originEnv: 'VA_DUNU_DINNER_TEST_ORIGIN' }, async ({ browser, origin }) => {
+    for (const width of [320, 390]) {
+      const page = await browser.newPage({
+        viewport: { width, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+        serviceWorkers: 'block',
+      });
+      page.setDefaultTimeout(8000);
+      await page.route('**/*', route => {
+        const url = new URL(route.request().url());
+        if (url.origin !== origin.origin) return route.abort();
+        if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
+        return route.continue();
+      });
+
+      await page.goto(origin.href + '#/dinner/friday-jollof-fire');
+      const main = page.getByRole('main');
+      await main.getByRole('heading', { name: 'Table lineup (4 of 4 dishes)', exact: true }).waitFor();
+      await page.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((anim) => anim instanceof CSSAnimation && anim.animationName === 'ganttBarReveal')
+            .map((anim) => anim.finished.catch(() => {}))
+        )
+      );
+
+      const laneAudit = await page.evaluate(() => {
+        const lanes = Array.from(document.querySelectorAll('.gantt-bar-lane'));
+        return lanes.map((lane) => {
+          const bars = Array.from(lane.querySelectorAll('.gantt-phase-bar')).map((bar) => {
+            const rect = bar.getBoundingClientRect();
+            return {
+              label: bar.getAttribute('aria-label') || '',
+              left: rect.left,
+              right: rect.right,
+              width: rect.width,
+              height: rect.height,
+            };
+          });
+          bars.sort((a, b) => a.left - b.left);
+          const overlaps = [];
+          for (let i = 0; i < bars.length - 1; i++) {
+            if (bars[i].right > bars[i + 1].left + 0.5) {
+              overlaps.push({ first: bars[i].label, second: bars[i + 1].label, overlapPx: bars[i].right - bars[i + 1].left });
+            }
+          }
+          return {
+            overflowing: lane.scrollWidth > lane.clientWidth + 1,
+            tabIndex: lane.tabIndex,
+            barCount: bars.length,
+            minWidth: Math.min(...bars.map((b) => b.width)),
+            minHeight: Math.min(...bars.map((b) => b.height)),
+            overlaps,
+          };
+        });
+      });
+
+      assert(laneAudit.length === 4, `expected 4 Gantt lanes at ${width}px, got ${laneAudit.length}`);
+      for (const lane of laneAudit) {
+        assert(lane.barCount > 0, `expected phase bars in lane at ${width}px`);
+        assert(lane.minWidth >= 24, `expected every phase bar width >= 24px at ${width}px, got ${lane.minWidth}`);
+        assert(lane.minHeight >= 24, `expected every phase bar height >= 24px at ${width}px, got ${lane.minHeight}`);
+        assert.deepEqual(lane.overlaps, [], `expected no overlapping phase bars at ${width}px`);
+        if (lane.overflowing) {
+          assert.equal(lane.tabIndex, 0, `expected overflowing .gantt-bar-lane to have tabIndex=0 at ${width}px`);
+        }
+      }
+
+      assert(
+        await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+        `expected no document horizontal overflow at ${width}px`
+      );
+
+      const manifest = main.getByRole('region', { name: 'Combined grocery manifest', exact: true });
+      await manifest.scrollIntoViewIfNeeded();
+      assert.equal(await manifest.evaluate((el) => el.tabIndex), 0);
+      await manifest.focus();
+      assert.equal(
+        await manifest.evaluate((el) => document.activeElement === el),
+        true,
+        `expected .clock-manifest-list to receive keyboard focus at ${width}px`
+      );
+
+      const slider = main.getByRole('slider', { name: 'Scrub synchronized dinner timeline' });
+      const maxSeconds = Number(await slider.getAttribute('max'));
+      let upcomingStyle = null;
+      for (let elapsed = 0; elapsed <= maxSeconds; elapsed += 60) {
+        await slider.fill(String(elapsed));
+        upcomingStyle = await page.evaluate(() => {
+          const bar = document.querySelector('.gantt-phase-bar.is-upcoming');
+          if (!bar) return null;
+          const style = getComputedStyle(bar);
+          return {
+            animationName: style.animationName,
+            animationDuration: style.animationDuration,
+            animationIterationCount: style.animationIterationCount,
+            animationFillMode: style.animationFillMode,
+          };
+        });
+        if (upcomingStyle) break;
+      }
+
+      assert(upcomingStyle, `expected at least one .gantt-phase-bar.is-upcoming state when scrubbing at ${width}px`);
+      assert.equal(upcomingStyle.animationName, 'ganttUpcomingGlow');
+      assert.notEqual(upcomingStyle.animationIterationCount, 'infinite');
+      const iterations = Number(upcomingStyle.animationIterationCount);
+      const durationSeconds = parseFloat(upcomingStyle.animationDuration);
+      assert(Number.isFinite(iterations) && iterations > 0, `expected finite positive iteration count, got ${upcomingStyle.animationIterationCount}`);
+      assert(durationSeconds * iterations <= 5, `expected upcoming glow duration <= 5s, got ${durationSeconds * iterations}s`);
+      assert.equal(upcomingStyle.animationFillMode, 'forwards');
+
+      await page.close();
+    }
+  }));
