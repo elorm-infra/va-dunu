@@ -233,8 +233,6 @@ a {
   box-shadow: var(--shadow-floating);
   outline: var(--focus-ring-width) solid var(--focus-ring-on-forest);
   outline-offset: var(--focus-ring-offset);
-  opacity: 1;
-  pointer-events: auto;
 }
 
 main#main-content:focus {
