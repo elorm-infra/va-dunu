@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChefHat, Clock, Globe, Package, QrCode, Search, UtensilsCrossed, X } from 'lucide-react';
 import { lidVerificationEnabled, mealKitPreview } from '../utils/mealKitPreview';
 import { GLOBAL_HUBS, STORE_PRODUCTS } from '../data/commerce';
@@ -8,6 +8,8 @@ import type { GlobalHub, GlobalHubId } from '../types/cookbook';
 import { DINNER_PRESETS } from '../utils/orchestrator';
 import type { AppSection } from './SiteHeader';
 import './CommandPaletteWayfinding.css';
+
+const EMPTY_STATUS_MESSAGE = 'No matches. Try a dish or ingredient, like jollof or prekese.';
 
 const SEARCHABLE_PRODUCTS = STORE_PRODUCTS.filter(
   (product) => (mealKitPreview && product.category === 'Meal Kits') || product.category === 'Pantry Bases',
@@ -41,9 +43,11 @@ export function CommandPaletteModal({
   onLoadDinnerPreset,
 }: CommandPaletteModalProps) {
   const [query, setQuery] = useState('');
+  const [debouncedStatus, setDebouncedStatus] = useState({ query: '', message: '' });
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const navigatedRef = useRef(false);
+  const statusTimerRef = useRef<number | null>(null);
 
   const navigateAndClose = (action: () => void) => {
     navigatedRef.current = true;
@@ -121,11 +125,45 @@ export function CommandPaletteModal({
     );
   }, [q, hub.id]);
 
-  const noMatches = Boolean(q) &&
-    [matchingRecipes, matchingProducts, matchingChefs, matchingHubs].every((group) => !group.length);
+  const totalMatches =
+    matchingRecipes.length +
+    matchingProducts.length +
+    matchingChefs.length +
+    matchingHubs.length;
+
+  const noMatches = Boolean(q) && totalMatches === 0;
+  const statusMessage = q && debouncedStatus.query === q ? debouncedStatus.message : '';
+
+  useEffect(() => {
+    if (statusTimerRef.current !== null) {
+      window.clearTimeout(statusTimerRef.current);
+      statusTimerRef.current = null;
+    }
+    if (!q) return;
+    statusTimerRef.current = window.setTimeout(() => {
+      statusTimerRef.current = null;
+      setDebouncedStatus({
+        query: q,
+        message: noMatches
+          ? EMPTY_STATUS_MESSAGE
+          : `${totalMatches} ${totalMatches === 1 ? 'result' : 'results'} found.`,
+      });
+    }, 150);
+    return () => {
+      if (statusTimerRef.current !== null) {
+        window.clearTimeout(statusTimerRef.current);
+        statusTimerRef.current = null;
+      }
+    };
+  }, [q, noMatches, totalMatches]);
 
   const clearSearch = () => {
+    if (statusTimerRef.current !== null) {
+      window.clearTimeout(statusTimerRef.current);
+      statusTimerRef.current = null;
+    }
     setQuery('');
+    setDebouncedStatus({ query: '', message: '' });
     inputRef.current?.focus({ preventScroll: true });
   };
 
@@ -146,18 +184,97 @@ export function CommandPaletteModal({
           onClose();
           return;
         }
-        if (event.key !== 'Tab') return;
-        const controls = [...event.currentTarget.querySelectorAll<HTMLElement>(
-          'input:not(:disabled), button:not(:disabled), a[href], select:not(:disabled), [tabindex="0"]'
-        )].filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
-        const first = controls[0];
-        const last = controls.at(-1);
-        if (event.shiftKey && document.activeElement === first && last) {
+        if (event.key === 'Tab') {
+          const controls = [...event.currentTarget.querySelectorAll<HTMLElement>(
+            'input:not(:disabled), button:not(:disabled), a[href], select:not(:disabled), [tabindex="0"]'
+          )].filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
+          const first = controls[0];
+          const last = controls.at(-1);
+          if (event.shiftKey && document.activeElement === first && last) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last && first) {
+            event.preventDefault();
+            first.focus();
+          }
+          return;
+        }
+
+        const rows = [
+          ...event.currentTarget.querySelectorAll<HTMLButtonElement>(
+            '.command-palette-results .cmd-row:not(:disabled)'
+          ),
+        ].filter((row) => row.getClientRects().length > 0);
+        const focusRow = (row: HTMLButtonElement | undefined) => {
+          if (!row) return;
+          row.focus({ preventScroll: true });
+          row.scrollIntoView({ block: 'nearest' });
+        };
+
+        const active = document.activeElement;
+        if (active === inputRef.current) {
+          if (event.key === 'ArrowDown' && rows.length > 0) {
+            event.preventDefault();
+            focusRow(rows[0]);
+            return;
+          }
+          if (event.key === 'ArrowUp' && rows.length > 0) {
+            event.preventDefault();
+            focusRow(rows[rows.length - 1]);
+            return;
+          }
+          if (
+            event.key === 'Enter' &&
+            !event.nativeEvent.isComposing &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !event.altKey &&
+            !event.shiftKey &&
+            Boolean(q) &&
+            !noMatches &&
+            rows.length > 0
+          ) {
+            event.preventDefault();
+            rows[0].click();
+          }
+          return;
+        }
+
+        const rowIndex = active instanceof HTMLButtonElement ? rows.indexOf(active) : -1;
+        if (rowIndex === -1) return;
+
+        if (event.key === 'ArrowDown') {
           event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last && first) {
+          focusRow(rows[(rowIndex + 1) % rows.length]);
+          return;
+        }
+        if (event.key === 'ArrowUp') {
           event.preventDefault();
-          first.focus();
+          if (rowIndex === 0) {
+            inputRef.current?.focus({ preventScroll: true });
+          } else {
+            focusRow(rows[rowIndex - 1]);
+          }
+          return;
+        }
+        if (event.key === 'Home') {
+          event.preventDefault();
+          focusRow(rows[0]);
+          return;
+        }
+        if (event.key === 'End') {
+          event.preventDefault();
+          focusRow(rows[rows.length - 1]);
+          return;
+        }
+        const isPrintable =
+          event.key.length === 1 &&
+          event.key !== ' ' &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.altKey;
+        if (isPrintable || event.key === 'Backspace') {
+          inputRef.current?.focus({ preventScroll: true });
         }
       }}
       onClick={(e) => {
@@ -187,11 +304,13 @@ export function CommandPaletteModal({
         </div>
 
         <div className="command-palette-results">
-          {noMatches && (
-            <p className="command-palette-empty" role="status">
-              No matches. Try a dish or ingredient, like jollof or prekese.
-            </p>
-          )}
+          <p
+            role="status"
+            aria-atomic="true"
+            className={noMatches && statusMessage === EMPTY_STATUS_MESSAGE ? 'command-palette-empty' : 'sr-only'}
+          >
+            {statusMessage}
+          </p>
           {/* Quick Actions */}
           {!q && (
             <div>
