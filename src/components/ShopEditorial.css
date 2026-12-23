@@ -27,6 +27,7 @@
   letter-spacing: -0.035em;
 }
 .shop-edit-hero p, .kit-edit-hero p { max-inline-size: 50ch; color: var(--text-on-forest-muted); }
+.kit-edit-hero .kit-edit-hero-allergens { color: var(--text-on-forest); }
 .shop-edit-eyebrow { font-size: var(--text-sm); font-weight: 750; letter-spacing: .045em; }
 .shop-edit-feature-link { min-block-size: var(--min-tap-height); white-space: normal; }
 .shop-edit-hero figure, .kit-edit-hero figure {
@@ -76,6 +77,7 @@
 .shop-edit-card > div { display: grid; gap: var(--space-sm); padding: var(--space-lg); }
 .shop-edit-card h3 { font: 700 1.25rem / 1.15 var(--font-display); }
 .shop-edit-card p { color: var(--text-muted); font-size: var(--text-sm); }
+.shop-edit-card-price strong { color: var(--text-primary); }
 .shop-edit-card a {
   display: inline-flex;
   align-items: center;
@@ -174,6 +176,7 @@
   font-variant-numeric: tabular-nums;
 }
 .kit-edit-allergens p { color: var(--text-muted); }
+.kit-edit-allergens strong { color: var(--text-primary); }
 @media (max-width: 850px) {
   .shop-edit-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

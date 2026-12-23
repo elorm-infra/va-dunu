@@ -3,11 +3,13 @@ import { DishImage } from './DishImage';
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import {
+  computeFreshEstimateUsd,
   computePerPlateUsd,
   formatHubExactPrice,
   formatHubPrice,
   getKitTier,
   getScaledKitComponents,
+  PRODUCT_BY_ID,
 } from '../data/commerce';
 import { RECIPE_BY_ID } from '../data/recipes';
 import { kitFreshGroceryLine, toFreshListItem } from '../data/freshList';
@@ -16,13 +18,13 @@ import type {
   GlobalHub,
   KitBoxSizeId,
   ShoppingItem,
-  StoreProduct,
 } from '../types/cookbook';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
+import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import './ShopEditorial.css';
 
 interface KitDetailViewProps {
-  product: StoreProduct;
+  kitId: string;
   hub: GlobalHub;
   onBack: () => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
@@ -33,7 +35,7 @@ interface KitDetailViewProps {
 }
 
 export function KitDetailView({
-  product,
+  kitId,
   hub,
   onBack,
   onAddToCart,
@@ -42,18 +44,26 @@ export function KitDetailView({
   onLaunchMeal,
   onOpenBundle,
 }: KitDetailViewProps) {
-  const details = product.kitDetails;
-  const isJollof = product.id === 'KIT-JOLLOF';
+  const product = PRODUCT_BY_ID[kitId];
+  const details = product?.kitDetails;
+  const isJollof = product?.id === 'KIT-JOLLOF';
   const [sizeId, setSizeId] = useState<KitBoxSizeId>('table');
   const [heatPref, setHeatPref] = useState<'Mild' | 'House Medium' | 'Accra Fire'>('House Medium');
   const [addedToBag, setAddedToBag] = useState(false);
   const [freshAdded, setFreshAdded] = useState(false);
+  const { announce } = useStatusAnnouncer();
 
-  const tier = useMemo(() => getKitTier(product, sizeId), [product, sizeId]);
+  const tier = useMemo(() => (product ? getKitTier(product, sizeId) : null), [product, sizeId]);
   const scaledComponents = useMemo(
-    () => getScaledKitComponents(product, sizeId),
+    () => (product ? getScaledKitComponents(product, sizeId) : []),
     [product, sizeId]
   );
+  const freshEstimateUsd = useMemo(
+    () => (product ? computeFreshEstimateUsd(product, sizeId) : 0),
+    [product, sizeId]
+  );
+
+  if (!product || !tier) return null;
 
   const unitPriceUsd = tier.priceUsd;
   const perPlateUsd = computePerPlateUsd(unitPriceUsd, tier);
@@ -73,6 +83,7 @@ export function KitDetailView({
       image: product.image,
     });
     setAddedToBag(true);
+    announce(`Added ${tier.label} to preview bag.`);
     window.setTimeout(() => setAddedToBag(false), 2000);
   };
 
@@ -85,6 +96,7 @@ export function KitDetailView({
     if (!details) return;
     onAddItemsToMarket(freshGroceryLines().map(toFreshListItem));
     setFreshAdded(true);
+    announce('Saved to Fresh List.');
     window.setTimeout(() => setFreshAdded(false), 2200);
   };
 
@@ -114,7 +126,11 @@ export function KitDetailView({
             <p>{isJollof
               ? 'A proposed kit for separate-grain Ghanaian jollof, built around a slow-reduced tomato base.'
               : product.tagline}</p>
-            {isJollof && <p><strong>Proposed Black Shito contains fish and crustacean shellfish.</strong></p>}
+            {details?.allergensLabel && (
+              <p className="kit-edit-hero-allergens">
+                <strong>Allergens: {details.allergensLabel}</strong>
+              </p>
+            )}
             <FirstScreenJump target="kit-options-heading">Choose box size</FirstScreenJump>
           </div>
           <figure>
@@ -181,7 +197,9 @@ export function KitDetailView({
             {details && (
               <section aria-labelledby="kit-fresh-heading">
                 <h2 id="kit-fresh-heading">Add fresh</h2>
-                <p className="meta-line">These ingredients aren’t in the proposed kit.</p>
+                <p className="meta-line" aria-live="polite">
+                  Fresh additions est. <span className="measure-inline-subtle tabular">{formatHubPrice(freshEstimateUsd, hub)}</span> · These ingredients aren’t in the proposed kit.
+                </p>
                 <ul>
                   {freshGroceryLines().map((line, index) => {
                     const fresh = details.freshAdditions[index];
@@ -201,7 +219,9 @@ export function KitDetailView({
             )}
             <aside className="kit-edit-allergens">
               <h2>Ingredients and allergies</h2>
+              {details?.allergensLabel && <p><strong>Allergens:</strong> {details.allergensLabel}</p>}
               <p>This is a concept ingredient list, not a verified product label. Check the actual labels of every ingredient you use for allergens, cross-contact warnings, and storage instructions.</p>
+              {details?.storageBadge && <p><strong>Storage:</strong> {details.storageBadge}</p>}
               {isJollof && <a href="#/recipe/VD-009/tomato-base">See where the base goes in scratch Jollof</a>}
             </aside>
           </div>
