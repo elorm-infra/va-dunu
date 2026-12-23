@@ -63,6 +63,9 @@ Set `EXPO_PUBLIC_API_URL` (for example `https://vadunu.com/api`) to point native
 npm test                  # Unit, referential integrity, brand-voice, and Vercel+Supabase readiness tests
 npm run lint              # oxlint static checks
 npm run build             # Type-check web, server hosting, and qualification TypeScript files & build Web PWA
+npm run test:a11y:browser # Accessibility browser suites against dist/ (run npm run build first)
 npm run typecheck:mobile  # Type-check Expo Mobile App
 npm run build:vercel      # Combined Vercel Web (/) + Expo Mobile (/mobile) bundle
 ```
+
+For `npm run test:a11y:browser`, run `npm run build` first so Vite serves the latest `dist/` bundle. Set `VA_DUNU_PLAYWRIGHT` to point to an isolated `playwright` module or `VA_DUNU_CHROMIUM` to point to a local Chromium/Chrome executable if needed.
