@@ -125,7 +125,7 @@ input[type='checkbox']:focus-visible::before {
 
 input[type='checkbox']:disabled {
   cursor: not-allowed;
-  opacity: 0.45;
+  opacity: var(--disabled-opacity);
 }
 
 .cook-check-label input[type='checkbox']::before {
@@ -351,8 +351,9 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
   left: 0;
   right: 0;
   bottom: -2px;
-  height: 2px;
-  background-color: var(--accent);
+  height: 0;
+  border-bottom: 2px solid var(--active-indicator-color);
+  background-color: transparent;
 }
 
 .header-actions {
@@ -627,6 +628,7 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
   font-weight: 600;
   color: var(--text-muted);
   transition: background-color var(--t-fast) var(--ease-out),
+    border-color var(--t-fast) var(--ease-out),
     color var(--t-fast) var(--ease-out);
 }
 
@@ -641,6 +643,7 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
 .launcher-mode-toggle button.active {
   background-color: var(--selected-surface);
   color: var(--selected-ink);
+  border-color: var(--active-border-color);
 }
 
 /* Primary & Secondary Buttons */
@@ -903,8 +906,9 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
   left: 0;
   right: 0;
   bottom: -1px;
-  height: 2px;
-  background-color: var(--accent);
+  height: 0;
+  border-bottom: 2px solid var(--active-indicator-color);
+  background-color: transparent;
 }
 
 .filter-bar {
@@ -1570,6 +1574,8 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
 
 .gantt-phase-bar.is-active {
   box-shadow: var(--ring-on-forest);
+  outline: var(--active-outline-width) solid var(--active-outline-color);
+  outline-offset: 1px;
   z-index: 2;
 }
 
@@ -1969,6 +1975,7 @@ body.has-active-timer .site-footer {
 .atlas-lens-btn.active {
   background-color: var(--selected-surface-on-forest);
   color: var(--selected-ink-on-forest);
+  border-color: var(--active-border-on-forest);
 }
 
 .atlas-diaspora-btn {
@@ -2306,9 +2313,10 @@ body.has-active-timer .site-footer {
   position: absolute;
   bottom: 0;
   left: 0;
-  height: 2px;
+  height: 0;
+  border-bottom: 2px solid var(--active-indicator-color);
   border-radius: 999px;
-  background-color: var(--accent);
+  background-color: transparent;
   pointer-events: none;
   transition: transform var(--t-base) var(--ease-out),
     width var(--t-base) var(--ease-out),
@@ -2317,7 +2325,7 @@ body.has-active-timer .site-footer {
 }
 
 .site-header.over-hero .nav-sliding-indicator {
-  background-color: #f39a82;
+  border-bottom-color: var(--active-indicator-on-forest);
 }
 
 .nav-link.active::after {
@@ -2329,7 +2337,7 @@ body.has-active-timer .site-footer {
 }
 
 .site-header.over-hero .nav-links[data-wrapped='true'] .nav-link.active::after {
-  background-color: var(--accent-on-forest);
+  border-bottom-color: var(--active-indicator-on-forest);
 }
 
 @keyframes bagSpringBump {
@@ -2828,6 +2836,8 @@ body.has-active-timer .site-footer {
 .hosting-choice-tile.is-selected {
   border-color: var(--accent);
   box-shadow: var(--ring-accent), var(--shadow-raised);
+  outline: var(--active-outline-width) solid var(--active-outline-color);
+  outline-offset: 1px;
   background-color: var(--accent-soft);
 }
 
@@ -2903,6 +2913,8 @@ body.has-active-timer .site-footer {
 .hosting-playbook-card.is-selected {
   border-color: var(--accent);
   box-shadow: var(--ring-accent), var(--shadow-raised);
+  outline: var(--active-outline-width) solid var(--active-outline-color);
+  outline-offset: 1px;
 }
 
 .hosting-playbook-media {
@@ -3326,6 +3338,8 @@ body.has-active-timer .site-footer {
   background-color: var(--selected-surface-on-forest);
   border-color: var(--selected-surface-on-forest);
   color: var(--selected-ink-on-forest);
+  outline: var(--active-outline-width) solid var(--active-outline-color);
+  outline-offset: 1px;
 }
 
 .clock-workbench {
@@ -3611,7 +3625,7 @@ body.has-active-timer .site-footer {
   align-items: center;
   justify-content: center;
   min-height: var(--min-tap-height);
-  border: 0;
+  border: 2px solid transparent;
   background: transparent;
   color: var(--text-muted);
   font-family: var(--font-body);
@@ -3620,12 +3634,13 @@ body.has-active-timer .site-footer {
   padding: 0.34rem 0.72rem;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+  transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
 }
 
 .clock-mode-btn.is-active {
   background-color: var(--selected-surface);
   color: var(--selected-ink);
+  border-color: var(--active-border-color);
 }
 
 .clock-track-tag {
@@ -3782,7 +3797,7 @@ body.has-active-timer .site-footer {
   align-items: center;
   justify-content: center;
   min-height: var(--min-tap-height);
-  border: 0;
+  border: 2px solid transparent;
   background: transparent;
   color: var(--text-on-forest-muted);
   font-family: var(--font-body);
@@ -3791,12 +3806,13 @@ body.has-active-timer .site-footer {
   padding: 0.42rem 0.72rem;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+  transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
 }
 
 .clock-speed-btn.is-active {
   background-color: var(--selected-surface-on-forest);
   color: var(--selected-ink-on-forest);
+  border-color: var(--active-border-on-forest);
 }
 
 /* Spacious 50px Gantt Tracks with Time-Tick Gridlines */
@@ -3896,6 +3912,8 @@ body.has-active-timer .site-footer {
 .clock-page .gantt-phase-bar.is-active {
   opacity: 1;
   box-shadow: var(--ring-on-forest);
+  outline: var(--active-outline-width) solid var(--active-outline-color);
+  outline-offset: 1px;
 }
 
 .clock-page .gantt-phase-bar.is-selected {
@@ -4134,13 +4152,13 @@ body.has-active-timer .site-footer {
   align-items: center;
   gap: 0.35rem 0.65rem;
   padding: 0.68rem 0.55rem;
-  border: 0;
+  border: 2px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-on-forest);
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--t-fast) var(--ease-out);
+  transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out);
 }
 
 .clock-ros-row:hover {
@@ -4149,6 +4167,7 @@ body.has-active-timer .site-footer {
 
 .clock-ros-row.is-active {
   background-color: rgba(186, 52, 24, 0.22);
+  border-color: var(--active-border-on-forest);
 }
 
 .clock-ros-row.is-selected {
@@ -4631,6 +4650,150 @@ body.has-active-timer .site-footer {
   font-weight: 700;
   color: var(--measure-ink-on-forest);
   font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-contrast: more) {
+  .nav-link {
+    opacity: 1;
+  }
+
+  .nav-link.active,
+  .tab-item.active {
+    font-weight: 700;
+  }
+
+  .nav-link.active::after,
+  .nav-sliding-indicator,
+  .tab-item.active::after {
+    border-bottom-width: 3px;
+  }
+
+  .clock-dish-card,
+  .clock-stepper,
+  .clock-time-input,
+  .hosting-choice-tile,
+  .hosting-playbook-card {
+    border-width: 2px;
+    border-color: var(--border-strong);
+  }
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+    box-shadow: none;
+  }
+
+  .nav-sliding-indicator {
+    display: none;
+  }
+
+  .nav-link {
+    opacity: 1;
+  }
+
+  .nav-link.active,
+  .tab-item.active {
+    font-weight: 700;
+  }
+
+  .nav-link.active::after {
+    opacity: 1;
+    border-bottom: 3px solid var(--active-indicator-color);
+  }
+
+  .site-header.over-hero .nav-links[data-wrapped='true'] .nav-link.active::after {
+    border-bottom-color: var(--active-indicator-on-forest);
+  }
+
+  .tab-item.active::after {
+    border-bottom: 3px solid var(--active-indicator-color);
+  }
+
+  .btn-primary {
+    border: 2px solid ButtonText;
+  }
+
+  .clock-blueprint-pill {
+    border-color: ButtonText;
+    background-color: ButtonFace;
+    color: ButtonText;
+  }
+
+  .launcher-mode-toggle button:not(.active),
+  .segmented-option:not(.active),
+  .atlas-lens-btn:not(.active),
+  .clock-mode-btn:not(.is-active),
+  .clock-speed-btn:not(.is-active),
+  .clock-ros-row:not(.is-active) {
+    border-color: Canvas;
+  }
+
+  .launcher-mode-toggle button.active,
+  .segmented-option.active,
+  [data-theme='dark'] .segmented-option.active,
+  .dark-segmented .segmented-option.active,
+  .atlas-lens-btn.active,
+  .clock-blueprint-pill.is-active,
+  .clock-mode-btn.is-active,
+  .clock-speed-btn.is-active,
+  .clock-page .gantt-phase-bar.is-active,
+  .clock-ros-row.is-active {
+    background-color: ButtonFace;
+    color: ButtonText;
+    border-color: Highlight;
+    outline: var(--active-outline-width) solid var(--active-outline-color);
+    outline-offset: -3px;
+    font-weight: 700;
+  }
+
+  .clock-ros-row.is-active .clock-ros-time {
+    color: ButtonText;
+  }
+
+  .clock-blueprint-pill.is-active {
+    outline: var(--active-outline-width) solid var(--active-outline-color);
+    outline-offset: 1px;
+  }
+
+  .hosting-choice-tile.is-selected,
+  .hosting-playbook-card.is-selected {
+    border-color: Highlight;
+    outline: var(--active-outline-width) solid var(--active-outline-color);
+    outline-offset: 1px;
+  }
+
+  .hosting-choice-tile.is-selected .hosting-choice-dot {
+    border: 4px solid Highlight;
+    background-color: Highlight;
+  }
+
+  .clock-page .gantt-phase-bar {
+    border-color: ButtonText;
+  }
+
+  .clock-page .gantt-phase-bar.is-active {
+    outline: var(--active-outline-width) solid var(--active-outline-color);
+    outline-offset: 1px;
+  }
+
+  .clock-page .gantt-phase-bar.is-selected,
+  .clock-ros-row.is-selected {
+    outline: var(--active-outline-width) solid Highlight;
+    outline-offset: 1px;
+  }
+
+  :is(
+    .hosting-choice-tile,
+    .hosting-playbook-card,
+    .clock-blueprint-pill,
+    .gantt-phase-bar,
+    .clock-ros-row
+  ):focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -54,7 +54,7 @@
     min-inline-size: 44px;
     min-block-size: 48px;
     padding: var(--space-xs) 2px;
-    border: 0;
+    border: 2px solid transparent;
     border-radius: var(--radius-lg);
     background: transparent;
     color: var(--text-primary);
@@ -71,6 +71,22 @@
   .mobile-dock-link[aria-current] {
     background: var(--bg-forest);
     color: var(--text-on-forest);
+    border-color: var(--active-border-color);
+  }
+
+  @media (forced-colors: active) {
+    .mobile-dock-link {
+      border-color: Canvas;
+    }
+
+    .mobile-dock-link[aria-current] {
+      background: ButtonFace;
+      color: ButtonText;
+      border-color: Highlight;
+      outline: var(--active-outline-width) solid var(--active-outline-color);
+      outline-offset: -3px;
+      font-weight: 700;
+    }
   }
 
   html:has(.mobile-bottom-dock) {

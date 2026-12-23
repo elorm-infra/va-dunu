@@ -4,6 +4,9 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import {
   designPalettes,
+  highContrastPalettes,
+  forcedColorsTokens,
+  activeStateTokens,
   designFoundations as f,
   cssColorNames,
 } from '../packages/core/src/design/tokens.ts';
@@ -396,8 +399,8 @@ function findNonColorTokenBypasses(file, rawCss) {
     if (prop !== 'outline' && prop !== 'outline-color' && prop !== 'outline-width') return;
     if (/^(?:none|0)$/i.test(val)) return;
     if (prop === 'outline') {
-      const hasWidth = /var\(--focus-ring-width\)/.test(val);
-      const hasColor = /var\(--focus-ring(?:-on-forest)?\)/.test(val);
+      const hasWidth = /var\(--(?:focus-ring|active-outline)-width\)/.test(val);
+      const hasColor = /var\(--(?:focus-ring(?:-on-forest)?|active-outline-color)\)/.test(val);
       if (!hasWidth || !hasColor) {
         violations.push(`${file}:${line}: raw focus outline "${prop}: ${val}"; use --focus-ring-width and --focus-ring / --focus-ring-on-forest`);
       }
@@ -666,3 +669,71 @@ test('primary, secondary, and on-forest buttons define unified disabled rules an
     }
   }
 });
+
+test('high-contrast palettes meet WCAG 2.2 SC 1.4.3 and SC 1.4.11 and forced-colors tokens emit system color blocks', () => {
+  const textPairs = [
+    ['textPrimary', 'bgPage'],
+    ['textMuted', 'bgPage'],
+    ['textPrimary', 'bgSurface'],
+    ['textMuted', 'bgSurface'],
+    ['textPrimary', 'bgPaper'],
+    ['textPrimary', 'bgElevated'],
+    ['textPrimary', 'surfaceTinted'],
+    ['accentInk', 'accent'],
+    ['accentInk', 'accentHover'],
+    ['accent', 'bgPage'],
+    ['accent', 'bgSurface'],
+    ['textOnForest', 'bgForest'],
+    ['textOnForestMuted', 'bgForest'],
+    ['accentOnForest', 'bgForest'],
+    ['focusRing', 'bgPage'],
+    ['focusRing', 'bgSurface'],
+    ['focusRingOnForest', 'bgForest'],
+  ];
+
+  const borderPairs = [
+    ['borderHairline', 'bgPage'],
+    ['borderHairline', 'bgSurface'],
+    ['borderSubtle', 'bgPage'],
+    ['borderSubtle', 'bgSurface'],
+    ['borderStrong', 'bgPage'],
+    ['borderStrong', 'bgSurface'],
+    ['borderOnForest', 'bgForest'],
+  ];
+
+  for (const mode of ['light', 'dark']) {
+    const merged = { ...designPalettes[mode], ...highContrastPalettes[mode] };
+    for (const [fg, bg] of textPairs) {
+      const ratio = contrastRatio(merged[fg], merged[bg]);
+      assert.ok(ratio >= 4.5, `highContrast.${mode}: ${fg} on ${bg} = ${ratio.toFixed(2)} (< 4.5)`);
+    }
+    for (const [border, bg] of borderPairs) {
+      const ratio = contrastRatio(merged[border], merged[bg]);
+      assert.ok(ratio >= 3.0, `highContrast.${mode}: ${border} on ${bg} = ${ratio.toFixed(2)} (< 3.0)`);
+    }
+  }
+
+  const allowedSystemColors = new Set([
+    'Canvas',
+    'CanvasText',
+    'ButtonFace',
+    'ButtonText',
+    'Highlight',
+    'HighlightText',
+    'SelectedItem',
+    'SelectedItemText',
+    'GrayText',
+    'LinkText',
+  ]);
+  for (const [key, value] of Object.entries(forcedColorsTokens)) {
+    assert.ok(allowedSystemColors.has(value), `forcedColorsTokens.${key} must use a CSS system color keyword, got "${value}"`);
+  }
+  assert.equal(activeStateTokens.forcedColors['active-border-color'], 'Highlight');
+  assert.equal(activeStateTokens.forcedColors['active-indicator-color'], 'Highlight');
+
+  const css = readFileSync('src/styles/tokens.css', 'utf8');
+  assert.match(css, /@media\s*\(prefers-contrast:\s*more\)/, 'tokens.css must emit @media (prefers-contrast: more)');
+  assert.match(css, /@media\s*\(forced-colors:\s*active\)/, 'tokens.css must emit @media (forced-colors: active)');
+});
+
+
