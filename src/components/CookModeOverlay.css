@@ -159,8 +159,11 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
 .cook-step-first .cook-check-label {
   display: flex;
   align-items: center;
-  gap: .65rem;
+  gap: .25rem;
   cursor: pointer;
+}
+.cook-step-first .cook-check-label input[type='checkbox'] {
+  margin-inline-start: -0.5rem;
 }
 .cook-step-first .voice-copilot-bar {
   padding: .75rem 0 0;
