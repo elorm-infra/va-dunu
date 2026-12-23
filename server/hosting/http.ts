@@ -1,12 +1,12 @@
 import { HostingRuleError } from '../../packages/core/src/hosting/request.ts';
 import { readHostingRequestEnvelope } from '../../packages/core/src/hosting/request-wire.ts';
 import type { HostingRequest } from '../../packages/core/src/hosting/request.ts';
+import { jsonResponse, readBoundedJson } from '../fetchJson.ts';
 import type { createHostingService } from './service.ts';
 
 type HostingService = ReturnType<typeof createHostingService>;
-const headers = {'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'};
 function json(status: number, payload: unknown): Response {
-  return new Response(JSON.stringify(payload),{status,headers});
+  return jsonResponse(status, payload, { cacheControl: 'no-store', includeCharset: true, nosniff: true });
 }
 function requestJson(status: number, request: HostingRequest): Response {
   const checked = readHostingRequestEnvelope({request});
@@ -18,23 +18,14 @@ function fieldObject(input: unknown, allowed: string[]): Record<string, unknown>
   return input as Record<string, unknown>;
 }
 async function body(request: Request): Promise<unknown> {
-  if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') throw new HostingRuleError('INVALID','JSON required.');
-  const reader=request.body?.getReader();
-  if (!reader) throw new HostingRuleError('INVALID','JSON required.');
-  const decoder=new TextDecoder('utf-8',{fatal:true});
-  let total=0, text='';
-  try {
-    while (true) {
-      const {done,value}=await reader.read();
-      if(done) break;
-      total+=value.byteLength;
-      if(total>16384){await reader.cancel();throw new HostingRuleError('INVALID','Payload too large.');}
-      text+=decoder.decode(value,{stream:true});
+  const result = await readBoundedJson(request, { maxBytes: 16384, contentTypeMode: 'normalized' });
+  if (!result.ok) {
+    if (result.reason === 'content-type' || result.reason === 'missing-body') {
+      throw new HostingRuleError('INVALID', 'JSON required.');
     }
-    text+=decoder.decode();
-    return JSON.parse(text);
-  } catch { throw new HostingRuleError('INVALID','Invalid or oversized JSON.'); }
-  finally {reader.releaseLock();}
+    throw new HostingRuleError('INVALID', 'Invalid or oversized JSON.');
+  }
+  return result.value;
 }
 
 // Standalone Fetch handler for test/staging integration. Not registered in any public router.
