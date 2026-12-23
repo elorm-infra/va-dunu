@@ -47,6 +47,16 @@
   .recipe-reading .recipe-reading-actions { margin-block: 0.65rem 0.35rem; gap: 0.4rem; }
   .recipe-reading-intro .icon-control { min-height: 44px; }
   .recipe-reading .recipe-detail-hero { gap: 1rem; }
+}
+
+@media (max-width: 360px) {
+  .page-top-offset.recipe-reading { padding-top: calc(var(--site-header-height, 4.5rem) + 0.25rem); }
+  .recipe-reading .recipe-opening-back { margin-bottom: 0.15rem; }
+  .recipe-reading .recipe-reading-dek { margin-block: 0.25rem 0.35rem; }
+  .recipe-reading .recipe-reading-actions { margin-block: 0.35rem 0.25rem; }
+}
+
+@media (max-width: 680px) {
 
   .clock-page .clock-hero-inner { padding-block: 0.95rem; gap: 0.8rem; }
   .clock-page .clock-hero-copy { min-width: 0; }
