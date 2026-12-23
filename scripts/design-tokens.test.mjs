@@ -113,6 +113,49 @@ test('semantic text, action, and tinted status pairs meet 4.5:1 WCAG AA contrast
   }
 });
 
+test('semantic control border tokens meet 3:1 WCAG 2.2 SC 1.4.11 non-text contrast across paired surfaces', () => {
+  const controlSurfaces = ['bgPage', 'bgSurface', 'bgPaper', 'bgElevated', 'surfaceTinted'];
+  const forestSurfaces = ['bgForest', 'bgForestElevated'];
+
+  for (const [mode, p] of Object.entries(designPalettes)) {
+    assert.match(p.borderControl, /^#[0-9A-Fa-f]{6}$/, `${mode}: borderControl must be an opaque hex color`);
+    assert.match(
+      p.borderControlOnForest,
+      /^#[0-9A-Fa-f]{6}$/,
+      `${mode}: borderControlOnForest must be an opaque hex color`
+    );
+
+    for (const surface of controlSurfaces) {
+      const ratio = contrastRatio(p.borderControl, p[surface]);
+      assert.ok(ratio >= 3.0, `${mode}: borderControl on ${surface} = ${ratio.toFixed(2)} (expected >= 3.00)`);
+    }
+
+    for (const surface of forestSurfaces) {
+      const ratio = contrastRatio(p.borderControlOnForest, p[surface]);
+      assert.ok(
+        ratio >= 3.0,
+        `${mode}: borderControlOnForest on ${surface} = ${ratio.toFixed(2)} (expected >= 3.00)`
+      );
+    }
+  }
+
+  // Light .atlas-map-plate (#0B2119) and dark .pantry-search fill (--bg-paper)
+  const lightAtlasPlateRatio = contrastRatio(designPalettes.light.borderControlOnForest, '#0B2119');
+  assert.ok(
+    lightAtlasPlateRatio >= 3.0,
+    `light: borderControlOnForest on .atlas-map-plate (#0B2119) = ${lightAtlasPlateRatio.toFixed(2)}`
+  );
+
+  const darkPantrySearchFillRatio = contrastRatio(
+    designPalettes.dark.borderControlOnForest,
+    designPalettes.dark.bgPaper
+  );
+  assert.ok(
+    darkPantrySearchFillRatio >= 3.0,
+    `dark: borderControlOnForest on bgPaper (.pantry-search fill) = ${darkPantrySearchFillRatio.toFixed(2)}`
+  );
+});
+
 test('generated tokens.css has zero duplicate CSS custom property names per rule block', () => {
   const css = readFileSync('src/styles/tokens.css', 'utf8');
   for (const block of css.matchAll(/(?::root|\[data-theme='dark'\])\s*\{([^}]+)\}/g)) {

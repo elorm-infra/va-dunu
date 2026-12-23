@@ -69,6 +69,7 @@
   padding-inline: var(--space-md);
   gap: var(--space-sm);
   min-block-size: 52px;
+  border: 1px solid var(--border-control-on-forest);
   border-radius: var(--radius-sm);
   background: var(--bg-paper);
   color: var(--text-primary);
