@@ -23,6 +23,7 @@ export * from './utils/recipeCatalog';
 export * from './utils/dinnerClock';
 export * from './utils/dinnerRunOfShow';
 export * from './utils/dinnerRecovery';
+export * from './utils/threeBoxBundle';
 export * from './services/api';
 export { createLidScan, lidCode, lidScanMessage, type LidScanState } from './services/lidVerification';
 export * from './data/sensoryGuides';

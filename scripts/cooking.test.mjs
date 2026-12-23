@@ -35,6 +35,20 @@ const {
   computeKitPriceUsd,
   computePerPlateUsd,
   computeThreeBoxBundle,
+  THREE_BOX_BUNDLE_BOX_SIZES,
+  THREE_BOX_BUNDLE_SPICE_LEVELS,
+  THREE_BOX_BUNDLE_FULL_NOTICE,
+  THREE_BOX_BUNDLE_PREVIEW_NAME,
+  createThreeBoxBundleState,
+  getThreeBoxBundleSummary,
+  addThreeBoxBundleKit,
+  removeThreeBoxBundleSlot,
+  removeThreeBoxBundleKit,
+  setThreeBoxBundleSize,
+  setThreeBoxBundleSpiceLevel,
+  markThreeBoxBundleSaved,
+  resetThreeBoxBundle,
+  buildThreeBoxBundleCartItem,
   normalizeForSpeech,
   pickBestWebVoice,
   splitIntoNaturalChunks,
@@ -474,6 +488,100 @@ test('every meal kit defines live-scaled Table/Gathering/Feast tiers, unboxing c
   assert.equal(complete.bundlePriceUsd, Math.round(102 * 0.85));
   assert.equal(complete.freeShippingUnlocked, true);
   assert.ok(complete.savingsUsd >= 15);
+});
+
+test('shared three-box bundle controller transitions, full-bundle feedback, and cart item serialization', () => {
+  assert.deepEqual(
+    THREE_BOX_BUNDLE_BOX_SIZES.map((s) => s.id),
+    ['table', 'gathering']
+  );
+  assert.deepEqual([...THREE_BOX_BUNDLE_SPICE_LEVELS], ['Mild', 'House Medium', 'Accra Fire']);
+
+  // Default empty state
+  let state = createThreeBoxBundleState();
+  assert.deepEqual(state.kitIds, []);
+  assert.equal(state.sizeId, 'table');
+  assert.equal(state.spiceLevel, 'House Medium');
+  assert.equal(state.fullBundleFeedback, null);
+  assert.equal(state.fullBundleAttemptCount, 0);
+  assert.equal(state.saved, false);
+  assert.equal(buildThreeBoxBundleCartItem(state), null);
+
+  // Unknown kit ID is ignored
+  assert.equal(addThreeBoxBundleKit(state, 'KIT-DOES-NOT-EXIST'), state);
+
+  // Add 1/3 and remove at 1/3
+  state = addThreeBoxBundleKit(state, 'KIT-JOLLOF');
+  assert.deepEqual(state.kitIds, ['KIT-JOLLOF']);
+  assert.equal(buildThreeBoxBundleCartItem(state), null);
+  state = removeThreeBoxBundleSlot(state, 0);
+  assert.deepEqual(state.kitIds, []);
+
+  // Add 2/3 and remove slot 0 at 2/3
+  state = addThreeBoxBundleKit(state, 'KIT-JOLLOF');
+  state = addThreeBoxBundleKit(state, 'KIT-WAAKYE');
+  assert.deepEqual(state.kitIds, ['KIT-JOLLOF', 'KIT-WAAKYE']);
+  state = removeThreeBoxBundleSlot(state, 0);
+  assert.deepEqual(state.kitIds, ['KIT-WAAKYE']);
+
+  // Out-of-bounds removal is a no-op
+  assert.equal(removeThreeBoxBundleSlot(state, 5), state);
+  assert.equal(removeThreeBoxBundleSlot(state, -1), state);
+
+  // Fill to 3/3: KIT-JOLLOF + KIT-WAAKYE + KIT-SOUPS at table size
+  state = resetThreeBoxBundle();
+  state = addThreeBoxBundleKit(state, 'KIT-JOLLOF');
+  state = addThreeBoxBundleKit(state, 'KIT-WAAKYE');
+  state = addThreeBoxBundleKit(state, 'KIT-SOUPS');
+  assert.deepEqual(state.kitIds, ['KIT-JOLLOF', 'KIT-WAAKYE', 'KIT-SOUPS']);
+  assert.equal(state.fullBundleFeedback, null);
+
+  const tableSummary = getThreeBoxBundleSummary(state);
+  assert.equal(tableSummary.isComplete, true);
+  assert.equal(tableSummary.retailTotalUsd, 102);
+  assert.equal(tableSummary.bundlePriceUsd, 87);
+  assert.equal(tableSummary.savingsUsd, 15);
+
+  const tableItem = buildThreeBoxBundleCartItem(state);
+  assert.deepEqual(tableItem, {
+    productId: 'BUNDLE-3BOX-table-KIT-JOLLOF-KIT-WAAKYE-KIT-SOUPS',
+    name: THREE_BOX_BUNDLE_PREVIEW_NAME,
+    category: 'Meal Kits',
+    variantLabel: 'Party Jollof + Complete Waakye Feast + Sunday Soup & Fufu Double-Pot · Table Boxes (4–6 ea) · House Medium',
+    unitPriceUsd: 87,
+    quantity: 1,
+    image: PRODUCT_BY_ID['KIT-JOLLOF'].image,
+  });
+
+  // Attempting to add a 4th box returns fullBundleFeedback without mutating kitIds
+  state = addThreeBoxBundleKit(state, 'KIT-REDRED');
+  assert.deepEqual(state.kitIds, ['KIT-JOLLOF', 'KIT-WAAKYE', 'KIT-SOUPS']);
+  assert.equal(state.fullBundleFeedback, THREE_BOX_BUNDLE_FULL_NOTICE);
+  assert.equal(state.fullBundleAttemptCount, 1);
+
+  // Marking saved, then changing size or spice clears saved flag
+  state = markThreeBoxBundleSaved(state);
+  assert.equal(state.saved, true);
+  state = setThreeBoxBundleSize(state, 'gathering');
+  assert.equal(state.sizeId, 'gathering');
+  assert.equal(state.saved, false);
+  state = setThreeBoxBundleSpiceLevel(state, 'Accra Fire');
+  assert.equal(state.spiceLevel, 'Accra Fire');
+
+  const gatheringSummary = getThreeBoxBundleSummary(state);
+  const gatheringItem = buildThreeBoxBundleCartItem(state);
+  assert.equal(gatheringItem.unitPriceUsd, gatheringSummary.bundlePriceUsd);
+  assert.equal(gatheringItem.productId, 'BUNDLE-3BOX-gathering-KIT-JOLLOF-KIT-WAAKYE-KIT-SOUPS');
+  assert.match(gatheringItem.variantLabel, /Gathering Boxes \(8–10 ea\) · Accra Fire$/);
+
+  // Removing a kit by ID clears fullBundleFeedback
+  state = removeThreeBoxBundleKit(state, 'KIT-WAAKYE');
+  assert.deepEqual(state.kitIds, ['KIT-JOLLOF', 'KIT-SOUPS']);
+  assert.equal(state.fullBundleFeedback, null);
+
+  // Reset returns clean empty state
+  state = resetThreeBoxBundle();
+  assert.deepEqual(state, createThreeBoxBundleState());
 });
 
 test('cross-platform referential integrity across Recipes, Kits, Forge, Dinner Clock, Atlas, Pantry, and Partners', () => {
