@@ -369,8 +369,8 @@ export function RecipeDetailView({
               {savedCookLog && <Check size={15} aria-hidden="true" />}
               {savedCookLog ? 'Cooked' : 'Mark as cooked'}
             </button>
-            <RecipeShareAction key={recipe.id} id={recipe.id} title={recipe.title} />
           </div>
+          <RecipeShareAction key={recipe.id} id={recipe.id} title={recipe.title} />
         </div>
 
         {/* Hero Split */}
