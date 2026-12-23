@@ -41,6 +41,8 @@ test('four-dish plan has readable steps and prep; live serve time changes only o
           const style = getComputedStyle(el);
           if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) === 0) return false;
           const rect = el.getBoundingClientRect();
+          if (style.overflow === 'hidden' && rect.width <= 1 && rect.height <= 1 &&
+            (style.clip === 'rect(0px, 0px, 0px, 0px)' || style.clipPath === 'inset(50%)')) return false;
           return rect.width > 0 && rect.height > 0;
         };
         const undersizedControls = [];
