@@ -11,6 +11,7 @@ const ROUTES = [
   { name: 'Atlas', hash: '#/atlas' },
   { name: 'Pantry', hash: '#/pantry' },
   { name: 'Recipe detail (Jollof with kit strip)', hash: '#/recipe/VD-009' },
+  { name: 'Recipe detail (Sobolo Margarita batch bar)', hash: '#/recipe/VD-036' },
   { name: 'Shop', hash: '#/shop' },
   { name: 'Dinner Clock', hash: '#/dinner' },
   { name: 'Partners', hash: '#/partners' },
@@ -88,6 +89,45 @@ test('all core routes, KIT-JOLLOF, and Cook Mode pass axe-core color-contrast in
       const cookViolations = await runAxeContrast(page);
       if (cookViolations.length > 0) {
         failures.push({ theme, route: 'Cook Mode (active mic)', hash: '#/recipe/VD-001', violations: cookViolations });
+      }
+
+      // Open GroceryOrderModal on VD-009 (contains default-excluded pantry staple rows)
+      await page.goto(`${base}/#/recipe/VD-009`, { waitUntil: 'domcontentloaded' });
+      await page.getByRole('button', { name: /build grocery list/i }).first().click();
+      const groceryDialog = page.getByRole('dialog', { name: 'Grocery shopping list' });
+      await groceryDialog.waitFor();
+      const excludedRows = groceryDialog.locator('.retail-pack-row.is-shopping-row-muted');
+      assert((await excludedRows.count()) > 0, `expected excluded muted rows in GroceryOrderModal (${theme})`);
+      for (const opacity of await excludedRows.evaluateAll((els) => els.map((el) => Number(getComputedStyle(el).opacity)))) {
+        assert.equal(opacity, 1, `expected muted GroceryOrderModal row opacity to be 1 (${theme})`);
+      }
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const groceryViolations = await runAxeContrast(page);
+      if (groceryViolations.length > 0) {
+        failures.push({ theme, route: 'GroceryOrderModal (excluded rows)', hash: '#/recipe/VD-009', violations: groceryViolations });
+      }
+      await groceryDialog.getByRole('button', { name: 'Close grocery shopping list' }).click();
+      await groceryDialog.waitFor({ state: 'hidden' });
+
+      // Add ingredients to KitchenDock Fresh list and check off rows
+      await page.getByRole('button', { name: /add ingredients/i }).first().click();
+      const dockDialog = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
+      await dockDialog.waitFor();
+      const freshTab = dockDialog.getByRole('tab', { name: /^Fresh list/ });
+      if ((await freshTab.getAttribute('aria-selected')) !== 'true') await freshTab.click();
+      const freshCheckboxes = dockDialog.locator('.fresh-list-item-check input[type="checkbox"]');
+      await freshCheckboxes.first().waitFor();
+      await freshCheckboxes.nth(0).check();
+      if ((await freshCheckboxes.count()) > 1) await freshCheckboxes.nth(1).check();
+      const checkedRows = dockDialog.locator('li.ingredient-row.is-shopping-row-muted');
+      assert((await checkedRows.count()) > 0, `expected checked muted rows in KitchenDock (${theme})`);
+      for (const opacity of await checkedRows.evaluateAll((els) => els.map((el) => Number(getComputedStyle(el).opacity)))) {
+        assert.equal(opacity, 1, `expected muted KitchenDock row opacity to be 1 (${theme})`);
+      }
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const dockViolations = await runAxeContrast(page);
+      if (dockViolations.length > 0) {
+        failures.push({ theme, route: 'KitchenDock Fresh list (checked rows)', hash: '#/recipe/VD-009', violations: dockViolations });
       }
 
       await page.close();

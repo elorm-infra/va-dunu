@@ -23,7 +23,7 @@ test('four-dish plan has readable steps and prep; live serve time changes only o
           if (details && !details.open && !el.closest('summary')) return false;
           const style = getComputedStyle(el);
           if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) === 0) return false;
-          if (style.clip === 'rect(0px, 0px, 0px, 0px)' || style.clipPath === 'inset(50%)') return false;
+          if (style.clipPath === 'inset(50%)' || style.clip === 'rect(0px, 0px, 0px, 0px)') return false;
           const rect = el.getBoundingClientRect();
           return rect.width > 0 && rect.height > 0;
         };
