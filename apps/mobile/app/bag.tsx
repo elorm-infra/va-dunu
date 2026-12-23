@@ -9,6 +9,7 @@ import {
 import {
   AdaptiveButton,
   AdaptiveCard,
+  AdaptivePressable,
   AdaptiveSegmentedControl,
   VaText,
   triggerHaptic,
@@ -64,6 +65,7 @@ export default function BagAndFreshListScreen() {
             <Pressable
               onPress={() => router.back()}
               accessibilityRole="button"
+              accessibilityLabel={IS_IOS ? 'Done' : 'Close'}
               style={{ minHeight: tapSize, justifyContent: 'center', paddingHorizontal: 12 }}
             >
               <VaText role="label" tone="accent">
@@ -265,14 +267,14 @@ export default function BagAndFreshListScreen() {
 
                 <AdaptiveCard style={{ gap: 4 }}>
                   {marketItems.map((item, idx) => (
-                    <Pressable
+                    <AdaptivePressable
                       key={item.id}
                       accessibilityRole="checkbox"
                       accessibilityLabel={`${item.name}, ${item.amountLabel}`}
-                      aria-checked={item.checked}
+                      checked={item.checked}
                       {...(Platform.OS === 'web' ? {
                         // RN Web only implements Space activation for button roles.
-                        onKeyDown: (event: Parameters<NonNullable<React.ComponentProps<typeof Pressable>["onKeyDown"]>>[0]) => {
+                        onKeyDown: (event: Parameters<NonNullable<React.ComponentProps<typeof AdaptivePressable>["onKeyDown"]>>[0]) => {
                           if (event.nativeEvent.key !== ' ') return;
                           event.preventDefault();
                           if (!event.nativeEvent.repeat) toggleMarketItem(item.id);
@@ -313,7 +315,7 @@ export default function BagAndFreshListScreen() {
                           </VaText>
                         </View>
                       </View>
-                    </Pressable>
+                    </AdaptivePressable>
                   ))}
                 </AdaptiveCard>
 

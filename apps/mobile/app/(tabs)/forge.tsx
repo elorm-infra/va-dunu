@@ -112,6 +112,8 @@ export default function ShopScreen() {
               return (
                 <AdaptiveCard key={kit.id} padding="none" style={{ overflow: 'hidden' }}>
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Inspect ${kit.name}, ${formatHubPrice(tableTier.priceUsd, hub)}`}
                     onPress={() => {
                       triggerHaptic('light');
                       openKit(kit.id);
@@ -219,40 +221,40 @@ export default function ShopScreen() {
                         </VaText>
                         {freshLine}
                       </VaText>
-
-                      <View style={{ flexDirection: 'row', gap: 8, marginTop: 2 }}>
-                        <View style={{ flex: 1.25 }}>
-                          <AdaptiveButton
-                            fullWidth
-                            label="Inspect Box & Sizes"
-                            accessibilityLabel={`Inspect Box & Sizes for ${kit.name}`}
-                            onPress={() => openKit(kit.id)}
-                          />
-                        </View>
-                        <View style={{ flex: 0.95 }}>
-                          <AdaptiveButton
-                            variant="secondary"
-                            fullWidth
-                            label="Save preview"
-                            accessibilityLabel={`Save preview of ${kit.name}`}
-                            onPress={() => {
-                              triggerHaptic('success');
-                              addToCart({
-                                productId: `${kit.id}-table-once`,
-                                name: `${kit.name} (${tableTier.label} · ${tableTier.feedsLabel})`,
-                                category: 'Meal Kits',
-                                variantLabel: `House Medium · ${components.length} items inside`,
-                                unitPriceUsd: tableTier.priceUsd,
-                                quantity: 1,
-                                image: kit.image,
-                              });
-                              notifySaved(`Saved ${kit.name} to this device`);
-                            }}
-                          />
-                        </View>
-                      </View>
                     </View>
                   </Pressable>
+
+                  <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 14, paddingBottom: 14 }}>
+                    <View style={{ flex: 1.25 }}>
+                      <AdaptiveButton
+                        fullWidth
+                        label="Inspect Box & Sizes"
+                        accessibilityLabel={`Inspect Box & Sizes for ${kit.name}`}
+                        onPress={() => openKit(kit.id)}
+                      />
+                    </View>
+                    <View style={{ flex: 0.95 }}>
+                      <AdaptiveButton
+                        variant="secondary"
+                        fullWidth
+                        label="Save preview"
+                        accessibilityLabel={`Save preview of ${kit.name}`}
+                        onPress={() => {
+                          triggerHaptic('success');
+                          addToCart({
+                            productId: `${kit.id}-table-once`,
+                            name: `${kit.name} (${tableTier.label} · ${tableTier.feedsLabel})`,
+                            category: 'Meal Kits',
+                            variantLabel: `House Medium · ${components.length} items inside`,
+                            unitPriceUsd: tableTier.priceUsd,
+                            quantity: 1,
+                            image: kit.image,
+                          });
+                          notifySaved(`Saved ${kit.name} to this device`);
+                        }}
+                      />
+                    </View>
+                  </View>
                 </AdaptiveCard>
               );
             })}
@@ -333,7 +335,7 @@ export default function ShopScreen() {
                 })}
               </View>
 
-              <Pressable accessibilityRole="button" onPress={() => setBundleIds([])}
+              <Pressable accessibilityRole="button" accessibilityLabel="Reset bundle" onPress={() => setBundleIds([])}
                 style={{ minHeight: t.minTapHeight, alignSelf: 'flex-start', justifyContent: 'center' }}>
                 <VaText
                   role="caption"
