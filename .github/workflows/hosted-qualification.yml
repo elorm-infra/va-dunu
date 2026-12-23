@@ -32,13 +32,15 @@ jobs:
           node-version: 22
           cache: npm
       - name: Install locked dependencies without privileged credentials
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm install --prefix "$RUNNER_TEMP/va-dunu-browser" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/va-dunu-browser/node_modules/.bin/playwright" install --with-deps chromium
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Set up pinned Playwright and Chromium without privileged credentials
+        id: playwright
+        uses: ./.github/actions/setup-playwright
+        with:
+          install-chromium: 'true'
       - name: Smoke-test pinned Chromium without privileged credentials
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
+          PLAYWRIGHT_MODULE: ${{ steps.playwright.outputs.playwright-module }}
         run: node scripts/qualification/browser.mjs
       - name: Check application before hosted testing
         run: |
@@ -47,7 +49,7 @@ jobs:
       - name: Provision, deploy, qualify and reconcile
         id: qualify
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
+          PLAYWRIGHT_MODULE: ${{ steps.playwright.outputs.playwright-module }}
           VA_DUNU_AUTH_ADMIN_KEY: ${{ secrets.VA_DUNU_AUTH_ADMIN_KEY }}
           VA_DUNU_FIXTURE_DATABASE_URL: ${{ secrets.VA_DUNU_FIXTURE_DATABASE_URL }}
           VA_DUNU_VERCEL_TOKEN: ${{ secrets.VA_DUNU_VERCEL_TOKEN }}

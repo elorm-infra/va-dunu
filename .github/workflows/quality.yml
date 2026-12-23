@@ -54,19 +54,22 @@ jobs:
         run: npm run build:mobile-web
       - name: Assemble GitHub Pages bundle
         run: node scripts/assemble-pages.mjs
-      - name: Install isolated pinned browser test driver
-        run: npm install --prefix "$RUNNER_TEMP/va-dunu-browser" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
+      - name: Set up isolated pinned browser test driver
+        id: playwright
+        uses: ./.github/actions/setup-playwright
+        with:
+          install-chromium: 'false'
       - name: Browser qualification — public preview boundaries
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test scripts/preview-boundaries-browser.test.mjs
       - name: Browser qualification — broken links and offline recovery
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test scripts/web-recovery-browser.test.mjs
       - name: Browser qualification — cooking progress and timers
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: |
           node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4181 --strictPort >/tmp/va-dunu-cook-preview.log 2>&1 &
           server=$!
@@ -80,72 +83,72 @@ jobs:
           node scripts/web-page-matrix-browser.mjs
       - name: Browser qualification — cooking accessibility
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: |
           node --test --test-concurrency=1 scripts/beta-accessibility-browser.test.mjs scripts/contrast-accessibility-browser.test.mjs scripts/keyboard-focus-clearance-browser.test.mjs
       - name: Browser qualification — meal kit storefront and detail
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test scripts/shop-meal-kits-browser.test.mjs
       - name: Browser qualification — Shop bundles, pantry shelf, and retired links
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test --test-concurrency=1 scripts/shop-bundle-preview-browser.test.mjs scripts/shop-pantry-bases-browser.test.mjs scripts/forge-retirement-browser.test.mjs
       - name: Browser qualification — Pantry equipment and techniques
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test --test-concurrency=1 scripts/equipment-browser.test.mjs scripts/pantry-techniques-browser.test.mjs scripts/tomato-base-ways-browser.test.mjs scripts/pantry-return-browser.test.mjs
       - name: Browser qualification — recipe reading
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test --test-concurrency=1 scripts/recipe-reading-browser.test.mjs scripts/recipe-share-browser.test.mjs
       - name: Browser qualification — local Shared Table
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test --test-concurrency=1 scripts/table-rehearsal-browser.test.mjs scripts/shared-table-identity-browser.test.mjs scripts/menu-suggestion-browser.test.mjs
       - name: Browser qualification — public Partners and Chef Studio
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test scripts/partners-editorial-browser.test.mjs
       - name: Browser qualification — recipe-first Home
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test scripts/home-recipe-first-browser.test.mjs
       - name: Browser qualification — Volta editorial cover
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test scripts/volta-editorial-browser.test.mjs
       - name: Browser qualification — Volta Atlas
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test scripts/atlas-volta-browser.test.mjs
       - name: Browser qualification — Expo deep-link recovery
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test --test-concurrency=1 scripts/expo-deep-link-browser.test.mjs scripts/expo-kit-preview-browser.test.mjs
       - name: Browser qualification — native and web marketplace
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
+          PLAYWRIGHT_MODULE: ${{ steps.playwright.outputs.playwright-module }}
         run: node scripts/hosting-browser-qualification.mjs
       - name: Browser qualification — invitation-only Expo shell
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
+          PLAYWRIGHT_MODULE: ${{ steps.playwright.outputs.playwright-module }}
         run: node scripts/hosting-expo-pilot-browser.mjs
       - name: Browser qualification — reviewed cook profile amendments
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
+          PLAYWRIGHT_MODULE: ${{ steps.playwright.outputs.playwright-module }}
         run: node scripts/hosting-profile-amendment-browser.mjs
       - name: Browser qualification — synthetic Hosting service lifecycle
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
+          PLAYWRIGHT_MODULE: ${{ steps.playwright.outputs.playwright-module }}
         run: node scripts/hosting-booking-browser.mjs
       - name: Browser qualification — synthetic prepared-order payment and delivery
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test scripts/prepared-order-browser.test.mjs
       - name: Browser qualification — scratch-only recipe beta
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
           VITE_BASE_PATH: /
           VITE_VA_DUNU_MEAL_KITS: 'off'
         run: |
@@ -260,11 +263,14 @@ jobs:
           cache: npm
       - name: Install locked application dependencies
         run: npm ci
-      - name: Install isolated pinned browser test driver
-        run: npm install --prefix "$RUNNER_TEMP/va-dunu-browser" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
+      - name: Set up isolated pinned browser test driver
+        id: playwright
+        uses: ./.github/actions/setup-playwright
+        with:
+          install-chromium: 'false'
       - name: Verify Shared Table recipient in Chrome over loopback HTTPS and Postgres
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
           VA_DUNU_RECIPIENT_BROWSER: '1'
         run: |
           tls_dir="$(mktemp -d "${RUNNER_TEMP}/va-dunu-recipient-tls.XXXXXX")"
@@ -277,7 +283,7 @@ jobs:
           PGDATABASE=va_dunu_shared_table_fixture node --test scripts/shared-table-postgres.test.mjs
       - name: Verify forwarded Shared Table suggestion after a Postgres reconnect
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
           VA_DUNU_SUGGESTION_BROWSER_BACKEND: postgres
         run: |
           psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE va_dunu_shared_table_browser_fixture"

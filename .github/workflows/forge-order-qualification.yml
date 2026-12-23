@@ -3,6 +3,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - .github/actions/setup-playwright/**
       - .github/workflows/forge-order-qualification.yml
       - server/forge/**
       - scripts/forge-order*.test.mjs
@@ -60,9 +61,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install isolated pinned browser driver
-        run: npm install --prefix "$RUNNER_TEMP/va-dunu-forge-browser" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          cache: npm
+      - name: Set up isolated pinned browser driver
+        id: playwright
+        uses: ./.github/actions/setup-playwright
+        with:
+          install-chromium: 'false'
       - name: Run local phone-width rehearsal
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-forge-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test scripts/forge-customer-browser.test.mjs
