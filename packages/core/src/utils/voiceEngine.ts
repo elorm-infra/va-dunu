@@ -58,205 +58,236 @@ function wordRule(pattern: string, replacement: string): readonly [RegExp, strin
   return [new RegExp(`(?<![\\p{L}\\p{N}_])(?:${pattern})(?![\\p{L}\\p{N}_])`, 'giu'), replacement];
 }
 
+const GHANAIAN_PHONETIC_RULE_SPECS: ReadonlyArray<readonly [string, string]> = [
+  // Multi-word hospitality phrases & compounds (ordered before component words)
+  ['va\\s*ɖu\\s*nu', 'Vah doo noo'],
+  ['va\\s+dunu', 'Vah doo noo'],
+  ['[eè]?ɖu\\s*nu\\s+a', 'Eh-doo-noo ah'],
+  ['nu[dɖ]u[dɖ]u\\s+bi', 'Noo-doo-doo bee'],
+  ['w[oò]ez[oɔ]r?', 'Way-zaw'],
+  ['akwaaba', 'Ah-kwah-bah'],
+  ['bra\\s+bedzi', 'brah beh-dzee'],
+  ['ojekoo', 'Oh-jeh-koh'],
+  ['agoo', 'Ah-goh'],
+  ['dasuba', 'Dah-soo-bah'],
+  ['maraba', 'Mah-rah-bah'],
+  ['kpakpo\\s+shito', 'kpah-kpoh shee-taw'],
+  ['fetri\\s+detsi', 'feh-tree deh-tsee'],
+  ['gboma\\s+detsi', 'gboh-mah deh-tsee'],
+  ['ademe\\s+detsi', 'ah-deh-meh deh-tsee'],
+  ['de\\s+detsi', 'deh deh-tsee'],
+  ['tuo\\s+zaafi', 'too-oh zah-fee'],
+  ['omo\\s+tuo', 'oh-moh too-oh'],
+  ['angwa\\s+mo', 'ahng-gwah moh'],
+  ['gari\\s+f[oɔ]t[oɔ]', 'gah-ree faw-taw'],
+  ['yoo\\s+ke\\s+gari|yɔɔ\\s+kɛ\\s+gari', 'yaw keh gah-ree'],
+  ['fante\\s+fante', 'fahn-teh fahn-teh'],
+  ['abobi\\s+tadi', 'ah-boh-bee tah-dee'],
+  ['agbeli\\s+kaklo', 'ah-gbeh-lee kah-kloh'],
+  ['ap[oɔ]nkye\\s+nam', 'ah-pawn-cheh nahm'],
+  ['banku\\s+ta', 'bahn-koo tah'],
+  ['hausa\\s+koko', 'how-sah koh-koh'],
+  ['kwahu\\s+nsusuaa', 'kwah-hoo un-soo-soo-ah'],
+  ['ami\\s+dz[ĩi]', 'ah-mee dzeen'],
+  ['mankani\\s+aŋgba', 'mahn-kah-nee ahng-gbah'],
+
+  // Regional dishes & swallows
+  ['waakye', 'wah-cheh'],
+  ['shito|shitɔ', 'shee-taw'],
+  ['kpakpo', 'kpah-kpoh'],
+  ['kelewele', 'keh-leh-weh-leh'],
+  ['aprapransa', 'ah-prah-prahn-sah'],
+  ['akplidzi', 'ah-kplee-dzee'],
+  ['abolo', 'ah-boh-loh'],
+  ['abobi', 'ah-boh-bee'],
+  ['gboma', 'gboh-mah'],
+  ['akyɛkɛ|akyeke', 'ah-cheh-keh'],
+  ['attiéké|attieke', 'ah-tyeh-kay'],
+  ['tubaani|tubani', 'too-bah-nee'],
+  ['kpokpoi', 'kpoh-kpoy'],
+  ['kpekple', 'kpeh-kpleh'],
+  ['homowo|hɔmɔwɔ', 'haw-maw-waw'],
+  ['atadwe', 'ah-tah-jweh'],
+  ['kolizɔkpui|kolizokpui', 'koh-lee-zaw-kpwee'],
+  ['sa[ɣg]im', 'Sah-ghim'],
+  ['sa[ɣg]abo', 'Sah-ghah-boh'],
+  ['akple', 'ah-kpleh'],
+  ['banku', 'bahn-koo'],
+  ['asanka', 'ah-sahn-kah'],
+  ['ayewa', 'ah-yeh-wah'],
+  ['tapoli', 'tah-poh-lee'],
+  ['ɛta', 'eh-tah'],
+  ['ab[eɛ]nkwan', 'ah-behn-kwahn'],
+  ['nkatenkwan', 'un-kah-ten-kwahn'],
+  ['nkrakra', 'un-krah-krah'],
+  ['abunuabunu', 'ah-boo-noo-ah-boo-noo'],
+  ['ebunuebunu', 'eh-boo-noo-eh-boo-noo'],
+  ['nkwan', 'un-kwahn'],
+  ['kontomire', 'kohn-toh-mee-reh'],
+  ['kyinkyinga', 'chin-ching-gah'],
+  ['chichinga', 'chee-ching-gah'],
+  ['suya', 'soo-yah'],
+  ['bofrot', 'boh-froht'],
+  ['t[oɔ]gbei|toogbei', 'taw-gbay'],
+  ['sobolo', 'soh-boh-loh'],
+  ['bissap', 'bee-sahp'],
+  ['zomi', 'zoh-mee'],
+  ['dzomi', 'dzoh-mee'],
+  ['gob[3eɛ]', 'goh-beh'],
+  ['ampesi', 'ahm-peh-see'],
+  ['fufuo', 'foo-foo-oh'],
+  ['[ɔo]tɔ', 'aw-taw'],
+  ['[ɛe]tɔ|etor|eto', 'eh-taw'],
+  ['ab[oɔ]mu', 'ah-baw-moo'],
+  ['ab[oɔ]m', 'ah-bawm'],
+  ['tatale', 'tah-tah-leh'],
+  ['koose', 'koh-seh'],
+  ['apatram', 'ah-pah-trahm'],
+  ['akpa', 'ah-kpah'],
+  ['tsile', 'chee-leh'],
+  ['akok[oɔ]', 'ah-koh-kaw'],
+  ['ap[oɔ]nkye', 'ah-pawn-cheh'],
+  ['k[oɔ]mi', 'kaw-mee'],
+  ['d[oɔ]kono', 'daw-koh-noh'],
+  ['dɔkon', 'daw-kohn'],
+  ['fante', 'fahn-teh'],
+  ['aflata', 'ah-flah-tah'],
+  ['ayoyo', 'ah-yoh-yoh'],
+  ['ademe', 'ah-deh-meh'],
+  ['detsi', 'deh-tsee'],
+  ['fetri', 'feh-tree'],
+  ['asaana', 'ah-sah-nah'],
+  ['elewonyo', 'eh-leh-woh-nyoh'],
+  ['liha', 'lee-hah'],
+  ['fio', 'fee-oh'],
+  ['lamugin', 'lah-moo-jin'],
+  ['lamugee', 'lah-moo-jee'],
+  ['emuduro', 'eh-moo-doo-roh'],
+  ['brukina', 'broo-kee-nah'],
+  ['burkina', 'boor-kee-nah'],
+  ['mp[oɔ]t[oɔ][\\s-]?mp[oɔ]t[oɔ]', 'um-paw-tawm-paw-taw'],
+  ['kpando', 'kpahn-doh'],
+
+  // Pantry ingredients, aromatics & botanicals
+  ['prekese', 'preh-keh-seh'],
+  ['xeleti', 'heh-leh-tee'],
+  ['hwent[ie]a', 'shwen-tee-ah'],
+  ['dawadawa', 'dah-wah-dah-wah'],
+  ['kpalgu', 'kpahl-goo'],
+  ['momoni', 'moh-moh-nee'],
+  ['gari', 'gah-ree'],
+  ['nyaadua|nyadwaa', 'nyah-dwah'],
+  ['agbitsa', 'ah-gbee-tsah'],
+  ['agushie', 'ah-goo-shee'],
+  ['akatoa', 'ah-kah-twah'],
+  ['koobi', 'koh-bee'],
+  ['kanwe', 'kahn-weh'],
+  ['akaun', 'ah-kah-oon'],
+  ['nsusuaa', 'un-soo-soo-ah'],
+  ['abeduru', 'ah-beh-doo-roo'],
+  ['famwisa', 'fahm-wee-sah'],
+  ['ataku', 'ah-tah-koo'],
+  ['awerewa', 'ah-weh-reh-wah'],
+  ['wedeaba', 'weh-deh-ah-bah'],
+  ['ayiku', 'ah-yee-koo'],
+  ['nunum', 'noo-noom'],
+  ['dzeviti', 'dzeh-vee-tee'],
+  ['esro', 'eh-sroh'],
+  ['sulu', 'soo-loo'],
+  ['nkuto', 'un-koo-toh'],
+  ['yɔkumi', 'yaw-koo-mee'],
+  ['kpakahili', 'kpah-kah-hee-lee'],
+  ['kokonte', 'koh-kohn-teh'],
+  ['agbeliwɔ', 'ah-gbeh-lee-waw'],
+  ['sabala', 'sah-bah-lah'],
+  ['gyeene', 'jee-neh'],
+  ['keta', 'keh-tah'],
+  ['nnwa', 'un-wah'],
+  ['akakaduro', 'ah-kah-kah-doo-roh'],
+  ['nkrawusa', 'un-krah-woo-sah'],
+  ['kakaotsofa', 'kah-kah-oh-choh-fah'],
+  ['atadi', 'ah-tah-dee'],
+  ['mako', 'mah-koh'],
+  ['br[oɔ]deɛ|br[oɔ]de', 'braw-deh'],
+  ['abladzo', 'ah-blah-dzoh'],
+  ['amadaa', 'ah-mah-dah'],
+  ['bankye', 'bahn-cheh'],
+  ['agbelima', 'ah-gbeh-lee-mah'],
+  ['agbeli', 'ah-gbeh-lee'],
+  ['duade', 'dwah-deh'],
+  ['pona', 'poh-nah'],
+  ['bayere', 'bah-yeh-reh'],
+  ['y[eɛ]l[eɛ]', 'yeh-leh'],
+  ['mankani', 'mahn-kah-nee'],
+  ['aŋgba', 'ahng-gbah'],
+  ['adua', 'ah-doo-ah'],
+  ['ayi', 'ah-yee'],
+  ['azi', 'ah-zee'],
+  ['nkatie', 'un-kah-tee-eh'],
+  ['nkate', 'un-kah-teh'],
+  ['mm[oɔ]re', 'um-maw-reh'],
+  ['mɔ', 'maw'],
+  ['mã', 'mahn'],
+  ['ɛmo|emo', 'eh-moh'],
+  ['m[oɔ]lu', 'maw-loo'],
+  ['omɔ', 'oh-maw'],
+  ['nkruma', 'un-kroo-mah'],
+  ['ɛŋmɔmi|ŋmɔmi|enmomi', 'eng-maw-mee'],
+  ['abɛ', 'ah-beh'],
+  ['ŋmɛ|nme', 'ung-meh'],
+  ['awio', 'ah-wee-oh'],
+  ['ewie', 'eh-wee-eh'],
+  ['gero', 'geh-roh'],
+  ['ngo', 'un-goh'],
+  ['lanhoin', 'lahn-hwehn'],
+  ['amane', 'ah-mah-neh'],
+  ['adwene', 'ah-jweh-neh'],
+  ['afeti', 'ah-feh-tee'],
+  ['gbɔlu', 'gbaw-loo'],
+  ['bolu', 'boh-loo'],
+  ['sesew', 'seh-sew'],
+  ['muf[oɔ]', 'moo-faw'],
+  ['etso', 'eh-tsoh'],
+  ['sɛbɛ', 'seh-beh'],
+  ['ahaban', 'ah-hah-bahn'],
+];
+
+let compiledPhoneticMap: ReadonlyArray<readonly [RegExp, string]> | null = null;
+
+/**
+ * Lazily compiles the 186 Unicode-aware Ghanaian phonetic RegExp rules on first use
+ * so initial page load performs zero RegExp compilation when speech is never invoked.
+ */
+export function getGhanaianPhoneticMap(): ReadonlyArray<readonly [RegExp, string]> {
+  if (!compiledPhoneticMap) {
+    compiledPhoneticMap = GHANAIAN_PHONETIC_RULE_SPECS.map(([pattern, replacement]) =>
+      wordRule(pattern, replacement)
+    );
+  }
+  return compiledPhoneticMap;
+}
+
 /**
  * Curated Ghanaian culinary & hospitality phonetic pronunciation dictionary.
  * Uses Unicode-aware boundaries so extended-Latin Ghanaian letters (ɛ, ɔ, ɖ, ɣ, ŋ, ƒ, ĩ, ã, é)
  * match cleanly and keeps English TTS engines from mangling Ewe, Twi, Fante, Ga, Nzema,
  * Dagbani, Gurune, and Hausa dishes & ingredients.
+ *
+ * Backed by a lazy Proxy so accessing this export compiles rules on first read.
  */
-export const GHANAIAN_PHONETIC_MAP: ReadonlyArray<readonly [RegExp, string]> = [
-  // Multi-word hospitality phrases & compounds (ordered before component words)
-  wordRule('va\\s*ɖu\\s*nu', 'Vah doo noo'),
-  wordRule('va\\s+dunu', 'Vah doo noo'),
-  wordRule('[eè]?ɖu\\s*nu\\s+a', 'Eh-doo-noo ah'),
-  wordRule('nu[dɖ]u[dɖ]u\\s+bi', 'Noo-doo-doo bee'),
-  wordRule('w[oò]ez[oɔ]r?', 'Way-zaw'),
-  wordRule('akwaaba', 'Ah-kwah-bah'),
-  wordRule('bra\\s+bedzi', 'brah beh-dzee'),
-  wordRule('ojekoo', 'Oh-jeh-koh'),
-  wordRule('agoo', 'Ah-goh'),
-  wordRule('dasuba', 'Dah-soo-bah'),
-  wordRule('maraba', 'Mah-rah-bah'),
-  wordRule('kpakpo\\s+shito', 'kpah-kpoh shee-taw'),
-  wordRule('fetri\\s+detsi', 'feh-tree deh-tsee'),
-  wordRule('gboma\\s+detsi', 'gboh-mah deh-tsee'),
-  wordRule('ademe\\s+detsi', 'ah-deh-meh deh-tsee'),
-  wordRule('de\\s+detsi', 'deh deh-tsee'),
-  wordRule('tuo\\s+zaafi', 'too-oh zah-fee'),
-  wordRule('omo\\s+tuo', 'oh-moh too-oh'),
-  wordRule('angwa\\s+mo', 'ahng-gwah moh'),
-  wordRule('gari\\s+f[oɔ]t[oɔ]', 'gah-ree faw-taw'),
-  wordRule('yoo\\s+ke\\s+gari|yɔɔ\\s+kɛ\\s+gari', 'yaw keh gah-ree'),
-  wordRule('fante\\s+fante', 'fahn-teh fahn-teh'),
-  wordRule('abobi\\s+tadi', 'ah-boh-bee tah-dee'),
-  wordRule('agbeli\\s+kaklo', 'ah-gbeh-lee kah-kloh'),
-  wordRule('ap[oɔ]nkye\\s+nam', 'ah-pawn-cheh nahm'),
-  wordRule('banku\\s+ta', 'bahn-koo tah'),
-  wordRule('hausa\\s+koko', 'how-sah koh-koh'),
-  wordRule('kwahu\\s+nsusuaa', 'kwah-hoo un-soo-soo-ah'),
-  wordRule('ami\\s+dz[ĩi]', 'ah-mee dzeen'),
-  wordRule('mankani\\s+aŋgba', 'mahn-kah-nee ahng-gbah'),
-
-  // Regional dishes & swallows
-  wordRule('waakye', 'wah-cheh'),
-  wordRule('shito|shitɔ', 'shee-taw'),
-  wordRule('kpakpo', 'kpah-kpoh'),
-  wordRule('kelewele', 'keh-leh-weh-leh'),
-  wordRule('aprapransa', 'ah-prah-prahn-sah'),
-  wordRule('akplidzi', 'ah-kplee-dzee'),
-  wordRule('abolo', 'ah-boh-loh'),
-  wordRule('abobi', 'ah-boh-bee'),
-  wordRule('gboma', 'gboh-mah'),
-  wordRule('akyɛkɛ|akyeke', 'ah-cheh-keh'),
-  wordRule('attiéké|attieke', 'ah-tyeh-kay'),
-  wordRule('tubaani|tubani', 'too-bah-nee'),
-  wordRule('kpokpoi', 'kpoh-kpoy'),
-  wordRule('kpekple', 'kpeh-kpleh'),
-  wordRule('homowo|hɔmɔwɔ', 'haw-maw-waw'),
-  wordRule('atadwe', 'ah-tah-jweh'),
-  wordRule('kolizɔkpui|kolizokpui', 'koh-lee-zaw-kpwee'),
-  wordRule('sa[ɣg]im', 'Sah-ghim'),
-  wordRule('sa[ɣg]abo', 'Sah-ghah-boh'),
-  wordRule('akple', 'ah-kpleh'),
-  wordRule('banku', 'bahn-koo'),
-  wordRule('asanka', 'ah-sahn-kah'),
-  wordRule('ayewa', 'ah-yeh-wah'),
-  wordRule('tapoli', 'tah-poh-lee'),
-  wordRule('ɛta', 'eh-tah'),
-  wordRule('ab[eɛ]nkwan', 'ah-behn-kwahn'),
-  wordRule('nkatenkwan', 'un-kah-ten-kwahn'),
-  wordRule('nkrakra', 'un-krah-krah'),
-  wordRule('abunuabunu', 'ah-boo-noo-ah-boo-noo'),
-  wordRule('ebunuebunu', 'eh-boo-noo-eh-boo-noo'),
-  wordRule('nkwan', 'un-kwahn'),
-  wordRule('kontomire', 'kohn-toh-mee-reh'),
-  wordRule('kyinkyinga', 'chin-ching-gah'),
-  wordRule('chichinga', 'chee-ching-gah'),
-  wordRule('suya', 'soo-yah'),
-  wordRule('bofrot', 'boh-froht'),
-  wordRule('t[oɔ]gbei|toogbei', 'taw-gbay'),
-  wordRule('sobolo', 'soh-boh-loh'),
-  wordRule('bissap', 'bee-sahp'),
-  wordRule('zomi', 'zoh-mee'),
-  wordRule('dzomi', 'dzoh-mee'),
-  wordRule('gob[3eɛ]', 'goh-beh'),
-  wordRule('ampesi', 'ahm-peh-see'),
-  wordRule('fufuo', 'foo-foo-oh'),
-  wordRule('[ɔo]tɔ', 'aw-taw'),
-  wordRule('[ɛe]tɔ|etor|eto', 'eh-taw'),
-  wordRule('ab[oɔ]mu', 'ah-baw-moo'),
-  wordRule('ab[oɔ]m', 'ah-bawm'),
-  wordRule('tatale', 'tah-tah-leh'),
-  wordRule('koose', 'koh-seh'),
-  wordRule('apatram', 'ah-pah-trahm'),
-  wordRule('akpa', 'ah-kpah'),
-  wordRule('tsile', 'chee-leh'),
-  wordRule('akok[oɔ]', 'ah-koh-kaw'),
-  wordRule('ap[oɔ]nkye', 'ah-pawn-cheh'),
-  wordRule('k[oɔ]mi', 'kaw-mee'),
-  wordRule('d[oɔ]kono', 'daw-koh-noh'),
-  wordRule('dɔkon', 'daw-kohn'),
-  wordRule('fante', 'fahn-teh'),
-  wordRule('aflata', 'ah-flah-tah'),
-  wordRule('ayoyo', 'ah-yoh-yoh'),
-  wordRule('ademe', 'ah-deh-meh'),
-  wordRule('detsi', 'deh-tsee'),
-  wordRule('fetri', 'feh-tree'),
-  wordRule('asaana', 'ah-sah-nah'),
-  wordRule('elewonyo', 'eh-leh-woh-nyoh'),
-  wordRule('liha', 'lee-hah'),
-  wordRule('fio', 'fee-oh'),
-  wordRule('lamugin', 'lah-moo-jin'),
-  wordRule('lamugee', 'lah-moo-jee'),
-  wordRule('emuduro', 'eh-moo-doo-roh'),
-  wordRule('brukina', 'broo-kee-nah'),
-  wordRule('burkina', 'boor-kee-nah'),
-  wordRule('mp[oɔ]t[oɔ][\\s-]?mp[oɔ]t[oɔ]', 'um-paw-tawm-paw-taw'),
-  wordRule('kpando', 'kpahn-doh'),
-
-  // Pantry ingredients, aromatics & botanicals
-  wordRule('prekese', 'preh-keh-seh'),
-  wordRule('xeleti', 'heh-leh-tee'),
-  wordRule('hwent[ie]a', 'shwen-tee-ah'),
-  wordRule('dawadawa', 'dah-wah-dah-wah'),
-  wordRule('kpalgu', 'kpahl-goo'),
-  wordRule('momoni', 'moh-moh-nee'),
-  wordRule('gari', 'gah-ree'),
-  wordRule('nyaadua|nyadwaa', 'nyah-dwah'),
-  wordRule('agbitsa', 'ah-gbee-tsah'),
-  wordRule('agushie', 'ah-goo-shee'),
-  wordRule('akatoa', 'ah-kah-twah'),
-  wordRule('koobi', 'koh-bee'),
-  wordRule('kanwe', 'kahn-weh'),
-  wordRule('akaun', 'ah-kah-oon'),
-  wordRule('nsusuaa', 'un-soo-soo-ah'),
-  wordRule('abeduru', 'ah-beh-doo-roo'),
-  wordRule('famwisa', 'fahm-wee-sah'),
-  wordRule('ataku', 'ah-tah-koo'),
-  wordRule('awerewa', 'ah-weh-reh-wah'),
-  wordRule('wedeaba', 'weh-deh-ah-bah'),
-  wordRule('ayiku', 'ah-yee-koo'),
-  wordRule('nunum', 'noo-noom'),
-  wordRule('dzeviti', 'dzeh-vee-tee'),
-  wordRule('esro', 'eh-sroh'),
-  wordRule('sulu', 'soo-loo'),
-  wordRule('nkuto', 'un-koo-toh'),
-  wordRule('yɔkumi', 'yaw-koo-mee'),
-  wordRule('kpakahili', 'kpah-kah-hee-lee'),
-  wordRule('kokonte', 'koh-kohn-teh'),
-  wordRule('agbeliwɔ', 'ah-gbeh-lee-waw'),
-  wordRule('sabala', 'sah-bah-lah'),
-  wordRule('gyeene', 'jee-neh'),
-  wordRule('keta', 'keh-tah'),
-  wordRule('nnwa', 'un-wah'),
-  wordRule('akakaduro', 'ah-kah-kah-doo-roh'),
-  wordRule('nkrawusa', 'un-krah-woo-sah'),
-  wordRule('kakaotsofa', 'kah-kah-oh-choh-fah'),
-  wordRule('atadi', 'ah-tah-dee'),
-  wordRule('mako', 'mah-koh'),
-  wordRule('br[oɔ]deɛ|br[oɔ]de', 'braw-deh'),
-  wordRule('abladzo', 'ah-blah-dzoh'),
-  wordRule('amadaa', 'ah-mah-dah'),
-  wordRule('bankye', 'bahn-cheh'),
-  wordRule('agbelima', 'ah-gbeh-lee-mah'),
-  wordRule('agbeli', 'ah-gbeh-lee'),
-  wordRule('duade', 'dwah-deh'),
-  wordRule('pona', 'poh-nah'),
-  wordRule('bayere', 'bah-yeh-reh'),
-  wordRule('y[eɛ]l[eɛ]', 'yeh-leh'),
-  wordRule('mankani', 'mahn-kah-nee'),
-  wordRule('aŋgba', 'ahng-gbah'),
-  wordRule('adua', 'ah-doo-ah'),
-  wordRule('ayi', 'ah-yee'),
-  wordRule('azi', 'ah-zee'),
-  wordRule('nkatie', 'un-kah-tee-eh'),
-  wordRule('nkate', 'un-kah-teh'),
-  wordRule('mm[oɔ]re', 'um-maw-reh'),
-  wordRule('mɔ', 'maw'),
-  wordRule('mã', 'mahn'),
-  wordRule('ɛmo|emo', 'eh-moh'),
-  wordRule('m[oɔ]lu', 'maw-loo'),
-  wordRule('omɔ', 'oh-maw'),
-  wordRule('nkruma', 'un-kroo-mah'),
-  wordRule('ɛŋmɔmi|ŋmɔmi|enmomi', 'eng-maw-mee'),
-  wordRule('abɛ', 'ah-beh'),
-  wordRule('ŋmɛ|nme', 'ung-meh'),
-  wordRule('awio', 'ah-wee-oh'),
-  wordRule('ewie', 'eh-wee-eh'),
-  wordRule('gero', 'geh-roh'),
-  wordRule('ngo', 'un-goh'),
-  wordRule('lanhoin', 'lahn-hwehn'),
-  wordRule('amane', 'ah-mah-neh'),
-  wordRule('adwene', 'ah-jweh-neh'),
-  wordRule('afeti', 'ah-feh-tee'),
-  wordRule('gbɔlu', 'gbaw-loo'),
-  wordRule('bolu', 'boh-loo'),
-  wordRule('sesew', 'seh-sew'),
-  wordRule('muf[oɔ]', 'moo-faw'),
-  wordRule('etso', 'eh-tsoh'),
-  wordRule('sɛbɛ', 'seh-beh'),
-  wordRule('ahaban', 'ah-hah-bahn'),
-];
+export const GHANAIAN_PHONETIC_MAP: ReadonlyArray<readonly [RegExp, string]> = new Proxy(
+  [] as unknown as ReadonlyArray<readonly [RegExp, string]>,
+  {
+    get(_target, prop) {
+      const map = getGhanaianPhoneticMap();
+      const value = Reflect.get(map, prop, map);
+      return typeof value === 'function' ? value.bind(map) : value;
+    },
+    has(_target, prop) {
+      return Reflect.has(getGhanaianPhoneticMap(), prop);
+    },
+  }
+);
 
 const ROBOTIC_VOICE_BLOCKLIST = [
   'espeak',
@@ -416,7 +447,7 @@ export function normalizeForSpeech(text: string, pronunciationHint?: string): st
       .replace(/(^|[\s,(])m{1,2}-/g, '$1um-');
 
     // If a hint still references Ghanaian orthography (e.g. "Va ɖu nu"), normalize it cleanly
-    for (const [pattern, spoken] of GHANAIAN_PHONETIC_MAP) {
+    for (const [pattern, spoken] of getGhanaianPhoneticMap()) {
       cleanHint = cleanHint.replace(pattern, spoken.toLowerCase());
     }
 
@@ -451,7 +482,7 @@ export function normalizeForSpeech(text: string, pronunciationHint?: string): st
     .replace(/\s*[–—]\s*/g, ', ')
     .replace(/\s*·\s*/g, ', ');
 
-  for (const [pattern, spoken] of GHANAIAN_PHONETIC_MAP) {
+  for (const [pattern, spoken] of getGhanaianPhoneticMap()) {
     out = out.replace(pattern, spoken);
   }
 
@@ -584,23 +615,76 @@ export function pickBestWebVoice<T extends MinimalSpeechVoice>(
 }
 
 // --- Runtime singleton state for Web playback ---
+const DEFAULT_LIVE_TTS_TIMEOUT_MS = 8000;
+const DEFAULT_MAX_LIVE_BLOB_CACHE = 24;
+
 let audioBaseUrl = './audio';
 let apiBaseUrl = '/api';
 let liveTtsEnabled = false;
+let liveTtsTimeoutMs = DEFAULT_LIVE_TTS_TIMEOUT_MS;
+let maxLiveBlobCacheSize = DEFAULT_MAX_LIVE_BLOB_CACHE;
 let liveTtsAuthRequired = true;
 let authTokenProvider: (() => string | null | undefined | Promise<string | null | undefined>) | null = null;
 let preferredVoiceURI: string | undefined;
 let manifestCache: VoiceManifest | null = null;
 let manifestPromise: Promise<VoiceManifest | null> | null = null;
 let activeAudioElement: HTMLAudioElement | null = null;
+let activeTtsAbortController: AbortController | null = null;
 let playbackGeneration = 0;
 const liveBlobCache = new Map<string, string>();
 let voicesReadyHooked = false;
+
+function revokeBlobUrl(url: string): void {
+  try {
+    if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(url);
+    }
+  } catch {
+    // Ignore URL revocation errors
+  }
+}
+
+function evictExcessLiveBlobs(): void {
+  while (liveBlobCache.size > maxLiveBlobCacheSize) {
+    const oldestKey = liveBlobCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    const evictedUrl = liveBlobCache.get(oldestKey);
+    liveBlobCache.delete(oldestKey);
+    if (evictedUrl) revokeBlobUrl(evictedUrl);
+  }
+}
+
+function getLiveBlobCacheEntry(key: string): string | undefined {
+  const existing = liveBlobCache.get(key);
+  if (!existing) return undefined;
+  liveBlobCache.delete(key);
+  liveBlobCache.set(key, existing);
+  return existing;
+}
+
+function setLiveBlobCacheEntry(key: string, url: string): void {
+  const previous = liveBlobCache.get(key);
+  if (previous) {
+    liveBlobCache.delete(key);
+    if (previous !== url) revokeBlobUrl(previous);
+  }
+  liveBlobCache.set(key, url);
+  evictExcessLiveBlobs();
+}
+
+export function clearLiveBlobCache(): void {
+  for (const url of liveBlobCache.values()) {
+    revokeBlobUrl(url);
+  }
+  liveBlobCache.clear();
+}
 
 export function configureVoiceEngine(options: {
   audioBaseUrl?: string;
   apiBaseUrl?: string;
   liveTtsEnabled?: boolean;
+  liveTtsTimeoutMs?: number;
+  maxLiveBlobCacheSize?: number;
   liveTtsAuthRequired?: boolean;
   authToken?: string | null;
   getAuthToken?: (() => string | null | undefined | Promise<string | null | undefined>) | null;
@@ -614,6 +698,13 @@ export function configureVoiceEngine(options: {
   }
   if (options.liveTtsEnabled !== undefined) {
     liveTtsEnabled = options.liveTtsEnabled;
+  }
+  if (options.liveTtsTimeoutMs !== undefined && options.liveTtsTimeoutMs > 0) {
+    liveTtsTimeoutMs = options.liveTtsTimeoutMs;
+  }
+  if (options.maxLiveBlobCacheSize !== undefined && options.maxLiveBlobCacheSize >= 1) {
+    maxLiveBlobCacheSize = Math.floor(options.maxLiveBlobCacheSize);
+    evictExcessLiveBlobs();
   }
   if (options.liveTtsAuthRequired !== undefined) {
     liveTtsAuthRequired = options.liveTtsAuthRequired;
@@ -758,6 +849,14 @@ export function getVoiceEngineStatus(clipId?: string): VoiceEngineStatus {
 
 export function stopSpeech(): void {
   playbackGeneration += 1;
+  if (activeTtsAbortController) {
+    try {
+      activeTtsAbortController.abort();
+    } catch {
+      // Ignore abort errors
+    }
+    activeTtsAbortController = null;
+  }
   if (activeAudioElement) {
     try {
       activeAudioElement.pause();
@@ -776,7 +875,12 @@ export function stopSpeech(): void {
   }
 }
 
-function playAudioUrl(url: string, gen: number, onEnd?: () => void): Promise<boolean> {
+function playAudioUrl(
+  url: string,
+  gen: number,
+  onStart?: () => void,
+  onEnd?: () => void
+): Promise<boolean> {
   if (typeof window === 'undefined' || typeof Audio === 'undefined') {
     return Promise.resolve(false);
   }
@@ -786,6 +890,13 @@ function playAudioUrl(url: string, gen: number, onEnd?: () => void): Promise<boo
       audio.preload = 'auto';
       activeAudioElement = audio;
       let settled = false;
+      let started = false;
+
+      const notifyStart = () => {
+        if (settled || started || gen !== playbackGeneration) return;
+        started = true;
+        onStart?.();
+      };
 
       const finish = (ok: boolean) => {
         if (settled) return;
@@ -797,7 +908,10 @@ function playAudioUrl(url: string, gen: number, onEnd?: () => void): Promise<boo
         resolve(ok);
       };
 
-      audio.onended = () => finish(true);
+      audio.onended = () => {
+        notifyStart();
+        finish(true);
+      };
       audio.onerror = () => finish(false);
 
       const playPromise = audio.play();
@@ -807,9 +921,13 @@ function playAudioUrl(url: string, gen: number, onEnd?: () => void): Promise<boo
             if (gen !== playbackGeneration) {
               audio.pause();
               finish(false);
+              return;
             }
+            notifyStart();
           })
           .catch(() => finish(false));
+      } else {
+        notifyStart();
       }
     } catch {
       resolve(false);
@@ -822,10 +940,16 @@ function speakWithRankedWebVoice(
   gen: number,
   options: SpeakOptions = {}
 ): void {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    options.onEnd?.();
+    return;
+  }
   ensureVoicesListener();
   const chunks = splitIntoNaturalChunks(spokenText);
-  if (chunks.length === 0) return;
+  if (chunks.length === 0) {
+    options.onEnd?.();
+    return;
+  }
 
   const pref = options.preferredVoiceURI ?? hydratePreferredVoice();
   const voices = window.speechSynthesis.getVoices();
@@ -878,7 +1002,10 @@ function speakWithRankedWebVoice(
  * pre-generated Gemini 3.8 studio clip -> live Gemini 3.8 API (if enabled) -> ranked device neural voice.
  */
 export function speakPronunciation(text: string, options: SpeakOptions = {}): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined') {
+    options.onEnd?.();
+    return;
+  }
   stopSpeech();
   const gen = playbackGeneration;
   const isShort = options.isShortPhrase ?? text.trim().length <= 42;
@@ -900,13 +1027,17 @@ export function speakPronunciation(text: string, options: SpeakOptions = {}): vo
         const clipUrl = relPath.startsWith('http') || relPath.startsWith('/')
           ? relPath
           : `${audioBaseUrl}/${relPath.replace(/^\.\//, '')}`;
-        options.onStart?.('gemini-pack');
-        const played = await playAudioUrl(clipUrl, gen, options.onEnd);
+        const played = await playAudioUrl(
+          clipUrl,
+          gen,
+          () => options.onStart?.('gemini-pack'),
+          options.onEnd
+        );
         if (played || gen !== playbackGeneration) return;
       }
     }
 
-    // Tier 2: Optional live Gemini 3.8 Flash-Lite TTS API (cached in-browser as Blob URL)
+    // Tier 2: Optional live Gemini 3.8 Flash-Lite TTS API (cached in-browser as bounded LRU Blob URLs)
     if (liveTtsEnabled && typeof fetch !== 'undefined') {
       let bearerToken: string | null = null;
       if (typeof options.authToken === 'string' && options.authToken.trim()) {
@@ -925,8 +1056,13 @@ export function speakPronunciation(text: string, options: SpeakOptions = {}): vo
 
       if (!liveTtsAuthRequired || bearerToken) {
         const cacheKey = `${options.clipId || ''}|${spokenText}`;
-        let blobUrl = liveBlobCache.get(cacheKey);
+        let blobUrl = getLiveBlobCacheEntry(cacheKey);
         if (!blobUrl) {
+          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          if (controller) activeTtsAbortController = controller;
+          const timeoutId = controller
+            ? setTimeout(() => controller.abort(), liveTtsTimeoutMs)
+            : null;
           try {
             const headers: Record<string, string> = { 'Content-Type': 'application/json' };
             if (bearerToken) {
@@ -935,6 +1071,7 @@ export function speakPronunciation(text: string, options: SpeakOptions = {}): vo
             const res = await fetch(`${apiBaseUrl}/tts`, {
               method: 'POST',
               headers,
+              signal: controller?.signal,
               body: JSON.stringify({
                 text: spokenText,
                 clipId: options.clipId,
@@ -947,17 +1084,27 @@ export function speakPronunciation(text: string, options: SpeakOptions = {}): vo
             });
             if (res.ok && res.headers.get('content-type')?.startsWith('audio/')) {
               const blob = await res.blob();
+              if (gen !== playbackGeneration) return;
               blobUrl = URL.createObjectURL(blob);
-              liveBlobCache.set(cacheKey, blobUrl);
+              setLiveBlobCacheEntry(cacheKey, blobUrl);
             }
           } catch {
-            // Graceful fallback to Tier 3
+            // Graceful fallback to Tier 3 (including AbortError on timeout)
+          } finally {
+            if (timeoutId !== null) clearTimeout(timeoutId);
+            if (controller && activeTtsAbortController === controller) {
+              activeTtsAbortController = null;
+            }
           }
         }
         if (gen !== playbackGeneration) return;
         if (blobUrl) {
-          options.onStart?.('gemini-live');
-          const played = await playAudioUrl(blobUrl, gen, options.onEnd);
+          const played = await playAudioUrl(
+            blobUrl,
+            gen,
+            () => options.onStart?.('gemini-live'),
+            options.onEnd
+          );
           if (played || gen !== playbackGeneration) return;
         }
       }
