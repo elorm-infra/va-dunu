@@ -100,7 +100,7 @@ test('Volta editorial cover links to food, place and pantry without changing Coo
         await edition.waitFor();
         assert.equal(await choice.getAttribute('aria-pressed'), 'true');
         if (width === 390) {
-          assert.deepEqual(await motion(), ['ghanaIssueReveal', '0.2s']);
+          assert.deepEqual(await motion(), ['ghanaIssueReveal', '0.22s']);
           assert.equal(await choice.evaluate(el => el === document.activeElement), true);
         } else {
           assert.equal((await motion())[0], 'none');
