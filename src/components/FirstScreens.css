@@ -113,3 +113,10 @@
 
   .recovery-page .recovery-card { margin-top: 0.8rem; }
 }
+
+@media (max-width: 360px) {
+  .page-top-offset.recipe-reading { padding-top: calc(var(--site-header-height, 4.5rem) + var(--space-xs)); }
+  .recipe-reading .recipe-opening-back { margin-bottom: var(--space-xs); }
+  .recipe-reading .recipe-reading-dek { margin-block: var(--space-xs); }
+  .recipe-reading .recipe-reading-actions { margin-block: var(--space-xs); }
+}
