@@ -19,6 +19,7 @@ import {
   type IngredientOriginTrail,
 } from '../data/atlasAndGlossary';
 import { RECIPE_BY_ID } from '../data/recipes';
+import { DishImage } from './DishImage';
 import type {
   GhanaRegionId,
   GlossaryTerm,
@@ -193,7 +194,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
   };
 
   return (
-    <main className="page-top-offset">
+    <main id="main-content" tabIndex={-1} className="page-top-offset">
       <div className="container" style={{ paddingBottom: '5rem' }}>
         {/* Editorial Header */}
         <header className="atlas-opening-heading">
@@ -328,10 +329,13 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
             {/* Hero Photo Banner + Spoken Greeting */}
             <div className="atlas-hero-card">
               {activeProfile.heroImage && (
-                <img
+                <DishImage
                   src={activeProfile.heroImage}
                   alt={activeProfile.name}
                   className="atlas-hero-img"
+                  variant="detail"
+                  loading="eager"
+                  sizes="(max-width: 768px) 100vw, 720px"
                 />
               )}
               <div className="atlas-hero-scrim" />
@@ -433,7 +437,15 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                       onClick={() => cookFromStory(dish.id, 'region-' + dish.id)}
                     >
                       {dish.featuredImage && (
-                        <img src={dish.featuredImage} alt="" className="atlas-dish-thumb" />
+                        <DishImage
+                          src={dish.featuredImage}
+                          alt=""
+                          className="atlas-dish-thumb"
+                          variant="thumb"
+                          width={48}
+                          height={48}
+                          loading="lazy"
+                        />
                       )}
                       <div style={{ minWidth: 0, textAlign: 'left', flex: 1 }}>
                         <div className="atlas-dish-title">{dish.title}</div>

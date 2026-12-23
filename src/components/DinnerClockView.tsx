@@ -22,6 +22,7 @@ import { formatHubPrice, PRODUCT_BY_ID } from '../data/commerce';
 import { toFreshListItem, type GroceryListLine } from '../data/freshList';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import { DinnerNowNextServe } from './DinnerNowNextServe';
+import { DishImage } from './DishImage';
 import { keepDinnerRecovery, readDinnerRecovery } from '../utils/dinnerRecovery';
 import { dinnerPhaseWindow, dinnerRunOfShow, formatShiftedServeTime } from '../utils/dinnerRunOfShow';
 import type { CartItem, GlobalHub, ShoppingItem } from '../types/cookbook';
@@ -450,7 +451,11 @@ export function DinnerClockView({
   const Wrapper = isActive ? 'main' : 'div';
 
   return (
-    <Wrapper className="page-top-offset clock-page">
+    <Wrapper
+      id={isActive ? 'main-content' : undefined}
+      tabIndex={isActive ? -1 : undefined}
+      className="page-top-offset clock-page"
+    >
       {savedDinner && !runStarted && (
         <section ref={recoveryPanel} tabIndex={-1} className="container" aria-label="Saved dinner clock">
           <h2>Continue your dinner</h2>
@@ -610,9 +615,12 @@ export function DinnerClockView({
                 <article key={entry.recipe.id} className="clock-dish-card">
                   <div className="clock-dish-top">
                     <div className="clock-dish-thumb">
-                      <img
+                      <DishImage
                         src={entry.recipe.featuredImage || './images/hero-ghana-table.jpg'}
                         alt={entry.recipe.title}
+                        variant="thumb"
+                        width={54}
+                        height={54}
                         loading="lazy"
                       />
                     </div>

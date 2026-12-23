@@ -1,4 +1,5 @@
 import { FirstScreenJump } from './FirstScreenJump';
+import { DishImage } from './DishImage';
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import {
@@ -100,7 +101,7 @@ export function KitDetailView({
   };
 
   return (
-    <main className="page-top-offset kit-edit">
+    <main id="main-content" tabIndex={-1} className="page-top-offset kit-edit">
       <div className="container">
         <button type="button" className="btn-secondary kit-edit-back" onClick={onBack}>
           <ArrowLeft size={16} aria-hidden="true" /> Back to Meal Kits
@@ -117,7 +118,7 @@ export function KitDetailView({
             <FirstScreenJump target="kit-options-heading">Choose box size</FirstScreenJump>
           </div>
           <figure>
-            <img src={product.image} alt="" />
+            <DishImage src={product.image} alt="" variant="detail" loading="eager" />
             <figcaption>Serving inspiration · Not a picture of box contents</figcaption>
           </figure>
         </header>
