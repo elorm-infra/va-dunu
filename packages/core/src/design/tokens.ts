@@ -182,6 +182,68 @@ export const designFoundations = {
       webDark: '0 -10px 36px rgba(0, 0, 0, 0.56)',
     },
   },
+  // Semantic ring shadows for active, selected, invalid, and timeline states
+  rings: {
+    accent: {
+      webLight: '0 0 0 1px #BA3418',
+      webDark: '0 0 0 1px #F17857',
+    },
+    onForest: {
+      webLight: '0 0 0 2px #F6F6F2',
+      webDark: '0 0 0 2px #F4F4EE',
+    },
+    danger: {
+      webLight: '0 0 0 1px #A52D15',
+      webDark: '0 0 0 1px #FFA48D',
+    },
+    dangerFocus: {
+      webLight: '0 0 0 3px rgba(165, 45, 21, 0.09)',
+      webDark: '0 0 0 3px rgba(255, 164, 141, 0.14)',
+    },
+    upcomingStart: {
+      webLight: '0 0 0 1px rgba(243, 154, 130, 0.45)',
+      webDark: '0 0 0 1px rgba(243, 154, 130, 0.55)',
+    },
+    upcomingPeak: {
+      webLight: '0 0 0 3px rgba(243, 154, 130, 0.85)',
+      webDark: '0 0 0 3px rgba(243, 154, 130, 0.92)',
+    },
+  },
+  // Semantic glow and ripple tokens for playheads, scanners, timers, and atlas pulses
+  glows: {
+    playhead: {
+      webLight: '0 0 10px rgba(243, 154, 130, 0.72)',
+      webDark: '0 0 10px rgba(243, 154, 130, 0.82)',
+    },
+    playheadDot: {
+      webLight: '0 0 8px rgba(243, 154, 130, 0.85)',
+      webDark: '0 0 8px rgba(243, 154, 130, 0.92)',
+    },
+    scanLine: {
+      webLight: '0 0 12px rgba(212, 62, 28, 0.9)',
+      webDark: '0 0 12px rgba(241, 120, 87, 0.9)',
+    },
+    timerPulseStart: {
+      webLight: '0 0 0 0 rgba(201, 122, 38, 0.65)',
+      webDark: '0 0 0 0 rgba(240, 156, 56, 0.72)',
+    },
+    timerPulseEnd: {
+      webLight: '0 0 0 26px rgba(201, 122, 38, 0)',
+      webDark: '0 0 0 26px rgba(240, 156, 56, 0)',
+    },
+    atlasPulseStart: {
+      webLight: '0 0 0 0 rgba(201, 122, 38, 0.55)',
+      webDark: '0 0 0 0 rgba(240, 156, 56, 0.62)',
+    },
+    atlasPulsePeak: {
+      webLight: '0 0 0 16px rgba(201, 122, 38, 0)',
+      webDark: '0 0 0 16px rgba(240, 156, 56, 0)',
+    },
+    atlasPulseEnd: {
+      webLight: '0 0 0 0 rgba(201, 122, 38, 0)',
+      webDark: '0 0 0 0 rgba(240, 156, 56, 0)',
+    },
+  },
   // Shared Volta Forest photographic scrim gradient stops (Web CSS & Native SVG)
   scrims: {
     photoBottom: {
@@ -209,6 +271,11 @@ export const designFoundations = {
     fast: 160,
     base: 220,
     slow: 360,
+    deliberate: 480,
+    ambientFast: 760,
+    ambientBase: 1400,
+    ambientSlow: 2200,
+    ambientSteam: 4200,
     pressScale: 0.975,
     cardPressScale: 0.985,
     springTension: 280,
