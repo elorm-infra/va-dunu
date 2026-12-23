@@ -267,7 +267,7 @@ main#main-content:focus {
   max-width: 100%;
   padding: 0.35rem 1.85rem 0.35rem 0.7rem;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-control);
   background-color: transparent;
   color: inherit;
   font-size: var(--text-sm);
@@ -291,6 +291,10 @@ main#main-content:focus {
   border-color: rgba(246, 246, 242, 0.24);
   background-color: rgba(13, 36, 28, 0.45);
   color: #f6f6f2;
+}
+
+.site-header.over-hero .hub-select {
+  border-color: var(--border-control-on-forest);
 }
 
 .icon-control {
@@ -446,7 +450,7 @@ main#main-content:focus {
   height: 44px;
   padding: 0 2rem 0 0.85rem;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-control);
   background-color: var(--bg-surface);
   color: var(--text-primary);
   font-size: var(--text-sm);
@@ -773,7 +777,7 @@ main#main-content:focus {
   min-height: var(--min-tap-height);
   padding: 0 1rem 0 2.6rem;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-control);
   background-color: var(--bg-surface);
   color: var(--text-primary);
   font-size: var(--text-sm);
@@ -790,7 +794,7 @@ main#main-content:focus {
   min-height: var(--min-tap-height);
   padding: 0 2.2rem 0 0.85rem;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-control);
   background-color: var(--bg-surface);
   color: var(--text-primary);
   font-size: var(--text-sm);
@@ -2563,7 +2567,7 @@ body.has-active-timer .site-footer {
   min-height: var(--min-tap-height);
   padding: 0.55rem 0.85rem;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-control);
   background-color: var(--bg-paper);
   color: var(--text-primary);
   font-family: var(--font-body);
