@@ -116,8 +116,8 @@ export function RecipeFilterSheet({
                 <Pressable
                   key={item}
                   accessibilityRole="button"
+                  accessibilityLabel={item}
                   accessibilityState={{ selected: active }}
-                  aria-pressed={active}
                   onPress={() => {
                     triggerHaptic('light');
                     onPartChange(item);
@@ -164,6 +164,7 @@ export function RecipeFilterSheet({
         <View style={{ gap: f.space.sm }}>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={`Region: ${getRecipeRegionLabel(region)}`}
             accessibilityState={{ expanded: regionsExpanded }}
             onPress={() => {
               triggerHaptic('light');
@@ -203,8 +204,8 @@ export function RecipeFilterSheet({
                   <Pressable
                     key={opt.value}
                     accessibilityRole="button"
+                    accessibilityLabel={opt.label}
                     accessibilityState={{ selected: active }}
-                    aria-pressed={active}
                     onPress={() => {
                       triggerHaptic('light');
                       onRegionChange(opt.value);
@@ -248,8 +249,8 @@ export function RecipeFilterSheet({
                 <Pressable
                   key={opt.value}
                   accessibilityRole="button"
+                  accessibilityLabel={opt.label}
                   accessibilityState={{ selected: active }}
-                  aria-pressed={active}
                   onPress={() => {
                     triggerHaptic('light');
                     onHeatChange(opt.value);
