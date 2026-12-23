@@ -18,6 +18,7 @@ export const THEME_STORAGE_KEY = 'va-dunu-v2-theme';
 export const CART_STORAGE_KEY = 'va-dunu-v2-cart';
 export const MARKET_STORAGE_KEY = 'va-dunu-v2-market';
 export const COOKLOGS_STORAGE_KEY = 'va-dunu-v2-cooklogs';
+export const PREP_CHECKS_STORAGE_KEY = 'va-dunu-v2-prep-checks';
 
 export const APP_STORAGE_KEYS = [
   HUB_STORAGE_KEY,
@@ -25,6 +26,7 @@ export const APP_STORAGE_KEYS = [
   CART_STORAGE_KEY,
   MARKET_STORAGE_KEY,
   COOKLOGS_STORAGE_KEY,
+  PREP_CHECKS_STORAGE_KEY,
   COOK_PROGRESS_KEY,
   COOK_TIMERS_KEY,
 ] as const;
@@ -262,3 +264,26 @@ export function readCookLogs(raw: unknown): Record<string, CookLogEntry> {
   }
   return valid;
 }
+
+export function readPrepChecks(raw: unknown): Record<string, string[]> {
+  if (!isPlainObject(raw)) return {};
+  const valid: Record<string, string[]> = {};
+  for (const [recipeId, list] of Object.entries(raw)) {
+    if (!isNonEmptyString(recipeId) || FORBIDDEN_KEYS.has(recipeId) || !Array.isArray(list)) {
+      continue;
+    }
+    const seen = new Set<string>();
+    const items: string[] = [];
+    for (const item of list) {
+      if (!isNonEmptyString(item) || seen.has(item)) continue;
+      seen.add(item);
+      items.push(item);
+      if (items.length >= 100) break;
+    }
+    if (items.length > 0) {
+      valid[recipeId] = items;
+    }
+  }
+  return valid;
+}
+

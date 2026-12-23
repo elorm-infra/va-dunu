@@ -473,28 +473,62 @@ export function App() {
     setCookModeState(null);
   };
 
-  const handleAddToCart = useCallback((item: Omit<CartItem, 'id'>) => {
-    if (!mealKitPreview && (item.category === 'Meal Kits' || PRODUCT_BY_ID[item.productId]?.category === 'Meal Kits')) return;
-    const activeTrigger =
-      typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    launchFlyToBag(activeTrigger, item.image || PRODUCT_BY_ID[item.productId]?.image);
-
-    setCartItems((prev) => {
-      const existing = prev.find(
-        (x) => x.productId === item.productId && x.variantLabel === item.variantLabel
+  const handleAddManyToCart = useCallback(
+    (items: Omit<CartItem, 'id'>[], options?: { openDrawer?: boolean; animate?: boolean }) => {
+      const allowed = items.filter(
+        (item) =>
+          mealKitPreview ||
+          (item.category !== 'Meal Kits' && PRODUCT_BY_ID[item.productId]?.category !== 'Meal Kits')
       );
-      if (existing) {
-        return prev.map((x) =>
-          x.id === existing.id ? { ...x, quantity: x.quantity + item.quantity } : x
-        );
+      if (allowed.length === 0) return;
+
+      const openDrawer = options?.openDrawer ?? true;
+      const animate = options?.animate ?? true;
+
+      if (animate) {
+        const activeTrigger =
+          typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null;
+        const first = allowed[0];
+        launchFlyToBag(activeTrigger, first.image || PRODUCT_BY_ID[first.productId]?.image);
       }
-      return [...prev, { ...item, id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}` }];
-    });
-    setDrawerTab('cart');
-    setDrawerOpen(true);
-  }, []);
+
+      setCartItems((prev) => {
+        const next = [...prev];
+        for (const item of allowed) {
+          const existingIndex = next.findIndex(
+            (x) => x.productId === item.productId && x.variantLabel === item.variantLabel
+          );
+          if (existingIndex >= 0) {
+            next[existingIndex] = {
+              ...next[existingIndex],
+              quantity: next[existingIndex].quantity + item.quantity,
+            };
+          } else {
+            next.push({
+              ...item,
+              id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            });
+          }
+        }
+        return next;
+      });
+
+      if (openDrawer) {
+        setDrawerTab('cart');
+        setDrawerOpen(true);
+      }
+    },
+    []
+  );
+
+  const handleAddToCart = useCallback(
+    (item: Omit<CartItem, 'id'>, options?: { openDrawer?: boolean; animate?: boolean }) => {
+      handleAddManyToCart([item], options);
+    },
+    [handleAddManyToCart]
+  );
 
   const handleAddItemsToMarket = useCallback((items: Omit<ShoppingItem, 'id' | 'checked'>[]) => {
     setMarketItems((prev) => appendFreshListItems(prev, items));
@@ -633,6 +667,14 @@ export function App() {
                 void syncCookLogToBackend(entry);
               }
             }}
+            onRemoveCookLog={(recipeId) => {
+              setCookLogs((prev) => {
+                if (!(recipeId in prev)) return prev;
+                const next = { ...prev };
+                delete next[recipeId];
+                return next;
+              });
+            }}
           />
         </ErrorBoundary>
       )}
@@ -673,8 +715,6 @@ export function App() {
             hub={activeHub}
             initialAudienceMode={route.mode}
             initialChefId={route.mode === 'host' ? route.chefId : undefined}
-            onAddToCart={handleAddToCart}
-            onAddItemsToMarket={handleAddItemsToMarket}
           />
         </ErrorBoundary>
       )}
@@ -811,6 +851,8 @@ export function App() {
         }
         onClearAllMarket={() => setMarketItems([])}
         onOrderGroceries={setGroceryRequest}
+        onBrowseShop={() => navigate('shop')}
+        onBrowseRecipes={() => navigate('home')}
       />
 
       {cookModeState && currentCookKey && (
@@ -902,7 +944,13 @@ export function App() {
           <GroceryOrderModal
             hub={activeHub}
             request={groceryRequest}
-            onAddToCart={handleAddToCart}
+            onAddToCart={(item) => handleAddToCart(item, { openDrawer: false, animate: false })}
+            onAddManyToCart={(items) => handleAddManyToCart(items, { openDrawer: false, animate: false })}
+            onViewPreviewBag={() => {
+              setGroceryRequest(null);
+              setDrawerTab('cart');
+              setDrawerOpen(true);
+            }}
             onSelectKit={openKit}
             onClose={() => setGroceryRequest(null)}
           />

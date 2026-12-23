@@ -19,8 +19,6 @@ import {
 } from '@/src/theme/tokens';
 import { lidVerificationEnabled } from '@/src/utils/lidVerification';
 
-export { lidVerificationEnabled };
-
 function BrandHeaderTitle() {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
