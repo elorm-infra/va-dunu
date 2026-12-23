@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowUpRight, Search } from 'lucide-react';
 import { TECHNIQUE_GUIDES } from '@va-dunu/core';
 import { RECIPE_BY_ID } from '../data/recipes';
@@ -60,12 +60,28 @@ function TechniqueCard({ guide }: { guide: TechniqueGuide }) {
   );
 }
 
-export function PantryTechniques() {
-  const [query, setQuery] = useState('');
+interface PantryTechniquesProps {
+  targetQuery?: string;
+  targetNonce?: number;
+}
+
+export function PantryTechniques({ targetQuery, targetNonce }: PantryTechniquesProps = {}) {
+  const [query, setQuery] = useState(targetQuery ?? '');
   const [category, setCategory] = useState<(typeof categories)[number]>('All techniques');
   const inputId = useId();
   const headingId = useId();
   const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (targetQuery === undefined || targetNonce === undefined) return;
+    const frame = requestAnimationFrame(() => {
+      input.current?.focus({ preventScroll: true });
+      const firstCard = document.querySelector<HTMLElement>('.pantry-technique');
+      firstCard?.scrollIntoView({ block: 'center' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [targetQuery, targetNonce]);
+
   const words = searchWords(query);
 
   const guides = TECHNIQUE_GUIDES.filter((guide) => {

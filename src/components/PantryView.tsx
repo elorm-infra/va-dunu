@@ -59,14 +59,39 @@ function rememberPantryReturn(checkpoint: PantryReturn | null) {
 }
 
 
-export function PantryView() {
-  const [section, setSection] = useState<'encyclopedia' | 'techniques' | 'equipment'>('encyclopedia');
+export type PantryTarget =
+  | { section: 'encyclopedia'; query: string; nonce: number }
+  | { section: 'techniques'; query: string; nonce: number };
+
+interface PantryViewProps {
+  target?: PantryTarget | null;
+}
+
+export function PantryView({ target }: PantryViewProps = {}) {
+  const [section, setSection] = useState<'encyclopedia' | 'techniques' | 'equipment'>(
+    () => target?.section ?? 'encyclopedia',
+  );
   const [returnTo] = useState(readPantryReturn);
-  const [category, setCategory] = useState<PantryCategory>(returnTo?.category ?? 'All');
-  const [query, setQuery] = useState(returnTo?.query ?? '');
+  const [category, setCategory] = useState<PantryCategory>(
+    () => (target ? 'All' : returnTo?.category ?? 'All'),
+  );
+  const [query, setQuery] = useState(
+    () => (target?.section === 'encyclopedia' ? target.query : returnTo?.query ?? ''),
+  );
   const [speakingId, setSpeakingId] = useState<string | null>(null);
 
   useEffect(() => () => stopSpeech(), []);
+
+  useEffect(() => {
+    if (!target || target.section !== 'encyclopedia') return;
+    const frame = requestAnimationFrame(() => {
+      const searchInput = document.getElementById('pantry-search');
+      searchInput?.focus({ preventScroll: true });
+      const firstEntry = document.querySelector<HTMLElement>('.pantry-entry');
+      firstEntry?.scrollIntoView({ block: 'center' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
 
   const handleSpeakIngredient = (item: PantryIngredient) => {
     if (speakingId === item.id) {
@@ -308,7 +333,12 @@ export function PantryView() {
           </>
         )}
 
-        {section === 'techniques' && <PantryTechniques />}
+        {section === 'techniques' && (
+          <PantryTechniques
+            targetQuery={target?.section === 'techniques' ? target.query : undefined}
+            targetNonce={target?.section === 'techniques' ? target.nonce : undefined}
+          />
+        )}
 
         {section === 'equipment' && <PantryEquipment />}
       </div>

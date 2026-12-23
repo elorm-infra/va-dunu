@@ -603,7 +603,7 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
 }
 
 .launcher-stepper button[aria-disabled='true'] {
-  opacity: 0.35;
+  opacity: var(--disabled-opacity);
   cursor: not-allowed;
 }
 

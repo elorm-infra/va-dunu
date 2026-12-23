@@ -23,9 +23,9 @@ test('public pages explain preview limits and a recipe can produce a local groce
       const palette = page.getByRole('dialog', { name: 'Va Dunu command palette' });
       await palette.waitFor();
       assert.doesNotMatch(await page.locator('body').innerText(), forbidden);
-      assert.equal(await palette.getByRole('button', { name: /Preview the kit lid scanner/ }).count(), 0);
-      assert.equal(await palette.getByRole('button', { name: /Open Chef Studio/ }).count(), 0);
-      await palette.getByRole('button', { name: /^Dinner clock:/ }).first().waitFor();
+      assert.equal(await palette.getByRole('option', { name: /Preview the kit lid scanner/ }).count(), 0);
+      assert.equal(await palette.getByRole('option', { name: /Open Chef Studio/ }).count(), 0);
+      await palette.getByRole('option', { name: /^Dinner clock:/ }).first().waitFor();
       await page.keyboard.press('Escape');
       await palette.waitFor({ state: 'hidden' });
       await page.goto(origin + '/#/shop/pantry');
