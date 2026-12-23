@@ -913,3 +913,15 @@ test('two slots for the same recipe keep separate steps and bad deadlines remain
   assert.equal(ingredientsForCook.find(i => /black.eyed peas/i.test(i.name)).weightGrams, 360);
   assert.equal(ingredientsForCook.find(i => /basmati|parboiled|long-grain/i.test(i.name)).weightGrams, 1500);
 });
+
+test('normalizeMeasurement classifies packed cup aliases as volume for dinner planning', async () => {
+  const { normalizeMeasurement } = await vite.ssrLoadModule('/packages/core/src/index.ts');
+  assert.deepEqual(normalizeMeasurement(1, 'packed cup', 1), {
+    family: 'volume',
+    baseAmount: 236.588,
+  });
+  assert.deepEqual(normalizeMeasurement(2, 'packed cups', 1.5), {
+    family: 'volume',
+    baseAmount: 3 * 236.588,
+  });
+});
