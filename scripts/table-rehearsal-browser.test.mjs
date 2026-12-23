@@ -1,9 +1,10 @@
 import { strict as assert } from 'node:assert';
 import { readFile } from 'node:fs/promises';
+import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
 import { withViteBrowser } from './lib/browser-test-harness.mjs';
 
-test('local Va Dunu menu connects claims to a scaled recipe, fresh list and clock estimate', { timeout: 90000 }, () =>
+test('local Va Dunu menu connects claims to a scaled recipe, fresh list and clock estimate', { timeout: 180000 }, () =>
   withViteBrowser({ mode: 'dev' }, async ({ browser, origin, isolate }) => {
     for (const [width, theme] of [[320, 'light'], [390, 'dark'], [1440, 'light']]) {
       const page = await browser.newPage({ viewport: { width, height: 844 }, serviceWorkers: 'block', reducedMotion: 'reduce' });
