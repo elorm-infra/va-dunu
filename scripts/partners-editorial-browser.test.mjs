@@ -1,27 +1,9 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
-import { createRequire } from 'node:module';
-import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
+import { withViteBrowser } from './lib/browser-test-harness.mjs';
 
-const require = createRequire(import.meta.url);
-const origin = 'http://127.0.0.1:4210';
-
-test('Partners makes a clear, local-only host plan and a separate Chef Studio front door', { timeout: 90000 }, async () => {
-  const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4210', '--strictPort'], { stdio: 'ignore' });
-  let browser;
-  try {
-    let ready = false;
-    for (let i = 0; i < 40 && vite.exitCode === null; i++) {
-      try { if ((await fetch(origin)).ok) { ready = true; break; } } catch { /* Preview is starting. */ }
-      await delay(250);
-    }
-    assert(ready && vite.exitCode === null);
-    const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-    browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-      ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-      : { channel: 'chrome', headless: true });
+test('Partners makes a clear, local-only host plan and a separate Chef Studio front door', { timeout: 90000 }, () =>
+  withViteBrowser(async ({ browser, origin, isolate }) => {
     for (const [width, theme] of [[320, 'light'], [390, 'dark'], [1440, 'light']]) {
       const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
       page.setDefaultTimeout(9000);
@@ -35,15 +17,7 @@ test('Partners makes a clear, local-only host plan and a separate Chef Studio fr
           },
         } });
       }, { width, theme });
-      const networkEffects = [];
-      await page.route('**/*', route => {
-        const req = route.request();
-        const url = new URL(req.url());
-        if (req.method() !== 'GET' || url.pathname.startsWith('/api/hosting/')) networkEffects.push(req.method() + ' ' + url.pathname);
-        if (url.origin !== origin || req.method() !== 'GET') return route.abort();
-        if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Local preview' } });
-        return route.continue();
-      });
+      const networkEffects = await isolate(page, { trackPathPrefixes: ['/api/hosting/'] });
       await page.goto(origin + '/#/partners');
       const front = page.getByRole('region', { name: 'Good food. Great company.' });
       await front.waitFor();
@@ -256,8 +230,4 @@ test('Partners makes a clear, local-only host plan and a separate Chef Studio fr
       assert.deepEqual(networkEffects, [], 'public previews must neither call Hosting nor write');
       await page.close();
     }
-  } finally {
-    await browser?.close();
-    if (vite.exitCode === null) { vite.kill(); await once(vite, 'exit'); }
-  }
-});
+  }));

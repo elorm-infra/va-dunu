@@ -155,54 +155,6 @@ export function getProvidersForHub(hubId: GlobalHubId): GroceryProvider[] {
   return matched.length > 0 ? matched : GROCERY_PROVIDERS.slice(0, 2);
 }
 
-// Map units cleanly to official Instacart Developer Platform unit enums
-export function toInstacartUnit(rawUnit: string): string {
-  const u = rawUnit.trim().toLowerCase();
-  const map: Record<string, string> = {
-    cup: 'cup',
-    cups: 'cup',
-    tbsp: 'tablespoon',
-    tablespoon: 'tablespoon',
-    tablespoons: 'tablespoon',
-    tsp: 'teaspoon',
-    teaspoon: 'teaspoon',
-    teaspoons: 'teaspoon',
-    lb: 'pound',
-    lbs: 'pound',
-    pound: 'pound',
-    pounds: 'pound',
-    oz: 'ounce',
-    ounce: 'ounce',
-    ounces: 'ounce',
-    g: 'gram',
-    gram: 'gram',
-    grams: 'gram',
-    kg: 'kilogram',
-    ml: 'milliliter',
-    l: 'liter',
-    clove: 'clove',
-    cloves: 'clove',
-    can: 'can',
-    cans: 'can',
-    tin: 'can',
-    bag: 'bag',
-    bottle: 'bottle',
-    jar: 'jar',
-    box: 'box',
-    carton: 'carton',
-    pack: 'package',
-    package: 'package',
-    bunch: 'bunch',
-    bunches: 'bunch',
-    head: 'head',
-    stalk: 'stalk',
-    stalks: 'stalk',
-    sprig: 'sprig',
-    sprigs: 'sprig',
-  };
-  return map[u] || 'each';
-}
-
 export interface InstacartPackLinePayload {
   name: string;
   quantity: number;
