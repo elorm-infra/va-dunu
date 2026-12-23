@@ -471,7 +471,7 @@ test('cook mode hardens wake lock recovery, speech recognition errors, TTS mic p
 
     // SpeechRecognition error mapping: distinct messages for not-allowed, no-speech, network
     const micBtn = dialog.getByRole('button', { name: /Hands-free mic|Listening hands-free/ });
-    const voiceLog = dialog.locator('.voice-copilot-bar > span').first();
+    const voiceLog = dialog.locator('.voice-copilot-bar [role="status"]').first();
 
     await micBtn.click();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('not-allowed'));
