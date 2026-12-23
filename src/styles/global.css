@@ -79,6 +79,13 @@ a {
   outline-color: var(--focus-ring-on-forest);
 }
 
+.launcher-stepper button:focus-visible,
+.launcher-mode-toggle button:focus-visible,
+.clock-stepper button:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -470,7 +477,7 @@ main#main-content:focus {
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-paper);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .launcher-stepper button {
@@ -480,6 +487,14 @@ main#main-content:focus {
   font-weight: 600;
   color: var(--text-primary);
   transition: background-color var(--t-fast) var(--ease-out);
+}
+
+.launcher-stepper button:first-child {
+  border-radius: calc(var(--radius-sm) - 1px) 0 0 calc(var(--radius-sm) - 1px);
+}
+
+.launcher-stepper button:last-child {
+  border-radius: 0 calc(var(--radius-sm) - 1px) calc(var(--radius-sm) - 1px) 0;
 }
 
 .launcher-stepper button:hover {
@@ -501,7 +516,7 @@ main#main-content:focus {
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-elevated);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .launcher-mode-toggle button {
@@ -512,6 +527,14 @@ main#main-content:focus {
   color: var(--text-muted);
   transition: background-color var(--t-fast) var(--ease-out),
     color var(--t-fast) var(--ease-out);
+}
+
+.launcher-mode-toggle button:first-child {
+  border-radius: calc(var(--radius-sm) - 1px) 0 0 calc(var(--radius-sm) - 1px);
+}
+
+.launcher-mode-toggle button:last-child {
+  border-radius: 0 calc(var(--radius-sm) - 1px) calc(var(--radius-sm) - 1px) 0;
 }
 
 .launcher-mode-toggle button.active {
@@ -5938,7 +5961,7 @@ body.has-active-timer .site-footer {
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
   background-color: var(--bg-paper);
-  overflow: hidden;
+  overflow: visible;
   box-shadow: var(--shadow-raised);
 }
 
@@ -5954,6 +5977,14 @@ body.has-active-timer .site-footer {
   justify-content: center;
   cursor: pointer;
   transition: background-color var(--t-fast) var(--ease-out);
+}
+
+.clock-stepper-btn:first-child {
+  border-radius: calc(var(--radius-md) - 1px) 0 0 calc(var(--radius-md) - 1px);
+}
+
+.clock-stepper-btn:last-child {
+  border-radius: 0 calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0;
 }
 
 .clock-stepper-btn:hover:not(:disabled) {
