@@ -3,19 +3,24 @@
 .recipe-opening-share { justify-self: end; }
 
 .recipe-share-status {
-  grid-column: 1 / -1;
-  justify-self: end;
+  flex: 1 0 100%;
+  order: 1;
+  text-align: end;
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
 
-/* Keep the live region mounted without reserving a grid row. */
-.recipe-share-status:empty { position: absolute; }
+/* Keep the live region mounted without reserving a flex row. */
+.recipe-share-status:empty {
+  position: absolute;
+  flex: 0 0 0;
+}
 
 .recipe-share-fallback {
-  grid-column: 1 / -1;
-  justify-self: end;
-  inline-size: min(100%, 25rem);
+  flex: 1 0 100%;
+  order: 2;
+  margin-inline-start: auto;
+  max-inline-size: 25rem;
   display: grid;
   gap: var(--space-xs);
   padding: var(--space-sm);
