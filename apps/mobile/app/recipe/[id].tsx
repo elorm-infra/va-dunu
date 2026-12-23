@@ -8,18 +8,25 @@ import {
   formatHubPrice,
   formatMinutesReadable,
   formatScaledAmount,
+  getBatchBarGuide,
+  getBatchMultiplierPresets,
+  getPotentScalingWarning,
   getRecipeStepSegments,
+  getRecipeTimeBreakdown,
+  getRecipeYieldUnit,
   makeDishClipId,
   normalizeForSpeech,
   otherFreshListRecipeBatchSizes,
   pickBestWebVoice,
   PRODUCT_BY_ID,
+  RECIPE_BY_ID,
   recipeForTable,
   speakPronunciation,
   splitLeadingQuantity,
   stopSpeech,
   toFreshListItem,
   type GroceryListLine,
+  type IngredientItem,
 } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
 import {
@@ -60,6 +67,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
     }
     return 1;
   });
+  const [barServiceMode, setBarServiceMode] = useState<'prebatched' | 'spirit-on-side'>('prebatched');
   const [speakingDish, setSpeakingDish] = useState(false);
   const bestNativeVoiceRef = useRef<string | undefined>(undefined);
 
@@ -93,7 +101,24 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
   );
   const scale = effectiveGuests / recipe.baseServings;
   const activeSteps = isKit && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
-  const displayMinutes = isKit && recipe.kitMode ? recipe.kitMode.expressMinutes : recipe.totalMinutes;
+  const timeBreakdown = useMemo(() => getRecipeTimeBreakdown(recipe, isKit), [recipe, isKit]);
+  const displayMinutes = timeBreakdown.totalMinutes;
+  const yieldUnit = useMemo(() => getRecipeYieldUnit(recipe), [recipe]);
+  const batchPresets = useMemo(() => getBatchMultiplierPresets(recipe.baseServings), [recipe.baseServings]);
+  const batchBarGuide = useMemo(
+    () => getBatchBarGuide(recipe, guests, hub.defaultUnit),
+    [recipe, guests, hub.defaultUnit]
+  );
+  const isSpiritOnSide =
+    !isKit && Boolean(batchBarGuide?.supportsSpiritOnSide) && barServiceMode === 'spirit-on-side';
+  const spiritPerGlassByIndex = useMemo(() => {
+    const map = new Map<number, string>();
+    if (!batchBarGuide) return map;
+    for (const item of batchBarGuide.spiritPerGlass) {
+      map.set(item.index, item.perGlassLabel);
+    }
+    return map;
+  }, [batchBarGuide]);
   const kitProduct = recipe.kitMode ? PRODUCT_BY_ID[recipe.kitMode.kitProductId] : undefined;
 
   const handleSpeakDishName = () => {
@@ -243,6 +268,16 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
           <VaText role="body" tone="primary" style={{ marginTop: 4 }}>
             {recipe.promise}
           </VaText>
+          {!isKit && timeBreakdown.passiveMinutes > 0 && (
+            <VaText role="caption" tone="muted">
+              {`${formatMinutesReadable(timeBreakdown.activeMinutes)} active · ${formatMinutesReadable(timeBreakdown.passiveMinutes)} ${timeBreakdown.passiveLabel.toLowerCase()}`}
+            </VaText>
+          )}
+          {recipe.makeAhead ? (
+            <VaText role="caption" tone="muted">
+              {`Make ahead: ${recipe.makeAhead}`}
+            </VaText>
+          ) : null}
         </View>
 
         {/* Primary Cook Step-by-Step CTA + Grocer Order */}
@@ -312,7 +347,37 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
           </AdaptiveCard>
         )}
 
-        {/* Guest Stepper / Box Count Multiplier + Track Toggle */}
+        {batchBarGuide && !isKit && (
+          <AdaptiveCard tone="tinted" style={{ gap: f.space.sm }}>
+            <VaText role="caption" tone="clay" style={{ fontFamily: BRAND_FONTS.bodyBold }}>
+              {batchBarGuide.supportsSpiritOnSide ? 'The Bar · Batch & hosting guide' : 'The Bar · Batch guide'}
+            </VaText>
+            <VaText role="title" tone="primary" accessibilityRole="header">
+              {isSpiritOnSide ? 'Zero-proof pitcher + spirit on the side' : 'Pitcher sizing & pre-dilution'}
+            </VaText>
+            <VaText role="small" tone="primary">
+              {isSpiritOnSide ? batchBarGuide.zeroProofVolumeLabel : batchBarGuide.estimatedVolumeLabel}
+              {' · '}
+              {isSpiritOnSide ? batchBarGuide.zeroProofVesselRecommendation : batchBarGuide.vesselRecommendation}
+            </VaText>
+            <VaText role="caption" tone="muted">{batchBarGuide.dilutionGuidance}</VaText>
+            {batchBarGuide.supportsSpiritOnSide && (
+              <AdaptiveSegmentedControl
+                value={barServiceMode}
+                onChange={setBarServiceMode}
+                options={[
+                  { value: 'prebatched', label: 'Pre-batched' },
+                  { value: 'spirit-on-side', label: 'Spirit on the side' },
+                ]}
+              />
+            )}
+            {isSpiritOnSide && (
+              <VaText role="caption" tone="muted">{batchBarGuide.spiritOnSideGuidance}</VaText>
+            )}
+          </AdaptiveCard>
+        )}
+
+        {/* Yield Stepper / Box Count Multiplier + Multiplier Chips + Track Toggle */}
         <AdaptiveCard tone="paper" style={{ gap: f.space.md }}>
           {isKit && recipe.kitMode ? (
             <AdaptiveStepper
@@ -326,14 +391,46 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
             />
           ) : (
             <AdaptiveStepper
-              label={`Scale for guests (${hub.defaultUnit === 'metric' ? 'Metric' : 'U.S.'})`}
-              unitLabel="guests"
+              label={`Scale for ${yieldUnit.plural} (${hub.defaultUnit === 'metric' ? 'Metric' : 'U.S.'})`}
+              unitLabel={yieldUnit.plural}
               value={guests}
               min={1}
               max={40}
               onChange={setGuests}
-              formatValue={(n) => `${n} ${n === 1 ? 'guest' : 'guests'}`}
+              formatValue={(n) => `${n} ${n === 1 ? yieldUnit.singular : yieldUnit.plural}`}
             />
+          )}
+
+          {!isKit && batchPresets.length > 1 && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: f.space.sm }}>
+              {batchPresets.map((preset) => {
+                const active = guests === preset.servings;
+                return (
+                  <Pressable
+                    key={preset.label}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={`${preset.label} batch (${preset.servings} ${preset.servings === 1 ? yieldUnit.singular : yieldUnit.plural})`}
+                    onPress={() => setGuests(preset.servings)}
+                    style={{
+                      minHeight: t.minTapHeight,
+                      minWidth: t.minTapHeight,
+                      paddingHorizontal: f.space.md,
+                      borderRadius: f.radius.sm,
+                      borderWidth: 1,
+                      backgroundColor: active ? t.bgForest : t.surfaceTinted,
+                      borderColor: active ? t.bgForest : t.borderSubtle,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <VaText role="caption" tone={active ? 'onForest' : 'primary'} tabular>
+                      {preset.label}
+                    </VaText>
+                  </Pressable>
+                );
+              })}
+            </View>
           )}
 
           {hasKit && (
@@ -348,7 +445,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
           )}
 
           {/* Scaled Ingredients */}
-          <View style={{ paddingTop: 4 }}>
+          <View style={{ paddingTop: f.space.xs }}>
             {isKit && recipe.kitMode
               ? [
                   ...recipe.kitMode.includedInBox.map((x) => ({ label: x, tag: 'In box' })),
@@ -396,42 +493,124 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                     </View>
                   );
                 })
-              : recipe.ingredients.map((ing, idx) => (
-                  <View
-                    key={ing.name}
-                    style={{
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                      gap: 10,
-                      paddingVertical: 9,
-                      borderBottomWidth: idx < recipe.ingredients.length - 1 ? Math.max(t.separatorWidth, 1) : 0,
-                      borderBottomColor: t.borderHairline,
-                    }}
-                  >
-                    <VaText role="small" tone="primary" style={{ flex: 1 }}>
-                      {ing.name}
-                      {ing.prep ? `, ${ing.prep}` : ''}
-                    </VaText>
-                    <View
-                      style={
-                        scale !== 1
-                          ? {
-                              backgroundColor: t.measureChangedBg,
-                              paddingHorizontal: f.space.sm,
-                              paddingVertical: 2,
-                              borderRadius: f.radius.sm,
+              : (() => {
+                  const renderMobileIngredient = (ing: IngredientItem, idx: number, showDivider: boolean) => {
+                    const dependencyRecipe =
+                      ing.dependencyRecipeId ? RECIPE_BY_ID[ing.dependencyRecipeId] : undefined;
+                    const potentWarning = getPotentScalingWarning(ing, scale);
+                    const perGlassLabel = isSpiritOnSide ? spiritPerGlassByIndex.get(idx) : undefined;
+                    return (
+                      <View
+                        key={ing.name}
+                        style={{
+                          gap: f.space.xs,
+                          paddingVertical: 9,
+                          borderBottomWidth: showDivider ? Math.max(t.separatorWidth, 1) : 0,
+                          borderBottomColor: t.borderHairline,
+                        }}
+                      >
+                        <View
+                          style={{
+                            flexDirection: 'row',
+                            justifyContent: 'space-between',
+                            alignItems: 'flex-start',
+                            gap: 10,
+                          }}
+                        >
+                          <View style={{ flex: 1, gap: 2 }}>
+                            {dependencyRecipe ? (
+                              <Pressable
+                                accessibilityRole="link"
+                                accessibilityLabel={`${ing.name}, open base recipe ${dependencyRecipe.title}`}
+                                onPress={() =>
+                                  router.push({ pathname: '/recipe/[id]', params: { id: ing.dependencyRecipeId! } })
+                                }
+                                style={{
+                                  minHeight: t.minTapHeight,
+                                  justifyContent: 'center',
+                                  gap: 2,
+                                }}
+                              >
+                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.xs }}>
+                                  <VaText role="small" tone="accent" style={{ fontFamily: BRAND_FONTS.bodySemiBold, flexShrink: 1 }}>
+                                    {ing.name}
+                                  </VaText>
+                                  <Ionicons name="open-outline" size={14} color={t.accent} />
+                                </View>
+                                <VaText role="caption" tone="muted">
+                                  Open base recipe
+                                </VaText>
+                              </Pressable>
+                            ) : (
+                              <VaText role="small" tone="primary">
+                                {ing.name}
+                                {ing.prep ? `, ${ing.prep}` : ''}
+                              </VaText>
+                            )}
+                            {dependencyRecipe && ing.prep ? (
+                              <VaText role="caption" tone="muted">{ing.prep}</VaText>
+                            ) : null}
+                          </View>
+                          <View
+                            style={
+                              scale !== 1
+                                ? {
+                                    backgroundColor: t.measureChangedBg,
+                                    paddingHorizontal: f.space.sm,
+                                    paddingVertical: 2,
+                                    borderRadius: f.radius.sm,
+                                  }
+                                : undefined
                             }
-                          : undefined
-                      }
-                    >
-                      <VaText role="measure" tone="measure">
-                        {hub.defaultUnit === 'us'
-                          ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
-                          : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale)}
-                      </VaText>
-                    </View>
-                  </View>
-                ))}
+                          >
+                            <VaText role="measure" tone="measure">
+                              {hub.defaultUnit === 'us'
+                                ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
+                                : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale)}
+                            </VaText>
+                          </View>
+                        </View>
+                        {perGlassLabel && (
+                          <VaText role="caption" tone="measure">
+                            {`Per glass: ${perGlassLabel}`}
+                          </VaText>
+                        )}
+                        {potentWarning && (
+                          <VaText role="caption" tone="fire">
+                            {potentWarning}
+                          </VaText>
+                        )}
+                      </View>
+                    );
+                  };
+
+                  if (isSpiritOnSide && batchBarGuide) {
+                    return (
+                      <View style={{ gap: f.space.md }}>
+                        <View>
+                          <VaText role="bodyStrong" tone="primary" style={{ marginBottom: f.space.xs }}>
+                            Zero-proof pitcher base
+                          </VaText>
+                          {batchBarGuide.baseIndices.map((idx, pos, arr) =>
+                            renderMobileIngredient(recipe.ingredients[idx], idx, pos < arr.length - 1)
+                          )}
+                        </View>
+                        <View>
+                          <VaText role="bodyStrong" tone="primary" style={{ marginBottom: f.space.xs }}>
+                            Spirit station on the side
+                          </VaText>
+                          {batchBarGuide.spiritIndices.map((idx, pos, arr) =>
+                            renderMobileIngredient(recipe.ingredients[idx], idx, pos < arr.length - 1)
+                          )}
+                        </View>
+                      </View>
+                    );
+                  }
+
+                  return recipe.ingredients.map((ing, idx) =>
+                    renderMobileIngredient(ing, idx, idx < recipe.ingredients.length - 1)
+                  );
+                })()}
           </View>
         </AdaptiveCard>
 

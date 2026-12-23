@@ -622,6 +622,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         metricAmount: 45,
         metricUnit: 'ml',
         marketSection: 'Supermarket Pantry',
+        dependencyRecipeId: 'VD-003',
       },
       {
         name: 'Dried thyme and bay leaf',
@@ -683,7 +684,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         countermeasure: 'Always test one gizzard with a fork before draining; simmer another 15 minutes if resistant.',
       },
     ],
-    dependencies: ['VD-002'],
+    dependencies: ['VD-002', 'VD-003'],
     pairings: ['VD-004', 'VD-035', 'VD-036', 'VD-029'],
     research: {
       agreement:

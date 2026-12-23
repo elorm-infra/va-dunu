@@ -684,9 +684,3 @@ export const ALL_RECIPES = recipeDefinitions
 export const RECIPE_BY_ID: Record<string, Recipe> = Object.fromEntries(
   ALL_RECIPES.map((recipe) => [recipe.id, recipe])
 );
-
-export const FEATURED_SPREAD_IDS = {
-  lead: 'VD-009',
-  sideStack: ['VD-010', 'VD-032', 'VD-026'],
-  galleryRow: ['VD-012', 'VD-025', 'VD-031', 'VD-029', 'VD-027', 'VD-035'],
-};
