@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Menu, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
-import { GLOBAL_HUBS } from '@va-dunu/core';
+import { GLOBAL_HUBS } from '../data/hubs';
 import type { GlobalHubId } from '@va-dunu/core';
 import { VaDunuMark } from './VaDunuMark';
 import './SiteHeaderWayfinding.css';

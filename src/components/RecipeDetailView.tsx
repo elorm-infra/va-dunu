@@ -56,6 +56,7 @@ import {
   readPrepChecks,
 } from '../utils/storageGuards';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
+import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { RollingNumber } from './MotionPrimitives';
 import { PrekeseSubstitutions } from './PrekeseSubstitutions';
 import { ToggleGroup } from './ToggleGroup';
@@ -121,6 +122,7 @@ export function RecipeDetailView({
   onRemoveCookLog,
 }: RecipeDetailViewProps) {
   const hasKit = Boolean(baseRecipe.kitMode);
+  const { announce } = useStatusAnnouncer();
   const [guests, setGuests] = useState<number>(initialGuests || baseRecipe.baseServings);
   const [unitSystem, setUnitSystem] = useState<'us' | 'metric'>(hub.defaultUnit);
   const recipe = useMemo(() => recipeForTable(baseRecipe, guests, unitSystem), [baseRecipe, guests, unitSystem]);
@@ -338,6 +340,7 @@ export function RecipeDetailView({
     e.preventDefault();
     persistCookLog();
     setLogSaved(true);
+    announce('Cook log saved.');
     setTimeout(() => setLogSaved(false), 2200);
   };
 

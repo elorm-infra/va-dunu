@@ -8,8 +8,9 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
-import { formatMinutesReadable, QUICK_PANTRY_TOKENS, scoreRecipesByPantry } from '@va-dunu/core';
+import { formatMinutesReadable } from '@va-dunu/core';
 import type { BookPart, GhanaRegionId, HeatLevel, RecipeFamily } from '@va-dunu/core';
+import { QUICK_PANTRY_TOKENS, scoreRecipesByPantry } from '../utils/pantryMatcher';
 import type { AppSection } from './SiteHeader';
 import { RollingNumber } from './MotionPrimitives';
 import { ToggleGroup } from './ToggleGroup';

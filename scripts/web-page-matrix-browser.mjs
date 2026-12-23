@@ -51,6 +51,12 @@ await withExternalOriginBrowser({ originEnv: 'VA_DUNU_MATRIX_ORIGIN' }, async ({
     for (const [group, path, expected] of pages) {
       writes.length = 0;
       await page.goto(new URL(path, origin).href, { waitUntil: 'domcontentloaded' });
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await page.waitForFunction(() => {
+        if (document.querySelector('main[role="status"]')) return false;
+        return [...document.querySelectorAll('h1')]
+          .some(el => el.getClientRects().length && !el.closest('[hidden], [aria-hidden=true]'));
+      }, null, { timeout: 5000 }).catch(() => {});
       const issue = await page.evaluate(async ({ expected, group }) => {
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         const root = document.documentElement;

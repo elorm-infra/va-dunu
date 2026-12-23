@@ -1,4 +1,4 @@
-import { HUB_BY_ID } from '@va-dunu/core';
+import { HUB_BY_ID } from '../data/hubs';
 import type {
   CartItem,
   CookLogEntry,
