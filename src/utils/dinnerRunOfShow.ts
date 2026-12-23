@@ -1,7 +1,5 @@
 import type { ScheduledPhase } from './orchestrator';
 
-export const DINNER_DELAY_OPTIONS = [5, 10, 15] as const;
-
 /** A timing window describes the schedule, not what a cook has completed. */
 export function dinnerPhaseWindow(
   phase: Pick<ScheduledPhase, 'startBeforeServe' | 'endBeforeServe'>,

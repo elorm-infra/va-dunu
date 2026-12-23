@@ -15,9 +15,6 @@ export const DEFAULT_TTS_TIMEOUT_MS = 30_000;
 export const VA_DUNU_VOICE_DESIGN_PROMPT =
   'Warm, grounded Ghanaian woman in her late 30s from Accra speaking clear, natural Ghanaian-influenced English. Unhurried, encouraging, confident home-cook warmth—like a trusted auntie or chef friend standing beside you at the stove. Crisp pronunciation of West African culinary terms, soft natural pauses, never robotic or overly theatrical.';
 
-export const VA_DUNU_VOICE_DESIGN_SAMPLE =
-  'Va du nu — come and eat. Take your time with the tomato stew base until the oil rises cleanly to the edge of the pot, then fold in your seasoned rice for smoky Party Jollof.';
-
 /**
  * Wraps raw 16-bit little-endian mono PCM bytes into a playable RIFF/WAV buffer.
  */
