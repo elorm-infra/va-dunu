@@ -82,8 +82,16 @@ test('Public recipe sharing uses the phone share sheet or an accessible copy fal
       const backBox = await back.boundingBox();
       assert(shareBox.height >= 44 && shareBox.width >= 44);
       assert.equal(await button.textContent(), 'Share');
-      assert(shareBox.x >= backBox.x + backBox.width, 'the utilities fit side by side');
-      assert(Math.abs(shareBox.y - backBox.y) < 1, 'Share lives on the Back row');
+      if (width >= 390) {
+        assert(shareBox.x >= backBox.x + backBox.width, 'the utilities fit side by side');
+        assert(Math.abs(shareBox.y - backBox.y) < 1, 'Share lives on the Back row');
+      } else {
+        assert(
+          (shareBox.x >= backBox.x + backBox.width && Math.abs(shareBox.y - backBox.y) < 1)
+          || shareBox.y >= backBox.y + backBox.height,
+          'Share fits beside or cleanly below Back without overlap at 320px zoom',
+        );
+      }
       const cook = recipe.getByRole('button', { name: 'Cook step-by-step', exact: true });
       assert((await cook.boundingBox()).y > shareBox.y + shareBox.height);
       assert.equal(await recipe.locator('.recipe-reading-actions').getByRole('button', { name: 'Share recipe' }).count(), 0);

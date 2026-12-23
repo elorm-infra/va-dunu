@@ -39,7 +39,7 @@ test('four-dish plan has readable steps and prep; live serve time changes only o
           const details = el.closest('details');
           if (details && !details.open && !el.closest('summary')) return false;
           const style = getComputedStyle(el);
-          if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) === 0) return false;
+          if (style.display === 'none' || style.visibility === 'hidden' || parseFloat(style.opacity) === 0 || style.clipPath === 'inset(50%)') return false;
           const rect = el.getBoundingClientRect();
           return rect.width > 0 && rect.height > 0;
         };
