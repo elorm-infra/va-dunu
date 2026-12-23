@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { withViteBrowser } from './lib/browser-test-harness.mjs';
 
 test('local Va Dunu menu connects claims to a scaled recipe, fresh list and clock estimate', { timeout: 90000 }, () =>
