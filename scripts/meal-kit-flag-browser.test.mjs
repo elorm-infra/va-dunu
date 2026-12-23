@@ -1,26 +1,9 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
-import { createRequire } from 'node:module';
-import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
+import { withViteBrowser } from './lib/browser-test-harness.mjs';
 
-const require = createRequire(import.meta.url);
-const origin = 'http://127.0.0.1:4592';
-test('Scratch-only build keeps recipes and Pantry Bases without meal-kit entry points', { timeout: 60000 }, async () => {
-  const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4592', '--strictPort'], { stdio: 'ignore' });
-  let browser;
-  try {
-    let ready = false;
-    for (let i = 0; i < 40 && vite.exitCode === null; i++) {
-      try { if ((await fetch(origin)).ok) { ready = true; break; } } catch { /* Preview starting. */ }
-      await delay(250);
-    }
-    assert(ready && vite.exitCode === null);
-    const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-    browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-      ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-      : { channel: 'chrome', headless: true });
+test('Scratch-only build keeps recipes and Pantry Bases without meal-kit entry points', { timeout: 60000 }, () =>
+  withViteBrowser(async ({ browser, origin, isolate }) => {
     for (const width of [390, 1440]) {
       const page = await browser.newPage({ viewport: { width, height: 844 }, serviceWorkers: 'block', reducedMotion: 'reduce' });
       page.setDefaultTimeout(7000);
@@ -28,12 +11,7 @@ test('Scratch-only build keeps recipes and Pantry Bases without meal-kit entry p
       await page.addInitScript(item => {
         if (localStorage.getItem('va-dunu-v2-cart') === null) localStorage.setItem('va-dunu-v2-cart',JSON.stringify([item]));
       },kit);
-      await page.route('**/*', route => {
-        const url = new URL(route.request().url());
-        if (url.origin !== origin || route.request().method() !== 'GET') return route.abort();
-        if (url.pathname.startsWith('/api/')) return route.fulfill({status:503,json:{error:'Local fixture'}});
-        return route.continue();
-      });
+      await isolate(page, { apiError: 'Local fixture' });
       await page.goto(origin + '/#/kit/KIT-JOLLOF');
       const recipe = page.locator('.recipe-reading');
       await recipe.getByRole('heading',{name:'Party Jollof',exact:true}).waitFor();
@@ -79,8 +57,4 @@ test('Scratch-only build keeps recipes and Pantry Bases without meal-kit entry p
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
       await page.close();
     }
-  } finally {
-    await browser?.close();
-    if (vite.exitCode === null) { vite.kill(); await once(vite,'exit'); }
-  }
-});
+  }));

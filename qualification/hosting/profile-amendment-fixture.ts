@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { HostingRuleError } from '../../packages/core/src/hosting/request.ts';
+import { jsonResponse, readBoundedJson } from '../../server/fetchJson.ts';
 import { amendmentDirectoryCard, transitionProfileAmendment, type ProfileAmendmentAction, type ProfileAmendmentState } from '../../server/hosting/profile-amendment.ts';
 
 const applicantPath = '/api/hosting/v1/professional/amendment';
@@ -23,29 +24,20 @@ export function createAmendmentFixture(db: DatabaseSync) {
     if (JSON.stringify(saved.current) !== JSON.stringify(current)) throw new HostingRuleError('STALE', 'Published profile changed outside this fixture.');
     return { ...saved, current, visibility };
   }
-  const response = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: {
-    'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
-  } });
+  const response = (status: number, body: unknown) => jsonResponse(status, body, {
+    cacheControl: 'no-store', includeCharset: true, nosniff: true,
+  });
   const fail = (status: number, error: string) => response(status, { error });
   const collect = async (request: Request) => {
-    if (request.headers.get('content-type')?.split(';')[0].trim() !== 'application/json') throw new HostingRuleError('INVALID', 'JSON required.');
-    const stream = request.body?.getReader();
-    if (!stream) throw new HostingRuleError('INVALID', 'Body required.');
-    try {
-      const decoder = new TextDecoder('utf-8', { fatal: true });
-      let bytes = 0, text = '';
-      for (;;) {
-        const { done, value } = await stream.read();
-        if (done) break;
-        bytes += value.byteLength;
-        if (bytes > 8192) { await stream.cancel(); throw new Error('size'); }
-        text += decoder.decode(value, { stream: true });
-      }
-      const result: unknown = JSON.parse(text + decoder.decode());
-      if (!result || typeof result !== 'object' || Array.isArray(result)) throw new Error('schema');
-      return result as Record<string, unknown>;
-    } catch { throw new HostingRuleError('INVALID', 'Invalid JSON.'); }
-    finally { stream.releaseLock(); }
+    const result = await readBoundedJson(request, {
+      maxBytes: 8192, contentTypeMode: 'trimmed', requirePlainObject: true,
+    });
+    if (!result.ok) {
+      if (result.reason === 'content-type') throw new HostingRuleError('INVALID', 'JSON required.');
+      if (result.reason === 'missing-body') throw new HostingRuleError('INVALID', 'Body required.');
+      throw new HostingRuleError('INVALID', 'Invalid JSON.');
+    }
+    return result.value;
   };
   const projected = (s: ProfileAmendmentState) => ({
     listing: amendmentDirectoryCard(s), revision: s.revision,

@@ -1,56 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFile, stat } from 'node:fs/promises';
-import { createRequire } from 'node:module';
-import { extname, resolve, sep } from 'node:path';
 import { test } from 'node:test';
-
-const require = createRequire(import.meta.url);
-const root = resolve('apps/mobile/dist');
-const mount = '/va-dunu/mobile';
-const origin = 'https://native-qualification.example';
-const mime = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8', '.json': 'application/json',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp',
-  '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.svg': 'image/svg+xml',
-};
-
-async function openExpoBrowser(viewport = { width: 390, height: 844 }, colorScheme = 'light') {
-  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-    : { channel: 'chrome', headless: true });
-  try {
-    const context = await browser.newContext({ viewport, colorScheme, reducedMotion: 'reduce', serviceWorkers: 'block' });
-    const writes = [];
-    await context.route('**/*', async (route) => {
-      const request = route.request();
-      const url = new URL(request.url());
-      if (request.method() !== 'GET') writes.push(request.method() + ' ' + url.pathname);
-      if (request.method() !== 'GET' || url.origin !== origin ||
-          (url.pathname !== mount && !url.pathname.startsWith(mount + '/'))) return route.abort();
-      try {
-        const path = decodeURIComponent(url.pathname.slice(mount.length)) || '/';
-        let file = resolve(root, '.' + path);
-        if (file !== root && !file.startsWith(root + sep)) return route.fulfill({ status: 404 });
-        try {
-          if ((await stat(file)).isDirectory()) file = resolve(file, 'index.html');
-          await stat(file);
-        } catch {
-          if (extname(path)) return route.fulfill({ status: 404 });
-          file = resolve(root, 'index.html');
-        }
-        return route.fulfill({ status: 200, contentType: mime[extname(file)] || 'application/octet-stream', body: await readFile(file) });
-      } catch {
-        return route.fulfill({ status: 404 });
-      }
-    });
-    return { browser, context, writes };
-  } catch (error) {
-    await browser.close();
-    throw error;
-  }
-}
+import { EXPO_MOUNT as mount, EXPO_ORIGIN as origin, openExpoBrowser } from './lib/browser-test-harness.mjs';
 
 test('All six Expo kit previews disclose ingredients and save sized estimates locally', { timeout: 90000 }, async () => {
   const { browser, context, writes } = await openExpoBrowser({ width: 320, height: 704 }, 'dark');
