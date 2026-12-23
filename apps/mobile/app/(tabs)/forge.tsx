@@ -4,7 +4,6 @@ import {
   Linking,
   Pressable,
   ScrollView,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -53,7 +52,6 @@ const MAX_CONTENT_WIDTH = 760;
 export default function ShopScreen() {
   const t = useVaDunuTheme();
   const router = useRouter();
-  const { width } = useWindowDimensions();
   const { hub, addToCart } = useAppState();
 
   // Lead with Meal Kits as the primary storefront tab
@@ -68,10 +66,6 @@ export default function ShopScreen() {
     setToast(msg);
     setTimeout(() => setToast(null), 2200);
   };
-
-  const contentWidth = Math.min(width, MAX_CONTENT_WIDTH) - 32;
-  const columns = contentWidth > 560 ? 3 : 2;
-  const cardWidth = Math.floor((contentWidth - 12 * (columns - 1)) / columns);
 
   const openKit = (id: string) => router.push({ pathname: '/kit/[id]', params: { id } });
 
