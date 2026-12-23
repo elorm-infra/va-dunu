@@ -589,8 +589,8 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
 
 function AnimatedStepStage({ stepKey, children }: { stepKey: number; children: React.ReactNode }) {
   const reducedMotion = useReducedMotion();
-  const opacity = useRef(new Animated.Value(1)).current;
-  const translateX = useRef(new Animated.Value(0)).current;
+  const opacity = useState(() => new Animated.Value(1))[0];
+  const translateX = useState(() => new Animated.Value(0))[0];
   const prevKey = useRef(stepKey);
 
   useEffect(() => {
