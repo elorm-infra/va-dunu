@@ -253,9 +253,3 @@ export const FORGE_HARDWARE: ForgeHardwarePiece[] = [
     pairsWith: ['FORGE-05', 'FORGE-06'],
   },
 ];
-
-export const FORGE_FREE_SHIPPING_THRESHOLD_USD = 150;
-
-export function forgePieceBySku(sku: string): ForgeHardwarePiece | undefined {
-  return FORGE_HARDWARE.find((p) => p.sku === sku);
-}

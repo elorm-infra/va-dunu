@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
-import { readFile } from 'node:fs/promises';
-import { extname, resolve, sep } from 'node:path';
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { extname, join, resolve, sep } from 'node:path';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
+import { loadConfigFromFile } from 'vite';
 
 const require = createRequire(import.meta.url);
 const dist = resolve('dist');
@@ -15,6 +17,7 @@ const mime = {
   '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.ico': 'image/x-icon',
 };
 
 function appServer(base) {
@@ -24,6 +27,8 @@ function appServer(base) {
   let failedAssets = 0;
   let dropNetwork = false;
   let droppedRequests = 0;
+  const requests = [];
+  const overrides = new Map();
   const server = createServer(async (req, res) => {
     if (dropNetwork) {
       droppedRequests++;
@@ -48,7 +53,7 @@ function appServer(base) {
         failedAssets++;
         res.writeHead(503); return res.end('temporarily unavailable');
       }
-      let body = await readFile(file);
+      let body = overrides.has(asset) ? overrides.get(asset) : await readFile(file);
       const markedHead = `<head><meta name="fixture-release" content="${release}">`;
       if (asset === 'sw.js') {
         const buildId = createHash('sha256').update(release).digest('hex').slice(0, 20);
@@ -57,9 +62,26 @@ function appServer(base) {
           .replace('<head>', JSON.stringify(markedHead).slice(1, -1));
       }
       if (asset === 'index.html') body = body.toString().replace('<head>', markedHead);
+      if (asset === 'audio/manifest.json') {
+        const etag = '"' + createHash('sha256').update(body).digest('hex').slice(0, 16) + '"';
+        if (req.headers['if-none-match'] === etag) {
+          requests.push({ asset, status: 304, bytes: 0 });
+          res.writeHead(304, { 'Cache-Control': 'no-cache', ETag: etag });
+          return res.end();
+        }
+        requests.push({ asset, status: 200, bytes: body.length });
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', ETag: etag });
+        return res.end(body);
+      }
+      const isLongCacheMedia = /^(images|audio)\//.test(asset);
+      const cacheControl = isLongCacheMedia
+        ? 'public, max-age=86400, stale-while-revalidate=604800'
+        : 'no-cache';
+      const bytes = Buffer.isBuffer(body) ? body.length : Buffer.byteLength(body);
+      requests.push({ asset, status: 200, bytes });
       res.writeHead(200, {
         'Content-Type': mime[ext] || 'application/octet-stream',
-        'Cache-Control': 'no-cache',
+        'Cache-Control': cacheControl,
       });
       res.end(body);
     } catch {
@@ -74,6 +96,9 @@ function appServer(base) {
     failedAssets() { return failedAssets; },
     dropNetwork(next) { dropNetwork = next; },
     droppedRequests() { return droppedRequests; },
+    requests() { return [...requests]; },
+    clearRequests() { requests.length = 0; },
+    overrideAsset(asset, buf) { if (buf === undefined) overrides.delete(asset); else overrides.set(asset, buf); },
   };
 }
 
@@ -134,7 +159,7 @@ test('phone web: malformed or removed destinations recover without rendering a d
       await page.getByRole('heading', { name: /Party Jollof/ }).first().waitFor();
       await page.goto(url + '#/recipe/DOES-NOT-EXIST');
       await heading(page).waitFor();
-      assert(await heading(page).evaluate(element => element === document.activeElement));
+      assert(await page.locator('main#main-content').evaluate(element => element === document.activeElement));
       const recoveryHelp = page.getByRole('navigation', { name: 'Page recovery' }).getByRole('link', { name: 'Preview help' });
       assert.equal(await recoveryHelp.getAttribute('href'), base + 'about-preview.html');
       assert.equal(await page.getByRole('button', { name: 'Cook step-by-step' }).count(), 0);
@@ -284,5 +309,149 @@ test('installed web app upgrades from v17, refreshes online, and keeps lists on 
       await home(page).waitFor();
       assert.equal(await readRelease(page), 'A', 'rollback must refresh from the network');
     });
+  }
+});
+
+test('warm static media serves cache-first online, manifest revalidates 304 and falls back offline, and new build ID invalidates media', { timeout: 90000 }, async () => {
+  const swText = await readFile(resolve(dist, 'sw.js'), 'utf8');
+  const buildMatch = swText.match(/const BUILD = (\{.*\});/);
+  assert(buildMatch, 'dist/sw.js must embed BUILD metadata');
+  const buildMeta = JSON.parse(buildMatch[1]);
+  const sampleImage = buildMeta.warm.find((p) => p.startsWith('images/'));
+  const sampleIcon = buildMeta.warm.find((p) => p.startsWith('icons/'));
+  const sampleAudio = buildMeta.warm.find((p) => p.startsWith('audio/') && p.endsWith('.mp3'));
+  assert(sampleImage && sampleIcon && sampleAudio, 'BUILD.warm must include image, icon, and audio entries');
+
+  for (const base of ['/', '/va-dunu/']) {
+    await withApp(base, async ({ app, page, url }) => {
+      await page.goto(url);
+      await home(page).waitFor();
+      await controlled(page);
+      // Reload once so the new worker controls all subresource fetches from start to finish.
+      await page.reload();
+      await home(page).waitFor();
+
+      // 1. First fetch of image, icon, and non-Range audio warms Cache Storage.
+      app.clearRequests();
+      const firstLengths = await page.evaluate(async (paths) => {
+        const out = {};
+        for (const p of paths) {
+          const res = await fetch(p);
+          out[p] = (await res.arrayBuffer()).byteLength;
+        }
+        return out;
+      }, [sampleImage, sampleIcon, sampleAudio]);
+      for (const p of [sampleImage, sampleIcon, sampleAudio]) {
+        assert(firstLengths[p] > 0, `expected non-empty response for ${p}`);
+        await cached(page, '/' + p);
+      }
+
+      // 2. Repeat online loads of warmed image, icon, and non-Range audio transfer 0 bytes from origin.
+      app.clearRequests();
+      const repeatLengths = await page.evaluate(async (paths) => {
+        const out = {};
+        for (const p of paths) {
+          const res = await fetch(p);
+          out[p] = (await res.arrayBuffer()).byteLength;
+        }
+        return out;
+      }, [sampleImage, sampleIcon, sampleAudio]);
+      assert.deepEqual(repeatLengths, firstLengths);
+      const mediaOriginHits = app.requests().filter((r) => [sampleImage, sampleIcon, sampleAudio].includes(r.asset));
+      assert.deepEqual(mediaOriginHits, [], `repeat online loads must not hit origin for ${base}`);
+
+      // 3. audio/manifest.json hits the origin online, honors 304 Not Modified, picks up updates, and falls back offline.
+      app.clearRequests();
+      const manifestFirst = await page.evaluate(() => fetch('audio/manifest.json').then((r) => r.text()));
+      assert(manifestFirst.length > 0);
+      const manifestHit1 = app.requests().filter((r) => r.asset === 'audio/manifest.json');
+      assert.equal(manifestHit1.length, 1, 'online manifest fetch must contact origin');
+      assert([200, 304].includes(manifestHit1[0].status));
+
+      app.clearRequests();
+      const manifestSecond = await page.evaluate(() => fetch('audio/manifest.json').then((r) => r.text()));
+      assert.equal(manifestSecond, manifestFirst);
+      const manifestHit2 = app.requests().filter((r) => r.asset === 'audio/manifest.json');
+      assert.equal(manifestHit2.length, 1, 'repeat online manifest fetch must contact origin');
+      assert.equal(manifestHit2[0].status, 304, 'unchanged manifest must honor conditional 304 Not Modified revalidation');
+
+      const updatedManifest = JSON.stringify({ ...JSON.parse(manifestFirst), _testRevision: 'v2' });
+      app.overrideAsset('audio/manifest.json', Buffer.from(updatedManifest));
+      app.clearRequests();
+      const manifestUpdated = await page.evaluate(() => fetch('audio/manifest.json').then((r) => r.text()));
+      assert.equal(manifestUpdated, updatedManifest, 'updated manifest must be fetched fresh online');
+      const manifestHit3 = app.requests().filter((r) => r.asset === 'audio/manifest.json');
+      assert.equal(manifestHit3.length, 1);
+      assert.equal(manifestHit3[0].status, 200);
+
+      app.dropNetwork(true);
+      const manifestOffline = await page.evaluate(() => fetch('audio/manifest.json').then((r) => r.text()));
+      assert.equal(manifestOffline, updatedManifest, 'offline manifest fetch must fall back to Cache Storage');
+      app.dropNetwork(false);
+      app.overrideAsset('audio/manifest.json', undefined);
+
+      // 4. A new BUILD.id invalidates cached static media and serves the updated asset after activation.
+      const originalBytes = await readFile(resolve(dist, sampleIcon));
+      const updatedBytes = Buffer.concat([originalBytes, Buffer.from('updated-media-marker')]);
+      app.overrideAsset(sampleIcon, updatedBytes);
+      app.release('MEDIA-UPDATE');
+      await page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.getRegistration();
+        const changed = new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
+        await registration.update();
+        await changed;
+      });
+      app.clearRequests();
+      const updatedLength = await page.evaluate((p) => fetch(p).then((r) => r.arrayBuffer()).then((b) => b.byteLength), sampleIcon);
+      assert.equal(updatedLength, updatedBytes.length, 'updated service worker must serve new media bytes');
+      assert.equal(app.requests().filter((r) => r.asset === sampleIcon).length, 1, 'first fetch under new BUILD.id must fetch from origin');
+
+      app.clearRequests();
+      const updatedRepeatLength = await page.evaluate((p) => fetch(p).then((r) => r.arrayBuffer()).then((b) => b.byteLength), sampleIcon);
+      assert.equal(updatedRepeatLength, updatedBytes.length);
+      assert.equal(app.requests().filter((r) => r.asset === sampleIcon).length, 0, 'subsequent fetch under new BUILD.id must hit Cache Storage');
+    });
+  }
+});
+
+test('modifying a file inside images/, icons/, or audio/ produces a new BUILD.id in dist/sw.js', { timeout: 30000 }, async () => {
+  const loaded = await loadConfigFromFile({ command: 'build', mode: 'production' }, resolve('vite.config.ts'));
+  assert(loaded?.config?.plugins, 'failed to load vite.config.ts');
+  const plugin = loaded.config.plugins.flat().find((p) => p && typeof p === 'object' && p.name === 'va-dunu-public-offline-snapshot');
+  assert(plugin && typeof plugin.writeBundle === 'function', 'va-dunu-public-offline-snapshot plugin not found');
+
+  const swSource = await readFile(resolve('public/sw.js'), 'utf8');
+  const distSw = await readFile(resolve(dist, 'sw.js'), 'utf8');
+  const buildMatch = distSw.match(/const BUILD = (\{.*\});/);
+  assert(buildMatch);
+  const buildMeta = JSON.parse(buildMatch[1]);
+  const fakeBundle = Object.fromEntries(buildMeta.assets.map((asset) => [asset, {}]));
+
+  const tmpDir = await mkdtemp(join(tmpdir(), 'va-dunu-build-id-'));
+  try {
+    await cp(dist, tmpDir, { recursive: true });
+    const runBuildId = async () => {
+      await writeFile(join(tmpDir, 'sw.js'), swSource, 'utf8');
+      plugin.writeBundle({ dir: tmpDir }, fakeBundle);
+      const out = await readFile(join(tmpDir, 'sw.js'), 'utf8');
+      const m = out.match(/"id":"([a-f0-9]{20})"/);
+      assert(m, 'BUILD.id missing from generated sw.js');
+      return m[1];
+    };
+
+    const baselineId = await runBuildId();
+    for (const folder of ['images/', 'icons/', 'audio/']) {
+      const target = buildMeta.warm.find((p) => p.startsWith(folder) && p !== 'audio/manifest.json');
+      assert(target, `missing warm asset in ${folder}`);
+      const fullPath = join(tmpDir, target);
+      const original = await readFile(fullPath);
+      await writeFile(fullPath, Buffer.concat([original, Buffer.from('x')]));
+      const nextId = await runBuildId();
+      assert.notEqual(nextId, baselineId, `modifying ${target} must change BUILD.id`);
+      await writeFile(fullPath, original);
+      assert.equal(await runBuildId(), baselineId, `restoring ${target} must restore deterministic BUILD.id`);
+    }
+  } finally {
+    await rm(tmpDir, { recursive: true, force: true });
   }
 });

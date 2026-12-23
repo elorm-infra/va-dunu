@@ -1,12 +1,6 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
-import { once } from 'node:events';
-import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
-
-const require = createRequire(import.meta.url);
-const base = 'http://127.0.0.1:4188';
+import { withViteBrowser } from './lib/browser-test-harness.mjs';
 
 const ROUTES = [
   ['home', '#/home'],
@@ -23,6 +17,17 @@ const VIEWPORTS = [
   { name: 'desktop', width: 1280, height: 800, isMobile: false, hasTouch: false },
   { name: 'mobile', width: 320, height: 640, isMobile: true, hasTouch: true },
 ];
+
+async function waitForRouteReady(page) {
+  await page.locator('header.site-header').waitFor();
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.waitForFunction(() => {
+    if (document.querySelector('main[role="status"]')) return false;
+    return [...document.querySelectorAll('h1')]
+      .some((el) => el.getClientRects().length > 0 && !el.closest('[hidden], [aria-hidden="true"]'));
+  }, null, { timeout: 5000 });
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+}
 
 async function inspectActiveFocus(page) {
   return page.evaluate(() => {
@@ -124,34 +129,8 @@ async function sweepRouteKeyboardFocus(page, { checkDock }) {
   return { forwardSteps, headerObscured, dockObscured };
 }
 
-test('root scroll-padding-top prevents fixed header focus obscuration across all 8 routes', { timeout: 120_000 }, async () => {
-  const vite = spawn(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4188', '--strictPort'],
-    { stdio: 'ignore' },
-  );
-  let browser;
-  try {
-    let ready = false;
-    for (let attempt = 0; attempt < 40; attempt++) {
-      if (vite.exitCode !== null) break;
-      try {
-        if ((await fetch(base)).ok) {
-          ready = true;
-          break;
-        }
-      } catch {}
-      await delay(250);
-    }
-    assert(ready && vite.exitCode === null, 'fresh Vite preview not available');
-
-    const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-    browser = await chromium.launch(
-      process.env.VA_DUNU_CHROMIUM
-        ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-        : { channel: 'chrome', headless: true },
-    );
-
+test('root scroll-padding-top prevents fixed header focus obscuration across all 8 routes', { timeout: 120_000 }, () =>
+  withViteBrowser(async ({ browser, origin: base, isolate }) => {
     for (const vp of VIEWPORTS) {
       const page = await browser.newPage({
         viewport: { width: vp.width, height: vp.height },
@@ -161,17 +140,11 @@ test('root scroll-padding-top prevents fixed header focus obscuration across all
         serviceWorkers: 'block',
       });
       page.setDefaultTimeout(10_000);
-      await page.route('**/*', (route) => {
-        const url = new URL(route.request().url());
-        if (url.origin !== base) return route.abort();
-        if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
-        return route.continue();
-      });
+      await isolate(page, { apiError: 'Preview only' });
 
       for (const [routeName, hash] of ROUTES) {
         await page.goto(`${base}/${hash}`, { waitUntil: 'domcontentloaded' });
-        await page.locator('header.site-header').waitFor();
-        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        await waitForRouteReady(page);
 
         const metrics = await page.evaluate(() => {
           const rootStyle = getComputedStyle(document.documentElement);
@@ -213,7 +186,7 @@ test('root scroll-padding-top prevents fixed header focus obscuration across all
 
       // Regression guard: verify the check catches missing scroll-padding-top on a long route (pantry)
       await page.goto(`${base}/#/pantry`, { waitUntil: 'domcontentloaded' });
-      await page.locator('header.site-header').waitFor();
+      await waitForRouteReady(page);
       await page.evaluate(() => {
         document.documentElement.style.scrollPaddingTop = '0px';
       });
@@ -225,9 +198,4 @@ test('root scroll-padding-top prevents fixed header focus obscuration across all
 
       await page.close();
     }
-  } finally {
-    await browser?.close();
-    vite.kill();
-    await once(vite, 'exit').catch(() => {});
-  }
-});
+  }));
