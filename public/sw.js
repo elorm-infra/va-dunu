@@ -4,11 +4,12 @@ const scope = new URL(self.registration.scope);
 const prefix = `va-dunu:pwa:${encodeURIComponent(scope.pathname)}:`;
 const cacheName = BUILD ? prefix + BUILD.id : '';
 const assetUrls = new Set(BUILD?.assets.map((path) => new URL(path, scope).href));
+const manifestUrl = new URL('audio/manifest.json', scope).href;
 const warmUrls = new Set(BUILD?.warm.map((path) => new URL(path, scope).href));
 const offlineKey = new URL('__va_dunu_offline_snapshot__', scope).href;
 const ownBuild = (name) => name.startsWith(prefix) && /^[0-9a-f]{20}$/.test(name.slice(prefix.length));
 const rootPaths = new Set([scope.pathname, new URL('index.html', scope).pathname]);
-const anonymousFetch = (url) => fetch(url, { credentials: 'omit', cache: 'no-store', redirect: 'error' });
+const anonymousFetch = (url, cache = 'no-store') => fetch(url, { credentials: 'omit', cache, redirect: 'error' });
 
 async function completeOlderBuilds() {
   const names = (await caches.keys()).filter((name) => ownBuild(name) && name !== cacheName);
@@ -108,10 +109,10 @@ self.addEventListener('fetch', (event) => {
       const older = await fromOlderBuild(url.href);
       return older ?? fetch(req);
     })());
-  } else if (warmUrls.has(url.href)) {
+  } else if (url.href === manifestUrl && warmUrls.has(url.href)) {
     event.respondWith((async () => {
       try {
-        const response = await anonymousFetch(url.href);
+        const response = await anonymousFetch(url.href, 'default');
         if (isPublicAsset(response, url.href)) {
           try {
             const cache = await caches.open(cacheName);
@@ -124,6 +125,19 @@ self.addEventListener('fetch', (event) => {
         if (fallback) return fallback;
         throw error;
       }
+    })());
+  } else if (warmUrls.has(url.href)) {
+    event.respondWith((async () => {
+      const cached = await caches.match(url.href, { cacheName });
+      if (cached) return cached;
+      const response = await anonymousFetch(url.href, 'default');
+      if (isPublicAsset(response, url.href)) {
+        try {
+          const cache = await caches.open(cacheName);
+          await cache.put(url.href, response.clone());
+        } catch { /* Online playback still works if warming fails. */ }
+      }
+      return response;
     })());
   }
 });

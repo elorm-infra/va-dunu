@@ -19,5 +19,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "server/hosting/**/*.ts"]
+  "include": ["vite.config.ts", "server/fetchJson.ts", "server/hosting/**/*.ts"]
 }
