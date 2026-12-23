@@ -171,7 +171,20 @@ export function RecipeDetailView({
   const methodHeading = useRef<HTMLHeadingElement>(null);
   const tomatoBaseHeading = useRef<HTMLHeadingElement>(null);
   const privateNotesCardRef = useRef<HTMLElement>(null);
+  const privateNoteTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const privateNoteTriggerRef = useRef<HTMLButtonElement>(null);
+  const prevPrivateNoteStateRef = useRef({ recipeId: recipe.id, editing: false });
   const baseWay = tomatoBaseWay(recipe.id);
+  useEffect(() => {
+    const prev = prevPrivateNoteStateRef.current;
+    prevPrivateNoteStateRef.current = { recipeId: recipe.id, editing: isEditingPrivateNote };
+    if (prev.recipeId !== recipe.id || prev.editing === isEditingPrivateNote) return;
+    if (isEditingPrivateNote) {
+      privateNoteTextareaRef.current?.focus();
+    } else {
+      privateNoteTriggerRef.current?.focus();
+    }
+  }, [isEditingPrivateNote, recipe.id]);
   useEffect(() => {
     if (!focusStep) return;
     setPrepMode('scratch');
@@ -324,13 +337,19 @@ export function RecipeDetailView({
   const handleToggleCooked = () => {
     if (!savedCookLog) {
       persistCookLog();
+      announce('Marked as cooked.');
       return;
     }
     if (!savedCookLog.notes.trim() && onRemoveCookLog) {
       onRemoveCookLog(recipe.id);
+      announce('Removed cooked status.');
       return;
     }
-    setIsEditingPrivateNote(true);
+    if (isEditingPrivateNote) {
+      privateNoteTextareaRef.current?.focus();
+    } else {
+      setIsEditingPrivateNote(true);
+    }
     privateNotesCardRef.current?.scrollIntoView({ block: 'nearest' });
   };
 
@@ -347,6 +366,7 @@ export function RecipeDetailView({
     persistCookLog();
     setIsEditingPrivateNote(false);
     setPrivateNoteSaved(true);
+    announce('Private note saved.');
     setTimeout(() => setPrivateNoteSaved(false), 2200);
   };
 
@@ -1036,7 +1056,7 @@ export function RecipeDetailView({
                           type="button"
                           className="recipe-step-pin"
                           aria-pressed={isActiveStep}
-                          aria-label={isActiveStep ? `Unfocus step ${idx + 1}: ${step.title}` : `Focus step ${idx + 1}: ${step.title}`}
+                          aria-label={isActiveStep ? `Current step, step ${idx + 1}: ${step.title}` : `Focus step ${idx + 1}: ${step.title}`}
                           onClick={() => toggleActiveStep(idx)}
                         >
                           {isActiveStep ? 'Current step' : 'Focus step'}
@@ -1145,6 +1165,7 @@ export function RecipeDetailView({
                     Private recipe note
                   </label>
                   <textarea
+                    ref={privateNoteTextareaRef}
                     id={`${referenceId}-private-note`}
                     rows={3}
                     className="search-input"
@@ -1171,6 +1192,7 @@ export function RecipeDetailView({
                     {notes.trim() || 'Save personal adjustments here. Stored privately on this device unless cook log sync is enabled.'}
                   </p>
                   <button
+                    ref={privateNoteTriggerRef}
                     type="button"
                     className="btn-secondary"
                     onClick={() => setIsEditingPrivateNote(true)}

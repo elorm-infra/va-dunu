@@ -286,7 +286,7 @@
   inline-size: 20px;
   block-size: 20px;
   border-radius: var(--radius-sm);
-  border: 1.5px solid var(--border-strong);
+  border: 1.5px solid var(--border-control);
   background: var(--bg-surface);
   display: inline-flex;
   align-items: center;
