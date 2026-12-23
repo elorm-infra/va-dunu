@@ -4,7 +4,7 @@ import type { KeyboardEvent } from 'react';
 const FOCUSABLE = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [tabindex], [contenteditable="true"]';
 const BAG_OPENER = '[data-bag-target="true"]';
 
-function canFocus(element: HTMLElement | null): element is HTMLElement {
+export function canFocus(element: HTMLElement | null): element is HTMLElement {
   return Boolean(element?.isConnected &&
     !element.matches(':disabled') &&
     !element.closest('[hidden], [inert], [aria-hidden="true"]') &&

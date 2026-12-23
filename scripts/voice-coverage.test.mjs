@@ -28,6 +28,8 @@ const {
   GHANA_REGIONS,
   NO_PRESET_TIMER_CUE,
   PANTRY_INGREDIENTS,
+  clearLiveBlobCache,
+  configureVoiceEngine,
   getPantryPhraseFallbackIds,
   getVoiceEngineStatus,
   hasStudioClip,
@@ -343,6 +345,199 @@ test('voiceEngine reports per-clip studio status honestly and plays fallbackClip
   }
 });
 
+test('voiceEngine delays onStart until audio.play() resolves and calls onEnd when all tiers fail with no speechSynthesis', async (t) => {
+  const events = [];
+  let rejectPlay = true;
+
+  t.mock.method(globalThis, 'fetch', async () => ({
+    ok: false,
+    status: 503,
+    headers: new Headers(),
+  }));
+
+  const prevWindow = globalThis.window;
+  const prevAudio = globalThis.Audio;
+
+  // Window intentionally lacks speechSynthesis to exercise Tier 3 early return
+  globalThis.window = {
+    setTimeout: (fn, ms) => setTimeout(fn, ms),
+  };
+  globalThis.Audio = class {
+    play() {
+      if (rejectPlay) {
+        return Promise.reject(new Error('Autoplay blocked'));
+      }
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          events.push('play-resolved');
+          resolve();
+          setTimeout(() => this.onended?.(), 5);
+        }, 10);
+      });
+    }
+    pause() {}
+  };
+
+  try {
+    configureVoiceEngine({ liveTtsEnabled: false });
+
+    // Case 1: Tier 1 play() rejects, Tier 2 disabled, Tier 3 has no speechSynthesis -> onStart never fires, onEnd fires
+    await new Promise((resolve) => {
+      speakPronunciation('Zomi', {
+        clipId: 'phrase-zomi',
+        onStart: (mode) => events.push(`start:${mode}`),
+        onEnd: () => {
+          events.push('end');
+          resolve();
+        },
+      });
+    });
+    assert.deepEqual(events, ['end']);
+
+    // Case 2: Tier 1 play() resolves asynchronously -> onStart fires only after play() resolves
+    events.length = 0;
+    rejectPlay = false;
+    await new Promise((resolve) => {
+      speakPronunciation('Zomi', {
+        clipId: 'phrase-zomi',
+        onStart: (mode) => events.push(`start:${mode}`),
+        onEnd: () => {
+          events.push('end');
+          resolve();
+        },
+      });
+    });
+    assert.deepEqual(events, ['play-resolved', 'start:gemini-pack', 'end']);
+  } finally {
+    globalThis.window = prevWindow;
+    globalThis.Audio = prevAudio;
+  }
+});
+
+test('voiceEngine aborts stalled Tier 2 /api/tts requests and falls back to Tier 3 web speech', async (t) => {
+  const uttered = [];
+  let aborted = false;
+
+  t.mock.method(globalThis, 'fetch', (_url, init) => {
+    return new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => {
+        aborted = true;
+        reject(new DOMException('Aborted', 'AbortError'));
+      });
+    });
+  });
+
+  const prevWindow = globalThis.window;
+  const prevAudio = globalThis.Audio;
+  const prevUtterance = globalThis.SpeechSynthesisUtterance;
+
+  globalThis.window = {
+    setTimeout: (fn, ms) => setTimeout(fn, ms),
+    speechSynthesis: {
+      cancel() {},
+      getVoices() {
+        return [{ name: 'Google UK English Female', lang: 'en-GB', voiceURI: 'google-uk' }];
+      },
+      speak(u) {
+        uttered.push(u.text);
+        queueMicrotask(() => u.onend?.());
+      },
+    },
+  };
+  globalThis.Audio = class {
+    play() {
+      return Promise.reject(new Error('Not used'));
+    }
+    pause() {}
+  };
+  globalThis.SpeechSynthesisUtterance = class {
+    constructor(text) {
+      this.text = text;
+    }
+  };
+
+  try {
+    clearLiveBlobCache();
+    configureVoiceEngine({ liveTtsEnabled: true, authToken: 'test-token', liveTtsTimeoutMs: 40 });
+
+    const startedModes = [];
+    await new Promise((resolve) => {
+      speakPronunciation('Simmer gently until sweet.', {
+        onStart: (mode) => startedModes.push(mode),
+        onEnd: resolve,
+      });
+    });
+
+    assert.equal(aborted, true, 'stalled /api/tts fetch must be aborted after timeout');
+    assert.deepEqual(startedModes, ['neural-device']);
+    assert.equal(uttered.length, 1);
+    assert.match(uttered[0], /Simmer gently until sweet/);
+  } finally {
+    configureVoiceEngine({ liveTtsEnabled: false, authToken: null, liveTtsTimeoutMs: 8000 });
+    clearLiveBlobCache();
+    globalThis.window = prevWindow;
+    globalThis.Audio = prevAudio;
+    globalThis.SpeechSynthesisUtterance = prevUtterance;
+  }
+});
+
+test('voiceEngine bounds liveBlobCache as LRU and revokes evicted and cleared object URLs', async (t) => {
+  let blobSeq = 0;
+  const revokedUrls = [];
+
+  t.mock.method(URL, 'createObjectURL', () => `blob:test-${++blobSeq}`);
+  t.mock.method(URL, 'revokeObjectURL', (url) => {
+    revokedUrls.push(url);
+  });
+  t.mock.method(globalThis, 'fetch', async () => ({
+    ok: true,
+    headers: new Headers({ 'content-type': 'audio/mpeg' }),
+    blob: async () => new Blob(['fake-audio'], { type: 'audio/mpeg' }),
+  }));
+
+  const prevWindow = globalThis.window;
+  const prevAudio = globalThis.Audio;
+
+  globalThis.window = {
+    setTimeout: (fn, ms) => setTimeout(fn, ms),
+  };
+  globalThis.Audio = class {
+    play() {
+      queueMicrotask(() => this.onended?.());
+      return Promise.resolve();
+    }
+    pause() {}
+  };
+
+  try {
+    clearLiveBlobCache();
+    configureVoiceEngine({ liveTtsEnabled: true, authToken: 'test-token', maxLiveBlobCacheSize: 2, liveTtsTimeoutMs: 500 });
+
+    const speakOnce = (phrase) =>
+      new Promise((resolve) => {
+        speakPronunciation(phrase, { onEnd: resolve });
+      });
+
+    await speakOnce('First unique phrase');
+    await speakOnce('Second unique phrase');
+    // Touch first phrase so second becomes least-recently-used
+    await speakOnce('First unique phrase');
+    assert.equal(blobSeq, 2, 'cached phrase reuses existing blob URL');
+    assert.deepEqual(revokedUrls, []);
+
+    await speakOnce('Third unique phrase');
+    assert.deepEqual(revokedUrls, ['blob:test-2'], 'evicting LRU entry revokes its object URL');
+
+    clearLiveBlobCache();
+    assert.deepEqual(revokedUrls, ['blob:test-2', 'blob:test-1', 'blob:test-3'], 'clearing cache revokes remaining URLs');
+  } finally {
+    configureVoiceEngine({ liveTtsEnabled: false, authToken: null, maxLiveBlobCacheSize: 24, liveTtsTimeoutMs: 8000 });
+    clearLiveBlobCache();
+    globalThis.window = prevWindow;
+    globalThis.Audio = prevAudio;
+  }
+});
+
 test('pruneStaleClips removes stale manifest keys and orphaned MP3s without touching active clips', () => {
   const tempRoot = mkdtempSync(join(tmpdir(), 'va-dunu-voice-prune-'));
   try {
@@ -470,4 +665,35 @@ test('voices-sync.yml never interpolates workflow inputs directly inside run blo
 
   assert.match(workflow, /VOICE_SCOPE:\s*\$\{\{\s*inputs\.scope\s*\}\}/);
   assert.match(workflow, /STEP_BATCH_SIZE:\s*\$\{\{\s*inputs\.step_batch_size\s*\}\}/);
+});
+
+test('voiceEngine defers GHANAIAN_PHONETIC_MAP RegExp compilation until first speech call', async () => {
+  const freshVite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
+  const OriginalRegExp = globalThis.RegExp;
+  let lookbehindCompiled = 0;
+  function SpyRegExp(pattern, flags) {
+    if (typeof pattern === 'string' && pattern.includes('(?<![\\p{L}\\p{N}_])')) {
+      lookbehindCompiled += 1;
+    }
+    return new OriginalRegExp(pattern, flags);
+  }
+  SpyRegExp.prototype = OriginalRegExp.prototype;
+  Object.setPrototypeOf(SpyRegExp, OriginalRegExp);
+
+  try {
+    globalThis.RegExp = SpyRegExp;
+    const mod = await freshVite.ssrLoadModule('/packages/core/src/utils/voiceEngine.ts');
+    assert.equal(lookbehindCompiled, 0, 'Importing voiceEngine must not compile phonetic RegExp rules');
+
+    const spoken = mod.normalizeForSpeech('Serve Waakye with Shito');
+    assert.match(spoken, /wah-cheh/i);
+    assert.ok(lookbehindCompiled >= 180, `Expected lazy compilation of phonetic rules on first speech call, saw ${lookbehindCompiled}`);
+
+    const afterFirstCall = lookbehindCompiled;
+    mod.normalizeForSpeech('Serve Kelewele and Banku');
+    assert.equal(lookbehindCompiled, afterFirstCall, 'Subsequent speech calls should reuse cached compiled RegExps');
+  } finally {
+    globalThis.RegExp = OriginalRegExp;
+    await freshVite.close();
+  }
 });
