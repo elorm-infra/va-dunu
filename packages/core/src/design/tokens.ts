@@ -142,8 +142,22 @@ export const designFoundations = {
   },
   // Canonical v2 editorial typographic ramp (2 font families + tabular-nums)
   typography: {
-    hero: { size: 34, lineHeight: 38, letterSpacing: -0.7, font: 'displayBold', tabular: false },
-    heading: { size: 26, lineHeight: 31, letterSpacing: -0.5, font: 'displayBold', tabular: false },
+    hero: {
+      size: 34,
+      lineHeight: 38,
+      letterSpacing: -0.7,
+      font: 'displayBold',
+      tabular: false,
+      webFluid: { min: 34, preferred: '4.5vw', max: 49.6 },
+    },
+    heading: {
+      size: 26,
+      lineHeight: 31,
+      letterSpacing: -0.5,
+      font: 'displayBold',
+      tabular: false,
+      webFluid: { min: 26, preferred: '2.8vw', max: 39.2 },
+    },
     title: { size: 20, lineHeight: 25, letterSpacing: -0.3, font: 'displaySemiBold', tabular: false },
     body: { size: 16, lineHeight: 24, letterSpacing: 0, font: 'bodyRegular', tabular: false },
     bodyStrong: { size: 16, lineHeight: 24, letterSpacing: 0, font: 'bodySemiBold', tabular: false },
@@ -153,7 +167,14 @@ export const designFoundations = {
     caption: { size: 13, lineHeight: 18, letterSpacing: 0.1, font: 'bodyMedium', tabular: false },
     phonetic: { size: 13, lineHeight: 18, letterSpacing: 0.4, font: 'bodyMedium', tabular: false },
     numeric: { size: 22, lineHeight: 26, letterSpacing: -0.3, font: 'displayBold', tabular: true },
-    timer: { size: 44, lineHeight: 48, letterSpacing: -0.8, font: 'displayBold', tabular: true },
+    timer: {
+      size: 44,
+      lineHeight: 48,
+      letterSpacing: -0.8,
+      font: 'displayBold',
+      tabular: true,
+      webFluid: { min: 32, preferred: '6vw', max: 52 },
+    },
   },
   // Calibrated cross-platform Z-plane hierarchy
   elevation: {

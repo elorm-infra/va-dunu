@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { parse } from '@babel/parser';
 
 const colorLiteral = /#[\da-f]{8}\b|#[\da-f]{6}\b|#[\da-f]{4}\b|#[\da-f]{3}\b|\brgba?\(\s*[^)]+\)/gi;
-const cssProperty = /^(?:color|background(?:-color|-image)?|(?:border|outline)(?:-[a-z]+)*|(?:box|text)-shadow|fill|stroke|font(?:-(?:size|family))?)$/i;
+const cssProperty = /^(?:color|background(?:-color|-image)?|(?:border|outline)(?:-[a-z]+)*|(?:box|text)-shadow|fill|stroke|font(?:-(?:size|family|weight))?|line-height|letter-spacing)$/i;
 const tsProperty = /^(?:color|[a-z]+Color|background|border(?:[A-Z][a-zA-Z]*)?|fill|stroke|font(?:Size|Family)?)$/;
 const cssKeyword = /^(?:inherit|initial|unset|revert|revert-layer)$/i;
 const cssVar = /^var\(--[\w-]+\)$/i;
@@ -16,11 +16,43 @@ export const inScope = file => /^(?:src\/.*\.(?:css|tsx)|apps\/mobile\/(?:app|sr
 
 export function readLiterals(file, text) {
   const matches = [];
+  const normalizeFn = raw => raw
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/\(\s+/g, '(')
+    .replace(/\s+\)/g, ')')
+    .replace(/\s*,\s*/g, ',');
   const add = (key, value, line) => {
     const size = key === 'fontSize' || key === 'font-size';
     if (size) {
       if (/^(?:\d*\.)?\d+(?:px|rem|em|pt|vw)?$/i.test(value)) {
         matches.push({ rule: 'type', key, value: value.toLowerCase(), line });
+      } else if (key === 'font-size' && /^clamp\(.+\)$/i.test(value)) {
+        matches.push({ rule: 'type', key, value: normalizeFn(value), line });
+      }
+      return;
+    }
+    if (key === 'line-height') {
+      const normalized = value.replace(/\s+/g, ' ').trim();
+      if (!normalized || cssKeyword.test(normalized) || cssVar.test(normalized) || /^normal$/i.test(normalized)) return;
+      if (/^(?:\d*\.)?\d+(?:px|rem|em|pt|%)?$/i.test(normalized)) {
+        matches.push({ rule: 'type', key, value: normalized.toLowerCase(), line });
+      }
+      return;
+    }
+    if (key === 'letter-spacing') {
+      const normalized = value.replace(/\s+/g, ' ').trim();
+      if (!normalized || cssKeyword.test(normalized) || cssVar.test(normalized) || /^normal$/i.test(normalized)) return;
+      if (/^[+-]?(?:\d*\.)?\d+(?:px|rem|em|pt|ch)?$/i.test(normalized)) {
+        matches.push({ rule: 'type', key, value: normalized.toLowerCase(), line });
+      }
+      return;
+    }
+    if (key === 'font-weight') {
+      const normalized = value.replace(/\s+/g, ' ').trim();
+      if (!normalized || cssKeyword.test(normalized) || cssVar.test(normalized)) return;
+      if (/^(?:(?:\d*\.)?\d+|normal|bold|bolder|lighter)$/i.test(normalized)) {
+        matches.push({ rule: 'type', key, value: normalized.toLowerCase(), line });
       }
       return;
     }
@@ -34,13 +66,7 @@ export function readLiterals(file, text) {
     }
     for (const found of value.matchAll(colorLiteral)) {
       if (/\bvar\s*\(/i.test(found[0])) continue;
-      const normalized = found[0]
-        .toLowerCase()
-        .replace(/\s+/g, ' ')
-        .replace(/\(\s+/g, '(')
-        .replace(/\s+\)/g, ')')
-        .replace(/\s*,\s*/g, ',');
-      matches.push({ rule: 'color', key, value: normalized, line });
+      matches.push({ rule: 'color', key, value: normalizeFn(found[0]), line });
     }
   };
   if (isCss(file)) {

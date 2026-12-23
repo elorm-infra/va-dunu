@@ -152,3 +152,81 @@ export const b = <VaText role="small" style={{ lineHeight: f.typography.small.li
     rmSync(cwd, { recursive: true, force: true });
   }
 });
+
+test('CSS catches clamp() font-size, line-height, letter-spacing, and font-weight literals while allowing tokens and keywords', () => {
+  const source = `.ok {
+    font-size: var(--text-heading);
+    line-height: var(--leading-heading);
+    letter-spacing: var(--tracking-heading);
+    font-weight: var(--weight-heading);
+  }
+  .ok-keywords { line-height: normal; letter-spacing: normal; font-weight: inherit; }
+  .bad {
+    font-size: clamp(1.7rem, 6vw, 2.6rem);
+    line-height: 1.13;
+    letter-spacing: -0.025em;
+    font-weight: 700;
+  }
+  .bad-keyword-weight { font-weight: bold; }`;
+  assert.deepEqual(
+    readLiterals('src/components/Sample.css', source).map(x => [x.rule, x.key, x.value, x.line]),
+    [
+      ['type', 'font-size', 'clamp(1.7rem,6vw,2.6rem)', 9],
+      ['type', 'line-height', '1.13', 10],
+      ['type', 'letter-spacing', '-0.025em', 11],
+      ['type', 'font-weight', '700', 12],
+      ['type', 'font-weight', 'bold', 14],
+    ]
+  );
+});
+
+test('CI command blocks newly added web CSS clamp(), line-height, letter-spacing, and font-weight literals while grandfathering baseline counts', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'va-dunu-css-type-drift-'));
+  try {
+    const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    const save = (file, value) => writeFileSync(join(cwd, file), value);
+    mkdirSync(join(cwd, 'src/components'), { recursive: true });
+    git('init', '--quiet');
+    save(
+      'src/components/Legacy.css',
+      '.legacy { font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.2; letter-spacing: -0.02em; font-weight: 600; }\n'
+    );
+    git('add', '.');
+    git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '--quiet', '-m', 'baseline');
+    const base = git('rev-parse', 'HEAD');
+    const check = () => spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL('./design-drift.mjs', import.meta.url)), base],
+      { cwd, encoding: 'utf8' }
+    );
+
+    // Reformatting or moving existing grandfathered declarations stays green
+    save(
+      'src/components/Legacy.css',
+      '.moved {\n  font-size: clamp(1.5rem,4vw,2rem);\n  line-height: 1.2;\n  letter-spacing: -0.02em;\n  font-weight: 600;\n}\n'
+    );
+    assert.equal(check().status, 0);
+
+    // Adding new raw typography literals fails with clear diagnostics
+    save(
+      'src/components/Legacy.css',
+      `.legacy { font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.2; letter-spacing: -0.02em; font-weight: 600; }
+.added { font-size: clamp(1.7rem, 6vw, 2.6rem); line-height: 1.13; letter-spacing: -0.025em; font-weight: 700; }\n`
+    );
+    const result = check();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /src\/components\/Legacy\.css:2: new font-size literal clamp\(1\.7rem,6vw,2\.6rem\)/);
+    assert.match(result.stderr, /src\/components\/Legacy\.css:2: new line-height literal 1\.13/);
+    assert.match(result.stderr, /src\/components\/Legacy\.css:2: new letter-spacing literal -0\.025em/);
+    assert.match(result.stderr, /src\/components\/Legacy\.css:2: new font-weight literal 700/);
+
+    // Migrating to canonical typography tokens passes
+    save(
+      'src/components/Legacy.css',
+      `.legacy { font-size: var(--text-heading); line-height: var(--leading-heading); letter-spacing: var(--tracking-heading); font-weight: var(--weight-heading); }\n`
+    );
+    assert.equal(check().status, 0);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
