@@ -1,6 +1,7 @@
 // Unmounted qualification transport. Never import this into the public router.
 import { protectedSharedTableAdmission } from './protectedAdmission.mjs';
 import { parseReviewedMenu, type ReviewedMenu } from '../../packages/core/src/gathering/reviewedMenu.ts';
+import { jsonResponse, readBoundedJson } from '../../server/fetchJson.ts';
 
 const prefix = '/api/shared-table-rehearsal';
 const cookieName = '__Host-vd-table-rehearsal';
@@ -38,36 +39,26 @@ type Dependencies = {
 };
 
 function json(status: number, value: object, cookie?: string) {
-  const headers: Record<string,string> = {
-    'cache-control':'no-store', 'referrer-policy':'no-referrer', 'x-content-type-options':'nosniff',
-  };
-  if (cookie) headers['set-cookie'] = cookie;
-  return Response.json(value, {status,headers});
+  return jsonResponse(status, value, {
+    cacheControl: 'no-store',
+    includeCharset: false,
+    nosniff: true,
+    headers: cookie
+      ? { 'referrer-policy': 'no-referrer', 'set-cookie': cookie }
+      : { 'referrer-policy': 'no-referrer' },
+  });
 }
 const deny = (status: number) => json(status,{ok:false});
 const hasKeys = (row: Record<string,unknown>, keys: readonly string[]) =>
   Object.keys(row).length === keys.length && keys.every(k => Object.hasOwn(row,k));
 
 async function body(request: Request): Promise<Record<string,unknown> | null> {
-  if (!request.body || request.headers.get('content-type')?.split(';')[0]?.trim() !== 'application/json') return null;
-  const reader = request.body.getReader();
-  const decoder = new TextDecoder('utf-8',{fatal:true});
-  let size = 0, text = '';
-  try {
-    for (;;) {
-      const {value,done} = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > 8192) { await reader.cancel(); return null; }
-      text += decoder.decode(value,{stream:true});
-    }
-    const row: unknown = JSON.parse(text + decoder.decode());
-    return row !== null && typeof row === 'object' && !Array.isArray(row) ? row as Record<string,unknown> : null;
-  } catch {
-    return null;
-  } finally {
-    reader.releaseLock();
-  }
+  const result = await readBoundedJson(request, {
+    maxBytes: 8192,
+    contentTypeMode: 'trimmed',
+    requirePlainObject: true,
+  });
+  return result.ok ? result.value : null;
 }
 
 /** Local first-slice routing only. No hosted admission/lease or persistence wiring. */

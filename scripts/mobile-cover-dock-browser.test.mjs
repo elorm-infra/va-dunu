@@ -1,32 +1,16 @@
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { test } from 'node:test';
+import { withExternalOriginBrowser } from './lib/browser-test-harness.mjs';
 
-const require = createRequire(import.meta.url);
-test('mobile cover launches without a scroll and bottom dock stays out of Cook Mode', { timeout: 60_000 }, async () => {
-  const origin = new URL(process.env.VA_DUNU_MOBILE_COVER_ORIGIN || 'http://127.0.0.1:4181/');
-  assert.equal(origin.hostname, '127.0.0.1');
-  assert.equal(origin.protocol, 'http:');
-  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-    : { channel: 'chrome', headless: true });
-  try {
+test('mobile cover launches without a scroll and bottom dock stays out of Cook Mode', { timeout: 60_000 }, () =>
+  withExternalOriginBrowser({ originEnv: 'VA_DUNU_MOBILE_COVER_ORIGIN' }, async ({ browser, origin, isolate }) => {
     for (const [width, height, theme] of [[320, 640, 'light'], [390, 844, 'dark'], [1440, 900, 'light']]) {
       const page = await browser.newPage({
         viewport: { width, height }, isMobile: width < 500, hasTouch: width < 500,
         serviceWorkers: 'block', reducedMotion: 'reduce',
       });
       page.setDefaultTimeout(8000);
-      const writes = [];
-      await page.route('**/*', route => {
-        const request = route.request();
-        const url = new URL(request.url());
-        if (request.method() !== 'GET') writes.push(request.method() + ' ' + url.pathname);
-        if (url.origin !== origin.origin) return route.abort();
-        if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
-        return route.continue();
-      });
+      const writes = await isolate(page, { apiError: 'Preview only' });
       await page.addInitScript((mode) => localStorage.setItem('va-dunu-v2-theme', JSON.stringify(mode)), theme);
       await page.goto(origin.href);
       const cover = page.getByRole('region', { name: 'Va Dunu Ghanaian home kitchen' });
@@ -114,7 +98,4 @@ test('mobile cover launches without a scroll and bottom dock stays out of Cook M
       assert.deepEqual(writes, []);
       await page.close();
     }
-  } finally {
-    await browser.close();
-  }
-});
+  }));
