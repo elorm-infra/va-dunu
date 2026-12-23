@@ -75,7 +75,7 @@
   min-block-size: var(--min-tap-height);
   padding: var(--space-xs) var(--space-md);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
   background: var(--bg-paper);
   color: var(--text-primary);
   font: inherit;
@@ -84,13 +84,14 @@
   cursor: pointer;
 }
 
-.gear-filters button:hover {
+.gear-filters button:hover:not([aria-pressed='true']) {
   background: var(--bg-interactive);
 }
 
 .gear-filters button[aria-pressed='true'] {
-  background: var(--bg-forest);
-  color: var(--text-on-forest);
+  border-color: var(--selected-border);
+  background-color: var(--selected-surface);
+  color: var(--selected-ink);
 }
 
 .gear-count {

@@ -54,12 +54,13 @@
 .shop-edit-filters, .kit-edit-list-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 .shop-edit-filters button {
   min-block-size: var(--min-tap-height);
+  border-radius: 999px;
   white-space: normal;
 }
 .shop-edit-filters button[aria-pressed='true'] {
-  border-color: var(--border-strong);
-  background: var(--bg-interactive);
-  color: var(--text-primary);
+  border-color: var(--selected-border);
+  background-color: var(--selected-surface);
+  color: var(--selected-ink);
   font-weight: 750;
 }
 .shop-edit-shelf { display: grid; gap: var(--space-lg); grid-template-columns: repeat(3, minmax(0, 1fr)); }

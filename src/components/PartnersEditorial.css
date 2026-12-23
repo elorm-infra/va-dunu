@@ -188,12 +188,6 @@
 .hosting-plan-saved { color: var(--text-primary); font-weight: 650; }
 .hosting-plan-actions { margin-block-start: 0; }
 .hosting-plan-actions > button { flex: 1 1 auto; justify-content: center; }
-.hosting-plan-actions > [aria-disabled="true"] {
-  background: var(--surface-tinted);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-  cursor: default;
-}
 .hosting-plan-tools { display: flex; flex-wrap: wrap; gap: 0 var(--space-md); }
 .hosting-plan-tools > button {
   background: none;

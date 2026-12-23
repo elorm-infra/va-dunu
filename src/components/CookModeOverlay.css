@@ -64,7 +64,15 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
   font-weight: 600;
   cursor: pointer;
 }
-.cook-step-first .cook-action-secondary:disabled { opacity: .45; cursor: default; }
+.cook-step-first .cook-action-secondary:disabled,
+.cook-step-first .cook-action-secondary[aria-disabled='true'] {
+  background-color: var(--surface-on-forest);
+  border-color: var(--border-on-forest);
+  color: var(--disabled-ink-on-forest);
+  opacity: var(--disabled-opacity);
+  cursor: not-allowed;
+  transform: none;
+}
 .cook-step-first .cook-timer-action {
   background: var(--bg-forest-elevated);
   border-color: var(--text-on-forest-muted);
