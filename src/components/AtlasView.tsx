@@ -19,6 +19,7 @@ import {
   type IngredientOriginTrail,
 } from '../data/atlasAndGlossary';
 import { RECIPE_BY_ID } from '../data/recipes';
+import { DishImage } from './DishImage';
 import type {
   GhanaRegionId,
   GlossaryTerm,
@@ -27,6 +28,7 @@ import type {
 import { formatMinutesReadable, makePhraseClipId, speakPronunciation } from '../utils/formatters';
 import { AtlasVoltaLead } from './AtlasVoltaLead';
 import { GhanaAtlasMap } from './GhanaAtlasMap';
+import { PronounceButton } from './PronounceButton';
 
 interface AtlasViewProps {
   onSelectRecipe: (id: string) => void;
@@ -193,7 +195,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
   };
 
   return (
-    <main className="page-top-offset">
+    <main id="main-content" tabIndex={-1} className="page-top-offset">
       <div className="container" style={{ paddingBottom: '5rem' }}>
         {/* Editorial Header */}
         <header className="atlas-opening-heading">
@@ -328,10 +330,13 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
             {/* Hero Photo Banner + Spoken Greeting */}
             <div className="atlas-hero-card">
               {activeProfile.heroImage && (
-                <img
+                <DishImage
                   src={activeProfile.heroImage}
                   alt={activeProfile.name}
                   className="atlas-hero-img"
+                  variant="detail"
+                  loading="eager"
+                  sizes="(max-width: 768px) 100vw, 720px"
                 />
               )}
               <div className="atlas-hero-scrim" />
@@ -433,7 +438,15 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                       onClick={() => cookFromStory(dish.id, 'region-' + dish.id)}
                     >
                       {dish.featuredImage && (
-                        <img src={dish.featuredImage} alt="" className="atlas-dish-thumb" />
+                        <DishImage
+                          src={dish.featuredImage}
+                          alt=""
+                          className="atlas-dish-thumb"
+                          variant="thumb"
+                          width={48}
+                          height={48}
+                          loading="lazy"
+                        />
                       )}
                       <div style={{ minWidth: 0, textAlign: 'left', flex: 1 }}>
                         <div className="atlas-dish-title">{dish.title}</div>
@@ -637,20 +650,20 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                       </div>
                     </div>
                     {item.pronunciation && (
-                      <button
-                        type="button"
+                      <PronounceButton
+                        term={item.term}
+                        playing={playing}
+                        activeLabel="Speaking"
                         className="icon-control"
+                        iconSize={14}
                         style={{
                           padding: '0.3rem 0.65rem',
                           borderColor: playing ? 'var(--accent)' : undefined,
                           color: playing ? 'var(--accent)' : undefined,
                         }}
+                        labelStyle={{ fontSize: 'var(--text-caption)' }}
                         onClick={() => handleSpeak(item.term, item.pronunciation)}
-                        aria-label={`Pronounce ${item.term}`}
-                      >
-                        <Volume2 size={14} />
-                        <span style={{ fontSize: 'var(--text-caption)' }}>{playing ? 'Speaking' : 'Listen'}</span>
-                      </button>
+                      />
                     )}
                   </div>
 

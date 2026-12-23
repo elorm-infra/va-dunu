@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { createServer } from 'vite';
+import { withExternalOriginBrowser } from './lib/browser-test-harness.mjs';
 
-const require = createRequire(import.meta.url);
 const representativeScreens = [
   ['home', '.cook-launcher-bar > button[type=submit]'],
   ['recipe/VD-009', '.recipe-reading-actions .btn-primary'],
@@ -22,7 +21,7 @@ const representativeScreens = [
   ['partners', '.partners-feature-actions .btn-primary', 'Start with the gathering'],
   ['partners/chef/PTN-US-01', '.partners-feature-actions .btn-primary'],
   ['partners/studio', '#studio-intent-title'],
-  ...['bookings','wholesale','kits','kitchens','tiers'].map(tab => ['partners/studio/' + tab, '#linked-studio-area']),
+  ...['bookings','wholesale','kits','kitchens','tiers'].map(tab => ['partners/studio/' + tab, '#studio-intent-title']),
   ['not-a-route', 'nav[aria-label="Page recovery"] .btn-primary'],
 ];
 
@@ -46,28 +45,13 @@ async function openingScreens() {
 }
 
 test('mobile opening screens keep the first meaningful action above the dock', { timeout: 120000 }, async () => {
-  const origin = new URL(process.env.VA_DUNU_FIRST_SCREENS_ORIGIN || 'http://127.0.0.1:4181/');
-  assert.equal(origin.hostname, '127.0.0.1');
-  assert.equal(origin.protocol, 'http:');
   const screens = await openingScreens();
-  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-    : { channel: 'chrome', headless: true });
-  const issues = [];
-  try {
+  await withExternalOriginBrowser({ originEnv: 'VA_DUNU_FIRST_SCREENS_ORIGIN' }, async ({ browser, origin, isolate }) => {
+    const issues = [];
     for (const [width, height, theme] of [[320, 640, 'light'], [390, 844, 'dark']]) {
       const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true, serviceWorkers: 'block', reducedMotion: 'reduce' });
       page.setDefaultTimeout(8500);
-      const writes = [];
-      await page.route('**/*', route => {
-        const req = route.request();
-        const url = new URL(req.url());
-        if (req.method() !== 'GET') writes.push(req.method() + ' ' + url.pathname);
-        if (url.origin !== origin.origin) return route.abort();
-        if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
-        return route.continue();
-      });
+      const writes = await isolate(page, { apiError: 'Preview only' });
       await page.addInitScript((mode) => localStorage.setItem('va-dunu-v2-theme', JSON.stringify(mode)), theme);
       const dock = page.getByRole('navigation', { name: 'Mobile navigation', exact: true });
       const assertFits = async (label, locator) => {
@@ -108,7 +92,5 @@ test('mobile opening screens keep the first meaningful action above the dock', {
       await page.close();
     }
     assert.deepEqual(issues, []);
-  } finally {
-    await browser.close();
-  }
+  });
 });

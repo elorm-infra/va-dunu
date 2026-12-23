@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { AtlasView } from './components/AtlasView';
 import { BoxScannerModal } from './components/BoxScannerModal';
 import { CommandPaletteModal } from './components/CommandPaletteModal';
@@ -9,8 +9,9 @@ import { GroceryOrderModal, type GroceryOrderRequest } from './components/Grocer
 import { HomeView } from './components/HomeView';
 import { KitchenDock } from './components/KitchenDock';
 import { KitDetailView } from './components/KitDetailView';
+import { MobileBottomDock } from './components/MobileBottomDock';
 import { PantryView } from './components/PantryView';
-import { PartnersView, type PartnerStudioTab } from './components/PartnersView';
+import { PartnersView } from './components/PartnersView';
 import { RecipeDetailView } from './components/RecipeDetailView';
 import { SiteHeader, type AppSection } from './components/SiteHeader';
 import './components/FirstScreens.css';
@@ -35,8 +36,16 @@ import type {
 import { configureVoiceEngine, loadVoiceManifest, playTimerChime } from './utils/formatters';
 import { launchFlyToBag, runViewTransition } from './utils/motion';
 import { COOK_PROGRESS_KEY, COOK_TIMERS_KEY, cookSessionKey, readCookProgress, type CookProgress } from './utils/cookSessions';
-import { makeWebTimer, readWebTimers, resetWebTimer, tickWebTimer, toggleWebTimer } from './utils/cookTimers';
-import { availablePrepMode, mealKitPreview } from './utils/mealKitPreview';
+import {
+  makeWebTimer,
+  nextWebTimerDeadlineMs,
+  readWebTimers,
+  resetWebTimer,
+  shouldPersistWebTimers,
+  tickWebTimer,
+  toggleWebTimer,
+} from './utils/cookTimers';
+import { availablePrepMode, lidVerificationEnabled, mealKitPreview } from './utils/mealKitPreview';
 import { parseWebRoute, webAppRoot, type WebRoute } from './utils/routes';
 import {
   CART_STORAGE_KEY,
@@ -304,9 +313,9 @@ export function App() {
     if (route.section === 'not-found') notFoundHeading.current?.focus({ preventScroll: true });
   }, [page, route]);
 
-  const hasLiveTimers = timers.some((timer) => timer.running);
   useEffect(() => {
-    if (!hasLiveTimers) return;
+    const delay = nextWebTimerDeadlineMs(timers, Date.now());
+    if (delay === null) return;
     const sync = () => {
       const now = Date.now();
       setTimers((previous) => {
@@ -314,18 +323,17 @@ export function App() {
         return next.every((timer, index) => timer === previous[index]) ? previous : next;
       });
     };
-    sync();
-    const interval = window.setInterval(sync, 250);
+    const timeout = window.setTimeout(sync, delay > 0 ? Math.min(delay + 1, 2_147_483_647) : 0);
     window.addEventListener('pageshow', sync);
     window.addEventListener('focus', sync);
     document.addEventListener('visibilitychange', sync);
     return () => {
-      window.clearInterval(interval);
+      window.clearTimeout(timeout);
       window.removeEventListener('pageshow', sync);
       window.removeEventListener('focus', sync);
       document.removeEventListener('visibilitychange', sync);
     };
-  }, [hasLiveTimers]);
+  }, [timers]);
 
   useEffect(() => {
     if (timers.some(timer => timer.completed && previousTimers.current?.some(prior => prior.id === timer.id && !prior.completed))) {
@@ -333,10 +341,7 @@ export function App() {
     }
     const old = previousTimers.current;
     previousTimers.current = timers;
-    if (!old || old.length !== timers.length || timers.some((timer, index) =>
-      old[index]?.id !== timer.id || old[index]?.deadlineAt !== timer.deadlineAt ||
-      old[index]?.remainingSeconds !== timer.remainingSeconds || old[index]?.running !== timer.running ||
-      old[index]?.completed !== timer.completed)) {
+    if (shouldPersistWebTimers(old, timers)) {
       try { localStorage.setItem(COOK_TIMERS_KEY, JSON.stringify(timers)); } catch { /* Local storage may be unavailable. */ }
     }
   }, [timers]);
@@ -366,10 +371,10 @@ export function App() {
 
   const openPartnersTarget = useCallback((
     mode: 'host' | 'studio',
-    options?: { studioTab?: PartnerStudioTab; chefId?: string },
+    options?: { chefId?: string },
   ) => {
     const hash = mode === 'studio'
-      ? options?.studioTab ? `#/partners/studio/${options.studioTab}` : '#/partners/studio'
+      ? '#/partners/studio'
       : options?.chefId ? `#/partners/chef/${encodeURIComponent(options.chefId)}` : '#/partners';
     runViewTransition(() => pushPage(hash));
   }, [pushPage]);
@@ -436,28 +441,62 @@ export function App() {
     setCookModeState(null);
   };
 
-  const handleAddToCart = useCallback((item: Omit<CartItem, 'id'>) => {
-    if (!mealKitPreview && (item.category === 'Meal Kits' || PRODUCT_BY_ID[item.productId]?.category === 'Meal Kits')) return;
-    const activeTrigger =
-      typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    launchFlyToBag(activeTrigger, item.image || PRODUCT_BY_ID[item.productId]?.image);
-
-    setCartItems((prev) => {
-      const existing = prev.find(
-        (x) => x.productId === item.productId && x.variantLabel === item.variantLabel
+  const handleAddManyToCart = useCallback(
+    (items: Omit<CartItem, 'id'>[], options?: { openDrawer?: boolean; animate?: boolean }) => {
+      const allowed = items.filter(
+        (item) =>
+          mealKitPreview ||
+          (item.category !== 'Meal Kits' && PRODUCT_BY_ID[item.productId]?.category !== 'Meal Kits')
       );
-      if (existing) {
-        return prev.map((x) =>
-          x.id === existing.id ? { ...x, quantity: x.quantity + item.quantity } : x
-        );
+      if (allowed.length === 0) return;
+
+      const openDrawer = options?.openDrawer ?? true;
+      const animate = options?.animate ?? true;
+
+      if (animate) {
+        const activeTrigger =
+          typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null;
+        const first = allowed[0];
+        launchFlyToBag(activeTrigger, first.image || PRODUCT_BY_ID[first.productId]?.image);
       }
-      return [...prev, { ...item, id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}` }];
-    });
-    setDrawerTab('cart');
-    setDrawerOpen(true);
-  }, []);
+
+      setCartItems((prev) => {
+        const next = [...prev];
+        for (const item of allowed) {
+          const existingIndex = next.findIndex(
+            (x) => x.productId === item.productId && x.variantLabel === item.variantLabel
+          );
+          if (existingIndex >= 0) {
+            next[existingIndex] = {
+              ...next[existingIndex],
+              quantity: next[existingIndex].quantity + item.quantity,
+            };
+          } else {
+            next.push({
+              ...item,
+              id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            });
+          }
+        }
+        return next;
+      });
+
+      if (openDrawer) {
+        setDrawerTab('cart');
+        setDrawerOpen(true);
+      }
+    },
+    []
+  );
+
+  const handleAddToCart = useCallback(
+    (item: Omit<CartItem, 'id'>, options?: { openDrawer?: boolean; animate?: boolean }) => {
+      handleAddManyToCart([item], options);
+    },
+    [handleAddManyToCart]
+  );
 
   const handleAddItemsToMarket = useCallback((items: Omit<ShoppingItem, 'id' | 'checked'>[]) => {
     setMarketItems((prev) => appendFreshListItems(prev, items));
@@ -483,8 +522,20 @@ export function App() {
     activeCartItems.reduce((s, i) => s + i.quantity, 0) +
     marketItems.filter((i) => !i.checked).length;
 
+  const handleSkipToMain = useCallback((event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    const main = document.getElementById('main-content');
+    if (!main) return;
+    main.focus({ preventScroll: true });
+    main.scrollIntoView({ block: 'start', behavior: 'auto' });
+  }, []);
+
   return (
     <>
+      <a href="#main-content" className="skip-link" onClick={handleSkipToMain}>
+        Skip to main content
+      </a>
+
       <SiteHeader
         activeSection={section === 'not-found' ? undefined : section}
         onNavigate={navigate}
@@ -502,7 +553,6 @@ export function App() {
           setDrawerOpen(true);
         }}
         onOpenCommandPalette={() => setPaletteOpen(true)}
-        hideMobileDock={Boolean(cookModeState)}
       />
 
       {TableRehearsal && rehearsalEnabled && (
@@ -584,6 +634,14 @@ export function App() {
                 void syncCookLogToBackend(entry);
               }
             }}
+            onRemoveCookLog={(recipeId) => {
+              setCookLogs((prev) => {
+                if (!(recipeId in prev)) return prev;
+                const next = { ...prev };
+                delete next[recipeId];
+                return next;
+              });
+            }}
           />
         </ErrorBoundary>
       )}
@@ -623,10 +681,7 @@ export function App() {
             key={page.urlKey}
             hub={activeHub}
             initialAudienceMode={route.mode}
-            initialStudioTab={route.mode === 'studio' ? route.studioTab : undefined}
             initialChefId={route.mode === 'host' ? route.chefId : undefined}
-            onAddToCart={handleAddToCart}
-            onAddItemsToMarket={handleAddItemsToMarket}
           />
         </ErrorBoundary>
       )}
@@ -644,7 +699,7 @@ export function App() {
       )}
 
       {section === 'not-found' && (
-        <main className="page-top-offset recovery-page">
+        <main id="main-content" tabIndex={-1} className="page-top-offset recovery-page">
           <div className="container">
             <section className="recovery-card">
               <span className="recovery-kicker">Va Dunu kitchen</span>
@@ -663,6 +718,15 @@ export function App() {
             </section>
           </div>
         </main>
+      )}
+
+      {!cookModeState && (
+        <MobileBottomDock
+          activeSection={section === 'not-found' ? undefined : section}
+          hubId={hubId}
+          onNavigate={navigate}
+          onChangeHub={setHubId}
+        />
       )}
 
       <footer className="site-footer">
@@ -754,6 +818,8 @@ export function App() {
         }
         onClearAllMarket={() => setMarketItems([])}
         onOrderGroceries={setGroceryRequest}
+        onBrowseShop={() => navigate('shop')}
+        onBrowseRecipes={() => navigate('home')}
       />
 
       {cookModeState && currentCookKey && (
@@ -789,7 +855,7 @@ export function App() {
         </ErrorBoundary>
       )}
 
-      {mealKitPreview && scannerOpen && (
+      {mealKitPreview && lidVerificationEnabled && scannerOpen && (
         <ErrorBoundary
           scope="modal"
           resetKey={page.urlKey}
@@ -845,7 +911,13 @@ export function App() {
           <GroceryOrderModal
             hub={activeHub}
             request={groceryRequest}
-            onAddToCart={handleAddToCart}
+            onAddToCart={(item) => handleAddToCart(item, { openDrawer: false, animate: false })}
+            onAddManyToCart={(items) => handleAddManyToCart(items, { openDrawer: false, animate: false })}
+            onViewPreviewBag={() => {
+              setGroceryRequest(null);
+              setDrawerTab('cart');
+              setDrawerOpen(true);
+            }}
             onSelectKit={openKit}
             onClose={() => setGroceryRequest(null)}
           />
