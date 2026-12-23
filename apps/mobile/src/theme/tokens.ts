@@ -22,8 +22,6 @@ export const BRAND_FONTS = {
   bodyBold: 'PlusJakartaSans_700Bold',
 } as const;
 
-export type BrandFontKey = keyof typeof BRAND_FONTS;
-
 export interface VaDunuNativePalette extends DesignPalette {
   mode: 'light' | 'dark';
   tabBarBg: string;
