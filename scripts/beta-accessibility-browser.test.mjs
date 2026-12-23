@@ -236,3 +236,76 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       await page.close();
     }
   }));
+
+test('320x640 mobile touch targets keep footer nav links and checkboxes at least 44x44px without overflow', { timeout: 60000 }, () =>
+  withViteBrowser(async ({ browser, origin: base }) => {
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 640 },
+      isMobile: true,
+      hasTouch: true,
+      reducedMotion: 'reduce',
+      colorScheme: 'light',
+      serviceWorkers: 'block',
+    });
+    page.setDefaultTimeout(9000);
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== base) return route.abort();
+      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
+      return route.continue();
+    });
+
+    for (const hash of ['#/dinner', '#/partners']) {
+      await page.goto(`${base}/${hash}`, { waitUntil: 'domcontentloaded' });
+      await page.locator('h1:visible').first().waitFor();
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+
+      const overflow = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      assert(
+        overflow.scrollWidth <= overflow.clientWidth,
+        `${hash}: horizontal overflow at 320x640 (${overflow.scrollWidth} > ${overflow.clientWidth})`,
+      );
+
+      const footerLinks = await page.locator('footer .nav-link:visible').evaluateAll(nodes =>
+        nodes.map(node => {
+          const rect = node.getBoundingClientRect();
+          return { text: node.textContent?.trim(), width: rect.width, height: rect.height };
+        }),
+      );
+      assert(footerLinks.length >= 6, `${hash}: expected footer .nav-link buttons`);
+      for (const link of footerLinks) {
+        assert(
+          link.width >= 44 && link.height >= 44,
+          `${hash}: footer .nav-link "${link.text}" measured ${link.width}x${link.height}px (< 44x44px)`,
+        );
+      }
+
+      const checkboxes = await page.locator('input[type="checkbox"]:visible').evaluateAll(nodes =>
+        nodes.map(node => {
+          const rect = node.getBoundingClientRect();
+          return {
+            label: node.closest('label')?.textContent?.trim().slice(0, 60) || node.id || 'checkbox',
+            width: rect.width,
+            height: rect.height,
+          };
+        }),
+      );
+      assert(checkboxes.length >= 1, `${hash}: expected visible checkboxes`);
+      for (const box of checkboxes) {
+        assert(
+          box.width >= 44 && box.height >= 44,
+          `${hash}: checkbox "${box.label}" measured ${box.width}x${box.height}px (< 44x44px)`,
+        );
+      }
+
+      const firstCheckbox = page.locator('input[type="checkbox"]:visible').first();
+      const beforeChecked = await firstCheckbox.isChecked();
+      await firstCheckbox.click();
+      assert.equal(await firstCheckbox.isChecked(), !beforeChecked, `${hash}: checkbox must toggle on click`);
+    }
+
+    await page.close();
+  }));
