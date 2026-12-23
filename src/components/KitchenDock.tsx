@@ -377,13 +377,12 @@ export function KitchenDock({
                             {items.map((item) => (
                               <li
                                 key={item.id}
-                                className="ingredient-row"
+                                className={`ingredient-row${item.checked ? ' is-shopping-row-muted' : ''}`}
                                 style={{
                                   flexDirection: 'row',
                                   alignItems: 'flex-start',
                                   justifyContent: 'space-between',
                                   gap: '0.75rem',
-                                  opacity: item.checked ? 0.45 : 1,
                                 }}
                               >
                                 <label className="fresh-list-item-check" style={{ display: 'flex', gap: '0.65rem', cursor: 'pointer', flex: 1 }}>
@@ -393,11 +392,16 @@ export function KitchenDock({
                                     onChange={() => onToggleMarketItem(item.id)}
                                     style={{ marginTop: '0.28rem', accentColor: 'var(--accent)' }}
                                   />
-                                  <div>
-                                    <div style={{ fontSize: 'var(--text-sm)', textDecoration: item.checked ? 'line-through' : 'none' }}>
+                                  <div className="fresh-list-item-body">
+                                    <div className="shopping-row-title" style={{ fontSize: 'var(--text-sm)' }}>
                                       <strong className="measure-inline tabular">{item.amountLabel}</strong> {item.name}
                                     </div>
-                                    <div className="meta-line">{item.sourceLabel}</div>
+                                    <div className="fresh-list-item-meta">
+                                      <span className="meta-line">{item.sourceLabel}</span>
+                                      {item.checked && (
+                                        <span className="shopping-row-status-pill" aria-hidden="true">Checked</span>
+                                      )}
+                                    </div>
                                   </div>
                                 </label>
                                 <button
