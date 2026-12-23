@@ -385,12 +385,12 @@ export function KitchenDock({
                                   gap: '0.75rem',
                                 }}
                               >
-                                <label className="fresh-list-item-check" style={{ display: 'flex', gap: '0.65rem', cursor: 'pointer', flex: 1 }}>
+                                <label className="fresh-list-item-check" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', cursor: 'pointer', flex: 1 }}>
                                   <input
                                     type="checkbox"
                                     checked={item.checked}
                                     onChange={() => onToggleMarketItem(item.id)}
-                                    style={{ marginTop: '0.28rem', accentColor: 'var(--accent)' }}
+                                    style={{ marginInlineStart: '-0.5rem' }}
                                   />
                                   <div className="fresh-list-item-body">
                                     <div className="shopping-row-title" style={{ fontSize: 'var(--text-sm)' }}>
