@@ -12,6 +12,25 @@
   justify-content: flex-end;
   gap: var(--space-xs);
 }
+@media (max-width: 380px) {
+  .recipe-opening-actions {
+    display: contents;
+  }
+  .recipe-opening-return {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .recipe-opening-toolbar .recipe-opening-share {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .recipe-opening-toolbar .recipe-cooked-toggle {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: start;
+  }
+}
 .recipe-opening-utility {
   min-block-size: var(--min-tap-height);
   min-inline-size: var(--min-tap-height);
