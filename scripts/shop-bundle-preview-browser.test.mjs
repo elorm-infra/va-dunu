@@ -54,9 +54,12 @@ test('Bundle starts empty and saves exactly three preview boxes without any comm
       assert(await review.getByText('Example subtotal').isVisible());
       await addWaakye.press('Enter');
       assert.match(await count.innerText(), /^3 of 3/);
+      const swapNotice = chooser.getByRole('status');
+      assert.match(await swapNotice.innerText(), /3 of 3 boxes selected\. Remove a box to swap in another kit\./);
       assert.equal(await addJollof.getAttribute('aria-disabled'), 'true');
       await addJollof.press('Enter');
       assert.match(await count.innerText(), /^3 of 3/);
+      assert.match(await swapNotice.textContent(), /Remove a box to swap in another kit/);
       await review.getByRole('button', { name: /Remove Party Jollof.*box 2/ }).press('Enter');
       assert.match(await count.innerText(), /^2 of 3/);
       await addJollof.press('Enter');
@@ -64,6 +67,7 @@ test('Bundle starts empty and saves exactly three preview boxes without any comm
       await review.getByRole('combobox', { name: 'Spice level' }).selectOption({ label: 'Mild' });
       assert.match(await review.innerText(), /Feeds 24–30/);
       assert(await review.getByText('Example total').isVisible());
+      assert.match(await review.innerText(), /Save 15%/);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
       await save.press('Enter');
       const bag = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
@@ -73,6 +77,7 @@ test('Bundle starts empty and saves exactly three preview boxes without any comm
       const [stored] = await page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-cart')));
       assert.match(stored.variantLabel, /Gathering Boxes.*Mild/i);
       assert.equal(stored.productId, 'BUNDLE-3BOX-gathering-KIT-JOLLOF-KIT-WAAKYE-KIT-JOLLOF');
+      assert.equal(stored.unitPriceUsd, 131);
       assert.equal(stored.quantity, 1);
       assert.doesNotMatch(await bundle.innerText(), /free shipping|pay now|open checkout/i);
       assert.deepEqual(writes, []);

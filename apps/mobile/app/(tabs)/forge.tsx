@@ -10,18 +10,29 @@ import {
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  addThreeBoxBundleKit,
+  buildThreeBoxBundleCartItem,
   computeFreshEstimateUsd,
   computePerPlateUsd,
-  computeThreeBoxBundle,
+  createThreeBoxBundleState,
   EQUIPMENT_FTC_DISCLOSURE,
   formatHubExactPrice,
   formatHubPrice,
   getKitTier,
   getScaledKitComponents,
+  getThreeBoxBundleSummary,
   KITCHEN_EQUIPMENT,
   MEAL_KITS,
   PANTRY_BASES,
   PRODUCT_BY_ID,
+  removeThreeBoxBundleKit,
+  removeThreeBoxBundleSlot,
+  resetThreeBoxBundle,
+  setThreeBoxBundleSize,
+  setThreeBoxBundleSpiceLevel,
+  THREE_BOX_BUNDLE_BOX_SIZES,
+  THREE_BOX_BUNDLE_FULL_NOTICE,
+  THREE_BOX_BUNDLE_SPICE_LEVELS,
 } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
 import {
@@ -49,9 +60,9 @@ export default function ShopScreen() {
   const [segment, setSegment] = useState<StoreSegment>('kits');
   const [toast, setToast] = useState<string | null>(null);
 
-  // Mobile 3-Box Bundle builder state
-  const [bundleIds, setBundleIds] = useState<string[]>(['KIT-JOLLOF', 'KIT-WAAKYE']);
-  const bundleSummary = useMemo(() => computeThreeBoxBundle(bundleIds, 'table'), [bundleIds]);
+  // Mobile 3-Box Bundle builder state (shared controller, starts empty at 0/3)
+  const [bundleState, setBundleState] = useState(createThreeBoxBundleState);
+  const bundleSummary = useMemo(() => getThreeBoxBundleSummary(bundleState), [bundleState]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -304,13 +315,204 @@ export default function ShopScreen() {
                   tone="onForestMuted"
                   style={{ fontFamily: BRAND_FONTS.bodyRegular, marginTop: 2 }}
                 >
-                  Choose three boxes to save a preview on this device. When full, select a chosen box to remove one. Ordering is not available.
+                  Choose three boxes, size, and spice level to save a preview on this device. Ordering is not available.
                 </VaText>
               </View>
 
+              {/* Box size selector */}
+              <View style={{ gap: 6 }}>
+                <VaText
+                  role="caption"
+                  tone="onForestMuted"
+                  style={{ fontFamily: BRAND_FONTS.bodyBold }}
+                >
+                  Box size
+                </VaText>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {THREE_BOX_BUNDLE_BOX_SIZES.map((option) => {
+                    const active = bundleState.sizeId === option.id;
+                    return (
+                      <Pressable
+                        key={option.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Box size: ${option.name}, ${option.feeds}`}
+                        accessibilityState={{ selected: active }}
+                        onPress={() => {
+                          triggerHaptic('light');
+                          setBundleState((prev) => setThreeBoxBundleSize(prev, option.id));
+                        }}
+                        style={{
+                          minHeight: t.minTapHeight,
+                          justifyContent: 'center',
+                          paddingHorizontal: 11,
+                          paddingVertical: 8,
+                          borderRadius: 10,
+                          backgroundColor: active ? t.accent : t.bgForestElevated,
+                          borderWidth: 1,
+                          borderColor: active ? t.accent : t.borderOnForest,
+                        }}
+                      >
+                        <VaText
+                          role="caption"
+                          tone={active ? 'accentInk' : 'onForest'}
+                          style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
+                        >
+                          {option.name} · {option.feeds}
+                        </VaText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              {/* Spice level selector */}
+              <View style={{ gap: 6 }}>
+                <VaText
+                  role="caption"
+                  tone="onForestMuted"
+                  style={{ fontFamily: BRAND_FONTS.bodyBold }}
+                >
+                  Spice level
+                </VaText>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {THREE_BOX_BUNDLE_SPICE_LEVELS.map((level) => {
+                    const active = bundleState.spiceLevel === level;
+                    return (
+                      <Pressable
+                        key={level}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Spice level: ${level}`}
+                        accessibilityState={{ selected: active }}
+                        onPress={() => {
+                          triggerHaptic('light');
+                          setBundleState((prev) => setThreeBoxBundleSpiceLevel(prev, level));
+                        }}
+                        style={{
+                          minHeight: t.minTapHeight,
+                          justifyContent: 'center',
+                          paddingHorizontal: 11,
+                          paddingVertical: 8,
+                          borderRadius: 10,
+                          backgroundColor: active ? t.accent : t.bgForestElevated,
+                          borderWidth: 1,
+                          borderColor: active ? t.accent : t.borderOnForest,
+                        }}
+                      >
+                        <VaText
+                          role="caption"
+                          tone={active ? 'accentInk' : 'onForest'}
+                          style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
+                        >
+                          {level}
+                        </VaText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              {/* Numbered removable bundle slots (01 - 03) */}
+              <View style={{ gap: 8 }}>
+                {[0, 1, 2].map((index) => {
+                  const kit = PRODUCT_BY_ID[bundleState.kitIds[index]];
+                  return (
+                    <View
+                      key={index}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: 8,
+                        paddingHorizontal: 11,
+                        paddingVertical: 8,
+                        borderRadius: 10,
+                        backgroundColor: t.bgForestElevated,
+                        borderWidth: 1,
+                        borderColor: t.borderOnForest,
+                      }}
+                    >
+                      <VaText
+                        role="caption"
+                        tone="onForestMuted"
+                        tabular
+                        style={{ fontFamily: BRAND_FONTS.bodyBold }}
+                      >
+                        0{index + 1}
+                      </VaText>
+                      {kit ? (
+                        <>
+                          <View style={{ flex: 1, minWidth: 120 }}>
+                            <VaText
+                              role="caption"
+                              tone="onForest"
+                              style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
+                            >
+                              {kit.name}
+                            </VaText>
+                            <VaText role="caption" tone="measureOnForest">
+                              {getKitTier(kit, bundleState.sizeId).feedsLabel}
+                            </VaText>
+                          </View>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`Remove ${kit.name} from box ${index + 1}`}
+                            onPress={() => {
+                              triggerHaptic('light');
+                              setBundleState((prev) => removeThreeBoxBundleSlot(prev, index));
+                            }}
+                            style={{
+                              minHeight: t.minTapHeight,
+                              justifyContent: 'center',
+                              paddingHorizontal: 8,
+                            }}
+                          >
+                            <VaText
+                              role="caption"
+                              tone="accentOnForest"
+                              style={{
+                                fontFamily: BRAND_FONTS.bodySemiBold,
+                                textDecorationLine: 'underline',
+                              }}
+                            >
+                              Remove
+                            </VaText>
+                          </Pressable>
+                        </>
+                      ) : (
+                        <VaText role="caption" tone="onForestMuted">
+                          Box {index + 1} · No kit selected
+                        </VaText>
+                      )}
+                    </View>
+                  );
+                })}
+              </View>
+
+              {bundleSummary.isComplete && (
+                <View
+                  accessibilityLiveRegion="polite"
+                  style={{
+                    paddingHorizontal: 11,
+                    paddingVertical: 8,
+                    borderRadius: 10,
+                    backgroundColor: t.bgForestElevated,
+                    borderWidth: 1,
+                    borderColor: t.accentOnForest,
+                  }}
+                >
+                  <VaText
+                    role="caption"
+                    tone="onForest"
+                    style={{ fontFamily: BRAND_FONTS.bodyMedium }}
+                  >
+                    {THREE_BOX_BUNDLE_FULL_NOTICE}
+                  </VaText>
+                </View>
+              )}
+
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {MEAL_KITS.map((kit) => {
-                  const count = bundleIds.filter((id) => id === kit.id).length;
+                  const count = bundleState.kitIds.filter((id) => id === kit.id).length;
                   const full = bundleSummary.isComplete;
                   const unavailable = full && count === 0;
                   const name = kit.name.replace(/ Kit$| Box Kit$| Night Kit$| Double-Pot Kit$/, '');
@@ -323,11 +525,11 @@ export default function ShopScreen() {
                       disabled={unavailable}
                       onPress={() => {
                         triggerHaptic('light');
-                        setBundleIds((prev) => {
-                          if (prev.length < 3) return [...prev, kit.id];
-                          const idx = prev.lastIndexOf(kit.id);
-                          return idx === -1 ? prev : [...prev.slice(0, idx), ...prev.slice(idx + 1)];
-                        });
+                        setBundleState((prev) =>
+                          prev.kitIds.length < 3
+                            ? addThreeBoxBundleKit(prev, kit.id)
+                            : removeThreeBoxBundleKit(prev, kit.id)
+                        );
                       }}
                       style={{
                         minHeight: t.minTapHeight,
@@ -354,7 +556,7 @@ export default function ShopScreen() {
                 })}
               </View>
 
-              <Pressable accessibilityRole="button" onPress={() => setBundleIds([])}
+              <Pressable accessibilityRole="button" onPress={() => setBundleState(resetThreeBoxBundle())}
                 style={{ minHeight: t.minTapHeight, alignSelf: 'flex-start', justifyContent: 'center' }}>
                 <VaText
                   role="caption"
@@ -365,6 +567,57 @@ export default function ShopScreen() {
                 </VaText>
               </Pressable>
 
+              {bundleSummary.count > 0 && (
+                <View
+                  style={{
+                    paddingTop: 10,
+                    borderTopWidth: 1,
+                    borderTopColor: t.borderOnForest,
+                    gap: 4,
+                  }}
+                >
+                  <VaText role="caption" tone="onForestMuted">
+                    {bundleSummary.isComplete ? 'Example bundle total' : 'Example subtotal'}
+                  </VaText>
+                  <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
+                    <VaText
+                      role="title"
+                      tone="onForest"
+                      tabular
+                      style={{ fontFamily: BRAND_FONTS.displayBold }}
+                    >
+                      {formatHubPrice(
+                        bundleSummary.isComplete ? bundleSummary.bundlePriceUsd : bundleSummary.retailTotalUsd,
+                        hub
+                      )}
+                    </VaText>
+                    {bundleSummary.isComplete && (
+                      <>
+                        <VaText
+                          role="caption"
+                          tone="onForestMuted"
+                          tabular
+                          style={{ textDecorationLine: 'line-through' }}
+                        >
+                          {formatHubPrice(bundleSummary.retailTotalUsd, hub)}
+                        </VaText>
+                        <VaText
+                          role="caption"
+                          tone="accentOnForest"
+                          tabular
+                          style={{ fontFamily: BRAND_FONTS.bodyBold }}
+                        >
+                          Save {bundleSummary.discountPct}% ({formatHubPrice(bundleSummary.savingsUsd, hub)})
+                        </VaText>
+                      </>
+                    )}
+                  </View>
+                  <VaText role="caption" tone="onForestMuted" tabular>
+                    Feeds {bundleSummary.totalFeedsMin}–{bundleSummary.totalFeedsMax} · Ordering is not available
+                  </VaText>
+                </View>
+              )}
+
               <AdaptiveButton
                 fullWidth
                 disabled={!bundleSummary.isComplete}
@@ -374,20 +627,10 @@ export default function ShopScreen() {
                     : `Pick ${3 - bundleSummary.count} more box${3 - bundleSummary.count > 1 ? 'es' : ''}`
                 }
                 onPress={() => {
-                  if (!bundleSummary.isComplete) return;
+                  const item = buildThreeBoxBundleCartItem(bundleState);
+                  if (!item) return;
                   triggerHaptic('success');
-                  const names = bundleIds
-                    .map((id) => PRODUCT_BY_ID[id]?.name.replace(/ Kit$| Box Kit$/, ''))
-                    .join(' + ');
-                  addToCart({
-                    productId: `BUNDLE-3BOX-table-${bundleIds.join('-')}`,
-                    name: '3-Box Ghana Feast Bundle (preview)',
-                    category: 'Meal Kits',
-                    variantLabel: `${names} · Table Boxes (4–6 ea)`,
-                    unitPriceUsd: bundleSummary.bundlePriceUsd,
-                    quantity: 1,
-                    image: PRODUCT_BY_ID[bundleIds[0]]?.image || './images/hero-ghana-table.jpg',
-                  });
+                  addToCart(item);
                   showToast('Saved bundle preview to this device');
                 }}
               />

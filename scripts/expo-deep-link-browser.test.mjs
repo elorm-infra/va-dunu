@@ -484,16 +484,33 @@ test('Expo three-box preview exposes keyboard actions and the full state', { tim
     page.setDefaultTimeout(9000);
     await page.goto(origin + mount + '/forge');
     const button = name => page.getByRole('button', { name });
+    // Starts empty at 0/3
+    await page.getByText('Build a 3-Box Feast Bundle (0/3)').waitFor();
+    await button(/Pick 3 more boxes/).waitFor();
     const reset = button('Reset bundle');
     await reset.press('Enter');
-    await button(/Pick 3 more boxes/).waitFor();
     assert.equal(await reset.evaluate(el => el === document.activeElement), true);
     assert((await reset.boundingBox()).height >= 44);
+    // Add 1 box and verify single-slot removal works at 1/3
+    await button(/^Add Party Jollof, 0 selected$/).press('Enter');
+    await page.getByText('Build a 3-Box Feast Bundle (1/3)').waitFor();
+    const removeSlot1 = button(/^Remove Party Jollof Box Kit from box 1$/);
+    assert((await removeSlot1.boundingBox()).height >= 44);
+    await removeSlot1.press('Enter');
+    await page.getByText('Build a 3-Box Feast Bundle (0/3)').waitFor();
+    // Switch size and spice level
+    const gatheringSize = button(/^Box size: Gathering/);
+    assert((await gatheringSize.boundingBox()).height >= 44);
+    await gatheringSize.press('Enter');
+    const fireSpice = button(/^Spice level: Accra Fire$/);
+    assert((await fireSpice.boundingBox()).height >= 44);
+    await fireSpice.press('Enter');
     for (let i = 0; i < 3; i++) {
       const add = button(new RegExp(`^Add Party Jollof, ${i} selected$`));
       assert((await add.boundingBox()).height >= 44);
       await add.press('Enter');
     }
+    await page.getByText(/Save 15%/).waitFor();
     const remove = button(/^Remove one Party Jollof, 3 selected$/);
     await remove.waitFor();
     for (const unavailable of await button(/bundle is full/).all()) assert.equal(await unavailable.isDisabled(), true);
@@ -502,7 +519,8 @@ test('Expo three-box preview exposes keyboard actions and the full state', { tim
     await button(/^Save bundle preview/).press('Enter');
     await page.getByText('Saved bundle preview to this device').waitFor();
     await page.goto(origin + mount + '/bag');
-    await page.getByText('3-Box Ghana Feast Bundle (preview)', { exact: true }).first().waitFor();
+    await page.getByText('3-Box Ghana Feast Bundle Preview', { exact: true }).first().waitFor();
+    await page.getByText(/Gathering Boxes \(8–10 ea\) · Accra Fire/).first().waitFor();
     assert.deepEqual(writes, []);
   } finally {
     await browser.close();
