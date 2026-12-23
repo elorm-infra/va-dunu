@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { MainLandmark } from './MainLandmark';
 import './WebRecovery.css';
 
 export interface ErrorBoundaryProps {
@@ -87,7 +88,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       const body = this.props.message
         ?? 'We ran into an unexpected problem opening Va Dunu. Reload the page to try again, or reset saved kitchen data if this keeps happening.';
       return (
-        <main className="page-top-offset recovery-page">
+        <MainLandmark className="page-top-offset recovery-page">
           <div className="container">
             <section className="recovery-card" role="alert">
               <span className="recovery-kicker">Va Dunu kitchen</span>
@@ -105,7 +106,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               </div>
             </section>
           </div>
-        </main>
+        </MainLandmark>
       );
     }
 
@@ -153,7 +154,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     const body = this.props.message
       ?? 'Your active timers and saved grocery lists are still safe. Try loading this section again or return to Va Dunu home.';
     return (
-      <main className="page-top-offset recovery-page">
+      <MainLandmark className="page-top-offset recovery-page">
         <div className="container">
           <section className="recovery-card" role="alert">
             <span className="recovery-kicker">Va Dunu kitchen</span>
@@ -171,7 +172,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             </div>
           </section>
         </div>
-      </main>
+      </MainLandmark>
     );
   }
 }

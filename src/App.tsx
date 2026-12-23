@@ -4,6 +4,7 @@ import type { GroceryOrderRequest } from './components/GroceryOrderModal';
 import { HomeView } from './components/HomeView';
 import { KitchenDock } from './components/KitchenDock';
 import { LiveStatusRegion } from './components/LiveStatusRegion';
+import { MainLandmark } from './components/MainLandmark';
 import { MobileBottomDock } from './components/MobileBottomDock';
 import { RouteFocusAnnouncer } from './components/RouteFocusAnnouncer';
 import { SiteHeader, type AppSection } from './components/SiteHeader';
@@ -70,19 +71,17 @@ const GroceryOrderModal = lazy(() => import('./components/GroceryOrderModal').th
 
 function RouteLoadingFallback({ label }: { label: string }) {
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
+    <MainLandmark
       data-route-fallback="true"
       className="page-top-offset"
-      role="status"
-      aria-live="polite"
       style={{ minHeight: '60vh' }}
     >
       <div className="container">
-        <p className="meta-line">{label}</p>
+        <p className="meta-line" role="status" aria-live="polite">
+          {label}
+        </p>
       </div>
-    </main>
+    </MainLandmark>
   );
 }
 

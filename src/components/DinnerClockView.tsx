@@ -23,6 +23,8 @@ import { toFreshListItem, type GroceryListLine } from '../data/freshList';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import { DinnerNowNextServe } from './DinnerNowNextServe';
 import { DishImage } from './DishImage';
+import { MainLandmark } from './MainLandmark';
+import { ScrollableRegion } from './ScrollableRegion';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import {
   computeRestoredRemainingSeconds,
@@ -586,12 +588,9 @@ export const DinnerClockView = memo(function DinnerClockView({
     [plan.consolidatedIngredients]
   );
 
-  const Wrapper = isActive ? 'main' : 'div';
-
   return (
-    <Wrapper
-      id={isActive ? 'main-content' : undefined}
-      tabIndex={isActive ? -1 : undefined}
+    <MainLandmark
+      active={isActive}
       className="page-top-offset clock-page"
     >
       {savedDinner && !runStarted && (
@@ -1021,35 +1020,35 @@ export const DinnerClockView = memo(function DinnerClockView({
               </div>
             </div>
 
-            <ul
-              className="clock-manifest-list"
-              tabIndex={0}
-              role="region"
-              aria-label="Combined grocery manifest"
+            <ScrollableRegion
+              label="Combined grocery manifest"
+              className="clock-manifest-scroll"
             >
-              {buyableManifestItems.map((ing) => (
-                <li key={`${ing.marketSection}-${ing.name}`} className="clock-manifest-row">
-                  <div className="clock-manifest-main">
-                    <div className="clock-manifest-title-col">
-                      <span className="clock-manifest-name">
-                        {ing.retailPack.retailName}
-                      </span>
-                      <span className="clock-manifest-sub">
-                        Recipe needs <span className="measure-inline-subtle">{ing.amountSummary}</span> · {ing.sourceDishes.join(', ')}
-                        {ing.retailPack.pantryStatus === 'pantry_staple' ? ' · Pantry staple' : ''}
+              <ul className="clock-manifest-list">
+                {buyableManifestItems.map((ing) => (
+                  <li key={`${ing.marketSection}-${ing.name}`} className="clock-manifest-row">
+                    <div className="clock-manifest-main">
+                      <div className="clock-manifest-title-col">
+                        <span className="clock-manifest-name">
+                          {ing.retailPack.retailName}
+                        </span>
+                        <span className="clock-manifest-sub">
+                          Recipe needs <span className="measure-inline-subtle">{ing.amountSummary}</span> · {ing.sourceDishes.join(', ')}
+                          {ing.retailPack.pantryStatus === 'pantry_staple' ? ' · Pantry staple' : ''}
+                        </span>
+                      </div>
+                      <span className="clock-manifest-pack tabular">
+                        {ing.retailPack.retailSummary}
                       </span>
                     </div>
-                    <span className="clock-manifest-pack tabular">
-                      {ing.retailPack.retailSummary}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
+                  </li>
+                ))}
+              </ul>
+            </ScrollableRegion>
           </section>
         </div>
       </div>
-    </Wrapper>
+    </MainLandmark>
   );
 });
 
@@ -1534,7 +1533,7 @@ function DinnerLiveClockDeck({
           )}
         </div>
 
-        <div className="clock-run-of-show" aria-label="Chronological dinner run of show">
+        <section className="clock-run-of-show" aria-label="Chronological dinner run of show">
           <div className="clock-stage-head">
             <h3 className="clock-stage-heading">Run of show ({plan.phases.length} steps)</h3>
             <span className="clock-ros-hint">Planned timing, not step completion</span>
@@ -1575,7 +1574,7 @@ function DinnerLiveClockDeck({
               );
             })}
           </ol>
-        </div>
+        </section>
       </div>
     </section>
   );

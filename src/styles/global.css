@@ -4197,19 +4197,23 @@ body.has-active-timer .site-footer {
   gap: 0.55rem;
 }
 
-.clock-manifest-list {
-  list-style: none;
+.clock-manifest-scroll {
   margin: 1.25rem 0 0;
-  padding: 0;
   max-height: 410px;
   overflow-y: auto;
   padding-right: 0.35rem;
 }
 
-.clock-manifest-list:focus-visible {
+.clock-manifest-scroll:focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
   border-radius: var(--radius-sm);
+}
+
+.clock-manifest-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .clock-manifest-row {

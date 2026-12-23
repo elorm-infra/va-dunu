@@ -238,7 +238,7 @@ export function SiteHeader({
         <nav
           id="primary-mobile-nav"
           className="mobile-nav-panel header-wayfinding-panel"
-          aria-label="Mobile navigation"
+          aria-label="Mobile menu"
           onKeyDown={(event) => {
             if (event.key !== 'Escape') return;
             event.preventDefault();
