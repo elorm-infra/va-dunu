@@ -7,8 +7,8 @@ import {
   AdaptiveSegmentedControl,
   VaDunuDivider,
   VaText,
-  triggerHaptic,
 } from './NativePrimitives';
+import { triggerHaptic } from './nativePrimitiveHelpers';
 import { BRAND_FONTS, IS_IOS, designFoundations as f, useVaDunuTheme } from '../theme/tokens';
 
 type ReferenceTab = 'storage' | 'rescue';

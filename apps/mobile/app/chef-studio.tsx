@@ -9,7 +9,8 @@ import {
   VaDunuMarkNative,
   VaText,
 } from '@/src/components/NativePrimitives';
-import { NativeHostingPilot, getNativeHostingPilotConfig } from '@/src/components/NativeHostingPilot';
+import { NativeHostingPilot } from '@/src/components/NativeHostingPilot';
+import { getNativeHostingPilotConfig } from '@/src/components/nativeHostingPilotConfig';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 export default function ChefStudioAccess() {
