@@ -11,7 +11,8 @@ import {
   validateGuestInput,
 } from './hosting/guestValidation';
 import { MISSING_PIECE_BASE_ID, MISSING_PIECE_BASE_NAME, canMarkMissingPiece, estimateMissingPiece } from './hosting/missingPiece';
-import { HostingPilot, getHostingPilotConfig } from './hosting/HostingPilot';
+import { HostingPilot } from './hosting/HostingPilot';
+import { getHostingPilotConfig } from './hosting/hostingPilotConfig';
 import { ToggleGroup } from './ToggleGroup';
 import { GLOBAL_HUBS } from '@va-dunu/core';
 import { CERTIFIED_PARTNERS } from '@va-dunu/core';
