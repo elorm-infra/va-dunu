@@ -243,6 +243,82 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
         await count.getByText('24 whole plantains', {exact:true}).waitFor();
         assert.match(await textList.inputValue(), /24 whole plantains/);
       }
+
+      // Recipe craft upgrades on VD-009 (batch presets, inline prep check-off, cooked & private notes, base-recipe link)
+      await page.evaluate(() => {
+        localStorage.removeItem('va-dunu-v2-cooklogs');
+        localStorage.removeItem('va-dunu-v2-prep-checks');
+      });
+      await page.goto(origin + '/#/recipe/VD-009');
+      await reading.getByRole('heading', { name: 'Party Jollof', exact: true }).first().waitFor();
+      const presets = reading.getByRole('group', { name: 'Quick batch size' });
+      await presets.getByRole('button', { name: /2× batch/ }).click();
+      await reading.getByRole('group', { name: 'Adjust guest count' }).getByText('24 people', { exact: true }).waitFor();
+
+      const firstCheck = reading.locator('.ingredient-check-btn').first();
+      await firstCheck.click();
+      assert.equal(await firstCheck.getAttribute('aria-pressed'), 'true');
+      await reading.locator('.recipe-prep-status').getByText(/^1 of \d+ prepped$/).waitFor();
+      await reading.getByRole('button', { name: 'Clear checked', exact: true }).click();
+      assert.equal(await firstCheck.getAttribute('aria-pressed'), 'false');
+
+      const openingCooked = reading.locator('.recipe-opening-toolbar').getByRole('button', { name: 'Mark as cooked', exact: true });
+      await openingCooked.click();
+      await reading.locator('.recipe-opening-toolbar').getByRole('button', { name: 'Cooked', exact: true }).waitFor();
+      const privateCard = reading.getByRole('region', { name: 'My kitchen notes' });
+      await privateCard.getByRole('button', { name: 'Add private note', exact: true }).click();
+      await privateCard.getByRole('textbox', { name: 'Private recipe note' }).fill('Slightly less salt next batch');
+      await privateCard.getByRole('button', { name: 'Save note', exact: true }).click();
+      await privateCard.getByText('Slightly less salt next batch', { exact: true }).waitFor();
+      const storedLogs = await page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-cooklogs') || '{}'));
+      assert.equal(storedLogs['VD-009']?.notes, 'Slightly less salt next batch');
+      await reading.getByRole('tab', { name: 'My cook log', exact: true }).click();
+      assert.equal(
+        await reading.getByRole('textbox', { name: 'Kitchen notes', exact: false }).inputValue(),
+        'Slightly less salt next batch'
+      );
+
+      await reading.locator('.ingredient-dependency-link').filter({ hasText: 'Ghana Tomato Stew Base' }).click();
+      await reading.getByRole('heading', { name: 'Ghana Tomato Stew Base', exact: true }).first().waitFor();
+      assert.equal(new URL(page.url()).hash, '#/recipe/VD-003');
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `craft VD-009 overflow at ${width}px`);
+
+      // Large-batch Bar upgrades on VD-036 (yield label, active/chill split, make ahead, vessel sizing, spirit-on-the-side, base link)
+      await page.goto(origin + '/#/recipe/VD-036');
+      await reading.getByRole('heading', { name: 'Va Dunu Sobolo Margarita', exact: true }).first().waitFor();
+      const margTiming = reading.getByRole('region', { name: 'Dish timing and table details' });
+      await margTiming.getByText('12 cocktails', { exact: true }).waitFor();
+      await margTiming.getByText(/15 min active · 2 hr chill \/ steep/i).waitFor();
+      await margTiming.getByText(/Make ahead:/i).waitFor();
+
+      const barGuide = reading.getByRole('region', { name: 'Large-batch bar guide' });
+      await barGuide.getByText(/Estimated batch volume/i).waitFor();
+      const baseVessel = await barGuide.locator('.recipe-bar-host-metrics').innerText();
+      await reading.getByRole('group', { name: 'Quick batch size' }).getByRole('button', { name: /2× batch/ }).click();
+      await reading.getByRole('group', { name: 'Adjust guest count' }).getByText('24 cocktails', { exact: true }).waitFor();
+      const doubledVessel = await barGuide.locator('.recipe-bar-host-metrics').innerText();
+      assert.notEqual(doubledVessel, baseVessel, 'doubling cocktail batch should update vessel/volume sizing');
+
+      await barGuide.getByRole('button', { name: 'Zero-proof base + spirit on the side', exact: true }).click();
+      await reading.getByRole('heading', { name: 'Zero-proof pitcher base', exact: true }).waitFor();
+      await reading.getByRole('heading', { name: 'Spirit station on the side', exact: true }).waitFor();
+      await reading.locator('.ingredient-pour-note').first().waitFor();
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `bar VD-036 overflow at ${width}px`);
+
+      await reading.locator('.ingredient-dependency-link').filter({ hasText: 'Sobolo Concentrate' }).click();
+      await reading.getByRole('heading', { name: 'Sobolo Concentrate', exact: true }).first().waitFor();
+      assert.equal(new URL(page.url()).hash, '#/recipe/VD-008');
+
+      // Non-linear potent spice caution on VD-037 at 2x
+      await page.goto(origin + '/#/recipe/VD-037');
+      await reading.getByRole('heading', { name: 'Smoke in the Garden', exact: true }).first().waitFor();
+      await reading.getByRole('group', { name: 'Quick batch size' }).getByRole('button', { name: /2× batch/ }).click();
+      await reading.getByRole('group', { name: 'Adjust guest count' }).getByText('16 cocktails', { exact: true }).waitFor();
+      const cautions = await reading.locator('.ingredient-scale-caution').allInnerTexts();
+      assert(cautions.length >= 2, `Expected potent spice cautions on VD-037 at 2x, got ${cautions.length}`);
+      assert(cautions.some(text => /Concentrated spice/i.test(text)));
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `bar VD-037 overflow at ${width}px`);
+
       assert.deepEqual(networkEffects, []);
       await page.close();
     }
