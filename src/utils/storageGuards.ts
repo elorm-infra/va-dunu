@@ -2,7 +2,7 @@ import {
   readThemePreference,
   type ThemePreference,
 } from '../../packages/core/src/design/tokens';
-import { HUB_BY_ID } from '../data/commerce';
+import { HUB_BY_ID } from '../data/hubs';
 import type {
   CartItem,
   CookLogEntry,

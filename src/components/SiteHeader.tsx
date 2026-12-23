@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Check, Menu, Monitor, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
 import type { ResolvedTheme, ThemePreference } from '../../packages/core/src/design/tokens';
-import { GLOBAL_HUBS } from '../data/commerce';
+import { GLOBAL_HUBS } from '../data/hubs';
 import type { GlobalHubId } from '../types/cookbook';
 import { VaDunuMark } from './VaDunuMark';
 import './SiteHeaderWayfinding.css';
