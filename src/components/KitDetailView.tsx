@@ -58,15 +58,15 @@ export function KitDetailView({
     () => (product ? getScaledKitComponents(product, sizeId) : []),
     [product, sizeId]
   );
+  const freshEstimateUsd = useMemo(
+    () => (product ? computeFreshEstimateUsd(product, sizeId) : 0),
+    [product, sizeId]
+  );
 
   if (!product || !tier) return null;
 
   const unitPriceUsd = tier.priceUsd;
   const perPlateUsd = computePerPlateUsd(unitPriceUsd, tier);
-  const freshEstimateUsd = useMemo(
-    () => computeFreshEstimateUsd(product, sizeId),
-    [product, sizeId]
-  );
   const totalBoxWeight =
     hub.defaultUnit === 'metric' ? tier.totalWeightMetric : tier.totalWeightUs;
 
