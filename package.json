@@ -28,7 +28,6 @@
     "voices:prune": "node scripts/generate-gemini-voices.mjs --prune-stale"
   },
   "dependencies": {
-    "jsqr": "^1.4.0",
     "lucide-react": "^1.85.0",
     "postgres": "3.4.7",
     "react": "^19.3.1",
