@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { PRODUCT_BY_ID } from '../data/commerce';
 import { otherFreshListRecipeBatchSizes, toFreshListItem, type GroceryListLine } from '../data/freshList';
-import { COOK_TIME_ESTIMATE_NOTE, recipeForTable, RECIPE_BY_ID } from '../data/recipes';
+import { COOK_TIME_ESTIMATE_NOTE, getRecipeStepSegments, recipeForTable, RECIPE_BY_ID } from '../data/recipes';
 import type {
   CartItem,
   CookLogEntry,
@@ -99,9 +99,21 @@ export function RecipeDetailView({
   const hasKit = Boolean(baseRecipe.kitMode);
   const [guests, setGuests] = useState<number>(initialGuests || baseRecipe.baseServings);
   const [unitSystem, setUnitSystem] = useState<'us' | 'metric'>(hub.defaultUnit);
-  const recipe = useMemo(() => recipeForTable(baseRecipe, guests, unitSystem), [baseRecipe, guests, unitSystem]);
   const [prepMode, setPrepMode] = useState<'scratch' | 'kit'>(
     initialPrepMode === 'kit' && hasKit ? 'kit' : 'scratch'
+  );
+  const [kitBoxes, setKitBoxes] = useState<number>(() => {
+    if (baseRecipe.kitMode && initialPrepMode === 'kit' && initialGuests) {
+      return Math.max(1, Math.min(6, Math.round(initialGuests / baseRecipe.kitMode.baseBoxServings)));
+    }
+    return 1;
+  });
+  const isKitMode = prepMode === 'kit' && Boolean(baseRecipe.kitMode);
+  const effectiveGuests =
+    isKitMode && baseRecipe.kitMode ? kitBoxes * baseRecipe.kitMode.baseBoxServings : guests;
+  const recipe = useMemo(
+    () => recipeForTable(baseRecipe, effectiveGuests, unitSystem, isKitMode ? kitBoxes : undefined),
+    [baseRecipe, effectiveGuests, unitSystem, isKitMode, kitBoxes]
   );
   const [expandedSubIdx, setExpandedSubIdx] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<ReferenceTab>('failures');
@@ -157,8 +169,8 @@ export function RecipeDetailView({
   const notes = draftNotes ?? savedCookLog?.notes ?? '';
   const verdict = draftVerdict ?? savedCookLog?.verdict ?? 'Saved';
 
-  const scale = useMemo(() => guests / recipe.baseServings, [guests, recipe.baseServings]);
-  const isKitMode = prepMode === 'kit' && Boolean(recipe.kitMode);
+  const scale = useMemo(() => effectiveGuests / recipe.baseServings, [effectiveGuests, recipe.baseServings]);
+  const isScaled = isKitMode ? kitBoxes > 1 : scale !== 1;
   const activeSteps = isKitMode && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
   const displayTime =
     isKitMode && recipe.kitMode ? recipe.kitMode.expressMinutes : recipe.totalMinutes;
@@ -173,18 +185,18 @@ export function RecipeDetailView({
 
   const kitProduct = recipe.kitMode ? PRODUCT_BY_ID[recipe.kitMode.kitProductId] : undefined;
 
-  const savedSizes = otherFreshListRecipeBatchSizes(marketItems, recipe.id, isKitMode ? 'kit' : 'scratch', guests);
+  const savedSizes = otherFreshListRecipeBatchSizes(marketItems, recipe.id, isKitMode ? 'kit' : 'scratch', effectiveGuests);
   const groceryChoiceId = useId();
   const groceryLines = (): GroceryListLine[] => {
     if (isKitMode && recipe.kitMode) {
       return recipe.kitMode.freshItemsNeeded.map((fresh, index) => ({
         name: fresh,
-        sourceRowKey: `recipe:${recipe.id}:kit:${guests}:${index}`,
+        sourceRowKey: `recipe:${recipe.id}:kit:${effectiveGuests}:${index}`,
         quantity: null,
         unit: '',
         displayAmount: 'Use the amount shown in the recipe',
         marketSection: 'Produce',
-        sourceLabel: `${recipe.title} (box kit, ${guests} guests)`,
+        sourceLabel: `${recipe.title} (${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'}, ${effectiveGuests} guests)`,
         quantityNeedsReview: true,
       }));
     }
@@ -196,12 +208,12 @@ export function RecipeDetailView({
       const quantityNeedsReview = quantity === null || !Number.isFinite(quantity) || quantity <= 0 || compoundUnit;
       return {
         name: ing.name,
-        sourceRowKey: `recipe:${recipe.id}:scratch:${guests}:${index}`,
+        sourceRowKey: `recipe:${recipe.id}:scratch:${effectiveGuests}:${index}`,
         quantity: quantityNeedsReview ? null : quantity,
         unit,
         displayAmount: formatScaledAmount(baseAmount, unit, scale),
         marketSection: ing.marketSection,
-        sourceLabel: `${recipe.title} (scratch, ${guests} guests)`,
+        sourceLabel: `${recipe.title} (scratch, ${effectiveGuests} guests)`,
         quantityNeedsReview,
       };
     });
@@ -213,7 +225,7 @@ export function RecipeDetailView({
       recipeId: recipe.id,
       date: new Date().toISOString().slice(0, 10),
       cookModeUsed: isKitMode ? 'kit' : 'scratch',
-      guestsCookedFor: guests,
+      guestsCookedFor: effectiveGuests,
       rating,
       notes: notes.trim(),
       verdict,
@@ -285,7 +297,7 @@ export function RecipeDetailView({
               <button
                 type="button"
                 className="btn-primary"
-                onClick={() => onLaunchCookMode(recipe, guests, unitSystem, isKitMode ? 'kit' : 'scratch')}
+                onClick={() => onLaunchCookMode(recipe, effectiveGuests, unitSystem, isKitMode ? 'kit' : 'scratch')}
               >
                 <ChefHat size={18} />
                 Cook step-by-step
@@ -301,7 +313,7 @@ export function RecipeDetailView({
               <div className="recipe-reading-tools">
                 {onAddToDinnerClock && (
                   <button type="button" className="btn-secondary"
-                    onClick={() => onAddToDinnerClock(recipe.id, guests, isKitMode ? 'kit' : 'scratch')}>
+                    onClick={() => onAddToDinnerClock(recipe.id, effectiveGuests, isKitMode ? 'kit' : 'scratch')}>
                     <Clock size={15} aria-hidden="true" /> Add to dinner clock
                   </button>
                 )}
@@ -334,8 +346,16 @@ export function RecipeDetailView({
           </div>
           <div>
             <div className="spec-label">Scaled for</div>
-            <div className={`spec-value measure-inline tabular${scale !== 1 ? ' ingredient-qty is-scaled' : ''}`}>
-              <RollingNumber value={guests} /> {guests === 1 ? 'person' : 'people'}
+            <div className={`spec-value measure-inline tabular${isScaled ? ' ingredient-qty is-scaled' : ''}`}>
+              {isKitMode ? (
+                <>
+                  <RollingNumber value={kitBoxes} /> {kitBoxes === 1 ? 'box' : 'boxes'} · <RollingNumber value={effectiveGuests} /> people
+                </>
+              ) : (
+                <>
+                  <RollingNumber value={guests} /> {guests === 1 ? 'person' : 'people'}
+                </>
+              )}
             </div>
           </div>
           <div>
@@ -382,31 +402,60 @@ export function RecipeDetailView({
                 </div>
               </div>
 
-              {/* Exact People Stepper */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
-                <span className="meta-line">Cooking for:</span>
-                <div className="segmented-control" role="group" aria-label="Adjust guest count">
-                  <button
-                    type="button"
-                    className="segmented-option"
-                    onClick={() => setGuests((g) => Math.max(1, g - 1))}
-                    aria-label="Fewer people"
-                  >
-                    -
-                  </button>
-                  <span className="measure-inline tabular" style={{ padding: '0.5rem 0.95rem' }}>
-                    {guests} {guests === 1 ? 'person' : 'people'}
-                  </span>
-                  <button
-                    type="button"
-                    className="segmented-option"
-                    onClick={() => setGuests((g) => Math.min(40, g + 1))}
-                    aria-label="More people"
-                  >
-                    +
-                  </button>
+              {/* Exact People Stepper (Scratch) or Box Count Multiplier (Box Kit Express) */}
+              {isKitMode && recipe.kitMode ? (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+                  <span className="meta-line">Box count:</span>
+                  <div className="segmented-control" role="group" aria-label="Adjust box count">
+                    <button
+                      type="button"
+                      className="segmented-option"
+                      disabled={kitBoxes <= 1}
+                      onClick={() => setKitBoxes((b) => Math.max(1, b - 1))}
+                      aria-label="Fewer boxes"
+                    >
+                      -
+                    </button>
+                    <span className="measure-inline tabular" style={{ padding: '0.5rem 0.95rem' }}>
+                      {kitBoxes} {kitBoxes === 1 ? 'box' : 'boxes'} · {effectiveGuests} people
+                    </span>
+                    <button
+                      type="button"
+                      className="segmented-option"
+                      disabled={kitBoxes >= 6}
+                      onClick={() => setKitBoxes((b) => Math.min(6, b + 1))}
+                      aria-label="More boxes"
+                    >
+                      +
+                    </button>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+                  <span className="meta-line">Cooking for:</span>
+                  <div className="segmented-control" role="group" aria-label="Adjust guest count">
+                    <button
+                      type="button"
+                      className="segmented-option"
+                      onClick={() => setGuests((g) => Math.max(1, g - 1))}
+                      aria-label="Fewer people"
+                    >
+                      -
+                    </button>
+                    <span className="measure-inline tabular" style={{ padding: '0.5rem 0.95rem' }}>
+                      {guests} {guests === 1 ? 'person' : 'people'}
+                    </span>
+                    <button
+                      type="button"
+                      className="segmented-option"
+                      onClick={() => setGuests((g) => Math.min(40, g + 1))}
+                      aria-label="More people"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {hasKit && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
@@ -437,8 +486,10 @@ export function RecipeDetailView({
                 onClick={() => {
                   onOrderGroceries({
                     mode: 'recipe',
-                    title: `${recipe.title} (${guests} guests)`,
-                    servings: guests,
+                    title: isKitMode
+                      ? `${recipe.title} (${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'} · ${effectiveGuests} guests)`
+                      : `${recipe.title} (${effectiveGuests} guests)`,
+                    servings: effectiveGuests,
                     cookTimeMinutes: displayTime,
                     imageUrl: recipe.featuredImage
                       ? `https://elorm-infra.github.io/va-dunu/${recipe.featuredImage.replace(/^\.\//, '')}`
@@ -456,7 +507,7 @@ export function RecipeDetailView({
               {savedSizes.length > 0 && (
                 <>
                   <p className="meta-line recipe-fresh-list-note" id={groceryChoiceId}>
-                    The Fresh list already has this recipe for {savedSizes.join(', ')} servings. Add {guests} only if you’re shopping for another batch.
+                    The Fresh list already has this recipe for {savedSizes.join(', ')} servings. Add {effectiveGuests} only if you’re shopping for another batch.
                   </p>
                   <button type="button" className="btn-secondary" aria-haspopup="dialog"
                     aria-describedby={groceryChoiceId} onClick={() => onReviewRecipeGroceries([])}>
@@ -468,7 +519,7 @@ export function RecipeDetailView({
                 aria-describedby={savedSizes.length ? groceryChoiceId : undefined}
                 onClick={() => onReviewRecipeGroceries(groceryLines().map(toFreshListItem))}>
                 <ShoppingBag size={15} aria-hidden="true" />
-                {savedSizes.length ? `Add a separate batch for ${guests}` : isKitMode ? 'Add fresh items & view list' : 'Add ingredients & view list'}
+                {savedSizes.length ? `Add a separate batch for ${effectiveGuests}` : isKitMode ? 'Add fresh items & view list' : 'Add ingredients & view list'}
               </button>
             </div>
 
@@ -476,7 +527,7 @@ export function RecipeDetailView({
               <div style={{ display: 'grid', gap: '1.5rem' }}>
                 <div>
                   <h3 className="subheading text-fresh" style={{ marginBottom: '0.45rem' }}>
-                    Included in {recipe.kitMode.kitName}
+                    Included in {recipe.kitMode.kitName}{kitBoxes > 1 ? ` (${kitBoxes} boxes)` : ''}
                   </h3>
                   <ul className="ingredient-list" style={{ marginTop: 0 }}>
                     {recipe.kitMode.includedInBox.map((item) => {
@@ -485,7 +536,11 @@ export function RecipeDetailView({
                         <li key={item} className="ingredient-row">
                           <div className="ingredient-main">
                             <span>{quantity ? rest : item}</span>
-                            {quantity && <span className="ingredient-qty">{quantity}</span>}
+                            {quantity && (
+                              <span className={`ingredient-qty${kitBoxes > 1 ? ' is-scaled' : ''}`}>
+                                {quantity}
+                              </span>
+                            )}
                           </div>
                         </li>
                       );
@@ -504,7 +559,11 @@ export function RecipeDetailView({
                         <li key={item} className="ingredient-row">
                           <div className="ingredient-main">
                             <span>{quantity ? rest : item}</span>
-                            {quantity && <span className="ingredient-qty">{quantity}</span>}
+                            {quantity && (
+                              <span className={`ingredient-qty${kitBoxes > 1 ? ' is-scaled' : ''}`}>
+                                {quantity}
+                              </span>
+                            )}
                           </div>
                         </li>
                       );
@@ -654,19 +713,25 @@ export function RecipeDetailView({
                             type="button"
                             className="btn-secondary"
                             style={{ padding: '0.35rem 0.8rem' }}
-                            onClick={() =>
+                            onClick={() => {
+                              const quantity =
+                                isKitMode && recipe.kitMode && prod.id === recipe.kitMode.kitProductId
+                                  ? kitBoxes
+                                  : 1;
                               onAddToCart({
                                 productId: prod.id,
                                 name: prod.name,
                                 category: prod.category,
                                 variantLabel: prod.servingsOrSize,
                                 unitPriceUsd: prod.priceUsd,
-                                quantity: 1,
+                                quantity,
                                 image: prod.image,
-                              })
-                            }
+                              });
+                            }}
                           >
-                            Save to preview bag
+                            {isKitMode && recipe.kitMode && prod.id === recipe.kitMode.kitProductId && kitBoxes > 1
+                              ? `Save ${kitBoxes} boxes to preview bag`
+                              : 'Save to preview bag'}
                           </button>
                         </div>
                       </div>
@@ -720,7 +785,22 @@ export function RecipeDetailView({
                       )}
                     </div>
                     <p className="prose" style={{ margin: 0 }}>
-                      {step.instruction}
+                      {getRecipeStepSegments(
+                        baseRecipe,
+                        idx,
+                        isKitMode ? 'kit' : 'scratch',
+                        effectiveGuests,
+                        unitSystem,
+                        isKitMode ? kitBoxes : undefined
+                      ).map((segment, segIdx) =>
+                        segment.isScaledAmount ? (
+                          <span key={segIdx} className="step-scaled-qty">
+                            {segment.text}
+                          </span>
+                        ) : (
+                          segment.text
+                        )
+                      )}
                     </p>
                     {pantryNote && (
                       <aside className="volta-recipe-note ghana-chef-note" aria-label="Pantry note: tomato stew base">

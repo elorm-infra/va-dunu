@@ -8,6 +8,7 @@ import {
   formatHubPrice,
   formatMinutesReadable,
   formatScaledAmount,
+  getRecipeStepSegments,
   makeDishClipId,
   normalizeForSpeech,
   otherFreshListRecipeBatchSizes,
@@ -53,6 +54,12 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
 
   const [guests, setGuests] = useState(link.guests);
   const [prepMode, setPrepMode] = useState<'kit' | 'scratch'>(link.mode);
+  const [kitBoxes, setKitBoxes] = useState(() => {
+    if (baseRecipe.kitMode && link.mode === 'kit') {
+      return Math.max(1, Math.min(6, Math.round(link.guests / baseRecipe.kitMode.baseBoxServings)));
+    }
+    return 1;
+  });
   const [speakingDish, setSpeakingDish] = useState(false);
   const bestNativeVoiceRef = useRef<string | undefined>(undefined);
 
@@ -79,8 +86,12 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
   }, []);
 
   const isKit = prepMode === 'kit' && Boolean(baseRecipe.kitMode);
-  const recipe = useMemo(() => recipeForTable(baseRecipe, guests, hub.defaultUnit), [baseRecipe, guests, hub.defaultUnit]);
-  const scale = guests / recipe.baseServings;
+  const effectiveGuests = isKit && baseRecipe.kitMode ? kitBoxes * baseRecipe.kitMode.baseBoxServings : guests;
+  const recipe = useMemo(
+    () => recipeForTable(baseRecipe, effectiveGuests, hub.defaultUnit, isKit ? kitBoxes : undefined),
+    [baseRecipe, effectiveGuests, hub.defaultUnit, isKit, kitBoxes]
+  );
+  const scale = effectiveGuests / recipe.baseServings;
   const activeSteps = isKit && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
   const displayMinutes = isKit && recipe.kitMode ? recipe.kitMode.expressMinutes : recipe.totalMinutes;
   const kitProduct = recipe.kitMode ? PRODUCT_BY_ID[recipe.kitMode.kitProductId] : undefined;
@@ -115,12 +126,14 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
   };
 
   const groceryLines = useMemo<GroceryListLine[]>(() => {
-    const sourceLabel = `${recipe.title} (${guests} guests${isKit ? ', box kit' : ', scratch'})`;
+    const sourceLabel = isKit
+      ? `${recipe.title} (${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'}, ${effectiveGuests} guests)`
+      : `${recipe.title} (${effectiveGuests} guests, scratch)`;
     // Express recipe copy can include compound quantities or alternatives. Keep the authored
     // wording rather than inventing a pack. The Kit screen has separate structured additions.
     if (isKit && recipe.kitMode) {
       return recipe.kitMode.freshItemsNeeded.map((fresh, index) => ({
-        sourceRowKey: `recipe:${recipe.id}:${guests}:kit:${index}`,
+        sourceRowKey: `recipe:${recipe.id}:${effectiveGuests}:kit:${index}`,
         name: fresh, quantity: null, unit: '', displayAmount: '',
         marketSection: 'Produce', sourceLabel, quantityNeedsReview: true,
       }));
@@ -129,16 +142,16 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
       const amount = hub.defaultUnit === 'us' ? ing.usAmount : ing.metricAmount;
       const unit = hub.defaultUnit === 'us' ? ing.usUnit : ing.metricUnit;
       return {
-        sourceRowKey: `recipe:${recipe.id}:${guests}:scratch:${index}`,
+        sourceRowKey: `recipe:${recipe.id}:${effectiveGuests}:scratch:${index}`,
         name: ing.name, quantity: amount === null ? null : amount * scale, unit,
         displayAmount: formatScaledAmount(amount, unit, scale),
         marketSection: ing.marketSection, sourceLabel,
         quantityNeedsReview: amount === null || !Number.isFinite(amount) || amount <= 0,
       };
     });
-  }, [recipe, guests, isKit, hub.defaultUnit, scale]);
+  }, [recipe, effectiveGuests, kitBoxes, isKit, hub.defaultUnit, scale]);
 
-  const savedSizes = otherFreshListRecipeBatchSizes(marketItems, recipe.id, isKit ? 'kit' : 'scratch', guests);
+  const savedSizes = otherFreshListRecipeBatchSizes(marketItems, recipe.id, isKit ? 'kit' : 'scratch', effectiveGuests);
   const openFreshList = () => router.push({ pathname: '/bag', params: { tab: 'market' } });
   const handleSaveAndReviewGroceries = () => {
     addMarketItems(groceryLines.map(toFreshListItem));
@@ -148,8 +161,10 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
   const handleOrderViaGrocer = () => {
     const requestId = prepareGroceryRequest({
       mode: 'recipe',
-      title: `${recipe.title} (${guests} guests)`,
-      servings: guests,
+      title: isKit
+        ? `${recipe.title} (${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'} · ${effectiveGuests} guests)`
+        : `${recipe.title} (${effectiveGuests} guests)`,
+      servings: effectiveGuests,
       cookTimeMinutes: displayMinutes,
       instructions: activeSteps.map((s) => `${s.title}: ${s.instruction}`),
       defaultKitProductId: isKit ? recipe.kitMode?.kitProductId : undefined,
@@ -239,7 +254,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
             onPress={() =>
               router.push({
                 pathname: '/cook/[id]',
-                params: { id: recipe.id, guests: String(guests), mode: isKit ? 'kit' : 'scratch' },
+                params: { id: recipe.id, guests: String(effectiveGuests), mode: isKit ? 'kit' : 'scratch' },
               })
             }
           />
@@ -248,7 +263,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
           {savedSizes.length > 0 && (
             <>
               <VaText role="caption" tone="muted">
-                {`The Fresh list already has this recipe for ${savedSizes.join(', ')} servings. Add ${guests} only if you’re shopping for another batch.`}
+                {`The Fresh list already has this recipe for ${savedSizes.join(', ')} servings. Add ${effectiveGuests} only if you’re shopping for another batch.`}
               </VaText>
               <AdaptiveButton variant="secondary" fullWidth label="View saved list" onPress={openFreshList} />
             </>
@@ -257,7 +272,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
             variant="secondary"
             fullWidth
             iconName="list-outline"
-            label={savedSizes.length ? `Add a separate batch for ${guests}` : isKit ? 'Add fresh items & view list' : 'Add ingredients & view list'}
+            label={savedSizes.length ? `Add a separate batch for ${effectiveGuests}` : isKit ? 'Add fresh items & view list' : 'Add ingredients & view list'}
             onPress={handleSaveAndReviewGroceries}
           />
           <AdaptiveButton
@@ -297,17 +312,29 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
           </AdaptiveCard>
         )}
 
-        {/* Guest Stepper + Track Toggle */}
+        {/* Guest Stepper / Box Count Multiplier + Track Toggle */}
         <AdaptiveCard tone="paper" style={{ gap: f.space.md }}>
-          <AdaptiveStepper
-            label={`Scale for guests (${hub.defaultUnit === 'metric' ? 'Metric' : 'U.S.'})`}
-            unitLabel="guests"
-            value={guests}
-            min={1}
-            max={40}
-            onChange={setGuests}
-            formatValue={(n) => `${n} ${n === 1 ? 'guest' : 'guests'}`}
-          />
+          {isKit && recipe.kitMode ? (
+            <AdaptiveStepper
+              label={`Box count (${hub.defaultUnit === 'metric' ? 'Metric' : 'U.S.'})`}
+              unitLabel="boxes"
+              value={kitBoxes}
+              min={1}
+              max={6}
+              onChange={setKitBoxes}
+              formatValue={(n) => `${n} ${n === 1 ? 'box' : 'boxes'} · ${n * recipe.kitMode!.baseBoxServings} people`}
+            />
+          ) : (
+            <AdaptiveStepper
+              label={`Scale for guests (${hub.defaultUnit === 'metric' ? 'Metric' : 'U.S.'})`}
+              unitLabel="guests"
+              value={guests}
+              min={1}
+              max={40}
+              onChange={setGuests}
+              formatValue={(n) => `${n} ${n === 1 ? 'guest' : 'guests'}`}
+            />
+          )}
 
           {hasKit && (
             <AdaptiveSegmentedControl
@@ -344,7 +371,20 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                       <VaText role="small" tone="primary" style={{ flex: 1 }}>
                         {quantity ? (
                           <>
-                            <VaText role="measure" tone="measure">{quantity}</VaText> {rest}
+                            <VaText
+                              role="measure"
+                              tone="measure"
+                              style={
+                                kitBoxes > 1
+                                  ? {
+                                      backgroundColor: t.measureChangedBg,
+                                    }
+                                  : undefined
+                              }
+                            >
+                              {quantity}
+                            </VaText>{' '}
+                            {rest}
                           </>
                         ) : (
                           row.label
@@ -414,7 +454,31 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                 {idx + 1}. {step.title}
               </VaText>
               <VaText role="small" tone="muted">
-                {step.instruction}
+                {getRecipeStepSegments(
+                  baseRecipe,
+                  idx,
+                  isKit ? 'kit' : 'scratch',
+                  effectiveGuests,
+                  hub.defaultUnit,
+                  isKit ? kitBoxes : undefined
+                ).map((segment, segIdx) =>
+                  segment.isScaledAmount ? (
+                    <VaText
+                      key={segIdx}
+                      role="small"
+                      tone="measure"
+                      tabular
+                      style={{
+                        fontFamily: BRAND_FONTS.bodyBold,
+                        backgroundColor: t.measureChangedBg,
+                      }}
+                    >
+                      {segment.text}
+                    </VaText>
+                  ) : (
+                    segment.text
+                  )
+                )}
               </VaText>
               {step.checkpoint && (
                 <VaText role="caption" tone="fresh" style={{ marginTop: 2 }}>

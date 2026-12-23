@@ -86,6 +86,14 @@
 }
 .recipe-reading .recipe-workbench > div { min-inline-size: 0; }
 .recipe-reading .method-step .prose { max-inline-size: 66ch; }
+.recipe-reading .step-scaled-qty {
+  background-color: var(--measure-changed-bg);
+  color: var(--measure-ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 0.05em 0.35em;
+  border-radius: var(--radius-sm);
+}
 .recipe-reading .kit-upsell-strip { margin-block-start: var(--space-xl); }
 
 @media (max-width: 640px) {
