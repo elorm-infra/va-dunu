@@ -12,6 +12,7 @@ import { toFreshListItem } from '../../data/freshList';
 import { readLocalTableDraft, saveLocalTableDraft } from './localTableDraft';
 import { changeMenuSuggestion, type MenuSuggestionState } from '../../../packages/core/src/gathering/menuSuggestions';
 import MenuSuggestionRehearsal from './MenuSuggestionRehearsal';
+import { DishImage } from '../DishImage';
 import './TableRehearsal.css';
 
 type Guest = 'Ama' | 'Kojo';
@@ -268,7 +269,7 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
             <p>Only you see this timing check; it isn’t added to the menu card or link.</p>
           </aside>}
         <article className="table-lab-cover">
-          <img src={photoPath} alt="Party Jollof on the table" />
+          <DishImage src={photoPath} alt="Party Jollof on the table" variant="detail" loading="eager" />
           <div><p className="table-lab-kicker">The Ghana Table · A menu to share</p>
             <h2>{table.occasion}</h2>
             <p>Serve at {serveLabel} · {readLink ? 'Rehearsal link created' : recovery.kind === 'restored' ? 'No link restored' : 'No link created'}</p>
