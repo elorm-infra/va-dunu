@@ -36,6 +36,10 @@ img {
   height: auto;
 }
 
+.dish-picture {
+  display: contents;
+}
+
 button,
 input,
 select,
@@ -105,6 +109,8 @@ a {
   opacity: 0;
   white-space: nowrap;
   border: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .skip-link:focus,
@@ -126,6 +132,8 @@ a {
   opacity: 1;
   white-space: nowrap;
   border-radius: var(--radius-md);
+  opacity: 1;
+  pointer-events: auto;
   background-color: var(--bg-forest);
   color: var(--text-on-forest);
   font-size: var(--text-sm);
