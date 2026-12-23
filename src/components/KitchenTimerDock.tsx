@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BellRing, ChevronDown, ChevronUp, Pause, Play, RotateCcw, X } from 'lucide-react';
 import {
   formatTimerRemainingForSpeech,
@@ -8,6 +8,7 @@ import {
 } from '../utils/cookTimers';
 import { formatTimerSeconds } from '../utils/formatters';
 import { useListRemovalFocus } from '../utils/useListRemovalFocus';
+import { canFocus } from '../utils/useModalFocus';
 import './KitchenTimers.css';
 
 export interface KitchenTimerDockProps {
@@ -15,6 +16,26 @@ export interface KitchenTimerDockProps {
   onToggleTimer: (id: string) => void;
   onResetTimer: (id: string) => void;
   onRemoveTimer: (id: string) => void;
+}
+
+type TimerActionVerb = 'Pause' | 'Resume' | 'Reset' | 'Dismiss';
+
+function normalizeTimerLabel(label: string): string {
+  return (label.trim().replace(/\s+/g, ' ') || 'Timer').toLowerCase();
+}
+
+function formatTimerActionLabel(
+  action: TimerActionVerb,
+  timer: WebKitchenTimer,
+  hasDuplicateLabel: boolean,
+): string {
+  const label = timer.label.trim().replace(/\s+/g, ' ') || 'Timer';
+  const recipeTitle = timer.recipeTitle.trim().replace(/\s+/g, ' ');
+  const subject = hasDuplicateLabel && recipeTitle ? `${label} (${recipeTitle})` : label;
+  if (/\btimer$/i.test(label)) {
+    return `${action} ${subject}`;
+  }
+  return `${action} ${subject} timer`;
 }
 
 export function KitchenTimerDock({
@@ -26,15 +47,30 @@ export function KitchenTimerDock({
   const [now, setNow] = useState(Date.now);
   const [mobileExpanded, setMobileExpanded] = useState(false);
   const timerDockRef = useRef<HTMLElement>(null);
+  const expandButtonRef = useRef<HTMLButtonElement>(null);
+  const collapseButtonRef = useRef<HTMLButtonElement>(null);
+  const pendingToggleFocusRef = useRef<'expand' | 'collapse' | null>(null);
   const { prepareRemoval: prepareTimerRemoval } = useListRemovalFocus({
     itemCount: timers.length,
     getItemTargets: () =>
-      Array.from(timerDockRef.current?.querySelectorAll<HTMLElement>('button[aria-label="Dismiss timer"]') ?? []),
+      Array.from(timerDockRef.current?.querySelectorAll<HTMLElement>('button[data-timer-dismiss="true"]') ?? []),
     getFallbackTargets: () => [document.getElementById('main-content')],
   });
+  const isMobileExpanded = mobileExpanded && timers.length > 0;
   const hasRunningTimers = timers.some(
     (timer) => timer.running && !timer.completed && timer.deadlineAt !== null
   );
+
+  useLayoutEffect(() => {
+    const pending = pendingToggleFocusRef.current;
+    if (!pending) return;
+    pendingToggleFocusRef.current = null;
+    if (document.querySelector('dialog[open]')) return;
+    const target = pending === 'expand' ? collapseButtonRef.current : expandButtonRef.current;
+    if (canFocus(target)) {
+      target.focus({ preventScroll: true });
+    }
+  }, [isMobileExpanded]);
 
   useEffect(() => {
     if (!hasRunningTimers) return;
@@ -71,8 +107,26 @@ export function KitchenTimerDock({
 
   if (timers.length === 0 || !primaryTimer) return null;
 
-  const isMobileExpanded = mobileExpanded && timers.length > 0;
+  const labelCounts = new Map<string, number>();
+  for (const timer of timers) {
+    const key = normalizeTimerLabel(timer.label);
+    labelCounts.set(key, (labelCounts.get(key) ?? 0) + 1);
+  }
+  const hasDuplicateTimerLabel = (timer: WebKitchenTimer) =>
+    (labelCounts.get(normalizeTimerLabel(timer.label)) ?? 0) > 1;
+
+  const handleExpand = () => {
+    pendingToggleFocusRef.current = 'expand';
+    setMobileExpanded(true);
+  };
+
+  const handleCollapse = () => {
+    pendingToggleFocusRef.current = 'collapse';
+    setMobileExpanded(false);
+  };
+
   const primaryRemaining = webTimerDisplaySeconds(primaryTimer, now);
+  const primaryHasDuplicateLabel = hasDuplicateTimerLabel(primaryTimer);
 
   return (
     <aside
@@ -91,7 +145,7 @@ export function KitchenTimerDock({
             className="timer-dock-pill-main"
             aria-expanded={false}
             aria-label={`Expand ${primaryTimer.label} timer (${formatTimerRemainingForSpeech(primaryRemaining)})`}
-            onClick={() => setMobileExpanded(true)}
+            onClick={handleExpand}
           >
             <span className="timer-dock-pill-dot" aria-hidden="true" />
             <span className="timer-dock-pill-label">{primaryTimer.label}</span>
@@ -108,17 +162,22 @@ export function KitchenTimerDock({
                 type="button"
                 className="timer-dock-pill-btn"
                 onClick={() => onToggleTimer(primaryTimer.id)}
-                aria-label={primaryTimer.running ? 'Pause timer' : 'Resume timer'}
+                aria-label={formatTimerActionLabel(
+                  primaryTimer.running ? 'Pause' : 'Resume',
+                  primaryTimer,
+                  primaryHasDuplicateLabel,
+                )}
               >
                 {primaryTimer.running ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
               </button>
             )}
             <button
+              ref={expandButtonRef}
               type="button"
               className="timer-dock-pill-btn"
               aria-expanded={false}
               aria-label="Expand kitchen timers"
-              onClick={() => setMobileExpanded(true)}
+              onClick={handleExpand}
             >
               <ChevronUp size={16} aria-hidden="true" />
             </button>
@@ -132,11 +191,12 @@ export function KitchenTimerDock({
             Kitchen timers ({timers.length})
           </span>
           <button
+            ref={collapseButtonRef}
             type="button"
             className="timer-dock-pill-btn"
             aria-expanded={true}
             aria-label="Collapse kitchen timers"
-            onClick={() => setMobileExpanded(false)}
+            onClick={handleCollapse}
           >
             <ChevronDown size={16} aria-hidden="true" />
           </button>
@@ -148,6 +208,7 @@ export function KitchenTimerDock({
         const remainingSeconds = webTimerDisplaySeconds(timer, now);
         const state = timer.completed ? 'Done' : timer.running ? 'Running' : 'Paused';
         const elapsed = Math.min(1, Math.max(0, 1 - remainingSeconds / timer.totalSeconds));
+        const hasDuplicateLabel = hasDuplicateTimerLabel(timer);
         return (
           <div
             key={timer.id}
@@ -179,7 +240,11 @@ export function KitchenTimerDock({
                     type="button"
                     className="icon-control kitchen-timer-control"
                     onClick={() => onToggleTimer(timer.id)}
-                    aria-label={timer.running ? 'Pause timer' : 'Resume timer'}
+                    aria-label={formatTimerActionLabel(
+                      timer.running ? 'Pause' : 'Resume',
+                      timer,
+                      hasDuplicateLabel,
+                    )}
                   >
                     {timer.running ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
                   </button>
@@ -188,13 +253,14 @@ export function KitchenTimerDock({
                   type="button"
                   className="icon-control kitchen-timer-control"
                   onClick={() => onResetTimer(timer.id)}
-                  aria-label="Reset timer"
+                  aria-label={formatTimerActionLabel('Reset', timer, hasDuplicateLabel)}
                 >
                   <RotateCcw size={16} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   className="icon-control kitchen-timer-control"
+                  data-timer-dismiss="true"
                   onClick={(event) => {
                     prepareTimerRemoval(
                       idx,
@@ -202,7 +268,7 @@ export function KitchenTimerDock({
                     );
                     onRemoveTimer(timer.id);
                   }}
-                  aria-label="Dismiss timer"
+                  aria-label={formatTimerActionLabel('Dismiss', timer, hasDuplicateLabel)}
                 >
                   <X size={16} aria-hidden="true" />
                 </button>
