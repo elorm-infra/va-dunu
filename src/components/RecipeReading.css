@@ -431,8 +431,12 @@
 }
 
 @media (max-width: 640px) {
+  .recipe-reading .recipe-opening-back.recipe-opening-toolbar { gap: var(--space-xs); margin-block-end: 0; }
+  .recipe-reading .recipe-opening-toolbar .recipe-opening-utility { padding-inline: var(--space-xs); }
   .recipe-reading .recipe-workbench > div:first-child div:has(> .segmented-control) { flex-wrap: wrap; }
   .recipe-reading .recipe-detail-hero { gap: var(--space-lg); padding-block-end: var(--space-xl); }
+  .recipe-reading .recipe-reading-intro .recipe-reading-dek { margin-block: var(--space-xs); }
+  .recipe-reading .recipe-reading-intro .recipe-reading-actions { margin-block: var(--space-xs); }
   .recipe-reading .recipe-detail-media { aspect-ratio: 16 / 10; }
   .recipe-reading .recipe-specs-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: var(--space-md); }
   .recipe-bar-host-metrics { grid-template-columns: 1fr; }
