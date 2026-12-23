@@ -390,7 +390,7 @@ export function CookModeOverlay({
         return false;
       }
     },
-    [clearMicRestartTimer]
+    [clearMicRestartTimer, updateVoiceLog]
   );
 
   const speakWithMicCoordination = useCallback(
@@ -517,7 +517,7 @@ export function CookModeOverlay({
       }
       updateVoiceLog(`Heard "${rawCommand}" -> Try "Next step", "Start timer", "Read ingredients", or "Pot rescue".`);
     },
-    [currentStep, goToStep, guests, handleStartStepTimer, isKit, recipe.id, recipe.kitMode, recipe.failureModes, recipe.ingredients, scale, speakWithMicCoordination, stepIdx, stepTimerRunning, unitSystem]
+    [currentStep, goToStep, guests, handleStartStepTimer, isKit, recipe.id, recipe.kitMode, recipe.failureModes, recipe.ingredients, scale, speakWithMicCoordination, stepIdx, stepTimerRunning, unitSystem, updateVoiceLog]
   );
 
   useEffect(() => {
