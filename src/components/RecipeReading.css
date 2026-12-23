@@ -1,16 +1,20 @@
 .recipe-opening-toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-xs) var(--space-sm);
-}
-.recipe-opening-return { justify-self: start; }
-.recipe-opening-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: start;
   gap: var(--space-xs);
+}
+.recipe-opening-return { justify-self: start; grid-column: 1; grid-row: 1; max-inline-size: 100%; }
+.recipe-opening-actions { display: contents; }
+.recipe-opening-toolbar .recipe-cooked-toggle { justify-self: end; grid-column: 2; grid-row: 1; max-inline-size: 100%; }
+.recipe-opening-toolbar .recipe-opening-share { justify-self: end; grid-column: 3; grid-row: 1; white-space: nowrap; }
+@media (max-width: 24rem) {
+  .recipe-opening-toolbar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+  .recipe-opening-toolbar .recipe-opening-utility {
+    padding-inline: var(--space-xs);
+  }
 }
 .recipe-opening-utility {
   min-block-size: var(--min-tap-height);
