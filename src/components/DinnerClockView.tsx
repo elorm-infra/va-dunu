@@ -1,4 +1,4 @@
-import { memo, type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, type ReactNode, type RefObject, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -26,6 +26,8 @@ import { DishImage } from './DishImage';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import {
   computeRestoredRemainingSeconds,
+  createDinnerRecoveryStatusStore,
+  type DinnerRecoveryStatusStore,
   dinnerScheduleKey,
   keepDinnerRecovery,
   readDinnerRecovery,
@@ -78,6 +80,10 @@ const currentRecovery = () => {
 const availableDishesForPlan = (dishes: DinnerDishSelection[]) =>
   mealKitPreview ? dishes : dishes.map(dish => ({ ...dish, mode: availablePrepMode(dish.mode) }));
 const scheduleKey = dinnerScheduleKey;
+
+function useDinnerRecoveryNotice(store: DinnerRecoveryStatusStore): string {
+  return useSyncExternalStore(store.subscribe, store.getSnapshot, () => '');
+}
 
 const MIN_PHASE_BAR_WIDTH_PX = 25;
 
@@ -183,7 +189,10 @@ export const DinnerClockView = memo(function DinnerClockView({
   const [livePath, setLivePath] = useState('');
   const [savedDinner, setSavedDinner] = useState(() => isActive ? currentRecovery() : null);
   const [checkpoint, setCheckpoint] = useState<{ seconds: number; running: boolean } | null>(null);
-  const [recoveryNotice, setRecoveryNotice] = useState('');
+  const [recoveryStatusStore] = useState(() => createDinnerRecoveryStatusStore());
+  const persistRecoveryNotice = useDinnerRecoveryNotice(recoveryStatusStore);
+  const [actionRecoveryNotice, setActionRecoveryNotice] = useState('');
+  const recoveryNotice = persistRecoveryNotice || actionRecoveryNotice;
   const [catchUpPhases, setCatchUpPhases] = useState<ScheduledPhase[]>([]);
   const recoveryPanel = useRef<HTMLElement>(null);
   const liveSummary = useRef<HTMLDivElement>(null);
@@ -232,8 +241,9 @@ export const DinnerClockView = memo(function DinnerClockView({
   function resetClock() {
     if (isActive && (runStarted || savedDinner)) {
       const cleared = keepDinnerRecovery(null);
+      recoveryStatusStore.clearNotice();
       setSavedDinner(null);
-      setRecoveryNotice(cleared ? '' : 'This browser could not clear the saved clock.');
+      setActionRecoveryNotice(cleared ? '' : 'This browser could not clear the saved clock.');
     }
     setLivePath('');
     setCheckpoint(null);
@@ -257,13 +267,12 @@ export const DinnerClockView = memo(function DinnerClockView({
     if (!isActive || !runStarted || speedMultiplier !== 1 || recoveryPath() !== livePath) return;
     // Save only on a live state transition, not on every countdown tick.
     const seconds = clock.getSnapshot().remainingSeconds;
-    const stored = keepDinnerRecovery({
+    recoveryStatusStore.save({
       path: recoveryPath(), savedAt: Date.now(), remainingSeconds: seconds, running: clockRunning,
       guests, serveTime: serveTime || '19:00', serveShift, selections, schedule: scheduleKey(plan.phases),
       checkedPrep, ...(delayedDeadline === null ? {} : { delayedDeadline }),
     });
-    setRecoveryNotice(stored ? '' : 'This browser could not save the live clock. Keep this tab open.');
-  }, [isActive, runStarted, speedMultiplier, clock, clockRunning, guests, serveTime, serveShift, selections, plan.phases, livePath, checkedPrep, delayedDeadline]);
+  }, [isActive, runStarted, speedMultiplier, clock, clockRunning, guests, serveTime, serveShift, selections, plan.phases, livePath, checkedPrep, delayedDeadline, recoveryStatusStore]);
 
   useEffect(() => {
     if (!isActive || !savedDinner || runStarted) return;
@@ -282,15 +291,17 @@ export const DinnerClockView = memo(function DinnerClockView({
   function restoreDinner() {
     const saved = currentRecovery();
     if (!saved) {
+      recoveryStatusStore.clearNotice();
       setSavedDinner(null);
-      setRecoveryNotice('That saved clock is no longer available. Review your plan before starting.');
+      setActionRecoveryNotice('That saved clock is no longer available. Review your plan before starting.');
       return;
     }
     const restored = buildOrchestratedDinnerPlan(saved.selections, saved.guests, hub.defaultUnit);
     if (scheduleKey(restored.phases) !== saved.schedule || saved.remainingSeconds > (restored.totalLeadMinutes + saved.serveShift) * 60) {
       keepDinnerRecovery(null);
+      recoveryStatusStore.clearNotice();
       setSavedDinner(null);
-      setRecoveryNotice('The saved schedule has changed. Review your plan before starting.');
+      setActionRecoveryNotice('The saved schedule has changed. Review your plan before starting.');
       return;
     }
     const seconds = computeRestoredRemainingSeconds(saved, Date.now());
@@ -310,8 +321,9 @@ export const DinnerClockView = memo(function DinnerClockView({
     setDelayedDeadline(saved.delayedDeadline ?? null);
     setLivePath(saved.path);
     setCheckpoint({ seconds, running: saved.running });
+    recoveryStatusStore.clearNotice();
     setSavedDinner(null);
-    setRecoveryNotice('');
+    setActionRecoveryNotice('');
     setRunStarted(true);
   }
 
@@ -433,8 +445,11 @@ export const DinnerClockView = memo(function DinnerClockView({
   function toggleRun() {
     if (clock.getSnapshot().remainingSeconds > 0 && totalClockSeconds > 0) {
       if (!runStarted) {
+        recoveryStatusStore.clearNotice();
         if (savedDinner && !keepDinnerRecovery(null)) {
-          setRecoveryNotice('This browser could not clear the saved clock.');
+          setActionRecoveryNotice('This browser could not clear the saved clock.');
+        } else {
+          setActionRecoveryNotice('');
         }
         setLivePath(recoveryPath());
         setSavedDinner(null);

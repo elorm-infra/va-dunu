@@ -6,6 +6,10 @@ import {
   dinnerScheduleKey,
   validateDinnerRecovery,
 } from '../packages/core/src/utils/dinnerRecovery.ts';
+import {
+  createDinnerRecoveryStatusStore,
+  DINNER_RECOVERY_SAVE_ERROR,
+} from '../src/utils/dinnerRecovery.ts';
 
 const phase = (id, laneIndex, startBeforeServe, endBeforeServe, stepIndex = 0) => ({
   id, recipeId: id, recipeTitle: id, stepIndex, stepTitle: id, instruction: '',
@@ -91,4 +95,51 @@ test('platform-agnostic dinnerRecovery validates payloads and clamps backward cl
   // Mismatched path or stale session (> 12h) is rejected
   assert.equal(validateDinnerRecovery(validPayload, 'other:path', now, () => true), null);
   assert.equal(validateDinnerRecovery({ ...validPayload, savedAt: now - 13 * 60 * 60 * 1000 }, 'mobile:clock', now, () => true), null);
+});
+
+test('createDinnerRecoveryStatusStore notifies subscribers on live save failures and clears on success or reset', () => {
+  let allowSave = false;
+  const store = createDinnerRecoveryStatusStore(() => allowSave);
+  const notifications = [];
+  const unsubscribe = store.subscribe(() => notifications.push(store.getSnapshot()));
+
+  const payload = {
+    path: '#/dinner',
+    savedAt: 1_700_000_000_000,
+    remainingSeconds: 1800,
+    running: true,
+    guests: 4,
+    serveTime: '19:00',
+    serveShift: 0,
+    selections: [{ recipeId: 'VD-009', mode: 'scratch' }],
+    schedule: dinnerScheduleKey([phase('p1', 0, 30, 10)]),
+    checkedPrep: [],
+  };
+
+  assert.equal(store.getSnapshot(), '');
+  assert.equal(store.save(payload), false);
+  assert.equal(store.getSnapshot(), DINNER_RECOVERY_SAVE_ERROR);
+  assert.deepEqual(notifications, [DINNER_RECOVERY_SAVE_ERROR]);
+
+  // Repeated identical failure does not trigger redundant notifications
+  assert.equal(store.save(payload), false);
+  assert.equal(notifications.length, 1);
+
+  // Subsequent successful save clears the notice
+  allowSave = true;
+  assert.equal(store.save(payload), true);
+  assert.equal(store.getSnapshot(), '');
+  assert.deepEqual(notifications, [DINNER_RECOVERY_SAVE_ERROR, '']);
+
+  // clearNotice clears an active failure notice
+  allowSave = false;
+  assert.equal(store.save(payload), false);
+  assert.equal(store.getSnapshot(), DINNER_RECOVERY_SAVE_ERROR);
+  store.clearNotice();
+  assert.equal(store.getSnapshot(), '');
+
+  // Unsubscribed listeners stop receiving updates
+  unsubscribe();
+  assert.equal(store.save(payload), false);
+  assert.equal(notifications.length, 4);
 });

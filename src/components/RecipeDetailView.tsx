@@ -124,9 +124,20 @@ export function RecipeDetailView({
   const [guests, setGuests] = useState<number>(initialGuests || baseRecipe.baseServings);
   const [unitSystem, setUnitSystem] = useState<'us' | 'metric'>(hub.defaultUnit);
   const recipe = useMemo(() => recipeForTable(baseRecipe, guests, unitSystem), [baseRecipe, guests, unitSystem]);
-  const [prepMode, setPrepMode] = useState<'scratch' | 'kit'>(
-    initialPrepMode === 'kit' && hasKit ? 'kit' : 'scratch'
-  );
+  const prepModeScopeKey = `${recipe.id}:${focusStep ?? ''}`;
+  const [prepModeOverride, setPrepModeOverride] = useState<{
+    scope: string;
+    mode: 'scratch' | 'kit';
+  } | null>(null);
+  const defaultPrepMode: 'scratch' | 'kit' = focusStep
+    ? 'scratch'
+    : initialPrepMode === 'kit' && hasKit
+      ? 'kit'
+      : 'scratch';
+  const prepMode: 'scratch' | 'kit' =
+    prepModeOverride?.scope === prepModeScopeKey ? prepModeOverride.mode : defaultPrepMode;
+  const setPrepMode = (mode: 'scratch' | 'kit') =>
+    setPrepModeOverride({ scope: prepModeScopeKey, mode });
   const [expandedSubIdx, setExpandedSubIdx] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<ReferenceTab>('failures');
   const [activeStepState, setActiveStepState] = useState<{ scope: string; index: number } | null>(null);
@@ -174,7 +185,6 @@ export function RecipeDetailView({
   const baseWay = tomatoBaseWay(recipe.id);
   useEffect(() => {
     if (!focusStep) return;
-    setPrepMode('scratch');
     const frame = requestAnimationFrame(() => {
       const heading = tomatoBaseHeading.current;
       heading?.focus({ preventScroll: true });
