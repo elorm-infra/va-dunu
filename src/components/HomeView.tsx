@@ -1,4 +1,4 @@
-import { mealKitPreview } from '../utils/mealKitPreview';
+import { lidVerificationEnabled, mealKitPreview } from '../utils/mealKitPreview';
 import { useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -122,7 +122,7 @@ export function HomeView({
   };
 
   return (
-    <main>
+    <main id="main-content" tabIndex={-1}>
       {/* Monumental Volta Forest + Full-Bleed Culinary OS Hero with Wide Interactive Meal Launcher */}
       <section className="hero-os" aria-label="Va Dunu Ghanaian home kitchen">
         <div className="hero-os-backdrop">
@@ -251,7 +251,7 @@ export function HomeView({
               </button>
             )}
             <div className="hero-os-quicklinks">
-              {mealKitPreview && (
+              {mealKitPreview && lidVerificationEnabled && (
                 <button
                   type="button"
                   className="hero-utility-link"
@@ -305,7 +305,7 @@ export function HomeView({
               );
             })}
           </div>
-          {mealKitPreview && (
+          {mealKitPreview && lidVerificationEnabled && (
             <button type="button" className="btn-secondary mobile-scanner-link" data-scanner-trigger
               aria-haspopup="dialog" onClick={(event) => {
                 event.currentTarget.focus({ preventScroll: true });

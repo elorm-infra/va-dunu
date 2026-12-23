@@ -14,6 +14,7 @@ const ROUTES = [
   { name: 'Atlas', hash: '#/atlas' },
   { name: 'Pantry', hash: '#/pantry' },
   { name: 'Recipe detail (Jollof with kit strip)', hash: '#/recipe/VD-009' },
+  { name: 'Recipe detail (Sobolo Margarita batch bar)', hash: '#/recipe/VD-036' },
   { name: 'Shop', hash: '#/shop' },
   { name: 'Dinner Clock', hash: '#/dinner' },
   { name: 'Partners', hash: '#/partners' },

@@ -13,7 +13,12 @@ test('known routes select exactly the requested catalog destination', () => {
     ['#/recipe/VD-010/tomato-base', { section: 'recipe', recipeId: 'VD-010', focusStep: 'tomato-base' }],
     ['#/kit/KIT-JOLLOF', { section: 'kit', kitId: 'KIT-JOLLOF' }],
     ['#/dinner/friday-jollof-fire', { section: 'dinner', presetId: 'friday-jollof-fire' }],
-    ['#/partners/studio/wholesale', { section: 'partners', mode: 'studio', studioTab: 'wholesale' }],
+    ['#/partners/studio', { section: 'partners', mode: 'studio' }],
+    ['#/partners/studio/bookings', { section: 'partners', mode: 'studio' }],
+    ['#/partners/studio/wholesale', { section: 'partners', mode: 'studio' }],
+    ['#/partners/studio/kits', { section: 'partners', mode: 'studio' }],
+    ['#/partners/studio/kitchens', { section: 'partners', mode: 'studio' }],
+    ['#/partners/studio/tiers', { section: 'partners', mode: 'studio' }],
     ['#/partners/chef/PTN-US-01', { section: 'partners', mode: 'host', chefId: 'PTN-US-01' }],
   ];
   for (const [hash, result] of examples) assert.deepEqual(parseHashRoute(hash), result, hash);

@@ -101,7 +101,7 @@ export function KitDetailView({
   };
 
   return (
-    <main className="page-top-offset kit-edit">
+    <main id="main-content" tabIndex={-1} className="page-top-offset kit-edit">
       <div className="container">
         <button type="button" className="btn-secondary kit-edit-back" onClick={onBack}>
           <ArrowLeft size={16} aria-hidden="true" /> Back to Meal Kits
