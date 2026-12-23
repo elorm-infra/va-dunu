@@ -596,6 +596,14 @@ export function App() {
                 void syncCookLogToBackend(entry);
               }
             }}
+            onRemoveCookLog={(recipeId) => {
+              setCookLogs((prev) => {
+                if (!(recipeId in prev)) return prev;
+                const next = { ...prev };
+                delete next[recipeId];
+                return next;
+              });
+            }}
           />
         </ErrorBoundary>
       )}
@@ -636,8 +644,6 @@ export function App() {
             hub={activeHub}
             initialAudienceMode={route.mode}
             initialChefId={route.mode === 'host' ? route.chefId : undefined}
-            onAddToCart={handleAddToCart}
-            onAddItemsToMarket={handleAddItemsToMarket}
           />
         </ErrorBoundary>
       )}
