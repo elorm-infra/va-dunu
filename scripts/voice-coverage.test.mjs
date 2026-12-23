@@ -666,3 +666,34 @@ test('voices-sync.yml never interpolates workflow inputs directly inside run blo
   assert.match(workflow, /VOICE_SCOPE:\s*\$\{\{\s*inputs\.scope\s*\}\}/);
   assert.match(workflow, /STEP_BATCH_SIZE:\s*\$\{\{\s*inputs\.step_batch_size\s*\}\}/);
 });
+
+test('voiceEngine defers GHANAIAN_PHONETIC_MAP RegExp compilation until first speech call', async () => {
+  const freshVite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
+  const OriginalRegExp = globalThis.RegExp;
+  let lookbehindCompiled = 0;
+  function SpyRegExp(pattern, flags) {
+    if (typeof pattern === 'string' && pattern.includes('(?<![\\p{L}\\p{N}_])')) {
+      lookbehindCompiled += 1;
+    }
+    return new OriginalRegExp(pattern, flags);
+  }
+  SpyRegExp.prototype = OriginalRegExp.prototype;
+  Object.setPrototypeOf(SpyRegExp, OriginalRegExp);
+
+  try {
+    globalThis.RegExp = SpyRegExp;
+    const mod = await freshVite.ssrLoadModule('/packages/core/src/utils/voiceEngine.ts');
+    assert.equal(lookbehindCompiled, 0, 'Importing voiceEngine must not compile phonetic RegExp rules');
+
+    const spoken = mod.normalizeForSpeech('Serve Waakye with Shito');
+    assert.match(spoken, /wah-cheh/i);
+    assert.ok(lookbehindCompiled >= 180, `Expected lazy compilation of phonetic rules on first speech call, saw ${lookbehindCompiled}`);
+
+    const afterFirstCall = lookbehindCompiled;
+    mod.normalizeForSpeech('Serve Kelewele and Banku');
+    assert.equal(lookbehindCompiled, afterFirstCall, 'Subsequent speech calls should reuse cached compiled RegExps');
+  } finally {
+    globalThis.RegExp = OriginalRegExp;
+    await freshVite.close();
+  }
+});
