@@ -17,7 +17,6 @@ interface ShopViewProps {
   onChangeTab: (tab: StoreTab) => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onSelectKit: (kitId: string) => void;
-  onLaunchMeal?: (recipeId: string, guests: number, mode: 'scratch' | 'kit') => void;
 }
 
 export function ShopView({
