@@ -15,7 +15,7 @@ import { HostingPilot, getHostingPilotConfig } from './hosting/HostingPilot';
 import { GLOBAL_HUBS } from '../data/commerce';
 import { CERTIFIED_PARTNERS } from '../data/partners';
 import { HOSTING_PLAYBOOKS } from '../data/playbooks';
-import type { CartItem, GlobalHub, GlobalHubId, ShoppingItem } from '../types/cookbook';
+import type { GlobalHub, GlobalHubId } from '../types/cookbook';
 import {
   CHEF_STUDIO_CAPABILITIES,
   HOSTING_SERVICES,
@@ -32,9 +32,6 @@ interface PartnersViewProps {
   hub: GlobalHub;
   initialAudienceMode?: 'host' | 'studio';
   initialChefId?: string;
-  orderRefreshNonce?: number;
-  onAddToCart: (item: Omit<CartItem, 'id'>) => void;
-  onAddItemsToMarket: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
 }
 
 function AsankaGroovesSvg() {
