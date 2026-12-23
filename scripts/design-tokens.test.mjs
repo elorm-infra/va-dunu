@@ -115,6 +115,49 @@ test('semantic text, action, and tinted status pairs meet 4.5:1 WCAG AA contrast
   }
 });
 
+test('semantic control border tokens meet 3:1 WCAG 2.2 SC 1.4.11 non-text contrast across paired surfaces', () => {
+  const controlSurfaces = ['bgPage', 'bgSurface', 'bgPaper', 'bgElevated', 'surfaceTinted'];
+  const forestSurfaces = ['bgForest', 'bgForestElevated'];
+
+  for (const [mode, p] of Object.entries(designPalettes)) {
+    assert.match(p.borderControl, /^#[0-9A-Fa-f]{6}$/, `${mode}: borderControl must be an opaque hex color`);
+    assert.match(
+      p.borderControlOnForest,
+      /^#[0-9A-Fa-f]{6}$/,
+      `${mode}: borderControlOnForest must be an opaque hex color`
+    );
+
+    for (const surface of controlSurfaces) {
+      const ratio = contrastRatio(p.borderControl, p[surface]);
+      assert.ok(ratio >= 3.0, `${mode}: borderControl on ${surface} = ${ratio.toFixed(2)} (expected >= 3.00)`);
+    }
+
+    for (const surface of forestSurfaces) {
+      const ratio = contrastRatio(p.borderControlOnForest, p[surface]);
+      assert.ok(
+        ratio >= 3.0,
+        `${mode}: borderControlOnForest on ${surface} = ${ratio.toFixed(2)} (expected >= 3.00)`
+      );
+    }
+  }
+
+  // Light .atlas-map-plate (#0B2119) and dark .pantry-search fill (--bg-paper)
+  const lightAtlasPlateRatio = contrastRatio(designPalettes.light.borderControlOnForest, '#0B2119');
+  assert.ok(
+    lightAtlasPlateRatio >= 3.0,
+    `light: borderControlOnForest on .atlas-map-plate (#0B2119) = ${lightAtlasPlateRatio.toFixed(2)}`
+  );
+
+  const darkPantrySearchFillRatio = contrastRatio(
+    designPalettes.dark.borderControlOnForest,
+    designPalettes.dark.bgPaper
+  );
+  assert.ok(
+    darkPantrySearchFillRatio >= 3.0,
+    `dark: borderControlOnForest on bgPaper (.pantry-search fill) = ${darkPantrySearchFillRatio.toFixed(2)}`
+  );
+});
+
 test('generated tokens.css has zero duplicate CSS custom property names per rule block', () => {
   const css = readFileSync('src/styles/tokens.css', 'utf8');
   for (const block of css.matchAll(/(?::root|\[data-theme='dark'\])\s*\{([^}]+)\}/g)) {
@@ -161,6 +204,52 @@ test('native touch targets, typography ramp, elevation ladder, and motion bounds
 
   for (const level of ['flat', 'raised', 'floating', 'sheet']) {
     assert.ok(f.elevation[level], `Missing elevation tier: ${level}`);
+  }
+
+  assert.ok(f.motion.slow <= f.motion.deliberate);
+  assert.ok(f.motion.deliberate <= f.motion.ambientFast);
+  assert.ok(f.motion.ambientFast <= f.motion.ambientBase);
+  assert.ok(f.motion.ambientBase <= f.motion.ambientSlow);
+  assert.ok(f.motion.ambientSlow <= f.motion.ambientSteam);
+
+  for (const [name, spec] of Object.entries(f.rings)) {
+    assert.ok(spec.webLight && spec.webDark, `Ring token ${name} must define webLight and webDark`);
+  }
+  for (const [name, spec] of Object.entries(f.glows)) {
+    assert.ok(spec.webLight && spec.webDark, `Glow token ${name} must define webLight and webDark`);
+  }
+});
+
+test('generated tokens.css defines light/dark ring and glow tokens and zeroes all motion durations under reduced motion', () => {
+  const css = readFileSync('src/styles/tokens.css', 'utf8');
+  const rootBlock = css.match(/:root\s*\{([^}]+)\}/)?.[1] ?? '';
+  const darkBlock = css.match(/\[data-theme='dark'\]\s*\{([^}]+)\}/)?.[1] ?? '';
+  const reducedBlock = css.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?:root\s*\{([^}]+)\}/)?.[1] ?? '';
+
+  const toKebab = (key) => key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`);
+
+  for (const name of Object.keys(f.rings)) {
+    const cssVar = `--ring-${toKebab(name)}`;
+    assert.ok(rootBlock.includes(`${cssVar}:`), `tokens.css :root missing ${cssVar}`);
+    assert.ok(darkBlock.includes(`${cssVar}:`), `tokens.css [data-theme='dark'] missing ${cssVar}`);
+  }
+  for (const name of Object.keys(f.glows)) {
+    const cssVar = `--glow-${toKebab(name)}`;
+    assert.ok(rootBlock.includes(`${cssVar}:`), `tokens.css :root missing ${cssVar}`);
+    assert.ok(darkBlock.includes(`${cssVar}:`), `tokens.css [data-theme='dark'] missing ${cssVar}`);
+  }
+  for (const cssVar of [
+    '--t-fast',
+    '--t-base',
+    '--t-slow',
+    '--t-deliberate',
+    '--t-ambient-fast',
+    '--t-ambient-base',
+    '--t-ambient-slow',
+    '--t-ambient-steam',
+  ]) {
+    assert.ok(rootBlock.includes(`${cssVar}:`), `tokens.css :root missing ${cssVar}`);
+    assert.ok(reducedBlock.includes(`${cssVar}: 0ms`), `tokens.css reduced-motion must zero ${cssVar}`);
   }
 });
 
@@ -296,3 +385,133 @@ test('primary, secondary, and on-forest buttons define unified disabled rules an
   }
 });
 
+const EXCLUDED_WEB_CSS = new Set([
+  'src/styles/tokens.css',
+  'src/App.css',
+  'src/index.css',
+]);
+
+function stripCssBlocks(css, atRulePattern) {
+  let out = '';
+  let i = 0;
+  while (i < css.length) {
+    const rest = css.slice(i);
+    const match = rest.match(atRulePattern);
+    if (!match) {
+      out += rest;
+      break;
+    }
+    const start = i + match.index;
+    out += css.slice(i, start);
+    let braceIdx = css.indexOf('{', start);
+    if (braceIdx === -1) {
+      out += css.slice(start);
+      break;
+    }
+    let depth = 1;
+    let j = braceIdx + 1;
+    while (j < css.length && depth > 0) {
+      if (css[j] === '{') depth += 1;
+      else if (css[j] === '}') depth -= 1;
+      j += 1;
+    }
+    out += css.slice(start, j).replace(/[^\n]/g, ' ');
+    i = j;
+  }
+  return out;
+}
+
+function findNonColorTokenBypasses(file, rawCss) {
+  const withoutComments = rawCss.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+  const violations = [];
+
+  const scanDeclarations = (css, check) => {
+    for (const match of css.matchAll(/(?:^|[;{])\s*([\w-]+)\s*:\s*([^;{}]+)/g)) {
+      const prop = match[1].toLowerCase();
+      const val = match[2].replace(/\s*!important\s*$/i, '').trim();
+      const line = css.slice(0, match.index + match[0].indexOf(match[1])).split('\n').length;
+      check(prop, val, line);
+    }
+  };
+
+  // Preserve @media (forced-colors: active) Highlight outlines
+  const cssForOutlines = stripCssBlocks(withoutComments, /@media\s*\(\s*forced-colors\s*:\s*active\s*\)/i);
+  scanDeclarations(cssForOutlines, (prop, val, line) => {
+    if (prop !== 'outline' && prop !== 'outline-color' && prop !== 'outline-width') return;
+    if (/^(?:none|0)$/i.test(val)) return;
+    if (prop === 'outline') {
+      const hasWidth = /var\(--focus-ring-width\)/.test(val);
+      const hasColor = /var\(--focus-ring(?:-on-forest)?\)/.test(val);
+      if (!hasWidth || !hasColor) {
+        violations.push(`${file}:${line}: raw focus outline "${prop}: ${val}"; use --focus-ring-width and --focus-ring / --focus-ring-on-forest`);
+      }
+      return;
+    }
+    if (prop === 'outline-color' && !/^var\(--focus-ring(?:-on-forest)?\)$/.test(val)) {
+      violations.push(`${file}:${line}: raw outline-color "${val}"; use var(--focus-ring) or var(--focus-ring-on-forest)`);
+    }
+    if (prop === 'outline-width' && val !== 'var(--focus-ring-width)') {
+      violations.push(`${file}:${line}: raw outline-width "${val}"; use var(--focus-ring-width)`);
+    }
+  });
+
+  // Reject raw elevation, ring, and glow box-shadow literals
+  scanDeclarations(withoutComments, (prop, val, line) => {
+    if (prop !== 'box-shadow') return;
+    const clean = val.replace(/\s+/g, ' ');
+    if (/^none$/i.test(clean)) return;
+    const isTokenizedShadow = /^(?:var\(--(?:shadow|ring|glow)-[a-z0-9-]+\)(?:\s*,\s*var\(--(?:shadow|ring|glow)-[a-z0-9-]+\))*|0 0 0 var\(--focus-ring-offset\) var\(--focus-ring-on-forest\))$/i.test(clean);
+    if (!isTokenizedShadow) {
+      violations.push(`${file}:${line}: raw box-shadow "${clean}"; use --shadow-*, --ring-*, or --glow-* tokens`);
+    }
+  });
+
+  // Preserve global @media (prefers-reduced-motion: reduce) 0.01ms safeguard
+  const cssForMotion = stripCssBlocks(withoutComments, /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/i);
+  scanDeclarations(cssForMotion, (prop, val, line) => {
+    if (!/^(?:transition|animation)(?:-duration|-timing-function)?$/.test(prop)) return;
+    const clean = val.replace(/\s+/g, ' ');
+    if (/^none$/i.test(clean)) return;
+    const withoutVars = clean.replace(/var\([^)]+\)/g, '');
+    if (/\d+(?:\.\d+)?m?s\b/i.test(withoutVars) || /cubic-bezier\(|linear\b|ease(?:-in|-out|-in-out)?\b/i.test(withoutVars)) {
+      violations.push(`${file}:${line}: raw motion timing "${prop}: ${clean}"; use --t-* and --ease-out tokens`);
+    }
+  });
+
+  return violations;
+}
+
+test('active web stylesheets contain zero raw focus outlines, elevation/ring/glow shadows, or motion timing literals', () => {
+  const cssFiles = walkFiles('src', (file) => file.endsWith('.css') && !EXCLUDED_WEB_CSS.has(file)).sort();
+  const violations = [];
+  for (const file of cssFiles) {
+    violations.push(...findNonColorTokenBypasses(file, readFileSync(file, 'utf8')));
+  }
+  assert.deepEqual(violations, [], `Found non-color token bypass(es):\n${violations.join('\n')}`);
+});
+
+test('non-color token bypass guard rejects hardcoded shadows, outline colors, and motion curves', () => {
+  const badShadow = findNonColorTokenBypasses('test.css', '.card { box-shadow: 0 8px 24px rgba(13, 36, 28, 0.08); }');
+  assert.equal(badShadow.length, 1);
+  assert.match(badShadow[0], /raw box-shadow/);
+
+  const badOutline = findNonColorTokenBypasses('test.css', '.btn:focus-visible { outline: 2px solid var(--accent); }');
+  assert.equal(badOutline.length, 1);
+  assert.match(badOutline[0], /raw focus outline/);
+
+  const badMotion = findNonColorTokenBypasses('test.css', '.panel { transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1); }');
+  assert.equal(badMotion.length, 1);
+  assert.match(badMotion[0], /raw motion timing/);
+
+  const validForcedColors = findNonColorTokenBypasses(
+    'test.css',
+    '@media (forced-colors: active) { .link:focus-visible { outline: 2px solid Highlight; } }'
+  );
+  assert.deepEqual(validForcedColors, []);
+
+  const validReducedMotion = findNonColorTokenBypasses(
+    'test.css',
+    '@media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }'
+  );
+  assert.deepEqual(validReducedMotion, []);
+});

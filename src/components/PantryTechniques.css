@@ -57,15 +57,15 @@
   gap: var(--space-sm);
   min-block-size: var(--min-tap-height);
   padding-inline: var(--space-md);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
   color: var(--text-muted);
 }
 
 .pantry-techniques-search > div:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .pantry-techniques-search svg { flex: none; }

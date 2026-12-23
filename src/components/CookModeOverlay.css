@@ -93,8 +93,8 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
 }
 .cook-step-first :is(button, select, summary, input):focus-visible,
 .cook-step-first :is(.cook-step-title, .cook-rescue-heading h2):focus-visible {
-  outline: 2px solid #ffbca8;
-  outline-offset: 3px;
+  outline: var(--focus-ring-width) solid var(--focus-ring-on-forest);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .cook-step-first .cook-progress-track { flex: none; }
@@ -167,8 +167,11 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
 .cook-step-first .cook-check-label {
   display: flex;
   align-items: center;
-  gap: .65rem;
+  gap: .25rem;
   cursor: pointer;
+}
+.cook-step-first .cook-check-label input[type='checkbox'] {
+  margin-inline-start: -0.5rem;
 }
 .cook-step-first .voice-copilot-bar {
   padding: .75rem 0 0;
@@ -204,7 +207,7 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
 }
 .cook-step-first .cook-step-timer-progress {
   color: var(--accent-on-forest);
-  transition: stroke-dashoffset 280ms linear;
+  transition: stroke-dashoffset var(--t-base) var(--ease-out);
 }
 .cook-step-first .cook-ring-card[data-step-timer-state="done"] .cook-step-timer-state {
   color: var(--accent-on-forest);
@@ -230,7 +233,7 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
 
 @media (prefers-reduced-motion: no-preference) {
   .cook-step-first .cook-timer-finish {
-    animation: cookTimerFinishArrival 320ms ease-out both;
+    animation: cookTimerFinishArrival var(--t-slow) var(--ease-out) both;
   }
   @keyframes cookTimerFinishArrival {
     from { opacity: .8; transform: translateY(4px); }

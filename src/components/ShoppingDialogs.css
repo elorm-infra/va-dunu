@@ -44,8 +44,8 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
 
 .va-dunu-shopping-dialog :is(button, a[href], textarea):focus-visible,
 .va-dunu-shopping-dialog :is(.retail-pack-check, .fresh-list-item-check):has(input:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
 }
 
 .va-dunu-shopping-dialog .retail-pack-stepper {
@@ -110,3 +110,76 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
 }
 
 .grocery-copy-status:empty { margin: 0; height: 0; }
+
+/* Shared muted state for excluded GroceryOrderModal rows and checked KitchenDock rows */
+.va-dunu-shopping-dialog .is-shopping-row-muted {
+  background-color: var(--surface-tinted);
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--border-strong);
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+  padding: 0.72rem 0.85rem;
+  margin-block: 0.35rem;
+  color: var(--text-muted);
+}
+
+.va-dunu-shopping-dialog .is-shopping-row-muted + .retail-pack-row {
+  border-top-color: transparent;
+}
+
+.is-shopping-row-muted :is(.retail-pack-name, .shopping-row-title) {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.is-shopping-row-muted :is(
+  .retail-pack-need,
+  .retail-pack-note,
+  .retail-pack-badge,
+  .retail-pack-price,
+  .retail-pack-step-btn,
+  .measure-inline,
+  .measure-inline-subtle,
+  .meta-line
+) {
+  color: var(--text-muted);
+}
+
+.is-shopping-row-muted .retail-pack-stepper {
+  background-color: var(--bg-elevated);
+  border-color: var(--border-subtle);
+}
+
+.is-shopping-row-muted .retail-staple-pill {
+  background-color: var(--bg-paper);
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
+}
+
+.shopping-row-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.48rem;
+  border-radius: 999px;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.fresh-list-item-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.16rem;
+}
+
+.fresh-list-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+

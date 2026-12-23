@@ -1,33 +1,16 @@
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { test } from 'node:test';
-
-const require = createRequire(import.meta.url);
+import { withExternalOriginBrowser } from './lib/browser-test-harness.mjs';
 
 // One journey through the built public web app, not a physical cooking or assistive-tech qualification.
-test('invited web beta smoke: find, adapt, list, resume and finish one recipe', { timeout: 60000 }, async () => {
-  const origin = new URL(process.env.VA_DUNU_BETA_TEST_ORIGIN || 'http://127.0.0.1:4181/');
-  assert.equal(origin.protocol, 'http:');
-  assert.equal(origin.hostname, '127.0.0.1');
-  const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-  const browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-    ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-    : { channel: 'chrome', headless: true });
-  try {
+test('invited web beta smoke: find, adapt, list, resume and finish one recipe', { timeout: 60000 }, () =>
+  withExternalOriginBrowser({ originEnv: 'VA_DUNU_BETA_TEST_ORIGIN' }, async ({ browser, origin, isolate }) => {
     const page = await browser.newPage({
       viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
       reducedMotion: 'reduce', serviceWorkers: 'block',
     });
     page.setDefaultTimeout(8000);
-    const writes = [];
-    await page.route('**/*', route => {
-      const req = route.request();
-      const url = new URL(req.url());
-      if (!['GET', 'HEAD'].includes(req.method())) writes.push(req.method() + ' ' + url.pathname);
-      if (url.origin !== origin.origin) return route.abort();
-      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Read-only beta test' } });
-      return route.continue();
-    });
+    const writes = await isolate(page, { allowedMethods: ['GET', 'HEAD'], apiError: 'Read-only beta test' });
 
     await page.goto(origin.href);
     await page.getByRole('button', { name: 'Search Va Dunu' }).click();
@@ -88,7 +71,4 @@ test('invited web beta smoke: find, adapt, list, resume and finish one recipe', 
       proof: 'consumer-web-browser-smoke', viewport: '390x844', recipe: 'VD-023', externalWrites: 0,
       physicalDevice: false, realMeal: false,
     }));
-  } finally {
-    await browser.close();
-  }
-});
+  }));
