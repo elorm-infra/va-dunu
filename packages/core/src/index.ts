@@ -17,6 +17,7 @@ export * from './utils/cookTimers';
 export * from './utils/freshList';
 export * from './utils/orchestrator';
 export * from './utils/dinnerClock';
+export * from './utils/dinnerClockSession';
 export * from './utils/dinnerRunOfShow';
 export * from './utils/dinnerRecovery';
 export * from './services/api';
