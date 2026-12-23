@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { advanceSyntheticService, confirmSyntheticService, serviceQualificationView, type QualifiedService, type ServiceActor, type ServiceCommand } from '../../packages/core/src/hosting/service-lifecycle.ts';
 import { HostingRuleError, type HostingRequest } from '../../packages/core/src/hosting/request.ts';
+import { jsonResponse, readBoundedJson } from '../../server/fetchJson.ts';
 import { digest } from '../../server/hosting/service.ts';
 
 type FixtureService = { read(token: string, requestId: string): Promise<HostingRequest> };
@@ -14,7 +15,7 @@ export function createServiceLifecycleFixture(db: DatabaseSync, service: Fixture
   `);
   const load = db.prepare('SELECT payload FROM qualification_services WHERE request_id=?');
   const receipt = db.prepare('SELECT * FROM qualification_service_commands WHERE actor=? AND command_key=?');
-  const ok=(status:number,value:unknown)=>new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
+  const ok=(status:number,value:unknown)=>jsonResponse(status,value,{cacheControl:'no-store',includeCharset:false,nosniff:false});
   const fail=(status:number,error:string)=>ok(status,{error});
   return async (req: Request): Promise<Response|null> => {
     const url=new URL(req.url),match=path.exec(url.pathname);
@@ -33,25 +34,15 @@ export function createServiceLifecycleFixture(db: DatabaseSync, service: Fixture
         return ok(200,{service:previous?serviceQualificationView(JSON.parse(String(previous.payload)) as QualifiedService):null});
       }
       const key=req.headers.get('idempotency-key')??'';
-      if(!/^[a-zA-Z0-9_-]{1,100}$/.test(key)||req.headers.get('content-type')?.split(';')[0]!=='application/json')return fail(400,'Expected a versioned synthetic command.');
+      if(!/^[a-zA-Z0-9_-]{1,100}$/.test(key))return fail(400,'Expected a versioned synthetic command.');
       // The surrounding fixture is loopback-only. Even there, cap body size.
-      const stream=req.body?.getReader();
-      if(!stream)return fail(400,'Expected JSON.');
-      let input:Record<string, unknown>;
-      try {
-        const decoder=new TextDecoder('utf-8',{fatal:true});
-        let bytes=0,text='';
-        for(;;){
-          const {value,done}=await stream.read();
-          if(done)break;
-          bytes+=value.byteLength;
-          if(bytes>4096){await stream.cancel();return fail(413,'Command is too large.');}
-          text+=decoder.decode(value,{stream:true});
-        }
-        input=JSON.parse(text+decoder.decode());
-        if(!input||typeof input!=='object'||Array.isArray(input))return fail(400,'Expected JSON.');
-      } catch {return fail(400,'Expected JSON.');}
-      finally {stream.releaseLock();}
+      const parsed=await readBoundedJson(req,{maxBytes:4096,contentTypeMode:'exact',requirePlainObject:true});
+      if(!parsed.ok){
+        if(parsed.reason==='content-type')return fail(400,'Expected a versioned synthetic command.');
+        if(parsed.reason==='too-large')return fail(413,'Command is too large.');
+        return fail(400,'Expected JSON.');
+      }
+      const input=parsed.value;
       const type=input.type;
       const version=type==='confirm'?input.quoteRevision:input.expectedRevision;
       if(typeof input.evidenceReference!=='string'||typeof version!=='number'||!Number.isSafeInteger(version)||version<0||

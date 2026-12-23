@@ -7,7 +7,6 @@ import { DINNER_PRESETS } from './orchestrator';
 export const shopTabs = ['kits', 'bundle', 'pantry'] as const;
 export const studioTabs = ['bookings', 'wholesale', 'kits', 'kitchens', 'tiers'] as const;
 export type RouteShopTab = (typeof shopTabs)[number];
-export type RouteStudioTab = (typeof studioTabs)[number];
 
 export type WebRoute =
   | { section: 'home' | 'atlas' | 'pantry' }

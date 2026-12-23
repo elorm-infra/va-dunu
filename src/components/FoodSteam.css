@@ -41,7 +41,7 @@
   @supports (width: 1cqw) {
     .food-steam { display: block; }
     .food-steam[data-in-frame='true'] .food-steam-wisp {
-      animation: foodSteamRise 4200ms ease-out var(--steam-delay) both;
+      animation: foodSteamRise var(--t-ambient-steam) var(--ease-out) var(--steam-delay) both;
     }
   }
 }

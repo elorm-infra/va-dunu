@@ -1,0 +1,183 @@
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+import { createServer } from 'vite';
+
+const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
+after(() => vite.close());
+
+const {
+  createOnboardingController,
+  classifyOnboardingSimpleError,
+  classifyOnboardingStatusError,
+} = await vite.ssrLoadModule('/packages/core/src/hosting/onboarding-controller.ts');
+const { HostingClientError } = await vite.ssrLoadModule('/packages/core/src/hosting/client.ts');
+
+const payload = {
+  displayName: 'Accra Kitchen',
+  city: 'Washington DC',
+  capacity: 40,
+  livefire: false,
+  specialty: 'Ghanaian catering',
+  acknowledgesReview: true,
+};
+
+function sampleApp(overrides = {}) {
+  return {
+    id: 'app-1',
+    ...payload,
+    status: 'submitted',
+    version: 0,
+    businessId: null,
+    ...overrides,
+  };
+}
+
+test('onboarding controller supports web load, retainPendingBeforeSubmit, simple error classification, and edit flow', async () => {
+  let failApply = true;
+  let editArgs = null;
+  let currentApp = null;
+
+  const client = {
+    getApplication: async () => currentApp,
+    applyProfessional: async (input) => {
+      if (failApply) {
+        failApply = false;
+        throw new Error('Network dropped');
+      }
+      currentApp = sampleApp({ ...input, version: 0 });
+      return currentApp;
+    },
+    editProfessional: async (version, input) => {
+      editArgs = { version, input };
+      currentApp = sampleApp({ ...input, version: version + 1 });
+      return currentApp;
+    },
+  };
+
+  const controller = createOnboardingController({
+    client,
+    retainPendingBeforeSubmit: true,
+    classifySubmitError: classifyOnboardingSimpleError,
+  });
+
+  await controller.load();
+  assert.equal(controller.getSnapshot().loaded, true);
+  assert.equal(controller.getSnapshot().application, null);
+
+  // First submit fails; web retains pending payload and surfaces error message.
+  await controller.submit(payload);
+  assert.equal(controller.getSnapshot().pending?.payload.displayName, 'Accra Kitchen');
+  assert.equal(controller.getSnapshot().error, 'Network dropped');
+
+  // Refresh while server still has null keeps pending payload.
+  await controller.refresh();
+  assert.equal(controller.getSnapshot().pending?.payload.displayName, 'Accra Kitchen');
+
+  // Retry succeeds and clears pending.
+  await controller.submit(payload);
+  assert.equal(controller.getSnapshot().pending, null);
+  assert.equal(controller.getSnapshot().application?.version, 0);
+
+  // Edit submitted application uses optimistic version 0 -> 1.
+  const started = controller.startEdit();
+  assert.equal(started?.id, 'app-1');
+  assert.equal(controller.getSnapshot().editing, true);
+
+  await controller.submit({ ...payload, displayName: 'Updated Kitchen' });
+  assert.equal(editArgs.version, 0);
+  assert.equal(controller.getSnapshot().application?.version, 1);
+  assert.equal(controller.getSnapshot().application?.displayName, 'Updated Kitchen');
+  assert.equal(controller.getSnapshot().editing, false);
+});
+
+test('onboarding controller supports mobile status error classification (5xx, 409, 400, 403) and sync callback', async () => {
+  let serverApp = null;
+  let nextError = null;
+  const synced = [];
+
+  const client = {
+    getApplication: async () => serverApp,
+    applyProfessional: async (input) => {
+      if (nextError) throw nextError;
+      serverApp = sampleApp({ ...input, version: 0 });
+      return serverApp;
+    },
+    editProfessional: async (version, input) => {
+      if (nextError) throw nextError;
+      serverApp = sampleApp({ ...input, version: version + 1 });
+      return serverApp;
+    },
+  };
+
+  const controller = createOnboardingController({
+    client,
+    classifySubmitError: classifyOnboardingStatusError,
+    refreshErrorMessage: 'Could not check your application. Try refreshing again.',
+    onApplicationSync: (app) => synced.push(app),
+  });
+
+  await controller.refresh();
+  assert.equal(controller.getSnapshot().loaded, true);
+
+  // 503 uncertain outcome retains pending payload.
+  nextError = new HostingClientError(503, 'Service unavailable');
+  await controller.submit(payload);
+  assert.equal(controller.getSnapshot().pending?.version, undefined);
+  assert.equal(controller.getSnapshot().needsRefresh, false);
+  assert.match(controller.getSnapshot().error, /result is uncertain/i);
+
+  // Refresh when still absent retains pending payload and does not sync form.
+  await controller.refresh();
+  assert.ok(controller.getSnapshot().pending);
+  assert.equal(synced.length, 0);
+
+  // Retry succeeds and syncs form.
+  nextError = null;
+  await controller.submit(payload);
+  assert.equal(controller.getSnapshot().pending, null);
+  assert.equal(controller.getSnapshot().application?.version, 0);
+  assert.equal(synced.length, 1);
+
+  // 409 conflict on edit sets needsRefresh and clears pending.
+  controller.startEdit();
+  nextError = new HostingClientError(409, 'Conflict');
+  await controller.submit({ ...payload, displayName: 'Stale Edit' });
+  assert.equal(controller.getSnapshot().needsRefresh, true);
+  assert.equal(controller.getSnapshot().pending, null);
+  assert.match(controller.getSnapshot().error, /application changed/i);
+
+  // Refresh after 409 clears needsRefresh and syncs latest.
+  await controller.refresh();
+  assert.equal(controller.getSnapshot().needsRefresh, false);
+  assert.equal(controller.getSnapshot().editing, false);
+  assert.equal(synced.length, 2);
+
+  // 400 validation error and 403 unavailable error.
+  controller.startEdit();
+  nextError = new HostingClientError(400, 'Bad input');
+  await controller.submit({ ...payload, displayName: 'Bad' });
+  assert.equal(controller.getSnapshot().error, 'Check your application details and try again.');
+
+  nextError = new HostingClientError(403, 'Forbidden');
+  await controller.submit({ ...payload, displayName: 'Denied' });
+  assert.equal(controller.getSnapshot().error, 'This application is unavailable.');
+});
+
+test('onboarding controller ignores late responses after dispose', async () => {
+  let resolveGet;
+  const client = {
+    getApplication: () =>
+      new Promise((resolve) => {
+        resolveGet = resolve;
+      }),
+  };
+
+  const controller = createOnboardingController({ client });
+  const pendingLoad = controller.load();
+  controller.dispose();
+  resolveGet(sampleApp());
+  await pendingLoad;
+
+  assert.equal(controller.getSnapshot().loaded, false);
+  assert.equal(controller.getSnapshot().application, null);
+});
