@@ -16,6 +16,14 @@ import type {
 } from '../types/cookbook';
 import { formatMinutesReadable } from '../utils/formatters';
 import { QUICK_PANTRY_TOKENS, scoreRecipesByPantry } from '../utils/orchestrator';
+import {
+  RECIPE_BOOK_PARTS,
+  RECIPE_FAMILIES,
+  RECIPE_HEAT_OPTIONS,
+  RECIPE_REGION_OPTIONS,
+  filterRecipes,
+  formatRecipeFamilyShortLabel,
+} from '../utils/recipeCatalog';
 import type { AppSection } from './SiteHeader';
 import { RollingNumber } from './MotionPrimitives';
 import { FoodSteam } from './FoodSteam';
@@ -29,25 +37,6 @@ interface HomeViewProps {
   onOpenScanner: () => void;
   onStartSharedMenu?: () => void;
 }
-
-const BOOK_PARTS: ('All' | BookPart)[] = [
-  'All',
-  'Foundations',
-  'Rice & Beans',
-  'Starches & Sides',
-  'Soups & Stews',
-  'Fish & Meat',
-  'Street Food & Sweets',
-  'Fire Table',
-  'The Bar',
-];
-
-const FAMILIES: ('All' | RecipeFamily)[] = [
-  'All',
-  'Ghana Canon',
-  'Va Dunu Standard',
-  'Va Dunu Signature',
-];
 
 const PICK_IDS = ['VD-012', 'VD-010', 'VD-032', 'VD-029'] as const;
 const RECIPE_PAGE_SIZE = 8;
@@ -96,23 +85,18 @@ export function HomeView({
     );
   };
 
-  const filteredRecipes = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return ALL_RECIPES.filter((r) => {
-      if (selectedPart !== 'All' && r.part !== selectedPart) return false;
-      if (selectedFamily !== 'All' && r.family !== selectedFamily) return false;
-      if (selectedRegion !== 'all' && r.region !== selectedRegion) return false;
-      if (selectedHeat !== 'all' && r.heat !== selectedHeat) return false;
-      if (kitOnly && !r.kitMode) return false;
-      if (!q) return true;
-      return (
-        r.title.toLowerCase().includes(q) ||
-        (r.localName && r.localName.toLowerCase().includes(q)) ||
-        r.descriptor.toLowerCase().includes(q) ||
-        r.ingredients.some((i) => i.name.toLowerCase().includes(q))
-      );
-    });
-  }, [query, selectedPart, selectedFamily, selectedRegion, selectedHeat, kitOnly]);
+  const filteredRecipes = useMemo(
+    () =>
+      filterRecipes(ALL_RECIPES, {
+        query,
+        part: selectedPart,
+        family: selectedFamily,
+        region: selectedRegion,
+        heat: selectedHeat,
+        kitOnly,
+      }),
+    [query, selectedPart, selectedFamily, selectedRegion, selectedHeat, kitOnly]
+  );
 
   const handleLauncherSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -306,7 +290,7 @@ export function HomeView({
         </div>
       </section>
 
-      {/* Complete 47-Dish Interactive Recipe Collection */}
+      {/* Complete 54-Dish Interactive Recipe Collection */}
       <section id="cook-catalog" className="section section-surface" aria-labelledby="engine-heading">
         <div className="container">
           <div className="section-header">
@@ -340,7 +324,7 @@ export function HomeView({
             <label className="home-category">
               Category
               <select className="select-control" value={selectedPart} onChange={(event) => setSelectedPart(event.target.value as typeof selectedPart)}>
-                {BOOK_PARTS.map((part) => <option key={part} value={part}>{part === 'All' ? 'All categories' : part}</option>)}
+                {RECIPE_BOOK_PARTS.map((part) => <option key={part} value={part}>{part === 'All' ? 'All categories' : part}</option>)}
               </select>
             </label>
           </div>
@@ -348,7 +332,7 @@ export function HomeView({
             <summary>More recipe filters</summary>
             <div className="filter-bar">
             <div className="segmented-control" role="group" aria-label="Culinary classification">
-              {FAMILIES.map((fam) => (
+              {RECIPE_FAMILIES.map((fam) => (
                 <button
                   key={fam}
                   type="button"
@@ -356,7 +340,7 @@ export function HomeView({
                   aria-pressed={selectedFamily === fam}
                   onClick={() => setSelectedFamily(fam)}
                 >
-                  {fam === 'Va Dunu Standard' ? 'Standard' : fam === 'Va Dunu Signature' ? 'Signature' : fam}
+                  {formatRecipeFamilyShortLabel(fam)}
                 </button>
               ))}
             </div>
@@ -367,14 +351,11 @@ export function HomeView({
               value={selectedRegion}
               onChange={(e) => setSelectedRegion(e.target.value as 'all' | GhanaRegionId)}
             >
-              <option value="all">All regions</option>
-              <option value="national">National</option>
-              <option value="coastal-ga">Greater Accra & Ga</option>
-              <option value="central-fante">Central & Fante Coast</option>
-              <option value="volta-ewe">Volta & Ewe</option>
-              <option value="forest-akan">Ashanti & Forest</option>
-              <option value="northern-savannah">Northern Savannah</option>
-              <option value="global-hub">Global Kitchens</option>
+              {RECIPE_REGION_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
 
             <select
@@ -383,11 +364,11 @@ export function HomeView({
               value={selectedHeat}
               onChange={(e) => setSelectedHeat(e.target.value as 'all' | HeatLevel)}
             >
-              <option value="all">Any heat</option>
-              <option value="None">No heat</option>
-              <option value="Mild">Mild</option>
-              <option value="Medium">Medium</option>
-              <option value="Medium-Hot">Medium-hot</option>
+              {RECIPE_HEAT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.value === 'all' ? 'Any heat' : opt.label}
+                </option>
+              ))}
             </select>
 
             {mealKitPreview && (

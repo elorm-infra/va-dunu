@@ -14,6 +14,7 @@ export * from './data/recipes';
 export * from './utils/formatters';
 export * from './utils/freshList';
 export * from './utils/orchestrator';
+export * from './utils/recipeCatalog';
 export * from './utils/dinnerClock';
 export * from './services/api';
 export { createLidScan, lidCode, lidScanMessage, type LidScanState } from './services/lidVerification';
