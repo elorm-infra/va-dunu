@@ -15,12 +15,23 @@ function parseTsx(path) {
 function findFunctionNode(ast, name) {
   for (const node of ast.program.body) {
     if (node.type === 'FunctionDeclaration' && node.id?.name === name) return node;
-    if (
-      (node.type === 'ExportNamedDeclaration' || node.type === 'ExportDefaultDeclaration') &&
-      node.declaration?.type === 'FunctionDeclaration' &&
-      node.declaration.id?.name === name
-    ) {
-      return node.declaration;
+    const decl =
+      node.type === 'ExportNamedDeclaration' || node.type === 'ExportDefaultDeclaration'
+        ? node.declaration
+        : node;
+    if (decl?.type === 'FunctionDeclaration' && decl.id?.name === name) {
+      return decl;
+    }
+    if (decl?.type === 'VariableDeclaration') {
+      for (const declarator of decl.declarations) {
+        if (declarator.id?.type === 'Identifier' && declarator.id.name === name) {
+          const init = declarator.init;
+          if (init?.type === 'CallExpression' && init.arguments[0]) {
+            return init.arguments[0];
+          }
+          return init;
+        }
+      }
     }
   }
   return null;

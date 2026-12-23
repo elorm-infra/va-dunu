@@ -11,6 +11,7 @@ import type { WebKitchenTimer } from '../utils/cookTimers';
 import { freshListToGroceryLines } from '../data/freshList';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { KitchenTimerDock } from './KitchenTimerDock';
+import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { useModalFocus } from '../utils/useModalFocus';
 import './ShoppingDialogs.css';
 import { mealKitPreview } from '../utils/mealKitPreview';
@@ -68,6 +69,7 @@ export function KitchenDock({
   onBrowseRecipes,
 }: KitchenDockProps) {
   const { dialogRef, closeButtonRef, onKeyDown } = useModalFocus(drawerOpen, onCloseDrawer);
+  const { announce } = useStatusAnnouncer();
   const panelPrefix = useId();
   const cartTabId = `${panelPrefix}-cart-tab`;
   const listTabId = `${panelPrefix}-list-tab`;
@@ -116,8 +118,10 @@ export function KitchenDock({
     try {
       await navigator.clipboard.writeText(listText);
       setCopyResult({ text: listText, fallback: false, attempt: 0 });
+      announce('Remaining ingredients copied.');
     } catch {
       setCopyResult(previous => ({ text: listText, fallback: true, attempt: (previous?.attempt ?? 0) + 1 }));
+      announce('Automatic copy isn’t available. Copy the selected list manually.', { politeness: 'assertive' });
     }
   };
 
@@ -295,7 +299,7 @@ export function KitchenDock({
                     <h2 className="subheading">Groceries to buy elsewhere</h2>
                     <p>Check off what you have, or copy what’s left. Nothing is sent to a retailer.</p>
                   </div>
-                  {visibleCopy && <p className="meta-line" role="status">{visibleCopy.fallback
+                  {visibleCopy && <p className="meta-line">{visibleCopy.fallback
                     ? 'Automatic copy isn’t available. Copy the selected list manually.'
                     : 'Remaining ingredients copied.'}</p>}
                   {visibleCopy?.fallback && <textarea ref={copyField} aria-label="Fresh list text" readOnly value={listText} rows={5} style={{ width: '100%' }} />}
