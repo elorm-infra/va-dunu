@@ -22,7 +22,7 @@ import {
   VaText,
   triggerHaptic,
 } from './NativePrimitives';
-import { useAppState } from '../state/AppStateContext';
+import { useKitchenTimers } from '../state/AppStateContext';
 import { useReducedMotion } from '../theme/motion';
 import {
   BRAND_FONTS,
@@ -61,7 +61,7 @@ export function MobileTimerDock() {
     setTimerSheetOpen,
     timerVoiceCues,
     setTimerVoiceCues,
-  } = useAppState();
+  } = useKitchenTimers();
 
   const [translateY] = useState(() => new Animated.Value(360));
   const [backdropOpacity] = useState(() => new Animated.Value(0));

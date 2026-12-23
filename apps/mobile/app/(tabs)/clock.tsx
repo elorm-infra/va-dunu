@@ -41,7 +41,7 @@ import {
 } from '@/src/components/NativePrimitives';
 import { resolveDishImage } from '@/src/assets/dishImages';
 import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
-import { useAppState } from '@/src/state/AppStateContext';
+import { useAppState, useKitchenTimers } from '@/src/state/AppStateContext';
 import { BRAND_FONTS, IS_ANDROID, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 import { useDinnerClockControls, useDinnerClockSnapshot } from '@/src/utils/useDinnerClock';
 
@@ -1455,7 +1455,7 @@ function ClockStepTimerChip({
   onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
 }) {
   const t = useVaDunuTheme();
-  const { timers, openTimerSheet } = useAppState();
+  const { timers, openTimerSheet } = useKitchenTimers();
   const activeTimer = timers.find(
     (item) => item.recipeTitle === recipeTitle && item.label === stepTitle
   );

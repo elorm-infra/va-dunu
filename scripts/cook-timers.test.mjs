@@ -12,7 +12,7 @@ import {
   tickWebTimer,
   toggleWebTimer,
   webTimerDisplaySeconds,
-} from '../src/utils/cookTimers.ts';
+} from '../packages/core/src/utils/cookTimers.ts';
 
 test('compact visual countdown formats 0:00, minutes, and hours cleanly', () => {
   assert.equal(formatCompactTimerSeconds(0), '0:00');
