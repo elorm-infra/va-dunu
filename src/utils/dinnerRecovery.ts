@@ -1,4 +1,4 @@
-import type { DinnerDishSelection } from './orchestrator';
+import type { DinnerDishSelection } from '@va-dunu/core';
 
 const KEY = 'vaDunuLiveDinnerV1';
 const MAX_AGE_MS = 12 * 60 * 60 * 1000;

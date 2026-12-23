@@ -1,8 +1,6 @@
-import { PRODUCT_BY_ID } from '../data/commerce';
-import { CERTIFIED_PARTNERS } from '../data/partners';
+import { PRODUCT_BY_ID, CERTIFIED_PARTNERS, DINNER_PRESETS } from '@va-dunu/core';
 import { RECIPE_BY_ID } from '../data/recipes';
 import { TOMATO_BASE_JUMP, tomatoBaseWay } from '../data/tomatoBaseWays';
-import { DINNER_PRESETS } from './orchestrator';
 
 export const shopTabs = ['kits', 'bundle', 'pantry'] as const;
 export const studioTabs = ['bookings', 'wholesale', 'kits', 'kitchens', 'tiers'] as const;

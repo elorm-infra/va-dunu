@@ -1,17 +1,24 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-const ssr = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
+const ssr = await createServer({
+  configFile: false,
+  resolve: {
+    alias: {
+      '@va-dunu/core': fileURLToPath(new URL('../packages/core/src/index.ts', import.meta.url)),
+    },
+  },
+  server: { middlewareMode: true, hmr: false },
+});
 const origin = new URL(process.env.VA_DUNU_MATRIX_ORIGIN || 'http://127.0.0.1:4181/');
 if (origin.hostname !== '127.0.0.1' || origin.protocol !== 'http:') throw Error('Local fixture only');
 
 const { ALL_RECIPES } = await ssr.ssrLoadModule('/src/data/recipes.ts');
-const { STORE_PRODUCTS } = await ssr.ssrLoadModule('/src/data/commerce.ts');
-const { CERTIFIED_PARTNERS } = await ssr.ssrLoadModule('/src/data/partners.ts');
-const { DINNER_PRESETS } = await ssr.ssrLoadModule('/src/utils/orchestrator.ts');
+const { STORE_PRODUCTS, CERTIFIED_PARTNERS, DINNER_PRESETS } = await ssr.ssrLoadModule('@va-dunu/core');
 await ssr.close();
 
 const pages = [

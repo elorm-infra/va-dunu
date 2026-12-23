@@ -16,15 +16,12 @@ import {
   CULINARY_GLOSSARY,
   GHANA_REGIONS,
   INGREDIENT_TRAILS,
-  type IngredientOriginTrail,
-} from '../data/atlasAndGlossary';
+  formatMinutesReadable,
+  makePhraseClipId,
+  speakPronunciation,
+} from '@va-dunu/core';
+import type { IngredientOriginTrail, GhanaRegionId, GlossaryTerm, RegionProfile } from '@va-dunu/core';
 import { RECIPE_BY_ID } from '../data/recipes';
-import type {
-  GhanaRegionId,
-  GlossaryTerm,
-  RegionProfile,
-} from '../types/cookbook';
-import { formatMinutesReadable, makePhraseClipId, speakPronunciation } from '../utils/formatters';
 import { AtlasVoltaLead } from './AtlasVoltaLead';
 import { GhanaAtlasMap } from './GhanaAtlasMap';
 

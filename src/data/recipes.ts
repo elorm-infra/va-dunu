@@ -1,7 +1,7 @@
 import { ALL_RECIPES as catalog } from '../../packages/core/src/data/recipes';
-import { PRODUCT_BY_ID } from './commerce';
+import { PRODUCT_BY_ID } from '@va-dunu/core';
+import type { Recipe } from '@va-dunu/core';
 import { mealKitPreview } from '../utils/mealKitPreview';
-import type { Recipe } from '../types/cookbook';
 
 export * from '../../packages/core/src/data/recipes';
 

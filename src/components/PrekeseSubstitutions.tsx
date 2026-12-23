@@ -1,5 +1,5 @@
 import { useId, useRef } from 'react';
-import { PANTRY_INGREDIENTS } from '../data/pantryAndTechniques';
+import { PANTRY_INGREDIENTS } from '@va-dunu/core';
 import './PrekeseSubstitutions.css';
 
 const prekese = PANTRY_INGREDIENTS.find(({ id }) => id === 'VD-I005');

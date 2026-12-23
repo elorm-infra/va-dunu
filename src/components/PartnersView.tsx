@@ -11,10 +11,8 @@ import {
 } from './hosting/guestValidation';
 import { MISSING_PIECE_BASE_ID, MISSING_PIECE_BASE_NAME, canMarkMissingPiece, estimateMissingPiece } from './hosting/missingPiece';
 import { HostingPilot, getHostingPilotConfig } from './hosting/HostingPilot';
-import { GLOBAL_HUBS } from '../data/commerce';
-import { CERTIFIED_PARTNERS } from '../data/partners';
-import { HOSTING_PLAYBOOKS } from '../data/playbooks';
-import type { CartItem, GlobalHub, GlobalHubId, ShoppingItem } from '../types/cookbook';
+import { GLOBAL_HUBS, CERTIFIED_PARTNERS, HOSTING_PLAYBOOKS } from '@va-dunu/core';
+import type { CartItem, GlobalHub, GlobalHubId, ShoppingItem } from '@va-dunu/core';
 import {
   CHEF_STUDIO_CAPABILITIES,
   HOSTING_SERVICES,

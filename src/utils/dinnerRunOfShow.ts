@@ -1,4 +1,4 @@
-import type { ScheduledPhase } from './orchestrator';
+import type { ScheduledPhase } from '@va-dunu/core';
 
 export const DINNER_DELAY_OPTIONS = [5, 10, 15] as const;
 

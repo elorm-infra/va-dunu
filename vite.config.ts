@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -12,6 +13,11 @@ const pilotHost = process.env.VERCEL_ENV === 'preview' &&
 export default defineConfig({
   // GitHub Pages uses relative './' under /va-dunu/; Vercel sets VITE_BASE_PATH='/'
   base: process.env.VITE_BASE_PATH || './',
+  resolve: {
+    alias: {
+      '@va-dunu/core': fileURLToPath(new URL('./packages/core/src/index.ts', import.meta.url)),
+    },
+  },
   plugins: [react(), {
     name: 'va-dunu-public-offline-snapshot',
     apply: 'build',

@@ -1,7 +1,13 @@
 import { FirstScreenJump } from './FirstScreenJump';
 import { useRef, useState } from 'react';
-import { computeThreeBoxBundle, formatHubPrice, getKitTier, MEAL_KITS, PRODUCT_BY_ID } from '../data/commerce';
-import type { CartItem, GlobalHub } from '../types/cookbook';
+import {
+  computeThreeBoxBundle,
+  formatHubPrice,
+  getKitTier,
+  MEAL_KITS,
+  PRODUCT_BY_ID,
+} from '@va-dunu/core';
+import type { CartItem, GlobalHub } from '@va-dunu/core';
 import './ShopBundlePreview.css';
 
 const boxSizes = [

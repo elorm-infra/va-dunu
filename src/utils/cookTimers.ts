@@ -1,4 +1,4 @@
-import type { KitchenTimer } from '../types/cookbook';
+import type { KitchenTimer } from '@va-dunu/core';
 
 /** Display seconds round up; running timers keep an absolute wall-clock deadline. */
 export type WebKitchenTimer = KitchenTimer & {

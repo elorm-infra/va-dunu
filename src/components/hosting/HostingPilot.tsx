@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {createHostingClient} from '../../../packages/core/src/hosting/client';
-import {admitPilotSession,createPilotAuth,pilotConfig,type PilotSession} from '../../services/hostingPilotAuth';
+import { admitPilotSession, createPilotAuth, pilotConfig } from '@va-dunu/core';
+import type { PilotSession } from '@va-dunu/core';
 import {HostingRequestWorkspace} from './HostingRequestWorkspace';
 import {ProfessionalOnboarding} from './ProfessionalOnboarding';
 

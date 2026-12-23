@@ -7,16 +7,11 @@ import {
   formatHubPrice,
   getKitTier,
   getScaledKitComponents,
-} from '../data/commerce';
+  kitFreshGroceryLine,
+  toFreshListItem,
+} from '@va-dunu/core';
+import type { CartItem, GlobalHub, KitBoxSizeId, ShoppingItem, StoreProduct } from '@va-dunu/core';
 import { RECIPE_BY_ID } from '../data/recipes';
-import { kitFreshGroceryLine, toFreshListItem } from '../data/freshList';
-import type {
-  CartItem,
-  GlobalHub,
-  KitBoxSizeId,
-  ShoppingItem,
-  StoreProduct,
-} from '../types/cookbook';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import './ShopEditorial.css';
 

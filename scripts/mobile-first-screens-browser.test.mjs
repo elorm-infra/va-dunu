@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
 const require = createRequire(import.meta.url);
@@ -27,12 +28,18 @@ const representativeScreens = [
 ];
 
 async function openingScreens() {
-  const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
+  const vite = await createServer({
+    configFile: false,
+    resolve: {
+      alias: {
+        '@va-dunu/core': fileURLToPath(new URL('../packages/core/src/index.ts', import.meta.url)),
+      },
+    },
+    server: { middlewareMode: true, hmr: false },
+  });
   try {
     const { ALL_RECIPES } = await vite.ssrLoadModule('/src/data/recipes.ts');
-    const { STORE_PRODUCTS } = await vite.ssrLoadModule('/src/data/commerce.ts');
-    const { DINNER_PRESETS } = await vite.ssrLoadModule('/src/utils/orchestrator.ts');
-    const { CERTIFIED_PARTNERS } = await vite.ssrLoadModule('/src/data/partners.ts');
+    const { STORE_PRODUCTS, DINNER_PRESETS, CERTIFIED_PARTNERS } = await vite.ssrLoadModule('@va-dunu/core');
     return [...new Map([
       ...representativeScreens,
       ...ALL_RECIPES.map(r => ['recipe/' + r.id, '.recipe-reading-actions .btn-primary']),
