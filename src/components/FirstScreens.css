@@ -86,9 +86,12 @@
   .shop-opening-page .shop-edit-tabs { gap: var(--space-xs); margin-bottom: var(--space-md); }
   .shop-opening-page .shop-edit-tabs a { padding-inline: var(--space-sm); min-height: 44px; }
   .shop-opening-page .shop-edit-hero > div,
-  .kit-edit .kit-edit-hero > div,
   .shop-opening-page .bundle-edit-lead,
   .shop-opening-page .pantry-bases-edit-lead { padding: var(--space-md); gap: var(--space-sm); }
+  .page-top-offset.kit-edit { padding-top: calc(var(--site-header-height, 4.5rem) + var(--space-xs)); }
+  .kit-edit .container { gap: var(--space-sm); }
+  .kit-edit .kit-edit-hero > div { padding: var(--space-sm) var(--space-md); gap: var(--space-xs); }
+  .kit-edit .kit-edit-hero p { font-size: var(--text-sm); line-height: 1.35; }
 
   .shop-opening-page .shop-edit-hero img,
   .kit-edit .kit-edit-hero img {
