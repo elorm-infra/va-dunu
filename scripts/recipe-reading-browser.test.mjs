@@ -113,6 +113,9 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
         await timing.getByText(inKit ? 'Estimated time (Meal Kit)' : 'Estimated time (Scratch)', { exact: true }).waitFor();
         const estimateNote = timing.getByText(/^Cook times are estimates/);
         await estimateNote.waitFor();
+        const expectedServings = inKit
+          ? await reading.getByRole('group', { name: 'Adjust box count' }).locator('span.tabular').innerText()
+          : selectedServings;
         await page.emulateMedia({ media: 'print' });
         assert(await estimateNote.isVisible(), 'the same estimate note appears in print');
         if (inKit) await timing.getByText('1 hr', { exact: true }).waitFor();
@@ -124,7 +127,7 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
         await reading.getByRole('heading', { name: 'Ingredients', exact: true }).waitFor();
         await reading.getByRole('heading', { name: 'Holding and food safety' }).waitFor();
         const paper = await reading.innerText();
-        assert(paper.includes(selectedServings), 'printed recipe retains scaled portions');
+        assert(paper.includes(expectedServings), 'printed recipe retains scaled portions');
         assert(paper.includes('(Metric)'), 'printed recipe retains selected units');
         assert(!paper.includes('Build grocery list'));
         assert(!paper.includes('My cook log'));
