@@ -8,8 +8,24 @@
 .recipe-opening-actions { display: contents; }
 .recipe-cooked-toggle { justify-self: end; }
 @media (max-width: 380px) {
+  .page-top-offset.recipe-reading {
+    padding-top: calc(var(--site-header-height, 4.5rem) + var(--space-xs));
+  }
   .recipe-opening-toolbar {
     grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0;
+  }
+  .recipe-reading .recipe-opening-back {
+    margin-bottom: var(--space-xs);
+  }
+  .recipe-reading .recipe-opening-language {
+    margin-top: var(--space-xs);
+  }
+  .recipe-reading .recipe-reading-dek {
+    margin-block: var(--space-xs);
+  }
+  .recipe-reading .recipe-reading-actions {
+    margin-block: var(--space-xs);
   }
   .recipe-opening-return {
     grid-column: 1;
