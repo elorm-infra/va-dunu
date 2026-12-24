@@ -187,10 +187,22 @@ test('Expo export recovers from invalid detail links and opens only the requeste
     const rice = page.getByRole('button', { name: 'Rice', exact: true });
     await rice.press('Enter');
     assert.equal(await rice.getAttribute('aria-pressed'), 'true');
-    await page.getByText('Uses Rice', { exact: true }).first().waitFor();
+    const usesRice = page.getByText(/^Uses Rice · \d+ other ingredients?$/);
+    await usesRice.first().waitFor();
     await rice.press('Enter');
     assert.equal(await rice.getAttribute('aria-pressed'), 'false');
-    assert.equal(await page.getByText('Uses Rice', { exact: true }).count(), 0);
+    assert.equal(await usesRice.count(), 0);
+    const tomatoes = page.getByRole('button', { name: 'Tomatoes / Paste', exact: true });
+    await tomatoes.press('Enter');
+    const usesTomatoes = page.getByText(/^Uses Tomatoes \/ Paste · \d+ other ingredients?$/);
+    await usesTomatoes.first().waitFor();
+    await page.getByText(/Showing 4 of \d+ recipe ideas/i).waitFor();
+    const showMoreTomatoes = page.getByRole('button', { name: /Show \d+ more recipe ideas?/i });
+    await showMoreTomatoes.waitFor();
+    await showMoreTomatoes.press('Enter');
+    assert.ok((await usesTomatoes.count()) > 4, 'Expo pantry matcher expands beyond initial 4 results');
+    await tomatoes.press('Enter');
+    assert.equal(await usesTomatoes.count(), 0);
 
     await open('/recipe/VD-023?guests=12');
     await page.getByText(/Light Soup/i).first().waitFor();
