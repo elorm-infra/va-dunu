@@ -25,15 +25,17 @@ function fromApplication(a: ProfessionalApplication): Form {
 
 function Check({ label, checked, disabled, onPress }: { label: string; checked: boolean; disabled: boolean; onPress: () => void }) {
   const t = useVaDunuTheme();
+  const webProps: Record<string, unknown> = Platform.OS === 'web' ? {
+    // RN Web ~0.21 omits DOM aria-checked from accessibilityState and does not synthesize Space activation for custom checkboxes.
+    accessibilityChecked: checked,
+    onKeyDown: (event: Parameters<NonNullable<ComponentProps<typeof Pressable>['onKeyDown']>>[0]) => {
+      if (event.nativeEvent.key !== ' ') return;
+      event.preventDefault();
+      if (!disabled && !event.nativeEvent.repeat) onPress();
+    },
+  } : {};
   return <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked, disabled }}
-    {...(Platform.OS === 'web' ? {
-      // RN Web synthesizes Space activation for buttons but not custom checkboxes.
-      onKeyDown: (event: Parameters<NonNullable<ComponentProps<typeof Pressable>['onKeyDown']>>[0]) => {
-        if (event.nativeEvent.key !== ' ') return;
-        event.preventDefault();
-        if (!disabled && !event.nativeEvent.repeat) onPress();
-      },
-    } : {})}
+    {...webProps}
     disabled={disabled} onPress={onPress} style={{ minHeight: t.minTapHeight, flexDirection: 'row', alignItems: 'center', padding: f.space.sm, gap: f.space.sm, borderRadius: f.radius.md, backgroundColor: t.surfaceTinted, opacity: disabled ? 0.6 : 1 }}>
     <VaText role="label" tone="primary" style={{ flexShrink: 0 }}>{checked ? '✓' : '□'}</VaText>
     <VaText role="body" tone="primary" style={{ flex: 1 }}>{label}</VaText>
