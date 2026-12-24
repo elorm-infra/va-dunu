@@ -116,3 +116,14 @@
 
   .recovery-page .recovery-card { margin-top: 0.8rem; }
 }
+
+@media (max-width: 360px) {
+  .recipe-reading .recipe-reading-dek {
+    margin-block: var(--space-xs);
+    font-size: var(--text-sm);
+    line-height: 1.35;
+  }
+  .recipe-reading .recipe-reading-actions {
+    margin-block: var(--space-xs);
+  }
+}
