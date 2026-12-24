@@ -126,12 +126,12 @@ export function KitDetailView({
             <p>{isJollof
               ? 'A proposed kit for separate-grain Ghanaian jollof, built around a slow-reduced tomato base.'
               : product.tagline}</p>
+            <FirstScreenJump target="kit-options-heading">Choose box size</FirstScreenJump>
             {details?.allergensLabel && (
               <p className="kit-edit-hero-allergens">
                 <strong>Allergens: {details.allergensLabel}</strong>
               </p>
             )}
-            <FirstScreenJump target="kit-options-heading">Choose box size</FirstScreenJump>
           </div>
           <figure>
             <DishImage src={product.image} alt="" variant="detail" loading="eager" />
