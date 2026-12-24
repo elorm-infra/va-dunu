@@ -29,12 +29,12 @@ const TIMELINE_STATE_LABEL: Record<HostingDisplayStep['state'], string> = {
 };
 
 function statusToneClass(status: HostingRequestStatus): string {
-  if (status === 'submitted') return 'hosting-status-pill--submitted';
-  if (status === 'accepted') return 'hosting-status-pill--accepted';
+  if (status === 'submitted') return 'hosting-ws-status-pill--submitted';
+  if (status === 'accepted') return 'hosting-ws-status-pill--accepted';
   if (status === 'declined' || status === 'cancelled' || status === 'expired') {
-    return 'hosting-status-pill--stopped';
+    return 'hosting-ws-status-pill--stopped';
   }
-  return 'hosting-status-pill--neutral';
+  return 'hosting-ws-status-pill--neutral';
 }
 
 function HostingProgressTimeline({ request }: { request: HostingRequest }) {
@@ -42,7 +42,7 @@ function HostingProgressTimeline({ request }: { request: HostingRequest }) {
   const compact = steps.length !== 4;
   return (
     <ol
-      className={`hosting-timeline${compact ? ' hosting-timeline--compact' : ''}`}
+      className={`hosting-ws-timeline${compact ? ' hosting-ws-timeline--compact' : ''}`}
       aria-label="Request progress"
     >
       {steps.map((step, index) => {
@@ -50,12 +50,12 @@ function HostingProgressTimeline({ request }: { request: HostingRequest }) {
         return (
           <li
             key={step.id}
-            className="hosting-timeline-step"
+            className="hosting-ws-timeline-step"
             aria-current={step.state === 'current' ? 'step' : undefined}
           >
-            <div className="hosting-timeline-track">
+            <div className="hosting-ws-timeline-track">
               <span
-                className={`hosting-timeline-node hosting-timeline-node--${step.state}`}
+                className={`hosting-ws-timeline-node hosting-ws-timeline-node--${step.state}`}
                 aria-hidden="true"
               >
                 {step.state === 'complete' ? (
@@ -64,22 +64,22 @@ function HostingProgressTimeline({ request }: { request: HostingRequest }) {
                   <X size={14} strokeWidth={2.5} />
                 ) : (
                   <span
-                    className={`hosting-timeline-dot${step.state === 'upcoming' ? ' hosting-timeline-dot--upcoming' : ''}`}
+                    className={`hosting-ws-timeline-dot${step.state === 'upcoming' ? ' hosting-ws-timeline-dot--upcoming' : ''}`}
                   />
                 )}
               </span>
               {!isLast && (
                 <span
-                  className={`hosting-timeline-connector${step.state === 'complete' ? ' hosting-timeline-connector--complete' : ''}`}
+                  className={`hosting-ws-timeline-connector${step.state === 'complete' ? ' hosting-ws-timeline-connector--complete' : ''}`}
                   aria-hidden="true"
                 />
               )}
             </div>
-            <div className="hosting-timeline-text">
-              <p className={`hosting-timeline-title hosting-timeline-title--${step.state}`}>
+            <div className="hosting-ws-timeline-text">
+              <p className={`hosting-ws-timeline-title hosting-ws-timeline-title--${step.state}`}>
                 {step.title}
               </p>
-              <p className={`hosting-timeline-state hosting-timeline-state--${step.state}`}>
+              <p className={`hosting-ws-timeline-state hosting-ws-timeline-state--${step.state}`}>
                 {TIMELINE_STATE_LABEL[step.state]}
               </p>
             </div>
@@ -154,29 +154,29 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
   }
 
   return (
-    <section className="hosting-workspace">
-      <header className="hosting-card">
+    <section className="hosting-ws-workspace">
+      <header className="hosting-ws-card">
         <div>
-          <p className="hosting-kicker">{role === 'host' ? 'HOSTING' : 'CHEF STUDIO'}</p>
-          <h1 className="hosting-heading">{role === 'host' ? 'Your gathering' : 'Your enquiries'}</h1>
-          <p className="hosting-subtitle">Plan and agree a quote. No payment or booking is made here.</p>
+          <p className="hosting-ws-kicker">{role === 'host' ? 'HOSTING' : 'CHEF STUDIO'}</p>
+          <h1 className="hosting-ws-heading">{role === 'host' ? 'Your gathering' : 'Your enquiries'}</h1>
+          <p className="hosting-ws-subtitle">Plan and agree a quote. No payment or booking is made here.</p>
         </div>
       </header>
 
       {role === 'host' && !request && (
         <form
-          className="hosting-card"
+          className="hosting-ws-card"
           onSubmit={(e) => {
             e.preventDefault();
             create();
           }}
         >
-          <h2 className="hosting-section-title">Create a request</h2>
-          <label className="hosting-field">
+          <h2 className="hosting-ws-section-title">Create a request</h2>
+          <label className="hosting-ws-field">
             City
             <input
               required
-              className="hosting-control"
+              className="hosting-ws-control"
               value={city}
               disabled={busy || retryable}
               onChange={(e) => {
@@ -185,14 +185,14 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
               }}
             />
           </label>
-          <label className="hosting-field">
+          <label className="hosting-ws-field">
             Guests
             <input
               required
               type="number"
               min={1}
               max={500}
-              className="hosting-control"
+              className="hosting-ws-control"
               value={guests}
               disabled={busy || retryable}
               onChange={(e) => {
@@ -201,20 +201,20 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
               }}
             />
           </label>
-          <label className="hosting-field">
+          <label className="hosting-ws-field">
             Event date
             <input
               required
               type="date"
-              className="hosting-control"
+              className="hosting-ws-control"
               value={date}
               onChange={(e) => setDate(e.target.value)}
             />
           </label>
-          <label className="hosting-field">
+          <label className="hosting-ws-field">
             Service
             <select
-              className="hosting-control"
+              className="hosting-ws-control"
               value={service}
               disabled={busy || retryable}
               onChange={(e) => {
@@ -228,30 +228,30 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
           </label>
           <button
             type="button"
-            className="hosting-btn hosting-btn--primary hosting-btn--full"
+            className="hosting-ws-btn hosting-ws-btn--primary hosting-ws-btn--full"
             disabled={busy || retryable}
             onClick={() => void controller.browseDirectory({ city, guests, service })}
           >
             Find eligible cooks
           </button>
           {directory && (
-            <div className="hosting-subcard">
-              <h3 className="hosting-section-title">Available profiles</h3>
-              <p className="hosting-copy">
+            <div className="hosting-ws-subcard">
+              <h3 className="hosting-ws-section-title">Available profiles</h3>
+              <p className="hosting-ws-copy">
                 Matching service and capacity, not a guarantee of availability on your date.
               </p>
-              {!directory.items.length && <p className="hosting-copy">No matching profiles yet.</p>}
+              {!directory.items.length && <p className="hosting-ws-copy">No matching profiles yet.</p>}
               {directory.items.map((b) => (
                 <button
                   type="button"
                   key={b.id}
                   aria-pressed={selected?.id === b.id}
-                  className={`hosting-directory-row${selected?.id === b.id ? ' hosting-directory-row--selected' : ''}`}
+                  className={`hosting-ws-directory-row${selected?.id === b.id ? ' hosting-ws-directory-row--selected' : ''}`}
                   disabled={busy || retryable}
                   onClick={() => controller.selectBusiness(b)}
                 >
                   <strong>{b.displayName}</strong>
-                  <span className="hosting-inbox-date">
+                  <span className="hosting-ws-inbox-date">
                     {b.city} · Up to {b.capacity} guests
                   </span>
                 </button>
@@ -259,7 +259,7 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
               {directory.nextCursor && (
                 <button
                   type="button"
-                  className="hosting-btn hosting-btn--full"
+                  className="hosting-ws-btn hosting-ws-btn--full"
                   disabled={busy || retryable}
                   onClick={() => void controller.browseDirectory({ city, guests, service }, directory.nextCursor ?? undefined)}
                 >
@@ -268,18 +268,18 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
               )}
             </div>
           )}
-          <button className="hosting-btn hosting-btn--primary hosting-btn--full" disabled={!editable || !selected}>
+          <button className="hosting-ws-btn hosting-ws-btn--primary hosting-ws-btn--full" disabled={!editable || !selected}>
             Create draft{selected ? ' with ' + selected.displayName : ''}
           </button>
         </form>
       )}
 
-      <section className="hosting-card" aria-busy={inboxLoading}>
-        <div className="hosting-card-header">
-          <h2 className="hosting-section-title">{role === 'host' ? 'My requests' : 'Enquiry inbox'}</h2>
+      <section className="hosting-ws-card" aria-busy={inboxLoading}>
+        <div className="hosting-ws-card-header">
+          <h2 className="hosting-ws-section-title">{role === 'host' ? 'My requests' : 'Enquiry inbox'}</h2>
           <button
             type="button"
-            className="hosting-btn"
+            className="hosting-ws-btn"
             disabled={busy || retryable}
             onClick={() => void controller.browseInbox()}
           >
@@ -289,16 +289,16 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
         </div>
 
         {inboxLoading && !inbox && (
-          <p className="hosting-status-note" role="status">
+          <p className="hosting-ws-status-note" role="status">
             Loading {role === 'host' ? 'requests' : 'enquiries'}…
           </p>
         )}
 
         {inbox &&
           (!inbox.items.length ? (
-            <p className="hosting-copy">No requests to show.</p>
+            <p className="hosting-ws-copy">No requests to show.</p>
           ) : (
-            <div className="hosting-inbox-list" role="list">
+            <div className="hosting-ws-inbox-list" role="list">
               {inbox.items.map((item) => {
                 const isSelected = request?.id === item.id;
                 return (
@@ -306,17 +306,17 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
                     type="button"
                     key={item.id}
                     aria-current={isSelected ? 'true' : undefined}
-                    className={`hosting-inbox-row${isSelected ? ' hosting-inbox-row--selected' : ''}`}
+                    className={`hosting-ws-inbox-row${isSelected ? ' hosting-ws-inbox-row--selected' : ''}`}
                     disabled={busy || retryable}
                     onClick={() => void controller.readRequest(item.id)}
                   >
-                    <span className="hosting-inbox-meta">
-                      <span className="hosting-inbox-title">
+                    <span className="hosting-ws-inbox-meta">
+                      <span className="hosting-ws-inbox-title">
                         {item.city} · {item.guests} guests
                       </span>
-                      <span className="hosting-inbox-date">{item.eventDate}</span>
+                      <span className="hosting-ws-inbox-date">{item.eventDate}</span>
                     </span>
-                    <span className={`hosting-status-pill ${statusToneClass(item.status)}`}>
+                    <span className={`hosting-ws-status-pill ${statusToneClass(item.status)}`}>
                       {hostingStatusLabel[item.status]}
                     </span>
                   </button>
@@ -328,7 +328,7 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
         {inbox?.nextCursor && (
           <button
             type="button"
-            className="hosting-btn hosting-btn--full"
+            className="hosting-ws-btn hosting-ws-btn--full"
             disabled={busy || retryable}
             onClick={() => void controller.browseInbox(inbox.nextCursor ?? undefined)}
           >
@@ -337,11 +337,11 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
         )}
 
         {(request || (request && role === 'host')) && (
-          <div className="hosting-actions-row">
+          <div className="hosting-ws-actions-row">
             {request && (
               <button
                 type="button"
-                className="hosting-btn"
+                className="hosting-ws-btn"
                 disabled={busy || retryable}
                 onClick={() => void controller.readRequest(request.id)}
               >
@@ -351,7 +351,7 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
             {request && role === 'host' && (
               <button
                 type="button"
-                className="hosting-btn"
+                className="hosting-ws-btn"
                 disabled={busy || retryable}
                 onClick={() => controller.clearRequest()}
               >
@@ -363,14 +363,14 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
       </section>
 
       {error && (
-        <p role="alert" className="hosting-alert">
+        <p role="alert" className="hosting-ws-alert">
           {error}
         </p>
       )}
       {retryable && (
         <button
           type="button"
-          className="hosting-btn hosting-btn--primary hosting-btn--full"
+          className="hosting-ws-btn hosting-ws-btn--primary hosting-ws-btn--full"
           disabled={busy}
           onClick={() => void controller.retryPending()}
         >
@@ -378,29 +378,29 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
         </button>
       )}
       {refreshNeeded && (
-        <p role="status" className="hosting-status-note">
+        <p role="status" className="hosting-ws-status-note">
           Refresh the request before making another change.
         </p>
       )}
       {busy && !inboxLoading && (
-        <p role="status" className="hosting-status-note">
+        <p role="status" className="hosting-ws-status-note">
           Working…
         </p>
       )}
 
       {request && (
-        <article className="hosting-card">
-          <div className="hosting-detail-header">
+        <article className="hosting-ws-card">
+          <div className="hosting-ws-detail-header">
             <div>
-              <h2 className="hosting-section-title">
+              <h2 className="hosting-ws-section-title">
                 {request.city} · {request.guests} guests
               </h2>
-              <p className="hosting-subtitle">
+              <p className="hosting-ws-subtitle">
                 {request.eventDate} ·{' '}
                 {request.service === 'dropoff' ? 'Chef-prepared delivery' : 'Cook at event'}
               </p>
             </div>
-            <span className={`hosting-status-pill ${statusToneClass(request.status)}`}>
+            <span className={`hosting-ws-status-pill ${statusToneClass(request.status)}`}>
               Status: {hostingStatusLabel[request.status]}
             </span>
           </div>
@@ -410,7 +410,7 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
           {available.includes('submit') && (
             <button
               type="button"
-              className="hosting-btn hosting-btn--primary hosting-btn--full"
+              className="hosting-ws-btn hosting-ws-btn--primary hosting-ws-btn--full"
               disabled={!editable}
               onClick={() => void controller.act({ type: 'submit' })}
             >
@@ -419,10 +419,10 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
           )}
 
           {quote && (
-            <div className="hosting-subcard">
-              <h3 className="hosting-section-title">Quote {quote.revision}</h3>
-              <p className="hosting-copy">{quote.inclusions}</p>
-              <dl className="hosting-quote-dl">
+            <div className="hosting-ws-subcard">
+              <h3 className="hosting-ws-section-title">Quote {quote.revision}</h3>
+              <p className="hosting-ws-copy">{quote.inclusions}</p>
+              <dl className="hosting-ws-quote-dl">
                 <dt>Food and service</dt>
                 <dd>{formatHostingUsd(quote.subtotalCents)}</dd>
                 <dt>Fees</dt>
@@ -434,12 +434,12 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
                   <strong>{formatHostingUsd(quote.totalCents)}</strong>
                 </dd>
               </dl>
-              <p className="hosting-copy">Expires: {new Date(quote.expiresAt).toLocaleString()}</p>
-              <p className="hosting-copy">Cancellation terms: {quote.cancellationTerms}</p>
+              <p className="hosting-ws-copy">Expires: {new Date(quote.expiresAt).toLocaleString()}</p>
+              <p className="hosting-ws-copy">Cancellation terms: {quote.cancellationTerms}</p>
               {role === 'host' && request.status === 'quoted' && (
                 <button
                   type="button"
-                  className="hosting-btn hosting-btn--primary hosting-btn--full"
+                  className="hosting-ws-btn hosting-ws-btn--primary hosting-ws-btn--full"
                   disabled={!editable || !available.includes('accept')}
                   onClick={() => void controller.act({ type: 'accept', quoteRevision: quote.revision })}
                 >
@@ -451,47 +451,47 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
 
           {available.includes('quote') && (
             <form
-              className="hosting-subcard"
+              className="hosting-ws-subcard"
               onSubmit={(e) => {
                 e.preventDefault();
                 issueQuote();
               }}
             >
-              <h3 className="hosting-section-title">
+              <h3 className="hosting-ws-section-title">
                 {request.status === 'quoted' ? 'Revise quote' : 'Prepare quote'}
               </h3>
-              <label className="hosting-field">
+              <label className="hosting-ws-field">
                 Food and service (USD)
                 <input
                   required
                   inputMode="decimal"
-                  className="hosting-control"
+                  className="hosting-ws-control"
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
                 />
               </label>
-              <label className="hosting-field">
+              <label className="hosting-ws-field">
                 What is included
                 <textarea
                   required
                   rows={3}
-                  className="hosting-control"
+                  className="hosting-ws-control"
                   value={inclusions}
                   onChange={(e) => setInclusions(e.target.value)}
                 />
               </label>
-              <label className="hosting-field">
+              <label className="hosting-ws-field">
                 Cancellation terms
                 <textarea
                   required
                   rows={2}
-                  className="hosting-control"
+                  className="hosting-ws-control"
                   value={terms}
                   onChange={(e) => setTerms(e.target.value)}
                 />
               </label>
-              <p className="hosting-copy">Quote expires in 24 hours. The server calculates fees and tax.</p>
-              <button className="hosting-btn hosting-btn--primary hosting-btn--full" disabled={!editable}>
+              <p className="hosting-ws-copy">Quote expires in 24 hours. The server calculates fees and tax.</p>
+              <button className="hosting-ws-btn hosting-ws-btn--primary hosting-ws-btn--full" disabled={!editable}>
                 Send quote
               </button>
             </form>
@@ -500,22 +500,22 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
           {request.status === 'accepted' && renderQualificationService?.(request)}
 
           {dangerAction && (
-            <div className="hosting-danger-zone">
+            <div className="hosting-ws-danger-zone">
               {activePendingDanger === dangerAction ? (
                 <div
-                  className="hosting-danger-confirm"
+                  className="hosting-ws-danger-confirm"
                   role="region"
                   aria-label={dangerAction === 'decline' ? 'Confirm declining enquiry' : 'Confirm cancelling request'}
                 >
-                  <p className="hosting-danger-message">
+                  <p className="hosting-ws-danger-message">
                     {dangerAction === 'decline'
                       ? 'Declining ends this enquiry permanently. You cannot reopen it.'
                       : 'Cancelling ends this request permanently. You cannot reopen it.'}
                   </p>
-                  <div className="hosting-actions-row">
+                  <div className="hosting-ws-actions-row">
                     <button
                       type="button"
-                      className="hosting-btn hosting-btn--danger"
+                      className="hosting-ws-btn hosting-ws-btn--danger"
                       disabled={!editable}
                       onClick={() => confirmDanger(dangerAction)}
                     >
@@ -523,7 +523,7 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
                     </button>
                     <button
                       type="button"
-                      className="hosting-btn"
+                      className="hosting-ws-btn"
                       onClick={() => setPendingDanger(null)}
                     >
                       Keep open
@@ -533,7 +533,7 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
               ) : (
                 <button
                   type="button"
-                  className="hosting-btn hosting-btn--danger-outline"
+                  className="hosting-ws-btn hosting-ws-btn--danger-outline"
                   disabled={!editable}
                   onClick={() => {
                     if (dangerScope) setPendingDanger({ action: dangerAction, scope: dangerScope });
