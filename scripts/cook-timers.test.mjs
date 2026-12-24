@@ -163,3 +163,25 @@ test('leaf display seconds, boundary alignment, and deadline scheduling stay acc
   assert.equal(nextWebTimerBoundaryMs([paused, done], start + 5000), null);
   assert.equal(nextWebTimerDeadlineMs([paused, done], start + 5000), null);
 });
+
+test('cookMeta metadata on step timers survives serialization and ignores malformed metadata', () => {
+  const cookMeta = {
+    recipeId: 'VD-009',
+    stepIndex: 1,
+    guests: 8,
+    mode: 'kit',
+    sessionKey: 'VD-009:8:kit',
+  };
+  const tagged = makeWebTimer('cook:VD-009:8:kit:1', 'Simmer covered', 'Party Jollof Rice', 900, start, cookMeta);
+  assert.deepEqual(tagged.cookMeta, cookMeta);
+
+  const restored = readWebTimers(JSON.stringify([tagged]), start + 5_000);
+  assert.equal(restored.length, 1);
+  assert.deepEqual(restored[0].cookMeta, cookMeta);
+  assert.equal(restored[0].remainingSeconds, 895);
+
+  const badMeta = { ...tagged, cookMeta: { recipeId: 'VD-009', stepIndex: -1, guests: 99, mode: 'invalid', sessionKey: '' } };
+  const cleaned = readWebTimers(JSON.stringify([badMeta]), start);
+  assert.equal(cleaned.length, 1);
+  assert.equal('cookMeta' in cleaned[0], false);
+});

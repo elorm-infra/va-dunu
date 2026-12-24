@@ -35,7 +35,7 @@ import {
   VaText,
 } from '@/src/components/NativePrimitives';
 import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
-import { useAppState, useKitchenTimers } from '@/src/state/AppStateContext';
+import { useAppState, useCookSessions, useKitchenTimers } from '@/src/state/AppStateContext';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 import { MissingDestination } from '@/src/components/MissingDestination';
@@ -55,8 +55,10 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
   const router = useRouter();
   const t = useVaDunuTheme();
   const { hub, marketItems, addMarketItems, startTimer, prepareGroceryRequest } = useAppState();
+  const { getSessionsForRecipe, discardSession } = useCookSessions();
 
   const baseRecipe = link.recipe;
+  const savedRecipeSessions = getSessionsForRecipe(baseRecipe.id);
   const hasKit = Boolean(baseRecipe.kitMode);
 
   const [guests, setGuests] = useState(link.guests);
@@ -234,6 +236,59 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
             </VaText>
           ) : null}
         </View>
+
+        {/* Active Saved Cook Session Recovery Card */}
+        {savedRecipeSessions.length > 0 && (
+          <AdaptiveCard tone="tinted" style={{ gap: f.space.md }}>
+            <VaText role="title" tone="primary" accessibilityRole="header">
+              Continue cooking
+            </VaText>
+            {savedRecipeSessions.map((session, idx) => {
+              const trackLabel = session.mode === 'kit' ? 'Box kit' : 'From scratch';
+              return (
+                <View
+                  key={session.sessionKey}
+                  style={{
+                    gap: f.space.sm,
+                    paddingTop: idx > 0 ? f.space.md : 0,
+                    borderTopWidth: idx > 0 ? Math.max(t.separatorWidth, 1) : 0,
+                    borderTopColor: t.borderHairline,
+                  }}
+                >
+                  <VaText role="small" tone="primary" tabular>
+                    {`Saved at Step ${session.step + 1} of ${session.totalSteps} · ${session.guests} guests · ${trackLabel}`}
+                  </VaText>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                    <AdaptiveButton
+                      size="sm"
+                      iconName="play"
+                      label="Resume"
+                      accessibilityLabel={`Resume ${recipe.title} for ${session.guests} guests`}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/cook/[id]',
+                          params: {
+                            id: session.recipeId,
+                            guests: String(session.guests),
+                            mode: session.mode,
+                          },
+                        })
+                      }
+                      style={{ flex: 1 }}
+                    />
+                    <AdaptiveButton
+                      variant="secondary"
+                      size="sm"
+                      label="Start fresh"
+                      accessibilityLabel={`Discard saved ${recipe.title} session and start fresh`}
+                      onPress={() => discardSession(session.sessionKey)}
+                    />
+                  </View>
+                </View>
+              );
+            })}
+          </AdaptiveCard>
+        )}
 
         {/* Primary Cook Step-by-Step CTA + Grocer Order */}
         <View style={{ gap: 10 }}>
