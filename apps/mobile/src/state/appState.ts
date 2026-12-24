@@ -35,7 +35,11 @@ export interface AppStateValue {
   marketItems: ShoppingItem[];
   addMarketItems: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
   toggleMarketItem: (id: string) => void;
-  clearMarket: () => void;
+  removeMarketItem: (id: string) => void;
+  clearCheckedMarket: () => void;
+  clearMarket: (options?: { deferPersist?: boolean }) => void;
+  restoreMarketItems: (items: ShoppingItem[]) => void;
+  finalizeClearMarket: () => void;
   startTimer: (label: string, recipeTitle: string, minutes: number) => void;
   openTimerSheet: () => void;
   pendingGroceryRequest: (MobileGroceryRequest & { requestId: string }) | null;

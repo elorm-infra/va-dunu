@@ -14,8 +14,7 @@ import './components/FirstScreens.css';
 import type { StoreTab } from './components/ShopView';
 import { VaDunuMark } from './components/VaDunuMark';
 import { WebRecoveryStatus } from './components/WebRecoveryStatus';
-import { HUB_BY_ID } from '@va-dunu/core';
-import { appendFreshListItems } from '@va-dunu/core';
+import { appendFreshListItems, HUB_BY_ID, updateCartItemQuantity } from '@va-dunu/core';
 import { RECIPE_BY_ID } from './data/recipes';
 import { isMealKitProductId, MEAL_KIT_ROUTE_META } from '@va-dunu/core';
 import {
@@ -207,6 +206,18 @@ export function App() {
   const [marketItems, setMarketItems] = useState<ShoppingItem[]>(() =>
     loadValidatedJSON(MARKET_STORAGE_KEY, [], readMarketItems)
   );
+  const marketItemsRef = useRef(marketItems);
+  useEffect(() => {
+    marketItemsRef.current = marketItems;
+  }, [marketItems]);
+  const deferMarketStorageRef = useRef(false);
+  const persistMarketItems = useCallback((items: ShoppingItem[]) => {
+    try {
+      localStorage.setItem(MARKET_STORAGE_KEY, JSON.stringify(items));
+    } catch {
+      // Ignore storage failures
+    }
+  }, []);
   const [cookLogs, setCookLogs] = useState<Record<string, CookLogEntry>>(() =>
     loadValidatedJSON(COOKLOGS_STORAGE_KEY, {}, readCookLogs)
   );
@@ -433,8 +444,9 @@ export function App() {
   }, [cartItems, persistStorage]);
 
   useEffect(() => {
-    persistStorage(MARKET_STORAGE_KEY, JSON.stringify(marketItems));
-  }, [marketItems, persistStorage]);
+    if (deferMarketStorageRef.current) return;
+    persistMarketItems(marketItems);
+  }, [marketItems, persistMarketItems]);
 
   useEffect(() => {
     persistStorage(COOKLOGS_STORAGE_KEY, JSON.stringify(cookLogs));
@@ -686,8 +698,25 @@ export function App() {
   );
 
   const handleAddItemsToMarket = useCallback((items: Omit<ShoppingItem, 'id' | 'checked'>[]) => {
+    deferMarketStorageRef.current = false;
     setMarketItems((prev) => appendFreshListItems(prev, items));
   }, []);
+
+  const handleClearAllMarket = useCallback(() => {
+    deferMarketStorageRef.current = true;
+    setMarketItems([]);
+  }, []);
+
+  const handleRestoreMarketItems = useCallback((items: ShoppingItem[]) => {
+    deferMarketStorageRef.current = false;
+    setMarketItems(items);
+    persistMarketItems(items);
+  }, [persistMarketItems]);
+
+  const handleFinalizeClearMarket = useCallback(() => {
+    deferMarketStorageRef.current = false;
+    persistMarketItems(marketItemsRef.current);
+  }, [persistMarketItems]);
 
   const handleReviewRecipeGroceries = useCallback((items: Omit<ShoppingItem, 'id' | 'checked'>[]) => {
     if (items.length > 0) handleAddItemsToMarket(items);
@@ -1004,13 +1033,7 @@ export function App() {
         onCloseDrawer={() => setDrawerOpen(false)}
         cartItems={activeCartItems}
         onUpdateCartQty={(id, delta) =>
-          setCartItems((prev) =>
-            prev
-              .map((item) =>
-                item.id === id ? { ...item, quantity: item.quantity + delta } : item
-              )
-              .filter((item) => item.quantity > 0)
-          )
+          setCartItems((prev) => updateCartItemQuantity(prev, id, delta))
         }
         onRemoveCartItem={(id) => setCartItems((prev) => prev.filter((item) => item.id !== id))}
         marketItems={marketItems}
@@ -1025,7 +1048,9 @@ export function App() {
         onClearCheckedMarket={() =>
           setMarketItems((prev) => prev.filter((i) => !i.checked))
         }
-        onClearAllMarket={() => setMarketItems([])}
+        onClearAllMarket={handleClearAllMarket}
+        onRestoreMarketItems={handleRestoreMarketItems}
+        onFinalizeClearMarket={handleFinalizeClearMarket}
         onOrderGroceries={setGroceryRequest}
         onBrowseShop={() => navigate('shop')}
         onBrowseRecipes={() => navigate('home')}

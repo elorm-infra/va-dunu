@@ -28,6 +28,7 @@ import {
   syncCookLogToBackend,
   tickWebTimer,
   toggleWebTimer,
+  updateCartItemQuantity,
   type CartItem,
   type CookLogEntry,
   type CookLogRecipeSyncStatus,
@@ -87,6 +88,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [themePreference, setThemePreferenceState] = useState<ThemePreference>('system');
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [marketItems, setMarketItems] = useState<ShoppingItem[]>([]);
+  const marketItemsRef = useRef<ShoppingItem[]>(marketItems);
+  useEffect(() => {
+    marketItemsRef.current = marketItems;
+  }, [marketItems]);
   const [timers, setTimers] = useState<WebKitchenTimer[]>([]);
   const [cookLogs, setCookLogs] = useState<Record<string, CookLogEntry>>({});
   const [cookLogSyncState, setCookLogSyncState] = useState<CookLogSyncState>(createEmptyCookLogSyncState);
@@ -429,9 +434,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   const updateCartQty = useCallback((id: string, delta: number) => {
     setCartItems((prev) => {
-      const next = prev
-        .map((x) => (x.id === id ? { ...x, quantity: x.quantity + delta } : x))
-        .filter((x) => x.quantity > 0);
+      const next = updateCartItemQuantity(prev, id, delta);
       void AsyncStorage.setItem(STORAGE_KEYS.cart, JSON.stringify(next));
       return next;
     });
@@ -468,9 +471,38 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const clearMarket = useCallback(() => {
+  const removeMarketItem = useCallback((id: string) => {
+    triggerHaptic('light');
+    setMarketItems((prev) => {
+      const next = prev.filter((x) => x.id !== id);
+      void AsyncStorage.setItem(STORAGE_KEYS.market, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
+  const clearCheckedMarket = useCallback(() => {
+    triggerHaptic('light');
+    setMarketItems((prev) => {
+      const next = prev.filter((x) => !x.checked);
+      void AsyncStorage.setItem(STORAGE_KEYS.market, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
+  const clearMarket = useCallback((options?: { deferPersist?: boolean }) => {
     setMarketItems([]);
-    void AsyncStorage.setItem(STORAGE_KEYS.market, '[]');
+    if (!options?.deferPersist) {
+      void AsyncStorage.setItem(STORAGE_KEYS.market, '[]');
+    }
+  }, []);
+
+  const restoreMarketItems = useCallback((items: ShoppingItem[]) => {
+    setMarketItems(items);
+    void AsyncStorage.setItem(STORAGE_KEYS.market, JSON.stringify(items));
+  }, []);
+
+  const finalizeClearMarket = useCallback(() => {
+    void AsyncStorage.setItem(STORAGE_KEYS.market, JSON.stringify(marketItemsRef.current));
   }, []);
 
   const startTimer = useCallback((label: string, recipeTitle: string, minutes: number) => {
@@ -606,7 +638,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       marketItems,
       addMarketItems,
       toggleMarketItem,
+      removeMarketItem,
+      clearCheckedMarket,
       clearMarket,
+      restoreMarketItems,
+      finalizeClearMarket,
       startTimer,
       openTimerSheet,
       pendingGroceryRequest,
@@ -638,7 +674,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       marketItems,
       addMarketItems,
       toggleMarketItem,
+      removeMarketItem,
+      clearCheckedMarket,
       clearMarket,
+      restoreMarketItems,
+      finalizeClearMarket,
       startTimer,
       openTimerSheet,
       pendingGroceryRequest,

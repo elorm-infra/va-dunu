@@ -256,3 +256,156 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
   gap: 0.35rem;
 }
 
+.preview-bag-item-price {
+  margin-top: 0.25rem;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.preview-bag-subtotal-card {
+  margin-top: 1.1rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-paper);
+  border: 1px solid var(--border-subtle);
+  display: grid;
+  gap: 0.45rem;
+}
+
+.preview-bag-subtotal-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.preview-bag-subtotal-amount {
+  font-size: var(--text-body);
+  color: var(--text-primary);
+}
+
+.preview-bag-subtotal-note {
+  margin: 0;
+}
+
+.fresh-list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.85rem 1.5rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.fresh-list-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.fresh-list-clear-btn {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.65rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out);
+}
+
+.fresh-list-clear-btn:hover:not(:disabled) {
+  color: var(--text-primary);
+  background-color: var(--surface-tinted);
+}
+
+.fresh-list-clear-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.fresh-list-undo-footer {
+  padding: 0.85rem 1.5rem 1rem;
+  background-color: var(--bg-page);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.fresh-list-undo-bar {
+  width: 100%;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
+  border: 1px solid var(--border-on-forest);
+  box-shadow: var(--shadow-floating);
+  padding: 0.65rem 0.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.fresh-list-undo-message {
+  flex: 1 1 180px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text-on-forest);
+}
+
+.fresh-list-undo-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.fresh-list-undo-btn {
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-control-on-forest);
+  background: transparent;
+  color: var(--text-on-forest);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--t-fast) var(--ease-out);
+}
+
+.fresh-list-undo-btn:hover {
+  background-color: var(--surface-on-forest);
+}
+
+.fresh-list-undo-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-on-forest-muted);
+  cursor: pointer;
+  transition: color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out);
+}
+
+.fresh-list-undo-dismiss:hover {
+  color: var(--text-on-forest);
+  background-color: var(--surface-on-forest);
+}
+
+@media (max-width: 480px) {
+  .fresh-list-toolbar,
+  .fresh-list-undo-footer {
+    padding-inline: 0.85rem;
+  }
+}
+
