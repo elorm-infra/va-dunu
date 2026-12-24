@@ -447,27 +447,25 @@ export function RecipeDetailView({
             <ArrowLeft size={16} aria-hidden="true" />
             Back to recipes
           </button>
-          <div className="recipe-opening-actions">
-            <div className="recipe-cooked-status-group">
-              <button
-                type="button"
-                className={`recipe-opening-utility recipe-cooked-toggle${isCooked ? ' is-cooked' : ''}`}
-                aria-pressed={isCooked}
-                onClick={handleToggleCooked}
+          <div className="recipe-cooked-status-group">
+            <button
+              type="button"
+              className={`recipe-opening-utility recipe-cooked-toggle${isCooked ? ' is-cooked' : ''}`}
+              aria-pressed={isCooked}
+              onClick={handleToggleCooked}
+            >
+              {isCooked && <Check size={15} aria-hidden="true" />}
+              {isCooked ? 'Cooked' : 'Mark as cooked'}
+            </button>
+            {toolbarSyncLabel && (
+              <span
+                className={`recipe-sync-status${cookLogSyncStatus?.state === 'error' ? ' is-error' : ''}`}
               >
-                {isCooked && <Check size={15} aria-hidden="true" />}
-                {isCooked ? 'Cooked' : 'Mark as cooked'}
-              </button>
-              {toolbarSyncLabel && (
-                <span
-                  className={`recipe-sync-status${cookLogSyncStatus?.state === 'error' ? ' is-error' : ''}`}
-                >
-                  {toolbarSyncLabel}
-                </span>
-              )}
-            </div>
-            <RecipeShareAction key={recipe.id} id={recipe.id} title={recipe.title} />
+                {toolbarSyncLabel}
+              </span>
+            )}
           </div>
+          <RecipeShareAction key={recipe.id} id={recipe.id} title={recipe.title} />
         </div>
 
         {/* Hero Split */}
