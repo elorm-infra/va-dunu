@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, Easing, Platform, ScrollView, Text, View } from 'react-native';
+import { Animated, AppState, Easing, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -50,7 +50,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
 
   const router = useRouter();
   const t = useVaDunuTheme();
-  const { hub } = useAppState();
+  const { hub, prepChecksByRecipe, togglePrepCheck } = useAppState();
 
   const baseRecipe = link.recipe;
   const isKit = link.mode === 'kit' && Boolean(baseRecipe.kitMode);
@@ -328,50 +328,85 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
             <VaText role="label" tone="accentOnForest">
               Scaled for {guests} guests
             </VaText>
-            {isKit && recipe.kitMode
-              ? [...recipe.kitMode.includedInBox, ...recipe.kitMode.freshItemsNeeded].map((item) => {
-                  const { quantity, rest } = splitLeadingQuantity(item);
-                  return (
-                    <View
-                      key={item}
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'baseline',
-                        justifyContent: 'space-between',
-                        gap: 10,
-                      }}
-                    >
-                      <VaText role="small" tone="onForest" style={{ flex: 1 }}>
-                        {quantity ? rest : item}
-                      </VaText>
-                      {quantity ? (
-                        <VaText role="measure" tone="measureOnForest">
-                          {quantity}
+            {(() => {
+              const checkedSet = new Set(prepChecksByRecipe[recipe.id] ?? []);
+              return isKit && recipe.kitMode
+                ? [...recipe.kitMode.includedInBox, ...recipe.kitMode.freshItemsNeeded].map((item) => {
+                    const { quantity, rest } = splitLeadingQuantity(item);
+                    const checked = checkedSet.has(item);
+                    return (
+                      <Pressable
+                        key={item}
+                        accessibilityRole="checkbox"
+                        accessibilityLabel={`Mark ${item} as prepped`}
+                        accessibilityState={{ checked }}
+                        onPress={() => togglePrepCheck(recipe.id, item)}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 10,
+                          minHeight: t.minTapHeight,
+                        }}
+                      >
+                        <Ionicons
+                          name={checked ? 'checkbox' : 'square-outline'}
+                          size={20}
+                          color={checked ? t.freshOnForest : t.textOnForestMuted}
+                        />
+                        <VaText
+                          role="small"
+                          tone={checked ? 'onForestMuted' : 'onForest'}
+                          style={{ flex: 1, textDecorationLine: checked ? 'line-through' : 'none' }}
+                        >
+                          {quantity ? rest : item}
                         </VaText>
-                      ) : null}
-                    </View>
-                  );
-                })
-              : recipe.ingredients.map((ing) => (
-                  <View
-                    key={ing.name}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'baseline',
-                      justifyContent: 'space-between',
-                      gap: 10,
-                    }}
-                  >
-                    <VaText role="small" tone="onForest" style={{ flex: 1 }}>
-                      {ing.name}
-                    </VaText>
-                    <VaText role="measure" tone="measureOnForest">
-                      {hub.defaultUnit === 'us'
-                        ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
-                        : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale)}
-                    </VaText>
-                  </View>
-                ))}
+                        {quantity ? (
+                          <VaText role="measure" tone="measureOnForest">
+                            {quantity}
+                          </VaText>
+                        ) : null}
+                      </Pressable>
+                    );
+                  })
+                : recipe.ingredients.map((ing) => {
+                    const checked = checkedSet.has(ing.name);
+                    return (
+                      <Pressable
+                        key={ing.name}
+                        accessibilityRole="checkbox"
+                        accessibilityLabel={`Mark ${ing.name} as prepped`}
+                        accessibilityState={{ checked }}
+                        onPress={() => togglePrepCheck(recipe.id, ing.name)}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 10,
+                          minHeight: t.minTapHeight,
+                        }}
+                      >
+                        <Ionicons
+                          name={checked ? 'checkbox' : 'square-outline'}
+                          size={20}
+                          color={checked ? t.freshOnForest : t.textOnForestMuted}
+                        />
+                        <VaText
+                          role="small"
+                          tone={checked ? 'onForestMuted' : 'onForest'}
+                          style={{ flex: 1, textDecorationLine: checked ? 'line-through' : 'none' }}
+                        >
+                          {ing.name}
+                        </VaText>
+                        <VaText role="measure" tone="measureOnForest">
+                          {hub.defaultUnit === 'us'
+                            ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
+                            : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale)}
+                        </VaText>
+                      </Pressable>
+                    );
+                  });
+            })()}
           </View>
         )}
 
