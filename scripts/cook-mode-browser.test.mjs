@@ -480,18 +480,21 @@ test('cook mode hardens wake lock recovery, speech recognition errors, TTS mic p
 
     await micBtn.click();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('not-allowed'));
+    await voiceLog.filter({ hasText: /permission/i }).waitFor();
     const notAllowedMsg = (await voiceLog.innerText()).trim();
     assert.doesNotMatch(notAllowedMsg, /Mic permission skipped/i);
     assert.match(notAllowedMsg, /permission/i);
 
     await micBtn.click();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('network'));
+    await voiceLog.filter({ hasText: /network/i }).waitFor();
     const networkMsg = (await voiceLog.innerText()).trim();
     assert.doesNotMatch(networkMsg, /Mic permission skipped/i);
     assert.match(networkMsg, /network/i);
 
     await micBtn.click();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('no-speech', false));
+    await voiceLog.filter({ hasText: /No speech/i }).waitFor();
     const noSpeechMsg = (await voiceLog.innerText()).trim();
     assert.doesNotMatch(noSpeechMsg, /Mic permission skipped/i);
     assert.match(noSpeechMsg, /No speech/i);
