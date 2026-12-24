@@ -16,6 +16,7 @@ export * from './data/recipes';
 export * from './utils/formatters';
 export * from './utils/recipeCraft';
 export * from './utils/cookTimers';
+export * from './utils/cookLogSync';
 export * from './utils/freshList';
 export * from './utils/pantryMatcher';
 export * from './utils/orchestrator';

@@ -1,6 +1,8 @@
 import { createContext, useContext } from 'react';
 import type {
   CartItem,
+  CookLogEntry,
+  CookLogRecipeSyncStatus,
   GlobalHub,
   GlobalHubId,
   GroceryListLine,
@@ -39,6 +41,17 @@ export interface AppStateValue {
   pendingGroceryRequest: (MobileGroceryRequest & { requestId: string }) | null;
   prepareGroceryRequest: (req: MobileGroceryRequest) => string;
   totalBagCount: number;
+  cookLogs: Record<string, CookLogEntry>;
+  cookLogsEnabled: boolean;
+  cookLogSyncStatus: Record<string, CookLogRecipeSyncStatus>;
+  saveCookLog: (entry: CookLogEntry) => void;
+  removeCookLog: (recipeId: string) => void;
+  retryCookLogSync: (recipeId: string) => void;
+  prepChecksByRecipe: Record<string, string[]>;
+  togglePrepCheck: (recipeId: string, ingredientName: string) => void;
+  clearPrepChecks: (recipeId: string) => void;
+  storageWarning: string | null;
+  dismissStorageWarning: () => void;
 }
 
 export interface KitchenTimerValue {

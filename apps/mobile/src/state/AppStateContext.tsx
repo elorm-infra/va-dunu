@@ -4,21 +4,34 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Speech from 'expo-speech';
 import {
   appendFreshListItems,
+  checkBackendHealth,
+  clearPendingCookLogOp,
   configureVaDunuApi,
   configureVoiceEngine,
+  createEmptyCookLogSyncState,
+  deleteCookLogFromBackend,
+  fetchCookLogs,
   HUB_BY_ID,
   makeWebTimer,
   normalizeForSpeech,
   pickBestWebVoice,
   playTimerChime,
+  readCookLogSyncState,
   readThemePreference,
   readWebTimers,
+  reconcileCookLogsWithServer,
+  recordPendingCookLogDelete,
+  recordPendingCookLogSave,
   resetWebTimer,
   shouldPersistWebTimers,
   speakPronunciation,
+  syncCookLogToBackend,
   tickWebTimer,
   toggleWebTimer,
   type CartItem,
+  type CookLogEntry,
+  type CookLogRecipeSyncStatus,
+  type CookLogSyncState,
   type GlobalHubId,
   type ShoppingItem,
   type ThemePreference,
@@ -40,6 +53,9 @@ const STORAGE_KEYS = {
   market: 'va-dunu-mobile-market',
   timers: 'va-dunu-mobile-timers',
   timerVoiceCues: 'va-dunu-mobile-timer-voice-cues',
+  cookLogs: 'va-dunu-mobile-cooklogs',
+  cookLogsSync: 'va-dunu-mobile-cooklogs-sync',
+  prepChecks: 'va-dunu-mobile-prep-checks',
 };
 
 // Configure shared @va-dunu/core API client for native/Expo and Vercel web runtimes
@@ -72,6 +88,16 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [marketItems, setMarketItems] = useState<ShoppingItem[]>([]);
   const [timers, setTimers] = useState<WebKitchenTimer[]>([]);
+  const [cookLogs, setCookLogs] = useState<Record<string, CookLogEntry>>({});
+  const [cookLogSyncState, setCookLogSyncState] = useState<CookLogSyncState>(createEmptyCookLogSyncState);
+  const [cookLogSyncStatus, setCookLogSyncStatus] = useState<Record<string, CookLogRecipeSyncStatus>>({});
+  const [cookLogsEnabled, setCookLogsEnabled] = useState(false);
+  const [prepChecksByRecipe, setPrepChecksByRecipe] = useState<Record<string, string[]>>({});
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const cookLogsRef = useRef(cookLogs);
+  cookLogsRef.current = cookLogs;
+  const cookLogSyncStateRef = useRef(cookLogSyncState);
+  cookLogSyncStateRef.current = cookLogSyncState;
   const [timerSheetOpen, setTimerSheetOpen] = useState(false);
   const [timerVoiceCues, setTimerVoiceCuesState] = useState(true);
   const timersHydratedRef = useRef(false);
@@ -105,17 +131,98 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     return requestId;
   }, []);
 
+  const persistMobileStorage = useCallback((key: string, value: string) => {
+    void AsyncStorage.setItem(key, value).catch(() => {
+      setStorageWarning('Device storage is full or unavailable. Changes stay active in this session.');
+    });
+  }, []);
+
+  const dismissStorageWarning = useCallback(() => {
+    setStorageWarning(null);
+  }, []);
+
+  const syncCookLogEntry = useCallback(
+    async (entry: CookLogEntry) => {
+      setCookLogSyncStatus((prev) => ({
+        ...prev,
+        [entry.recipeId]: { state: 'syncing', pendingOp: 'save' },
+      }));
+      const ok = await syncCookLogToBackend(entry);
+      if (ok) {
+        setCookLogSyncState((prev) => {
+          const next = clearPendingCookLogOp(prev, entry.recipeId, 'save');
+          persistMobileStorage(STORAGE_KEYS.cookLogsSync, JSON.stringify(next));
+          return next;
+        });
+        setCookLogSyncStatus((prev) => ({
+          ...prev,
+          [entry.recipeId]: { state: 'synced' },
+        }));
+      } else {
+        setCookLogSyncStatus((prev) => ({
+          ...prev,
+          [entry.recipeId]: {
+            state: 'error',
+            pendingOp: 'save',
+            error: 'Could not sync your kitchen journal. Your changes stay saved on this device.',
+          },
+        }));
+      }
+      return ok;
+    },
+    [persistMobileStorage]
+  );
+
+  const deleteCookLogEntry = useCallback(
+    async (recipeId: string) => {
+      setCookLogSyncStatus((prev) => ({
+        ...prev,
+        [recipeId]: { state: 'syncing', pendingOp: 'delete' },
+      }));
+      const ok = await deleteCookLogFromBackend(recipeId);
+      if (ok) {
+        setCookLogSyncState((prev) => {
+          const next = clearPendingCookLogOp(prev, recipeId, 'delete');
+          persistMobileStorage(STORAGE_KEYS.cookLogsSync, JSON.stringify(next));
+          return next;
+        });
+        setCookLogSyncStatus((prev) => ({
+          ...prev,
+          [recipeId]: { state: 'idle' },
+        }));
+      } else {
+        setCookLogSyncStatus((prev) => ({
+          ...prev,
+          [recipeId]: {
+            state: 'error',
+            pendingOp: 'delete',
+            error: 'Could not remove this cook log from the server. It stays cleared here until sync succeeds.',
+          },
+        }));
+      }
+      return ok;
+    },
+    [persistMobileStorage]
+  );
+
   useEffect(() => {
+    let cancelled = false;
     void (async () => {
+      let hydratedCookLogs: Record<string, CookLogEntry> = {};
+      let hydratedSyncState = createEmptyCookLogSyncState();
       try {
-        const [h, th, c, m, rawTimers, rawVoice] = await Promise.all([
+        const [h, th, c, m, rawTimers, rawVoice, rawCookLogs, rawCookLogsSync, rawPrepChecks] = await Promise.all([
           AsyncStorage.getItem(STORAGE_KEYS.hub),
           AsyncStorage.getItem(STORAGE_KEYS.theme),
           AsyncStorage.getItem(STORAGE_KEYS.cart),
           AsyncStorage.getItem(STORAGE_KEYS.market),
           AsyncStorage.getItem(STORAGE_KEYS.timers),
           AsyncStorage.getItem(STORAGE_KEYS.timerVoiceCues),
+          AsyncStorage.getItem(STORAGE_KEYS.cookLogs),
+          AsyncStorage.getItem(STORAGE_KEYS.cookLogsSync),
+          AsyncStorage.getItem(STORAGE_KEYS.prepChecks),
         ]);
+        if (cancelled) return;
         if (h) setHubIdState(JSON.parse(h) as GlobalHubId);
         if (th) setThemePreferenceState(readThemePreference(JSON.parse(th)));
         if (c) setCartItems(JSON.parse(c) as CartItem[]);
@@ -123,6 +230,23 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         if (rawVoice !== null) {
           const parsedVoice = JSON.parse(rawVoice);
           if (typeof parsedVoice === 'boolean') setTimerVoiceCuesState(parsedVoice);
+        }
+        if (rawCookLogs) {
+          const parsedLogs = JSON.parse(rawCookLogs);
+          if (parsedLogs && typeof parsedLogs === 'object' && !Array.isArray(parsedLogs)) {
+            hydratedCookLogs = parsedLogs as Record<string, CookLogEntry>;
+            setCookLogs(hydratedCookLogs);
+          }
+        }
+        if (rawCookLogsSync) {
+          hydratedSyncState = readCookLogSyncState(JSON.parse(rawCookLogsSync));
+          setCookLogSyncState(hydratedSyncState);
+        }
+        if (rawPrepChecks) {
+          const parsedChecks = JSON.parse(rawPrepChecks);
+          if (parsedChecks && typeof parsedChecks === 'object' && !Array.isArray(parsedChecks)) {
+            setPrepChecksByRecipe(parsedChecks as Record<string, string[]>);
+          }
         }
         const restored = readWebTimers(rawTimers, Date.now());
         if (restored.length > 0) {
@@ -138,8 +262,139 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       } finally {
         timersHydratedRef.current = true;
       }
+
+      const health = await checkBackendHealth();
+      if (cancelled) return;
+      const enabled = Boolean(health.connected && health.cookLogsEnabled);
+      setCookLogsEnabled(enabled);
+      if (!enabled) return;
+
+      const serverLogs = await fetchCookLogs();
+      if (cancelled || !serverLogs) return;
+      const { merged, toPush, toDelete } = reconcileCookLogsWithServer(
+        { ...hydratedCookLogs, ...cookLogsRef.current },
+        serverLogs,
+        {
+          pendingSaves: { ...hydratedSyncState.pendingSaves, ...cookLogSyncStateRef.current.pendingSaves },
+          pendingDeletes: { ...hydratedSyncState.pendingDeletes, ...cookLogSyncStateRef.current.pendingDeletes },
+          lastWriteAt: { ...hydratedSyncState.lastWriteAt, ...cookLogSyncStateRef.current.lastWriteAt },
+        }
+      );
+      setCookLogs(merged);
+      persistMobileStorage(STORAGE_KEYS.cookLogs, JSON.stringify(merged));
+      setCookLogSyncStatus((prev) => {
+        const next = { ...prev };
+        for (const id of Object.keys(merged)) {
+          if (!next[id] || next[id].state === 'idle') {
+            next[id] = { state: 'synced' };
+          }
+        }
+        return next;
+      });
+      for (const recipeId of toDelete) {
+        void deleteCookLogEntry(recipeId);
+      }
+      for (const entry of toPush) {
+        void syncCookLogEntry(entry);
+      }
     })();
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [deleteCookLogEntry, persistMobileStorage, syncCookLogEntry]);
+
+  const saveCookLog = useCallback(
+    (entry: CookLogEntry) => {
+      const updatedAt = entry.updatedAt || new Date().toISOString();
+      const stamped: CookLogEntry = { ...entry, updatedAt };
+      setCookLogs((prev) => {
+        const next = { ...prev, [stamped.recipeId]: stamped };
+        persistMobileStorage(STORAGE_KEYS.cookLogs, JSON.stringify(next));
+        return next;
+      });
+      setCookLogSyncState((prev) => {
+        const next = recordPendingCookLogSave(prev, stamped.recipeId, updatedAt);
+        persistMobileStorage(STORAGE_KEYS.cookLogsSync, JSON.stringify(next));
+        return next;
+      });
+      if (cookLogsEnabled) {
+        void syncCookLogEntry(stamped);
+      }
+    },
+    [cookLogsEnabled, persistMobileStorage, syncCookLogEntry]
+  );
+
+  const removeCookLog = useCallback(
+    (recipeId: string) => {
+      const deletedAt = new Date().toISOString();
+      setCookLogs((prev) => {
+        if (!(recipeId in prev)) return prev;
+        const next = { ...prev };
+        delete next[recipeId];
+        persistMobileStorage(STORAGE_KEYS.cookLogs, JSON.stringify(next));
+        return next;
+      });
+      setCookLogSyncState((prev) => {
+        const next = recordPendingCookLogDelete(prev, recipeId, deletedAt);
+        persistMobileStorage(STORAGE_KEYS.cookLogsSync, JSON.stringify(next));
+        return next;
+      });
+      if (cookLogsEnabled) {
+        void deleteCookLogEntry(recipeId);
+      }
+    },
+    [cookLogsEnabled, deleteCookLogEntry, persistMobileStorage]
+  );
+
+  const retryCookLogSync = useCallback(
+    (recipeId: string) => {
+      const syncState = cookLogSyncStateRef.current;
+      if (syncState.pendingDeletes[recipeId]) {
+        void deleteCookLogEntry(recipeId);
+        return;
+      }
+      const entry = cookLogsRef.current[recipeId];
+      if (entry) {
+        void syncCookLogEntry(entry);
+      }
+    },
+    [deleteCookLogEntry, syncCookLogEntry]
+  );
+
+  const togglePrepCheck = useCallback(
+    (recipeId: string, ingredientName: string) => {
+      triggerHaptic('light');
+      setPrepChecksByRecipe((prev) => {
+        const current = prev[recipeId] || [];
+        const nextList = current.includes(ingredientName)
+          ? current.filter((item) => item !== ingredientName)
+          : [...current, ingredientName];
+        const next = { ...prev };
+        if (nextList.length === 0) {
+          delete next[recipeId];
+        } else {
+          next[recipeId] = nextList;
+        }
+        persistMobileStorage(STORAGE_KEYS.prepChecks, JSON.stringify(next));
+        return next;
+      });
+    },
+    [persistMobileStorage]
+  );
+
+  const clearPrepChecks = useCallback(
+    (recipeId: string) => {
+      triggerHaptic('light');
+      setPrepChecksByRecipe((prev) => {
+        if (!(recipeId in prev)) return prev;
+        const next = { ...prev };
+        delete next[recipeId];
+        persistMobileStorage(STORAGE_KEYS.prepChecks, JSON.stringify(next));
+        return next;
+      });
+    },
+    [persistMobileStorage]
+  );
 
   const setTimerVoiceCues = useCallback((enabled: boolean) => {
     setTimerVoiceCuesState(enabled);
@@ -357,6 +612,17 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       pendingGroceryRequest,
       prepareGroceryRequest,
       totalBagCount,
+      cookLogs,
+      cookLogsEnabled,
+      cookLogSyncStatus,
+      saveCookLog,
+      removeCookLog,
+      retryCookLogSync,
+      prepChecksByRecipe,
+      togglePrepCheck,
+      clearPrepChecks,
+      storageWarning,
+      dismissStorageWarning,
     }),
     [
       hubId,
@@ -378,6 +644,17 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       pendingGroceryRequest,
       prepareGroceryRequest,
       totalBagCount,
+      cookLogs,
+      cookLogsEnabled,
+      cookLogSyncStatus,
+      saveCookLog,
+      removeCookLog,
+      retryCookLogSync,
+      prepChecksByRecipe,
+      togglePrepCheck,
+      clearPrepChecks,
+      storageWarning,
+      dismissStorageWarning,
     ]
   );
 
