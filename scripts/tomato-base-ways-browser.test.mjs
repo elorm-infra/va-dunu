@@ -35,7 +35,7 @@ test('Pantry tomato feature opens and focuses three exact scratch steps without 
         await feature.waitFor();
       }
       await page.goto(origin + '/#/kit/KIT-JOLLOF');
-      await page.getByText('Proposed Black Shito contains fish and crustacean shellfish.', { exact: true }).waitFor();
+      await page.locator('.kit-edit-hero-allergens').getByText('Allergens: The proposed Black Shito contains fish and crustacean shellfish. Check actual labels and cross-contact information.', { exact: true }).waitFor();
       await page.getByRole('region', { name: 'What’s inside' }).waitFor();
       await page.getByRole('region', { name: 'Add fresh' }).waitFor();
       await page.getByRole('link', { name: 'See where the base goes in scratch Jollof' }).press('Enter');
