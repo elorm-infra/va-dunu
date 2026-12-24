@@ -74,6 +74,7 @@ test('mobile screen roots do not subscribe to KitchenTimerContext ticks; timer U
     ['../apps/mobile/app/(tabs)/clock.tsx', 'DinnerClockTabScreen'],
     ['../apps/mobile/app/(tabs)/clock.tsx', 'MobileLiveClockDeck'],
     ['../apps/mobile/app/recipe/[id].tsx', 'RecipeDetail'],
+    ['../apps/mobile/app/cook/[id].tsx', 'FullScreenCookOS'],
     ['../apps/mobile/app/(tabs)/_layout.tsx', 'TabsLayout'],
     ['../apps/mobile/app/bag.tsx', 'BagAndFreshListScreen'],
     ['../apps/mobile/app/kit/[id].tsx', 'KitDetailScreen'],
@@ -95,6 +96,8 @@ test('mobile screen roots do not subscribe to KitchenTimerContext ticks; timer U
   const isolatedTimerConsumers = [
     ['../apps/mobile/src/components/MobileTimerDock.tsx', 'MobileTimerDock'],
     ['../apps/mobile/src/components/MobileStepTimerChip.tsx', 'MobileStepTimerChip'],
+    ['../apps/mobile/src/components/MobileTimerDock.tsx', 'CookModeTimerPill'],
+    ['../apps/mobile/app/cook/[id].tsx', 'StepTimerCard'],
   ];
 
   for (const [path, fnName] of isolatedTimerConsumers) {

@@ -3,6 +3,7 @@ import type {
   CartItem,
   CookLogEntry,
   CookLogRecipeSyncStatus,
+  CookTimerMetadata,
   GlobalHub,
   GlobalHubId,
   GroceryListLine,
@@ -10,6 +11,7 @@ import type {
   ThemePreference,
   WebKitchenTimer,
 } from '@va-dunu/core';
+import type { CookSessionRecord, CookTrackMode } from '../navigation/cookSessionRegistry';
 
 export interface MobileGroceryRequest {
   mode: 'recipe' | 'shopping_list';
@@ -40,7 +42,7 @@ export interface AppStateValue {
   clearMarket: (options?: { deferPersist?: boolean }) => void;
   restoreMarketItems: (items: ShoppingItem[]) => void;
   finalizeClearMarket: () => void;
-  startTimer: (label: string, recipeTitle: string, minutes: number) => void;
+  startTimer: (label: string, recipeTitle: string, minutes: number, cookMeta?: CookTimerMetadata) => void;
   openTimerSheet: () => void;
   pendingGroceryRequest: (MobileGroceryRequest & { requestId: string }) | null;
   prepareGroceryRequest: (req: MobileGroceryRequest) => string;
@@ -60,10 +62,11 @@ export interface AppStateValue {
 
 export interface KitchenTimerValue {
   timers: WebKitchenTimer[];
-  startTimer: (label: string, recipeTitle: string, minutes: number) => void;
+  startTimer: (label: string, recipeTitle: string, minutes: number, cookMeta?: CookTimerMetadata) => void;
   toggleTimer: (id: string) => void;
   resetTimer: (id: string) => void;
   removeTimer: (id: string) => void;
+  clearSessionTimers: (sessionKey: string) => number;
   timerSheetOpen: boolean;
   setTimerSheetOpen: (open: boolean) => void;
   openTimerSheet: () => void;
@@ -71,8 +74,25 @@ export interface KitchenTimerValue {
   setTimerVoiceCues: (enabled: boolean) => void;
 }
 
+export interface CookSessionValue {
+  sessions: CookSessionRecord[];
+  hydrated: boolean;
+  getSession: (sessionKey: string) => CookSessionRecord | undefined;
+  getSessionsForRecipe: (recipeId: string) => CookSessionRecord[];
+  saveSessionStep: (input: {
+    recipeId: string;
+    guests: number;
+    mode: CookTrackMode;
+    step: number;
+  }) => void;
+  restartSession: (sessionKey: string) => number;
+  finishSession: (sessionKey: string) => number;
+  discardSession: (sessionKey: string) => number;
+}
+
 export const AppStateContext = createContext<AppStateValue | null>(null);
 export const KitchenTimerContext = createContext<KitchenTimerValue | null>(null);
+export const CookSessionContext = createContext<CookSessionValue | null>(null);
 
 export function useAppState(): AppStateValue {
   const ctx = useContext(AppStateContext);
@@ -83,5 +103,11 @@ export function useAppState(): AppStateValue {
 export function useKitchenTimers(): KitchenTimerValue {
   const ctx = useContext(KitchenTimerContext);
   if (!ctx) throw new Error('useKitchenTimers must be used inside AppStateProvider');
+  return ctx;
+}
+
+export function useCookSessions(): CookSessionValue {
+  const ctx = useContext(CookSessionContext);
+  if (!ctx) throw new Error('useCookSessions must be used inside AppStateProvider');
   return ctx;
 }

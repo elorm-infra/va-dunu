@@ -22,6 +22,7 @@ import {
   reconcileCookLogsWithServer,
   recordPendingCookLogDelete,
   recordPendingCookLogSave,
+  RECIPE_BY_ID,
   resetWebTimer,
   shouldPersistWebTimers,
   speakPronunciation,
@@ -33,6 +34,7 @@ import {
   type CookLogEntry,
   type CookLogRecipeSyncStatus,
   type CookLogSyncState,
+  type CookTimerMetadata,
   type GlobalHubId,
   type ShoppingItem,
   type ThemePreference,
@@ -40,9 +42,27 @@ import {
 } from '@va-dunu/core';
 import { triggerHaptic } from '../components/nativePrimitiveHelpers';
 import {
+  COOK_SESSIONS_STORAGE_KEY,
+  computeCookPlanSignature,
+  LEGACY_COOK_KEY_PREFIX,
+  makeCookSessionKey,
+  makeCookStepTimerId,
+  makeLegacyCookStorageKey,
+  migrateLegacyCookEntry,
+  readCookSessionRegistry,
+  removeCookSession,
+  resetCookSessionStep,
+  serializeCookSessionRegistry,
+  upsertCookSession,
+  type CookSessionRecord,
+  type CookTrackMode,
+} from '../navigation/cookSessionRegistry';
+import {
   AppStateContext,
+  CookSessionContext,
   KitchenTimerContext,
   type AppStateValue,
+  type CookSessionValue,
   type KitchenTimerValue,
   type MobileGroceryRequest,
 } from './appState';
@@ -57,6 +77,7 @@ const STORAGE_KEYS = {
   cookLogs: 'va-dunu-mobile-cooklogs',
   cookLogsSync: 'va-dunu-mobile-cooklogs-sync',
   prepChecks: 'va-dunu-mobile-prep-checks',
+  cookSessions: COOK_SESSIONS_STORAGE_KEY,
 };
 
 // Configure shared @va-dunu/core API client for native/Expo and Vercel web runtimes
@@ -103,10 +124,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   cookLogsRef.current = cookLogs;
   const cookLogSyncStateRef = useRef(cookLogSyncState);
   cookLogSyncStateRef.current = cookLogSyncState;
+  const [cookSessions, setCookSessions] = useState<CookSessionRecord[]>([]);
+  const [cookSessionsHydrated, setCookSessionsHydrated] = useState(false);
   const [timerSheetOpen, setTimerSheetOpen] = useState(false);
   const [timerVoiceCues, setTimerVoiceCuesState] = useState(true);
   const timersHydratedRef = useRef(false);
   const previousTimersRef = useRef<WebKitchenTimer[] | null>(null);
+  const timersRef = useRef<WebKitchenTimer[]>([]);
   const bestNativeVoiceRef = useRef<string | undefined>(undefined);
   const [pendingGroceryRequest, setPendingGroceryRequest] =
     useState<(MobileGroceryRequest & { requestId: string }) | null>(null);
@@ -216,7 +240,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       let hydratedCookLogs: Record<string, CookLogEntry> = {};
       let hydratedSyncState = createEmptyCookLogSyncState();
       try {
-        const [h, th, c, m, rawTimers, rawVoice, rawCookLogs, rawCookLogsSync, rawPrepChecks] = await Promise.all([
+        const [h, th, c, m, rawTimers, rawVoice, rawCookLogs, rawCookLogsSync, rawPrepChecks, rawSessions] = await Promise.all([
           AsyncStorage.getItem(STORAGE_KEYS.hub),
           AsyncStorage.getItem(STORAGE_KEYS.theme),
           AsyncStorage.getItem(STORAGE_KEYS.cart),
@@ -226,6 +250,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           AsyncStorage.getItem(STORAGE_KEYS.cookLogs),
           AsyncStorage.getItem(STORAGE_KEYS.cookLogsSync),
           AsyncStorage.getItem(STORAGE_KEYS.prepChecks),
+          AsyncStorage.getItem(STORAGE_KEYS.cookSessions),
         ]);
         if (cancelled) return;
         if (h) setHubIdState(JSON.parse(h) as GlobalHubId);
@@ -253,12 +278,74 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
             setPrepChecksByRecipe(parsedChecks as Record<string, string[]>);
           }
         }
-        const restored = readWebTimers(rawTimers, Date.now());
-        if (restored.length > 0) {
+
+        const now = Date.now();
+        let restoredSessions = readCookSessionRegistry(rawSessions, RECIPE_BY_ID);
+        const migratedTimers: WebKitchenTimer[] = [];
+        let didMigrate = false;
+
+        try {
+          const allKeys = await AsyncStorage.getAllKeys();
+          const legacyKeys = allKeys.filter((k) => k.startsWith(LEGACY_COOK_KEY_PREFIX));
+          if (legacyKeys.length > 0) {
+            const legacyValues = await Promise.all(
+              legacyKeys.map((k) => AsyncStorage.getItem(k).catch(() => null))
+            );
+            const existingSessionKeys = new Set(restoredSessions.map((s) => s.sessionKey));
+            for (let i = 0; i < legacyKeys.length; i++) {
+              const { session, timers: legacyStepTimers } = migrateLegacyCookEntry(
+                legacyKeys[i],
+                legacyValues[i],
+                now,
+                RECIPE_BY_ID,
+              );
+              if (session && !existingSessionKeys.has(session.sessionKey)) {
+                restoredSessions = upsertCookSession(restoredSessions, session);
+                existingSessionKeys.add(session.sessionKey);
+                didMigrate = true;
+              }
+              if (legacyStepTimers.length > 0) {
+                migratedTimers.push(...legacyStepTimers);
+                didMigrate = true;
+              }
+            }
+            if (didMigrate) {
+              void AsyncStorage.setItem(
+                STORAGE_KEYS.cookSessions,
+                serializeCookSessionRegistry(restoredSessions),
+              );
+            }
+            await Promise.all(legacyKeys.map((k) => AsyncStorage.removeItem(k).catch(() => {})));
+          }
+        } catch {
+          // Ignore legacy migration errors so app startup proceeds cleanly
+        }
+
+        if (restoredSessions.length > 0) {
+          setCookSessions((prev) => {
+            const seen = new Set(prev.map((s) => s.sessionKey));
+            const merged = [...prev, ...restoredSessions.filter((s) => !seen.has(s.sessionKey))];
+            return merged.sort((a, b) => b.updatedAt - a.updatedAt);
+          });
+        }
+
+        const restored = readWebTimers(rawTimers, now);
+        const combinedTimers = [...restored, ...migratedTimers];
+        if (combinedTimers.length > 0) {
           setTimers((prev) => {
             const seen = new Set(prev.map((timer) => timer.id));
-            const merged = [...prev, ...restored.filter((timer) => !seen.has(timer.id))];
+            const merged = [...prev];
+            for (const timer of combinedTimers) {
+              if (!seen.has(timer.id)) {
+                seen.add(timer.id);
+                merged.push(timer);
+              }
+            }
             previousTimersRef.current = merged;
+            timersRef.current = merged;
+            if (migratedTimers.length > 0) {
+              void AsyncStorage.setItem(STORAGE_KEYS.timers, JSON.stringify(merged));
+            }
             return merged;
           });
         }
@@ -266,6 +353,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         // Ignore storage hydrate failures
       } finally {
         timersHydratedRef.current = true;
+        setCookSessionsHydrated(true);
       }
 
       const health = await checkBackendHealth();
@@ -505,29 +593,132 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     void AsyncStorage.setItem(STORAGE_KEYS.market, JSON.stringify(marketItemsRef.current));
   }, []);
 
-  const startTimer = useCallback((label: string, recipeTitle: string, minutes: number) => {
-    triggerHaptic('medium');
-    const totalSeconds = Math.max(60, Math.round(minutes * 60));
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
-    const nextTimer = makeWebTimer(id, label, recipeTitle, totalSeconds, Date.now());
-    setTimers((prev) => [...prev, nextTimer]);
-  }, []);
+  const startTimer = useCallback(
+    (label: string, recipeTitle: string, minutes: number, cookMeta?: CookTimerMetadata) => {
+      triggerHaptic('medium');
+      const totalSeconds = Math.max(60, Math.round(minutes * 60));
+      const id = cookMeta
+        ? makeCookStepTimerId(cookMeta.sessionKey, cookMeta.stepIndex)
+        : `${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+      const nextTimer = makeWebTimer(id, label, recipeTitle, totalSeconds, Date.now(), cookMeta);
+      setTimers((prev) => {
+        const next = cookMeta ? [...prev.filter((t) => t.id !== id), nextTimer] : [...prev, nextTimer];
+        timersRef.current = next;
+        return next;
+      });
+    },
+    [],
+  );
 
   const toggleTimer = useCallback((id: string) => {
     triggerHaptic('light');
     const now = Date.now();
-    setTimers((prev) => prev.map((t) => (t.id === id ? toggleWebTimer(t, now) : t)));
+    setTimers((prev) => {
+      const next = prev.map((t) => (t.id === id ? toggleWebTimer(t, now) : t));
+      timersRef.current = next;
+      return next;
+    });
   }, []);
 
   const resetTimer = useCallback((id: string) => {
     triggerHaptic('light');
-    setTimers((prev) => prev.map((t) => (t.id === id ? resetWebTimer(t) : t)));
+    setTimers((prev) => {
+      const next = prev.map((t) => (t.id === id ? resetWebTimer(t) : t));
+      timersRef.current = next;
+      return next;
+    });
   }, []);
 
   const removeTimer = useCallback((id: string) => {
     triggerHaptic('light');
-    setTimers((prev) => prev.filter((t) => t.id !== id));
+    setTimers((prev) => {
+      const next = prev.filter((t) => t.id !== id);
+      timersRef.current = next;
+      return next;
+    });
   }, []);
+
+  const clearSessionTimers = useCallback((sessionKey: string) => {
+    const count = timersRef.current.filter((t) => t.cookMeta?.sessionKey === sessionKey).length;
+    if (count > 0) {
+      setTimers((prev) => {
+        const next = prev.filter((t) => t.cookMeta?.sessionKey !== sessionKey);
+        timersRef.current = next;
+        return next;
+      });
+    }
+    return count;
+  }, []);
+
+  const getSession = useCallback(
+    (sessionKey: string) => cookSessions.find((s) => s.sessionKey === sessionKey),
+    [cookSessions],
+  );
+
+  const getSessionsForRecipe = useCallback(
+    (recipeId: string) => cookSessions.filter((s) => s.recipeId === recipeId),
+    [cookSessions],
+  );
+
+  const saveSessionStep = useCallback(
+    (input: { recipeId: string; guests: number; mode: CookTrackMode; step: number }) => {
+      const sig = computeCookPlanSignature(RECIPE_BY_ID, input.recipeId, input.mode);
+      if (!sig) return;
+      const clampedStep = Math.max(0, Math.min(sig.totalSteps - 1, input.step));
+      const record: CookSessionRecord = {
+        sessionKey: makeCookSessionKey(input.recipeId, input.guests, input.mode),
+        recipeId: input.recipeId,
+        recipeTitle: sig.recipeTitle,
+        guests: input.guests,
+        mode: input.mode,
+        step: clampedStep,
+        totalSteps: sig.totalSteps,
+        plan: sig.plan,
+        updatedAt: Date.now(),
+      };
+      setCookSessions((prev) => {
+        const next = upsertCookSession(prev, record);
+        void AsyncStorage.setItem(STORAGE_KEYS.cookSessions, serializeCookSessionRegistry(next));
+        return next;
+      });
+    },
+    [],
+  );
+
+  const restartSession = useCallback(
+    (sessionKey: string) => {
+      const cleared = clearSessionTimers(sessionKey);
+      const now = Date.now();
+      setCookSessions((prev) => {
+        const next = resetCookSessionStep(prev, sessionKey, now);
+        void AsyncStorage.setItem(STORAGE_KEYS.cookSessions, serializeCookSessionRegistry(next));
+        return next;
+      });
+      return cleared;
+    },
+    [clearSessionTimers],
+  );
+
+  const finishSession = useCallback(
+    (sessionKey: string) => {
+      const cleared = clearSessionTimers(sessionKey);
+      setCookSessions((prev) => {
+        const next = removeCookSession(prev, sessionKey);
+        void AsyncStorage.setItem(STORAGE_KEYS.cookSessions, serializeCookSessionRegistry(next));
+        return next;
+      });
+      const [recipeId, rawGuests, rawMode] = sessionKey.split(':');
+      if (recipeId && rawGuests && (rawMode === 'kit' || rawMode === 'scratch')) {
+        void AsyncStorage.removeItem(
+          makeLegacyCookStorageKey(recipeId, Number(rawGuests), rawMode),
+        ).catch(() => {});
+      }
+      return cleared;
+    },
+    [clearSessionTimers],
+  );
+
+  const discardSession = finishSession;
 
   const hasRunningTimers = timers.some((t) => t.running && !t.completed);
 
@@ -608,6 +799,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
 
     previousTimersRef.current = timers;
+    timersRef.current = timers;
 
     if (!timersHydratedRef.current) return;
     if (shouldPersistWebTimers(previous, timers)) {
@@ -705,6 +897,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       toggleTimer,
       resetTimer,
       removeTimer,
+      clearSessionTimers,
       timerSheetOpen,
       setTimerSheetOpen,
       openTimerSheet,
@@ -717,6 +910,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       toggleTimer,
       resetTimer,
       removeTimer,
+      clearSessionTimers,
       timerSheetOpen,
       setTimerSheetOpen,
       openTimerSheet,
@@ -725,11 +919,36 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     ]
   );
 
+  const cookSessionValue = useMemo<CookSessionValue>(
+    () => ({
+      sessions: cookSessions,
+      hydrated: cookSessionsHydrated,
+      getSession,
+      getSessionsForRecipe,
+      saveSessionStep,
+      restartSession,
+      finishSession,
+      discardSession,
+    }),
+    [
+      cookSessions,
+      cookSessionsHydrated,
+      getSession,
+      getSessionsForRecipe,
+      saveSessionStep,
+      restartSession,
+      finishSession,
+      discardSession,
+    ]
+  );
+
   return (
     <AppStateContext.Provider value={appStateValue}>
-      <KitchenTimerContext.Provider value={kitchenTimerValue}>
-        {children}
-      </KitchenTimerContext.Provider>
+      <CookSessionContext.Provider value={cookSessionValue}>
+        <KitchenTimerContext.Provider value={kitchenTimerValue}>
+          {children}
+        </KitchenTimerContext.Provider>
+      </CookSessionContext.Provider>
     </AppStateContext.Provider>
   );
 }
