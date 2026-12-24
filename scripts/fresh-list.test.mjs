@@ -5,9 +5,11 @@ import { createServer } from 'vite';
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
 after(() => vite.close());
 const {
-  DINNER_PRESETS, PRODUCT_BY_ID, RECIPE_BY_ID, appendFreshListItems, buildOrchestratedDinnerPlan,
-  classifyTwoBasket, formatScaledAmount, freshListToGroceryLines, kitFreshGroceryLine,
-  normalizeGroceryListLine, otherFreshListRecipeBatchSizes, toFreshListItem,
+  DINNER_PRESETS, FRESH_LIST_UNDO_WINDOW_MS, MARKET_SECTIONS, PRODUCT_BY_ID, RECIPE_BY_ID,
+  appendFreshListItems, buildOrchestratedDinnerPlan, calculateBagSubtotalUsd, clampCartQuantity,
+  classifyTwoBasket, formatFreshListText, formatScaledAmount, freshListToGroceryLines,
+  groupFreshListBySection, kitFreshGroceryLine, normalizeGroceryListLine,
+  otherFreshListRecipeBatchSizes, toFreshListItem, updateCartItemQuantity,
 } = await vite.ssrLoadModule('/packages/core/src/index.ts');
 
 function roundTrip(lines) {
@@ -143,4 +145,70 @@ test('resized recipes recognize both saved batch key formats without counting ot
   assert.deepEqual(otherFreshListRecipeBatchSizes(saved,'VD-009','scratch',12),[]);
   assert.deepEqual(otherFreshListRecipeBatchSizes(saved,'VD-009','kit',9),[8]);
   assert.deepEqual(otherFreshListRecipeBatchSizes(saved,'VD-010','scratch',13),[]);
+});
+
+test('groupFreshListBySection orders items by canonical MARKET_SECTIONS and omits empty aisles', () => {
+  assert.deepEqual(MARKET_SECTIONS, [
+    'African & International Grocer',
+    'Produce',
+    'Butcher & Fishmonger',
+    'Supermarket Pantry',
+  ]);
+  assert.equal(FRESH_LIST_UNDO_WINDOW_MS, 8000);
+  const items = [
+    { id: '1', name: 'Basmati rice', amountLabel: '2 cups', marketSection: 'Supermarket Pantry', sourceLabel: 'Party Jollof', checked: false },
+    { id: '2', name: 'Okra pods', amountLabel: '1 lb', marketSection: 'Produce', sourceLabel: 'Okro Stew', checked: false },
+    { id: '3', name: 'Zomi palm oil', amountLabel: '1/2 cup', marketSection: 'African & International Grocer', sourceLabel: 'Red Red', checked: true },
+    { id: '4', name: 'Ripe plantains', amountLabel: '3 plantains', marketSection: 'Produce', sourceLabel: 'Kelewele', checked: false },
+  ];
+  const groups = groupFreshListBySection(items);
+  assert.deepEqual(groups.map((g) => g.section), [
+    'African & International Grocer',
+    'Produce',
+    'Supermarket Pantry',
+  ]);
+  assert.deepEqual(groups[1].items.map((i) => i.name), ['Okra pods', 'Ripe plantains']);
+});
+
+test('formatFreshListText exports only unchecked items grouped under aisle headers', () => {
+  const items = [
+    { id: '1', name: 'Basmati rice', amountLabel: '2 cups', marketSection: 'Supermarket Pantry', sourceLabel: 'Party Jollof', checked: false },
+    { id: '2', name: 'Okra pods', amountLabel: '1 lb', marketSection: 'Produce', sourceLabel: 'Okro Stew', checked: false },
+    { id: '3', name: 'Zomi palm oil', amountLabel: '1/2 cup', marketSection: 'African & International Grocer', sourceLabel: 'Red Red', checked: true },
+  ];
+  const text = formatFreshListText(items, 'United States');
+  assert.equal(text, [
+    'VA DUNU FRESH MARKET LIST (United States)',
+    '',
+    'Produce',
+    '[ ] 1 lb Okra pods (Okro Stew)',
+    '',
+    'Supermarket Pantry',
+    '[ ] 2 cups Basmati rice (Party Jollof)',
+    '',
+  ].join('\n'));
+});
+
+test('cart quantity clamping and bag subtotal math keep quantity-one items intact', () => {
+  assert.equal(clampCartQuantity(1, -1), 1);
+  assert.equal(clampCartQuantity(1, -5), 1);
+  assert.equal(clampCartQuantity(2, -1), 1);
+  assert.equal(clampCartQuantity(2, 1), 3);
+
+  const cart = [
+    { id: 'c1', productId: 'P1', name: 'Tomato Stew Base', variantLabel: '16 oz jar', category: 'Pantry', unitPriceUsd: 12.5, quantity: 1 },
+    { id: 'c2', productId: 'P2', name: 'Black Shito', variantLabel: '8 oz jar', category: 'Pantry', unitPriceUsd: 14, quantity: 2 },
+  ];
+  assert.equal(calculateBagSubtotalUsd(cart), 40.5);
+
+  const afterDecrementAtOne = updateCartItemQuantity(cart, 'c1', -1);
+  assert.equal(afterDecrementAtOne.length, 2);
+  assert.equal(afterDecrementAtOne[0].quantity, 1);
+
+  const afterIncrement = updateCartItemQuantity(cart, 'c1', 1);
+  assert.equal(afterIncrement[0].quantity, 2);
+  assert.equal(calculateBagSubtotalUsd(afterIncrement), 53);
+
+  const afterDecrementFromTwo = updateCartItemQuantity(cart, 'c2', -1);
+  assert.equal(afterDecrementFromTwo[1].quantity, 1);
 });
