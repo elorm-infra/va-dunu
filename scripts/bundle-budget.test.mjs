@@ -61,7 +61,6 @@ test('production web build splits secondary routes/modals, stays under initial J
       'assets/RecipeDetailView-',
       'assets/ShopView-',
       'assets/commerce-',
-      'assets/partners-',
       'assets/orchestrator-',
       'assets/retailPacks-',
     ]) {

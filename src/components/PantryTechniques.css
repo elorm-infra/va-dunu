@@ -22,7 +22,7 @@
 
 .pantry-techniques-head h1 {
   margin-block: var(--space-xs) var(--space-sm);
-  font: 750 var(--text-heading) / 1.08 var(--font-display);
+  font: 700 var(--text-heading) / 1.08 var(--font-display);
   letter-spacing: -0.025em;
 }
 
@@ -34,7 +34,7 @@
 
 .pantry-techniques-kicker {
   font-size: var(--text-sm);
-  font-weight: 750;
+  font-weight: var(--weight-heading);
   letter-spacing: 0.055em;
   text-transform: uppercase;
   color: var(--text-muted);
@@ -48,7 +48,7 @@
 
 .pantry-techniques-search label {
   font-size: var(--text-sm);
-  font-weight: 750;
+  font-weight: var(--weight-heading);
 }
 
 .pantry-techniques-search > div {
@@ -89,7 +89,7 @@
   min-block-size: var(--min-tap-height);
   padding: var(--space-xs) var(--space-md);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-primary);
   font: inherit;
@@ -97,15 +97,15 @@
   cursor: pointer;
 }
 
-.pantry-techniques-filters button:hover {
+.pantry-techniques-filters button:hover:not([aria-pressed='true']) {
   background: var(--bg-interactive);
 }
 
 .pantry-techniques-filters button[aria-pressed='true'] {
-  border-color: var(--text-primary);
-  background: var(--text-primary);
-  color: var(--bg-page);
-  font-weight: 750;
+  border-color: var(--selected-border);
+  background-color: var(--selected-surface);
+  color: var(--selected-ink);
+  font-weight: var(--weight-heading);
 }
 
 .pantry-techniques-count {
@@ -162,7 +162,7 @@
 .pantry-technique-steps summary {
   align-content: center;
   min-block-size: var(--min-tap-height);
-  font-weight: 750;
+  font-weight: var(--weight-heading);
   cursor: pointer;
 }
 

@@ -3,7 +3,7 @@
   margin: 0;
   color: var(--brand-clay);
   font-size: var(--text-sm);
-  font-weight: 750;
+  font-weight: var(--weight-heading);
   letter-spacing: .06em;
   text-transform: uppercase;
 }
@@ -48,7 +48,7 @@
 }
 .home-catalog-controls .search-field { min-width: 0; }
 .home-catalog-controls input, .home-catalog-controls select { min-block-size: var(--min-tap-height); }
-.home-category { display: grid; gap: var(--space-xs); font-weight: 700; font-size: var(--text-sm); }
+.home-category { display: grid; gap: var(--space-xs); font-weight: var(--weight-heading); font-size: var(--text-sm); }
 .home-catalog-details summary {
   align-content: center;
   min-block-size: var(--min-tap-height);
@@ -69,10 +69,10 @@
 .home-recipe-index { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-xl); }
 .home-recipe-index article { padding-block: var(--space-md); border-block-start: 1px solid var(--border-subtle); }
 .home-recipe-index :is(h3,p) { margin: 0; }
-.home-recipe-index h3 { font: 750 1.25rem / 1.18 var(--font-display); }
+.home-recipe-index h3 { font: 700 1.25rem / 1.18 var(--font-display); }
 .home-recipe-link { display: inline-flex; align-items: center; min-block-size: var(--min-tap-height); color: var(--text-primary); text-decoration: underline; text-underline-offset: .18em; }
 .home-recipe-index p { color: var(--text-muted); font-size: var(--text-sm); }
-.home-recipe-meta { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-md); margin-block-start: var(--space-sm); color: var(--brand-clay); font-size: var(--text-sm); font-weight: 650; }
+.home-recipe-meta { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-md); margin-block-start: var(--space-sm); color: var(--brand-clay); font-size: var(--text-sm); font-weight: var(--weight-label); }
 .home-more-recipes { margin-block-start: var(--space-md); }
 .home-catalog-empty { padding-block: var(--space-md); }
 .home-outro .container { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); }

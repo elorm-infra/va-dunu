@@ -1,4 +1,4 @@
-import { HUB_BY_ID } from '@va-dunu/core';
+import { HUB_BY_ID, readThemePreference, type ThemePreference } from '@va-dunu/core';
 import type {
   CartItem,
   CookLogEntry,
@@ -100,8 +100,8 @@ export function readHubId(raw: unknown): GlobalHubId {
   return 'us';
 }
 
-export function readTheme(raw: unknown): 'light' | 'dark' {
-  return raw === 'dark' ? 'dark' : 'light';
+export function readTheme(raw: unknown): ThemePreference {
+  return readThemePreference(raw);
 }
 
 export function readCartItems(raw: unknown): CartItem[] {

@@ -1,14 +1,22 @@
-import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, Text, useColorScheme, View } from 'react-native';
 import { Tabs, usePathname, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import type { ThemePreference } from '@va-dunu/core';
 import { useAppState } from '@/src/state/appState';
 import {
+  AdaptiveSheet,
   VaDunuMarkNative,
   VaText,
 } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
-import { BRAND_FONTS, IS_ANDROID, IS_IOS, useVaDunuTheme, designFoundations } from '@/src/theme/tokens';
+import {
+  BRAND_FONTS,
+  IS_ANDROID,
+  IS_IOS,
+  designFoundations,
+  useVaDunuTheme,
+} from '@/src/theme/tokens';
 import { lidVerificationEnabled } from '@/src/utils/lidVerification';
 
 function BrandHeaderTitle() {
@@ -22,16 +30,62 @@ function BrandHeaderTitle() {
   );
 }
 
+const APPEARANCE_OPTIONS: readonly {
+  value: ThemePreference;
+  label: string;
+  iosIcon: React.ComponentProps<typeof Ionicons>['name'];
+  androidIcon: React.ComponentProps<typeof Ionicons>['name'];
+}[] = [
+  { value: 'system', label: 'System', iosIcon: 'contrast-outline', androidIcon: 'contrast' },
+  { value: 'light', label: 'Light', iosIcon: 'sunny-outline', androidIcon: 'sunny' },
+  { value: 'dark', label: 'Dark', iosIcon: 'moon-outline', androidIcon: 'moon' },
+];
+
 function HeaderActions({ tabName }: { tabName: string }) {
   const router = useRouter();
   const t = useVaDunuTheme();
-  const { totalBagCount } = useAppState();
+  const systemScheme = useColorScheme();
+  const { totalBagCount, themePreference, setThemePreference } = useAppState();
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
   const path = usePathname();
   // Once visited, inactive web tab headers stay mounted. Expose actions only for the current one.
   if (path !== (tabName === 'index' ? '/' : `/${tabName}`)) return null;
 
+  const activeAppearanceOption =
+    APPEARANCE_OPTIONS.find((option) => option.value === themePreference) ?? APPEARANCE_OPTIONS[0];
+  const systemLabel = systemScheme === 'dark' ? 'Following dark mode' : 'Following light mode';
+  const appearanceButtonLabel =
+    themePreference === 'system'
+      ? `Appearance: System (${systemScheme === 'dark' ? 'dark' : 'light'})`
+      : `Appearance: ${activeAppearanceOption.label}`;
+
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginRight: 12 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={appearanceButtonLabel}
+        accessibilityHint="Choose System, Light, or Dark appearance"
+        onPress={() => {
+          triggerHaptic('light');
+          setAppearanceOpen(true);
+        }}
+        style={({ pressed }) => ({
+          minWidth: t.minTapHeight,
+          minHeight: t.minTapHeight,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: designFoundations.radius.md,
+          backgroundColor: pressed ? t.surfaceTinted : 'transparent',
+          opacity: pressed ? 0.8 : 1,
+        })}
+      >
+        <Ionicons
+          name={IS_IOS ? activeAppearanceOption.iosIcon : activeAppearanceOption.androidIcon}
+          size={designFoundations.icon.size.lg}
+          color={t.textPrimary}
+        />
+      </Pressable>
+
       {lidVerificationEnabled && (
         <Pressable
           accessibilityRole="button"
@@ -93,6 +147,82 @@ function HeaderActions({ tabName }: { tabName: string }) {
           {totalBagCount}
         </Text>
       </Pressable>
+
+      {appearanceOpen && (
+        <AdaptiveSheet
+          visible
+          onClose={() => setAppearanceOpen(false)}
+          title="Appearance"
+          subtitle="Choose how Va Dunu looks on this device."
+        >
+          <View style={{ gap: designFoundations.space.sm }}>
+            {APPEARANCE_OPTIONS.map((option) => {
+              const selected = themePreference === option.value;
+              return (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: selected }}
+                  accessibilityLabel={
+                    option.value === 'system'
+                      ? `${option.label}, ${systemLabel}`
+                      : option.label
+                  }
+                  onPress={() => {
+                    triggerHaptic('light');
+                    setThemePreference(option.value);
+                    setAppearanceOpen(false);
+                  }}
+                  style={({ pressed }) => ({
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    minHeight: Math.max(t.minTapHeight, 52),
+                    paddingHorizontal: designFoundations.space.md,
+                    paddingVertical: designFoundations.space.sm,
+                    borderRadius: designFoundations.radius.md,
+                    backgroundColor: selected
+                      ? t.accentSoft
+                      : pressed
+                        ? t.surfaceTinted
+                        : t.bgSurface,
+                    borderWidth: 1,
+                    borderColor: selected ? t.accent : t.borderHairline,
+                  })}
+                >
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: designFoundations.space.md,
+                      flex: 1,
+                    }}
+                  >
+                    <Ionicons
+                      name={IS_IOS ? option.iosIcon : option.androidIcon}
+                      size={designFoundations.icon.size.lg}
+                      color={selected ? t.accent : t.textMuted}
+                    />
+                    <View style={{ gap: designFoundations.space.xs, flex: 1 }}>
+                      <VaText role="bodyStrong" tone="primary">
+                        {option.label}
+                      </VaText>
+                      {option.value === 'system' && (
+                        <VaText role="caption" tone="muted">
+                          {systemLabel}
+                        </VaText>
+                      )}
+                    </View>
+                  </View>
+                  {selected && (
+                    <Ionicons name="checkmark" size={designFoundations.icon.size.lg} color={t.accent} />
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+        </AdaptiveSheet>
+      )}
     </View>
   );
 }
