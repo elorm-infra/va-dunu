@@ -1,14 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { BellRing, ChevronDown, ChevronUp, Pause, Play, RotateCcw, X } from 'lucide-react';
 import {
   formatTimerRemainingForSpeech,
-  nextWebTimerBoundaryMs,
   webTimerDisplaySeconds,
   type WebKitchenTimer,
 } from '@va-dunu/core';
 import { formatTimerSeconds } from '@va-dunu/core';
 import { useListRemovalFocus } from '../utils/useListRemovalFocus';
 import { canFocus } from '../utils/useModalFocus';
+import { useWebTimerNow } from '../utils/useWebTimerClock';
 import './KitchenTimers.css';
 
 export interface KitchenTimerDockProps {
@@ -44,7 +44,7 @@ export function KitchenTimerDock({
   onResetTimer,
   onRemoveTimer,
 }: KitchenTimerDockProps) {
-  const [now, setNow] = useState(Date.now);
+  const now = useWebTimerNow(timers);
   const [mobileExpanded, setMobileExpanded] = useState(false);
   const timerDockRef = useRef<HTMLElement>(null);
   const expandButtonRef = useRef<HTMLButtonElement>(null);
@@ -57,9 +57,6 @@ export function KitchenTimerDock({
     getFallbackTargets: () => [document.getElementById('main-content')],
   });
   const isMobileExpanded = mobileExpanded && timers.length > 0;
-  const hasRunningTimers = timers.some(
-    (timer) => timer.running && !timer.completed && timer.deadlineAt !== null
-  );
 
   useLayoutEffect(() => {
     const pending = pendingToggleFocusRef.current;
@@ -71,34 +68,6 @@ export function KitchenTimerDock({
       target.focus({ preventScroll: true });
     }
   }, [isMobileExpanded]);
-
-  useEffect(() => {
-    if (!hasRunningTimers) return;
-    let timeoutId: number | undefined;
-    const schedule = () => {
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
-      const delay = nextWebTimerBoundaryMs(timers, Date.now());
-      if (delay === null) return;
-      timeoutId = window.setTimeout(() => {
-        setNow(Date.now());
-        schedule();
-      }, delay);
-    };
-    const resync = () => {
-      setNow(Date.now());
-      schedule();
-    };
-    schedule();
-    window.addEventListener('pageshow', resync);
-    window.addEventListener('focus', resync);
-    document.addEventListener('visibilitychange', resync);
-    return () => {
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
-      window.removeEventListener('pageshow', resync);
-      window.removeEventListener('focus', resync);
-      document.removeEventListener('visibilitychange', resync);
-    };
-  }, [hasRunningTimers, timers]);
 
   const primaryTimer =
     timers.find((t) => t.completed) ??

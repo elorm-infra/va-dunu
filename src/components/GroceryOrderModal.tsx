@@ -15,16 +15,13 @@ import {
 import { formatHubPrice, type GroceryListLine } from '@va-dunu/core';
 import { SrOnlyContext } from './SrOnlyContext';
 import {
-  classifyTwoBasket,
-  estimateActiveSupermarketUsd,
-  getActiveSupermarketItems,
-  getProvidersForHub,
-  partitionGroceryListLines,
+  deriveGroceryBasketView,
+  formatGroceryShoppingList,
+  formatRetailPackLabel,
   stepBasketPackOverrides,
   toggleBasketItemExclusion,
   type BasketOverrideState,
 } from '@va-dunu/core';
-import { formatRetailPackLabel } from '@va-dunu/core';
 import type { CartItem, GlobalHub } from '@va-dunu/core';
 import { useModalFocus } from '../utils/useModalFocus';
 import { QuantityStepper } from './QuantityStepper';
@@ -61,19 +58,7 @@ export function GroceryOrderModal({
   onClose,
 }: GroceryOrderModalProps) {
   const { dialogRef, closeButtonRef, onKeyDown } = useModalFocus(true, onClose);
-  const providers = useMemo(() => getProvidersForHub(hub.id), [hub.id]);
-  const [providerId, setProviderId] = useState<string>(providers[0].id);
-
-  const activeProvider = providers.find((p) => p.id === providerId) || providers[0];
-
-  const { split, manualLines } = useMemo(() => {
-    const unitSystem = hub.defaultUnit;
-    const { knownLines, manualLines } = partitionGroceryListLines(request.items, unitSystem);
-    const split = classifyTwoBasket(knownLines, mealKitPreview ? request.defaultKitProductId : undefined, unitSystem);
-    return { split: mealKitPreview ? split : {
-      ...split, recommendedVaDunuProducts: split.recommendedVaDunuProducts.filter(({ product }) => product.category !== 'Meal Kits'),
-    }, manualLines };
-  }, [request.items, request.defaultKitProductId, hub.defaultUnit]);
+  const [providerId, setProviderId] = useState<string | undefined>(undefined);
 
   // Override maps keyed by item id; defaults come straight from split (auto-unchecking pantry staples)
   const [{ excludedOverrides, packOverrides }, setOverrides] = useState<BasketOverrideState>({
@@ -92,14 +77,28 @@ export function GroceryOrderModal({
   }, [manualAttempt]);
   const [addedSpecialtyIds, setAddedSpecialtyIds] = useState<Record<string, boolean>>({});
 
-  const activeSupermarketItems = useMemo(
-    () => getActiveSupermarketItems(split.supermarketItems, excludedOverrides),
-    [split.supermarketItems, excludedOverrides]
-  );
-
-  const estimatedActiveUsd = useMemo(
-    () => estimateActiveSupermarketUsd(activeSupermarketItems, packOverrides),
-    [activeSupermarketItems, packOverrides]
+  const {
+    providers,
+    activeProvider,
+    split,
+    manualLines,
+    activeSupermarketItems,
+    supermarketRows,
+    estimatedActiveUsd,
+    hasShoppingLines,
+    providerSearchUrl,
+  } = useMemo(
+    () =>
+      deriveGroceryBasketView({
+        hubId: hub.id,
+        unitSystem: hub.defaultUnit,
+        items: request.items,
+        defaultKitProductId: request.defaultKitProductId,
+        includeMealKits: mealKitPreview,
+        providerId,
+        overrides: { excludedOverrides, packOverrides },
+      }),
+    [hub.id, hub.defaultUnit, request.items, request.defaultKitProductId, providerId, excludedOverrides, packOverrides]
   );
 
   const toggleItem = (id: string, defaultSelected: boolean) => {
@@ -116,26 +115,17 @@ export function GroceryOrderModal({
   };
 
   // This public preview never creates a store cart or sends the list to a backend.
-  const formattedPackLines = activeSupermarketItems.map((item) => {
-    const count = Math.max(1, packOverrides[item.id] ?? item.packCount);
-    return `- ${item.retailName}: ${formatRetailPackLabel(count, item.packUnit, item.packSizeLabel)} (Recipe needs ${item.recipeNeedLabel})`;
-  });
-  const formattedSpecialtyLines = split.specialtyItems.map((item) =>
-    `- ${item.name}: ${item.recipeNeedLabel}`,
+  const shoppingList = useMemo(
+    () =>
+      formatGroceryShoppingList({
+        title: request.title,
+        activeSupermarketItems,
+        specialtyItems: split.specialtyItems,
+        manualLines,
+        packOverrides,
+      }),
+    [request.title, activeSupermarketItems, split.specialtyItems, manualLines, packOverrides]
   );
-  const formattedManualLines = manualLines.map((item) =>
-    `- ${item.name}: ${item.displayAmount || 'Amount not provided'} (${item.sourceLabel}; confirm amount)`,
-  );
-  const hasShoppingLines = formattedPackLines.length + formattedSpecialtyLines.length + formattedManualLines.length > 0;
-  const shoppingList = [
-    request.title,
-    ...(formattedPackLines.length ? ['Supermarket groceries', ...formattedPackLines] : []),
-    ...(formattedSpecialtyLines.length ? ['Specialty groceries', ...formattedSpecialtyLines] : []),
-    ...(formattedManualLines.length ? ['Check these amounts before shopping', ...formattedManualLines] : []),
-  ].join('\n');
-  const providerSearchUrl = activeSupermarketItems.length
-    ? activeProvider.buildSearchUrl(activeSupermarketItems.map((item) => item.retailName))
-    : null;
   const handleCopyList = async () => {
     if (!hasShoppingLines) return;
     try {
@@ -275,14 +265,7 @@ export function GroceryOrderModal({
               </p>
             ) : (
               <ul className="retail-pack-list" aria-label="Suggested grocery packs">
-                {split.supermarketItems.map((item) => {
-                  const override = excludedOverrides[item.id];
-                  const excluded = override !== undefined ? override : !item.selected;
-                  const count = Math.max(1, packOverrides[item.id] ?? item.packCount);
-                  const liveSummary = formatRetailPackLabel(count, item.packUnit, item.packSizeLabel);
-                  const linePrice = Math.max(1, Math.round(count * item.unitPackPriceUsd));
-                  const isStaple = item.pantryStatus === 'pantry_staple';
-
+                {supermarketRows.map(({ item, excluded, packCount: count, liveSummary, linePriceUsd: linePrice, isStaple }) => {
                   return (
                     <li
                       key={item.id}

@@ -57,6 +57,32 @@ test('all core routes, KIT-JOLLOF, and Cook Mode pass axe-core color-contrast in
           stop() {}
         }
         window.SpeechRecognition = MockSpeechRecognition;
+        class MockAudio {
+          constructor(src) {
+            this.src = src;
+            this.paused = true;
+            this.currentTime = 0;
+          }
+          addEventListener() {}
+          removeEventListener() {}
+          play() {
+            this.paused = false;
+            return Promise.resolve();
+          }
+          pause() {
+            this.paused = true;
+          }
+          load() {}
+        }
+        window.Audio = MockAudio;
+        Object.defineProperty(window, 'speechSynthesis', {
+          configurable: true,
+          value: {
+            cancel() {},
+            speak() {},
+            getVoices() { return []; },
+          },
+        });
       }, { selectedTheme: theme });
 
       await isolate(page, { apiError: 'Preview only' });
@@ -70,6 +96,30 @@ test('all core routes, KIT-JOLLOF, and Cook Mode pass axe-core color-contrast in
           failures.push({ theme, route: route.name, hash: route.hash, violations });
         }
       }
+
+      // Check Atlas greeting button contrast in hover and .is-speaking states
+      await page.goto(`${base}/#/atlas`, { waitUntil: 'domcontentloaded' });
+      const atlasGreetingBtn = page.locator('.atlas-greeting-btn').first();
+      await atlasGreetingBtn.waitFor();
+      const greetingLangOpacity = await atlasGreetingBtn.locator('span > span').evaluate((el) => Number(getComputedStyle(el).opacity));
+      assert.equal(greetingLangOpacity, 1, `expected .atlas-greeting-btn language label opacity to be 1 (${theme})`);
+
+      await atlasGreetingBtn.hover();
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const atlasHoverViolations = await runAxeContrast(page);
+      if (atlasHoverViolations.length > 0) {
+        failures.push({ theme, route: 'Atlas (.atlas-greeting-btn:hover)', hash: '#/atlas', violations: atlasHoverViolations });
+      }
+
+      await atlasGreetingBtn.click();
+      await page.locator('.atlas-greeting-btn.is-speaking').first().waitFor();
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const atlasSpeakingViolations = await runAxeContrast(page);
+      if (atlasSpeakingViolations.length > 0) {
+        failures.push({ theme, route: 'Atlas (.atlas-greeting-btn.is-speaking)', hash: '#/atlas', violations: atlasSpeakingViolations });
+      }
+      await atlasGreetingBtn.click();
 
       // Open Cook Mode from Jollof recipe and activate the hands-free mic toggle
       await page.goto(`${base}/#/recipe/VD-001`, { waitUntil: 'domcontentloaded' });

@@ -97,7 +97,13 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       const selectedServings = await guests.locator('span.tabular').innerText();
       await reading.getByRole('button', { name: 'Metric', exact: true }).click();
       const quantities = await reading.locator('.ingredient-qty').allTextContents();
-      const ingredientLabels = await reading.locator('.ingredient-main > span:first-child').allInnerTexts();
+      const ingredientLabels = await reading.locator('.ingredient-main > span:first-child').evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const clone = node.cloneNode(true);
+          clone.querySelectorAll('.sr-only, .recipe-print-only').forEach((el) => el.remove());
+          return clone.textContent.replace(/\s+/g, ' ').trim();
+        }),
+      );
       assert(quantities.some(quantity => /\b(?:g|ml)\b/.test(quantity)), 'scaled metric quantities');
       await reading.getByText('More recipe actions', { exact: true }).click();
       await print.click();
@@ -130,7 +136,7 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
         );
         assert(paper.includes('(Metric)'), 'printed recipe retains selected units');
         assert(!paper.includes('Plan store packs'));
-        assert(!paper.includes('My cook log'));
+        assert(!paper.includes('Kitchen journal'));
         assert.equal(paper.includes('Included in Party Jollof Box Kit'), inKit);
         if (!inKit) {
           assert.deepEqual(await reading.locator('.ingredient-qty').allTextContents(), quantities);
@@ -148,7 +154,7 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       await reading.locator('.food-steam[data-scene="kelewele"]').waitFor({ state: 'attached' });
       await page.goto(origin + '/#/recipe/VD-009');
       const reference = reading.getByRole('tablist', { name: 'Kitchen reference' });
-      const tabs = ['Failure modes and rescue', 'Storage, safety, and pairings', 'Culinary rationale', 'My cook log'];
+      const tabs = ['Failure modes and rescue', 'Storage, safety, and pairings', 'Culinary rationale'];
       const tab = name => reference.getByRole('tab', { name, exact: true });
       const assertSelected = async index => {
         const selected = tab(tabs[index]);
@@ -172,15 +178,12 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       const storagePanel = reading.getByRole('tabpanel', { name: tabs[1] });
       assert.equal(await storagePanel.evaluate(el => el === document.activeElement), true);
       await tab(tabs[1]).press('End');
-      await assertSelected(3);
-      const notes = reading.getByRole('textbox', { name: 'Kitchen notes', exact: false });
-      await notes.fill('Synthetic note, not saved');
-      await tab(tabs[3]).press('ArrowRight');
+      await assertSelected(2);
+      await tab(tabs[2]).press('ArrowRight');
       await assertSelected(0);
       await tab(tabs[0]).press('ArrowLeft');
-      await assertSelected(3);
-      assert.equal(await notes.inputValue(), 'Synthetic note, not saved');
-      await tab(tabs[3]).press('Home');
+      await assertSelected(2);
+      await tab(tabs[2]).press('Home');
       await assertSelected(0);
       await tab(tabs[2]).click();
       await assertSelected(2);
@@ -242,18 +245,20 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       const openingCooked = reading.locator('.recipe-opening-toolbar').getByRole('button', { name: 'Mark as cooked', exact: true });
       await openingCooked.click();
       await reading.locator('.recipe-opening-toolbar').getByRole('button', { name: 'Cooked', exact: true }).waitFor();
-      const privateCard = reading.getByRole('region', { name: 'My kitchen notes' });
-      await privateCard.getByRole('button', { name: 'Add private note', exact: true }).click();
-      await privateCard.getByRole('textbox', { name: 'Private recipe note' }).fill('Slightly less salt next batch');
-      await privateCard.getByRole('button', { name: 'Save note', exact: true }).click();
-      await privateCard.getByText('Slightly less salt next batch', { exact: true }).waitFor();
+      const journalCard = reading.getByRole('region', { name: 'Kitchen journal' });
+      const noteInput = journalCard.getByRole('textbox', { name: 'Private kitchen note' });
+      await noteInput.fill('Slightly less salt next batch');
+      await journalCard.getByRole('button', { name: 'Save note', exact: true }).click();
       const storedLogs = await page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-cooklogs') || '{}'));
       assert.equal(storedLogs['VD-009']?.notes, 'Slightly less salt next batch');
-      await reading.getByRole('tab', { name: 'My cook log', exact: true }).click();
-      assert.equal(
-        await reading.getByRole('textbox', { name: 'Kitchen notes', exact: false }).inputValue(),
-        'Slightly less salt next batch'
-      );
+      // Cancel discards unsaved edits and restores saved text
+      await noteInput.fill('Discarded draft text');
+      await journalCard.getByRole('button', { name: 'Cancel', exact: true }).click();
+      assert.equal(await noteInput.inputValue(), 'Slightly less salt next batch');
+      // Unmarking Cooked keeps private note intact
+      await reading.locator('.recipe-opening-toolbar').getByRole('button', { name: 'Cooked', exact: true }).click();
+      await reading.locator('.recipe-opening-toolbar').getByRole('button', { name: 'Mark as cooked', exact: true }).waitFor();
+      assert.equal(await noteInput.inputValue(), 'Slightly less salt next batch');
 
       await reading.locator('.ingredient-dependency-link').filter({ hasText: 'Ghana Tomato Stew Base' }).click();
       await reading.getByRole('heading', { name: 'Ghana Tomato Stew Base', exact: true }).first().waitFor();

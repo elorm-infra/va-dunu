@@ -117,7 +117,7 @@ test('390px guided cook: step first, keyboard modal, rescue, checklist, timer an
     await dialog.getByRole('button', { name: 'Complete dish', exact: true }).click();
     await dialog.waitFor({ state: 'hidden' });
     assert.equal(await focused(opener), true);
-    assert.equal(await page.getByText('My cook log', { exact: true }).count(), 1, 'completion leaves the recipe and cook log available');
+    assert.equal(await page.getByText('Kitchen journal', { exact: true }).count(), 1, 'completion leaves the recipe and Kitchen journal available');
     console.log(JSON.stringify({ viewport: [390, 844], openingInstruction: visibleAtLoad }));
   }));
 
@@ -131,11 +131,15 @@ test('cook step, checklist and one wall-clock timer recover after background and
       const originalNow = Date.now.bind(Date);
       Date.now = () => originalNow() + Number(sessionStorage.getItem('cook-test-clock-offset') || 0);
     });
-    const shiftClock = (delta) => page.evaluate((ms) => {
+    const shiftClock = (delta, wakeEvent = 'visibilitychange') => page.evaluate(({ ms, eventName }) => {
       const key = 'cook-test-clock-offset';
       sessionStorage.setItem(key, String(Number(sessionStorage.getItem(key) || 0) + ms));
-      document.dispatchEvent(new Event('visibilitychange'));
-    }, delta);
+      if (eventName === 'visibilitychange') {
+        document.dispatchEvent(new Event('visibilitychange'));
+      } else {
+        window.dispatchEvent(new Event(eventName));
+      }
+    }, { ms: delta, eventName: wakeEvent });
     await page.goto(origin.href + '#/recipe/VD-009');
     await page.getByRole('button', { name: 'Cook step-by-step', exact: true }).click();
     const dialog = page.getByRole('dialog');
@@ -174,6 +178,15 @@ test('cook step, checklist and one wall-clock timer recover after background and
     assert.match(restoredName, /^Step countdown timer: [0-9].+ remaining$/);
     await checklist.click();
     assert.equal(await dialog.getByRole('checkbox').first().isChecked(), true);
+
+    for (const wakeEvent of ['pageshow', 'focus']) {
+      const beforeWake = seconds(await countdown.textContent());
+      await shiftClock(15_000, wakeEvent);
+      await page.waitForFunction((previous) => {
+        const text = document.querySelector('dialog[open] [role="timer"] text')?.textContent;
+        return text?.split(':').reduce((sum, part) => 60 * sum + Number(part), 0) <= previous - 14;
+      }, beforeWake);
+    }
 
     await dialog.getByRole('button', { name: 'Pause timer' }).click();
     const paused = await countdown.textContent();
@@ -217,10 +230,14 @@ test('kitchen timer is glanceable and announces completion without ticking annou
       const originalNow = Date.now.bind(Date);
       Date.now = () => originalNow() + Number(sessionStorage.getItem('dock-clock') || 0);
     });
-    const shiftClock = (delta) => page.evaluate((ms) => {
+    const shiftClock = (delta, wakeEvent = 'visibilitychange') => page.evaluate(({ ms, eventName }) => {
       sessionStorage.setItem('dock-clock', String(Number(sessionStorage.getItem('dock-clock') || 0) + ms));
-      document.dispatchEvent(new Event('visibilitychange'));
-    }, delta);
+      if (eventName === 'visibilitychange') {
+        document.dispatchEvent(new Event('visibilitychange'));
+      } else {
+        window.dispatchEvent(new Event(eventName));
+      }
+    }, { ms: delta, eventName: wakeEvent });
     const secs = (value) => value.split(':').reduce((sum, part) => 60 * sum + Number(part), 0);
     await page.goto(origin.href + '#/recipe/VD-009');
     await page.getByRole('button', { name: 'Cook step-by-step', exact: true }).click();
@@ -266,18 +283,20 @@ test('kitchen timer is glanceable and announces completion without ticking annou
       const size = await control.boundingBox();
       assert.ok(size.width >= 44 && size.height >= 44, 'controls are thumb-sized');
     }
-    let before = secs(await count.textContent());
-    await shiftClock(15_000);
-    await page.waitForFunction((previous) => {
-      const text = document.querySelector('.timer-card [role="timer"]')?.textContent;
-      return text?.split(':').reduce((sum, part) => 60 * sum + Number(part), 0) <= previous - 14;
-    }, before);
+    for (const wakeEvent of ['visibilitychange', 'pageshow', 'focus']) {
+      const before = secs(await count.textContent());
+      await shiftClock(15_000, wakeEvent);
+      await page.waitForFunction((previous) => {
+        const text = document.querySelector('.timer-card [role="timer"]')?.textContent;
+        return text?.split(':').reduce((sum, part) => 60 * sum + Number(part), 0) <= previous - 14;
+      }, before);
+    }
     await card.getByRole('button', { name: `Pause ${firstLabel} timer`, exact: true }).click();
     await card.getByText('Paused', { exact: true }).waitFor();
-    before = await count.textContent();
+    const pausedBefore = await count.textContent();
     const pausedName = await count.getAttribute('aria-label');
     await shiftClock(30_000);
-    assert.equal(await count.textContent(), before);
+    assert.equal(await count.textContent(), pausedBefore);
     assert.equal(await count.getAttribute('aria-label'), pausedName);
     await card.getByRole('button', { name: `Resume ${firstLabel} timer`, exact: true }).click();
     await card.getByText('Running', { exact: true }).waitFor();
@@ -362,6 +381,11 @@ test('cook mode hardens wake lock recovery, speech recognition errors, TTS mic p
         get starts() { return speechRecState.starts; },
         get stops() { return speechRecState.stops; },
         get active() { return speechRecState.active; },
+        triggerResult(transcript) {
+          const rec = speechRecState.latest;
+          if (!rec) return;
+          rec.onresult?.({ results: [[{ transcript }]] });
+        },
         triggerError(code, alsoEnd = true) {
           const rec = speechRecState.latest;
           if (!rec) return;
@@ -495,25 +519,34 @@ test('cook mode hardens wake lock recovery, speech recognition errors, TTS mic p
 
     // SpeechRecognition error mapping: distinct messages for not-allowed, no-speech, network
     const micBtn = dialog.getByRole('button', { name: /Hands-free mic|Listening hands-free/ });
-    const voiceLog = dialog.locator('.voice-copilot-bar [role="status"]').first();
+    const voiceLog = dialog.locator('.voice-copilot-bar [data-voice-log]').first();
+    const politeStatus = dialog.locator('[data-live-status="polite"][role="status"][aria-live="polite"][aria-atomic="true"]');
+    const assertiveStatus = dialog.locator('[data-live-status="assertive"][role="alert"][aria-live="assertive"][aria-atomic="true"]');
+    assert.equal(await dialog.locator('.voice-copilot-bar [role="status"]').count(), 0, 'visual voice log does not duplicate role="status"');
+    assert.equal(await politeStatus.count(), 1, 'dialog mounts one polite live region');
+    assert.equal(await assertiveStatus.count(), 1, 'dialog mounts one assertive live region');
 
     await micBtn.click();
+    await politeStatus.filter({ hasText: /Listening hands-free/i }).waitFor();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('not-allowed'));
     const notAllowedMsg = (await voiceLog.innerText()).trim();
     assert.doesNotMatch(notAllowedMsg, /Mic permission skipped/i);
     assert.match(notAllowedMsg, /permission/i);
+    await assertiveStatus.filter({ hasText: /permission/i }).waitFor();
 
     await micBtn.click();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('network'));
     const networkMsg = (await voiceLog.innerText()).trim();
     assert.doesNotMatch(networkMsg, /Mic permission skipped/i);
     assert.match(networkMsg, /network/i);
+    await assertiveStatus.filter({ hasText: /network/i }).waitFor();
 
     await micBtn.click();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('no-speech', false));
     const noSpeechMsg = (await voiceLog.innerText()).trim();
     assert.doesNotMatch(noSpeechMsg, /Mic permission skipped/i);
     assert.match(noSpeechMsg, /No speech/i);
+    await politeStatus.filter({ hasText: /No speech/i }).waitFor();
     assert.equal(new Set([notAllowedMsg, networkMsg, noSpeechMsg]).size, 3, 'each error code displays a distinct message');
 
     // TTS pauses active SpeechRecognition and resumes after onEnd
@@ -533,6 +566,52 @@ test('cook mode hardens wake lock recovery, speech recognition errors, TTS mic p
     await mobilePage.evaluate(() => window.__ttsMock.finish());
     await mobilePage.waitForFunction((prevStarts) => window.__speechRecMock.starts === prevStarts + 1, startsBeforeTts);
     assert.equal(await mobilePage.evaluate(() => window.__speechRecMock.active), true, 'recognition resumes after TTS onEnd');
+
+    // Collapsed-disclosure regression: active SpeechRecognition commands and terminal errors remain
+    // exposed in the dialog accessibility tree while <details> is collapsed, without duplicating
+    // role="status" when re-expanded.
+    const voiceSummary = dialog.getByText('Voice & hands-free controls', { exact: true });
+    await voiceSummary.click();
+    assert.equal(await voiceSummary.evaluate((el) => el.parentElement.open), false, 'voice disclosure collapses');
+    assert.equal(await mobilePage.evaluate(() => window.__speechRecMock.active), true, 'speech recognition stays active while collapsed');
+
+    const cdp = await mobilePage.context().newCDPSession(mobilePage);
+    const findLiveAxNodes = async (role, textSubstring) => {
+      const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+      const byId = new Map(nodes.map((node) => [node.nodeId, node]));
+      const collectText = (node) => {
+        const parts = [];
+        if (node.name?.value) parts.push(String(node.name.value));
+        for (const childId of node.childIds || []) {
+          const child = byId.get(childId);
+          if (child) parts.push(collectText(child));
+        }
+        return parts.join(' ').trim();
+      };
+      return nodes.filter((node) => {
+        if (node.ignored || node.role?.value !== role) return false;
+        return collectText(node).includes(textSubstring);
+      });
+    };
+
+    await mobilePage.evaluate(() => window.__speechRecMock.triggerResult('Read ingredients'));
+    await politeStatus.filter({ hasText: /Heard "Read ingredients" -> Read scaled quantities/ }).waitFor();
+    const collapsedStatusAx = await findLiveAxNodes('status', 'Heard "Read ingredients" -> Read scaled quantities');
+    assert.equal(collapsedStatusAx.length, 1, 'collapsed voice command confirmation is exposed once in AXTree');
+
+    await mobilePage.evaluate(() => window.__ttsMock.finish());
+    await mobilePage.waitForFunction(() => window.__speechRecMock.active === true);
+
+    await mobilePage.evaluate(() => window.__speechRecMock.triggerError('audio-capture'));
+    await assertiveStatus.filter({ hasText: /No working microphone was detected/ }).waitFor();
+    const collapsedAlertAx = await findLiveAxNodes('alert', 'No working microphone was detected');
+    assert.equal(collapsedAlertAx.length, 1, 'collapsed terminal speech error is exposed once as alert in AXTree');
+
+    await voiceSummary.click();
+    assert.equal(await voiceSummary.evaluate((el) => el.parentElement.open), true, 'voice disclosure re-expands');
+    assert.match((await voiceLog.innerText()).trim(), /No working microphone was detected/);
+    assert.equal(await dialog.locator('.voice-copilot-bar [role="status"]').count(), 0, 're-expanding disclosure does not duplicate role="status"');
+    await cdp.detach();
 
     await mobilePage.close();
 
@@ -577,30 +656,49 @@ test('cook mode exposes always-mounted polite status live regions for voice, sen
     const dialog = page.getByRole('dialog');
     await dialog.waitFor();
 
-    // Expand voice controls and verify always-mounted status live region before clicks.
-    await dialog.getByText('Voice & hands-free controls', { exact: true }).click();
-    const voiceStatus = dialog.locator('.voice-copilot-bar [role="status"][aria-live="polite"][aria-atomic="true"]');
-    assert.equal(await voiceStatus.count(), 1, 'voice log status region is mounted before clicks');
-    assert.match(await voiceStatus.innerText(), /Voice guide ready/);
+    // Verify dialog-scoped live regions are mounted outside <details> and start empty on open.
+    const politeStatus = dialog.locator('[data-live-status="polite"][role="status"][aria-live="polite"][aria-atomic="true"]');
+    const assertiveStatus = dialog.locator('[data-live-status="assertive"][role="alert"][aria-live="assertive"][aria-atomic="true"]');
+    assert.equal(await politeStatus.count(), 1, 'dialog-scoped polite status region is mounted before clicks');
+    assert.equal(await assertiveStatus.count(), 1, 'dialog-scoped assertive alert region is mounted before clicks');
+    assert.equal(await politeStatus.evaluate((node) => Boolean(node.closest('details'))), false, 'polite status region sits outside <details>');
+    assert.equal(await assertiveStatus.evaluate((node) => Boolean(node.closest('details'))), false, 'assertive alert region sits outside <details>');
+    assert.equal((await politeStatus.textContent()).trim(), '', 'polite status region starts empty on open');
+    assert.equal((await assertiveStatus.textContent()).trim(), '', 'assertive alert region starts empty on open');
 
-    const voiceStatusHandle = await voiceStatus.elementHandle();
+    await page.evaluate(() => {
+      const node = document.querySelector('dialog [data-live-status="polite"]');
+      window.__cookPoliteLog = [];
+      const observer = new MutationObserver(() => {
+        window.__cookPoliteLog.push((node?.textContent || '').trim());
+      });
+      observer.observe(node, { childList: true, characterData: true, subtree: true });
+    });
+
+    // Expand voice controls and verify visual log updates alongside the dialog-scoped live region.
+    await dialog.getByText('Voice & hands-free controls', { exact: true }).click();
+    assert.equal(await dialog.locator('.voice-copilot-bar [role="status"]').count(), 0, 'visual voice log omits redundant role="status"');
+    const voiceLog = dialog.locator('.voice-copilot-bar [data-voice-log]');
+    assert.equal(await voiceLog.count(), 1, 'visual voice log is rendered inside .voice-copilot-bar');
+    assert.match(await voiceLog.innerText(), /Voice guide ready/);
+
+    const politeStatusHandle = await politeStatus.elementHandle();
     await dialog.locator('.voice-trigger-btn', { hasText: 'Start timer' }).click();
-    assert.match(await voiceStatus.innerText(), /Heard "Start timer"/);
+    assert.match(await voiceLog.innerText(), /Heard "Start timer"/);
+    await politeStatus.filter({ hasText: /Heard "Start timer"/ }).waitFor();
     assert.equal(
-      await voiceStatus.evaluate((node, original) => node === original, voiceStatusHandle),
+      await politeStatus.evaluate((node, original) => node === original, politeStatusHandle),
       true,
-      'voice status container stays mounted on update'
+      'dialog-scoped polite status container stays mounted on update'
     );
 
     await dialog.locator('.voice-trigger-btn', { hasText: 'Read ingredients' }).click();
-    assert.match(await voiceStatus.innerText(), /Heard "Read ingredients" -> Read scaled quantities/);
-    const firstInnerSpan = await voiceStatus.locator('span').elementHandle();
+    assert.match(await voiceLog.innerText(), /Heard "Read ingredients" -> Read scaled quantities/);
+    await politeStatus.filter({ hasText: /Heard "Read ingredients" -> Read scaled quantities/ }).waitFor();
     await dialog.locator('.voice-trigger-btn', { hasText: 'Read ingredients' }).click();
-    assert.match(await voiceStatus.innerText(), /Heard "Read ingredients" -> Read scaled quantities/);
-    assert.equal(
-      await voiceStatus.locator('span').evaluate((node, previous) => node !== previous, firstInnerSpan),
-      true,
-      'repeated identical voice command replaces inner span to re-announce'
+    assert.match(await voiceLog.innerText(), /Heard "Read ingredients" -> Read scaled quantities/);
+    await page.waitForFunction(
+      () => window.__cookPoliteLog.filter((entry) => entry.includes('Heard "Read ingredients" -> Read scaled quantities')).length >= 2
     );
 
     // Navigate to Step 2 of 5 on VD-009 (sensory calibration + step timer).

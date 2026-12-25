@@ -1,10 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
   COOK_TIME_ESTIMATE_NOTE,
-  formatCompactTimerSeconds,
   formatHubPrice,
   formatMinutesReadable,
   formatScaledAmount,
@@ -14,6 +13,7 @@ import {
   getRecipeStepSegments,
   getRecipeTimeBreakdown,
   getRecipeYieldUnit,
+  isCookLogCooked,
   makeDishClipId,
   otherFreshListRecipeBatchSizes,
   PANTRY_INGREDIENTS,
@@ -22,6 +22,7 @@ import {
   recipeForTable,
   splitLeadingQuantity,
   toFreshListItem,
+  type CookLogEntry,
   type GroceryListLine,
   type IngredientItem,
 } from '@va-dunu/core';
@@ -37,10 +38,11 @@ import {
   VaText,
 } from '@/src/components/NativePrimitives';
 import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
-import { useAppState, useKitchenTimers } from '@/src/state/appState';
+import { useAppState, useCookSessions } from '@/src/state/appState';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 import { MissingDestination } from '@/src/components/MissingDestination';
+import { MobileStepTimerChip } from '@/src/components/MobileStepTimerChip';
 import { RecipeReferenceSection } from '@/src/components/RecipeReferenceSection';
 import { resolveRecipeLink, type RecipeLink } from '@/src/navigation/recipeLink';
 
@@ -56,9 +58,28 @@ export default function RecipeDetailScreen() {
 function RecipeDetail({ link }: { link: RecipeLink }) {
   const router = useRouter();
   const t = useVaDunuTheme();
-  const { hub, marketItems, addMarketItems, startTimer, prepareGroceryRequest } = useAppState();
+  const {
+    hub,
+    marketItems,
+    addMarketItems,
+    startTimer,
+    prepareGroceryRequest,
+    cookLogs,
+    cookLogsEnabled,
+    cookLogSyncStatus,
+    saveCookLog,
+    removeCookLog,
+    retryCookLogSync,
+    prepChecksByRecipe,
+    togglePrepCheck,
+    clearPrepChecks,
+    storageWarning,
+    dismissStorageWarning,
+  } = useAppState();
+  const { getSessionsForRecipe, discardSession } = useCookSessions();
 
   const baseRecipe = link.recipe;
+  const savedRecipeSessions = getSessionsForRecipe(baseRecipe.id);
   const hasKit = Boolean(baseRecipe.kitMode);
 
   const [guests, setGuests] = useState(link.guests);
@@ -74,6 +95,10 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
   const { speak, stop } = useMobileSpeech();
   const [expandedSubIdx, setExpandedSubIdx] = useState<number | null>(null);
   const [prekeseOpen, setPrekeseOpen] = useState(false);
+  const [draftNotes, setDraftNotes] = useState<string | null>(null);
+  const [draftRating, setDraftRating] = useState<number | null>(null);
+  const [draftVerdict, setDraftVerdict] = useState<CookLogEntry['verdict'] | null>(null);
+  const [journalSavedNotice, setJournalSavedNotice] = useState(false);
 
   const isKit = prepMode === 'kit' && Boolean(baseRecipe.kitMode);
   const effectiveGuests = isKit && baseRecipe.kitMode ? kitBoxes * baseRecipe.kitMode.baseBoxServings : guests;
@@ -169,9 +194,124 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
     router.push({ pathname: '/grocery', params: { requestId } });
   };
 
+  const savedCookLog = cookLogs[recipe.id];
+  const syncStatus = cookLogSyncStatus[recipe.id];
+  const isCooked = isCookLogCooked(savedCookLog);
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const journalNotes = draftNotes ?? savedCookLog?.notes ?? '';
+  const journalRating = draftRating ?? savedCookLog?.rating ?? 5;
+  const journalVerdict = draftVerdict ?? savedCookLog?.verdict ?? 'Saved';
+
+  const checkedSet = useMemo(
+    () => new Set(prepChecksByRecipe[recipe.id] ?? []),
+    [prepChecksByRecipe, recipe.id]
+  );
+  const checkedIngredientCount = recipe.ingredients.reduce(
+    (count, ing) => (checkedSet.has(ing.name) ? count + 1 : count),
+    0
+  );
+
+  const handleShareRecipe = async () => {
+    try {
+      await Share.share({
+        title: recipe.title,
+        message: `${recipe.title} — ${recipe.promise} (Va Dunu Ghanaian Cookbook)`,
+      });
+    } catch {
+      // Ignore user cancellation or unavailable native share sheet
+    }
+  };
+
+  const persistMobileCookLog = (overrides?: {
+    cooked?: boolean;
+    date?: string;
+    notes?: string;
+    rating?: number;
+    verdict?: CookLogEntry['verdict'];
+  }) => {
+    const nextCooked = overrides?.cooked ?? isCooked;
+    const nextDate = nextCooked
+      ? overrides?.date ?? (savedCookLog?.date?.trim() || todayIso)
+      : '';
+    saveCookLog({
+      recipeId: recipe.id,
+      date: nextDate,
+      cookModeUsed: isKit ? 'kit' : 'scratch',
+      guestsCookedFor: guests,
+      rating: overrides?.rating ?? journalRating,
+      notes: (overrides?.notes ?? journalNotes).trim(),
+      verdict: overrides?.verdict ?? journalVerdict,
+      cooked: nextCooked,
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  const handleToggleCooked = () => {
+    if (!isCooked) {
+      persistMobileCookLog({ cooked: true, date: todayIso });
+      return;
+    }
+    const existingNotes = (savedCookLog?.notes ?? '').trim();
+    if (existingNotes) {
+      persistMobileCookLog({ cooked: false, date: '', notes: existingNotes });
+      return;
+    }
+    removeCookLog(recipe.id);
+    setDraftNotes(null);
+    setDraftRating(null);
+    setDraftVerdict(null);
+  };
+
+  const handleSaveJournal = () => {
+    persistMobileCookLog({ cooked: isCooked });
+    setDraftNotes(null);
+    setDraftRating(null);
+    setDraftVerdict(null);
+    setJournalSavedNotice(true);
+    setTimeout(() => setJournalSavedNotice(false), 2200);
+  };
+
+  const handleCancelJournalDraft = () => {
+    setDraftNotes(null);
+    setDraftRating(null);
+    setDraftVerdict(null);
+  };
+
+  const handleClearCookLog = () => {
+    removeCookLog(recipe.id);
+    setDraftNotes(null);
+    setDraftRating(null);
+    setDraftVerdict(null);
+  };
+
   return (
     <>
-      <Stack.Screen options={{ title: recipe.title }} />
+      <Stack.Screen
+        options={{
+          title: recipe.title,
+          headerRight: () => (
+            <AdaptivePressable
+              accessibilityRole="button"
+              accessibilityLabel={`Share ${recipe.title}`}
+              onPress={() => void handleShareRecipe()}
+              style={{
+                minHeight: t.minTapHeight,
+                minWidth: t.minTapHeight,
+                paddingHorizontal: f.space.sm,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: f.space.xs,
+              }}
+            >
+              <Ionicons name="share-outline" size={20} color={t.textPrimary} />
+              <VaText role="caption" tone="primary" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+                Share
+              </VaText>
+            </AdaptivePressable>
+          ),
+        }}
+      />
       <ScrollView
         style={{ flex: 1, backgroundColor: t.bgPage }}
         contentContainerStyle={{ padding: f.space.lg, gap: f.space.lg, paddingBottom: f.space.section }}
@@ -250,6 +390,59 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
             </VaText>
           ) : null}
         </View>
+
+        {/* Active Saved Cook Session Recovery Card */}
+        {savedRecipeSessions.length > 0 && (
+          <AdaptiveCard tone="tinted" style={{ gap: f.space.md }}>
+            <VaText role="title" tone="primary" accessibilityRole="header">
+              Continue cooking
+            </VaText>
+            {savedRecipeSessions.map((session, idx) => {
+              const trackLabel = session.mode === 'kit' ? 'Box kit' : 'From scratch';
+              return (
+                <View
+                  key={session.sessionKey}
+                  style={{
+                    gap: f.space.sm,
+                    paddingTop: idx > 0 ? f.space.md : 0,
+                    borderTopWidth: idx > 0 ? Math.max(t.separatorWidth, 1) : 0,
+                    borderTopColor: t.borderHairline,
+                  }}
+                >
+                  <VaText role="small" tone="primary" tabular>
+                    {`Saved at Step ${session.step + 1} of ${session.totalSteps} · ${session.guests} guests · ${trackLabel}`}
+                  </VaText>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                    <AdaptiveButton
+                      size="sm"
+                      iconName="play"
+                      label="Resume"
+                      accessibilityLabel={`Resume ${recipe.title} for ${session.guests} guests`}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/cook/[id]',
+                          params: {
+                            id: session.recipeId,
+                            guests: String(session.guests),
+                            mode: session.mode,
+                          },
+                        })
+                      }
+                      style={{ flex: 1 }}
+                    />
+                    <AdaptiveButton
+                      variant="secondary"
+                      size="sm"
+                      label="Start fresh"
+                      accessibilityLabel={`Discard saved ${recipe.title} session and start fresh`}
+                      onPress={() => discardSession(session.sessionKey)}
+                    />
+                  </View>
+                </View>
+              );
+            })}
+          </AdaptiveCard>
+        )}
 
         {/* Primary Cook Step-by-Step CTA + Grocer Order */}
         <View style={{ gap: 10 }}>
@@ -410,26 +603,70 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
 
           {/* Scaled Ingredients */}
           <View style={{ paddingTop: f.space.xs }}>
+            {!isKit && checkedIngredientCount > 0 && (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: f.space.sm,
+                  paddingBottom: f.space.sm,
+                }}
+              >
+                <VaText role="caption" tone="fresh" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+                  {checkedIngredientCount} of {recipe.ingredients.length} prepped
+                </VaText>
+                <AdaptivePressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear checked ingredients"
+                  onPress={() => clearPrepChecks(recipe.id)}
+                  style={{
+                    minHeight: t.minTapHeight,
+                    justifyContent: 'center',
+                    paddingHorizontal: f.space.sm,
+                  }}
+                >
+                  <VaText role="caption" tone="accent" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+                    Clear checked
+                  </VaText>
+                </AdaptivePressable>
+              </View>
+            )}
             {isKit && recipe.kitMode
               ? [
                   ...recipe.kitMode.includedInBox.map((x) => ({ label: x, tag: 'In box' })),
                   ...recipe.kitMode.freshItemsNeeded.map((x) => ({ label: x, tag: 'Fresh' })),
                 ].map((row, idx, arr) => {
                   const { quantity, rest } = splitLeadingQuantity(row.label);
+                  const checked = checkedSet.has(row.label);
                   return (
-                    <View
+                    <AdaptivePressable
                       key={row.label}
+                      accessibilityRole="checkbox"
+                      accessibilityLabel={`Mark ${row.label} as prepped`}
+                      checked={checked}
+                      onPress={() => togglePrepCheck(recipe.id, row.label)}
                       style={{
                         flexDirection: 'row',
                         justifyContent: 'space-between',
-                        alignItems: 'baseline',
+                        alignItems: 'center',
                         gap: 10,
-                        paddingVertical: 9,
+                        minHeight: t.minTapHeight,
+                        paddingVertical: f.space.sm,
                         borderBottomWidth: idx < arr.length - 1 ? Math.max(t.separatorWidth, 1) : 0,
                         borderBottomColor: t.borderHairline,
                       }}
                     >
-                      <VaText role="small" tone="primary" style={{ flex: 1 }}>
+                      <Ionicons
+                        name={checked ? 'checkbox' : 'square-outline'}
+                        size={20}
+                        color={checked ? t.fresh : t.textMuted}
+                      />
+                      <VaText
+                        role="small"
+                        tone={checked ? 'muted' : 'primary'}
+                        style={{ flex: 1, textDecorationLine: checked ? 'line-through' : 'none' }}
+                      >
                         {quantity ? (
                           <>
                             <VaText
@@ -454,7 +691,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                       <VaText role="caption" tone={row.tag === 'In box' ? 'fresh' : 'accent'} style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
                         {row.tag}
                       </VaText>
-                    </View>
+                    </AdaptivePressable>
                   );
                 })
               : (() => {
@@ -468,12 +705,13 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                     const showPrekeseHelp =
                       recipe.id === 'VD-023' && ing.pantryId === 'VD-I005' && Boolean(PREKESE_PANTRY_ITEM);
                     const isSubOpen = expandedSubIdx === idx;
+                    const checked = checkedSet.has(ing.name);
                     return (
                       <View
                         key={`${ing.name}-${idx}`}
                         style={{
                           gap: f.space.xs,
-                          paddingVertical: 9,
+                          paddingVertical: f.space.xs,
                           borderBottomWidth: showDivider ? Math.max(t.separatorWidth, 1) : 0,
                           borderBottomColor: t.borderHairline,
                         }}
@@ -482,10 +720,28 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                           style={{
                             flexDirection: 'row',
                             justifyContent: 'space-between',
-                            alignItems: 'flex-start',
-                            gap: 10,
+                            alignItems: 'center',
+                            gap: f.space.sm,
                           }}
                         >
+                          <AdaptivePressable
+                            accessibilityRole="checkbox"
+                            accessibilityLabel={`Mark ${ing.name} as prepped`}
+                            checked={checked}
+                            onPress={() => togglePrepCheck(recipe.id, ing.name)}
+                            style={{
+                              minHeight: t.minTapHeight,
+                              minWidth: t.minTapHeight,
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                          >
+                            <Ionicons
+                              name={checked ? 'checkbox' : 'square-outline'}
+                              size={22}
+                              color={checked ? t.fresh : t.textMuted}
+                            />
+                          </AdaptivePressable>
                           <View style={{ flex: 1, gap: 2 }}>
                             {dependencyRecipe ? (
                               <AdaptivePressable
@@ -501,7 +757,15 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                                 }}
                               >
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.xs }}>
-                                  <VaText role="small" tone="accent" style={{ fontFamily: BRAND_FONTS.bodySemiBold, flexShrink: 1 }}>
+                                  <VaText
+                                    role="small"
+                                    tone={checked ? 'muted' : 'accent'}
+                                    style={{
+                                      fontFamily: BRAND_FONTS.bodySemiBold,
+                                      flexShrink: 1,
+                                      textDecorationLine: checked ? 'line-through' : 'none',
+                                    }}
+                                  >
                                     {ing.name}
                                     {ing.optional ? ' (optional)' : ''}
                                   </VaText>
@@ -512,11 +776,26 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                                 </VaText>
                               </AdaptivePressable>
                             ) : (
-                              <VaText role="small" tone="primary">
-                                {ing.name}
-                                {ing.optional ? ' (optional)' : ''}
-                                {ing.prep ? `, ${ing.prep}` : ''}
-                              </VaText>
+                              <AdaptivePressable
+                                accessibilityRole="checkbox"
+                                accessibilityLabel={`${ing.name}, toggle prepped`}
+                                checked={checked}
+                                onPress={() => togglePrepCheck(recipe.id, ing.name)}
+                                style={{
+                                  minHeight: t.minTapHeight,
+                                  justifyContent: 'center',
+                                }}
+                              >
+                                <VaText
+                                  role="small"
+                                  tone={checked ? 'muted' : 'primary'}
+                                  style={{ textDecorationLine: checked ? 'line-through' : 'none' }}
+                                >
+                                  {ing.name}
+                                  {ing.optional ? ' (optional)' : ''}
+                                  {ing.prep ? `, ${ing.prep}` : ''}
+                                </VaText>
+                              </AdaptivePressable>
                             )}
                             {dependencyRecipe && ing.prep ? (
                               <VaText role="caption" tone="muted">{ing.prep}</VaText>
@@ -768,15 +1047,222 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                 </VaText>
               )}
               {step.timerMinutes && (
-                <RecipeStepTimerChip
+                <MobileStepTimerChip
                   recipeTitle={recipe.title}
                   timerLabel={step.timerLabel || step.title}
                   timerMinutes={step.timerMinutes}
                   onStartTimer={startTimer}
+                  surface="paper"
                 />
               )}
             </View>
           ))}
+        </AdaptiveCard>
+
+        {/* Kitchen Journal: Cooked toggle, Private Notes, Score & Verdict */}
+        <AdaptiveCard tone="tinted" style={{ gap: f.space.md }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'flex-start',
+              justifyContent: 'space-between',
+              gap: f.space.sm,
+            }}
+          >
+            <View style={{ flex: 1, gap: f.space.xs }}>
+              <VaText role="title" tone="primary" accessibilityRole="header">
+                Kitchen journal
+              </VaText>
+              <VaText role="caption" tone="muted">
+                {isCooked
+                  ? savedCookLog?.date === todayIso
+                    ? 'Cooked today'
+                    : `Cooked ${savedCookLog?.date || todayIso}`
+                  : savedCookLog?.notes?.trim()
+                    ? 'Not cooked yet · Private note saved'
+                    : 'Not cooked yet'}
+                {syncStatus?.state === 'syncing'
+                  ? ' · Syncing…'
+                  : syncStatus?.state === 'error'
+                    ? ' · Sync failed'
+                    : cookLogsEnabled
+                      ? ' · Synced'
+                      : ' · Saved on device'}
+                {journalSavedNotice ? ' · Saved' : ''}
+              </VaText>
+            </View>
+            <AdaptivePressable
+              accessibilityRole="button"
+              accessibilityLabel={isCooked ? 'Unmark as cooked' : 'Mark as cooked'}
+              selected={isCooked}
+              onPress={handleToggleCooked}
+              style={{
+                minHeight: t.minTapHeight,
+                paddingHorizontal: f.space.md,
+                borderRadius: f.radius.sm,
+                borderWidth: 1,
+                borderColor: isCooked ? t.accent : t.borderSubtle,
+                backgroundColor: isCooked ? t.accentSoft : t.bgPaper,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: f.space.xs,
+              }}
+            >
+              {isCooked && <Ionicons name="checkmark" size={16} color={t.accent} />}
+              <VaText
+                role="caption"
+                tone={isCooked ? 'accent' : 'primary'}
+                style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
+              >
+                {isCooked ? 'Cooked' : 'Mark as cooked'}
+              </VaText>
+            </AdaptivePressable>
+          </View>
+
+          {syncStatus?.state === 'error' && (
+            <View
+              style={{
+                padding: f.space.md,
+                borderRadius: f.radius.sm,
+                borderWidth: 1,
+                borderColor: t.danger,
+                backgroundColor: t.dangerSoft,
+                gap: f.space.sm,
+              }}
+            >
+              <VaText role="caption" tone="danger">
+                {syncStatus.error || 'Could not sync your kitchen journal.'}
+              </VaText>
+              <AdaptiveButton
+                label="Retry sync"
+                variant="secondary"
+                onPress={() => retryCookLogSync(recipe.id)}
+              />
+            </View>
+          )}
+
+          {storageWarning && (
+            <View
+              style={{
+                padding: f.space.md,
+                borderRadius: f.radius.sm,
+                borderWidth: 1,
+                borderColor: t.fire,
+                backgroundColor: t.fireSoft,
+                gap: f.space.sm,
+              }}
+            >
+              <VaText role="caption" tone="fire">
+                {storageWarning}
+              </VaText>
+              <AdaptiveButton
+                label="Dismiss"
+                variant="secondary"
+                onPress={dismissStorageWarning}
+              />
+            </View>
+          )}
+
+          <View style={{ gap: f.space.xs }}>
+            <VaText role="caption" tone="primary" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+              Private kitchen note
+            </VaText>
+            <TextInput
+              accessibilityLabel="Private kitchen note"
+              multiline
+              numberOfLines={3}
+              value={journalNotes}
+              onChangeText={setDraftNotes}
+              placeholder="Spice level, local brands, or timing tweaks for next time."
+              placeholderTextColor={t.textMuted}
+              style={{
+                minHeight: 84,
+                padding: f.space.md,
+                borderRadius: f.radius.sm,
+                borderWidth: 1,
+                borderColor: t.borderSubtle,
+                backgroundColor: t.bgPaper,
+                color: t.textPrimary,
+                fontFamily: BRAND_FONTS.bodyRegular,
+                textAlignVertical: 'top',
+              }}
+            />
+          </View>
+
+          <View style={{ gap: f.space.sm }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: f.space.sm,
+              }}
+            >
+              <VaText role="caption" tone="primary" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+                Overall cook score
+              </VaText>
+              <AdaptiveStepper
+                value={journalRating}
+                min={1}
+                max={5}
+                label={`${journalRating} / 5`}
+                onChange={setDraftRating}
+              />
+            </View>
+
+            <AdaptiveSegmentedControl
+              value={journalVerdict}
+              onChange={(val) => setDraftVerdict(val as CookLogEntry['verdict'])}
+              options={[
+                { value: 'Retest', label: 'Retest' },
+                { value: 'Saved', label: 'Saved' },
+                { value: 'House Favorite', label: 'House Favorite' },
+              ]}
+            />
+          </View>
+
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: f.space.sm,
+            }}
+          >
+            <View style={{ flexDirection: 'row', gap: f.space.sm, flexWrap: 'wrap' }}>
+              <AdaptiveButton
+                label={journalSavedNotice ? 'Note saved' : 'Save note'}
+                variant="primary"
+                onPress={handleSaveJournal}
+              />
+              <AdaptiveButton
+                label="Cancel"
+                variant="secondary"
+                onPress={handleCancelJournalDraft}
+              />
+            </View>
+            {savedCookLog && (
+              <AdaptivePressable
+                accessibilityRole="button"
+                accessibilityLabel="Clear cook log"
+                onPress={handleClearCookLog}
+                style={{
+                  minHeight: t.minTapHeight,
+                  justifyContent: 'center',
+                  paddingHorizontal: f.space.xs,
+                }}
+              >
+                <VaText
+                  role="caption"
+                  tone="muted"
+                  style={{ textDecorationLine: 'underline' }}
+                >
+                  Clear cook log
+                </VaText>
+              </AdaptivePressable>
+            )}
+          </View>
         </AdaptiveCard>
 
         {/* Kitchen Reference: Storage, Pairings, Rescue & Research Notes */}
@@ -786,75 +1272,5 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
         />
       </ScrollView>
     </>
-  );
-}
-
-function RecipeStepTimerChip({
-  recipeTitle,
-  timerLabel,
-  timerMinutes,
-  onStartTimer,
-}: {
-  recipeTitle: string;
-  timerLabel: string;
-  timerMinutes: number;
-  onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
-}) {
-  const t = useVaDunuTheme();
-  const { timers, openTimerSheet } = useKitchenTimers();
-  const activeTimer = timers.find(
-    (item) => item.recipeTitle === recipeTitle && item.label === timerLabel
-  );
-  const isRunningOrDone = Boolean(activeTimer && (activeTimer.running || activeTimer.completed));
-  const chipLabel = activeTimer
-    ? activeTimer.completed
-      ? 'Done · 0:00'
-      : `${activeTimer.running ? 'Running' : 'Paused'} · ${formatCompactTimerSeconds(
-          activeTimer.remainingSeconds
-        )}`
-    : `Start ${timerMinutes}m timer`;
-
-  return (
-    <AdaptivePressable
-      accessibilityRole="button"
-      accessibilityLabel={
-        activeTimer
-          ? `${timerLabel} timer ${chipLabel}. Tap to manage active timers.`
-          : `Start ${timerMinutes} minute timer for ${timerLabel}`
-      }
-      onPress={() => {
-        if (activeTimer) {
-          openTimerSheet();
-        } else {
-          onStartTimer(timerLabel, recipeTitle, timerMinutes);
-        }
-      }}
-      style={{
-        alignSelf: 'flex-start',
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-        marginTop: 6,
-        minHeight: t.minTapHeight,
-        paddingHorizontal: f.space.md,
-        borderRadius: f.radius.md,
-        backgroundColor: isRunningOrDone ? t.accent : t.accentSoft,
-        borderWidth: activeTimer && !isRunningOrDone ? 1 : 0,
-        borderColor: t.accent,
-      }}
-    >
-      <Ionicons
-        name={activeTimer?.completed ? 'notifications' : 'timer-outline'}
-        size={16}
-        color={isRunningOrDone ? t.accentInk : t.accent}
-      />
-      <VaText
-        role="label"
-        tone={isRunningOrDone ? 'accentInk' : 'accent'}
-        tabular
-      >
-        {chipLabel}
-      </VaText>
-    </AdaptivePressable>
   );
 }

@@ -27,11 +27,11 @@ import {
   getRecipeStepSegments,
   otherFreshListRecipeBatchSizes,
   PRODUCT_BY_ID,
-  RECIPE_BY_ID,
   recipeForTable,
   toFreshListItem,
   type GroceryListLine,
 } from '@va-dunu/core';
+import { RECIPE_BY_ID } from '../data/recipes';
 import type {
   CartItem,
   CookLogEntry,
@@ -59,7 +59,12 @@ import {
   loadValidatedJSON,
   PREP_CHECKS_STORAGE_KEY,
   readPrepChecks,
+  safeSetStorageItem,
 } from '../utils/storageGuards';
+import {
+  isCookLogCooked,
+  type CookLogRecipeSyncStatus,
+} from '../../packages/core/src/utils/cookLogSync';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { RollingNumber } from './MotionPrimitives';
@@ -72,11 +77,11 @@ import { ToggleGroup } from './ToggleGroup';
 interface RecipeDetailViewProps {
   kitUnavailable?: boolean;
   focusStep?: typeof TOMATO_BASE_JUMP;
-  recipe: Recipe;
+  recipeId: string;
   hub: GlobalHub;
   initialGuests?: number;
   initialPrepMode?: 'scratch' | 'kit';
-  resumeCook?: { step: number; guests: number; onResume: () => void };
+  resumeCook?: { step: number; guests: number; onResume: (recipe: Recipe) => void };
   dishComplete?: boolean;
   onBack: () => void;
   onSelectRecipe: (id: string) => void;
@@ -94,19 +99,30 @@ interface RecipeDetailViewProps {
   onOrderGroceries: (req: GroceryOrderRequest) => void;
   onSelectKit?: (kitId: string) => void;
   savedCookLog?: CookLogEntry;
+  cookLogsEnabled?: boolean;
+  cookLogSyncStatus?: CookLogRecipeSyncStatus;
   onSaveCookLog: (entry: CookLogEntry) => void;
   onRemoveCookLog?: (recipeId: string) => void;
+  onRetryCookLogSync?: (recipeId: string) => void;
+  storageWarning?: string | null;
+  onDismissStorageWarning?: () => void;
+  onStorageFailure?: (message: string) => void;
 }
 
 const REFERENCE_TABS = [
   ['failures', 'Failure modes and rescue'],
   ['storage', 'Storage, safety, and pairings'],
   ['research', 'Culinary rationale'],
-  ['log', 'My cook log'],
 ] as const;
 type ReferenceTab = (typeof REFERENCE_TABS)[number][0];
 
-export function RecipeDetailView({
+export function RecipeDetailView(props: RecipeDetailViewProps) {
+  const baseRecipe = RECIPE_BY_ID[props.recipeId];
+  if (!baseRecipe) return null;
+  return <RecipeDetailContent {...props} recipe={baseRecipe} />;
+}
+
+function RecipeDetailContent({
   recipe: baseRecipe,
   hub,
   initialGuests,
@@ -126,16 +142,33 @@ export function RecipeDetailView({
   onOrderGroceries,
   onSelectKit,
   savedCookLog,
+  cookLogsEnabled = false,
+  cookLogSyncStatus,
   onSaveCookLog,
   onRemoveCookLog,
-}: RecipeDetailViewProps) {
+  onRetryCookLogSync,
+  storageWarning,
+  onDismissStorageWarning,
+  onStorageFailure,
+}: Omit<RecipeDetailViewProps, 'recipeId'> & { recipe: Recipe }) {
   const hasKit = Boolean(baseRecipe.kitMode);
   const { announce } = useStatusAnnouncer();
   const [guests, setGuests] = useState<number>(initialGuests || baseRecipe.baseServings);
   const [unitSystem, setUnitSystem] = useState<'us' | 'metric'>(hub.defaultUnit);
-  const [prepMode, setPrepMode] = useState<'scratch' | 'kit'>(
-    initialPrepMode === 'kit' && hasKit ? 'kit' : 'scratch'
-  );
+  const prepModeScopeKey = `${baseRecipe.id}:${focusStep ?? ''}`;
+  const [prepModeOverride, setPrepModeOverride] = useState<{
+    scope: string;
+    mode: 'scratch' | 'kit';
+  } | null>(null);
+  const defaultPrepMode: 'scratch' | 'kit' = focusStep
+    ? 'scratch'
+    : initialPrepMode === 'kit' && hasKit
+      ? 'kit'
+      : 'scratch';
+  const prepMode: 'scratch' | 'kit' =
+    prepModeOverride?.scope === prepModeScopeKey ? prepModeOverride.mode : defaultPrepMode;
+  const setPrepMode = (mode: 'scratch' | 'kit') =>
+    setPrepModeOverride({ scope: prepModeScopeKey, mode });
   const [kitBoxes, setKitBoxes] = useState<number>(() => {
     if (baseRecipe.kitMode && initialPrepMode === 'kit' && initialGuests) {
       return Math.max(1, Math.min(6, Math.round(initialGuests / baseRecipe.kitMode.baseBoxServings)));
@@ -153,10 +186,9 @@ export function RecipeDetailView({
   const [activeTab, setActiveTab] = useState<ReferenceTab>('failures');
   const [activeStepState, setActiveStepState] = useState<{ scope: string; index: number } | null>(null);
   const [barServiceMode, setBarServiceMode] = useState<'prebatched' | 'spirit-on-side'>('prebatched');
-  const [isEditingPrivateNote, setIsEditingPrivateNote] = useState(false);
-  const [privateNoteSaved, setPrivateNoteSaved] = useState(false);
   const [speakingRecipeId, setSpeakingRecipeId] = useState<string | null>(null);
   const isSpeakingDish = speakingRecipeId === recipe.id;
+  const [localStorageWarning, setLocalStorageWarning] = useState<string | null>(null);
   const [prepChecksByRecipe, setPrepChecksByRecipe] = useState<Record<string, string[]>>(() =>
     loadValidatedJSON(PREP_CHECKS_STORAGE_KEY, {}, readPrepChecks)
   );
@@ -192,26 +224,19 @@ export function RecipeDetailView({
 
   const rating = draftRating ?? savedCookLog?.rating ?? 5;
   const ingredientsHeading = useRef<HTMLHeadingElement>(null);
+  const firstIngredientCheckRef = useRef<HTMLButtonElement>(null);
   const methodHeading = useRef<HTMLHeadingElement>(null);
   const tomatoBaseHeading = useRef<HTMLHeadingElement>(null);
-  const privateNotesCardRef = useRef<HTMLElement>(null);
-  const privateNoteTextareaRef = useRef<HTMLTextAreaElement>(null);
-  const privateNoteTriggerRef = useRef<HTMLButtonElement>(null);
-  const prevPrivateNoteStateRef = useRef({ recipeId: recipe.id, editing: false });
   const baseWay = tomatoBaseWay(recipe.id);
+  const isPrepChecksMountedRef = useRef(false);
   useEffect(() => {
-    const prev = prevPrivateNoteStateRef.current;
-    prevPrivateNoteStateRef.current = { recipeId: recipe.id, editing: isEditingPrivateNote };
-    if (prev.recipeId !== recipe.id || prev.editing === isEditingPrivateNote) return;
-    if (isEditingPrivateNote) {
-      privateNoteTextareaRef.current?.focus();
-    } else {
-      privateNoteTriggerRef.current?.focus();
-    }
-  }, [isEditingPrivateNote, recipe.id]);
+    setDraftNotes(null);
+    setDraftRating(null);
+    setDraftVerdict(null);
+    setLogSaved(false);
+  }, [recipe.id]);
   useEffect(() => {
     if (!focusStep) return;
-    setPrepMode('scratch');
     const frame = requestAnimationFrame(() => {
       const heading = tomatoBaseHeading.current;
       heading?.focus({ preventScroll: true });
@@ -245,12 +270,18 @@ export function RecipeDetailView({
   };
 
   useEffect(() => {
-    try {
-      localStorage.setItem(PREP_CHECKS_STORAGE_KEY, JSON.stringify(prepChecksByRecipe));
-    } catch {
-      // Ignore storage failures
+    if (!isPrepChecksMountedRef.current) {
+      isPrepChecksMountedRef.current = true;
+      return;
     }
-  }, [prepChecksByRecipe]);
+    const ok = safeSetStorageItem(PREP_CHECKS_STORAGE_KEY, JSON.stringify(prepChecksByRecipe));
+    if (!ok) {
+      const msg =
+        'Browser storage is full or unavailable. Ingredient prep checkmarks stay active in this session, but may not persist after reload.';
+      setLocalStorageWarning(msg);
+      onStorageFailure?.(msg);
+    }
+  }, [prepChecksByRecipe, onStorageFailure]);
 
   const jumpToReading = (heading: HTMLHeadingElement | null) => {
     heading?.focus({ preventScroll: true });
@@ -325,6 +356,11 @@ export function RecipeDetailView({
       delete next[recipe.id];
       return next;
     });
+    if (firstIngredientCheckRef.current) {
+      firstIngredientCheckRef.current.focus();
+    } else {
+      ingredientsHeading.current?.focus();
+    }
   };
 
   const recommendedProducts = useMemo(
@@ -371,53 +407,104 @@ export function RecipeDetailView({
     });
   };
 
-  const persistCookLog = (nextNotes = notes) => {
+  const isCooked = isCookLogCooked(savedCookLog);
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const activeStorageWarning = storageWarning || localStorageWarning;
+
+  const persistCookLog = (overrides?: {
+    cooked?: boolean;
+    date?: string;
+    notes?: string;
+    rating?: number;
+    verdict?: CookLogEntry['verdict'];
+  }) => {
+    const nextCooked = overrides?.cooked ?? isCooked;
+    const nextDate = nextCooked
+      ? overrides?.date ?? (savedCookLog?.date?.trim() || todayIso)
+      : '';
+    const nextNotes = (overrides?.notes ?? notes).trim();
+    const nextRating = overrides?.rating ?? rating;
+    const nextVerdict = overrides?.verdict ?? verdict;
     onSaveCookLog({
       recipeId: recipe.id,
-      date: new Date().toISOString().slice(0, 10),
+      date: nextDate,
       cookModeUsed: isKitMode ? 'kit' : 'scratch',
       guestsCookedFor: effectiveGuests,
-      rating,
-      notes: nextNotes.trim(),
-      verdict,
+      rating: nextRating,
+      notes: nextNotes,
+      verdict: nextVerdict,
+      cooked: nextCooked,
+      updatedAt: new Date().toISOString(),
     });
   };
 
   const handleToggleCooked = () => {
-    if (!savedCookLog) {
-      persistCookLog();
+    if (!isCooked) {
+      persistCookLog({ cooked: true, date: todayIso });
       announce('Marked as cooked.');
       return;
     }
-    if (!savedCookLog.notes.trim() && onRemoveCookLog) {
-      onRemoveCookLog(recipe.id);
-      announce('Removed cooked status.');
+    const existingNotes = (savedCookLog?.notes ?? '').trim();
+    if (existingNotes) {
+      persistCookLog({ cooked: false, date: '', notes: existingNotes });
+      announce('Unmarked as cooked. Private note kept.');
       return;
     }
-    if (isEditingPrivateNote) {
-      privateNoteTextareaRef.current?.focus();
-    } else {
-      setIsEditingPrivateNote(true);
+    if (onRemoveCookLog) {
+      onRemoveCookLog(recipe.id);
+      setDraftNotes(null);
+      setDraftRating(null);
+      setDraftVerdict(null);
+      announce('Cook log cleared.');
     }
-    privateNotesCardRef.current?.scrollIntoView({ block: 'nearest' });
   };
 
-  const handleSaveLog = (e: React.SubmitEvent<HTMLFormElement>) => {
+  const handleSaveJournal = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    persistCookLog();
+    persistCookLog({ cooked: isCooked });
+    setDraftNotes(null);
+    setDraftRating(null);
+    setDraftVerdict(null);
     setLogSaved(true);
     announce('Cook log saved.');
     setTimeout(() => setLogSaved(false), 2200);
   };
 
-  const handleSavePrivateNote = (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    persistCookLog();
-    setIsEditingPrivateNote(false);
-    setPrivateNoteSaved(true);
-    announce('Private note saved.');
-    setTimeout(() => setPrivateNoteSaved(false), 2200);
+  const handleCancelDraft = () => {
+    setDraftNotes(null);
+    setDraftRating(null);
+    setDraftVerdict(null);
   };
+
+  const handleClearCookLog = () => {
+    onRemoveCookLog?.(recipe.id);
+    setDraftNotes(null);
+    setDraftRating(null);
+    setDraftVerdict(null);
+    announce('Cook log cleared.');
+  };
+
+  const toolbarSyncLabel = (() => {
+    if (cookLogSyncStatus?.state === 'syncing') return 'Syncing…';
+    if (cookLogSyncStatus?.state === 'error') return 'Sync failed';
+    if (cookLogsEnabled && (savedCookLog || cookLogSyncStatus?.state === 'synced')) return 'Synced';
+    if (savedCookLog) return 'Saved on device';
+    return null;
+  })();
+
+  const journalSubtitle = (() => {
+    const cookedPart = isCooked
+      ? savedCookLog?.date === todayIso
+        ? 'Cooked today'
+        : `Cooked ${savedCookLog?.date || todayIso}`
+      : savedCookLog?.notes?.trim()
+        ? 'Not cooked yet · Private note saved'
+        : 'Not cooked yet';
+    if (cookLogSyncStatus?.state === 'syncing') return `${cookedPart} · Syncing…`;
+    if (cookLogSyncStatus?.state === 'error') return `${cookedPart} · Sync failed`;
+    if (cookLogsEnabled) return `${cookedPart} · Synced across web and mobile`;
+    return `${cookedPart} · Saved privately on this device`;
+  })();
 
   return (
     <main
@@ -431,16 +518,27 @@ export function RecipeDetailView({
             <ArrowLeft size={16} aria-hidden="true" />
             Back to recipes
           </button>
-          <button
-            type="button"
-            className={`recipe-opening-utility recipe-cooked-toggle${savedCookLog ? ' is-cooked' : ''}`}
-            aria-pressed={Boolean(savedCookLog)}
-            onClick={handleToggleCooked}
-          >
-            {savedCookLog && <Check size={15} aria-hidden="true" />}
-            {savedCookLog ? 'Cooked' : 'Mark as cooked'}
-          </button>
-          <RecipeShareAction key={recipe.id} id={recipe.id} title={recipe.title} />
+          <div className="recipe-opening-actions">
+            <div className="recipe-cooked-status-group">
+              <button
+                type="button"
+                className={`recipe-opening-utility recipe-cooked-toggle${isCooked ? ' is-cooked' : ''}`}
+                aria-pressed={isCooked}
+                onClick={handleToggleCooked}
+              >
+                {isCooked && <Check size={15} aria-hidden="true" />}
+                {isCooked ? 'Cooked' : 'Mark as cooked'}
+              </button>
+              {toolbarSyncLabel && (
+                <span
+                  className={`recipe-sync-status${cookLogSyncStatus?.state === 'error' ? ' is-error' : ''}`}
+                >
+                  {toolbarSyncLabel}
+                </span>
+              )}
+            </div>
+            <RecipeShareAction key={recipe.id} id={recipe.id} title={recipe.title} />
+          </div>
         </div>
 
         {/* Hero Split */}
@@ -483,7 +581,7 @@ export function RecipeDetailView({
             {resumeCook && (
               <div aria-label="Saved cook progress" style={{ marginBottom: '0.85rem' }}>
                 <p className="meta-line">Saved here · Step {resumeCook.step} · {resumeCook.guests} {resumeCook.guests === 1 ? 'guest' : 'guests'}</p>
-                <button type="button" className="btn-secondary" onClick={resumeCook.onResume}>Resume saved cook</button>
+                <button type="button" className="btn-secondary" onClick={() => resumeCook.onResume(baseRecipe)}>Resume saved cook</button>
               </div>
             )}
             <div className="recipe-reading-actions">
@@ -586,6 +684,144 @@ export function RecipeDetailView({
             </div>
           )}
           <p className="recipe-timing-note">{COOK_TIME_ESTIMATE_NOTE}</p>
+        </section>
+
+        {/* Unified Kitchen Journal */}
+        <section
+          aria-labelledby={`${referenceId}-kitchen-journal-heading`}
+          className="recipe-kitchen-journal-card"
+        >
+          <div className="recipe-kitchen-journal-head">
+            <div>
+              <h2
+                id={`${referenceId}-kitchen-journal-heading`}
+                className="subheading"
+                style={{ margin: 0 }}
+              >
+                Kitchen journal
+              </h2>
+              <p className="meta-line" style={{ margin: 'var(--space-xs) 0 0' }}>
+                {journalSubtitle}
+                {logSaved ? ' · Saved' : ''}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={handleToggleCooked}
+            >
+              {isCooked ? 'Unmark cooked' : 'Mark as cooked'}
+            </button>
+          </div>
+
+          {cookLogSyncStatus?.state === 'error' && (
+            <div className="recipe-kitchen-journal-notice is-error" role="alert">
+              <AlertTriangle size={16} aria-hidden="true" />
+              <span>{cookLogSyncStatus.error || 'Sync failed. Your changes remain on this device.'}</span>
+              {onRetryCookLogSync && (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => onRetryCookLogSync(recipe.id)}
+                >
+                  Retry
+                </button>
+              )}
+            </div>
+          )}
+
+          {activeStorageWarning && (
+            <div className="recipe-kitchen-journal-notice is-warning" role="status">
+              <AlertTriangle size={16} aria-hidden="true" />
+              <span>{activeStorageWarning}</span>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  setLocalStorageWarning(null);
+                  onDismissStorageWarning?.();
+                }}
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          <form className="recipe-kitchen-journal-grid" onSubmit={handleSaveJournal}>
+            <div className="recipe-kitchen-journal-note-col">
+              <label
+                htmlFor={`${referenceId}-private-note`}
+                className="recipe-kitchen-journal-label"
+              >
+                Private kitchen note
+              </label>
+              <textarea
+                id={`${referenceId}-private-note`}
+                rows={3}
+                className="search-input"
+                value={notes}
+                onChange={(e) => setDraftNotes(e.target.value)}
+                placeholder="Adjustments, salt level, preferred brands, or timing tweaks for next time."
+              />
+              <div className="recipe-private-notes-actions">
+                <button type="submit" className="btn-primary">
+                  {logSaved ? 'Note saved' : 'Save note'}
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={handleCancelDraft}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+
+            <div className="recipe-kitchen-journal-score-col">
+              <div className="recipe-kitchen-journal-score-group">
+                <div className="recipe-kitchen-journal-score-head">
+                  <label
+                    htmlFor={`${referenceId}-cook-score`}
+                    className="recipe-kitchen-journal-label"
+                  >
+                    Overall cook score
+                  </label>
+                  <strong className="tabular">{rating} / 5</strong>
+                </div>
+                <input
+                  id={`${referenceId}-cook-score`}
+                  type="range"
+                  min={1}
+                  max={5}
+                  value={rating}
+                  onChange={(e) => setDraftRating(Number(e.target.value))}
+                  style={{ accentColor: 'var(--accent)', width: '100%' }}
+                />
+                <ToggleGroup<CookLogEntry['verdict']>
+                  className="segmented-control"
+                  optionClassName="segmented-option"
+                  ariaLabel="Cook log verdict"
+                  value={verdict}
+                  onChange={setDraftVerdict}
+                  options={(['Retest', 'Saved', 'House Favorite'] as const).map((v) => ({
+                    value: v,
+                    label: v,
+                  }))}
+                />
+              </div>
+              {savedCookLog && onRemoveCookLog && (
+                <div className="recipe-kitchen-journal-clear-row">
+                  <button
+                    type="button"
+                    className="recipe-kitchen-journal-clear"
+                    onClick={handleClearCookLog}
+                  >
+                    Clear cook log
+                  </button>
+                </div>
+              )}
+            </div>
+          </form>
         </section>
 
         {batchBarGuide && !isKitMode && (
@@ -862,6 +1098,10 @@ export function RecipeDetailView({
               </div>
             ) : (
               (() => {
+                const firstRenderedIngredientIdx =
+                  isSpiritOnSide && batchBarGuide
+                    ? (batchBarGuide.baseIndices[0] ?? batchBarGuide.spiritIndices[0] ?? 0)
+                    : 0;
                 const renderScratchIngredient = (ing: IngredientItem, idx: number) => {
                   const qty =
                     unitSystem === 'us'
@@ -875,10 +1115,16 @@ export function RecipeDetailView({
                   const perGlassLabel = isSpiritOnSide ? spiritPerGlassByIndex.get(idx) : undefined;
                   const dependencyRecipe =
                     ing.dependencyRecipeId ? RECIPE_BY_ID[ing.dependencyRecipeId] : undefined;
+                  const dependencySrText = dependencyRecipe
+                    ? dependencyRecipe.title.trim().toLowerCase() === ing.name.trim().toLowerCase()
+                      ? ' (open base recipe)'
+                      : ` (open base recipe: ${dependencyRecipe.title})`
+                    : '';
                   return (
                     <li key={ing.name} className={`ingredient-row${isChecked ? ' is-checked' : ''}`}>
                       <div className="ingredient-row-head">
                         <button
+                          ref={idx === firstRenderedIngredientIdx ? firstIngredientCheckRef : undefined}
                           type="button"
                           className="ingredient-check-btn"
                           aria-pressed={isChecked}
@@ -894,15 +1140,19 @@ export function RecipeDetailView({
                             {dependencyRecipe ? (
                               <>
                                 <span className="recipe-print-only recipe-print-ingredient-name">{ing.name}</span>
-                                <button
-                                  type="button"
+                                <a
                                   className="ingredient-dependency-link"
-                                  onClick={() => onSelectRecipe(ing.dependencyRecipeId!)}
-                                  title={`Open base recipe: ${dependencyRecipe.title}`}
+                                  href={`#/recipe/${encodeURIComponent(dependencyRecipe.id)}`}
+                                  onClick={(event) => {
+                                    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                                    event.preventDefault();
+                                    onSelectRecipe(dependencyRecipe.id);
+                                  }}
                                 >
                                   {ing.name}
+                                  <span className="sr-only">{dependencySrText}</span>
                                   <ArrowUpRight size={14} aria-hidden="true" />
-                                </button>
+                                </a>
                               </>
                             ) : (
                               ing.name
@@ -1231,74 +1481,6 @@ export function RecipeDetailView({
                 ))}
               </ul>
             </div>
-
-            <section
-              ref={privateNotesCardRef}
-              className="recipe-private-notes-card"
-              aria-label="My kitchen notes"
-            >
-              <div className="recipe-private-notes-head">
-                <div>
-                  <h3 className="subheading" style={{ margin: 0 }}>My kitchen notes</h3>
-                  <p className="meta-line" style={{ margin: '0.25rem 0 0' }}>
-                    {savedCookLog ? `Cooked ${savedCookLog.date}` : 'Not cooked yet'}
-                    {privateNoteSaved ? ' · Note saved' : ''}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className={`recipe-opening-utility recipe-cooked-toggle${savedCookLog ? ' is-cooked' : ''}`}
-                  aria-pressed={Boolean(savedCookLog)}
-                  onClick={handleToggleCooked}
-                >
-                  {savedCookLog && <Check size={15} aria-hidden="true" />}
-                  {savedCookLog ? 'Cooked' : 'Mark as cooked'}
-                </button>
-              </div>
-
-              {isEditingPrivateNote ? (
-                <form className="recipe-private-notes-form" onSubmit={handleSavePrivateNote}>
-                  <label htmlFor={`${referenceId}-private-note`} className="meta-line">
-                    Private recipe note
-                  </label>
-                  <textarea
-                    ref={privateNoteTextareaRef}
-                    id={`${referenceId}-private-note`}
-                    rows={3}
-                    className="search-input"
-                    value={notes}
-                    onChange={(e) => setDraftNotes(e.target.value)}
-                    placeholder="Adjustments, salt level, preferred brands, or timing tweaks for next time."
-                  />
-                  <div className="recipe-private-notes-actions">
-                    <button type="submit" className="btn-primary">
-                      Save note
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={() => setIsEditingPrivateNote(false)}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </form>
-              ) : (
-                <div className="recipe-private-notes-actions" style={{ justifyContent: 'space-between' }}>
-                  <p className={notes.trim() ? 'prose' : 'meta-line'} style={{ margin: 0 }}>
-                    {notes.trim() || 'Save personal adjustments here. Stored privately on this device unless cook log sync is enabled.'}
-                  </p>
-                  <button
-                    ref={privateNoteTriggerRef}
-                    type="button"
-                    className="btn-secondary"
-                    onClick={() => setIsEditingPrivateNote(true)}
-                  >
-                    {notes.trim() ? 'Edit note' : 'Add private note'}
-                  </button>
-                </div>
-              )}
-            </section>
           </div>
         </section>
 
@@ -1450,54 +1632,6 @@ export function RecipeDetailView({
                 </p>
               </div>
             </div>
-          </div>
-
-          <div {...referencePanel('log')}>
-            <form onSubmit={handleSaveLog} style={{ maxWidth: '640px', display: 'grid', gap: '1.1rem' }}>
-              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 'var(--text-sm)' }}>
-                <span>Overall cook score</span>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  <input
-                    type="range"
-                    min={1}
-                    max={5}
-                    value={rating}
-                    onChange={(e) => setDraftRating(Number(e.target.value))}
-                    style={{ accentColor: 'var(--accent)' }}
-                  />
-                  <strong className="tabular text-accent">{rating} / 5</strong>
-                </span>
-              </label>
-
-              <label style={{ display: 'grid', gap: '0.35rem', fontSize: 'var(--text-sm)' }}>
-                Kitchen notes (spice level, local brands, timing adjustments)
-                <textarea
-                  rows={3}
-                  className="search-input"
-                  style={{ height: 'auto', padding: '0.75rem' }}
-                  value={notes}
-                  onChange={(e) => setDraftNotes(e.target.value)}
-                  placeholder="Record notes for your next cook..."
-                />
-              </label>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
-                <ToggleGroup<CookLogEntry['verdict']>
-                  className="segmented-control"
-                  optionClassName="segmented-option"
-                  ariaLabel="Cook log verdict"
-                  value={verdict}
-                  onChange={setDraftVerdict}
-                  options={(['Retest', 'Saved', 'House Favorite'] as const).map((v) => ({
-                    value: v,
-                    label: v,
-                  }))}
-                />
-                <button type="submit" className="btn-primary">
-                  {logSaved ? 'Cook log saved' : 'Save cook log'}
-                </button>
-              </div>
-            </form>
           </div>
         </section>
       </div>
