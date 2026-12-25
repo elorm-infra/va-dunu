@@ -1,9 +1,46 @@
 export type ClockSpeed = 1 | 30 | 120;
 
-interface ClockReading {
+export interface ClockReading {
   remainingSeconds: number;
   running: boolean;
   speed: ClockSpeed;
+}
+
+export interface ClockControlState {
+  running: boolean;
+  speed: ClockSpeed;
+  finished: boolean;
+}
+
+const CONTROL_STATES = new Map<string, ClockControlState>();
+
+export function getDinnerClockControlState(clock: DinnerClock): ClockControlState {
+  const snap = clock.getSnapshot();
+  const finished = snap.remainingSeconds === 0;
+  const key = `${snap.running ? 1 : 0}:${snap.speed}:${finished ? 1 : 0}`;
+  let state = CONTROL_STATES.get(key);
+  if (!state) {
+    state = { running: snap.running, speed: snap.speed, finished };
+    CONTROL_STATES.set(key, state);
+  }
+  return state;
+}
+
+/** Subscribes only to low-frequency control transitions (running, speed, finished). */
+export function subscribeDinnerClockControls(
+  clock: DinnerClock,
+  listener: () => void,
+  active = true,
+): () => void {
+  if (!active) return () => {};
+  let prev = getDinnerClockControlState(clock);
+  return clock.subscribe(() => {
+    const next = getDinnerClockControlState(clock);
+    if (next !== prev) {
+      prev = next;
+      listener();
+    }
+  });
 }
 
 /** A timestamp keeps the countdown accurate when a phone or browser suspends its ticker. */

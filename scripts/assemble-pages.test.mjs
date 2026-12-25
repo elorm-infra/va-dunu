@@ -108,7 +108,7 @@ test('vercel.json serves /SHA256SUMS.txt directly without SPA rewrite and with n
   );
 });
 
-test('deploy.yml scopes job permissions, uploads release-checksums, and attests build provenance before Pages upload', () => {
+test('deploy.yml scopes job permissions, promotes verified web-dist, uploads release-checksums, and attests build provenance before Pages upload', () => {
   const deployYml = readFileSync(new URL('../.github/workflows/deploy.yml', import.meta.url), 'utf8');
 
   const jobsIndex = deployYml.indexOf('\njobs:');
@@ -128,17 +128,28 @@ test('deploy.yml scopes job permissions, uploads release-checksums, and attests 
   // Deploy job permissions
   assert.match(deployJob, /permissions:\s*\n\s+pages:\s*write\s*\n\s+id-token:\s*write/);
 
-  // Artifact upload and attestation steps before upload-pages-artifact
-  const assembleIdx = buildJob.indexOf('node scripts/assemble-pages.mjs');
+  // Build job promotes qualified web-dist instead of rebuilding
+  assert.ok(!buildJob.includes('actions/checkout@'), 'build job must not re-checkout the repository');
+  assert.ok(!buildJob.includes('actions/setup-node@'), 'build job must not set up Node.js');
+  assert.ok(!/\bnpm\b/.test(buildJob), 'build job must not invoke npm');
+  assert.ok(!/\bexpo\b/.test(buildJob), 'build job must not invoke expo');
+  assert.ok(!buildJob.includes('assemble-pages.mjs'), 'build job must not re-run scripts/assemble-pages.mjs');
+
+  // Artifact download, checksum verification, upload, and attestation steps before upload-pages-artifact
+  const downloadIdx = buildJob.indexOf('actions/download-artifact@');
+  const verifyIdx = buildJob.indexOf('sha256sum -c SHA256SUMS.txt');
   const uploadChecksumsIdx = buildJob.indexOf('actions/upload-artifact@');
   const attestIdx = buildJob.indexOf('actions/attest-build-provenance@');
   const uploadPagesIdx = buildJob.indexOf('actions/upload-pages-artifact@');
 
-  assert.ok(assembleIdx > 0, 'build job must run scripts/assemble-pages.mjs');
-  assert.ok(uploadChecksumsIdx > assembleIdx, 'release-checksums upload must run after assemble-pages.mjs');
-  assert.ok(attestIdx > assembleIdx, 'attest-build-provenance must run after assemble-pages.mjs');
+  assert.ok(downloadIdx > 0, 'build job must download web-dist artifact');
+  assert.ok(verifyIdx > downloadIdx, 'sha256sum verification must run after downloading web-dist');
+  assert.ok(uploadChecksumsIdx > verifyIdx, 'release-checksums upload must run after sha256sum verification');
+  assert.ok(attestIdx > verifyIdx, 'attest-build-provenance must run after sha256sum verification');
   assert.ok(attestIdx < uploadPagesIdx, 'attest-build-provenance must run before upload-pages-artifact');
 
+  assert.match(buildJob, /name:\s*web-dist\s*\n\s+path:\s*dist/);
+  assert.match(buildJob, /working-directory:\s*dist\s*\n\s+run:\s*sha256sum -c SHA256SUMS\.txt/);
   assert.match(buildJob, /name:\s*release-checksums/);
   assert.match(buildJob, /path:\s*dist\/SHA256SUMS\.txt/);
   assert.match(buildJob, /subject-path:\s*dist\/SHA256SUMS\.txt/);
