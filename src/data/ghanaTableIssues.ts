@@ -1,4 +1,4 @@
-import type { GhanaRegionId } from '../types/cookbook';
+import type { GhanaRegionId } from '@va-dunu/core';
 
 type Cover = { image: string; alt: string } | { illustration: true };
 type GhanaTableIssue = {
