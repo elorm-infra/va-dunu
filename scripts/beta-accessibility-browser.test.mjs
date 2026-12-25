@@ -467,3 +467,122 @@ test('Dinner Clock dish removals and Kitchen Dock timer dismissals restore keybo
 
     await page.close();
   }));
+
+test('RecipeDetailView restores focus on Clear checked and exposes semantic base-recipe dependency links', { timeout: 90000 }, () =>
+  withViteBrowser(async ({ browser, origin: base, isolate }) => {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 900 },
+      reducedMotion: 'reduce',
+      serviceWorkers: 'block',
+    });
+    page.setDefaultTimeout(9000);
+    await isolate(page, { apiError: 'Preview only' });
+
+    const getDependencyLinksAx = async () => {
+      const cdp = await page.context().newCDPSession(page);
+      try {
+        const { root } = await cdp.send('DOM.getDocument', { depth: -1 });
+        const { nodeIds } = await cdp.send('DOM.querySelectorAll', {
+          nodeId: root.nodeId,
+          selector: '.ingredient-dependency-link',
+        });
+        const results = [];
+        for (const nodeId of nodeIds) {
+          const { nodes } = await cdp.send('Accessibility.getPartialAXTree', {
+            nodeId,
+            fetchRelatives: false,
+          });
+          const axNode = nodes.find((n) => n.role?.value === 'link' || n.role?.value === 'button');
+          results.push({
+            role: axNode?.role?.value ?? null,
+            name: axNode?.name?.value ?? '',
+          });
+        }
+        return results;
+      } finally {
+        await cdp.detach();
+      }
+    };
+
+    // 1. VD-009: Focus restores to first .ingredient-check-btn when pressing Enter on Clear checked
+    await page.goto(base + '/#/recipe/VD-009');
+    await page.getByRole('heading', { name: 'Party Jollof', exact: true }).first().waitFor();
+    const firstCheck = page.locator('.ingredient-check-btn').first();
+    await firstCheck.click();
+    assert.equal(await firstCheck.getAttribute('aria-pressed'), 'true');
+    const clearBtn = page.locator('button.recipe-prep-clear-btn');
+    await clearBtn.waitFor();
+    await clearBtn.focus();
+    await page.keyboard.press('Enter');
+    await clearBtn.waitFor({ state: 'hidden' });
+    const focusedFirst = await firstCheck.evaluate((el) => document.activeElement === el);
+    assert.equal(focusedFirst, true, 'pressing Enter on Clear checked must restore focus to first .ingredient-check-btn');
+    assert.equal(await firstCheck.getAttribute('aria-pressed'), 'false');
+
+    // 2. VD-009: .ingredient-dependency-link exposes role="link", valid href, no title, and "open base recipe" in accessible name
+    const vd009DomLinks = await page.locator('.ingredient-dependency-link').evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        tagName: node.tagName,
+        href: node.getAttribute('href'),
+        title: node.getAttribute('title'),
+        visibleText: Array.from(node.childNodes)
+          .filter((n) => !(n instanceof HTMLElement && n.classList.contains('sr-only')))
+          .map((n) => n.textContent)
+          .join('')
+          .trim(),
+      })),
+    );
+    assert.equal(vd009DomLinks.length, 1);
+    assert.equal(vd009DomLinks[0].tagName, 'A');
+    assert.equal(vd009DomLinks[0].href, '#/recipe/VD-003');
+    assert.equal(vd009DomLinks[0].title, null);
+
+    const vd009AxLinks = await getDependencyLinksAx();
+    assert.equal(vd009AxLinks.length, 1);
+    assert.equal(vd009AxLinks[0].role, 'link');
+    assert(vd009AxLinks[0].name.startsWith(vd009DomLinks[0].visibleText), `Expected "${vd009AxLinks[0].name}" to start with "${vd009DomLinks[0].visibleText}"`);
+    assert.match(vd009AxLinks[0].name, /open base recipe/i);
+
+    // 3. VD-044: Both base-recipe links expose role="link", valid #/recipe/... href, no title, and "open base recipe"
+    await page.goto(base + '/#/recipe/VD-044');
+    await page.locator('.ingredient-dependency-link').nth(1).waitFor();
+    const vd044DomLinks = await page.locator('.ingredient-dependency-link').evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        tagName: node.tagName,
+        href: node.getAttribute('href'),
+        title: node.getAttribute('title'),
+        visibleText: Array.from(node.childNodes)
+          .filter((n) => !(n instanceof HTMLElement && n.classList.contains('sr-only')))
+          .map((n) => n.textContent)
+          .join('')
+          .trim(),
+      })),
+    );
+    assert.equal(vd044DomLinks.length, 2);
+    const vd044AxLinks = await getDependencyLinksAx();
+    assert.equal(vd044AxLinks.length, 2);
+    for (let i = 0; i < vd044DomLinks.length; i++) {
+      assert.equal(vd044DomLinks[i].tagName, 'A');
+      assert.match(vd044DomLinks[i].href ?? '', /^#\/recipe\/VD-\d+$/);
+      assert.equal(vd044DomLinks[i].title, null);
+      assert.equal(vd044AxLinks[i].role, 'link');
+      assert(vd044AxLinks[i].name.startsWith(vd044DomLinks[i].visibleText), `Expected "${vd044AxLinks[i].name}" to start with "${vd044DomLinks[i].visibleText}"`);
+      assert.match(vd044AxLinks[i].name, /open base recipe/i);
+    }
+
+    // 4. VD-036 in spirit-on-side split mode: Clear checked restores focus to first rendered .ingredient-check-btn in DOM order
+    await page.goto(base + '/#/recipe/VD-036');
+    await page.getByRole('button', { name: 'Zero-proof base + spirit on the side', exact: true }).click();
+    await page.getByRole('heading', { name: 'Zero-proof pitcher base', exact: true }).waitFor();
+    const firstSplitCheck = page.locator('.ingredient-check-btn').first();
+    await firstSplitCheck.click();
+    const splitClearBtn = page.locator('button.recipe-prep-clear-btn');
+    await splitClearBtn.waitFor();
+    await splitClearBtn.focus();
+    await page.keyboard.press('Enter');
+    await splitClearBtn.waitFor({ state: 'hidden' });
+    const focusedFirstSplit = await firstSplitCheck.evaluate((el) => document.activeElement === el);
+    assert.equal(focusedFirstSplit, true, 'Clear checked in spirit-on-side split mode must restore focus to first DOM .ingredient-check-btn');
+
+    await page.close();
+  }));
