@@ -21,13 +21,27 @@ test('production web build splits secondary routes/modals, stays under initial J
     });
 
     const html = readFileSync(join(outDir, 'index.html'), 'utf8');
-    const entryScripts = [...html.matchAll(/src="([^"]+\.js)"/g)].map((m) =>
-      m[1].replace(/^\.\//, '')
-    );
-    const preloadScripts = [...html.matchAll(/rel="modulepreload"[^>]+href="([^"]+\.js)"/g)].map(
-      (m) => m[1].replace(/^\.\//, '')
-    );
+    const normalizeAssetPath = (rawUrl) => {
+      const match = rawUrl.split(/[?#]/, 1)[0].match(/(?:^|\/)(assets\/[A-Za-z0-9_-]+\.(?:m?js|css))$/);
+      return match ? match[1] : null;
+    };
+    const entryScripts = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+\.m?js)["'][^>]*>/gi)]
+      .map((m) => normalizeAssetPath(m[1]))
+      .filter(Boolean);
+    const preloadScripts = [...html.matchAll(/<link\b[^>]*>/gi)]
+      .filter((m) => /\brel=["']modulepreload["']/i.test(m[0]))
+      .map((m) => m[0].match(/\bhref=["']([^"']+\.m?js)["']/i)?.[1])
+      .filter(Boolean)
+      .map(normalizeAssetPath)
+      .filter(Boolean);
+    const entryStylesheets = [...html.matchAll(/<link\b[^>]*>/gi)]
+      .filter((m) => /\brel=["']stylesheet["']/i.test(m[0]))
+      .map((m) => m[0].match(/\bhref=["']([^"']+\.css)["']/i)?.[1])
+      .filter(Boolean)
+      .map(normalizeAssetPath)
+      .filter(Boolean);
     const initialScripts = [...new Set([...entryScripts, ...preloadScripts])];
+    const expectedEntryAssets = [...new Set([...initialScripts, ...entryStylesheets])].sort();
 
     assert.ok(initialScripts.length > 0, 'Expected at least one initial JS entry script in index.html');
 
@@ -79,10 +93,23 @@ test('production web build splits secondary routes/modals, stays under initial J
     const buildMatch = swSource.match(/const BUILD = (\{.*\});/);
     assert.ok(buildMatch, 'Expected injected BUILD snapshot in dist/sw.js');
     const snapshot = JSON.parse(buildMatch[1]);
+    const expectedLazyAssets = emittedAssets.filter((asset) => !expectedEntryAssets.includes(asset));
     assert.deepEqual(
-      snapshot.assets,
+      snapshot.entryAssets,
+      expectedEntryAssets,
+      'sw.js BUILD.entryAssets must match only the initial entry assets referenced by index.html'
+    );
+    assert.deepEqual(
+      snapshot.lazyAssets,
+      expectedLazyAssets,
+      'sw.js BUILD.lazyAssets must contain all remaining emitted split JS and CSS chunks'
+    );
+    const overlap = snapshot.entryAssets.filter((asset) => snapshot.lazyAssets.includes(asset));
+    assert.deepEqual(overlap, [], 'BUILD.entryAssets and BUILD.lazyAssets must be disjoint');
+    assert.deepEqual(
+      [...snapshot.entryAssets, ...snapshot.lazyAssets].sort(),
       emittedAssets,
-      'sw.js BUILD.assets must pre-cache every emitted split JS and CSS chunk'
+      'disjoint union of BUILD.entryAssets and BUILD.lazyAssets must equal all emitted assets'
     );
   } finally {
     rmSync(outDir, { recursive: true, force: true });
