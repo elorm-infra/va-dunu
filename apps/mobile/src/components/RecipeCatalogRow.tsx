@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { formatMinutesReadable, type Recipe } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
 import { VaText } from '@/src/components/NativePrimitives';
-import { BRAND_FONTS, IS_ANDROID, useVaDunuTheme } from '@/src/theme/tokens';
+import { BRAND_FONTS, IS_ANDROID, designFoundations, useVaDunuTheme } from '@/src/theme/tokens';
 
 export interface RecipeCatalogRowProps {
   recipe: Recipe;
@@ -90,8 +90,8 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 13,
-    padding: 14,
+    gap: designFoundations.space.md,
+    padding: designFoundations.space.md,
     borderLeftWidth: 1,
     borderRightWidth: 1,
     overflow: 'hidden',
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    gap: 2,
+    gap: designFoundations.space.xs,
   },
   title: {
     fontFamily: BRAND_FONTS.displaySemiBold,
