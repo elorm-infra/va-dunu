@@ -1,14 +1,18 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Copy, Minus, Plus, Trash2, Truck, X } from 'lucide-react';
-import type {
-  CartItem,
-  GlobalHub,
-  MarketSection,
-  ShoppingItem,
+import {
+  FRESH_LIST_UNDO_WINDOW_MS,
+  calculateBagSubtotalUsd,
+  formatFreshListText,
+  formatHubPrice,
+  freshListToGroceryLines,
+  groupFreshListBySection,
+  type CartItem,
+  type GlobalHub,
+  type ShoppingItem,
+  type WebKitchenTimer,
 } from '@va-dunu/core';
-import type { WebKitchenTimer } from '@va-dunu/core';
-import { freshListToGroceryLines } from '@va-dunu/core';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { KitchenTimerDock } from './KitchenTimerDock';
 import { QuantityStepper } from './QuantityStepper';
@@ -36,17 +40,12 @@ interface KitchenDockProps {
   onRemoveMarketItem: (id: string) => void;
   onClearCheckedMarket: () => void;
   onClearAllMarket: () => void;
+  onRestoreMarketItems: (items: ShoppingItem[]) => void;
+  onFinalizeClearMarket: () => void;
   onOrderGroceries: (req: GroceryOrderRequest) => void;
   onBrowseShop?: () => void;
   onBrowseRecipes?: () => void;
 }
-
-const MARKET_SECTIONS: MarketSection[] = [
-  'African & International Grocer',
-  'Produce',
-  'Butcher & Fishmonger',
-  'Supermarket Pantry',
-];
 
 export function KitchenDock({
   hub,
@@ -66,6 +65,8 @@ export function KitchenDock({
   onRemoveMarketItem,
   onClearCheckedMarket,
   onClearAllMarket,
+  onRestoreMarketItems,
+  onFinalizeClearMarket,
   onOrderGroceries,
   onBrowseShop,
   onBrowseRecipes,
@@ -99,15 +100,93 @@ export function KitchenDock({
   };
   const [copyResult, setCopyResult] = useState<{ text: string; fallback: boolean; attempt: number } | null>(null);
   const copyField = useRef<HTMLTextAreaElement>(null);
+  const [clearedSnapshot, setClearedSnapshot] = useState<ShoppingItem[] | null>(null);
+  const clearedSnapshotRef = useRef<ShoppingItem[] | null>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const undoButtonRef = useRef<HTMLButtonElement>(null);
+  const onFinalizeClearMarketRef = useRef(onFinalizeClearMarket);
+  useEffect(() => {
+    onFinalizeClearMarketRef.current = onFinalizeClearMarket;
+  }, [onFinalizeClearMarket]);
+
+  const clearUndoTimer = useCallback(() => {
+    if (undoTimerRef.current !== null) {
+      clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+  }, []);
+
+  const finalizePendingClear = useCallback(() => {
+    clearUndoTimer();
+    if (!clearedSnapshotRef.current) return;
+    clearedSnapshotRef.current = null;
+    setClearedSnapshot(null);
+    onFinalizeClearMarketRef.current();
+  }, [clearUndoTimer]);
+
+  useEffect(() => {
+    if (!drawerOpen) {
+      finalizePendingClear();
+    }
+  }, [drawerOpen, finalizePendingClear]);
+
+  useEffect(() => {
+    if (marketItems.length > 0 && clearedSnapshotRef.current) {
+      finalizePendingClear();
+    }
+  }, [marketItems.length, finalizePendingClear]);
+
+  useEffect(() => () => {
+    if (undoTimerRef.current !== null) {
+      clearTimeout(undoTimerRef.current);
+      undoTimerRef.current = null;
+    }
+    if (clearedSnapshotRef.current) {
+      clearedSnapshotRef.current = null;
+      onFinalizeClearMarketRef.current();
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    if (drawerOpen && clearedSnapshot) {
+      undoButtonRef.current?.focus({ preventScroll: true });
+    }
+  }, [drawerOpen, clearedSnapshot]);
+
+  const handleClearAllMarket = () => {
+    if (marketItems.length === 0) return;
+    clearUndoTimer();
+    const snapshot = marketItems;
+    clearedSnapshotRef.current = snapshot;
+    setClearedSnapshot(snapshot);
+    onClearAllMarket();
+    const countLabel = `${snapshot.length} ${snapshot.length === 1 ? 'ingredient' : 'ingredients'}`;
+    announce(`Cleared ${countLabel} from Fresh list. Undo available for 8 seconds.`);
+    undoTimerRef.current = setTimeout(() => {
+      undoTimerRef.current = null;
+      if (!clearedSnapshotRef.current) return;
+      clearedSnapshotRef.current = null;
+      setClearedSnapshot(null);
+      onFinalizeClearMarket();
+    }, FRESH_LIST_UNDO_WINDOW_MS);
+  };
+
+  const handleUndoClearMarket = () => {
+    const snapshot = clearedSnapshotRef.current;
+    if (!snapshot) return;
+    clearUndoTimer();
+    clearedSnapshotRef.current = null;
+    setClearedSnapshot(null);
+    onRestoreMarketItems(snapshot);
+    const countLabel = `${snapshot.length} ${snapshot.length === 1 ? 'ingredient' : 'ingredients'}`;
+    announce(`Restored ${countLabel} to Fresh list.`);
+  };
+
+  const subtotalUsd = calculateBagSubtotalUsd(cartItems);
   const remaining = marketItems.filter(item => !item.checked);
   const hasChecked = remaining.length < marketItems.length;
-  const listText = [
-    `VA DUNU FRESH MARKET LIST (${hub.name})`, '',
-    ...MARKET_SECTIONS.flatMap(section => {
-      const items = remaining.filter(item => item.marketSection === section);
-      return items.length ? [section, ...items.map(item => `[ ] ${item.amountLabel} ${item.name} (${item.sourceLabel})`), ''] : [];
-    }),
-  ].join('\n');
+  const sectionGroups = groupFreshListBySection(marketItems);
+  const listText = formatFreshListText(marketItems, hub.name);
   const visibleCopy = remaining.length && copyResult?.text === listText ? copyResult : null;
   const fallbackAttempt = copyResult?.fallback ? copyResult.attempt : 0;
   useLayoutEffect(() => {
@@ -212,72 +291,88 @@ export function KitchenDock({
                       )}
                     </div>
                   ) : (
-                    <ul className="ingredient-list" style={{ marginTop: 0 }}>
-                      {cartItems.map((item) => {
-                        const name = item.name.replace(/\s*\(-\d+%\)$/, '');
-                        const variant = item.variantLabel;
-                        const label = variant ? `${name}, ${variant}` : name;
-                        return <li key={item.id} className="ingredient-row" style={{ gap: '0.5rem' }}>
-                          <div className="ingredient-main">
-                            <div>
-                              <div className="subheading">{name}</div>
-                              <div className="meta-line">
-                                {variant || item.category}
+                    <>
+                      <ul className="ingredient-list" style={{ marginTop: 0 }}>
+                        {cartItems.map((item) => {
+                          const name = item.name.replace(/\s*\(-\d+%\)$/, '');
+                          const variant = item.variantLabel;
+                          const label = variant ? `${name}, ${variant}` : name;
+                          return <li key={item.id} className="ingredient-row" style={{ gap: '0.5rem' }}>
+                            <div className="ingredient-main">
+                              <div>
+                                <div className="subheading">{name}</div>
+                                <div className="meta-line">
+                                  {variant || item.category}
+                                </div>
+                                <div className="preview-bag-item-price measure-inline tabular">
+                                  {formatHubPrice(item.unitPriceUsd * item.quantity, hub)}
+                                </div>
                               </div>
                             </div>
-                          </div>
-                          <div className="preview-bag-item-actions">
-                            <QuantityStepper
-                              className="segmented-control"
-                              buttonClassName="segmented-option"
-                              buttonStyle={{ padding: '0.3rem 0.65rem' }}
-                              valueClassName="measure-inline tabular"
-                              valueStyle={{ padding: '0.3rem 0.75rem' }}
-                              ariaLabel={`Quantity of ${label}`}
-                              value={item.quantity}
-                              min={1}
-                              onChange={(nextQty) => onUpdateCartQty(item.id, nextQty - item.quantity)}
-                              decrementLabel={`Decrease quantity of ${label}`}
-                              incrementLabel={`Increase quantity of ${label}`}
-                              decrementIcon={<Minus size={designFoundations.icon.size.sm} />}
-                              incrementIcon={<Plus size={designFoundations.icon.size.sm} />}
-                              formatAnnouncement={(nextQty) => `${nextQty} of ${label}`}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => onRemoveCartItem(item.id)}
-                              aria-label={`Remove ${label}`}
-                              style={{ border: 0, background: 'transparent', color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}
-                            >
-                              Remove
-                            </button>
-                          </div>
-                        </li>;
-                      })}
-                    </ul>
+                            <div className="preview-bag-item-actions">
+                              <QuantityStepper
+                                className="segmented-control"
+                                buttonClassName="segmented-option"
+                                buttonStyle={{ padding: 'var(--space-xs) var(--space-sm)' }}
+                                valueClassName="measure-inline tabular"
+                                valueStyle={{ padding: 'var(--space-xs) var(--space-sm)' }}
+                                ariaLabel={`Quantity of ${label}`}
+                                value={item.quantity}
+                                min={1}
+                                onChange={(nextQty) => onUpdateCartQty(item.id, nextQty - item.quantity)}
+                                decrementLabel={`Decrease quantity of ${label}`}
+                                incrementLabel={`Increase quantity of ${label}`}
+                                decrementIcon={<Minus size={designFoundations.icon.size.sm} />}
+                                incrementIcon={<Plus size={designFoundations.icon.size.sm} />}
+                                formatAnnouncement={(nextQty) => `${nextQty} of ${label}`}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => onRemoveCartItem(item.id)}
+                                aria-label={`Remove ${label}`}
+                                style={{ border: 0, background: 'transparent', color: 'var(--text-muted)', fontSize: 'var(--text-sm)' }}
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </li>;
+                        })}
+                      </ul>
+
+                      <div className="preview-bag-subtotal-card">
+                        <div className="preview-bag-subtotal-row">
+                          <span className="meta-line">Item estimate ({hub.currencyCode})</span>
+                          <strong className="preview-bag-subtotal-amount tabular">
+                            {formatHubPrice(subtotalUsd, hub)}
+                          </strong>
+                        </div>
+                        <p className="meta-line preview-bag-subtotal-note">
+                          Bag preview only. Items are saved on this device. Checkout is not available.
+                        </p>
+                      </div>
+                    </>
                   )}
                 </div>
 
             </div>
             <div id={listPanelId} className="va-dunu-fresh-panel" role="tabpanel" aria-labelledby={listTabId} hidden={tab !== 'market'}>
-                {marketItems.length > 0 && (
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      gap: '0.55rem',
-                      padding: '0.85rem 1.5rem',
-                      borderBottom: '1px solid var(--border-subtle)',
-                    }}
-                  >
-                    <button type="button" className="btn-secondary" disabled={!remaining.length} onClick={() => void handleCopyMarket()}>
-                      <Copy size={designFoundations.icon.size.sm} aria-hidden="true" /> Copy list
-                    </button>
-                    <button type="button" className="btn-secondary" disabled={!hasChecked} onClick={onClearCheckedMarket}>
-                      Clear checked
-                    </button>
-                    <button type="button" className="btn-secondary" onClick={onClearAllMarket}>
-                      <Trash2 size={designFoundations.icon.size.sm} />
+                {(marketItems.length > 0 || clearedSnapshot !== null) && (
+                  <div className="fresh-list-toolbar">
+                    <div className="fresh-list-toolbar-actions">
+                      <button type="button" className="btn-secondary" disabled={!remaining.length} onClick={() => void handleCopyMarket()}>
+                        <Copy size={designFoundations.icon.size.sm} aria-hidden="true" /> Copy list
+                      </button>
+                      <button type="button" className="btn-secondary" disabled={!hasChecked} onClick={onClearCheckedMarket}>
+                        Clear checked
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="fresh-list-clear-btn"
+                      disabled={marketItems.length === 0}
+                      onClick={handleClearAllMarket}
+                    >
+                      <Trash2 size={designFoundations.icon.size.sm} aria-hidden="true" />
                       Clear all
                     </button>
                   </div>
@@ -312,10 +407,7 @@ export function KitchenDock({
                       )}
                     </div>
                   ) : (
-                    MARKET_SECTIONS.map((section) => {
-                      const items = marketItems.filter((item) => item.marketSection === section);
-                      if (items.length === 0) return null;
-                      return (
+                    sectionGroups.map(({ section, items }) => (
                         <div key={section} style={{ marginBottom: '1.6rem' }}>
                           <h3
                             className="subheading"
@@ -370,8 +462,7 @@ export function KitchenDock({
                             ))}
                           </ul>
                         </div>
-                      );
-                    })
+                    ))
                   )}
                 </div>
 
@@ -394,6 +485,34 @@ export function KitchenDock({
                       <Truck size={designFoundations.icon.size.md} />
                       Build grocery list
                     </button>
+                  </div>
+                )}
+
+                {clearedSnapshot && (
+                  <div className="fresh-list-undo-footer">
+                    <div className="fresh-list-undo-bar" role="status" aria-live="polite">
+                      <span className="fresh-list-undo-message">
+                        Cleared {clearedSnapshot.length} {clearedSnapshot.length === 1 ? 'ingredient' : 'ingredients'} from Fresh list
+                      </span>
+                      <div className="fresh-list-undo-actions">
+                        <button
+                          ref={undoButtonRef}
+                          type="button"
+                          className="fresh-list-undo-btn"
+                          onClick={handleUndoClearMarket}
+                        >
+                          Undo
+                        </button>
+                        <button
+                          type="button"
+                          className="fresh-list-undo-dismiss"
+                          onClick={finalizePendingClear}
+                          aria-label="Dismiss notification"
+                        >
+                          <X size={16} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 )}
             </div>

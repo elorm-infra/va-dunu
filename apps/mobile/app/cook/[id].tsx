@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, Easing, Platform, ScrollView, Text, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -12,6 +12,7 @@ import {
   recipeForTable,
   SENSORY_GUIDES,
   splitLeadingQuantity,
+  type CookTimerMetadata,
 } from '@va-dunu/core';
 import {
   AdaptiveButton,
@@ -21,21 +22,15 @@ import {
   VaText,
 } from '@/src/components/NativePrimitives';
 import { sharedNativeStyles, triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
+import { CookModeTimerPill } from '@/src/components/MobileTimerDock';
 import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
-import { useAppState } from '@/src/state/appState';
+import { useAppState, useCookSessions, useKitchenTimers } from '@/src/state/appState';
 import { useReducedMotion } from '@/src/theme/motion';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 import { MissingDestination } from '@/src/components/MissingDestination';
 import { resolveRecipeLink, type RecipeLink } from '@/src/navigation/recipeLink';
-import {
-  changeCookTimer,
-  cookRemaining,
-  nextCookTimerBoundaryMs,
-  nextCookTimerDeadlineMs,
-  type StepTimer,
-} from '@/src/navigation/cookRecovery';
-import { useCookRecovery } from '@/src/navigation/useCookRecovery';
+import { makeCookSessionKey, makeCookStepTimerId } from '@/src/navigation/cookSessionRegistry';
 
 export default function FullScreenCookOSScreen() {
   const { id, guests, mode } = useLocalSearchParams();
@@ -50,10 +45,18 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
 
   const router = useRouter();
   const t = useVaDunuTheme();
-  const { hub } = useAppState();
+  const { hub, prepChecksByRecipe, togglePrepCheck } = useAppState();
+  const {
+    hydrated,
+    getSession,
+    saveSessionStep,
+    restartSession,
+    finishSession,
+  } = useCookSessions();
 
   const baseRecipe = link.recipe;
   const isKit = link.mode === 'kit' && Boolean(baseRecipe.kitMode);
+  const trackMode = isKit ? ('kit' as const) : ('scratch' as const);
   const guests = link.guests;
   const kitBoxes =
     isKit && baseRecipe.kitMode
@@ -65,80 +68,45 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
   );
   const scale = guests / recipe.baseServings;
   const steps = isKit && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
-  // Use authored steps for the storage signature; changing display units must not clear this cook.
-  const authoredSteps = isKit && baseRecipe.kitMode ? baseRecipe.kitMode.expressSteps : baseRecipe.method;
-  const durations = useMemo(() => authoredSteps.map(step => (step.timerMinutes || 0) * 60000), [authoredSteps]);
-  const plan = useMemo(() => JSON.stringify(authoredSteps.map((step, index) => [step.title, durations[index]])), [authoredSteps, durations]);
-  const storageKey = `va-dunu-native-cook-v1:${baseRecipe.id}:${guests}:${link.mode}`;
-  const { session, save, finish } = useCookRecovery(storageKey, plan, durations);
-  const stepIdx = session?.step ?? 0;
+  const sessionKey = makeCookSessionKey(baseRecipe.id, guests, trackMode);
+  const savedSession = getSession(sessionKey);
+  const stepIdx = savedSession?.step ?? 0;
 
   const [voiceOn, setVoiceOn] = useState(false);
   const [panel, setPanel] = useState<'none' | 'ingredients' | 'rescue'>('none');
   const [selection, setSelection] = useState<{ step: number; id: string } | null>(null);
-  const { speak, speakStep, stop } = useMobileSpeech();
+  const [confirmRestartOpen, setConfirmRestartOpen] = useState(false);
+  const [completedSummary, setCompletedSummary] = useState<{
+    recipeTitle: string;
+    guests: number;
+    mode: 'kit' | 'scratch';
+    totalSteps: number;
+    clearedTimers: number;
+  } | null>(null);
+  const { speakStep, stop } = useMobileSpeech();
 
   const currentStep = steps[stepIdx] || steps[0];
   const timerTotal = (currentStep.timerMinutes || 0) * 60;
-  const timer = session?.timers[stepIdx];
-  const [now, setNow] = useState(Date.now);
-  const activeTimers = Object.entries(session?.timers ?? {}).filter(([, value]) => value.deadlineAt != null && cookRemaining(value, now) > 0);
-  const otherActiveSteps = activeTimers.filter(([index]) => Number(index) !== stepIdx).map(([index]) => Number(index) + 1);
-  const otherExpiredSteps = Object.entries(session?.timers ?? {})
-    .filter(([index, value]) => Number(index) !== stepIdx && cookRemaining(value, now) === 0)
-    .map(([index]) => Number(index) + 1);
-  const previousActive = useRef<Set<string>>(new Set());
-  const finishing = useRef(false);
-
 
   useEffect(() => {
+    if (completedSummary) {
+      stop();
+      return;
+    }
     if (voiceOn) {
-      speakStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction, {
+      speakStep(recipe.id, trackMode, stepIdx, currentStep.title, currentStep.instruction, {
         rate: 0.98,
         pitch: 1.0,
       });
     } else {
       stop();
     }
-  }, [stepIdx, currentStep, voiceOn, recipe.id, isKit, speakStep, stop]);
-
-  useEffect(() => {
-    if (!session) return;
-    const delay = nextCookTimerDeadlineMs(session.timers, Date.now());
-    if (delay === null) return;
-    const refresh = () => setNow(Date.now());
-    const timeout = setTimeout(refresh, Math.min(delay + 1, 2_147_483_647));
-    const listener = AppState.addEventListener('change', state => {
-      if (state === 'active') refresh();
-    });
-    return () => {
-      clearTimeout(timeout);
-      listener.remove();
-    };
-  }, [session, now]);
-
-  useEffect(() => {
-    if (!session) return;
-    const running = new Set<string>();
-    for (const [index, value] of Object.entries(session.timers)) {
-      if (value.deadlineAt === null) continue;
-      const id = `${index}:${value.deadlineAt}`;
-      if (cookRemaining(value, now) > 0) running.add(id);
-      else if (previousActive.current.has(id) && (AppState.currentState === 'active' || Platform.OS === 'web')) {
-        triggerHaptic('success');
-        if (voiceOn) {
-          const message = `Timer finished for step ${Number(index) + 1}. Check the food before moving on.`;
-          speak(message, { interrupt: false });
-        }
-      }
-    }
-    previousActive.current = running;
-  }, [now, session, voiceOn, speak]);
+  }, [stepIdx, currentStep, voiceOn, recipe.id, trackMode, speakStep, stop, completedSummary]);
 
   const leave = () => {
     stop();
     if (router.canGoBack()) router.back();
-    else router.replace({ pathname: '/recipe/[id]', params: { id: baseRecipe.id, guests: String(guests), mode: link.mode } });
+    else router.replace({ pathname: '/recipe/[id]', params: { id: baseRecipe.id, guests: String(guests), mode: trackMode } });
   };
 
   const guide = currentStep.sensoryGuide && SENSORY_GUIDES[currentStep.sensoryGuide];
@@ -146,10 +114,79 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
 
   const progressFraction = (stepIdx + 1) / Math.max(1, steps.length);
 
-  if (!session) {
+  if (!hydrated) {
     return <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={{ flex: 1, backgroundColor: t.bgForest, justifyContent: 'center', padding: 24 }}>
       <VaText tone="onForest" accessibilityRole="header">Opening your cook…</VaText>
     </SafeAreaView>;
+  }
+
+  if (completedSummary) {
+    const modeLabel = completedSummary.mode === 'kit' ? 'Box kit' : 'From scratch';
+    return (
+      <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={{ flex: 1, backgroundColor: t.bgForest }}>
+        <AsankaGroovePattern opacity={0.07} align="center" />
+        <View
+          style={{
+            flex: 1,
+            justifyContent: 'center',
+            paddingHorizontal: f.space.xl,
+            gap: f.space.lg,
+          }}
+        >
+          <View
+            style={{
+              padding: f.space.xl,
+              borderRadius: t.cardRadius + 4,
+              backgroundColor: t.bgForestElevated,
+              borderWidth: 1,
+              borderColor: t.borderOnForest,
+              gap: f.space.md,
+              alignItems: 'center',
+            }}
+          >
+            <View
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: f.radius.lg,
+                backgroundColor: t.accent,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Ionicons name="checkmark" size={34} color={t.accentInk} />
+            </View>
+            <VaText role="label" tone="accentOnForest" align="center">
+              Dish complete
+            </VaText>
+            <VaText role="heading" tone="onForest" align="center" accessibilityRole="header">
+              {completedSummary.recipeTitle}
+            </VaText>
+            <VaText role="body" tone="onForestMuted" align="center" tabular>
+              {`${completedSummary.totalSteps} steps finished · ${completedSummary.guests} guests · ${modeLabel}`}
+            </VaText>
+            <VaText role="small" tone="freshOnForest" align="center" accessibilityLiveRegion="polite">
+              {completedSummary.clearedTimers > 0
+                ? `Cook progress saved as finished and ${completedSummary.clearedTimers} active step ${
+                    completedSummary.clearedTimers === 1 ? 'timer' : 'timers'
+                  } cleared.`
+                : 'Saved cook progress and step timers cleared.'}
+            </VaText>
+            <View style={{ width: '100%', paddingTop: f.space.sm }}>
+              <AdaptiveButton
+                fullWidth
+                iconName="checkmark"
+                label="Done cooking"
+                onPress={() => {
+                  triggerHaptic('light');
+                  leave();
+                }}
+              />
+            </View>
+          </View>
+        </View>
+      </SafeAreaView>
+    );
   }
 
   return (
@@ -172,12 +209,12 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
           <VaText role="bodyStrong" tone="onForest" numberOfLines={1} style={{ fontFamily: BRAND_FONTS.displaySemiBold }}>
             {recipe.title}
           </VaText>
-          <VaText role="caption" tone="onForestMuted" tabular>
-            Step {stepIdx + 1} of {steps.length} · {kitBoxes ? `${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'} · ` : ''}{guests} guests · Screen awake
+          <VaText role="caption" tone="onForestMuted" numberOfLines={1} tabular>
+            {`Step ${stepIdx + 1} of ${steps.length} · ${kitBoxes ? `${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'} · ` : ''}${guests} guests · ${isKit ? 'Box kit' : 'From scratch'}`}
           </VaText>
         </View>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <AdaptivePressable
             accessibilityRole="button"
             accessibilityLabel="Toggle voice guide"
@@ -209,6 +246,28 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
 
           <AdaptivePressable
             accessibilityRole="button"
+            accessibilityLabel="Restart"
+            selected={confirmRestartOpen}
+            onPress={() => {
+              triggerHaptic('light');
+              setConfirmRestartOpen((open) => !open);
+            }}
+            style={{
+              justifyContent: 'center',
+              paddingHorizontal: f.space.sm,
+              borderRadius: 10,
+              backgroundColor: confirmRestartOpen ? t.surfaceOnForest : 'transparent',
+              borderWidth: 1,
+              borderColor: confirmRestartOpen ? t.borderOnForest : 'transparent',
+            }}
+          >
+            <VaText role="label" tone="onForestMuted">
+              Restart
+            </VaText>
+          </AdaptivePressable>
+
+          <AdaptivePressable
+            accessibilityRole="button"
             accessibilityLabel="Done"
             onPress={() => {
               triggerHaptic('light');
@@ -216,35 +275,19 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
             }}
             style={{
               justifyContent: 'center',
-              paddingHorizontal: 14,
+              paddingHorizontal: f.space.md,
               borderRadius: 10,
               backgroundColor: t.bgForestElevated,
               borderWidth: 1,
               borderColor: t.borderOnForest,
             }}
           >
-            <VaText role="label" tone="onForest">
+            <VaText role="label" tone="accentOnForest">
               Done
             </VaText>
           </AdaptivePressable>
         </View>
       </View>
-
-      {otherActiveSteps.length > 0 && (
-        <View style={{ paddingHorizontal: f.space.lg, paddingBottom: 8 }}>
-          <VaText role="small" tone="onForestMuted">
-            {otherActiveSteps.length === 1 ? 'Timer running on step' : 'Timers running on steps'} {otherActiveSteps.join(', ')}
-          </VaText>
-        </View>
-      )}
-
-      {otherExpiredSteps.length > 0 && (
-        <View style={{ paddingHorizontal: f.space.lg, paddingBottom: 8 }}>
-          <VaText role="small" tone="onForest" accessibilityLiveRegion="polite">
-            {otherExpiredSteps.length === 1 ? 'Timer finished on step' : 'Timers finished on steps'} {otherExpiredSteps.join(', ')}. Check the food.
-          </VaText>
-        </View>
-      )}
 
       {/* Glowing Ember Progress Track */}
       <View style={{ paddingHorizontal: f.space.lg, paddingTop: 10 }}>
@@ -254,6 +297,54 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
           accessibilityLabel={`Step ${stepIdx + 1} of ${steps.length}`}
         />
       </View>
+
+      {confirmRestartOpen && (
+        <View
+          style={{
+            marginHorizontal: f.space.lg,
+            marginTop: f.space.sm + 2,
+            padding: f.space.md,
+            borderRadius: t.cardRadius,
+            backgroundColor: t.bgForestElevated,
+            borderWidth: 1,
+            borderColor: t.accentOnForest,
+            gap: f.space.sm,
+          }}
+        >
+          <VaText role="label" tone="onForest">
+            Restart from Step 1?
+          </VaText>
+          <VaText role="small" tone="onForestMuted">
+            Resets step progress to Step 1 and clears active timers for this dish.
+          </VaText>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <AdaptiveButton
+              variant="secondary"
+              size="sm"
+              label="Cancel"
+              onPress={() => setConfirmRestartOpen(false)}
+              style={{ flex: 1 }}
+              fullWidth
+            />
+            <AdaptiveButton
+              size="sm"
+              label="Restart cook"
+              iconName="refresh"
+              onPress={() => {
+                triggerHaptic('medium');
+                restartSession(sessionKey);
+                setConfirmRestartOpen(false);
+                setPanel('none');
+              }}
+              style={{ flex: 1 }}
+              fullWidth
+            />
+          </View>
+        </View>
+      )}
+
+      {/* Shared Kitchen Timer Pill (opens MobileTimerDock sheet) */}
+      <CookModeTimerPill currentSessionKey={sessionKey} currentStepIdx={stepIdx} />
 
       {/* Quick Overlay Drawer Toggles (Ingredients / Pot Rescue) */}
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: f.space.lg, paddingTop: 10 }}>
@@ -303,7 +394,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
             justifyContent: 'center',
             gap: 6,
             paddingVertical: 8,
-            borderRadius: 10,
+            borderRadius: f.radius.md,
             backgroundColor: panel === 'rescue' ? t.accent : t.bgForestElevated,
             borderWidth: 1,
             borderColor: panel === 'rescue' ? t.accent : t.borderOnForest,
@@ -329,56 +420,91 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
               backgroundColor: t.bgForestElevated,
               borderWidth: 1,
               borderColor: t.borderOnForest,
-              gap: 6,
+              gap: f.space.xs,
             }}
           >
             <VaText role="label" tone="accentOnForest">
               {kitBoxes ? `${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'} · ` : ''}Scaled for {guests} guests
             </VaText>
-            {isKit && recipe.kitMode
-              ? [...recipe.kitMode.includedInBox, ...recipe.kitMode.freshItemsNeeded].map((item) => {
-                  const { quantity, rest } = splitLeadingQuantity(item);
-                  return (
-                    <View
-                      key={item}
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'baseline',
-                        justifyContent: 'space-between',
-                        gap: 10,
-                      }}
-                    >
-                      <VaText role="small" tone="onForest" style={{ flex: 1 }}>
-                        {quantity ? rest : item}
-                      </VaText>
-                      {quantity ? (
-                        <VaText role="measure" tone="measureOnForest">
-                          {quantity}
+            {(() => {
+              const checkedSet = new Set(prepChecksByRecipe[recipe.id] ?? []);
+              return isKit && recipe.kitMode
+                ? [...recipe.kitMode.includedInBox, ...recipe.kitMode.freshItemsNeeded].map((item) => {
+                    const { quantity, rest } = splitLeadingQuantity(item);
+                    const checked = checkedSet.has(item);
+                    return (
+                      <Pressable
+                        key={item}
+                        accessibilityRole="checkbox"
+                        accessibilityLabel={`Mark ${item} as prepped`}
+                        accessibilityState={{ checked }}
+                        onPress={() => togglePrepCheck(recipe.id, item)}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 10,
+                          minHeight: t.minTapHeight,
+                        }}
+                      >
+                        <Ionicons
+                          name={checked ? 'checkbox' : 'square-outline'}
+                          size={20}
+                          color={checked ? t.freshOnForest : t.textOnForestMuted}
+                        />
+                        <VaText
+                          role="small"
+                          tone={checked ? 'onForestMuted' : 'onForest'}
+                          style={{ flex: 1, textDecorationLine: checked ? 'line-through' : 'none' }}
+                        >
+                          {quantity ? rest : item}
                         </VaText>
-                      ) : null}
-                    </View>
-                  );
-                })
-              : recipe.ingredients.map((ing) => (
-                  <View
-                    key={ing.name}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'baseline',
-                      justifyContent: 'space-between',
-                      gap: 10,
-                    }}
-                  >
-                    <VaText role="small" tone="onForest" style={{ flex: 1 }}>
-                      {ing.name}
-                    </VaText>
-                    <VaText role="measure" tone="measureOnForest">
-                      {hub.defaultUnit === 'us'
-                        ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
-                        : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale)}
-                    </VaText>
-                  </View>
-                ))}
+                        {quantity ? (
+                          <VaText role="measure" tone="measureOnForest">
+                            {quantity}
+                          </VaText>
+                        ) : null}
+                      </Pressable>
+                    );
+                  })
+                : recipe.ingredients.map((ing) => {
+                    const checked = checkedSet.has(ing.name);
+                    return (
+                      <Pressable
+                        key={ing.name}
+                        accessibilityRole="checkbox"
+                        accessibilityLabel={`Mark ${ing.name} as prepped`}
+                        accessibilityState={{ checked }}
+                        onPress={() => togglePrepCheck(recipe.id, ing.name)}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 10,
+                          minHeight: t.minTapHeight,
+                        }}
+                      >
+                        <Ionicons
+                          name={checked ? 'checkbox' : 'square-outline'}
+                          size={20}
+                          color={checked ? t.freshOnForest : t.textOnForestMuted}
+                        />
+                        <VaText
+                          role="small"
+                          tone={checked ? 'onForestMuted' : 'onForest'}
+                          style={{ flex: 1, textDecorationLine: checked ? 'line-through' : 'none' }}
+                        >
+                          {ing.name}
+                        </VaText>
+                        <VaText role="measure" tone="measureOnForest">
+                          {hub.defaultUnit === 'us'
+                            ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
+                            : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale)}
+                        </VaText>
+                      </Pressable>
+                    );
+                  });
+            })()}
           </View>
         )}
 
@@ -453,19 +579,26 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
           </View>
         )}
 
-        {/* Live Circular Native SVG Timer Ring */}
+        {/* Live Circular Native SVG Timer Ring backed by shared KitchenTimerContext */}
         {currentStep.timerMinutes && (
           <StepTimerCard
-            key={stepIdx}
-            timer={timer}
+            key={`${sessionKey}:${stepIdx}`}
+            sessionKey={sessionKey}
+            recipeId={baseRecipe.id}
+            recipeTitle={recipe.title}
+            stepIdx={stepIdx}
+            guests={guests}
+            mode={trackMode}
+            timerMinutes={currentStep.timerMinutes}
             timerTotal={timerTotal}
-            timerLabel={currentStep.timerLabel || `${currentStep.timerMinutes}-minute target`}
-            onToggleTimer={(time) => {
-              setNow(time);
-              save(previous => ({
-                ...previous,
-                timers: { ...previous.timers, [stepIdx]: changeCookTimer(previous.timers[stepIdx], timerTotal * 1000, time) },
-              }));
+            timerLabel={currentStep.timerLabel || currentStep.title}
+            onEnsureSession={() => {
+              saveSessionStep({
+                recipeId: baseRecipe.id,
+                guests,
+                mode: trackMode,
+                step: stepIdx,
+              });
             }}
           />
         )}
@@ -546,8 +679,12 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
           disabled={stepIdx === 0}
           label="Previous"
           onPress={() => {
-            setNow(Date.now());
-            save(previous => ({ ...previous, step: Math.max(0, previous.step - 1) }));
+            saveSessionStep({
+              recipeId: baseRecipe.id,
+              guests,
+              mode: trackMode,
+              step: Math.max(0, stepIdx - 1),
+            });
           }}
           style={{ flex: 0.85 }}
           fullWidth
@@ -557,13 +694,22 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
           trailingIconName={stepIdx < steps.length - 1 ? 'arrow-forward' : 'checkmark'}
           onPress={() => {
             if (stepIdx < steps.length - 1) {
-              setNow(Date.now());
-              save(previous => ({ ...previous, step: Math.min(steps.length - 1, previous.step + 1) }));
+              saveSessionStep({
+                recipeId: baseRecipe.id,
+                guests,
+                mode: trackMode,
+                step: Math.min(steps.length - 1, stepIdx + 1),
+              });
             } else {
-              if (finishing.current) return;
-              finishing.current = true;
               triggerHaptic('success');
-              void finish().then(leave);
+              const clearedTimers = finishSession(sessionKey);
+              setCompletedSummary({
+                recipeTitle: recipe.title,
+                guests,
+                mode: trackMode,
+                totalSteps: steps.length,
+                clearedTimers,
+              });
             }
           }}
           style={{ flex: 1.4 }}
@@ -615,48 +761,72 @@ function AnimatedStepStage({ stepKey, children }: { stepKey: number; children: R
 }
 
 interface StepTimerCardProps {
-  timer: StepTimer | undefined;
+  sessionKey: string;
+  recipeId: string;
+  recipeTitle: string;
+  stepIdx: number;
+  guests: number;
+  mode: 'kit' | 'scratch';
+  timerMinutes: number;
   timerTotal: number;
   timerLabel: string;
-  onToggleTimer: (now: number) => void;
+  onEnsureSession: () => void;
 }
 
-function StepTimerCard({ timer, timerTotal, timerLabel, onToggleTimer }: StepTimerCardProps) {
+function StepTimerCard({
+  sessionKey,
+  recipeId,
+  recipeTitle,
+  stepIdx,
+  guests,
+  mode,
+  timerMinutes,
+  timerTotal,
+  timerLabel,
+  onEnsureSession,
+}: StepTimerCardProps) {
   const t = useVaDunuTheme();
-  const [now, setNow] = useState(Date.now);
+  const { timers, startTimer, toggleTimer, resetTimer } = useKitchenTimers();
 
-  useEffect(() => {
-    if (!timer || timer.deadlineAt === null) return;
-    let timeoutId: ReturnType<typeof setTimeout> | undefined;
-    const schedule = () => {
-      if (timeoutId !== undefined) clearTimeout(timeoutId);
-      const delay = nextCookTimerBoundaryMs(timer, Date.now());
-      if (delay === null) return;
-      timeoutId = setTimeout(() => {
-        setNow(Date.now());
-        schedule();
-      }, delay);
-    };
-    const resync = () => {
-      setNow(Date.now());
-      schedule();
-    };
-    schedule();
-    const listener = AppState.addEventListener('change', (state) => {
-      if (state === 'active') resync();
-    });
-    return () => {
-      if (timeoutId !== undefined) clearTimeout(timeoutId);
-      listener.remove();
-    };
-  }, [timer]);
+  const timerId = makeCookStepTimerId(sessionKey, stepIdx);
+  const stepTimer = timers.find(
+    (item) =>
+      item.id === timerId ||
+      (item.cookMeta?.sessionKey === sessionKey && item.cookMeta?.stepIndex === stepIdx),
+  );
 
-  const timerSec = timer ? Math.ceil(cookRemaining(timer, now) / 1000) : timerTotal;
-  const timerRunning = timer?.deadlineAt != null && timerSec > 0;
-  const timerExpired = !!timer && timerSec === 0;
+  const timerSec = stepTimer ? stepTimer.remainingSeconds : timerTotal;
+  const timerRunning = Boolean(stepTimer && stepTimer.running && !stepTimer.completed);
+  const timerExpired = Boolean(stepTimer && stepTimer.completed);
+  const canReset = Boolean(stepTimer && !stepTimer.completed);
+
   const ringRadius = 46;
   const ringCirc = 2 * Math.PI * ringRadius;
   const ringOffset = timerTotal > 0 ? ringCirc * (1 - timerSec / timerTotal) : 0;
+
+  const primaryLabel = timerRunning
+    ? 'Pause timer'
+    : timerExpired
+      ? 'Restart timer'
+      : stepTimer
+        ? 'Resume timer'
+        : 'Start timer';
+
+  const handlePrimaryPress = () => {
+    const cookMeta: CookTimerMetadata = {
+      recipeId,
+      stepIndex: stepIdx,
+      guests,
+      mode,
+      sessionKey,
+    };
+    if (!stepTimer || stepTimer.completed) {
+      onEnsureSession();
+      startTimer(timerLabel, recipeTitle, timerMinutes, cookMeta);
+    } else {
+      toggleTimer(stepTimer.id);
+    }
+  };
 
   return (
     <View
@@ -668,7 +838,7 @@ function StepTimerCard({ timer, timerTotal, timerLabel, onToggleTimer }: StepTim
         borderRadius: 14,
         backgroundColor: t.bgForestElevated,
         borderWidth: 1,
-        borderColor: t.borderOnForest,
+        borderColor: timerExpired ? t.accent : t.borderOnForest,
       }}
     >
       <View style={{ width: 108, height: 108, alignItems: 'center', justifyContent: 'center' }}>
@@ -705,23 +875,43 @@ function StepTimerCard({ timer, timerTotal, timerLabel, onToggleTimer }: StepTim
         </Text>
       </View>
 
-      <View style={{ flex: 1, paddingLeft: 16, gap: 10 }}>
+      <View style={{ flex: 1, paddingLeft: f.space.lg, gap: f.space.sm }}>
         <VaText role="label" tone="onForest">
           {timerLabel}
         </VaText>
         <VaText role="small" tone="onForestMuted" accessibilityLiveRegion="polite">
-          {timerExpired ? 'Timer finished. Check the food before moving on.' : 'Check the timer here after leaving the app.'}
+          {timerExpired ? 'Timer finished. Check the food before moving on.' : 'Synced with kitchen timers'}
         </VaText>
-        <AdaptiveButton
-          fullWidth
-          iconName={timerRunning ? 'pause' : 'play'}
-          label={timerRunning ? 'Pause timer' : timerExpired ? 'Restart timer' : timer ? 'Resume timer' : 'Start timer'}
-          onPress={() => {
-            const time = Date.now();
-            setNow(time);
-            onToggleTimer(time);
-          }}
-        />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <AdaptiveButton
+            fullWidth
+            size="sm"
+            iconName={timerRunning ? 'pause' : 'play'}
+            label={primaryLabel}
+            onPress={handlePrimaryPress}
+            style={{ flex: 1 }}
+          />
+          {canReset && stepTimer && (
+            <AdaptivePressable
+              accessibilityRole="button"
+              accessibilityLabel={`Reset ${timerLabel} timer`}
+              onPress={() => resetTimer(stepTimer.id)}
+              style={({ pressed }) => ({
+                justifyContent: 'center',
+                alignItems: 'center',
+                paddingHorizontal: f.space.md,
+                borderRadius: t.buttonRadius,
+                borderWidth: 1,
+                borderColor: t.borderOnForest,
+                backgroundColor: pressed ? t.surfaceOnForest : 'transparent',
+              })}
+            >
+              <VaText role="label" tone="onForest">
+                Reset
+              </VaText>
+            </AdaptivePressable>
+          )}
+        </View>
       </View>
     </View>
   );

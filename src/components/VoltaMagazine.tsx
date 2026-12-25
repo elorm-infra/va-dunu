@@ -1,14 +1,32 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowRight, Pause, Volume2 } from 'lucide-react';
 import { GHANA_TABLE_ISSUES } from '../data/ghanaTableIssues';
-import { GHANA_REGIONS } from '@va-dunu/core';
-import { GhanaVoltaInset } from './GhanaAtlasMap';
+import type { GhanaRegionId } from '@va-dunu/core';
 import { FoodSteam } from './FoodSteam';
 import { DishImage } from './DishImage';
 import './VoltaMagazine.css';
 import { designFoundations } from '../../packages/core/src/design/tokens';
 
-const regionById = new Map(GHANA_REGIONS.map((region) => [region.id, region]));
+const GHANA_SILHOUETTE_PATH =
+  'M60 25L145 25L215 15L234 25L227 44L256 68L266 130L276 190L271 256L305 324L290 347L232 357L186 380L136 393L107 411L43 389L52 351L34 296L54 235L74 163L63 113L53 48Z';
+
+const ISSUE_REGION_PATHS: Partial<Record<GhanaRegionId, string>> = {
+  'volta-ewe': 'M240 266L271 256L277 298L305 324L291 346L273 348L254 335L238 324L244 288Z',
+  'coastal-ga': 'M202 349L241 327L274 348L240 352L208 366Z',
+  'forest-akan': 'M102 248L152 234L217 260L174 295L157 339L115 333L85 312L88 279Z',
+  'northern-savannah': 'M152 99L199 72L236 67L255 92L266 131L255 166L240 197L214 191L219 143L164 130L149 112Z',
+  'central-fante': 'M105 316L158 338L201 350L207 367L183 382L136 393L133 360L100 326Z',
+};
+
+function IssueRegionInset({ story }: { story: GhanaRegionId }) {
+  const highlightPath = ISSUE_REGION_PATHS[story];
+  return (
+    <svg className="ghana-boundary-inset" viewBox="0 0 340 435" width="42" height="60" aria-hidden="true">
+      <path d={GHANA_SILHOUETTE_PATH} className="atlas-volta-outline" />
+      {highlightPath && <path d={highlightPath} className="atlas-volta-outline is-volta" />}
+    </svg>
+  );
+}
 const issueWelcomeMeta: Record<string, { lang: string; buttonLabel: string; clip: string }> = {
   'volta-ewe': {
     lang: 'ee',
@@ -59,7 +77,6 @@ export function VoltaMagazine() {
   const [selected, setSelected] = useState(0);
   const [hasTurnedCover, setHasTurnedCover] = useState(false);
   const issue = GHANA_TABLE_ISSUES[selected];
-  const issueRegion = regionById.get(issue.region);
   const welcomeMeta = issueWelcomeMeta[issue.region];
   const welcomeClip = welcomeMeta ? `${import.meta.env.BASE_URL}${welcomeMeta.clip}` : '';
   const recipeHref = `#/recipe/${issue.recipeId}`;
@@ -130,9 +147,9 @@ export function VoltaMagazine() {
             <h2 id="volta-cover-title" ref={heading}>{issue.title}</h2>
             <p className="volta-issue-dek">{issue.dek}</p>
             <a className="btn-primary volta-issue-cook" href={recipeHref}>{issue.cookLabel} <ArrowRight size={designFoundations.icon.size.lg} aria-hidden="true" /></a>
-            {issueRegion?.greeting && welcomeMeta && (
+            {issue.greeting && welcomeMeta && (
               <div className="volta-issue-welcome">
-                <p><span lang={welcomeMeta.lang}>{issueRegion.greeting.phrase}</span> <span>· {issueRegion.greeting.translation}</span></p>
+                <p><span lang={welcomeMeta.lang}>{issue.greeting.phrase}</span> <span>· {issue.greeting.translation}</span></p>
                 <audio key={issue.number} ref={player} src={welcomeClip} preload="none"
                   onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
                   onError={() => { setPlaying(false); setAudioError(true); }} />
@@ -163,7 +180,7 @@ export function VoltaMagazine() {
               {issue.number === '04' && <FoodSteam scene="grill" />}
               <span className="volta-cover-word" aria-hidden="true">{issue.coverWord}</span>
             </div>
-            <figcaption><GhanaVoltaInset story={issue.region} /><span><strong>{issue.number === '01' ? 'Volta Region, Ghana' : `${issue.regionLabel}, Ghana`}</strong><br />{issue.caption}</span></figcaption>
+            <figcaption><IssueRegionInset story={issue.region} /><span><strong>{issue.number === '01' ? 'Volta Region, Ghana' : `${issue.regionLabel}, Ghana`}</strong><br />{issue.caption}</span></figcaption>
           </figure>
         </div>
         {mobileLayout && issueShelf}

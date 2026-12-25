@@ -1,17 +1,27 @@
-import React, { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Image, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  GATHERING_PLAN_KEY,
   GLOBAL_HUBS,
   HOSTING_PLAYBOOKS,
   HOSTING_SERVICES,
-  hostingBriefSummary,
+  MAX_GUESTS,
+  MIN_GUESTS,
+  canMarkMissingPiece,
+  formatGatheringPlanText,
   hostingMenu,
   hostingSampleCities,
   hostingSamples,
+  isSameGatheringPlan,
+  isValidGatheringDate,
+  parseGatheringPlan,
+  type GlobalHubId,
   type HostingBrief,
   type HostingService,
+  type LocalGatheringPlan,
 } from '@va-dunu/core';
 import {
   AdaptiveButton,
@@ -43,19 +53,142 @@ export default function HostingScreen() {
 function HostingPlanningPreview() {
   const router = useRouter();
   const t = useVaDunuTheme();
-  const { hub, setHubId } = useAppState();
+  const { hub } = useAppState();
 
+  const [savedPlan, setSavedPlan] = useState<LocalGatheringPlan | null>(null);
+  const [planHubId, setPlanHubId] = useState<GlobalHubId>(hub.id);
   const [city, setCity] = useState('');
   const [guests, setGuests] = useState(12);
   const [date, setDate] = useState('');
+  const [dateError, setDateError] = useState('');
   const [menuId, setMenuId] = useState(HOSTING_PLAYBOOKS[0].id);
   const [service, setService] = useState<HostingService>('dropoff');
   const [plantForward, setPlantForward] = useState(false);
+  const [needsStewBase, setNeedsStewBase] = useState(false);
   const [showPlan, setShowPlan] = useState(false);
+  const [planNotice, setPlanNotice] = useState('');
+  const hasEditedRef = useRef(false);
+  const hasHydratedPlanRef = useRef(false);
 
-  const brief: HostingBrief = { hubId: hub.id, city, guests, date, menuId, service, plantForward };
+  useEffect(() => {
+    if (!hasEditedRef.current && !hasHydratedPlanRef.current && !savedPlan) {
+      setPlanHubId(hub.id);
+    }
+  }, [hub.id, savedPlan]);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(GATHERING_PLAN_KEY);
+        const parsed = parseGatheringPlan(raw);
+        if (!active) return;
+        hasHydratedPlanRef.current = true;
+        if (!parsed) return;
+        setSavedPlan(parsed);
+        if (!hasEditedRef.current) {
+          setPlanHubId(parsed.hubId);
+          setCity(parsed.city);
+          setGuests(parsed.guests);
+          setDate(parsed.date);
+          setDateError('');
+          setMenuId(parsed.menuId);
+          setService(parsed.service);
+          setPlantForward(parsed.plantForward);
+          setNeedsStewBase(parsed.needsStewBase);
+        }
+      } catch {
+        // Ignore storage hydrate failures
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const planHub = GLOBAL_HUBS.find((item) => item.id === planHubId) ?? hub;
+  const normalizedDate = date.trim();
+  const brief: HostingBrief = {
+    hubId: planHub.id,
+    city,
+    guests,
+    date: normalizedDate,
+    menuId,
+    service,
+    plantForward,
+  };
+  const localPlan: LocalGatheringPlan = {
+    ...brief,
+    needsStewBase: canMarkMissingPiece(brief) && needsStewBase,
+  };
+  const planText = formatGatheringPlanText(localPlan, planHub.defaultUnit);
+  const isSavedVersion = !!savedPlan && !dateError && isSameGatheringPlan(localPlan, savedPlan);
   const menu = hostingMenu(menuId);
   const matches = hostingSamples(brief);
+
+  async function savePlan() {
+    if (!isValidGatheringDate(normalizedDate)) {
+      setDateError('Use YYYY-MM-DD or leave blank.');
+      setPlanNotice('Fix the date format (YYYY-MM-DD) before saving.');
+      return;
+    }
+    if (isSavedVersion) return;
+    try {
+      await AsyncStorage.setItem(GATHERING_PLAN_KEY, JSON.stringify(localPlan));
+      setSavedPlan(localPlan);
+      setDate(normalizedDate);
+      setDateError('');
+      setPlanNotice('Gathering plan saved on this device.');
+      triggerHaptic('success');
+    } catch {
+      setShowPlan(true);
+      setPlanNotice('This device couldn’t save the plan. Copy the plan text below to keep these changes.');
+    }
+  }
+
+  function restoreSavedPlan() {
+    if (!savedPlan) return;
+    hasEditedRef.current = true;
+    setPlanHubId(savedPlan.hubId);
+    setCity(savedPlan.city);
+    setGuests(savedPlan.guests);
+    setDate(savedPlan.date);
+    setDateError('');
+    setMenuId(savedPlan.menuId);
+    setService(savedPlan.service);
+    setPlantForward(savedPlan.plantForward);
+    setNeedsStewBase(savedPlan.needsStewBase);
+    setPlanNotice('Saved version restored.');
+    triggerHaptic('light');
+  }
+
+  async function removeSavedPlan() {
+    try {
+      await AsyncStorage.removeItem(GATHERING_PLAN_KEY);
+      setSavedPlan(null);
+      setPlanNotice('Saved plan removed. The open plan hasn’t changed.');
+      triggerHaptic('light');
+    } catch {
+      setPlanNotice('This device couldn’t remove the saved plan.');
+    }
+  }
+
+  async function sharePlan() {
+    try {
+      const result = await Share.share({
+        title: 'Va Dunu gathering plan',
+        message: planText,
+      });
+      if (result.action === Share.sharedAction) {
+        setPlanNotice('Gathering plan shared.');
+      } else if (result.action === Share.dismissedAction) {
+        setPlanNotice('Sharing cancelled.');
+      }
+    } catch {
+      setShowPlan(true);
+      setPlanNotice('Sharing isn’t available here. Copy the plan text below.');
+    }
+  }
 
   const renderChip = (key: string, label: string, selected: boolean, onPress: () => void) => (
     <AdaptiveChoice key={key} label={label} selected={selected} onPress={onPress} compact />
@@ -107,8 +240,9 @@ function HostingPlanningPreview() {
             </VaText>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: f.space.sm }}>
               {GLOBAL_HUBS.map((h) =>
-                renderChip(h.id, h.name, h.id === hub.id, () => {
-                  setHubId(h.id);
+                renderChip(h.id, h.name, h.id === planHub.id, () => {
+                  hasEditedRef.current = true;
+                  setPlanHubId(h.id);
                   setCity('');
                 })
               )}
@@ -120,8 +254,11 @@ function HostingPlanningPreview() {
               City
             </VaText>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: f.space.sm }}>
-              {hostingSampleCities(hub.id).map((c) =>
-                renderChip(c, c, c === city, () => setCity(c))
+              {hostingSampleCities(planHub.id).map((c) =>
+                renderChip(c, c, c === city, () => {
+                  hasEditedRef.current = true;
+                  setCity(c);
+                })
               )}
             </View>
           </View>
@@ -130,9 +267,12 @@ function HostingPlanningPreview() {
             label="Guests"
             unitLabel="guest count"
             value={guests}
-            min={1}
-            max={500}
-            onChange={setGuests}
+            min={MIN_GUESTS}
+            max={MAX_GUESTS}
+            onChange={(next) => {
+              hasEditedRef.current = true;
+              setGuests(next);
+            }}
             formatValue={(n) => `${n} ${n === 1 ? 'guest' : 'guests'}`}
           />
 
@@ -140,7 +280,12 @@ function HostingPlanningPreview() {
             label="Date (optional)"
             placeholder="YYYY-MM-DD"
             value={date}
-            onChangeText={setDate}
+            error={dateError || undefined}
+            onChangeText={(next) => {
+              hasEditedRef.current = true;
+              setDate(next);
+              if (dateError && isValidGatheringDate(next.trim())) setDateError('');
+            }}
             maxLength={10}
             clearable
           />
@@ -157,12 +302,17 @@ function HostingPlanningPreview() {
                 label={s.label}
                 description={s.description}
                 selected={service === s.id}
-                onPress={() => setService(s.id)}
+                onPress={() => {
+                  hasEditedRef.current = true;
+                  setService(s.id);
+                  if (!canMarkMissingPiece({ menuId, service: s.id })) setNeedsStewBase(false);
+                }}
               />
             ))}
-            {renderChip('plant', 'Include plant-forward options', plantForward, () =>
-              setPlantForward((v) => !v)
-            )}
+            {renderChip('plant', 'Include plant-forward options', plantForward, () => {
+              hasEditedRef.current = true;
+              setPlantForward((v) => !v);
+            })}
           </View>
         </AdaptiveCard>
 
@@ -180,7 +330,9 @@ function HostingPlanningPreview() {
                   accessibilityState={{ selected }}
                   onPress={() => {
                     triggerHaptic('light');
+                    hasEditedRef.current = true;
                     setMenuId(p.id);
+                    if (!canMarkMissingPiece({ menuId: p.id, service })) setNeedsStewBase(false);
                   }}
                   style={{
                     width: 196,
@@ -304,21 +456,74 @@ function HostingPlanningPreview() {
         <AdaptiveCard tone="paper" style={{ gap: f.space.md }}>
           <AdaptiveSectionHeader
             title="Your gathering plan"
-            description="Keep a planning brief for your own use. Nothing is sent to a cook and no booking is made."
+            description="Keep a planning brief on this device. Nothing is sent to a cook and no booking is made."
           />
+          {savedPlan && (
+            <VaText
+              role="small"
+              tone="primary"
+              style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
+            >
+              {isSavedVersion
+                ? 'Saved on this device'
+                : 'Unsaved edits · Your saved version is unchanged'}
+            </VaText>
+          )}
           <AdaptiveButton
-            label={showPlan ? 'Hide plan' : 'View my plan'}
-            iconName={showPlan ? 'eye-off-outline' : 'document-text-outline'}
-            onPress={() => setShowPlan((v) => !v)}
+            label={isSavedVersion ? 'Plan saved' : savedPlan ? 'Save changes' : 'Save on this device'}
+            iconName={isSavedVersion ? 'checkmark-circle-outline' : 'bookmark-outline'}
+            disabled={isSavedVersion}
+            onPress={() => void savePlan()}
             fullWidth
           />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: f.space.sm }}>
+            <AdaptiveButton
+              label="Share plan"
+              variant="secondary"
+              iconName="share-outline"
+              onPress={() => void sharePlan()}
+              style={{ flex: 1, minWidth: 140 }}
+            />
+            <AdaptiveButton
+              label={showPlan ? 'Hide plan' : 'View my plan'}
+              variant="secondary"
+              iconName={showPlan ? 'eye-off-outline' : 'document-text-outline'}
+              onPress={() => setShowPlan((v) => !v)}
+              style={{ flex: 1, minWidth: 140 }}
+            />
+          </View>
+          {savedPlan && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: f.space.sm }}>
+              {!isSavedVersion && (
+                <AdaptiveButton
+                  label="Restore saved version"
+                  variant="ghost"
+                  iconName="refresh-outline"
+                  onPress={restoreSavedPlan}
+                  style={{ flex: 1, minWidth: 160 }}
+                />
+              )}
+              <AdaptiveButton
+                label="Remove saved plan"
+                variant="ghost"
+                iconName="trash-outline"
+                onPress={() => void removeSavedPlan()}
+                style={{ flex: 1, minWidth: 160 }}
+              />
+            </View>
+          )}
           {showPlan && (
             <AdaptiveCard tone="tinted" padding="md">
               <VaText role="small" tone="primary" selectable>
-                {hostingBriefSummary(brief)}
+                {planText}
               </VaText>
             </AdaptiveCard>
           )}
+          {planNotice ? (
+            <VaText role="caption" tone="muted" accessibilityLiveRegion="polite">
+              {planNotice}
+            </VaText>
+          ) : null}
         </AdaptiveCard>
 
         <AdaptiveCard tone="tinted" style={{ gap: f.space.md }}>

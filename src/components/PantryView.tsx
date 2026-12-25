@@ -14,6 +14,11 @@ import {
   speakPronunciation,
   stopSpeech,
 } from '@va-dunu/core';
+import {
+  currentUrl,
+  scheduleViewportClampedFocus,
+  writeHistoryStateKey,
+} from '../utils/historyState';
 import './PantryView.css';
 import { designFoundations } from '../../packages/core/src/design/tokens';
 
@@ -37,7 +42,6 @@ type PantryReturn = {
   ingredient: string; recipe: string; expanded: boolean;
 };
 const RETURN_KEY = 'vaDunuPantryReturnV1';
-const currentUrl = () => window.location.pathname + window.location.search + window.location.hash;
 const recipeLinkId = (ingredient: string, recipe: string) => `pantry-${ingredient}-${recipe}`;
 
 function readPantryReturn(): PantryReturn | null {
@@ -48,15 +52,6 @@ function readPantryReturn(): PantryReturn | null {
     && typeof saved.expanded === 'boolean' && typeof saved.recipe === 'string'
     && ingredient?.usedInIds.includes(saved.recipe) && Object.hasOwn(RECIPE_BY_ID, saved.recipe)
     ? saved as PantryReturn : null;
-}
-
-function rememberPantryReturn(checkpoint: PantryReturn | null) {
-  try {
-    const state = { ...window.history.state };
-    if (checkpoint) state[RETURN_KEY] = checkpoint;
-    else delete state[RETURN_KEY];
-    window.history.replaceState(state, '');
-  } catch { /* Following an ordinary recipe link must still work. */ }
 }
 
 
@@ -121,20 +116,12 @@ export function PantryView({ target }: PantryViewProps = {}) {
 
   useEffect(() => {
     if (!returnTo) return;
-    rememberPantryReturn(null);
-    const frame = requestAnimationFrame(() => {
-      const link = document.getElementById(recipeLinkId(returnTo.ingredient, returnTo.recipe));
-      const target = link ?? document.getElementById('pantry-search');
-      target?.focus({ preventScroll: true });
-      // A restored browser scroll offset can be stale at another viewport size.
-      if (target) {
-        const bounds = target.getBoundingClientRect();
-        if (bounds.top < window.innerHeight * 0.2 || bounds.bottom > window.innerHeight * 0.78) {
-          target.scrollIntoView({ block: 'center' });
-        }
-      }
-    });
-    return () => cancelAnimationFrame(frame);
+    writeHistoryStateKey(RETURN_KEY, null);
+    // A restored browser scroll offset can be stale at another viewport size.
+    return scheduleViewportClampedFocus(
+      () => document.getElementById(recipeLinkId(returnTo.ingredient, returnTo.recipe))
+        ?? document.getElementById('pantry-search'),
+    );
   }, [returnTo]);
 
   const filteredIngredients = useMemo(() => {
@@ -313,11 +300,11 @@ export function PantryView({ target }: PantryViewProps = {}) {
                                 href={`#/recipe/${r.id}`}
                                 onClick={(event) => {
                                   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-                                  rememberPantryReturn({
+                                  writeHistoryStateKey(RETURN_KEY, {
                                     url: currentUrl(), query: query.slice(0, 512), category,
                                     ingredient: item.id, recipe: r.id,
                                     expanded: event.currentTarget.closest('article')?.querySelector('details')?.open ?? false,
-                                  });
+                                  } satisfies PantryReturn);
                                 }}
                               >
                                 {r.title}

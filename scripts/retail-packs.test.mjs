@@ -18,7 +18,9 @@ const {
   buildOrchestratedDinnerPlan,
   classifyTwoBasket,
   convertToRetailPack,
+  deriveGroceryBasketView,
   estimateActiveSupermarketUsd,
+  formatGroceryShoppingList,
   getActiveSupermarketItems,
   partitionGroceryListLines,
   stepBasketPackOverrides,
@@ -799,4 +801,224 @@ test('shared two-basket helpers filter active items, round USD totals, toggle ex
     getActiveSupermarketItems(split.supermarketItems, incremented.excludedOverrides).map((item) => item.id),
     [rice.id]
   );
+});
+
+test('deriveGroceryBasketView resolves hub providers, meal-kit filtering, row pack math, and search URLs', () => {
+  const items = [
+    {
+      name: 'Golden Sella parboiled basmati rice',
+      quantity: 2,
+      unit: 'cups',
+      displayAmount: '2 cups',
+      marketSection: 'Supermarket Pantry',
+      sourceLabel: 'Party Jollof',
+    },
+    {
+      name: 'Fine sea / kosher salt',
+      quantity: 2,
+      unit: 'tsp',
+      displayAmount: '2 tsp',
+      marketSection: 'Supermarket Pantry',
+      sourceLabel: 'Party Jollof',
+    },
+    {
+      name: 'Black Shito',
+      quantity: 2,
+      unit: 'tbsp',
+      displayAmount: '2 tbsp',
+      marketSection: 'African & International Grocer',
+      sourceLabel: 'Party Jollof',
+    },
+    {
+      name: 'Fresh ginger',
+      quantity: null,
+      unit: '',
+      displayAmount: 'To taste',
+      marketSection: 'Produce',
+      sourceLabel: 'Party Jollof',
+    },
+    {
+      name: 'Cold water',
+      quantity: null,
+      unit: '',
+      displayAmount: 'As needed',
+      marketSection: 'Supermarket Pantry',
+      sourceLabel: 'Party Jollof',
+    },
+  ];
+
+  const base = deriveGroceryBasketView({
+    hubId: 'us',
+    unitSystem: 'us',
+    items,
+    defaultKitProductId: 'KIT-JOLLOF',
+    includeMealKits: true,
+    providerId: 'walmart-us',
+  });
+
+  assert.equal(base.activeProvider.id, 'walmart-us');
+  assert.ok(base.providers.some((p) => p.id === 'instacart-us'));
+  assert.ok(base.split.recommendedVaDunuProducts.some(({ product }) => product.category === 'Meal Kits'));
+  assert.equal(base.manualLines.length, 1);
+  assert.equal(base.manualLines[0].name, 'Fresh ginger');
+  assert.equal(base.split.excludedTapItems.length, 1);
+  assert.equal(base.hasShoppingLines, true);
+  assert.match(base.providerSearchUrl, /^https:\/\/www\.walmart\.com\/search\?q=/);
+
+  const riceRow = base.supermarketRows.find((row) => /basmati rice/i.test(row.item.retailName));
+  const saltRow = base.supermarketRows.find((row) => /salt/i.test(row.item.retailName));
+  assert.ok(riceRow && riceRow.excluded === false && riceRow.isStaple === false);
+  assert.ok(saltRow && saltRow.excluded === true && saltRow.isStaple === true);
+  assert.equal(riceRow.packCount, riceRow.item.packCount);
+  assert.equal(riceRow.linePriceUsd, Math.max(1, Math.round(riceRow.packCount * riceRow.item.unitPackPriceUsd)));
+  assert.equal(base.activeSupermarketItems.length, 1);
+  assert.equal(base.estimatedActiveUsd, Math.round(riceRow.packCount * riceRow.item.unitPackPriceUsd));
+
+  // Optional meal-kit filtering removes Meal Kits and falls back to default provider when providerId is unknown
+  const noKits = deriveGroceryBasketView({
+    hubId: 'us',
+    unitSystem: 'us',
+    items,
+    defaultKitProductId: 'KIT-JOLLOF',
+    includeMealKits: false,
+    providerId: 'non-existent-provider',
+    overrides: {
+      excludedOverrides: { [riceRow.item.id]: false, [saltRow.item.id]: false },
+      packOverrides: { [riceRow.item.id]: 3 },
+    },
+  });
+
+  assert.equal(noKits.activeProvider.id, 'instacart-us');
+  assert.equal(
+    noKits.split.recommendedVaDunuProducts.some(({ product }) => product.category === 'Meal Kits'),
+    false
+  );
+  const updatedRiceRow = noKits.supermarketRows.find((row) => row.item.id === riceRow.item.id);
+  assert.equal(updatedRiceRow.packCount, 3);
+  assert.match(updatedRiceRow.liveSummary, /^3 × /);
+  assert.equal(updatedRiceRow.linePriceUsd, Math.max(1, Math.round(3 * riceRow.item.unitPackPriceUsd)));
+  assert.equal(noKits.activeSupermarketItems.length, 2);
+
+  // Excluding all supermarket items produces a null providerSearchUrl while keeping specialty/manual lines active
+  const allExcluded = deriveGroceryBasketView({
+    hubId: 'gh',
+    unitSystem: 'metric',
+    items,
+    overrides: {
+      excludedOverrides: { [riceRow.item.id]: true, [saltRow.item.id]: true },
+    },
+  });
+  assert.equal(allExcluded.activeProvider.id, 'hubtel-gh');
+  assert.equal(allExcluded.activeSupermarketItems.length, 0);
+  assert.equal(allExcluded.providerSearchUrl, null);
+  assert.equal(allExcluded.hasShoppingLines, true);
+
+  // Empty item list sets hasShoppingLines to false
+  const empty = deriveGroceryBasketView({ hubId: 'us', items: [] });
+  assert.equal(empty.hasShoppingLines, false);
+  assert.equal(empty.providerSearchUrl, null);
+  assert.equal(empty.estimatedActiveUsd, 0);
+});
+
+test('formatGroceryShoppingList produces canonical sectioned plain text with overrides, empty sections, and missing manual amounts', () => {
+  const view = deriveGroceryBasketView({
+    hubId: 'us',
+    unitSystem: 'us',
+    items: [
+      {
+        name: 'Golden Sella parboiled basmati rice',
+        quantity: 2,
+        unit: 'cups',
+        displayAmount: '2 cups',
+        marketSection: 'Supermarket Pantry',
+        sourceLabel: 'Party Jollof',
+      },
+      {
+        name: 'Black Shito',
+        quantity: 2,
+        unit: 'tbsp',
+        displayAmount: '2 tbsp',
+        marketSection: 'African & International Grocer',
+        sourceLabel: 'Party Jollof',
+      },
+      {
+        name: 'Fresh ginger',
+        quantity: null,
+        unit: '',
+        displayAmount: 'To taste',
+        marketSection: 'Produce',
+        sourceLabel: 'Party Jollof',
+      },
+      {
+        name: 'Scotch bonnet pepper',
+        quantity: null,
+        unit: '',
+        displayAmount: '',
+        marketSection: 'Produce',
+        sourceLabel: 'Old list',
+      },
+    ],
+  });
+
+  const rice = view.activeSupermarketItems[0];
+  const fullList = formatGroceryShoppingList({
+    title: 'Party Jollof',
+    activeSupermarketItems: view.activeSupermarketItems,
+    specialtyItems: view.split.specialtyItems,
+    manualLines: view.manualLines,
+    packOverrides: { [rice.id]: 3 },
+  });
+
+  assert.equal(
+    fullList,
+    [
+      'Party Jollof',
+      'Supermarket groceries',
+      `- ${rice.retailName}: 3 × ${rice.packSizeLabel} (Recipe needs ${rice.recipeNeedLabel})`,
+      'Specialty groceries',
+      `- ${view.split.specialtyItems[0].name}: ${view.split.specialtyItems[0].recipeNeedLabel}`,
+      'Check these amounts before shopping',
+      '- Fresh ginger: To taste (Party Jollof; confirm amount)',
+      '- Scotch bonnet pepper: Amount not provided (Old list; confirm amount)',
+    ].join('\n')
+  );
+
+  // Empty sections are omitted cleanly
+  const manualOnly = formatGroceryShoppingList({
+    title: 'Va Dunu Fresh Market List',
+    activeSupermarketItems: [],
+    specialtyItems: [],
+    manualLines: [
+      {
+        name: 'Old produce mix',
+        quantity: null,
+        unit: '',
+        displayAmount: '',
+        marketSection: 'Produce',
+        sourceLabel: 'Old list',
+      },
+    ],
+  });
+  assert.equal(
+    manualOnly,
+    [
+      'Va Dunu Fresh Market List',
+      'Check these amounts before shopping',
+      '- Old produce mix: Amount not provided (Old list; confirm amount)',
+    ].join('\n')
+  );
+  assert.equal(manualOnly.includes('Supermarket groceries'), false);
+  assert.equal(manualOnly.includes('Specialty groceries'), false);
+
+  // Non-positive pack override clamps to 1
+  const clamped = formatGroceryShoppingList({
+    title: 'Party Jollof',
+    activeSupermarketItems: [rice],
+    specialtyItems: [],
+    manualLines: [],
+    packOverrides: { [rice.id]: 0 },
+  });
+  assert.match(clamped, new RegExp(`- ${rice.retailName}: 1 × `));
+  assert.equal(clamped.includes('Specialty groceries'), false);
+  assert.equal(clamped.includes('Check these amounts before shopping'), false);
 });

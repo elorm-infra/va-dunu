@@ -1,16 +1,31 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
-import { addFamilyDish, applyCourseRecipeSwap, applyLighterMenuOption, applyTableDirection, assignOpenDishToHost, courseRecipeChoices, lighterMenuOptions, oneOvenHandoff, tableDirections } from '../../../packages/core/src/gathering/composeMenu';
-import { RECIPE_BY_ID } from '../../../packages/core/src/data/recipes';
-import { buildGatheringHandoff } from '../../../packages/core/src/gathering/tableHandoff';
-import { applyGuestCommand, createSharedTable, editDish, type GuestCommand, type SharedTable } from '../../../packages/core/src/gathering/sharedTable';
+import {
+  addFamilyDish,
+  applyCourseRecipeSwap,
+  applyGuestCommand,
+  applyLighterMenuOption,
+  applyTableDirection,
+  assignOpenDishToHost,
+  buildGatheringHandoff,
+  changeMenuSuggestion,
+  courseRecipeChoices,
+  createSharedTable,
+  editDish,
+  formatClockFromOffset,
+  formatShiftedServeTime,
+  lighterMenuOptions,
+  menuTimingNotes,
+  oneOvenHandoff,
+  RECIPE_BY_ID,
+  reviewedMenu,
+  tableDirections,
+  toFreshListItem,
+  type GuestCommand,
+  type MenuSuggestionState,
+  type SharedTable,
+} from '@va-dunu/core';
 import { menuShareText, renderMenuCard } from './menuShareCard';
-import { menuTimingNotes } from '../../../packages/core/src/gathering/tableTiming';
-import { reviewedMenu } from '../../../packages/core/src/gathering/reviewedMenu';
-import { formatShiftedServeTime } from '@va-dunu/core';
-import { formatClockFromOffset } from '@va-dunu/core';
-import { toFreshListItem } from '@va-dunu/core';
 import { readLocalTableDraft, saveLocalTableDraft } from './localTableDraft';
-import { changeMenuSuggestion, type MenuSuggestionState } from '../../../packages/core/src/gathering/menuSuggestions';
 import MenuSuggestionRehearsal from './MenuSuggestionRehearsal';
 import { DishImage } from '../DishImage';
 import './TableRehearsal.css';
