@@ -14,7 +14,6 @@ import {
   type OrchestratedDinnerPlan,
   type ScheduledPhase,
   formatClockFromOffset,
-  formatCompactTimerSeconds,
   formatMinutesReadable,
   formatShiftedServeTime,
   formatTimerSeconds,
@@ -33,9 +32,10 @@ import {
   VaText,
 } from '@/src/components/NativePrimitives';
 import { sharedNativeStyles, triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
+import { MobileStepTimerChip } from '@/src/components/MobileStepTimerChip';
 import { resolveDishImage } from '@/src/assets/dishImages';
 import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
-import { useAppState, useKitchenTimers } from '@/src/state/appState';
+import { useAppState } from '@/src/state/appState';
 import { BRAND_FONTS, IS_ANDROID, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 import {
   useDinnerClockControls,
@@ -1233,11 +1233,12 @@ function MobileLiveClockDeck({
               </View>
             )}
             {inspectedPhase.timerMinutes && (
-              <ClockStepTimerChip
+              <MobileStepTimerChip
                 recipeTitle={inspectedPhase.recipeTitle}
-                stepTitle={inspectedPhase.stepTitle}
+                timerLabel={inspectedPhase.stepTitle}
                 timerMinutes={inspectedPhase.timerMinutes}
                 onStartTimer={onStartTimer}
+                surface="forest"
               />
             )}
           </View>
@@ -1273,11 +1274,12 @@ function MobileLiveClockDeck({
                 </View>
               )}
               {phase.timerMinutes && (
-                <ClockStepTimerChip
+                <MobileStepTimerChip
                   recipeTitle={phase.recipeTitle}
-                  stepTitle={phase.stepTitle}
+                  timerLabel={phase.stepTitle}
                   timerMinutes={phase.timerMinutes}
                   onStartTimer={onStartTimer}
+                  surface="forest"
                 />
               )}
             </View>
@@ -1285,76 +1287,5 @@ function MobileLiveClockDeck({
         </View>
       ) : null}
     </AdaptiveCard>
-  );
-}
-
-function ClockStepTimerChip({
-  recipeTitle,
-  stepTitle,
-  timerMinutes,
-  onStartTimer,
-}: {
-  recipeTitle: string;
-  stepTitle: string;
-  timerMinutes: number;
-  onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
-}) {
-  const t = useVaDunuTheme();
-  const { timers, openTimerSheet } = useKitchenTimers();
-  const activeTimer = timers.find(
-    (item) => item.recipeTitle === recipeTitle && item.label === stepTitle
-  );
-  const isRunningOrDone = Boolean(activeTimer && (activeTimer.running || activeTimer.completed));
-  const chipLabel = activeTimer
-    ? activeTimer.completed
-      ? 'Done · 0:00'
-      : `${activeTimer.running ? 'Running' : 'Paused'} · ${formatCompactTimerSeconds(
-          activeTimer.remainingSeconds
-        )}`
-    : `Start ${timerMinutes}m timer`;
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={
-        activeTimer
-          ? `${stepTitle} timer ${chipLabel}. Tap to manage active timers.`
-          : `Start ${timerMinutes} minute timer for ${stepTitle}`
-      }
-      onPress={() => {
-        if (activeTimer) {
-          openTimerSheet();
-        } else {
-          onStartTimer(stepTitle, recipeTitle, timerMinutes);
-        }
-      }}
-      style={({ pressed }) => ({
-        alignSelf: 'flex-start',
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 6,
-        marginTop: 6,
-        minHeight: t.minTapHeight,
-        paddingHorizontal: f.space.md,
-        borderRadius: f.radius.md,
-        backgroundColor: isRunningOrDone ? t.accent : t.surfaceOnForest,
-        borderWidth: 1,
-        borderColor: isRunningOrDone ? t.accent : t.borderOnForest,
-        opacity: pressed ? 0.85 : 1,
-      })}
-    >
-      <Ionicons
-        name={activeTimer?.completed ? 'notifications' : 'timer-outline'}
-        size={16}
-        color={isRunningOrDone ? t.accentInk : t.accentOnForest}
-      />
-      <VaText
-        role="label"
-        tone={isRunningOrDone ? 'accentInk' : 'accentOnForest'}
-        tabular
-      >
-        {chipLabel}
-      </VaText>
-    </Pressable>
   );
 }

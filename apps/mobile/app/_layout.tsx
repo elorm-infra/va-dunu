@@ -16,6 +16,7 @@ import {
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { AsankaGroovePattern, VaDunuMarkNative } from '@/src/components/NativePrimitives';
 import { MobileTimerDock } from '@/src/components/MobileTimerDock';
+import { ToastProvider } from '@/src/components/ToastOverlay';
 import { AppStateProvider } from '@/src/state/AppStateContext';
 import { useAppState } from '@/src/state/appState';
 import { useReducedMotion } from '@/src/theme/motion';
@@ -222,10 +223,12 @@ function ThemedAppShell({ ready }: { ready: boolean }) {
 
   return (
     <VaDunuThemeOverrideProvider mode={overrideMode}>
-      <View style={{ flex: 1 }}>
-        <RootNavigator />
-        <BrandedLaunchOverlay ready={ready} />
-      </View>
+      <ToastProvider>
+        <View style={{ flex: 1 }}>
+          <RootNavigator />
+          <BrandedLaunchOverlay ready={ready} />
+        </View>
+      </ToastProvider>
     </VaDunuThemeOverrideProvider>
   );
 }

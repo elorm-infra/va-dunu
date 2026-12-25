@@ -181,6 +181,18 @@
   scroll-margin-block-start: 6rem;
 }
 .hosting-plan-cover > p:last-child { margin: 0; }
+.hosting-plan-cover-status { color: var(--text-on-forest-muted); }
+.hosting-plan-validation-notice {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--state-danger);
+  border-radius: var(--radius-sm);
+  background: var(--state-danger-soft);
+  color: var(--state-danger);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-label);
+  line-height: var(--leading-small);
+}
 .hosting-plan-paper { display: grid; gap: var(--space-md); min-inline-size: 0; padding: var(--space-lg); }
 .hosting-plan-paper .hosting-brief-summary { padding-inline: var(--space-sm); }
 .hosting-plan-paper .hosting-brief-summary dd { overflow-wrap: anywhere; }

@@ -1,9 +1,18 @@
 import type { KitchenTimer } from '../types/cookbook';
 
+export interface CookTimerMetadata {
+  recipeId: string;
+  stepIndex: number;
+  guests: number;
+  mode: 'kit' | 'scratch';
+  sessionKey: string;
+}
+
 /** Display seconds round up; running timers keep an absolute wall-clock deadline. */
 export type WebKitchenTimer = KitchenTimer & {
   deadlineAt: number | null;
   remainingMs?: number;
+  cookMeta?: CookTimerMetadata;
 };
 
 const MAX_TIMERS = 64;
@@ -90,7 +99,14 @@ function finish(timer: WebKitchenTimer): WebKitchenTimer {
   return { ...timer, deadlineAt: null, remainingMs: 0, remainingSeconds: 0, running: false, completed: true };
 }
 
-export function makeWebTimer(id: string, label: string, recipeTitle: string, totalSeconds: number, now: number): WebKitchenTimer {
+export function makeWebTimer(
+  id: string,
+  label: string,
+  recipeTitle: string,
+  totalSeconds: number,
+  now: number,
+  cookMeta?: CookTimerMetadata,
+): WebKitchenTimer {
   const duration = numeric(totalSeconds) ? Math.max(1, Math.min(MAX_TOTAL_SECONDS, Math.round(totalSeconds))) : 1;
   const remainingMs = duration * SECONDS;
   return {
@@ -103,6 +119,7 @@ export function makeWebTimer(id: string, label: string, recipeTitle: string, tot
     deadlineAt: wallTime(now) + remainingMs,
     running: true,
     completed: false,
+    ...(cookMeta ? { cookMeta } : {}),
   };
 }
 
@@ -152,6 +169,33 @@ export function resetWebTimer(timer: WebKitchenTimer): WebKitchenTimer {
   };
 }
 
+function readCookTimerMeta(raw: unknown): CookTimerMetadata | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const meta = raw as Record<string, unknown>;
+  if (
+    !validId(meta.recipeId) ||
+    !validId(meta.sessionKey) ||
+    !numeric(meta.stepIndex) ||
+    !Number.isInteger(meta.stepIndex) ||
+    meta.stepIndex < 0 ||
+    meta.stepIndex > 200 ||
+    !numeric(meta.guests) ||
+    !Number.isInteger(meta.guests) ||
+    meta.guests < 1 ||
+    meta.guests > 40 ||
+    (meta.mode !== 'kit' && meta.mode !== 'scratch')
+  ) {
+    return undefined;
+  }
+  return {
+    recipeId: meta.recipeId,
+    stepIndex: meta.stepIndex,
+    guests: meta.guests,
+    mode: meta.mode,
+    sessionKey: meta.sessionKey,
+  };
+}
+
 export function readWebTimers(raw: unknown, now: number): WebKitchenTimer[] {
   let value = raw;
   if (typeof raw === 'string') {
@@ -173,6 +217,7 @@ export function readWebTimers(raw: unknown, now: number): WebKitchenTimer[] {
       typeof running !== 'boolean' || typeof completed !== 'boolean') continue;
     if (!completed && running && (!numeric(deadlineAt) || Math.abs(deadlineAt) > MAX_DATE_MS)) continue;
 
+    const cookMeta = readCookTimerMeta(item.cookMeta);
     const timer: WebKitchenTimer = {
       id,
       label: label.trim().slice(0, 160) || 'Timer',
@@ -183,6 +228,7 @@ export function readWebTimers(raw: unknown, now: number): WebKitchenTimer[] {
       running,
       completed,
       remainingMs: numeric(item.remainingMs) ? item.remainingMs : undefined,
+      ...(cookMeta ? { cookMeta } : {}),
     };
     timer.remainingMs = exactRemaining(timer);
     const restored = completed || remainingSeconds === 0 ? finish(timer) : tickWebTimer(timer, now);
