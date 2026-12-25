@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
-import { formatTimerSeconds } from '../utils/formatters';
-import type { ScheduledPhase } from '../utils/orchestrator';
+import { formatTimerSeconds } from '@va-dunu/core';
+import type { ScheduledPhase } from '@va-dunu/core';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import './DinnerNowNextServe.css';
 

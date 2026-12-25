@@ -3,7 +3,7 @@ import {
   CERTIFIED_PARTNER_IDS,
   DINNER_PRESET_IDS,
   isMealKitProductId,
-} from '../data/routeRegistry';
+} from '@va-dunu/core';
 import { TOMATO_BASE_JUMP, tomatoBaseWay } from '../data/tomatoBaseWays';
 
 export const shopTabs = ['kits', 'bundle', 'pantry'] as const;

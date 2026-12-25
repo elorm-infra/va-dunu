@@ -335,6 +335,7 @@ export {
   makeStepClipId,
   normalizeForSpeech,
   pickBestWebVoice,
+  registerExternalSpeechStopper,
   scoreWebVoice,
   slugifyClipKey,
   speakPronunciation,

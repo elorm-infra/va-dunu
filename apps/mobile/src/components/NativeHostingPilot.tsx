@@ -1,19 +1,11 @@
 import {useEffect,useMemo,useState,useSyncExternalStore} from 'react';
-import {Platform,ScrollView,View} from 'react-native';
-import {createPilotSessionController,nativeWebPilotConfig,type HostingRequestScope} from '@va-dunu/core';
+import {ScrollView,View} from 'react-native';
+import {createPilotSessionController,type HostingRequestScope} from '@va-dunu/core';
 import {AdaptiveButton,AdaptiveCard,AdaptiveField,AdaptiveSectionHeader,AdaptiveStatus} from './NativePrimitives';
 import {NativeHostingWorkspace} from './NativeHostingWorkspace';
+import {type getNativeHostingPilotConfig} from './nativeHostingPilotConfig';
 import {useVaDunuTheme,designFoundations as f} from '../theme/tokens';
 
-export function getNativeHostingPilotConfig(){
-  return nativeWebPilotConfig({
-    platform:Platform.OS,
-    buildHost:process.env.EXPO_PUBLIC_VA_DUNU_PILOT_HOST??'',
-    origin:Platform.OS==='web'&&typeof window!=='undefined'?window.location.origin:'',
-    projectUrl:process.env.EXPO_PUBLIC_VA_DUNU_STAGING_AUTH_URL,
-    key:process.env.EXPO_PUBLIC_VA_DUNU_STAGING_PUBLISHABLE_KEY
-  });
-}
 type Config=NonNullable<ReturnType<typeof getNativeHostingPilotConfig>>;
 
 export function NativeHostingPilot({role,config}:{role:HostingRequestScope;config:Config}){
