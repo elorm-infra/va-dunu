@@ -19,8 +19,7 @@ on:
         type: string
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: voices-sync
@@ -31,10 +30,14 @@ jobs:
     name: Synthesize missing or changed studio MP3 clips
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    outputs:
+      has_changes: ${{ steps.changes.outputs.has_changes }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -99,8 +102,48 @@ jobs:
           npm run voices:coverage -- --strict
           npm test
 
-      - name: Open audio-only pull request
-        if: steps.coverage.outputs.needs_sync == 'true'
+      - name: Check for audio pack changes
+        id: changes
+        run: |
+          if [ -n "$(git status --porcelain public/audio)" ]; then
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload synced audio pack
+        if: steps.changes.outputs.has_changes == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: voices-sync-audio-${{ github.run_id }}-${{ github.run_attempt }}
+          path: public/audio
+          if-no-files-found: error
+          retention-days: 1
+
+  open-pr:
+    name: Open audio-only pull request
+    needs: sync-voices
+    if: needs.sync-voices.outputs.has_changes == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Remove existing audio pack before restoring artifact
+        run: rm -rf public/audio
+
+      - name: Restore synced audio pack artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: voices-sync-audio-${{ github.run_id }}-${{ github.run_attempt }}
+          path: public/audio
+
+      - name: Commit synced audio pack and open pull request
         env:
           GH_TOKEN: ${{ github.token }}
           VOICE_SCOPE: ${{ inputs.scope }}
@@ -120,4 +163,4 @@ jobs:
             --base main \
             --head "$BRANCH" \
             --title "Sync studio voice pack delta clips" \
-            --body "Automated delta sync triggered via workflow_dispatch (scope: \`$VOICE_SCOPE\`). Synthesizes missing/changed clips with the custom voice in \`public/audio/manifest.json\`, prunes superseded MP3s and manifest keys, and passes \`npm run voices:coverage -- --strict\` + \`npm test\`."
+            --body "Automated delta sync triggered via workflow_dispatch (scope: \`${VOICE_SCOPE}\`). Synthesizes missing/changed clips with the custom voice in \`public/audio/manifest.json\`, prunes superseded MP3s and manifest keys, and passes \`npm run voices:coverage -- --strict\` + \`npm test\`."

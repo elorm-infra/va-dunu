@@ -21,7 +21,6 @@ import {
   ShoppingBag,
   Timer,
   Truck,
-  Volume2,
 } from 'lucide-react';
 import { PRODUCT_BY_ID } from '@va-dunu/core';
 import { otherFreshListRecipeBatchSizes, toFreshListItem, type GroceryListLine } from '@va-dunu/core';
@@ -40,6 +39,7 @@ import {
   makeDishClipId,
   speakPronunciation,
   splitLeadingQuantity,
+  stopSpeech,
 } from '@va-dunu/core';
 import {
   getBatchBarGuide,
@@ -57,6 +57,9 @@ import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { RollingNumber } from './MotionPrimitives';
 import { PrekeseSubstitutions } from './PrekeseSubstitutions';
+import { PronounceButton } from './PronounceButton';
+import { QuantityStepper } from './QuantityStepper';
+import { SrOnlyContext } from './SrOnlyContext';
 import { ToggleGroup } from './ToggleGroup';
 
 interface RecipeDetailViewProps {
@@ -133,6 +136,8 @@ export function RecipeDetailView({
   const [barServiceMode, setBarServiceMode] = useState<'prebatched' | 'spirit-on-side'>('prebatched');
   const [isEditingPrivateNote, setIsEditingPrivateNote] = useState(false);
   const [privateNoteSaved, setPrivateNoteSaved] = useState(false);
+  const [speakingRecipeId, setSpeakingRecipeId] = useState<string | null>(null);
+  const isSpeakingDish = speakingRecipeId === recipe.id;
   const [prepChecksByRecipe, setPrepChecksByRecipe] = useState<Record<string, string[]>>(() =>
     loadValidatedJSON(PREP_CHECKS_STORAGE_KEY, {}, readPrepChecks)
   );
@@ -171,7 +176,20 @@ export function RecipeDetailView({
   const methodHeading = useRef<HTMLHeadingElement>(null);
   const tomatoBaseHeading = useRef<HTMLHeadingElement>(null);
   const privateNotesCardRef = useRef<HTMLElement>(null);
+  const privateNoteTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const privateNoteTriggerRef = useRef<HTMLButtonElement>(null);
+  const prevPrivateNoteStateRef = useRef({ recipeId: recipe.id, editing: false });
   const baseWay = tomatoBaseWay(recipe.id);
+  useEffect(() => {
+    const prev = prevPrivateNoteStateRef.current;
+    prevPrivateNoteStateRef.current = { recipeId: recipe.id, editing: isEditingPrivateNote };
+    if (prev.recipeId !== recipe.id || prev.editing === isEditingPrivateNote) return;
+    if (isEditingPrivateNote) {
+      privateNoteTextareaRef.current?.focus();
+    } else {
+      privateNoteTriggerRef.current?.focus();
+    }
+  }, [isEditingPrivateNote, recipe.id]);
   useEffect(() => {
     if (!focusStep) return;
     setPrepMode('scratch');
@@ -182,6 +200,31 @@ export function RecipeDetailView({
     });
     return () => cancelAnimationFrame(frame);
   }, [focusStep, recipe.id]);
+  useEffect(() => {
+    stopSpeech();
+    return () => {
+      stopSpeech();
+    };
+  }, [recipe.id]);
+
+  const handleToggleDishPronunciation = () => {
+    if (isSpeakingDish) {
+      stopSpeech();
+      setSpeakingRecipeId(null);
+      return;
+    }
+    const targetRecipeId = recipe.id;
+    setSpeakingRecipeId(targetRecipeId);
+    speakPronunciation(recipe.localName || recipe.title, {
+      clipId: makeDishClipId(targetRecipeId),
+      pronunciationHint: recipe.pronunciation,
+      isShortPhrase: true,
+      onEnd: () => {
+        setSpeakingRecipeId((current) => (current === targetRecipeId ? null : current));
+      },
+    });
+  };
+
   useEffect(() => {
     try {
       localStorage.setItem(PREP_CHECKS_STORAGE_KEY, JSON.stringify(prepChecksByRecipe));
@@ -324,13 +367,19 @@ export function RecipeDetailView({
   const handleToggleCooked = () => {
     if (!savedCookLog) {
       persistCookLog();
+      announce('Marked as cooked.');
       return;
     }
     if (!savedCookLog.notes.trim() && onRemoveCookLog) {
       onRemoveCookLog(recipe.id);
+      announce('Removed cooked status.');
       return;
     }
-    setIsEditingPrivateNote(true);
+    if (isEditingPrivateNote) {
+      privateNoteTextareaRef.current?.focus();
+    } else {
+      setIsEditingPrivateNote(true);
+    }
     privateNotesCardRef.current?.scrollIntoView({ block: 'nearest' });
   };
 
@@ -347,6 +396,7 @@ export function RecipeDetailView({
     persistCookLog();
     setIsEditingPrivateNote(false);
     setPrivateNoteSaved(true);
+    announce('Private note saved.');
     setTimeout(() => setPrivateNoteSaved(false), 2200);
   };
 
@@ -388,21 +438,20 @@ export function RecipeDetailView({
                   {recipe.pronunciation ? ` (${recipe.pronunciation})` : ''}
                 </span>
                 {recipe.pronunciation && (
-                  <button
-                    type="button"
+                  <PronounceButton
+                    term={recipe.localName || recipe.title}
+                    playing={isSpeakingDish}
+                    activeLabel="Stop"
                     className="icon-control"
-                    style={{ padding: '0 0.75rem' }}
-                    onClick={() =>
-                      speakPronunciation(recipe.localName || recipe.title, {
-                        clipId: makeDishClipId(recipe.id),
-                        pronunciationHint: recipe.pronunciation,
-                        isShortPhrase: true,
-                      })
-                    }
-                  >
-                    <Volume2 size={14} />
-                    Listen
-                  </button>
+                    iconSize={14}
+                    style={{
+                      padding: '0 0.75rem',
+                      borderColor: isSpeakingDish ? 'var(--accent)' : undefined,
+                      backgroundColor: isSpeakingDish ? 'var(--accent-soft)' : undefined,
+                      color: isSpeakingDish ? 'var(--accent)' : undefined,
+                    }}
+                    onClick={handleToggleDishPronunciation}
+                  />
                 )}
               </div>
             )}
@@ -597,27 +646,23 @@ export function RecipeDetailView({
               {/* Exact Yield Stepper */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
                 <span className="meta-line">{yieldUnit.controlVerb}</span>
-                <div className="segmented-control" role="group" aria-label="Adjust guest count">
-                  <button
-                    type="button"
-                    className="segmented-option"
-                    onClick={() => setGuests((g) => Math.max(1, g - 1))}
-                    aria-label={yieldUnit.plural === 'people' ? 'Fewer people' : `Fewer ${yieldUnit.plural}`}
-                  >
-                    -
-                  </button>
-                  <span className="measure-inline tabular" style={{ padding: '0.5rem 0.95rem' }}>
-                    {guests} {guests === 1 ? yieldUnit.singular : yieldUnit.plural}
-                  </span>
-                  <button
-                    type="button"
-                    className="segmented-option"
-                    onClick={() => setGuests((g) => Math.min(40, g + 1))}
-                    aria-label={yieldUnit.plural === 'people' ? 'More people' : `More ${yieldUnit.plural}`}
-                  >
-                    +
-                  </button>
-                </div>
+                <QuantityStepper
+                  className="segmented-control"
+                  buttonClassName="segmented-option"
+                  valueClassName="measure-inline tabular"
+                  valueStyle={{ padding: '0.5rem 0.95rem' }}
+                  ariaLabel="Adjust guest count"
+                  value={guests}
+                  min={1}
+                  max={40}
+                  onChange={setGuests}
+                  decrementLabel={yieldUnit.plural === 'people' ? 'Fewer people' : `Fewer ${yieldUnit.plural}`}
+                  incrementLabel={yieldUnit.plural === 'people' ? 'More people' : `More ${yieldUnit.plural}`}
+                  renderValue={(val) => `${val} ${val === 1 ? yieldUnit.singular : yieldUnit.plural}`}
+                  formatAnnouncement={(nextValue) =>
+                    `${nextValue} ${nextValue === 1 ? yieldUnit.singular : yieldUnit.plural}`
+                  }
+                />
               </div>
 
               {batchPresets.length > 1 && (
@@ -852,6 +897,7 @@ export function RecipeDetailView({
                             }}
                           >
                             {isSubOpen ? 'Hide local substitutions' : `Local substitutions (${hub.name})`}
+                            <SrOnlyContext context={ing.name} separator=" for " />
                           </button>
                           {isSubOpen && (
                             <div
@@ -966,7 +1012,7 @@ export function RecipeDetailView({
                               style={{ padding: '0.35rem 0.75rem' }}
                               onClick={() => onSelectKit(prod.id)}
                             >
-                              Unbox
+                              Unbox<SrOnlyContext context={prod.name} separator=" " />
                             </button>
                           )}
                           <button
@@ -985,7 +1031,7 @@ export function RecipeDetailView({
                               })
                             }
                           >
-                            Save to preview bag
+                            Save to preview bag<SrOnlyContext context={prod.name} separator=": " />
                           </button>
                         </div>
                       </div>
@@ -1034,7 +1080,7 @@ export function RecipeDetailView({
                           type="button"
                           className="recipe-step-pin"
                           aria-pressed={isActiveStep}
-                          aria-label={isActiveStep ? `Unfocus step ${idx + 1}: ${step.title}` : `Focus step ${idx + 1}: ${step.title}`}
+                          aria-label={isActiveStep ? `Current step, step ${idx + 1}: ${step.title}` : `Focus step ${idx + 1}: ${step.title}`}
                           onClick={() => toggleActiveStep(idx)}
                         >
                           {isActiveStep ? 'Current step' : 'Focus step'}
@@ -1052,8 +1098,8 @@ export function RecipeDetailView({
                               )
                             }
                           >
-                            <Timer size={14} />
-                            Start {step.timerMinutes} min timer
+                            <Timer size={14} aria-hidden="true" />
+                            Start {step.timerMinutes} min timer<SrOnlyContext context={step.title} separator=" for " />
                           </button>
                         )}
                       </div>
@@ -1143,6 +1189,7 @@ export function RecipeDetailView({
                     Private recipe note
                   </label>
                   <textarea
+                    ref={privateNoteTextareaRef}
                     id={`${referenceId}-private-note`}
                     rows={3}
                     className="search-input"
@@ -1169,6 +1216,7 @@ export function RecipeDetailView({
                     {notes.trim() || 'Save personal adjustments here. Stored privately on this device unless cook log sync is enabled.'}
                   </p>
                   <button
+                    ref={privateNoteTriggerRef}
                     type="button"
                     className="btn-secondary"
                     onClick={() => setIsEditingPrivateNote(true)}

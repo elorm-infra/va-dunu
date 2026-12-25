@@ -49,3 +49,11 @@ export * from './hosting/onboarding-controller';
 export * from './gathering/sharedTable';
 
 export * from './gathering/tableHandoff';
+
+export {
+  readThemePreference,
+  resolveThemePreference,
+  type ResolvedTheme,
+  type ThemePreference,
+} from './design/tokens';
+
