@@ -529,24 +529,26 @@ test('cook mode hardens wake lock recovery, speech recognition errors, TTS mic p
     await micBtn.click();
     await politeStatus.filter({ hasText: /Listening hands-free/i }).waitFor();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('not-allowed'));
+    await assertiveStatus.filter({ hasText: /permission/i }).waitFor();
     const notAllowedMsg = (await voiceLog.innerText()).trim();
     assert.doesNotMatch(notAllowedMsg, /Mic permission skipped/i);
     assert.match(notAllowedMsg, /permission/i);
-    await assertiveStatus.filter({ hasText: /permission/i }).waitFor();
 
     await micBtn.click();
+    await voiceLog.filter({ hasText: /Listening hands-free/i }).waitFor();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('network'));
+    await assertiveStatus.filter({ hasText: /network/i }).waitFor();
     const networkMsg = (await voiceLog.innerText()).trim();
     assert.doesNotMatch(networkMsg, /Mic permission skipped/i);
     assert.match(networkMsg, /network/i);
-    await assertiveStatus.filter({ hasText: /network/i }).waitFor();
 
     await micBtn.click();
+    await voiceLog.filter({ hasText: /Listening hands-free/i }).waitFor();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('no-speech', false));
+    await politeStatus.filter({ hasText: /No speech/i }).waitFor();
     const noSpeechMsg = (await voiceLog.innerText()).trim();
     assert.doesNotMatch(noSpeechMsg, /Mic permission skipped/i);
     assert.match(noSpeechMsg, /No speech/i);
-    await politeStatus.filter({ hasText: /No speech/i }).waitFor();
     assert.equal(new Set([notAllowedMsg, networkMsg, noSpeechMsg]).size, 3, 'each error code displays a distinct message');
 
     // TTS pauses active SpeechRecognition and resumes after onEnd
