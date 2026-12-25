@@ -8,7 +8,35 @@
       name="description"
       content="Explore Ghanaian recipes, plan a meal, and cook step by step. Meal kits and hosting are previews; orders and bookings are not open."
     />
-    <meta name="theme-color" content="#0d241c" />
+    <meta name="theme-color" content="#0D241C" />
+    <script>
+      (function () {
+        var pref = 'system';
+        try {
+          var raw = localStorage.getItem('va-dunu-v2-theme');
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed === 'light' || parsed === 'dark' || parsed === 'system') {
+              pref = parsed;
+            }
+          }
+        } catch (e) {}
+        var dark =
+          pref === 'dark' ||
+          (pref === 'system' &&
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.removeAttribute('data-theme');
+        }
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+          meta.setAttribute('content', dark ? '#091712' : '#0D241C');
+        }
+      })();
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Va Dunu" />

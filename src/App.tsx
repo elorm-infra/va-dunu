@@ -42,6 +42,12 @@ import {
 import { availablePrepMode, lidVerificationEnabled, mealKitPreview } from './utils/mealKitPreview';
 import { parseWebRoute, webAppRoot, type WebRoute } from './utils/routes';
 import {
+  designPalettes,
+  resolveThemePreference,
+  type ResolvedTheme,
+  type ThemePreference,
+} from '../packages/core/src/design/tokens';
+import {
   CART_STORAGE_KEY,
   COOKLOGS_STORAGE_KEY,
   HUB_STORAGE_KEY,
@@ -162,9 +168,15 @@ export function App() {
   const [hubId, setHubId] = useState<GlobalHubId>(() =>
     loadValidatedJSON(HUB_STORAGE_KEY, 'us', readHubId)
   );
-  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
-    loadValidatedJSON(THEME_STORAGE_KEY, 'light', readTheme)
+  const [themePreference, setThemePreference] = useState<ThemePreference>(() =>
+    loadValidatedJSON(THEME_STORAGE_KEY, 'system', readTheme)
   );
+  const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light'
+  );
+  const resolvedTheme: ResolvedTheme = resolveThemePreference(themePreference, systemTheme);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<'cart' | 'market'>('cart');
@@ -230,17 +242,41 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (theme === 'dark') {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const sync = (matches: boolean) => setSystemTheme(matches ? 'dark' : 'light');
+    sync(media.matches);
+    const onChange = (event: MediaQueryListEvent) => sync(event.matches);
+    if (typeof media.addEventListener === 'function') {
+      media.addEventListener('change', onChange);
+      return () => media.removeEventListener('change', onChange);
+    }
+    media.addListener(onChange);
+    return () => media.removeListener(onChange);
+  }, []);
+
+  useEffect(() => {
+    if (resolvedTheme === 'dark') {
       document.documentElement.setAttribute('data-theme', 'dark');
     } else {
       document.documentElement.removeAttribute('data-theme');
     }
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute(
+        'content',
+        resolvedTheme === 'dark' ? designPalettes.dark.bgPage : designPalettes.light.bgForest
+      );
+    }
+  }, [resolvedTheme]);
+
+  useEffect(() => {
     try {
-      localStorage.setItem('va-dunu-v2-theme', JSON.stringify(theme));
+      localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(themePreference));
     } catch {
       // Ignore storage failures
     }
-  }, [theme]);
+  }, [themePreference]);
 
   useEffect(() => {
     try {
@@ -571,8 +607,9 @@ export function App() {
       <SiteHeader
         activeSection={section === 'not-found' ? undefined : section}
         onNavigate={navigate}
-        theme={theme}
-        onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+        themePreference={themePreference}
+        systemTheme={systemTheme}
+        onChangeTheme={setThemePreference}
         hubId={hubId}
         onChangeHub={setHubId}
         bagCount={totalBagCount}
