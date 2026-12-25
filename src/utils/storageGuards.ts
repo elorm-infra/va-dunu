@@ -14,6 +14,7 @@ export const THEME_STORAGE_KEY = 'va-dunu-v2-theme';
 export const CART_STORAGE_KEY = 'va-dunu-v2-cart';
 export const MARKET_STORAGE_KEY = 'va-dunu-v2-market';
 export const COOKLOGS_STORAGE_KEY = 'va-dunu-v2-cooklogs';
+export const COOKLOGS_SYNC_STORAGE_KEY = 'va-dunu-v2-cooklogs-sync';
 export const PREP_CHECKS_STORAGE_KEY = 'va-dunu-v2-prep-checks';
 
 export const APP_STORAGE_KEYS = [
@@ -22,6 +23,7 @@ export const APP_STORAGE_KEYS = [
   CART_STORAGE_KEY,
   MARKET_STORAGE_KEY,
   COOKLOGS_STORAGE_KEY,
+  COOKLOGS_SYNC_STORAGE_KEY,
   PREP_CHECKS_STORAGE_KEY,
   COOK_PROGRESS_KEY,
   COOK_TIMERS_KEY,
@@ -77,6 +79,20 @@ export function loadValidatedJSON<T>(
     return validator(JSON.parse(raw));
   } catch {
     return fallback;
+  }
+}
+
+export function safeSetStorageItem(
+  key: string,
+  value: string,
+  storage: Pick<Storage, 'setItem'> | null = typeof localStorage !== 'undefined' ? localStorage : null,
+): boolean {
+  try {
+    if (!storage) return false;
+    storage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -232,7 +248,7 @@ export function readCookLogs(raw: unknown): Record<string, CookLogEntry> {
   const valid: Record<string, CookLogEntry> = {};
   for (const [key, entry] of Object.entries(raw)) {
     if (!isNonEmptyString(key) || FORBIDDEN_KEYS.has(key) || !isPlainObject(entry)) continue;
-    const { recipeId, date, cookModeUsed, guestsCookedFor, rating, notes, verdict } = entry;
+    const { recipeId, date, cookModeUsed, guestsCookedFor, rating, notes, verdict, cooked, updatedAt } = entry;
     if (
       !isNonEmptyString(recipeId) ||
       typeof date !== 'string' ||
@@ -248,7 +264,7 @@ export function readCookLogs(raw: unknown): Record<string, CookLogEntry> {
     ) {
       continue;
     }
-    valid[key] = {
+    const parsedEntry: CookLogEntry = {
       recipeId,
       date,
       cookModeUsed,
@@ -257,6 +273,13 @@ export function readCookLogs(raw: unknown): Record<string, CookLogEntry> {
       notes,
       verdict: verdict as CookLogEntry['verdict'],
     };
+    if (typeof cooked === 'boolean') {
+      parsedEntry.cooked = cooked;
+    }
+    if (typeof updatedAt === 'string' && updatedAt.trim().length > 0) {
+      parsedEntry.updatedAt = updatedAt.trim();
+    }
+    valid[key] = parsedEntry;
   }
   return valid;
 }
