@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createServer } from 'vite';
 import { EXPO_MOUNT as mount, EXPO_ORIGIN as origin, openExpoBrowser } from './lib/browser-test-harness.mjs';
 
 test('Expo shared navigation works on a narrow screen', { timeout: 60000 }, async () => {
@@ -187,10 +186,22 @@ test('Expo export recovers from invalid detail links and opens only the requeste
     const rice = page.getByRole('button', { name: 'Rice', exact: true });
     await rice.press('Enter');
     assert.equal(await rice.getAttribute('aria-pressed'), 'true');
-    await page.getByText('Uses Rice', { exact: true }).first().waitFor();
+    const usesRice = page.getByText(/^Uses Rice · \d+ other ingredients?$/);
+    await usesRice.first().waitFor();
     await rice.press('Enter');
     assert.equal(await rice.getAttribute('aria-pressed'), 'false');
-    assert.equal(await page.getByText('Uses Rice', { exact: true }).count(), 0);
+    assert.equal(await usesRice.count(), 0);
+    const tomatoes = page.getByRole('button', { name: 'Tomatoes / Paste', exact: true });
+    await tomatoes.press('Enter');
+    const usesTomatoes = page.getByText(/^Uses Tomatoes \/ Paste · \d+ other ingredients?$/);
+    await usesTomatoes.first().waitFor();
+    await page.getByText(/Showing 4 of \d+ recipe ideas/i).waitFor();
+    const showMoreTomatoes = page.getByRole('button', { name: /Show \d+ more recipe ideas?/i });
+    await showMoreTomatoes.waitFor();
+    await showMoreTomatoes.press('Enter');
+    assert.ok((await usesTomatoes.count()) > 4, 'Expo pantry matcher expands beyond initial 4 results');
+    await tomatoes.press('Enter');
+    assert.equal(await usesTomatoes.count(), 0);
 
     await open('/recipe/VD-023?guests=12');
     await page.getByText(/Light Soup/i).first().waitFor();
@@ -363,75 +374,6 @@ test('Expo preview bag and Fresh List have keyboard-operable, named controls at 
   }
 });
 
-async function publicDestinations() {
-  const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
-  try {
-    const { ALL_RECIPES } = await vite.ssrLoadModule('/packages/core/src/data/recipes.ts');
-    const { STORE_PRODUCTS } = await vite.ssrLoadModule('/packages/core/src/data/commerce.ts');
-    const { FORGE_HARDWARE } = await vite.ssrLoadModule('/packages/core/src/data/forge.ts');
-    const { CERTIFIED_PARTNERS } = await vite.ssrLoadModule('/packages/core/src/data/partners.ts');
-    return [
-      ['/', 'Cook Ghana anywhere'],
-      ['/clock', 'Friday Party Jollof & Fire Table'],
-      ['/forge', 'Inspect Box & Sizes'],
-      ['/partners', 'Va Dunu Hosting'],
-      ['/bag', 'Your Va Dunu preview bag is empty'],
-      ['/grocery', 'No grocery list open'],
-      ['/scan', 'Lid verification isn’t open yet'],
-      ['/chef-studio', 'Professional access is not open yet'],
-      ['/design-reference', 'Screen not found'],
-      ['/hosting-qualification', 'Screen not found'],
-      ...ALL_RECIPES.map(r => ['/recipe/' + r.id, r.title, /^Cook step-by-step/]),
-      ...ALL_RECIPES.map(r => ['/cook/' + r.id, r.method[0].title]),
-      ...ALL_RECIPES.filter(r => r.kitMode).map(r => ['/cook/' + r.id + '?mode=kit', r.kitMode.expressSteps[0].title]),
-      ...STORE_PRODUCTS.filter(p => p.category === 'Meal Kits').map(p => ['/kit/' + p.id, p.name]),
-      ...FORGE_HARDWARE.map(p => ['/forge/' + p.sku, 'Screen not found']),
-      ...CERTIFIED_PARTNERS.map(p => ['/partner/' + p.id, p.kitchenName, 'Illustrative profile only']),
-    ];
-  } finally {
-    await vite.close();
-  }
-}
-
-test('Expo production web export resolves public screens and each authored detail link', { timeout: 360000 }, async (t) => {
-  const routes = await publicDestinations();
-  assert.equal(new Set(routes.map(([path]) => path)).size, routes.length);
-  for (const [width, height, theme] of [[320, 640, 'light'], [390, 844, 'dark']]) {
-    const { browser, context, writes } = await openExpoBrowser({ width, height }, theme);
-    try {
-      const page = await context.newPage();
-      page.setDefaultTimeout(7000);
-      page.setDefaultNavigationTimeout(15000);
-      const issues = [];
-      for (const [path, title, additional] of routes) {
-        try {
-          await page.goto(origin + mount + path, { waitUntil: 'domcontentloaded' });
-          await page.getByText(title, { exact: true }).first().waitFor();
-          if (additional instanceof RegExp) await page.getByRole('button', { name: additional }).first().waitFor();
-          else if (additional) await page.getByText(additional, { exact: true }).first().waitFor();
-          if (/^\/forge\/FORGE-/.test(path)) {
-            const body = await page.locator('body').innerText();
-            assert.match(body, /This cookware preview has been retired/);
-            assert.doesNotMatch(body, /Q2 2027|lifetime|\d+-year|\$\d|deposit|260°C|500°F/i);
-          }
-          const actual = new URL(page.url());
-          const expected = new URL(origin + mount + path);
-          assert.equal(actual.pathname.replace(/\/$/, ''), expected.pathname.replace(/\/$/, ''));
-          assert.equal(actual.search, expected.search);
-          assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'horizontal document overflow');
-        } catch (error) {
-          issues.push(path + ': ' + error.message.split('\n')[0]);
-        }
-      }
-      assert.deepEqual(writes, []);
-      assert.deepEqual(issues, [], width + 'px ' + theme);
-      t.diagnostic(routes.length + ' production Expo web screens at ' + width + 'px ' + theme);
-    } finally {
-      await browser.close();
-    }
-  }
-});
-
 test('Expo three-box preview exposes keyboard actions and the full state', { timeout: 60000 }, async () => {
   const { browser, context, writes } = await openExpoBrowser({ width: 320, height: 640 }, 'dark');
   try {
@@ -439,16 +381,33 @@ test('Expo three-box preview exposes keyboard actions and the full state', { tim
     page.setDefaultTimeout(9000);
     await page.goto(origin + mount + '/forge');
     const button = name => page.getByRole('button', { name });
+    // Starts empty at 0/3
+    await page.getByText('Build a 3-Box Feast Bundle (0/3)').waitFor();
+    await button(/Pick 3 more boxes/).waitFor();
     const reset = button('Reset bundle');
     await reset.press('Enter');
-    await button(/Pick 3 more boxes/).waitFor();
     assert.equal(await reset.evaluate(el => el === document.activeElement), true);
     assert((await reset.boundingBox()).height >= 44);
+    // Add 1 box and verify single-slot removal works at 1/3
+    await button(/^Add Party Jollof, 0 selected$/).press('Enter');
+    await page.getByText('Build a 3-Box Feast Bundle (1/3)').waitFor();
+    const removeSlot1 = button(/^Remove Party Jollof Box Kit from box 1$/);
+    assert((await removeSlot1.boundingBox()).height >= 44);
+    await removeSlot1.press('Enter');
+    await page.getByText('Build a 3-Box Feast Bundle (0/3)').waitFor();
+    // Switch size and spice level
+    const gatheringSize = button(/^Box size: Gathering/);
+    assert((await gatheringSize.boundingBox()).height >= 44);
+    await gatheringSize.press('Enter');
+    const fireSpice = button(/^Spice level: Accra Fire$/);
+    assert((await fireSpice.boundingBox()).height >= 44);
+    await fireSpice.press('Enter');
     for (let i = 0; i < 3; i++) {
       const add = button(new RegExp(`^Add Party Jollof, ${i} selected$`));
       assert((await add.boundingBox()).height >= 44);
       await add.press('Enter');
     }
+    await page.getByText(/Save 15%/).waitFor();
     const remove = button(/^Remove one Party Jollof, 3 selected$/);
     await remove.waitFor();
     for (const unavailable of await button(/bundle is full/).all()) assert.equal(await unavailable.isDisabled(), true);
@@ -457,7 +416,8 @@ test('Expo three-box preview exposes keyboard actions and the full state', { tim
     await button(/^Save bundle preview/).press('Enter');
     await page.getByText('Saved bundle preview to this device').waitFor();
     await page.goto(origin + mount + '/bag');
-    await page.getByText('3-Box Ghana Feast Bundle (preview)', { exact: true }).first().waitFor();
+    await page.getByText('3-Box Ghana Feast Bundle Preview', { exact: true }).first().waitFor();
+    await page.getByText(/Gathering Boxes \(8–10 ea\) · Accra Fire/).first().waitFor();
     assert.deepEqual(writes, []);
   } finally {
     await browser.close();

@@ -1,26 +1,12 @@
 import type {
   BoxComponentItem,
-  GlobalHub,
   KitBoxSizeId,
   KitBoxTier,
   KitPurchaseCadence,
   StoreProduct,
 } from '../types/cookbook';
 
-export { GLOBAL_HUBS, HUB_BY_ID } from './hubs';
-
-export function formatHubPrice(usdAmount: number, hub: GlobalHub): string {
-  const converted = Math.round(usdAmount * hub.fxRateFromUsd);
-  return `${hub.currencySymbol}${converted.toLocaleString()}`;
-}
-
-export function formatHubExactPrice(usdAmount: number, hub: GlobalHub): string {
-  const converted = usdAmount * hub.fxRateFromUsd;
-  if (hub.id === 'gh') {
-    return `${hub.currencySymbol}${Math.round(converted).toLocaleString()}`;
-  }
-  return `${hub.currencySymbol}${converted.toFixed(2)}`;
-}
+export { GLOBAL_HUBS, HUB_BY_ID, formatHubExactPrice, formatHubPrice } from './hubs';
 
 const BONUS_SOBOLO_BOTTLE: BoxComponentItem = {
   id: 'bonus-sobolo',

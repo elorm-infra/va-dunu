@@ -37,11 +37,17 @@ runs:
         install_dir="${INPUT_INSTALL_DIR:-${RUNNER_TEMP}/va-dunu-browser}"
         install_dir="${install_dir%/}"
         node_major="$(node -p "process.versions.node.split('.')[0]")"
+        os_release="unknown"
+        if [ -r /etc/os-release ]; then
+          # shellcheck disable=SC1091
+          os_release="$(. /etc/os-release && printf '%s-%s' "${ID:-unknown}" "${VERSION_ID:-unknown}")"
+        fi
         {
           echo "install-dir=${install_dir}"
           echo "playwright-dir=${install_dir}/node_modules/playwright"
           echo "playwright-module=${install_dir}/node_modules/playwright/index.mjs"
           echo "node-major=${node_major}"
+          echo "os-release=${os_release}"
         } >> "$GITHUB_OUTPUT"
 
     - name: Cache isolated Playwright driver
@@ -49,7 +55,7 @@ runs:
       uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
       with:
         path: ${{ steps.config.outputs.install-dir }}
-        key: ${{ runner.os }}-ubuntu-24.04-node-${{ steps.config.outputs.node-major }}-playwright-${{ inputs.playwright-version }}
+        key: ${{ runner.os }}-${{ steps.config.outputs.os-release }}-node-${{ steps.config.outputs.node-major }}-playwright-${{ inputs.playwright-version }}
 
     - name: Install isolated Playwright driver
       if: steps.cache-driver.outputs.cache-hit != 'true'
@@ -67,7 +73,7 @@ runs:
       uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
       with:
         path: ~/.cache/ms-playwright
-        key: ${{ runner.os }}-ubuntu-24.04-ms-playwright-${{ inputs.playwright-version }}
+        key: ${{ runner.os }}-${{ steps.config.outputs.os-release }}-ms-playwright-${{ inputs.playwright-version }}
 
     - name: Install Chromium OS dependencies
       if: inputs.install-chromium == 'true' && steps.cache-chromium.outputs.cache-hit == 'true'
