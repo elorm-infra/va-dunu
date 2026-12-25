@@ -13,9 +13,9 @@ import type {
   GhanaRegionId,
   HeatLevel,
   RecipeFamily,
-} from '../types/cookbook';
-import { formatMinutesReadable } from '../utils/formatters';
-import { QUICK_PANTRY_TOKENS, scoreRecipesByPantry } from '../utils/pantryMatcher';
+} from '@va-dunu/core';
+import { formatMinutesReadable } from '@va-dunu/core';
+import { QUICK_PANTRY_TOKENS, scoreRecipesByPantry } from '@va-dunu/core';
 import type { AppSection } from './SiteHeader';
 import { RollingNumber } from './MotionPrimitives';
 import { QuantityStepper } from './QuantityStepper';

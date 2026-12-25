@@ -23,7 +23,7 @@
       "destination": "/mobile/index.html"
     },
     {
-      "source": "/((?!api/|mobile(?:/|$)|assets/|audio/|images/|icons/|r/|about-preview\\.html|manifest\\.webmanifest|sw\\.js|favicon\\.svg|va-dunu-mark\\.svg).*)",
+      "source": "/((?!api/|mobile(?:/|$)|assets/|audio/|images/|icons/|r/|about-preview\\.html|manifest\\.webmanifest|sw\\.js|favicon\\.svg|va-dunu-mark\\.svg|SHA256SUMS\\.txt$).*)",
       "destination": "/index.html"
     }
   ],
@@ -70,6 +70,15 @@
         {
           "key": "Cache-Control",
           "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/SHA256SUMS.txt",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
         }
       ]
     },

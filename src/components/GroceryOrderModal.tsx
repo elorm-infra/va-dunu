@@ -11,8 +11,8 @@ import {
   Truck,
   X,
 } from 'lucide-react';
-import { formatHubPrice } from '../data/commerce';
-import type { GroceryListLine } from '../data/freshList';
+import { formatHubPrice } from '@va-dunu/core';
+import type { GroceryListLine } from '@va-dunu/core';
 import {
   classifyTwoBasket,
   estimateActiveSupermarketUsd,
@@ -22,9 +22,9 @@ import {
   stepBasketPackOverrides,
   toggleBasketItemExclusion,
   type BasketOverrideState,
-} from '../data/groceryProviders';
-import { formatRetailPackLabel } from '../data/retailPacks';
-import type { CartItem, GlobalHub } from '../types/cookbook';
+} from '@va-dunu/core';
+import { formatRetailPackLabel } from '@va-dunu/core';
+import type { CartItem, GlobalHub } from '@va-dunu/core';
 import { useModalFocus } from '../utils/useModalFocus';
 import { QuantityStepper } from './QuantityStepper';
 import './ShoppingDialogs.css';
