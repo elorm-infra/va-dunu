@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { HostingRequest } from '../../packages/core/src/hosting/request';
 import type { serviceQualificationView } from '../../packages/core/src/hosting/service-lifecycle';
 
@@ -16,8 +16,7 @@ export function QualifiedServicePanel({request,role}:{request:HostingRequest;rol
   const [pending,setPending]=useState<{key:string;body:Command}|null>(null);
   const [evidence,setEvidence]=useState('');
   const live=useRef(false),lock=useRef(false);
-  useEffect(()=>{live.current=true;void exchange();return()=>{live.current=false;};},[]);
-  async function exchange(command?:{key:string;body:Command}){
+  const exchange=useCallback(async (command?:{key:string;body:Command})=>{
     if(lock.current)return;
     lock.current=true;setBusy(true);setError('');
     let unknown=Boolean(command);
@@ -46,7 +45,8 @@ export function QualifiedServicePanel({request,role}:{request:HostingRequest;rol
         else setError(err instanceof Error?err.message:'Service qualification unavailable.');
       }
     }finally{lock.current=false;if(live.current)setBusy(false);}
-  }
+  },[request.id,role]);
+  useEffect(()=>{let cancelled=false;live.current=true;void Promise.resolve().then(()=>{if(!cancelled)void exchange();});return()=>{cancelled=true;live.current=false;};},[exchange]);
   function act(type:Action){
     if(!loaded||busy||pending||stale)return;
     if(!/^fixture-[a-z0-9][a-z0-9-]{1,63}$/.test(evidence)){setError('Enter a synthetic evidence reference starting with fixture-. Do not enter personal details.');return;}

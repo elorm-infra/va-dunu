@@ -27,9 +27,9 @@ import {
   VaDunuDivider,
   VaGradientScrim,
   VaText,
-  triggerHaptic,
 } from '@/src/components/NativePrimitives';
-import { useAppState } from '@/src/state/AppStateContext';
+import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
+import { useAppState } from '@/src/state/appState';
 import { lidVerificationEnabled } from '@/src/utils/lidVerification';
 import {
   BRAND_FONTS,

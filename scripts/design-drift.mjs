@@ -4,23 +4,129 @@ import { pathToFileURL } from 'node:url';
 import { parse } from '@babel/parser';
 
 const colorLiteral = /#[\da-f]{8}\b|#[\da-f]{6}\b|#[\da-f]{4}\b|#[\da-f]{3}\b|\brgba?\(\s*[^)]+\)/gi;
-const cssProperty = /^(?:color|background(?:-color|-image)?|(?:border|outline)(?:-[a-z]+)*|(?:box|text)-shadow|fill|stroke|font(?:-(?:size|family))?)$/i;
-const tsProperty = /^(?:color|[a-z]+Color|background|border(?:[A-Z][a-zA-Z]*)?|fill|stroke|font(?:Size|Family)?)$/;
+const cssSpacingProperty = /^(?:(?:padding|margin)(?:-(?:top|right|bottom|left|block|block-start|block-end|inline|inline-start|inline-end))?|(?:row-|column-)?gap)$/i;
+const tsSpacingProperty = /^(?:(?:padding|margin)(?:Top|Right|Bottom|Left|Horizontal|Vertical|Start|End|Block|BlockStart|BlockEnd|Inline|InlineStart|InlineEnd)?|(?:row|column)Gap|gap)$/;
+const cssRadiusProperty = /^border-(?:(?:top-left|top-right|bottom-left|bottom-right|start-start|start-end|end-start|end-end)-)?radius$/i;
+const tsRadiusProperty = /^border(?:TopLeft|TopRight|BottomLeft|BottomRight|TopStart|TopEnd|BottomStart|BottomEnd|StartStart|StartEnd|EndStart|EndEnd)?Radius$/;
+const cssProperty = /^(?:color|background(?:-color|-image)?|(?:border|outline)(?:-[a-z]+)*|(?:box|text)-shadow|fill|stroke|font(?:-(?:size|family|weight))?|line-height|letter-spacing|(?:padding|margin)(?:-(?:top|right|bottom|left|block|block-start|block-end|inline|inline-start|inline-end))?|(?:row-|column-)?gap)$/i;
+const tsProperty = /^(?:color|[a-z]+Color|background|border(?:[A-Z][a-zA-Z]*)?|fill|stroke|font(?:Size|Family|Weight)?|(?:padding|margin)(?:Top|Right|Bottom|Left|Horizontal|Vertical|Start|End|Block|BlockStart|BlockEnd|Inline|InlineStart|InlineEnd)?|(?:row|column)Gap|gap)$/;
 const cssKeyword = /^(?:inherit|initial|unset|revert|revert-layer)$/i;
 const cssVar = /^var\(--[\w-]+\)$/i;
 const fontTokenShorthand = /\bvar\(--[\w-]+\)\s*$/i;
+const loadedWebWeights = new Set(['400', '500', '600', '700']);
 const isCss = file => file.endsWith('.css');
 const isMobile = file => /^apps\/mobile\/(?:app|src)\/.*\.tsx$/.test(file);
 export const inScope = file => /^(?:src\/.*\.(?:css|tsx)|apps\/mobile\/(?:app|src)\/.*\.tsx)$/.test(file)
   && file !== 'src/styles/tokens.css';
 
+function parsePx(raw) {
+  const m = raw.trim().match(/^((?:\d*\.)?\d+)(px|rem|em|pt)?$/i);
+  if (!m) return null;
+  const n = Number.parseFloat(m[1]);
+  const unit = (m[2] ?? 'px').toLowerCase();
+  if (unit === 'rem' || unit === 'em') return n * 16;
+  if (unit === 'pt') return n * (96 / 72);
+  return n;
+}
+
+function isSub13px(value) {
+  const direct = parsePx(value);
+  if (direct !== null) return direct < 13;
+  const clampMatch = value.trim().match(/^clamp\(\s*([^,]+),/i);
+  if (clampMatch) {
+    const minPx = parsePx(clampMatch[1]);
+    if (minPx !== null) return minPx < 13;
+  }
+  return false;
+}
+
+function stripBalancedFunctions(value, fnNames) {
+  const fnRe = new RegExp(`\\b(?:${fnNames.join('|')})\\(`, 'gi');
+  let out = '';
+  let i = 0;
+  while (i < value.length) {
+    fnRe.lastIndex = i;
+    const match = fnRe.exec(value);
+    if (!match) {
+      out += value.slice(i);
+      break;
+    }
+    out += value.slice(i, match.index) + ' ';
+    let depth = 1;
+    let j = match.index + match[0].length;
+    while (j < value.length && depth > 0) {
+      if (value[j] === '(') depth += 1;
+      else if (value[j] === ')') depth -= 1;
+      j += 1;
+    }
+    i = j;
+  }
+  return out;
+}
+
+function hasDisallowedLength(value, { allowHairlinePx = false } = {}) {
+  const stripped = stripBalancedFunctions(value, ['var', 'env', 'clamp']);
+  const tokens = stripped.match(/-?(?:\d*\.)?\d+(?:[a-z%]+)?/gi) ?? [];
+  return tokens.some(tok => {
+    if (/^-?0(?:\.0+)?(?:[a-z%]+)?$/i.test(tok)) return false;
+    if (/^(?:50|100)%$/i.test(tok)) return false;
+    if (allowHairlinePx && /^-?1px$/i.test(tok)) return false;
+    return true;
+  });
+}
+
 export function readLiterals(file, text) {
   const matches = [];
+  const mobile = isMobile(file);
+  const normalizeFn = raw => raw
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/\(\s+/g, '(')
+    .replace(/\s+\)/g, ')')
+    .replace(/\s*,\s*/g, ',');
   const add = (key, value, line) => {
+    const weight = key === 'fontWeight' || key === 'font-weight';
+    if (weight) {
+      const normalized = value.replace(/\s+/g, ' ').trim();
+      if (!normalized || cssKeyword.test(normalized) || cssVar.test(normalized)) return;
+      if (!mobile && /^\d+$/.test(normalized) && !loadedWebWeights.has(normalized)) {
+        matches.push({ rule: 'font-weight', key, value: normalized, line });
+        return;
+      }
+      if (key === 'font-weight' && /^(?:(?:\d*\.)?\d+|normal|bold|bolder|lighter)$/i.test(normalized)) {
+        matches.push({ rule: 'type', key, value: normalized.toLowerCase(), line });
+      }
+      return;
+    }
     const size = key === 'fontSize' || key === 'font-size';
     if (size) {
       if (/^(?:\d*\.)?\d+(?:px|rem|em|pt|vw)?$/i.test(value)) {
-        matches.push({ rule: 'type', key, value: value.toLowerCase(), line });
+        const lower = value.toLowerCase();
+        const entry = { rule: 'type', key, value: lower, line };
+        if (!mobile && isSub13px(lower)) entry.subFloor = true;
+        matches.push(entry);
+      } else if (key === 'font-size' && /^clamp\(.+\)$/i.test(value)) {
+        const entry = { rule: 'type', key, value: normalizeFn(value), line };
+        if (!mobile && isSub13px(value)) entry.subFloor = true;
+        matches.push(entry);
+      } else if (!mobile && isSub13px(value)) {
+        matches.push({ rule: 'type', key, value: value.toLowerCase(), line, subFloor: true });
+      }
+      return;
+    }
+    if (key === 'line-height') {
+      const normalized = value.replace(/\s+/g, ' ').trim();
+      if (!normalized || cssKeyword.test(normalized) || cssVar.test(normalized) || /^normal$/i.test(normalized)) return;
+      if (/^(?:\d*\.)?\d+(?:px|rem|em|pt|%)?$/i.test(normalized)) {
+        matches.push({ rule: 'type', key, value: normalized.toLowerCase(), line });
+      }
+      return;
+    }
+    if (key === 'letter-spacing') {
+      const normalized = value.replace(/\s+/g, ' ').trim();
+      if (!normalized || cssKeyword.test(normalized) || cssVar.test(normalized) || /^normal$/i.test(normalized)) return;
+      if (/^[+-]?(?:\d*\.)?\d+(?:px|rem|em|pt|ch)?$/i.test(normalized)) {
+        matches.push({ rule: 'type', key, value: normalized.toLowerCase(), line });
       }
       return;
     }
@@ -28,19 +134,40 @@ export function readLiterals(file, text) {
     if (fontFamily || key === 'font') {
       const normalized = value.replace(/\s+/g, ' ').trim();
       if (!normalized || cssKeyword.test(normalized) || cssVar.test(normalized)) return;
+      if (key === 'font' && !mobile) {
+        for (const w of normalized.matchAll(/(?:^|\s)([1-9]\d{2})(?=\s)/g)) {
+          if (!loadedWebWeights.has(w[1])) {
+            matches.push({ rule: 'font-weight', key, value: w[1], line });
+          }
+        }
+        const sizeMatch = normalized.match(/(?:^|\s)((?:\d*\.)?\d+(?:px|rem|em|pt)|clamp\([^)]+\))(?=\s*\/|\s)/i);
+        if (sizeMatch && isSub13px(sizeMatch[1])) {
+          matches.push({ rule: 'type', key: 'font-size', value: sizeMatch[1].toLowerCase(), line, subFloor: true });
+        }
+      }
       if (key === 'font' && fontTokenShorthand.test(normalized)) return;
       matches.push({ rule: 'type', key, value: normalized.toLowerCase(), line });
       return;
     }
+    if (cssRadiusProperty.test(key) || tsRadiusProperty.test(key)) {
+      const normalized = value.replace(/\s+/g, ' ').trim();
+      if (!normalized || cssKeyword.test(normalized) || cssVar.test(normalized)) return;
+      if (hasDisallowedLength(normalized)) {
+        matches.push({ rule: 'radius', key, value: normalized.toLowerCase(), line });
+      }
+      return;
+    }
+    if (cssSpacingProperty.test(key) || tsSpacingProperty.test(key)) {
+      const normalized = value.replace(/\s+/g, ' ').trim();
+      if (!normalized || cssKeyword.test(normalized) || cssVar.test(normalized) || /^auto$/i.test(normalized)) return;
+      if (hasDisallowedLength(normalized, { allowHairlinePx: true })) {
+        matches.push({ rule: 'space', key, value: normalized.toLowerCase(), line });
+      }
+      return;
+    }
     for (const found of value.matchAll(colorLiteral)) {
       if (/\bvar\s*\(/i.test(found[0])) continue;
-      const normalized = found[0]
-        .toLowerCase()
-        .replace(/\s+/g, ' ')
-        .replace(/\(\s+/g, '(')
-        .replace(/\s+\)/g, ')')
-        .replace(/\s*,\s*/g, ',');
-      matches.push({ rule: 'color', key, value: normalized, line });
+      matches.push({ rule: 'color', key, value: normalizeFn(found[0]), line });
     }
   };
   if (isCss(file)) {
@@ -62,7 +189,6 @@ export function readLiterals(file, text) {
     return matches;
   }
   const source = parse(text, { sourceType: 'unambiguous', plugins: ['typescript', 'jsx'] });
-  const mobile = isMobile(file);
   const designFoundationIds = new Set(['designFoundations']);
   if (mobile) {
     for (const stmt of source.program.body) {
@@ -81,8 +207,12 @@ export function readLiterals(file, text) {
         ? name.name ?? name.value : '';
       let value = node.value;
       if (value?.type === 'JSXExpressionContainer') value = value.expression;
-      if (value && tsProperty.test(key) && ['StringLiteral', 'NumericLiteral'].includes(value.type)) {
-        add(key, String(value.value).trim(), node.loc.start.line);
+      if (value && tsProperty.test(key)) {
+        if (['StringLiteral', 'NumericLiteral'].includes(value.type)) {
+          add(key, String(value.value).trim(), node.loc.start.line);
+        } else if (value.type === 'UnaryExpression' && value.operator === '-' && value.argument.type === 'NumericLiteral') {
+          add(key, String(-value.argument.value), node.loc.start.line);
+        }
       }
     }
     if (mobile && node.type === 'JSXOpeningElement') {
@@ -156,6 +286,15 @@ function main() {
       } else if (issue.rule === 'legacy-type') {
         const ref = issue.value === 'type' ? issue.key : `${issue.key}.${issue.value}`;
         console.error(`${file}:${issue.line}: new deprecated ${ref} reference; use designFoundations.typography or VaText.`);
+      } else if (issue.rule === 'font-weight') {
+        console.error(`${file}:${issue.line}: new unloaded ${issue.key} value ${issue.value}; use a loaded weight (400, 500, 600, or 700).`);
+      } else if (issue.subFloor) {
+        console.error(`${file}:${issue.line}: new sub-13px ${issue.key} literal ${issue.value}; use var(--text-caption) (13px) or larger.`);
+
+      } else if (issue.rule === 'space') {
+        console.error(`${file}:${issue.line}: new ${issue.key} literal ${issue.value}; use a shared spacing token (--space-* / designFoundations.space).`);
+      } else if (issue.rule === 'radius') {
+        console.error(`${file}:${issue.line}: new ${issue.key} literal ${issue.value}; use a shared radius token (--radius-* / designFoundations.radius).`);
       } else {
         const suggestion = issue.rule === 'type' ? 'use a shared typography role' : 'use a semantic color token';
         console.error(`${file}:${issue.line}: new ${issue.key} literal ${issue.value}; ${suggestion}.`);

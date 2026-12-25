@@ -1,0 +1,86 @@
+name: Setup Playwright
+description: >-
+  Installs and caches an isolated pinned Playwright driver (and optionally
+  bundled Chromium binaries) without adding Playwright to root package.json.
+
+inputs:
+  playwright-version:
+    description: 'Pinned Playwright npm package version to install'
+    required: false
+    default: '1.56.1'
+  install-chromium:
+    description: 'Whether to install and cache bundled Chromium (~/.cache/ms-playwright)'
+    required: false
+    default: 'false'
+  install-dir:
+    description: 'Directory where the isolated Playwright driver is installed (defaults to <runner.temp>/va-dunu-browser)'
+    required: false
+    default: ''
+
+outputs:
+  playwright-dir:
+    description: 'Path to the isolated playwright package directory'
+    value: ${{ steps.config.outputs.playwright-dir }}
+  playwright-module:
+    description: 'Path to the isolated playwright ESM entry point'
+    value: ${{ steps.config.outputs.playwright-module }}
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve Playwright setup configuration
+      id: config
+      shell: bash
+      env:
+        INPUT_INSTALL_DIR: ${{ inputs.install-dir }}
+      run: |
+        install_dir="${INPUT_INSTALL_DIR:-${RUNNER_TEMP}/va-dunu-browser}"
+        install_dir="${install_dir%/}"
+        node_major="$(node -p "process.versions.node.split('.')[0]")"
+        {
+          echo "install-dir=${install_dir}"
+          echo "playwright-dir=${install_dir}/node_modules/playwright"
+          echo "playwright-module=${install_dir}/node_modules/playwright/index.mjs"
+          echo "node-major=${node_major}"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Cache isolated Playwright driver
+      id: cache-driver
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ${{ steps.config.outputs.install-dir }}
+        key: ${{ runner.os }}-ubuntu-24.04-node-${{ steps.config.outputs.node-major }}-playwright-${{ inputs.playwright-version }}
+
+    - name: Install isolated Playwright driver
+      if: steps.cache-driver.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        INSTALL_DIR: ${{ steps.config.outputs.install-dir }}
+        PLAYWRIGHT_VERSION: ${{ inputs.playwright-version }}
+      run: |
+        mkdir -p "$INSTALL_DIR"
+        npm install --prefix "$INSTALL_DIR" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund "playwright@${PLAYWRIGHT_VERSION}"
+
+    - name: Cache Playwright Chromium binaries
+      id: cache-chromium
+      if: inputs.install-chromium == 'true'
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ runner.os }}-ubuntu-24.04-ms-playwright-${{ inputs.playwright-version }}
+
+    - name: Install Chromium OS dependencies
+      if: inputs.install-chromium == 'true' && steps.cache-chromium.outputs.cache-hit == 'true'
+      shell: bash
+      env:
+        INSTALL_DIR: ${{ steps.config.outputs.install-dir }}
+      run: |
+        "$INSTALL_DIR/node_modules/.bin/playwright" install-deps chromium
+
+    - name: Install Chromium and OS dependencies
+      if: inputs.install-chromium == 'true' && steps.cache-chromium.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        INSTALL_DIR: ${{ steps.config.outputs.install-dir }}
+      run: |
+        "$INSTALL_DIR/node_modules/.bin/playwright" install --with-deps chromium
