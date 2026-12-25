@@ -22,7 +22,6 @@ import {
   designPalettes,
   HUB_BY_ID,
   isMealKitProductId,
-  loadVoiceManifest,
   makeWebTimer,
   MEAL_KIT_ROUTE_META,
   nextWebTimerDeadlineMs,
@@ -48,7 +47,7 @@ import {
   type ShoppingItem,
   type ThemePreference,
 } from '@va-dunu/core';
-import { RECIPE_BY_ID } from './data/recipes';
+import { RECIPE_SUMMARY_BY_ID } from './data/recipeSummaries';
 import {
   checkBackendHealth,
   deleteCookLogFromBackend,
@@ -114,9 +113,6 @@ const localTableRehearsal = () => import.meta.env.DEV
 
 const webAudioBase = `${(import.meta.env.BASE_URL || './').replace(/\/$/, '')}/audio`;
 configureVoiceEngine({ audioBaseUrl: webAudioBase });
-if (typeof window !== 'undefined') {
-  void loadVoiceManifest();
-}
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -130,7 +126,7 @@ type BrowserPage = { route: WebRoute; urlKey: string; launch: RouteLaunch; kitUn
 function validLaunch(value: unknown): value is LaunchDish {
   if (!value || typeof value !== 'object') return false;
   const item = value as Partial<LaunchDish>;
-  return typeof item.recipeId === 'string' && Object.hasOwn(RECIPE_BY_ID, item.recipeId)
+  return typeof item.recipeId === 'string' && Object.hasOwn(RECIPE_SUMMARY_BY_ID, item.recipeId)
     && typeof item.guests === 'number' && Number.isInteger(item.guests)
     && item.guests >= 1 && item.guests <= 500
     && (item.mode === 'kit' || item.mode === 'scratch');
@@ -145,7 +141,7 @@ function readBrowserPage(): BrowserPage {
   if (!mealKitPreview) {
     if (parsed.section === 'shop') route = { section: 'shop', tab: 'pantry' };
     if (parsed.section === 'kit') {
-      const recipeId = MEAL_KIT_ROUTE_META[parsed.kitId]?.linkedRecipeIds.find(id => Object.hasOwn(RECIPE_BY_ID, id));
+      const recipeId = MEAL_KIT_ROUTE_META[parsed.kitId]?.linkedRecipeIds.find(id => Object.hasOwn(RECIPE_SUMMARY_BY_ID, id));
       route = recipeId ? { section: 'recipe', recipeId } : { section: 'shop', tab: 'pantry' };
     }
   }
@@ -507,7 +503,7 @@ export function App() {
   const routeTitles: Record<WebRoute['section'], string> = {
     home: 'Va Dunu | Cook Ghana Anywhere',
     dinner: 'Synchronized Dinner Clock | Va Dunu',
-    recipe: route.section === 'recipe' ? `${RECIPE_BY_ID[route.recipeId].title} | Va Dunu` : 'Recipe | Va Dunu',
+    recipe: route.section === 'recipe' ? `${RECIPE_SUMMARY_BY_ID[route.recipeId].title} | Va Dunu` : 'Recipe | Va Dunu',
     shop: mealKitPreview ? 'Meal Kits & Pantry Bases | Va Dunu' : 'Pantry Bases | Va Dunu',
     kit: route.section === 'kit' ? `${MEAL_KIT_ROUTE_META[route.kitId]?.name ?? 'Meal Kit'} | Va Dunu` : 'Meal Kit | Va Dunu',
     partners: route.section === 'partners' && route.mode === 'studio' ? 'Chef Studio | Va Dunu' : 'Host a Gathering | Va Dunu',
@@ -720,8 +716,8 @@ export function App() {
     setDrawerOpen(true);
   }, [handleAddItemsToMarket]);
 
-  const activeRecipe = route.section === 'recipe' ? RECIPE_BY_ID[route.recipeId] : undefined;
-  const resumableCook = activeRecipe && savedCooks.find(cook => cook.recipeId === activeRecipe.id && (mealKitPreview || cook.prepMode === 'scratch'));
+  const activeRecipeSummary = route.section === 'recipe' ? RECIPE_SUMMARY_BY_ID[route.recipeId] : undefined;
+  const resumableCook = activeRecipeSummary && savedCooks.find(cook => cook.recipeId === activeRecipeSummary.id && (mealKitPreview || cook.prepMode === 'scratch'));
   const activeKitId = route.section === 'kit' && isMealKitProductId(route.kitId) ? route.kitId : undefined;
   const launchedGuests = page.launch.recipe?.guests;
   const launchedPrepMode = page.launch.recipe?.mode;
@@ -817,12 +813,12 @@ export function App() {
         </div>
       )}
 
-      {section === 'recipe' && activeRecipe && (
+      {section === 'recipe' && activeRecipeSummary && (
         <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
           <Suspense fallback={<RouteLoadingFallback label="Loading recipe…" />}>
             <RecipeDetailView
-              key={`${activeRecipe.id}-${launchedGuests ?? 'base'}-${launchedPrepMode ?? 'def'}-${hubId}`}
-              recipe={activeRecipe}
+              key={`${activeRecipeSummary.id}-${launchedGuests ?? 'base'}-${launchedPrepMode ?? 'def'}-${hubId}`}
+              recipeId={activeRecipeSummary.id}
               hub={activeHub}
               initialGuests={launchedGuests}
               initialPrepMode={launchedPrepMode}
@@ -838,21 +834,21 @@ export function App() {
               }}
               resumeCook={resumableCook && {
                 step: resumableCook.stepIndex + 1, guests: resumableCook.guests,
-                onResume: () => {
+                onResume: (recipe) => {
                   setCompletedRecipe(null);
-                  setCookModeState({ recipe: activeRecipe, guests: resumableCook.guests,
+                  setCookModeState({ recipe, guests: resumableCook.guests,
                     prepMode: resumableCook.prepMode, unitSystem: resumableCook.unitSystem });
                 },
               }}
-              dishComplete={completedRecipe === activeRecipe.id}
+              dishComplete={completedRecipe === activeRecipeSummary.id}
               onStartTimer={handleStartTimer}
               marketItems={marketItems}
               onReviewRecipeGroceries={handleReviewRecipeGroceries}
               onAddToCart={handleAddToCart}
               onOrderGroceries={setGroceryRequest}
-              savedCookLog={cookLogs[activeRecipe.id]}
+              savedCookLog={cookLogs[activeRecipeSummary.id]}
               cookLogsEnabled={cookLogsEnabled}
-              cookLogSyncStatus={cookLogSyncStatus[activeRecipe.id]}
+              cookLogSyncStatus={cookLogSyncStatus[activeRecipeSummary.id]}
               onSaveCookLog={handleSaveCookLog}
               onRemoveCookLog={handleRemoveCookLog}
               onRetryCookLogSync={handleRetryCookLogSync}

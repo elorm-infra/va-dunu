@@ -6,6 +6,15 @@
  *   3. Ranked device neural TTS (Web Speech API / Expo Speech) + Ghanaian phonetic dictionary + natural sentence pacing
  */
 
+import {
+  configureVoiceEngine,
+  getVoiceEngineConfig,
+  registerLiveBlobCacheTrimmer,
+  setVoicePreferredURI,
+} from './voiceConfig.ts';
+
+export { configureVoiceEngine };
+
 export interface VoiceManifest {
   version: number;
   provider: string;
@@ -252,7 +261,59 @@ const GHANAIAN_PHONETIC_RULE_SPECS: ReadonlyArray<readonly [string, string]> = [
   ['ahaban', 'ah-hah-bahn'],
 ];
 
+interface CompiledPhoneticMatcher {
+  combinedPattern: RegExp;
+  literalReplacements: ReadonlyMap<string, string>;
+  fallbackRules: ReadonlyArray<readonly [RegExp, string]>;
+}
+
+const LITERAL_RULE_BRANCH_RE = /^[^\\[\]().?*+{}^$|]+$/;
+
+let compiledPhoneticMatcher: CompiledPhoneticMatcher | null = null;
 let compiledPhoneticMap: ReadonlyArray<readonly [RegExp, string]> | null = null;
+
+function getCompiledPhoneticMatcher(): CompiledPhoneticMatcher {
+  if (!compiledPhoneticMatcher) {
+    const literalReplacements = new Map<string, string>();
+    const fallbackRules: Array<readonly [RegExp, string]> = [];
+
+    for (const [pattern, replacement] of GHANAIAN_PHONETIC_RULE_SPECS) {
+      const branches = pattern.split('|');
+      if (branches.every((branch) => LITERAL_RULE_BRANCH_RE.test(branch))) {
+        for (const branch of branches) {
+          const key = branch.toLowerCase();
+          if (!literalReplacements.has(key)) {
+            literalReplacements.set(key, replacement);
+          }
+        }
+      } else {
+        fallbackRules.push([new RegExp(`^(?:${pattern})$`, 'iu'), replacement]);
+      }
+    }
+
+    const combinedSource = GHANAIAN_PHONETIC_RULE_SPECS.map(([pattern]) => pattern).join('|');
+    compiledPhoneticMatcher = {
+      combinedPattern: new RegExp(
+        `(?<![\\p{L}\\p{N}_])(?:${combinedSource})(?![\\p{L}\\p{N}_])`,
+        'giu'
+      ),
+      literalReplacements,
+      fallbackRules,
+    };
+  }
+  return compiledPhoneticMatcher;
+}
+
+function applyPhoneticRules(text: string, lowercaseReplacements: boolean): string {
+  const { combinedPattern, literalReplacements, fallbackRules } = getCompiledPhoneticMatcher();
+  return text.replace(combinedPattern, (match) => {
+    const replacement =
+      literalReplacements.get(match.toLowerCase()) ??
+      fallbackRules.find(([pattern]) => pattern.test(match))?.[1];
+    if (replacement === undefined) return match;
+    return lowercaseReplacements ? replacement.toLowerCase() : replacement;
+  });
+}
 
 /**
  * Lazily compiles the 186 Unicode-aware Ghanaian phonetic RegExp rules on first use
@@ -477,9 +538,7 @@ export function normalizeForSpeech(text: string, pronunciationHint?: string): st
       .replace(/(^|[\s,(])m{1,2}-/g, '$1um-');
 
     // If a hint still references Ghanaian orthography (e.g. "Va ɖu nu"), normalize it cleanly
-    for (const [pattern, spoken] of getGhanaianPhoneticMap()) {
-      cleanHint = cleanHint.replace(pattern, spoken.toLowerCase());
-    }
+    cleanHint = applyPhoneticRules(cleanHint, true);
 
     cleanHint = cleanHint.replace(/\s+/g, ' ').trim();
     if (cleanHint.length > 0) {
@@ -487,11 +546,7 @@ export function normalizeForSpeech(text: string, pronunciationHint?: string): st
     }
   }
 
-  let out = expandCulinaryShorthand(text);
-
-  for (const [pattern, spoken] of getGhanaianPhoneticMap()) {
-    out = out.replace(pattern, spoken);
-  }
+  const out = applyPhoneticRules(expandCulinaryShorthand(text), false);
 
   return out.replace(/\s+/g, ' ').trim();
 }
@@ -622,17 +677,6 @@ export function pickBestWebVoice<T extends MinimalSpeechVoice>(
 }
 
 // --- Runtime singleton state for Web playback ---
-const DEFAULT_LIVE_TTS_TIMEOUT_MS = 8000;
-const DEFAULT_MAX_LIVE_BLOB_CACHE = 24;
-
-let audioBaseUrl = './audio';
-let apiBaseUrl = '/api';
-let liveTtsEnabled = false;
-let liveTtsTimeoutMs = DEFAULT_LIVE_TTS_TIMEOUT_MS;
-let maxLiveBlobCacheSize = DEFAULT_MAX_LIVE_BLOB_CACHE;
-let liveTtsAuthRequired = true;
-let authTokenProvider: (() => string | null | undefined | Promise<string | null | undefined>) | null = null;
-let preferredVoiceURI: string | undefined;
 let manifestCache: VoiceManifest | null = null;
 let manifestPromise: Promise<VoiceManifest | null> | null = null;
 let activeAudioElement: HTMLAudioElement | null = null;
@@ -653,6 +697,7 @@ function revokeBlobUrl(url: string): void {
 }
 
 function evictExcessLiveBlobs(): void {
+  const { maxLiveBlobCacheSize } = getVoiceEngineConfig();
   while (liveBlobCache.size > maxLiveBlobCacheSize) {
     const oldestKey = liveBlobCache.keys().next().value;
     if (oldestKey === undefined) break;
@@ -661,6 +706,8 @@ function evictExcessLiveBlobs(): void {
     if (evictedUrl) revokeBlobUrl(evictedUrl);
   }
 }
+
+registerLiveBlobCacheTrimmer(evictExcessLiveBlobs);
 
 function getLiveBlobCacheEntry(key: string): string | undefined {
   const existing = liveBlobCache.get(key);
@@ -687,70 +734,18 @@ export function clearLiveBlobCache(): void {
   liveBlobCache.clear();
 }
 
-export function configureVoiceEngine(options: {
-  audioBaseUrl?: string;
-  apiBaseUrl?: string;
-  liveTtsEnabled?: boolean;
-  liveTtsTimeoutMs?: number;
-  maxLiveBlobCacheSize?: number;
-  liveTtsAuthRequired?: boolean;
-  authToken?: string | null;
-  getAuthToken?: (() => string | null | undefined | Promise<string | null | undefined>) | null;
-  preferredVoiceURI?: string;
-}): void {
-  if (options.audioBaseUrl !== undefined) {
-    audioBaseUrl = options.audioBaseUrl.replace(/\/$/, '');
-  }
-  if (options.apiBaseUrl !== undefined) {
-    apiBaseUrl = options.apiBaseUrl.replace(/\/$/, '');
-  }
-  if (options.liveTtsEnabled !== undefined) {
-    liveTtsEnabled = options.liveTtsEnabled;
-  }
-  if (options.liveTtsTimeoutMs !== undefined && options.liveTtsTimeoutMs > 0) {
-    liveTtsTimeoutMs = options.liveTtsTimeoutMs;
-  }
-  if (options.maxLiveBlobCacheSize !== undefined && options.maxLiveBlobCacheSize >= 1) {
-    maxLiveBlobCacheSize = Math.floor(options.maxLiveBlobCacheSize);
-    evictExcessLiveBlobs();
-  }
-  if (options.liveTtsAuthRequired !== undefined) {
-    liveTtsAuthRequired = options.liveTtsAuthRequired;
-  }
-  if (options.authToken !== undefined) {
-    const trimmed = options.authToken ? options.authToken.trim() : '';
-    authTokenProvider = trimmed ? () => trimmed : null;
-  }
-  if (options.getAuthToken !== undefined) {
-    authTokenProvider = options.getAuthToken ?? null;
-  }
-  if (options.preferredVoiceURI !== undefined) {
-    preferredVoiceURI = options.preferredVoiceURI || undefined;
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        if (preferredVoiceURI) {
-          window.localStorage.setItem('va_dunu_preferred_voice', preferredVoiceURI);
-        } else {
-          window.localStorage.removeItem('va_dunu_preferred_voice');
-        }
-      }
-    } catch {
-      // Ignore storage access restrictions
-    }
-  }
-}
-
 function hydratePreferredVoice(): string | undefined {
-  if (preferredVoiceURI) return preferredVoiceURI;
+  const current = getVoiceEngineConfig().preferredVoiceURI;
+  if (current) return current;
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       const saved = window.localStorage.getItem('va_dunu_preferred_voice');
-      if (saved) preferredVoiceURI = saved;
+      if (saved) setVoicePreferredURI(saved);
     }
   } catch {
     // Ignore storage access restrictions
   }
-  return preferredVoiceURI;
+  return getVoiceEngineConfig().preferredVoiceURI;
 }
 
 function ensureVoicesListener(): void {
@@ -796,6 +791,7 @@ export async function loadVoiceManifest(): Promise<VoiceManifest | null> {
   if (typeof window === 'undefined' || typeof fetch === 'undefined') return null;
   if (manifestPromise) return manifestPromise;
 
+  const { audioBaseUrl } = getVoiceEngineConfig();
   manifestPromise = fetch(`${audioBaseUrl}/manifest.json`, { cache: 'default' })
     .then(async (res) => {
       if (!res.ok) {
@@ -833,6 +829,7 @@ export function getVoiceEngineStatus(clipId?: string): VoiceEngineStatus {
       selectedVoiceName: manifestCache?.voiceLabel || 'Gemini 3.8 Studio',
     };
   }
+  const { liveTtsEnabled, liveTtsAuthRequired, authTokenProvider } = getVoiceEngineConfig();
   if (liveTtsEnabled && (!liveTtsAuthRequired || Boolean(authTokenProvider))) {
     return {
       mode: 'gemini-live',
@@ -1031,7 +1028,6 @@ export function speakPronunciation(text: string, options: SpeakOptions = {}): vo
   stopSpeech();
   const gen = playbackGeneration;
   const isShort = options.isShortPhrase ?? text.trim().length <= 42;
-  const spokenText = normalizeForSpeech(text, options.pronunciationHint);
 
   void (async () => {
     // Tier 1: Pre-generated Gemini 3.8 studio audio clip (instant, $0/mo, offline-capable)
@@ -1045,6 +1041,7 @@ export function speakPronunciation(text: string, options: SpeakOptions = {}): vo
       const relPath = candidateClipIds
         .map((id) => manifest?.clips?.[id])
         .find((path): path is string => Boolean(path));
+      const { audioBaseUrl } = getVoiceEngineConfig();
       if (relPath) {
         const clipUrl = relPath.startsWith('http') || relPath.startsWith('/')
           ? relPath
@@ -1059,7 +1056,17 @@ export function speakPronunciation(text: string, options: SpeakOptions = {}): vo
       }
     }
 
+    let cachedSpokenText: string | null = null;
+    const getSpokenText = (): string => {
+      if (cachedSpokenText === null) {
+        cachedSpokenText = normalizeForSpeech(text, options.pronunciationHint);
+      }
+      return cachedSpokenText;
+    };
+
     // Tier 2: Optional live Gemini 3.8 Flash-Lite TTS API (cached in-browser as bounded LRU Blob URLs)
+    const { liveTtsEnabled, authTokenProvider, liveTtsAuthRequired, liveTtsTimeoutMs, apiBaseUrl } =
+      getVoiceEngineConfig();
     if (liveTtsEnabled && typeof fetch !== 'undefined') {
       let bearerToken: string | null = null;
       if (typeof options.authToken === 'string' && options.authToken.trim()) {
@@ -1077,6 +1084,7 @@ export function speakPronunciation(text: string, options: SpeakOptions = {}): vo
       if (gen !== playbackGeneration) return;
 
       if (!liveTtsAuthRequired || bearerToken) {
+        const spokenText = getSpokenText();
         const cacheKey = `${options.clipId || ''}|${spokenText}`;
         let blobUrl = getLiveBlobCacheEntry(cacheKey);
         if (!blobUrl) {
@@ -1134,7 +1142,7 @@ export function speakPronunciation(text: string, options: SpeakOptions = {}): vo
 
     // Tier 3: Ranked device neural TTS + Ghanaian phonetic dictionary + natural sentence pacing
     if (gen !== playbackGeneration) return;
-    speakWithRankedWebVoice(spokenText, gen, { ...options, isShortPhrase: isShort });
+    speakWithRankedWebVoice(getSpokenText(), gen, { ...options, isShortPhrase: isShort });
   })();
 }
 
