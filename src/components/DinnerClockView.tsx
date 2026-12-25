@@ -18,8 +18,33 @@ import {
   X,
 } from 'lucide-react';
 import { availablePrepMode, mealKitPreview } from '../utils/mealKitPreview';
-import { formatHubPrice, PRODUCT_BY_ID } from '@va-dunu/core';
-import { toFreshListItem, type GroceryListLine } from '@va-dunu/core';
+import {
+  buildOrchestratedDinnerPlan,
+  DINNER_PRESETS,
+  DINNER_SERVE_READY_CUE,
+  DinnerClock,
+  dinnerPhaseWindow,
+  dinnerRunOfShow,
+  formatClockFromOffset,
+  formatHubPrice,
+  formatMinutesReadable,
+  formatShiftedServeTime,
+  formatTimelineScrubValueText,
+  formatTimerSeconds,
+  makePhraseClipId,
+  playTimerChime,
+  PRODUCT_BY_ID,
+  speakPronunciation,
+  stopSpeech,
+  toFreshListItem,
+  type CartItem,
+  type DinnerDishSelection,
+  type GlobalHub,
+  type GroceryListLine,
+  type OrchestratedDinnerPlan,
+  type ScheduledPhase,
+  type ShoppingItem,
+} from '@va-dunu/core';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import { DinnerNowNextServe } from './DinnerNowNextServe';
 import { DishImage } from './DishImage';
@@ -33,32 +58,11 @@ import {
   keepDinnerRecovery,
   readDinnerRecovery,
 } from '../utils/dinnerRecovery';
-import { dinnerPhaseWindow, dinnerRunOfShow, formatShiftedServeTime } from '@va-dunu/core';
 import { formatActivePhasesAnnouncement } from '../utils/statusAnnouncer';
-import type { CartItem, GlobalHub, ShoppingItem } from '@va-dunu/core';
-import {
-  DINNER_SERVE_READY_CUE,
-  formatClockFromOffset,
-  formatMinutesReadable,
-  formatTimelineScrubValueText,
-  formatTimerSeconds,
-  makePhraseClipId,
-  playTimerChime,
-  speakPronunciation,
-  stopSpeech,
-} from '@va-dunu/core';
-import {
-  buildOrchestratedDinnerPlan,
-  DINNER_PRESETS,
-  type DinnerDishSelection,
-  type OrchestratedDinnerPlan,
-  type ScheduledPhase,
-} from '@va-dunu/core';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { QuantityStepper } from './QuantityStepper';
 import { ToggleGroup } from './ToggleGroup';
 
-import { DinnerClock } from '../../packages/core/src/utils/dinnerClock';
 import { useDinnerClockControls, useDinnerClockSnapshot } from '../utils/useDinnerClock';
 import { useListRemovalFocus } from '../utils/useListRemovalFocus';
 import { canFocus } from '../utils/useModalFocus';

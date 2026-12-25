@@ -1,6 +1,11 @@
 import { canMarkMissingPiece } from './missingPiece';
-import { GLOBAL_HUBS } from '@va-dunu/core';
-import { HOSTING_SERVICES, hostingMenu, hostingSampleCities, type HostingBrief } from '../../../packages/core/src/hosting/preview';
+import {
+  GLOBAL_HUBS,
+  HOSTING_SERVICES,
+  hostingMenu,
+  hostingSampleCities,
+  type HostingBrief,
+} from '@va-dunu/core';
 
 export const GATHERING_PLAN_KEY = 'va-dunu-gathering-plan-v1';
 

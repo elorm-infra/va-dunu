@@ -14,20 +14,21 @@ import { MISSING_PIECE_BASE_ID, MISSING_PIECE_BASE_NAME, canMarkMissingPiece, es
 import { HostingPilot } from './hosting/HostingPilot';
 import { getHostingPilotConfig } from './hosting/hostingPilotConfig';
 import { ToggleGroup } from './ToggleGroup';
-import { GLOBAL_HUBS } from '@va-dunu/core';
-import { CERTIFIED_PARTNERS } from '@va-dunu/core';
-import { HOSTING_PLAYBOOKS } from '@va-dunu/core';
-import type { GlobalHub, GlobalHubId } from '@va-dunu/core';
 import {
+  CERTIFIED_PARTNERS,
   CHEF_STUDIO_CAPABILITIES,
+  GLOBAL_HUBS,
+  HOSTING_PLAYBOOKS,
   HOSTING_SERVICES,
   hostingBriefSummary,
   hostingMenu,
   hostingSampleCities,
   hostingSamples,
+  type GlobalHub,
+  type GlobalHubId,
   type HostingBrief,
   type HostingService,
-} from '../../packages/core/src/hosting/preview';
+} from '@va-dunu/core';
 
 import './PartnersEditorial.css';
 

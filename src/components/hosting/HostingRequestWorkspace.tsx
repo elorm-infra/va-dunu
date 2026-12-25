@@ -6,7 +6,7 @@ import {
   hostingStatusLabel,
   type HostingClient,
   type HostingRequest,
-} from '../../../packages/core/src/index';
+} from '@va-dunu/core';
 
 type Props={role:'host'|'cook';client:HostingClient;renderQualificationService?:(request:HostingRequest)=>ReactNode};
 const panel={border:'1px solid var(--border-subtle)',borderRadius:16,padding:20,display:'grid',gap:12};

@@ -1,6 +1,8 @@
-import { designPalettes } from '../../../packages/core/src/design/tokens';
-import type { ReviewedMenu } from '../../../packages/core/src/gathering/reviewedMenu';
-import { formatShiftedServeTime } from '@va-dunu/core';
+import {
+  designPalettes,
+  formatShiftedServeTime,
+  type ReviewedMenu,
+} from '@va-dunu/core';
 
 const light = designPalettes.light;
 const card = {

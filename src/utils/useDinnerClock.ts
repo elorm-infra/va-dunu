@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
-import type { ClockSpeed, DinnerClock } from '../../packages/core/src/utils/dinnerClock';
+import type { ClockSpeed, DinnerClock } from '@va-dunu/core';
 
 export interface ClockControlState {
   running: boolean;

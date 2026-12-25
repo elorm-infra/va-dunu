@@ -46,14 +46,28 @@ export * from './hosting/workspace-controller';
 
 export * from './hosting/onboarding-controller';
 
+export * from './gathering/composeMenu';
+
+export * from './gathering/menuSuggestions';
+
+export * from './gathering/reviewedMenu';
+
 export * from './gathering/sharedTable';
 
 export * from './gathering/tableHandoff';
 
+export * from './gathering/tableTiming';
+
 export {
+  brandSwatches,
+  designFoundations,
+  designPalettes,
   readThemePreference,
   resolveThemePreference,
+  type DesignPalette,
+  type ElevationLevel,
   type ResolvedTheme,
   type ThemePreference,
+  type TypographyRole,
 } from './design/tokens';
 

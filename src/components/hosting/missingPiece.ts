@@ -1,6 +1,5 @@
 import { RECIPE_BY_ID } from '../../data/recipes';
-import { formatScaledAmount } from '@va-dunu/core';
-import { hostingMenu, type HostingBrief } from '../../../packages/core/src/hosting/preview';
+import { formatScaledAmount, hostingMenu, type HostingBrief } from '@va-dunu/core';
 
 export const MISSING_PIECE_BASE_ID = 'VD-003';
 export const MISSING_PIECE_BASE_NAME = 'Ghana Tomato Stew Base';
