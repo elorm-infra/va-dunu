@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -443,4 +443,51 @@ export const Btn = () => <Ionicons name="arrow-forward" size={designFoundations.
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
+});
+
+test('web TSX catches raw <dialog> and role="dialog" outside ModalDialog.tsx', () => {
+  const code = `export const bad = (
+    <div>
+      <dialog open>Raw</dialog>
+      <div role="dialog">Non-native</div>
+    </div>
+  );`;
+  const findings = readLiterals('src/components/SampleModal.tsx', code);
+  assert.deepEqual(
+    findings.map(x => [x.rule, x.key, x.value, x.line]),
+    [
+      ['raw-dialog', 'JSXElement', 'dialog', 3],
+      ['raw-dialog', 'role', 'dialog', 4],
+    ],
+  );
+  // ModalDialog.tsx itself is allowed to render the native <dialog> element.
+  assert.deepEqual(
+    readLiterals('src/components/ModalDialog.tsx', 'export const ok = <dialog data-va-dunu-dialog="" />;'),
+    [],
+  );
+});
+
+test('repository has zero raw <dialog> or role="dialog" elements outside src/components/ModalDialog.tsx', () => {
+  const srcRoot = fileURLToPath(new URL('../src', import.meta.url));
+  const violations = [];
+  const walk = (dir, relDir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = join(dir, entry.name);
+      const relPath = relDir ? `${relDir}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        walk(fullPath, relPath);
+      } else if (entry.isFile() && entry.name.endsWith('.tsx')) {
+        const repoPath = `src/${relPath}`;
+        if (repoPath === 'src/components/ModalDialog.tsx') continue;
+        const source = readFileSync(fullPath, 'utf8');
+        for (const finding of readLiterals(repoPath, source)) {
+          if (finding.rule === 'raw-dialog') {
+            violations.push(`${repoPath}:${finding.line}: ${finding.key}=${finding.value}`);
+          }
+        }
+      }
+    }
+  };
+  walk(srcRoot, '');
+  assert.deepEqual(violations, [], `Found raw <dialog> or role="dialog" outside ModalDialog.tsx:\n${violations.join('\n')}`);
 });

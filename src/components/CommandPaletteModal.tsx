@@ -2,7 +2,6 @@ import { designFoundations } from '@va-dunu/core';
 import {
   useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -26,6 +25,7 @@ import { searchCommandPalette } from '../utils/commandPaletteSearch';
 import { lidVerificationEnabled, mealKitPreview } from '../utils/mealKitPreview';
 import { DINNER_PRESETS } from '@va-dunu/core';
 import type { AppSection } from './SiteHeader';
+import { ModalDialog } from './ModalDialog';
 import './CommandPaletteWayfinding.css';
 
 interface CommandPaletteModalProps {
@@ -94,32 +94,9 @@ export function CommandPaletteModal({
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [keyboardNavTick, setKeyboardNavTick] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const optionRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const listboxId = useId();
-
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialog.showModal();
-    inputRef.current?.focus({ preventScroll: true });
-    return () => {
-      dialog.close();
-      queueMicrotask(() => {
-        if (dialog.open) return;
-        const focused = document.activeElement;
-        if (focused !== document.body && focused !== trigger && focused && !dialog.contains(focused)) return;
-        const canFocus = (element: HTMLElement | null) => element?.isConnected && element.getClientRects().length > 0;
-        if (trigger && trigger !== document.body && canFocus(trigger)) {
-          trigger.focus({ preventScroll: true });
-        } else {
-          const headerTrigger = [...document.querySelectorAll<HTMLElement>('[data-search-trigger]')].find(canFocus);
-          headerTrigger?.focus({ preventScroll: true });
-        }
-      });
-    };
-  }, []);
+  const navigatedRef = useRef(false);
 
   const q = query.trim();
 
@@ -418,23 +395,17 @@ export function CommandPaletteModal({
   };
 
   return (
-    <dialog
-      ref={dialogRef}
+    <ModalDialog
+      open
+      onClose={onClose}
       className="modal-backdrop command-palette-dialog"
-      aria-modal="true"
+      backdrop="transparent"
       aria-label="Va Dunu command palette"
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
+      initialFocusRef={inputRef}
+      suppressCommandPalette={false}
+      shouldRestoreFocus={() => !navigatedRef.current}
+      fallbackSelector="[data-search-trigger]"
       onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          event.stopPropagation();
-          onClose();
-          return;
-        }
-
         if (flatOptions.length > 0) {
           if (event.key === 'ArrowDown') {
             event.preventDefault();
@@ -486,9 +457,6 @@ export function CommandPaletteModal({
           event.preventDefault();
           first.focus();
         }
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
       }}
     >
       <div className="modal-shell command-palette-shell">
@@ -632,6 +600,6 @@ export function CommandPaletteModal({
           <span>Esc Close</span>
         </footer>
       </div>
-    </dialog>
+    </ModalDialog>
   );
 }

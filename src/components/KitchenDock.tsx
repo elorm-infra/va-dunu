@@ -18,7 +18,7 @@ import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { KitchenTimerDock } from './KitchenTimerDock';
 import { QuantityStepper } from './QuantityStepper';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
-import { useModalFocus } from '../utils/useModalFocus';
+import { ModalDialog } from './ModalDialog';
 import './ShoppingDialogs.css';
 import { mealKitPreview } from '../utils/mealKitPreview';
 
@@ -71,7 +71,8 @@ export function KitchenDock({
   onBrowseShop,
   onBrowseRecipes,
 }: KitchenDockProps) {
-  const { dialogRef, closeButtonRef, onKeyDown } = useModalFocus(drawerOpen, onCloseDrawer);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const { announce } = useStatusAnnouncer();
   const panelPrefix = useId();
   const cartTabId = `${panelPrefix}-cart-tab`;
@@ -216,15 +217,14 @@ export function KitchenDock({
       />
 
       {drawerOpen && (
-        <dialog
-          ref={dialogRef}
+        <ModalDialog
+          open
+          onClose={onCloseDrawer}
+          dialogRef={dialogRef}
           className="drawer-backdrop va-dunu-shopping-dialog"
+          backdrop="transparent"
           aria-label="Preview bag and fresh grocery list"
-          onKeyDown={onKeyDown}
-          onCancel={(event) => { event.preventDefault(); onCloseDrawer(); }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) onCloseDrawer();
-          }}
+          initialFocusRef={closeButtonRef}
         >
           <div className="drawer-panel">
             <div className="drawer-head">
@@ -517,7 +517,7 @@ export function KitchenDock({
                 )}
             </div>
           </div>
-        </dialog>
+        </ModalDialog>
       )}
     </>
   );

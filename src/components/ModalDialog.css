@@ -1,0 +1,39 @@
+/* Shared top-layer dialog primitive rules. Zero-specificity :where() resets
+   let component classes own sizing and chrome without fighting specificity. */
+:where(dialog[data-va-dunu-dialog]) {
+  margin: 0;
+  border: 0;
+  box-sizing: border-box;
+}
+
+:where(dialog[data-va-dunu-dialog][data-backdrop="transparent"]),
+:where(dialog[data-va-dunu-dialog][data-backdrop="fullscreen"]) {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+}
+
+dialog[data-va-dunu-dialog]:not([open]) {
+  display: none;
+}
+
+:where(dialog[data-va-dunu-dialog][data-backdrop="scrim"])::backdrop {
+  background: var(--scrim-dark);
+}
+
+:where(dialog[data-va-dunu-dialog][data-backdrop="transparent"])::backdrop {
+  background: transparent;
+}
+
+:where(dialog[data-va-dunu-dialog][data-backdrop="fullscreen"])::backdrop {
+  background: var(--bg-forest);
+}
+
+body:has(dialog[data-va-dunu-dialog][open]) {
+  overflow: hidden;
+}

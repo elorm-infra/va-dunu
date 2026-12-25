@@ -1,5 +1,6 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Component, createRef, type ErrorInfo, type ReactNode } from 'react';
 import { MainLandmark } from './MainLandmark';
+import { ModalDialog } from './ModalDialog';
 import './WebRecovery.css';
 
 export interface ErrorBoundaryProps {
@@ -21,6 +22,8 @@ interface ErrorBoundaryState {
 }
 
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  private recoveryActionRef = createRef<HTMLButtonElement>();
+
   state: ErrorBoundaryState = {
     hasError: false,
     prevResetKey: this.props.resetKey,
@@ -114,24 +117,29 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       const heading = this.props.title ?? 'This window could not load';
       const body = this.props.message
         ?? 'Your active timers and saved lists are still safe. Try opening this again or return to Va Dunu.';
+      const dismissible = Boolean(this.props.onClose);
       return (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={heading}
+        <ModalDialog
+          open
+          onClose={this.handleClose}
           className="modal-backdrop"
-          onClick={(event) => {
-            if (event.target === event.currentTarget && this.props.onClose) {
-              this.handleClose();
-            }
-          }}
+          backdrop="transparent"
+          aria-label={heading}
+          dismissible={dismissible}
+          closeOnBackdropClick={dismissible}
+          initialFocusRef={this.recoveryActionRef}
         >
           <section className="recovery-card" role="alert">
             <span className="recovery-kicker">Va Dunu kitchen</span>
             <h2 className="section-heading">{heading}</h2>
             <p className="section-intro">{body}</p>
             <div className="recovery-actions">
-              <button type="button" className="btn-primary" onClick={this.handleRetry}>
+              <button
+                ref={this.recoveryActionRef}
+                type="button"
+                className="btn-primary"
+                onClick={this.handleRetry}
+              >
                 Try again
               </button>
               {this.props.onClose && (
@@ -146,7 +154,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               )}
             </div>
           </section>
-        </div>
+        </ModalDialog>
       );
     }
 

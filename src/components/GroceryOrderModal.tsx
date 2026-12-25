@@ -23,7 +23,7 @@ import {
   type BasketOverrideState,
 } from '@va-dunu/core';
 import type { CartItem, GlobalHub } from '@va-dunu/core';
-import { useModalFocus } from '../utils/useModalFocus';
+import { ModalDialog } from './ModalDialog';
 import { QuantityStepper } from './QuantityStepper';
 import './ShoppingDialogs.css';
 
@@ -57,7 +57,7 @@ export function GroceryOrderModal({
   onSelectKit,
   onClose,
 }: GroceryOrderModalProps) {
-  const { dialogRef, closeButtonRef, onKeyDown } = useModalFocus(true, onClose);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const [providerId, setProviderId] = useState<string | undefined>(undefined);
 
   // Override maps keyed by item id; defaults come straight from split (auto-unchecking pantry staples)
@@ -181,15 +181,13 @@ export function GroceryOrderModal({
   ).length;
 
   return (
-    <dialog
-      ref={dialogRef}
+    <ModalDialog
+      open
+      onClose={onClose}
       className="modal-backdrop va-dunu-shopping-dialog"
+      backdrop="transparent"
       aria-label="Grocery shopping list"
-      onKeyDown={onKeyDown}
-      onCancel={(event) => { event.preventDefault(); onClose(); }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+      initialFocusRef={closeButtonRef}
     >
       <div className="modal-shell" style={{ maxWidth: '1040px' }}>
         <div className="modal-head">
@@ -503,6 +501,6 @@ export function GroceryOrderModal({
           </div>
         )}
       </div>
-    </dialog>
+    </ModalDialog>
   );
 }

@@ -16,6 +16,8 @@ const fontTokenShorthand = /\bvar\(--[\w-]+\)\s*$/i;
 const loadedWebWeights = new Set(['400', '500', '600', '700']);
 const isCss = file => file.endsWith('.css');
 const isMobile = file => /^apps\/mobile\/(?:app|src)\/.*\.tsx$/.test(file);
+const isWebTsx = file => /^src\/.*\.tsx$/.test(file);
+const MODAL_DIALOG_FILE = 'src/components/ModalDialog.tsx';
 export const inScope = file => /^(?:src\/.*\.(?:css|tsx)|apps\/mobile\/(?:app|src)\/.*\.tsx)$/.test(file)
   && file !== 'src/styles/tokens.css';
 
@@ -189,6 +191,7 @@ export function readLiterals(file, text) {
     return matches;
   }
   const source = parse(text, { sourceType: 'unambiguous', plugins: ['typescript', 'jsx'] });
+  const checkWebDialog = isWebTsx(file) && file !== MODAL_DIALOG_FILE;
   const designFoundationIds = new Set(['designFoundations']);
   const lucideIconIds = new Set();
   const expoIconIds = new Set(mobile ? ['Ionicons'] : []);
@@ -229,6 +232,15 @@ export function readLiterals(file, text) {
           add(key, String(-value.argument.value), node.loc.start.line);
         }
       }
+      if (
+        checkWebDialog &&
+        node.type === 'JSXAttribute' &&
+        key === 'role' &&
+        value?.type === 'StringLiteral' &&
+        value.value.trim() === 'dialog'
+      ) {
+        matches.push({ rule: 'raw-dialog', key: 'role', value: 'dialog', line: node.loc.start.line });
+      }
     }
     if (node.type === 'JSXOpeningElement' && node.name.type === 'JSXIdentifier') {
       const tag = node.name.name;
@@ -250,6 +262,11 @@ export function readLiterals(file, text) {
             matches.push({ rule: 'icon', key: attrName, value: String(value.value).trim(), line: attr.loc.start.line });
           }
         }
+      }
+    }
+    if (checkWebDialog && node.type === 'JSXOpeningElement') {
+      if (node.name.type === 'JSXIdentifier' && node.name.name === 'dialog') {
+        matches.push({ rule: 'raw-dialog', key: 'JSXElement', value: 'dialog', line: node.loc.start.line });
       }
     }
     if (mobile && node.type === 'JSXOpeningElement') {
@@ -320,6 +337,9 @@ function main() {
       found++;
       if (issue.rule === 'raw-text') {
         console.error(`${file}:${issue.line}: new raw <${issue.value}> element; use VaText from NativePrimitives.`);
+      } else if (issue.rule === 'raw-dialog') {
+        const kind = issue.key === 'role' ? 'role="dialog"' : 'raw <dialog> element';
+        console.error(`${file}:${issue.line}: new ${kind}; use ModalDialog from src/components/ModalDialog.tsx.`);
       } else if (issue.rule === 'legacy-type') {
         const ref = issue.value === 'type' ? issue.key : `${issue.key}.${issue.value}`;
         console.error(`${file}:${issue.line}: new deprecated ${ref} reference; use designFoundations.typography or VaText.`);

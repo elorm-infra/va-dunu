@@ -40,6 +40,7 @@ import { useWebTimerNow } from '../utils/useWebTimerClock';
 import type { StatusPoliteness } from '../utils/statusAnnouncer';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { LiveStatusRegion } from './LiveStatusRegion';
+import { ModalDialog } from './ModalDialog';
 import { AcousticWaveform } from './MotionPrimitives';
 import { designFoundations } from '../../packages/core/src/design/tokens';
 
@@ -111,33 +112,20 @@ interface CookModeOverlayContentProps extends CookModeOverlayProps {
 }
 
 export function CookModeOverlay(props: CookModeOverlayProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const stepTitleRef = useRef<HTMLHeadingElement>(null);
   const recipeLabelId = useId();
   const dialogKeyDownRef = useRef<(event: ReactKeyboardEvent<HTMLDialogElement>) => void>(() => {});
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    const opener = document.activeElement;
-    dialog.showModal();
-    stepTitleRef.current?.focus({ preventScroll: true });
-    return () => {
-      dialog.close();
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
-    };
-  }, []);
-
   return (
-    <dialog
-      ref={dialogRef}
+    <ModalDialog
+      open
+      onClose={props.onClose}
       className="cook-mode-overlay cook-step-first"
+      backdrop="fullscreen"
+      closeOnBackdropClick={false}
       aria-labelledby={recipeLabelId}
+      initialFocusRef={stepTitleRef}
       onKeyDown={(event) => dialogKeyDownRef.current(event)}
-      onCancel={(event) => {
-        event.preventDefault();
-        props.onClose();
-      }}
     >
       <LiveStatusRegion>
         <CookModeOverlayContent
@@ -147,7 +135,7 @@ export function CookModeOverlay(props: CookModeOverlayProps) {
           dialogKeyDownRef={dialogKeyDownRef}
         />
       </LiveStatusRegion>
-    </dialog>
+    </ModalDialog>
   );
 }
 
