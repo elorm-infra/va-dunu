@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import pg from 'postgres';
 import { createServer as createVite } from 'vite';
@@ -37,8 +38,15 @@ test(composer ? 'one published composer menu carries a guest request through ack
     throw new Error('Use a fresh disposable Shared Table Postgres database on loopback.');
   const sql = pg({ host:'127.0.0.1', port:Number(process.env.PGPORT || 5432),
     database:'va_dunu_shared_table_fixture', ssl:false });
-  const vite = await createVite({ configFile:false, base:'/', appType:'custom', plugins:composer ? [react()] : [],
-    define:{ __VA_DUNU_PILOT_HOST__:JSON.stringify('') }, server:{ middlewareMode:true, hmr:false } });
+  const vite = await createVite({
+    configFile:false,
+    base:'/',
+    appType:'custom',
+    resolve:{ alias:{ '@va-dunu/core':fileURLToPath(new URL('../packages/core/src/index.ts', import.meta.url)) } },
+    plugins:composer ? [react()] : [],
+    define:{ __VA_DUNU_PILOT_HOST__:JSON.stringify('') },
+    server:{ middlewareMode:true, hmr:false },
+  });
   let browser, server;
   t.after(async () => {
     await browser?.close();
