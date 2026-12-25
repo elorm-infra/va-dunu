@@ -87,6 +87,12 @@
 @media (max-width: 360px) {
   .home-picks-grid { grid-template-columns: minmax(0, 1fr); }
 }
+.pantry-matcher-panel .pantry-match-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
 .pantry-matcher-panel .pantry-match-card :is(h4,p) { margin: 0; }
 
 
@@ -103,6 +109,8 @@
   text-underline-offset: 0.2em;
 }
 .pantry-matcher-status { margin: 0; }
+.pantry-matcher-actions { display: flex; flex-wrap: wrap; align-items: center; }
+.pantry-more-recipes { min-block-size: var(--min-tap-height); white-space: normal; }
 
 /* Local rehearsal: a distinct, quiet next action below Start cooking. */
 .home-shared-menu-entry {
