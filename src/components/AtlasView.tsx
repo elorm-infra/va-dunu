@@ -401,11 +401,12 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
                       handleSpeak(activeProfile.greeting!.phrase, activeProfile.greeting!.pronunciation)
                     }
                   >
-                    <Volume2 size={15} />
+                    <Volume2 size={15} aria-hidden="true" />
                     <span>
                       <strong>“{activeProfile.greeting.phrase}”</strong> · {activeProfile.greeting.translation}{' '}
-                      <span style={{ opacity: 0.78 }}>({activeProfile.greeting.language})</span>
+                      <span>({activeProfile.greeting.language})</span>
                     </span>
+                    <span className="sr-only">, listen to greeting</span>
                   </button>
                 )}
               </div>
@@ -624,7 +625,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
                       <span style={{ fontSize: 'var(--text-caption)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--accent-on-forest)' }}>
                         {languageLabel(phrase.language)}
                       </span>
-                      {phrase.pronunciation && <Volume2 size={15} color={playing ? 'var(--fresh-on-forest)' : 'var(--text-on-forest)'} />}
+                      {phrase.pronunciation && <Volume2 size={15} color={playing ? 'var(--fresh-on-forest)' : 'var(--text-on-forest)'} aria-hidden="true" />}
                     </span>
                     <span style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-title)', fontWeight: 700, color: 'var(--text-on-forest)' }}>
                       {phrase.term}
@@ -643,6 +644,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
                     onClick={() => handleSpeak(phrase.term, phrase.pronunciation)}
                   >
                     {contents}
+                    <span className="sr-only">, listen to pronunciation</span>
                   </button>
                 ) : (
                   <div key={phrase.term} className="atlas-welcome-tile" style={{ cursor: 'default' }}>

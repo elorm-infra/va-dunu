@@ -97,7 +97,13 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       const selectedServings = await guests.locator('span.tabular').innerText();
       await reading.getByRole('button', { name: 'Metric', exact: true }).click();
       const quantities = await reading.locator('.ingredient-qty').allTextContents();
-      const ingredientLabels = await reading.locator('.ingredient-main > span:first-child').allInnerTexts();
+      const ingredientLabels = await reading.locator('.ingredient-main > span:first-child').evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const clone = node.cloneNode(true);
+          clone.querySelectorAll('.sr-only, .recipe-print-only').forEach((el) => el.remove());
+          return clone.textContent.replace(/\s+/g, ' ').trim();
+        }),
+      );
       assert(quantities.some(quantity => /\b(?:g|ml)\b/.test(quantity)), 'scaled metric quantities');
       await reading.getByText('More recipe actions', { exact: true }).click();
       await print.click();
