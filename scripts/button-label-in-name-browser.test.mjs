@@ -1,12 +1,6 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { once } from 'node:events';
-import { createRequire } from 'node:module';
-import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
-
-const require = createRequire(import.meta.url);
-const origin = 'http://127.0.0.1:4219';
+import { withViteBrowser } from './lib/browser-test-harness.mjs';
 
 async function getAxNameViaCdp(page, selector, index = 0) {
   const cdp = await page.context().newCDPSession(page);
@@ -26,22 +20,8 @@ async function getAxNameViaCdp(page, selector, index = 0) {
   }
 }
 
-test('Accessible names match visible labels across all six components and dynamic transitions', { timeout: 90000 }, async () => {
-  const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4219', '--strictPort'], { stdio: 'ignore' });
-  let browser;
-  try {
-    let ready = false;
-    for (let i = 0; i < 40 && vite.exitCode === null; i++) {
-      try { if ((await fetch(origin)).ok) { ready = true; break; } } catch { /* Preview starting. */ }
-      await delay(250);
-    }
-    assert(ready && vite.exitCode === null, 'fresh Vite preview unavailable');
-
-    const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-    browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-      ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-      : { channel: 'chrome', headless: true });
-
+test('Accessible names match visible labels across all six components and dynamic transitions', { timeout: 90000 }, () =>
+  withViteBrowser(async ({ browser, origin, isolate }) => {
     const page = await browser.newPage({
       viewport: { width: 1440, height: 900 },
       reducedMotion: 'reduce',
@@ -86,12 +66,7 @@ test('Accessible names match visible labels across all six components and dynami
       });
     });
 
-    await page.route('**/*', (route) => {
-      const url = new URL(route.request().url());
-      if (url.origin !== origin || route.request().method() !== 'GET') return route.abort();
-      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Local preview' } });
-      return route.continue();
-    });
+    await isolate(page);
 
     // 1. SiteHeader & VoltaMagazine on Desktop (1440px) and dynamic resize to Mobile (390px)
     await page.goto(origin + '/#/home');
@@ -139,7 +114,7 @@ test('Accessible names match visible labels across all six components and dynami
       assert.equal(visibleText, mobileExpectedIssues[i]);
     }
 
-    // 2. AtlasView glossary PronounceButton (desktop + dynamic Listen -> Speaking transition)
+    // 2. AtlasView glossary PronounceButton (desktop + dynamic Listen -> Stop -> Listen transition)
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(origin + '/#/atlas');
     await page.locator('.atlas-glossary-card button.icon-control').first().waitFor();
@@ -155,8 +130,32 @@ test('Accessible names match visible labels across all six components and dynami
 
     await firstAtlasBtn.click();
     assert.equal(await firstAtlasBtn.getAttribute('aria-pressed'), 'true');
-    assert.equal(await firstAtlasBtn.evaluate((el) => Array.from(el.childNodes).filter((n) => !(n instanceof HTMLElement && n.classList.contains('sr-only'))).map((n) => n.textContent).join('').trim()), 'Speaking');
-    assert.equal(await getAxNameViaCdp(page, '.atlas-glossary-card button.icon-control', 0), `Speaking to ${firstAtlasTerm}`);
+    assert.equal(await firstAtlasBtn.evaluate((el) => Array.from(el.childNodes).filter((n) => !(n instanceof HTMLElement && n.classList.contains('sr-only'))).map((n) => n.textContent).join('').trim()), 'Stop');
+    assert.equal(await getAxNameViaCdp(page, '.atlas-glossary-card button.icon-control', 0), `Stop to ${firstAtlasTerm}`);
+
+    await firstAtlasBtn.click();
+    assert.equal(await firstAtlasBtn.getAttribute('aria-pressed'), 'false');
+    assert.equal(await firstAtlasBtn.evaluate((el) => Array.from(el.childNodes).filter((n) => !(n instanceof HTMLElement && n.classList.contains('sr-only'))).map((n) => n.textContent).join('').trim()), 'Listen');
+    assert.equal(await getAxNameViaCdp(page, '.atlas-glossary-card button.icon-control', 0), `Listen to ${firstAtlasTerm}`);
+
+    // 2b. RecipeDetailView PronounceButton (desktop + dynamic Listen -> Stop -> Listen transition)
+    await page.goto(origin + '/#/recipe/VD-026');
+    const recipePronounceBtn = page.locator('.recipe-opening-language button.icon-control').first();
+    await recipePronounceBtn.waitFor();
+    assert.equal(await recipePronounceBtn.getAttribute('aria-label'), null);
+    assert.equal(await recipePronounceBtn.getAttribute('aria-pressed'), 'false');
+    assert.equal(await recipePronounceBtn.locator('svg').getAttribute('aria-hidden'), 'true');
+    assert.equal(await getAxNameViaCdp(page, '.recipe-opening-language button.icon-control', 0), 'Listen to Fetri Detsi');
+
+    await recipePronounceBtn.click();
+    assert.equal(await recipePronounceBtn.getAttribute('aria-pressed'), 'true');
+    assert.equal(await recipePronounceBtn.evaluate((el) => Array.from(el.childNodes).filter((n) => !(n instanceof HTMLElement && n.classList.contains('sr-only'))).map((n) => n.textContent).join('').trim()), 'Stop');
+    assert.equal(await getAxNameViaCdp(page, '.recipe-opening-language button.icon-control', 0), 'Stop to Fetri Detsi');
+
+    await recipePronounceBtn.click();
+    assert.equal(await recipePronounceBtn.getAttribute('aria-pressed'), 'false');
+    assert.equal(await recipePronounceBtn.evaluate((el) => Array.from(el.childNodes).filter((n) => !(n instanceof HTMLElement && n.classList.contains('sr-only'))).map((n) => n.textContent).join('').trim()), 'Listen');
+    assert.equal(await getAxNameViaCdp(page, '.recipe-opening-language button.icon-control', 0), 'Listen to Fetri Detsi');
 
     // 3. PantryView PronounceButton (desktop + dynamic Listen -> Stop -> Listen transition)
     await page.goto(origin + '/#/pantry');
@@ -213,8 +212,4 @@ test('Accessible names match visible labels across all six components and dynami
     }
 
     await page.close();
-  } finally {
-    await browser?.close();
-    if (vite.exitCode === null) { vite.kill('SIGTERM'); await once(vite, 'exit'); }
-  }
-});
+  }));

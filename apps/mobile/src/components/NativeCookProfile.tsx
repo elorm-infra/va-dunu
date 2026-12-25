@@ -34,7 +34,7 @@ function Check({ label, checked, disabled, onPress }: { label: string; checked: 
         if (!disabled && !event.nativeEvent.repeat) onPress();
       },
     } : {})}
-    onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', padding: f.space.sm, gap: f.space.sm, borderRadius: f.radius.md, backgroundColor: t.surfaceTinted, opacity: disabled ? 0.6 : 1 }}>
+    onPress={onPress} style={{ minHeight: t.minTapHeight, flexDirection: 'row', alignItems: 'center', padding: f.space.sm, gap: f.space.sm, borderRadius: f.radius.md, backgroundColor: t.surfaceTinted, opacity: disabled ? 0.6 : 1 }}>
     <VaText role="label" tone="primary" style={{ flexShrink: 0 }}>{checked ? '✓' : '□'}</VaText>
     <VaText role="body" tone="primary" style={{ flex: 1 }}>{label}</VaText>
   </AdaptivePressable>;
