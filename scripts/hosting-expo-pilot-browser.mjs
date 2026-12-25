@@ -81,6 +81,7 @@ try{
           return route.fulfill({status:200,contentType:mime[extname(file)]??'application/octet-stream',body:await readFile(file)});
         }catch{return route.fulfill({status:404,body:''});}
       }
+      if(req.method()==='GET'&&url.pathname==='/api/health')return json(route,200,{status:'ok',cookLogsEnabled:false});
       if(url.pathname==='/favicon.ico')return route.fulfill({status:404,body:''});
     }
     unexpected.push(url.origin+url.pathname);return route.abort();
