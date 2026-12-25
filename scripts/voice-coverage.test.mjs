@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, wri
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import {
   buildBatchStylePrompt,
@@ -19,7 +20,16 @@ import {
 } from './voice-catalog.mjs';
 import { parseArgs } from './generate-gemini-batch-pack.mjs';
 
-const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false }, logLevel: 'error' });
+const vite = await createServer({
+  configFile: false,
+  resolve: {
+    alias: {
+      '@va-dunu/core': fileURLToPath(new URL('../packages/core/src/index.ts', import.meta.url)),
+    },
+  },
+  server: { middlewareMode: true, hmr: false },
+  logLevel: 'error',
+});
 const core = await vite.ssrLoadModule('/packages/core/src/index.ts');
 const { GHANA_TABLE_ISSUES } = await vite.ssrLoadModule('/src/data/ghanaTableIssues.ts');
 await vite.close();

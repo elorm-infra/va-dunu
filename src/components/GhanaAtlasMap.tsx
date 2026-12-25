@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { atlasStoryPins, ghanaBoundaries, ghanaBoundaryViewBox } from '../data/ghanaAtlasGeography';
-import type { GhanaRegionId } from '../types/cookbook';
+import type { GhanaRegionId } from '@va-dunu/core';
 import './GhanaAtlasMap.css';
 
 const codeForStory: Partial<Record<GhanaRegionId, string>> = {
