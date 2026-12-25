@@ -61,7 +61,7 @@ try{
   assert.equal(keys.length,2);assert.ok(keys[0]);assert.equal(keys[0],keys[1]);
   await native.unroute('**/api/hosting/v1/requests');
   await click(native,'Send enquiry');
-  await visible(native.getByText('Awaiting a quote',{exact:true}));
+  await visible(native.getByText('Awaiting a quote',{exact:true}).first());
   await shot(native,'02-native-submitted');
 
   // Cross-client journey: the web cook discovers and quotes the native host's request.
@@ -86,7 +86,7 @@ try{
   await web.getByLabel('What is included',{exact:true}).fill('Jollof, grilled chicken and vegetables');
   await web.getByLabel('Cancellation terms',{exact:true}).fill('Refund before agreed cutoff');
   await click(web,'Send quote');
-  await visible(web.getByText('Status: quoted',{exact:true}));
+  await visible(web.getByText('Status: Quote received',{exact:true}));
   await shot(web,'03-web-cook-quote');
 
   await click(native,'Refresh request');
@@ -120,7 +120,7 @@ try{
   await revisedAccept.scrollIntoViewIfNeeded();
   await shot(native,'04e-native-revised-quote');
   await revisedAccept.click();
-  await visible(native.getByText('Quote accepted — not booked or paid',{exact:true}));
+  await visible(native.getByText('Quote accepted — not booked or paid',{exact:true}).first());
   await shot(native,'05-native-accepted');
   const darkContext=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,colorScheme:'dark',reducedMotion:'reduce'});
   try{
@@ -138,7 +138,7 @@ try{
   }finally{await darkContext.close();}
   await click(native,'Cook account');await click(native,'Refresh list');
   await click(native,/Quote accepted — not booked or paid.*Washington DC/);
-  await visible(native.getByText('Quote accepted — not booked or paid',{exact:true}));
+  await visible(native.getByText('Quote accepted — not booked or paid',{exact:true}).first());
   await shot(native,'06-native-cook-inbox');
   const list=await fetch(fixture+'/api/hosting/v1/requests?scope=host',{headers:{Authorization:'Bearer fixture-host'}}).then(r=>r.json());
   assert.equal(list.items.length,1);assert.equal(list.items[0].status,'accepted');

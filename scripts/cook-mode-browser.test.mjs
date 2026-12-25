@@ -117,7 +117,7 @@ test('390px guided cook: step first, keyboard modal, rescue, checklist, timer an
     await dialog.getByRole('button', { name: 'Complete dish', exact: true }).click();
     await dialog.waitFor({ state: 'hidden' });
     assert.equal(await focused(opener), true);
-    assert.equal(await page.getByText('My cook log', { exact: true }).count(), 1, 'completion leaves the recipe and cook log available');
+    assert.equal(await page.getByText('Kitchen journal', { exact: true }).count(), 1, 'completion leaves the recipe and Kitchen journal available');
     console.log(JSON.stringify({ viewport: [390, 844], openingInstruction: visibleAtLoad }));
   }));
 

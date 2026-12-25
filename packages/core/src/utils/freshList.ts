@@ -1,6 +1,62 @@
-import type { GroceryListLine, KitFreshAddition, ShoppingItem } from '../types/cookbook';
+import type { CartItem, GroceryListLine, KitFreshAddition, MarketSection, ShoppingItem } from '../types/cookbook';
 import { formatScaledAmount } from './formatters';
 import { STANDARD_VOLUME_TO_ML, WEIGHT_TO_GRAMS } from './units';
+
+export const MARKET_SECTIONS: readonly MarketSection[] = [
+  'African & International Grocer',
+  'Produce',
+  'Butcher & Fishmonger',
+  'Supermarket Pantry',
+] as const;
+
+export const FRESH_LIST_UNDO_WINDOW_MS = 8000;
+
+export interface MarketSectionGroup {
+  section: MarketSection;
+  items: ShoppingItem[];
+}
+
+export function groupFreshListBySection(items: readonly ShoppingItem[]): MarketSectionGroup[] {
+  return MARKET_SECTIONS
+    .map((section) => ({
+      section,
+      items: items.filter((item) => item.marketSection === section),
+    }))
+    .filter((group) => group.items.length > 0);
+}
+
+export function formatFreshListText(items: readonly ShoppingItem[], hubName: string): string {
+  const groups = groupFreshListBySection(items.filter((item) => !item.checked));
+  return [
+    `VA DUNU FRESH MARKET LIST (${hubName})`,
+    '',
+    ...groups.flatMap(({ section, items: sectionItems }) => [
+      section,
+      ...sectionItems.map((item) => `[ ] ${item.amountLabel} ${item.name} (${item.sourceLabel})`),
+      '',
+    ]),
+  ].join('\n');
+}
+
+export function calculateBagSubtotalUsd(items: readonly CartItem[]): number {
+  return items.reduce((sum, item) => sum + item.unitPriceUsd * item.quantity, 0);
+}
+
+export function clampCartQuantity(quantity: number, delta = 0): number {
+  const base = Number.isFinite(quantity) ? quantity : 1;
+  const step = Number.isFinite(delta) ? delta : 0;
+  return Math.max(1, Math.round(base + step));
+}
+
+export function updateCartItemQuantity(
+  items: readonly CartItem[],
+  id: string,
+  delta: number,
+): CartItem[] {
+  return items.map((item) =>
+    item.id === id ? { ...item, quantity: clampCartQuantity(item.quantity, delta) } : item
+  );
+}
 
 type DraftItem = Omit<ShoppingItem, 'id' | 'checked'>;
 
