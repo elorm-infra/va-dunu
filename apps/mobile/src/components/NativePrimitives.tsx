@@ -914,64 +914,103 @@ export function AdaptiveSectionHeader({
 
 export type AdaptiveFieldProps = Omit<
   TextInputProps,
-  'style' | 'accessibilityLabel' | 'accessibilityHint' | 'placeholderTextColor'
+  'style' | 'placeholderTextColor'
 > & {
   label: string;
   helper?: string;
   error?: string;
+  invalid?: boolean;
   clearable?: boolean;
+  clearAccessibilityLabel?: string;
+  hideLabel?: boolean;
+  surface?: 'default' | 'onForest';
+  leadingIcon?: IoniconsName;
   style?: StyleProp<ViewStyle>;
+  inputStyle?: StyleProp<TextStyle>;
 };
 
 /**
- * Accessible input field with Warm Paper surface, hairline border at rest,
- * crisp accent focus highlight, optional clear affordance, and non-color-only errors.
+ * Accessible input field with Warm Paper (or Deep Forest) surface, hairline border at rest,
+ * crisp accent focus highlight, optional leading icon and clear affordance, and non-color-only errors.
  */
 export function AdaptiveField({
   label,
   helper,
   error,
+  invalid = false,
   clearable = false,
+  clearAccessibilityLabel,
+  hideLabel = false,
+  surface = 'default',
+  leadingIcon,
   style,
+  inputStyle,
   editable = true,
   value,
   onChangeText,
   onFocus,
   onBlur,
+  accessibilityLabel,
+  accessibilityHint,
   ...props
 }: AdaptiveFieldProps) {
   const t = useVaDunuTheme();
   const [focused, setFocused] = useState(false);
+  const isOnForest = surface === 'onForest';
+  const isInvalid = Boolean(error) || invalid;
   const supporting = error ?? helper;
   const showClear = clearable && editable && typeof value === 'string' && value.length > 0 && Boolean(onChangeText);
+  const resolvedAccessibilityLabel = accessibilityLabel ?? label;
+  const resolvedAccessibilityHint = accessibilityHint ?? supporting;
+  const containerBg = isOnForest
+    ? (editable ? t.bgForest : t.surfaceOnForest)
+    : (editable ? t.bgPaper : t.surfaceTinted);
+  const borderColor = isInvalid
+    ? (isOnForest ? t.dangerOnForest : t.danger)
+    : focused
+      ? (isOnForest ? t.accentOnForest : t.accent)
+      : (isOnForest ? t.borderControlOnForest : t.borderSubtle);
+  const iconColor = isOnForest ? t.textOnForestMuted : t.textMuted;
 
   return (
     <View style={[{ gap: designFoundations.space.xs }, style]}>
-      <VaText role="label" tone="primary">
-        {label}
-      </VaText>
+      {!hideLabel ? (
+        <VaText role="label" tone={isOnForest ? 'onForest' : 'primary'}>
+          {label}
+        </VaText>
+      ) : null}
       <View
         style={{
           flexDirection: 'row',
           alignItems: props.multiline ? 'flex-start' : 'center',
           minHeight: t.minTapHeight,
-          backgroundColor: editable ? t.bgPaper : t.surfaceTinted,
-          borderWidth: focused || error ? 1.5 : 1,
-          borderColor: error ? t.danger : focused ? t.accent : t.borderSubtle,
+          backgroundColor: containerBg,
+          borderWidth: focused || isInvalid ? 1.5 : 1,
+          borderColor,
           borderRadius: designFoundations.radius.md,
+          paddingLeft: leadingIcon ? designFoundations.space.md : 0,
           paddingRight: showClear ? designFoundations.space.xs : 0,
         }}
       >
+        {leadingIcon ? (
+          <Ionicons
+            name={leadingIcon}
+            size={18}
+            color={iconColor}
+            style={{ marginRight: designFoundations.space.xs }}
+          />
+        ) : null}
         <TextInput
           {...props}
+          {...(Platform.OS === 'web' ? ({ accessibilityInvalid: isInvalid } as Record<string, unknown>) : {})}
           maxFontSizeMultiplier={1.45}
           value={value}
           onChangeText={onChangeText}
           editable={editable}
-          accessibilityLabel={label}
-          accessibilityHint={supporting}
+          accessibilityLabel={resolvedAccessibilityLabel}
+          accessibilityHint={resolvedAccessibilityHint}
           accessibilityState={{ disabled: !editable }}
-          placeholderTextColor={t.textMuted}
+          placeholderTextColor={iconColor}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -980,20 +1019,24 @@ export function AdaptiveField({
             setFocused(false);
             onBlur?.(e);
           }}
-          style={{
-            flex: 1,
-            minHeight: t.minTapHeight - 2,
-            paddingHorizontal: designFoundations.space.md,
-            paddingVertical: designFoundations.space.sm,
-            fontFamily: BRAND_FONTS.bodyRegular,
-            fontSize: designFoundations.typography.body.size,
-            color: t.textPrimary,
-          }}
+          style={[
+            {
+              flex: 1,
+              minWidth: 0,
+              minHeight: t.minTapHeight - 2,
+              paddingHorizontal: leadingIcon ? designFoundations.space.xs : designFoundations.space.md,
+              paddingVertical: designFoundations.space.sm,
+              fontFamily: BRAND_FONTS.bodyRegular,
+              fontSize: designFoundations.typography.body.size,
+              color: isOnForest ? t.textOnForest : t.textPrimary,
+            },
+            inputStyle,
+          ]}
         />
         {showClear ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Clear ${label}`}
+            accessibilityLabel={clearAccessibilityLabel ?? `Clear ${resolvedAccessibilityLabel}`}
             hitSlop={8}
             onPress={() => {
               triggerHaptic('light');
@@ -1001,14 +1044,14 @@ export function AdaptiveField({
             }}
             style={styles.clearBtn}
           >
-            <Ionicons name="close-circle" size={designFoundations.icon.size.lg} color={t.textMuted} />
+            <Ionicons name="close-circle" size={designFoundations.icon.size.lg} color={iconColor} />
           </Pressable>
         ) : null}
       </View>
       {supporting ? (
         <VaText
           role="small"
-          tone={error ? 'danger' : 'muted'}
+          tone={error ? (isOnForest ? 'dangerOnForest' : 'danger') : (isOnForest ? 'onForestMuted' : 'muted')}
           accessibilityLiveRegion={error ? 'polite' : 'none'}
         >
           {error ? 'Error: ' : ''}
@@ -1719,8 +1762,8 @@ const styles = StyleSheet.create({
     paddingTop: 2,
   },
   clearBtn: {
-    width: 34,
-    height: 34,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },

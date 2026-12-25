@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { AppState, Image, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Image, Platform, Pressable, ScrollView, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,6 +23,7 @@ import {
 import {
   AdaptiveButton,
   AdaptiveCard,
+  AdaptiveField,
   AdaptivePressable,
   AdaptiveSectionHeader,
   AdaptiveSegmentedControl,
@@ -329,30 +330,24 @@ export default function DinnerClockTabScreen() {
             <VaText role="caption" tone="muted" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
               Serve hot
             </VaText>
-            <TextInput
+            <AdaptiveField
+              label="Serve hot"
+              hideLabel
               accessibilityLabel="Serve time in 24-hour format"
               accessibilityHint={!validTime ? `Enter a valid time from 00:00 to 23:59. The plan still uses ${serveTime}.` : undefined}
-              {...(Platform.OS === 'web' ? ({ accessibilityInvalid: !validTime } as Record<string, unknown>) : {})}
+              invalid={!validTime}
               value={draftTime}
               placeholder="19:00"
-              placeholderTextColor={t.textMuted}
               maxLength={5}
               onChangeText={(value) => {
                 setDraftTime(value);
                 if (CLOCK_TIME.test(value)) controller.setServeTime(value);
               }}
-              style={[
+              inputStyle={[
                 sharedNativeStyles.tabular,
                 {
-                  minHeight: t.minTapHeight,
                   paddingHorizontal: 10,
-                  borderRadius: f.radius.md,
-                  borderWidth: 1,
-                  borderColor: validTime ? t.borderSubtle : t.danger,
-                  backgroundColor: t.surfaceTinted,
-                  color: t.textPrimary,
                   fontFamily: BRAND_FONTS.bodySemiBold,
-                  fontSize: 15,
                   textAlign: 'center',
                 },
               ]}
@@ -361,7 +356,7 @@ export default function DinnerClockTabScreen() {
         </View>
         {!validTime && (
           <VaText role="caption" tone="danger" accessibilityLiveRegion="polite">
-            Enter a valid time from 00:00 to 23:59. The plan still uses {serveTime}.
+            Error: Enter a valid time from 00:00 to 23:59. The plan still uses {serveTime}.
           </VaText>
         )}
 

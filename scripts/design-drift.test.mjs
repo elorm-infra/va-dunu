@@ -95,7 +95,7 @@ test('CI command passes unchanged legacy debt but rejects added web and native l
   }
 });
 
-test('mobile TSX catches raw Text elements and deprecated designFoundations.type references', () => {
+test('mobile TSX catches raw Text, raw TextInput outside NativePrimitives, and deprecated designFoundations.type references', () => {
   const code = `import { designFoundations as f } from '../theme/tokens';
   export const view = (
     <View>
@@ -110,22 +110,40 @@ test('mobile TSX catches raw Text elements and deprecated designFoundations.type
     [
       ['raw-text', 'JSXElement', 'Text', 5],
       ['legacy-type', 'designFoundations.type', 'small', 5],
+      ['raw-text-input', 'JSXElement', 'TextInput', 6],
       ['legacy-type', 'designFoundations.type', 'body', 6],
     ]
   );
-  // Web TSX does not trigger mobile raw-text or designFoundations.type rules
-  assert.deepEqual(readLiterals('src/components/Sample.tsx', 'export const x = <Text>Hi</Text>;'), []);
+  // NativePrimitives.tsx is allowed to wrap raw TextInput
+  assert.deepEqual(
+    readLiterals('apps/mobile/src/components/NativePrimitives.tsx', 'export const f = <TextInput />;'),
+    []
+  );
+  // Web TSX does not trigger mobile raw-text, raw-text-input, or designFoundations.type rules
+  assert.deepEqual(readLiterals('src/components/Sample.tsx', 'export const x = <Text><TextInput /></Text>;'), []);
 });
 
-test('CI command blocks newly added raw Text or designFoundations.type in apps/mobile/ while grandfathering legacy counts', () => {
+test('web TSX catches inline var(--state-danger) alert styles while allowing StatusNotice and FormField', () => {
+  const bad = `export const alert = <p role="alert" style={{ color: 'var(--state-danger)' }}>Bad</p>;`;
+  assert.deepEqual(
+    readLiterals('src/components/Form.tsx', bad).map(x => [x.rule, x.key, x.value, x.line]),
+    [['inline-danger-alert', 'color', 'var(--state-danger)', 1]]
+  );
+  const ok = `export const notice = <StatusNotice tone="error">Good</StatusNotice>;`;
+  assert.deepEqual(readLiterals('src/components/Form.tsx', ok), []);
+});
+
+test('CI command blocks newly added raw Text, raw TextInput, designFoundations.type, and inline danger alert styles while grandfathering legacy counts', () => {
   const cwd = mkdtempSync(join(tmpdir(), 'va-dunu-mobile-drift-'));
   try {
     const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
     const save = (file, value) => writeFileSync(join(cwd, file), value);
     mkdirSync(join(cwd, 'apps/mobile/app'), { recursive: true });
+    mkdirSync(join(cwd, 'src/components'), { recursive: true });
     git('init', '--quiet');
     save('apps/mobile/app/legacy.tsx', 'export const a = <Text>Legacy</Text>;');
     save('apps/mobile/app/screen.tsx', 'export const b = <VaText role="body">Clean</VaText>;');
+    save('src/components/Form.tsx', 'export const c = <StatusNotice tone="error">Clean</StatusNotice>;');
     git('add', '.');
     git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '--quiet', '-m', 'baseline');
     const base = git('rev-parse', 'HEAD');
@@ -136,17 +154,21 @@ test('CI command blocks newly added raw Text or designFoundations.type in apps/m
     save('apps/mobile/app/legacy.tsx', 'export const a = <View><Text>Legacy</Text></View>;');
     assert.equal(check().status, 0);
 
-    // Adding a new raw <Text> or designFoundations.type reference fails
+    // Adding a new raw <Text>, raw <TextInput>, designFoundations.type reference, or inline danger alert fails
     save('apps/mobile/app/screen.tsx', `import { designFoundations as f } from '../theme/tokens';
-export const b = <Text style={{ fontSize: f.type.small }}>Regressed</Text>;`);
+export const b = <View><Text style={{ fontSize: f.type.small }}>Regressed</Text><TextInput /></View>;`);
+    save('src/components/Form.tsx', `export const c = <p role="alert" style={{ color: 'var(--state-danger)' }}>Oops</p>;`);
     const result = check();
     assert.equal(result.status, 1);
     assert.match(result.stderr, /apps\/mobile\/app\/screen\.tsx:2: new raw <Text> element/);
+    assert.match(result.stderr, /apps\/mobile\/app\/screen\.tsx:2: new raw <TextInput> element/);
     assert.match(result.stderr, /apps\/mobile\/app\/screen\.tsx:2: new deprecated designFoundations\.type\.small reference/);
+    assert.match(result.stderr, /src\/components\/Form\.tsx:1: new inline color: var\(--state-danger\) alert style/);
 
-    // Switching back to VaText and designFoundations.typography passes
+    // Switching back to VaText, AdaptiveField, designFoundations.typography, and StatusNotice passes
     save('apps/mobile/app/screen.tsx', `import { designFoundations as f } from '../theme/tokens';
-export const b = <VaText role="small" style={{ lineHeight: f.typography.small.lineHeight }}>Fixed</VaText>;`);
+export const b = <View><VaText role="small" style={{ lineHeight: f.typography.small.lineHeight }}>Fixed</VaText><AdaptiveField label="Code" /></View>;`);
+    save('src/components/Form.tsx', 'export const c = <StatusNotice tone="error">Fixed</StatusNotice>;');
     assert.equal(check().status, 0);
   } finally {
     rmSync(cwd, { recursive: true, force: true });

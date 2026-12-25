@@ -2,6 +2,8 @@ import { useEffect, useId, useRef } from 'react';
 import { formatTimerSeconds } from '@va-dunu/core';
 import type { ScheduledPhase } from '@va-dunu/core';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
+import { FormField } from './ui/FormField';
+import { StatusNotice } from './ui/StatusNotice';
 import './DinnerNowNextServe.css';
 
 type DelayMinutes = 5 | 10 | 15;
@@ -133,25 +135,31 @@ export function DinnerNowNextServe({
               <div id={delayId} hidden={!editingDelay} className="dinner-live-plan__delay">
                 {editingDelay && (
                   <>
-                    <label htmlFor={delaySelectId}>Delay serve time</label>
-                    <select
+                    <FormField
                       id={delaySelectId}
-                      className="input-control dinner-live-plan__control"
-                      value={delayMinutes}
-                      onChange={(event) => {
-                        const minutes = Number(event.target.value);
-                        if (minutes === 5 || minutes === 10 || minutes === 15) onDelayMinutesChange(minutes);
-                      }}
+                      label="Delay serve time"
+                      helper="Shift the planned serve target in 5-minute increments."
                     >
-                      <option value={5}>5 minutes</option>
-                      <option value={10}>10 minutes</option>
-                      <option value={15}>15 minutes</option>
-                    </select>
+                      <select
+                        className="dinner-live-plan__control"
+                        value={delayMinutes}
+                        onChange={(event) => {
+                          const minutes = Number(event.target.value);
+                          if (minutes === 5 || minutes === 10 || minutes === 15) onDelayMinutesChange(minutes);
+                        }}
+                      >
+                        <option value={5}>5 minutes</option>
+                        <option value={10}>10 minutes</option>
+                        <option value={15}>15 minutes</option>
+                      </select>
+                    </FormField>
                     <dl className="dinner-live-plan__delay-times" aria-live="polite">
                       <div><dt>Current serve target</dt><dd>{serveLabel}</dd></div>
                       <div><dt>Proposed serve target</dt><dd>{proposedServeLabel}</dd></div>
                     </dl>
-                    <p>Reminders pause until you resume. Time spent paused counts toward the new serve target.</p>
+                    <StatusNotice tone="warning" role="none">
+                      Reminders pause until you resume. Time spent paused counts toward the new serve target.
+                    </StatusNotice>
                     <div className="dinner-live-plan__actions">
                       <button type="button" className="btn-primary dinner-live-plan__control" onClick={() => closeDelay(onConfirmDelay)}>
                         Apply delay

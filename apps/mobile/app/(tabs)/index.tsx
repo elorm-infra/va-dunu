@@ -5,7 +5,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   View,
   type ListRenderItemInfo,
 } from 'react-native';
@@ -31,6 +30,7 @@ import {
   AdaptiveBadge,
   AdaptiveButton,
   AdaptiveCard,
+  AdaptiveField,
   AdaptivePressable,
   AdaptiveSegmentedControl,
   AdaptiveStepper,
@@ -479,37 +479,17 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
       {/* Search + Filters + Smart Fridge Matcher */}
       <View style={styles.searchSection}>
         <View style={styles.searchRow}>
-          <View
-            style={[
-              styles.searchBar,
-              {
-                backgroundColor: t.bgPaper,
-                borderColor: t.borderSubtle,
-                minHeight: Math.max(t.minTapHeight + 2, 48),
-              },
-              getElevationStyle('raised', t.mode),
-            ]}
-          >
-            <Ionicons name="search" size={f.icon.size.lg} color={t.textMuted} />
-            <TextInput
-              accessibilityLabel="Search Ghanaian meals or ingredients"
-              placeholder="Search Ghanaian meals or ingredients..."
-              placeholderTextColor={t.textMuted}
-              value={query}
-              onChangeText={onChangeQuery}
-              style={[styles.searchInput, { color: t.textPrimary }]}
-            />
-            {query.length > 0 && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Clear recipe search"
-                onPress={() => onChangeQuery('')}
-                style={[styles.clearSearchButton, { width: t.minTapHeight, height: t.minTapHeight }]}
-              >
-                <Ionicons name="close-circle" size={f.icon.size.lg} color={t.textMuted} />
-              </Pressable>
-            )}
-          </View>
+          <AdaptiveField
+            label="Search Ghanaian meals or ingredients"
+            hideLabel
+            leadingIcon="search"
+            clearable
+            clearAccessibilityLabel="Clear recipe search"
+            placeholder="Search Ghanaian meals or ingredients..."
+            value={query}
+            onChangeText={onChangeQuery}
+            style={styles.searchField}
+          />
 
           <Pressable
             accessibilityRole="button"
@@ -898,6 +878,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: f.space.sm,
+  },
+  searchField: {
+    flex: 1,
+    minWidth: 0,
   },
   searchBar: {
     flex: 1,
