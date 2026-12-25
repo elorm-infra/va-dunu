@@ -18,17 +18,18 @@ const KIT_EXPRESS_OVERRIDES: Record<
     kitMode: {
       kitProductId: 'KIT-JOLLOF',
       kitName: 'Party Jollof Box Kit',
+      baseBoxServings: 8,
       portionServings: 8,
       expressMinutes: 60,
       includedInBox: [
-        'Va Dunu Slow-Reduced Tomato Stew Base (2 x 16 oz pouches)',
-        'Pre-measured 1 kg Golden Sella basmati rice',
-        'Va Dunu Jollof Bay, Thyme & White Pepper Spice Tin',
-        'Small-Batch Black Shito finishing jar',
+        '{{count:2:pouch:pouches}} Va Dunu Slow-Reduced Tomato Stew Base (16 oz each)',
+        '{{qty:1:kg:1:kg}} pre-measured Golden Sella basmati rice',
+        '{{count:1:tin:tins}} Va Dunu Jollof Bay, Thyme & White Pepper Spice Tin',
+        '{{count:1:jar:jars}} Small-Batch Black Shito finishing jar',
       ],
       freshItemsNeeded: [
         '{{stock}} water or low-sodium stock',
-        'Optional: sliced red onion garnish & fresh salad',
+        'For {{servings}} Optional: sliced red onion garnish & fresh salad',
       ],
       expressSteps: [
         {
@@ -68,26 +69,31 @@ const KIT_EXPRESS_OVERRIDES: Record<
     kitMode: {
       kitProductId: 'KIT-WAAKYE',
       kitName: 'Complete Waakye Feast Kit',
+      baseBoxServings: 8,
       expressMinutes: 50,
       includedInBox: [
-        'Quick-simmer black-eyed peas & jasmine rice pair',
-        'Sun-dried Ghanaian Sorghum Waakye leaves + measured alkaline sachet',
-        '16 oz Va Dunu Tomato Stew Base pouch',
-        'Small-Batch Black Shito jar & toasted golden Gari pack',
+        '{{count:1:pack:packs}} Quick-simmer black-eyed peas & jasmine rice pair',
+        '{{count:1:set:sets}} Sun-dried Ghanaian Sorghum Waakye leaves + alkaline sachet',
+        '{{count:1:pouch:pouches}} Va Dunu Tomato Stew Base pouch (16 oz)',
+        '{{count:1:set:sets}} Small-Batch Black Shito jar & toasted golden Gari pack',
       ],
-      freshItemsNeeded: ['6 cups filtered water', 'Optional: avocado, boiled eggs, fried ripe plantain'],
+      freshItemsNeeded: [
+        '{{qty:6:cups:1420:ml}} filtered water',
+        'For {{servings}} Optional: avocado, boiled eggs, fried ripe plantain',
+      ],
       expressSteps: [
         {
           title: 'Infuse sorghum leaves and tenderize quick-cook peas',
           instruction:
-            'Boil kit black-eyed peas, tied sorghum leaves, and measured alkaline sachet in 4 cups water for 25 minutes until deep burgundy and tender.',
+            'Boil kit black-eyed peas, tied sorghum leaves, and measured alkaline sachet in {{qty:4:cups:950:ml}} water for 25 minutes until deep burgundy and tender.',
+          checkpoint: 'Liquid turns deep ruby-mahogany and peas press easily between thumb and finger while holding their skins intact.',
           timerMinutes: 25,
           timerLabel: 'Simmer kit waakye beans',
         },
         {
           title: 'Add kit jasmine rice and steam 20 minutes',
           instruction:
-            'Stir in rinsed kit rice, salt, and 2 cups hot water. Cover tightly over lowest heat and steam 20 minutes until fluffy maroon grains emerge.',
+            'Stir in rinsed kit rice, salt, and {{qty:2:cups:470:ml}} hot water so liquid sits 1/2 inch above the rice-and-bean level. Cover tightly over lowest heat and steam 20 minutes until fluffy maroon grains emerge.',
           checkpoint: 'Rich burgundy grains with intact creamy beans.',
           timerMinutes: 20,
           timerLabel: 'Steam kit waakye',
@@ -105,26 +111,30 @@ const KIT_EXPRESS_OVERRIDES: Record<
     kitMode: {
       kitProductId: 'KIT-REDRED',
       kitName: 'Red Red (Gob3) & Plantain Night Kit',
+      baseBoxServings: 6,
       expressMinutes: 35,
       includedInBox: [
-        '16 oz Va Dunu Zomi Red Palm & Tomato Stew Base',
-        'Quick-cook black-eyed peas pack',
-        '150 ml Single-Origin Volta Zomi finishing oil',
-        '250 g toasted golden Gari',
+        '{{count:1:pouch:pouches}} Va Dunu Zomi Red Palm & Tomato Stew Base (16 oz)',
+        '{{count:1:pack:packs}} Quick-cook black-eyed peas pack',
+        '{{count:1:bottle:bottles}} Single-Origin Volta Zomi finishing oil (150 ml)',
+        '{{count:1:pack:packs}} Toasted golden Gari (250 g)',
       ],
-      freshItemsNeeded: ['3 to 4 ripe yellow speckled plantains', '1 ripe avocado'],
+      freshItemsNeeded: [
+        '{{count:4:ripe yellow speckled plantain:ripe yellow speckled plantains}}',
+        '{{count:1:ripe avocado:ripe avocados}}',
+      ],
       expressSteps: [
         {
           title: 'Simmer quick-cook beans 20 minutes',
           instruction:
-            'Simmer kit black-eyed peas in 4 cups water (or pressure cook 8 min) until creamy-tender; reserve 1/2 cup broth.',
+            'Simmer kit black-eyed peas in {{qty:4:cups:950:ml}} water (or pressure cook 8 min) until creamy-tender; reserve {{qty:0.5:cup:120:ml}} broth.',
           timerMinutes: 20,
           timerLabel: 'Simmer black-eyed peas',
         },
         {
           title: 'Marry with Va Dunu Zomi Stew Base',
           instruction:
-            'Fold the Zomi Tomato Stew Base pouch and 1/2 cup bean broth into the pot; simmer 10 minutes, mashing a few spoonfuls for silky body.',
+            'Fold the Zomi Tomato Stew Base pouch and {{qty:0.5:cup:120:ml}} bean broth into the pot; simmer 10 minutes, mashing a few spoonfuls for silky body.',
           timerMinutes: 10,
           timerLabel: 'Marry Red Red stew',
         },
@@ -141,13 +151,17 @@ const KIT_EXPRESS_OVERRIDES: Record<
     kitMode: {
       kitProductId: 'KIT-BANKU',
       kitName: 'Banku & Coastal Grill Kit',
+      baseBoxServings: 4,
       expressMinutes: 35,
       includedInBox: [
-        'House-Blended 2:1 Fermented Corn & Cassava Banku Mix',
-        'Coastal Ginger, Aniseed & Kpakpo Fish Marinade Paste',
-        'Small-Batch Black Shito & Sobolo Concentrate',
+        '{{count:1:pack:packs}} House-Blended 2:1 Fermented Corn & Cassava Banku Mix',
+        '{{count:1:pouch:pouches}} Coastal Ginger, Aniseed & Kpakpo Fish Marinade Paste',
+        '{{count:1:set:sets}} Small-Batch Black Shito & Sobolo Concentrate',
       ],
-      freshItemsNeeded: ['4 cups filtered water', 'Whole gutted tilapia or snapper'],
+      freshItemsNeeded: [
+        '{{qty:4:cups:950:ml}} filtered water',
+        '{{count:2:whole gutted tilapia or snapper:whole gutted tilapia or snappers}}',
+      ],
       expressSteps: [
         {
           title: 'Score and marinate the fish before starting Banku',
@@ -157,7 +171,7 @@ const KIT_EXPRESS_OVERRIDES: Record<
         {
           title: 'Whisk Banku Mix smoothly in cold water',
           instruction:
-            'Whisk 3 cups Va Dunu Banku Mix with 4 cups cold salted water off the heat until completely lump-free. Do not taste the uncooked slurry.',
+            'Whisk {{qty:3:cups:450:g}} Va Dunu Banku Mix with {{qty:4:cups:950:ml}} cold salted water off the heat until completely lump-free. Do not taste the uncooked slurry.',
         },
         {
           title: 'Drive smooth with the Banku Ta paddle',
@@ -170,7 +184,7 @@ const KIT_EXPRESS_OVERRIDES: Record<
         {
           title: 'Steam Banku 5 minutes and grill the marinated fish to 145 F',
           instruction:
-            'Add 1/3 cup hot water around rim, cover 5 minutes on low, beat smooth 2 minutes, and mold in a damp bowl (hold at 140 F / 60 C or above). Grill or broil the marinated fish 6 to 8 minutes per side until blistered skin releases cleanly and thickest flesh beside the backbone reads 145 F (63 C). Serve hot alongside kit Black Shito (contains fish and crustacean shellfish; check all kit labels).',
+            'Add {{qty:0.333:cup:80:ml}} hot water around rim, cover 5 minutes on low, beat smooth 2 minutes, and mold in a damp bowl (hold at 140 F / 60 C or above). Grill or broil the marinated fish 6 to 8 minutes per side until blistered skin releases cleanly and thickest flesh beside the backbone reads 145 F (63 C). Serve hot alongside kit Black Shito (contains fish and crustacean shellfish; check all kit labels).',
           timerMinutes: 14,
           timerLabel: 'Steam banku and grill fish',
         },
@@ -182,18 +196,23 @@ const KIT_EXPRESS_OVERRIDES: Record<
     kitMode: {
       kitProductId: 'KIT-CHICHINGA',
       kitName: 'Chichinga Live-Fire & Kelewele Kit',
+      baseBoxServings: 10,
       expressMinutes: 30,
       includedInBox: [
-        'Va Dunu Roasted Peanut-Ginger Chichinga Crust Tin',
-        '24 heavy bamboo skewers + two-zone fire chart',
-        'Small-Batch Black Shito & Sobolo Concentrate',
+        '{{count:1:tin:tins}} Va Dunu Roasted Peanut-Ginger Chichinga Crust Tin',
+        '{{count:24:heavy bamboo skewer:heavy bamboo skewers}} + two-zone fire chart',
+        '{{count:1:set:sets}} Small-Batch Black Shito & Sobolo Concentrate',
       ],
-      freshItemsNeeded: ['3 lb cubed beef sirloin or mushrooms', 'Red onion & bell peppers', 'Neutral oil'],
+      freshItemsNeeded: [
+        '{{qty:3:lb:1360:g}} cubed beef sirloin or mushrooms',
+        'For {{servings}} Red onion & bell peppers',
+        '{{qty:0.875:cup:210:ml}} neutral oil',
+      ],
       expressSteps: [
         {
           title: 'Coat beef or mushrooms with oil and Chichinga Crust Tin',
           instruction:
-            'Toss cubed beef (or mushrooms) with 2 tbsp neutral oil and 1/3 cup Va Dunu Chichinga Crust. Mix 1/3 cup crust with 3/4 cup oil for clean basting.',
+            'Toss cubed beef (or mushrooms) with {{qty:2:tbsp:30:ml}} neutral oil and {{qty:0.333:cup:40:g}} Va Dunu Chichinga Crust. Mix {{qty:0.333:cup:40:g}} crust with {{qty:0.75:cup:180:ml}} oil for clean basting.',
         },
         {
           title: 'Thread with airflow spacing',
@@ -216,12 +235,16 @@ const KIT_EXPRESS_OVERRIDES: Record<
     kitMode: {
       kitProductId: 'KIT-BANKU',
       kitName: 'Banku & Coastal Grill Kit',
+      baseBoxServings: 4,
       expressMinutes: 35,
       includedInBox: [
-        'Coastal Ginger, Aniseed & Kpakpo Fish Marinade Paste',
-        'House-Blended Banku Mix & Black Shito',
+        '{{count:1:pouch:pouches}} Coastal Ginger, Aniseed & Kpakpo Fish Marinade Paste',
+        '{{count:1:set:sets}} House-Blended Banku Mix & Black Shito',
       ],
-      freshItemsNeeded: ['4 whole gutted tilapia', 'Fresh lime, tomato, red onion'],
+      freshItemsNeeded: [
+        '{{count:4:whole gutted tilapia:whole gutted tilapia}}',
+        'For {{servings}} Fresh lime, tomato, red onion',
+      ],
       expressSteps: [
         {
           title: 'Score fish and pack Va Dunu Coastal Marinade',
@@ -243,9 +266,14 @@ const KIT_EXPRESS_OVERRIDES: Record<
     kitMode: {
       kitProductId: 'KIT-CHICHINGA',
       kitName: 'Chichinga Live-Fire & Kelewele Kit',
+      baseBoxServings: 8,
       expressMinutes: 18,
-      includedInBox: ['Va Dunu Fresh Ginger & Hwentia Kelewele Spice Pouch'],
-      freshItemsNeeded: ['4 firm yellow speckled plantains', 'Frying oil', 'Roasted peanuts'],
+      includedInBox: ['{{count:1:pouch:pouches}} Va Dunu Fresh Ginger & Hwentia Kelewele Spice Pouch'],
+      freshItemsNeeded: [
+        '{{count:4:firm yellow speckled plantain:firm yellow speckled plantains}}',
+        'For {{servings}} Frying oil',
+        'For {{servings}} Roasted peanuts',
+      ],
       expressSteps: [
         {
           title: 'Cube speckled plantains and toss with Spice Pouch',
@@ -268,13 +296,18 @@ const KIT_EXPRESS_OVERRIDES: Record<
     kitMode: {
       kitProductId: 'KIT-SOUPS',
       kitName: 'Palm-Nut & Groundnut Sunday Soup Kit',
+      baseBoxServings: 8,
       expressMinutes: 65,
       includedInBox: [
-        'Strained Ghanaian Palm Fruit Cream Concentrate (800 g)',
-        'Whole Prekese pods + Dried Shrimp Sachet',
-        'Quick Fufu Flour & Jasmine Omo Tuo pack',
+        '{{count:1:tin:tins}} Strained Ghanaian Palm Fruit Cream Concentrate (800 g)',
+        '{{count:1:set:sets}} Whole Prekese pods + Dried Shrimp Sachet',
+        '{{count:1:pack:packs}} Quick Fufu Flour & Jasmine Omo Tuo pack',
       ],
-      freshItemsNeeded: ['2 lb goat or chicken', 'Smoked fish', '3 tomatoes, 1 onion'],
+      freshItemsNeeded: [
+        '{{qty:2:lb:910:g}} goat or chicken',
+        'For {{servings}} Smoked fish',
+        '{{count:3:tomato:tomatoes}}, {{count:1:onion:onions}}',
+      ],
       expressSteps: [
         {
           title: 'Steam meat with aromatics and kit Prekese pod',
@@ -286,7 +319,7 @@ const KIT_EXPRESS_OVERRIDES: Record<
         {
           title: 'Emulsify kit Palm Cream and simmer 35 minutes',
           instruction:
-            'Whisk Va Dunu strained Palm Fruit Cream with 4 cups hot water, add blended tomatoes and kit dried shrimp sachet (contains crustacean shellfish; check kit labels), and simmer uncovered until ruby oil beads along the rim. Tuck smoked fish in for final 15 minutes. Before serving, verify the thickest piece reaches at least 165 F (74 C) for chicken or at least 145 F (63 C) plus 3 minutes rest for goat (braising rises higher for tenderness).',
+            'Whisk Va Dunu strained Palm Fruit Cream with {{qty:4:cups:950:ml}} hot water, add blended tomatoes and kit dried shrimp sachet (contains crustacean shellfish; check kit labels), and simmer uncovered until ruby oil beads along the rim. Tuck smoked fish in for final 15 minutes. Before serving, verify the thickest piece reaches at least 165 F (74 C) for chicken or at least 145 F (63 C) plus 3 minutes rest for goat (braising rises higher for tenderness).',
           timerMinutes: 35,
           timerLabel: 'Simmer palm-nut soup',
         },
@@ -298,17 +331,21 @@ const KIT_EXPRESS_OVERRIDES: Record<
     kitMode: {
       kitProductId: 'KIT-SOUPS',
       kitName: 'Palm-Nut & Groundnut Sunday Soup Kit',
+      baseBoxServings: 6,
       expressMinutes: 55,
       includedInBox: [
-        '350 g 100% Roasted Unsweetened Groundnut Paste',
-        'Jasmine Omo Tuo pack',
+        '{{count:1:jar:jars}} 100% Roasted Unsweetened Groundnut Paste (350 g)',
+        '{{count:1:pack:packs}} Jasmine Omo Tuo pack',
       ],
-      freshItemsNeeded: ['2.5 lb bone-in chicken', '4 tomatoes, 1 onion, ginger'],
+      freshItemsNeeded: [
+        '{{qty:2.5:lb:1130:g}} bone-in chicken',
+        '{{count:4:tomato:tomatoes}}, {{count:1:onion:onions}}, ginger',
+      ],
       expressSteps: [
         {
           title: 'Pre-simmer Va Dunu Groundnut Paste 12 minutes',
           instruction:
-            'Whisk roasted groundnut paste with 1.5 cups hot water and simmer until glossy peanut oil rises.',
+            'Whisk roasted groundnut paste with {{qty:1.5:cups:360:ml}} hot water and simmer until glossy peanut oil rises.',
           timerMinutes: 12,
           timerLabel: 'Break groundnut oil',
         },
@@ -327,15 +364,21 @@ const KIT_EXPRESS_OVERRIDES: Record<
     kitMode: {
       kitProductId: 'PANTRY-SOBOLO',
       kitName: 'Ruby Sobolo Botanical Concentrate',
+      baseBoxServings: 12,
       expressMinutes: 3,
-      includedInBox: ['750 ml Ruby Sobolo Botanical Concentrate (off-heat steeped with ginger, pineapple & hwentia)'],
-      freshItemsNeeded: ['750 ml cold still or sparkling water', 'Fresh lime & ice'],
+      includedInBox: [
+        '{{count:1:bottle:bottles}} Ruby Sobolo Botanical Concentrate (750 ml, off-heat steeped with ginger, pineapple & hwentia)',
+      ],
+      freshItemsNeeded: [
+        '{{qty:3.25:cups:750:ml}} cold still or sparkling water',
+        'For {{servings}} Fresh lime & ice',
+      ],
       expressSteps: [
         {
           title: 'Pour 1:1 cold dilution over separate ice',
           sensoryGuide: 'sobolo',
           instruction:
-            'Combine equal parts chilled Va Dunu Ruby Sobolo Concentrate and cold filtered or sparkling water. Brighten with fresh lime juice and pour over clear ice.',
+            'Combine equal parts chilled Va Dunu Ruby Sobolo Concentrate and {{qty:3.25:cups:750:ml}} cold filtered or sparkling water. Brighten with fresh lime juice and pour over clear ice.',
         },
       ],
     },
@@ -345,14 +388,20 @@ const KIT_EXPRESS_OVERRIDES: Record<
     kitMode: {
       kitProductId: 'PANTRY-SOBOLO',
       kitName: 'Ruby Sobolo Botanical Concentrate',
+      baseBoxServings: 12,
       expressMinutes: 5,
-      includedInBox: ['750 ml Ruby Sobolo Botanical Concentrate'],
-      freshItemsNeeded: ['Blanco tequila, fresh lime juice, orange liqueur, lime salt'],
+      includedInBox: ['{{count:1:bottle:bottles}} Ruby Sobolo Botanical Concentrate (750 ml)'],
+      freshItemsNeeded: [
+        '{{qty:3:cups:710:ml}} blanco tequila',
+        '{{qty:1.5:cups:360:ml}} fresh lime juice',
+        '{{qty:0.75:cup:180:ml}} orange liqueur',
+        'For {{servings}} Lime salt & ice',
+      ],
       expressSteps: [
         {
           title: 'Batch tequila, Sobolo Concentrate, lime, and cold water',
           instruction:
-            'Stir 3 cups blanco tequila, 1.5 cups Va Dunu Sobolo Concentrate, 1.5 cups lime juice, 3/4 cup orange liqueur, and 1 cup cold water. Chill and pour 4 oz over fresh ice with a half-rim of lime salt.',
+            'Stir {{qty:3:cups:710:ml}} blanco tequila, {{qty:1.5:cups:360:ml}} Va Dunu Sobolo Concentrate, {{qty:1.5:cups:360:ml}} lime juice, {{qty:0.75:cup:180:ml}} orange liqueur, and {{qty:1:cup:240:ml}} cold water. Chill and pour 4 oz over fresh ice with a half-rim of lime salt.',
         },
       ],
     },
@@ -438,42 +487,187 @@ const recipeDefinitions = RAW_RECIPES.map((recipe) => {
   return sanitizeRecipeCopy(merged);
 });
 
+export interface InstructionSegment {
+  text: string;
+  isScaledAmount?: boolean;
+}
+
+const TEMPLATE_TOKEN_RE = /\{\{([^}]+)\}\}/g;
+
 const portionedDefinitions = new Map(
   recipeDefinitions
-    .filter((recipe) => recipe.ingredients.some((item) => item.portionKey))
+    .filter((recipe) => Boolean(recipe.kitMode) || recipe.ingredients.some((item) => item.portionKey))
     .map((recipe) => [recipe.id, recipe])
 );
 
-/** Resolve only authored ingredient references. Times, temperatures and cut sizes stay literal. */
-export function recipeForTable(base: Recipe, guests: number, units: 'us' | 'metric'): Recipe {
+function resolveTemplateToken(
+  tokenBody: string,
+  recipeId: string,
+  ingredients: Map<string | undefined, Recipe['ingredients'][number]>,
+  scale: number,
+  units: 'us' | 'metric',
+  servingsCount: number
+): string {
+  if (tokenBody === 'servings') {
+    return String(Math.max(1, Math.round(servingsCount)));
+  }
+  const countMatch = tokenBody.match(/^count:([\d.]+):([^:]+):([^:]+)$/);
+  if (countMatch) {
+    const baseCount = Number(countMatch[1]);
+    const singular = countMatch[2];
+    const plural = countMatch[3];
+    const total = Math.max(1, Math.round(baseCount * scale));
+    return `${total} ${total === 1 ? singular : plural}`;
+  }
+  const qtyMatch = tokenBody.match(/^qty:([\d.]+):([^:]+):([\d.]+):([^:]+)$/);
+  if (qtyMatch) {
+    const amount = units === 'us' ? Number(qtyMatch[1]) : Number(qtyMatch[3]);
+    const unit = units === 'us' ? qtyMatch[2] : qtyMatch[4];
+    return formatScaledAmount(amount, unit, scale);
+  }
+  const portionMatch = tokenBody.match(/^(\w+)(?::([\d.]+))?$/);
+  if (portionMatch) {
+    const key = portionMatch[1];
+    const share = portionMatch[2];
+    const item = ingredients.get(key);
+    if (!item) throw new Error(`Unknown ingredient portion ${key} in ${recipeId}`);
+    const amount = units === 'us' ? item.usAmount : item.metricAmount;
+    const unit = units === 'us' ? item.usUnit : item.metricUnit;
+    return formatScaledAmount(amount, unit, scale * Number(share ?? 1));
+  }
+  throw new Error(`Invalid template token {{${tokenBody}}} in ${recipeId}`);
+}
+
+function interpolateTemplate(
+  text: string,
+  recipeId: string,
+  ingredients: Map<string | undefined, Recipe['ingredients'][number]>,
+  scale: number,
+  units: 'us' | 'metric',
+  servingsCount: number
+): string {
+  return stripInternalRecipeIds(
+    text.replace(TEMPLATE_TOKEN_RE, (_, tokenBody: string) =>
+      resolveTemplateToken(tokenBody, recipeId, ingredients, scale, units, servingsCount)
+    )
+  );
+}
+
+/** Resolve only authored ingredient and kit references. Times, temperatures and cut sizes stay literal. */
+export function recipeForTable(
+  base: Recipe,
+  guests: number,
+  units: 'us' | 'metric',
+  kitBoxes?: number
+): Recipe {
   const recipe = portionedDefinitions.get(base.id);
   if (!recipe) return base;
   const ingredients = new Map(recipe.ingredients.map((item) => [item.portionKey, item]));
-  function format(text: string, servings = base.baseServings) {
-    return stripInternalRecipeIds(
-      text.replace(/\{\{(\w+)(?::([\d.]+))?\}\}/g, (_, key: string, share: string | undefined) => {
-        const item = ingredients.get(key);
-        if (!item) throw new Error(`Unknown ingredient portion ${key} in ${base.id}`);
-        const amount = units === 'us' ? item.usAmount : item.metricAmount;
-        const unit = units === 'us' ? item.usUnit : item.metricUnit;
-        return formatScaledAmount(amount, unit, (guests / servings) * Number(share ?? 1));
-      })
-    );
-  }
+  const scratchScale = guests / base.baseServings;
+  const formatScratch = (text: string) =>
+    interpolateTemplate(text, base.id, ingredients, scratchScale, units, guests);
+
   const kit = recipe.kitMode;
+  const effectiveBoxes =
+    kit && kitBoxes !== undefined ? Math.max(1, Math.round(kitBoxes)) : 1;
+  const kitScale =
+    kit && kitBoxes !== undefined
+      ? effectiveBoxes
+      : kit && kit.portionServings
+        ? guests / kit.portionServings
+        : 1;
+  const kitServings =
+    kit && kitBoxes !== undefined
+      ? effectiveBoxes * kit.baseBoxServings
+      : kit?.portionServings
+        ? guests
+        : kit?.baseBoxServings ?? guests;
+
+  const formatKitBox = (text: string) =>
+    interpolateTemplate(text, base.id, ingredients, effectiveBoxes, units, kitServings);
+  const formatKitMeasure = (text: string) =>
+    interpolateTemplate(text, base.id, ingredients, kitScale, units, kitServings);
+
   return {
     ...recipe,
-    ingredients: recipe.ingredients.map((item) => (item.prep ? { ...item, prep: format(item.prep) } : item)),
-    method: recipe.method.map((step) => ({ ...step, instruction: format(step.instruction) })),
+    ingredients: recipe.ingredients.map((item) =>
+      item.prep ? { ...item, prep: formatScratch(item.prep) } : item
+    ),
+    method: recipe.method.map((step) => ({ ...step, instruction: formatScratch(step.instruction) })),
     kitMode: kit && {
       ...kit,
-      freshItemsNeeded: kit.freshItemsNeeded.map((text) => format(text, kit.portionServings)),
+      includedInBox: kit.includedInBox.map(formatKitBox),
+      freshItemsNeeded: kit.freshItemsNeeded.map(formatKitMeasure),
       expressSteps: kit.expressSteps.map((step) => ({
         ...step,
-        instruction: format(step.instruction, kit.portionServings),
+        instruction: formatKitMeasure(step.instruction),
       })),
     },
   };
+}
+
+/**
+ * Returns text segments for a method or express step so UI layers can subtly highlight
+ * dynamically scaled culinary quantities without mutating plain-text step instructions.
+ */
+export function getRecipeStepSegments(
+  base: Recipe,
+  stepIndex: number,
+  mode: 'scratch' | 'kit',
+  guests: number,
+  units: 'us' | 'metric',
+  kitBoxes?: number
+): InstructionSegment[] {
+  const recipe = portionedDefinitions.get(base.id);
+  const fallbackSteps = mode === 'kit' && base.kitMode ? base.kitMode.expressSteps : base.method;
+  const fallbackText = fallbackSteps[stepIndex]?.instruction ?? '';
+  if (!recipe) return [{ text: fallbackText }];
+
+  const rawSteps = mode === 'kit' && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
+  const rawText = rawSteps[stepIndex]?.instruction;
+  if (!rawText) return [{ text: fallbackText }];
+
+  const ingredients = new Map(recipe.ingredients.map((item) => [item.portionKey, item]));
+  const kit = recipe.kitMode;
+  const scale =
+    mode === 'kit' && kit
+      ? kitBoxes !== undefined
+        ? Math.max(1, Math.round(kitBoxes))
+        : kit.portionServings
+          ? guests / kit.portionServings
+          : 1
+      : guests / base.baseServings;
+  const servingsCount =
+    mode === 'kit' && kit
+      ? kitBoxes !== undefined
+        ? Math.max(1, Math.round(kitBoxes)) * kit.baseBoxServings
+        : kit.portionServings
+          ? guests
+          : kit.baseBoxServings
+      : guests;
+
+  const segments: InstructionSegment[] = [];
+  let cursor = 0;
+  for (const match of rawText.matchAll(TEMPLATE_TOKEN_RE)) {
+    const start = match.index ?? 0;
+    if (start > cursor) {
+      segments.push({ text: stripInternalRecipeIds(rawText.slice(cursor, start)) });
+    }
+    const resolved = resolveTemplateToken(
+      match[1],
+      base.id,
+      ingredients,
+      scale,
+      units,
+      servingsCount
+    );
+    segments.push({ text: resolved, isScaledAmount: Math.abs(scale - 1) > 1e-6 });
+    cursor = start + match[0].length;
+  }
+  if (cursor < rawText.length) {
+    segments.push({ text: stripInternalRecipeIds(rawText.slice(cursor)) });
+  }
+  return segments.length ? segments : [{ text: fallbackText }];
 }
 
 // Keep the authored record for review, but do not expose its unvalidated home method

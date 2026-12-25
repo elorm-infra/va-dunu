@@ -36,7 +36,7 @@ import {
   type VoiceOptionInfo,
   type WebKitchenTimer,
 } from '@va-dunu/core';
-import { recipeForTable } from '../data/recipes';
+import { getRecipeStepSegments, recipeForTable } from '../data/recipes';
 import { AcousticWaveform } from './MotionPrimitives';
 
 interface CookModeOverlayProps {
@@ -116,8 +116,15 @@ export function CookModeOverlay({
   onComplete,
   onClose,
 }: CookModeOverlayProps) {
-  const recipe = useMemo(() => recipeForTable(baseRecipe, guests, unitSystem), [baseRecipe, guests, unitSystem]);
-  const isKit = prepMode === 'kit' && Boolean(recipe.kitMode);
+  const isKit = prepMode === 'kit' && Boolean(baseRecipe.kitMode);
+  const kitBoxes =
+    isKit && baseRecipe.kitMode
+      ? Math.max(1, Math.min(6, Math.round(guests / baseRecipe.kitMode.baseBoxServings)))
+      : undefined;
+  const recipe = useMemo(
+    () => recipeForTable(baseRecipe, guests, unitSystem, kitBoxes),
+    [baseRecipe, guests, unitSystem, kitBoxes]
+  );
   const steps = isKit && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
   const scale = guests / recipe.baseServings;
 
@@ -689,6 +696,7 @@ export function CookModeOverlay({
         <div className="cook-header-recipe">
           <div id={recipeLabelId} className="cook-recipe-label">{recipe.title}</div>
           <div className="cook-header-detail">
+            {isKit && kitBoxes ? `${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'} · ` : ''}
             {guests} {guests === 1 ? 'person' : 'people'} · {isKit ? 'Meal kit' : 'From scratch'}
             {wakeActive && ' · Screen awake'}
           </div>
@@ -735,7 +743,24 @@ export function CookModeOverlay({
             {currentStep.title}
           </h2>
           <div key={`step-${stepIdx}-${isKit ? 'kit' : 'scratch'}`} className={`cook-step-stage dir-${stepDirection}`}>
-            <p className="cook-step-text">{currentStep.instruction}</p>
+            <p className="cook-step-text">
+              {getRecipeStepSegments(
+                baseRecipe,
+                stepIdx,
+                isKit ? 'kit' : 'scratch',
+                guests,
+                unitSystem,
+                kitBoxes
+              ).map((segment, segIdx) =>
+                segment.isScaledAmount ? (
+                  <span key={segIdx} className="cook-step-scaled-qty">
+                    {segment.text}
+                  </span>
+                ) : (
+                  segment.text
+                )
+              )}
+            </p>
             {currentStep.checkpoint && (
               <p className="cook-checkpoint"><strong>Sensory checkpoint:</strong> {currentStep.checkpoint}</p>
             )}
@@ -798,7 +823,16 @@ export function CookModeOverlay({
               <summary>{isKit ? 'Meal kit checklist' : 'Ingredients checklist'}</summary>
               <div className="cook-extra-content">
                   <h2 className="subheading" style={{ color: 'var(--text-on-forest)', marginBottom: '0.35rem' }}>
-                    {isKit ? 'Meal kit + fresh checklist' : <>Scaled ingredients (<span className="measure-inline-subtle-on-forest">{guests} guests</span>)</>}
+                    {isKit ? (
+                      <>
+                        Meal kit + fresh checklist
+                        {kitBoxes ? (
+                          <> (<span className="measure-inline-subtle-on-forest">{kitBoxes} {kitBoxes === 1 ? 'box' : 'boxes'} · {guests} guests</span>)</>
+                        ) : null}
+                      </>
+                    ) : (
+                      <>Scaled ingredients (<span className="measure-inline-subtle-on-forest">{guests} guests</span>)</>
+                    )}
                   </h2>
                   <p style={{ marginTop: 0, fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
                     Check off each ingredient as it hits the pot.
