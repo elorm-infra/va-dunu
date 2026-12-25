@@ -29,6 +29,7 @@ export const CORE_RECIPES: Recipe[] = [
       'Shito varies substantially by household in heat, texture, seafood blend, aromatics, and oil level. Va Dunu chooses a medium-coarse, medium-hot family condiment designed for rice, waakye, kenkey, banku, grilled meat, eggs, and sandwiches. It does not claim to be the sole traditional formulation.',
     ingredients: [
       {
+        portionKey: 'oil',
         name: 'Neutral oil, plus more only if needed',
         usAmount: 3,
         usUnit: 'cups',
@@ -152,7 +153,7 @@ export const CORE_RECIPES: Recipe[] = [
       {
         title: 'Blend the aromatics without water',
         instruction:
-          'Blend onions, ginger, garlic, and Scotch bonnets with 1/2 cup (120 ml) of the measured oil. Stop when smooth enough to fry evenly; add no water.',
+          'Blend onions, ginger, garlic, and Scotch bonnets with {{oil:0.1667}} of the measured oil. Stop when smooth enough to fry evenly; add no water.',
         checkpoint: 'Thick aromatic puree that moves smoothly without pooled water.',
       },
       {
@@ -733,6 +734,7 @@ export const CORE_RECIPES: Recipe[] = [
         marketSection: 'Supermarket Pantry',
       },
       {
+        portionKey: 'water',
         name: 'Cold water, only as needed',
         usAmount: 2,
         usUnit: 'tbsp',
@@ -745,7 +747,7 @@ export const CORE_RECIPES: Recipe[] = [
       {
         title: 'Pulse to a bright coarse grind',
         instruction:
-          'Blend green bell pepper, kpakpo shito chiles, onion, ginger, garlic, cilantro, lime juice, oil, salt, and 2 tablespoons cold water until finely textured but not completely emulsified.',
+          'Blend green bell pepper, kpakpo shito chiles, onion, ginger, garlic, cilantro, lime juice, oil, salt, and {{water}} cold water until finely textured but not completely emulsified.',
         checkpoint: 'Vivid green and pours slowly off a spoon rather than sitting like stiff paste.',
       },
       {
@@ -981,6 +983,7 @@ export const CORE_RECIPES: Recipe[] = [
       'Known across Ghanaian night markets as chichinga or kyinkyinga spice, sharing West African kuli-kuli peanut spice roots with suya. Va Dunu calibrates peanut coarseness so it crusts without turning dusty or scorching over live fire.',
     ingredients: [
       {
+        portionKey: 'peanuts',
         name: 'Dry-roasted unsalted peanuts',
         usAmount: 1,
         usUnit: 'cup',
@@ -1047,6 +1050,7 @@ export const CORE_RECIPES: Recipe[] = [
         marketSection: 'Supermarket Pantry',
       },
       {
+        portionKey: 'oil',
         name: 'Neutral oil (for basting oil)',
         usAmount: 0.75,
         usUnit: 'cup',
@@ -1070,7 +1074,7 @@ export const CORE_RECIPES: Recipe[] = [
       {
         title: 'Infuse clean basting oil',
         instruction:
-          'For grilling service, whisk 1/3 cup (40 g) of the dry spice blend into 3/4 cup (180 ml) neutral oil. Rest 20 minutes and stir before basting. Never dip a raw-meat brush back into clean service oil.',
+          'For grilling service, whisk {{peanuts:0.3333}} of the dry spice blend into {{oil}} neutral oil. Rest 20 minutes and stir before basting. Never dip a raw-meat brush back into clean service oil.',
         timerMinutes: 20,
         timerLabel: 'Infuse basting oil',
       },

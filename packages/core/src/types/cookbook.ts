@@ -106,6 +106,7 @@ export interface ResearchRecord {
 }
 
 export interface KitExpressMode {
+  baseBoxServings: number;
   portionServings?: number;
   kitProductId: string;
   kitName: string;

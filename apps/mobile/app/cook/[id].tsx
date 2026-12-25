@@ -8,6 +8,7 @@ import Svg, { Circle } from 'react-native-svg';
 import {
   formatScaledAmount,
   formatTimerSeconds,
+  getRecipeStepSegments,
   recipeForTable,
   SENSORY_GUIDES,
   splitLeadingQuantity,
@@ -54,7 +55,14 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
   const baseRecipe = link.recipe;
   const isKit = link.mode === 'kit' && Boolean(baseRecipe.kitMode);
   const guests = link.guests;
-  const recipe = useMemo(() => recipeForTable(baseRecipe, guests, hub.defaultUnit), [baseRecipe, guests, hub.defaultUnit]);
+  const kitBoxes =
+    isKit && baseRecipe.kitMode
+      ? Math.max(1, Math.min(6, Math.round(guests / baseRecipe.kitMode.baseBoxServings)))
+      : undefined;
+  const recipe = useMemo(
+    () => recipeForTable(baseRecipe, guests, hub.defaultUnit, kitBoxes),
+    [baseRecipe, guests, hub.defaultUnit, kitBoxes]
+  );
   const scale = guests / recipe.baseServings;
   const steps = isKit && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
   // Use authored steps for the storage signature; changing display units must not clear this cook.
@@ -165,7 +173,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
             {recipe.title}
           </VaText>
           <VaText role="caption" tone="onForestMuted" tabular>
-            Step {stepIdx + 1} of {steps.length} · {guests} guests · Screen awake
+            Step {stepIdx + 1} of {steps.length} · {kitBoxes ? `${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'} · ` : ''}{guests} guests · Screen awake
           </VaText>
         </View>
 
@@ -325,7 +333,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
             }}
           >
             <VaText role="label" tone="accentOnForest">
-              Scaled for {guests} guests
+              {kitBoxes ? `${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'} · ` : ''}Scaled for {guests} guests
             </VaText>
             {isKit && recipe.kitMode
               ? [...recipe.kitMode.includedInBox, ...recipe.kitMode.freshItemsNeeded].map((item) => {
@@ -409,7 +417,28 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
             {currentStep.title}
           </VaText>
           <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 18, lineHeight: 28, color: t.textOnForest }}>
-            {currentStep.instruction}
+            {getRecipeStepSegments(
+              baseRecipe,
+              stepIdx,
+              isKit ? 'kit' : 'scratch',
+              guests,
+              hub.defaultUnit,
+              kitBoxes
+            ).map((segment, segIdx) =>
+              segment.isScaledAmount ? (
+                <VaText
+                  key={segIdx}
+                  role="body"
+                  tone="measureOnForest"
+                  tabular
+                  style={{ fontFamily: BRAND_FONTS.bodyBold }}
+                >
+                  {segment.text}
+                </VaText>
+              ) : (
+                segment.text
+              )
+            )}
           </Text>
         </AnimatedStepStage>
 
