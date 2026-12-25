@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KITCHEN_EQUIPMENT, resolveEquipmentAffiliateUrl, type EquipmentAffiliateOffer } from '../data/principles';
+import { KITCHEN_EQUIPMENT, resolveEquipmentAffiliateUrl, type EquipmentAffiliateOffer } from '@va-dunu/core';
 import { ContextualDisclosure } from './ContextualDisclosure';
 import './PantryEquipment.css';
 

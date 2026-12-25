@@ -3,9 +3,9 @@ import { DishImage } from './DishImage';
 import { SrOnlyContext } from './SrOnlyContext';
 import { useState } from 'react';
 import { ArrowRight, Check, ShoppingBag } from 'lucide-react';
-import { formatHubPrice, PANTRY_BASES } from '../data/commerce';
+import { formatHubPrice, PANTRY_BASES } from '@va-dunu/core';
 import { RECIPE_BY_ID } from '../data/recipes';
-import type { CartItem, GlobalHub } from '../types/cookbook';
+import type { CartItem, GlobalHub } from '@va-dunu/core';
 import './ShopPantryBases.css';
 
 const pantryEdit = {

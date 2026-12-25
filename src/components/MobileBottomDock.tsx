@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Clock3, Compass, CookingPot, ShoppingBag, Users, X } from 'lucide-react';
-import { GLOBAL_HUBS } from '../data/hubs';
-import type { GlobalHubId } from '../types/cookbook';
+import { GLOBAL_HUBS } from '@va-dunu/core';
+import type { GlobalHubId } from '@va-dunu/core';
 import { useModalFocus } from '../utils/useModalFocus';
 import type { AppSection } from './SiteHeader';
 import './MobileCoverDock.css';

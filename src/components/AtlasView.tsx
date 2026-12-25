@@ -17,7 +17,7 @@ import {
   GHANA_REGIONS,
   INGREDIENT_TRAILS,
   type IngredientOriginTrail,
-} from '../data/atlasAndGlossary';
+} from '@va-dunu/core';
 import { RECIPE_BY_ID } from '../data/recipes';
 import { DishImage } from './DishImage';
 import { SrOnlyContext } from './SrOnlyContext';
@@ -25,8 +25,8 @@ import type {
   GhanaRegionId,
   GlossaryTerm,
   RegionProfile,
-} from '../types/cookbook';
-import { formatMinutesReadable, makePhraseClipId, speakPronunciation } from '../utils/formatters';
+} from '@va-dunu/core';
+import { formatMinutesReadable, makePhraseClipId, speakPronunciation } from '@va-dunu/core';
 import { AtlasVoltaLead } from './AtlasVoltaLead';
 import { GhanaAtlasMap } from './GhanaAtlasMap';
 import { PronounceButton } from './PronounceButton';
