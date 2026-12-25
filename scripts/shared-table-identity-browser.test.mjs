@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import postgres from 'postgres';
 import { createServer as createViteServer } from 'vite';
@@ -53,6 +54,7 @@ test('forwarded menu stays read-only; two browser guests claim independently; re
   const identity = await openIdentity(t);
   const vite = composer ? await createViteServer({
     configFile: false, base: '/', appType: 'custom', plugins: [react()],
+    resolve: { alias: { '@va-dunu/core': fileURLToPath(new URL('../packages/core/src/index.ts', import.meta.url)) } },
     define: { __VA_DUNU_PILOT_HOST__: JSON.stringify('') },
     server: { middlewareMode: true, hmr: false },
   }) : null;
