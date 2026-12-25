@@ -921,6 +921,7 @@ export type AdaptiveFieldProps = Omit<
   error?: string;
   invalid?: boolean;
   clearable?: boolean;
+  clearAccessibilityLabel?: string;
   hideLabel?: boolean;
   surface?: 'default' | 'onForest';
   leadingIcon?: IoniconsName;
@@ -938,6 +939,7 @@ export function AdaptiveField({
   error,
   invalid = false,
   clearable = false,
+  clearAccessibilityLabel,
   hideLabel = false,
   surface = 'default',
   leadingIcon,
@@ -1000,6 +1002,7 @@ export function AdaptiveField({
         ) : null}
         <TextInput
           {...props}
+          {...(Platform.OS === 'web' ? ({ accessibilityInvalid: isInvalid } as Record<string, unknown>) : {})}
           maxFontSizeMultiplier={1.45}
           value={value}
           onChangeText={onChangeText}
@@ -1033,7 +1036,7 @@ export function AdaptiveField({
         {showClear ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Clear ${resolvedAccessibilityLabel}`}
+            accessibilityLabel={clearAccessibilityLabel ?? `Clear ${resolvedAccessibilityLabel}`}
             hitSlop={8}
             onPress={() => {
               triggerHaptic('light');
@@ -1733,8 +1736,8 @@ const styles = StyleSheet.create({
     paddingTop: 2,
   },
   clearBtn: {
-    width: 34,
-    height: 34,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },

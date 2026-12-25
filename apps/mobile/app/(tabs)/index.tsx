@@ -224,6 +224,7 @@ export default function CookTabScreen() {
           hideLabel
           leadingIcon="search"
           clearable
+          clearAccessibilityLabel="Clear recipe search"
           placeholder="Search Ghanaian meals or ingredients..."
           value={query}
           onChangeText={setQuery}
