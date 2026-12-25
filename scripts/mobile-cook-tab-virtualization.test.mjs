@@ -20,7 +20,7 @@ const vite = await createServer({
 });
 after(() => vite.close());
 
-const { ALL_RECIPES } = await vite.ssrLoadModule('/packages/core/src/index.ts');
+const { ALL_RECIPES, filterRecipes } = await vite.ssrLoadModule('/packages/core/src/index.ts');
 
 function parseTsx(relPath) {
   return parse(readFileSync(new URL(relPath, import.meta.url), 'utf8'), {
@@ -253,21 +253,9 @@ test('RecipeCatalogRow is memoized with React.memo and hoists styles via StyleSh
   assert.ok(getJsxAttr(pressables[0], 'accessibilityLabel'), 'RecipeCatalogRow must preserve accessibilityLabel');
 });
 
-test('pre-indexed recipe search matches original filter identically for title, localName, part, and ingredients', () => {
+test('pre-indexed recipe search matches core filterRecipes identically for query, descriptor, and structured filters', () => {
   const index = buildRecipeSearchIndex(ALL_RECIPES);
   assert.equal(index.length, ALL_RECIPES.length);
-
-  const legacyFilter = (query) => {
-    const q = query.trim().toLowerCase();
-    if (!q) return ALL_RECIPES;
-    return ALL_RECIPES.filter(
-      (r) =>
-        r.title.toLowerCase().includes(q) ||
-        (r.localName && r.localName.toLowerCase().includes(q)) ||
-        r.part.toLowerCase().includes(q) ||
-        r.ingredients.some((i) => i.name.toLowerCase().includes(q))
-    );
-  };
 
   assert.equal(filterIndexedRecipes(index, '', ALL_RECIPES), ALL_RECIPES);
   assert.equal(filterIndexedRecipes(index, '   ', ALL_RECIPES), ALL_RECIPES);
@@ -285,8 +273,27 @@ test('pre-indexed recipe search matches original filter identically for title, l
   ];
 
   for (const q of queries) {
-    const expectedIds = legacyFilter(q).map((r) => r.id);
+    const expectedIds = filterRecipes(ALL_RECIPES, { query: q }).map((r) => r.id);
     const actualIds = filterIndexedRecipes(index, q, ALL_RECIPES).map((r) => r.id);
     assert.deepEqual(actualIds, expectedIds, `Indexed search mismatch for query "${q}"`);
+  }
+
+  const structuredCases = [
+    { query: '', filters: { part: 'Soups & Stews' } },
+    { query: 'soup', filters: { part: 'Soups & Stews', kitOnly: true } },
+    { query: '', filters: { family: 'Ghana Canon', region: 'forest-akan' } },
+    { query: '', filters: { heat: 'Mild' } },
+    { query: 'jollof', filters: { kitOnly: true } },
+    { query: '', filters: { part: 'The Bar', kitOnly: true, heat: 'Medium-Hot' } },
+  ];
+
+  for (const { query, filters } of structuredCases) {
+    const expectedIds = filterRecipes(ALL_RECIPES, { query, ...filters }).map((r) => r.id);
+    const actualIds = filterIndexedRecipes(index, query, ALL_RECIPES, filters).map((r) => r.id);
+    assert.deepEqual(
+      actualIds,
+      expectedIds,
+      `Indexed search mismatch for query "${query}" with filters ${JSON.stringify(filters)}`
+    );
   }
 });

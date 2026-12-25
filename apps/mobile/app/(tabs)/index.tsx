@@ -13,13 +13,22 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
   ALL_RECIPES,
+  countActiveRecipeFilters,
+  formatRecipeFamilyShortLabel,
+  getRecipeHeatLabel,
+  getRecipeRegionLabel,
   QUICK_PANTRY_TOKENS,
   RECIPE_BY_ID,
   scoreRecipesByPantry,
+  type BookPart,
+  type GhanaRegionId,
+  type HeatLevel,
   type Recipe,
+  type RecipeFamily,
 } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
 import {
+  AdaptiveBadge,
   AdaptiveButton,
   AdaptiveCard,
   AdaptivePressable,
@@ -32,6 +41,7 @@ import {
 } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { RecipeCatalogRow } from '@/src/components/RecipeCatalogRow';
+import { RecipeFilterSheet } from '@/src/components/RecipeFilterSheet';
 import { useAppState } from '@/src/state/appState';
 import { lidVerificationEnabled } from '@/src/utils/lidVerification';
 import {
@@ -47,8 +57,15 @@ import {
 } from '@/src/theme/tokens';
 
 const FEATURED_LAUNCHER_IDS = ['VD-009', 'VD-010', 'VD-015', 'VD-012', 'VD-031', 'VD-025'];
+const PANTRY_PAGE_SIZE = 4;
 const INDEXED_RECIPES = buildRecipeSearchIndex(ALL_RECIPES);
 const keyExtractor = (recipe: Recipe) => recipe.id;
+
+interface ActiveFilterChip {
+  key: string;
+  label: string;
+  onRemove: () => void;
+}
 
 const CookHeroLauncher = React.memo(function CookHeroLauncher() {
   const router = useRouter();
@@ -199,11 +216,23 @@ const FridgeMatcher = React.memo(function FridgeMatcher() {
   const t = useVaDunuTheme();
 
   const [pantryIds, setPantryIds] = useState<string[]>([]);
+  const [pantryExpanded, setPantryExpanded] = useState<{ key: string; limit: number }>();
   const [matcherOpen, setMatcherOpen] = useState(false);
 
-  const pantryMatches = useMemo(
-    () => (matcherOpen ? scoreRecipesByPantry(pantryIds).slice(0, 4) : []),
+  const pantryKey = JSON.stringify(pantryIds);
+  const pantryLimit = pantryExpanded?.key === pantryKey ? pantryExpanded.limit : PANTRY_PAGE_SIZE;
+
+  const allPantryMatches = useMemo(
+    () => (matcherOpen ? scoreRecipesByPantry(pantryIds) : []),
     [matcherOpen, pantryIds]
+  );
+  const visiblePantryMatches = useMemo(
+    () => allPantryMatches.slice(0, pantryLimit),
+    [allPantryMatches, pantryLimit]
+  );
+  const nextPantryPageCount = Math.min(
+    PANTRY_PAGE_SIZE,
+    allPantryMatches.length - visiblePantryMatches.length
   );
 
   return (
@@ -217,9 +246,25 @@ const FridgeMatcher = React.memo(function FridgeMatcher() {
 
       {matcherOpen && (
         <AdaptiveCard tone="paper" style={styles.matcherCard}>
-          <VaText role="bodyStrong" tone="primary">
-            Tap ingredients in your kitchen
-          </VaText>
+          <View style={styles.matcherHeaderRow}>
+            <View style={styles.matcherHeaderText}>
+              <VaText role="bodyStrong" tone="primary">
+                Tap ingredients in your kitchen
+              </VaText>
+              <VaText role="small" tone="muted">
+                Pick what you have. These ideas may still need other ingredients.
+              </VaText>
+            </View>
+            {pantryIds.length > 0 && (
+              <AdaptiveButton
+                variant="ghost"
+                size="sm"
+                label="Clear selection"
+                onPress={() => setPantryIds([])}
+              />
+            )}
+          </View>
+
           <View style={styles.pantryTokenGrid}>
             {QUICK_PANTRY_TOKENS.map((tok) => {
               const active = pantryIds.includes(tok.id);
@@ -255,30 +300,53 @@ const FridgeMatcher = React.memo(function FridgeMatcher() {
             })}
           </View>
 
-          {pantryMatches.length > 0 && (
+          <VaText role="caption" tone="muted" accessibilityLiveRegion="polite">
+            {pantryIds.length === 0
+              ? 'Tap an ingredient to see recipe ideas.'
+              : allPantryMatches.length > PANTRY_PAGE_SIZE
+                ? `Showing ${visiblePantryMatches.length} of ${allPantryMatches.length} recipe ideas`
+                : allPantryMatches.length > 0
+                  ? `${allPantryMatches.length} ${allPantryMatches.length === 1 ? 'recipe idea' : 'recipe ideas'}`
+                  : 'No recipe ideas for that selection. Try another ingredient.'}
+          </VaText>
+
+          {visiblePantryMatches.length > 0 && (
             <View style={styles.pantryMatchesList}>
               <VaDunuDivider />
-              {pantryMatches.map((m) => (
-                <Pressable
-                  key={m.recipe.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${m.recipe.title}, ${m.matchPercent}% match`}
-                  onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: m.recipe.id } })}
-                  style={[styles.pantryMatchRow, { minHeight: t.minTapHeight }]}
-                >
-                  <View style={styles.pantryMatchText}>
-                    <VaText role="label" tone="primary">
-                      {m.recipe.title}
+              {visiblePantryMatches.map((m) => {
+                const missingLabel = `${m.missingCount} other ${m.missingCount === 1 ? 'ingredient' : 'ingredients'}`;
+                return (
+                  <Pressable
+                    key={m.recipe.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${m.recipe.title}, uses ${m.matchedLabels.join(', ')}, ${missingLabel}, ${m.matchPercent}% match`}
+                    onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: m.recipe.id } })}
+                    style={[styles.pantryMatchRow, { minHeight: t.minTapHeight }]}
+                  >
+                    <View style={styles.pantryMatchText}>
+                      <VaText role="label" tone="primary">
+                        {m.recipe.title}
+                      </VaText>
+                      <VaText role="caption" tone="muted">
+                        Uses {m.matchedLabels.join(', ')} · {missingLabel}
+                      </VaText>
+                    </View>
+                    <VaText role="label" tone="fresh" tabular>
+                      {m.matchPercent}% match
                     </VaText>
-                    <VaText role="caption" tone="muted">
-                      Uses {m.matchedLabels.join(', ')}
-                    </VaText>
-                  </View>
-                  <VaText role="label" tone="fresh" tabular>
-                    {m.matchPercent}% match
-                  </VaText>
-                </Pressable>
-              ))}
+                  </Pressable>
+                );
+              })}
+              {nextPantryPageCount > 0 && (
+                <AdaptiveButton
+                  variant="secondary"
+                  label={`Show ${nextPantryPageCount} more ${nextPantryPageCount === 1 ? 'recipe idea' : 'recipe ideas'}`}
+                  onPress={() => {
+                    triggerHaptic('light');
+                    setPantryExpanded({ key: pantryKey, limit: pantryLimit + PANTRY_PAGE_SIZE });
+                  }}
+                />
+              )}
             </View>
           )}
         </AdaptiveCard>
@@ -291,10 +359,20 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
   query,
   onChangeQuery,
   matchCount,
+  activeFilterCount,
+  activeChips,
+  kitOnly,
+  onEnableKitOnly,
+  onOpenFilterSheet,
 }: {
   query: string;
   onChangeQuery: (value: string) => void;
   matchCount: number;
+  activeFilterCount: number;
+  activeChips: readonly ActiveFilterChip[];
+  kitOnly: boolean;
+  onEnableKitOnly: () => void;
+  onOpenFilterSheet: () => void;
 }) {
   const t = useVaDunuTheme();
 
@@ -303,39 +381,128 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
       {/* Hero Editorial Card + Meal Launcher */}
       <CookHeroLauncher />
 
-      {/* Search + Smart Fridge Matcher */}
+      {/* Search, Structured Filters & Smart Fridge Matcher */}
       <View style={styles.searchSection}>
-        <View
-          style={[
-            styles.searchBar,
-            {
-              backgroundColor: t.bgPaper,
-              borderColor: t.borderSubtle,
-              minHeight: Math.max(t.minTapHeight + 2, 48),
-            },
-            getElevationStyle('raised', t.mode),
-          ]}
-        >
-          <Ionicons name="search" size={18} color={t.textMuted} />
-          <TextInput
-            accessibilityLabel="Search Ghanaian meals or ingredients"
-            placeholder="Search Ghanaian meals or ingredients..."
-            placeholderTextColor={t.textMuted}
-            value={query}
-            onChangeText={onChangeQuery}
-            style={[styles.searchInput, { color: t.textPrimary }]}
-          />
-          {query.length > 0 && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Clear recipe search"
-              onPress={() => onChangeQuery('')}
-              style={[styles.clearSearchButton, { width: t.minTapHeight, height: t.minTapHeight }]}
-            >
-              <Ionicons name="close-circle" size={18} color={t.textMuted} />
-            </Pressable>
-          )}
+        <View style={styles.searchRow}>
+          <View
+            style={[
+              styles.searchBar,
+              {
+                backgroundColor: t.bgPaper,
+                borderColor: t.borderSubtle,
+                minHeight: Math.max(t.minTapHeight + 2, 48),
+              },
+              getElevationStyle('raised', t.mode),
+            ]}
+          >
+            <Ionicons name="search" size={18} color={t.textMuted} />
+            <TextInput
+              accessibilityLabel="Search Ghanaian meals or ingredients"
+              placeholder="Search Ghanaian meals or ingredients..."
+              placeholderTextColor={t.textMuted}
+              value={query}
+              onChangeText={onChangeQuery}
+              style={[styles.searchInput, { color: t.textPrimary }]}
+            />
+            {query.length > 0 && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Clear recipe search"
+                onPress={() => onChangeQuery('')}
+                style={[styles.clearSearchButton, { width: t.minTapHeight, height: t.minTapHeight }]}
+              >
+                <Ionicons name="close-circle" size={18} color={t.textMuted} />
+              </Pressable>
+            )}
+          </View>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              activeFilterCount > 0 ? `Filters (${activeFilterCount} active)` : 'Filters'
+            }
+            onPress={onOpenFilterSheet}
+            style={[
+              styles.filtersButton,
+              {
+                minHeight: Math.max(t.minTapHeight + 2, 48),
+                backgroundColor: activeFilterCount > 0 ? t.surfaceTinted : t.bgPaper,
+                borderColor: activeFilterCount > 0 ? t.bgForest : t.borderSubtle,
+              },
+              getElevationStyle('raised', t.mode),
+            ]}
+          >
+            <Ionicons
+              name="options-outline"
+              size={18}
+              color={activeFilterCount > 0 ? t.bgForest : t.textPrimary}
+            />
+            <VaText role="label" tone="primary">
+              Filters
+            </VaText>
+            {activeFilterCount > 0 && (
+              <AdaptiveBadge
+                tone="forest"
+                label={String(activeFilterCount)}
+                style={styles.filterCountBadge}
+              />
+            )}
+          </Pressable>
         </View>
+
+        {/* Compact horizontal filter strip: active removable chips + quick Box kit toggle */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterChipsRow}
+        >
+          {activeChips.map((chip) => (
+            <Pressable
+              key={chip.key}
+              accessibilityRole="button"
+              accessibilityLabel={`Remove ${chip.label} filter`}
+              onPress={() => {
+                triggerHaptic('light');
+                chip.onRemove();
+              }}
+              style={[
+                styles.activeFilterChip,
+                {
+                  minHeight: t.minTapHeight,
+                  backgroundColor: t.bgForest,
+                  borderColor: t.bgForest,
+                },
+              ]}
+            >
+              <VaText role="caption" tone="onForest" style={styles.activeFilterChipText}>
+                {chip.label}
+              </VaText>
+              <Ionicons name="close" size={14} color={t.textOnForest} />
+            </Pressable>
+          ))}
+
+          {!kitOnly && (
+            <AdaptivePressable
+              accessibilityRole="button"
+              accessibilityLabel="Box kit express"
+              selected={false}
+              onPress={onEnableKitOnly}
+              style={[
+                styles.quickFilterChip,
+                {
+                  minHeight: t.minTapHeight,
+                  backgroundColor: t.surfaceTinted,
+                  borderColor: t.borderSubtle,
+                },
+              ]}
+            >
+              <Ionicons name="cube-outline" size={14} color={t.textPrimary} />
+              <VaText role="caption" tone="primary" style={styles.quickFilterChipText}>
+                Box kit express
+              </VaText>
+            </AdaptivePressable>
+          )}
+        </ScrollView>
 
         <FridgeMatcher />
       </View>
@@ -359,11 +526,108 @@ export default function CookTabScreen() {
 
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
+  const [selectedPart, setSelectedPart] = useState<'All' | BookPart>('All');
+  const [selectedFamily, setSelectedFamily] = useState<'All' | RecipeFamily>('All');
+  const [selectedRegion, setSelectedRegion] = useState<'all' | GhanaRegionId>('all');
+  const [selectedHeat, setSelectedHeat] = useState<'all' | HeatLevel>('all');
+  const [kitOnly, setKitOnly] = useState(false);
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+
+  const kitRecipeCount = useMemo(
+    () => ALL_RECIPES.filter((r) => Boolean(r.kitMode)).length,
+    []
+  );
+
+  const activeFilterCount = useMemo(
+    () =>
+      countActiveRecipeFilters({
+        part: selectedPart,
+        family: selectedFamily,
+        region: selectedRegion,
+        heat: selectedHeat,
+        kitOnly,
+      }),
+    [selectedPart, selectedFamily, selectedRegion, selectedHeat, kitOnly]
+  );
 
   const filteredRecipes = useMemo(
-    () => filterIndexedRecipes(INDEXED_RECIPES, deferredQuery, ALL_RECIPES),
-    [deferredQuery]
+    () =>
+      filterIndexedRecipes(INDEXED_RECIPES, deferredQuery, ALL_RECIPES, {
+        part: selectedPart,
+        family: selectedFamily,
+        region: selectedRegion,
+        heat: selectedHeat,
+        kitOnly,
+      }),
+    [deferredQuery, selectedPart, selectedFamily, selectedRegion, selectedHeat, kitOnly]
   );
+
+  const resetCatalogFilters = useCallback(() => {
+    setSelectedPart('All');
+    setSelectedFamily('All');
+    setSelectedRegion('all');
+    setSelectedHeat('all');
+    setKitOnly(false);
+  }, []);
+
+  const clearSearchAndFilters = useCallback(() => {
+    setQuery('');
+    resetCatalogFilters();
+  }, [resetCatalogFilters]);
+
+  const handleOpenFilterSheet = useCallback(() => {
+    triggerHaptic('light');
+    setFilterSheetOpen(true);
+  }, []);
+
+  const handleCloseFilterSheet = useCallback(() => {
+    setFilterSheetOpen(false);
+  }, []);
+
+  const handleEnableKitOnly = useCallback(() => {
+    triggerHaptic('light');
+    setKitOnly(true);
+  }, []);
+
+  const activeChips = useMemo(() => {
+    const chips: ActiveFilterChip[] = [];
+    if (selectedPart !== 'All') {
+      chips.push({
+        key: 'part',
+        label: selectedPart,
+        onRemove: () => setSelectedPart('All'),
+      });
+    }
+    if (selectedFamily !== 'All') {
+      chips.push({
+        key: 'family',
+        label: formatRecipeFamilyShortLabel(selectedFamily),
+        onRemove: () => setSelectedFamily('All'),
+      });
+    }
+    if (selectedRegion !== 'all') {
+      chips.push({
+        key: 'region',
+        label: getRecipeRegionLabel(selectedRegion),
+        onRemove: () => setSelectedRegion('all'),
+      });
+    }
+    if (selectedHeat !== 'all') {
+      chips.push({
+        key: 'heat',
+        label: getRecipeHeatLabel(selectedHeat),
+        onRemove: () => setSelectedHeat('all'),
+      });
+    }
+    if (kitOnly) {
+      chips.push({
+        key: 'kit',
+        label: 'Box kit',
+        onRemove: () => setKitOnly(false),
+      });
+    }
+    return chips;
+  }, [selectedPart, selectedFamily, selectedRegion, selectedHeat, kitOnly]);
 
   const handleSelectRecipe = useCallback(
     (recipeId: string) => {
@@ -392,40 +656,79 @@ export default function CookTabScreen() {
         query={query}
         onChangeQuery={setQuery}
         matchCount={totalRecipes}
+        activeFilterCount={activeFilterCount}
+        activeChips={activeChips}
+        kitOnly={kitOnly}
+        onEnableKitOnly={handleEnableKitOnly}
+        onOpenFilterSheet={handleOpenFilterSheet}
       />
     ),
-    [query, totalRecipes]
+    [
+      query,
+      totalRecipes,
+      activeFilterCount,
+      activeChips,
+      kitOnly,
+      handleEnableKitOnly,
+      handleOpenFilterSheet,
+    ]
   );
 
   const listEmpty = useMemo(
     () => (
-      <AdaptiveCard tone="paper" padding="md" style={styles.emptyCard}>
+      <AdaptiveCard tone="paper" padding="lg" style={styles.emptyCard}>
         <VaText role="label" accessibilityLiveRegion="polite">
           No matching recipes
         </VaText>
         <VaText role="small" tone="muted">
-          Try another dish name or ingredient.
+          Try a shorter search or clear your filters.
         </VaText>
+        <AdaptiveButton
+          variant="secondary"
+          label="Clear search and filters"
+          onPress={clearSearchAndFilters}
+        />
       </AdaptiveCard>
     ),
-    []
+    [clearSearchAndFilters]
   );
 
   return (
-    <FlatList
-      data={filteredRecipes}
-      keyExtractor={keyExtractor}
-      renderItem={renderItem}
-      ListHeaderComponent={listHeader}
-      ListEmptyComponent={listEmpty}
-      initialNumToRender={10}
-      maxToRenderPerBatch={10}
-      windowSize={5}
-      keyboardShouldPersistTaps="handled"
-      contentInsetAdjustmentBehavior="automatic"
-      style={[styles.list, { backgroundColor: t.bgPage }]}
-      contentContainerStyle={styles.listContent}
-    />
+    <>
+      <FlatList
+        data={filteredRecipes}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={listEmpty}
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        windowSize={5}
+        keyboardShouldPersistTaps="handled"
+        contentInsetAdjustmentBehavior="automatic"
+        style={[styles.list, { backgroundColor: t.bgPage }]}
+        contentContainerStyle={styles.listContent}
+      />
+
+      <RecipeFilterSheet
+        visible={filterSheetOpen}
+        onClose={handleCloseFilterSheet}
+        part={selectedPart}
+        onPartChange={setSelectedPart}
+        family={selectedFamily}
+        onFamilyChange={setSelectedFamily}
+        region={selectedRegion}
+        onRegionChange={setSelectedRegion}
+        heat={selectedHeat}
+        onHeatChange={setSelectedHeat}
+        kitOnly={kitOnly}
+        onKitOnlyChange={setKitOnly}
+        onResetAll={resetCatalogFilters}
+        activeFilterCount={activeFilterCount}
+        resultCount={totalRecipes}
+        kitRecipeCount={kitRecipeCount}
+      />
+    </>
   );
 }
 
@@ -453,7 +756,7 @@ const styles = StyleSheet.create({
   heroHeadlineWrap: {
     paddingHorizontal: f.space.lg,
     paddingBottom: f.space.lg,
-    gap: 4,
+    gap: f.space.xs,
   },
   heroBody: {
     padding: f.space.lg,
@@ -462,12 +765,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   launcherChipsRow: {
-    gap: 8,
+    gap: f.space.sm,
   },
   launcherChip: {
     justifyContent: 'center',
-    paddingHorizontal: 13,
-    paddingVertical: 7,
+    paddingHorizontal: f.space.md,
+    paddingVertical: f.space.sm,
     borderRadius: IS_ANDROID ? 20 : 10,
     borderWidth: 1,
   },
@@ -484,22 +787,31 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
-    paddingTop: 2,
+    gap: f.space.sm,
+    paddingTop: f.space.xs,
   },
   searchSection: {
     gap: f.space.sm + 2,
   },
-  searchBar: {
+  searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: f.space.sm,
+  },
+  searchBar: {
+    flex: 1,
+    minWidth: 0,
+    overflow: 'hidden',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: f.space.sm,
     borderRadius: IS_ANDROID ? 24 : 11,
     borderWidth: 1,
-    paddingHorizontal: 14,
+    paddingHorizontal: f.space.md,
   },
   searchInput: {
     flex: 1,
+    minWidth: 0,
     fontFamily: BRAND_FONTS.bodyRegular,
     fontSize: 15,
   },
@@ -507,18 +819,69 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  filtersButton: {
+    flexShrink: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: f.space.xs,
+    paddingHorizontal: f.space.md,
+    borderRadius: IS_ANDROID ? 24 : 11,
+    borderWidth: 1,
+  },
+  filterCountBadge: {
+    alignSelf: 'center',
+  },
+  filterChipsRow: {
+    gap: f.space.sm,
+    alignItems: 'center',
+  },
+  activeFilterChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: f.space.xs,
+    paddingHorizontal: f.space.md,
+    paddingVertical: f.space.sm,
+    borderRadius: f.radius.pill,
+    borderWidth: 1,
+  },
+  activeFilterChipText: {
+    fontFamily: BRAND_FONTS.bodySemiBold,
+  },
+  quickFilterChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: f.space.xs,
+    paddingHorizontal: f.space.md,
+    paddingVertical: f.space.sm,
+    borderRadius: f.radius.pill,
+    borderWidth: 1,
+  },
+  quickFilterChipText: {
+    fontFamily: BRAND_FONTS.bodyMedium,
+  },
   matcherCard: {
     gap: f.space.md,
+  },
+  matcherHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: f.space.sm,
+  },
+  matcherHeaderText: {
+    flex: 1,
+    gap: f.space.xs,
   },
   pantryTokenGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: f.space.sm,
   },
   pantryTokenChip: {
     justifyContent: 'center',
-    paddingHorizontal: 13,
-    paddingVertical: 7,
+    paddingHorizontal: f.space.md,
+    paddingVertical: f.space.sm,
     borderRadius: IS_ANDROID ? 19 : 9,
     borderWidth: 1,
   },
@@ -526,17 +889,17 @@ const styles = StyleSheet.create({
     fontFamily: BRAND_FONTS.bodyMedium,
   },
   pantryMatchesList: {
-    gap: 8,
+    gap: f.space.sm,
   },
   pantryMatchRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 6,
+    paddingVertical: f.space.xs,
   },
   pantryMatchText: {
     flex: 1,
-    paddingRight: 8,
+    paddingRight: f.space.sm,
   },
   catalogHeaderRow: {
     flexDirection: 'row',
@@ -544,6 +907,6 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
   },
   emptyCard: {
-    gap: f.space.xs,
+    gap: f.space.sm,
   },
 });
