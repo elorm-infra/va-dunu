@@ -1,5 +1,5 @@
 import { RECIPE_BY_ID } from '../../data/recipes';
-import { formatScaledAmount } from '../../utils/formatters';
+import { formatScaledAmount } from '@va-dunu/core';
 import { hostingMenu, type HostingBrief } from '../../../packages/core/src/hosting/preview';
 
 export const MISSING_PIECE_BASE_ID = 'VD-003';

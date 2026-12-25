@@ -10,15 +10,15 @@ import {
   getKitTier,
   getScaledKitComponents,
   PRODUCT_BY_ID,
-} from '../data/commerce';
+} from '@va-dunu/core';
 import { RECIPE_BY_ID } from '../data/recipes';
-import { kitFreshGroceryLine, toFreshListItem } from '../data/freshList';
+import { kitFreshGroceryLine, toFreshListItem } from '@va-dunu/core';
 import type {
   CartItem,
   GlobalHub,
   KitBoxSizeId,
   ShoppingItem,
-} from '../types/cookbook';
+} from '@va-dunu/core';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import './ShopEditorial.css';

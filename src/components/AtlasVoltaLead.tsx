@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { ArrowRight, Pause, Volume2 } from 'lucide-react';
-import { GHANA_REGIONS } from '../data/atlasAndGlossary';
+import { GHANA_REGIONS } from '@va-dunu/core';
 import { RECIPE_BY_ID } from '../data/recipes';
-import { formatMinutesReadable, stopSpeech } from '../utils/formatters';
+import { formatMinutesReadable, stopSpeech } from '@va-dunu/core';
 import { GhanaVoltaInset } from './GhanaAtlasMap';
 import { DishImage } from './DishImage';
 import './AtlasVoltaLead.css';
