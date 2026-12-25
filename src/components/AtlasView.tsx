@@ -20,6 +20,7 @@ import {
 } from '@va-dunu/core';
 import { RECIPE_BY_ID } from '../data/recipes';
 import { DishImage } from './DishImage';
+import { SrOnlyContext } from './SrOnlyContext';
 import type {
   GhanaRegionId,
   GlossaryTerm,
@@ -36,8 +37,13 @@ import { AtlasVoltaLead } from './AtlasVoltaLead';
 import { GhanaAtlasMap } from './GhanaAtlasMap';
 import { PronounceButton } from './PronounceButton';
 
+export type AtlasTarget =
+  | { kind: 'region'; regionId: GhanaRegionId; nonce: number }
+  | { kind: 'glossary'; query: string; nonce: number };
+
 interface AtlasViewProps {
   onSelectRecipe: (id: string) => void;
+  target?: AtlasTarget | null;
 }
 
 type MapLens = 'regions' | 'trails' | 'flavor' | 'festivals';
@@ -113,14 +119,22 @@ const languageLabel = (language: 'All' | GlossaryTerm['language']) =>
         ? 'Nzema'
         : language;
 
-export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
+export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
   const mapHeading = useRef<HTMLHeadingElement>(null);
   const [returnTo] = useState(readAtlasReturn);
-  const [selectedRegion, setSelectedRegion] = useState<GhanaRegionId>(returnTo?.region ?? 'volta-ewe');
-  const [mapLens, setMapLens] = useState<MapLens>(returnTo?.lens ?? 'regions');
+  const [selectedRegion, setSelectedRegion] = useState<GhanaRegionId>(
+    () => (target?.kind === 'region' ? target.regionId : returnTo?.region ?? 'volta-ewe'),
+  );
+  const [mapLens, setMapLens] = useState<MapLens>(
+    () => (target?.kind === 'region' ? 'regions' : returnTo?.lens ?? 'regions'),
+  );
   const [activeTrailId, setActiveTrailId] = useState<string>(returnTo?.trail ?? INGREDIENT_TRAILS[2].id);
-  const [selectedLanguage, setSelectedLanguage] = useState<'All' | GlossaryTerm['language']>(returnTo?.language ?? 'All');
-  const [glossaryQuery, setGlossaryQuery] = useState(returnTo?.query ?? '');
+  const [selectedLanguage, setSelectedLanguage] = useState<'All' | GlossaryTerm['language']>(
+    () => (target?.kind === 'glossary' ? 'All' : returnTo?.language ?? 'All'),
+  );
+  const [glossaryQuery, setGlossaryQuery] = useState(
+    () => (target?.kind === 'glossary' ? target.query : returnTo?.query ?? ''),
+  );
   const [speakingTerm, setSpeakingTerm] = useState<string | null>(null);
   const startingSpeechRef = useRef(false);
 
@@ -135,6 +149,23 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
       stopSpeech();
     };
   }, []);
+
+  useEffect(() => {
+    if (!target) return;
+    if (target.kind === 'region') {
+      const frame = requestAnimationFrame(() => {
+        mapHeading.current?.focus({ preventScroll: true });
+        mapHeading.current?.scrollIntoView({ block: 'start' });
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+    const frame = requestAnimationFrame(() => {
+      const searchInput = document.getElementById('glossary-search');
+      searchInput?.focus({ preventScroll: true });
+      searchInput?.scrollIntoView({ block: 'center' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
 
   useEffect(() => {
     if (!returnTo) return;
@@ -508,6 +539,8 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
           <div className="atlas-trails-grid">
             {INGREDIENT_TRAILS.map((trail) => {
               const isSelected = mapLens === 'trails' && activeTrail.id === trail.id;
+              const trailRecipe = RECIPE_BY_ID[trail.recipeId];
+              const cookContext = trailRecipe ? `${trailRecipe.title} (${trail.name})` : trail.name;
               return (
                 <article
                   key={trail.id}
@@ -550,7 +583,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                         mapHeading.current?.scrollIntoView({ block: 'start' });
                       }}
                     >
-                      Open trail notes
+                      Open trail notes<SrOnlyContext context={trail.name} separator=" for " />
                     </button>
                     <button
                       type="button"
@@ -559,7 +592,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                       id={cookButtonId(trail.id)}
                       onClick={() => cookFromStory(trail.recipeId, trail.id)}
                     >
-                      Cook <ArrowRight size={13} />
+                      Cook<SrOnlyContext context={cookContext} separator=" " /> <ArrowRight size={13} aria-hidden="true" />
                     </button>
                   </div>
                 </article>
