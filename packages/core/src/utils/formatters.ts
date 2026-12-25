@@ -318,8 +318,38 @@ export function formatTimerSeconds(totalSeconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
+export function formatTimelineScrubValueText(
+  remainingSeconds: number,
+  serveHour: number,
+  serveMinute: number
+): string {
+  const clampedSeconds = Number.isFinite(remainingSeconds)
+    ? Math.max(0, Math.round(remainingSeconds))
+    : 0;
+  const clockTime = formatClockFromOffset(
+    serveHour,
+    serveMinute,
+    -Math.ceil(clampedSeconds / 60)
+  );
+  if (clampedSeconds === 0) {
+    return `Serving window, ${clockTime}`;
+  }
+
+  const hours = Math.floor(clampedSeconds / 3600);
+  const minutes = Math.floor((clampedSeconds % 3600) / 60);
+  const seconds = clampedSeconds % 60;
+  const parts: string[] = [];
+
+  if (hours > 0) parts.push(`${hours} ${hours === 1 ? 'hour' : 'hours'}`);
+  if (minutes > 0) parts.push(`${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`);
+  if (seconds > 0) parts.push(`${seconds} ${seconds === 1 ? 'second' : 'seconds'}`);
+
+  return `${parts.join(' ')} before serving, ${clockTime}`;
+}
+
 export { configureVoiceEngine } from './voiceConfig';
 export type { VoiceEngineConfigOptions } from './voiceConfig';
+
 export {
   DINNER_SERVE_READY_CUE,
   GHANAIAN_PHONETIC_MAP,

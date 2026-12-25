@@ -76,7 +76,7 @@ test('CI command passes unchanged legacy debt but rejects added web and native l
     const base = git('rev-parse', 'HEAD');
     const check = () => spawnSync(process.execPath,
       [fileURLToPath(new URL('./design-drift.mjs', import.meta.url)), base], { cwd, encoding: 'utf8' });
-    save('src/page.css', '.old { color: #abc; padding: 10px; }');
+    save('src/page.css', '.old { color: #abc; padding: var(--space-sm); }');
     assert.equal(check().status, 0);
     save('src/page.css', '.old { color: #abc; } .new { color: #aaa; background: rgba(255, 255, 255, 0.9); font: 700 1.5rem / 1.1 Georgia, serif; }');
     save('apps/mobile/app/home.tsx', "export const label = <Text style={{ fontSize: 11, fontFamily: 'Georgia' }}>Hi</Text>;");
@@ -148,6 +148,221 @@ export const b = <Text style={{ fontSize: f.type.small }}>Regressed</Text>;`);
     save('apps/mobile/app/screen.tsx', `import { designFoundations as f } from '../theme/tokens';
 export const b = <VaText role="small" style={{ lineHeight: f.typography.small.lineHeight }}>Fixed</VaText>;`);
     assert.equal(check().status, 0);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('web files reject sub-13px font-size and unloaded font-weight outside {400, 500, 600, 700}', () => {
+  const css = `.ok { font-size: var(--text-caption); font-weight: var(--weight-body); }
+  .ok2 { font: 700 1rem / 1.4 var(--font-body); }
+  .bad-size { font-size: 0.75rem; }
+  .bad-clamp { font-size: clamp(0.75rem, 2vw, 1rem); }
+  .bad-weight { font-weight: 650; }
+  .bad-shorthand { font: 750 0.75rem / 1.2 var(--font-display); }`;
+  assert.deepEqual(
+    readLiterals('src/components/Sample.css', css).map(x => [x.rule, x.key, x.value, Boolean(x.subFloor), x.line]),
+    [
+      ['type', 'font-size', '0.75rem', true, 3],
+      ['type', 'font-size', 'clamp(0.75rem,2vw,1rem)', true, 4],
+      ['font-weight', 'font-weight', '650', false, 5],
+      ['font-weight', 'font', '750', false, 6],
+      ['type', 'font-size', '0.75rem', true, 6],
+    ]
+  );
+
+  const tsx = `export const a = <div style={{ fontSize: 'var(--text-caption)', fontWeight: 600 }} />;
+  export const b = <div style={{ fontSize: '0.75rem', fontWeight: 650 }} />;`;
+  assert.deepEqual(
+    readLiterals('src/components/Sample.tsx', tsx).map(x => [x.rule, x.key, x.value, Boolean(x.subFloor), x.line]),
+    [
+      ['type', 'fontSize', '0.75rem', true, 2],
+      ['font-weight', 'fontWeight', '650', false, 2],
+    ]
+  );
+});
+
+test('CSS catches clamp() font-size, line-height, letter-spacing, and font-weight literals while allowing tokens and keywords', () => {
+  const source = `.ok {
+    font-size: var(--text-heading);
+    line-height: var(--leading-heading);
+    letter-spacing: var(--tracking-heading);
+    font-weight: var(--weight-heading);
+  }
+  .ok-keywords { line-height: normal; letter-spacing: normal; font-weight: inherit; }
+  .bad {
+    font-size: clamp(1.7rem, 6vw, 2.6rem);
+    line-height: 1.13;
+    letter-spacing: -0.025em;
+    font-weight: 700;
+  }
+  .bad-keyword-weight { font-weight: bold; }`;
+  assert.deepEqual(
+    readLiterals('src/components/Sample.css', source).map(x => [x.rule, x.key, x.value, x.line]),
+    [
+      ['type', 'font-size', 'clamp(1.7rem,6vw,2.6rem)', 9],
+      ['type', 'line-height', '1.13', 10],
+      ['type', 'letter-spacing', '-0.025em', 11],
+      ['type', 'font-weight', '700', 12],
+      ['type', 'font-weight', 'bold', 14],
+    ]
+  );
+});
+
+test('CSS catches raw spacing and border-radius literals while allowing tokens, clamp, and resets', () => {
+  const source = `.ok {
+    padding: 0 var(--space-md);
+    margin: -1px auto 0;
+    gap: var(--space-sm);
+    padding-inline: clamp(1rem, 4vw, 3rem);
+    padding-top: max(var(--space-md), env(safe-area-inset-top));
+    border-radius: var(--radius-pill);
+    border-top-left-radius: 50%;
+    border-bottom-right-radius: 100%;
+    border-bottom-left-radius: 0;
+    margin-top: inherit;
+  }
+  .bad {
+    padding: 12px 16px;
+    margin-top: 0.75rem;
+    row-gap: 10px;
+    border-radius: 999px;
+    border-top-right-radius: 6px;
+  }`;
+  assert.deepEqual(readLiterals('src/components/Sample.css', source).map(x => [x.rule, x.key, x.value, x.line]), [
+    ['space', 'padding', '12px 16px', 14],
+    ['space', 'margin-top', '0.75rem', 15],
+    ['space', 'row-gap', '10px', 16],
+    ['radius', 'border-radius', '999px', 17],
+    ['radius', 'border-top-right-radius', '6px', 18],
+  ]);
+});
+
+test('TSX catches raw spacing and borderRadius literals while allowing tokens, 0, auto, and circular percentages', () => {
+  const code = `import { designFoundations as f } from '../theme/tokens';
+  export const ok = <View style={{ padding: f.space.lg, marginTop: 0, marginHorizontal: 'auto', borderRadius: f.radius.pill, borderTopLeftRadius: '50%' }} />;
+  export const bad = <View style={{ paddingHorizontal: 14, gap: 6, marginTop: -8, borderRadius: 999, borderBottomLeftRadius: 12 }} />;`;
+  assert.deepEqual(readLiterals('apps/mobile/app/sample.tsx', code).map(x => [x.rule, x.key, x.value, x.line]), [
+    ['space', 'paddingHorizontal', '14', 3],
+    ['space', 'gap', '6', 3],
+    ['space', 'marginTop', '-8', 3],
+    ['radius', 'borderRadius', '999', 3],
+    ['radius', 'borderBottomLeftRadius', '12', 3],
+  ]);
+});
+
+test('CI command blocks new sub-13px font-size and unloaded font-weight in changed web files', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'va-dunu-type-floor-'));
+  try {
+    const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    const save = (file, value) => writeFileSync(join(cwd, file), value);
+    mkdirSync(join(cwd, 'src/components'), { recursive: true });
+    git('init', '--quiet');
+    save('src/components/Card.css', '.card { font-size: var(--text-caption); font-weight: var(--weight-label); }');
+    git('add', '.');
+    git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '--quiet', '-m', 'baseline');
+    const base = git('rev-parse', 'HEAD');
+    const check = () => spawnSync(process.execPath,
+      [fileURLToPath(new URL('./design-drift.mjs', import.meta.url)), base], { cwd, encoding: 'utf8' });
+
+    save('src/components/Card.css', '.card { font-size: 0.75rem; font-weight: 650; }');
+    const result = check();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /src\/components\/Card\.css:1: new sub-13px font-size literal 0\.75rem/);
+    assert.match(result.stderr, /src\/components\/Card\.css:1: new unloaded font-weight value 650/);
+
+    save('src/components/Card.css', '.card { font-size: var(--text-caption); font-weight: var(--weight-heading); }');
+    assert.equal(check().status, 0);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('CI command blocks newly added web CSS clamp(), line-height, letter-spacing, and font-weight literals while grandfathering baseline counts', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'va-dunu-css-type-drift-'));
+  try {
+    const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    const save = (file, value) => writeFileSync(join(cwd, file), value);
+    mkdirSync(join(cwd, 'src/components'), { recursive: true });
+    git('init', '--quiet');
+    save(
+      'src/components/Legacy.css',
+      '.legacy { font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.2; letter-spacing: -0.02em; font-weight: 600; }\n'
+    );
+    git('add', '.');
+    git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '--quiet', '-m', 'baseline');
+    const base = git('rev-parse', 'HEAD');
+    const check = () => spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL('./design-drift.mjs', import.meta.url)), base],
+      { cwd, encoding: 'utf8' }
+    );
+
+    // Reformatting or moving existing grandfathered declarations stays green
+    save(
+      'src/components/Legacy.css',
+      '.moved {\n  font-size: clamp(1.5rem,4vw,2rem);\n  line-height: 1.2;\n  letter-spacing: -0.02em;\n  font-weight: 600;\n}\n'
+    );
+    assert.equal(check().status, 0);
+
+    // Adding new raw typography literals fails with clear diagnostics
+    save(
+      'src/components/Legacy.css',
+      `.legacy { font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.2; letter-spacing: -0.02em; font-weight: 600; }
+.added { font-size: clamp(1.7rem, 6vw, 2.6rem); line-height: 1.13; letter-spacing: -0.025em; font-weight: 700; }\n`
+    );
+    const result = check();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /src\/components\/Legacy\.css:2: new font-size literal clamp\(1\.7rem,6vw,2\.6rem\)/);
+    assert.match(result.stderr, /src\/components\/Legacy\.css:2: new line-height literal 1\.13/);
+    assert.match(result.stderr, /src\/components\/Legacy\.css:2: new letter-spacing literal -0\.025em/);
+    assert.match(result.stderr, /src\/components\/Legacy\.css:2: new font-weight literal 700/);
+
+    // Migrating to canonical typography tokens passes
+    save(
+      'src/components/Legacy.css',
+      `.legacy { font-size: var(--text-heading); line-height: var(--leading-heading); letter-spacing: var(--tracking-heading); font-weight: var(--weight-heading); }\n`
+    );
+    assert.equal(check().status, 0);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('CI command blocks newly added raw spacing and border-radius literals while grandfathering baseline counts', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'va-dunu-space-radius-drift-'));
+  try {
+    const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    const save = (file, value) => writeFileSync(join(cwd, file), value);
+    mkdirSync(join(cwd, 'src'));
+    mkdirSync(join(cwd, 'apps/mobile/app'), { recursive: true });
+    git('init', '--quiet');
+    save('src/legacy.css', '.legacy { padding: 1.25rem; border-radius: 6px; }');
+    save('apps/mobile/app/screen.tsx', 'export const card = <View style={{ padding: 10, borderRadius: 8 }} />;');
+    git('add', '.');
+    git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '--quiet', '-m', 'baseline');
+    const base = git('rev-parse', 'HEAD');
+    const check = () => spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL('./design-drift.mjs', import.meta.url)), base],
+      { cwd, encoding: 'utf8' }
+    );
+
+    // Moving unchanged legacy literals or replacing with tokens stays green
+    save('src/legacy.css', '.moved { border-radius: 6px; padding: 1.25rem; gap: var(--space-sm); }');
+    save('apps/mobile/app/screen.tsx', 'export const card = <View style={{ padding: f.space.md, borderRadius: f.radius.pill }} />;');
+    assert.equal(check().status, 0);
+
+    // Adding or replacing with different raw spacing/radius literals fails
+    save('src/legacy.css', '.moved { border-radius: 999px; padding: 1.5rem; gap: 10px; }');
+    save('apps/mobile/app/screen.tsx', 'export const card = <View style={{ padding: 14, borderRadius: 999 }} />;');
+    const result = check();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /src\/legacy\.css:1: new border-radius literal 999px; use a shared radius token/);
+    assert.match(result.stderr, /src\/legacy\.css:1: new padding literal 1\.5rem; use a shared spacing token/);
+    assert.match(result.stderr, /src\/legacy\.css:1: new gap literal 10px; use a shared spacing token/);
+    assert.match(result.stderr, /apps\/mobile\/app\/screen\.tsx:1: new padding literal 14; use a shared spacing token/);
+    assert.match(result.stderr, /apps\/mobile\/app\/screen\.tsx:1: new borderRadius literal 999; use a shared radius token/);
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
