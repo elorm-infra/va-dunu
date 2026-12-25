@@ -5,6 +5,7 @@ import { Readable } from 'node:stream';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Explicit local-only entry point; never imported by the public app or deployment.
 const port=4178,origin='http://127.0.0.1:'+port;
@@ -14,7 +15,7 @@ const bookingsEnabled=process.env.VA_DUNU_BOOKING_QUALIFICATION==='true';
 // Do not share a dependency optimization cache between isolated checkouts or
 // between the default-off and explicitly enabled browser test processes.
 const cacheDir=mkdtempSync(join(tmpdir(),'va-dunu-hosting-vite-'));
-const vite=await createServer({configFile:false,cacheDir,define:{__VA_DUNU_LOCAL_AMENDMENT__:JSON.stringify(amendmentsEnabled),__VA_DUNU_LOCAL_BOOKING__:JSON.stringify(bookingsEnabled)},plugins:[react(),{
+const vite=await createServer({configFile:false,cacheDir,resolve:{alias:{'@va-dunu/core':fileURLToPath(new URL('../packages/core/src/index.ts',import.meta.url))}},define:{__VA_DUNU_LOCAL_AMENDMENT__:JSON.stringify(amendmentsEnabled),__VA_DUNU_LOCAL_BOOKING__:JSON.stringify(bookingsEnabled)},plugins:[react(),{
   name:'local-hosting-qualification',
   configureServer(server){
     // Register before Vite's HTML/404 middleware.

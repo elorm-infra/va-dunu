@@ -153,6 +153,28 @@ test('all 18 photographs have 128w, 640w, and full-width WebP variants within by
   }
 });
 
+test('public/images/ contains only the 18 canonical JPEGs and their manifest-declared WebP variants', () => {
+  const manifest = parseManifest();
+  assert.equal(manifest.size, 18, 'expected 18 entries in src/data/imageManifest.ts');
+
+  const expectedFiles = [];
+  for (const [file, entry] of manifest.entries()) {
+    const slug = file.slice(0, -4);
+    expectedFiles.push(file);
+    for (const width of entry.widths) {
+      expectedFiles.push(`${slug}-${width}w.webp`);
+    }
+  }
+  expectedFiles.sort();
+
+  const actualFiles = readdirSync(PUBLIC_IMAGES).sort();
+  assert.deepEqual(
+    actualFiles,
+    expectedFiles,
+    'public/images/ must contain only the 18 canonical JPEGs and their manifest-declared WebP variants',
+  );
+});
+
 test('mobile bundled photography in apps/mobile/assets/dishes/ stays under 3.5 MiB total', () => {
   const manifest = parseManifest();
   const mobileJpgs = readdirSync(MOBILE_IMAGES).filter((f) => f.endsWith('.jpg')).sort();

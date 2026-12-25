@@ -22,7 +22,6 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
@@ -36,22 +35,13 @@ import {
   type ElevationLevel,
   type TypographyRole,
 } from '../theme/tokens';
-import { VaRollingCounter, usePressScale, useReducedMotion } from '../theme/motion';
+import { usePressScale, useReducedMotion } from '../theme/motion';
+import { VaRollingCounter } from '../theme/VaRollingCounter';
+import { sharedNativeStyles, triggerHaptic } from './nativePrimitiveHelpers';
 
 export type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
-
-export function triggerHaptic(type: 'light' | 'medium' | 'success' = 'light') {
-  if (Platform.OS === 'web') return;
-  if (type === 'success') {
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  } else if (type === 'medium') {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-  } else {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  }
-}
 
 export type VaTextTone =
   | 'primary'
@@ -1766,11 +1756,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: designFoundations.space.xl,
     paddingBottom: designFoundations.space.md,
     gap: designFoundations.space.md,
-  },
-});
-
-export const sharedNativeStyles = StyleSheet.create({
-  tabular: {
-    fontVariant: ['tabular-nums'],
   },
 });
