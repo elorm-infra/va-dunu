@@ -1,4 +1,5 @@
 import type { KitchenTimer } from '../types/cookbook';
+import { hasAsciiControlChar } from './asciiControl.ts';
 
 /** Display seconds round up; running timers keep an absolute wall-clock deadline. */
 export type WebKitchenTimer = KitchenTimer & {
@@ -19,7 +20,7 @@ const wallTime = (value: number): number => numeric(value) && Math.abs(value) <=
 const remainingLimit = (timer: WebKitchenTimer): number => timer.totalSeconds * SECONDS;
 const ceilSeconds = (ms: number): number => Math.ceil(ms / SECONDS);
 const validId = (value: unknown): value is string =>
-  typeof value === 'string' && value.length <= 96 && value.trim() !== '' && !/[\x00-\x1f\x7f]/.test(value);
+  typeof value === 'string' && value.length <= 96 && value.trim() !== '' && !hasAsciiControlChar(value);
 
 function exactRemaining(timer: WebKitchenTimer): number {
   const max = remainingLimit(timer);

@@ -107,6 +107,24 @@ test('persisted invalid, repeated and oversized states cannot start extra timers
   assert.equal(readWebTimers(many, start).length, 64);
 });
 
+test('timer ID validation rejects ASCII control characters but allows space and C1 range', () => {
+  const timer = make();
+  const rejected = [
+    { ...timer, id: 'bad\u0000id' },
+    { ...timer, id: 'bad\u001fid' },
+    { ...timer, id: 'bad\u007fid' },
+  ];
+  assert.deepEqual(readWebTimers(rejected, start), []);
+
+  const spaceTimer = { ...timer, id: 'timer\u0020one' };
+  const c1LowTimer = { ...timer, id: 'timer\u0080id' };
+  const c1HighTimer = { ...timer, id: 'timer\u009fid' };
+  assert.deepEqual(
+    readWebTimers([spaceTimer, c1LowTimer, c1HighTimer], start).map((t) => t.id),
+    [spaceTimer.id, c1LowTimer.id, c1HighTimer.id],
+  );
+});
+
 test('steady-state ticks on running timers do not mark storage dirty, while transitions do', () => {
   const initial = make(10);
   assert.equal(shouldPersistWebTimers(null, [initial]), true);
