@@ -27,11 +27,11 @@ import {
   getRecipeStepSegments,
   otherFreshListRecipeBatchSizes,
   PRODUCT_BY_ID,
-  RECIPE_BY_ID,
   recipeForTable,
   toFreshListItem,
   type GroceryListLine,
 } from '@va-dunu/core';
+import { RECIPE_BY_ID } from '../data/recipes';
 import type {
   CartItem,
   CookLogEntry,
