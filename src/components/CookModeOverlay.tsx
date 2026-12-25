@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
 import './CookModeOverlay.css';
 import {
   AlertTriangle,
@@ -40,6 +40,9 @@ import {
 
 import { SENSORY_GUIDES } from '../../packages/core/src/data/sensoryGuides';
 import { recipeForTable } from '../data/recipes';
+import type { StatusPoliteness } from '../utils/statusAnnouncer';
+import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
+import { LiveStatusRegion } from './LiveStatusRegion';
 import { AcousticWaveform } from './MotionPrimitives';
 
 interface CookModeOverlayProps {
@@ -103,7 +106,54 @@ function describeSpeechRecognitionError(code?: string): string {
   }
 }
 
-export function CookModeOverlay({
+interface CookModeOverlayContentProps extends CookModeOverlayProps {
+  recipeLabelId: string;
+  stepTitleRef: RefObject<HTMLHeadingElement | null>;
+  dialogKeyDownRef: RefObject<(event: ReactKeyboardEvent<HTMLDialogElement>) => void>;
+}
+
+export function CookModeOverlay(props: CookModeOverlayProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const stepTitleRef = useRef<HTMLHeadingElement>(null);
+  const recipeLabelId = useId();
+  const dialogKeyDownRef = useRef<(event: ReactKeyboardEvent<HTMLDialogElement>) => void>(() => {});
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const opener = document.activeElement;
+    dialog.showModal();
+    stepTitleRef.current?.focus({ preventScroll: true });
+    return () => {
+      dialog.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+    };
+  }, []);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="cook-mode-overlay cook-step-first"
+      aria-labelledby={recipeLabelId}
+      onKeyDown={(event) => dialogKeyDownRef.current(event)}
+      onCancel={(event) => {
+        event.preventDefault();
+        props.onClose();
+      }}
+    >
+      <LiveStatusRegion>
+        <CookModeOverlayContent
+          {...props}
+          recipeLabelId={recipeLabelId}
+          stepTitleRef={stepTitleRef}
+          dialogKeyDownRef={dialogKeyDownRef}
+        />
+      </LiveStatusRegion>
+    </dialog>
+  );
+}
+
+function CookModeOverlayContent({
   recipe: baseRecipe,
   guests,
   unitSystem,
@@ -118,7 +168,10 @@ export function CookModeOverlay({
   onResetTimer,
   onComplete,
   onClose,
-}: CookModeOverlayProps) {
+  recipeLabelId,
+  stepTitleRef,
+  dialogKeyDownRef,
+}: CookModeOverlayContentProps) {
   const recipe = useMemo(() => recipeForTable(baseRecipe, guests, unitSystem), [baseRecipe, guests, unitSystem]);
   const isKit = prepMode === 'kit' && Boolean(recipe.kitMode);
   const steps = isKit && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
@@ -131,33 +184,19 @@ export function CookModeOverlay({
   const [voiceAuto, setVoiceAuto] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [rescueOpen, setRescueOpen] = useState(false);
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const stepTitleRef = useRef<HTMLHeadingElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const rescueButtonRef = useRef<HTMLButtonElement>(null);
   const rescueTitleRef = useRef<HTMLHeadingElement>(null);
   const lastStepRef = useRef(0);
-  const recipeLabelId = useId();
   const rescueId = useId();
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    const opener = document.activeElement;
-    dialog.showModal();
-    stepTitleRef.current?.focus({ preventScroll: true });
-    return () => {
-      dialog.close();
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
-    };
-  }, []);
+  const { announce } = useStatusAnnouncer();
 
   useEffect(() => {
     if (lastStepRef.current === stepIdx) return;
     lastStepRef.current = stepIdx;
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
     if (!rescueOpen) stepTitleRef.current?.focus({ preventScroll: true });
-  }, [stepIdx, rescueOpen]);
+  }, [stepIdx, rescueOpen, stepTitleRef]);
 
   useEffect(() => {
     if (rescueOpen) {
@@ -182,42 +221,49 @@ export function CookModeOverlay({
     [checkedIndices, onProgressChange, stepIdx, steps.length]
   );
 
-  function handleDialogKeys(event: ReactKeyboardEvent<HTMLDialogElement>) {
-    // Keep the app's global palette from opening behind the native cook dialog.
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-      event.preventDefault();
-      event.stopPropagation();
-      return;
-    }
-    if (event.key === 'Tab') {
-      const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
-        'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], summary, [tabindex="0"]'
-      )).filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
-      const index = focusable.findIndex((element) => element === document.activeElement);
-      // Preserve the native DOM tab order after a programmatically focused heading.
-      const active = document.activeElement;
-      if (index < 0 && active && event.currentTarget.contains(active) && active !== event.currentTarget) {
-        const preceding = focusable.filter((element) =>
-          Boolean(active.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_PRECEDING)
-        );
-        const next = event.shiftKey ? preceding.at(-1) ?? focusable.at(-1) : focusable[preceding.length] ?? focusable[0];
-        if (next) {
-          event.preventDefault();
-          next.focus();
-        }
-      } else if (index < 0 || (event.shiftKey ? index === 0 : index === focusable.length - 1)) {
+  const handleDialogKeys = useCallback(
+    (event: ReactKeyboardEvent<HTMLDialogElement>) => {
+      // Keep the app's global palette from opening behind the native cook dialog.
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        (event.shiftKey ? focusable.at(-1) : focusable[0])?.focus();
+        event.stopPropagation();
+        return;
       }
-      return;
-    }
-    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-    if (rescueOpen || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const target = event.target;
-    if (target instanceof HTMLElement && target.closest('input, select, textarea, summary, [contenteditable]')) return;
-    event.preventDefault();
-    goToStep(event.key === 'ArrowRight' ? 1 : -1);
-  }
+      if (event.key === 'Tab') {
+        const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
+          'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], summary, [tabindex="0"]'
+        )).filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
+        const index = focusable.findIndex((element) => element === document.activeElement);
+        // Preserve the native DOM tab order after a programmatically focused heading.
+        const active = document.activeElement;
+        if (index < 0 && active && event.currentTarget.contains(active) && active !== event.currentTarget) {
+          const preceding = focusable.filter((element) =>
+            Boolean(active.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_PRECEDING)
+          );
+          const next = event.shiftKey ? preceding.at(-1) ?? focusable.at(-1) : focusable[preceding.length] ?? focusable[0];
+          if (next) {
+            event.preventDefault();
+            next.focus();
+          }
+        } else if (index < 0 || (event.shiftKey ? index === 0 : index === focusable.length - 1)) {
+          event.preventDefault();
+          (event.shiftKey ? focusable.at(-1) : focusable[0])?.focus();
+        }
+        return;
+      }
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+      if (rescueOpen || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && target.closest('input, select, textarea, summary, [contenteditable]')) return;
+      event.preventDefault();
+      goToStep(event.key === 'ArrowRight' ? 1 : -1);
+    },
+    [goToStep, rescueOpen]
+  );
+
+  useEffect(() => {
+    dialogKeyDownRef.current = handleDialogKeys;
+  }, [dialogKeyDownRef, handleDialogKeys]);
 
   // Two-way voice co-pilot state
   const [micListening, setMicListening] = useState(false);
@@ -225,9 +271,13 @@ export function CookModeOverlay({
     text: 'Voice guide ready. Say or tap "Next step", "Start timer", or "Pot rescue".',
     seq: 0,
   });
-  const updateVoiceLog = useCallback((text: string) => {
-    setVoiceLog((prev) => ({ text, seq: prev.seq + 1 }));
-  }, []);
+  const updateVoiceLog = useCallback(
+    (text: string, options?: { politeness?: StatusPoliteness }) => {
+      setVoiceLog((prev) => ({ text, seq: prev.seq + 1 }));
+      announce(text, { politeness: options?.politeness ?? 'polite' });
+    },
+    [announce]
+  );
   const [voiceOptions, setVoiceOptions] = useState<VoiceOptionInfo[]>(() => getNaturalWebVoices());
   const [selectedVoiceUri, setSelectedVoiceUri] = useState<string>('');
   const [voiceRefreshTick, setVoiceRefreshTick] = useState(0);
@@ -300,7 +350,9 @@ export function CookModeOverlay({
       if (!SpeechRec) {
         userWantsMicRef.current = false;
         setMicListening(false);
-        updateVoiceLog('Live mic unavailable in this browser. Tap the instant voice-command triggers below.');
+        updateVoiceLog('Live mic unavailable in this browser. Tap the instant voice-command triggers below.', {
+          politeness: 'assertive',
+        });
         return false;
       }
 
@@ -337,7 +389,9 @@ export function CookModeOverlay({
             return;
           }
           micErrorOccurredRef.current = code || 'unknown';
-          updateVoiceLog(describeSpeechRecognitionError(code));
+          updateVoiceLog(describeSpeechRecognitionError(code), {
+            politeness: code === 'no-speech' ? 'polite' : 'assertive',
+          });
           if (code === 'no-speech') {
             noSpeechCountRef.current += 1;
             if (noSpeechCountRef.current > MAX_CONSECUTIVE_NO_SPEECH_RESTARTS) {
@@ -386,11 +440,13 @@ export function CookModeOverlay({
         userWantsMicRef.current = false;
         pausedForSpeechRef.current = false;
         setMicListening(false);
-        updateVoiceLog('Mic unavailable. Use the instant voice-command triggers below.');
+        updateVoiceLog('Mic unavailable. Use the instant voice-command triggers below.', {
+          politeness: 'assertive',
+        });
         return false;
       }
     },
-    [clearMicRestartTimer]
+    [clearMicRestartTimer, updateVoiceLog]
   );
 
   const speakWithMicCoordination = useCallback(
@@ -517,7 +573,7 @@ export function CookModeOverlay({
       }
       updateVoiceLog(`Heard "${rawCommand}" -> Try "Next step", "Start timer", "Read ingredients", or "Pot rescue".`);
     },
-    [currentStep, goToStep, guests, handleStartStepTimer, isKit, recipe.id, recipe.kitMode, recipe.failureModes, recipe.ingredients, scale, speakWithMicCoordination, stepIdx, stepTimerRunning, unitSystem]
+    [currentStep, goToStep, guests, handleStartStepTimer, isKit, recipe.id, recipe.kitMode, recipe.failureModes, recipe.ingredients, scale, speakWithMicCoordination, stepIdx, stepTimerRunning, unitSystem, updateVoiceLog]
   );
 
   useEffect(() => {
@@ -678,16 +734,7 @@ export function CookModeOverlay({
   };
 
   return (
-    <dialog
-      ref={dialogRef}
-      className="cook-mode-overlay cook-step-first"
-      aria-labelledby={recipeLabelId}
-      onKeyDown={handleDialogKeys}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-    >
+    <>
       <header className="cook-mode-header">
         <div className="cook-header-recipe">
           <div id={recipeLabelId} className="cook-recipe-label">{recipe.title}</div>
@@ -953,12 +1000,9 @@ export function CookModeOverlay({
                   </button>
 
                 </div>
-                {/* Note: `.voice-copilot-bar` sits inside collapsible `<details className="cook-extra">`; if hands-free mic use later needs collapsed-state announcements, add an `.sr-only` mirror outside `<details>`. */}
                 <div className="voice-copilot-bar">
                   <div
-                    role="status"
-                    aria-live="polite"
-                    aria-atomic="true"
+                    data-voice-log=""
                     style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}
                   >
                     <span key={voiceLog.seq}>{voiceLog.text}</span>
@@ -1074,7 +1118,7 @@ export function CookModeOverlay({
           )}
         </nav>
       </footer>
-    </dialog>
+    </>
   );
 }
 
