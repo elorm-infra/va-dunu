@@ -1,14 +1,5 @@
 import React, { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import {
-  FlatList,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-  type ListRenderItemInfo,
-} from 'react-native';
+import { FlatList, Image, ScrollView, StyleSheet, View, type ListRenderItemInfo } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -31,6 +22,7 @@ import {
   AdaptiveBadge,
   AdaptiveButton,
   AdaptiveCard,
+  AdaptiveField,
   AdaptivePressable,
   AdaptiveSegmentedControl,
   AdaptiveStepper,
@@ -280,7 +272,7 @@ const CookHeroLauncher = React.memo(function CookHeroLauncher() {
         />
 
         {lidVerificationEnabled && (
-          <Pressable
+          <AdaptivePressable
             accessibilityRole="button"
             accessibilityLabel="Have a Va Dunu box? Scan QR for express timers"
             onPress={() => {
@@ -289,11 +281,11 @@ const CookHeroLauncher = React.memo(function CookHeroLauncher() {
             }}
             style={[styles.scanButton, { minHeight: t.minTapHeight }]}
           >
-            <Ionicons name="qr-code-outline" size={16} color={t.accentOnForest} />
+            <Ionicons name="qr-code-outline" size={f.icon.size.md} color={t.accentOnForest} />
             <VaText role="caption" tone="onForestMuted">
               Have a Va Dunu box? Scan QR for express timers
             </VaText>
-          </Pressable>
+          </AdaptivePressable>
         )}
       </View>
     </AdaptiveCard>
@@ -402,7 +394,7 @@ const FridgeMatcher = React.memo(function FridgeMatcher() {
               {visiblePantryMatches.map((m) => {
                 const missingLabel = `${m.missingCount} other ${m.missingCount === 1 ? 'ingredient' : 'ingredients'}`;
                 return (
-                  <Pressable
+                  <AdaptivePressable
                     key={m.recipe.id}
                     accessibilityRole="button"
                     accessibilityLabel={`${m.recipe.title}, uses ${m.matchedLabels.join(', ')}, ${missingLabel}, ${m.matchPercent}% match`}
@@ -420,7 +412,7 @@ const FridgeMatcher = React.memo(function FridgeMatcher() {
                     <VaText role="label" tone="fresh" tabular>
                       {m.matchPercent}% match
                     </VaText>
-                  </Pressable>
+                  </AdaptivePressable>
                 );
               })}
               {nextPantryPageCount > 0 && (
@@ -479,39 +471,19 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
       {/* Search + Filters + Smart Fridge Matcher */}
       <View style={styles.searchSection}>
         <View style={styles.searchRow}>
-          <View
-            style={[
-              styles.searchBar,
-              {
-                backgroundColor: t.bgPaper,
-                borderColor: t.borderSubtle,
-                minHeight: Math.max(t.minTapHeight + 2, 48),
-              },
-              getElevationStyle('raised', t.mode),
-            ]}
-          >
-            <Ionicons name="search" size={18} color={t.textMuted} />
-            <TextInput
-              accessibilityLabel="Search Ghanaian meals or ingredients"
-              placeholder="Search Ghanaian meals or ingredients..."
-              placeholderTextColor={t.textMuted}
-              value={query}
-              onChangeText={onChangeQuery}
-              style={[styles.searchInput, { color: t.textPrimary }]}
-            />
-            {query.length > 0 && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Clear recipe search"
-                onPress={() => onChangeQuery('')}
-                style={[styles.clearSearchButton, { width: t.minTapHeight, height: t.minTapHeight }]}
-              >
-                <Ionicons name="close-circle" size={18} color={t.textMuted} />
-              </Pressable>
-            )}
-          </View>
+          <AdaptiveField
+            label="Search Ghanaian meals or ingredients"
+            hideLabel
+            leadingIcon="search"
+            clearable
+            clearAccessibilityLabel="Clear recipe search"
+            placeholder="Search Ghanaian meals or ingredients..."
+            value={query}
+            onChangeText={onChangeQuery}
+            style={styles.searchField}
+          />
 
-          <Pressable
+          <AdaptivePressable
             accessibilityRole="button"
             accessibilityLabel={
               activeFilterCount > 0 ? `Filters (${activeFilterCount} active)` : 'Filters'
@@ -532,7 +504,7 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
           >
             <Ionicons
               name="options-outline"
-              size={18}
+              size={f.icon.size.lg}
               color={activeFilterCount > 0 ? t.bgForest : t.textPrimary}
             />
             <VaText role="label" tone="primary">
@@ -545,7 +517,7 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
                 style={styles.filterBadge}
               />
             )}
-          </Pressable>
+          </AdaptivePressable>
         </View>
 
         <ScrollView
@@ -554,7 +526,7 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
           contentContainerStyle={styles.filterStripContent}
         >
           {activeChips.map((chip) => (
-            <Pressable
+            <AdaptivePressable
               key={chip.key}
               accessibilityRole="button"
               accessibilityLabel={`Remove ${chip.label} filter`}
@@ -574,8 +546,8 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
               <VaText role="caption" tone="onForest" style={styles.filterChipActiveText}>
                 {chip.label}
               </VaText>
-              <Ionicons name="close" size={14} color={t.textOnForest} />
-            </Pressable>
+              <Ionicons name="close" size={f.icon.size.sm} color={t.textOnForest} />
+            </AdaptivePressable>
           ))}
 
           {!kitOnly && (
@@ -596,7 +568,7 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
                 },
               ]}
             >
-              <Ionicons name="cube-outline" size={14} color={t.textPrimary} />
+              <Ionicons name="cube-outline" size={f.icon.size.sm} color={t.textPrimary} />
               <VaText role="caption" tone="primary" style={styles.pantryTokenText}>
                 Box kit express
               </VaText>
@@ -898,6 +870,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: f.space.sm,
+  },
+  searchField: {
+    flex: 1,
+    minWidth: 0,
   },
   searchBar: {
     flex: 1,

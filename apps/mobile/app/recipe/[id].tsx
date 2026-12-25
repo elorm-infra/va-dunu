@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
+import { Image, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -27,15 +27,7 @@ import {
   type IngredientItem,
 } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
-import {
-  AdaptiveButton,
-  AdaptiveCard,
-  AdaptiveSegmentedControl,
-  AdaptiveStepper,
-  AsankaGroovePattern,
-  VaGradientScrim,
-  VaText,
-} from '@/src/components/NativePrimitives';
+import { AdaptiveButton, AdaptiveCard, AdaptiveSegmentedControl, AdaptiveStepper, AsankaGroovePattern, VaGradientScrim, VaText, AdaptivePressable, AdaptiveField } from '@/src/components/NativePrimitives';
 import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
 import { useAppState, useCookSessions } from '@/src/state/appState';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
@@ -289,7 +281,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
         options={{
           title: recipe.title,
           headerRight: () => (
-            <Pressable
+            <AdaptivePressable
               accessibilityRole="button"
               accessibilityLabel={`Share ${recipe.title}`}
               onPress={() => void handleShareRecipe()}
@@ -304,11 +296,11 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                 opacity: pressed ? 0.7 : 1,
               })}
             >
-              <Ionicons name="share-outline" size={20} color={t.textPrimary} />
+              <Ionicons name="share-outline" size={f.icon.size.lg} color={t.textPrimary} />
               <VaText role="caption" tone="primary" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
                 Share
               </VaText>
-            </Pressable>
+            </AdaptivePressable>
           ),
         }}
       />
@@ -343,7 +335,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
           </VaText>
           {(recipe.localName || recipe.pronunciation) && (
             <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 2 }}>
-              <Pressable
+              <AdaptivePressable
                 accessibilityRole="button"
                 accessibilityLabel={`Hear pronunciation of ${recipe.localName || recipe.title}`}
                 accessibilityState={{ selected: speakingDish }}
@@ -362,13 +354,13 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
               >
                 <Ionicons
                   name={speakingDish ? 'volume-high' : 'volume-medium-outline'}
-                  size={16}
+                  size={f.icon.size.md}
                   color={speakingDish ? t.textOnForest : t.textPrimary}
                 />
                 <VaText role="label" tone={speakingDish ? 'onForest' : 'primary'}>
                   {speakingDish ? 'Stop' : 'Listen'}
                 </VaText>
-              </Pressable>
+              </AdaptivePressable>
               {recipe.pronunciation ? (
                 <VaText role="caption" tone="muted">
                   {recipe.language ? `${recipe.language} · ` : ''}{recipe.pronunciation}
@@ -563,7 +555,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
               {batchPresets.map((preset) => {
                 const active = guests === preset.servings;
                 return (
-                  <Pressable
+                  <AdaptivePressable
                     key={preset.label}
                     accessibilityRole="button"
                     accessibilityState={{ selected: active }}
@@ -584,7 +576,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                     <VaText role="caption" tone={active ? 'onForest' : 'primary'} tabular>
                       {preset.label}
                     </VaText>
-                  </Pressable>
+                  </AdaptivePressable>
                 );
               })}
             </View>
@@ -616,7 +608,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                 <VaText role="caption" tone="fresh" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
                   {checkedIngredientCount} of {recipe.ingredients.length} prepped
                 </VaText>
-                <Pressable
+                <AdaptivePressable
                   accessibilityRole="button"
                   accessibilityLabel="Clear checked ingredients"
                   onPress={() => clearPrepChecks(recipe.id)}
@@ -629,7 +621,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                   <VaText role="caption" tone="accent" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
                     Clear checked
                   </VaText>
-                </Pressable>
+                </AdaptivePressable>
               </View>
             )}
             {isKit && recipe.kitMode
@@ -640,7 +632,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                   const { quantity, rest } = splitLeadingQuantity(row.label);
                   const checked = checkedSet.has(row.label);
                   return (
-                    <Pressable
+                    <AdaptivePressable
                       key={row.label}
                       accessibilityRole="checkbox"
                       accessibilityLabel={`Mark ${row.label} as prepped`}
@@ -659,7 +651,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                     >
                       <Ionicons
                         name={checked ? 'checkbox' : 'square-outline'}
-                        size={20}
+                        size={f.icon.size.lg}
                         color={checked ? t.fresh : t.textMuted}
                       />
                       <VaText
@@ -691,7 +683,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                       <VaText role="caption" tone={row.tag === 'In box' ? 'fresh' : 'accent'} style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
                         {row.tag}
                       </VaText>
-                    </Pressable>
+                    </AdaptivePressable>
                   );
                 })
               : (() => {
@@ -724,7 +716,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                             gap: f.space.sm,
                           }}
                         >
-                          <Pressable
+                          <AdaptivePressable
                             accessibilityRole="checkbox"
                             accessibilityLabel={`Mark ${ing.name} as prepped`}
                             accessibilityState={{ checked }}
@@ -738,13 +730,13 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                           >
                             <Ionicons
                               name={checked ? 'checkbox' : 'square-outline'}
-                              size={22}
+                              size={f.icon.size.xl}
                               color={checked ? t.fresh : t.textMuted}
                             />
-                          </Pressable>
+                          </AdaptivePressable>
                           <View style={{ flex: 1, gap: 2 }}>
                             {dependencyRecipe ? (
-                              <Pressable
+                              <AdaptivePressable
                                 accessibilityRole="link"
                                 accessibilityLabel={`${ing.name}, open base recipe ${dependencyRecipe.title}`}
                                 onPress={() =>
@@ -769,14 +761,14 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                                     {ing.name}
                                     {ing.optional ? ' (optional)' : ''}
                                   </VaText>
-                                  <Ionicons name="open-outline" size={14} color={t.accent} />
+                                  <Ionicons name="open-outline" size={f.icon.size.sm} color={t.accent} />
                                 </View>
                                 <VaText role="caption" tone="muted">
                                   Open base recipe
                                 </VaText>
-                              </Pressable>
+                              </AdaptivePressable>
                             ) : (
-                              <Pressable
+                              <AdaptivePressable
                                 accessibilityRole="checkbox"
                                 accessibilityLabel={`${ing.name}, toggle prepped`}
                                 accessibilityState={{ checked }}
@@ -795,7 +787,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                                   {ing.optional ? ' (optional)' : ''}
                                   {ing.prep ? `, ${ing.prep}` : ''}
                                 </VaText>
-                              </Pressable>
+                              </AdaptivePressable>
                             )}
                             {dependencyRecipe && ing.prep ? (
                               <VaText role="caption" tone="muted">{ing.prep}</VaText>
@@ -833,7 +825,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                         )}
                         {showPrekeseHelp && PREKESE_PANTRY_ITEM && (
                           <View style={{ gap: f.space.xs }}>
-                            <Pressable
+                            <AdaptivePressable
                               accessibilityRole="button"
                               accessibilityLabel={prekeseOpen ? 'Hide prekese substitutions' : "Can't find prekese?"}
                               accessibilityState={{ expanded: prekeseOpen }}
@@ -851,7 +843,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                               >
                                 {prekeseOpen ? 'Hide prekese substitutions' : "Can't find prekese?"}
                               </VaText>
-                            </Pressable>
+                            </AdaptivePressable>
                             {prekeseOpen && (
                               <View
                                 style={{
@@ -898,7 +890,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                         )}
                         {!showPrekeseHelp && ing.substitution && (
                           <View style={{ gap: f.space.xs }}>
-                            <Pressable
+                            <AdaptivePressable
                               accessibilityRole="button"
                               accessibilityLabel={
                                 isSubOpen
@@ -920,7 +912,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                               >
                                 {isSubOpen ? 'Hide local substitutions' : `Local substitutions (${hub.name})`}
                               </VaText>
-                            </Pressable>
+                            </AdaptivePressable>
                             {isSubOpen && (
                               <View
                                 style={{
@@ -1091,7 +1083,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                 {journalSavedNotice ? ' · Saved' : ''}
               </VaText>
             </View>
-            <Pressable
+            <AdaptivePressable
               accessibilityRole="button"
               accessibilityLabel={isCooked ? 'Unmark as cooked' : 'Mark as cooked'}
               accessibilityState={{ selected: isCooked }}
@@ -1108,7 +1100,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                 gap: f.space.xs,
               }}
             >
-              {isCooked && <Ionicons name="checkmark" size={16} color={t.accent} />}
+              {isCooked && <Ionicons name="checkmark" size={f.icon.size.md} color={t.accent} />}
               <VaText
                 role="caption"
                 tone={isCooked ? 'accent' : 'primary'}
@@ -1116,7 +1108,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
               >
                 {isCooked ? 'Cooked' : 'Mark as cooked'}
               </VaText>
-            </Pressable>
+            </AdaptivePressable>
           </View>
 
           {syncStatus?.state === 'error' && (
@@ -1167,23 +1159,16 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
             <VaText role="caption" tone="primary" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
               Private kitchen note
             </VaText>
-            <TextInput
-              accessibilityLabel="Private kitchen note"
+            <AdaptiveField
+              label="Private kitchen note"
+              hideLabel
               multiline
               numberOfLines={3}
               value={journalNotes}
               onChangeText={setDraftNotes}
               placeholder="Spice level, local brands, or timing tweaks for next time."
-              placeholderTextColor={t.textMuted}
-              style={{
+              inputStyle={{
                 minHeight: 84,
-                padding: f.space.md,
-                borderRadius: f.radius.sm,
-                borderWidth: 1,
-                borderColor: t.borderSubtle,
-                backgroundColor: t.bgPaper,
-                color: t.textPrimary,
-                fontFamily: BRAND_FONTS.bodyRegular,
                 textAlignVertical: 'top',
               }}
             />
@@ -1243,7 +1228,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
               />
             </View>
             {savedCookLog && (
-              <Pressable
+              <AdaptivePressable
                 accessibilityRole="button"
                 accessibilityLabel="Clear cook log"
                 onPress={handleClearCookLog}
@@ -1260,7 +1245,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                 >
                   Clear cook log
                 </VaText>
-              </Pressable>
+              </AdaptivePressable>
             )}
           </View>
         </AdaptiveCard>

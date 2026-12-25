@@ -308,6 +308,7 @@ export interface AdaptivePressableProps
   > {
   accessibilityRole: AccessibilityRole;
   accessibilityLabel: string;
+  accessibilityState?: AccessibilityState;
   selected?: boolean;
   expanded?: boolean;
   checked?: boolean | 'mixed';
@@ -325,7 +326,18 @@ export interface AdaptivePressableProps
    */
   compactWidth?: number;
   haptic?: 'light' | 'medium' | 'success' | false;
+  /**
+   * Standard pressed-feedback opacity preset so callers do not hand-roll
+   * ad-hoc pressed opacities. Use `'none'` for modal backdrop dismiss targets
+   * or controls that provide their own pressed highlight.
+   */
+  pressedFeedback?: 'standard' | 'subtle' | 'none';
 }
+
+const PRESSED_FEEDBACK_OPACITY: Record<'standard' | 'subtle', number> = {
+  standard: 0.8,
+  subtle: 0.9,
+};
 
 function resolveHitSlop(
   callerSlop: PressableProps['hitSlop'],
@@ -354,6 +366,7 @@ function resolveHitSlop(
 export function AdaptivePressable({
   accessibilityRole,
   accessibilityLabel,
+  accessibilityState: callerAccessibilityState,
   selected,
   expanded,
   checked,
@@ -362,12 +375,15 @@ export function AdaptivePressable({
   compactHeight,
   compactWidth,
   haptic = false,
+  pressedFeedback = 'standard',
   hitSlop,
   onPress,
   style,
   ...rest
 }: AdaptivePressableProps) {
   const t = useVaDunuTheme();
+  const pressedOpacity =
+    pressedFeedback === 'none' ? undefined : PRESSED_FEEDBACK_OPACITY[pressedFeedback];
   const verticalPad =
     compactHeight !== undefined && compactHeight < t.minTapHeight
       ? Math.ceil((t.minTapHeight - compactHeight) / 2)
@@ -377,27 +393,33 @@ export function AdaptivePressable({
       ? Math.ceil((t.minTapHeight - compactWidth) / 2)
       : 0;
 
+  const resolvedSelected = selected ?? callerAccessibilityState?.selected;
+  const resolvedExpanded = expanded ?? callerAccessibilityState?.expanded;
+  const resolvedChecked = checked ?? callerAccessibilityState?.checked;
+  const resolvedDisabled = disabled ?? callerAccessibilityState?.disabled;
+  const resolvedBusy = busy ?? callerAccessibilityState?.busy;
+
   const accessibilityState: AccessibilityState = {};
-  if (selected !== undefined) accessibilityState.selected = selected;
-  if (expanded !== undefined) accessibilityState.expanded = expanded;
-  if (checked !== undefined) accessibilityState.checked = checked;
-  if (disabled !== undefined) accessibilityState.disabled = disabled;
-  if (busy !== undefined) accessibilityState.busy = busy;
+  if (resolvedSelected !== undefined) accessibilityState.selected = resolvedSelected;
+  if (resolvedExpanded !== undefined) accessibilityState.expanded = resolvedExpanded;
+  if (resolvedChecked !== undefined) accessibilityState.checked = resolvedChecked;
+  if (resolvedDisabled !== undefined) accessibilityState.disabled = resolvedDisabled;
+  if (resolvedBusy !== undefined) accessibilityState.busy = resolvedBusy;
 
   const hasState = Object.keys(accessibilityState).length > 0;
   const webStateProps: Record<string, unknown> = {};
   if (Platform.OS === 'web') {
-    if (checked !== undefined) webStateProps.accessibilityChecked = checked;
-    if (expanded !== undefined) webStateProps.accessibilityExpanded = expanded;
-    if (selected !== undefined) {
+    if (resolvedChecked !== undefined) webStateProps.accessibilityChecked = resolvedChecked;
+    if (resolvedExpanded !== undefined) webStateProps.accessibilityExpanded = resolvedExpanded;
+    if (resolvedSelected !== undefined) {
       if (accessibilityRole === 'button') {
-        webStateProps.accessibilityPressed = selected;
+        webStateProps.accessibilityPressed = resolvedSelected;
       } else {
-        webStateProps.accessibilitySelected = selected;
+        webStateProps.accessibilitySelected = resolvedSelected;
       }
     }
-    if (disabled !== undefined) webStateProps.accessibilityDisabled = disabled;
-    if (busy !== undefined) webStateProps.accessibilityBusy = busy;
+    if (resolvedDisabled !== undefined) webStateProps.accessibilityDisabled = resolvedDisabled;
+    if (resolvedBusy !== undefined) webStateProps.accessibilityBusy = resolvedBusy;
   }
 
   const minBoundsStyle: ViewStyle = {
@@ -425,6 +447,9 @@ export function AdaptivePressable({
       style={(state) => [
         minBoundsStyle,
         typeof style === 'function' ? style(state) : style,
+        state.pressed && !disabled && pressedOpacity !== undefined
+          ? { opacity: pressedOpacity }
+          : null,
       ]}
     />
   );
@@ -684,7 +709,7 @@ export function AdaptiveSegmentedControl<T extends string>({
               {active && options.length <= 3 ? (
                 <Ionicons
                   name="checkmark"
-                  size={15}
+                  size={designFoundations.icon.size.sm}
                   color={inverted ? t.accentInk : t.textOnForest}
                 />
               ) : null}
@@ -914,64 +939,103 @@ export function AdaptiveSectionHeader({
 
 export type AdaptiveFieldProps = Omit<
   TextInputProps,
-  'style' | 'accessibilityLabel' | 'accessibilityHint' | 'placeholderTextColor'
+  'style' | 'placeholderTextColor'
 > & {
   label: string;
   helper?: string;
   error?: string;
+  invalid?: boolean;
   clearable?: boolean;
+  clearAccessibilityLabel?: string;
+  hideLabel?: boolean;
+  surface?: 'default' | 'onForest';
+  leadingIcon?: IoniconsName;
   style?: StyleProp<ViewStyle>;
+  inputStyle?: StyleProp<TextStyle>;
 };
 
 /**
- * Accessible input field with Warm Paper surface, hairline border at rest,
- * crisp accent focus highlight, optional clear affordance, and non-color-only errors.
+ * Accessible input field with Warm Paper (or Deep Forest) surface, hairline border at rest,
+ * crisp accent focus highlight, optional leading icon and clear affordance, and non-color-only errors.
  */
 export function AdaptiveField({
   label,
   helper,
   error,
+  invalid = false,
   clearable = false,
+  clearAccessibilityLabel,
+  hideLabel = false,
+  surface = 'default',
+  leadingIcon,
   style,
+  inputStyle,
   editable = true,
   value,
   onChangeText,
   onFocus,
   onBlur,
+  accessibilityLabel,
+  accessibilityHint,
   ...props
 }: AdaptiveFieldProps) {
   const t = useVaDunuTheme();
   const [focused, setFocused] = useState(false);
+  const isOnForest = surface === 'onForest';
+  const isInvalid = Boolean(error) || invalid;
   const supporting = error ?? helper;
   const showClear = clearable && editable && typeof value === 'string' && value.length > 0 && Boolean(onChangeText);
+  const resolvedAccessibilityLabel = accessibilityLabel ?? label;
+  const resolvedAccessibilityHint = accessibilityHint ?? supporting;
+  const containerBg = isOnForest
+    ? (editable ? t.bgForest : t.surfaceOnForest)
+    : (editable ? t.bgPaper : t.surfaceTinted);
+  const borderColor = isInvalid
+    ? (isOnForest ? t.dangerOnForest : t.danger)
+    : focused
+      ? (isOnForest ? t.accentOnForest : t.accent)
+      : (isOnForest ? t.borderControlOnForest : t.borderSubtle);
+  const iconColor = isOnForest ? t.textOnForestMuted : t.textMuted;
 
   return (
     <View style={[{ gap: designFoundations.space.xs }, style]}>
-      <VaText role="label" tone="primary">
-        {label}
-      </VaText>
+      {!hideLabel ? (
+        <VaText role="label" tone={isOnForest ? 'onForest' : 'primary'}>
+          {label}
+        </VaText>
+      ) : null}
       <View
         style={{
           flexDirection: 'row',
           alignItems: props.multiline ? 'flex-start' : 'center',
           minHeight: t.minTapHeight,
-          backgroundColor: editable ? t.bgPaper : t.surfaceTinted,
-          borderWidth: focused || error ? 1.5 : 1,
-          borderColor: error ? t.danger : focused ? t.accent : t.borderSubtle,
+          backgroundColor: containerBg,
+          borderWidth: focused || isInvalid ? 1.5 : 1,
+          borderColor,
           borderRadius: designFoundations.radius.md,
+          paddingLeft: leadingIcon ? designFoundations.space.md : 0,
           paddingRight: showClear ? designFoundations.space.xs : 0,
         }}
       >
+        {leadingIcon ? (
+          <Ionicons
+            name={leadingIcon}
+            size={designFoundations.icon.size.lg}
+            color={iconColor}
+            style={{ marginRight: designFoundations.space.xs }}
+          />
+        ) : null}
         <TextInput
           {...props}
+          {...(Platform.OS === 'web' ? ({ accessibilityInvalid: isInvalid } as Record<string, unknown>) : {})}
           maxFontSizeMultiplier={1.45}
           value={value}
           onChangeText={onChangeText}
           editable={editable}
-          accessibilityLabel={label}
-          accessibilityHint={supporting}
+          accessibilityLabel={resolvedAccessibilityLabel}
+          accessibilityHint={resolvedAccessibilityHint}
           accessibilityState={{ disabled: !editable }}
-          placeholderTextColor={t.textMuted}
+          placeholderTextColor={iconColor}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -980,20 +1044,24 @@ export function AdaptiveField({
             setFocused(false);
             onBlur?.(e);
           }}
-          style={{
-            flex: 1,
-            minHeight: t.minTapHeight - 2,
-            paddingHorizontal: designFoundations.space.md,
-            paddingVertical: designFoundations.space.sm,
-            fontFamily: BRAND_FONTS.bodyRegular,
-            fontSize: designFoundations.typography.body.size,
-            color: t.textPrimary,
-          }}
+          style={[
+            {
+              flex: 1,
+              minWidth: 0,
+              minHeight: t.minTapHeight - 2,
+              paddingHorizontal: leadingIcon ? designFoundations.space.xs : designFoundations.space.md,
+              paddingVertical: designFoundations.space.sm,
+              fontFamily: BRAND_FONTS.bodyRegular,
+              fontSize: designFoundations.typography.body.size,
+              color: isOnForest ? t.textOnForest : t.textPrimary,
+            },
+            inputStyle,
+          ]}
         />
         {showClear ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Clear ${label}`}
+            accessibilityLabel={clearAccessibilityLabel ?? `Clear ${resolvedAccessibilityLabel}`}
             hitSlop={8}
             onPress={() => {
               triggerHaptic('light');
@@ -1001,14 +1069,14 @@ export function AdaptiveField({
             }}
             style={styles.clearBtn}
           >
-            <Ionicons name="close-circle" size={18} color={t.textMuted} />
+            <Ionicons name="close-circle" size={designFoundations.icon.size.lg} color={iconColor} />
           </Pressable>
         ) : null}
       </View>
       {supporting ? (
         <VaText
           role="small"
-          tone={error ? 'danger' : 'muted'}
+          tone={error ? (isOnForest ? 'dangerOnForest' : 'danger') : (isOnForest ? 'onForestMuted' : 'muted')}
           accessibilityLiveRegion={error ? 'polite' : 'none'}
         >
           {error ? 'Error: ' : ''}
@@ -1088,7 +1156,7 @@ export function AdaptiveStatus({
     >
       <Ionicons
         name={toneConfig.icon}
-        size={19}
+        size={designFoundations.icon.size.lg}
         color={toneConfig.fg}
         style={{ marginTop: 1 }}
       />
@@ -1166,7 +1234,7 @@ export function AdaptiveBadge({
         style,
       ]}
     >
-      {iconName ? <Ionicons name={iconName} size={13} color={palette.fg} /> : null}
+      {iconName ? <Ionicons name={iconName} size={designFoundations.icon.size.sm} color={palette.fg} /> : null}
       <VaText
         role="caption"
         tone={palette.textTone}
@@ -1260,7 +1328,7 @@ export function AdaptiveStepper({
             opacity: !canDec ? 0.38 : pressed ? 0.75 : 1,
           })}
         >
-          <Ionicons name="remove" size={20} color={iconColor} />
+          <Ionicons name="remove" size={designFoundations.icon.size.lg} color={iconColor} />
         </Pressable>
 
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}>
@@ -1298,7 +1366,7 @@ export function AdaptiveStepper({
             opacity: !canInc ? 0.38 : pressed ? 0.75 : 1,
           })}
         >
-          <Ionicons name="add" size={20} color={iconColor} />
+          <Ionicons name="add" size={designFoundations.icon.size.lg} color={iconColor} />
         </Pressable>
       </View>
     </View>
@@ -1386,7 +1454,7 @@ export function AdaptiveListRow({
     <View style={styles.listRowInner}>
       {iconName ? (
         <View style={[styles.listRowIconWrap, { backgroundColor: iconColors.bg }]}>
-          <Ionicons name={iconName} size={18} color={iconColors.fg} />
+          <Ionicons name={iconName} size={designFoundations.icon.size.lg} color={iconColors.fg} />
         </View>
       ) : null}
       <View style={{ flex: 1, gap: 2 }}>
@@ -1406,7 +1474,7 @@ export function AdaptiveListRow({
       ) : null}
       {trailing}
       {(showChevron ?? Boolean(onPress)) ? (
-        <Ionicons name="chevron-forward" size={18} color={t.textMuted} />
+        <Ionicons name="chevron-forward" size={designFoundations.icon.size.lg} color={t.textMuted} />
       ) : null}
     </View>
   );
@@ -1455,12 +1523,18 @@ export function AdaptiveSheet({
   onClose,
   title,
   subtitle,
+  tone = 'paper',
+  headerAction,
+  closeAccessibilityLabel,
   children,
 }: {
   visible: boolean;
   onClose: () => void;
   title?: string;
   subtitle?: string;
+  tone?: 'paper' | 'forest';
+  headerAction?: React.ReactNode;
+  closeAccessibilityLabel?: string;
   children: React.ReactNode;
 }) {
   const t = useVaDunuTheme();
@@ -1468,6 +1542,7 @@ export function AdaptiveSheet({
   const reducedMotion = useReducedMotion();
   const translateY = useState(() => new Animated.Value(360))[0];
   const backdropOpacity = useState(() => new Animated.Value(0))[0];
+  const isForest = tone === 'forest';
 
   useEffect(() => {
     if (!visible) return;
@@ -1511,7 +1586,7 @@ export function AdaptiveSheet({
         >
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Close sheet"
+            accessibilityLabel={closeAccessibilityLabel ?? 'Close sheet'}
             style={StyleSheet.absoluteFill}
             onPress={onClose}
           />
@@ -1522,8 +1597,8 @@ export function AdaptiveSheet({
           style={[
             styles.sheetSurface,
             {
-              backgroundColor: t.bgPaper,
-              borderColor: t.borderSubtle,
+              backgroundColor: isForest ? t.bgForest : t.bgPaper,
+              borderColor: isForest ? t.borderOnForest : t.borderSubtle,
               paddingBottom: Math.max(insets.bottom, designFoundations.space.xl),
               transform: [{ translateY }],
             },
@@ -1531,35 +1606,54 @@ export function AdaptiveSheet({
           ]}
         >
           <View style={styles.sheetGrabberWrap}>
-            <View style={[styles.sheetGrabber, { backgroundColor: t.borderStrong }]} />
+            <View
+              style={[
+                styles.sheetGrabber,
+                { backgroundColor: isForest ? t.borderOnForest : t.borderStrong },
+              ]}
+            />
           </View>
           {title ? (
             <View style={styles.sheetHeader}>
               <View style={{ flex: 1, gap: 2 }}>
-                <VaText role="title" tone="primary" accessibilityRole="header">
+                <VaText
+                  role="title"
+                  tone={isForest ? 'onForest' : 'primary'}
+                  accessibilityRole="header"
+                >
                   {title}
                 </VaText>
                 {subtitle ? (
-                  <VaText role="small" tone="muted">
+                  <VaText role="small" tone={isForest ? 'onForestMuted' : 'muted'}>
                     {subtitle}
                   </VaText>
                 ) : null}
               </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Dismiss"
-                hitSlop={8}
-                onPress={() => {
-                  triggerHaptic('light');
-                  onClose();
-                }}
-                style={[
-                  styles.sheetCloseBtn,
-                  { backgroundColor: t.surfaceTinted, borderColor: t.borderHairline },
-                ]}
-              >
-                <Ionicons name="close" size={18} color={t.textPrimary} />
-              </Pressable>
+              <View style={styles.sheetHeaderActions}>
+                {headerAction}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={closeAccessibilityLabel ?? 'Dismiss'}
+                  hitSlop={8}
+                  onPress={() => {
+                    triggerHaptic('light');
+                    onClose();
+                  }}
+                  style={[
+                    styles.sheetCloseBtn,
+                    {
+                      backgroundColor: isForest ? t.surfaceOnForest : t.surfaceTinted,
+                      borderColor: isForest ? t.borderOnForest : t.borderHairline,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name="close"
+                    size={designFoundations.icon.size.lg}
+                    color={isForest ? t.textOnForest : t.textPrimary}
+                  />
+                </Pressable>
+              </View>
             </View>
           ) : null}
           <ScrollView
@@ -1693,8 +1787,8 @@ const styles = StyleSheet.create({
     paddingTop: 2,
   },
   clearBtn: {
-    width: 34,
-    height: 34,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1743,6 +1837,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: designFoundations.space.xl,
     paddingTop: designFoundations.space.sm,
     paddingBottom: designFoundations.space.md,
+  },
+  sheetHeaderActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: designFoundations.space.sm,
   },
   sheetCloseBtn: {
     width: 36,

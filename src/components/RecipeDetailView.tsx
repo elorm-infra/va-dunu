@@ -1,3 +1,4 @@
+import { designFoundations } from '@va-dunu/core';
 import { FoodSteam } from './FoodSteam';
 import { DishImage } from './DishImage';
 import './VoltaMagazine.css';
@@ -515,7 +516,7 @@ function RecipeDetailContent({
       <div className="container" style={{ paddingBottom: '5rem' }}>
         <div className="recipe-opening-back recipe-opening-toolbar" role="group" aria-label="Recipe navigation and sharing">
           <button type="button" className="recipe-opening-utility recipe-opening-return" onClick={onBack}>
-            <ArrowLeft size={16} aria-hidden="true" />
+            <ArrowLeft size={designFoundations.icon.size.md} aria-hidden="true" />
             Back to recipes
           </button>
           <div className="recipe-opening-actions">
@@ -526,7 +527,7 @@ function RecipeDetailContent({
                 aria-pressed={isCooked}
                 onClick={handleToggleCooked}
               >
-                {isCooked && <Check size={15} aria-hidden="true" />}
+                {isCooked && <Check size={designFoundations.icon.size.sm} aria-hidden="true" />}
                 {isCooked ? 'Cooked' : 'Mark as cooked'}
               </button>
               {toolbarSyncLabel && (
@@ -590,7 +591,7 @@ function RecipeDetailContent({
                 className="btn-primary"
                 onClick={() => onLaunchCookMode(recipe, effectiveGuests, unitSystem, isKitMode ? 'kit' : 'scratch')}
               >
-                <ChefHat size={18} />
+                <ChefHat size={designFoundations.icon.size.lg} />
                 Cook step-by-step
               </button>
 
@@ -605,11 +606,11 @@ function RecipeDetailContent({
                 {onAddToDinnerClock && (
                   <button type="button" className="btn-secondary"
                     onClick={() => onAddToDinnerClock(recipe.id, effectiveGuests, isKitMode ? 'kit' : 'scratch')}>
-                    <Clock size={15} aria-hidden="true" /> Add to dinner clock
+                    <Clock size={designFoundations.icon.size.sm} aria-hidden="true" /> Add to dinner clock
                   </button>
                 )}
                 <button type="button" className="btn-secondary" onClick={() => window.print()}>
-                  <Printer size={15} aria-hidden="true" /> Print
+                  <Printer size={designFoundations.icon.size.sm} aria-hidden="true" /> Print
                 </button>
               </div>
             </details>
@@ -677,7 +678,7 @@ function RecipeDetailContent({
           </div>
           {recipe.makeAhead && (
             <div className="recipe-make-ahead-strip">
-              <CalendarClock size={15} aria-hidden="true" />
+              <CalendarClock size={designFoundations.icon.size.sm} aria-hidden="true" />
               <span>
                 <strong>Make ahead:</strong> {recipe.makeAhead}
               </span>
@@ -716,7 +717,7 @@ function RecipeDetailContent({
 
           {cookLogSyncStatus?.state === 'error' && (
             <div className="recipe-kitchen-journal-notice is-error" role="alert">
-              <AlertTriangle size={16} aria-hidden="true" />
+              <AlertTriangle size={designFoundations.icon.size.md} aria-hidden="true" />
               <span>{cookLogSyncStatus.error || 'Sync failed. Your changes remain on this device.'}</span>
               {onRetryCookLogSync && (
                 <button
@@ -732,7 +733,7 @@ function RecipeDetailContent({
 
           {activeStorageWarning && (
             <div className="recipe-kitchen-journal-notice is-warning" role="status">
-              <AlertTriangle size={16} aria-hidden="true" />
+              <AlertTriangle size={designFoundations.icon.size.md} aria-hidden="true" />
               <span>{activeStorageWarning}</span>
               <button
                 type="button"
@@ -829,7 +830,7 @@ function RecipeDetailContent({
             <div className="recipe-bar-host-header">
               <div>
                 <p className="recipe-bar-host-kicker">
-                  <GlassWater size={14} aria-hidden="true" />
+                  <GlassWater size={designFoundations.icon.size.sm} aria-hidden="true" />
                   {batchBarGuide.supportsSpiritOnSide ? 'The Bar · Batch & hosting guide' : 'The Bar · Batch guide'}
                 </p>
                 <h2 className="recipe-bar-host-title">
@@ -837,24 +838,17 @@ function RecipeDetailContent({
                 </h2>
               </div>
               {batchBarGuide.supportsSpiritOnSide && (
-                <div className="segmented-control recipe-bar-spirit-toggle" role="group" aria-label="Cocktail service style">
-                  <button
-                    type="button"
-                    className={`segmented-option ${!isSpiritOnSide ? 'active' : ''}`}
-                    aria-pressed={!isSpiritOnSide}
-                    onClick={() => setBarServiceMode('prebatched')}
-                  >
-                    Pre-batched cocktail
-                  </button>
-                  <button
-                    type="button"
-                    className={`segmented-option ${isSpiritOnSide ? 'active' : ''}`}
-                    aria-pressed={isSpiritOnSide}
-                    onClick={() => setBarServiceMode('spirit-on-side')}
-                  >
-                    Zero-proof base + spirit on the side
-                  </button>
-                </div>
+                <ToggleGroup<'prebatched' | 'spirit-on-side'>
+                  className="segmented-control recipe-bar-spirit-toggle"
+                  optionClassName="segmented-option"
+                  ariaLabel="Cocktail service style"
+                  value={isSpiritOnSide ? 'spirit-on-side' : 'prebatched'}
+                  onChange={setBarServiceMode}
+                  options={[
+                    { value: 'prebatched', label: 'Pre-batched cocktail' },
+                    { value: 'spirit-on-side', label: 'Zero-proof base + spirit on the side' },
+                  ]}
+                />
               )}
             </div>
 
@@ -954,20 +948,18 @@ function RecipeDetailContent({
               {!isKitMode && batchPresets.length > 1 && (
                 <div className="recipe-batch-presets-row">
                   <span className="meta-line">Batch preset:</span>
-                  <div className="recipe-batch-presets" role="group" aria-label="Quick batch size">
-                    {batchPresets.map((preset) => (
-                      <button
-                        key={preset.label}
-                        type="button"
-                        className={`recipe-batch-preset-btn${guests === preset.servings ? ' active' : ''}`}
-                        aria-pressed={guests === preset.servings}
-                        aria-label={`${preset.label} batch (${preset.servings} ${preset.servings === 1 ? yieldUnit.singular : yieldUnit.plural})`}
-                        onClick={() => setGuests(preset.servings)}
-                      >
-                        {preset.label}
-                      </button>
-                    ))}
-                  </div>
+                  <ToggleGroup<number>
+                    className="recipe-batch-presets"
+                    optionClassName="recipe-batch-preset-btn"
+                    ariaLabel="Quick batch size"
+                    value={guests}
+                    onChange={setGuests}
+                    options={batchPresets.map((preset) => ({
+                      value: preset.servings,
+                      label: preset.label,
+                      ariaLabel: `${preset.label} batch (${preset.servings} ${preset.servings === 1 ? yieldUnit.singular : yieldUnit.plural})`,
+                    }))}
+                  />
                 </div>
               )}
 
@@ -1004,7 +996,7 @@ function RecipeDetailContent({
                     aria-describedby={groceryChoiceId}
                     onClick={() => onReviewRecipeGroceries([])}
                   >
-                    <ShoppingBag size={15} aria-hidden="true" />
+                    <ShoppingBag size={designFoundations.icon.size.sm} aria-hidden="true" />
                     View saved Fresh list
                   </button>
                   <button
@@ -1024,7 +1016,7 @@ function RecipeDetailContent({
                   aria-haspopup="dialog"
                   onClick={() => onReviewRecipeGroceries(groceryLines().map(toFreshListItem))}
                 >
-                  <ShoppingBag size={15} aria-hidden="true" />
+                  <ShoppingBag size={designFoundations.icon.size.sm} aria-hidden="true" />
                   {isKitMode ? 'Add fresh items to Fresh list' : 'Add to Fresh list'}
                 </button>
               )}
@@ -1049,7 +1041,7 @@ function RecipeDetailContent({
                   });
                 }}
               >
-                <Truck size={15} aria-hidden="true" />
+                <Truck size={designFoundations.icon.size.sm} aria-hidden="true" />
                 Plan store packs
               </button>
             </div>
@@ -1141,7 +1133,7 @@ function RecipeDetailContent({
                           onClick={() => toggleIngredientCheck(ing.name)}
                         >
                           <span className="ingredient-check-box" aria-hidden="true">
-                            {isChecked && <Check size={13} strokeWidth={3} />}
+                            {isChecked && <Check size={designFoundations.icon.size.sm} strokeWidth={designFoundations.icon.stroke.emphasis} />}
                           </span>
                         </button>
                         <div className="ingredient-main">
@@ -1160,7 +1152,7 @@ function RecipeDetailContent({
                                 >
                                   {ing.name}
                                   <span className="sr-only">{dependencySrText}</span>
-                                  <ArrowUpRight size={14} aria-hidden="true" />
+                                  <ArrowUpRight size={designFoundations.icon.size.sm} aria-hidden="true" />
                                 </a>
                               </>
                             ) : (
@@ -1178,7 +1170,7 @@ function RecipeDetailContent({
 
                       {potentWarning && (
                         <div className="ingredient-scale-caution">
-                          <AlertTriangle size={13} aria-hidden="true" />
+                          <AlertTriangle size={designFoundations.icon.size.sm} aria-hidden="true" />
                           <span>{potentWarning}</span>
                         </div>
                       )}
@@ -1415,7 +1407,7 @@ function RecipeDetailContent({
                               )
                             }
                           >
-                            <Timer size={14} aria-hidden="true" />
+                            <Timer size={designFoundations.icon.size.sm} aria-hidden="true" />
                             Start {step.timerMinutes} min timer<SrOnlyContext context={step.title} separator=" for " />
                           </button>
                         )}
@@ -1498,7 +1490,7 @@ function RecipeDetailContent({
           <section className="kit-upsell-strip" aria-label="Va Dunu Meal Kit shortcut">
             <div style={{ maxWidth: '640px' }}>
               <div className="subheading" style={{ color: 'var(--text-on-forest)', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Package size={18} className="text-accent" />
+                <Package size={designFoundations.icon.size.lg} className="text-accent" />
                 See the box-kit preview
               </div>
               <p style={{ margin: '0.35rem 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
@@ -1512,7 +1504,7 @@ function RecipeDetailContent({
                   className="btn-secondary"
                   onClick={() => onSelectKit(kitProduct.id)}
                 >
-                  <Package size={15} />
+                  <Package size={designFoundations.icon.size.sm} />
                   See what’s inside
                 </button>
               )}
@@ -1609,7 +1601,7 @@ function RecipeDetailContent({
                           className="btn-secondary"
                           onClick={() => onSelectRecipe(paired.id)}
                         >
-                          {paired.liveFire && <Flame size={14} className="text-fire" />}
+                          {paired.liveFire && <Flame size={designFoundations.icon.size.sm} className="text-fire" />}
                           {paired.title}
                         </button>
                       );

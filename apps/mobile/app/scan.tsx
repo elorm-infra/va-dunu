@@ -1,13 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
@@ -20,13 +12,7 @@ import {
   lidScanMessage,
   type LidScanState,
 } from '@va-dunu/core';
-import {
-  AdaptiveButton,
-  AdaptiveCard,
-  AdaptiveSectionHeader,
-  AdaptiveStatus,
-  VaText,
-} from '@/src/components/NativePrimitives';
+import { AdaptivePressable, AdaptiveButton, AdaptiveCard, AdaptiveField, AdaptiveSectionHeader, AdaptiveStatus, VaText } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { BRAND_FONTS, IS_IOS, designFoundations, useVaDunuTheme } from '@/src/theme/tokens';
 import { lidVerificationEnabled } from '@/src/utils/lidVerification';
@@ -36,7 +22,7 @@ const f = designFoundations;
 function ScanCloseButton({ onPress }: { onPress: () => void }) {
   const t = useVaDunuTheme();
   return (
-    <Pressable
+    <AdaptivePressable
       accessibilityRole="button"
       accessibilityLabel={IS_IOS ? 'Done' : 'Close'}
       onPress={onPress}
@@ -45,7 +31,7 @@ function ScanCloseButton({ onPress }: { onPress: () => void }) {
       <VaText role="label" tone="onForest">
         {IS_IOS ? 'Done' : 'Close'}
       </VaText>
-    </Pressable>
+    </AdaptivePressable>
   );
 }
 
@@ -202,11 +188,11 @@ function ActiveScanBoxKitScreen() {
                   borderRadius: 20,
                   borderWidth: 2,
                   borderColor: verifiedBatch ? t.freshOnForest : t.textOnForest,
-                  backgroundColor: 'rgba(6, 16, 13, 0.14)',
+                  backgroundColor: t.scrimSubtle,
                 }}
               />
               {/* Hardware flashlight button */}
-              <Pressable
+              <AdaptivePressable
                 accessibilityRole="button"
                 accessibilityLabel="Flashlight"
                 accessibilityState={{ selected: torchOn }}
@@ -232,7 +218,7 @@ function ActiveScanBoxKitScreen() {
               >
                 <Ionicons
                   name={torchOn ? 'flashlight' : 'flashlight-outline'}
-                  size={16}
+                  size={designFoundations.icon.size.md}
                   color={torchOn ? t.accentInk : t.textOnForest}
                 />
                 <VaText
@@ -242,7 +228,7 @@ function ActiveScanBoxKitScreen() {
                 >
                   {torchOn ? 'Torch On' : 'Torch'}
                 </VaText>
-              </Pressable>
+              </AdaptivePressable>
             </>
           ) : (
             <View style={{ padding: 24, alignItems: 'center', gap: 12 }}>
@@ -256,7 +242,7 @@ function ActiveScanBoxKitScreen() {
                   justifyContent: 'center',
                 }}
               >
-                <Ionicons name="qr-code-outline" size={28} color={t.textOnForest} />
+                <Ionicons name="qr-code-outline" size={designFoundations.icon.size.xl} color={t.textOnForest} />
               </View>
               <VaText role="title" tone="onForest" align="center">
                 {isWeb
@@ -304,7 +290,7 @@ function ActiveScanBoxKitScreen() {
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Ionicons name="checkmark-circle" size={18} color={t.fresh} />
+                <Ionicons name="checkmark-circle" size={designFoundations.icon.size.lg} color={t.fresh} />
                 <VaText
                   role="caption"
                   tone="fresh"
@@ -428,10 +414,13 @@ function ActiveScanBoxKitScreen() {
             Enter Lid Batch Code Manually
           </VaText>
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-            <TextInput
-              accessibilityLabel="Lid batch code"
+            <AdaptiveField
+              label="Lid batch code"
+              hideLabel
+              surface="onForest"
+              clearable
+              invalid={scan.status === 'invalid'}
               accessibilityHint={scan.status === 'invalid' ? lidScanMessage(scan) : undefined}
-              maxFontSizeMultiplier={1.45}
               value={manualCode}
               onChangeText={(value) => {
                 pauseCameraScanning();
@@ -439,24 +428,12 @@ function ActiveScanBoxKitScreen() {
                 setManualCode(value);
               }}
               placeholder="VD-ABC-1234"
-              placeholderTextColor={t.textOnForestMuted}
               autoCapitalize="characters"
               autoCorrect={false}
               returnKeyType="go"
               onSubmitEditing={() => void resolveBatchCode(manualCode)}
-              style={{
-                flex: 1,
-                minWidth: 0,
-                minHeight: t.minTapHeight,
-                borderRadius: t.buttonRadius,
-                paddingHorizontal: 14,
-                backgroundColor: 'rgba(6, 16, 13, 0.55)',
-                borderWidth: 1,
-                borderColor: t.borderOnForest,
-                color: t.textOnForest,
-                fontFamily: BRAND_FONTS.bodySemiBold,
-                fontSize: designFoundations.typography.body.size,
-              }}
+              style={{ flex: 1, minWidth: 0 }}
+              inputStyle={{ fontFamily: BRAND_FONTS.bodySemiBold }}
             />
             <AdaptiveButton
               label="Verify"

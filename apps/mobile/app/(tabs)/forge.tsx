@@ -1,11 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import {
-  Image,
-  Linking,
-  Pressable,
-  ScrollView,
-  View,
-} from 'react-native';
+import { Image, Linking, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -34,14 +28,7 @@ import {
   THREE_BOX_BUNDLE_SPICE_LEVELS,
 } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
-import {
-  AdaptiveButton,
-  AdaptiveCard,
-  AdaptiveSegmentedControl,
-  AsankaGroovePattern,
-  VaGradientScrim,
-  VaText,
-} from '@/src/components/NativePrimitives';
+import { AdaptiveButton, AdaptiveCard, AdaptiveSegmentedControl, AsankaGroovePattern, VaGradientScrim, VaText, AdaptivePressable } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { useToast } from '@/src/components/ToastOverlay';
 import { useAppState } from '@/src/state/appState';
@@ -122,7 +109,7 @@ export default function ShopScreen() {
 
               return (
                 <AdaptiveCard key={kit.id} padding="none" style={{ overflow: 'hidden' }}>
-                  <Pressable
+                  <AdaptivePressable
                     accessibilityRole="button"
                     accessibilityLabel={`Inspect ${kit.name}, ${formatHubPrice(tableTier.priceUsd, hub)}`}
                     onPress={() => {
@@ -201,7 +188,7 @@ export default function ShopScreen() {
                               paddingHorizontal: 8,
                               paddingVertical: 4,
                               borderRadius: 6,
-                              backgroundColor: 'rgba(35, 122, 83, 0.13)',
+                              backgroundColor: t.freshSoft,
                             }}
                           >
                             <VaText
@@ -233,7 +220,7 @@ export default function ShopScreen() {
                         {freshLine}
                       </VaText>
                     </View>
-                  </Pressable>
+                  </AdaptivePressable>
 
                   <View style={{ flexDirection: 'row', gap: f.space.sm, paddingHorizontal: f.space.md, paddingBottom: f.space.md }}>
                     <View style={{ flex: 1.25 }}>
@@ -313,7 +300,7 @@ export default function ShopScreen() {
                   {THREE_BOX_BUNDLE_BOX_SIZES.map((option) => {
                     const active = bundleState.sizeId === option.id;
                     return (
-                      <Pressable
+                      <AdaptivePressable
                         key={option.id}
                         accessibilityRole="button"
                         accessibilityLabel={`Box size: ${option.name}, ${option.feeds}`}
@@ -340,7 +327,7 @@ export default function ShopScreen() {
                         >
                           {option.name} · {option.feeds}
                         </VaText>
-                      </Pressable>
+                      </AdaptivePressable>
                     );
                   })}
                 </View>
@@ -359,7 +346,7 @@ export default function ShopScreen() {
                   {THREE_BOX_BUNDLE_SPICE_LEVELS.map((level) => {
                     const active = bundleState.spiceLevel === level;
                     return (
-                      <Pressable
+                      <AdaptivePressable
                         key={level}
                         accessibilityRole="button"
                         accessibilityLabel={`Spice level: ${level}`}
@@ -386,7 +373,7 @@ export default function ShopScreen() {
                         >
                           {level}
                         </VaText>
-                      </Pressable>
+                      </AdaptivePressable>
                     );
                   })}
                 </View>
@@ -434,7 +421,7 @@ export default function ShopScreen() {
                               {getKitTier(kit, bundleState.sizeId).feedsLabel}
                             </VaText>
                           </View>
-                          <Pressable
+                          <AdaptivePressable
                             accessibilityRole="button"
                             accessibilityLabel={`Remove ${kit.name} from box ${index + 1}`}
                             onPress={() => {
@@ -457,7 +444,7 @@ export default function ShopScreen() {
                             >
                               Remove
                             </VaText>
-                          </Pressable>
+                          </AdaptivePressable>
                         </>
                       ) : (
                         <VaText role="caption" tone="onForestMuted">
@@ -498,7 +485,7 @@ export default function ShopScreen() {
                   const unavailable = full && count === 0;
                   const name = kit.name.replace(/ Kit$| Box Kit$| Night Kit$| Double-Pot Kit$/, '');
                   return (
-                    <Pressable
+                    <AdaptivePressable
                       key={kit.id}
                       accessibilityRole="button"
                       accessibilityLabel={unavailable ? `${name}: bundle is full` : `${full ? 'Remove one' : 'Add'} ${name}, ${count} selected`}
@@ -532,12 +519,12 @@ export default function ShopScreen() {
                       >
                         {name}{full ? count > 0 ? ` − ×${count}` : '' : count > 0 ? ` + ×${count}` : ' +'}
                       </VaText>
-                    </Pressable>
+                    </AdaptivePressable>
                   );
                 })}
               </View>
 
-              <Pressable accessibilityRole="button" accessibilityLabel="Reset bundle" onPress={() => setBundleState(resetThreeBoxBundle())}
+              <AdaptivePressable accessibilityRole="button" accessibilityLabel="Reset bundle" onPress={() => setBundleState(resetThreeBoxBundle())}
                 style={{ minHeight: t.minTapHeight, alignSelf: 'flex-start', justifyContent: 'center' }}>
                 <VaText
                   role="caption"
@@ -546,7 +533,7 @@ export default function ShopScreen() {
                 >
                   Reset bundle
                 </VaText>
-              </Pressable>
+              </AdaptivePressable>
 
               {bundleSummary.count > 0 && (
                 <View
@@ -690,7 +677,7 @@ export default function ShopScreen() {
                     });
                     notifySaved(`Saved ${prod.name} to this device`);
                   }}
-                  icon={<Ionicons name="bag-add-outline" size={16} color={t.textPrimary} />}
+                  icon={<Ionicons name="bag-add-outline" size={f.icon.size.md} color={t.textPrimary} />}
                 />
               </AdaptiveCard>
             ))}
@@ -786,7 +773,7 @@ export default function ShopScreen() {
                         variant="secondary"
                         label={`${primaryOffer.retailer} · Paid link`}
                         accessibilityLabel={`${primaryOffer.retailer} · Paid link for ${eq.recommendedProduct}`}
-                        icon={<Ionicons name="open-outline" size={14} color={t.textPrimary} />}
+                        icon={<Ionicons name="open-outline" size={f.icon.size.sm} color={t.textPrimary} />}
                         onPress={() => {
                           void Linking.openURL(primaryOffer.url);
                         }}

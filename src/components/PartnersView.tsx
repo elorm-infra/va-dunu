@@ -14,6 +14,8 @@ import { MISSING_PIECE_BASE_ID, MISSING_PIECE_BASE_NAME, canMarkMissingPiece, es
 import { HostingPilot } from './hosting/HostingPilot';
 import { getHostingPilotConfig } from './hosting/hostingPilotConfig';
 import { ToggleGroup } from './ToggleGroup';
+import { FormField } from './ui/FormField';
+import { StatusNotice } from './ui/StatusNotice';
 import {
   CERTIFIED_PARTNERS,
   CHEF_STUDIO_CAPABILITIES,
@@ -32,6 +34,7 @@ import {
 } from '@va-dunu/core';
 
 import './PartnersEditorial.css';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 interface PartnersViewProps {
   hub: GlobalHub;
@@ -313,10 +316,8 @@ export function PartnersView({
             </div>
 
             <div className="hosting-fields-grid">
-              <label className="planner-field">
-                <span className="hosting-field-label">Region</span>
+              <FormField className="planner-field" label="Region">
                 <select
-                  className="input-control"
                   value={planHub.id}
                   onChange={(e) => {
                     setPlanHubId(e.target.value as GlobalHubId);
@@ -329,12 +330,10 @@ export function PartnersView({
                     </option>
                   ))}
                 </select>
-              </label>
+              </FormField>
 
-              <label className="planner-field">
-                <span className="hosting-field-label">City</span>
+              <FormField className="planner-field" label="City">
                 <select
-                  className="input-control"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                 >
@@ -345,22 +344,24 @@ export function PartnersView({
                     </option>
                   ))}
                 </select>
-              </label>
+              </FormField>
 
-              <div className="planner-field">
-                <label className="hosting-field-label" htmlFor="hosting-guests">Guests</label>
+              <FormField
+                className="planner-field"
+                id="hosting-guests"
+                label="Guests"
+                helper={GUEST_RANGE_HINT}
+                error={guestError || undefined}
+              >
                 <input
                   ref={guestInputRef}
-                  id="hosting-guests"
-                  className="input-control hosting-tabular measure-inline"
+                  className="hosting-tabular measure-inline"
                   type="number"
                   min={MIN_GUESTS}
                   max={MAX_GUESTS}
                   step={1}
                   value={guestField}
                   inputMode="numeric"
-                  aria-describedby={guestError ? 'hosting-guests-hint hosting-guests-error' : 'hosting-guests-hint'}
-                  aria-invalid={guestError ? true : undefined}
                   onChange={(e) => {
                     const nextValue = e.target.value;
                     const isBad = e.target.validity.badInput;
@@ -384,23 +385,15 @@ export function PartnersView({
                     setGuestError(result.valid ? '' : result.error);
                   }}
                 />
-                <span id="hosting-guests-hint" className="hosting-field-hint">{GUEST_RANGE_HINT}</span>
-                {guestError && (
-                  <p id="hosting-guests-error" className="hosting-field-error" role="alert">
-                    {guestError}
-                  </p>
-                )}
-              </div>
+              </FormField>
 
-              <label className="planner-field">
-                <span className="hosting-field-label">Date (optional)</span>
+              <FormField className="planner-field" label="Date (optional)">
                 <input
-                  className="input-control"
                   type="date"
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                 />
-              </label>
+              </FormField>
             </div>
 
             <div className="hosting-subsection">
@@ -491,9 +484,9 @@ export function PartnersView({
                   </span>
                 </div>
                 {guestInputValid && (guests < menu.guestRange[0] || guests > menu.guestRange[1]) && (
-                  <p className="hosting-callout-warning">
+                  <StatusNotice tone="warning" role="status">
                     Adjust this menu for your guest count before cooking.
-                  </p>
+                  </StatusNotice>
                 )}
                 <ul className="hosting-dish-list">
                   {menu.dishes.map((d, i) => (
@@ -563,11 +556,11 @@ export function PartnersView({
                         setNeedsStewBase(!localPlan.needsStewBase);
                         setPlanNotice(localPlan.needsStewBase ? 'Sourcing note removed.' : 'Sourcing note added to your open plan.');
                       }}>
-                      {localPlan.needsStewBase && <Check size={16} aria-hidden="true" />}
+                      {localPlan.needsStewBase && <Check size={designFoundations.icon.size.md} aria-hidden="true" />}
                       Add sourcing note
                     </button>
                     <a href={`#/recipe/${MISSING_PIECE_BASE_ID}`} target="_blank" rel="noopener">
-                      Make the base <ArrowUpRight size={14} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
+                      Make the base <ArrowUpRight size={designFoundations.icon.size.sm} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
                     </a>
                   </div>
                   <p>{localPlan.needsStewBase ? 'Included when you copy this plan. Nothing has been ordered.' : 'A note for you. Nothing is sent to a supplier.'}</p>
@@ -591,10 +584,18 @@ export function PartnersView({
                 {savedPlan && <button type="button" onClick={removeSavedPlan}>Remove saved plan</button>}
               </div>
               <div id="hosting-plan-text" hidden={!planTextVisible}>
-                <textarea aria-label="Gathering plan" readOnly rows={8}
-                  className="input-control hosting-brief-textarea" value={guestInputValid ? planText : ''} ref={planTextArea} />
+                <FormField label="Gathering plan" hideLabel>
+                  <textarea readOnly rows={8}
+                    className="hosting-brief-textarea" value={guestInputValid ? planText : ''} ref={planTextArea} />
+                </FormField>
               </div>
-              <p className="hosting-plan-notice" role="status">{planNotice}</p>
+              <div className="hosting-plan-notice" aria-live="polite">
+                {planNotice && (
+                  <StatusNotice tone="neutral" role="status">
+                    {planNotice}
+                  </StatusNotice>
+                )}
+              </div>
               {service === 'cook' && menuId === 'HP-01' && <CookoutDayCard key={date} />}
             </div>
           </section>
@@ -636,13 +637,11 @@ export function PartnersView({
                     ))}
                   </div>
                 ) : (
-                  <div className="hosting-empty-notice">
-                    <p>
-                      {city
-                        ? 'No example profiles match these preferences. Change your service, city or guest count to explore.'
-                        : 'Choose a city to explore example profiles.'}
-                    </p>
-                  </div>
+                  <StatusNotice tone="neutral" role="none">
+                    {city
+                      ? 'No example profiles match these preferences. Change your service, city or guest count to explore.'
+                      : 'Choose a city to explore example profiles.'}
+                  </StatusNotice>
                 )}
               </section>
             </div>

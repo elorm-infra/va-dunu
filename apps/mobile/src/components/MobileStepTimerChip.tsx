@@ -1,8 +1,8 @@
 import React from 'react';
-import { Pressable } from 'react-native';
+import {  } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatCompactTimerSeconds } from '@va-dunu/core';
-import { VaText } from './NativePrimitives';
+import { AdaptivePressable, VaText } from './NativePrimitives';
 import { useKitchenTimers } from '../state/appState';
 import { designFoundations as f, useVaDunuTheme } from '../theme/tokens';
 
@@ -45,7 +45,7 @@ export function MobileStepTimerChip({
   const textTone = isRunningOrDone ? 'accentInk' : isForest ? 'accentOnForest' : 'accent';
 
   return (
-    <Pressable
+    <AdaptivePressable
       accessibilityRole="button"
       accessibilityLabel={
         activeTimer
@@ -76,12 +76,12 @@ export function MobileStepTimerChip({
     >
       <Ionicons
         name={activeTimer?.completed ? 'notifications' : 'timer-outline'}
-        size={16}
+        size={f.icon.size.md}
         color={iconColor}
       />
       <VaText role="label" tone={textTone} tabular>
         {chipLabel}
       </VaText>
-    </Pressable>
+    </AdaptivePressable>
   );
 }

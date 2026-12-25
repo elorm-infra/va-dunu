@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -95,7 +95,7 @@ test('CI command passes unchanged legacy debt but rejects added web and native l
   }
 });
 
-test('mobile TSX catches raw Text elements and deprecated designFoundations.type references', () => {
+test('mobile TSX catches raw Text, raw TextInput outside NativePrimitives, and deprecated designFoundations.type references', () => {
   const code = `import { designFoundations as f } from '../theme/tokens';
   export const view = (
     <View>
@@ -110,22 +110,40 @@ test('mobile TSX catches raw Text elements and deprecated designFoundations.type
     [
       ['raw-text', 'JSXElement', 'Text', 5],
       ['legacy-type', 'designFoundations.type', 'small', 5],
+      ['raw-text-input', 'JSXElement', 'TextInput', 6],
       ['legacy-type', 'designFoundations.type', 'body', 6],
     ]
   );
-  // Web TSX does not trigger mobile raw-text or designFoundations.type rules
-  assert.deepEqual(readLiterals('src/components/Sample.tsx', 'export const x = <Text>Hi</Text>;'), []);
+  // NativePrimitives.tsx is allowed to wrap raw TextInput
+  assert.deepEqual(
+    readLiterals('apps/mobile/src/components/NativePrimitives.tsx', 'export const f = <TextInput />;'),
+    []
+  );
+  // Web TSX does not trigger mobile raw-text, raw-text-input, or designFoundations.type rules
+  assert.deepEqual(readLiterals('src/components/Sample.tsx', 'export const x = <Text><TextInput /></Text>;'), []);
 });
 
-test('CI command blocks newly added raw Text or designFoundations.type in apps/mobile/ while grandfathering legacy counts', () => {
+test('web TSX catches inline var(--state-danger) alert styles while allowing StatusNotice and FormField', () => {
+  const bad = `export const alert = <p role="alert" style={{ color: 'var(--state-danger)' }}>Bad</p>;`;
+  assert.deepEqual(
+    readLiterals('src/components/Form.tsx', bad).map(x => [x.rule, x.key, x.value, x.line]),
+    [['inline-danger-alert', 'color', 'var(--state-danger)', 1]]
+  );
+  const ok = `export const notice = <StatusNotice tone="error">Good</StatusNotice>;`;
+  assert.deepEqual(readLiterals('src/components/Form.tsx', ok), []);
+});
+
+test('CI command blocks newly added raw Text, raw TextInput, designFoundations.type, and inline danger alert styles while grandfathering legacy counts', () => {
   const cwd = mkdtempSync(join(tmpdir(), 'va-dunu-mobile-drift-'));
   try {
     const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
     const save = (file, value) => writeFileSync(join(cwd, file), value);
     mkdirSync(join(cwd, 'apps/mobile/app'), { recursive: true });
+    mkdirSync(join(cwd, 'src/components'), { recursive: true });
     git('init', '--quiet');
     save('apps/mobile/app/legacy.tsx', 'export const a = <Text>Legacy</Text>;');
     save('apps/mobile/app/screen.tsx', 'export const b = <VaText role="body">Clean</VaText>;');
+    save('src/components/Form.tsx', 'export const c = <StatusNotice tone="error">Clean</StatusNotice>;');
     git('add', '.');
     git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '--quiet', '-m', 'baseline');
     const base = git('rev-parse', 'HEAD');
@@ -136,17 +154,21 @@ test('CI command blocks newly added raw Text or designFoundations.type in apps/m
     save('apps/mobile/app/legacy.tsx', 'export const a = <View><Text>Legacy</Text></View>;');
     assert.equal(check().status, 0);
 
-    // Adding a new raw <Text> or designFoundations.type reference fails
+    // Adding a new raw <Text>, raw <TextInput>, designFoundations.type reference, or inline danger alert fails
     save('apps/mobile/app/screen.tsx', `import { designFoundations as f } from '../theme/tokens';
-export const b = <Text style={{ fontSize: f.type.small }}>Regressed</Text>;`);
+export const b = <View><Text style={{ fontSize: f.type.small }}>Regressed</Text><TextInput /></View>;`);
+    save('src/components/Form.tsx', `export const c = <p role="alert" style={{ color: 'var(--state-danger)' }}>Oops</p>;`);
     const result = check();
     assert.equal(result.status, 1);
     assert.match(result.stderr, /apps\/mobile\/app\/screen\.tsx:2: new raw <Text> element/);
+    assert.match(result.stderr, /apps\/mobile\/app\/screen\.tsx:2: new raw <TextInput> element/);
     assert.match(result.stderr, /apps\/mobile\/app\/screen\.tsx:2: new deprecated designFoundations\.type\.small reference/);
+    assert.match(result.stderr, /src\/components\/Form\.tsx:1: new inline color: var\(--state-danger\) alert style/);
 
-    // Switching back to VaText and designFoundations.typography passes
+    // Switching back to VaText, AdaptiveField, designFoundations.typography, and StatusNotice passes
     save('apps/mobile/app/screen.tsx', `import { designFoundations as f } from '../theme/tokens';
-export const b = <VaText role="small" style={{ lineHeight: f.typography.small.lineHeight }}>Fixed</VaText>;`);
+export const b = <View><VaText role="small" style={{ lineHeight: f.typography.small.lineHeight }}>Fixed</VaText><AdaptiveField label="Code" /></View>;`);
+    save('src/components/Form.tsx', 'export const c = <StatusNotice tone="error">Fixed</StatusNotice>;');
     assert.equal(check().status, 0);
   } finally {
     rmSync(cwd, { recursive: true, force: true });
@@ -366,4 +388,128 @@ test('CI command blocks newly added raw spacing and border-radius literals while
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
+});
+
+test('web Lucide and mobile Ionicons catch literal numeric icon sizes and strokeWidth while allowing tokens and brand marks', () => {
+  const webCode = `import { ArrowRight, Check } from 'lucide-react';
+  import { designFoundations } from '../../packages/core/src/design/tokens';
+  export const view = (
+    <div>
+      <VaDunuMark size={26} />
+      <ArrowRight size={designFoundations.icon.size.md} />
+      <ArrowRight size={15} />
+      <Check size={13} strokeWidth={3} />
+    </div>
+  );`;
+  assert.deepEqual(
+    readLiterals('src/components/Sample.tsx', webCode).map(x => [x.rule, x.key, x.value, x.line]),
+    [
+      ['icon', 'size', '15', 7],
+      ['icon', 'size', '13', 8],
+      ['icon', 'strokeWidth', '3', 8],
+    ]
+  );
+
+  const mobileCode = `import { Ionicons } from '@expo/vector-icons';
+  import { designFoundations } from '../theme/tokens';
+  export const view = (
+    <View>
+      <VaDunuMarkNative size={28} />
+      <Ionicons name="search" size={designFoundations.icon.size.lg} />
+      <Ionicons name="close" size={18} />
+    </View>
+  );`;
+  assert.deepEqual(
+    readLiterals('apps/mobile/app/sample.tsx', mobileCode).map(x => [x.rule, x.key, x.value, x.line]),
+    [
+      ['icon', 'size', '18', 7],
+    ]
+  );
+});
+
+test('CI command blocks newly added raw numeric icon sizes on web and mobile while allowing designFoundations.icon tokens', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'va-dunu-icon-drift-'));
+  try {
+    const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    const save = (file, value) => writeFileSync(join(cwd, file), value);
+    mkdirSync(join(cwd, 'src/components'), { recursive: true });
+    mkdirSync(join(cwd, 'apps/mobile/app'), { recursive: true });
+    git('init', '--quiet');
+    save('src/components/Btn.tsx', `import { ArrowRight } from 'lucide-react';
+export const Btn = () => <ArrowRight size={designFoundations.icon.size.md} />;`);
+    save('apps/mobile/app/btn.tsx', `import { Ionicons } from '@expo/vector-icons';
+export const Btn = () => <Ionicons name="arrow-forward" size={designFoundations.icon.size.md} />;`);
+    git('add', '.');
+    git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '--quiet', '-m', 'baseline');
+    const base = git('rev-parse', 'HEAD');
+    const check = () => spawnSync(process.execPath,
+      [fileURLToPath(new URL('./design-drift.mjs', import.meta.url)), base], { cwd, encoding: 'utf8' });
+
+    // Adding raw numeric icon sizes fails
+    save('src/components/Btn.tsx', `import { ArrowRight } from 'lucide-react';
+export const Btn = () => <ArrowRight size={15} strokeWidth={1.85} />;`);
+    save('apps/mobile/app/btn.tsx', `import { Ionicons } from '@expo/vector-icons';
+export const Btn = () => <Ionicons name="arrow-forward" size={17} />;`);
+    const result = check();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /src\/components\/Btn\.tsx:2: new icon size literal 15; use designFoundations\.icon\.size\./);
+    assert.match(result.stderr, /src\/components\/Btn\.tsx:2: new icon strokeWidth literal 1\.85; use designFoundations\.icon\.stroke\./);
+    assert.match(result.stderr, /apps\/mobile\/app\/btn\.tsx:2: new icon size literal 17; use designFoundations\.icon\.size\./);
+
+    // Switching to tokenized icon sizes passes
+    save('src/components/Btn.tsx', `import { ArrowRight } from 'lucide-react';
+export const Btn = () => <ArrowRight size={designFoundations.icon.size.lg} strokeWidth={designFoundations.icon.stroke.emphasis} />;`);
+    save('apps/mobile/app/btn.tsx', `import { Ionicons } from '@expo/vector-icons';
+export const Btn = () => <Ionicons name="arrow-forward" size={designFoundations.icon.size.lg} />;`);
+    assert.equal(check().status, 0);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('web TSX catches raw <dialog> and role="dialog" outside ModalDialog.tsx', () => {
+  const code = `export const bad = (
+    <div>
+      <dialog open>Raw</dialog>
+      <div role="dialog">Non-native</div>
+    </div>
+  );`;
+  const findings = readLiterals('src/components/SampleModal.tsx', code);
+  assert.deepEqual(
+    findings.map(x => [x.rule, x.key, x.value, x.line]),
+    [
+      ['raw-dialog', 'JSXElement', 'dialog', 3],
+      ['raw-dialog', 'role', 'dialog', 4],
+    ],
+  );
+  // ModalDialog.tsx itself is allowed to render the native <dialog> element.
+  assert.deepEqual(
+    readLiterals('src/components/ModalDialog.tsx', 'export const ok = <dialog data-va-dunu-dialog="" />;'),
+    [],
+  );
+});
+
+test('repository has zero raw <dialog> or role="dialog" elements outside src/components/ModalDialog.tsx', () => {
+  const srcRoot = fileURLToPath(new URL('../src', import.meta.url));
+  const violations = [];
+  const walk = (dir, relDir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = join(dir, entry.name);
+      const relPath = relDir ? `${relDir}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        walk(fullPath, relPath);
+      } else if (entry.isFile() && entry.name.endsWith('.tsx')) {
+        const repoPath = `src/${relPath}`;
+        if (repoPath === 'src/components/ModalDialog.tsx') continue;
+        const source = readFileSync(fullPath, 'utf8');
+        for (const finding of readLiterals(repoPath, source)) {
+          if (finding.rule === 'raw-dialog') {
+            violations.push(`${repoPath}:${finding.line}: ${finding.key}=${finding.value}`);
+          }
+        }
+      }
+    }
+  };
+  walk(srcRoot, '');
+  assert.deepEqual(violations, [], `Found raw <dialog> or role="dialog" outside ModalDialog.tsx:\n${violations.join('\n')}`);
 });

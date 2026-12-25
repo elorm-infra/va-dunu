@@ -428,7 +428,7 @@ test('ErrorBoundary renders children normally and displays plain-language recove
   };
   modalInstance.state = { hasError: true };
   const modalHtml = renderToStaticMarkup(modalInstance.render());
-  assert.match(modalHtml, /role="dialog"/);
+  assert.match(modalHtml, /<dialog\b[^>]*data-va-dunu-dialog/);
   assert.match(modalHtml, /class="recovery-card"/);
   assert.match(modalHtml, /Close/);
   modalInstance.handleClose();

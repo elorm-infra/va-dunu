@@ -4,7 +4,9 @@ import { TECHNIQUE_GUIDES } from '@va-dunu/core';
 import { RECIPE_BY_ID } from '../data/recipes';
 import type { TechniqueGuide } from '@va-dunu/core';
 import { ContextualDisclosure } from './ContextualDisclosure';
+import { ToggleGroup } from './ToggleGroup';
 import './PantryTechniques.css';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 const categories = [
   'All techniques',
@@ -50,7 +52,7 @@ function TechniqueCard({ guide }: { guide: TechniqueGuide }) {
               {guide.relatedRecipeIds.map((id) => {
                 const recipe = RECIPE_BY_ID[id];
                 if (!recipe) return null;
-                return <li key={id}><a href={`#/recipe/${encodeURIComponent(id)}`}>{recipe.title} <ArrowUpRight size={15} aria-hidden="true" /></a></li>;
+                return <li key={id}><a href={`#/recipe/${encodeURIComponent(id)}`}>{recipe.title} <ArrowUpRight size={designFoundations.icon.size.md} aria-hidden="true" /></a></li>;
               })}
             </ul>
           </div>
@@ -105,17 +107,20 @@ export function PantryTechniques({ targetQuery, targetNonce }: PantryTechniquesP
         <div className="pantry-techniques-search">
           <label htmlFor={inputId}>Find a technique</label>
           <div>
-            <Search size={19} aria-hidden="true" />
+            <Search size={designFoundations.icon.size.lg} aria-hidden="true" />
             <input id={inputId} ref={input} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Try tomato paste or jollof" />
           </div>
         </div>
       </header>
 
-      <div className="pantry-techniques-filters" role="group" aria-label="Filter techniques by category">
-        {categories.map((value) => (
-          <button type="button" key={value} aria-pressed={category === value} onClick={() => setCategory(value)}>{value}</button>
-        ))}
-      </div>
+      <ToggleGroup
+        className="pantry-techniques-filters"
+        activeClassName=""
+        ariaLabel="Filter techniques by category"
+        value={category}
+        onChange={setCategory}
+        options={categories.map((value) => ({ value, label: value }))}
+      />
 
       <p className="pantry-techniques-count" role="status">
         {guides.length} {guides.length === 1 ? 'technique' : 'techniques'}

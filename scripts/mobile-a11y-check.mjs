@@ -23,7 +23,11 @@ const REQUIRE_EXPLICIT_A11Y = new Set([
   'AdaptivePressable',
 ]);
 
+const NATIVE_PRIMITIVES_FILE = 'apps/mobile/src/components/NativePrimitives.tsx';
+
 export const inScope = (file) => /^apps\/mobile\/(?:app|src)\/.*\.tsx$/.test(file.replaceAll('\\', '/'));
+
+const isNativePrimitives = (file) => file.replaceAll('\\', '/') === NATIVE_PRIMITIVES_FILE;
 
 function attrName(attr) {
   if (attr.type !== 'JSXAttribute') return '';
@@ -80,6 +84,15 @@ export function checkMobileA11y(file, text) {
       }
 
       if (INTERACTIVE_ELEMENTS.has(tag)) {
+        if (RAW_TOUCHABLES.has(tag) && !isNativePrimitives(file)) {
+          issues.push({
+            file,
+            line: opening.loc.start.line,
+            rule: 'no-raw-touchable',
+            message: `raw <${tag}> is disallowed outside ${NATIVE_PRIMITIVES_FILE}; use AdaptivePressable from NativePrimitives.`,
+          });
+        }
+
         if (enclosingInteractive) {
           issues.push({
             file,

@@ -1,14 +1,10 @@
 import React, { useState } from 'react';
-import { Pressable, Text, useColorScheme, View } from 'react-native';
+import { useColorScheme, View } from 'react-native';
 import { Tabs, usePathname, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import type { ThemePreference } from '@va-dunu/core';
 import { useAppState } from '@/src/state/appState';
-import {
-  AdaptiveSheet,
-  VaDunuMarkNative,
-  VaText,
-} from '@/src/components/NativePrimitives';
+import { AdaptiveSheet, VaDunuMarkNative, VaText, AdaptivePressable } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import {
   BRAND_FONTS,
@@ -61,7 +57,7 @@ function HeaderActions({ tabName }: { tabName: string }) {
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginRight: 12 }}>
-      <Pressable
+      <AdaptivePressable
         accessibilityRole="button"
         accessibilityLabel={appearanceButtonLabel}
         accessibilityHint="Choose System, Light, or Dark appearance"
@@ -81,13 +77,13 @@ function HeaderActions({ tabName }: { tabName: string }) {
       >
         <Ionicons
           name={IS_IOS ? activeAppearanceOption.iosIcon : activeAppearanceOption.androidIcon}
-          size={20}
+          size={designFoundations.icon.size.lg}
           color={t.textPrimary}
         />
-      </Pressable>
+      </AdaptivePressable>
 
       {lidVerificationEnabled && (
-        <Pressable
+        <AdaptivePressable
           accessibilityRole="button"
           accessibilityLabel="Scan Box Kit QR code"
           onPress={() => {
@@ -104,11 +100,11 @@ function HeaderActions({ tabName }: { tabName: string }) {
             opacity: pressed ? 0.8 : 1,
           })}
         >
-          <Ionicons name={IS_IOS ? 'qr-code-outline' : 'qr-code'} size={21} color={t.textPrimary} />
-        </Pressable>
+          <Ionicons name={IS_IOS ? 'qr-code-outline' : 'qr-code'} size={designFoundations.icon.size.lg} color={t.textPrimary} />
+        </AdaptivePressable>
       )}
 
-      <Pressable
+      <AdaptivePressable
         accessibilityRole="button"
         accessibilityLabel={`Open bag (${totalBagCount} ${totalBagCount === 1 ? 'item' : 'items'})`}
         onPress={() => {
@@ -133,20 +129,18 @@ function HeaderActions({ tabName }: { tabName: string }) {
       >
         <Ionicons
           name={IS_IOS ? 'bag-outline' : 'bag'}
-          size={16}
+          size={designFoundations.icon.size.md}
           color={totalBagCount > 0 ? t.accent : t.textPrimary}
         />
-        <Text
-          style={{
-            fontFamily: BRAND_FONTS.bodySemiBold,
-            fontSize: 13,
-            color: totalBagCount > 0 ? t.accent : t.textPrimary,
-            fontVariant: ['tabular-nums'],
-          }}
+        <VaText
+          role="caption"
+          tone={totalBagCount > 0 ? 'accent' : 'primary'}
+          tabular
+          style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
         >
           {totalBagCount}
-        </Text>
-      </Pressable>
+        </VaText>
+      </AdaptivePressable>
 
       {appearanceOpen && (
         <AdaptiveSheet
@@ -159,7 +153,7 @@ function HeaderActions({ tabName }: { tabName: string }) {
             {APPEARANCE_OPTIONS.map((option) => {
               const selected = themePreference === option.value;
               return (
-                <Pressable
+                <AdaptivePressable
                   key={option.value}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: selected }}
@@ -200,7 +194,7 @@ function HeaderActions({ tabName }: { tabName: string }) {
                   >
                     <Ionicons
                       name={IS_IOS ? option.iosIcon : option.androidIcon}
-                      size={20}
+                      size={designFoundations.icon.size.lg}
                       color={selected ? t.accent : t.textMuted}
                     />
                     <View style={{ gap: designFoundations.space.xs, flex: 1 }}>
@@ -215,9 +209,9 @@ function HeaderActions({ tabName }: { tabName: string }) {
                     </View>
                   </View>
                   {selected && (
-                    <Ionicons name="checkmark" size={20} color={t.accent} />
+                    <Ionicons name="checkmark" size={designFoundations.icon.size.lg} color={t.accent} />
                   )}
-                </Pressable>
+                </AdaptivePressable>
               );
             })}
           </View>
@@ -247,11 +241,11 @@ function TabIcon({
           backgroundColor: focused ? t.accentSoft : 'transparent',
         }}
       >
-        <Ionicons name={name} size={22} color={color} />
+        <Ionicons name={name} size={designFoundations.icon.size.xl} color={color} />
       </View>
     );
   }
-  return <Ionicons name={name} size={22} color={color} />;
+  return <Ionicons name={name} size={designFoundations.icon.size.xl} color={color} />;
 }
 
 export default function TabsLayout() {
@@ -275,8 +269,8 @@ export default function TabsLayout() {
         },
         tabBarLabelStyle: {
           fontFamily: BRAND_FONTS.bodySemiBold,
-          fontSize: 13,
-          lineHeight: 17,
+          fontSize: designFoundations.typography.caption.size,
+          lineHeight: designFoundations.typography.caption.lineHeight,
           paddingBottom: 2,
         },
         headerStyle: {
@@ -287,7 +281,7 @@ export default function TabsLayout() {
         headerTitleAlign: IS_IOS ? 'center' : 'left',
         headerTitleStyle: {
           fontFamily: BRAND_FONTS.displayBold,
-          fontSize: IS_IOS ? 18 : 21,
+          fontSize: IS_IOS ? designFoundations.typography.heading.size : designFoundations.typography.title.size,
         },
         headerRight: () => <HeaderActions tabName={route.name} />,
       })}

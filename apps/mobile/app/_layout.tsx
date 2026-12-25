@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
+import { Animated, Platform, StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -14,7 +14,7 @@ import {
   PlusJakartaSans_600SemiBold,
   PlusJakartaSans_700Bold,
 } from '@expo-google-fonts/plus-jakarta-sans';
-import { AsankaGroovePattern, VaDunuMarkNative } from '@/src/components/NativePrimitives';
+import { AsankaGroovePattern, VaDunuMarkNative, VaText } from '@/src/components/NativePrimitives';
 import { MobileTimerDock } from '@/src/components/MobileTimerDock';
 import { ToastProvider } from '@/src/components/ToastOverlay';
 import { AppStateProvider } from '@/src/state/AppStateContext';
@@ -92,26 +92,20 @@ function BrandedLaunchOverlay({ ready }: { ready: boolean }) {
           <VaDunuMarkNative size={52} inverted />
         </View>
         <View style={{ alignItems: 'center', gap: 4 }}>
-          <Text
-            style={{
-              fontFamily: BRAND_FONTS.displayBold,
-              fontSize: 28,
-              letterSpacing: 3.5,
-              color: t.textOnForest,
-            }}
+          <VaText
+            role="heading"
+            tone="onForest"
+            style={{ letterSpacing: 3.5 }}
           >
             VA DUNU
-          </Text>
-          <Text
-            style={{
-              fontFamily: BRAND_FONTS.bodyMedium,
-              fontSize: 13,
-              letterSpacing: 1.4,
-              color: t.accentOnForest,
-            }}
+          </VaText>
+          <VaText
+            role="caption"
+            tone="accentOnForest"
+            style={{ letterSpacing: 1.4 }}
           >
             THE GHANA TABLE
-          </Text>
+          </VaText>
         </View>
       </Animated.View>
     </Animated.View>
@@ -139,7 +133,7 @@ function RootNavigator() {
           headerTintColor: t.textPrimary,
           headerTitleStyle: {
             fontFamily: BRAND_FONTS.displaySemiBold,
-            fontSize: 18,
+            fontSize: designFoundations.typography.title.size,
           },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: t.bgPage },

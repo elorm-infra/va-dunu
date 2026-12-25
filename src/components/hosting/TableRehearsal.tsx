@@ -28,6 +28,7 @@ import { menuShareText, renderMenuCard } from './menuShareCard';
 import { readLocalTableDraft, saveLocalTableDraft } from './localTableDraft';
 import MenuSuggestionRehearsal from './MenuSuggestionRehearsal';
 import { DishImage } from '../DishImage';
+import { ToggleGroup } from '../ToggleGroup';
 import './TableRehearsal.css';
 
 type Guest = 'Ama' | 'Kojo';
@@ -250,10 +251,18 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
         <h1 id="table-lab-title" tabIndex={-1} ref={pageTitle}>Set the table.</h1>
         <p>Try the host and guest views. Nothing is sent, saved to your real list, or ordered.</p>
       </header>
-      <nav className="table-lab-actions" aria-label="Rehearsal views">
-        {([['host', 'Host'], ['Ama', 'Guest Ama'], ['Kojo', 'Guest Kojo'], ['preview', 'Share card']] as const).map(([id, label]) =>
-          <button key={id} type="button" aria-pressed={mode === id} disabled={sending} onClick={() => openMode(id)}>{label}</button>)}
-      </nav>
+      <ToggleGroup<Mode>
+        className="table-lab-actions"
+        activeClassName=""
+        ariaLabel="Rehearsal views"
+        value={mode}
+        onChange={openMode}
+        options={([['host', 'Host'], ['Ama', 'Guest Ama'], ['Kojo', 'Guest Kojo'], ['preview', 'Share card']] as const).map(([id, label]) => ({
+          value: id,
+          label,
+          disabled: sending,
+        }))}
+      />
       <p className="table-lab-notice" role="status">{note}</p>
       {!guest && draftStatus !== 'empty' && <p className="table-lab-notice" aria-live="polite">
         {draftStatus === 'restored' ? 'Draft restored in this tab. Guest activity and links were not restored.'

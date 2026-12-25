@@ -1,4 +1,6 @@
+import { designFoundations } from '@va-dunu/core';
 import { mealKitPreview } from '../utils/mealKitPreview';
+import { ToggleGroup } from './ToggleGroup';
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -22,7 +24,7 @@ import {
   type BasketOverrideState,
 } from '@va-dunu/core';
 import type { CartItem, GlobalHub } from '@va-dunu/core';
-import { useModalFocus } from '../utils/useModalFocus';
+import { ModalDialog } from './ModalDialog';
 import { QuantityStepper } from './QuantityStepper';
 import './ShoppingDialogs.css';
 
@@ -56,7 +58,7 @@ export function GroceryOrderModal({
   onSelectKit,
   onClose,
 }: GroceryOrderModalProps) {
-  const { dialogRef, closeButtonRef, onKeyDown } = useModalFocus(true, onClose);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const [providerId, setProviderId] = useState<string | undefined>(undefined);
 
   // Override maps keyed by item id; defaults come straight from split (auto-unchecking pantry staples)
@@ -180,21 +182,19 @@ export function GroceryOrderModal({
   ).length;
 
   return (
-    <dialog
-      ref={dialogRef}
+    <ModalDialog
+      open
+      onClose={onClose}
       className="modal-backdrop va-dunu-shopping-dialog"
+      backdrop="transparent"
       aria-label="Grocery shopping list"
-      onKeyDown={onKeyDown}
-      onCancel={(event) => { event.preventDefault(); onClose(); }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+      initialFocusRef={closeButtonRef}
     >
       <div className="modal-shell" style={{ maxWidth: '1040px' }}>
         <div className="modal-head">
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-              <Truck size={18} className="text-accent" />
+              <Truck size={designFoundations.icon.size.lg} className="text-accent" />
               <h2 className="subheading" style={{ fontSize: 'var(--text-title)' }}>
                 Grocery shopping list: {request.title}
               </h2>
@@ -206,7 +206,7 @@ export function GroceryOrderModal({
           </div>
 
           <button type="button" className="icon-control" ref={closeButtonRef} onClick={onClose} aria-label="Close grocery shopping list">
-            <X size={17} />
+            <X size={designFoundations.icon.size.md} />
           </button>
         </div>
 
@@ -216,22 +216,20 @@ export function GroceryOrderModal({
             <span className="meta-line" style={{ fontWeight: 600 }}>
               Look up groceries ({hub.name}):
             </span>
-            <div className="segmented-control" role="group" aria-label="Grocery search websites">
-              {providers.map((prov) => (
-                <button
-                  key={prov.id}
-                  type="button"
-                  aria-pressed={prov.id === activeProvider.id}
-                  className={`segmented-option ${prov.id === activeProvider.id ? 'active' : ''}`}
-                  onClick={() => {
-                    setProviderId(prov.id);
-                    setCopyResult(null);
-                  }}
-                >
-                  {prov.name}
-                </button>
-              ))}
-            </div>
+            <ToggleGroup
+              className="segmented-control"
+              optionClassName="segmented-option"
+              ariaLabel="Grocery search websites"
+              value={activeProvider.id}
+              onChange={(id) => {
+                setProviderId(id);
+                setCopyResult(null);
+              }}
+              options={providers.map((prov) => ({
+                value: prov.id,
+                label: prov.name,
+              }))}
+            />
           </div>
 
           <div className="meta-line">
@@ -313,8 +311,8 @@ export function GroceryOrderModal({
                           }
                           decrementLabel={`Decrease ${item.retailName} packs`}
                           incrementLabel={`Increase ${item.retailName} packs`}
-                          decrementIcon={<Minus size={13} />}
-                          incrementIcon={<Plus size={13} />}
+                          decrementIcon={<Minus size={designFoundations.icon.size.sm} />}
+                          incrementIcon={<Plus size={designFoundations.icon.size.sm} />}
                           renderValue={() => liveSummary}
                           formatAnnouncement={(nextCount) =>
                             `${formatRetailPackLabel(nextCount, item.packUnit, item.packSizeLabel)} of ${item.retailName}`
@@ -359,13 +357,13 @@ export function GroceryOrderModal({
             <div style={{ marginTop: '1rem', display: 'grid', gap: '0.55rem' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>
                 <button type="button" className="btn-primary" disabled={!hasShoppingLines} onClick={() => void handleCopyList()}>
-                  <Copy size={16} aria-hidden="true" /> Copy grocery list
+                  <Copy size={designFoundations.icon.size.md} aria-hidden="true" /> Copy grocery list
                 </button>
                 <button type="button" className="btn-secondary" disabled={!hasShoppingLines} aria-expanded={showList && hasShoppingLines} aria-controls={listId} onClick={() => setShowList((visible) => !visible)}>
                   {showList ? 'Hide text list' : 'Show text list'}
                 </button>
                 {providerSearchUrl && <a href={providerSearchUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary">
-                  Search on {activeProvider.name} <ExternalLink size={14} aria-hidden="true" />
+                  Search on {activeProvider.name} <ExternalLink size={designFoundations.icon.size.sm} aria-hidden="true" />
                 </a>}
               </div>
               <p className="meta-line" style={{ margin: 0 }}>{providerSearchUrl
@@ -390,7 +388,7 @@ export function GroceryOrderModal({
           <section className="basket-column basket-specialty">
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--accent-on-forest)', fontSize: 'var(--text-sm)', fontWeight: 600 }}>
-                <Package size={15} />
+                <Package size={designFoundations.icon.size.sm} />
                 Va Dunu product preview · Not available to order
               </div>
               <h3 className="subheading" style={{ fontSize: 'var(--text-body)', color: 'var(--text-on-forest)', marginTop: '0.25rem' }}>
@@ -439,7 +437,7 @@ export function GroceryOrderModal({
                         }}
                         onClick={() => handleAddSpecialtyProduct(product.id)}
                       >
-                        {added ? <Check size={14} aria-hidden="true" /> : <ShoppingBag size={14} aria-hidden="true" />}
+                        {added ? <Check size={designFoundations.icon.size.sm} aria-hidden="true" /> : <ShoppingBag size={designFoundations.icon.size.sm} aria-hidden="true" />}
                         {added ? 'Saved to preview bag' : 'Save to preview bag'}
                         <SrOnlyContext context={product.name} separator=": " />
                       </button>
@@ -473,7 +471,7 @@ export function GroceryOrderModal({
                 style={{ width: '100%', marginTop: '1rem' }}
                 onClick={handleAddAllSpecialty}
               >
-                <ShoppingBag size={15} aria-hidden="true" />
+                <ShoppingBag size={designFoundations.icon.size.sm} aria-hidden="true" />
                 Save all {split.recommendedVaDunuProducts.length} specialty bases to preview bag
               </button>
             )}
@@ -484,7 +482,7 @@ export function GroceryOrderModal({
           <div className="grocery-saved-bar" role="status" aria-live="polite">
             <div className="grocery-saved-bar-message">
               <span className="grocery-saved-bar-icon" aria-hidden="true">
-                <Check size={14} />
+                <Check size={designFoundations.icon.size.sm} />
               </span>
               <span>
                 {savedSpecialtyCount} specialty {savedSpecialtyCount === 1 ? 'base' : 'bases'} saved to Preview bag
@@ -502,6 +500,6 @@ export function GroceryOrderModal({
           </div>
         )}
       </div>
-    </dialog>
+    </ModalDialog>
   );
 }

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ArrowDown } from 'lucide-react';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 export function FirstScreenJump({ target, children }: { target: string; children: ReactNode }) {
   return (
@@ -9,7 +10,7 @@ export function FirstScreenJump({ target, children }: { target: string; children
       section.focus({ preventScroll: true });
       section.scrollIntoView({ block: 'start' });
     }}>
-      {children} <ArrowDown size={15} aria-hidden="true" />
+      {children} <ArrowDown size={designFoundations.icon.size.md} aria-hidden="true" />
     </button>
   );
 }

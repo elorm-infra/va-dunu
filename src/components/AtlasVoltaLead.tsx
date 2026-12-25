@@ -6,6 +6,7 @@ import { formatMinutesReadable, registerExternalSpeechStopper, stopSpeech } from
 import { GhanaVoltaInset } from './GhanaAtlasMap';
 import { DishImage } from './DishImage';
 import './AtlasVoltaLead.css';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 const place = GHANA_REGIONS.find(region => region.id === 'volta-ewe');
 const dish = RECIPE_BY_ID['VD-026'];
@@ -68,7 +69,7 @@ export function AtlasVoltaLead({ cookId, onSelectRecipe, onExploreMap }: Props) 
         <h2 id="atlas-volta-title">Where the lagoon meets the table</h2>
         <p>Fresh okra and zomi palm oil tell the story of this lagoon table. Start with fetri detsi and akple.</p>
         <button type="button" className="btn-secondary atlas-opening-map" onClick={onExploreMap}>
-          Open the map <ArrowRight size={15} aria-hidden="true" />
+          Open the map <ArrowRight size={designFoundations.icon.size.md} aria-hidden="true" />
         </button>
         <div className="atlas-volta-welcome">
           <p><strong lang="ee">{greeting.phrase}</strong><br />{greeting.translation} <span>({greeting.language})</span></p>
@@ -79,13 +80,13 @@ export function AtlasVoltaLead({ cookId, onSelectRecipe, onExploreMap }: Props) 
             onError={() => { setPlaying(false); setAudioError(true); }}
           />
           <button type="button" className="btn-secondary" onClick={toggleWelcome}>
-            {playing ? <Pause size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
+            {playing ? <Pause size={designFoundations.icon.size.md} aria-hidden="true" /> : <Volume2 size={designFoundations.icon.size.md} aria-hidden="true" />}
             {playing ? 'Pause welcome' : 'Hear the welcome'}
           </button>
           <p className="atlas-volta-audio-status" role="status">{audioError ? 'Audio is unavailable. The welcome is written above.' : ''}</p>
         </div>
         <button id={cookId} type="button" className="btn-primary atlas-volta-cook" onClick={() => onSelectRecipe(dish.id)}>
-          Cook fetri detsi <ArrowRight size={16} aria-hidden="true" />
+          Cook fetri detsi <ArrowRight size={designFoundations.icon.size.md} aria-hidden="true" />
         </button>
         <p className="atlas-volta-time">{formatMinutesReadable(dish.totalMinutes)} · Recipe</p>
       </div>
@@ -101,7 +102,7 @@ export function AtlasVoltaLead({ cookId, onSelectRecipe, onExploreMap }: Props) 
         )}
         <figcaption>
           <GhanaVoltaInset />
-          <div><strong>Volta Region, Ghana</strong><button type="button" className="atlas-volta-map-link" onClick={onExploreMap}>Explore the map <ArrowRight size={15} aria-hidden="true" /></button></div>
+          <div><strong>Volta Region, Ghana</strong><button type="button" className="atlas-volta-map-link" onClick={onExploreMap}>Explore the map <ArrowRight size={designFoundations.icon.size.md} aria-hidden="true" /></button></div>
         </figcaption>
       </figure>
     </section>

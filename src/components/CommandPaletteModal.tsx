@@ -1,7 +1,7 @@
+import { designFoundations } from '@va-dunu/core';
 import {
   useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -25,6 +25,7 @@ import { searchCommandPalette } from '../utils/commandPaletteSearch';
 import { lidVerificationEnabled, mealKitPreview } from '../utils/mealKitPreview';
 import { DINNER_PRESETS } from '@va-dunu/core';
 import type { AppSection } from './SiteHeader';
+import { ModalDialog } from './ModalDialog';
 import './CommandPaletteWayfinding.css';
 
 interface CommandPaletteModalProps {
@@ -93,32 +94,9 @@ export function CommandPaletteModal({
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [keyboardNavTick, setKeyboardNavTick] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const optionRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const listboxId = useId();
-
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialog.showModal();
-    inputRef.current?.focus({ preventScroll: true });
-    return () => {
-      dialog.close();
-      queueMicrotask(() => {
-        if (dialog.open) return;
-        const focused = document.activeElement;
-        if (focused !== document.body && focused !== trigger && focused && !dialog.contains(focused)) return;
-        const canFocus = (element: HTMLElement | null) => element?.isConnected && element.getClientRects().length > 0;
-        if (trigger && trigger !== document.body && canFocus(trigger)) {
-          trigger.focus({ preventScroll: true });
-        } else {
-          const headerTrigger = [...document.querySelectorAll<HTMLElement>('[data-search-trigger]')].find(canFocus);
-          headerTrigger?.focus({ preventScroll: true });
-        }
-      });
-    };
-  }, []);
+  const navigatedRef = useRef(false);
 
   const q = query.trim();
 
@@ -136,7 +114,7 @@ export function CommandPaletteModal({
         id: `preset-${preset.id}`,
         optionId: makeId(`preset-${preset.id}`),
         kind: 'row',
-        icon: <Clock size={15} className="text-accent" aria-hidden="true" />,
+        icon: <Clock size={designFoundations.icon.size.sm} className="text-accent" aria-hidden="true" />,
         title: `Dinner clock: ${preset.name}`,
         meta: `${preset.dishes.length} synced dishes`,
         onSelect: () => {
@@ -150,7 +128,7 @@ export function CommandPaletteModal({
           id: 'quick-bundle',
           optionId: makeId('quick-bundle'),
           kind: 'row',
-          icon: <Package size={15} className="text-accent" aria-hidden="true" />,
+          icon: <Package size={designFoundations.icon.size.sm} className="text-accent" aria-hidden="true" />,
           title: 'Build a 3-Box Ghana Feast Bundle',
           meta: 'Plan three sample boxes',
           onSelect: () => {
@@ -165,7 +143,7 @@ export function CommandPaletteModal({
           id: 'quick-scanner',
           optionId: makeId('quick-scanner'),
           kind: 'row',
-          icon: <QrCode size={15} className="text-accent" aria-hidden="true" />,
+          icon: <QrCode size={designFoundations.icon.size.sm} className="text-accent" aria-hidden="true" />,
           title: 'Preview the kit lid scanner',
           meta: 'Live lid verification is not open',
           onSelect: () => {
@@ -226,7 +204,7 @@ export function CommandPaletteModal({
         id: `recipe-${r.id}`,
         optionId: makeId(`recipe-${r.id}`),
         kind: 'row',
-        icon: <UtensilsCrossed size={14} className="text-accent" aria-hidden="true" />,
+        icon: <UtensilsCrossed size={designFoundations.icon.size.sm} className="text-accent" aria-hidden="true" />,
         title: r.title,
         subtitle: r.localName ? `(${r.localName})` : undefined,
         meta: r.kitMode ? `Est. ${r.kitMode.expressMinutes} min kit` : `Est. ${r.totalMinutes} min`,
@@ -248,7 +226,7 @@ export function CommandPaletteModal({
         id: `pantry-${item.id}`,
         optionId: makeId(`pantry-${item.id}`),
         kind: 'row',
-        icon: <Leaf size={14} className="text-accent" aria-hidden="true" />,
+        icon: <Leaf size={designFoundations.icon.size.sm} className="text-accent" aria-hidden="true" />,
         title: item.name,
         subtitle: item.localNames ? item.localNames.split(',')[0]?.trim() : undefined,
         meta: 'Pantry',
@@ -270,7 +248,7 @@ export function CommandPaletteModal({
         id: `technique-${guide.id}`,
         optionId: makeId(`technique-${guide.id}`),
         kind: 'row',
-        icon: <Flame size={14} className="text-accent" aria-hidden="true" />,
+        icon: <Flame size={designFoundations.icon.size.sm} className="text-accent" aria-hidden="true" />,
         title: guide.title,
         meta: 'Technique',
         onSelect: () => {
@@ -293,7 +271,7 @@ export function CommandPaletteModal({
               id: entry.id,
               optionId: makeId(entry.id),
               kind: 'row',
-              icon: <MapPin size={14} className="text-accent" aria-hidden="true" />,
+              icon: <MapPin size={designFoundations.icon.size.sm} className="text-accent" aria-hidden="true" />,
               title: entry.region.name,
               subtitle: entry.region.biomeLabel?.split('·')[0]?.trim(),
               meta: 'Atlas region',
@@ -307,7 +285,7 @@ export function CommandPaletteModal({
               id: entry.id,
               optionId: makeId(entry.id),
               kind: 'row',
-              icon: <BookOpen size={14} className="text-accent" aria-hidden="true" />,
+              icon: <BookOpen size={designFoundations.icon.size.sm} className="text-accent" aria-hidden="true" />,
               title: entry.term.term,
               subtitle: entry.term.meaning,
               meta: 'Glossary',
@@ -329,7 +307,7 @@ export function CommandPaletteModal({
         id: `product-${p.id}`,
         optionId: makeId(`product-${p.id}`),
         kind: 'row',
-        icon: <Package size={14} className="text-accent" aria-hidden="true" />,
+        icon: <Package size={designFoundations.icon.size.sm} className="text-accent" aria-hidden="true" />,
         title: p.name,
         subtitle: p.servingsOrSize,
         meta: 'Preview',
@@ -354,7 +332,7 @@ export function CommandPaletteModal({
         id: `hub-${h.id}`,
         optionId: makeId(`hub-${h.id}`),
         kind: 'row',
-        icon: <Globe size={14} className="text-accent" aria-hidden="true" />,
+        icon: <Globe size={designFoundations.icon.size.sm} className="text-accent" aria-hidden="true" />,
         title: `Switch to ${h.name}`,
         subtitle: h.cities.slice(0, 3).join(', '),
         meta: `${h.currencyCode} · ${h.defaultUnit === 'metric' ? 'Metric' : 'U.S.'}`,
@@ -417,23 +395,17 @@ export function CommandPaletteModal({
   };
 
   return (
-    <dialog
-      ref={dialogRef}
+    <ModalDialog
+      open
+      onClose={onClose}
       className="modal-backdrop command-palette-dialog"
-      aria-modal="true"
+      backdrop="transparent"
       aria-label="Va Dunu command palette"
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
+      initialFocusRef={inputRef}
+      suppressCommandPalette={false}
+      shouldRestoreFocus={() => !navigatedRef.current}
+      fallbackSelector="[data-search-trigger]"
       onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          event.stopPropagation();
-          onClose();
-          return;
-        }
-
         if (flatOptions.length > 0) {
           if (event.key === 'ArrowDown') {
             event.preventDefault();
@@ -486,13 +458,10 @@ export function CommandPaletteModal({
           first.focus();
         }
       }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
     >
       <div className="modal-shell command-palette-shell">
         <div className="command-palette-head">
-          <Search size={18} className="text-accent" aria-hidden="true" />
+          <Search size={designFoundations.icon.size.lg} className="text-accent" aria-hidden="true" />
           <input
             ref={inputRef}
             type="search"
@@ -517,7 +486,7 @@ export function CommandPaletteModal({
             </button>
           )}
           <button type="button" className="icon-control command-palette-close" onClick={onClose} aria-label="Close search">
-            <X size={16} aria-hidden="true" />
+            <X size={designFoundations.icon.size.md} aria-hidden="true" />
           </button>
         </div>
 
@@ -631,6 +600,6 @@ export function CommandPaletteModal({
           <span>Esc Close</span>
         </footer>
       </div>
-    </dialog>
+    </ModalDialog>
   );
 }

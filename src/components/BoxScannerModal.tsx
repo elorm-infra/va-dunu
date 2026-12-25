@@ -1,7 +1,9 @@
+import { useRef } from 'react';
 import { ArrowRight, QrCode, X } from 'lucide-react';
-import { useModalFocus } from '../utils/useModalFocus';
+import { ModalDialog } from './ModalDialog';
 import './ShoppingDialogs.css';
 import './WebRecovery.css';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 interface BoxScannerModalProps {
   helpHref: string;
@@ -10,27 +12,24 @@ interface BoxScannerModalProps {
 }
 
 export function BoxScannerModal({ helpHref, onClose, onBrowseKits }: BoxScannerModalProps) {
-  const { dialogRef, closeButtonRef, onKeyDown } = useModalFocus(
-    true,
-    onClose,
-    '[data-scanner-trigger], [data-search-trigger]',
-  );
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   return (
-    <dialog
-      ref={dialogRef}
+    <ModalDialog
+      open
+      onClose={onClose}
       className="modal-backdrop va-dunu-shopping-dialog scanner-preview-dialog"
+      backdrop="transparent"
       aria-labelledby="scanner-preview-title"
       aria-describedby="scanner-preview-description"
-      onKeyDown={onKeyDown}
-      onCancel={(event) => { event.preventDefault(); onClose(); }}
-      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+      initialFocusRef={closeButtonRef}
+      fallbackSelector="[data-scanner-trigger], [data-search-trigger]"
     >
       <div className="modal-shell">
         <div className="modal-head">
-          <span className="recovery-kicker"><QrCode size={18} aria-hidden="true" /> Kit lid scanner</span>
+          <span className="recovery-kicker"><QrCode size={designFoundations.icon.size.lg} aria-hidden="true" /> Kit lid scanner</span>
           <button type="button" className="icon-control" ref={closeButtonRef} onClick={onClose} aria-label="Close scanner">
-            <X size={18} aria-hidden="true" />
+            <X size={designFoundations.icon.size.lg} aria-hidden="true" />
           </button>
         </div>
         <h2 className="section-heading" id="scanner-preview-title">Lid verification isn’t open yet</h2>
@@ -39,11 +38,11 @@ export function BoxScannerModal({ helpHref, onClose, onBrowseKits }: BoxScannerM
         </p>
         <div className="recovery-actions">
           <button type="button" className="btn-primary" onClick={onBrowseKits}>
-            Browse kit previews <ArrowRight size={16} aria-hidden="true" />
+            Browse kit previews <ArrowRight size={designFoundations.icon.size.md} aria-hidden="true" />
           </button>
           <a className="btn-secondary" href={helpHref}>Preview help</a>
         </div>
       </div>
-    </dialog>
+    </ModalDialog>
   );
 }

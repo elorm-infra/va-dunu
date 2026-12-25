@@ -1,12 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import {
-  Linking,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from 'react-native';
+import { Linking, Platform, ScrollView, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -126,7 +119,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
         options={{
           title: 'Grocery list',
           headerRight: () => (
-            <Pressable
+            <AdaptivePressable
               onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
               accessibilityRole="button"
               accessibilityLabel={IS_IOS ? 'Done' : 'Close'}
@@ -135,7 +128,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
               <VaText role="label" tone="accent">
                 {IS_IOS ? 'Done' : 'Close'}
               </VaText>
-            </Pressable>
+            </AdaptivePressable>
           ),
         }}
       />
@@ -177,7 +170,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
           <AdaptiveCard style={{ gap: f.space.sm }}>
             <VaText role="heading">Copy grocery list</VaText>
             <VaText role="small" tone="muted">Select the text to copy the list, including items you need to check.</VaText>
-            <Text selectable style={{ color: t.textPrimary }}>{shoppingList}</Text>
+            <VaText role="small" tone="primary" selectable>{shoppingList}</VaText>
           </AdaptiveCard>
         )}
 
@@ -279,7 +272,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                   >
                     <Ionicons
                       name={checked ? 'checkbox' : 'square-outline'}
-                      size={22}
+                      size={f.icon.size.xl}
                       color={checked ? t.fresh : t.textMuted}
                     />
                     <View style={{ flex: 1, gap: 3 }}>
@@ -334,7 +327,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                         overflow: 'hidden',
                       }}
                     >
-                      <Pressable
+                      <AdaptivePressable
                         accessibilityRole="button"
                         accessibilityLabel={`Decrease ${item.retailName} pack count, currently ${count}`}
                         disabled={count <= 1}
@@ -347,14 +340,14 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                           opacity: count <= 1 ? 0.35 : 1,
                         }}
                       >
-                        <Ionicons name="remove" size={16} color={t.textPrimary} />
-                      </Pressable>
+                        <Ionicons name="remove" size={f.icon.size.md} color={t.textPrimary} />
+                      </AdaptivePressable>
                       <View style={{ paddingHorizontal: 10 }}>
                         <VaText role="measure" tone="measure">
                           {liveSummary}
                         </VaText>
                       </View>
-                      <Pressable
+                      <AdaptivePressable
                         accessibilityRole="button"
                         accessibilityLabel={`Increase ${item.retailName} pack count, currently ${count}`}
                         disabled={count >= Number.MAX_SAFE_INTEGER}
@@ -366,8 +359,8 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                           justifyContent: 'center',
                         }}
                       >
-                        <Ionicons name="add" size={16} color={t.textPrimary} />
-                      </Pressable>
+                        <Ionicons name="add" size={f.icon.size.md} color={t.textPrimary} />
+                      </AdaptivePressable>
                     </View>
                   </View>
                 </View>

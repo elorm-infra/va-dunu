@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
+import { ToggleGroup } from './ToggleGroup';
 import './CookModeOverlay.css';
 import {
   AlertTriangle,
@@ -40,7 +41,9 @@ import { useWebTimerNow } from '../utils/useWebTimerClock';
 import type { StatusPoliteness } from '../utils/statusAnnouncer';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { LiveStatusRegion } from './LiveStatusRegion';
+import { ModalDialog } from './ModalDialog';
 import { AcousticWaveform } from './MotionPrimitives';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 interface CookModeOverlayProps {
   recipe: Recipe;
@@ -110,33 +113,20 @@ interface CookModeOverlayContentProps extends CookModeOverlayProps {
 }
 
 export function CookModeOverlay(props: CookModeOverlayProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const stepTitleRef = useRef<HTMLHeadingElement>(null);
   const recipeLabelId = useId();
   const dialogKeyDownRef = useRef<(event: ReactKeyboardEvent<HTMLDialogElement>) => void>(() => {});
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    const opener = document.activeElement;
-    dialog.showModal();
-    stepTitleRef.current?.focus({ preventScroll: true });
-    return () => {
-      dialog.close();
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
-    };
-  }, []);
-
   return (
-    <dialog
-      ref={dialogRef}
+    <ModalDialog
+      open
+      onClose={props.onClose}
       className="cook-mode-overlay cook-step-first"
+      backdrop="fullscreen"
+      closeOnBackdropClick={false}
       aria-labelledby={recipeLabelId}
+      initialFocusRef={stepTitleRef}
       onKeyDown={(event) => dialogKeyDownRef.current(event)}
-      onCancel={(event) => {
-        event.preventDefault();
-        props.onClose();
-      }}
     >
       <LiveStatusRegion>
         <CookModeOverlayContent
@@ -146,7 +136,7 @@ export function CookModeOverlay(props: CookModeOverlayProps) {
           dialogKeyDownRef={dialogKeyDownRef}
         />
       </LiveStatusRegion>
-    </dialog>
+    </ModalDialog>
   );
 }
 
@@ -757,11 +747,11 @@ function CookModeOverlayContent({
             aria-controls={rescueId}
             onClick={toggleRescue}
           >
-            <AlertTriangle size={17} aria-hidden="true" />
+            <AlertTriangle size={designFoundations.icon.size.md} aria-hidden="true" />
             Pot rescue
           </button>
           <button type="button" className="cook-action-secondary cook-exit-btn" aria-label="Exit cook mode" onClick={onClose}>
-            <X size={22} aria-hidden="true" />
+            <X size={designFoundations.icon.size.xl} aria-hidden="true" />
           </button>
         </div>
       </header>
@@ -834,26 +824,25 @@ function CookModeOverlayContent({
               </div>
             </div>
 
-            <div className="sensory-swatch-row">
-              {sensoryGauge.swatches.map((swatch) => {
-                const isActive = swatch.id === activeSwatch?.id;
-                return (
-                  <button
-                    key={swatch.id}
-                    type="button"
-                    className={`sensory-swatch-btn ${isActive ? 'active' : ''}`}
-                    aria-pressed={isActive}
-                    onClick={() => setSelection({ step: stepIdx, id: swatch.id })}
-                  >
+            <ToggleGroup
+              className="sensory-swatch-row"
+              optionClassName="sensory-swatch-btn"
+              ariaLabel={sensoryGauge.title}
+              value={activeSwatch?.id}
+              onChange={(id) => setSelection({ step: stepIdx, id })}
+              options={sensoryGauge.swatches.map((swatch) => ({
+                value: swatch.id,
+                label: (
+                  <>
                     <span
                       className="sensory-color-dot"
                       style={{ backgroundColor: swatch.color }}
                     />
                     <span>{swatch.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+                  </>
+                ),
+              }))}
+            />
 
             <div role="status" aria-live="polite" aria-atomic="true">
               {activeSwatch && (
@@ -990,7 +979,7 @@ function CookModeOverlayContent({
                     aria-pressed={micListening}
                     onClick={toggleMicrophone}
                   >
-                    {micListening ? <Mic size={15} /> : <MicOff size={15} />}
+                    {micListening ? <Mic size={designFoundations.icon.size.md} /> : <MicOff size={designFoundations.icon.size.md} />}
                     <span className="cook-voice-btn-label">{micListening ? 'Listening hands-free' : 'Hands-free mic'}</span>
                     {micListening && <AcousticWaveform active color="var(--accent-ink)" label="Microphone listening" />}
                   </button>
@@ -1025,7 +1014,7 @@ function CookModeOverlayContent({
                       }
                     }}
                   >
-                    <Volume2 size={15} />
+                    <Volume2 size={designFoundations.icon.size.md} />
                     <span className="cook-voice-btn-label">{voiceAuto ? 'Auto-read on' : 'Read steps aloud'}</span>
                     {isSpeaking && <AcousticWaveform active color="var(--accent-on-forest)" label="Reading step aloud" />}
                   </button>
@@ -1125,7 +1114,7 @@ function CookModeOverlayContent({
         <div className="cook-timer-finish-region" role="status" aria-atomic="true">
           {stepTimerDone && (
             <div className="cook-timer-finish" key={stepTimerId}>
-              <BellRing size={18} aria-hidden="true" />
+              <BellRing size={designFoundations.icon.size.lg} aria-hidden="true" />
               <span><strong>Timer done.</strong> Check the food before moving on.</span>
             </div>
           )}
@@ -1137,12 +1126,12 @@ function CookModeOverlayContent({
             disabled={stepIdx === 0}
             onClick={() => goToStep(-1)}
           >
-            <ChevronLeft size={18} aria-hidden="true" />
+            <ChevronLeft size={designFoundations.icon.size.lg} aria-hidden="true" />
             Back
           </button>
           {stepIdx < steps.length - 1 ? (
             <button type="button" className="btn-primary" onClick={() => goToStep(1)}>
-              Next step <ChevronRight size={18} aria-hidden="true" />
+              Next step <ChevronRight size={designFoundations.icon.size.lg} aria-hidden="true" />
             </button>
           ) : (
             <button type="button" className="btn-primary" onClick={onComplete}>Complete dish</button>
@@ -1248,7 +1237,7 @@ export function CookStepTimer({
             else onStartStepTimer();
           }}
         >
-          {stepTimerRunning ? <Pause size={14} /> : <Play size={14} />}
+          {stepTimerRunning ? <Pause size={designFoundations.icon.size.sm} /> : <Play size={designFoundations.icon.size.sm} />}
           {stepTimerRunning ? 'Pause timer' : canResumeStepTimer && stepTimerSec < stepTimerTotal ? 'Resume timer' : stepTimerDone ? 'Start timer again' : 'Start timer'}
         </button>
         <button
@@ -1265,7 +1254,7 @@ export function CookStepTimer({
           }}
           aria-label="Reset step timer"
         >
-          <RotateCcw size={14} />
+          <RotateCcw size={designFoundations.icon.size.sm} />
         </button>
       </div>
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
@@ -1274,7 +1263,7 @@ export function CookStepTimer({
         )}
       </div>
       <div style={{ fontSize: '0.8125rem', color: 'var(--text-on-forest-muted)', marginTop: '0.35rem', textAlign: 'center' }}>
-        <Timer size={12} style={{ display: 'inline', verticalAlign: '-2px', marginRight: '0.25rem' }} />
+        <Timer size={designFoundations.icon.size.xs} style={{ display: 'inline', verticalAlign: '-2px', marginRight: '0.25rem' }} />
         {timerCaption}
       </div>
     </div>

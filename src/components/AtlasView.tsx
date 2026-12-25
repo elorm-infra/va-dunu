@@ -1,3 +1,4 @@
+import { designFoundations } from '@va-dunu/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -34,6 +35,7 @@ import {
   stopSpeech,
 } from '@va-dunu/core';
 import { AtlasVoltaLead } from './AtlasVoltaLead';
+import { ToggleGroup } from './ToggleGroup';
 import { GhanaAtlasMap } from './GhanaAtlasMap';
 import { PronounceButton } from './PronounceButton';
 import {
@@ -259,27 +261,29 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
           <div className="atlas-map-plate">
             {/* Map Lens Switcher */}
             <div className="atlas-plate-toolbar">
-              <div className="atlas-lens-strip" role="group" aria-label="Map cartography lens">
-                {(
+              <ToggleGroup<'regions' | 'trails' | 'flavor' | 'festivals'>
+                className="atlas-lens-strip"
+                optionClassName="atlas-lens-btn"
+                ariaLabel="Map cartography lens"
+                value={isDiaspora ? null : mapLens}
+                onChange={switchLens}
+                options={(
                   [
                     { id: 'regions', label: 'Regions', icon: MapPin },
                     { id: 'trails', label: 'Spice Trails', icon: Route },
                     { id: 'flavor', label: 'Flavor Notes', icon: Flame },
                     { id: 'festivals', label: 'Festivals', icon: Calendar },
                   ] as const
-                ).map(({ id, label, icon: Icon }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={!isDiaspora && mapLens === id}
-                    className={`atlas-lens-btn ${!isDiaspora && mapLens === id ? 'active' : ''}`}
-                    onClick={() => switchLens(id)}
-                  >
-                    <Icon size={13} />
-                    <span>{label}</span>
-                  </button>
-                ))}
-              </div>
+                ).map(({ id, label, icon: Icon }) => ({
+                  value: id,
+                  label: (
+                    <>
+                      <Icon size={designFoundations.icon.size.sm} />
+                      <span>{label}</span>
+                    </>
+                  ),
+                }))}
+              />
 
               <button
                 type="button"
@@ -289,7 +293,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
                   setMapLens('regions');
                 }}
               >
-                <Globe2 size={14} />
+                <Globe2 size={designFoundations.icon.size.sm} />
                 <span>{selectedRegion === 'global-hub' ? 'Back to Ghana' : 'Diaspora Bridge'}</span>
               </button>
             </div>
@@ -324,7 +328,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
                 </dl>
                 <p className="atlas-lens-disclaimer">Editorial connections, not measured routes. The map shows administrative geography only.</p>
                 <button type="button" className="atlas-lens-action" id={cookButtonId('trail-lens')} onClick={() => cookFromStory(activeTrail.recipeId, 'trail-lens')}>
-                  Cook dish <ArrowRight size={15} aria-hidden="true" />
+                  Cook dish <ArrowRight size={designFoundations.icon.size.sm} aria-hidden="true" />
                 </button>
               </section>
             ) : mapLens === 'flavor' ? (
@@ -357,19 +361,17 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
           {/* RIGHT: Editorial Regional Field Dossier */}
           <div className="atlas-dossier">
             {/* Region Quick Switcher */}
-            <div className="segmented-control" role="group" aria-label="Regions quick switch">
-              {GHANA_REGIONS.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  aria-pressed={selectedRegion === r.id}
-                  className={`segmented-option ${selectedRegion === r.id ? 'active' : ''}`}
-                  onClick={() => setSelectedRegion(r.id)}
-                >
-                  {SHORT_REGION_NAMES[r.id]}
-                </button>
-              ))}
-            </div>
+            <ToggleGroup
+              className="segmented-control"
+              optionClassName="segmented-option"
+              ariaLabel="Regions quick switch"
+              value={selectedRegion}
+              onChange={setSelectedRegion}
+              options={GHANA_REGIONS.map((r) => ({
+                value: r.id,
+                label: SHORT_REGION_NAMES[r.id],
+              }))}
+            />
 
             {/* Hero Photo Banner + Spoken Greeting */}
             <div className="atlas-hero-card">
@@ -401,7 +403,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
                       handleSpeak(activeProfile.greeting!.phrase, activeProfile.greeting!.pronunciation)
                     }
                   >
-                    <Volume2 size={15} aria-hidden="true" />
+                    <Volume2 size={designFoundations.icon.size.sm} aria-hidden="true" />
                     <span>
                       <strong>“{activeProfile.greeting.phrase}”</strong> · {activeProfile.greeting.translation}{' '}
                       <span>({activeProfile.greeting.language})</span>
@@ -437,7 +439,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
             <div className="atlas-culture-pair">
               <div className="atlas-culture-card">
                 <div className="atlas-culture-kicker">
-                  <HeartHandshake size={14} color="var(--accent)" />
+                  <HeartHandshake size={designFoundations.icon.size.sm} color="var(--accent)" />
                   Table hospitality
                 </div>
                 <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--text-muted)', lineHeight: 1.55 }}>
@@ -448,7 +450,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
               {!isDiaspora && festivals.map((festival) => (
                 <div className="atlas-culture-card" key={festival.name}>
                   <div className="atlas-culture-kicker">
-                    <Calendar size={14} color="var(--accent)" />
+                    <Calendar size={designFoundations.icon.size.sm} color="var(--accent)" />
                     {festival.name}
                   </div>
                   <div style={{ fontSize: 'var(--text-caption)', fontWeight: 600, color: 'var(--text-primary)' }}>
@@ -500,7 +502,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
                           {formatMinutesReadable(dish.totalMinutes)} · {dish.heat}
                         </div>
                       </div>
-                      <ArrowRight size={14} style={{ flexShrink: 0, color: 'var(--text-muted)' }} />
+                      <ArrowRight size={designFoundations.icon.size.sm} style={{ flexShrink: 0, color: 'var(--text-muted)' }} />
                     </button>
                   );
                 })}
@@ -514,7 +516,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: '1rem', marginBottom: '1.35rem' }}>
             <div>
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: 'var(--accent)', fontSize: 'var(--text-caption)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                <Sparkles size={14} />
+                <Sparkles size={designFoundations.icon.size.sm} />
                 From harvest to pot
               </div>
               <h2 className="section-heading" style={{ marginTop: '0.2rem' }}>
@@ -580,7 +582,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
                       id={cookButtonId(trail.id)}
                       onClick={() => cookFromStory(trail.recipeId, trail.id)}
                     >
-                      Cook<SrOnlyContext context={cookContext} separator=" " /> <ArrowRight size={13} aria-hidden="true" />
+                      Cook<SrOnlyContext context={cookContext} separator=" " /> <ArrowRight size={designFoundations.icon.size.sm} aria-hidden="true" />
                     </button>
                   </div>
                 </article>
@@ -599,19 +601,17 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
                 is a generated pronunciation guide.
               </p>
             </div>
-            <div className="segmented-control" role="group" aria-label="Filter glossary by language">
-              {LANGUAGES.map((lang) => (
-                <button
-                  key={lang}
-                  type="button"
-                  className={`segmented-option ${selectedLanguage === lang ? 'active' : ''}`}
-                  aria-pressed={selectedLanguage === lang}
-                  onClick={() => setSelectedLanguage(lang)}
-                >
-                  {languageLabel(lang)}
-                </button>
-              ))}
-            </div>
+            <ToggleGroup
+              className="segmented-control"
+              optionClassName="segmented-option"
+              ariaLabel="Filter glossary by language"
+              value={selectedLanguage}
+              onChange={setSelectedLanguage}
+              options={LANGUAGES.map((lang) => ({
+                value: lang,
+                label: languageLabel(lang),
+              }))}
+            />
           </div>
 
           {/* Keep the overview out of filtered results so it cannot contradict them. */}
@@ -625,7 +625,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
                       <span style={{ fontSize: 'var(--text-caption)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--accent-on-forest)' }}>
                         {languageLabel(phrase.language)}
                       </span>
-                      {phrase.pronunciation && <Volume2 size={15} color={playing ? 'var(--fresh-on-forest)' : 'var(--text-on-forest)'} aria-hidden="true" />}
+                      {phrase.pronunciation && <Volume2 size={designFoundations.icon.size.sm} color={playing ? 'var(--fresh-on-forest)' : 'var(--text-on-forest)'} aria-hidden="true" />}
                     </span>
                     <span style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-title)', fontWeight: 700, color: 'var(--text-on-forest)' }}>
                       {phrase.term}
@@ -658,7 +658,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
           {/* Glossary Search Bar */}
           <div className="filter-bar" style={{ marginTop: '1.5rem' }}>
             <div className="search-field">
-              <Search size={16} />
+              <Search size={designFoundations.icon.size.md} />
               <label htmlFor="glossary-search" className="sr-only">
                 Search Ghanaian culinary terms
               </label>
@@ -746,7 +746,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
                           cursor: 'pointer',
                         }}
                       >
-                        Cook {relatedDish.title} <ArrowRight size={13} />
+                        Cook {relatedDish.title} <ArrowRight size={designFoundations.icon.size.sm} />
                       </button>
                     </div>
                   )}

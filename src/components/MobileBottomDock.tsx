@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Clock3, Compass, CookingPot, ShoppingBag, Users, X } from 'lucide-react';
 import { GLOBAL_HUBS } from '@va-dunu/core';
 import type { GlobalHubId } from '@va-dunu/core';
-import { useModalFocus } from '../utils/useModalFocus';
+import { ModalDialog } from './ModalDialog';
 import type { AppSection } from './SiteHeader';
 import './MobileCoverDock.css';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 const tabs = [
   { section: 'home', label: 'Cook', Icon: CookingPot },
@@ -26,7 +27,7 @@ export function MobileBottomDock({ activeSection, hubId, onNavigate, onChangeHub
   const active = activeSection === 'recipe' ? 'home' : activeSection === 'kit' ? 'shop' :
     activeSection === 'atlas' || activeSection === 'pantry' ? 'explore' : activeSection;
   const close = () => setExploreOpen(false);
-  const { dialogRef, closeButtonRef, onKeyDown } = useModalFocus(exploreOpen, close);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const narrow = window.matchMedia('(max-width: 680px)');
     const handleResize = () => { if (!narrow.matches) setExploreOpen(false); };
@@ -49,7 +50,7 @@ export function MobileBottomDock({ activeSection, hubId, onNavigate, onChangeHub
               event.currentTarget.focus({ preventScroll: true });
               setExploreOpen(true);
             }}>
-            <Icon size={19} aria-hidden="true" /> <span>{label}</span>
+            <Icon size={designFoundations.icon.size.lg} aria-hidden="true" /> <span>{label}</span>
           </button>
         ) : (
           <a key={section} href={`#/${section}`} className="mobile-dock-link"
@@ -59,20 +60,24 @@ export function MobileBottomDock({ activeSection, hubId, onNavigate, onChangeHub
               event.preventDefault();
               onNavigate(section);
             }}>
-            <Icon size={19} aria-hidden="true" /> <span>{label}</span>
+            <Icon size={designFoundations.icon.size.lg} aria-hidden="true" /> <span>{label}</span>
           </a>
         ))}
       </nav>
       {exploreOpen && (
-        <dialog ref={dialogRef} className="mobile-explore-dialog" aria-labelledby="mobile-explore-title"
-          onKeyDown={onKeyDown}
-          onCancel={(event) => { event.preventDefault(); close(); }}
-          onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
+        <ModalDialog
+          open
+          onClose={close}
+          className="mobile-explore-dialog"
+          backdrop="scrim"
+          aria-labelledby="mobile-explore-title"
+          initialFocusRef={closeButtonRef}
+        >
           <div className="mobile-explore-panel">
             <div className="mobile-explore-head">
               <h2 id="mobile-explore-title">Explore</h2>
               <button type="button" ref={closeButtonRef} className="icon-control" onClick={close} aria-label="Close Explore">
-                <X size={18} aria-hidden="true" />
+                <X size={designFoundations.icon.size.lg} aria-hidden="true" />
               </button>
             </div>
             {destinations.map(({ section, title, detail }) => (
@@ -96,7 +101,7 @@ export function MobileBottomDock({ activeSection, hubId, onNavigate, onChangeHub
               </select>
             </label>
           </div>
-        </dialog>
+        </ModalDialog>
       )}
     </>
   );

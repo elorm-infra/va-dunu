@@ -143,7 +143,7 @@ export function ScaledFreshListCard({
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: f.space.xs }}>
                   <Ionicons
                     name="leaf-outline"
-                    size={14}
+                    size={f.icon.size.sm}
                     color={t.fresh}
                     style={{ marginTop: f.space.xs }}
                   />

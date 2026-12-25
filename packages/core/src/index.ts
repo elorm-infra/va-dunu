@@ -70,6 +70,8 @@ export {
   brandSwatches,
   designFoundations,
   designPalettes,
+  resolveElevationStyle,
+  type ElevationPlatform,
   readThemePreference,
   resolveThemePreference,
   type DesignPalette,

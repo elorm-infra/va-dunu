@@ -422,7 +422,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
                   variant="secondary"
                   fullWidth
                   label="View linked recipe"
-                  icon={<Ionicons name="timer-outline" size={16} color={t.textPrimary} />}
+                  icon={<Ionicons name="timer-outline" size={f.icon.size.md} color={t.textPrimary} />}
                   onPress={() => router.push(`/recipe/${product.linkedRecipeIds[0]}`)}
                 />
               )}

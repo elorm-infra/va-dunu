@@ -1,22 +1,3 @@
-.command-palette-dialog {
-  box-sizing: border-box;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  border: 0;
-  overflow: hidden;
-}
-
-.command-palette-dialog:not([open]) {
-  display: none;
-}
-
-.command-palette-dialog::backdrop {
-  background: transparent;
-}
-
 .command-palette-dialog .command-palette-shell {
   display: flex;
   flex-direction: column;

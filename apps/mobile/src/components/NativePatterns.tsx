@@ -2,7 +2,6 @@ import React from 'react';
 import {
   Animated,
   Image,
-  Pressable,
   StyleSheet,
   View,
   type ImageSourcePropType,
@@ -12,10 +11,10 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import {
   AdaptiveCard,
+  AdaptivePressable,
   VaGradientScrim,
   VaText,
 } from './NativePrimitives';
-import { triggerHaptic } from './nativePrimitiveHelpers';
 import {
   BRAND_FONTS,
   IS_ANDROID,
@@ -59,20 +58,19 @@ export function AdaptiveChoice({
         animatedStyle,
       ]}
     >
-      <Pressable
+      <AdaptivePressable
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? label}
         accessibilityHint={description}
-        accessibilityState={{ selected, disabled }}
+        selected={selected}
         disabled={disabled}
+        haptic="light"
+        pressedFeedback="subtle"
         android_ripple={IS_ANDROID ? { color: t.ripple } : undefined}
         onPressIn={onPressIn}
         onPressOut={onPressOut}
-        onPress={() => {
-          triggerHaptic('light');
-          onPress();
-        }}
-        style={({ pressed }) => ({
+        onPress={onPress}
+        style={{
           minHeight: t.minTapHeight,
           minWidth: t.minTapHeight,
           borderRadius: t.buttonRadius + 2,
@@ -85,8 +83,7 @@ export function AdaptiveChoice({
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: f.space.md,
-          opacity: pressed ? 0.9 : 1,
-        })}
+        }}
       >
         <View style={{ flex: 1, flexShrink: 1, gap: 2 }}>
           <VaText role="label" tone="primary">
@@ -100,10 +97,10 @@ export function AdaptiveChoice({
         </View>
         <Ionicons
           name={selected ? 'checkmark-circle' : 'ellipse-outline'}
-          size={20}
+          size={f.icon.size.lg}
           color={selected ? t.accent : t.borderStrong}
         />
-      </Pressable>
+      </AdaptivePressable>
     </Animated.View>
   );
 }
@@ -182,7 +179,7 @@ export function AdaptiveDiscoveryCard({
                     ? 'checkmark-circle'
                     : 'ellipse-outline'
               }
-              size={20}
+              size={f.icon.size.lg}
               color={selected ? t.accent : t.textMuted}
             />
           ) : null}
@@ -205,21 +202,20 @@ export function AdaptiveDiscoveryCard({
 
   return (
     <Animated.View style={animatedStyle}>
-      <Pressable
+      <AdaptivePressable
         accessibilityRole="button"
-        accessibilityState={selected === undefined ? undefined : { selected }}
+        selected={selected}
         accessibilityLabel={[eyebrow, title, description, detail].filter(Boolean).join('. ')}
+        haptic="light"
+        pressedFeedback="none"
         android_ripple={IS_ANDROID ? { color: t.ripple } : undefined}
         onPressIn={onPressIn}
         onPressOut={onPressOut}
-        onPress={() => {
-          triggerHaptic('light');
-          onPress();
-        }}
+        onPress={onPress}
         style={{ minHeight: t.minTapHeight }}
       >
         {card}
-      </Pressable>
+      </AdaptivePressable>
     </Animated.View>
   );
 }
@@ -295,7 +291,7 @@ export function AdaptiveEditorialCard({
             <VaText role="label" tone="onForest">
               {actionLabel}
             </VaText>
-            <Ionicons name="arrow-forward" size={16} color={t.accentOnForest} />
+            <Ionicons name="arrow-forward" size={f.icon.size.md} color={t.accentOnForest} />
           </View>
         ) : null}
       </View>
@@ -306,18 +302,17 @@ export function AdaptiveEditorialCard({
 
   return (
     <Animated.View style={animatedStyle}>
-      <Pressable
+      <AdaptivePressable
         accessibilityRole="button"
         accessibilityLabel={[title, meta, subtitle, actionLabel].filter(Boolean).join('. ')}
+        haptic="light"
+        pressedFeedback="none"
         onPressIn={onPressIn}
         onPressOut={onPressOut}
-        onPress={() => {
-          triggerHaptic('light');
-          onPress();
-        }}
+        onPress={onPress}
       >
         {cardBody}
-      </Pressable>
+      </AdaptivePressable>
     </Animated.View>
   );
 }
@@ -382,7 +377,7 @@ export function AdaptiveTimeline({
                   backgroundColor: isCurrent ? t.accentSoft : 'transparent',
                 }}
               >
-                <Ionicons name={iconName} size={20} color={color} />
+                <Ionicons name={iconName} size={f.icon.size.lg} color={color} />
               </View>
               {i < steps.length - 1 ? (
                 <View
@@ -535,15 +530,13 @@ export function VaSensorySwatchBar({
           const isActive = stage.id === activeStage?.id;
           const swatch = toneColor(stage.tone);
           return (
-            <Pressable
+            <AdaptivePressable
               key={stage.id}
               accessibilityRole="button"
               accessibilityLabel={`${stage.label}. ${stage.cue}`}
-              accessibilityState={{ selected: isActive }}
-              onPress={() => {
-                triggerHaptic('light');
-                onSelect(stage.id);
-              }}
+              selected={isActive}
+              haptic="light"
+              onPress={() => onSelect(stage.id)}
               style={{
                 flex: 1,
                 minHeight: t.minTapHeight,
@@ -570,7 +563,7 @@ export function VaSensorySwatchBar({
               >
                 {stage.label}
               </VaText>
-            </Pressable>
+            </AdaptivePressable>
           );
         })}
       </View>

@@ -127,10 +127,6 @@
   text-underline-offset: 0.2em;
 }
 
-.pantry-bases-edit-recipes a svg {
-  flex: none;
-}
-
 .pantry-bases-edit-spec {
   justify-content: space-between;
   padding-block-start: var(--space-md);

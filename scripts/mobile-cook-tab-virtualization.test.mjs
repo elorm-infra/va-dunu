@@ -247,8 +247,8 @@ test('RecipeCatalogRow is memoized with React.memo and hoists styles via StyleSh
   assert.equal(allCalls.has('create'), true, 'RecipeCatalogRow must hoist styles with StyleSheet.create');
   assert.equal(allCalls.has('useCallback'), true, 'RecipeCatalogRow should memoize its press handler with useCallback');
 
-  const pressables = findJsxOpeningElements(rowComponent, 'Pressable');
-  assert.equal(pressables.length, 1, 'RecipeCatalogRow should render a single Pressable row');
+  const pressables = findJsxOpeningElements(rowComponent, 'AdaptivePressable');
+  assert.equal(pressables.length, 1, 'RecipeCatalogRow should render a single AdaptivePressable row');
   assert.ok(getJsxAttr(pressables[0], 'accessibilityRole'), 'RecipeCatalogRow must preserve accessibilityRole');
   assert.ok(getJsxAttr(pressables[0], 'accessibilityLabel'), 'RecipeCatalogRow must preserve accessibilityLabel');
 });

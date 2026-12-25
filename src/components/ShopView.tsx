@@ -6,8 +6,10 @@ import type { CartItem, GlobalHub } from '@va-dunu/core';
 import { ShopBundlePreview } from './ShopBundlePreview';
 import { ShopPantryBases } from './ShopPantryBases';
 import { DishImage } from './DishImage';
+import { ToggleGroup } from './ToggleGroup';
 import type { RouteShopTab } from '../utils/routes';
 import './ShopEditorial.css';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 export type StoreTab = RouteShopTab;
 
@@ -82,7 +84,7 @@ export function ShopView({
                     event.preventDefault();
                     onSelectKit('KIT-JOLLOF');
                   }}>
-                  Explore the Party Jollof kit <ArrowRight size={16} aria-hidden="true" />
+                  Explore the Party Jollof kit <ArrowRight size={designFoundations.icon.size.md} aria-hidden="true" />
                 </a>
               </div>
               <figure>
@@ -97,19 +99,21 @@ export function ShopView({
             </header>
             <div className="shop-edit-shelf-head">
               <h2>Meal kit collection</h2>
-              <div className="shop-edit-filters" role="group" aria-label="Filter meal kit previews">
-                {([
-                  { id: 'all', label: 'All kits' },
-                  { id: 'plant', label: 'Plant-based' },
-                  { id: 'fast', label: '40 min or less (est.)' },
-                  { id: 'fire', label: 'Grill & fire' },
-                  { id: 'double', label: 'Sunday feast' },
-                ] as const).map(({ id, label }) => (
-                  <button key={id} type="button" className="filter-chip" aria-pressed={kitFilter === id} onClick={() => setKitFilter(id)}>
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <ToggleGroup<'all' | 'plant' | 'fast' | 'fire' | 'double'>
+                className="shop-edit-filters"
+                optionClassName="filter-chip"
+                activeClassName=""
+                ariaLabel="Filter meal kit previews"
+                value={kitFilter}
+                onChange={setKitFilter}
+                options={[
+                  { value: 'all', label: 'All kits' },
+                  { value: 'plant', label: 'Plant-based' },
+                  { value: 'fast', label: '40 min or less (est.)' },
+                  { value: 'fire', label: 'Grill & fire' },
+                  { value: 'double', label: 'Sunday feast' },
+                ]}
+              />
               <p role="status" className="meta-line">{visibleKits.length} {visibleKits.length === 1 ? 'kit' : 'kits'}</p>
             </div>
             <div className="shop-edit-shelf">
@@ -126,7 +130,7 @@ export function ShopView({
                         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                         event.preventDefault();
                         onSelectKit(kit.id);
-                      }}>See what’s inside<span className="sr-only"> {kit.name}</span> <ArrowRight size={15} aria-hidden="true" /></a>
+                      }}>See what’s inside<span className="sr-only"> {kit.name}</span> <ArrowRight size={designFoundations.icon.size.md} aria-hidden="true" /></a>
                     </div>
                   </article>
                 );

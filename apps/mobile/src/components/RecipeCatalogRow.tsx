@@ -1,9 +1,9 @@
 import React, { useCallback } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatMinutesReadable, type Recipe } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
-import { VaText } from '@/src/components/NativePrimitives';
+import { AdaptivePressable, VaText } from '@/src/components/NativePrimitives';
 import {
   BRAND_FONTS,
   IS_ANDROID,
@@ -31,7 +31,7 @@ export const RecipeCatalogRow = React.memo(function RecipeCatalogRow({
   }, [onSelectRecipe, recipe.id]);
 
   return (
-    <Pressable
+    <AdaptivePressable
       accessibilityRole="button"
       accessibilityLabel={`Open ${recipe.title}`}
       android_ripple={IS_ANDROID ? { color: t.ripple } : undefined}
@@ -86,8 +86,8 @@ export const RecipeCatalogRow = React.memo(function RecipeCatalogRow({
             : formatMinutesReadable(recipe.totalMinutes)}
         </VaText>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={t.textMuted} />
-    </Pressable>
+      <Ionicons name="chevron-forward" size={f.icon.size.lg} color={t.textMuted} />
+    </AdaptivePressable>
   );
 });
 

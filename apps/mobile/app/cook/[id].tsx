@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Animated, Easing, Platform, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -154,7 +154,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                 justifyContent: 'center',
               }}
             >
-              <Ionicons name="checkmark" size={34} color={t.accentInk} />
+              <Ionicons name="checkmark" size={f.icon.size.display} color={t.accentInk} />
             </View>
             <VaText role="label" tone="accentOnForest" align="center">
               Dish complete
@@ -239,7 +239,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
           >
             <Ionicons
               name={voiceOn ? 'volume-high' : 'volume-mute'}
-              size={18}
+              size={f.icon.size.lg}
               color={voiceOn ? t.accentInk : t.textOnForest}
             />
           </AdaptivePressable>
@@ -371,7 +371,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
         >
           <Ionicons
             name="list"
-            size={16}
+            size={f.icon.size.md}
             color={panel === 'ingredients' ? t.accentInk : t.textOnForest}
           />
           <VaText role="caption" tone={panel === 'ingredients' ? 'accentInk' : 'onForest'} style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
@@ -402,7 +402,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
         >
           <Ionicons
             name="warning-outline"
-            size={16}
+            size={f.icon.size.md}
             color={panel === 'rescue' ? t.accentInk : t.textOnForest}
           />
           <VaText role="caption" tone={panel === 'rescue' ? 'accentInk' : 'onForest'} style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
@@ -433,7 +433,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                     const { quantity, rest } = splitLeadingQuantity(item);
                     const checked = checkedSet.has(item);
                     return (
-                      <Pressable
+                      <AdaptivePressable
                         key={item}
                         accessibilityRole="checkbox"
                         accessibilityLabel={`Mark ${item} as prepped`}
@@ -449,7 +449,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                       >
                         <Ionicons
                           name={checked ? 'checkbox' : 'square-outline'}
-                          size={20}
+                          size={f.icon.size.lg}
                           color={checked ? t.freshOnForest : t.textOnForestMuted}
                         />
                         <VaText
@@ -464,13 +464,13 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                             {quantity}
                           </VaText>
                         ) : null}
-                      </Pressable>
+                      </AdaptivePressable>
                     );
                   })
                 : recipe.ingredients.map((ing) => {
                     const checked = checkedSet.has(ing.name);
                     return (
-                      <Pressable
+                      <AdaptivePressable
                         key={ing.name}
                         accessibilityRole="checkbox"
                         accessibilityLabel={`Mark ${ing.name} as prepped`}
@@ -486,7 +486,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                       >
                         <Ionicons
                           name={checked ? 'checkbox' : 'square-outline'}
-                          size={20}
+                          size={f.icon.size.lg}
                           color={checked ? t.freshOnForest : t.textOnForestMuted}
                         />
                         <VaText
@@ -501,7 +501,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                             ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
                             : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale)}
                         </VaText>
-                      </Pressable>
+                      </AdaptivePressable>
                     );
                   });
             })()}
@@ -523,13 +523,12 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
               Instant pot rescue matrix
             </VaText>
             {recipe.failureModes.map((fm) => (
-              <Text
-                key={fm.failure}
-                style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 14, color: t.textOnForest, lineHeight: 20 }}
-              >
-                <Text style={{ fontFamily: BRAND_FONTS.bodyBold }}>{fm.failure}: </Text>
+              <VaText key={fm.failure} role="small" tone="onForest">
+                <VaText role="small" tone="onForest" style={{ fontFamily: BRAND_FONTS.bodyBold }}>
+                  {fm.failure}:{' '}
+                </VaText>
                 {fm.countermeasure}
-              </Text>
+              </VaText>
             ))}
           </View>
         )}
@@ -542,7 +541,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
           <VaText role="heading" tone="onForest">
             {currentStep.title}
           </VaText>
-          <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 18, lineHeight: 28, color: t.textOnForest }}>
+          <VaText role="heading" tone="onForest" style={{ fontFamily: BRAND_FONTS.bodyRegular }}>
             {getRecipeStepSegments(
               baseRecipe,
               stepIdx,
@@ -565,7 +564,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                 segment.text
               )
             )}
-          </Text>
+          </VaText>
         </AnimatedStepStage>
 
         {currentStep.checkpoint && (
@@ -865,14 +864,14 @@ function StepTimerCard({
             origin="54, 54"
           />
         </Svg>
-        <Text
-          style={[
-            { position: 'absolute', fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: t.textOnForest },
-            sharedNativeStyles.tabular,
-          ]}
+        <VaText
+          role="heading"
+          tone="onForest"
+          tabular
+          style={{ position: 'absolute', fontFamily: BRAND_FONTS.displayBold }}
         >
           {formatTimerSeconds(timerSec)}
-        </Text>
+        </VaText>
       </View>
 
       <View style={{ flex: 1, paddingLeft: f.space.lg, gap: f.space.sm }}>
