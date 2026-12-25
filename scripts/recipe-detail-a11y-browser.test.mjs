@@ -168,92 +168,69 @@ test('RecipeDetailView meets WCAG 2.5.3, 2.4.3, 4.1.3, and 1.4.11 in light and d
       await page.waitForFunction(() => window.__statusLog.includes('Marked as cooked.'));
       assert.equal(await openingCookedBtn.getAttribute('aria-pressed'), 'true');
 
-      // Clicking Cooked with empty notes removes cooked status and announces removal
+      // Clicking Cooked with empty notes clears cook log and announces removal
       await openingCookedBtn.click();
-      await page.waitForFunction(() => window.__statusLog.includes('Removed cooked status.'));
+      await page.waitForFunction(() => window.__statusLog.includes('Cook log cleared.'));
       assert.equal(await openingCookedBtn.getAttribute('aria-pressed'), 'false');
 
-      // 4. WCAG 2.4.3 Focus Order + WCAG 4.1.3 Status Messages: private notes editor transitions
-      const privateCard = reading.getByRole('region', { name: 'My kitchen notes' });
+      // 4. WCAG 2.4.3 Focus Order + WCAG 4.1.3 Status Messages: Kitchen journal transitions
+      const journalCard = reading.getByRole('region', { name: 'Kitchen journal' });
       assert.equal(
-        await privateCard.locator('[role="status"]').count(),
+        await journalCard.locator('[role="status"]').count(),
         0,
-        `[${theme}] Private notes card must not mount duplicate role="status"`
+        `[${theme}] Kitchen journal card must not mount duplicate role="status"`
       );
 
-      const addBtn = privateCard.getByRole('button', { name: 'Add private note', exact: true });
-      await addBtn.click();
-      const textarea = privateCard.getByRole('textbox', { name: 'Private recipe note' });
+      const textarea = journalCard.getByRole('textbox', { name: 'Private kitchen note' });
       await textarea.waitFor();
+      await textarea.fill('Unsaved draft note');
+      const cancelBtn = journalCard.getByRole('button', { name: 'Cancel', exact: true });
+      await cancelBtn.click();
+      assert.equal(await textarea.inputValue(), '');
       assert.equal(
-        await textarea.evaluate((el) => document.activeElement === el),
+        await cancelBtn.evaluate((el) => document.activeElement === el),
         true,
-        `[${theme}] Opening private note editor must move focus to textarea`
+        `[${theme}] Canceling kitchen journal draft must keep focus on Cancel button`
       );
 
-      // Cancel returns focus to trigger button (not BODY)
-      await privateCard.getByRole('button', { name: 'Cancel', exact: true }).click();
-      assert.equal(
-        await addBtn.evaluate((el) => document.activeElement === el),
-        true,
-        `[${theme}] Canceling private note editor must return focus to trigger button`
-      );
-
-      // Open again, fill note, Save -> announces 'Private note saved.' and returns focus to Edit note button
-      await addBtn.click();
-      await textarea.waitFor();
-      assert.equal(
-        await textarea.evaluate((el) => document.activeElement === el),
-        true,
-        `[${theme}] Reopening private note editor must focus textarea`
-      );
+      // Fill note and save -> announces 'Cook log saved.' and keeps focus on Save button
       await textarea.fill('Slightly less salt next batch');
-      await privateCard.getByRole('button', { name: 'Save note', exact: true }).click();
-      await page.waitForFunction(() => window.__statusLog.includes('Private note saved.'));
-
-      const editBtn = privateCard.getByRole('button', { name: 'Edit note', exact: true });
-      await editBtn.waitFor();
+      const saveBtn = journalCard.getByRole('button', { name: /Save note|Note saved/ });
+      await saveBtn.click();
+      await page.waitForFunction(() => window.__statusLog.includes('Cook log saved.'));
       assert.equal(
-        await editBtn.evaluate((el) => document.activeElement === el),
+        await saveBtn.evaluate((el) => document.activeElement === el),
         true,
-        `[${theme}] Saving private note must return focus to Edit note trigger button`
+        `[${theme}] Saving kitchen note must keep focus on Save button`
       );
 
       if (SCREENSHOT_DIR) {
-        await privateCard.scrollIntoViewIfNeeded();
+        await journalCard.scrollIntoViewIfNeeded();
         await page.screenshot({ path: `${SCREENSHOT_DIR}/recipe-detail-private-notes-${theme}.png`, fullPage: false });
       }
 
-      // Repeat save emits 'Private note saved.' a second time
+      // Repeat save emits 'Cook log saved.' a second time
       await delay(220);
-      await editBtn.click();
-      await textarea.waitFor();
-      await privateCard.getByRole('button', { name: 'Save note', exact: true }).click();
+      await saveBtn.click();
       await page.waitForFunction(
-        () => window.__statusLog.filter((msg) => msg === 'Private note saved.').length >= 2
+        () => window.__statusLog.filter((msg) => msg === 'Cook log saved.').length >= 2
       );
       assert.equal(
-        await editBtn.evaluate((el) => document.activeElement === el),
+        await saveBtn.evaluate((el) => document.activeElement === el),
         true,
-        `[${theme}] Repeat saving private note must return focus to Edit note trigger button`
+        `[${theme}] Repeat saving kitchen note must keep focus on Save button`
       );
 
-      // Clicking Cooked when a note already exists opens editor and focuses textarea without redundant chatter
-      const logCountBeforeCookedClick = await page.evaluate(() => window.__statusLog.length);
+      // Marking and unmarking Cooked when a note already exists preserves the note and announces clearly
       await openingCookedBtn.click();
-      await textarea.waitFor();
-      assert.equal(
-        await textarea.evaluate((el) => document.activeElement === el),
-        true,
-        `[${theme}] Clicking Cooked with existing notes must focus private note textarea`
+      await page.waitForFunction(
+        () => window.__statusLog.filter((msg) => msg === 'Marked as cooked.').length >= 2
       );
-      await delay(200);
-      const logCountAfterCookedClick = await page.evaluate(() => window.__statusLog.length);
-      assert.equal(
-        logCountAfterCookedClick,
-        logCountBeforeCookedClick,
-        `[${theme}] Opening private note editor from Cooked toggle must not emit redundant announcements`
-      );
+      assert.equal(await openingCookedBtn.getAttribute('aria-pressed'), 'true');
+      await openingCookedBtn.click();
+      await page.waitForFunction(() => window.__statusLog.includes('Unmarked as cooked. Private note kept.'));
+      assert.equal(await openingCookedBtn.getAttribute('aria-pressed'), 'false');
+      assert.equal(await textarea.inputValue(), 'Slightly less salt next batch');
 
       await page.close();
     }
