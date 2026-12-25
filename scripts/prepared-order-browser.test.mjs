@@ -46,7 +46,7 @@ function page(state, role, feedback) {
     if (command === 'offer-return') return Boolean(state.delivery.exception) && ['with-courier','awaiting-receipt'].includes(d);
     if (command === 'acknowledge-return') return d === 'awaiting-return';
     if (command === 'close-returned-order') return d === 'returned';
-    if (command === 'cancel-before-pickup') return p === 'paid' && ['awaiting-pack','packed'].includes(d);
+    if (command === 'cancel-before-pickup') return ['paid','payment-pending'].includes(p) && ['awaiting-pack','packed'].includes(d);
     if (['confirm-charge','decline-charge'].includes(command)) return p === 'payment-pending';
     if (command === 'repeat-charge') return state.lastCapture > 0;
     if (command === 'confirm-refund') return p === 'paid' && d === 'canceled';
@@ -72,6 +72,8 @@ function page(state, role, feedback) {
   ${state.settlement && role !== 'host' ? `<dt>Test payout split</dt><dd>Cook ${money(state.settlement.cookCents)} · courier ${money(state.settlement.courierCents)}</dd>` : ''}` : ''}
   <dt>Delivery</dt><dd data-testid="delivery">${escape(deliveryCopy[state.delivery.status])}</dd>
   <dt>Custody</dt><dd data-testid="custody">${escape(state.delivery.custody ?? 'No transfer recorded')}</dd></dl>
+  ${financial && state.delivery.status === 'canceled' && ['payment-pending','paid'].includes(state.payment.status)
+    ? `<p data-testid="cancel-payment">${state.payment.status === 'payment-pending' ? 'Cancellation recorded. Payment outcome pending.' : 'Cancellation recorded. Refund due.'}</p>` : ''}
   ${state.delivery.exception ? '<p class="note" data-testid="exception">Handoff on hold. Operator owns the next update.</p>' : ''}</section>
   ${feedback ? `<p role="status">${escape(feedback)}</p>` : ''}
   ${actions.length ? `<form action="/action" method="post"><input type="hidden" name="revision" value="${state.revision}">
@@ -145,7 +147,7 @@ test('prepared order: independent browser roles, decline/retry, custody exceptio
     await page.getByRole('status').waitFor();
   };
   const status = (page, field) => page.getByTestId(field).textContent();
-  let one, two, three;
+  let one, two, three, late;
   try {
     const file = join(dir, 'settle.json');
     one = await serve(file);
@@ -259,9 +261,46 @@ test('prepared order: independent browser roles, decline/retry, custody exceptio
     assert.equal(await status(returnProvider, 'delivery'), 'Canceled');
     assert.equal(three.load().payment.netCents, 0);
     assert.equal(three.load().delivery.receiptEvidenceId, undefined);
+
+    late = await serve(join(dir, 'late-capture.json'));
+    const lateHost = await open(late, 'host');
+    const lateProvider = await open(late, 'provider');
+    const lateOperator = await open(late, 'operator');
+    const lateCook = await open(late, 'cook');
+    const lateCourier = await open(late, 'courier');
+    await act(lateHost, 'Accept quote');
+    await act(lateHost, 'Authorize test payment');
+    await act(lateOperator, 'Cancel before pickup');
+    assert.equal(await status(lateOperator, 'delivery'), 'Canceled');
+    assert.equal(await status(lateOperator, 'cancel-payment'), 'Cancellation recorded. Payment outcome pending.');
+    await act(lateProvider, 'Confirm test capture');
+    assert.equal(await status(lateProvider, 'cancel-payment'), 'Cancellation recorded. Refund due.');
+    await act(lateProvider, 'Replay capture event');
+    assert.equal(await lateProvider.getByRole('status').textContent(), 'Duplicate event ignored.');
+    for (const [page, command] of [[lateCook, 'pack'], [lateCourier, 'pickup'], [lateProvider, 'confirm-settlement']]) {
+      const refused = await page.request.post(late.origin + '/action', { headers: { origin: late.origin },
+        form: { command, revision: String(late.load().revision) } });
+      assert.equal(refused.status(), 409, command);
+    }
+    await act(lateProvider, 'Confirm test refund');
+    assert.equal(await status(lateProvider, 'payment'), 'Refunded in sandbox');
+    assert.equal(await lateProvider.getByTestId('cancel-payment').count(), 0);
+    const resolved = late.load();
+    const repeated = await lateProvider.request.post(late.origin + '/action', { headers: { origin: late.origin },
+      form: { command: 'confirm-refund', revision: String(resolved.revision) } });
+    assert.equal(repeated.status(), 200);
+    assert.match(await repeated.text(), /Duplicate event ignored/);
+    assert.deepEqual(late.load(), resolved);
+    assert.equal(resolved.payment.netCents, 0);
+    assert.equal(resolved.payment.settled, false);
+    assert.equal(resolved.settlement, null);
+    assert.deepEqual(resolved.payment.history.map(event => event.type), ['authorize', 'capture', 'refund']);
+    assert.equal(resolved.delivery.status, 'canceled');
+    assert.equal(resolved.delivery.custody, null);
+    assert.equal(resolved.delivery.receiptEvidenceId, undefined);
   } finally {
     await browser.close();
-    await Promise.all([one?.close(), two?.close(), three?.close()]);
+    await Promise.all([one?.close(), two?.close(), three?.close(), late?.close()]);
     rmSync(dir, { recursive: true, force: true });
   }
 });

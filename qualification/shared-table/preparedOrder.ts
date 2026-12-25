@@ -84,6 +84,10 @@ export function advancePreparedOrder(order: PreparedOrder, role: OrderRole, comm
     binding: order.binding }, order.menu, fixture, order.request, { role: 'host', subject: host.id }, 'fixture-order-proof', now);
   const deliveryEvent = { evidenceId: `fixture-delivery-${revision}`, actorId: actors[role], at: now };
   const paid = () => ensure(order.payment.status === 'paid', 'A confirmed test payment is required before food moves.');
+  const mayFulfill = () => {
+    paid();
+    ensure(order.delivery.status !== 'canceled', 'The canceled order cannot enter fulfillment.');
+  };
   const next = { ...order, revision };
   switch (command as Command) {
     case 'accept-quote':
@@ -110,6 +114,7 @@ export function advancePreparedOrder(order: PreparedOrder, role: OrderRole, comm
     case 'confirm-refund':
       ensure(order.delivery.status === 'canceled', 'Cancel the uncollected delivery before recording a refund.');
       next.payment = applyPreparedPayment(order.payment, providerEvent('refund', order.attempt));
+      if (next.payment === order.payment) return order;
       break;
     case 'confirm-settlement':
       ensure(order.delivery.status === 'received', 'Settle only after the named receiver acknowledges delivery.');
@@ -120,11 +125,11 @@ export function advancePreparedOrder(order: PreparedOrder, role: OrderRole, comm
       next.payment = applyPreparedPayment(order.payment, providerEvent('settle', order.attempt));
       break;
     case 'pack':
-      paid();
+      mayFulfill();
       next.delivery = applyPreparedDelivery(order.delivery, { ...deliveryEvent, type: 'pack', label });
       break;
     case 'pickup':
-      paid();
+      mayFulfill();
       next.delivery = applyPreparedDelivery(order.delivery, { ...deliveryEvent, type: 'pickup', labelId: label.id });
       break;
     case 'offer-receipt':
@@ -164,7 +169,10 @@ export function advancePreparedOrder(order: PreparedOrder, role: OrderRole, comm
         exceptionEvidenceId: order.delivery.exception.evidenceId, resolution: 'cancel' });
       break;
     case 'cancel-before-pickup': {
-      paid();
+      ensure(order.payment.status === 'paid' || order.payment.status === 'payment-pending',
+        'No active payment attempt or confirmed charge to cancel.');
+      // Cancel the delivery immediately. Do not invent a provider outcome:
+      // a late capture stays financial evidence to refund, never permission to fulfill.
       ensure(order.delivery.status === 'awaiting-pack' || order.delivery.status === 'packed', 'The food has left the kitchen; a return must be resolved first.');
       const hold = applyPreparedDelivery(order.delivery, { ...deliveryEvent, type: 'report-exception', reason: 'late-prep' });
       next.delivery = applyPreparedDelivery(hold, { ...deliveryEvent, evidenceId: `fixture-cancel-${revision}`,
