@@ -13,7 +13,7 @@ export const MAX_TTS_TIMEOUT_MS = 14_000;
 
 const MAX_TTS_TEXT_LENGTH = 900;
 const MAX_TTS_STYLE_LENGTH = 160;
-const ALLOWED_CORS_METHODS = 'GET, POST, PUT, PATCH, OPTIONS';
+const ALLOWED_CORS_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
 const ALLOWED_CORS_HEADERS = 'Content-Type, Authorization';
 
 const ttsCache = new Map();
@@ -796,34 +796,57 @@ export async function handleApiRequest(req, res, options = {}) {
       const rows = await store.listCookLogs();
       const map = {};
       for (const r of rows) {
+        const date = typeof r.date === 'string' ? r.date : '';
         map[r.recipe_id] = {
           recipeId: r.recipe_id,
-          date: r.date,
+          date,
           cookModeUsed: r.cook_mode_used,
           guestsCookedFor: r.guests_cooked_for,
           rating: r.rating,
           notes: r.notes,
           verdict: r.verdict,
+          cooked: date.trim().length > 0,
+          ...(typeof r.updated_at === 'string' && r.updated_at ? { updatedAt: r.updated_at } : {}),
         };
       }
       return sendJson(res, 200, { cookLogs: map });
     }
 
     if (req.method === 'PUT' && pathname.startsWith('/api/cook-logs/')) {
-      const recipeId = decodeURIComponent(pathname.replace('/api/cook-logs/', ''));
+      const recipeId = decodeURIComponent(pathname.replace('/api/cook-logs/', '')).trim();
+      if (!recipeId) {
+        return sendJson(res, 400, { error: 'recipeId is required.' });
+      }
       const body = await readBody(req);
       const now = new Date().toISOString();
+      const isCooked = body.cooked !== false;
+      const dateValue = isCooked
+        ? typeof body.date === 'string' && body.date.trim()
+          ? body.date.trim()
+          : now.slice(0, 10)
+        : '';
+      const updatedAt =
+        typeof body.updatedAt === 'string' && body.updatedAt.trim() ? body.updatedAt.trim() : now;
       await store.upsertCookLog({
         recipe_id: recipeId,
-        date: body.date || now.slice(0, 10),
+        date: dateValue,
         cook_mode_used: body.cookModeUsed || 'scratch',
         guests_cooked_for: Number(body.guestsCookedFor || 4),
         rating: Number(body.rating || 5),
         notes: String(body.notes || ''),
         verdict: body.verdict || 'Saved',
-        updated_at: now,
+        updated_at: updatedAt,
       });
       return sendJson(res, 200, { saved: true, recipeId });
+    }
+
+    if (req.method === 'DELETE' && pathname.startsWith('/api/cook-logs/')) {
+      const recipeId = decodeURIComponent(pathname.replace('/api/cook-logs/', '')).trim();
+      if (!recipeId) {
+        return sendJson(res, 400, { error: 'recipeId is required.' });
+      }
+      await store.deleteCookLog(recipeId);
+      return sendJson(res, 200, { deleted: true, recipeId });
     }
 
     // 9. Host Bookings (closed-loop synced into Partner Dispatch)

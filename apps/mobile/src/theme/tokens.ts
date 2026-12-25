@@ -8,7 +8,7 @@ import {
   type DesignPalette,
   type ElevationLevel,
   type TypographyRole,
-} from '../../../../packages/core/src/design/tokens';
+} from '@va-dunu/core';
 
 export const IS_IOS = Platform.OS === 'ios';
 export const IS_ANDROID = Platform.OS === 'android';

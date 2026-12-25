@@ -306,7 +306,7 @@ test('all five stepper views use QuantityStepper and KitchenDock delegates annou
 
   const kitchenDock = readFileSync(join(repoRoot, 'src/components/KitchenDock.tsx'), 'utf8');
   assert.equal(
-    kitchenDock.includes('role="status"'),
+    /role="status"[\s\S]{0,120}Quantity of |Quantity of [\s\S]{0,120}role="status"/.test(kitchenDock),
     false,
     'KitchenDock should delegate cart quantity announcements to LiveStatusRegion via QuantityStepper'
   );

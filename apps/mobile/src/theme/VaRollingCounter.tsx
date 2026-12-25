@@ -6,7 +6,7 @@ import {
   type StyleProp,
   type TextStyle,
 } from 'react-native';
-import { designFoundations } from '../../../../packages/core/src/design/tokens';
+import { designFoundations } from '@va-dunu/core';
 import { VaText } from '../components/NativePrimitives';
 import { useReducedMotion } from './motion';
 

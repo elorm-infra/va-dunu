@@ -218,6 +218,27 @@ export function createSupabaseStore({ url, serviceRoleKey, fetchImpl = fetch }) 
       });
     },
 
+    async deleteCookLog(recipeId, userId) {
+      const isObj = typeof recipeId === 'object' && recipeId !== null;
+      const rawRecipeId = isObj ? recipeId.recipeId ?? recipeId.recipe_id : recipeId;
+      const rawUserId = isObj ? recipeId.userId ?? recipeId.user_id : userId;
+      const scopedRecipeId = typeof rawRecipeId === 'string' ? rawRecipeId.trim() : '';
+      const scopedUserId = typeof rawUserId === 'string' ? rawUserId.trim() : '';
+      if (!scopedRecipeId) {
+        throw new HttpError(400, 'recipe_id is required to delete cook logs in Supabase Postgres.');
+      }
+      if (!scopedUserId) {
+        throw new HttpError(400, 'user_id is required to delete cook logs in Supabase Postgres.');
+      }
+      await rest(
+        `cook_logs?user_id=eq.${encodeURIComponent(scopedUserId)}&recipe_id=eq.${encodeURIComponent(scopedRecipeId)}`,
+        {
+          method: 'DELETE',
+          prefer: 'return=minimal',
+        }
+      );
+    },
+
     async listGroceryHandoffs() {
       const { data } = await rest('grocery_handoffs?select=*&order=created_at.desc&limit=20');
       return data || [];
@@ -501,6 +522,18 @@ export async function createSqliteStore() {
         row.verdict,
         row.updated_at
       );
+    },
+
+    async deleteCookLog(recipeId) {
+      const rawRecipeId =
+        typeof recipeId === 'object' && recipeId !== null
+          ? recipeId.recipeId ?? recipeId.recipe_id
+          : recipeId;
+      const scopedRecipeId = typeof rawRecipeId === 'string' ? rawRecipeId.trim() : '';
+      if (!scopedRecipeId) {
+        throw new HttpError(400, 'recipe_id is required to delete cook logs.');
+      }
+      db.prepare('DELETE FROM cook_logs WHERE recipe_id = ?').run(scopedRecipeId);
     },
 
     async listGroceryHandoffs() {

@@ -3,6 +3,7 @@
 // request revision and audit in one transaction. This module registers no route.
 import type { HostingBusinessCard } from '../../packages/core/src/hosting/directory.ts';
 import { HostingRuleError } from '../../packages/core/src/hosting/request.ts';
+import { hasAsciiControlChar } from '../../packages/core/src/utils/asciiControl.ts';
 
 type PublicDetails = Omit<HostingBusinessCard, 'id'>;
 type ReviewCheck = 'business' | 'foodSafety' | 'insurance' | 'serviceArea';
@@ -42,7 +43,7 @@ function ensure(condition: unknown, code: HostingRuleError['code'], message: str
 const FIELDS = ['capacity','city','displayName','livefire'];
 const CHECKS = ['business','foodSafety','insurance','serviceArea'];
 function text(value: unknown, limit: number): string {
-  ensure(typeof value === 'string' && value.trim().length > 0 && value.trim().length <= limit && !/[\u0000-\u001f\u007f]/.test(value), 'INVALID', 'Invalid profile field.');
+  ensure(typeof value === 'string' && value.trim().length > 0 && value.trim().length <= limit && !hasAsciiControlChar(value), 'INVALID', 'Invalid profile field.');
   return value.trim();
 }
 function fields(value: unknown): PublicDetails {

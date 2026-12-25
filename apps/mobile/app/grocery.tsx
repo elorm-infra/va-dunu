@@ -9,13 +9,9 @@ import {
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
-  classifyTwoBasket,
-  estimateActiveSupermarketUsd,
+  deriveGroceryBasketView,
+  formatGroceryShoppingList,
   formatHubPrice,
-  formatRetailPackLabel,
-  getActiveSupermarketItems,
-  getProvidersForHub,
-  partitionGroceryListLines,
   stepBasketPackOverrides,
   toggleBasketItemExclusion,
   type BasketOverrideState,
@@ -56,20 +52,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
   const t = useVaDunuTheme();
   const tapSize = t.minTapHeight;
   const { hub, addToCart } = useAppState();
-  const providers = useMemo(() => getProvidersForHub(hub.id), [hub.id]);
-  const [selectedProviderId, setSelectedProviderId] = useState(providers[0]?.id || 'instacart-us');
-
-  const activeProvider =
-    providers.find((p) => p.id === selectedProviderId) || providers[0];
-
-  const { knownLines: knownItems, manualLines: manualItems } = useMemo(
-    () => partitionGroceryListLines(request.items, hub.defaultUnit),
-    [request.items, hub.defaultUnit]
-  );
-  const split = useMemo(
-    () => classifyTwoBasket(knownItems, request.defaultKitProductId, hub.defaultUnit),
-    [knownItems, request.defaultKitProductId, hub.defaultUnit]
-  );
+  const [selectedProviderId, setSelectedProviderId] = useState<string | undefined>(undefined);
 
   const [{ excludedOverrides, packOverrides }, setOverrides] = useState<BasketOverrideState>({
     excludedOverrides: {},
@@ -77,23 +60,41 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
   });
   const [addedProducts, setAddedProducts] = useState<Record<string, boolean>>({});
 
-  const selectedSupermarketItems = useMemo(
-    () => getActiveSupermarketItems(split.supermarketItems, excludedOverrides),
-    [excludedOverrides, split.supermarketItems]
+  const {
+    providers,
+    activeProvider,
+    split,
+    manualLines: manualItems,
+    activeSupermarketItems: selectedSupermarketItems,
+    supermarketRows,
+    estimatedActiveUsd,
+    hasShoppingLines,
+    providerSearchUrl,
+  } = useMemo(
+    () =>
+      deriveGroceryBasketView({
+        hubId: hub.id,
+        unitSystem: hub.defaultUnit,
+        items: request.items,
+        defaultKitProductId: request.defaultKitProductId,
+        providerId: selectedProviderId,
+        overrides: { excludedOverrides, packOverrides },
+      }),
+    [hub.id, hub.defaultUnit, request.items, request.defaultKitProductId, selectedProviderId, excludedOverrides, packOverrides]
   );
 
-  const estimatedActiveUsd = useMemo(
-    () => estimateActiveSupermarketUsd(selectedSupermarketItems, packOverrides),
-    [selectedSupermarketItems, packOverrides]
+  const shoppingList = useMemo(
+    () =>
+      formatGroceryShoppingList({
+        title: request.title,
+        activeSupermarketItems: selectedSupermarketItems,
+        specialtyItems: split.specialtyItems,
+        manualLines: manualItems,
+        packOverrides,
+      }),
+    [request.title, selectedSupermarketItems, split.specialtyItems, manualItems, packOverrides]
   );
 
-  const manualLabels = manualItems.map((line) => [line.name, line.displayAmount].filter(Boolean).join(' · '));
-  const localList = [
-    ...selectedSupermarketItems.map((item) =>
-      `${item.retailName} · ${formatRetailPackLabel(Math.max(1, packOverrides[item.id] ?? item.packCount), item.packUnit, item.packSizeLabel)}`),
-    ...split.specialtyItems.map((item) => `${item.name} · ${item.recipeNeedLabel} (specialty ingredient)`),
-    ...manualLabels.map((label) => `${label} (check amount)`),
-  ];
   const toggleExclude = (id: string, defaultSelected: boolean) => {
     triggerHaptic('light');
     setOverrides((prev) => ({
@@ -109,10 +110,10 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
 
   const [providerError, setProviderError] = useState(false);
   const handleOpenProviderSearch = async () => {
-    if (!activeProvider || !selectedSupermarketItems.length) return;
+    if (!providerSearchUrl) return;
     setProviderError(false);
     try {
-      await Linking.openURL(activeProvider.buildSearchUrl(selectedSupermarketItems.map((item) => item.retailName)));
+      await Linking.openURL(providerSearchUrl);
     } catch {
       setProviderError(true);
     }
@@ -165,16 +166,18 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
             <VaText role="heading">Check these amounts</VaText>
             <VaText role="small" tone="muted">These ingredients stay on your list, but aren’t included in store pack estimates or search.</VaText>
             {manualItems.map((item, index) => (
-              <VaText key={`${item.name}-${index}`} role="body">{manualLabels[index]}</VaText>
+              <VaText key={`${item.name}-${index}`} role="body">
+                {[item.name, item.displayAmount].filter(Boolean).join(' · ')}
+              </VaText>
             ))}
           </AdaptiveCard>
         )}
-        {localList.length > 0 && (
+        {hasShoppingLines && (
           <AdaptiveCard style={{ gap: f.space.sm }}>
             <VaText role="heading">Copy grocery list</VaText>
             <VaText role="small" tone="muted">Select the text to copy the list, including items you need to check.</VaText>
             <VaText role="small" tone="primary" selectable>
-              {localList.join(String.fromCharCode(10))}
+              {shoppingList}
             </VaText>
           </AdaptiveCard>
         )}
@@ -246,13 +249,8 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
           </VaText>
 
           <View>
-            {split.supermarketItems.map((item, idx) => {
-              const override = excludedOverrides[item.id];
-              const checked = override !== undefined ? !override : item.selected;
-              const count = Math.max(1, packOverrides[item.id] ?? item.packCount);
-              const liveSummary = formatRetailPackLabel(count, item.packUnit, item.packSizeLabel);
-              const linePrice = Math.max(1, Math.round(count * item.unitPackPriceUsd));
-              const isStaple = item.pantryStatus === 'pantry_staple';
+            {supermarketRows.map(({ item, excluded, packCount: count, liveSummary, linePriceUsd: linePrice, isStaple }, idx) => {
+              const checked = !excluded;
 
               return (
                 <View

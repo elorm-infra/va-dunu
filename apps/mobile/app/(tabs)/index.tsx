@@ -40,7 +40,7 @@ import {
 } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { RecipeFilterSheet } from '@/src/components/RecipeFilterSheet';
-import { useAppState } from '@/src/state/appState';
+import { useAppState, useCookSessions } from '@/src/state/appState';
 import { lidVerificationEnabled } from '@/src/utils/lidVerification';
 import {
   BRAND_FONTS,
@@ -57,6 +57,7 @@ export default function CookTabScreen() {
   const router = useRouter();
   const t = useVaDunuTheme();
   const { hub } = useAppState();
+  const { sessions, restartSession, discardSession } = useCookSessions();
 
   const [launcherId, setLauncherId] = useState('VD-009');
   const [guests, setGuests] = useState(6);
@@ -172,6 +173,89 @@ export default function CookTabScreen() {
       style={{ flex: 1, backgroundColor: t.bgPage }}
       contentContainerStyle={{ padding: f.space.lg, gap: f.space.xl, paddingBottom: f.space.section }}
     >
+      {/* Active Cook Session Recovery Card */}
+      {sessions.length > 0 && (
+        <AdaptiveCard tone="paper" elevation="raised" style={{ gap: f.space.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <VaText role="title" tone="primary" accessibilityRole="header">
+              Continue cooking
+            </VaText>
+            {sessions.length > 1 && (
+              <VaText role="caption" tone="muted" tabular>
+                {`${sessions.length} active`}
+              </VaText>
+            )}
+          </View>
+          {sessions.map((session, idx) => {
+            const trackLabel = session.mode === 'kit' ? 'Box kit' : 'From scratch';
+            return (
+              <View
+                key={session.sessionKey}
+                style={{
+                  gap: f.space.sm,
+                  paddingTop: idx > 0 ? f.space.md : 0,
+                  borderTopWidth: idx > 0 ? Math.max(t.separatorWidth, 1) : 0,
+                  borderTopColor: t.borderHairline,
+                }}
+              >
+                <View style={{ gap: 2 }}>
+                  <VaText role="bodyStrong" tone="primary">
+                    {session.recipeTitle}
+                  </VaText>
+                  <VaText role="small" tone="muted" tabular>
+                    {`Step ${session.step + 1} of ${session.totalSteps} · ${session.guests} guests · ${trackLabel}`}
+                  </VaText>
+                </View>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: f.space.sm }}>
+                  <AdaptiveButton
+                    size="sm"
+                    iconName="play"
+                    label="Resume"
+                    accessibilityLabel={`Resume ${session.recipeTitle}`}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/cook/[id]',
+                        params: {
+                          id: session.recipeId,
+                          guests: String(session.guests),
+                          mode: session.mode,
+                        },
+                      })
+                    }
+                    style={{ flex: 1 }}
+                  />
+                  <AdaptiveButton
+                    variant="secondary"
+                    size="sm"
+                    iconName="refresh"
+                    label="Restart"
+                    accessibilityLabel={`Restart ${session.recipeTitle} from Step 1`}
+                    onPress={() => {
+                      restartSession(session.sessionKey);
+                      router.push({
+                        pathname: '/cook/[id]',
+                        params: {
+                          id: session.recipeId,
+                          guests: String(session.guests),
+                          mode: session.mode,
+                        },
+                      });
+                    }}
+                  />
+                  <AdaptiveButton
+                    variant="ghost"
+                    size="sm"
+                    label="Discard"
+                    accessibilityLabel={`Discard saved ${session.recipeTitle} session`}
+                    onPress={() => discardSession(session.sessionKey)}
+                  />
+                </View>
+              </View>
+            );
+          })}
+        </AdaptiveCard>
+      )}
+
       {/* Hero Editorial Card + Meal Launcher */}
       <AdaptiveCard
         forest
@@ -199,7 +283,7 @@ export default function CookTabScreen() {
         <View style={{ padding: f.space.lg, gap: f.space.md, position: 'relative', overflow: 'hidden', backgroundColor: t.bgForest }}>
           <AsankaGroovePattern opacity={0.07} align="right" />
 
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: f.space.sm }}>
             {FEATURED_LAUNCHER_IDS.map((id) => {
               const r = RECIPE_BY_ID[id];
               if (!r) return null;
@@ -661,7 +745,7 @@ export default function CookTabScreen() {
                 style={{ width: 64, height: 64, borderRadius: IS_ANDROID ? 12 : 9 }}
                 resizeMode="cover"
               />
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, gap: f.space.xs }}>
                 <VaText role="bodyStrong" tone="primary" style={{ fontFamily: BRAND_FONTS.displaySemiBold }}>
                   {recipe.title}
                 </VaText>

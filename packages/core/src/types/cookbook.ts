@@ -498,6 +498,10 @@ export interface CookLogEntry {
   rating: number;
   notes: string;
   verdict: 'Retest' | 'Saved' | 'House Favorite';
+  /** Explicit cooked flag; legacy entries without this field are treated as cooked when date is non-empty. */
+  cooked?: boolean;
+  /** ISO timestamp of the latest local or server write, used for last-write-wins sync reconciliation. */
+  updatedAt?: string;
 }
 
 /** Authored grocery need, before any store-pack rounding. */

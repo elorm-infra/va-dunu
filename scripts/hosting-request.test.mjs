@@ -112,6 +112,21 @@ test('a rejected or withdrawn proposal leaves the public listing intact and cann
   refused(()=>amend(hidden,operator,publish),'TRANSITION');
 });
 
+test('profile amendment text validation rejects ASCII controls and preserves space and C1 characters',()=>{
+  const active=amend(listed,applicant,change);
+  for(const ch of ['\u0000','\u001f','\u007f']) {
+    refused(()=>amend(listed,applicant,{type:'submit',fields:{...details,displayName:`Kitchen${ch}A`}}),'INVALID');
+    refused(()=>amend(listed,applicant,{type:'submit',fields:{...details,city:`Accra${ch}West`}}),'INVALID');
+    refused(()=>amend(active,operator,{...approval,reference:`ref${ch}1`}),'INVALID');
+  }
+  const c1Fields={...details,displayName:'Kitchen\u0020\u0080\u009fA',city:'Accra\u0020\u0080\u009fWest'};
+  const submitted=amend(listed,applicant,{type:'submit',fields:c1Fields});
+  const approved=amend(submitted,operator,{...approval,reference:'ref\u0020\u0080\u009f1'});
+  assert.equal(approved.amendment.proposed.displayName,c1Fields.displayName);
+  assert.equal(approved.amendment.proposed.city,c1Fields.city);
+  assert.equal(approved.amendment.reviewed.reference,'ref\u0020\u0080\u009f1');
+});
+
 test('synthetic schedule binds the approved quote and only explicit host confirmation can start',()=>{
   const accepted=apply(quoted(),host,{type:'accept',quoteRevision:1});
   const actor={role:'host',subject:host.id};

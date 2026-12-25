@@ -7,6 +7,10 @@ import {
   dinnerScheduleKey,
   validateDinnerRecovery,
 } from '../packages/core/src/utils/dinnerRecovery.ts';
+import {
+  createDinnerRecoveryStatusStore,
+  DINNER_RECOVERY_SAVE_ERROR,
+} from '../src/utils/dinnerRecovery.ts';
 
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
 after(() => vite.close());
@@ -122,4 +126,51 @@ test('formatTimelineScrubValueText formats countdown and clock times for assisti
   assert.equal(formatTimelineScrubValueText(0, 19, 0), 'Serving window, 7:00 PM');
   assert.equal(formatTimelineScrubValueText(-30, 19, 0), 'Serving window, 7:00 PM');
   assert.equal(formatTimelineScrubValueText(NaN, 19, 0), 'Serving window, 7:00 PM');
+});
+
+test('createDinnerRecoveryStatusStore notifies subscribers on live save failures and clears on success or reset', () => {
+  let allowSave = false;
+  const store = createDinnerRecoveryStatusStore(() => allowSave);
+  const notifications = [];
+  const unsubscribe = store.subscribe(() => notifications.push(store.getSnapshot()));
+
+  const payload = {
+    path: '#/dinner',
+    savedAt: 1_700_000_000_000,
+    remainingSeconds: 1800,
+    running: true,
+    guests: 4,
+    serveTime: '19:00',
+    serveShift: 0,
+    selections: [{ recipeId: 'VD-009', mode: 'scratch' }],
+    schedule: dinnerScheduleKey([phase('p1', 0, 30, 10)]),
+    checkedPrep: [],
+  };
+
+  assert.equal(store.getSnapshot(), '');
+  assert.equal(store.save(payload), false);
+  assert.equal(store.getSnapshot(), DINNER_RECOVERY_SAVE_ERROR);
+  assert.deepEqual(notifications, [DINNER_RECOVERY_SAVE_ERROR]);
+
+  // Repeated identical failure does not trigger redundant notifications
+  assert.equal(store.save(payload), false);
+  assert.equal(notifications.length, 1);
+
+  // Subsequent successful save clears the notice
+  allowSave = true;
+  assert.equal(store.save(payload), true);
+  assert.equal(store.getSnapshot(), '');
+  assert.deepEqual(notifications, [DINNER_RECOVERY_SAVE_ERROR, '']);
+
+  // clearNotice clears an active failure notice
+  allowSave = false;
+  assert.equal(store.save(payload), false);
+  assert.equal(store.getSnapshot(), DINNER_RECOVERY_SAVE_ERROR);
+  store.clearNotice();
+  assert.equal(store.getSnapshot(), '');
+
+  // Unsubscribed listeners stop receiving updates
+  unsubscribe();
+  assert.equal(store.save(payload), false);
+  assert.equal(notifications.length, 4);
 });

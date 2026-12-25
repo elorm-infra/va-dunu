@@ -16,11 +16,13 @@ export * from './data/recipes';
 export * from './utils/formatters';
 export * from './utils/recipeCraft';
 export * from './utils/cookTimers';
+export * from './utils/cookLogSync';
 export * from './utils/freshList';
 export * from './utils/pantryMatcher';
 export * from './utils/orchestrator';
 export * from './utils/recipeCatalog';
 export * from './utils/dinnerClock';
+export * from './utils/dinnerClockSession';
 export * from './utils/dinnerRunOfShow';
 export * from './utils/dinnerRecovery';
 export * from './utils/threeBoxBundle';
@@ -29,6 +31,8 @@ export { createLidScan, lidCode, lidScanMessage, type LidScanState } from './ser
 export * from './data/sensoryGuides';
 
 export * from './hosting/preview';
+
+export * from './hosting/planner';
 
 export * from './hosting/request';
 
@@ -48,14 +52,29 @@ export * from './hosting/workspace-controller';
 
 export * from './hosting/onboarding-controller';
 
+export * from './gathering/composeMenu';
+
+export * from './gathering/menuSuggestions';
+
+export * from './gathering/reviewedMenu';
+
 export * from './gathering/sharedTable';
 
 export * from './gathering/tableHandoff';
 
+export * from './gathering/tableTiming';
+
 export {
+  brandSwatches,
+  designFoundations,
+  designPalettes,
   readThemePreference,
+  resolveElevationStyle,
   resolveThemePreference,
+  type DesignPalette,
+  type ElevationLevel,
   type ResolvedTheme,
   type ThemePreference,
+  type TypographyRole,
 } from './design/tokens';
 
