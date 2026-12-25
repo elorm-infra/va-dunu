@@ -36,13 +36,12 @@ import {
   AsankaGroovePattern,
   VaCulinaryProgressBar,
   VaText,
-  sharedNativeStyles,
-  triggerHaptic,
 } from '@/src/components/NativePrimitives';
+import { sharedNativeStyles, triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { MobileStepTimerChip } from '@/src/components/MobileStepTimerChip';
 import { resolveDishImage } from '@/src/assets/dishImages';
 import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
-import { useAppState } from '@/src/state/AppStateContext';
+import { useAppState } from '@/src/state/appState';
 import { BRAND_FONTS, IS_ANDROID, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 import { useDinnerClockControls, useDinnerClockSnapshot } from '@/src/utils/useDinnerClock';
 

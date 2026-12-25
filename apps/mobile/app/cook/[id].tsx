@@ -18,11 +18,10 @@ import {
   AsankaGroovePattern,
   VaCulinaryProgressBar,
   VaText,
-  sharedNativeStyles,
-  triggerHaptic,
 } from '@/src/components/NativePrimitives';
+import { sharedNativeStyles, triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
-import { useAppState } from '@/src/state/AppStateContext';
+import { useAppState } from '@/src/state/appState';
 import { useReducedMotion } from '@/src/theme/motion';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 

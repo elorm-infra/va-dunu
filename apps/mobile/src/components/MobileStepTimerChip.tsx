@@ -3,7 +3,7 @@ import { Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatCompactTimerSeconds } from '@va-dunu/core';
 import { VaText } from './NativePrimitives';
-import { useKitchenTimers } from '../state/AppStateContext';
+import { useKitchenTimers } from '../state/appState';
 import { designFoundations as f, useVaDunuTheme } from '../theme/tokens';
 
 export type MobileStepTimerChipSurface = 'forest' | 'paper';

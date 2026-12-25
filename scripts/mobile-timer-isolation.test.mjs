@@ -47,20 +47,21 @@ function collectCallNames(node, names = new Set()) {
 }
 
 test('AppStateContext splits KitchenTimerContext and memoizes AppStateValue without timers', () => {
-  const source = readFileSync(new URL('../apps/mobile/src/state/AppStateContext.tsx', import.meta.url), 'utf8');
-  assert.match(source, /const KitchenTimerContext = createContext<KitchenTimerValue \| null>\(null\)/);
-  assert.match(source, /export function useKitchenTimers\(\): KitchenTimerValue/);
-  assert.match(source, /const appStateValue = useMemo<AppStateValue>/);
-  assert.match(source, /const kitchenTimerValue = useMemo<KitchenTimerValue>/);
-  assert.match(source, /<AppStateContext\.Provider value=\{appStateValue\}>/);
-  assert.match(source, /<KitchenTimerContext\.Provider value=\{kitchenTimerValue\}>/);
-  assert.match(source, /const hasRunningTimers = timers\.some\(/);
-  assert.match(source, /if \(!hasRunningTimers\) return;/);
+  const providerSource = readFileSync(new URL('../apps/mobile/src/state/AppStateContext.tsx', import.meta.url), 'utf8');
+  const stateSource = readFileSync(new URL('../apps/mobile/src/state/appState.ts', import.meta.url), 'utf8');
+  assert.match(stateSource, /export const KitchenTimerContext = createContext<KitchenTimerValue \| null>\(null\)/);
+  assert.match(stateSource, /export function useKitchenTimers\(\): KitchenTimerValue/);
+  assert.match(providerSource, /const appStateValue = useMemo<AppStateValue>/);
+  assert.match(providerSource, /const kitchenTimerValue = useMemo<KitchenTimerValue>/);
+  assert.match(providerSource, /<AppStateContext\.Provider value=\{appStateValue\}>/);
+  assert.match(providerSource, /<KitchenTimerContext\.Provider value=\{kitchenTimerValue\}>/);
+  assert.match(providerSource, /const hasRunningTimers = timers\.some\(/);
+  assert.match(providerSource, /if \(!hasRunningTimers\) return;/);
 
   // Verify appStateValue dependency array does not include ticking timer state
-  const appStateBlock = source.slice(
-    source.indexOf('const appStateValue = useMemo<AppStateValue>'),
-    source.indexOf('const kitchenTimerValue = useMemo<KitchenTimerValue>')
+  const appStateBlock = providerSource.slice(
+    providerSource.indexOf('const appStateValue = useMemo<AppStateValue>'),
+    providerSource.indexOf('const kitchenTimerValue = useMemo<KitchenTimerValue>')
   );
   assert.equal(/\btimers\b/.test(appStateBlock), false, 'appStateValue must not depend on timers');
   assert.equal(/\btimerSheetOpen\b/.test(appStateBlock), false, 'appStateValue must not depend on timerSheetOpen');

@@ -10,15 +10,15 @@ import {
   getKitTier,
   getScaledKitComponents,
   PRODUCT_BY_ID,
-} from '../data/commerce';
+} from '@va-dunu/core';
 import { RECIPE_BY_ID } from '../data/recipes';
-import { kitFreshGroceryLine, toFreshListItem } from '../data/freshList';
+import { kitFreshGroceryLine, toFreshListItem } from '@va-dunu/core';
 import type {
   CartItem,
   GlobalHub,
   KitBoxSizeId,
   ShoppingItem,
-} from '../types/cookbook';
+} from '@va-dunu/core';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import './ShopEditorial.css';
@@ -126,12 +126,12 @@ export function KitDetailView({
             <p>{isJollof
               ? 'A proposed kit for separate-grain Ghanaian jollof, built around a slow-reduced tomato base.'
               : product.tagline}</p>
+            <FirstScreenJump target="kit-options-heading">Choose box size</FirstScreenJump>
             {details?.allergensLabel && (
               <p className="kit-edit-hero-allergens">
                 <strong>Allergens: {details.allergensLabel}</strong>
               </p>
             )}
-            <FirstScreenJump target="kit-options-heading">Choose box size</FirstScreenJump>
           </div>
           <figure>
             <DishImage src={product.image} alt="" variant="detail" loading="eager" />

@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { mealKitPreview } from '../utils/mealKitPreview';
-import { formatHubPrice, getKitTier, MEAL_KITS, PRODUCT_BY_ID } from '../data/commerce';
-import type { CartItem, GlobalHub } from '../types/cookbook';
+import { formatHubPrice, getKitTier, MEAL_KITS, PRODUCT_BY_ID } from '@va-dunu/core';
+import type { CartItem, GlobalHub } from '@va-dunu/core';
 import { ShopBundlePreview } from './ShopBundlePreview';
 import { ShopPantryBases } from './ShopPantryBases';
 import { DishImage } from './DishImage';
@@ -17,7 +17,6 @@ interface ShopViewProps {
   onChangeTab: (tab: StoreTab) => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onSelectKit: (kitId: string) => void;
-  onLaunchMeal?: (recipeId: string, guests: number, mode: 'scratch' | 'kit') => void;
 }
 
 export function ShopView({
