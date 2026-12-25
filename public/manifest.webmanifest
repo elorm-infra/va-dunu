@@ -1,7 +1,7 @@
 {
   "name": "Va Dunu: Modern Ghanaian Cooking & Table",
   "short_name": "Va Dunu",
-  "description": "Ghanaian recipes, step-by-step cooking, and meal planning. Kits, cookware, and hosting are previews.",
+  "description": "Come and eat. Cook 54 Ghanaian recipes step by step with scaled ingredients, regional stories, audio pronunciation, and a live dinner clock.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0d241c",
