@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const WORKFLOWS_DIR = join(REPO_ROOT, '.github', 'workflows');
+const ACTIONS_DIR = join(REPO_ROOT, '.github', 'actions');
+const COMPOSITE_ACTION_FILENAMES = new Set(['action.yml', 'action.yaml']);
 const SHA_PIN_PATTERN = /^[0-9a-f]{40}$/;
 const USES_LINE_PATTERN = /^(\s*)(?:-\s+)?uses:\s*(.+)$/;
 const BLOCK_SCALAR_PATTERN = /^(\s*)(?:-\s+)?[^#\s][^:]*:\s*[|>][+-]?\d*(?:\s+#.*)?$/;
@@ -79,19 +82,54 @@ export function scanWorkflowActionPins(content, filePath = 'workflow.yml') {
   return { checkedRemoteCount, violations };
 }
 
-test('every remote GitHub Actions uses: reference in .github/workflows/ is pinned to a 40-char lowercase SHA', () => {
+export function findCompositeActionFiles(actionsDir = ACTIONS_DIR, relativePrefix = '.github/actions') {
+  if (!existsSync(actionsDir)) {
+    return [];
+  }
+
+  const discovered = [];
+  const walk = (currentDir, currentPrefix) => {
+    const entries = readdirSync(currentDir, { withFileTypes: true });
+    for (const entry of entries) {
+      const nextPath = join(currentDir, entry.name);
+      const nextRelativePath = currentPrefix ? `${currentPrefix}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        walk(nextPath, nextRelativePath);
+      } else if (entry.isFile() && COMPOSITE_ACTION_FILENAMES.has(entry.name)) {
+        discovered.push(nextRelativePath);
+      }
+    }
+  };
+
+  walk(actionsDir, relativePrefix);
+  return discovered.sort();
+}
+
+test('every remote GitHub Actions uses: reference in .github/workflows/ and .github/actions/ is pinned to a 40-char lowercase SHA', () => {
   const workflowFiles = readdirSync(WORKFLOWS_DIR)
     .filter((entry) => entry.endsWith('.yml') || entry.endsWith('.yaml'))
     .sort();
+  const compositeActionFiles = findCompositeActionFiles(ACTIONS_DIR);
 
   assert.ok(workflowFiles.length > 0, 'Expected at least one workflow file in .github/workflows/');
+  assert.ok(compositeActionFiles.length > 0, 'Expected at least one composite action file in .github/actions/');
+
+  const filesToScan = [
+    ...workflowFiles.map((fileName) => ({
+      relativePath: `.github/workflows/${fileName}`,
+      fullPath: join(WORKFLOWS_DIR, fileName),
+    })),
+    ...compositeActionFiles.map((relativePath) => ({
+      relativePath,
+      fullPath: join(REPO_ROOT, relativePath),
+    })),
+  ];
 
   let totalRemoteActions = 0;
   const allViolations = [];
 
-  for (const fileName of workflowFiles) {
-    const relativePath = `.github/workflows/${fileName}`;
-    const content = readFileSync(join(WORKFLOWS_DIR, fileName), 'utf8');
+  for (const { relativePath, fullPath } of filesToScan) {
+    const content = readFileSync(fullPath, 'utf8');
     const { checkedRemoteCount, violations } = scanWorkflowActionPins(content, relativePath);
     totalRemoteActions += checkedRemoteCount;
     allViolations.push(...violations);
@@ -174,4 +212,94 @@ test('workflow pin scanner accepts 40-char lowercase SHAs, local actions, docker
 
   assert.equal(checkedRemoteCount, 2);
   assert.deepEqual(violations, []);
+});
+
+test('workflow pin scanner rejects unpinned remote refs in composite action manifests', () => {
+  const compositeManifest = [
+    'name: Synthetic Composite',
+    'description: >-',
+    '  Mentions uses: actions/cache@v4 in a folded block scalar.',
+    'runs:',
+    '  using: composite',
+    '  steps:',
+    '    - name: Unpinned tag',
+    '      uses: actions/cache@v4',
+    '    - uses: actions/setup-node@main',
+    '    - uses: "actions/upload-artifact@ea165f8"',
+    '    - uses: actions/cache@0057852BFAA89A56745CBA8C7296529D2FC39830',
+    '    - uses: actions/missing-ref',
+  ].join('\n');
+
+  const { checkedRemoteCount, violations } = scanWorkflowActionPins(
+    compositeManifest,
+    '.github/actions/synthetic/action.yml'
+  );
+
+  assert.equal(checkedRemoteCount, 5);
+  assert.deepEqual(violations, [
+    { filePath: '.github/actions/synthetic/action.yml', line: 8, reference: 'actions/cache@v4' },
+    { filePath: '.github/actions/synthetic/action.yml', line: 9, reference: 'actions/setup-node@main' },
+    { filePath: '.github/actions/synthetic/action.yml', line: 10, reference: 'actions/upload-artifact@ea165f8' },
+    {
+      filePath: '.github/actions/synthetic/action.yml',
+      line: 11,
+      reference: 'actions/cache@0057852BFAA89A56745CBA8C7296529D2FC39830',
+    },
+    { filePath: '.github/actions/synthetic/action.yml', line: 12, reference: 'actions/missing-ref' },
+  ]);
+});
+
+test('workflow pin scanner accepts 40-char lowercase SHAs and skips block scalars, comments, local, and docker refs in composite actions', () => {
+  const validCompositeManifest = [
+    'name: Valid Composite',
+    'description: >-',
+    '  Installs dependencies and mentions uses: actions/cache@v4',
+    '  across multiple folded lines.',
+    'runs:',
+    '  using: composite',
+    '  steps:',
+    '    # uses: actions/cache@v4',
+    '    - name: Cache driver',
+    '      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4',
+    '    - uses: ./nested/helper',
+    '    - uses: docker://alpine:3.20',
+    '    - shell: bash',
+    '      run: |',
+    '        echo "uses: actions/cache@v4"',
+  ].join('\n');
+
+  const { checkedRemoteCount, violations } = scanWorkflowActionPins(
+    validCompositeManifest,
+    '.github/actions/valid/action.yaml'
+  );
+
+  assert.equal(checkedRemoteCount, 1);
+  assert.deepEqual(violations, []);
+});
+
+test('findCompositeActionFiles recursively discovers nested action.yml and action.yaml files and ignores unrelated files', () => {
+  const tempRoot = mkdtempSync(join(tmpdir(), 'va-dunu-composite-actions-'));
+  try {
+    mkdirSync(join(tempRoot, 'setup-playwright'), { recursive: true });
+    mkdirSync(join(tempRoot, 'nested', 'deep', 'cache-helper'), { recursive: true });
+    mkdirSync(join(tempRoot, 'empty-dir'), { recursive: true });
+
+    writeFileSync(join(tempRoot, 'action.yml'), 'name: Root Action\n');
+    writeFileSync(join(tempRoot, 'README.md'), '# Actions\n');
+    writeFileSync(join(tempRoot, 'setup-playwright', 'action.yml'), 'name: Setup Playwright\n');
+    writeFileSync(join(tempRoot, 'setup-playwright', 'helper.yml'), 'key: value\n');
+    writeFileSync(join(tempRoot, 'nested', 'action.yaml'), 'name: Nested Action\n');
+    writeFileSync(join(tempRoot, 'nested', 'deep', 'cache-helper', 'action.yaml'), 'name: Deep Action\n');
+    writeFileSync(join(tempRoot, 'nested', 'deep', 'cache-helper', 'notes.yaml'), 'note: ignored\n');
+
+    assert.deepEqual(findCompositeActionFiles(tempRoot), [
+      '.github/actions/action.yml',
+      '.github/actions/nested/action.yaml',
+      '.github/actions/nested/deep/cache-helper/action.yaml',
+      '.github/actions/setup-playwright/action.yml',
+    ]);
+    assert.deepEqual(findCompositeActionFiles(join(tempRoot, 'does-not-exist')), []);
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
 });
