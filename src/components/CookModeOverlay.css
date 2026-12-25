@@ -58,9 +58,6 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
   padding-inline: .65rem;
   gap: .4rem;
 }
-.cook-step-first .cook-voice-actions button svg {
-  flex: none;
-}
 .cook-step-first .cook-voice-btn-label {
   min-width: 0;
   overflow: hidden;
@@ -247,7 +244,7 @@ dialog.cook-step-first::backdrop { background: var(--bg-forest); }
   color: var(--text-on-forest);
   font-size: var(--text-sm);
 }
-.cook-step-first .cook-timer-finish svg { flex: none; color: var(--accent-on-forest); }
+.cook-step-first .cook-timer-finish svg { color: var(--accent-on-forest); }
 
 @media (prefers-reduced-motion: no-preference) {
   .cook-step-first .cook-timer-finish {

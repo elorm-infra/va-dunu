@@ -206,7 +206,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
               >
                 <Ionicons
                   name={speakingDish ? 'volume-high' : 'volume-medium-outline'}
-                  size={16}
+                  size={f.icon.size.md}
                   color={speakingDish ? t.textOnForest : t.textPrimary}
                 />
                 <VaText role="label" tone={speakingDish ? 'onForest' : 'primary'}>
@@ -464,7 +464,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                                     {ing.name}
                                     {ing.optional ? ' (optional)' : ''}
                                   </VaText>
-                                  <Ionicons name="open-outline" size={14} color={t.accent} />
+                                  <Ionicons name="open-outline" size={f.icon.size.sm} color={t.accent} />
                                 </View>
                                 <VaText role="caption" tone="muted">
                                   Open base recipe
@@ -781,7 +781,7 @@ function RecipeStepTimerChip({
     >
       <Ionicons
         name={activeTimer?.completed ? 'notifications' : 'timer-outline'}
-        size={16}
+        size={f.icon.size.md}
         color={isRunningOrDone ? t.accentInk : t.accent}
       />
       <VaText

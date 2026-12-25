@@ -141,8 +141,7 @@
     padding: 0.5rem;
   }
 
-  .atlas-volta-visual figcaption svg {
-    flex-shrink: 0;
+  .atlas-volta-visual figcaption .ghana-boundary-inset {
     width: 32px;
   }
 }

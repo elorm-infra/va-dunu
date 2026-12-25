@@ -8,7 +8,7 @@ import {
   VaText,
 } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
-import { BRAND_FONTS, IS_ANDROID, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
+import { BRAND_FONTS, IS_ANDROID, IS_IOS, useVaDunuTheme, designFoundations } from '@/src/theme/tokens';
 import { lidVerificationEnabled } from '@/src/utils/lidVerification';
 
 function BrandHeaderTitle() {
@@ -50,7 +50,7 @@ function HeaderActions({ tabName }: { tabName: string }) {
             opacity: pressed ? 0.8 : 1,
           })}
         >
-          <Ionicons name={IS_IOS ? 'qr-code-outline' : 'qr-code'} size={21} color={t.textPrimary} />
+          <Ionicons name={IS_IOS ? 'qr-code-outline' : 'qr-code'} size={designFoundations.icon.size.lg} color={t.textPrimary} />
         </Pressable>
       )}
 
@@ -79,7 +79,7 @@ function HeaderActions({ tabName }: { tabName: string }) {
       >
         <Ionicons
           name={IS_IOS ? 'bag-outline' : 'bag'}
-          size={16}
+          size={designFoundations.icon.size.md}
           color={totalBagCount > 0 ? t.accent : t.textPrimary}
         />
         <Text
@@ -117,11 +117,11 @@ function TabIcon({
           backgroundColor: focused ? t.accentSoft : 'transparent',
         }}
       >
-        <Ionicons name={name} size={22} color={color} />
+        <Ionicons name={name} size={designFoundations.icon.size.xl} color={color} />
       </View>
     );
   }
-  return <Ionicons name={name} size={22} color={color} />;
+  return <Ionicons name={name} size={designFoundations.icon.size.xl} color={color} />;
 }
 
 export default function TabsLayout() {

@@ -281,7 +281,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                   >
                     <Ionicons
                       name={checked ? 'checkbox' : 'square-outline'}
-                      size={22}
+                      size={f.icon.size.xl}
                       color={checked ? t.fresh : t.textMuted}
                     />
                     <View style={{ flex: 1, gap: 3 }}>
@@ -349,7 +349,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                           opacity: count <= 1 ? 0.35 : 1,
                         }}
                       >
-                        <Ionicons name="remove" size={16} color={t.textPrimary} />
+                        <Ionicons name="remove" size={f.icon.size.md} color={t.textPrimary} />
                       </Pressable>
                       <View style={{ paddingHorizontal: 10 }}>
                         <VaText role="measure" tone="measure">
@@ -368,7 +368,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                           justifyContent: 'center',
                         }}
                       >
-                        <Ionicons name="add" size={16} color={t.textPrimary} />
+                        <Ionicons name="add" size={f.icon.size.md} color={t.textPrimary} />
                       </Pressable>
                     </View>
                   </View>

@@ -4,6 +4,7 @@ import { GLOBAL_HUBS } from '@va-dunu/core';
 import type { GlobalHubId } from '@va-dunu/core';
 import { VaDunuMark } from './VaDunuMark';
 import './SiteHeaderWayfinding.css';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 export type AppSection = 'home' | 'dinner' | 'recipe' | 'shop' | 'kit' | 'partners' | 'atlas' | 'pantry';
 
@@ -176,7 +177,7 @@ export function SiteHeader({
               aria-keyshortcuts="Meta+K Control+K"
               title="Search Va Dunu"
             >
-              <Search size={18} aria-hidden="true" />
+              <Search size={designFoundations.icon.size.md} aria-hidden="true" />
               <span className="sr-only">Search Va Dunu </span>
               <span className="action-label tabular header-search-shortcut">⌘K</span>
             </button>
@@ -205,7 +206,7 @@ export function SiteHeader({
               onClick={onOpenBag}
               aria-label={`Open preview bag and fresh list (${bagCount} items)`}
             >
-              <ShoppingBag size={15} strokeWidth={1.85} />
+              <ShoppingBag size={designFoundations.icon.size.md} />
               <span className="action-label">Preview bag</span>
               {bagCount > 0 && <span className="tabular text-accent">({bagCount})</span>}
             </button>
@@ -216,7 +217,7 @@ export function SiteHeader({
               onClick={onToggleTheme}
               aria-label={theme === 'light' ? 'Switch to evening forest mode' : 'Switch to sunlit studio mode'}
             >
-              {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
+              {theme === 'light' ? <Moon size={designFoundations.icon.size.md} /> : <Sun size={designFoundations.icon.size.md} />}
             </button>
 
             <button
@@ -228,7 +229,7 @@ export function SiteHeader({
               aria-expanded={mobileOpen}
               aria-label="Toggle navigation menu"
             >
-              {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+              {mobileOpen ? <X size={designFoundations.icon.size.lg} /> : <Menu size={designFoundations.icon.size.lg} />}
             </button>
           </div>
         </div>

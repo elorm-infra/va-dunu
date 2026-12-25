@@ -6,6 +6,7 @@ import { formatHubPrice, PANTRY_BASES } from '@va-dunu/core';
 import { RECIPE_BY_ID } from '../data/recipes';
 import type { CartItem, GlobalHub } from '@va-dunu/core';
 import './ShopPantryBases.css';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 const pantryEdit = {
   'PANTRY-STEW': {
@@ -86,7 +87,7 @@ export function ShopPantryBases({ hub, onAddToCart }: ShopPantryBasesProps) {
                 <div className="pantry-bases-edit-recipes">
                   {copy.recipes.map((id) => {
                     const recipe = product.linkedRecipeIds.includes(id) ? RECIPE_BY_ID[id] : undefined;
-                    return recipe ? <a href={`#/recipe/${id}`} key={id}>{recipe.title}<ArrowRight size={14} aria-hidden="true" /></a> : null;
+                    return recipe ? <a href={`#/recipe/${id}`} key={id}>{recipe.title}<ArrowRight size={designFoundations.icon.size.sm} aria-hidden="true" /></a> : null;
                   })}
                 </div>
               </div>
@@ -110,7 +111,7 @@ export function ShopPantryBases({ hub, onAddToCart }: ShopPantryBasesProps) {
                   setSaved({ id: product.id, title: copy.title });
                 }}
               >
-                {saved?.id === product.id ? <Check size={16} aria-hidden="true" /> : <ShoppingBag size={16} aria-hidden="true" />}
+                {saved?.id === product.id ? <Check size={designFoundations.icon.size.md} aria-hidden="true" /> : <ShoppingBag size={designFoundations.icon.size.md} aria-hidden="true" />}
                 Save to preview bag<span className="sr-only">: {copy.title}</span>
               </button>
             </div>

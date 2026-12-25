@@ -144,6 +144,20 @@ export const designFoundations = {
     lg: 14,
     xl: 24,
   },
+  icon: {
+    size: {
+      xs: 12,
+      sm: 14,
+      md: 16,
+      lg: 20,
+      xl: 24,
+      display: 32,
+    },
+    stroke: {
+      default: 2,
+      emphasis: 2.5,
+    },
+  },
   // Canonical v2 editorial typographic ramp (2 font families + tabular-nums)
   typography: {
     hero: { size: 34, lineHeight: 38, letterSpacing: -0.7, font: 'displayBold', tabular: false },

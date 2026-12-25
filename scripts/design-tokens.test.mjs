@@ -216,6 +216,15 @@ test('native touch targets, typography ramp, elevation ladder, and motion bounds
   for (const [name, spec] of Object.entries(f.glows)) {
     assert.ok(spec.webLight && spec.webDark, `Glow token ${name} must define webLight and webDark`);
   }
+
+  const orderedIconSizes = ['xs', 'sm', 'md', 'lg', 'xl', 'display'];
+  for (let i = 1; i < orderedIconSizes.length; i += 1) {
+    assert.ok(
+      f.icon.size[orderedIconSizes[i]] > f.icon.size[orderedIconSizes[i - 1]],
+      `icon.size.${orderedIconSizes[i]} must exceed icon.size.${orderedIconSizes[i - 1]}`
+    );
+  }
+  assert.ok(f.icon.stroke.default < f.icon.stroke.emphasis, 'icon.stroke.emphasis must exceed icon.stroke.default');
 });
 
 test('generated tokens.css defines light/dark ring and glow tokens and zeroes all motion durations under reduced motion', () => {
@@ -225,6 +234,13 @@ test('generated tokens.css defines light/dark ring and glow tokens and zeroes al
   const reducedBlock = css.match(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?:root\s*\{([^}]+)\}/)?.[1] ?? '';
 
   const toKebab = (key) => key.replace(/[A-Z]/g, (ch) => `-${ch.toLowerCase()}`);
+
+  for (const [step, px] of Object.entries(f.icon.size)) {
+    assert.ok(rootBlock.includes(`--icon-${step}: ${px}px;`), `tokens.css :root missing --icon-${step}`);
+  }
+  for (const [weight, value] of Object.entries(f.icon.stroke)) {
+    assert.ok(rootBlock.includes(`--icon-stroke-${weight}: ${value};`), `tokens.css :root missing --icon-stroke-${weight}`);
+  }
 
   for (const name of Object.keys(f.rings)) {
     const cssVar = `--ring-${toKebab(name)}`;

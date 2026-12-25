@@ -209,7 +209,7 @@ export default function CookTabScreen() {
                 paddingTop: 2,
               }}
             >
-              <Ionicons name="qr-code-outline" size={16} color={t.accentOnForest} />
+              <Ionicons name="qr-code-outline" size={f.icon.size.md} color={t.accentOnForest} />
               <VaText role="caption" tone="onForestMuted">
                 Have a Va Dunu box? Scan QR for express timers
               </VaText>
@@ -236,7 +236,7 @@ export default function CookTabScreen() {
             getElevationStyle('raised', t.mode),
           ]}
         >
-          <Ionicons name="search" size={18} color={t.textMuted} />
+          <Ionicons name="search" size={f.icon.size.lg} color={t.textMuted} />
           <TextInput
             accessibilityLabel="Search Ghanaian meals or ingredients"
             placeholder="Search Ghanaian meals or ingredients..."
@@ -257,7 +257,7 @@ export default function CookTabScreen() {
               onPress={() => setQuery('')}
               style={{ width: t.minTapHeight, height: t.minTapHeight, alignItems: 'center', justifyContent: 'center' }}
             >
-              <Ionicons name="close-circle" size={18} color={t.textMuted} />
+              <Ionicons name="close-circle" size={f.icon.size.lg} color={t.textMuted} />
             </Pressable>
           )}
         </View>
@@ -409,7 +409,7 @@ export default function CookTabScreen() {
                     : formatMinutesReadable(recipe.totalMinutes)}
                 </VaText>
               </View>
-              <Ionicons name="chevron-forward" size={18} color={t.textMuted} />
+              <Ionicons name="chevron-forward" size={f.icon.size.lg} color={t.textMuted} />
             </Pressable>
           ))}
         </AdaptiveCard>

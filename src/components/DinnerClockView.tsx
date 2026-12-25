@@ -56,6 +56,7 @@ import { ToggleGroup } from './ToggleGroup';
 import { DinnerClock } from '../../packages/core/src/utils/dinnerClock';
 import { useDinnerClockControls, useDinnerClockSnapshot } from '../utils/useDinnerClock';
 import { useListRemovalFocus } from '../utils/useListRemovalFocus';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 interface DinnerClockViewProps {
   hub: GlobalHub;
@@ -705,7 +706,7 @@ export const DinnerClockView = memo(function DinnerClockView({
                     disabled={runStarted || guests <= 2}
                     onClick={() => { setCheckedPrep([]); setGuests((g) => Math.max(2, g - 2)); }}
                   >
-                    <Minus size={14} />
+                    <Minus size={designFoundations.icon.size.sm} />
                   </button>
                   <span className="clock-stepper-val tabular">{guests}</span>
                   <button
@@ -715,7 +716,7 @@ export const DinnerClockView = memo(function DinnerClockView({
                     disabled={runStarted || guests >= 30}
                     onClick={() => { setCheckedPrep([]); setGuests((g) => Math.min(30, g + 2)); }}
                   >
-                    <Plus size={14} />
+                    <Plus size={designFoundations.icon.size.sm} />
                   </button>
                 </div>
               </div>
@@ -790,7 +791,7 @@ export const DinnerClockView = memo(function DinnerClockView({
                         }
                         aria-label={`Remove ${entry.recipe.title}`}
                       >
-                        <X size={15} />
+                        <X size={designFoundations.icon.size.md} />
                       </button>
                     )}
                   </div>
@@ -823,7 +824,7 @@ export const DinnerClockView = memo(function DinnerClockView({
 
                     {entry.recipe.liveFire && (
                       <span className="clock-fire-tag">
-                        <Flame size={13} /> Live fire
+                        <Flame size={designFoundations.icon.size.sm} /> Live fire
                       </span>
                     )}
                   </div>
@@ -852,7 +853,7 @@ export const DinnerClockView = memo(function DinnerClockView({
                     ))}
                   </select>
                   <button type="button" className="btn-secondary" onClick={addDish} disabled={runStarted || !addDishId}>
-                    <Plus size={15} /> Add
+                    <Plus size={designFoundations.icon.size.md} /> Add
                   </button>
                 </div>
               </div>
@@ -863,7 +864,7 @@ export const DinnerClockView = memo(function DinnerClockView({
             <div className="clock-callout clock-callout-warn" role="status">
               {plan.collisions.map((warning) => (
                 <div key={warning} className="clock-callout-row">
-                  <AlertTriangle size={16} className="text-accent" style={{ flexShrink: 0, marginTop: '0.15rem' }} />
+                  <AlertTriangle size={designFoundations.icon.size.md} className="text-accent" style={{ marginTop: '0.15rem' }} />
                   <span>{warning}</span>
                 </div>
               ))}
@@ -962,12 +963,12 @@ export const DinnerClockView = memo(function DinnerClockView({
                               textDecorationColor: 'var(--border-strong)',
                             }}
                           >
-                            <Package size={15} className="text-accent" />
+                            <Package size={designFoundations.icon.size.md} className="text-accent" />
                             {product.name}
                           </button>
                         ) : (
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontWeight: 600 }}>
-                            <Package size={15} className="text-accent" />
+                            <Package size={designFoundations.icon.size.md} className="text-accent" />
                             {product.name}
                           </span>
                         )}
@@ -983,7 +984,7 @@ export const DinnerClockView = memo(function DinnerClockView({
                     Example total: {formatHubPrice(bundleTotalUsd, hub)}
                   </div>
                   <button type="button" className="btn-primary" onClick={handleOrderBundleKits}>
-                    {kitsAdded ? <Check size={16} /> : <ShoppingBag size={16} />}
+                    {kitsAdded ? <Check size={designFoundations.icon.size.md} /> : <ShoppingBag size={designFoundations.icon.size.md} />}
                     {kitsAdded ? 'Kits saved to preview bag' : `Save ${bundleProducts.length} kits to preview bag`}
                   </button>
                 </div>
@@ -1011,11 +1012,11 @@ export const DinnerClockView = memo(function DinnerClockView({
                   style={{ fontSize: 'var(--text-sm)' }}
                   onClick={handleOpenGrocerModal}
                 >
-                  <Truck size={15} />
+                  <Truck size={designFoundations.icon.size.md} />
                   Build grocery list
                 </button>
                 <button type="button" className="btn-secondary" onClick={handleExportMergedMarket}>
-                  {marketExported ? <Check size={15} /> : <Clock size={15} />}
+                  {marketExported ? <Check size={designFoundations.icon.size.md} /> : <Clock size={designFoundations.icon.size.md} />}
                   {marketExported ? 'Saved to list' : 'Save to fresh list'}
                 </button>
               </div>
@@ -1110,7 +1111,7 @@ function DinnerLiveSummary({
       />
       {remainingSeconds > 0 && (
         <button type="button" className="btn-primary" style={{ minHeight: 44, marginBlockStart: '0.75rem' }} onClick={onToggleRun}>
-          {clockRunning ? <Pause size={16} /> : <Play size={16} />}
+          {clockRunning ? <Pause size={designFoundations.icon.size.md} /> : <Play size={designFoundations.icon.size.md} />}
           {clockRunning ? 'Pause clock' : 'Resume clock'}
         </button>
       )}
@@ -1225,7 +1226,7 @@ function DinnerLiveClockDeck({
         <div className="live-clock-actions">
           {!showLiveSummary && (
             <button type="button" className="btn-primary" onClick={onToggleRun} disabled={remainingSeconds === 0}>
-              {clockRunning ? <Pause size={16} /> : <Play size={16} />}
+              {clockRunning ? <Pause size={designFoundations.icon.size.md} /> : <Play size={designFoundations.icon.size.md} />}
               {clockRunning ? 'Pause clock' : runStarted ? 'Resume clock' : speedMultiplier === 1
                 ? 'Start live dinner clock' : 'Start rehearsal'}
             </button>
@@ -1236,7 +1237,7 @@ function DinnerLiveClockDeck({
             className="btn-secondary clock-deck-secondary-btn"
             onClick={onRequestReset}
           >
-            <RotateCcw size={15} /> Reset
+            <RotateCcw size={designFoundations.icon.size.md} /> Reset
           </button>
           {confirmReset && (
             <div role="group" aria-label="Confirm reset" style={{ display: 'grid', gap: '0.5rem' }}>
@@ -1252,7 +1253,7 @@ function DinnerLiveClockDeck({
             aria-pressed={voiceAnnouncements}
             onClick={onToggleVoice}
           >
-            <Volume2 size={15} />
+            <Volume2 size={designFoundations.icon.size.md} />
             {voiceAnnouncements ? 'Voice cues on' : 'Voice cues'}
           </button>
 
@@ -1293,7 +1294,7 @@ function DinnerLiveClockDeck({
             aria-label="Dismiss sync notice"
             onClick={onDismissCatchUp}
           >
-            <X size={16} aria-hidden="true" />
+            <X size={designFoundations.icon.size.md} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -1431,7 +1432,7 @@ function DinnerLiveClockDeck({
                   className="clock-back-live-btn"
                   onClick={() => onInspectPhase(null)}
                 >
-                  <ArrowLeft size={14} /> Back to live
+                  <ArrowLeft size={designFoundations.icon.size.sm} /> Back to live
                 </button>
               </div>
               <div className="active-burner-card clock-stage-card">
@@ -1465,7 +1466,7 @@ function DinnerLiveClockDeck({
                       )
                     }
                   >
-                    <Timer size={14} /> Start {inspectedPhase.timerMinutes}m timer
+                    <Timer size={designFoundations.icon.size.sm} /> Start {inspectedPhase.timerMinutes}m timer
                   </button>
                 )}
               </div>
@@ -1522,7 +1523,7 @@ function DinnerLiveClockDeck({
                               onStartTimer(phase.stepTitle, phase.recipeTitle, phase.timerMinutes!)
                             }
                           >
-                            <Timer size={14} /> Start {phase.timerMinutes}m timer
+                            <Timer size={designFoundations.icon.size.sm} /> Start {phase.timerMinutes}m timer
                           </button>
                         )}
                       </div>

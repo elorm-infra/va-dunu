@@ -64,9 +64,23 @@ export function readLiterals(file, text) {
   const source = parse(text, { sourceType: 'unambiguous', plugins: ['typescript', 'jsx'] });
   const mobile = isMobile(file);
   const designFoundationIds = new Set(['designFoundations']);
-  if (mobile) {
-    for (const stmt of source.program.body) {
-      if (stmt.type !== 'ImportDeclaration') continue;
+  const lucideIconIds = new Set();
+  const expoIconIds = new Set(mobile ? ['Ionicons'] : []);
+  for (const stmt of source.program.body) {
+    if (stmt.type !== 'ImportDeclaration') continue;
+    if (!mobile && stmt.source.value === 'lucide-react') {
+      for (const spec of stmt.specifiers) {
+        if (spec.type === 'ImportSpecifier') lucideIconIds.add(spec.local.name);
+      }
+    }
+    if (mobile && (stmt.source.value === '@expo/vector-icons' || stmt.source.value === '@expo/vector-icons/Ionicons')) {
+      for (const spec of stmt.specifiers) {
+        if (spec.type === 'ImportSpecifier' || spec.type === 'ImportDefaultSpecifier') {
+          expoIconIds.add(spec.local.name);
+        }
+      }
+    }
+    if (mobile) {
       for (const spec of stmt.specifiers) {
         if (spec.type === 'ImportSpecifier' && spec.imported.type === 'Identifier' && spec.imported.name === 'designFoundations') {
           designFoundationIds.add(spec.local.name);
@@ -74,6 +88,7 @@ export function readLiterals(file, text) {
       }
     }
   }
+  const importsLucide = lucideIconIds.size > 0;
   const visit = (node, parent) => {
     if (node.type === 'ObjectProperty' || node.type === 'JSXAttribute') {
       const name = node.key ?? node.name;
@@ -83,6 +98,28 @@ export function readLiterals(file, text) {
       if (value?.type === 'JSXExpressionContainer') value = value.expression;
       if (value && tsProperty.test(key) && ['StringLiteral', 'NumericLiteral'].includes(value.type)) {
         add(key, String(value.value).trim(), node.loc.start.line);
+      }
+    }
+    if (node.type === 'JSXOpeningElement' && node.name.type === 'JSXIdentifier') {
+      const tag = node.name.name;
+      const isTrackedIcon = mobile
+        ? expoIconIds.has(tag)
+        : lucideIconIds.has(tag) || (importsLucide && tag === 'Icon');
+      if (isTrackedIcon) {
+        for (const attr of node.attributes) {
+          if (attr.type !== 'JSXAttribute' || attr.name.type !== 'JSXIdentifier') continue;
+          const attrName = attr.name.name;
+          if (attrName !== 'size' && (mobile || attrName !== 'strokeWidth')) continue;
+          let value = attr.value;
+          if (value?.type === 'JSXExpressionContainer') value = value.expression;
+          if (
+            value &&
+            (value.type === 'NumericLiteral' ||
+              (value.type === 'StringLiteral' && /^(?:\d*\.)?\d+$/.test(value.value.trim())))
+          ) {
+            matches.push({ rule: 'icon', key: attrName, value: String(value.value).trim(), line: attr.loc.start.line });
+          }
+        }
       }
     }
     if (mobile && node.type === 'JSXOpeningElement') {
@@ -156,6 +193,11 @@ function main() {
       } else if (issue.rule === 'legacy-type') {
         const ref = issue.value === 'type' ? issue.key : `${issue.key}.${issue.value}`;
         console.error(`${file}:${issue.line}: new deprecated ${ref} reference; use designFoundations.typography or VaText.`);
+      } else if (issue.rule === 'icon') {
+        const suggestion = issue.key === 'strokeWidth'
+          ? 'use designFoundations.icon.stroke'
+          : 'use designFoundations.icon.size';
+        console.error(`${file}:${issue.line}: new icon ${issue.key} literal ${issue.value}; ${suggestion}.`);
       } else {
         const suggestion = issue.rule === 'type' ? 'use a shared typography role' : 'use a semantic color token';
         console.error(`${file}:${issue.line}: new ${issue.key} literal ${issue.value}; ${suggestion}.`);

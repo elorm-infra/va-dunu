@@ -252,7 +252,7 @@ function HostingPlanningPreview() {
                       <VaText role="small" tone="accent" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
                         {d.name}
                       </VaText>
-                      <Ionicons name="arrow-forward" size={16} color={t.accent} />
+                      <Ionicons name="arrow-forward" size={f.icon.size.md} color={t.accent} />
                     </AdaptivePressable>
                   ) : (
                     <View key={i} style={{ minHeight: 36, justifyContent: 'center' }}>

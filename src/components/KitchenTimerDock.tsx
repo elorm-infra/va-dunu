@@ -9,6 +9,7 @@ import {
 import { formatTimerSeconds } from '@va-dunu/core';
 import { useListRemovalFocus } from '../utils/useListRemovalFocus';
 import './KitchenTimers.css';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 export interface KitchenTimerDockProps {
   timers: WebKitchenTimer[];
@@ -110,7 +111,7 @@ export function KitchenTimerDock({
                 onClick={() => onToggleTimer(primaryTimer.id)}
                 aria-label={primaryTimer.running ? 'Pause timer' : 'Resume timer'}
               >
-                {primaryTimer.running ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
+                {primaryTimer.running ? <Pause size={designFoundations.icon.size.md} aria-hidden="true" /> : <Play size={designFoundations.icon.size.md} aria-hidden="true" />}
               </button>
             )}
             <button
@@ -120,7 +121,7 @@ export function KitchenTimerDock({
               aria-label="Expand kitchen timers"
               onClick={() => setMobileExpanded(true)}
             >
-              <ChevronUp size={16} aria-hidden="true" />
+              <ChevronUp size={designFoundations.icon.size.md} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -138,7 +139,7 @@ export function KitchenTimerDock({
             aria-label="Collapse kitchen timers"
             onClick={() => setMobileExpanded(false)}
           >
-            <ChevronDown size={16} aria-hidden="true" />
+            <ChevronDown size={designFoundations.icon.size.md} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -159,7 +160,7 @@ export function KitchenTimerDock({
             <div className="kitchen-timer-heading">
               <span className="kitchen-timer-label">{timer.label}</span>
               <span className="kitchen-timer-state">
-                {timer.completed && <BellRing size={14} aria-hidden="true" />}
+                {timer.completed && <BellRing size={designFoundations.icon.size.sm} aria-hidden="true" />}
                 {state}
               </span>
             </div>
@@ -181,7 +182,7 @@ export function KitchenTimerDock({
                     onClick={() => onToggleTimer(timer.id)}
                     aria-label={timer.running ? 'Pause timer' : 'Resume timer'}
                   >
-                    {timer.running ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+                    {timer.running ? <Pause size={designFoundations.icon.size.md} aria-hidden="true" /> : <Play size={designFoundations.icon.size.md} aria-hidden="true" />}
                   </button>
                 )}
                 <button
@@ -190,7 +191,7 @@ export function KitchenTimerDock({
                   onClick={() => onResetTimer(timer.id)}
                   aria-label="Reset timer"
                 >
-                  <RotateCcw size={16} aria-hidden="true" />
+                  <RotateCcw size={designFoundations.icon.size.md} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
@@ -204,7 +205,7 @@ export function KitchenTimerDock({
                   }}
                   aria-label="Dismiss timer"
                 >
-                  <X size={16} aria-hidden="true" />
+                  <X size={designFoundations.icon.size.md} aria-hidden="true" />
                 </button>
               </div>
             </div>

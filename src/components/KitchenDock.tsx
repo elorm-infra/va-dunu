@@ -15,6 +15,7 @@ import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { useModalFocus } from '../utils/useModalFocus';
 import './ShoppingDialogs.css';
 import { mealKitPreview } from '../utils/mealKitPreview';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 interface KitchenDockProps {
   hub: GlobalHub;
@@ -180,7 +181,7 @@ export function KitchenDock({
                 onClick={onCloseDrawer}
                 aria-label="Close drawer"
               >
-                <X size={18} />
+                <X size={designFoundations.icon.size.lg} />
               </button>
             </div>
 
@@ -234,7 +235,7 @@ export function KitchenDock({
                                 onClick={() => { if (item.quantity > 1) onUpdateCartQty(item.id, -1); }}
                                 aria-label={`Decrease quantity of ${label}`}
                               >
-                                <Minus size={13} />
+                                <Minus size={designFoundations.icon.size.sm} />
                               </button>
                               <span
                                 className="measure-inline tabular"
@@ -251,7 +252,7 @@ export function KitchenDock({
                                 onClick={() => onUpdateCartQty(item.id, 1)}
                                 aria-label={`Increase quantity of ${label}`}
                               >
-                                <Plus size={13} />
+                                <Plus size={designFoundations.icon.size.sm} />
                               </button>
                             </div>
                             <button
@@ -282,13 +283,13 @@ export function KitchenDock({
                     }}
                   >
                     <button type="button" className="btn-secondary" disabled={!remaining.length} onClick={() => void handleCopyMarket()}>
-                      <Copy size={14} aria-hidden="true" /> Copy list
+                      <Copy size={designFoundations.icon.size.sm} aria-hidden="true" /> Copy list
                     </button>
                     <button type="button" className="btn-secondary" disabled={!hasChecked} onClick={onClearCheckedMarket}>
                       Clear checked
                     </button>
                     <button type="button" className="btn-secondary" onClick={onClearAllMarket}>
-                      <Trash2 size={14} />
+                      <Trash2 size={designFoundations.icon.size.sm} />
                       Clear all
                     </button>
                   </div>
@@ -375,7 +376,7 @@ export function KitchenDock({
                                   aria-label={`Remove ${item.name}`}
                                   style={{ border: 0, background: 'transparent', color: 'var(--text-muted)' }}
                                 >
-                                  <X size={14} />
+                                  <X size={designFoundations.icon.size.sm} />
                                 </button>
                               </li>
                             ))}
@@ -402,7 +403,7 @@ export function KitchenDock({
                         });
                       }}
                     >
-                      <Truck size={16} />
+                      <Truck size={designFoundations.icon.size.md} />
                       Build grocery list
                     </button>
                   </div>

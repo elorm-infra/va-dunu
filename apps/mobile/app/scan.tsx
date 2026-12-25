@@ -232,7 +232,7 @@ function ActiveScanBoxKitScreen() {
               >
                 <Ionicons
                   name={torchOn ? 'flashlight' : 'flashlight-outline'}
-                  size={16}
+                  size={designFoundations.icon.size.md}
                   color={torchOn ? t.accentInk : t.textOnForest}
                 />
                 <VaText
@@ -256,7 +256,7 @@ function ActiveScanBoxKitScreen() {
                   justifyContent: 'center',
                 }}
               >
-                <Ionicons name="qr-code-outline" size={28} color={t.textOnForest} />
+                <Ionicons name="qr-code-outline" size={designFoundations.icon.size.xl} color={t.textOnForest} />
               </View>
               <VaText role="title" tone="onForest" align="center">
                 {isWeb
@@ -304,7 +304,7 @@ function ActiveScanBoxKitScreen() {
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Ionicons name="checkmark-circle" size={18} color={t.fresh} />
+                <Ionicons name="checkmark-circle" size={designFoundations.icon.size.lg} color={t.fresh} />
                 <VaText
                   role="caption"
                   tone="fresh"

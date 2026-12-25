@@ -190,7 +190,7 @@ export function MobileTimerDock() {
             >
               <Ionicons
                 name={primaryTimer.completed ? 'notifications' : 'timer-outline'}
-                size={18}
+                size={f.icon.size.lg}
                 color={primaryTimer.completed ? t.accentInk : t.accentOnForest}
               />
             </View>
@@ -250,7 +250,7 @@ export function MobileTimerDock() {
                     {timers.length}
                   </VaText>
                 ) : null}
-                <Ionicons name="chevron-up" size={16} color={t.textOnForest} />
+                <Ionicons name="chevron-up" size={f.icon.size.md} color={t.textOnForest} />
               </View>
             </View>
           </View>
@@ -344,7 +344,7 @@ export function MobileTimerDock() {
               >
                 <Ionicons
                   name={timerVoiceCues ? 'volume-high-outline' : 'volume-mute-outline'}
-                  size={20}
+                  size={f.icon.size.lg}
                   color={timerVoiceCues ? t.textOnForest : t.textOnForestMuted}
                 />
               </Pressable>
@@ -366,7 +366,7 @@ export function MobileTimerDock() {
                   },
                 ]}
               >
-                <Ionicons name="close" size={22} color={t.textOnForest} />
+                <Ionicons name="close" size={f.icon.size.xl} color={t.textOnForest} />
               </Pressable>
             </View>
 
@@ -416,7 +416,7 @@ export function MobileTimerDock() {
                             { backgroundColor: t.accent, borderRadius: f.radius.sm },
                           ]}
                         >
-                          <Ionicons name="notifications" size={14} color={t.accentInk} />
+                          <Ionicons name="notifications" size={f.icon.size.sm} color={t.accentInk} />
                           <VaText
                             role="caption"
                             tone="accentInk"
@@ -502,7 +502,7 @@ export function MobileTimerDock() {
                             },
                           ]}
                         >
-                          <Ionicons name="refresh" size={18} color={t.textOnForest} />
+                          <Ionicons name="refresh" size={f.icon.size.lg} color={t.textOnForest} />
                           <VaText role="label" tone="onForest">
                             Reset
                           </VaText>
@@ -522,7 +522,7 @@ export function MobileTimerDock() {
                             },
                           ]}
                         >
-                          <Ionicons name="checkmark" size={18} color={t.accentInk} />
+                          <Ionicons name="checkmark" size={f.icon.size.lg} color={t.accentInk} />
                           <VaText role="label" tone="accentInk">
                             Dismiss
                           </VaText>
@@ -546,7 +546,7 @@ export function MobileTimerDock() {
                         >
                           <Ionicons
                             name={timer.running ? 'pause' : 'play'}
-                            size={18}
+                            size={f.icon.size.lg}
                             color={t.textOnForest}
                           />
                           <VaText role="label" tone="onForest">
@@ -568,7 +568,7 @@ export function MobileTimerDock() {
                             },
                           ]}
                         >
-                          <Ionicons name="refresh" size={18} color={t.textOnForest} />
+                          <Ionicons name="refresh" size={f.icon.size.lg} color={t.textOnForest} />
                           <VaText role="label" tone="onForest">
                             Reset
                           </VaText>
@@ -588,7 +588,7 @@ export function MobileTimerDock() {
                             },
                           ]}
                         >
-                          <Ionicons name="close" size={18} color={t.textOnForest} />
+                          <Ionicons name="close" size={f.icon.size.lg} color={t.textOnForest} />
                           <VaText role="label" tone="onForest">
                             Dismiss
                           </VaText>

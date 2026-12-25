@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Share2 } from 'lucide-react';
 import './RecipeShareAction.css';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 const publicRecipePreviews: Readonly<Partial<Record<string, string>>> = {
   'VD-009': 'party-jollof',
@@ -64,7 +65,7 @@ export function RecipeShareAction({ id, title }: { id: string; title: string }) 
   return (
     <div className="recipe-share-action">
       <button ref={trigger} type="button" className="recipe-opening-utility recipe-opening-share" aria-label="Share recipe" onClick={() => void share()}>
-        <Share2 size={16} aria-hidden="true" />
+        <Share2 size={designFoundations.icon.size.md} aria-hidden="true" />
         Share
       </button>
       <span role="status" className="recipe-share-status">

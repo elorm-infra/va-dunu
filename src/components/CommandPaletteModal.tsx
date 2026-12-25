@@ -7,6 +7,7 @@ import { ALL_RECIPES } from '../data/recipes';
 import type { GlobalHub, GlobalHubId } from '@va-dunu/core';
 import { DINNER_PRESETS } from '@va-dunu/core';
 import './CommandPaletteWayfinding.css';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 const EMPTY_STATUS_MESSAGE = 'No matches. Try a dish or ingredient, like jollof or prekese.';
 
@@ -281,7 +282,7 @@ export function CommandPaletteModal({
     >
       <div className="modal-shell command-palette-shell">
         <div className="command-palette-head">
-          <Search size={18} className="text-accent" />
+          <Search size={designFoundations.icon.size.lg} className="text-accent" />
           <input
             ref={inputRef}
             type="search"
@@ -297,7 +298,7 @@ export function CommandPaletteModal({
             </button>
           )}
           <button type="button" className="icon-control command-palette-close" onClick={onClose} aria-label="Close search">
-            <X size={16} />
+            <X size={designFoundations.icon.size.md} />
           </button>
         </div>
 
@@ -324,7 +325,7 @@ export function CommandPaletteModal({
                     onClick={() => navigateAndClose(() => onLoadDinnerPreset(preset.id))}
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
-                      <Clock size={15} className="text-accent" />
+                      <Clock size={designFoundations.icon.size.md} className="text-accent" />
                       <strong>Dinner clock: {preset.name}</strong>
                     </span>
                     <span className="meta-line">{preset.dishes.length} synced dishes</span>
@@ -337,7 +338,7 @@ export function CommandPaletteModal({
                     onClick={() => navigateAndClose(() => onOpenShopTarget('bundle'))}
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
-                      <Package size={15} className="text-accent" />
+                      <Package size={designFoundations.icon.size.md} className="text-accent" />
                       <strong>Build a 3-Box Ghana Feast Bundle</strong>
                     </span>
                     <span className="meta-line">Plan three sample boxes</span>
@@ -353,7 +354,7 @@ export function CommandPaletteModal({
                     }}
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
-                      <QrCode size={15} className="text-accent" />
+                      <QrCode size={designFoundations.icon.size.md} className="text-accent" />
                       <strong>Preview the kit lid scanner</strong>
                     </span>
                     <span className="meta-line">Live lid verification is not open</span>
@@ -378,7 +379,7 @@ export function CommandPaletteModal({
                     onClick={() => navigateAndClose(() => onSelectRecipe(r.id))}
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
-                      <UtensilsCrossed size={14} className="text-accent" />
+                      <UtensilsCrossed size={designFoundations.icon.size.sm} className="text-accent" />
                       <strong>{r.title}</strong>
                       {r.localName && <span className="meta-line">({r.localName})</span>}
                     </span>
@@ -414,7 +415,7 @@ export function CommandPaletteModal({
                     }
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
-                      <Package size={14} className="text-accent" />
+                      <Package size={designFoundations.icon.size.sm} className="text-accent" />
                       <strong>{p.name}</strong>
                       <span className="meta-line measure-inline-subtle">{p.servingsOrSize}</span>
                     </span>
@@ -440,7 +441,7 @@ export function CommandPaletteModal({
                     onClick={() => navigateAndClose(() => onOpenPartnersTarget('host', { chefId: chef.id }))}
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
-                      <ChefHat size={14} className="text-accent" />
+                      <ChefHat size={designFoundations.icon.size.sm} className="text-accent" />
                       <strong>{chef.kitchenName}</strong>
                       <span className="meta-line">{chef.name} · {chef.city}</span>
                     </span>
@@ -469,7 +470,7 @@ export function CommandPaletteModal({
                     }}
                   >
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem' }}>
-                      <Globe size={14} className="text-accent" />
+                      <Globe size={designFoundations.icon.size.sm} className="text-accent" />
                       <strong>Switch to {h.name}</strong>
                       <span className="meta-line">{h.cities.slice(0, 3).join(', ')}</span>
                     </span>

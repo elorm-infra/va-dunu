@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { Volume2 } from 'lucide-react';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 export interface PronounceButtonProps {
   term: string;
@@ -22,7 +23,7 @@ export function PronounceButton({
   className,
   style,
   labelStyle,
-  iconSize = 15,
+  iconSize = designFoundations.icon.size.md,
 }: PronounceButtonProps) {
   const visibleLabel = playing ? activeLabel : idleLabel;
 

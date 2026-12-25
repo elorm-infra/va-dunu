@@ -194,7 +194,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
           >
             <Ionicons
               name={voiceOn ? 'volume-high' : 'volume-mute'}
-              size={18}
+              size={f.icon.size.lg}
               color={voiceOn ? t.accentInk : t.textOnForest}
             />
           </AdaptivePressable>
@@ -272,7 +272,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
         >
           <Ionicons
             name="list"
-            size={16}
+            size={f.icon.size.md}
             color={panel === 'ingredients' ? t.accentInk : t.textOnForest}
           />
           <VaText role="caption" tone={panel === 'ingredients' ? 'accentInk' : 'onForest'} style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
@@ -303,7 +303,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
         >
           <Ionicons
             name="warning-outline"
-            size={16}
+            size={f.icon.size.md}
             color={panel === 'rescue' ? t.accentInk : t.textOnForest}
           />
           <VaText role="caption" tone={panel === 'rescue' ? 'accentInk' : 'onForest'} style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>

@@ -507,7 +507,7 @@ export function AdaptiveButton({
       ? getElevationStyle('raised', t.mode)
       : undefined;
 
-  const iconSize = size === 'sm' ? 16 : 18;
+  const iconSize = size === 'sm' ? designFoundations.icon.size.md : designFoundations.icon.size.lg;
   const minHeight = t.minTapHeight;
 
   return (
@@ -684,7 +684,7 @@ export function AdaptiveSegmentedControl<T extends string>({
               {active && options.length <= 3 ? (
                 <Ionicons
                   name="checkmark"
-                  size={15}
+                  size={designFoundations.icon.size.sm}
                   color={inverted ? t.accentInk : t.textOnForest}
                 />
               ) : null}
@@ -1001,7 +1001,7 @@ export function AdaptiveField({
             }}
             style={styles.clearBtn}
           >
-            <Ionicons name="close-circle" size={18} color={t.textMuted} />
+            <Ionicons name="close-circle" size={designFoundations.icon.size.lg} color={t.textMuted} />
           </Pressable>
         ) : null}
       </View>
@@ -1088,7 +1088,7 @@ export function AdaptiveStatus({
     >
       <Ionicons
         name={toneConfig.icon}
-        size={19}
+        size={designFoundations.icon.size.lg}
         color={toneConfig.fg}
         style={{ marginTop: 1 }}
       />
@@ -1166,7 +1166,7 @@ export function AdaptiveBadge({
         style,
       ]}
     >
-      {iconName ? <Ionicons name={iconName} size={13} color={palette.fg} /> : null}
+      {iconName ? <Ionicons name={iconName} size={designFoundations.icon.size.xs} color={palette.fg} /> : null}
       <VaText
         role="caption"
         tone={palette.textTone}
@@ -1260,7 +1260,7 @@ export function AdaptiveStepper({
             opacity: !canDec ? 0.38 : pressed ? 0.75 : 1,
           })}
         >
-          <Ionicons name="remove" size={20} color={iconColor} />
+          <Ionicons name="remove" size={designFoundations.icon.size.lg} color={iconColor} />
         </Pressable>
 
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}>
@@ -1298,7 +1298,7 @@ export function AdaptiveStepper({
             opacity: !canInc ? 0.38 : pressed ? 0.75 : 1,
           })}
         >
-          <Ionicons name="add" size={20} color={iconColor} />
+          <Ionicons name="add" size={designFoundations.icon.size.lg} color={iconColor} />
         </Pressable>
       </View>
     </View>
@@ -1386,7 +1386,7 @@ export function AdaptiveListRow({
     <View style={styles.listRowInner}>
       {iconName ? (
         <View style={[styles.listRowIconWrap, { backgroundColor: iconColors.bg }]}>
-          <Ionicons name={iconName} size={18} color={iconColors.fg} />
+          <Ionicons name={iconName} size={designFoundations.icon.size.lg} color={iconColors.fg} />
         </View>
       ) : null}
       <View style={{ flex: 1, gap: 2 }}>
@@ -1406,7 +1406,7 @@ export function AdaptiveListRow({
       ) : null}
       {trailing}
       {(showChevron ?? Boolean(onPress)) ? (
-        <Ionicons name="chevron-forward" size={18} color={t.textMuted} />
+        <Ionicons name="chevron-forward" size={designFoundations.icon.size.lg} color={t.textMuted} />
       ) : null}
     </View>
   );
@@ -1558,7 +1558,7 @@ export function AdaptiveSheet({
                   { backgroundColor: t.surfaceTinted, borderColor: t.borderHairline },
                 ]}
               >
-                <Ionicons name="close" size={18} color={t.textPrimary} />
+                <Ionicons name="close" size={designFoundations.icon.size.lg} color={t.textPrimary} />
               </Pressable>
             </View>
           ) : null}

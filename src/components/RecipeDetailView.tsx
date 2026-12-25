@@ -59,6 +59,7 @@ import { RollingNumber } from './MotionPrimitives';
 import { PrekeseSubstitutions } from './PrekeseSubstitutions';
 import { PronounceButton } from './PronounceButton';
 import { ToggleGroup } from './ToggleGroup';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 interface RecipeDetailViewProps {
   kitUnavailable?: boolean;
@@ -387,7 +388,7 @@ export function RecipeDetailView({
       <div className="container" style={{ paddingBottom: '5rem' }}>
         <div className="recipe-opening-back recipe-opening-toolbar" role="group" aria-label="Recipe navigation and sharing">
           <button type="button" className="recipe-opening-utility recipe-opening-return" onClick={onBack}>
-            <ArrowLeft size={16} aria-hidden="true" />
+            <ArrowLeft size={designFoundations.icon.size.md} aria-hidden="true" />
             Back to recipes
           </button>
           <button
@@ -396,7 +397,7 @@ export function RecipeDetailView({
             aria-pressed={Boolean(savedCookLog)}
             onClick={handleToggleCooked}
           >
-            {savedCookLog && <Check size={15} aria-hidden="true" />}
+            {savedCookLog && <Check size={designFoundations.icon.size.md} aria-hidden="true" />}
             {savedCookLog ? 'Cooked' : 'Mark as cooked'}
           </button>
           <RecipeShareAction key={recipe.id} id={recipe.id} title={recipe.title} />
@@ -421,7 +422,7 @@ export function RecipeDetailView({
                     playing={isSpeakingDish}
                     activeLabel="Stop"
                     className="icon-control"
-                    iconSize={14}
+                    iconSize={designFoundations.icon.size.sm}
                     style={{
                       padding: '0 0.75rem',
                       borderColor: isSpeakingDish ? 'var(--accent)' : undefined,
@@ -451,7 +452,7 @@ export function RecipeDetailView({
                 className="btn-primary"
                 onClick={() => onLaunchCookMode(recipe, guests, unitSystem, isKitMode ? 'kit' : 'scratch')}
               >
-                <ChefHat size={18} />
+                <ChefHat size={designFoundations.icon.size.lg} />
                 Cook step-by-step
               </button>
 
@@ -466,11 +467,11 @@ export function RecipeDetailView({
                 {onAddToDinnerClock && (
                   <button type="button" className="btn-secondary"
                     onClick={() => onAddToDinnerClock(recipe.id, guests, isKitMode ? 'kit' : 'scratch')}>
-                    <Clock size={15} aria-hidden="true" /> Add to dinner clock
+                    <Clock size={designFoundations.icon.size.md} aria-hidden="true" /> Add to dinner clock
                   </button>
                 )}
                 <button type="button" className="btn-secondary" onClick={() => window.print()}>
-                  <Printer size={15} aria-hidden="true" /> Print
+                  <Printer size={designFoundations.icon.size.md} aria-hidden="true" /> Print
                 </button>
               </div>
             </details>
@@ -530,7 +531,7 @@ export function RecipeDetailView({
           </div>
           {recipe.makeAhead && (
             <div className="recipe-make-ahead-strip">
-              <CalendarClock size={15} aria-hidden="true" />
+              <CalendarClock size={designFoundations.icon.size.md} aria-hidden="true" />
               <span>
                 <strong>Make ahead:</strong> {recipe.makeAhead}
               </span>
@@ -544,7 +545,7 @@ export function RecipeDetailView({
             <div className="recipe-bar-host-header">
               <div>
                 <p className="recipe-bar-host-kicker">
-                  <GlassWater size={14} aria-hidden="true" />
+                  <GlassWater size={designFoundations.icon.size.sm} aria-hidden="true" />
                   {batchBarGuide.supportsSpiritOnSide ? 'The Bar · Batch & hosting guide' : 'The Bar · Batch guide'}
                 </p>
                 <h2 className="recipe-bar-host-title">
@@ -700,7 +701,7 @@ export function RecipeDetailView({
                     aria-describedby={groceryChoiceId}
                     onClick={() => onReviewRecipeGroceries([])}
                   >
-                    <ShoppingBag size={15} aria-hidden="true" />
+                    <ShoppingBag size={designFoundations.icon.size.md} aria-hidden="true" />
                     View saved Fresh list
                   </button>
                   <button
@@ -720,7 +721,7 @@ export function RecipeDetailView({
                   aria-haspopup="dialog"
                   onClick={() => onReviewRecipeGroceries(groceryLines().map(toFreshListItem))}
                 >
-                  <ShoppingBag size={15} aria-hidden="true" />
+                  <ShoppingBag size={designFoundations.icon.size.md} aria-hidden="true" />
                   {isKitMode ? 'Add fresh items to Fresh list' : 'Add to Fresh list'}
                 </button>
               )}
@@ -743,7 +744,7 @@ export function RecipeDetailView({
                   });
                 }}
               >
-                <Truck size={15} aria-hidden="true" />
+                <Truck size={designFoundations.icon.size.md} aria-hidden="true" />
                 Plan store packs
               </button>
             </div>
@@ -817,7 +818,7 @@ export function RecipeDetailView({
                           onClick={() => toggleIngredientCheck(ing.name)}
                         >
                           <span className="ingredient-check-box" aria-hidden="true">
-                            {isChecked && <Check size={13} strokeWidth={3} />}
+                            {isChecked && <Check size={designFoundations.icon.size.xs} strokeWidth={designFoundations.icon.stroke.emphasis} />}
                           </span>
                         </button>
                         <div className="ingredient-main">
@@ -832,7 +833,7 @@ export function RecipeDetailView({
                                   title={`Open base recipe: ${dependencyRecipe.title}`}
                                 >
                                   {ing.name}
-                                  <ArrowUpRight size={14} aria-hidden="true" />
+                                  <ArrowUpRight size={designFoundations.icon.size.sm} aria-hidden="true" />
                                 </button>
                               </>
                             ) : (
@@ -850,7 +851,7 @@ export function RecipeDetailView({
 
                       {potentWarning && (
                         <div className="ingredient-scale-caution">
-                          <AlertTriangle size={13} aria-hidden="true" />
+                          <AlertTriangle size={designFoundations.icon.size.sm} aria-hidden="true" />
                           <span>{potentWarning}</span>
                         </div>
                       )}
@@ -1079,7 +1080,7 @@ export function RecipeDetailView({
                               )
                             }
                           >
-                            <Timer size={14} />
+                            <Timer size={designFoundations.icon.size.sm} />
                             Start {step.timerMinutes} min timer
                           </button>
                         )}
@@ -1159,7 +1160,7 @@ export function RecipeDetailView({
                   aria-pressed={Boolean(savedCookLog)}
                   onClick={handleToggleCooked}
                 >
-                  {savedCookLog && <Check size={15} aria-hidden="true" />}
+                  {savedCookLog && <Check size={designFoundations.icon.size.md} aria-hidden="true" />}
                   {savedCookLog ? 'Cooked' : 'Mark as cooked'}
                 </button>
               </div>
@@ -1213,7 +1214,7 @@ export function RecipeDetailView({
           <section className="kit-upsell-strip" aria-label="Va Dunu Meal Kit shortcut">
             <div style={{ maxWidth: '640px' }}>
               <div className="subheading" style={{ color: 'var(--text-on-forest)', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Package size={18} className="text-accent" />
+                <Package size={designFoundations.icon.size.lg} className="text-accent" />
                 See the box-kit preview
               </div>
               <p style={{ margin: '0.35rem 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
@@ -1227,7 +1228,7 @@ export function RecipeDetailView({
                   className="btn-secondary"
                   onClick={() => onSelectKit(kitProduct.id)}
                 >
-                  <Package size={15} />
+                  <Package size={designFoundations.icon.size.md} />
                   See what’s inside
                 </button>
               )}
@@ -1324,7 +1325,7 @@ export function RecipeDetailView({
                           className="btn-secondary"
                           onClick={() => onSelectRecipe(paired.id)}
                         >
-                          {paired.liveFire && <Flame size={14} className="text-fire" />}
+                          {paired.liveFire && <Flame size={designFoundations.icon.size.sm} className="text-fire" />}
                           {paired.title}
                         </button>
                       );

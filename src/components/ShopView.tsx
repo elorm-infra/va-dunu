@@ -8,6 +8,7 @@ import { ShopPantryBases } from './ShopPantryBases';
 import { DishImage } from './DishImage';
 import type { RouteShopTab } from '../utils/routes';
 import './ShopEditorial.css';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 export type StoreTab = RouteShopTab;
 
@@ -82,7 +83,7 @@ export function ShopView({
                     event.preventDefault();
                     onSelectKit('KIT-JOLLOF');
                   }}>
-                  Explore the Party Jollof kit <ArrowRight size={16} aria-hidden="true" />
+                  Explore the Party Jollof kit <ArrowRight size={designFoundations.icon.size.md} aria-hidden="true" />
                 </a>
               </div>
               <figure>
@@ -126,7 +127,7 @@ export function ShopView({
                         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                         event.preventDefault();
                         onSelectKit(kit.id);
-                      }}>See what’s inside<span className="sr-only"> {kit.name}</span> <ArrowRight size={15} aria-hidden="true" /></a>
+                      }}>See what’s inside<span className="sr-only"> {kit.name}</span> <ArrowRight size={designFoundations.icon.size.md} aria-hidden="true" /></a>
                     </div>
                   </article>
                 );

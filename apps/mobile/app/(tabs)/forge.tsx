@@ -33,7 +33,7 @@ import {
 } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { useAppState } from '@/src/state/appState';
-import { BRAND_FONTS, useVaDunuTheme } from '@/src/theme/tokens';
+import { BRAND_FONTS, useVaDunuTheme, designFoundations } from '@/src/theme/tokens';
 
 type StoreSegment = 'kits' | 'pantry';
 const MAX_CONTENT_WIDTH = 760;
@@ -87,7 +87,7 @@ export default function ShopScreen() {
               backgroundColor: t.bgForest,
             }}
           >
-            <Ionicons name="checkmark-circle" size={17} color={t.freshOnForest} />
+            <Ionicons name="checkmark-circle" size={designFoundations.icon.size.md} color={t.freshOnForest} />
             <VaText
               role="caption"
               tone="onForest"
@@ -462,7 +462,7 @@ export default function ShopScreen() {
                     });
                     showToast(`Saved ${prod.name} to this device`);
                   }}
-                  icon={<Ionicons name="bag-add-outline" size={16} color={t.textPrimary} />}
+                  icon={<Ionicons name="bag-add-outline" size={designFoundations.icon.size.md} color={t.textPrimary} />}
                 />
               </AdaptiveCard>
             ))}
@@ -558,7 +558,7 @@ export default function ShopScreen() {
                         variant="secondary"
                         label={`${primaryOffer.retailer} · Paid link`}
                         accessibilityLabel={`${primaryOffer.retailer} · Paid link for ${eq.recommendedProduct}`}
-                        icon={<Ionicons name="open-outline" size={14} color={t.textPrimary} />}
+                        icon={<Ionicons name="open-outline" size={designFoundations.icon.size.sm} color={t.textPrimary} />}
                         onPress={() => {
                           void Linking.openURL(primaryOffer.url);
                         }}

@@ -76,6 +76,8 @@ export function renderDesignCss() {
     '  --gutter: clamp(12px, 4vw, 48px);',
     ...Object.entries(f.space).map(([k, v]) => `  --space-${k}: ${v}px;`),
     ...Object.entries(f.radius).map(([k, v]) => `  --radius-${k}: ${v}px;`),
+    ...Object.entries(f.icon.size).map(([k, v]) => `  --icon-${k}: ${v}px;`),
+    ...Object.entries(f.icon.stroke).map(([k, v]) => `  --icon-stroke-${k}: ${v};`),
     `  --min-tap-height: ${f.geometry.web.minTapHeight}px;`,
     `  --focus-ring-width: ${f.focus.width}px;`,
     `  --focus-ring-offset: ${f.focus.offset}px;`,

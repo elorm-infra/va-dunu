@@ -100,7 +100,7 @@ export function AdaptiveChoice({
         </View>
         <Ionicons
           name={selected ? 'checkmark-circle' : 'ellipse-outline'}
-          size={20}
+          size={f.icon.size.lg}
           color={selected ? t.accent : t.borderStrong}
         />
       </Pressable>
@@ -182,7 +182,7 @@ export function AdaptiveDiscoveryCard({
                     ? 'checkmark-circle'
                     : 'ellipse-outline'
               }
-              size={20}
+              size={f.icon.size.lg}
               color={selected ? t.accent : t.textMuted}
             />
           ) : null}
@@ -295,7 +295,7 @@ export function AdaptiveEditorialCard({
             <VaText role="label" tone="onForest">
               {actionLabel}
             </VaText>
-            <Ionicons name="arrow-forward" size={16} color={t.accentOnForest} />
+            <Ionicons name="arrow-forward" size={f.icon.size.md} color={t.accentOnForest} />
           </View>
         ) : null}
       </View>
@@ -382,7 +382,7 @@ export function AdaptiveTimeline({
                   backgroundColor: isCurrent ? t.accentSoft : 'transparent',
                 }}
               >
-                <Ionicons name={iconName} size={20} color={color} />
+                <Ionicons name={iconName} size={f.icon.size.lg} color={color} />
               </View>
               {i < steps.length - 1 ? (
                 <View

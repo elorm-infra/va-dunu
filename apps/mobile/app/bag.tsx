@@ -15,7 +15,7 @@ import {
 } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { useAppState } from '@/src/state/appState';
-import { BRAND_FONTS, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
+import { BRAND_FONTS, IS_IOS, useVaDunuTheme, designFoundations } from '@/src/theme/tokens';
 
 export default function BagAndFreshListScreen() {
   const router = useRouter();
@@ -99,7 +99,7 @@ export default function BagAndFreshListScreen() {
           <View style={{ gap: 14 }}>
             {cartItems.length === 0 ? (
               <AdaptiveCard style={{ alignItems: 'center', paddingVertical: 32, gap: 10 }}>
-                <Ionicons name="bag-outline" size={34} color={t.textMuted} />
+                <Ionicons name="bag-outline" size={designFoundations.icon.size.display} color={t.textMuted} />
                 <VaText
                   role="title"
                   tone="primary"
@@ -179,7 +179,7 @@ export default function BagAndFreshListScreen() {
                             justifyContent: 'center',
                           }}
                         >
-                          <Ionicons name="remove" size={16} color={t.textPrimary} />
+                          <Ionicons name="remove" size={designFoundations.icon.size.md} color={t.textPrimary} />
                         </Pressable>
                         <VaText
                           role="measure"
@@ -205,7 +205,7 @@ export default function BagAndFreshListScreen() {
                             justifyContent: 'center',
                           }}
                         >
-                          <Ionicons name="add" size={16} color={t.textPrimary} />
+                          <Ionicons name="add" size={designFoundations.icon.size.md} color={t.textPrimary} />
                         </Pressable>
                         <Pressable
                           accessibilityRole="button"
@@ -213,7 +213,7 @@ export default function BagAndFreshListScreen() {
                           onPress={() => removeCartItem(item.id)}
                           style={{ width: tapSize, height: tapSize, alignItems: 'center', justifyContent: 'center' }}
                         >
-                          <Ionicons name="trash-outline" size={18} color={t.textMuted} />
+                          <Ionicons name="trash-outline" size={designFoundations.icon.size.lg} color={t.textMuted} />
                         </Pressable>
                       </View>
                     </View>
@@ -240,7 +240,7 @@ export default function BagAndFreshListScreen() {
           <View style={{ gap: 14 }}>
             {marketItems.length === 0 ? (
               <AdaptiveCard style={{ alignItems: 'center', paddingVertical: 32, gap: 10 }}>
-                <Ionicons name="list-outline" size={34} color={t.textMuted} />
+                <Ionicons name="list-outline" size={designFoundations.icon.size.display} color={t.textMuted} />
                 <VaText
                   role="title"
                   tone="primary"
@@ -293,7 +293,7 @@ export default function BagAndFreshListScreen() {
                     >
                       <Ionicons
                         name={item.checked ? 'checkmark-circle' : 'ellipse-outline'}
-                        size={22}
+                        size={designFoundations.icon.size.xl}
                         color={item.checked ? t.fresh : t.textMuted}
                       />
                       <View style={{ flex: 1 }}>

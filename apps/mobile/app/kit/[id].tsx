@@ -161,7 +161,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
                 backgroundColor: t.bgForest,
               }}
             >
-              <Ionicons name="checkmark-circle" size={18} color={t.freshOnForest} />
+              <Ionicons name="checkmark-circle" size={f.icon.size.lg} color={t.freshOnForest} />
               <VaText
                 role="caption"
                 tone="onForest"
@@ -490,7 +490,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
                   variant="secondary"
                   fullWidth
                   label="View linked recipe"
-                  icon={<Ionicons name="timer-outline" size={16} color={t.textPrimary} />}
+                  icon={<Ionicons name="timer-outline" size={f.icon.size.md} color={t.textPrimary} />}
                   onPress={() => router.push(`/recipe/${product.linkedRecipeIds[0]}`)}
                 />
               )}

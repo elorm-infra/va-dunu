@@ -30,6 +30,7 @@ import {
 } from '../../packages/core/src/hosting/preview';
 
 import './PartnersEditorial.css';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 interface PartnersViewProps {
   hub: GlobalHub;
@@ -527,11 +528,11 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
                         setNeedsStewBase(!localPlan.needsStewBase);
                         setPlanNotice(localPlan.needsStewBase ? 'Sourcing note removed.' : 'Sourcing note added to your open plan.');
                       }}>
-                      {localPlan.needsStewBase && <Check size={16} aria-hidden="true" />}
+                      {localPlan.needsStewBase && <Check size={designFoundations.icon.size.md} aria-hidden="true" />}
                       Add sourcing note
                     </button>
                     <a href={`#/recipe/${MISSING_PIECE_BASE_ID}`} target="_blank" rel="noopener">
-                      Make the base <ArrowUpRight size={14} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
+                      Make the base <ArrowUpRight size={designFoundations.icon.size.sm} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
                     </a>
                   </div>
                   <p>{localPlan.needsStewBase ? 'Included when you copy this plan. Nothing has been ordered.' : 'A note for you. Nothing is sent to a supplier.'}</p>
