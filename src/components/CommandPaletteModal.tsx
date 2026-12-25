@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChefHat, Clock, Globe, Package, QrCode, Search, UtensilsCrossed, X } from 'lucide-react';
 import { lidVerificationEnabled, mealKitPreview } from '../utils/mealKitPreview';
-import { GLOBAL_HUBS, STORE_PRODUCTS } from '../data/commerce';
-import { CERTIFIED_PARTNERS } from '../data/partners';
+import { GLOBAL_HUBS, STORE_PRODUCTS } from '@va-dunu/core';
+import { CERTIFIED_PARTNERS } from '@va-dunu/core';
 import { ALL_RECIPES } from '../data/recipes';
-import type { GlobalHub, GlobalHubId } from '../types/cookbook';
-import { DINNER_PRESETS } from '../utils/orchestrator';
+import type { GlobalHub, GlobalHubId } from '@va-dunu/core';
+import { DINNER_PRESETS } from '@va-dunu/core';
 import './CommandPaletteWayfinding.css';
 
 const EMPTY_STATUS_MESSAGE = 'No matches. Try a dish or ingredient, like jollof or prekese.';

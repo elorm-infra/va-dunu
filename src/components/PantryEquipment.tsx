@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KITCHEN_EQUIPMENT, resolveEquipmentAffiliateUrl, type EquipmentAffiliateOffer } from '../data/principles';
+import { KITCHEN_EQUIPMENT, resolveEquipmentAffiliateUrl, type EquipmentAffiliateOffer } from '@va-dunu/core';
 import './PantryEquipment.css';
 
 const filters = ['All tools', 'Prep', 'Batch cooking', 'Live fire'] as const;
