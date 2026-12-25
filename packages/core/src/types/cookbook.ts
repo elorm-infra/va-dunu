@@ -316,52 +316,6 @@ export interface CertifiedPartner {
   reviews: ChefReview[];
 }
 
-export interface WholesaleBulkItem {
-  id: string;
-  name: string;
-  category: 'Stew & Sauce Bases' | 'Event Meal Cases' | 'Origin Oils & Grains' | 'Spice Tins';
-  packSize: string;
-  servesGuests: number;
-  wholesalePriceUsd: number;
-  retailCompareUsd: number;
-  moqLabel: string;
-  shelfLife: string;
-  storage: 'Ambient' | 'Chilled';
-  image: string;
-  description: string;
-}
-
-export interface BrandedFreshnessKit {
-  id: string;
-  name: string;
-  tagline: string;
-  category: 'Thermal Transport' | 'Guest QR & Seals' | 'Live-Fire Safety' | 'Takeaway Packaging';
-  buyPriceUsd: number;
-  rentPerEventUsd?: number;
-  unitSummary: string;
-  image: string;
-  whatsIncluded: string[];
-  viralGrowthNote?: string;
-}
-
-export interface CommissaryKitchen {
-  id: string;
-  hubId: GlobalHubId;
-  name: string;
-  city: string;
-  neighborhood: string;
-  licenseBadge: string;
-  hourlyPartnerUsd: number;
-  hourlyWalkInUsd: number;
-  monthlyPassUsd: number;
-  monthlyPassHours: number;
-  walkInBulkDropIncluded: boolean;
-  image: string;
-  equipment: string[];
-  shifts: { id: 'morning' | 'afternoon' | 'fullday'; label: string; hours: number }[];
-  notes: string;
-}
-
 export interface PartnerDispatchOrder {
   id: string;
   partnerId?: string;

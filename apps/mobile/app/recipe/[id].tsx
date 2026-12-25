@@ -36,7 +36,7 @@ import {
   VaText,
 } from '@/src/components/NativePrimitives';
 import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
-import { useAppState, useKitchenTimers } from '@/src/state/AppStateContext';
+import { useAppState, useKitchenTimers } from '@/src/state/appState';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 import { MissingDestination } from '@/src/components/MissingDestination';

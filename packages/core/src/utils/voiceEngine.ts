@@ -427,6 +427,36 @@ export function getPantryPhraseFallbackIds(name: string, _localNames: string): s
 }
 
 /**
+ * Expands culinary units, temperatures, time ranges, fractions, and dash/middle-dot
+ * punctuation into smooth spoken phrasing shared by live fallback TTS and studio clip generation.
+ */
+export function expandCulinaryShorthand(text: string): string {
+  return text
+    .replace(/(\d+)\s*°\s*F\b/gi, '$1 degrees Fahrenheit')
+    .replace(/(\d+)\s*°\s*C\b/gi, '$1 degrees Celsius')
+    .replace(/\b(\d+)\s*[–-]\s*(\d+)\s*(min|mins|minutes)\b/gi, '$1 to $2 minutes')
+    .replace(/\b(\d+)\s*[–-]\s*(\d+)\s*(hrs?|hours?)\b/gi, '$1 to $2 hours')
+    .replace(/\b(\d+(?:\.\d+)?)\s*tbsp\.?\b/gi, '$1 tablespoons')
+    .replace(/\b(\d+(?:\.\d+)?)\s*tsp\.?\b/gi, '$1 teaspoons')
+    .replace(/\b(\d+(?:\.\d+)?)\s*qt\.?\b/gi, '$1 quarts')
+    .replace(/\b(\d+(?:\.\d+)?)\s*oz\.?\b/gi, '$1 ounces')
+    .replace(/\b(\d+(?:\.\d+)?)\s*lbs?\.?\b/gi, '$1 pounds')
+    .replace(/\b(\d+(?:\.\d+)?)\s*mins?\b/gi, '$1 minutes')
+    .replace(/\b1\/2\b/g, 'half')
+    .replace(/\b1\/4\b/g, 'quarter')
+    .replace(/\b3\/4\b/g, 'three quarters')
+    .replace(/\b1\/3\b/g, 'one third')
+    .replace(/\b2\/3\b/g, 'two thirds')
+    .replace(/½/g, ' half ')
+    .replace(/¼/g, ' quarter ')
+    .replace(/¾/g, ' three quarters ')
+    .replace(/⅓/g, ' one third ')
+    .replace(/⅔/g, ' two thirds ')
+    .replace(/\s*[–—]\s*/g, ', ')
+    .replace(/\s*·\s*/g, ', ');
+}
+
+/**
  * Converts written recipe instructions or Ghanaian dish names into smooth, speakable prose.
  * Prevents TTS engines from spelling ALL-CAPS pronunciation syllabaries letter-by-letter
  * or reading culinary shorthand ("tbsp", "°F", "1/2") awkwardly.
@@ -457,30 +487,7 @@ export function normalizeForSpeech(text: string, pronunciationHint?: string): st
     }
   }
 
-  let out = text
-    // Expand common culinary units & fractions before TTS sees them
-    .replace(/(\d+)\s*°\s*F\b/gi, '$1 degrees Fahrenheit')
-    .replace(/(\d+)\s*°\s*C\b/gi, '$1 degrees Celsius')
-    .replace(/\b(\d+)\s*–\s*(\d+)\s*(min|mins|minutes)\b/gi, '$1 to $2 minutes')
-    .replace(/\b(\d+)\s*-\s*(\d+)\s*(min|mins|minutes)\b/gi, '$1 to $2 minutes')
-    .replace(/\b(\d+(?:\.\d+)?)\s*tbsp\.?\b/gi, '$1 tablespoons')
-    .replace(/\b(\d+(?:\.\d+)?)\s*tsp\.?\b/gi, '$1 teaspoons')
-    .replace(/\b(\d+(?:\.\d+)?)\s*qt\.?\b/gi, '$1 quarts')
-    .replace(/\b(\d+(?:\.\d+)?)\s*oz\.?\b/gi, '$1 ounces')
-    .replace(/\b(\d+(?:\.\d+)?)\s*lbs?\.?\b/gi, '$1 pounds')
-    .replace(/\b(\d+(?:\.\d+)?)\s*mins?\b/gi, '$1 minutes')
-    .replace(/\b1\/2\b/g, 'half')
-    .replace(/\b1\/4\b/g, 'quarter')
-    .replace(/\b3\/4\b/g, 'three quarters')
-    .replace(/\b1\/3\b/g, 'one third')
-    .replace(/\b2\/3\b/g, 'two thirds')
-    .replace(/½/g, ' half ')
-    .replace(/¼/g, ' quarter ')
-    .replace(/¾/g, ' three quarters ')
-    .replace(/⅓/g, ' one third ')
-    .replace(/⅔/g, ' two thirds ')
-    .replace(/\s*[–—]\s*/g, ', ')
-    .replace(/\s*·\s*/g, ', ');
+  let out = expandCulinaryShorthand(text);
 
   for (const [pattern, spoken] of getGhanaianPhoneticMap()) {
     out = out.replace(pattern, spoken);
@@ -631,6 +638,7 @@ let manifestPromise: Promise<VoiceManifest | null> | null = null;
 let activeAudioElement: HTMLAudioElement | null = null;
 let activeTtsAbortController: AbortController | null = null;
 let playbackGeneration = 0;
+const externalSpeechStoppers = new Set<() => void>();
 const liveBlobCache = new Map<string, string>();
 let voicesReadyHooked = false;
 
@@ -847,8 +855,22 @@ export function getVoiceEngineStatus(clipId?: string): VoiceEngineStatus {
   };
 }
 
+export function registerExternalSpeechStopper(stopper: () => void): () => void {
+  externalSpeechStoppers.add(stopper);
+  return () => {
+    externalSpeechStoppers.delete(stopper);
+  };
+}
+
 export function stopSpeech(): void {
   playbackGeneration += 1;
+  for (const stopper of Array.from(externalSpeechStoppers)) {
+    try {
+      stopper();
+    } catch {
+      // Ignore external audio stopper errors so built-in cancellation still runs
+    }
+  }
   if (activeTtsAbortController) {
     try {
       activeTtsAbortController.abort();
