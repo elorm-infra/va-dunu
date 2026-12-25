@@ -242,6 +242,11 @@ jobs:
         env:
           VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test --test-concurrency=1 scripts/expo-kit-preview-browser.test.mjs
+      - name: Browser qualification — theme controls and appearance persistence
+        if: matrix.shard == 'expo-kit-preview'
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
+        run: npm run test:theme:browser
 
       - name: Retain qualification screenshots
         if: always()
