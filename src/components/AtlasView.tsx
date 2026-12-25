@@ -36,6 +36,11 @@ import {
 import { AtlasVoltaLead } from './AtlasVoltaLead';
 import { GhanaAtlasMap } from './GhanaAtlasMap';
 import { PronounceButton } from './PronounceButton';
+import {
+  currentUrl,
+  scheduleViewportClampedFocus,
+  writeHistoryStateKey,
+} from '../utils/historyState';
 
 export type AtlasTarget =
   | { kind: 'region'; regionId: GhanaRegionId; nonce: number }
@@ -64,7 +69,6 @@ type AtlasReturn = {
 };
 const LENSES: MapLens[] = ['regions', 'trails', 'flavor', 'festivals'];
 const RETURN_KEY = 'vaDunuAtlasReturnV1';
-const currentUrl = () => window.location.pathname + window.location.search + window.location.hash;
 const cookButtonId = (place: string) => 'atlas-return-' + encodeURIComponent(place);
 
 function readAtlasReturn(): AtlasReturn | null {
@@ -75,15 +79,6 @@ function readAtlasReturn(): AtlasReturn | null {
     && typeof s.query === 'string' && s.query.length <= 512
     && typeof s.focus === 'string' && s.focus.startsWith('atlas-return-') && s.focus.length <= 240
     ? s as AtlasReturn : null;
-}
-
-function keepAtlasReturn(checkpoint: AtlasReturn | null) {
-  try {
-    const state = { ...window.history.state };
-    if (checkpoint) state[RETURN_KEY] = checkpoint;
-    else delete state[RETURN_KEY];
-    window.history.replaceState(state, '');
-  } catch { /* Recipe navigation still works when history writes are refused. */ }
 }
 
 const SHORT_REGION_NAMES: Record<GhanaRegionId, string> = {
@@ -169,25 +164,17 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
 
   useEffect(() => {
     if (!returnTo) return;
-    keepAtlasReturn(null);
-    const frame = requestAnimationFrame(() => {
-      const target = document.getElementById(returnTo.focus) ?? mapHeading.current;
-      target?.focus({ preventScroll: true });
-      if (target) {
-        const bounds = target.getBoundingClientRect();
-        if (bounds.top < window.innerHeight * 0.2 || bounds.bottom > window.innerHeight * 0.78) {
-          target.scrollIntoView({ block: 'center' });
-        }
-      }
-    });
-    return () => cancelAnimationFrame(frame);
+    writeHistoryStateKey(RETURN_KEY, null);
+    return scheduleViewportClampedFocus(
+      () => document.getElementById(returnTo.focus) ?? mapHeading.current,
+    );
   }, [returnTo]);
 
   function cookFromStory(id: string, place: string) {
-    keepAtlasReturn({
+    writeHistoryStateKey(RETURN_KEY, {
       url: currentUrl(), region: selectedRegion, lens: mapLens, trail: activeTrailId,
       language: selectedLanguage, query: glossaryQuery.slice(0, 512), focus: cookButtonId(place),
-    });
+    } satisfies AtlasReturn);
     onSelectRecipe(id);
   }
 
