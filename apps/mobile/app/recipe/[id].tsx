@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -28,6 +28,7 @@ import { resolveDishImage } from '@/src/assets/dishImages';
 import {
   AdaptiveButton,
   AdaptiveCard,
+  AdaptivePressable,
   AdaptiveSegmentedControl,
   AdaptiveStepper,
   AsankaGroovePattern,
@@ -187,10 +188,10 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
           </VaText>
           {(recipe.localName || recipe.pronunciation) && (
             <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 2 }}>
-              <Pressable
+              <AdaptivePressable
                 accessibilityRole="button"
                 accessibilityLabel={`Hear pronunciation of ${recipe.localName || recipe.title}`}
-                accessibilityState={{ selected: speakingDish }}
+                selected={speakingDish}
                 onPress={handleSpeakDishName}
                 style={{
                   minHeight: t.minTapHeight,
@@ -212,7 +213,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                 <VaText role="label" tone={speakingDish ? 'onForest' : 'primary'}>
                   {speakingDish ? 'Stop' : 'Listen'}
                 </VaText>
-              </Pressable>
+              </AdaptivePressable>
               {recipe.pronunciation ? (
                 <VaText role="caption" tone="muted">
                   {recipe.language ? `${recipe.language} · ` : ''}{recipe.pronunciation}
@@ -342,10 +343,10 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
               {batchPresets.map((preset) => {
                 const active = guests === preset.servings;
                 return (
-                  <Pressable
+                  <AdaptivePressable
                     key={preset.label}
                     accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
+                    selected={active}
                     accessibilityLabel={`${preset.label} batch (${preset.servings} ${preset.servings === 1 ? yieldUnit.singular : yieldUnit.plural})`}
                     onPress={() => setGuests(preset.servings)}
                     style={{
@@ -363,7 +364,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                     <VaText role="caption" tone={active ? 'onForest' : 'primary'} tabular>
                       {preset.label}
                     </VaText>
-                  </Pressable>
+                  </AdaptivePressable>
                 );
               })}
             </View>
@@ -447,7 +448,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                         >
                           <View style={{ flex: 1, gap: 2 }}>
                             {dependencyRecipe ? (
-                              <Pressable
+                              <AdaptivePressable
                                 accessibilityRole="link"
                                 accessibilityLabel={`${ing.name}, open base recipe ${dependencyRecipe.title}`}
                                 onPress={() =>
@@ -469,7 +470,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                                 <VaText role="caption" tone="muted">
                                   Open base recipe
                                 </VaText>
-                              </Pressable>
+                              </AdaptivePressable>
                             ) : (
                               <VaText role="small" tone="primary">
                                 {ing.name}
@@ -513,10 +514,10 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                         )}
                         {showPrekeseHelp && PREKESE_PANTRY_ITEM && (
                           <View style={{ gap: f.space.xs }}>
-                            <Pressable
+                            <AdaptivePressable
                               accessibilityRole="button"
                               accessibilityLabel={prekeseOpen ? 'Hide prekese substitutions' : "Can't find prekese?"}
-                              accessibilityState={{ expanded: prekeseOpen }}
+                              expanded={prekeseOpen}
                               onPress={() => setPrekeseOpen((prev) => !prev)}
                               style={{
                                 minHeight: t.minTapHeight,
@@ -531,7 +532,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                               >
                                 {prekeseOpen ? 'Hide prekese substitutions' : "Can't find prekese?"}
                               </VaText>
-                            </Pressable>
+                            </AdaptivePressable>
                             {prekeseOpen && (
                               <View
                                 style={{
@@ -578,14 +579,14 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                         )}
                         {!showPrekeseHelp && ing.substitution && (
                           <View style={{ gap: f.space.xs }}>
-                            <Pressable
+                            <AdaptivePressable
                               accessibilityRole="button"
                               accessibilityLabel={
                                 isSubOpen
                                   ? `Hide local substitutions for ${ing.name}`
                                   : `Local substitutions (${hub.name}) for ${ing.name}`
                               }
-                              accessibilityState={{ expanded: isSubOpen }}
+                              expanded={isSubOpen}
                               onPress={() => setExpandedSubIdx(isSubOpen ? null : idx)}
                               style={{
                                 minHeight: t.minTapHeight,
@@ -600,7 +601,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                               >
                                 {isSubOpen ? 'Hide local substitutions' : `Local substitutions (${hub.name})`}
                               </VaText>
-                            </Pressable>
+                            </AdaptivePressable>
                             {isSubOpen && (
                               <View
                                 style={{
@@ -750,7 +751,7 @@ function RecipeStepTimerChip({
     : `Start ${timerMinutes}m timer`;
 
   return (
-    <Pressable
+    <AdaptivePressable
       accessibilityRole="button"
       accessibilityLabel={
         activeTimer
@@ -764,7 +765,7 @@ function RecipeStepTimerChip({
           onStartTimer(timerLabel, recipeTitle, timerMinutes);
         }
       }}
-      style={({ pressed }) => ({
+      style={{
         alignSelf: 'flex-start',
         flexDirection: 'row',
         alignItems: 'center',
@@ -776,8 +777,7 @@ function RecipeStepTimerChip({
         backgroundColor: isRunningOrDone ? t.accent : t.accentSoft,
         borderWidth: activeTimer && !isRunningOrDone ? 1 : 0,
         borderColor: t.accent,
-        opacity: pressed ? 0.85 : 1,
-      })}
+      }}
     >
       <Ionicons
         name={activeTimer?.completed ? 'notifications' : 'timer-outline'}
@@ -791,6 +791,6 @@ function RecipeStepTimerChip({
       >
         {chipLabel}
       </VaText>
-    </Pressable>
+    </AdaptivePressable>
   );
 }

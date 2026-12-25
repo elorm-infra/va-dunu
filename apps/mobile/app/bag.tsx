@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -62,7 +62,7 @@ export default function BagAndFreshListScreen() {
         options={{
           title: 'Bag & Fresh List',
           headerRight: () => (
-            <Pressable
+            <AdaptivePressable
               onPress={() => router.back()}
               accessibilityRole="button"
               accessibilityLabel={IS_IOS ? 'Done' : 'Close'}
@@ -71,7 +71,7 @@ export default function BagAndFreshListScreen() {
               <VaText role="label" tone="accent">
                 {IS_IOS ? 'Done' : 'Close'}
               </VaText>
-            </Pressable>
+            </AdaptivePressable>
           ),
         }}
       />
@@ -162,13 +162,11 @@ export default function BagAndFreshListScreen() {
                       </View>
 
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                        <Pressable
+                        <AdaptivePressable
                           accessibilityRole="button"
                           accessibilityLabel={`Decrease quantity of ${item.name}, currently ${item.quantity}`}
-                          onPress={() => {
-                            triggerHaptic('light');
-                            updateCartQty(item.id, -1);
-                          }}
+                          haptic="light"
+                          onPress={() => updateCartQty(item.id, -1)}
                           style={{
                             width: tapSize,
                             height: tapSize,
@@ -180,7 +178,7 @@ export default function BagAndFreshListScreen() {
                           }}
                         >
                           <Ionicons name="remove" size={16} color={t.textPrimary} />
-                        </Pressable>
+                        </AdaptivePressable>
                         <VaText
                           role="measure"
                           tone="measure"
@@ -188,13 +186,11 @@ export default function BagAndFreshListScreen() {
                         >
                           {item.quantity}
                         </VaText>
-                        <Pressable
+                        <AdaptivePressable
                           accessibilityRole="button"
                           accessibilityLabel={`Increase quantity of ${item.name}, currently ${item.quantity}`}
-                          onPress={() => {
-                            triggerHaptic('light');
-                            updateCartQty(item.id, 1);
-                          }}
+                          haptic="light"
+                          onPress={() => updateCartQty(item.id, 1)}
                           style={{
                             width: tapSize,
                             height: tapSize,
@@ -206,15 +202,15 @@ export default function BagAndFreshListScreen() {
                           }}
                         >
                           <Ionicons name="add" size={16} color={t.textPrimary} />
-                        </Pressable>
-                        <Pressable
+                        </AdaptivePressable>
+                        <AdaptivePressable
                           accessibilityRole="button"
                           accessibilityLabel={`Remove ${item.name} from bag`}
                           onPress={() => removeCartItem(item.id)}
                           style={{ width: tapSize, height: tapSize, alignItems: 'center', justifyContent: 'center' }}
                         >
                           <Ionicons name="trash-outline" size={18} color={t.textMuted} />
-                        </Pressable>
+                        </AdaptivePressable>
                       </View>
                     </View>
                   ))}

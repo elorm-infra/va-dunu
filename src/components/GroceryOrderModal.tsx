@@ -1,4 +1,5 @@
 import { mealKitPreview } from '../utils/mealKitPreview';
+import { ToggleGroup } from './ToggleGroup';
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -225,22 +226,20 @@ export function GroceryOrderModal({
             <span className="meta-line" style={{ fontWeight: 600 }}>
               Look up groceries ({hub.name}):
             </span>
-            <div className="segmented-control" role="group" aria-label="Grocery search websites">
-              {providers.map((prov) => (
-                <button
-                  key={prov.id}
-                  type="button"
-                  aria-pressed={prov.id === activeProvider.id}
-                  className={`segmented-option ${prov.id === activeProvider.id ? 'active' : ''}`}
-                  onClick={() => {
-                    setProviderId(prov.id);
-                    setCopyResult(null);
-                  }}
-                >
-                  {prov.name}
-                </button>
-              ))}
-            </div>
+            <ToggleGroup
+              className="segmented-control"
+              optionClassName="segmented-option"
+              ariaLabel="Grocery search websites"
+              value={activeProvider.id}
+              onChange={(id) => {
+                setProviderId(id);
+                setCopyResult(null);
+              }}
+              options={providers.map((prov) => ({
+                value: prov.id,
+                label: prov.name,
+              }))}
+            />
           </div>
 
           <div className="meta-line">

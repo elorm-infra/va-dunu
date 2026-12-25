@@ -552,24 +552,17 @@ export function RecipeDetailView({
                 </h2>
               </div>
               {batchBarGuide.supportsSpiritOnSide && (
-                <div className="segmented-control recipe-bar-spirit-toggle" role="group" aria-label="Cocktail service style">
-                  <button
-                    type="button"
-                    className={`segmented-option ${!isSpiritOnSide ? 'active' : ''}`}
-                    aria-pressed={!isSpiritOnSide}
-                    onClick={() => setBarServiceMode('prebatched')}
-                  >
-                    Pre-batched cocktail
-                  </button>
-                  <button
-                    type="button"
-                    className={`segmented-option ${isSpiritOnSide ? 'active' : ''}`}
-                    aria-pressed={isSpiritOnSide}
-                    onClick={() => setBarServiceMode('spirit-on-side')}
-                  >
-                    Zero-proof base + spirit on the side
-                  </button>
-                </div>
+                <ToggleGroup<'prebatched' | 'spirit-on-side'>
+                  className="segmented-control recipe-bar-spirit-toggle"
+                  optionClassName="segmented-option"
+                  ariaLabel="Cocktail service style"
+                  value={isSpiritOnSide ? 'spirit-on-side' : 'prebatched'}
+                  onChange={setBarServiceMode}
+                  options={[
+                    { value: 'prebatched', label: 'Pre-batched cocktail' },
+                    { value: 'spirit-on-side', label: 'Zero-proof base + spirit on the side' },
+                  ]}
+                />
               )}
             </div>
 
@@ -650,20 +643,18 @@ export function RecipeDetailView({
               {batchPresets.length > 1 && (
                 <div className="recipe-batch-presets-row">
                   <span className="meta-line">Batch preset:</span>
-                  <div className="recipe-batch-presets" role="group" aria-label="Quick batch size">
-                    {batchPresets.map((preset) => (
-                      <button
-                        key={preset.label}
-                        type="button"
-                        className={`recipe-batch-preset-btn${guests === preset.servings ? ' active' : ''}`}
-                        aria-pressed={guests === preset.servings}
-                        aria-label={`${preset.label} batch (${preset.servings} ${preset.servings === 1 ? yieldUnit.singular : yieldUnit.plural})`}
-                        onClick={() => setGuests(preset.servings)}
-                      >
-                        {preset.label}
-                      </button>
-                    ))}
-                  </div>
+                  <ToggleGroup<number>
+                    className="recipe-batch-presets"
+                    optionClassName="recipe-batch-preset-btn"
+                    ariaLabel="Quick batch size"
+                    value={guests}
+                    onChange={setGuests}
+                    options={batchPresets.map((preset) => ({
+                      value: preset.servings,
+                      label: preset.label,
+                      ariaLabel: `${preset.label} batch (${preset.servings} ${preset.servings === 1 ? yieldUnit.singular : yieldUnit.plural})`,
+                    }))}
+                  />
                 </div>
               )}
 

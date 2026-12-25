@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   Image,
   Linking,
-  Pressable,
   ScrollView,
   View,
 } from 'react-native';
@@ -26,6 +25,7 @@ import { resolveDishImage } from '@/src/assets/dishImages';
 import {
   AdaptiveButton,
   AdaptiveCard,
+  AdaptivePressable,
   AdaptiveSegmentedControl,
   AsankaGroovePattern,
   VaGradientScrim,
@@ -126,13 +126,11 @@ export default function ShopScreen() {
 
               return (
                 <AdaptiveCard key={kit.id} padding="none" style={{ overflow: 'hidden' }}>
-                  <Pressable
+                  <AdaptivePressable
                     accessibilityRole="button"
                     accessibilityLabel={`Inspect ${kit.name}, ${formatHubPrice(tableTier.priceUsd, hub)}`}
-                    onPress={() => {
-                      triggerHaptic('light');
-                      openKit(kit.id);
-                    }}
+                    haptic="light"
+                    onPress={() => openKit(kit.id)}
                   >
                     <View style={{ position: 'relative', overflow: 'hidden', height: 176, justifyContent: 'flex-end' }}>
                       <Image
@@ -237,7 +235,7 @@ export default function ShopScreen() {
                         {freshLine}
                       </VaText>
                     </View>
-                  </Pressable>
+                  </AdaptivePressable>
 
                   <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 14, paddingBottom: 14 }}>
                     <View style={{ flex: 1.25 }}>
@@ -311,14 +309,13 @@ export default function ShopScreen() {
                   const unavailable = full && count === 0;
                   const name = kit.name.replace(/ Kit$| Box Kit$| Night Kit$| Double-Pot Kit$/, '');
                   return (
-                    <Pressable
+                    <AdaptivePressable
                       key={kit.id}
                       accessibilityRole="button"
                       accessibilityLabel={unavailable ? `${name}: bundle is full` : `${full ? 'Remove one' : 'Add'} ${name}, ${count} selected`}
-                      accessibilityState={{ disabled: unavailable }}
                       disabled={unavailable}
+                      haptic="light"
                       onPress={() => {
-                        triggerHaptic('light');
                         setBundleIds((prev) => {
                           if (prev.length < 3) return [...prev, kit.id];
                           const idx = prev.lastIndexOf(kit.id);
@@ -345,12 +342,12 @@ export default function ShopScreen() {
                       >
                         {name}{full ? count > 0 ? ` − ×${count}` : '' : count > 0 ? ` + ×${count}` : ' +'}
                       </VaText>
-                    </Pressable>
+                    </AdaptivePressable>
                   );
                 })}
               </View>
 
-              <Pressable accessibilityRole="button" accessibilityLabel="Reset bundle" onPress={() => setBundleIds([])}
+              <AdaptivePressable accessibilityRole="button" accessibilityLabel="Reset bundle" onPress={() => setBundleIds([])}
                 style={{ minHeight: t.minTapHeight, alignSelf: 'flex-start', justifyContent: 'center' }}>
                 <VaText
                   role="caption"
@@ -359,7 +356,7 @@ export default function ShopScreen() {
                 >
                   Reset bundle
                 </VaText>
-              </Pressable>
+              </AdaptivePressable>
 
               <AdaptiveButton
                 fullWidth

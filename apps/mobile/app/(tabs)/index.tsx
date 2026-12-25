@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   Image,
-  Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -193,13 +192,11 @@ export default function CookTabScreen() {
           />
 
           {lidVerificationEnabled && (
-            <Pressable
+            <AdaptivePressable
               accessibilityRole="button"
               accessibilityLabel="Have a Va Dunu box? Scan QR for express timers"
-              onPress={() => {
-                triggerHaptic('light');
-                router.push('/scan');
-              }}
+              haptic="light"
+              onPress={() => router.push('/scan')}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -213,7 +210,7 @@ export default function CookTabScreen() {
               <VaText role="caption" tone="onForestMuted">
                 Have a Va Dunu box? Scan QR for express timers
               </VaText>
-            </Pressable>
+            </AdaptivePressable>
           )}
         </View>
       </AdaptiveCard>
@@ -251,14 +248,14 @@ export default function CookTabScreen() {
             }}
           />
           {query.length > 0 && (
-            <Pressable
+            <AdaptivePressable
               accessibilityRole="button"
               accessibilityLabel="Clear recipe search"
               onPress={() => setQuery('')}
               style={{ width: t.minTapHeight, height: t.minTapHeight, alignItems: 'center', justifyContent: 'center' }}
             >
               <Ionicons name="close-circle" size={18} color={t.textMuted} />
-            </Pressable>
+            </AdaptivePressable>
           )}
         </View>
 
@@ -315,7 +312,7 @@ export default function CookTabScreen() {
               <View style={{ gap: 8 }}>
                 <VaDunuDivider />
                 {pantryMatches.map((m) => (
-                  <Pressable
+                  <AdaptivePressable
                     key={m.recipe.id}
                     accessibilityRole="button"
                     accessibilityLabel={`${m.recipe.title}, ${m.matchPercent}% match`}
@@ -339,7 +336,7 @@ export default function CookTabScreen() {
                     <VaText role="label" tone="fresh" tabular>
                       {m.matchPercent}% match
                     </VaText>
-                  </Pressable>
+                  </AdaptivePressable>
                 ))}
               </View>
             )}
@@ -366,15 +363,14 @@ export default function CookTabScreen() {
             </View>
           )}
           {filteredRecipes.map((recipe, idx) => (
-            <Pressable
+            <AdaptivePressable
               key={recipe.id}
               accessibilityRole="button"
               accessibilityLabel={`Open ${recipe.title}`}
+              haptic="light"
+              pressedFeedback="none"
               android_ripple={IS_ANDROID ? { color: t.ripple } : undefined}
-              onPress={() => {
-                triggerHaptic('light');
-                router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } });
-              }}
+              onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id } })}
               style={({ pressed }) => ({
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -410,7 +406,7 @@ export default function CookTabScreen() {
                 </VaText>
               </View>
               <Ionicons name="chevron-forward" size={18} color={t.textMuted} />
-            </Pressable>
+            </AdaptivePressable>
           ))}
         </AdaptiveCard>
       </View>

@@ -5,6 +5,7 @@ import { GHANA_REGIONS } from '@va-dunu/core';
 import { GhanaVoltaInset } from './GhanaAtlasMap';
 import { FoodSteam } from './FoodSteam';
 import { DishImage } from './DishImage';
+import { ToggleGroup } from './ToggleGroup';
 import './VoltaMagazine.css';
 
 const regionById = new Map(GHANA_REGIONS.map((region) => [region.id, region]));
@@ -101,17 +102,24 @@ export function VoltaMagazine() {
   const issueShelf = (
     <div className="ghana-issue-browse">
       {mobileLayout && <p className="ghana-issue-browse-label">Browse all five issues</p>}
-        <div className="ghana-issue-shelf" role="group" aria-label="The Ghana Table issues">
-          {GHANA_TABLE_ISSUES.map((edition, index) => (
-            <button key={edition.number} type="button" aria-pressed={index === selected}
-              onClick={(event) => selectIssue(index, event.detail > 0)}>
-              <span className="ghana-issue-number">{mobileLayout ? edition.number : `Issue ${edition.number}`}</span>{' '}
-              <strong className={mobileLayout ? 'ghana-issue-short-label' : 'ghana-issue-wide-label'}>
-                {mobileLayout ? shortIssueLabels[index] : edition.regionLabel}
-              </strong>
-            </button>
-          ))}
-        </div>
+        <ToggleGroup<number>
+          className="ghana-issue-shelf"
+          activeClassName=""
+          ariaLabel="The Ghana Table issues"
+          value={selected}
+          onChange={(index, event) => selectIssue(index, event.detail > 0)}
+          options={GHANA_TABLE_ISSUES.map((edition, index) => ({
+            value: index,
+            label: (
+              <>
+                <span className="ghana-issue-number">{mobileLayout ? edition.number : `Issue ${edition.number}`}</span>{' '}
+                <strong className={mobileLayout ? 'ghana-issue-short-label' : 'ghana-issue-wide-label'}>
+                  {mobileLayout ? shortIssueLabels[index] : edition.regionLabel}
+                </strong>
+              </>
+            ),
+          }))}
+        />
     </div>
   );
 

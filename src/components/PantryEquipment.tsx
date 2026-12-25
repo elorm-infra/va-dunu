@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { KITCHEN_EQUIPMENT, resolveEquipmentAffiliateUrl, type EquipmentAffiliateOffer } from '@va-dunu/core';
+import { ToggleGroup } from './ToggleGroup';
 import './PantryEquipment.css';
 
 const filters = ['All tools', 'Prep', 'Batch cooking', 'Live fire'] as const;
@@ -58,13 +59,14 @@ export function PantryEquipment() {
           <p>Check price and availability with the retailer. We may earn a commission on purchases through paid links.</p>
         </div>
         <div className="gear-toolbar">
-          <div role="group" aria-label="Filter equipment by cooking task" className="gear-filters">
-            {filters.map((name) => (
-              <button type="button" key={name} aria-pressed={filter === name} onClick={() => setFilter(name)}>
-                {name}
-              </button>
-            ))}
-          </div>
+          <ToggleGroup
+            className="gear-filters"
+            activeClassName=""
+            ariaLabel="Filter equipment by cooking task"
+            value={filter}
+            onChange={setFilter}
+            options={filters.map((name) => ({ value: name, label: name }))}
+          />
           <p className="gear-count" role="status">{shown.length} {shown.length === 1 ? 'tool' : 'tools'}</p>
         </div>
         <div className="gear-grid">

@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -23,6 +22,7 @@ import {
 import {
   AdaptiveButton,
   AdaptiveCard,
+  AdaptivePressable,
   AdaptiveSectionHeader,
   AdaptiveStatus,
   VaText,
@@ -36,7 +36,7 @@ const f = designFoundations;
 function ScanCloseButton({ onPress }: { onPress: () => void }) {
   const t = useVaDunuTheme();
   return (
-    <Pressable
+    <AdaptivePressable
       accessibilityRole="button"
       accessibilityLabel={IS_IOS ? 'Done' : 'Close'}
       onPress={onPress}
@@ -45,7 +45,7 @@ function ScanCloseButton({ onPress }: { onPress: () => void }) {
       <VaText role="label" tone="onForest">
         {IS_IOS ? 'Done' : 'Close'}
       </VaText>
-    </Pressable>
+    </AdaptivePressable>
   );
 }
 
@@ -206,14 +206,12 @@ function ActiveScanBoxKitScreen() {
                 }}
               />
               {/* Hardware flashlight button */}
-              <Pressable
+              <AdaptivePressable
                 accessibilityRole="button"
                 accessibilityLabel="Flashlight"
-                accessibilityState={{ selected: torchOn }}
-                onPress={() => {
-                  triggerHaptic('light');
-                  setTorchOn((v) => !v);
-                }}
+                selected={torchOn}
+                haptic="light"
+                onPress={() => setTorchOn((v) => !v)}
                 style={{
                   position: 'absolute',
                   bottom: 14,
@@ -242,7 +240,7 @@ function ActiveScanBoxKitScreen() {
                 >
                   {torchOn ? 'Torch On' : 'Torch'}
                 </VaText>
-              </Pressable>
+              </AdaptivePressable>
             </>
           ) : (
             <View style={{ padding: 24, alignItems: 'center', gap: 12 }}>

@@ -325,7 +325,18 @@ export interface AdaptivePressableProps
    */
   compactWidth?: number;
   haptic?: 'light' | 'medium' | 'success' | false;
+  /**
+   * Standard pressed-feedback opacity preset so callers do not hand-roll
+   * ad-hoc pressed opacities. Use `'none'` for modal backdrop dismiss targets
+   * or controls that provide their own pressed highlight.
+   */
+  pressedFeedback?: 'standard' | 'subtle' | 'none';
 }
+
+const PRESSED_FEEDBACK_OPACITY: Record<'standard' | 'subtle', number> = {
+  standard: 0.8,
+  subtle: 0.9,
+};
 
 function resolveHitSlop(
   callerSlop: PressableProps['hitSlop'],
@@ -362,12 +373,15 @@ export function AdaptivePressable({
   compactHeight,
   compactWidth,
   haptic = false,
+  pressedFeedback = 'standard',
   hitSlop,
   onPress,
   style,
   ...rest
 }: AdaptivePressableProps) {
   const t = useVaDunuTheme();
+  const pressedOpacity =
+    pressedFeedback === 'none' ? undefined : PRESSED_FEEDBACK_OPACITY[pressedFeedback];
   const verticalPad =
     compactHeight !== undefined && compactHeight < t.minTapHeight
       ? Math.ceil((t.minTapHeight - compactHeight) / 2)
@@ -425,6 +439,9 @@ export function AdaptivePressable({
       style={(state) => [
         minBoundsStyle,
         typeof style === 'function' ? style(state) : style,
+        state.pressed && !disabled && pressedOpacity !== undefined
+          ? { opacity: pressedOpacity }
+          : null,
       ]}
     />
   );

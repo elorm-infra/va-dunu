@@ -359,19 +359,17 @@ export function HomeView({
           <details className="home-catalog-details">
             <summary>More recipe filters</summary>
             <div className="filter-bar">
-            <div className="segmented-control" role="group" aria-label="Culinary classification">
-              {FAMILIES.map((fam) => (
-                <button
-                  key={fam}
-                  type="button"
-                  className={`segmented-option ${selectedFamily === fam ? 'active' : ''}`}
-                  aria-pressed={selectedFamily === fam}
-                  onClick={() => setSelectedFamily(fam)}
-                >
-                  {fam === 'Va Dunu Standard' ? 'Standard' : fam === 'Va Dunu Signature' ? 'Signature' : fam}
-                </button>
-              ))}
-            </div>
+            <ToggleGroup
+              className="segmented-control"
+              optionClassName="segmented-option"
+              ariaLabel="Culinary classification"
+              value={selectedFamily}
+              onChange={setSelectedFamily}
+              options={FAMILIES.map((fam) => ({
+                value: fam,
+                label: fam === 'Va Dunu Standard' ? 'Standard' : fam === 'Va Dunu Signature' ? 'Signature' : fam,
+              }))}
+            />
 
             <select
               aria-label="Filter by region"

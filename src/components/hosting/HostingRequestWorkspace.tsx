@@ -1,4 +1,5 @@
 import { useMemo,useState,useSyncExternalStore,type ReactNode } from 'react';
+import { ToggleGroup } from '../ToggleGroup';
 import {
   createHostingWorkspaceController,
   formatHostingUsd,
@@ -43,7 +44,19 @@ export function HostingRequestWorkspace({role,client,renderQualificationService}
       <button type="button" style={button} disabled={busy||retryable} onClick={()=>void controller.browseDirectory({city,guests,service})}>Find eligible cooks</button>
       {directory&&<div style={panel}><h3 style={{margin:0}}>Available profiles</h3><p>Matching service and capacity, not a guarantee of availability on your date.</p>
         {!directory.items.length&&<p>No matching profiles yet.</p>}
-        {directory.items.map(b=><button type="button" key={b.id} aria-pressed={selected?.id===b.id} style={{...control,textAlign:'left',background:selected?.id===b.id?'var(--state-fresh-soft)':'var(--bg-surface)'}} disabled={busy||retryable} onClick={()=>controller.selectBusiness(b)}><strong>{b.displayName}</strong><br/>{b.city} · Up to {b.capacity} guests</button>)}
+        {directory.items.length>0&&<ToggleGroup
+          ariaLabel="Available cook profiles"
+          activeClassName=""
+          style={{display:'grid',gap:12}}
+          value={selected?.id}
+          onChange={(id)=>{const match=directory.items.find(b=>b.id===id);if(match)controller.selectBusiness(match);}}
+          options={directory.items.map(b=>({
+            value:b.id,
+            disabled:busy||retryable,
+            style:{...control,textAlign:'left',background:selected?.id===b.id?'var(--state-fresh-soft)':'var(--bg-surface)'},
+            label:<><strong>{b.displayName}</strong><br/>{b.city} · Up to {b.capacity} guests</>,
+          }))}
+        />}
         {directory.nextCursor&&<button type="button" style={control} disabled={busy||retryable} onClick={()=>void controller.browseDirectory({city,guests,service},directory.nextCursor??undefined)}>More cooks</button>}
       </div>}
       <button style={button} disabled={!editable||!selected}>Create draft{selected?' with '+selected.displayName:''}</button>

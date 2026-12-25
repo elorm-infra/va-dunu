@@ -1,15 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { RECIPE_BY_ID, type Recipe } from '@va-dunu/core';
 import {
   AdaptiveCard,
+  AdaptivePressable,
   AdaptiveSegmentedControl,
   VaDunuDivider,
   VaText,
 } from './NativePrimitives';
-import { triggerHaptic } from './nativePrimitiveHelpers';
-import { BRAND_FONTS, IS_IOS, designFoundations as f, useVaDunuTheme } from '../theme/tokens';
+import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '../theme/tokens';
 
 type ReferenceTab = 'storage' | 'rescue';
 
@@ -78,15 +78,13 @@ export function RecipeReferenceSection({ recipe, onSelectRecipe }: RecipeReferen
               </VaText>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: f.space.sm }}>
                 {validPairings.map((paired) => (
-                  <Pressable
+                  <AdaptivePressable
                     key={paired.id}
                     accessibilityRole="button"
                     accessibilityLabel={paired.title}
-                    onPress={() => {
-                      triggerHaptic('light');
-                      onSelectRecipe(paired.id);
-                    }}
-                    style={({ pressed }) => ({
+                    haptic="light"
+                    onPress={() => onSelectRecipe(paired.id)}
+                    style={{
                       minHeight: t.minTapHeight,
                       maxWidth: '100%',
                       paddingHorizontal: f.space.lg,
@@ -98,14 +96,13 @@ export function RecipeReferenceSection({ recipe, onSelectRecipe }: RecipeReferen
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: 6,
-                      opacity: IS_IOS && pressed ? 0.78 : 1,
-                    })}
+                    }}
                   >
                     {paired.liveFire ? <Ionicons name="flame-outline" size={15} color={t.fire} /> : null}
                     <VaText role="label" tone="primary" style={{ flexShrink: 1 }}>
                       {paired.title}
                     </VaText>
-                  </Pressable>
+                  </AdaptivePressable>
                 ))}
               </View>
             </View>

@@ -1,13 +1,13 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Tabs, usePathname, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppState } from '@/src/state/appState';
 import {
+  AdaptivePressable,
   VaDunuMarkNative,
   VaText,
 } from '@/src/components/NativePrimitives';
-import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { BRAND_FONTS, IS_ANDROID, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
 import { lidVerificationEnabled } from '@/src/utils/lidVerification';
 
@@ -33,13 +33,11 @@ function HeaderActions({ tabName }: { tabName: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginRight: 12 }}>
       {lidVerificationEnabled && (
-        <Pressable
+        <AdaptivePressable
           accessibilityRole="button"
           accessibilityLabel="Scan Box Kit QR code"
-          onPress={() => {
-            triggerHaptic('light');
-            router.push('/scan');
-          }}
+          haptic="light"
+          onPress={() => router.push('/scan')}
           style={({ pressed }) => ({
             minWidth: t.minTapHeight,
             minHeight: t.minTapHeight,
@@ -47,21 +45,18 @@ function HeaderActions({ tabName }: { tabName: string }) {
             justifyContent: 'center',
             borderRadius: 10,
             backgroundColor: pressed ? t.surfaceTinted : 'transparent',
-            opacity: pressed ? 0.8 : 1,
           })}
         >
           <Ionicons name={IS_IOS ? 'qr-code-outline' : 'qr-code'} size={21} color={t.textPrimary} />
-        </Pressable>
+        </AdaptivePressable>
       )}
 
-      <Pressable
+      <AdaptivePressable
         accessibilityRole="button"
         accessibilityLabel={`Open bag (${totalBagCount} ${totalBagCount === 1 ? 'item' : 'items'})`}
-        onPress={() => {
-          triggerHaptic('light');
-          router.push('/bag');
-        }}
-        style={({ pressed }) => ({
+        haptic="light"
+        onPress={() => router.push('/bag')}
+        style={{
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
@@ -74,8 +69,7 @@ function HeaderActions({ tabName }: { tabName: string }) {
           backgroundColor: totalBagCount > 0 ? t.accentSoft : t.surfaceTinted,
           borderWidth: 1,
           borderColor: totalBagCount > 0 ? t.accent : t.borderHairline,
-          opacity: pressed ? 0.78 : 1,
-        })}
+        }}
       >
         <Ionicons
           name={IS_IOS ? 'bag-outline' : 'bag'}
@@ -92,7 +86,7 @@ function HeaderActions({ tabName }: { tabName: string }) {
         >
           {totalBagCount}
         </Text>
-      </Pressable>
+      </AdaptivePressable>
     </View>
   );
 }
