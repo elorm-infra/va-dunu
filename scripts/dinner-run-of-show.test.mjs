@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { createServer } from 'vite';
-import { dinnerPhaseWindow, dinnerRunOfShow, formatShiftedServeTime } from '../src/utils/dinnerRunOfShow.ts';
+import { dinnerPhaseWindow, dinnerRunOfShow, formatShiftedServeTime } from '../packages/core/src/utils/dinnerRunOfShow.ts';
 import {
   computeRestoredRemainingSeconds,
   dinnerScheduleKey,
