@@ -12,12 +12,13 @@ import {
 } from './hosting/guestValidation';
 import { MISSING_PIECE_BASE_ID, MISSING_PIECE_BASE_NAME, canMarkMissingPiece, estimateMissingPiece } from './hosting/missingPiece';
 import { formatGatheringPlanText, isSameGatheringPlan } from '../../packages/core/src/hosting/planner';
-import { HostingPilot, getHostingPilotConfig } from './hosting/HostingPilot';
+import { HostingPilot } from './hosting/HostingPilot';
+import { getHostingPilotConfig } from './hosting/hostingPilotConfig';
 import { ToggleGroup } from './ToggleGroup';
-import { GLOBAL_HUBS } from '../data/commerce';
-import { CERTIFIED_PARTNERS } from '../data/partners';
-import { HOSTING_PLAYBOOKS } from '../data/playbooks';
-import type { GlobalHub, GlobalHubId } from '../types/cookbook';
+import { GLOBAL_HUBS } from '@va-dunu/core';
+import { CERTIFIED_PARTNERS } from '@va-dunu/core';
+import { HOSTING_PLAYBOOKS } from '@va-dunu/core';
+import type { GlobalHub, GlobalHubId } from '@va-dunu/core';
 import {
   CHEF_STUDIO_CAPABILITIES,
   HOSTING_SERVICES,

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { KITCHEN_EQUIPMENT, resolveEquipmentAffiliateUrl, type EquipmentAffiliateOffer } from '../data/principles';
+import { KITCHEN_EQUIPMENT, resolveEquipmentAffiliateUrl, type EquipmentAffiliateOffer } from '@va-dunu/core';
+import { ContextualDisclosure } from './ContextualDisclosure';
 import './PantryEquipment.css';
 
 const filters = ['All tools', 'Prep', 'Batch cooking', 'Live fire'] as const;
@@ -77,10 +78,13 @@ export function PantryEquipment() {
               </div>
               <RetailerLink offer={offers[0]} product={title} />
               {offers.length > 1 && (
-                <details className="gear-alternatives">
-                  <summary>Another place to look{title.trim() && <span className="sr-only"> for {title.trim()}</span>}</summary>
+                <ContextualDisclosure
+                  className="gear-alternatives"
+                  summary="Another place to look"
+                  context={title}
+                >
                   {offers.slice(1).map((offer) => <RetailerLink key={offer.retailer} offer={offer} product={title} />)}
-                </details>
+                </ContextualDisclosure>
               )}
             </article>
           ))}

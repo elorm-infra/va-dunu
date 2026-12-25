@@ -59,6 +59,16 @@ export const designPalettes = {
     headerScrolled: 'rgba(246, 246, 242, 0.94)',
     scrimDark: 'rgba(9, 23, 18, 0.82)',
     ripple: 'rgba(13, 36, 28, 0.12)',
+    disabledOpacity: '0.48',
+    disabledSurface: '#ECECE5',
+    disabledBorder: 'rgba(17, 22, 20, 0.14)',
+    disabledInk: '#5F6964',
+    disabledInkOnForest: '#8A9B93',
+    selectedSurface: '#0D241C',
+    selectedInk: '#F6F6F2',
+    selectedBorder: '#0D241C',
+    selectedSurfaceOnForest: '#BA3418',
+    selectedInkOnForest: '#FFFFFF',
   },
   dark: {
     bgPage: '#091712',
@@ -107,6 +117,16 @@ export const designPalettes = {
     headerScrolled: 'rgba(9, 23, 18, 0.94)',
     scrimDark: 'rgba(6, 16, 13, 0.86)',
     ripple: 'rgba(244, 244, 238, 0.14)',
+    disabledOpacity: '0.48',
+    disabledSurface: '#132B23',
+    disabledBorder: 'rgba(244, 244, 238, 0.14)',
+    disabledInk: '#7E948A',
+    disabledInkOnForest: '#7A9086',
+    selectedSurface: '#F17857',
+    selectedInk: '#091712',
+    selectedBorder: '#F17857',
+    selectedSurfaceOnForest: '#F17857',
+    selectedInkOnForest: '#091712',
   },
 } as const;
 
@@ -143,11 +163,26 @@ export const designFoundations = {
     md: 10,
     lg: 14,
     xl: 24,
+    pill: 999,
   },
   // Canonical v2 editorial typographic ramp (2 font families + tabular-nums)
   typography: {
-    hero: { size: 34, lineHeight: 38, letterSpacing: -0.7, font: 'displayBold', tabular: false },
-    heading: { size: 26, lineHeight: 31, letterSpacing: -0.5, font: 'displayBold', tabular: false },
+    hero: {
+      size: 34,
+      lineHeight: 38,
+      letterSpacing: -0.7,
+      font: 'displayBold',
+      tabular: false,
+      webFluid: { min: 34, preferred: '4.5vw', max: 49.6 },
+    },
+    heading: {
+      size: 26,
+      lineHeight: 31,
+      letterSpacing: -0.5,
+      font: 'displayBold',
+      tabular: false,
+      webFluid: { min: 26, preferred: '2.8vw', max: 39.2 },
+    },
     title: { size: 20, lineHeight: 25, letterSpacing: -0.3, font: 'displaySemiBold', tabular: false },
     body: { size: 16, lineHeight: 24, letterSpacing: 0, font: 'bodyRegular', tabular: false },
     bodyStrong: { size: 16, lineHeight: 24, letterSpacing: 0, font: 'bodySemiBold', tabular: false },
@@ -157,7 +192,14 @@ export const designFoundations = {
     caption: { size: 13, lineHeight: 18, letterSpacing: 0.1, font: 'bodyMedium', tabular: false },
     phonetic: { size: 13, lineHeight: 18, letterSpacing: 0.4, font: 'bodyMedium', tabular: false },
     numeric: { size: 22, lineHeight: 26, letterSpacing: -0.3, font: 'displayBold', tabular: true },
-    timer: { size: 44, lineHeight: 48, letterSpacing: -0.8, font: 'displayBold', tabular: true },
+    timer: {
+      size: 44,
+      lineHeight: 48,
+      letterSpacing: -0.8,
+      font: 'displayBold',
+      tabular: true,
+      webFluid: { min: 32, preferred: '6vw', max: 52 },
+    },
   },
   // Calibrated cross-platform Z-plane hierarchy
   elevation: {
@@ -359,4 +401,139 @@ export const cssColorNames = {
   headerScrolled: 'bg-header-scrolled',
   scrimDark: 'scrim-dark',
   ripple: 'ripple',
+  disabledOpacity: 'disabled-opacity',
+  disabledSurface: 'disabled-surface',
+  disabledBorder: 'disabled-border',
+  disabledInk: 'disabled-ink',
+  disabledInkOnForest: 'disabled-ink-on-forest',
+  selectedSurface: 'selected-surface',
+  selectedInk: 'selected-ink',
+  selectedBorder: 'selected-border',
+  selectedSurfaceOnForest: 'selected-surface-on-forest',
+  selectedInkOnForest: 'selected-ink-on-forest',
 } as const;
+
+// Increased-contrast overrides for @media (prefers-contrast: more).
+// Every foreground/background pair meets WCAG 2.2 SC 1.4.3 (>= 4.5:1) and
+// every structural border meets SC 1.4.11 (>= 3:1).
+export const highContrastPalettes = {
+  light: {
+    bgPage: '#FFFFFF',
+    bgSurface: '#FFFFFF',
+    bgPaper: '#FFFFFF',
+    bgElevated: '#F0F0EC',
+    surfaceTinted: '#F0F0EC',
+    bgInteractive: '#E0E0D8',
+    bgForest: '#000000',
+    bgForestElevated: '#111C18',
+    textPrimary: '#000000',
+    textMuted: '#262B28',
+    textOnForest: '#FFFFFF',
+    textOnForestMuted: '#E2ECE7',
+    accent: '#9A230B',
+    accentHover: '#7A1A07',
+    accentInk: '#FFFFFF',
+    accentOnForest: '#FFB49E',
+    focusRing: '#000000',
+    focusRingOnForest: '#FFFFFF',
+    borderHairline: '#4A524E',
+    borderSubtle: '#262B28',
+    borderStrong: '#000000',
+    borderOnForest: '#FFFFFF',
+  },
+  dark: {
+    bgPage: '#000000',
+    bgSurface: '#08120E',
+    bgPaper: '#08120E',
+    bgElevated: '#11221B',
+    surfaceTinted: '#11221B',
+    bgInteractive: '#1B342A',
+    bgForest: '#000000',
+    bgForestElevated: '#11221B',
+    textPrimary: '#FFFFFF',
+    textMuted: '#DAE6E0',
+    textOnForest: '#FFFFFF',
+    textOnForestMuted: '#DAE6E0',
+    accent: '#FF9B7F',
+    accentHover: '#FFB8A3',
+    accentInk: '#000000',
+    accentOnForest: '#FF9B7F',
+    focusRing: '#FFFFFF',
+    focusRingOnForest: '#FFFFFF',
+    borderHairline: '#A8B8B0',
+    borderSubtle: '#DAE6E0',
+    borderStrong: '#FFFFFF',
+    borderOnForest: '#FFFFFF',
+  },
+} as const;
+
+// System color keyword mappings for @media (forced-colors: active).
+export const forcedColorsTokens = {
+  bgPage: 'Canvas',
+  bgSurface: 'Canvas',
+  bgPaper: 'Canvas',
+  bgElevated: 'Canvas',
+  surfaceTinted: 'Canvas',
+  bgInteractive: 'ButtonFace',
+  bgForest: 'Canvas',
+  bgForestElevated: 'Canvas',
+  textPrimary: 'CanvasText',
+  textMuted: 'CanvasText',
+  textOnForest: 'CanvasText',
+  textOnForestMuted: 'CanvasText',
+  accent: 'ButtonFace',
+  accentHover: 'ButtonFace',
+  accentInk: 'ButtonText',
+  accentOnForest: 'Highlight',
+  focusRing: 'Highlight',
+  focusRingOnForest: 'Highlight',
+  borderHairline: 'CanvasText',
+  borderSubtle: 'CanvasText',
+  borderStrong: 'CanvasText',
+  borderOnForest: 'CanvasText',
+} as const;
+
+// Semantic structural active-state tokens shared across default, high-contrast,
+// and forced-colors modes so inactive controls reserve border geometry without layout shifts.
+export const activeStateTokens = {
+  default: {
+    'active-border-color': 'transparent',
+    'active-border-on-forest': 'transparent',
+    'active-indicator-color': 'var(--accent)',
+    'active-indicator-on-forest': 'var(--accent-on-forest)',
+    'active-outline-width': '0px',
+    'active-outline-color': 'transparent',
+  },
+  highContrast: {
+    'active-border-color': 'var(--text-primary)',
+    'active-border-on-forest': 'var(--text-on-forest)',
+    'active-indicator-color': 'var(--text-primary)',
+    'active-indicator-on-forest': 'var(--text-on-forest)',
+    'active-outline-width': '2px',
+    'active-outline-color': 'var(--text-primary)',
+  },
+  forcedColors: {
+    'active-border-color': 'Highlight',
+    'active-border-on-forest': 'Highlight',
+    'active-indicator-color': 'Highlight',
+    'active-indicator-on-forest': 'Highlight',
+    'active-outline-width': '2px',
+    'active-outline-color': 'Highlight',
+  },
+} as const;
+
+export type ThemePreference = 'system' | 'light' | 'dark';
+export type ResolvedTheme = 'light' | 'dark';
+
+export function readThemePreference(raw: unknown): ThemePreference {
+  if (raw === 'light' || raw === 'dark' || raw === 'system') return raw;
+  return 'system';
+}
+
+export function resolveThemePreference(
+  preference: ThemePreference,
+  systemTheme: ResolvedTheme,
+): ResolvedTheme {
+  return preference === 'system' ? systemTheme : preference;
+}
+

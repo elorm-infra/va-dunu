@@ -28,18 +28,20 @@ The defined semantic foreground/background pairs and tinted status combinations 
 
 Two font families only (`Bricolage Grotesque` for editorial authority + `Plus Jakarta Sans` for scannable kitchen legibility), paired with `font-variant-numeric: tabular-nums` for timers, prices, and scaled measurements:
 
-| Role | Size / Line Height | Tracking | Weight / Font |
-| --- | --- | --- | --- |
-| `hero` | `34 / 38` | `-0.7px` | Bricolage Grotesque Bold |
-| `heading` | `26 / 31` | `-0.5px` | Bricolage Grotesque Bold |
-| `title` | `20 / 25` | `-0.3px` | Bricolage Grotesque SemiBold |
-| `body` / `bodyStrong` | `16 / 24` | `0` | Plus Jakarta Sans Regular / SemiBold |
-| `measure` | `15 / 20` | `0` | Plus Jakarta Sans Bold + `tabular-nums` (ingredient & pack quantities) |
-| `small` / `label` | `14 / 20` · `14 / 18` | `0` | Plus Jakarta Sans Regular / SemiBold |
-| `caption` | `13 / 18` | `+0.1px` | Plus Jakarta Sans Medium (`13px` minimum floor) |
-| `phonetic` | `13 / 18` | `+0.4px` | Plus Jakarta Sans Medium (Ghanaian pronunciation guides) |
-| `numeric` | `22 / 26` | `-0.3px` | Bricolage Grotesque Bold + `tabular-nums` |
-| `timer` | `44 / 48` (`clamp(2rem, 6vw, 3.25rem)` web) | `-0.8px` | Bricolage Grotesque Bold + `tabular-nums` (Cook Mode & Dinner Clock countdowns) |
+| Role | Size / Line Height | Tracking | Weight / Font | Web Fluid Bounds / Utility |
+| --- | --- | --- | --- | --- |
+| `hero` | `34 / 38` | `-0.7px` | Bricolage Grotesque Bold (`700`) | `clamp(2.125rem, 4.5vw, 3.1rem)` · `.va-type-hero` |
+| `heading` | `26 / 31` | `-0.5px` | Bricolage Grotesque Bold (`700`) | `clamp(1.625rem, 2.8vw, 2.45rem)` · `.va-type-heading` |
+| `title` | `20 / 25` | `-0.3px` | Bricolage Grotesque SemiBold (`600`) | `1.25rem` · `.va-type-title` |
+| `body` / `bodyStrong` | `16 / 24` | `0` | Plus Jakarta Sans Regular (`400`) / SemiBold (`600`) | `1rem` · `.va-type-body` / `.va-type-body-strong` |
+| `measure` | `15 / 20` | `0` | Plus Jakarta Sans Bold (`700`) + `tabular-nums` (ingredient & pack quantities) | `0.9375rem` · `.va-type-measure` |
+| `small` / `label` | `14 / 20` · `14 / 18` | `0` | Plus Jakarta Sans Regular (`400`) / SemiBold (`600`) | `0.875rem` · `.va-type-small` (`--text-sm` alias) / `.va-type-label` |
+| `caption` | `13 / 18` | `+0.1px` | Plus Jakarta Sans Medium (`500`, `13px` minimum floor) | `0.8125rem` · `.va-type-caption` |
+| `phonetic` | `13 / 18` | `+0.4px` | Plus Jakarta Sans Medium (`500`, Ghanaian pronunciation guides) | `0.8125rem` · `.va-type-phonetic` |
+| `numeric` | `22 / 26` | `-0.3px` | Bricolage Grotesque Bold (`700`) + `tabular-nums` | `1.375rem` · `.va-type-numeric` |
+| `timer` | `44 / 48` | `-0.8px` | Bricolage Grotesque Bold (`700`) + `tabular-nums` (Cook Mode & Dinner Clock countdowns) | `clamp(2rem, 6vw, 3.25rem)` · `.va-type-timer` |
+
+Generated web CSS (`src/styles/tokens.css`, from `npm run design:generate`) emits four custom properties for every role (`--text-<role>`, `--leading-<role>`, `--tracking-<role>`, `--weight-<role>`, using kebab-case for `body-strong` and keeping `--text-sm` as a backward-compatible alias for `--text-small`) plus atomic `.va-type-<role>` utility classes that apply `font-family`, `font-size`, `line-height`, `letter-spacing`, `font-weight`, and `font-variant-numeric: tabular-nums` for tabular roles. Fluid `clamp()` bounds live on `designFoundations.typography.<role>.webFluid` in `packages/core/src/design/tokens.ts`.
 
 ## 3. Elevation, Scrims & Layer Rhythm
 
@@ -56,11 +58,11 @@ Organize pages through Volta Forest bands, open Limestone canvas, Warm Paper car
 
 ## 4. Motion & Accessibility Physics
 
-Implemented with zero extra dependencies in [`apps/mobile/src/theme/motion.tsx`](../apps/mobile/src/theme/motion.tsx) and CSS variables in [`src/styles/tokens.css`](../src/styles/tokens.css):
+Implemented with zero extra dependencies in [`apps/mobile/src/theme/motion.ts`](../apps/mobile/src/theme/motion.ts), [`apps/mobile/src/theme/VaRollingCounter.tsx`](../apps/mobile/src/theme/VaRollingCounter.tsx), and CSS variables in [`src/styles/tokens.css`](../src/styles/tokens.css):
 
 - `useReducedMotion()`: reactive hook listening to `AccessibilityInfo` (iOS/Android) and `prefers-reduced-motion: reduce` (Web).
 - `usePressScale()`: spring compression (`0.975` buttons, `0.985` editorial cards) using GPU-composited `transform`, degrading cleanly to instant no-op under Reduce Motion.
-- `VaRollingCounter`: animated `tabular-nums` counter for steppers, guest counts, and batch values.
+- `VaRollingCounter` ([`apps/mobile/src/theme/VaRollingCounter.tsx`](../apps/mobile/src/theme/VaRollingCounter.tsx)): animated `tabular-nums` counter for steppers, guest counts, and batch values.
 - Touch targets strictly enforce **≥ 44pt** (iOS/Web) and **≥ 48dp** (Android).
 
 ## 5. Component Catalog
@@ -93,7 +95,7 @@ Start with one proven specimen before adding variants. The [Jollof walkthrough a
 | --- | --- | --- | --- |
 | **Color and hierarchy** | Generated CSS roles; compare the timer and Next in the recipe specimen. | Semantic theme roles through `VaText`, `AdaptiveButton` and `AdaptiveStatus`. | Defined token checks pass in both themes. Inspect actual text over images and translucent surfaces. One dominant action per task state; status is readable without color. |
 | **Type and touch** | Shared type roles; keep the 13px caption floor and 44px tap targets for kitchen controls. | `VaText` and adaptive controls; check 44pt on iOS and 48dp on Android. | At 320px with enlarged text, no horizontal scrolling or dock overlap. On real phones, system text scaling cannot hide the instruction, timer or recovery action. |
-| **Overlays and motion** | Check initial focus, Escape where applicable, focus return, and reduced-motion behavior in browser tests. | `AdaptiveSheet` and [motion helpers](../apps/mobile/src/theme/motion.tsx); use platform dismiss and navigation gestures. | Keyboard and screen-reader users can enter and leave; reduced motion still presents the result. Use text for timer states and exceptions, not animation or sound alone. |
+| **Overlays and motion** | Check initial focus, Escape where applicable, focus return, and reduced-motion behavior in browser tests. | `AdaptiveSheet` and [motion helpers](../apps/mobile/src/theme/motion.ts); use platform dismiss and navigation gestures. | Keyboard and screen-reader users can enter and leave; reduced motion still presents the result. Use text for timer states and exceptions, not animation or sound alone. |
 | **Recovery and truth** | Verify normal, empty or unavailable, and recoverable failure states with browser fixtures. | Use the same domain state and verify background/resume while running and while paused. | No silent reset, false confirmation or stale status. Record explicitly what required a real device, cook-through or service rehearsal. |
 
 ### Path to 10/10
@@ -112,6 +114,6 @@ Start with one proven specimen before adding variants. The [Jollof walkthrough a
 
 ### PR drift check
 
-Run `node scripts/design-drift.mjs <base-commit>` to check changes against the PR's base. CI runs it on pull requests. The check counts direct hex colors and fixed font-size declarations in changed web CSS and inline web/native TSX presentation, excluding generated tokens. Existing literal counts are grandfathered per file; adding a literal, adding another occurrence, or replacing one with a different literal fails with the file, line and recommended fix. Moving the same declaration within a file is fine; moving it into another file is a new occurrence there.
+Run `node scripts/design-drift.mjs <base-commit>` to check changes against the PR's base. CI runs it on pull requests. The check counts direct color literals, fixed typography declarations, raw spacing (`padding`, `margin`, `gap`, `row-gap`, `column-gap`, and directional/TSX equivalents), and raw border-radius literals in changed web CSS and inline web/native TSX presentation, excluding generated tokens (`src/styles/tokens.css`). Existing literal counts are grandfathered per file; adding a literal, adding another occurrence, or replacing one with a different literal fails with the file, line and recommended fix. Moving the same declaration within a file is fine; moving it into another file is a new occurrence there.
 
-Use a semantic role or typography primitive instead of a new literal. If a visual treatment genuinely needs a new role, propose it in the canonical token contract with its rendered example. This is deliberately not a full CSS or accessibility audit: it doesn't resolve computed values, arbitrary color formats, template interpolation, or visual contrast. Don't use indirection to pass the check; show the rendered state.
+Use semantic color roles, typography primitives, shared spacing tokens (`--space-xs`..`--space-section` / `--gutter` on web; `designFoundations.space` on mobile), and shared radius tokens (`--radius-sm`..`--radius-xl`, `--radius-pill` on web; `designFoundations.radius`, `theme.cardRadius`, `theme.buttonRadius` on mobile) instead of raw literals. Zero/auto resets (`0`, `auto`, `inherit`), circular percentages (`50%`, `100%`), responsive `clamp()` layout gutters, `env()` safe-area insets, and hairline `1px`/`-1px` offsets remain allowed. If a visual treatment genuinely needs a new role, propose it in the canonical token contract with its rendered example. This is deliberately not a full CSS or accessibility audit: it doesn't resolve computed values, arbitrary color formats, template interpolation, or visual contrast. Don't use indirection to pass the check; show the rendered state.

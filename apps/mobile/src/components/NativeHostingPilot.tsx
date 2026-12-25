@@ -1,24 +1,17 @@
 import {useEffect,useMemo,useState,useSyncExternalStore} from 'react';
-import {Platform,ScrollView,View} from 'react-native';
-import {createPilotSessionController,nativeWebPilotConfig,type HostingRequestScope} from '@va-dunu/core';
+import {ScrollView,View} from 'react-native';
+import {createPilotSessionController,type HostingRequestScope} from '@va-dunu/core';
 import {AdaptiveButton,AdaptiveCard,AdaptiveField,AdaptiveSectionHeader,AdaptiveStatus} from './NativePrimitives';
 import {NativeHostingWorkspace} from './NativeHostingWorkspace';
+import {type getNativeHostingPilotConfig} from './nativeHostingPilotConfig';
 import {useVaDunuTheme,designFoundations as f} from '../theme/tokens';
 
-export function getNativeHostingPilotConfig(){
-  return nativeWebPilotConfig({
-    platform:Platform.OS,
-    buildHost:process.env.EXPO_PUBLIC_VA_DUNU_PILOT_HOST??'',
-    origin:Platform.OS==='web'&&typeof window!=='undefined'?window.location.origin:'',
-    projectUrl:process.env.EXPO_PUBLIC_VA_DUNU_STAGING_AUTH_URL,
-    key:process.env.EXPO_PUBLIC_VA_DUNU_STAGING_PUBLISHABLE_KEY
-  });
-}
 type Config=NonNullable<ReturnType<typeof getNativeHostingPilotConfig>>;
 
 export function NativeHostingPilot({role,config}:{role:HostingRequestScope;config:Config}){
   const t=useVaDunuTheme();
-  const controller=useMemo(()=>createPilotSessionController({config:config.auth,apiOrigin:config.apiOrigin,abortOnSignOut:true}),[config.auth.projectUrl,config.auth.key,config.apiOrigin]);
+  const {auth:{projectUrl,key},apiOrigin}=config;
+  const controller=useMemo(()=>createPilotSessionController({config:{projectUrl,key},apiOrigin,abortOnSignOut:true}),[projectUrl,key,apiOrigin]);
   const {client,busy,error}=useSyncExternalStore(controller.subscribe,controller.getSnapshot);
   const [email,setEmail]=useState(''),[password,setPassword]=useState('');
   useEffect(()=>()=>controller.dispose(),[controller]);
