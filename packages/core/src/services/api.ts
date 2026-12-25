@@ -4,7 +4,7 @@ import type {
   GlobalHubId,
   PartnerDispatchOrder,
 } from '../types/cookbook';
-import { configureVoiceEngine } from '../utils/voiceEngine';
+import { configureVoiceEngine } from '../utils/voiceConfig';
 import { fetchLidVerification, type LidLookupResult } from './lidVerification';
 export type { QrBatchRecord } from './lidVerification';
 

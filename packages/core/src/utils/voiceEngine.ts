@@ -6,6 +6,15 @@
  *   3. Ranked device neural TTS (Web Speech API / Expo Speech) + Ghanaian phonetic dictionary + natural sentence pacing
  */
 
+import {
+  configureVoiceEngine,
+  getVoiceEngineConfig,
+  registerLiveBlobCacheTrimmer,
+  setVoicePreferredURI,
+} from './voiceConfig.ts';
+
+export { configureVoiceEngine };
+
 export interface VoiceManifest {
   version: number;
   provider: string;
@@ -668,17 +677,6 @@ export function pickBestWebVoice<T extends MinimalSpeechVoice>(
 }
 
 // --- Runtime singleton state for Web playback ---
-const DEFAULT_LIVE_TTS_TIMEOUT_MS = 8000;
-const DEFAULT_MAX_LIVE_BLOB_CACHE = 24;
-
-let audioBaseUrl = './audio';
-let apiBaseUrl = '/api';
-let liveTtsEnabled = false;
-let liveTtsTimeoutMs = DEFAULT_LIVE_TTS_TIMEOUT_MS;
-let maxLiveBlobCacheSize = DEFAULT_MAX_LIVE_BLOB_CACHE;
-let liveTtsAuthRequired = true;
-let authTokenProvider: (() => string | null | undefined | Promise<string | null | undefined>) | null = null;
-let preferredVoiceURI: string | undefined;
 let manifestCache: VoiceManifest | null = null;
 let manifestPromise: Promise<VoiceManifest | null> | null = null;
 let activeAudioElement: HTMLAudioElement | null = null;
@@ -699,6 +697,7 @@ function revokeBlobUrl(url: string): void {
 }
 
 function evictExcessLiveBlobs(): void {
+  const { maxLiveBlobCacheSize } = getVoiceEngineConfig();
   while (liveBlobCache.size > maxLiveBlobCacheSize) {
     const oldestKey = liveBlobCache.keys().next().value;
     if (oldestKey === undefined) break;
@@ -707,6 +706,8 @@ function evictExcessLiveBlobs(): void {
     if (evictedUrl) revokeBlobUrl(evictedUrl);
   }
 }
+
+registerLiveBlobCacheTrimmer(evictExcessLiveBlobs);
 
 function getLiveBlobCacheEntry(key: string): string | undefined {
   const existing = liveBlobCache.get(key);
@@ -733,70 +734,18 @@ export function clearLiveBlobCache(): void {
   liveBlobCache.clear();
 }
 
-export function configureVoiceEngine(options: {
-  audioBaseUrl?: string;
-  apiBaseUrl?: string;
-  liveTtsEnabled?: boolean;
-  liveTtsTimeoutMs?: number;
-  maxLiveBlobCacheSize?: number;
-  liveTtsAuthRequired?: boolean;
-  authToken?: string | null;
-  getAuthToken?: (() => string | null | undefined | Promise<string | null | undefined>) | null;
-  preferredVoiceURI?: string;
-}): void {
-  if (options.audioBaseUrl !== undefined) {
-    audioBaseUrl = options.audioBaseUrl.replace(/\/$/, '');
-  }
-  if (options.apiBaseUrl !== undefined) {
-    apiBaseUrl = options.apiBaseUrl.replace(/\/$/, '');
-  }
-  if (options.liveTtsEnabled !== undefined) {
-    liveTtsEnabled = options.liveTtsEnabled;
-  }
-  if (options.liveTtsTimeoutMs !== undefined && options.liveTtsTimeoutMs > 0) {
-    liveTtsTimeoutMs = options.liveTtsTimeoutMs;
-  }
-  if (options.maxLiveBlobCacheSize !== undefined && options.maxLiveBlobCacheSize >= 1) {
-    maxLiveBlobCacheSize = Math.floor(options.maxLiveBlobCacheSize);
-    evictExcessLiveBlobs();
-  }
-  if (options.liveTtsAuthRequired !== undefined) {
-    liveTtsAuthRequired = options.liveTtsAuthRequired;
-  }
-  if (options.authToken !== undefined) {
-    const trimmed = options.authToken ? options.authToken.trim() : '';
-    authTokenProvider = trimmed ? () => trimmed : null;
-  }
-  if (options.getAuthToken !== undefined) {
-    authTokenProvider = options.getAuthToken ?? null;
-  }
-  if (options.preferredVoiceURI !== undefined) {
-    preferredVoiceURI = options.preferredVoiceURI || undefined;
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        if (preferredVoiceURI) {
-          window.localStorage.setItem('va_dunu_preferred_voice', preferredVoiceURI);
-        } else {
-          window.localStorage.removeItem('va_dunu_preferred_voice');
-        }
-      }
-    } catch {
-      // Ignore storage access restrictions
-    }
-  }
-}
-
 function hydratePreferredVoice(): string | undefined {
-  if (preferredVoiceURI) return preferredVoiceURI;
+  const current = getVoiceEngineConfig().preferredVoiceURI;
+  if (current) return current;
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       const saved = window.localStorage.getItem('va_dunu_preferred_voice');
-      if (saved) preferredVoiceURI = saved;
+      if (saved) setVoicePreferredURI(saved);
     }
   } catch {
     // Ignore storage access restrictions
   }
-  return preferredVoiceURI;
+  return getVoiceEngineConfig().preferredVoiceURI;
 }
 
 function ensureVoicesListener(): void {
@@ -842,6 +791,7 @@ export async function loadVoiceManifest(): Promise<VoiceManifest | null> {
   if (typeof window === 'undefined' || typeof fetch === 'undefined') return null;
   if (manifestPromise) return manifestPromise;
 
+  const { audioBaseUrl } = getVoiceEngineConfig();
   manifestPromise = fetch(`${audioBaseUrl}/manifest.json`, { cache: 'default' })
     .then(async (res) => {
       if (!res.ok) {
@@ -879,6 +829,7 @@ export function getVoiceEngineStatus(clipId?: string): VoiceEngineStatus {
       selectedVoiceName: manifestCache?.voiceLabel || 'Gemini 3.8 Studio',
     };
   }
+  const { liveTtsEnabled, liveTtsAuthRequired, authTokenProvider } = getVoiceEngineConfig();
   if (liveTtsEnabled && (!liveTtsAuthRequired || Boolean(authTokenProvider))) {
     return {
       mode: 'gemini-live',
@@ -1090,6 +1041,7 @@ export function speakPronunciation(text: string, options: SpeakOptions = {}): vo
       const relPath = candidateClipIds
         .map((id) => manifest?.clips?.[id])
         .find((path): path is string => Boolean(path));
+      const { audioBaseUrl } = getVoiceEngineConfig();
       if (relPath) {
         const clipUrl = relPath.startsWith('http') || relPath.startsWith('/')
           ? relPath
@@ -1113,6 +1065,8 @@ export function speakPronunciation(text: string, options: SpeakOptions = {}): vo
     };
 
     // Tier 2: Optional live Gemini 3.8 Flash-Lite TTS API (cached in-browser as bounded LRU Blob URLs)
+    const { liveTtsEnabled, authTokenProvider, liveTtsAuthRequired, liveTtsTimeoutMs, apiBaseUrl } =
+      getVoiceEngineConfig();
     if (liveTtsEnabled && typeof fetch !== 'undefined') {
       let bearerToken: string | null = null;
       if (typeof options.authToken === 'string' && options.authToken.trim()) {

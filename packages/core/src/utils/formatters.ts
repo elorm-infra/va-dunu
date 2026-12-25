@@ -357,12 +357,13 @@ export function formatTimelineScrubValueText(
   return `${parts.join(' ')} before serving, ${clockTime}`;
 }
 
+export { configureVoiceEngine } from './voiceConfig';
+export type { VoiceEngineConfigOptions } from './voiceConfig';
 export {
   DINNER_SERVE_READY_CUE,
   GHANAIAN_PHONETIC_MAP,
   NO_PRESET_TIMER_CUE,
   clearLiveBlobCache,
-  configureVoiceEngine,
   getNaturalWebVoices,
   getPantryPhraseFallbackIds,
   getVoiceEngineStatus,

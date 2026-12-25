@@ -77,11 +77,11 @@ import { ToggleGroup } from './ToggleGroup';
 interface RecipeDetailViewProps {
   kitUnavailable?: boolean;
   focusStep?: typeof TOMATO_BASE_JUMP;
-  recipe: Recipe;
+  recipeId: string;
   hub: GlobalHub;
   initialGuests?: number;
   initialPrepMode?: 'scratch' | 'kit';
-  resumeCook?: { step: number; guests: number; onResume: () => void };
+  resumeCook?: { step: number; guests: number; onResume: (recipe: Recipe) => void };
   dishComplete?: boolean;
   onBack: () => void;
   onSelectRecipe: (id: string) => void;
@@ -116,7 +116,13 @@ const REFERENCE_TABS = [
 ] as const;
 type ReferenceTab = (typeof REFERENCE_TABS)[number][0];
 
-export function RecipeDetailView({
+export function RecipeDetailView(props: RecipeDetailViewProps) {
+  const baseRecipe = RECIPE_BY_ID[props.recipeId];
+  if (!baseRecipe) return null;
+  return <RecipeDetailContent {...props} recipe={baseRecipe} />;
+}
+
+function RecipeDetailContent({
   recipe: baseRecipe,
   hub,
   initialGuests,
@@ -144,7 +150,7 @@ export function RecipeDetailView({
   storageWarning,
   onDismissStorageWarning,
   onStorageFailure,
-}: RecipeDetailViewProps) {
+}: Omit<RecipeDetailViewProps, 'recipeId'> & { recipe: Recipe }) {
   const hasKit = Boolean(baseRecipe.kitMode);
   const { announce } = useStatusAnnouncer();
   const [guests, setGuests] = useState<number>(initialGuests || baseRecipe.baseServings);
@@ -575,7 +581,7 @@ export function RecipeDetailView({
             {resumeCook && (
               <div aria-label="Saved cook progress" style={{ marginBottom: '0.85rem' }}>
                 <p className="meta-line">Saved here · Step {resumeCook.step} · {resumeCook.guests} {resumeCook.guests === 1 ? 'guest' : 'guests'}</p>
-                <button type="button" className="btn-secondary" onClick={resumeCook.onResume}>Resume saved cook</button>
+                <button type="button" className="btn-secondary" onClick={() => resumeCook.onResume(baseRecipe)}>Resume saved cook</button>
               </div>
             )}
             <div className="recipe-reading-actions">
