@@ -1455,12 +1455,18 @@ export function AdaptiveSheet({
   onClose,
   title,
   subtitle,
+  tone = 'paper',
+  headerAction,
+  closeAccessibilityLabel,
   children,
 }: {
   visible: boolean;
   onClose: () => void;
   title?: string;
   subtitle?: string;
+  tone?: 'paper' | 'forest';
+  headerAction?: React.ReactNode;
+  closeAccessibilityLabel?: string;
   children: React.ReactNode;
 }) {
   const t = useVaDunuTheme();
@@ -1468,6 +1474,7 @@ export function AdaptiveSheet({
   const reducedMotion = useReducedMotion();
   const translateY = useState(() => new Animated.Value(360))[0];
   const backdropOpacity = useState(() => new Animated.Value(0))[0];
+  const isForest = tone === 'forest';
 
   useEffect(() => {
     if (!visible) return;
@@ -1511,7 +1518,7 @@ export function AdaptiveSheet({
         >
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Close sheet"
+            accessibilityLabel={closeAccessibilityLabel ?? 'Close sheet'}
             style={StyleSheet.absoluteFill}
             onPress={onClose}
           />
@@ -1522,8 +1529,8 @@ export function AdaptiveSheet({
           style={[
             styles.sheetSurface,
             {
-              backgroundColor: t.bgPaper,
-              borderColor: t.borderSubtle,
+              backgroundColor: isForest ? t.bgForest : t.bgPaper,
+              borderColor: isForest ? t.borderOnForest : t.borderSubtle,
               paddingBottom: Math.max(insets.bottom, designFoundations.space.xl),
               transform: [{ translateY }],
             },
@@ -1531,35 +1538,54 @@ export function AdaptiveSheet({
           ]}
         >
           <View style={styles.sheetGrabberWrap}>
-            <View style={[styles.sheetGrabber, { backgroundColor: t.borderStrong }]} />
+            <View
+              style={[
+                styles.sheetGrabber,
+                { backgroundColor: isForest ? t.borderOnForest : t.borderStrong },
+              ]}
+            />
           </View>
           {title ? (
             <View style={styles.sheetHeader}>
               <View style={{ flex: 1, gap: 2 }}>
-                <VaText role="title" tone="primary" accessibilityRole="header">
+                <VaText
+                  role="title"
+                  tone={isForest ? 'onForest' : 'primary'}
+                  accessibilityRole="header"
+                >
                   {title}
                 </VaText>
                 {subtitle ? (
-                  <VaText role="small" tone="muted">
+                  <VaText role="small" tone={isForest ? 'onForestMuted' : 'muted'}>
                     {subtitle}
                   </VaText>
                 ) : null}
               </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Dismiss"
-                hitSlop={8}
-                onPress={() => {
-                  triggerHaptic('light');
-                  onClose();
-                }}
-                style={[
-                  styles.sheetCloseBtn,
-                  { backgroundColor: t.surfaceTinted, borderColor: t.borderHairline },
-                ]}
-              >
-                <Ionicons name="close" size={18} color={t.textPrimary} />
-              </Pressable>
+              <View style={styles.sheetHeaderActions}>
+                {headerAction}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={closeAccessibilityLabel ?? 'Dismiss'}
+                  hitSlop={8}
+                  onPress={() => {
+                    triggerHaptic('light');
+                    onClose();
+                  }}
+                  style={[
+                    styles.sheetCloseBtn,
+                    {
+                      backgroundColor: isForest ? t.surfaceOnForest : t.surfaceTinted,
+                      borderColor: isForest ? t.borderOnForest : t.borderHairline,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name="close"
+                    size={18}
+                    color={isForest ? t.textOnForest : t.textPrimary}
+                  />
+                </Pressable>
+              </View>
             </View>
           ) : null}
           <ScrollView
@@ -1743,6 +1769,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: designFoundations.space.xl,
     paddingTop: designFoundations.space.sm,
     paddingBottom: designFoundations.space.md,
+  },
+  sheetHeaderActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: designFoundations.space.sm,
   },
   sheetCloseBtn: {
     width: 36,

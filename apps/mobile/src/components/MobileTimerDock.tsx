@@ -1,11 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import {
-  Animated,
-  Easing,
-  Modal,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
@@ -18,12 +13,12 @@ import {
   type WebKitchenTimer,
 } from '@va-dunu/core';
 import {
+  AdaptiveSheet,
   VaCulinaryProgressBar,
   VaText,
 } from './NativePrimitives';
 import { triggerHaptic } from './nativePrimitiveHelpers';
 import { useKitchenTimers } from '../state/appState';
-import { useReducedMotion } from '../theme/motion';
 import {
   BRAND_FONTS,
   IS_IOS,
@@ -32,7 +27,6 @@ import {
   useVaDunuTheme,
 } from '../theme/tokens';
 
-const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 const TAB_BAR_HEIGHT = IS_IOS ? 49 : 76;
 
 function pickPrimaryTimer(timers: WebKitchenTimer[]): WebKitchenTimer | null {
@@ -51,7 +45,6 @@ export function MobileTimerDock() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const segments = useSegments();
-  const reducedMotion = useReducedMotion();
   const {
     timers,
     toggleTimer,
@@ -62,9 +55,6 @@ export function MobileTimerDock() {
     timerVoiceCues,
     setTimerVoiceCues,
   } = useKitchenTimers();
-
-  const [translateY] = useState(() => new Animated.Value(360));
-  const [backdropOpacity] = useState(() => new Animated.Value(0));
 
   const inCookMode =
     pathname === '/cook' ||
@@ -95,31 +85,6 @@ export function MobileTimerDock() {
       setTimerSheetOpen(false);
     }
   }, [timers.length, timerSheetOpen, setTimerSheetOpen]);
-
-  useEffect(() => {
-    if (!timerSheetOpen) return;
-    if (reducedMotion) {
-      translateY.setValue(0);
-      backdropOpacity.setValue(1);
-      return;
-    }
-    translateY.setValue(320);
-    backdropOpacity.setValue(0);
-    Animated.parallel([
-      Animated.timing(backdropOpacity, {
-        toValue: 1,
-        duration: f.motion.base,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: USE_NATIVE_DRIVER,
-      }),
-      Animated.spring(translateY, {
-        toValue: 0,
-        tension: f.motion.springTension,
-        friction: f.motion.springFriction + 2,
-        useNativeDriver: USE_NATIVE_DRIVER,
-      }),
-    ]).start();
-  }, [timerSheetOpen, reducedMotion, translateY, backdropOpacity]);
 
   if (inCookMode || timers.length === 0 || !primaryTimer) {
     return null;
@@ -270,112 +235,45 @@ export function MobileTimerDock() {
       </View>
 
       {/* Interactive Multi-Timer Bottom Sheet */}
-      <Modal
+      <AdaptiveSheet
         visible={timerSheetOpen}
-        transparent
-        animationType="none"
-        statusBarTranslucent
-        onRequestClose={() => setTimerSheetOpen(false)}
-      >
-        <View style={styles.sheetRoot}>
-          <Animated.View
-            style={[
-              StyleSheet.absoluteFill,
-              { backgroundColor: t.scrimDark, opacity: backdropOpacity },
-            ]}
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close timers"
-              style={StyleSheet.absoluteFill}
-              onPress={() => setTimerSheetOpen(false)}
-            />
-          </Animated.View>
-
-          <Animated.View
-            accessibilityViewIsModal
-            style={[
-              styles.sheetSurface,
+        onClose={() => setTimerSheetOpen(false)}
+        title={`Active kitchen timers (${timers.length})`}
+        tone="forest"
+        closeAccessibilityLabel="Close timers"
+        headerAction={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              timerVoiceCues
+                ? 'Mute spoken timer completion cues'
+                : 'Enable spoken timer completion cues'
+            }
+            accessibilityState={{ selected: timerVoiceCues }}
+            onPress={() => {
+              triggerHaptic('light');
+              setTimerVoiceCues(!timerVoiceCues);
+            }}
+            style={({ pressed }) => [
+              styles.headerIconBtn,
               {
-                backgroundColor: t.bgForest,
-                borderTopColor: t.borderOnForest,
-                paddingBottom: Math.max(insets.bottom, f.space.xl),
-                transform: [{ translateY }],
+                minWidth: t.minTapHeight,
+                minHeight: t.minTapHeight,
+                backgroundColor: timerVoiceCues ? t.surfaceOnForest : 'transparent',
+                borderColor: t.borderOnForest,
+                opacity: pressed ? 0.78 : 1,
               },
-              getElevationStyle('sheet', t.mode),
             ]}
           >
-            <View style={styles.grabberWrap}>
-              <View style={[styles.grabber, { backgroundColor: t.borderOnForest }]} />
-            </View>
-
-            <View style={styles.sheetHeader}>
-              <VaText
-                role="title"
-                tone="onForest"
-                accessibilityRole="header"
-                style={{ flex: 1 }}
-              >
-                Active kitchen timers ({timers.length})
-              </VaText>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={
-                  timerVoiceCues
-                    ? 'Mute spoken timer completion cues'
-                    : 'Enable spoken timer completion cues'
-                }
-                accessibilityState={{ selected: timerVoiceCues }}
-                onPress={() => {
-                  triggerHaptic('light');
-                  setTimerVoiceCues(!timerVoiceCues);
-                }}
-                style={({ pressed }) => [
-                  styles.headerIconBtn,
-                  {
-                    minWidth: t.minTapHeight,
-                    minHeight: t.minTapHeight,
-                    backgroundColor: timerVoiceCues ? t.surfaceOnForest : 'transparent',
-                    borderColor: t.borderOnForest,
-                    opacity: pressed ? 0.78 : 1,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={timerVoiceCues ? 'volume-high-outline' : 'volume-mute-outline'}
-                  size={20}
-                  color={timerVoiceCues ? t.textOnForest : t.textOnForestMuted}
-                />
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Close timers"
-                onPress={() => {
-                  triggerHaptic('light');
-                  setTimerSheetOpen(false);
-                }}
-                style={({ pressed }) => [
-                  styles.headerIconBtn,
-                  {
-                    minWidth: t.minTapHeight,
-                    minHeight: t.minTapHeight,
-                    backgroundColor: pressed ? t.bgForestElevated : 'transparent',
-                    borderColor: 'transparent',
-                  },
-                ]}
-              >
-                <Ionicons name="close" size={22} color={t.textOnForest} />
-              </Pressable>
-            </View>
-
-            <ScrollView
-              bounces={false}
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={styles.sheetBody}
-            >
-              {orderedTimers.map((timer) => {
+            <Ionicons
+              name={timerVoiceCues ? 'volume-high-outline' : 'volume-mute-outline'}
+              size={20}
+              color={timerVoiceCues ? t.textOnForest : t.textOnForestMuted}
+            />
+          </Pressable>
+        }
+      >
+        {orderedTimers.map((timer) => {
                 const elapsed =
                   timer.totalSeconds > 0
                     ? Math.min(1, Math.max(0, 1 - timer.remainingSeconds / timer.totalSeconds))
@@ -598,10 +496,7 @@ export function MobileTimerDock() {
                   </View>
                 );
               })}
-            </ScrollView>
-          </Animated.View>
-        </View>
-      </Modal>
+      </AdaptiveSheet>
     </>
   );
 }
@@ -670,42 +565,11 @@ const styles = StyleSheet.create({
   barTrackFill: {
     height: '100%',
   },
-  sheetRoot: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  sheetSurface: {
-    borderTopLeftRadius: f.radius.xl,
-    borderTopRightRadius: f.radius.xl,
-    borderTopWidth: 1,
-    maxHeight: '84%',
-    paddingHorizontal: f.space.lg,
-  },
-  grabberWrap: {
-    alignItems: 'center',
-    paddingTop: f.space.sm + 2,
-    paddingBottom: f.space.sm,
-  },
-  grabber: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: f.space.sm,
-    paddingBottom: f.space.md,
-  },
   headerIconBtn: {
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: f.radius.xl,
     borderWidth: 1,
-  },
-  sheetBody: {
-    gap: f.space.md,
-    paddingBottom: f.space.sm,
   },
   timerCard: {
     padding: f.space.lg,
