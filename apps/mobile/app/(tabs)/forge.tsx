@@ -44,7 +44,7 @@ import {
 } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { useAppState } from '@/src/state/appState';
-import { BRAND_FONTS, useVaDunuTheme } from '@/src/theme/tokens';
+import { BRAND_FONTS, designFoundations, useVaDunuTheme } from '@/src/theme/tokens';
 
 type StoreSegment = 'kits' | 'pantry';
 const MAX_CONTENT_WIDTH = 760;
@@ -316,7 +316,7 @@ export default function ShopScreen() {
               </View>
 
               {/* Box size selector */}
-              <View style={{ gap: 6 }}>
+              <View style={{ gap: designFoundations.space.xs }}>
                 <VaText
                   role="caption"
                   tone="onForestMuted"
@@ -324,7 +324,7 @@ export default function ShopScreen() {
                 >
                   Box size
                 </VaText>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: designFoundations.space.sm }}>
                   {THREE_BOX_BUNDLE_BOX_SIZES.map((option) => {
                     const active = bundleState.sizeId === option.id;
                     return (
@@ -340,9 +340,9 @@ export default function ShopScreen() {
                         style={{
                           minHeight: t.minTapHeight,
                           justifyContent: 'center',
-                          paddingHorizontal: 11,
-                          paddingVertical: 8,
-                          borderRadius: 10,
+                          paddingHorizontal: designFoundations.space.md,
+                          paddingVertical: designFoundations.space.sm,
+                          borderRadius: designFoundations.radius.md,
                           backgroundColor: active ? t.accent : t.bgForestElevated,
                           borderWidth: 1,
                           borderColor: active ? t.accent : t.borderOnForest,
@@ -362,7 +362,7 @@ export default function ShopScreen() {
               </View>
 
               {/* Spice level selector */}
-              <View style={{ gap: 6 }}>
+              <View style={{ gap: designFoundations.space.xs }}>
                 <VaText
                   role="caption"
                   tone="onForestMuted"
@@ -370,7 +370,7 @@ export default function ShopScreen() {
                 >
                   Spice level
                 </VaText>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: designFoundations.space.sm }}>
                   {THREE_BOX_BUNDLE_SPICE_LEVELS.map((level) => {
                     const active = bundleState.spiceLevel === level;
                     return (
@@ -386,9 +386,9 @@ export default function ShopScreen() {
                         style={{
                           minHeight: t.minTapHeight,
                           justifyContent: 'center',
-                          paddingHorizontal: 11,
-                          paddingVertical: 8,
-                          borderRadius: 10,
+                          paddingHorizontal: designFoundations.space.md,
+                          paddingVertical: designFoundations.space.sm,
+                          borderRadius: designFoundations.radius.md,
                           backgroundColor: active ? t.accent : t.bgForestElevated,
                           borderWidth: 1,
                           borderColor: active ? t.accent : t.borderOnForest,
@@ -408,7 +408,7 @@ export default function ShopScreen() {
               </View>
 
               {/* Numbered removable bundle slots (01 - 03) */}
-              <View style={{ gap: 8 }}>
+              <View style={{ gap: designFoundations.space.sm }}>
                 {[0, 1, 2].map((index) => {
                   const kit = PRODUCT_BY_ID[bundleState.kitIds[index]];
                   return (
@@ -418,10 +418,10 @@ export default function ShopScreen() {
                         flexDirection: 'row',
                         alignItems: 'center',
                         flexWrap: 'wrap',
-                        gap: 8,
-                        paddingHorizontal: 11,
-                        paddingVertical: 8,
-                        borderRadius: 10,
+                        gap: designFoundations.space.sm,
+                        paddingHorizontal: designFoundations.space.md,
+                        paddingVertical: designFoundations.space.sm,
+                        borderRadius: designFoundations.radius.md,
                         backgroundColor: t.bgForestElevated,
                         borderWidth: 1,
                         borderColor: t.borderOnForest,
@@ -459,7 +459,7 @@ export default function ShopScreen() {
                             style={{
                               minHeight: t.minTapHeight,
                               justifyContent: 'center',
-                              paddingHorizontal: 8,
+                              paddingHorizontal: designFoundations.space.sm,
                             }}
                           >
                             <VaText
@@ -488,9 +488,9 @@ export default function ShopScreen() {
                 <View
                   accessibilityLiveRegion="polite"
                   style={{
-                    paddingHorizontal: 11,
-                    paddingVertical: 8,
-                    borderRadius: 10,
+                    paddingHorizontal: designFoundations.space.md,
+                    paddingVertical: designFoundations.space.sm,
+                    borderRadius: designFoundations.radius.md,
                     backgroundColor: t.bgForestElevated,
                     borderWidth: 1,
                     borderColor: t.accentOnForest,
@@ -506,7 +506,7 @@ export default function ShopScreen() {
                 </View>
               )}
 
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: designFoundations.space.sm }}>
                 {MEAL_KITS.map((kit) => {
                   const count = bundleState.kitIds.filter((id) => id === kit.id).length;
                   const full = bundleSummary.isComplete;
@@ -531,9 +531,9 @@ export default function ShopScreen() {
                         minHeight: t.minTapHeight,
                         justifyContent: 'center',
                         opacity: unavailable ? .55 : 1,
-                        paddingHorizontal: 11,
-                        paddingVertical: 8,
-                        borderRadius: 10,
+                        paddingHorizontal: designFoundations.space.md,
+                        paddingVertical: designFoundations.space.sm,
+                        borderRadius: designFoundations.radius.md,
                         backgroundColor: count > 0 ? t.accent : t.bgForestElevated,
                         borderWidth: 1,
                         borderColor: count > 0 ? t.accent : t.borderOnForest,
@@ -566,16 +566,16 @@ export default function ShopScreen() {
               {bundleSummary.count > 0 && (
                 <View
                   style={{
-                    paddingTop: 10,
+                    paddingTop: designFoundations.space.md,
                     borderTopWidth: 1,
                     borderTopColor: t.borderOnForest,
-                    gap: 4,
+                    gap: designFoundations.space.xs,
                   }}
                 >
                   <VaText role="caption" tone="onForestMuted">
                     {bundleSummary.isComplete ? 'Example bundle total' : 'Example subtotal'}
                   </VaText>
-                  <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: designFoundations.space.sm }}>
                     <VaText
                       role="title"
                       tone="onForest"
