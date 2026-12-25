@@ -19,8 +19,8 @@ import {
   AdaptiveSheet,
   VaDunuDivider,
   VaText,
-  triggerHaptic,
 } from '@/src/components/NativePrimitives';
+import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import {
   BRAND_FONTS,
   designFoundations as f,
@@ -116,8 +116,8 @@ export function RecipeFilterSheet({
                 <Pressable
                   key={item}
                   accessibilityRole="button"
+                  accessibilityLabel={item}
                   accessibilityState={{ selected: active }}
-                  aria-pressed={active}
                   onPress={() => {
                     triggerHaptic('light');
                     onPartChange(item);
@@ -125,9 +125,9 @@ export function RecipeFilterSheet({
                   style={{
                     minHeight: t.minTapHeight,
                     justifyContent: 'center',
-                    paddingHorizontal: 14,
-                    paddingVertical: 8,
-                    borderRadius: 999,
+                    paddingHorizontal: f.space.md,
+                    paddingVertical: f.space.sm,
+                    borderRadius: f.radius.pill,
                     backgroundColor: active ? t.bgForest : t.surfaceTinted,
                     borderWidth: 1,
                     borderColor: active ? t.bgForest : t.borderSubtle,
@@ -164,6 +164,7 @@ export function RecipeFilterSheet({
         <View style={{ gap: f.space.sm }}>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={`Region: ${getRecipeRegionLabel(region)}`}
             accessibilityState={{ expanded: regionsExpanded }}
             onPress={() => {
               triggerHaptic('light');
@@ -183,7 +184,7 @@ export function RecipeFilterSheet({
             <VaText role="bodyStrong" tone="primary">
               Region
             </VaText>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.xs }}>
               <VaText role="small" tone={region === 'all' ? 'muted' : 'fresh'}>
                 {getRecipeRegionLabel(region)}
               </VaText>
@@ -203,8 +204,8 @@ export function RecipeFilterSheet({
                   <Pressable
                     key={opt.value}
                     accessibilityRole="button"
+                    accessibilityLabel={opt.label}
                     accessibilityState={{ selected: active }}
-                    aria-pressed={active}
                     onPress={() => {
                       triggerHaptic('light');
                       onRegionChange(opt.value);
@@ -212,9 +213,9 @@ export function RecipeFilterSheet({
                     style={{
                       minHeight: t.minTapHeight,
                       justifyContent: 'center',
-                      paddingHorizontal: 14,
-                      paddingVertical: 8,
-                      borderRadius: 999,
+                      paddingHorizontal: f.space.md,
+                      paddingVertical: f.space.sm,
+                      borderRadius: f.radius.pill,
                       backgroundColor: active ? t.bgForest : t.surfaceTinted,
                       borderWidth: 1,
                       borderColor: active ? t.bgForest : t.borderSubtle,
@@ -248,8 +249,8 @@ export function RecipeFilterSheet({
                 <Pressable
                   key={opt.value}
                   accessibilityRole="button"
+                  accessibilityLabel={opt.label}
                   accessibilityState={{ selected: active }}
-                  aria-pressed={active}
                   onPress={() => {
                     triggerHaptic('light');
                     onHeatChange(opt.value);
@@ -257,9 +258,9 @@ export function RecipeFilterSheet({
                   style={{
                     minHeight: t.minTapHeight,
                     justifyContent: 'center',
-                    paddingHorizontal: 14,
-                    paddingVertical: 8,
-                    borderRadius: 999,
+                    paddingHorizontal: f.space.md,
+                    paddingVertical: f.space.sm,
+                    borderRadius: f.radius.pill,
                     backgroundColor: active ? t.bgForest : t.surfaceTinted,
                     borderWidth: 1,
                     borderColor: active ? t.bgForest : t.borderSubtle,
@@ -290,7 +291,7 @@ export function RecipeFilterSheet({
             gap: f.space.md,
           }}
         >
-          <View style={{ flex: 1, gap: 2 }}>
+          <View style={{ flex: 1, gap: f.space.xs }}>
             <VaText role="bodyStrong" tone="primary">
               Box kit express only
             </VaText>

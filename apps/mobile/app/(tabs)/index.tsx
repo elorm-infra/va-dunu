@@ -375,9 +375,9 @@ export default function CookTabScreen() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: 6,
+                gap: f.space.xs,
                 minHeight: Math.max(t.minTapHeight + 2, 48),
-                paddingHorizontal: 13,
+                paddingHorizontal: f.space.md,
                 borderRadius: IS_ANDROID ? 24 : 11,
                 backgroundColor: activeFilterCount > 0 ? t.surfaceTinted : t.bgPaper,
                 borderWidth: 1,
@@ -408,7 +408,7 @@ export default function CookTabScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8, alignItems: 'center' }}
+          contentContainerStyle={{ gap: f.space.sm, alignItems: 'center' }}
         >
           {activeChips.map((chip) => (
             <Pressable
@@ -422,11 +422,11 @@ export default function CookTabScreen() {
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 6,
+                gap: f.space.xs,
                 minHeight: t.minTapHeight,
-                paddingHorizontal: 13,
-                paddingVertical: 7,
-                borderRadius: 999,
+                paddingHorizontal: f.space.md,
+                paddingVertical: f.space.sm,
+                borderRadius: f.radius.pill,
                 backgroundColor: t.bgForest,
                 borderWidth: 1,
                 borderColor: t.bgForest,
@@ -444,10 +444,10 @@ export default function CookTabScreen() {
           ))}
 
           {!kitOnly && (
-            <Pressable
+            <AdaptivePressable
               accessibilityRole="button"
-              accessibilityState={{ selected: false }}
-              aria-pressed={false}
+              accessibilityLabel="Box kit express"
+              selected={false}
               onPress={() => {
                 triggerHaptic('light');
                 setKitOnly(true);
@@ -455,11 +455,11 @@ export default function CookTabScreen() {
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 6,
+                gap: f.space.xs,
                 minHeight: t.minTapHeight,
-                paddingHorizontal: 13,
-                paddingVertical: 7,
-                borderRadius: 999,
+                paddingHorizontal: f.space.md,
+                paddingVertical: f.space.sm,
+                borderRadius: f.radius.pill,
                 backgroundColor: t.surfaceTinted,
                 borderWidth: 1,
                 borderColor: t.borderSubtle,
@@ -473,7 +473,7 @@ export default function CookTabScreen() {
               >
                 Box kit express
               </VaText>
-            </Pressable>
+            </AdaptivePressable>
           )}
         </ScrollView>
 
@@ -494,7 +494,7 @@ export default function CookTabScreen() {
                 gap: f.space.sm,
               }}
             >
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, gap: f.space.xs }}>
                 <VaText role="bodyStrong" tone="primary">
                   Tap ingredients in your kitchen
                 </VaText>
@@ -512,7 +512,7 @@ export default function CookTabScreen() {
               )}
             </View>
 
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: f.space.sm }}>
               {QUICK_PANTRY_TOKENS.map((tok) => {
                 const active = pantryIds.includes(tok.id);
                 return (
@@ -529,8 +529,8 @@ export default function CookTabScreen() {
                     }}
                     style={{
                       justifyContent: 'center',
-                      paddingHorizontal: 13,
-                      paddingVertical: 7,
+                      paddingHorizontal: f.space.md,
+                      paddingVertical: f.space.sm,
                       borderRadius: IS_ANDROID ? 19 : 9,
                       backgroundColor: active ? t.bgForest : t.surfaceTinted,
                       borderWidth: 1,
