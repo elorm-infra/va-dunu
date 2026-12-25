@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import {after,test} from 'node:test';
+import {fileURLToPath} from 'node:url';
 import {createServer} from 'vite';
-const vite=await createServer({configFile:false,server:{middlewareMode:true,hmr:false}});
+const vite=await createServer({configFile:false,resolve:{alias:{'@va-dunu/core':fileURLToPath(new URL('../packages/core/src/index.ts',import.meta.url))}},server:{middlewareMode:true,hmr:false}});
 after(()=>vite.close());
-const {pilotConfig,createPilotAuth,admitPilotSession,nativeWebPilotConfig}=await vite.ssrLoadModule('/src/services/hostingPilotAuth.ts');
+const {pilotConfig,createPilotAuth,admitPilotSession,nativeWebPilotConfig}=await vite.ssrLoadModule('@va-dunu/core');
 const input={buildHost:'preview.vercel.app',hostname:'preview.vercel.app',protocol:'https:',projectUrl:'https://anlqytozkwxhhyugffns.supabase.co',key:'sb_publishable_fixture'};
 test('pilot requires exact build hostname, https, dedicated project and publishable key',()=>{
   assert.ok(pilotConfig(input));

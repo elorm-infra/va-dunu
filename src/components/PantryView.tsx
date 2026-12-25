@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
-import { PANTRY_INGREDIENTS } from '../data/pantryAndTechniques';
+import { PANTRY_INGREDIENTS } from '@va-dunu/core';
 import { PantryEquipment } from './PantryEquipment';
 import { TomatoBaseWays } from './TomatoBaseWays';
 import { PantryTechniques } from './PantryTechniques';
 import { PronounceButton } from './PronounceButton';
 import { RECIPE_BY_ID } from '../data/recipes';
-import type { PantryIngredient } from '../types/cookbook';
+import type { PantryIngredient } from '@va-dunu/core';
 import {
   getPantryPhraseFallbackIds,
   makePantryClipId,
   speakPronunciation,
   stopSpeech,
-} from '../utils/formatters';
+} from '@va-dunu/core';
 import './PantryView.css';
 
 
