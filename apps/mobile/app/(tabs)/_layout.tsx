@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Tabs, usePathname, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAppState } from '@/src/state/appState';
@@ -8,7 +8,7 @@ import {
   VaText,
 } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
-import { BRAND_FONTS, IS_ANDROID, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
+import { BRAND_FONTS, IS_ANDROID, IS_IOS, designFoundations, useVaDunuTheme } from '@/src/theme/tokens';
 import { lidVerificationEnabled } from '@/src/utils/lidVerification';
 
 function BrandHeaderTitle() {
@@ -82,16 +82,14 @@ function HeaderActions({ tabName }: { tabName: string }) {
           size={16}
           color={totalBagCount > 0 ? t.accent : t.textPrimary}
         />
-        <Text
-          style={{
-            fontFamily: BRAND_FONTS.bodySemiBold,
-            fontSize: 13,
-            color: totalBagCount > 0 ? t.accent : t.textPrimary,
-            fontVariant: ['tabular-nums'],
-          }}
+        <VaText
+          role="caption"
+          tone={totalBagCount > 0 ? 'accent' : 'primary'}
+          tabular
+          style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
         >
           {totalBagCount}
-        </Text>
+        </VaText>
       </Pressable>
     </View>
   );
@@ -145,8 +143,8 @@ export default function TabsLayout() {
         },
         tabBarLabelStyle: {
           fontFamily: BRAND_FONTS.bodySemiBold,
-          fontSize: 13,
-          lineHeight: 17,
+          fontSize: designFoundations.typography.caption.size,
+          lineHeight: designFoundations.typography.caption.lineHeight,
           paddingBottom: 2,
         },
         headerStyle: {
@@ -157,7 +155,7 @@ export default function TabsLayout() {
         headerTitleAlign: IS_IOS ? 'center' : 'left',
         headerTitleStyle: {
           fontFamily: BRAND_FONTS.displayBold,
-          fontSize: IS_IOS ? 18 : 21,
+          fontSize: designFoundations.typography.title.size,
         },
         headerRight: () => <HeaderActions tabName={route.name} />,
       })}

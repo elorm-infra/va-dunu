@@ -1,7 +1,7 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
-import { AdaptiveButton, VaDunuMarkNative } from '@/src/components/NativePrimitives';
+import { AdaptiveButton, VaDunuMarkNative, VaText } from '@/src/components/NativePrimitives';
 import { BRAND_FONTS, useVaDunuTheme } from '@/src/theme/tokens';
 
 export function MissingDestination({ message = 'Return to Va Dunu to pick a dish, cook step-by-step, or scan a meal kit.' }: { message?: string }) {
@@ -22,27 +22,18 @@ export function MissingDestination({ message = 'Return to Va Dunu to pick a dish
         }}
       >
         <VaDunuMarkNative size={42} />
-        <Text
+        <VaText
+          role="title"
+          tone="primary"
+          align="center"
           accessibilityRole="header"
-          style={{
-            fontFamily: BRAND_FONTS.displayBold,
-            fontSize: 22,
-            color: t.textPrimary,
-            textAlign: 'center',
-          }}
+          style={{ fontFamily: BRAND_FONTS.displayBold }}
         >
           Screen not found
-        </Text>
-        <Text
-          style={{
-            fontFamily: BRAND_FONTS.bodyRegular,
-            fontSize: 14,
-            color: t.textMuted,
-            textAlign: 'center',
-          }}
-        >
+        </VaText>
+        <VaText role="small" tone="muted" align="center">
           {message}
-        </Text>
+        </VaText>
         <AdaptiveButton
           label="Return to Cook"
           variant="primary"

@@ -3,9 +3,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
+  brandSwatches,
   designPalettes,
   designFoundations as f,
   cssColorNames,
+  resolveElevationStyle,
 } from '../packages/core/src/design/tokens.ts';
 
 function parseRgb(color) {
@@ -461,6 +463,27 @@ test('non-color token bypass guard rejects hardcoded shadows, outline colors, an
     '@media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }'
   );
   assert.deepEqual(validReducedMotion, []);
+});
+
+test('iOS elevation uses pure black shadowColor in dark mode and forest shadowColor in light mode', () => {
+  for (const level of ['raised', 'floating', 'sheet']) {
+    const darkStyle = resolveElevationStyle(level, 'dark', 'ios');
+    const lightStyle = resolveElevationStyle(level, 'light', 'ios');
+    assert.equal(darkStyle.shadowColor, '#000000', `iOS dark ${level} elevation must use #000000 shadowColor`);
+    assert.equal(lightStyle.shadowColor, brandSwatches.forest, `iOS light ${level} elevation must use brandSwatches.forest`);
+    assert.equal(darkStyle.shadowOpacity, f.elevation[level].ios.opacityDark);
+    assert.equal(lightStyle.shadowOpacity, f.elevation[level].ios.opacityLight);
+  }
+  assert.deepEqual(resolveElevationStyle('flat', 'dark', 'ios'), {});
+  assert.deepEqual(resolveElevationStyle('floating', 'dark', 'android'), { elevation: f.elevation.floating.android });
+  assert.deepEqual(resolveElevationStyle('floating', 'dark', 'web'), { boxShadow: f.elevation.floating.webDark });
+
+  const mobileTokens = readFileSync('apps/mobile/src/theme/tokens.ts', 'utf8');
+  assert.match(
+    mobileTokens,
+    /export function getElevationStyle[\s\S]*?resolveElevationStyle\(/,
+    'apps/mobile/src/theme/tokens.ts getElevationStyle must delegate to resolveElevationStyle'
+  );
 });
 
 

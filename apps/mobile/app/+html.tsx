@@ -1,5 +1,6 @@
 import { ScrollViewStyleReset } from 'expo-router/html';
 import type { ReactNode } from 'react';
+import { brandSwatches, designPalettes } from '../../../packages/core/src/design/tokens';
 
 const basePath = process.env.EXPO_WEB_BASE_URL || '';
 
@@ -24,7 +25,7 @@ export default function Root({ children }: { children: ReactNode }) {
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, shrink-to-fit=no" />
-        <meta name="theme-color" content="#0D241C" />
+        <meta name="theme-color" content={brandSwatches.forest} />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Va Dunu" />
@@ -41,10 +42,10 @@ export default function Root({ children }: { children: ReactNode }) {
 
 const responsiveBackground = `
 body {
-  background-color: #F6F6F2;
+  background-color: ${designPalettes.light.bgPage};
 }
 @media (prefers-color-scheme: dark) {
   body {
-    background-color: #091712;
+    background-color: ${designPalettes.dark.bgPage};
   }
 }`;

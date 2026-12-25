@@ -4,6 +4,7 @@ import {
   brandSwatches,
   designFoundations,
   designPalettes,
+  resolveElevationStyle,
   type DesignPalette,
   type ElevationLevel,
   type TypographyRole,
@@ -60,22 +61,11 @@ export function VaDunuThemeOverrideProvider({
 }
 
 export function getElevationStyle(level: ElevationLevel, mode: 'light' | 'dark'): ViewStyle {
-  if (level === 'flat') return {};
-  const spec = designFoundations.elevation[level];
-  if (IS_WEB) {
-    return {
-      boxShadow: mode === 'dark' ? spec.webDark : spec.webLight,
-    } as ViewStyle;
-  }
-  if (IS_ANDROID) {
-    return { elevation: spec.android };
-  }
-  return {
-    shadowColor: mode === 'dark' ? brandSwatches.forest : brandSwatches.forest,
-    shadowOffset: { width: 0, height: spec.ios.offsetY },
-    shadowOpacity: mode === 'dark' ? spec.ios.opacityDark : spec.ios.opacityLight,
-    shadowRadius: spec.ios.radius,
-  };
+  return resolveElevationStyle(
+    level,
+    mode,
+    IS_WEB ? 'web' : IS_ANDROID ? 'android' : 'ios'
+  ) as ViewStyle;
 }
 
 export { brandSwatches, designFoundations };

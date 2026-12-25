@@ -152,3 +152,80 @@ export const b = <VaText role="small" style={{ lineHeight: f.typography.small.li
     rmSync(cwd, { recursive: true, force: true });
   }
 });
+
+test('TSX catches conditional fontSize, lineHeight literals, template-literal CSS colors, and meta theme-color literals', () => {
+  const code = `const css = \`
+body {
+  background-color: #F6F6F2;
+}
+@media (prefers-color-scheme: dark) {
+  body {
+    background-color: \${designPalettes.dark.bgPage};
+    color: rgba(6, 16, 13, 0.55);
+  }
+}\`;
+export const screen = (
+  <>
+    <meta name="theme-color" content="#0D241C" />
+    <meta name="theme-color" content={brandSwatches.forest} />
+    <View style={{ fontSize: IS_IOS ? 18 : 21, lineHeight: 24, backgroundColor: active ? '#123456' : t.bgPage }} />
+  </>
+);`;
+  const findings = readLiterals('apps/mobile/app/sample.tsx', code);
+  assert.deepEqual(
+    findings.map(x => [x.rule, x.key, x.value, x.line]),
+    [
+      ['color', 'background-color', '#f6f6f2', 3],
+      ['color', 'color', 'rgba(6,16,13,0.55)', 8],
+      ['color', 'theme-color', '#0d241c', 13],
+      ['type', 'fontSize', '18', 15],
+      ['type', 'fontSize', '21', 15],
+      ['type', 'lineHeight', '24', 15],
+      ['color', 'backgroundColor', '#123456', 15],
+    ]
+  );
+});
+
+test('raw Text exemption applies only to NativePrimitives.tsx', () => {
+  const code = `export function VaText({ children }) { return <Text>{children}</Text>; }`;
+  assert.deepEqual(readLiterals('apps/mobile/src/components/NativePrimitives.tsx', code), []);
+  assert.deepEqual(
+    readLiterals('apps/mobile/src/components/Other.tsx', code).map(x => [x.rule, x.value]),
+    [['raw-text', 'Text']]
+  );
+});
+
+test('--mobile-all enforces zero bypasses across the entire apps/mobile tree', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'va-dunu-mobile-all-'));
+  try {
+    mkdirSync(join(cwd, 'apps/mobile/app'), { recursive: true });
+    mkdirSync(join(cwd, 'apps/mobile/src/components'), { recursive: true });
+    writeFileSync(
+      join(cwd, 'apps/mobile/src/components/NativePrimitives.tsx'),
+      'export function VaText({ children }) { return <Text>{children}</Text>; }\n'
+    );
+    writeFileSync(
+      join(cwd, 'apps/mobile/app/clean.tsx'),
+      'export const ok = <VaText role="body">Clean</VaText>;\n'
+    );
+    const runAll = () => spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL('./design-drift.mjs', import.meta.url)), '--mobile-all', cwd],
+      { encoding: 'utf8' }
+    );
+    assert.equal(runAll().status, 0);
+
+    writeFileSync(
+      join(cwd, 'apps/mobile/app/dirty.tsx'),
+      'export const bad = <View style={{ fontSize: IS_IOS ? 18 : 21, lineHeight: 22 }}><Text>Drift</Text></View>;\n'
+    );
+    const failed = runAll();
+    assert.equal(failed.status, 1);
+    assert.match(failed.stderr, /apps\/mobile\/app\/dirty\.tsx:1: fontSize literal 18/);
+    assert.match(failed.stderr, /apps\/mobile\/app\/dirty\.tsx:1: fontSize literal 21/);
+    assert.match(failed.stderr, /apps\/mobile\/app\/dirty\.tsx:1: lineHeight literal 22/);
+    assert.match(failed.stderr, /apps\/mobile\/app\/dirty\.tsx:1: raw <Text> element/);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});

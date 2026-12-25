@@ -239,6 +239,7 @@ export default function CookTabScreen() {
           <Ionicons name="search" size={18} color={t.textMuted} />
           <TextInput
             accessibilityLabel="Search Ghanaian meals or ingredients"
+            maxFontSizeMultiplier={1.45}
             placeholder="Search Ghanaian meals or ingredients..."
             placeholderTextColor={t.textMuted}
             value={query}
@@ -246,7 +247,7 @@ export default function CookTabScreen() {
             style={{
               flex: 1,
               fontFamily: BRAND_FONTS.bodyRegular,
-              fontSize: 15,
+              fontSize: f.typography.body.size,
               color: t.textPrimary,
             }}
           />

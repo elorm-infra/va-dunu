@@ -57,6 +57,8 @@ export const designPalettes = {
     borderControl: '#767C79',
     borderControlOnForest: '#879890',
     headerScrolled: 'rgba(246, 246, 242, 0.94)',
+    scrimSubtle: 'rgba(9, 23, 18, 0.14)',
+    scrimMedium: 'rgba(9, 23, 18, 0.55)',
     scrimDark: 'rgba(9, 23, 18, 0.82)',
     ripple: 'rgba(13, 36, 28, 0.12)',
   },
@@ -105,6 +107,8 @@ export const designPalettes = {
     borderControl: '#7B8E86',
     borderControlOnForest: '#7B8E86',
     headerScrolled: 'rgba(9, 23, 18, 0.94)',
+    scrimSubtle: 'rgba(6, 16, 13, 0.14)',
+    scrimMedium: 'rgba(6, 16, 13, 0.55)',
     scrimDark: 'rgba(6, 16, 13, 0.86)',
     ripple: 'rgba(244, 244, 238, 0.14)',
   },
@@ -357,6 +361,33 @@ export const cssColorNames = {
   borderControl: 'border-control',
   borderControlOnForest: 'border-control-on-forest',
   headerScrolled: 'bg-header-scrolled',
+  scrimSubtle: 'scrim-subtle',
+  scrimMedium: 'scrim-medium',
   scrimDark: 'scrim-dark',
   ripple: 'ripple',
 } as const;
+
+export type ElevationPlatform = 'ios' | 'android' | 'web';
+
+export function resolveElevationStyle(
+  level: ElevationLevel,
+  mode: 'light' | 'dark',
+  platform: ElevationPlatform
+): Record<string, unknown> {
+  if (level === 'flat') return {};
+  const spec = designFoundations.elevation[level];
+  if (platform === 'web') {
+    return {
+      boxShadow: mode === 'dark' ? spec.webDark : spec.webLight,
+    };
+  }
+  if (platform === 'android') {
+    return { elevation: spec.android };
+  }
+  return {
+    shadowColor: mode === 'dark' ? '#000000' : brandSwatches.forest,
+    shadowOffset: { width: 0, height: spec.ios.offsetY },
+    shadowOpacity: mode === 'dark' ? spec.ios.opacityDark : spec.ios.opacityLight,
+    shadowRadius: spec.ios.radius,
+  };
+}

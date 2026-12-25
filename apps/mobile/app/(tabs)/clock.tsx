@@ -487,6 +487,7 @@ export default function DinnerClockTabScreen() {
             <TextInput
               accessibilityLabel="Serve time in 24-hour format"
               accessibilityHint={!validTime ? `Enter a valid time from 00:00 to 23:59. The plan still uses ${serveTime}.` : undefined}
+              maxFontSizeMultiplier={1.45}
               {...(Platform.OS === 'web' ? ({ accessibilityInvalid: !validTime } as Record<string, unknown>) : {})}
               value={draftTime}
               placeholder="19:00"
@@ -507,7 +508,7 @@ export default function DinnerClockTabScreen() {
                   backgroundColor: t.surfaceTinted,
                   color: t.textPrimary,
                   fontFamily: BRAND_FONTS.bodySemiBold,
-                  fontSize: 15,
+                  fontSize: f.typography.measure.size,
                   textAlign: 'center',
                 },
               ]}

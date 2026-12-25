@@ -4,7 +4,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Text,
   View,
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -174,7 +173,9 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
           <AdaptiveCard style={{ gap: f.space.sm }}>
             <VaText role="heading">Copy grocery list</VaText>
             <VaText role="small" tone="muted">Select the text to copy the list, including items you need to check.</VaText>
-            <Text selectable style={{ color: t.textPrimary }}>{localList.join(String.fromCharCode(10))}</Text>
+            <VaText role="small" tone="primary" selectable>
+              {localList.join(String.fromCharCode(10))}
+            </VaText>
           </AdaptiveCard>
         )}
 
