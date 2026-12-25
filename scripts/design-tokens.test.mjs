@@ -5,6 +5,9 @@ import { test } from 'node:test';
 import {
   brandSwatches,
   designPalettes,
+  highContrastPalettes,
+  forcedColorsTokens,
+  activeStateTokens,
   designFoundations as f,
   cssColorNames,
   resolveElevationStyle,
@@ -89,6 +92,8 @@ test('semantic text, action, and tinted status pairs meet 4.5:1 WCAG AA contrast
     ['clay', 'bgSurface'],
     ['gold', 'bgPage'],
     ['gold', 'bgSurface'],
+    ['selectedInk', 'selectedSurface'],
+    ['selectedInkOnForest', 'selectedSurfaceOnForest'],
   ];
 
   const tintedPairs = [
@@ -160,6 +165,8 @@ test('semantic control border tokens meet 3:1 WCAG 2.2 SC 1.4.11 non-text contra
 
 test('generated tokens.css has zero duplicate CSS custom property names per rule block', () => {
   const css = readFileSync('src/styles/tokens.css', 'utf8');
+  assert.match(css, /:root\s*\{[^}]*\bcolor-scheme:\s*light;/);
+  assert.match(css, /\[data-theme='dark'\]\s*\{[^}]*\bcolor-scheme:\s*dark;/);
   for (const block of css.matchAll(/(?::root|\[data-theme='dark'\])\s*\{([^}]+)\}/g)) {
     const seen = new Set();
     for (const decl of block[1].matchAll(/(--[a-z0-9-]+)\s*:/gi)) {
@@ -184,7 +191,14 @@ test('native touch targets, typography ramp, elevation ladder, and motion bounds
   for (const [role, spec] of Object.entries(f.typography)) {
     assert.ok(spec.size >= 13, `Typography role ${role} must be >= 13px (got ${spec.size})`);
     assert.ok(spec.lineHeight >= spec.size, `Typography role ${role} lineHeight must be >= size`);
+    if ('webFluid' in spec && spec.webFluid) {
+      assert.ok(spec.webFluid.min >= 13, `Typography role ${role} webFluid.min must be >= 13px`);
+      assert.ok(spec.webFluid.max >= spec.webFluid.min, `Typography role ${role} webFluid.max must be >= min`);
+      assert.ok(typeof spec.webFluid.preferred === 'string' && spec.webFluid.preferred.length > 0);
+    }
   }
+  assert.equal(f.typography.hero.webFluid.min, f.typography.hero.size, 'hero webFluid floor must match hero.size');
+  assert.equal(f.typography.heading.webFluid.min, f.typography.heading.size, 'heading webFluid floor must match heading.size');
 
   for (const tabularRole of ['measure', 'numeric', 'timer']) {
     assert.equal(f.typography[tabularRole].tabular, true, `Typography role ${tabularRole} must enforce tabular-nums`);
@@ -389,8 +403,8 @@ function findNonColorTokenBypasses(file, rawCss) {
     if (prop !== 'outline' && prop !== 'outline-color' && prop !== 'outline-width') return;
     if (/^(?:none|0)$/i.test(val)) return;
     if (prop === 'outline') {
-      const hasWidth = /var\(--focus-ring-width\)/.test(val);
-      const hasColor = /var\(--focus-ring(?:-on-forest)?\)/.test(val);
+      const hasWidth = /var\(--(?:focus-ring|active-outline)-width\)/.test(val);
+      const hasColor = /var\(--(?:focus-ring(?:-on-forest)?|active-outline-color)\)/.test(val);
       if (!hasWidth || !hasColor) {
         violations.push(`${file}:${line}: raw focus outline "${prop}: ${val}"; use --focus-ring-width and --focus-ring / --focus-ring-on-forest`);
       }
@@ -486,4 +500,299 @@ test('iOS elevation uses pure black shadowColor in dark mode and forest shadowCo
   );
 });
 
+
+const toKebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+
+function parseDefinedTokens(css) {
+  const defined = new Set();
+  for (const block of css.matchAll(/(?::root|\[data-theme='dark'\])\s*\{([^}]+)\}/g)) {
+    for (const decl of block[1].matchAll(/(--[a-z0-9-]+)\s*:/gi)) {
+      defined.add(decl[1]);
+    }
+  }
+  return defined;
+}
+
+function assertTypographyCssCoverage(css, typography) {
+  const defined = parseDefinedTokens(css);
+  assert.ok(defined.has('--text-sm'), 'tokens.css must preserve backward-compatible --text-sm alias');
+
+  for (const [role, spec] of Object.entries(typography)) {
+    const slug = toKebab(role);
+    for (const prop of [`--text-${slug}`, `--leading-${slug}`, `--tracking-${slug}`, `--weight-${slug}`]) {
+      assert.ok(defined.has(prop), `tokens.css is missing typography variable ${prop} for role "${role}"`);
+    }
+
+    const utilMatch = css.match(new RegExp(`\\.va-type-${slug}\\s*\\{([^}]+)\\}`));
+    assert.ok(utilMatch, `tokens.css is missing atomic typography utility .va-type-${slug}`);
+    const body = utilMatch[1];
+    const expectedFamily = spec.font.startsWith('display') ? 'var(--font-display)' : 'var(--font-body)';
+    assert.match(body, new RegExp(`font-family:\\s*${expectedFamily.replace(/[()]/g, '\\$&')};`));
+    assert.match(body, new RegExp(`font-size:\\s*var\\(--text-${slug}\\);`));
+    assert.match(body, new RegExp(`line-height:\\s*var\\(--leading-${slug}\\);`));
+    assert.match(body, new RegExp(`letter-spacing:\\s*var\\(--tracking-${slug}\\);`));
+    assert.match(body, new RegExp(`font-weight:\\s*var\\(--weight-${slug}\\);`));
+    if (spec.tabular) {
+      assert.match(body, /font-variant-numeric:\s*tabular-nums;/);
+    } else {
+      assert.doesNotMatch(body, /font-variant-numeric:\s*tabular-nums;/);
+    }
+  }
+}
+
+function findUndefinedCssTokenRefs(definedTokens, entries) {
+  const localDefined = new Set();
+  const refs = [];
+  for (const { file, content } of entries) {
+    const stripped = content.replace(/\/\*[\s\S]*?\*\//g, '');
+    if (file.endsWith('.css')) {
+      for (const m of stripped.matchAll(/(?:^|[;{\s])(--[a-z0-9-]+)\s*:/gi)) {
+        localDefined.add(m[1]);
+      }
+    } else {
+      for (const m of stripped.matchAll(/['"](--[a-z0-9-]+)['"]\s*:/gi)) {
+        localDefined.add(m[1]);
+      }
+      for (const m of stripped.matchAll(/setProperty\(\s*['"](--[a-z0-9-]+)['"]/gi)) {
+        localDefined.add(m[1]);
+      }
+    }
+    for (const m of stripped.matchAll(/var\(\s*(--[a-z0-9-]+)/gi)) {
+      refs.push({ file, token: m[1] });
+    }
+  }
+  return refs.filter(({ token }) => !definedTokens.has(token) && !localDefined.has(token));
+}
+
+// Cross-platform tokens intentionally emitted in src/styles/tokens.css for native/web parity
+// even when not yet directly referenced outside tokens.css. Adopting any token below stays green.
+const RESERVED_CROSS_PLATFORM_TOKENS = new Set([
+  '--fire-on-forest',
+  '--danger-on-forest',
+  '--state-danger-soft',
+  '--brand-clay-soft',
+  '--brand-gold-soft',
+  '--gold-on-forest',
+  '--surface-on-forest',
+  '--ripple',
+  '--shadow-sheet',
+  '--glow-scan-line',
+  '--t-ambient-slow',
+  '--scrim-subtle',
+  '--scrim-medium',
+  '--scrim-photo-bottom',
+  '--z-base',
+  '--z-sticky',
+]);
+
+test('generated tokens.css covers all 12 typography roles with variables and .va-type-* utilities', () => {
+  const css = readFileSync('src/styles/tokens.css', 'utf8');
+  assert.equal(Object.keys(f.typography).length, 12);
+  assertTypographyCssCoverage(css, f.typography);
+
+  // Negative fixture: omitting a role variable must fail coverage verification
+  const missingRoleCss = css.replace(/^\s*--text-label:.*$/m, '');
+  assert.throws(
+    () => assertTypographyCssCoverage(missingRoleCss, f.typography),
+    /missing typography variable --text-label/
+  );
+});
+
+test('src/ has zero undefined CSS custom property references and explicitly tracks unused generated tokens', () => {
+  const tokensCss = readFileSync('src/styles/tokens.css', 'utf8');
+  const definedTokens = parseDefinedTokens(tokensCss);
+  const srcFiles = walkFiles(
+    'src',
+    (file) => /\.(?:css|ts|tsx)$/.test(file) && file !== 'src/styles/tokens.css'
+  );
+  const entries = srcFiles.map((file) => ({ file, content: readFileSync(file, 'utf8') }));
+
+  const undefinedRefs = findUndefinedCssTokenRefs(definedTokens, entries);
+  assert.deepEqual(
+    undefinedRefs,
+    [],
+    `Undefined CSS custom property reference(s) in src/: ${undefinedRefs.map((r) => `${r.file}:${r.token}`).join(', ')}`
+  );
+
+  // Negative fixture: an undefined --text-h3 reference must be caught
+  const fixtureUndefined = findUndefinedCssTokenRefs(definedTokens, [
+    { file: 'src/components/Fixture.css', content: '.dialog h2 { font-size: var(--text-h3, 1.35rem); }' },
+  ]);
+  assert.deepEqual(fixtureUndefined, [{ file: 'src/components/Fixture.css', token: '--text-h3' }]);
+
+  // Track unused generated tokens: every token in tokens.css must be referenced in src/,
+  // wired into a generated .va-type-* utility, or explicitly documented as cross-platform reserved.
+  const referencedInSrc = new Set();
+  for (const { content } of entries) {
+    for (const m of content.matchAll(/var\(\s*(--[a-z0-9-]+)/gi)) {
+      referencedInSrc.add(m[1]);
+    }
+  }
+  const utilitySection = tokensCss.slice(tokensCss.indexOf('.va-type-'));
+  const referencedByUtilities = new Set(
+    [...utilitySection.matchAll(/var\(\s*(--[a-z0-9-]+)/gi)].map((m) => m[1])
+  );
+  const untrackedUnused = [...definedTokens].filter(
+    (token) =>
+      !referencedInSrc.has(token) &&
+      !referencedByUtilities.has(token) &&
+      !RESERVED_CROSS_PLATFORM_TOKENS.has(token)
+  );
+  assert.deepEqual(
+    untrackedUnused,
+    [],
+    `Untracked unused generated token(s) in src/styles/tokens.css: ${untrackedUnused.join(', ')}`
+  );
+});
+
+test('primary, secondary, and on-forest buttons define unified disabled rules and selected controls use semantic tokens', () => {
+  const globalCss = readFileSync('src/styles/global.css', 'utf8');
+
+  assert.match(
+    globalCss,
+    /\.btn-primary:disabled,\s*\.btn-primary\[aria-disabled='true'\]\s*\{[^}]*background-color:\s*var\(--disabled-surface\)[^}]*border-color:\s*var\(--disabled-border\)[^}]*color:\s*var\(--disabled-ink\)[^}]*opacity:\s*var\(--disabled-opacity\)[^}]*cursor:\s*not-allowed[^}]*transform:\s*none/s,
+    'global.css must define unified :disabled and [aria-disabled="true"] rules for .btn-primary using semantic disabled tokens'
+  );
+
+  assert.match(
+    globalCss,
+    /\.btn-secondary:disabled,\s*\.btn-secondary\[aria-disabled='true'\]\s*\{[^}]*background-color:\s*var\(--disabled-surface\)[^}]*border-color:\s*var\(--disabled-border\)[^}]*color:\s*var\(--disabled-ink\)[^}]*opacity:\s*var\(--disabled-opacity\)[^}]*cursor:\s*not-allowed[^}]*transform:\s*none/s,
+    'global.css must define unified :disabled and [aria-disabled="true"] rules for .btn-secondary using semantic disabled tokens'
+  );
+
+  assert.match(
+    globalCss,
+    /\.section-forest\s+\.btn-primary:disabled[\s\S]*?\.kit-edit-hero\s+\.btn-secondary\[aria-disabled='true'\]\s*\{[^}]*color:\s*var\(--disabled-ink-on-forest\)[^}]*opacity:\s*var\(--disabled-opacity\)[^}]*cursor:\s*not-allowed/s,
+    'global.css must define on-forest disabled rules for .btn-primary and .btn-secondary'
+  );
+
+  assert.match(
+    globalCss,
+    /\.atlas-lens-btn\.active\s*\{[^}]*background-color:\s*var\(--selected-surface-on-forest\)[^}]*color:\s*var\(--selected-ink-on-forest\)/s,
+    'global.css .atlas-lens-btn.active must use semantic on-forest selected tokens instead of hardcoded #d43e1c'
+  );
+
+  for (const file of [
+    'src/styles/global.css',
+    'src/components/CookModeOverlay.css',
+    'src/components/ShoppingDialogs.css',
+    'src/components/ShopBundlePreview.css',
+    'src/components/PartnersEditorial.css',
+  ]) {
+    const css = readFileSync(file, 'utf8');
+    for (const block of css.matchAll(/([^{}]*(?::disabled|\[aria-disabled=['"]true['"]\])[^{}]*)\{([^{}]+)\}/g)) {
+      const selector = block[1].trim();
+      const body = block[2];
+      assert.doesNotMatch(
+        body,
+        /opacity\s*:\s*0?\.\d+/,
+        `${file} disabled selector "${selector}" must use var(--disabled-opacity) instead of a literal opacity`
+      );
+      assert.doesNotMatch(
+        body,
+        /cursor\s*:\s*default/,
+        `${file} disabled selector "${selector}" must use cursor: not-allowed instead of cursor: default`
+      );
+    }
+  }
+});
+
+test('high-contrast palettes meet WCAG 2.2 SC 1.4.3 and SC 1.4.11 and forced-colors tokens emit system color blocks', () => {
+  const textPairs = [
+    ['textPrimary', 'bgPage'],
+    ['textMuted', 'bgPage'],
+    ['textPrimary', 'bgSurface'],
+    ['textMuted', 'bgSurface'],
+    ['textPrimary', 'bgPaper'],
+    ['textPrimary', 'bgElevated'],
+    ['textPrimary', 'surfaceTinted'],
+    ['accentInk', 'accent'],
+    ['accentInk', 'accentHover'],
+    ['accent', 'bgPage'],
+    ['accent', 'bgSurface'],
+    ['textOnForest', 'bgForest'],
+    ['textOnForestMuted', 'bgForest'],
+    ['accentOnForest', 'bgForest'],
+    ['focusRing', 'bgPage'],
+    ['focusRing', 'bgSurface'],
+    ['focusRingOnForest', 'bgForest'],
+  ];
+
+  const borderPairs = [
+    ['borderHairline', 'bgPage'],
+    ['borderHairline', 'bgSurface'],
+    ['borderSubtle', 'bgPage'],
+    ['borderSubtle', 'bgSurface'],
+    ['borderStrong', 'bgPage'],
+    ['borderStrong', 'bgSurface'],
+    ['borderOnForest', 'bgForest'],
+  ];
+
+  for (const mode of ['light', 'dark']) {
+    const merged = { ...designPalettes[mode], ...highContrastPalettes[mode] };
+    for (const [fg, bg] of textPairs) {
+      const ratio = contrastRatio(merged[fg], merged[bg]);
+      assert.ok(ratio >= 4.5, `highContrast.${mode}: ${fg} on ${bg} = ${ratio.toFixed(2)} (< 4.5)`);
+    }
+    for (const [border, bg] of borderPairs) {
+      const ratio = contrastRatio(merged[border], merged[bg]);
+      assert.ok(ratio >= 3.0, `highContrast.${mode}: ${border} on ${bg} = ${ratio.toFixed(2)} (< 3.0)`);
+    }
+  }
+
+  const allowedSystemColors = new Set([
+    'Canvas',
+    'CanvasText',
+    'ButtonFace',
+    'ButtonText',
+    'Highlight',
+    'HighlightText',
+    'SelectedItem',
+    'SelectedItemText',
+    'GrayText',
+    'LinkText',
+  ]);
+  for (const [key, value] of Object.entries(forcedColorsTokens)) {
+    assert.ok(allowedSystemColors.has(value), `forcedColorsTokens.${key} must use a CSS system color keyword, got "${value}"`);
+  }
+  assert.equal(activeStateTokens.forcedColors['active-border-color'], 'Highlight');
+  assert.equal(activeStateTokens.forcedColors['active-indicator-color'], 'Highlight');
+
+  const css = readFileSync('src/styles/tokens.css', 'utf8');
+  assert.match(css, /@media\s*\(prefers-contrast:\s*more\)/, 'tokens.css must emit @media (prefers-contrast: more)');
+  assert.match(css, /@media\s*\(forced-colors:\s*active\)/, 'tokens.css must emit @media (forced-colors: active)');
+});
+
+
+
+test('pill radius token is exposed in TS and CSS and no hardcoded 999px/999 pill radii remain', () => {
+  assert.equal(f.radius.pill, 999);
+  const tokensCss = readFileSync('src/styles/tokens.css', 'utf8');
+  assert.match(tokensCss, /--radius-pill:\s*999px;/);
+
+  const webCssFiles = walkFiles('src', (file) => file.endsWith('.css') && file !== 'src/styles/tokens.css');
+  for (const file of webCssFiles) {
+    const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.doesNotMatch(
+      css,
+      /border(?:-[a-z]+)*-radius\s*:\s*[^;]*\b999px\b/i,
+      `${file} must use var(--radius-pill) instead of hardcoded 999px`
+    );
+  }
+
+  const mobileTsxFiles = [
+    ...walkFiles('apps/mobile/app', (file) => file.endsWith('.tsx')),
+    ...walkFiles('apps/mobile/src', (file) => file.endsWith('.tsx')),
+  ];
+  for (const file of mobileTsxFiles) {
+    const src = readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(
+      src,
+      /\bborder(?:[A-Z][a-zA-Z]*)?Radius\s*:\s*999\b/,
+      `${file} must use designFoundations.radius.pill instead of hardcoded 999`
+    );
+  }
+});
 

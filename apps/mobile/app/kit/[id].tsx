@@ -132,8 +132,8 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
           <VaGradientScrim fromOpacity={0} midOpacity={0.28} toOpacity={0.86} />
           <View
             style={{
-              paddingHorizontal: 16,
-              paddingBottom: 14,
+              paddingHorizontal: f.space.lg,
+              paddingBottom: f.space.md,
               flexDirection: 'row',
               justifyContent: 'space-between',
               alignItems: 'center',
@@ -148,16 +148,16 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
           </View>
         </View>
 
-        <View style={{ padding: 16, gap: 16 }}>
+        <View style={{ padding: f.space.lg, gap: f.space.lg }}>
           {addedToast && (
             <View
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 8,
-                paddingHorizontal: 13,
-                paddingVertical: 10,
-                borderRadius: 10,
+                gap: f.space.sm,
+                paddingHorizontal: f.space.md,
+                paddingVertical: f.space.sm,
+                borderRadius: f.radius.md,
                 backgroundColor: t.bgForest,
               }}
             >
@@ -173,7 +173,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
           )}
 
           {/* Header & Value Anchor */}
-          <View style={{ gap: 6 }}>
+          <View style={{ gap: f.space.sm }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <VaText
                 role="caption"
@@ -209,9 +209,9 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
           </View>
 
           {/* Transparent Per-Plate Value Banner */}
-          <AdaptiveCard forest style={{ gap: 6, overflow: 'hidden', position: 'relative' }}>
+          <AdaptiveCard forest style={{ gap: f.space.sm, overflow: 'hidden', position: 'relative' }}>
             <AsankaGroovePattern opacity={0.08} align="right" />
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: f.space.sm, flexWrap: 'wrap' }}>
               <VaText role="caption" tone="onForestMuted">
                 {tier.label} · {tier.feedsLabel}
               </VaText>
@@ -224,8 +224,8 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
                 ~{formatHubExactPrice(perPlateUsd, hub)} / plate
               </VaText>
             </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: f.space.sm, flexWrap: 'wrap' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: f.space.sm }}>
                 <VaText role="heading" tone="onForest" tabular>
                   {formatHubPrice(unitPriceUsd, hub)}
                 </VaText>
@@ -251,8 +251,8 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
           </AdaptiveCard>
 
           {/* Box Size, Heat & Cadence Controls */}
-          <AdaptiveCard style={{ gap: 13 }}>
-            <View style={{ gap: 6 }}>
+          <AdaptiveCard style={{ gap: f.space.md }}>
+            <View style={{ gap: f.space.sm }}>
               <VaText
                 role="label"
                 tone="primary"
@@ -270,7 +270,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
               />
             </View>
 
-            <View style={{ gap: 6 }}>
+            <View style={{ gap: f.space.sm }}>
               <VaText
                 role="label"
                 tone="primary"
@@ -298,7 +298,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
               )}
             </View>
 
-            <View style={{ gap: 6 }}>
+            <View style={{ gap: f.space.sm }}>
               <VaText
                 role="label"
                 tone="primary"
@@ -318,7 +318,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
           </AdaptiveCard>
 
           {/* LIVE-SCALED UNBOXING MANIFEST */}
-          <AdaptiveCard style={{ gap: 11 }}>
+          <AdaptiveCard style={{ gap: f.space.md }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
               <VaText
                 role="title"
@@ -337,13 +337,13 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
               <View
                 key={`${item.id}-${sizeId}`}
                 style={{
-                  paddingTop: idx > 0 ? 10 : 0,
+                  paddingTop: idx > 0 ? f.space.md : 0,
                   borderTopWidth: idx > 0 ? t.separatorWidth : 0,
                   borderTopColor: t.borderSubtle,
-                  gap: 3,
+                  gap: f.space.xs,
                 }}
               >
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: f.space.sm }}>
                   <VaText
                     role="caption"
                     tone={isBonus ? 'fresh' : 'accent'}
@@ -360,7 +360,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
                         ? {
                             backgroundColor: t.measureChangedBg,
                             paddingHorizontal: f.space.sm,
-                            paddingVertical: 2,
+                            paddingVertical: f.space.xs,
                             borderRadius: f.radius.sm,
                           }
                         : undefined
@@ -391,7 +391,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
 
           {/* JUST ADD FRESH SPLIT CARD */}
           {details && (
-            <AdaptiveCard style={{ gap: 11 }}>
+            <AdaptiveCard style={{ gap: f.space.md }}>
               <View>
                 <VaText
                   role="title"
@@ -404,7 +404,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
                 <VaText
                   role="caption"
                   tone="muted"
-                  style={{ fontFamily: BRAND_FONTS.bodyRegular, marginTop: 2 }}
+                  style={{ fontFamily: BRAND_FONTS.bodyRegular, marginTop: f.space.xs }}
                 >
                   These items are not in the proposed box.
                 </VaText>
@@ -414,13 +414,13 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
                 <View
                   key={fresh.name}
                   style={{
-                    padding: 10,
-                    borderRadius: 10,
+                    padding: f.space.md,
+                    borderRadius: f.radius.md,
                     backgroundColor: t.bgElevated,
-                    gap: 3,
+                    gap: f.space.xs,
                   }}
                 >
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: f.space.sm }}>
                     <VaText
                       role="label"
                       tone="primary"
@@ -440,7 +440,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
                 </View>
               ))}
 
-              <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flexDirection: 'row', gap: f.space.sm }}>
                 <View style={{ flex: 1 }}>
                   <AdaptiveButton
                     variant="secondary"
@@ -463,7 +463,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
 
           {/* Allergens & Express Cook Flow Preview */}
           {details && (
-            <AdaptiveCard style={{ gap: 8 }}>
+            <AdaptiveCard style={{ gap: f.space.sm }}>
               <VaText
                 role="caption"
                 tone="muted"
@@ -510,13 +510,13 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
           backgroundColor: t.bgPaper,
           borderTopWidth: Math.max(t.separatorWidth, 1),
           borderTopColor: t.borderHairline,
-          paddingHorizontal: 16,
-          paddingTop: 12,
-          paddingBottom: Math.max(14, insets.bottom + 6),
+          paddingHorizontal: f.space.lg,
+          paddingTop: f.space.md,
+          paddingBottom: Math.max(f.space.lg, insets.bottom + f.space.sm),
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 12,
+          gap: f.space.md,
         }}
       >
         <View>
