@@ -679,8 +679,13 @@ test('voices-sync.yml never interpolates workflow inputs directly inside run blo
   assert.match(workflow, /STEP_BATCH_SIZE:\s*\$\{\{\s*inputs\.step_batch_size\s*\}\}/);
 });
 
-test('voiceEngine defers GHANAIAN_PHONETIC_MAP RegExp compilation until first speech call', async () => {
-  const freshVite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
+test('voiceEngine compiles one combined phonetic RegExp lazily on first normalizeForSpeech call', async () => {
+  const freshVite = await createServer({
+    configFile: false,
+    optimizeDeps: { noDiscovery: true },
+    server: { middlewareMode: true, hmr: false },
+    logLevel: 'error',
+  });
   const OriginalRegExp = globalThis.RegExp;
   let lookbehindCompiled = 0;
   function SpyRegExp(pattern, flags) {
@@ -699,15 +704,232 @@ test('voiceEngine defers GHANAIAN_PHONETIC_MAP RegExp compilation until first sp
 
     const spoken = mod.normalizeForSpeech('Serve Waakye with Shito');
     assert.match(spoken, /wah-cheh/i);
-    assert.ok(lookbehindCompiled >= 180, `Expected lazy compilation of phonetic rules on first speech call, saw ${lookbehindCompiled}`);
+    assert.equal(
+      lookbehindCompiled,
+      1,
+      `Expected exactly 1 combined lookaround RegExp on first speech call, saw ${lookbehindCompiled}`
+    );
 
-    const afterFirstCall = lookbehindCompiled;
     mod.normalizeForSpeech('Serve Kelewele and Banku');
-    assert.equal(lookbehindCompiled, afterFirstCall, 'Subsequent speech calls should reuse cached compiled RegExps');
+    assert.equal(lookbehindCompiled, 1, 'Subsequent speech calls should reuse the cached combined RegExp');
   } finally {
     globalThis.RegExp = OriginalRegExp;
     await freshVite.close();
   }
+});
+
+test('speakPronunciation compiles zero lookaround RegExps when a Tier 1 studio clip plays or playback is cancelled', async (t) => {
+  const freshVite = await createServer({
+    configFile: false,
+    optimizeDeps: { noDiscovery: true },
+    server: { middlewareMode: true, hmr: false },
+    logLevel: 'error',
+  });
+  const OriginalRegExp = globalThis.RegExp;
+  let lookbehindCompiled = 0;
+  function SpyRegExp(pattern, flags) {
+    if (typeof pattern === 'string' && pattern.includes('(?<![\\p{L}\\p{N}_])')) {
+      lookbehindCompiled += 1;
+    }
+    return new OriginalRegExp(pattern, flags);
+  }
+  SpyRegExp.prototype = OriginalRegExp.prototype;
+  Object.setPrototypeOf(SpyRegExp, OriginalRegExp);
+
+  const prevWindow = globalThis.window;
+  const prevAudio = globalThis.Audio;
+  const prevUtterance = globalThis.SpeechSynthesisUtterance;
+  const playedUrls = [];
+  const uttered = [];
+  let pendingPlayResolve = null;
+
+  t.mock.method(globalThis, 'fetch', async () => ({
+    ok: true,
+    json: async () => ({
+      version: 1,
+      provider: 'gemini-3.8-flash-tts',
+      voiceLabel: 'Va Dunu Accra Studio Voice',
+      clips: {
+        'phrase-waakye': 'pronunciations/phrase-waakye.mp3',
+      },
+    }),
+  }));
+
+  globalThis.window = {
+    setTimeout: (fn) => queueMicrotask(fn),
+    speechSynthesis: {
+      cancel() {},
+      getVoices() {
+        return [{ name: 'Google UK English Female', lang: 'en-GB', voiceURI: 'google-uk' }];
+      },
+      speak(u) {
+        uttered.push(u.text);
+        queueMicrotask(() => u.onend?.());
+      },
+    },
+  };
+  globalThis.Audio = class {
+    constructor(url) {
+      playedUrls.push(url);
+    }
+    play() {
+      if (pendingPlayResolve) {
+        const resolver = pendingPlayResolve;
+        pendingPlayResolve = null;
+        return new Promise((resolve) => {
+          resolver.resolve = () => {
+            resolve();
+            queueMicrotask(() => this.onended?.());
+          };
+        });
+      }
+      queueMicrotask(() => this.onended?.());
+      return Promise.resolve();
+    }
+    pause() {}
+  };
+  globalThis.SpeechSynthesisUtterance = class {
+    constructor(text) {
+      this.text = text;
+    }
+  };
+
+  try {
+    globalThis.RegExp = SpyRegExp;
+    const mod = await freshVite.ssrLoadModule('/packages/core/src/utils/voiceEngine.ts');
+    assert.equal(lookbehindCompiled, 0);
+
+    // Case 1: Tier 1 studio clip plays -> 0 lookaround RegExps compiled
+    await new Promise((resolve) => {
+      mod.speakPronunciation('Waakye with Shito', {
+        clipId: 'phrase-waakye',
+        onEnd: resolve,
+      });
+    });
+    assert.equal(playedUrls.length, 1);
+    assert.equal(uttered.length, 0);
+    assert.equal(
+      lookbehindCompiled,
+      0,
+      'Playing a Tier 1 studio clip must not compile phonetic lookaround RegExps'
+    );
+
+    // Case 2: Cancelled while Tier 1 playAudioUrl is pending -> 0 lookaround RegExps compiled
+    const deferred = {};
+    pendingPlayResolve = deferred;
+    mod.speakPronunciation('Waakye with Shito', { clipId: 'phrase-waakye' });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    mod.stopSpeech();
+    deferred.resolve?.();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(
+      lookbehindCompiled,
+      0,
+      'Cancelling playback during Tier 1 must not compile phonetic lookaround RegExps'
+    );
+
+    // Case 3: Tier 1 miss falls back to Tier 3 Web Speech -> compiles exactly 1 combined RegExp
+    await new Promise((resolve) => {
+      mod.speakPronunciation('Serve Waakye with Shito', {
+        clipId: 'phrase-not-in-manifest',
+        onEnd: resolve,
+      });
+    });
+    assert.equal(uttered.length, 1);
+    assert.match(uttered[0], /wah-cheh/i);
+    assert.equal(lookbehindCompiled, 1);
+  } finally {
+    globalThis.RegExp = OriginalRegExp;
+    globalThis.window = prevWindow;
+    globalThis.Audio = prevAudio;
+    globalThis.SpeechSynthesisUtterance = prevUtterance;
+    await freshVite.close();
+  }
+});
+
+test('normalizeForSpeech combined RegExp matches sequential GHANAIAN_PHONETIC_MAP across all 186 rules and multi-word samples', () => {
+  assert.equal(GHANAIAN_PHONETIC_MAP.length, 186, 'Expected 186 phonetic rules');
+
+  const sequentialNormalize = (input) => {
+    let out = input;
+    for (const [pattern, spoken] of GHANAIAN_PHONETIC_MAP) {
+      out = out.replace(pattern, spoken);
+    }
+    return out.replace(/\s+/g, ' ').trim();
+  };
+
+  // Synthesize concrete sample strings from every rule pattern in GHANAIAN_PHONETIC_MAP
+  const synthesizeSample = (source) => {
+    const inner = source
+      .replace(/^\(\?<!\[\\p\{L\}\\p\{N\}_\]\)\(\?:/, '')
+      .replace(/\)\(\?!\[\\p\{L\}\\p\{N\}_\]\)$/, '');
+    const firstBranch = inner.split('|')[0];
+    return firstBranch
+      .replace(/\[([^\]]+)\]\??/g, (_, cls) => (cls.startsWith('\\s') ? ' ' : cls[0]))
+      .replace(/\\s[*+]/g, ' ')
+      .replace(/([a-zA-Z])\?/g, '$1');
+  };
+
+  for (let i = 0; i < GHANAIAN_PHONETIC_MAP.length; i += 1) {
+    const [pattern] = GHANAIAN_PHONETIC_MAP[i];
+    const sample = synthesizeSample(pattern.source);
+    pattern.lastIndex = 0;
+    assert.equal(
+      pattern.test(sample),
+      true,
+      `Synthesized sample "${sample}" did not match rule #${i} (${pattern})`
+    );
+
+    const prose = `Try ${sample} today.`;
+    assert.equal(
+      normalizeForSpeech(prose),
+      sequentialNormalize(prose),
+      `Parity mismatch for rule #${i} prose sample "${prose}"`
+    );
+
+    const upperProse = `Try ${sample.toUpperCase()} today.`;
+    assert.equal(
+      normalizeForSpeech(upperProse),
+      sequentialNormalize(upperProse),
+      `Parity mismatch for rule #${i} uppercase sample "${upperProse}"`
+    );
+  }
+
+  const edgeCaseSamples = [
+    'Va ɖu nu',
+    'VA   ƉU  NU',
+    'Vaɖunu',
+    'Va   dunu',
+    'Eɖunu a?',
+    'Èɖu   nu   a?',
+    'ƉUNU  A?',
+    'Nuɖuɖu bi!',
+    'NUDUDU   BI!',
+    'Woezɔ · Va ɖu nu!',
+    'WOEZOR and Akwaaba',
+    'Mpotompoto',
+    'MPƆTƆ-MPƆTƆ',
+    'mpoto mpɔtɔ',
+    'Kpakpo   Shito with Fetri   Detsi and Gboma Detsi',
+    'Gari   Fɔtɔ, Yoo   ke   Gari, and Yɔɔ   kɛ   Gari',
+    'Mankani   Aŋgba, Ami   Dzĩ, Apɔnkye   Nam, and Kwahu   Nsusuaa',
+    'Serve Gob3, Ɛtɔ, Ɔtɔ, Brɔdeɛ, Ɛŋmɔmi, and Ŋmɛ alongside Waakye and Shitɔ.',
+    'eɖunu always',
+  ];
+
+  for (const sample of edgeCaseSamples) {
+    const expanded = sample.replace(/\s*·\s*/g, ', ');
+    assert.equal(
+      normalizeForSpeech(sample),
+      sequentialNormalize(expanded),
+      `Parity mismatch for edge-case sample "${sample}"`
+    );
+  }
+
+  // Pronunciation-hint path (lowercase replacements)
+  assert.equal(normalizeForSpeech('Greeting', 'Va ɖu nu · Akwaaba'), 'vah doo noo, ah-kwah-bah');
+  assert.equal(normalizeForSpeech('Dish', 'MPƆTƆ-MPƆTƆ'), 'um-paw-tawm-paw-taw');
+  assert.equal(normalizeForSpeech('Question', 'Eɖunu a?'), 'eh-doo-noo ah?');
 });
 
 test('normalizeForSpeech and cleanStepTextForGemini share culinary shorthand expansion and preserve studio clip hashes', async () => {

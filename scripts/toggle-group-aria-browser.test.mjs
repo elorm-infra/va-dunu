@@ -65,8 +65,7 @@ test('HomeView, RecipeDetailView, DinnerClockView, and PartnersView expose Toggl
     assert.equal(await openSubButton.getAttribute('aria-expanded'), 'false');
     assert.equal(await page.locator(`[id="${subControlsId}"]`).count(), 0);
 
-    // Cook log verdict ToggleGroup (inside "My cook log" tab)
-    await page.getByRole('tab', { name: 'My cook log', exact: true }).click();
+    // Cook log verdict ToggleGroup (inside unified Kitchen journal card)
     const verdictGroup = page.getByRole('group', { name: 'Cook log verdict' });
     await verdictGroup.waitFor();
     const retestBtn = verdictGroup.getByRole('button', { name: 'Retest', exact: true });

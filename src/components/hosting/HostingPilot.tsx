@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useSyncExternalStore} from 'react';
-import {createPilotSessionController} from '../../../packages/core/src/index';
+import {createPilotSessionController} from '@va-dunu/core';
 import {FormField} from '../ui/FormField';
 import {StatusNotice} from '../ui/StatusNotice';
 import {type getHostingPilotConfig} from './hostingPilotConfig';

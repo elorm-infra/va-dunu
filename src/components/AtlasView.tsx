@@ -36,6 +36,11 @@ import {
 import { AtlasVoltaLead } from './AtlasVoltaLead';
 import { GhanaAtlasMap } from './GhanaAtlasMap';
 import { PronounceButton } from './PronounceButton';
+import {
+  currentUrl,
+  scheduleViewportClampedFocus,
+  writeHistoryStateKey,
+} from '../utils/historyState';
 
 export type AtlasTarget =
   | { kind: 'region'; regionId: GhanaRegionId; nonce: number }
@@ -64,7 +69,6 @@ type AtlasReturn = {
 };
 const LENSES: MapLens[] = ['regions', 'trails', 'flavor', 'festivals'];
 const RETURN_KEY = 'vaDunuAtlasReturnV1';
-const currentUrl = () => window.location.pathname + window.location.search + window.location.hash;
 const cookButtonId = (place: string) => 'atlas-return-' + encodeURIComponent(place);
 
 function readAtlasReturn(): AtlasReturn | null {
@@ -75,15 +79,6 @@ function readAtlasReturn(): AtlasReturn | null {
     && typeof s.query === 'string' && s.query.length <= 512
     && typeof s.focus === 'string' && s.focus.startsWith('atlas-return-') && s.focus.length <= 240
     ? s as AtlasReturn : null;
-}
-
-function keepAtlasReturn(checkpoint: AtlasReturn | null) {
-  try {
-    const state = { ...window.history.state };
-    if (checkpoint) state[RETURN_KEY] = checkpoint;
-    else delete state[RETURN_KEY];
-    window.history.replaceState(state, '');
-  } catch { /* Recipe navigation still works when history writes are refused. */ }
 }
 
 const SHORT_REGION_NAMES: Record<GhanaRegionId, string> = {
@@ -169,25 +164,17 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
 
   useEffect(() => {
     if (!returnTo) return;
-    keepAtlasReturn(null);
-    const frame = requestAnimationFrame(() => {
-      const target = document.getElementById(returnTo.focus) ?? mapHeading.current;
-      target?.focus({ preventScroll: true });
-      if (target) {
-        const bounds = target.getBoundingClientRect();
-        if (bounds.top < window.innerHeight * 0.2 || bounds.bottom > window.innerHeight * 0.78) {
-          target.scrollIntoView({ block: 'center' });
-        }
-      }
-    });
-    return () => cancelAnimationFrame(frame);
+    writeHistoryStateKey(RETURN_KEY, null);
+    return scheduleViewportClampedFocus(
+      () => document.getElementById(returnTo.focus) ?? mapHeading.current,
+    );
   }, [returnTo]);
 
   function cookFromStory(id: string, place: string) {
-    keepAtlasReturn({
+    writeHistoryStateKey(RETURN_KEY, {
       url: currentUrl(), region: selectedRegion, lens: mapLens, trail: activeTrailId,
       language: selectedLanguage, query: glossaryQuery.slice(0, 512), focus: cookButtonId(place),
-    });
+    } satisfies AtlasReturn);
     onSelectRecipe(id);
   }
 
@@ -414,11 +401,12 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
                       handleSpeak(activeProfile.greeting!.phrase, activeProfile.greeting!.pronunciation)
                     }
                   >
-                    <Volume2 size={15} />
+                    <Volume2 size={15} aria-hidden="true" />
                     <span>
                       <strong>“{activeProfile.greeting.phrase}”</strong> · {activeProfile.greeting.translation}{' '}
-                      <span style={{ opacity: 0.78 }}>({activeProfile.greeting.language})</span>
+                      <span>({activeProfile.greeting.language})</span>
                     </span>
+                    <span className="sr-only">, listen to greeting</span>
                   </button>
                 )}
               </div>
@@ -637,7 +625,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
                       <span style={{ fontSize: 'var(--text-caption)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--accent-on-forest)' }}>
                         {languageLabel(phrase.language)}
                       </span>
-                      {phrase.pronunciation && <Volume2 size={15} color={playing ? 'var(--fresh-on-forest)' : 'var(--text-on-forest)'} />}
+                      {phrase.pronunciation && <Volume2 size={15} color={playing ? 'var(--fresh-on-forest)' : 'var(--text-on-forest)'} aria-hidden="true" />}
                     </span>
                     <span style={{ fontFamily: 'var(--font-display)', fontSize: 'var(--text-title)', fontWeight: 700, color: 'var(--text-on-forest)' }}>
                       {phrase.term}
@@ -656,6 +644,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
                     onClick={() => handleSpeak(phrase.term, phrase.pronunciation)}
                   >
                     {contents}
+                    <span className="sr-only">, listen to pronunciation</span>
                   </button>
                 ) : (
                   <div key={phrase.term} className="atlas-welcome-tile" style={{ cursor: 'default' }}>

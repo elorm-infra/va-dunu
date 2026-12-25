@@ -30,15 +30,34 @@ export default defineConfig({
       if (!source.includes(marker)) throw new Error('Va Dunu service worker build marker missing');
       const assets = Object.keys(bundle)
         .filter((path) => /^assets\/[A-Za-z0-9_-]+\.(?:m?js|css)$/.test(path)).sort();
-      if (!assets.some((path) => path.endsWith('.js'))) throw new Error('Va Dunu web bundle is missing');
+      const indexHtml = readFileSync(join(dir, 'index.html'), 'utf8');
+      const entryRefs = new Set<string>();
+      const addEntryRef = (rawUrl: string) => {
+        const clean = rawUrl.split(/[?#]/, 1)[0];
+        const match = clean.match(/(?:^|\/)(assets\/[A-Za-z0-9_-]+\.(?:m?js|css))$/);
+        if (match) entryRefs.add(match[1]);
+      };
+      for (const match of indexHtml.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)) {
+        addEntryRef(match[1]);
+      }
+      for (const match of indexHtml.matchAll(/<link\b[^>]*>/gi)) {
+        const tag = match[0];
+        if (!/\brel=["'](?:stylesheet|modulepreload)["']/i.test(tag)) continue;
+        const href = tag.match(/\bhref=["']([^"']+)["']/i);
+        if (href) addEntryRef(href[1]);
+      }
+      const entryAssets = assets.filter((path) => entryRefs.has(path));
+      const lazyAssets = assets.filter((path) => !entryRefs.has(path));
+      if (!entryAssets.some((path) => path.endsWith('.js'))) throw new Error('Va Dunu web bundle is missing');
       const warm = ['images', 'icons', 'audio'].flatMap((folder) =>
         readdirSync(join(dir, folder), { recursive: true, encoding: 'utf8' })
           .filter((file) => /^[A-Za-z0-9_./-]+\.(?:png|jpe?g|webp|gif|svg|avif|ico|mp3|wav|ogg|m4a|json)$/i.test(file))
           .map((file) => folder + '/' + file),
       ).sort();
       const snapshot = {
-        html: pilotHost ? '' : readFileSync(join(dir, 'index.html'), 'utf8'),
-        assets: pilotHost ? [] : assets,
+        html: pilotHost ? '' : indexHtml,
+        entryAssets: pilotHost ? [] : entryAssets,
+        lazyAssets: pilotHost ? [] : lazyAssets,
         warm: pilotHost ? [] : warm,
         networkOnly: Boolean(pilotHost),
       };

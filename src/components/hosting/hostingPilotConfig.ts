@@ -1,4 +1,4 @@
-import { pilotConfig } from '../../../packages/core/src/index';
+import { pilotConfig } from '@va-dunu/core';
 
 declare const __VA_DUNU_PILOT_HOST__: string;
 

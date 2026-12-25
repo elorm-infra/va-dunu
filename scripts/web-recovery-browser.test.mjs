@@ -25,6 +25,7 @@ function appServer(base) {
   let legacy = false;
   let failEntry = false;
   let failedAssets = 0;
+  let immutableAssets = false;
   let dropNetwork = false;
   let droppedRequests = 0;
   const requests = [];
@@ -74,9 +75,12 @@ function appServer(base) {
         return res.end(body);
       }
       const isLongCacheMedia = /^(images|audio)\//.test(asset);
-      const cacheControl = isLongCacheMedia
-        ? 'public, max-age=86400, stale-while-revalidate=604800'
-        : 'no-cache';
+      const isImmutableAsset = immutableAssets && asset.startsWith('assets/');
+      const cacheControl = isImmutableAsset
+        ? 'public, max-age=31536000, immutable'
+        : isLongCacheMedia
+          ? 'public, max-age=86400, stale-while-revalidate=604800'
+          : 'no-cache';
       const bytes = Buffer.isBuffer(body) ? body.length : Buffer.byteLength(body);
       requests.push({ asset, status: 200, bytes });
       res.writeHead(200, {
@@ -94,6 +98,7 @@ function appServer(base) {
     legacy(next) { legacy = next; },
     failEntry(next) { failEntry = next; },
     failedAssets() { return failedAssets; },
+    immutableAssets(next) { immutableAssets = next; },
     dropNetwork(next) { dropNetwork = next; },
     droppedRequests() { return droppedRequests; },
     requests() { return [...requests]; },
@@ -425,7 +430,9 @@ test('modifying a file inside images/, icons/, or audio/ produces a new BUILD.id
   const buildMatch = distSw.match(/const BUILD = (\{.*\});/);
   assert(buildMatch);
   const buildMeta = JSON.parse(buildMatch[1]);
-  const fakeBundle = Object.fromEntries(buildMeta.assets.map((asset) => [asset, {}]));
+  const fakeBundle = Object.fromEntries(
+    [...buildMeta.entryAssets, ...buildMeta.lazyAssets].map((asset) => [asset, {}]),
+  );
 
   const tmpDir = await mkdtemp(join(tmpdir(), 'va-dunu-build-id-'));
   try {
@@ -453,5 +460,98 @@ test('modifying a file inside images/, icons/, or audio/ produces a new BUILD.id
     }
   } finally {
     await rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('first visit precaches entry shell from HTTP cache with 0 lazy chunk fetches and caches visited lazy chunks on demand', { timeout: 90000 }, async () => {
+  const swText = await readFile(resolve(dist, 'sw.js'), 'utf8');
+  const buildMatch = swText.match(/const BUILD = (\{.*\});/);
+  assert(buildMatch, 'dist/sw.js must embed BUILD metadata');
+  const buildMeta = JSON.parse(buildMatch[1]);
+  assert(buildMeta.entryAssets.length > 0, 'BUILD.entryAssets must be non-empty');
+  assert(buildMeta.lazyAssets.length > 0, 'BUILD.lazyAssets must be non-empty');
+
+  const lazySet = new Set(buildMeta.lazyAssets);
+
+  for (const base of ['/', '/va-dunu/']) {
+    await withApp(base, async ({ app, page, url }) => {
+      app.immutableAssets(true);
+
+      await page.goto(url);
+      await home(page).waitFor();
+      await controlled(page);
+      await cached(page, '/__va_dunu_offline_snapshot__');
+
+      // 1. Entry assets are downloaded once by the page and copied from the HTTP cache on SW install (0 origin re-downloads).
+      const initialRequests = app.requests();
+      for (const entryAsset of buildMeta.entryAssets) {
+        const hits = initialRequests.filter((r) => r.asset === entryAsset);
+        assert.equal(
+          hits.length,
+          1,
+          `entry asset ${entryAsset} must hit origin only once (no SW install re-download) for ${base}`,
+        );
+      }
+
+      // 2. Zero lazy chunks are fetched during first visit and service worker install.
+      const lazyInstallHits = initialRequests.filter((r) => lazySet.has(r.asset));
+      assert.deepEqual(
+        lazyInstallHits,
+        [],
+        `service worker install must fetch 0 lazy chunks for ${base}`,
+      );
+
+      // 3. Cache Storage contains all entry assets and 0 lazy chunks right after install.
+      const cachedAssetPaths = await page.evaluate(async (basePath) => {
+        const paths = [];
+        for (const name of await caches.keys()) {
+          const cache = await caches.open(name);
+          for (const req of await cache.keys()) {
+            const p = new URL(req.url).pathname;
+            if (p.startsWith(basePath + 'assets/')) paths.push(p.slice(basePath.length));
+          }
+        }
+        return paths.sort();
+      }, base);
+      assert.deepEqual(cachedAssetPaths, [...buildMeta.entryAssets].sort());
+
+      // 4. Visiting a lazy route online fetches its lazy chunk(s) once and caches them in Cache Storage.
+      app.clearRequests();
+      await page.goto(url + '#/recipe/VD-009');
+      await page.getByRole('heading', { name: /Party Jollof/ }).first().waitFor();
+
+      const visitedLazyChunks = [...new Set(
+        app.requests().map((r) => r.asset).filter((asset) => lazySet.has(asset)),
+      )].sort();
+      assert(
+        visitedLazyChunks.length > 0,
+        `visiting #/recipe/VD-009 must fetch at least one lazy chunk for ${base}`,
+      );
+      for (const chunk of visitedLazyChunks) {
+        assert.equal(
+          app.requests().filter((r) => r.asset === chunk).length,
+          1,
+          `lazy chunk ${chunk} should be fetched once on first visit for ${base}`,
+        );
+        await cached(page, '/' + chunk);
+      }
+
+      // 5. Reloading the visited lazy route serves the cached chunk(s) from Cache Storage with 0 origin hits.
+      app.clearRequests();
+      await page.reload();
+      await page.getByRole('heading', { name: /Party Jollof/ }).first().waitFor();
+      const repeatLazyHits = app.requests().filter((r) => visitedLazyChunks.includes(r.asset));
+      assert.deepEqual(
+        repeatLazyHits,
+        [],
+        `reloading a visited lazy route must serve chunks from Cache Storage with 0 origin hits for ${base}`,
+      );
+
+      // 6. Revisiting the cached lazy route offline also succeeds from Cache Storage.
+      app.dropNetwork(true);
+      await page.reload();
+      await page.getByRole('heading', { name: /Party Jollof/ }).first().waitFor();
+      app.dropNetwork(false);
+    });
   }
 });

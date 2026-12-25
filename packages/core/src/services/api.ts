@@ -4,7 +4,7 @@ import type {
   GlobalHubId,
   PartnerDispatchOrder,
 } from '../types/cookbook';
-import { configureVoiceEngine } from '../utils/voiceEngine';
+import { configureVoiceEngine } from '../utils/voiceConfig';
 import { fetchLidVerification, type LidLookupResult } from './lidVerification';
 export type { QrBatchRecord } from './lidVerification';
 
@@ -235,6 +235,16 @@ export async function syncCookLogToBackend(entry: CookLogEntry): Promise<boolean
     }
   );
   return result.ok && Boolean(result.data?.saved);
+}
+
+export async function deleteCookLogFromBackend(recipeId: string): Promise<boolean> {
+  const result = await apiFetch<{ deleted: boolean }>(
+    `/cook-logs/${encodeURIComponent(recipeId)}`,
+    {
+      method: 'DELETE',
+    }
+  );
+  return result.ok && Boolean(result.data?.deleted);
 }
 
 export interface HostBookingConfirmation {

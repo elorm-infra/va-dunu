@@ -16,20 +16,22 @@ import { getHostingPilotConfig } from './hosting/hostingPilotConfig';
 import { ToggleGroup } from './ToggleGroup';
 import { FormField } from './ui/FormField';
 import { StatusNotice } from './ui/StatusNotice';
-import { GLOBAL_HUBS } from '@va-dunu/core';
-import { CERTIFIED_PARTNERS } from '@va-dunu/core';
-import { HOSTING_PLAYBOOKS } from '@va-dunu/core';
-import type { GlobalHub, GlobalHubId } from '@va-dunu/core';
 import {
+  CERTIFIED_PARTNERS,
   CHEF_STUDIO_CAPABILITIES,
+  formatGatheringPlanText,
+  GLOBAL_HUBS,
+  HOSTING_PLAYBOOKS,
   HOSTING_SERVICES,
-  hostingBriefSummary,
   hostingMenu,
   hostingSampleCities,
   hostingSamples,
+  isSameGatheringPlan,
+  type GlobalHub,
+  type GlobalHubId,
   type HostingBrief,
   type HostingService,
-} from '../../packages/core/src/hosting/preview';
+} from '@va-dunu/core';
 
 import './PartnersEditorial.css';
 
@@ -77,6 +79,7 @@ export function PartnersView({
   const [city, setCity] = useState(savedPlan?.city ?? '');
   const [guests, setGuests] = useState(savedPlan?.guests ?? 12);
   const [guestField, setGuestField] = useState(String(savedPlan?.guests ?? 12));
+  const [guestBadInput, setGuestBadInput] = useState(false);
   const [guestError, setGuestError] = useState('');
   const [date, setDate] = useState(savedPlan?.date ?? '');
   const [menuId, setMenuId] = useState(savedPlan?.menuId ?? HOSTING_PLAYBOOKS[0].id);
@@ -99,18 +102,32 @@ export function PartnersView({
 
   const brief: HostingBrief = { hubId: planHub.id, city, guests, date, menuId, service, plantForward };
   const showMissingPiece = canMarkMissingPiece(brief);
-  const missingPieceAmount = showMissingPiece ? estimateMissingPiece(brief, planHub.defaultUnit) : null;
-  const localPlan: LocalGatheringPlan = { ...brief, needsStewBase: showMissingPiece && needsStewBase };
-  const planText = hostingBriefSummary(brief) + (localPlan.needsStewBase
-    ? `
-Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount ? ` (recipe estimate: ${missingPieceAmount} for ${guests} guests)` : ''}. Not ordered.`
-    : '');
   const guestValidation = validateGuestInput(guestField);
-  const isSavedVersion = !!savedPlan && guestValidation.valid && !guestError && (Object.keys(localPlan) as (keyof LocalGatheringPlan)[])
-    .every(key => localPlan[key] === savedPlan[key]);
+  const guestInputValid = !guestBadInput && guestValidation.valid;
+  const missingPieceAmount = showMissingPiece && guestInputValid ? estimateMissingPiece(brief, planHub.defaultUnit) : null;
+  const localPlan: LocalGatheringPlan = { ...brief, needsStewBase: showMissingPiece && needsStewBase };
+  const planText = formatGatheringPlanText(localPlan, planHub.defaultUnit);
+  const planTextVisible = showPlan && guestInputValid;
+  const isSavedVersion = !!savedPlan && guestInputValid && !guestError && isSameGatheringPlan(localPlan, savedPlan);
   function jumpToHeading(heading: HTMLHeadingElement | null) {
     heading?.focus({ preventScroll: true });
     heading?.scrollIntoView({ block: 'start' });
+  }
+  function ensureValidGuests(): boolean {
+    if (guestBadInput || guestInputRef.current?.validity.badInput) {
+      setGuestBadInput(true);
+      setGuestError(GUEST_INTEGER_ERROR);
+      setPlanNotice('');
+      guestInputRef.current?.focus();
+      return false;
+    }
+    if (!guestValidation.valid) {
+      setGuestError(guestValidation.error);
+      setPlanNotice('');
+      guestInputRef.current?.focus();
+      return false;
+    }
+    return true;
   }
   function restoreSavedPlan() {
     if (!savedPlan) return;
@@ -118,6 +135,7 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
     setCity(savedPlan.city);
     setGuests(savedPlan.guests);
     setGuestField(String(savedPlan.guests));
+    setGuestBadInput(false);
     setGuestError('');
     setDate(savedPlan.date);
     setMenuId(savedPlan.menuId);
@@ -132,7 +150,16 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
     setManualCopyRequest(n => n + 1);
     setPlanNotice(notice);
   }
+  function togglePlanText() {
+    if (planTextVisible) {
+      setShowPlan(false);
+      return;
+    }
+    if (!ensureValidGuests()) return;
+    setShowPlan(true);
+  }
   async function copyPlan() {
+    if (!ensureValidGuests()) return;
     try {
       await navigator.clipboard.writeText(planText);
       setPlanNotice('Gathering plan copied.');
@@ -141,16 +168,7 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
     }
   }
   function savePlan() {
-    if (guestInputRef.current?.validity.badInput) {
-      setGuestError(GUEST_INTEGER_ERROR);
-      guestInputRef.current.focus();
-      return;
-    }
-    if (!guestValidation.valid) {
-      setGuestError(guestValidation.error);
-      guestInputRef.current?.focus();
-      return;
-    }
+    if (!ensureValidGuests()) return;
     if (isSavedVersion) return;
     try {
       window.localStorage.setItem(GATHERING_PLAN_KEY, JSON.stringify(localPlan));
@@ -345,8 +363,10 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
                   inputMode="numeric"
                   onChange={(e) => {
                     const nextValue = e.target.value;
+                    const isBad = e.target.validity.badInput;
                     setGuestField(nextValue);
-                    if (e.target.validity.badInput) return;
+                    setGuestBadInput(isBad);
+                    if (isBad) return;
                     const result = validateGuestInput(nextValue);
                     if (result.valid) {
                       setGuests(result.value);
@@ -355,9 +375,11 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
                   }}
                   onBlur={(e) => {
                     if (e.currentTarget.validity.badInput) {
+                      setGuestBadInput(true);
                       setGuestError(GUEST_INTEGER_ERROR);
                       return;
                     }
+                    setGuestBadInput(false);
                     const result = validateGuestInput(e.currentTarget.value);
                     setGuestError(result.valid ? '' : result.error);
                   }}
@@ -460,7 +482,7 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
                     Suggested for <span className="measure-inline-subtle">{menu.guestRange.join('–')} guests</span>
                   </span>
                 </div>
-                {(guests < menu.guestRange[0] || guests > menu.guestRange[1]) && (
+                {guestInputValid && (guests < menu.guestRange[0] || guests > menu.guestRange[1]) && (
                   <StatusNotice tone="warning" role="status">
                     Adjust this menu for your guest count before cooking.
                   </StatusNotice>
@@ -490,13 +512,25 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
             <header className="hosting-plan-cover">
               <p className="hosting-rail-kicker">03 · At the table</p>
               <h2 ref={reviewHeading} tabIndex={-1} id="hosting-review">Your gathering plan</h2>
-              <p>{menu?.title ?? 'Choose a menu'} <span aria-hidden="true">·</span> <span className="hosting-tabular measure-inline-subtle-on-forest">{guests} guests</span></p>
+              <p>
+                {menu?.title ?? 'Choose a menu'} <span aria-hidden="true">·</span>{' '}
+                {guestInputValid ? (
+                  <span className="hosting-tabular measure-inline-subtle-on-forest">{guests} guests</span>
+                ) : (
+                  <span className="hosting-plan-cover-status">Guest count needed</span>
+                )}
+              </p>
             </header>
 
             <div className="hosting-plan-paper">
               <p className="hosting-rail-copy">
                 This is a plan, not a booking. Saving keeps it in this browser. Nothing is sent to a cook.
               </p>
+              {!guestInputValid && (
+                <p className="hosting-plan-validation-notice" role="status">
+                  Fix the guest count to save, copy, or view plan text.
+                </p>
+              )}
               <dl className="hosting-brief-summary">
                 <div><dt>Where</dt><dd>{city ? `${city}, ${planHub.name}` : `${planHub.name} · City to be decided`}</dd></div>
                 <div><dt>When</dt><dd>{date || 'Date to be decided'}</dd></div>
@@ -508,7 +542,9 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
                   <p className="hosting-rail-kicker">The Missing Piece · Pantry</p>
                   <h3 id="hosting-missing-piece-title">{MISSING_PIECE_BASE_NAME}</h3>
                   <p>The base for your Party Jollof. Leave yourself a sourcing note or make it from scratch.</p>
-                  {missingPieceAmount ? (
+                  {!guestInputValid ? (
+                    <p>Enter a valid guest count to estimate this batch.</p>
+                  ) : missingPieceAmount ? (
                     <p className="hosting-missing-piece-amount">
                       <strong className="hosting-tabular">{missingPieceAmount}</strong> estimated for {guests} guests
                     </p>
@@ -534,22 +570,22 @@ Still to source: ${MISSING_PIECE_BASE_NAME} for Party Jollof${missingPieceAmount
               )}
 
               <div className="hosting-plan-actions">
-                <button type="button" className="btn-primary" ref={savePlanButton} aria-disabled={isSavedVersion} onClick={savePlan}>
+                <button type="button" className="btn-primary" ref={savePlanButton} aria-disabled={isSavedVersion || !guestInputValid} onClick={savePlan}>
                   {isSavedVersion ? 'Plan saved' : savedPlan ? 'Save changes' : 'Save on this device'}
                 </button>
-                <button type="button" className="btn-secondary" onClick={() => void copyPlan()}>Copy plan</button>
+                <button type="button" className="btn-secondary" aria-disabled={!guestInputValid} onClick={() => void copyPlan()}>Copy plan</button>
               </div>
               <div className="hosting-plan-tools">
-                <button type="button" aria-expanded={showPlan} aria-controls="hosting-plan-text" onClick={() => setShowPlan(v => !v)}>
-                  {showPlan ? 'Hide plan text' : 'View plan text'}
+                <button type="button" aria-expanded={planTextVisible} aria-controls="hosting-plan-text" onClick={togglePlanText}>
+                  {planTextVisible ? 'Hide plan text' : 'View plan text'}
                 </button>
                 {savedPlan && !isSavedVersion && <button type="button" onClick={restoreSavedPlan}>Restore saved version</button>}
                 {savedPlan && <button type="button" onClick={removeSavedPlan}>Remove saved plan</button>}
               </div>
-              <div id="hosting-plan-text" hidden={!showPlan}>
+              <div id="hosting-plan-text" hidden={!planTextVisible}>
                 <FormField label="Gathering plan" hideLabel>
                   <textarea readOnly rows={8}
-                    className="hosting-brief-textarea" value={planText} ref={planTextArea} />
+                    className="hosting-brief-textarea" value={guestInputValid ? planText : ''} ref={planTextArea} />
                 </FormField>
               </div>
               <div className="hosting-plan-notice" aria-live="polite">

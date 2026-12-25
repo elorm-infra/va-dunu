@@ -6,7 +6,8 @@ import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { build } from 'vite';
 
-const MAX_INITIAL_ENTRY_GZIP_BYTES = 240_000;
+const MAX_INITIAL_ENTRY_RAW_BYTES = 500_000;
+const MAX_INITIAL_ENTRY_GZIP_BYTES = 140_000;
 const ASSET_NAME_PATTERN = /^assets\/[A-Za-z0-9_-]+\.(?:m?js|css)$/;
 
 test('production web build splits secondary routes/modals, stays under initial JS budget, and preserves sw.js asset caching', async () => {
@@ -21,26 +22,63 @@ test('production web build splits secondary routes/modals, stays under initial J
     });
 
     const html = readFileSync(join(outDir, 'index.html'), 'utf8');
-    const entryScripts = [...html.matchAll(/src="([^"]+\.js)"/g)].map((m) =>
-      m[1].replace(/^\.\//, '')
-    );
-    const preloadScripts = [...html.matchAll(/rel="modulepreload"[^>]+href="([^"]+\.js)"/g)].map(
-      (m) => m[1].replace(/^\.\//, '')
-    );
+    const normalizeAssetPath = (rawUrl) => {
+      const match = rawUrl.split(/[?#]/, 1)[0].match(/(?:^|\/)(assets\/[A-Za-z0-9_-]+\.(?:m?js|css))$/);
+      return match ? match[1] : null;
+    };
+    const entryScripts = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+\.m?js)["'][^>]*>/gi)]
+      .map((m) => normalizeAssetPath(m[1]))
+      .filter(Boolean);
+    const preloadScripts = [...html.matchAll(/<link\b[^>]*>/gi)]
+      .filter((m) => /\brel=["']modulepreload["']/i.test(m[0]))
+      .map((m) => m[0].match(/\bhref=["']([^"']+\.m?js)["']/i)?.[1])
+      .filter(Boolean)
+      .map(normalizeAssetPath)
+      .filter(Boolean);
+    const entryStylesheets = [...html.matchAll(/<link\b[^>]*>/gi)]
+      .filter((m) => /\brel=["']stylesheet["']/i.test(m[0]))
+      .map((m) => m[0].match(/\bhref=["']([^"']+\.css)["']/i)?.[1])
+      .filter(Boolean)
+      .map(normalizeAssetPath)
+      .filter(Boolean);
     const initialScripts = [...new Set([...entryScripts, ...preloadScripts])];
+    const expectedEntryAssets = [...new Set([...initialScripts, ...entryStylesheets])].sort();
 
     assert.ok(initialScripts.length > 0, 'Expected at least one initial JS entry script in index.html');
 
+    let totalRawBytes = 0;
     let totalGzipBytes = 0;
+    let entryJsSource = '';
     for (const relPath of initialScripts) {
       const content = readFileSync(join(outDir, relPath));
+      totalRawBytes += content.length;
       totalGzipBytes += gzipSync(content, { level: 9 }).length;
+      entryJsSource += content.toString('utf8');
     }
+
+    assert.ok(
+      totalRawBytes < MAX_INITIAL_ENTRY_RAW_BYTES,
+      `Initial web JS entry raw size ${totalRawBytes} bytes must stay under Vite's ${MAX_INITIAL_ENTRY_RAW_BYTES} byte limit`
+    );
 
     assert.ok(
       totalGzipBytes <= MAX_INITIAL_ENTRY_GZIP_BYTES,
       `Initial web JS entry gzip-9 size ${totalGzipBytes} bytes exceeds budget of ${MAX_INITIAL_ENTRY_GZIP_BYTES} bytes`
     );
+
+    // Full recipe bodies, atlas/geography data, and voice playback must stay out of the entry chunk.
+    for (const forbiddenInEntry of [
+      'holdingAndStorage',
+      'Northern & Savannah Belt',
+      'Ghana Statistical Service',
+      'manifest.json',
+    ]) {
+      assert.equal(
+        entryJsSource.includes(forbiddenInEntry),
+        false,
+        `Initial entry chunk must not bundle "${forbiddenInEntry}"`
+      );
+    }
 
     const emittedAssets = readdirSync(join(outDir, 'assets'))
       .map((name) => `assets/${name}`)
@@ -62,11 +100,18 @@ test('production web build splits secondary routes/modals, stays under initial J
       'assets/ShopView-',
       'assets/commerce-',
       'assets/orchestrator-',
+      'assets/recipes-',
       'assets/retailPacks-',
+      'assets/voiceEngine-',
     ]) {
       assert.ok(
         jsChunks.some((chunk) => chunk.startsWith(expectedPrefix)),
         `Expected split JS chunk starting with ${expectedPrefix}, found: ${jsChunks.join(', ')}`
+      );
+      assert.equal(
+        initialScripts.some((chunk) => chunk.startsWith(expectedPrefix)),
+        false,
+        `Expected ${expectedPrefix} to remain a non-entry lazy chunk`
       );
     }
 
@@ -79,10 +124,23 @@ test('production web build splits secondary routes/modals, stays under initial J
     const buildMatch = swSource.match(/const BUILD = (\{.*\});/);
     assert.ok(buildMatch, 'Expected injected BUILD snapshot in dist/sw.js');
     const snapshot = JSON.parse(buildMatch[1]);
+    const expectedLazyAssets = emittedAssets.filter((asset) => !expectedEntryAssets.includes(asset));
     assert.deepEqual(
-      snapshot.assets,
+      snapshot.entryAssets,
+      expectedEntryAssets,
+      'sw.js BUILD.entryAssets must match only the initial entry assets referenced by index.html'
+    );
+    assert.deepEqual(
+      snapshot.lazyAssets,
+      expectedLazyAssets,
+      'sw.js BUILD.lazyAssets must contain all remaining emitted split JS and CSS chunks'
+    );
+    const overlap = snapshot.entryAssets.filter((asset) => snapshot.lazyAssets.includes(asset));
+    assert.deepEqual(overlap, [], 'BUILD.entryAssets and BUILD.lazyAssets must be disjoint');
+    assert.deepEqual(
+      [...snapshot.entryAssets, ...snapshot.lazyAssets].sort(),
       emittedAssets,
-      'sw.js BUILD.assets must pre-cache every emitted split JS and CSS chunk'
+      'disjoint union of BUILD.entryAssets and BUILD.lazyAssets must equal all emitted assets'
     );
   } finally {
     rmSync(outDir, { recursive: true, force: true });

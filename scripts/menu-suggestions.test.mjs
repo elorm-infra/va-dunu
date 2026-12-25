@@ -103,3 +103,17 @@ test('the reducer stores a single private paragraph without discarding text', ()
   assert.equal(guestMenuSuggestions(added,ama.member)[0].note,'Family notebook Bringing it warm');
   assert.equal(changeMenuSuggestion(state(),ama,{...proposal,note:'\tRejected'}).reason,'invalid');
 });
+
+test('dish and note validation rejects ASCII control boundaries but preserves space and C1 characters', () => {
+  const data = state();
+  for (const ch of ['\u0000', '\u001f', '\u007f']) {
+    assert.equal(changeMenuSuggestion(data, ama, { ...proposal, dish: `Cake${ch}slice` }).reason, 'invalid');
+    assert.equal(changeMenuSuggestion(data, ama, { ...proposal, note: `Warm${ch}note` }).reason, 'invalid');
+  }
+  const allowedDish = 'Cake\u0020\u0080\u009fslice';
+  const allowedNote = 'Warm\u0020\u0080\u009fnote';
+  const accepted = apply(data, ama, { ...proposal, dish: allowedDish, note: allowedNote });
+  const visible = guestMenuSuggestions(accepted, ama.member)[0];
+  assert.equal(visible.dish, allowedDish);
+  assert.equal(visible.note, allowedNote);
+});

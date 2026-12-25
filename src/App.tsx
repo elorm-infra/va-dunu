@@ -14,45 +14,55 @@ import './components/FirstScreens.css';
 import type { StoreTab } from './components/ShopView';
 import { VaDunuMark } from './components/VaDunuMark';
 import { WebRecoveryStatus } from './components/WebRecoveryStatus';
-import { HUB_BY_ID } from '@va-dunu/core';
-import { appendFreshListItems } from '@va-dunu/core';
-import { RECIPE_BY_ID } from './data/recipes';
-import { isMealKitProductId, MEAL_KIT_ROUTE_META } from '@va-dunu/core';
 import {
-  checkBackendHealth,
-  fetchCookLogs,
-  syncCookLogToBackend,
-} from './services/api';
-import type {
-  CartItem,
-  CookLogEntry,
-  GlobalHubId,
-  Recipe,
-  ShoppingItem,
-} from '@va-dunu/core';
-import { configureVoiceEngine, loadVoiceManifest, playTimerChime } from '@va-dunu/core';
-import { launchFlyToBag, runViewTransition } from './utils/motion';
-import { COOK_PROGRESS_KEY, COOK_TIMERS_KEY, cookSessionKey, readCookProgress, type CookProgress } from './utils/cookSessions';
-import {
+  appendFreshListItems,
+  clearPendingCookLogOp,
+  configureVoiceEngine,
+  createEmptyCookLogSyncState,
+  designPalettes,
+  HUB_BY_ID,
+  isMealKitProductId,
   makeWebTimer,
+  MEAL_KIT_ROUTE_META,
   nextWebTimerDeadlineMs,
+  playTimerChime,
+  readCookLogSyncState,
   readWebTimers,
+  reconcileCookLogsWithServer,
+  recordPendingCookLogDelete,
+  recordPendingCookLogSave,
   resetWebTimer,
+  resolveThemePreference,
   shouldPersistWebTimers,
   tickWebTimer,
   toggleWebTimer,
+  updateCartItemQuantity,
+  type CartItem,
+  type CookLogEntry,
+  type CookLogRecipeSyncStatus,
+  type CookLogSyncState,
+  type GlobalHubId,
+  type Recipe,
+  type ResolvedTheme,
+  type ShoppingItem,
+  type ThemePreference,
 } from '@va-dunu/core';
+import { RECIPE_SUMMARY_BY_ID } from './data/recipeSummaries';
+import {
+  checkBackendHealth,
+  deleteCookLogFromBackend,
+  fetchCookLogs,
+  syncCookLogToBackend,
+} from './services/api';
+import { launchFlyToBag, runViewTransition } from './utils/motion';
+import { COOK_PROGRESS_KEY, COOK_TIMERS_KEY, cookSessionKey, readCookProgress, type CookProgress } from './utils/cookSessions';
 import { availablePrepMode, lidVerificationEnabled, mealKitPreview } from './utils/mealKitPreview';
 import { parseWebRoute, webAppRoot, type WebRoute } from './utils/routes';
-import {
-  designPalettes,
-  resolveThemePreference,
-  type ResolvedTheme,
-  type ThemePreference,
-} from '../packages/core/src/design/tokens';
+import { subscribeToPageWake } from './utils/useWebTimerClock';
 import {
   CART_STORAGE_KEY,
   COOKLOGS_STORAGE_KEY,
+  COOKLOGS_SYNC_STORAGE_KEY,
   HUB_STORAGE_KEY,
   loadValidatedJSON,
   MARKET_STORAGE_KEY,
@@ -61,6 +71,7 @@ import {
   readHubId,
   readMarketItems,
   readTheme,
+  safeSetStorageItem,
   THEME_STORAGE_KEY,
 } from './utils/storageGuards';
 
@@ -102,9 +113,6 @@ const localTableRehearsal = () => import.meta.env.DEV
 
 const webAudioBase = `${(import.meta.env.BASE_URL || './').replace(/\/$/, '')}/audio`;
 configureVoiceEngine({ audioBaseUrl: webAudioBase });
-if (typeof window !== 'undefined') {
-  void loadVoiceManifest();
-}
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -118,7 +126,7 @@ type BrowserPage = { route: WebRoute; urlKey: string; launch: RouteLaunch; kitUn
 function validLaunch(value: unknown): value is LaunchDish {
   if (!value || typeof value !== 'object') return false;
   const item = value as Partial<LaunchDish>;
-  return typeof item.recipeId === 'string' && Object.hasOwn(RECIPE_BY_ID, item.recipeId)
+  return typeof item.recipeId === 'string' && Object.hasOwn(RECIPE_SUMMARY_BY_ID, item.recipeId)
     && typeof item.guests === 'number' && Number.isInteger(item.guests)
     && item.guests >= 1 && item.guests <= 500
     && (item.mode === 'kit' || item.mode === 'scratch');
@@ -133,7 +141,7 @@ function readBrowserPage(): BrowserPage {
   if (!mealKitPreview) {
     if (parsed.section === 'shop') route = { section: 'shop', tab: 'pantry' };
     if (parsed.section === 'kit') {
-      const recipeId = MEAL_KIT_ROUTE_META[parsed.kitId]?.linkedRecipeIds.find(id => Object.hasOwn(RECIPE_BY_ID, id));
+      const recipeId = MEAL_KIT_ROUTE_META[parsed.kitId]?.linkedRecipeIds.find(id => Object.hasOwn(RECIPE_SUMMARY_BY_ID, id));
       route = recipeId ? { section: 'recipe', recipeId } : { section: 'shop', tab: 'pantry' };
     }
   }
@@ -194,10 +202,136 @@ export function App() {
   const [marketItems, setMarketItems] = useState<ShoppingItem[]>(() =>
     loadValidatedJSON(MARKET_STORAGE_KEY, [], readMarketItems)
   );
+  const marketItemsRef = useRef(marketItems);
+  useEffect(() => {
+    marketItemsRef.current = marketItems;
+  }, [marketItems]);
+  const deferMarketStorageRef = useRef(false);
+  const persistMarketItems = useCallback((items: ShoppingItem[]) => {
+    try {
+      localStorage.setItem(MARKET_STORAGE_KEY, JSON.stringify(items));
+    } catch {
+      // Ignore storage failures
+    }
+  }, []);
   const [cookLogs, setCookLogs] = useState<Record<string, CookLogEntry>>(() =>
     loadValidatedJSON(COOKLOGS_STORAGE_KEY, {}, readCookLogs)
   );
+  const [cookLogSyncState, setCookLogSyncState] = useState<CookLogSyncState>(() =>
+    loadValidatedJSON(COOKLOGS_SYNC_STORAGE_KEY, createEmptyCookLogSyncState(), readCookLogSyncState)
+  );
+  const [cookLogSyncStatus, setCookLogSyncStatus] = useState<Record<string, CookLogRecipeSyncStatus>>({});
   const [cookLogsEnabled, setCookLogsEnabled] = useState(false);
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const cookLogsRef = useRef(cookLogs);
+  cookLogsRef.current = cookLogs;
+  const cookLogSyncStateRef = useRef(cookLogSyncState);
+  cookLogSyncStateRef.current = cookLogSyncState;
+
+  const persistStorage = useCallback((key: string, value: string) => {
+    const ok = safeSetStorageItem(key, value);
+    if (!ok) {
+      setStorageWarning(
+        'Browser storage is full or unavailable. Changes stay active in this session, but may not persist after reload.'
+      );
+    }
+    return ok;
+  }, []);
+
+  const syncEntryToServer = useCallback(async (entry: CookLogEntry) => {
+    setCookLogSyncStatus((prev) => ({
+      ...prev,
+      [entry.recipeId]: { state: 'syncing', pendingOp: 'save' },
+    }));
+    const ok = await syncCookLogToBackend(entry);
+    if (ok) {
+      setCookLogSyncState((prev) => clearPendingCookLogOp(prev, entry.recipeId, 'save'));
+      setCookLogSyncStatus((prev) => ({
+        ...prev,
+        [entry.recipeId]: { state: 'synced' },
+      }));
+    } else {
+      setCookLogSyncStatus((prev) => ({
+        ...prev,
+        [entry.recipeId]: {
+          state: 'error',
+          pendingOp: 'save',
+          error: 'Could not sync your kitchen journal to the server. Your changes are kept on this device.',
+        },
+      }));
+    }
+    return ok;
+  }, []);
+
+  const deleteEntryFromServer = useCallback(async (recipeId: string) => {
+    setCookLogSyncStatus((prev) => ({
+      ...prev,
+      [recipeId]: { state: 'syncing', pendingOp: 'delete' },
+    }));
+    const ok = await deleteCookLogFromBackend(recipeId);
+    if (ok) {
+      setCookLogSyncState((prev) => clearPendingCookLogOp(prev, recipeId, 'delete'));
+      setCookLogSyncStatus((prev) => ({
+        ...prev,
+        [recipeId]: { state: 'idle' },
+      }));
+    } else {
+      setCookLogSyncStatus((prev) => ({
+        ...prev,
+        [recipeId]: {
+          state: 'error',
+          pendingOp: 'delete',
+          error: 'Could not remove this cook log from the server. It stays cleared here until sync succeeds.',
+        },
+      }));
+    }
+    return ok;
+  }, []);
+
+  const handleSaveCookLog = useCallback(
+    (entry: CookLogEntry) => {
+      const updatedAt = entry.updatedAt || new Date().toISOString();
+      const stamped: CookLogEntry = { ...entry, updatedAt };
+      setCookLogs((prev) => ({ ...prev, [stamped.recipeId]: stamped }));
+      setCookLogSyncState((prev) => recordPendingCookLogSave(prev, stamped.recipeId, updatedAt));
+      if (cookLogsEnabled) {
+        void syncEntryToServer(stamped);
+      }
+    },
+    [cookLogsEnabled, syncEntryToServer]
+  );
+
+  const handleRemoveCookLog = useCallback(
+    (recipeId: string) => {
+      const deletedAt = new Date().toISOString();
+      setCookLogs((prev) => {
+        if (!(recipeId in prev)) return prev;
+        const next = { ...prev };
+        delete next[recipeId];
+        return next;
+      });
+      setCookLogSyncState((prev) => recordPendingCookLogDelete(prev, recipeId, deletedAt));
+      if (cookLogsEnabled) {
+        void deleteEntryFromServer(recipeId);
+      }
+    },
+    [cookLogsEnabled, deleteEntryFromServer]
+  );
+
+  const handleRetryCookLogSync = useCallback(
+    (recipeId: string) => {
+      const syncState = cookLogSyncStateRef.current;
+      if (syncState.pendingDeletes[recipeId]) {
+        void deleteEntryFromServer(recipeId);
+        return;
+      }
+      const entry = cookLogsRef.current[recipeId];
+      if (entry) {
+        void syncEntryToServer(entry);
+      }
+    },
+    [deleteEntryFromServer, syncEntryToServer]
+  );
   const [timers, setTimers] = useState(() =>
     loadValidatedJSON(COOK_TIMERS_KEY, [], (raw) => readWebTimers(raw, Date.now()))
   );
@@ -223,8 +357,27 @@ export function App() {
       setCookLogsEnabled(enabled);
       if (!enabled) return;
       void fetchCookLogs().then((serverLogs) => {
-        if (!cancelled && serverLogs && Object.keys(serverLogs).length > 0) {
-          setCookLogs((prev) => ({ ...serverLogs, ...prev }));
+        if (cancelled || !serverLogs) return;
+        const { merged, toPush, toDelete } = reconcileCookLogsWithServer(
+          cookLogsRef.current,
+          serverLogs,
+          cookLogSyncStateRef.current
+        );
+        setCookLogs(merged);
+        setCookLogSyncStatus((prev) => {
+          const next = { ...prev };
+          for (const id of Object.keys(merged)) {
+            if (!next[id] || next[id].state === 'idle') {
+              next[id] = { state: 'synced' };
+            }
+          }
+          return next;
+        });
+        for (const recipeId of toDelete) {
+          void deleteEntryFromServer(recipeId);
+        }
+        for (const entry of toPush) {
+          void syncEntryToServer(entry);
         }
       });
     });
@@ -275,44 +428,29 @@ export function App() {
   }, [resolvedTheme]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(themePreference));
-    } catch {
-      // Ignore storage failures
-    }
-  }, [themePreference]);
+    persistStorage(THEME_STORAGE_KEY, JSON.stringify(themePreference));
+  }, [themePreference, persistStorage]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('va-dunu-v2-hub', JSON.stringify(hubId));
-    } catch {
-      // Ignore storage failures
-    }
-  }, [hubId]);
+    persistStorage(HUB_STORAGE_KEY, JSON.stringify(hubId));
+  }, [hubId, persistStorage]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('va-dunu-v2-cart', JSON.stringify(cartItems));
-    } catch {
-      // Ignore storage failures
-    }
-  }, [cartItems]);
+    persistStorage(CART_STORAGE_KEY, JSON.stringify(cartItems));
+  }, [cartItems, persistStorage]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('va-dunu-v2-market', JSON.stringify(marketItems));
-    } catch {
-      // Ignore storage failures
-    }
-  }, [marketItems]);
+    if (deferMarketStorageRef.current) return;
+    persistMarketItems(marketItems);
+  }, [marketItems, persistMarketItems]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('va-dunu-v2-cooklogs', JSON.stringify(cookLogs));
-    } catch {
-      // Ignore storage failures
-    }
-  }, [cookLogs]);
+    persistStorage(COOKLOGS_STORAGE_KEY, JSON.stringify(cookLogs));
+  }, [cookLogs, persistStorage]);
+
+  useEffect(() => {
+    persistStorage(COOKLOGS_SYNC_STORAGE_KEY, JSON.stringify(cookLogSyncState));
+  }, [cookLogSyncState, persistStorage]);
 
   // Prevent persistent floating timer bar from covering page footers & bottom-row CTAs
   useEffect(() => {
@@ -365,7 +503,7 @@ export function App() {
   const routeTitles: Record<WebRoute['section'], string> = {
     home: 'Va Dunu | Cook Ghana Anywhere',
     dinner: 'Synchronized Dinner Clock | Va Dunu',
-    recipe: route.section === 'recipe' ? `${RECIPE_BY_ID[route.recipeId].title} | Va Dunu` : 'Recipe | Va Dunu',
+    recipe: route.section === 'recipe' ? `${RECIPE_SUMMARY_BY_ID[route.recipeId].title} | Va Dunu` : 'Recipe | Va Dunu',
     shop: mealKitPreview ? 'Meal Kits & Pantry Bases | Va Dunu' : 'Pantry Bases | Va Dunu',
     kit: route.section === 'kit' ? `${MEAL_KIT_ROUTE_META[route.kitId]?.name ?? 'Meal Kit'} | Va Dunu` : 'Meal Kit | Va Dunu',
     partners: route.section === 'partners' && route.mode === 'studio' ? 'Chef Studio | Va Dunu' : 'Host a Gathering | Va Dunu',
@@ -391,14 +529,10 @@ export function App() {
       });
     };
     const timeout = window.setTimeout(sync, delay > 0 ? Math.min(delay + 1, 2_147_483_647) : 0);
-    window.addEventListener('pageshow', sync);
-    window.addEventListener('focus', sync);
-    document.addEventListener('visibilitychange', sync);
+    const unsubscribeWake = subscribeToPageWake(sync);
     return () => {
       window.clearTimeout(timeout);
-      window.removeEventListener('pageshow', sync);
-      window.removeEventListener('focus', sync);
-      document.removeEventListener('visibilitychange', sync);
+      unsubscribeWake();
     };
   }, [timers]);
 
@@ -556,8 +690,25 @@ export function App() {
   );
 
   const handleAddItemsToMarket = useCallback((items: Omit<ShoppingItem, 'id' | 'checked'>[]) => {
+    deferMarketStorageRef.current = false;
     setMarketItems((prev) => appendFreshListItems(prev, items));
   }, []);
+
+  const handleClearAllMarket = useCallback(() => {
+    deferMarketStorageRef.current = true;
+    setMarketItems([]);
+  }, []);
+
+  const handleRestoreMarketItems = useCallback((items: ShoppingItem[]) => {
+    deferMarketStorageRef.current = false;
+    setMarketItems(items);
+    persistMarketItems(items);
+  }, [persistMarketItems]);
+
+  const handleFinalizeClearMarket = useCallback(() => {
+    deferMarketStorageRef.current = false;
+    persistMarketItems(marketItemsRef.current);
+  }, [persistMarketItems]);
 
   const handleReviewRecipeGroceries = useCallback((items: Omit<ShoppingItem, 'id' | 'checked'>[]) => {
     if (items.length > 0) handleAddItemsToMarket(items);
@@ -565,8 +716,8 @@ export function App() {
     setDrawerOpen(true);
   }, [handleAddItemsToMarket]);
 
-  const activeRecipe = route.section === 'recipe' ? RECIPE_BY_ID[route.recipeId] : undefined;
-  const resumableCook = activeRecipe && savedCooks.find(cook => cook.recipeId === activeRecipe.id && (mealKitPreview || cook.prepMode === 'scratch'));
+  const activeRecipeSummary = route.section === 'recipe' ? RECIPE_SUMMARY_BY_ID[route.recipeId] : undefined;
+  const resumableCook = activeRecipeSummary && savedCooks.find(cook => cook.recipeId === activeRecipeSummary.id && (mealKitPreview || cook.prepMode === 'scratch'));
   const activeKitId = route.section === 'kit' && isMealKitProductId(route.kitId) ? route.kitId : undefined;
   const launchedGuests = page.launch.recipe?.guests;
   const launchedPrepMode = page.launch.recipe?.mode;
@@ -662,12 +813,12 @@ export function App() {
         </div>
       )}
 
-      {section === 'recipe' && activeRecipe && (
+      {section === 'recipe' && activeRecipeSummary && (
         <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
           <Suspense fallback={<RouteLoadingFallback label="Loading recipe…" />}>
             <RecipeDetailView
-              key={`${activeRecipe.id}-${launchedGuests ?? 'base'}-${launchedPrepMode ?? 'def'}-${hubId}`}
-              recipe={activeRecipe}
+              key={`${activeRecipeSummary.id}-${launchedGuests ?? 'base'}-${launchedPrepMode ?? 'def'}-${hubId}`}
+              recipeId={activeRecipeSummary.id}
               hub={activeHub}
               initialGuests={launchedGuests}
               initialPrepMode={launchedPrepMode}
@@ -683,33 +834,27 @@ export function App() {
               }}
               resumeCook={resumableCook && {
                 step: resumableCook.stepIndex + 1, guests: resumableCook.guests,
-                onResume: () => {
+                onResume: (recipe) => {
                   setCompletedRecipe(null);
-                  setCookModeState({ recipe: activeRecipe, guests: resumableCook.guests,
+                  setCookModeState({ recipe, guests: resumableCook.guests,
                     prepMode: resumableCook.prepMode, unitSystem: resumableCook.unitSystem });
                 },
               }}
-              dishComplete={completedRecipe === activeRecipe.id}
+              dishComplete={completedRecipe === activeRecipeSummary.id}
               onStartTimer={handleStartTimer}
               marketItems={marketItems}
               onReviewRecipeGroceries={handleReviewRecipeGroceries}
               onAddToCart={handleAddToCart}
               onOrderGroceries={setGroceryRequest}
-              savedCookLog={cookLogs[activeRecipe.id]}
-              onSaveCookLog={(entry) => {
-                setCookLogs((prev) => ({ ...prev, [entry.recipeId]: entry }));
-                if (cookLogsEnabled) {
-                  void syncCookLogToBackend(entry);
-                }
-              }}
-              onRemoveCookLog={(recipeId) => {
-                setCookLogs((prev) => {
-                  if (!(recipeId in prev)) return prev;
-                  const next = { ...prev };
-                  delete next[recipeId];
-                  return next;
-                });
-              }}
+              savedCookLog={cookLogs[activeRecipeSummary.id]}
+              cookLogsEnabled={cookLogsEnabled}
+              cookLogSyncStatus={cookLogSyncStatus[activeRecipeSummary.id]}
+              onSaveCookLog={handleSaveCookLog}
+              onRemoveCookLog={handleRemoveCookLog}
+              onRetryCookLogSync={handleRetryCookLogSync}
+              storageWarning={storageWarning}
+              onDismissStorageWarning={() => setStorageWarning(null)}
+              onStorageFailure={(msg) => setStorageWarning(msg)}
             />
           </Suspense>
         </ErrorBoundary>
@@ -880,13 +1025,7 @@ export function App() {
         onCloseDrawer={() => setDrawerOpen(false)}
         cartItems={activeCartItems}
         onUpdateCartQty={(id, delta) =>
-          setCartItems((prev) =>
-            prev
-              .map((item) =>
-                item.id === id ? { ...item, quantity: item.quantity + delta } : item
-              )
-              .filter((item) => item.quantity > 0)
-          )
+          setCartItems((prev) => updateCartItemQuantity(prev, id, delta))
         }
         onRemoveCartItem={(id) => setCartItems((prev) => prev.filter((item) => item.id !== id))}
         marketItems={marketItems}
@@ -901,7 +1040,9 @@ export function App() {
         onClearCheckedMarket={() =>
           setMarketItems((prev) => prev.filter((i) => !i.checked))
         }
-        onClearAllMarket={() => setMarketItems([])}
+        onClearAllMarket={handleClearAllMarket}
+        onRestoreMarketItems={handleRestoreMarketItems}
+        onFinalizeClearMarket={handleFinalizeClearMarket}
         onOrderGroceries={setGroceryRequest}
         onBrowseShop={() => navigate('shop')}
         onBrowseRecipes={() => navigate('home')}

@@ -18,8 +18,30 @@ import {
   X,
 } from 'lucide-react';
 import { availablePrepMode, mealKitPreview } from '../utils/mealKitPreview';
-import { formatHubPrice, PRODUCT_BY_ID } from '@va-dunu/core';
-import { toFreshListItem, type GroceryListLine } from '@va-dunu/core';
+import {
+  DINNER_PRESETS,
+  DinnerClock,
+  dinnerPhaseWindow,
+  dinnerRunOfShow,
+  formatClockFromOffset,
+  formatHubPrice,
+  formatMinutesReadable,
+  formatShiftedServeTime,
+  formatTimelineScrubValueText,
+  formatTimerSeconds,
+  playTimerChime,
+  PRODUCT_BY_ID,
+  speakPronunciation,
+  stopSpeech,
+  toFreshListItem,
+  type CartItem,
+  type DinnerDishSelection,
+  type GlobalHub,
+  type GroceryListLine,
+  type OrchestratedDinnerPlan,
+  type ScheduledPhase,
+  type ShoppingItem,
+} from '@va-dunu/core';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import { DinnerNowNextServe } from './DinnerNowNextServe';
 import { DishImage } from './DishImage';
@@ -28,38 +50,20 @@ import { ScrollableRegion } from './ScrollableRegion';
 import { SrOnlyContext } from './SrOnlyContext';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import {
-  computeRestoredRemainingSeconds,
-  dinnerScheduleKey,
   keepDinnerRecovery,
   readDinnerRecovery,
 } from '../utils/dinnerRecovery';
-import { dinnerPhaseWindow, dinnerRunOfShow, formatShiftedServeTime } from '@va-dunu/core';
 import { formatActivePhasesAnnouncement } from '../utils/statusAnnouncer';
-import type { CartItem, GlobalHub, ShoppingItem } from '@va-dunu/core';
-import {
-  DINNER_SERVE_READY_CUE,
-  formatClockFromOffset,
-  formatMinutesReadable,
-  formatTimelineScrubValueText,
-  formatTimerSeconds,
-  makePhraseClipId,
-  playTimerChime,
-  speakPronunciation,
-  stopSpeech,
-} from '@va-dunu/core';
-import {
-  buildOrchestratedDinnerPlan,
-  DINNER_PRESETS,
-  type DinnerDishSelection,
-  type OrchestratedDinnerPlan,
-  type ScheduledPhase,
-} from '@va-dunu/core';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { QuantityStepper } from './QuantityStepper';
 import { ToggleGroup } from './ToggleGroup';
 
-import { DinnerClock } from '../../packages/core/src/utils/dinnerClock';
-import { useDinnerClockControls, useDinnerClockSnapshot } from '../utils/useDinnerClock';
+import { createDinnerClockSessionController } from '@va-dunu/core';
+import {
+  useDinnerClockControls,
+  useDinnerClockSession,
+  useDinnerClockSnapshot,
+} from '../utils/useDinnerClock';
 import { useListRemovalFocus } from '../utils/useListRemovalFocus';
 import { canFocus } from '../utils/useModalFocus';
 
@@ -77,13 +81,8 @@ interface DinnerClockViewProps {
 }
 
 const recoveryPath = () => window.location.pathname + window.location.search + window.location.hash;
-const currentRecovery = () => {
-  const saved = readDinnerRecovery(recoveryPath(), Date.now(), id => Object.hasOwn(RECIPE_BY_ID, id));
-  return !mealKitPreview && saved?.selections.some(dish => dish.mode === 'kit') ? null : saved;
-};
 const availableDishesForPlan = (dishes: DinnerDishSelection[]) =>
   mealKitPreview ? dishes : dishes.map(dish => ({ ...dish, mode: availablePrepMode(dish.mode) }));
-const scheduleKey = dinnerScheduleKey;
 
 const MIN_PHASE_BAR_WIDTH_PX = 25;
 
@@ -157,50 +156,130 @@ export const DinnerClockView = memo(function DinnerClockView({
   const initialPreset =
     DINNER_PRESETS.find((p) => p.id === initialPresetId) || DINNER_PRESETS[0];
 
-  const [selections, setSelections] = useState<DinnerDishSelection[]>(() => {
-    const base = availableDishesForPlan(initialPreset.dishes);
-    if (!initialDish) return base;
-    if (base.some((d) => d.recipeId === initialDish.recipeId)) {
-      return base.map((d) =>
-        d.recipeId === initialDish.recipeId ? { ...d, mode: availablePrepMode(initialDish.mode) } : d
-      );
-    }
-    return [
-      { recipeId: initialDish.recipeId, mode: availablePrepMode(initialDish.mode) },
-      ...base.slice(0, 3),
-    ];
-  });
-  const [guests, setGuests] = useState<number>(initialDish?.guests || initialPreset.defaultGuests);
-  const [serveTime, setServeTime] = useState<string>('19:00');
   const [preferredDishId, setPreferredDishId] = useState<string>('VD-026');
-  const availableDishes = ALL_RECIPES.filter(recipe => !selections.some(s => s.recipeId === recipe.id));
-  const addDishId = availableDishes.find(recipe => recipe.id === preferredDishId)?.id ?? availableDishes[0]?.id ?? '';
   const [inspectedPhaseId, setInspectedPhaseId] = useState<string | null>(null);
   const [marketExported, setMarketExported] = useState(false);
   const [kitsAdded, setKitsAdded] = useState(false);
-  const [voiceAnnouncements, setVoiceAnnouncements] = useState(false);
-  const [runStarted, setRunStarted] = useState(false);
-  const [checkedPrep, setCheckedPrep] = useState<string[]>([]);
-  const [delayOpen, setDelayOpen] = useState(false);
-  const [delayMinutes, setDelayMinutes] = useState<5 | 10 | 15>(5);
-  const [serveShift, setServeShift] = useState(0);
-  const [delayedDeadline, setDelayedDeadline] = useState<number | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
-  const [livePath, setLivePath] = useState('');
-  const [savedDinner, setSavedDinner] = useState(() => isActive ? currentRecovery() : null);
-  const [checkpoint, setCheckpoint] = useState<{ seconds: number; running: boolean } | null>(null);
-  const [recoveryNotice, setRecoveryNotice] = useState('');
-  const [catchUpPhases, setCatchUpPhases] = useState<ScheduledPhase[]>([]);
   const recoveryPanel = useRef<HTMLElement>(null);
   const liveSummary = useRef<HTMLDivElement>(null);
   const dishGridRef = useRef<HTMLDivElement>(null);
   const inspectTriggerRef = useRef<HTMLElement | null>(null);
   const { announce } = useStatusAnnouncer();
 
-  const plan = useMemo(
-    () => buildOrchestratedDinnerPlan(selections, guests, hub.defaultUnit),
-    [selections, guests, hub.defaultUnit]
-  );
+  const [controller] = useState(() => {
+    const base = availableDishesForPlan(initialPreset.dishes);
+    const initialSelections = !initialDish
+      ? base
+      : base.some((d) => d.recipeId === initialDish.recipeId)
+        ? base.map((d) =>
+            d.recipeId === initialDish.recipeId ? { ...d, mode: availablePrepMode(initialDish.mode) } : d
+          )
+        : [
+            { recipeId: initialDish.recipeId, mode: availablePrepMode(initialDish.mode) },
+            ...base.slice(0, 3),
+          ];
+
+    return createDinnerClockSessionController({
+      initialSelections,
+      initialGuests: initialDish?.guests || initialPreset.defaultGuests,
+      initialServeTime: '19:00',
+      unitSystem: hub.defaultUnit,
+      isActive,
+      getPath: recoveryPath,
+      persistence: {
+        load: (path, now) => {
+          const saved = readDinnerRecovery(path, now, (id) => Object.hasOwn(RECIPE_BY_ID, id));
+          return !mealKitPreview && saved?.selections.some((dish) => dish.mode === 'kit') ? null : saved;
+        },
+        save: (payload) => keepDinnerRecovery(payload),
+      },
+      alerts: {
+        onFinish: (cue) => {
+          playTimerChime();
+          announce(cue, { dedupeKey: 'dinner-serving-window' });
+        },
+        onPhaseCrossed: (phases) => {
+          playTimerChime();
+          announce(formatActivePhasesAnnouncement(phases));
+        },
+      },
+      speech: {
+        speak: (text, opts) => speakPronunciation(text, opts),
+        stop: () => stopSpeech(),
+      },
+      subscribeWake: (onWake) => {
+        const handleWake = () => {
+          if (document.visibilityState === 'hidden') return;
+          onWake();
+        };
+        document.addEventListener('visibilitychange', handleWake);
+        window.addEventListener('pageshow', handleWake);
+        return () => {
+          document.removeEventListener('visibilitychange', handleWake);
+          window.removeEventListener('pageshow', handleWake);
+        };
+      },
+    });
+  });
+
+  const session = useDinnerClockSession(controller);
+  const {
+    selections,
+    guests,
+    serveTime,
+    serveHour,
+    serveMinute,
+    serveShift,
+    serveLabel,
+    plan,
+    totalClockSeconds,
+    clock,
+    runStarted,
+    checkedPrep,
+    delayOpen,
+    delayMinutes,
+    savedDinner,
+    recoveryNotice,
+    catchUpPhases,
+    voiceEnabled: voiceAnnouncements,
+  } = session;
+
+  const { speed: speedMultiplier } = useDinnerClockControls(clock, isActive);
+
+  useEffect(() => {
+    controller.connect();
+    return () => {
+      controller.dispose();
+      stopSpeech();
+    };
+  }, [controller]);
+
+  useEffect(() => {
+    controller.updateAdapters({
+      alerts: {
+        onFinish: (cue) => {
+          playTimerChime();
+          announce(cue, { dedupeKey: 'dinner-serving-window' });
+        },
+        onPhaseCrossed: (phases) => {
+          playTimerChime();
+          announce(formatActivePhasesAnnouncement(phases));
+        },
+      },
+    });
+  }, [controller, announce]);
+
+  useEffect(() => {
+    controller.setActive(isActive);
+  }, [controller, isActive]);
+
+  useEffect(() => {
+    controller.setUnitSystem(hub.defaultUnit);
+  }, [controller, hub.defaultUnit]);
+
+  const availableDishes = ALL_RECIPES.filter(recipe => !selections.some(s => s.recipeId === recipe.id));
+  const addDishId = availableDishes.find(recipe => recipe.id === preferredDishId)?.id ?? availableDishes[0]?.id ?? '';
 
   const { prepareRemoval: prepareDishRemoval } = useListRemovalFocus({
     itemCount: plan.dishes.length,
@@ -212,66 +291,12 @@ export const DinnerClockView = memo(function DinnerClockView({
     ],
   });
 
-  const totalClockSeconds = (plan.totalLeadMinutes + serveShift) * 60;
-  const clock = useMemo(() => {
-    const timer = new DinnerClock(totalClockSeconds);
-    if (checkpoint) {
-      timer.seek(checkpoint.seconds);
-      if (checkpoint.running && checkpoint.seconds > 0) timer.toggle();
-    }
-    return timer;
-  }, [totalClockSeconds, checkpoint]);
-  const {
-    running: clockRunning,
-    speed: speedMultiplier,
-  } = useDinnerClockControls(clock, isActive);
-  const announcedIdsRef = useRef<Set<string>>(new Set());
-  const finished = useRef(false);
-  const prevMinutesRef = useRef<number | null>(null);
-  const wasRunningRef = useRef(false);
-  const wakeSyncRef = useRef(false);
-  const voiceAnnouncementsRef = useRef(voiceAnnouncements);
-
-  useEffect(() => {
-    voiceAnnouncementsRef.current = voiceAnnouncements;
-  }, [voiceAnnouncements]);
-
   function resetClock() {
-    if (isActive && (runStarted || savedDinner)) {
-      const cleared = keepDinnerRecovery(null);
-      setSavedDinner(null);
-      setRecoveryNotice(cleared ? '' : 'This browser could not clear the saved clock.');
-    }
-    setLivePath('');
-    setCheckpoint(null);
-    announcedIdsRef.current.clear();
-    finished.current = false;
-    prevMinutesRef.current = null;
-    wasRunningRef.current = false;
-    wakeSyncRef.current = false;
-    setCatchUpPhases([]);
     inspectTriggerRef.current = null;
     setInspectedPhaseId(null);
-    setRunStarted(false);
-    setCheckedPrep([]);
-    setServeShift(0);
-    setDelayedDeadline(null);
-    setDelayOpen(false);
     setConfirmReset(false);
-    clock.reset();
+    controller.resetClock();
   }
-
-  useEffect(() => {
-    if (!isActive || !runStarted || speedMultiplier !== 1 || recoveryPath() !== livePath) return;
-    // Save only on a live state transition, not on every countdown tick.
-    const seconds = clock.getSnapshot().remainingSeconds;
-    const stored = keepDinnerRecovery({
-      path: recoveryPath(), savedAt: Date.now(), remainingSeconds: seconds, running: clockRunning,
-      guests, serveTime: serveTime || '19:00', serveShift, selections, schedule: scheduleKey(plan.phases),
-      checkedPrep, ...(delayedDeadline === null ? {} : { delayedDeadline }),
-    });
-    setRecoveryNotice(stored ? '' : 'This browser could not save the live clock. Keep this tab open.');
-  }, [isActive, runStarted, speedMultiplier, clock, clockRunning, guests, serveTime, serveShift, selections, plan.phases, livePath, checkedPrep, delayedDeadline]);
 
   useEffect(() => {
     if (!isActive || !savedDinner || runStarted) return;
@@ -288,39 +313,7 @@ export const DinnerClockView = memo(function DinnerClockView({
   }, [isActive, savedDinner, runStarted]);
 
   function restoreDinner() {
-    const saved = currentRecovery();
-    if (!saved) {
-      setSavedDinner(null);
-      setRecoveryNotice('That saved clock is no longer available. Review your plan before starting.');
-      return;
-    }
-    const restored = buildOrchestratedDinnerPlan(saved.selections, saved.guests, hub.defaultUnit);
-    if (scheduleKey(restored.phases) !== saved.schedule || saved.remainingSeconds > (restored.totalLeadMinutes + saved.serveShift) * 60) {
-      keepDinnerRecovery(null);
-      setSavedDinner(null);
-      setRecoveryNotice('The saved schedule has changed. Review your plan before starting.');
-      return;
-    }
-    const seconds = computeRestoredRemainingSeconds(saved, Date.now());
-    // No old step alerts or finish chime on restoration.
-    announcedIdsRef.current = new Set(restored.phases
-      .filter(p => seconds / 60 <= p.startBeforeServe).map(p => p.id));
-    prevMinutesRef.current = seconds / 60;
-    wasRunningRef.current = saved.running;
-    wakeSyncRef.current = false;
-    setCatchUpPhases([]);
-    finished.current = seconds === 0;
-    setSelections(saved.selections);
-    setGuests(saved.guests);
-    setCheckedPrep(restored.preparedIngredients.filter(item => saved.checkedPrep?.includes(item)));
-    setServeTime(saved.serveTime);
-    setServeShift(saved.serveShift);
-    setDelayedDeadline(saved.delayedDeadline ?? null);
-    setLivePath(saved.path);
-    setCheckpoint({ seconds, running: saved.running });
-    setSavedDinner(null);
-    setRecoveryNotice('');
-    setRunStarted(true);
+    void controller.restoreSavedDinner();
   }
 
   useEffect(() => {
@@ -329,105 +322,7 @@ export const DinnerClockView = memo(function DinnerClockView({
     }
   }, [recoveryNotice, announce]);
 
-  // Resync immediately on browser visibilitychange or pageshow after background/sleep
-  useEffect(() => {
-    const handleWake = () => {
-      if (document.visibilityState === 'hidden') return;
-      wakeSyncRef.current = true;
-      clock.sync();
-    };
-    document.addEventListener('visibilitychange', handleWake);
-    window.addEventListener('pageshow', handleWake);
-    return () => {
-      document.removeEventListener('visibilitychange', handleWake);
-      window.removeEventListener('pageshow', handleWake);
-    };
-  }, [clock]);
-
-  // Fire finish and phase-activation alerts imperatively so ticks never trigger root React renders
-  useEffect(() => {
-    const handleClockUpdate = () => {
-      const { remainingSeconds, running, speed } = clock.getSnapshot();
-      if (remainingSeconds === 0 && !finished.current) {
-        playTimerChime();
-        announce(DINNER_SERVE_READY_CUE, { dedupeKey: 'dinner-serving-window' });
-        if (voiceAnnouncementsRef.current) {
-          speakPronunciation(DINNER_SERVE_READY_CUE, {
-            clipId: makePhraseClipId(DINNER_SERVE_READY_CUE),
-          });
-        }
-      }
-      finished.current = remainingSeconds === 0;
-
-      const isTickingOrJustFinished = running || (wasRunningRef.current && remainingSeconds === 0);
-      const currentMinutesBeforeServe = remainingSeconds / 60;
-      const prevMinutes = prevMinutesRef.current;
-      prevMinutesRef.current = currentMinutesBeforeServe;
-      wasRunningRef.current = running;
-      if (!isTickingOrJustFinished) return;
-
-      const newlyCrossed = plan.phases.filter(
-        (phase) =>
-          currentMinutesBeforeServe <= phase.startBeforeServe &&
-          !announcedIdsRef.current.has(phase.id)
-      );
-      if (newlyCrossed.length === 0) {
-        wakeSyncRef.current = false;
-        return;
-      }
-
-      newlyCrossed.forEach((p) => announcedIdsRef.current.add(p.id));
-      const missedFinished = newlyCrossed.filter(
-        (phase) => currentMinutesBeforeServe <= phase.endBeforeServe
-      );
-      const jumpedWhileAway =
-        speed === 1 &&
-        (missedFinished.length > 0 ||
-          wakeSyncRef.current ||
-          (prevMinutes !== null && prevMinutes - currentMinutesBeforeServe >= 0.5));
-      wakeSyncRef.current = false;
-
-      if (jumpedWhileAway) {
-        setCatchUpPhases((prev) => {
-          const seen = new Set(prev.map((p) => p.id));
-          const additions = newlyCrossed.filter((p) => !seen.has(p.id));
-          return additions.length > 0 ? [...prev, ...additions] : prev;
-        });
-      }
-
-      playTimerChime();
-      announce(formatActivePhasesAnnouncement(newlyCrossed));
-      if (voiceAnnouncementsRef.current) {
-        if (jumpedWhileAway) {
-          const summary =
-            newlyCrossed.length === 1
-              ? `Synced after sleep. ${newlyCrossed[0].recipeTitle}: ${newlyCrossed[0].stepTitle}.`
-              : `Synced after sleep. ${newlyCrossed.length} steps started while away: ${newlyCrossed
-                  .slice(0, 3)
-                  .map((p) => `${p.recipeTitle} ${p.stepTitle}`)
-                  .join(', ')}.`;
-          speakPronunciation(summary);
-        } else {
-          const first = newlyCrossed[0];
-          speakPronunciation(`Now starting ${first.recipeTitle}: ${first.stepTitle}`);
-        }
-      }
-    };
-
-    handleClockUpdate();
-    return clock.subscribe(handleClockUpdate);
-  }, [clock, plan.phases, announce]);
-
-  useEffect(() => () => stopSpeech(), []);
-
-  const [serveHour, serveMinute] = useMemo(() => {
-    const [h, m] = serveTime.split(':').map(Number);
-    const baseMinutes = (Number.isFinite(h) && serveTime ? h : 19) * 60 + (Number.isFinite(m) ? m : 0) + serveShift;
-    return [Math.floor(baseMinutes / 60), baseMinutes % 60];
-  }, [serveTime, serveShift]);
-
   const showLiveSummary = runStarted && speedMultiplier === 1;
-  const serveLabel = formatShiftedServeTime(serveTime, serveShift);
 
   useEffect(() => {
     if (!showLiveSummary || !isActive) return;
@@ -439,43 +334,15 @@ export const DinnerClockView = memo(function DinnerClockView({
   }, [showLiveSummary, isActive]);
 
   function toggleRun() {
-    if (clock.getSnapshot().remainingSeconds > 0 && totalClockSeconds > 0) {
-      if (!runStarted) {
-        if (savedDinner && !keepDinnerRecovery(null)) {
-          setRecoveryNotice('This browser could not clear the saved clock.');
-        }
-        setLivePath(recoveryPath());
-        setSavedDinner(null);
-        setRunStarted(true);
-      }
-      if (delayedDeadline !== null) {
-        const seconds = Math.max(0, Math.ceil((delayedDeadline - Date.now()) / 1000));
-        setDelayedDeadline(null);
-        clock.seek(seconds);
-        if (seconds === 0) return;
-      }
-      clock.toggle();
-    }
+    controller.toggleRun();
   }
 
   function applyDelay() {
-    if (!runStarted || clock.getSnapshot().remainingSeconds <= 0 || !delayOpen) return;
-    if (clock.getSnapshot().running) clock.toggle();
-    const now = Date.now();
-    const deadline = (delayedDeadline ?? now + clock.getSnapshot().remainingSeconds * 1000) + delayMinutes * 60000;
-    const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
-    setCheckpoint({ seconds, running: false });
-    setDelayedDeadline(seconds > 0 ? deadline : null);
-    setServeShift((shift) => shift + delayMinutes);
-    setDelayOpen(false);
+    controller.applyDelay();
   }
 
   function handleScrub(elapsed: number) {
-    announcedIdsRef.current.clear();
-    prevMinutesRef.current = (totalClockSeconds - elapsed) / 60;
-    wakeSyncRef.current = false;
-    setCatchUpPhases([]);
-    clock.seek(totalClockSeconds - elapsed);
+    controller.scrub(elapsed);
   }
 
   const prepFieldsetKey = useMemo(
@@ -497,21 +364,15 @@ export const DinnerClockView = memo(function DinnerClockView({
     const found = DINNER_PRESETS.find((p) => p.id === presetId);
     if (!found) return;
     resetClock();
-    setSelections(availableDishesForPlan(found.dishes));
-    setGuests(found.defaultGuests);
+    controller.setSelections(availableDishesForPlan(found.dishes));
+    controller.setGuests(found.defaultGuests);
   };
 
   const toggleDishMode = (recipeId: string) => {
-    if (runStarted) return;
-    resetClock();
-    setSelections((prev) =>
-      prev.map((sel) => {
-        if (sel.recipeId !== recipeId) return sel;
-        const hasKit = Boolean(RECIPE_BY_ID[recipeId]?.kitMode);
-        if (!hasKit) return sel;
-        return { ...sel, mode: sel.mode === 'kit' ? 'scratch' : 'kit' };
-      })
-    );
+    if (controller.toggleDishMode(recipeId)) {
+      setInspectedPhaseId(null);
+      setConfirmReset(false);
+    }
   };
 
   const removeDish = (recipeId: string, index: number, scope?: HTMLElement | null) => {
@@ -519,7 +380,7 @@ export const DinnerClockView = memo(function DinnerClockView({
     if (selections.length <= 1) return;
     prepareDishRemoval(index, scope);
     resetClock();
-    setSelections((prev) => prev.filter((s) => s.recipeId !== recipeId));
+    controller.setSelections(selections.filter((s) => s.recipeId !== recipeId));
   };
 
   const addDish = () => {
@@ -528,8 +389,8 @@ export const DinnerClockView = memo(function DinnerClockView({
     const recipe = RECIPE_BY_ID[addDishId];
     if (!recipe) return;
     resetClock();
-    setSelections((prev) => [
-      ...prev,
+    controller.setSelections([
+      ...selections,
       { recipeId: recipe.id, mode: 'scratch' },
     ]);
   };
@@ -619,9 +480,9 @@ export const DinnerClockView = memo(function DinnerClockView({
           delayOpen={delayOpen}
           delayMinutes={delayMinutes}
           liveSummaryRef={liveSummary}
-          onDelayMinutesChange={setDelayMinutes}
-          onOpenDelay={() => setDelayOpen(true)}
-          onCancelDelay={() => setDelayOpen(false)}
+          onDelayMinutesChange={(mins) => controller.setDelayMinutes(mins)}
+          onOpenDelay={() => controller.setDelayOpen(true)}
+          onCancelDelay={() => controller.setDelayOpen(false)}
           onConfirmDelay={applyDelay}
           onToggleRun={toggleRun}
           onInspect={(phase) => {
@@ -715,10 +576,9 @@ export const DinnerClockView = memo(function DinnerClockView({
                   max={30}
                   step={2}
                   disabled={runStarted}
-                  onChange={(nextGuests) => {
-                    setCheckedPrep([]);
-                    setGuests(nextGuests);
-                  }}
+                  onChange={(nextGuests) =>
+                    controller.setGuests(nextGuests, { clearCheckedPrep: true })
+                  }
                   decrementLabel="Fewer guests"
                   incrementLabel="More guests"
                   decrementIcon={<Minus size={14} />}
@@ -734,7 +594,7 @@ export const DinnerClockView = memo(function DinnerClockView({
                   className="clock-time-input tabular"
                   value={serveTime}
                   disabled={runStarted}
-                  onChange={(e) => setServeTime(e.target.value)}
+                  onChange={(e) => controller.setServeTime(e.target.value)}
                 />
               </label>
             </div>
@@ -891,10 +751,7 @@ export const DinnerClockView = memo(function DinnerClockView({
                     <label>
                       <input type="checkbox" checked={checkedPrep.includes(ingredient)}
                       onChange={event => {
-                        const checked = event.currentTarget.checked;
-                        setCheckedPrep(current => checked
-                          ? [...current.filter(item => item !== ingredient), ingredient]
-                          : current.filter(item => item !== ingredient));
+                        controller.toggleCheckedPrepItem(ingredient, event.currentTarget.checked);
                       }} />
                       <span>{ingredient}</span>
                     </label>
@@ -925,9 +782,9 @@ export const DinnerClockView = memo(function DinnerClockView({
           onRequestReset={() => (runStarted ? setConfirmReset(true) : resetClock())}
           onConfirmReset={resetClock}
           onCancelReset={() => setConfirmReset(false)}
-          onToggleVoice={() => setVoiceAnnouncements((v) => !v)}
-          onSelectSpeed={(spd) => clock.setSpeed(spd)}
-          onDismissCatchUp={() => setCatchUpPhases([])}
+          onToggleVoice={() => controller.toggleVoice()}
+          onSelectSpeed={(spd) => controller.setSpeed(spd)}
+          onDismissCatchUp={() => controller.dismissCatchUp()}
           onInspectPhase={setInspectedPhaseId}
           onScrub={handleScrub}
           onStartTimer={onStartTimer}

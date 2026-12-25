@@ -78,3 +78,81 @@ test('lightweight routeRegistry stays synchronized with commerce, partners, and 
     partners.CERTIFIED_PARTNERS.map((partner) => partner.id).sort()
   );
 });
+
+test('lightweight recipeSummaries stays synchronized with ALL_RECIPES and pantry matcher', async () => {
+  const summariesMod = await vite.ssrLoadModule('/packages/core/src/data/recipeSummaries.ts');
+  const recipesMod = await vite.ssrLoadModule('/packages/core/src/data/recipes.ts');
+  const summaryMatcher = await vite.ssrLoadModule('/packages/core/src/utils/pantrySummaryMatcher.ts');
+  const fullMatcher = await vite.ssrLoadModule('/packages/core/src/utils/pantryMatcher.ts');
+  const issuesMod = await vite.ssrLoadModule('/src/data/ghanaTableIssues.ts');
+  const atlasMod = await vite.ssrLoadModule('/packages/core/src/data/atlasAndGlossary.ts');
+
+  assert.equal(summariesMod.RECIPE_SUMMARIES.length, 54);
+  assert.equal(summariesMod.RECIPE_SUMMARIES.length, recipesMod.ALL_RECIPES.length);
+  assert.equal(Object.hasOwn(summariesMod.RECIPE_SUMMARY_BY_ID, 'VD-039'), false);
+  assert.deepEqual(
+    summariesMod.RECIPE_SUMMARIES.map((summary) => summary.id),
+    recipesMod.ALL_RECIPES.map((recipe) => recipe.id)
+  );
+
+  for (const recipe of recipesMod.ALL_RECIPES) {
+    const summary = summariesMod.RECIPE_SUMMARY_BY_ID[recipe.id];
+    assert.ok(summary, `Missing recipe summary for ${recipe.id}`);
+    assert.equal(summary.title, recipe.title);
+    assert.equal(summary.localName, recipe.localName);
+    assert.equal(summary.descriptor, recipe.descriptor);
+    assert.equal(summary.part, recipe.part);
+    assert.equal(summary.family, recipe.family);
+    assert.equal(summary.region, recipe.region);
+    assert.equal(summary.heat, recipe.heat);
+    assert.equal(summary.totalMinutes, recipe.totalMinutes);
+    assert.equal(summary.featuredImage, recipe.featuredImage);
+    assert.equal(summary.liveFire, recipe.liveFire);
+    assert.equal(summary.hasKitMode, Boolean(recipe.kitMode));
+    assert.equal(summary.kitProductId, recipe.kitMode?.kitProductId);
+    assert.equal(summary.primaryRecommendedProductId, recipe.recommendedProductIds?.[0]);
+    assert.deepEqual(
+      summary.ingredientNames,
+      recipe.ingredients.map((item) => item.name)
+    );
+    assert.equal(summary.methodStepCount, recipe.method.length);
+    assert.equal(summary.ingredientCount, recipe.ingredients.length);
+    assert.equal(summary.kitStepCount, recipe.kitMode?.expressSteps.length);
+    assert.equal(
+      summary.kitIngredientCount,
+      recipe.kitMode
+        ? recipe.kitMode.includedInBox.length + recipe.kitMode.freshItemsNeeded.length
+        : undefined
+    );
+  }
+
+  for (const tokenIds of [['rice'], ['plantain'], ['rice', 'tomatoes', 'chicken'], ['fish', 'ginger', 'peanuts']]) {
+    const summaryResults = summaryMatcher.scoreRecipeSummariesByPantry(tokenIds);
+    const fullResults = fullMatcher.scoreRecipesByPantry(tokenIds);
+    assert.deepEqual(
+      summaryResults.map((item) => ({
+        id: item.recipe.id,
+        matchPercent: item.matchPercent,
+        matchedLabels: item.matchedLabels,
+        missingCount: item.missingCount,
+        bridgeProductId: item.bridgeProductId,
+      })),
+      fullResults.map((item) => ({
+        id: item.recipe.id,
+        matchPercent: item.matchPercent,
+        matchedLabels: item.matchedLabels,
+        missingCount: item.missingCount,
+        bridgeProductId: item.bridgeProductId,
+      })),
+      `Pantry scoring mismatch for tokens: ${tokenIds.join(',')}`
+    );
+  }
+
+  const regionById = new Map(atlasMod.GHANA_REGIONS.map((region) => [region.id, region]));
+  for (const issue of issuesMod.GHANA_TABLE_ISSUES) {
+    const region = regionById.get(issue.region);
+    assert.ok(region?.greeting, `Missing atlas region greeting for ${issue.region}`);
+    assert.equal(issue.greeting.phrase, region.greeting.phrase);
+    assert.equal(issue.greeting.translation, region.greeting.translation);
+  }
+});

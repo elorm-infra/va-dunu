@@ -9,6 +9,10 @@ type GhanaTableIssue = {
   kicker: string;
   title: string;
   dek: string;
+  greeting: {
+    phrase: string;
+    translation: string;
+  };
   recipeId: string;
   recipeLabel: string;
   cookLabel: string;
@@ -22,6 +26,7 @@ export const GHANA_TABLE_ISSUES = [
     coverWord: 'VOLTA', kicker: 'Field notes from the Ghanaian kitchen',
     title: 'Where the lagoon meets the table.',
     dek: 'Okra, smoked fish, a little zomi. In this edition we start with a bowl of fetri detsi and a piece of akple to scoop it up.',
+    greeting: { phrase: 'Woezɔ · Va ɖu nu!', translation: 'Welcome · Come and eat!' },
     recipeId: 'VD-026', recipeLabel: 'Fetri detsi', cookLabel: 'Cook fetri detsi',
     caption: 'Fetri detsi and akple', cover: { image: 'dish-fetri-akple.jpg', alt: 'Fetri detsi served with akple' },
   },
@@ -30,6 +35,7 @@ export const GHANA_TABLE_ISSUES = [
     coverWord: 'ACCRA', kicker: 'The grill edition',
     title: 'Smoke, pepper, and the whole fish.',
     dek: 'A blistered tilapia, soft banku to pull apart, and a sharp pepper sauce. This Accra table is built on the contrast between the three.',
+    greeting: { phrase: 'Ojekoo · Agoo!', translation: 'Good morning · May I enter?' },
     recipeId: 'VD-032', recipeLabel: 'Whole charcoal-grilled tilapia', cookLabel: 'Grill the tilapia',
     caption: 'Grilled tilapia and banku', cover: { image: 'dish-banku-tilapia.jpg', alt: 'Grilled whole tilapia served with banku' },
   },
@@ -38,6 +44,7 @@ export const GHANA_TABLE_ISSUES = [
     coverWord: 'ASHANTI', kicker: 'The greens edition',
     title: 'The good green pot.',
     dek: 'Kontomire is the point, not the side. Cocoyam leaves, agushie and red palm oil make a rich stew; plain boiled yam leaves room for every spoonful of it.',
+    greeting: { phrase: 'Akwaaba!', translation: 'Welcome to the hearth' },
     recipeId: 'VD-027', recipeLabel: 'Kontomire stew', cookLabel: 'Cook kontomire stew',
     caption: 'Kontomire and ampesi', cover: { image: 'dish-kontomire-ampesi.jpg', alt: 'Kontomire stew served with ampesi' },
   },
@@ -46,6 +53,7 @@ export const GHANA_TABLE_ISSUES = [
     coverWord: 'TAMALE', kicker: 'The fire edition',
     title: 'The skewer doesn’t need a plate.',
     dek: 'Ginger, ground peanuts and the perfume of a hot grill. Take chichinga as a snack off the skewer or make it the center of dinner. Our version brings beef and mushrooms to the same table.',
+    greeting: { phrase: 'Dasuba · Maraba!', translation: 'Good morning · Welcome!' },
     recipeId: 'VD-031', recipeLabel: 'Beef and mushroom chichinga', cookLabel: 'Cook chichinga',
     caption: 'Chichinga over the fire', cover: { image: 'dish-chichinga-fire.jpg', alt: 'Spiced chichinga skewers with charred edges' },
   },
@@ -54,6 +62,7 @@ export const GHANA_TABLE_ISSUES = [
     coverWord: 'DOKONO', kicker: 'The coastal edition',
     title: 'A table wrapped in leaves.',
     dek: 'Unwrap a portion of dokono, the Fante style of kenkey, and ladle Cape Coast Fante Fante fish stew beside it. The leaf and the gentle palm-oil poach set this coastal table apart.',
+    greeting: { phrase: 'Akwaaba, bra bedzi!', translation: 'Welcome, come and eat!' },
     recipeId: 'VD-049', recipeLabel: 'Fante Fante to serve with dokono', cookLabel: 'Cook Fante Fante',
     caption: 'Cape Coast and Elmina · A dokono table', cover: { illustration: true },
   },

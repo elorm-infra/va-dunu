@@ -1,4 +1,5 @@
 import { applyGuestCommand, editDish, type SharedTable } from './sharedTable.ts';
+import { hasAsciiControlChar } from '../utils/asciiControl.ts';
 
 type Terms = Readonly<{ portions: number; bringBy: string }>;
 type Destination = Readonly<{ kind: 'add' } | { kind: 'replace'; slotId: string; revision: number }>;
@@ -26,7 +27,7 @@ export function needsGuestConfirmation(row: Pick<Suggestion, 'offerToBring' | 'p
 }
 const nameKey = (name: string) => name.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
 const opaqueKey = (key: string) => typeof key === 'string' && /^[A-Za-z0-9_-]{1,48}$/.test(key);
-const validText = (value: string) => !/[\u0000-\u001f\u007f]/u.test(value);
+const validText = (value: string) => !hasAsciiControlChar(value);
 /** Notes from the guest textarea may contain pasted line breaks. Save one
  * bounded plain-text paragraph. Do not silently strip other control characters. */
 export function normalizeMenuSuggestionNote(raw: unknown): string | null {

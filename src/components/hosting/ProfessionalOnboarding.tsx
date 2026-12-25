@@ -3,7 +3,7 @@ import {
   classifyOnboardingSimpleError,
   createOnboardingController,
   type HostingClient,
-} from '../../../packages/core/src/index';
+} from '@va-dunu/core';
 import {FormField} from '../ui/FormField';
 import {StatusNotice} from '../ui/StatusNotice';
 
