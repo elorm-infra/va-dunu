@@ -209,6 +209,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'tbsp',
         metricAmount: 45,
         metricUnit: 'ml',
+        portionKey: 'oil',
         marketSection: 'Supermarket Pantry',
       },
       {
@@ -224,7 +225,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       {
         title: 'Season scores and stuff cavities',
         instruction:
-          'Mix VD-002 Seasoning Base, ground grains of paradise, salt, and 1 tbsp oil. Rub into diagonal cuts and cavity walls; pack cavities neatly with thyme sprigs, shallots, and lime wheels.',
+          'Mix VD-002 Seasoning Base, ground grains of paradise, salt, and {{oil:0.3333}} oil. Rub into diagonal cuts and cavity walls; pack cavities neatly with thyme sprigs, shallots, and lime wheels.',
       },
       {
         title: 'Sear hot, then finish gently in the cool zone',
@@ -504,6 +505,15 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         metricUnit: 'g',
         marketSection: 'Supermarket Pantry',
       },
+      {
+        name: 'Water (for braising)',
+        usAmount: 1,
+        usUnit: 'cup',
+        metricAmount: 240,
+        metricUnit: 'ml',
+        portionKey: 'braisingWater',
+        marketSection: 'Supermarket Pantry',
+      },
     ],
     method: [
       {
@@ -516,7 +526,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       {
         title: 'Braise until fork-tender',
         instruction:
-          'Add remaining VD-002 Base, bay leaves, bruised prekese, and 1 cup water. Pressure cooker path: cook on High Pressure 32 minutes with 15-minute natural release. Oven path: cover tightly and braise at 325 F (163 C) for 2 to 2.25 hours. Verify the thickest goat cube reaches at least 145 F (63 C) on a food thermometer (braising rises well past 195 F for fork tenderness).',
+          'Add remaining VD-002 Base, bay leaves, bruised prekese, and {{braisingWater}} water. Pressure cooker path: cook on High Pressure 32 minutes with 15-minute natural release. Oven path: cover tightly and braise at 325 F (163 C) for 2 to 2.25 hours. Verify the thickest goat cube reaches at least 145 F (63 C) on a food thermometer (braising rises well past 195 F for fork tenderness).',
         checkpoint: 'A fork slides into the meat cleanly without resistance while cubes still hold shape.',
         timerMinutes: 35,
         timerLabel: 'Pressure-braise goat',
@@ -524,7 +534,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       {
         title: 'Glaze glossy in spicy tomato stew',
         instruction:
-          'Discard prekese and bay leaves; skim excess fat from braising broth. Fold tender goat with 1 cup reduced broth, VD-003 Tomato Stew Base, sliced red onions, and Scotch bonnet in a wide pan (or 425 F oven uncovered) for 15 minutes until caramelized and glossy.',
+          'Discard prekese and bay leaves; skim excess fat from braising broth. Fold tender goat with {{braisingWater}} reduced broth, VD-003 Tomato Stew Base, sliced red onions, and Scotch bonnet in a wide pan (or 425 F oven uncovered) for 15 minutes until caramelized and glossy.',
         timerMinutes: 15,
         timerLabel: 'Caramelize spicy goat glaze',
       },
@@ -630,12 +640,21 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         metricUnit: 'g',
         marketSection: 'Supermarket Pantry',
       },
+      {
+        name: 'Water (for braising)',
+        usAmount: 1.5,
+        usUnit: 'cups',
+        metricAmount: 360,
+        metricUnit: 'ml',
+        portionKey: 'braisingWater',
+        marketSection: 'Supermarket Pantry',
+      },
     ],
     method: [
       {
         title: 'Braise tender first',
         instruction:
-          'Place cleaned gizzards, VD-002 Seasoning Base, thyme, bay leaf, salt, and 1.5 cups water in a pot (or pressure cooker). Simmer covered 45 to 55 minutes (or High Pressure 18 minutes) until the thickest gizzard reaches at least 165 F (74 C) on a food thermometer and a sharp paring knife pierces it easily.',
+          'Place cleaned gizzards, VD-002 Seasoning Base, thyme, bay leaf, salt, and {{braisingWater}} water in a pot (or pressure cooker). Simmer covered 45 to 55 minutes (or High Pressure 18 minutes) until the thickest gizzard reaches at least 165 F (74 C) on a food thermometer and a sharp paring knife pierces it easily.',
         checkpoint: 'Tender and juicy when chewed, zero tough gristle bite.',
         timerMinutes: 45,
         timerLabel: 'Simmer gizzards tender',
@@ -1027,6 +1046,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 1260,
         metricUnit: 'ml',
+        portionKey: 'water',
         prep: '4 cups boiling for spice tea, 1 cup cold for millet slurry, 1/3 cup cold for blending koose',
         marketSection: 'Supermarket Pantry',
       },
@@ -1051,21 +1071,21 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       {
         title: 'Infuse the Hausa Koko spice water',
         instruction:
-          'Simmer 4 cups water with smashed ginger, cloves, crushed hwentia pods, and dried chile for 12 minutes until dark amber and intensely aromatic. Strain clean back into the pot.',
+          'Simmer {{water:0.75}} water with smashed ginger, cloves, crushed hwentia pods, and dried chile for 12 minutes until dark amber and intensely aromatic. Strain clean back into the pot.',
         timerMinutes: 12,
         timerLabel: 'Simmer koko spices',
       },
       {
         title: 'Whisk millet slurry into silky porridge',
         instruction:
-          'Whisk the millet flour with 1 cup cold slurry water just before cooking. Stream it into the simmering spice water, whisking to prevent lumps. Simmer gently until thoroughly cooked and spoon-coating; follow the flour package’s cooking guidance if it calls for longer. Do not taste the uncooked slurry.',
+          'Whisk the millet flour with {{water:0.1875}} cold slurry water just before cooking. Stream it into the simmering spice water, whisking to prevent lumps. Simmer gently until thoroughly cooked and spoon-coating; follow the flour package’s cooking guidance if it calls for longer. Do not taste the uncooked slurry.',
         timerMinutes: 10,
         timerLabel: 'Simmer Hausa Koko',
       },
       {
         title: 'Blend and whip peeled beans airy for Koose',
         instruction:
-          'Blend peeled black-eyed peas, onion, ginger, and Scotch bonnet with the remaining 1/3 cup cold water until velvety smooth. Transfer to a bowl and beat vigorously 4 minutes with a whisk or stand mixer until pale, frothy, and airy (add salt only right before frying so batter stays lifted).',
+          'Blend peeled black-eyed peas, onion, ginger, and Scotch bonnet with the remaining {{water:0.0625}} cold water until velvety smooth. Transfer to a bowl and beat vigorously 4 minutes with a whisk or stand mixer until pale, frothy, and airy (add salt only right before frying so batter stays lifted).',
         checkpoint: 'A dropped bit of batter floats immediately in water or hot oil.',
         timerMinutes: 4,
         timerLabel: 'Whip koose batter airy',
@@ -1289,6 +1309,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 240,
         metricUnit: 'ml',
+        portionKey: 'syrupWater',
         marketSection: 'Supermarket Pantry',
       },
       {
@@ -1297,6 +1318,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 200,
         metricUnit: 'g',
+        portionKey: 'syrupSugar',
         marketSection: 'Supermarket Pantry',
       },
       {
@@ -1305,6 +1327,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'pod',
         metricAmount: 15,
         metricUnit: 'g',
+        portionKey: 'prekese',
         marketSection: 'African & International Grocer',
         pantryId: 'VD-I005',
       },
@@ -1332,6 +1355,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 120,
         metricUnit: 'ml',
+        portionKey: 'batchWater',
         marketSection: 'Supermarket Pantry',
       },
       {
@@ -1347,14 +1371,14 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       {
         title: 'Infuse the prekese-ginger syrup',
         instruction:
-          'Simmer 1 cup water, 1 cup sugar, 1/2 bruised prekese pod, sliced fresh ginger, and crushed grains of paradise for 12 minutes. Steep 15 minutes off heat, strain clear, and chill completely.',
+          'Simmer {{syrupWater}} water, {{syrupSugar}} sugar, {{prekese}} bruised prekese pod, sliced fresh ginger, and crushed grains of paradise for 12 minutes. Steep 15 minutes off heat, strain clear, and chill completely.',
         timerMinutes: 12,
         timerLabel: 'Simmer prekese-ginger syrup',
       },
       {
         title: 'Batch, chill, and serve over big ice',
         instruction:
-          'Combine mezcal, fresh pineapple juice, lime juice, 2/3 cup chilled prekese-ginger syrup, and 1/2 cup cold water in a labeled glass carafe. Chill 2 hours. Pour 4-oz servings over large clear ice cubes with a charred pineapple wedge.',
+          'Combine mezcal, fresh pineapple juice, lime juice, {{syrupWater:0.6667}} chilled prekese-ginger syrup, and {{batchWater}} cold water in a labeled glass carafe. Chill 2 hours. Pour 4-oz servings over large clear ice cubes with a charred pineapple wedge.',
         checkpoint: 'Balanced smoke, woody-caramel spice, tart lime, and bright ginger finish.',
       },
     ],
@@ -1423,6 +1447,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 2360,
         metricUnit: 'ml',
+        portionKey: 'water',
         marketSection: 'Supermarket Pantry',
       },
       {
@@ -1456,14 +1481,14 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       {
         title: 'Simmer fermented corn cleanly and strain',
         instruction:
-          'Boil fermented crushed corn (with optional smashed ginger) in 9 cups water for 40 minutes until deeply malty and fragrant. Strain thoroughly through cheesecloth or a fine-mesh sieve so the liquid runs smooth and clear.',
+          'Boil fermented crushed corn (with optional smashed ginger) in {{water:0.9}} water for 40 minutes until deeply malty and fragrant. Strain thoroughly through cheesecloth or a fine-mesh sieve so the liquid runs smooth and clear.',
         timerMinutes: 40,
         timerLabel: 'Simmer asaana corn base',
       },
       {
         title: 'Build deep mahogany caramel',
         instruction:
-          'Melt sugar dry in a heavy saucepan over medium heat until dark chestnut-amber (just shy of smoking, for bittersweet depth). Carefully pour in 1 cup hot water standing back from steam; stir until smooth dark syrup forms.',
+          'Melt sugar dry in a heavy saucepan over medium heat until dark chestnut-amber (just shy of smoking, for bittersweet depth). Carefully pour in {{water:0.1}} hot water standing back from steam; stir until smooth dark syrup forms.',
       },
       {
         title: 'Marry, chill deeply, and serve over ice',
@@ -1584,6 +1609,7 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         usUnit: 'cups',
         metricAmount: 1650,
         metricUnit: 'ml',
+        portionKey: 'water',
         marketSection: 'Supermarket Pantry',
       },
     ],
@@ -1591,12 +1617,12 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
       {
         title: 'Blend soaked raw rice, ginger, and spices',
         instruction:
-          'Drain soaked raw rice and place into a high-powered blender with fresh ginger, cloves, crushed hwentia, tamarind, and 3 cups cold filtered water. Blend 2 full minutes until silky and completely pulverized.',
+          'Drain soaked raw rice and place into a high-powered blender with fresh ginger, cloves, crushed hwentia, tamarind, and {{water:0.4286}} cold filtered water. Blend 2 full minutes until silky and completely pulverized.',
       },
       {
         title: 'Strain through nut-milk bag or triple cheesecloth',
         instruction:
-          'Pour blended mixture through a fine mesh lined with cheesecloth, rinsing the pulp with the remaining 4 cups cold water and twisting gently to extract every drop of silky spiced rice milk.',
+          'Pour blended mixture through a fine mesh lined with cheesecloth, rinsing the pulp with the remaining {{water:0.5714}} cold water and twisting gently to extract every drop of silky spiced rice milk.',
       },
       {
         title: 'Sweeten, chill thoroughly, and shake before pouring',
@@ -1707,12 +1733,22 @@ export const FIRE_STREET_DRINKS_RECIPES: Recipe[] = [
         metricUnit: 'g',
         marketSection: 'Supermarket Pantry',
       },
+      {
+        name: 'Water (for rolling millet pearls, if using flour)',
+        usAmount: 3,
+        usUnit: 'tbsp',
+        metricAmount: 45,
+        metricUnit: 'ml',
+        portionKey: 'steamWater',
+        optional: true,
+        marketSection: 'Supermarket Pantry',
+      },
     ],
     method: [
       {
         title: 'Roll and steam tender millet pearls',
         instruction:
-          'Sprinkle millet flour lightly with 3 tbsp water and rub between fingertips into tiny couscous-like beads (or use pre-rolled millet thiakry). Steam over simmering water in a cheesecloth-lined colander 18 to 20 minutes until tender and nutty. Fluff with a fork and cool completely.',
+          'Sprinkle millet flour lightly with {{steamWater}} water and rub between fingertips into tiny couscous-like beads (or use pre-rolled millet thiakry). Steam over simmering water in a cheesecloth-lined colander 18 to 20 minutes until tender and nutty. Fluff with a fork and cool completely.',
         checkpoint: 'Distinct tender chewy millet grains rather than sticky porridge.',
         timerMinutes: 18,
         timerLabel: 'Steam millet pearls',
