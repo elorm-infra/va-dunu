@@ -19,9 +19,7 @@ import {
 } from 'lucide-react';
 import { availablePrepMode, mealKitPreview } from '../utils/mealKitPreview';
 import {
-  buildOrchestratedDinnerPlan,
   DINNER_PRESETS,
-  DINNER_SERVE_READY_CUE,
   DinnerClock,
   dinnerPhaseWindow,
   dinnerRunOfShow,
@@ -31,7 +29,6 @@ import {
   formatShiftedServeTime,
   formatTimelineScrubValueText,
   formatTimerSeconds,
-  makePhraseClipId,
   playTimerChime,
   PRODUCT_BY_ID,
   speakPronunciation,
@@ -61,7 +58,7 @@ import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { QuantityStepper } from './QuantityStepper';
 import { ToggleGroup } from './ToggleGroup';
 
-import { createDinnerClockSessionController, type DinnerClock } from '@va-dunu/core';
+import { createDinnerClockSessionController } from '@va-dunu/core';
 import {
   useDinnerClockControls,
   useDinnerClockSession,
