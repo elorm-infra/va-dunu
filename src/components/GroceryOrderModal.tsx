@@ -12,8 +12,8 @@ import {
   Truck,
   X,
 } from 'lucide-react';
-import { formatHubPrice } from '@va-dunu/core';
-import type { GroceryListLine } from '@va-dunu/core';
+import { formatHubPrice, type GroceryListLine } from '@va-dunu/core';
+import { SrOnlyContext } from './SrOnlyContext';
 import {
   classifyTwoBasket,
   estimateActiveSupermarketUsd,
@@ -27,6 +27,7 @@ import {
 import { formatRetailPackLabel } from '@va-dunu/core';
 import type { CartItem, GlobalHub } from '@va-dunu/core';
 import { useModalFocus } from '../utils/useModalFocus';
+import { QuantityStepper } from './QuantityStepper';
 import './ShoppingDialogs.css';
 
 export interface GroceryOrderRequest {
@@ -205,7 +206,7 @@ export function GroceryOrderModal({
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
               <Truck size={18} className="text-accent" />
-              <h2 className="subheading" style={{ fontSize: '1.25rem' }}>
+              <h2 className="subheading" style={{ fontSize: 'var(--text-title)' }}>
                 Grocery shopping list: {request.title}
               </h2>
             </div>
@@ -253,7 +254,7 @@ export function GroceryOrderModal({
           <section className="basket-column">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.75rem' }}>
               <div>
-                <h3 className="subheading" style={{ fontSize: '1.08rem' }}>
+                <h3 className="subheading" style={{ fontSize: 'var(--text-body)' }}>
                   Supermarket shopping list
                 </h3>
                 <div className="meta-line" style={{ marginTop: '0.18rem' }}>
@@ -315,31 +316,26 @@ export function GroceryOrderModal({
                       </div>
 
                       <div className="retail-pack-controls">
-                        <div
+                        <QuantityStepper
                           className="retail-pack-stepper"
-                          role="group"
-                          aria-label={`Adjust pack quantity for ${item.retailName}`}
-                        >
-                          <button
-                            type="button"
-                            className="retail-pack-step-btn"
-                            aria-label={`Decrease ${item.retailName} packs`}
-                            disabled={count <= 1}
-                            onClick={() => adjustPackCount(item.id, item.packCount, -1)}
-                          >
-                            <Minus size={13} />
-                          </button>
-                          <span className="retail-pack-badge tabular">{liveSummary}</span>
-                          <button
-                            type="button"
-                            className="retail-pack-step-btn"
-                            aria-label={`Increase ${item.retailName} packs`}
-                            disabled={count >= Number.MAX_SAFE_INTEGER}
-                            onClick={() => adjustPackCount(item.id, item.packCount, 1)}
-                          >
-                            <Plus size={13} />
-                          </button>
-                        </div>
+                          buttonClassName="retail-pack-step-btn"
+                          valueClassName="retail-pack-badge tabular"
+                          ariaLabel={`Adjust pack quantity for ${item.retailName}`}
+                          value={count}
+                          min={1}
+                          max={Number.MAX_SAFE_INTEGER}
+                          onChange={(nextCount) =>
+                            adjustPackCount(item.id, item.packCount, nextCount > count ? 1 : -1)
+                          }
+                          decrementLabel={`Decrease ${item.retailName} packs`}
+                          incrementLabel={`Increase ${item.retailName} packs`}
+                          decrementIcon={<Minus size={13} />}
+                          incrementIcon={<Plus size={13} />}
+                          renderValue={() => liveSummary}
+                          formatAnnouncement={(nextCount) =>
+                            `${formatRetailPackLabel(nextCount, item.packUnit, item.packSizeLabel)} of ${item.retailName}`
+                          }
+                        />
                       </div>
                       <span className="retail-pack-price tabular">
                         ~{formatHubPrice(linePrice, hub)}
@@ -413,7 +409,7 @@ export function GroceryOrderModal({
                 <Package size={15} />
                 Va Dunu product preview · Not available to order
               </div>
-              <h3 className="subheading" style={{ fontSize: '1.08rem', color: 'var(--text-on-forest)', marginTop: '0.25rem' }}>
+              <h3 className="subheading" style={{ fontSize: 'var(--text-body)', color: 'var(--text-on-forest)', marginTop: '0.25rem' }}>
                 {mealKitPreview ? 'Specialty bases and kits' : 'Specialty bases'}
               </h3>
               <p style={{ margin: '0.35rem 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)', lineHeight: 1.5 }}>
@@ -459,8 +455,9 @@ export function GroceryOrderModal({
                         }}
                         onClick={() => handleAddSpecialtyProduct(product.id)}
                       >
-                        {added ? <Check size={14} /> : <ShoppingBag size={14} />}
+                        {added ? <Check size={14} aria-hidden="true" /> : <ShoppingBag size={14} aria-hidden="true" />}
                         {added ? 'Saved to preview bag' : 'Save to preview bag'}
+                        <SrOnlyContext context={product.name} separator=": " />
                       </button>
                       {isKit && onSelectKit && (
                         <button
@@ -476,7 +473,7 @@ export function GroceryOrderModal({
                             onSelectKit(product.id);
                           }}
                         >
-                          See what’s inside
+                          See what’s inside<SrOnlyContext context={product.name} separator=": " />
                         </button>
                       )}
                     </div>
@@ -492,7 +489,7 @@ export function GroceryOrderModal({
                 style={{ width: '100%', marginTop: '1rem' }}
                 onClick={handleAddAllSpecialty}
               >
-                <ShoppingBag size={15} />
+                <ShoppingBag size={15} aria-hidden="true" />
                 Save all {split.recommendedVaDunuProducts.length} specialty bases to preview bag
               </button>
             )}

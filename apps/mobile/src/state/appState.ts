@@ -5,6 +5,7 @@ import type {
   GlobalHubId,
   GroceryListLine,
   ShoppingItem,
+  ThemePreference,
   WebKitchenTimer,
 } from '@va-dunu/core';
 
@@ -22,6 +23,8 @@ export interface AppStateValue {
   hubId: GlobalHubId;
   hub: GlobalHub;
   setHubId: (id: GlobalHubId) => void;
+  themePreference: ThemePreference;
+  setThemePreference: (pref: ThemePreference) => void;
   cartItems: CartItem[];
   addToCart: (item: Omit<CartItem, 'id'>) => void;
   updateCartQty: (id: string, delta: number) => void;

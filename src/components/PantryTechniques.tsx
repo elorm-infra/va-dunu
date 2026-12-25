@@ -1,9 +1,10 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowUpRight, Search } from 'lucide-react';
 import { TECHNIQUE_GUIDES } from '@va-dunu/core';
 import { RECIPE_BY_ID } from '../data/recipes';
 import type { TechniqueGuide } from '@va-dunu/core';
 import { ToggleGroup } from './ToggleGroup';
+import { ContextualDisclosure } from './ContextualDisclosure';
 import './PantryTechniques.css';
 
 const categories = [
@@ -34,8 +35,11 @@ function TechniqueCard({ guide }: { guide: TechniqueGuide }) {
         <p>{guide.sensoryCue}</p>
       </div>
 
-      <details className="pantry-technique-steps">
-        <summary>How to do it <span>{guide.steps.length} steps</span></summary>
+      <ContextualDisclosure
+        className="pantry-technique-steps"
+        summary={<>How to do it <span>{guide.steps.length} steps</span></>}
+        context={guide.title}
+      >
         <ol>
           {guide.steps.map((step) => <li key={step}>{step}</li>)}
         </ol>
@@ -52,17 +56,33 @@ function TechniqueCard({ guide }: { guide: TechniqueGuide }) {
             </ul>
           </div>
         )}
-      </details>
+      </ContextualDisclosure>
     </article>
   );
 }
 
-export function PantryTechniques() {
-  const [query, setQuery] = useState('');
+interface PantryTechniquesProps {
+  targetQuery?: string;
+  targetNonce?: number;
+}
+
+export function PantryTechniques({ targetQuery, targetNonce }: PantryTechniquesProps = {}) {
+  const [query, setQuery] = useState(targetQuery ?? '');
   const [category, setCategory] = useState<(typeof categories)[number]>('All techniques');
   const inputId = useId();
   const headingId = useId();
   const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (targetQuery === undefined || targetNonce === undefined) return;
+    const frame = requestAnimationFrame(() => {
+      input.current?.focus({ preventScroll: true });
+      const firstCard = document.querySelector<HTMLElement>('.pantry-technique');
+      firstCard?.scrollIntoView({ block: 'center' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [targetQuery, targetNonce]);
+
   const words = searchWords(query);
 
   const guides = TECHNIQUE_GUIDES.filter((guide) => {

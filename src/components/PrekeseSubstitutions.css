@@ -1,5 +1,5 @@
 .prekese-swap {
-  margin-block-start: 0.3rem;
+  margin-block-start: var(--space-xs);
   max-inline-size: 100%;
 }
 
@@ -18,7 +18,7 @@
   max-block-size: calc(100% - 1.5rem);
   max-block-size: calc(100dvh - 1.5rem);
   margin: auto;
-  padding: clamp(1rem, 4vw, 1.65rem);
+  padding: clamp(var(--space-lg), 4vw, var(--space-xl));
   overflow: auto;
   overscroll-behavior: contain;
   overflow-wrap: anywhere;
@@ -33,9 +33,12 @@
 }
 
 .prekese-swap-dialog h2 {
-  font-size: var(--text-h3, 1.35rem);
-  line-height: 1.2;
-  margin: 0 0 0.75rem;
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  line-height: var(--leading-title);
+  letter-spacing: var(--tracking-title);
+  font-weight: var(--weight-title);
+  margin: 0 0 var(--space-md);
 }
 
 .prekese-swap-dialog h2:focus {
@@ -43,18 +46,18 @@
 }
 
 .prekese-swap-dialog p {
-  margin: 0 0 1rem;
+  margin: 0 0 var(--space-lg);
   color: var(--text-muted);
 }
 
 .prekese-swap-dialog dl {
   display: grid;
-  gap: 0.6rem;
-  margin: 0 0 1rem;
+  gap: var(--space-md);
+  margin: 0 0 var(--space-lg);
 }
 
 .prekese-swap-dialog dt {
-  font-weight: 650;
+  font-weight: var(--weight-label);
 }
 
 .prekese-swap-dialog dd {
