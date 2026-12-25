@@ -37,12 +37,11 @@ import {
   AsankaGroovePattern,
   VaCulinaryProgressBar,
   VaText,
-  sharedNativeStyles,
-  triggerHaptic,
 } from '@/src/components/NativePrimitives';
+import { sharedNativeStyles, triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { resolveDishImage } from '@/src/assets/dishImages';
 import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
-import { useAppState, useKitchenTimers } from '@/src/state/AppStateContext';
+import { useAppState, useKitchenTimers } from '@/src/state/appState';
 import { BRAND_FONTS, IS_ANDROID, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 import { useDinnerClockControls, useDinnerClockSnapshot } from '@/src/utils/useDinnerClock';
 
@@ -1353,7 +1352,7 @@ function MobileLiveClockDeck({
                 minHeight: t.minTapHeight,
                 justifyContent: 'center',
                 paddingVertical: 5,
-                borderRadius: 999,
+                borderRadius: f.radius.pill,
                 backgroundColor: t.bgForestElevated,
                 borderWidth: 1,
                 borderColor: t.borderOnForest,

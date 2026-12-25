@@ -17,6 +17,7 @@ import {
 } from '@va-dunu/core';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { KitchenTimerDock } from './KitchenTimerDock';
+import { QuantityStepper } from './QuantityStepper';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { useModalFocus } from '../utils/useModalFocus';
 import './ShoppingDialogs.css';
@@ -310,35 +311,22 @@ export function KitchenDock({
                               </div>
                             </div>
                             <div className="preview-bag-item-actions">
-                              <div className="segmented-control">
-                                <button
-                                  type="button"
-                                  className="segmented-option"
-                                  style={{ padding: '0.3rem 0.65rem' }}
-                                  aria-disabled={item.quantity <= 1}
-                                  onClick={() => { if (item.quantity > 1) onUpdateCartQty(item.id, -1); }}
-                                  aria-label={`Decrease quantity of ${label}`}
-                                >
-                                  <Minus size={13} />
-                                </button>
-                                <span
-                                  className="measure-inline tabular"
-                                  role="status"
-                                  aria-label={`Quantity of ${label}`}
-                                  style={{ padding: '0.3rem 0.75rem' }}
-                                >
-                                  {item.quantity}
-                                </span>
-                                <button
-                                  type="button"
-                                  className="segmented-option"
-                                  style={{ padding: '0.3rem 0.65rem' }}
-                                  onClick={() => onUpdateCartQty(item.id, 1)}
-                                  aria-label={`Increase quantity of ${label}`}
-                                >
-                                  <Plus size={13} />
-                                </button>
-                              </div>
+                              <QuantityStepper
+                                className="segmented-control"
+                                buttonClassName="segmented-option"
+                                buttonStyle={{ padding: '0.3rem 0.65rem' }}
+                                valueClassName="measure-inline tabular"
+                                valueStyle={{ padding: '0.3rem 0.75rem' }}
+                                ariaLabel={`Quantity of ${label}`}
+                                value={item.quantity}
+                                min={1}
+                                onChange={(nextQty) => onUpdateCartQty(item.id, nextQty - item.quantity)}
+                                decrementLabel={`Decrease quantity of ${label}`}
+                                incrementLabel={`Increase quantity of ${label}`}
+                                decrementIcon={<Minus size={13} />}
+                                incrementIcon={<Plus size={13} />}
+                                formatAnnouncement={(nextQty) => `${nextQty} of ${label}`}
+                              />
                               <button
                                 type="button"
                                 onClick={() => onRemoveCartItem(item.id)}
@@ -503,7 +491,7 @@ export function KitchenDock({
 
                 {clearedSnapshot && (
                   <div className="fresh-list-undo-footer">
-                    <div className="fresh-list-undo-bar" role="status" aria-live="polite">
+                    <div className="fresh-list-undo-bar">
                       <span className="fresh-list-undo-message">
                         Cleared {clearedSnapshot.length} {clearedSnapshot.length === 1 ? 'ingredient' : 'ingredients'} from Fresh list
                       </span>

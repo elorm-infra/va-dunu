@@ -212,3 +212,29 @@ test('cart quantity clamping and bag subtotal math keep quantity-one items intac
   const afterDecrementFromTwo = updateCartItemQuantity(cart, 'c2', -1);
   assert.equal(afterDecrementFromTwo[1].quantity, 1);
 });
+
+test('freshListToGroceryLines merges spelled-out and quart unit aliases while keeping packed cup uncollapsed', () => {
+  const weightResult = roundTrip([
+    { name: 'Fresh ginger', quantity: 2, unit: 'oz', displayAmount: '2 oz', marketSection: 'Produce', sourceLabel: 'Dish A' },
+    { name: 'Fresh ginger', quantity: 1, unit: 'ounce', displayAmount: '1 ounce', marketSection: 'Produce', sourceLabel: 'Dish B' },
+  ]);
+  assert.equal(weightResult.length, 1);
+  assert.equal(weightResult[0].unit, 'g');
+  assert(Math.abs(weightResult[0].weightGrams - 3 * 28.3495) < 0.001);
+
+  const volumeResult = roundTrip([
+    { name: 'Chicken stock', quantity: 1, unit: 'quart', displayAmount: '1 quart', marketSection: 'Supermarket Pantry', sourceLabel: 'Dish A' },
+    { name: 'Chicken stock', quantity: 2, unit: 'cups', displayAmount: '2 cups', marketSection: 'Supermarket Pantry', sourceLabel: 'Dish B' },
+  ]);
+  assert.equal(volumeResult.length, 1);
+  assert.equal(volumeResult[0].unit, 'ml');
+  assert(Math.abs(volumeResult[0].volumeMl - (946.353 + 2 * 236.588)) < 0.001);
+
+  const spoonResult = roundTrip([
+    { name: 'Palm oil', quantity: 2, unit: 'tbsp', displayAmount: '2 tbsp', marketSection: 'African & International Grocer', sourceLabel: 'Dish A' },
+    { name: 'Palm oil', quantity: 1, unit: 'tablespoons', displayAmount: '1 tablespoons', marketSection: 'African & International Grocer', sourceLabel: 'Dish B' },
+  ]);
+  assert.equal(spoonResult.length, 1);
+  assert.equal(spoonResult[0].unit, 'ml');
+  assert(Math.abs(spoonResult[0].volumeMl - 3 * 14.7868) < 0.001);
+});

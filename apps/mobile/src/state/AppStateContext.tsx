@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Speech from 'expo-speech';
@@ -11,6 +11,7 @@ import {
   normalizeForSpeech,
   pickBestWebVoice,
   playTimerChime,
+  readThemePreference,
   readWebTimers,
   resetWebTimer,
   shouldPersistWebTimers,
@@ -19,66 +20,23 @@ import {
   toggleWebTimer,
   updateCartItemQuantity,
   type CartItem,
-  type GlobalHub,
   type GlobalHubId,
-  type GroceryListLine,
   type ShoppingItem,
+  type ThemePreference,
   type WebKitchenTimer,
 } from '@va-dunu/core';
-import { triggerHaptic } from '../components/NativePrimitives';
-
-export interface MobileGroceryRequest {
-  mode: 'recipe' | 'shopping_list';
-  title: string;
-  servings: number;
-  cookTimeMinutes: number;
-  instructions?: string[];
-  defaultKitProductId?: string;
-  items: GroceryListLine[];
-}
-
-interface AppStateValue {
-  hubId: GlobalHubId;
-  hub: GlobalHub;
-  setHubId: (id: GlobalHubId) => void;
-  cartItems: CartItem[];
-  addToCart: (item: Omit<CartItem, 'id'>) => void;
-  updateCartQty: (id: string, delta: number) => void;
-  removeCartItem: (id: string) => void;
-  clearCart: () => void;
-  marketItems: ShoppingItem[];
-  addMarketItems: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
-  toggleMarketItem: (id: string) => void;
-  removeMarketItem: (id: string) => void;
-  clearCheckedMarket: () => void;
-  clearMarket: (options?: { deferPersist?: boolean }) => void;
-  restoreMarketItems: (items: ShoppingItem[]) => void;
-  finalizeClearMarket: () => void;
-  startTimer: (label: string, recipeTitle: string, minutes: number) => void;
-  openTimerSheet: () => void;
-  pendingGroceryRequest: (MobileGroceryRequest & { requestId: string }) | null;
-  prepareGroceryRequest: (req: MobileGroceryRequest) => string;
-  totalBagCount: number;
-}
-
-export interface KitchenTimerValue {
-  timers: WebKitchenTimer[];
-  startTimer: (label: string, recipeTitle: string, minutes: number) => void;
-  toggleTimer: (id: string) => void;
-  resetTimer: (id: string) => void;
-  removeTimer: (id: string) => void;
-  timerSheetOpen: boolean;
-  setTimerSheetOpen: (open: boolean) => void;
-  openTimerSheet: () => void;
-  timerVoiceCues: boolean;
-  setTimerVoiceCues: (enabled: boolean) => void;
-}
-
-const AppStateContext = createContext<AppStateValue | null>(null);
-const KitchenTimerContext = createContext<KitchenTimerValue | null>(null);
+import { triggerHaptic } from '../components/nativePrimitiveHelpers';
+import {
+  AppStateContext,
+  KitchenTimerContext,
+  type AppStateValue,
+  type KitchenTimerValue,
+  type MobileGroceryRequest,
+} from './appState';
 
 const STORAGE_KEYS = {
   hub: 'va-dunu-mobile-hub',
+  theme: 'va-dunu-mobile-theme',
   cart: 'va-dunu-mobile-cart',
   market: 'va-dunu-mobile-market',
   timers: 'va-dunu-mobile-timers',
@@ -111,6 +69,7 @@ configureVoiceEngine({ audioBaseUrl: mobileAudioBase, apiBaseUrl: apiBase });
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [hubId, setHubIdState] = useState<GlobalHubId>('us');
+  const [themePreference, setThemePreferenceState] = useState<ThemePreference>('system');
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [marketItems, setMarketItems] = useState<ShoppingItem[]>([]);
   const marketItemsRef = useRef<ShoppingItem[]>(marketItems);
@@ -154,14 +113,16 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void (async () => {
       try {
-        const [h, c, m, rawTimers, rawVoice] = await Promise.all([
+        const [h, th, c, m, rawTimers, rawVoice] = await Promise.all([
           AsyncStorage.getItem(STORAGE_KEYS.hub),
+          AsyncStorage.getItem(STORAGE_KEYS.theme),
           AsyncStorage.getItem(STORAGE_KEYS.cart),
           AsyncStorage.getItem(STORAGE_KEYS.market),
           AsyncStorage.getItem(STORAGE_KEYS.timers),
           AsyncStorage.getItem(STORAGE_KEYS.timerVoiceCues),
         ]);
         if (h) setHubIdState(JSON.parse(h) as GlobalHubId);
+        if (th) setThemePreferenceState(readThemePreference(JSON.parse(th)));
         if (c) setCartItems(JSON.parse(c) as CartItem[]);
         if (m) setMarketItems(JSON.parse(m) as ShoppingItem[]);
         if (rawVoice !== null) {
@@ -193,6 +154,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const setHubId = useCallback((next: GlobalHubId) => {
     setHubIdState(next);
     void AsyncStorage.setItem(STORAGE_KEYS.hub, JSON.stringify(next));
+  }, []);
+
+  const setThemePreference = useCallback((next: ThemePreference) => {
+    setThemePreferenceState(next);
+    void AsyncStorage.setItem(STORAGE_KEYS.theme, JSON.stringify(next));
   }, []);
 
   const addToCart = useCallback((item: Omit<CartItem, 'id'>) => {
@@ -407,6 +373,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       hubId,
       hub,
       setHubId,
+      themePreference,
+      setThemePreference,
       cartItems,
       addToCart,
       updateCartQty,
@@ -430,6 +398,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       hubId,
       hub,
       setHubId,
+      themePreference,
+      setThemePreference,
       cartItems,
       addToCart,
       updateCartQty,
@@ -485,16 +455,4 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       </KitchenTimerContext.Provider>
     </AppStateContext.Provider>
   );
-}
-
-export function useAppState(): AppStateValue {
-  const ctx = useContext(AppStateContext);
-  if (!ctx) throw new Error('useAppState must be used inside AppStateProvider');
-  return ctx;
-}
-
-export function useKitchenTimers(): KitchenTimerValue {
-  const ctx = useContext(KitchenTimerContext);
-  if (!ctx) throw new Error('useKitchenTimers must be used inside AppStateProvider');
-  return ctx;
 }

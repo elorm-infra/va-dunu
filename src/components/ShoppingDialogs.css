@@ -92,7 +92,7 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
 .grocery-saved-bar-icon {
   width: 22px;
   height: 22px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--surface-on-forest);
   color: var(--fresh-on-forest);
   display: inline-flex;
@@ -172,9 +172,14 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
   align-items: center;
   justify-content: space-between;
 }
+.preview-bag-item-actions button:disabled,
 .preview-bag-item-actions button[aria-disabled='true'] {
-  opacity: .55;
-  cursor: default;
+  background-color: var(--disabled-surface);
+  border-color: var(--disabled-border);
+  color: var(--disabled-ink);
+  opacity: var(--disabled-opacity);
+  cursor: not-allowed;
+  transform: none;
 }
 
 .grocery-copy-status:empty { margin: 0; height: 0; }
@@ -228,7 +233,7 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
   display: inline-flex;
   align-items: center;
   padding: 0.08rem 0.48rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   font-size: var(--text-caption);
@@ -252,26 +257,26 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
 }
 
 .preview-bag-item-price {
-  margin-top: 0.25rem;
+  margin-top: var(--space-xs);
   font-size: var(--text-sm);
   color: var(--text-primary);
 }
 
 .preview-bag-subtotal-card {
-  margin-top: 1.1rem;
-  padding: 0.9rem 1rem;
+  margin-top: var(--space-lg);
+  padding: var(--space-md) var(--space-lg);
   border-radius: var(--radius-md);
   background-color: var(--bg-paper);
   border: 1px solid var(--border-subtle);
   display: grid;
-  gap: 0.45rem;
+  gap: var(--space-sm);
 }
 
 .preview-bag-subtotal-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: var(--space-md);
 }
 
 .preview-bag-subtotal-amount {
@@ -288,8 +293,8 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.65rem;
-  padding: 0.85rem 1.5rem;
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-xl);
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -297,7 +302,7 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.55rem;
+  gap: var(--space-sm);
 }
 
 .fresh-list-clear-btn {
@@ -305,14 +310,14 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  padding: 0.45rem 0.65rem;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: var(--weight-caption);
   cursor: pointer;
   transition: color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out);
 }
@@ -323,12 +328,12 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
 }
 
 .fresh-list-clear-btn:disabled {
-  opacity: 0.45;
+  opacity: var(--disabled-opacity);
   cursor: not-allowed;
 }
 
 .fresh-list-undo-footer {
-  padding: 0.85rem 1.5rem 1rem;
+  padding: var(--space-md) var(--space-xl) var(--space-lg);
   background-color: var(--bg-page);
   border-top: 1px solid var(--border-subtle);
 }
@@ -340,37 +345,37 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
   color: var(--text-on-forest);
   border: 1px solid var(--border-on-forest);
   box-shadow: var(--shadow-floating);
-  padding: 0.65rem 0.9rem;
+  padding: var(--space-sm) var(--space-lg);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.65rem;
+  gap: var(--space-sm);
 }
 
 .fresh-list-undo-message {
   flex: 1 1 180px;
   font-size: var(--text-sm);
-  font-weight: 500;
-  line-height: 1.35;
+  font-weight: var(--weight-caption);
+  line-height: var(--leading-caption);
   color: var(--text-on-forest);
 }
 
 .fresh-list-undo-actions {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: var(--space-xs);
   flex-shrink: 0;
 }
 
 .fresh-list-undo-btn {
-  padding: 0.45rem 0.85rem;
+  padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-control-on-forest);
   background: transparent;
   color: var(--text-on-forest);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-measure);
   cursor: pointer;
   white-space: nowrap;
   transition: background-color var(--t-fast) var(--ease-out);
@@ -400,7 +405,7 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
 @media (max-width: 480px) {
   .fresh-list-toolbar,
   .fresh-list-undo-footer {
-    padding-inline: 0.85rem;
+    padding-inline: var(--space-md);
   }
 }
 
