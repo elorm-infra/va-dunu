@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowRight, Pause, Volume2 } from 'lucide-react';
 import { GHANA_TABLE_ISSUES } from '../data/ghanaTableIssues';
-import { GHANA_REGIONS } from '../data/atlasAndGlossary';
+import { GHANA_REGIONS } from '@va-dunu/core';
 import { GhanaVoltaInset } from './GhanaAtlasMap';
 import { FoodSteam } from './FoodSteam';
 import { DishImage } from './DishImage';
@@ -104,11 +104,11 @@ export function VoltaMagazine() {
         <div className="ghana-issue-shelf" role="group" aria-label="The Ghana Table issues">
           {GHANA_TABLE_ISSUES.map((edition, index) => (
             <button key={edition.number} type="button" aria-pressed={index === selected}
-              aria-label={`Issue ${edition.number} ${edition.regionLabel}`}
               onClick={(event) => selectIssue(index, event.detail > 0)}>
-              <span className="ghana-issue-number"><span className="ghana-issue-number-prefix">Issue </span>{edition.number}</span>
-              <strong className="ghana-issue-wide-label">{edition.regionLabel}</strong>
-              <strong className="ghana-issue-short-label">{shortIssueLabels[index]}</strong>
+              <span className="ghana-issue-number">{mobileLayout ? edition.number : `Issue ${edition.number}`}</span>{' '}
+              <strong className={mobileLayout ? 'ghana-issue-short-label' : 'ghana-issue-wide-label'}>
+                {mobileLayout ? shortIssueLabels[index] : edition.regionLabel}
+              </strong>
             </button>
           ))}
         </div>

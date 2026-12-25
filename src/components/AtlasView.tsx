@@ -17,17 +17,18 @@ import {
   GHANA_REGIONS,
   INGREDIENT_TRAILS,
   type IngredientOriginTrail,
-} from '../data/atlasAndGlossary';
+} from '@va-dunu/core';
 import { RECIPE_BY_ID } from '../data/recipes';
 import { DishImage } from './DishImage';
 import type {
   GhanaRegionId,
   GlossaryTerm,
   RegionProfile,
-} from '../types/cookbook';
-import { formatMinutesReadable, makePhraseClipId, speakPronunciation } from '../utils/formatters';
+} from '@va-dunu/core';
+import { formatMinutesReadable, makePhraseClipId, speakPronunciation } from '@va-dunu/core';
 import { AtlasVoltaLead } from './AtlasVoltaLead';
 import { GhanaAtlasMap } from './GhanaAtlasMap';
+import { PronounceButton } from './PronounceButton';
 
 interface AtlasViewProps {
   onSelectRecipe: (id: string) => void;
@@ -649,20 +650,20 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                       </div>
                     </div>
                     {item.pronunciation && (
-                      <button
-                        type="button"
+                      <PronounceButton
+                        term={item.term}
+                        playing={playing}
+                        activeLabel="Speaking"
                         className="icon-control"
+                        iconSize={14}
                         style={{
                           padding: '0.3rem 0.65rem',
                           borderColor: playing ? 'var(--accent)' : undefined,
                           color: playing ? 'var(--accent)' : undefined,
                         }}
+                        labelStyle={{ fontSize: 'var(--text-caption)' }}
                         onClick={() => handleSpeak(item.term, item.pronunciation)}
-                        aria-label={`Pronounce ${item.term}`}
-                      >
-                        <Volume2 size={14} />
-                        <span style={{ fontSize: 'var(--text-caption)' }}>{playing ? 'Speaking' : 'Listen'}</span>
-                      </button>
+                      />
                     )}
                   </div>
 

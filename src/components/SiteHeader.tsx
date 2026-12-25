@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Menu, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
-import { GLOBAL_HUBS } from '../data/commerce';
-import type { GlobalHubId } from '../types/cookbook';
+import { GLOBAL_HUBS } from '@va-dunu/core';
+import type { GlobalHubId } from '@va-dunu/core';
 import { VaDunuMark } from './VaDunuMark';
 import './SiteHeaderWayfinding.css';
 
@@ -172,13 +172,13 @@ export function SiteHeader({
                 onOpenCommandPalette();
               }}
               data-search-trigger
-              aria-label="Search Va Dunu"
               aria-haspopup="dialog"
               aria-keyshortcuts="Meta+K Control+K"
               title="Search Va Dunu"
             >
               <Search size={18} aria-hidden="true" />
-              <span className="action-label tabular header-search-shortcut" aria-hidden="true">⌘K</span>
+              <span className="sr-only">Search Va Dunu </span>
+              <span className="action-label tabular header-search-shortcut">⌘K</span>
             </button>
 
             <label htmlFor="global-hub-select" className="sr-only">

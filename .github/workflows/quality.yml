@@ -2,6 +2,7 @@ name: Pull request quality gates
 on:
   pull_request:
     branches: [main]
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
@@ -9,16 +10,15 @@ concurrency:
   group: quality-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
-  qualify:
-    name: Web and mobile qualification
-    # Playwright 1.56.1 does not support the Ubuntu 26.04 runner image.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+  build:
+    name: Build and fast checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -54,19 +54,84 @@ jobs:
         run: npm run build:mobile-web
       - name: Assemble GitHub Pages bundle
         run: node scripts/assemble-pages.mjs
-      - name: Install isolated pinned browser test driver
-        run: npm install --prefix "$RUNNER_TEMP/va-dunu-browser" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
+      - name: Upload web bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: web-dist
+          path: dist/
+          retention-days: 1
+          if-no-files-found: error
+      - name: Upload mobile web bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mobile-dist
+          path: apps/mobile/dist/
+          retention-days: 1
+          if-no-files-found: error
+
+  browser-qualification:
+    name: Browser qualification (${{ matrix.shard }})
+    needs: [build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: web-core
+            install_mobile: false
+          - shard: web-shop-pantry
+            install_mobile: false
+          - shard: web-table-hosting
+            install_mobile: false
+          - shard: hosting-expo
+            install_mobile: true
+          - shard: expo-deep-link
+            install_mobile: false
+          - shard: expo-kit-preview
+            install_mobile: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/mobile/package-lock.json
+      - name: Install root dependencies
+        run: npm ci
+      - name: Install mobile dependencies
+        if: matrix.install_mobile
+        run: npm --prefix apps/mobile ci
+      - name: Download web bundle
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: web-dist
+          path: dist
+      - name: Download mobile web bundle
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: mobile-dist
+          path: apps/mobile/dist
+      - name: Setup isolated pinned browser test driver
+        id: playwright
+        uses: ./.github/actions/setup-playwright
+
       - name: Browser qualification — public preview boundaries
+        if: matrix.shard == 'web-core'
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test scripts/preview-boundaries-browser.test.mjs
       - name: Browser qualification — broken links and offline recovery
+        if: matrix.shard == 'web-core'
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test scripts/web-recovery-browser.test.mjs
       - name: Browser qualification — cooking progress and timers
+        if: matrix.shard == 'web-core'
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: |
           node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4181 --strictPort >/tmp/va-dunu-cook-preview.log 2>&1 &
           server=$!
@@ -79,91 +144,136 @@ jobs:
           node --test scripts/consumer-beta-journey.test.mjs
           node scripts/web-page-matrix-browser.mjs
       - name: Browser qualification — cooking accessibility
+        if: matrix.shard == 'web-core'
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
-        run: |
-          node --test --test-concurrency=1 scripts/beta-accessibility-browser.test.mjs scripts/contrast-accessibility-browser.test.mjs scripts/forced-colors-accessibility-browser.test.mjs scripts/keyboard-focus-clearance-browser.test.mjs
-      - name: Browser qualification — meal kit storefront and detail
-        env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
-        run: node --test scripts/shop-meal-kits-browser.test.mjs
-      - name: Browser qualification — Shop bundles, pantry shelf, and retired links
-        env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
-        run: node --test --test-concurrency=1 scripts/shop-bundle-preview-browser.test.mjs scripts/shop-pantry-bases-browser.test.mjs scripts/forge-retirement-browser.test.mjs
-      - name: Browser qualification — Pantry equipment and techniques
-        env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
-        run: node --test --test-concurrency=1 scripts/equipment-browser.test.mjs scripts/pantry-techniques-browser.test.mjs scripts/tomato-base-ways-browser.test.mjs scripts/pantry-return-browser.test.mjs
-      - name: Browser qualification — recipe reading
-        env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
-        run: node --test --test-concurrency=1 scripts/recipe-reading-browser.test.mjs scripts/recipe-share-browser.test.mjs
-      - name: Browser qualification — local Shared Table
-        env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
-        run: node --test --test-concurrency=1 scripts/table-rehearsal-browser.test.mjs scripts/shared-table-identity-browser.test.mjs scripts/menu-suggestion-browser.test.mjs
-      - name: Browser qualification — public Partners and Chef Studio
-        env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
-        run: node --test scripts/partners-editorial-browser.test.mjs
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
+        run: npm run test:a11y:browser
       - name: Browser qualification — recipe-first Home
+        if: matrix.shard == 'web-core'
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test scripts/home-recipe-first-browser.test.mjs
       - name: Browser qualification — Volta editorial cover
+        if: matrix.shard == 'web-core'
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test scripts/volta-editorial-browser.test.mjs
       - name: Browser qualification — Volta Atlas
+        if: matrix.shard == 'web-core'
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test scripts/atlas-volta-browser.test.mjs
-      - name: Browser qualification — Expo deep-link recovery
+
+      - name: Browser qualification — meal kit storefront and detail
+        if: matrix.shard == 'web-shop-pantry'
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
-        run: node --test --test-concurrency=1 scripts/expo-deep-link-browser.test.mjs scripts/expo-kit-preview-browser.test.mjs
-      - name: Browser qualification — native and web marketplace
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
+        run: node --test scripts/shop-meal-kits-browser.test.mjs
+      - name: Browser qualification — Shop bundles, pantry shelf, and retired links
+        if: matrix.shard == 'web-shop-pantry'
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
-        run: node scripts/hosting-browser-qualification.mjs
-      - name: Browser qualification — invitation-only Expo shell
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
+        run: node --test --test-concurrency=1 scripts/shop-bundle-preview-browser.test.mjs scripts/shop-pantry-bases-browser.test.mjs scripts/forge-retirement-browser.test.mjs
+      - name: Browser qualification — Pantry equipment and techniques
+        if: matrix.shard == 'web-shop-pantry'
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
-        run: node scripts/hosting-expo-pilot-browser.mjs
-      - name: Browser qualification — reviewed cook profile amendments
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
+        run: node --test --test-concurrency=1 scripts/equipment-browser.test.mjs scripts/pantry-techniques-browser.test.mjs scripts/tomato-base-ways-browser.test.mjs scripts/pantry-return-browser.test.mjs
+      - name: Browser qualification — recipe reading
+        if: matrix.shard == 'web-shop-pantry'
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
-        run: node scripts/hosting-profile-amendment-browser.mjs
-      - name: Browser qualification — synthetic Hosting service lifecycle
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
+        run: node --test --test-concurrency=1 scripts/recipe-reading-browser.test.mjs scripts/recipe-share-browser.test.mjs
+      - name: Browser qualification — public Partners and Chef Studio
+        if: matrix.shard == 'web-shop-pantry'
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
-        run: node scripts/hosting-booking-browser.mjs
-      - name: Browser qualification — synthetic prepared-order payment and delivery
-        env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
-        run: node --test scripts/prepared-order-browser.test.mjs
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
+        run: node --test scripts/partners-editorial-browser.test.mjs
       - name: Browser qualification — scratch-only recipe beta
+        if: matrix.shard == 'web-shop-pantry'
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
           VITE_BASE_PATH: /
           VITE_VA_DUNU_MEAL_KITS: 'off'
         run: |
           npm run build
           node --test scripts/meal-kit-flag-browser.test.mjs
+
+      - name: Browser qualification — local Shared Table
+        if: matrix.shard == 'web-table-hosting'
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
+        run: node --test --test-concurrency=1 scripts/table-rehearsal-browser.test.mjs scripts/shared-table-identity-browser.test.mjs scripts/menu-suggestion-browser.test.mjs
+      - name: Browser qualification — reviewed cook profile amendments
+        if: matrix.shard == 'web-table-hosting'
+        env:
+          PLAYWRIGHT_MODULE: ${{ steps.playwright.outputs.playwright-module }}
+        run: node scripts/hosting-profile-amendment-browser.mjs
+      - name: Browser qualification — synthetic Hosting service lifecycle
+        if: matrix.shard == 'web-table-hosting'
+        env:
+          PLAYWRIGHT_MODULE: ${{ steps.playwright.outputs.playwright-module }}
+        run: node scripts/hosting-booking-browser.mjs
+      - name: Browser qualification — synthetic prepared-order payment and delivery
+        if: matrix.shard == 'web-table-hosting'
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
+        run: node --test scripts/prepared-order-browser.test.mjs
+
+      - name: Browser qualification — native and web marketplace
+        if: matrix.shard == 'hosting-expo'
+        env:
+          PLAYWRIGHT_MODULE: ${{ steps.playwright.outputs.playwright-module }}
+        run: node scripts/hosting-browser-qualification.mjs
+      - name: Browser qualification — invitation-only Expo shell
+        if: matrix.shard == 'hosting-expo'
+        env:
+          PLAYWRIGHT_MODULE: ${{ steps.playwright.outputs.playwright-module }}
+        run: node scripts/hosting-expo-pilot-browser.mjs
+
+      - name: Browser qualification — Expo deep-link recovery
+        if: matrix.shard == 'expo-deep-link'
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
+        run: node --test --test-concurrency=1 scripts/expo-deep-link-browser.test.mjs
+
+      - name: Browser qualification — Expo kit previews
+        if: matrix.shard == 'expo-kit-preview'
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
+        run: node --test --test-concurrency=1 scripts/expo-kit-preview-browser.test.mjs
+
       - name: Retain qualification screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: hosting-browser-qualification
+          name: hosting-browser-qualification-${{ matrix.shard }}
           path: qualification-screenshots/
           if-no-files-found: ignore
 
+  qualify:
+    name: Web and mobile qualification
+    needs: [build, browser-qualification]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify upstream build and browser qualification shards
+        env:
+          BUILD_RESULT: ${{ needs.build.result }}
+          BROWSER_RESULT: ${{ needs.browser-qualification.result }}
+        run: |
+          echo "build=${BUILD_RESULT}"
+          echo "browser-qualification=${BROWSER_RESULT}"
+          if [[ "${BUILD_RESULT}" != "success" || "${BROWSER_RESULT}" != "success" ]]; then
+            echo "::error::Upstream qualification failed or was cancelled (build=${BUILD_RESULT}, browser-qualification=${BROWSER_RESULT})."
+            exit 1
+          fi
+
   hosting-postgres:
     name: Hosting Postgres authorization and concurrency
-    # Playwright 1.56.1 does not support the Ubuntu 26.04 runner image.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:17
@@ -185,13 +295,42 @@ jobs:
       PGPASSWORD: qualification-only
       PGDATABASE: va_dunu_qualification
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install PostgreSQL client
         run: |
           if ! command -v psql >/dev/null; then
             sudo apt-get update
             sudo apt-get install -y postgresql-client
           fi
+      - name: Verify all forward migrations in a clean disposable database
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -c "
+            CREATE ROLE anon NOLOGIN NOBYPASSRLS;
+            CREATE ROLE authenticated NOLOGIN NOBYPASSRLS;
+            CREATE ROLE service_role NOLOGIN BYPASSRLS;
+          "
+          createdb va_dunu_migrations_qualification
+          shopt -s nullglob
+          migrations=(supabase/migrations/*.sql)
+          if [ "${#migrations[@]}" -eq 0 ]; then
+            echo "No migration files found in supabase/migrations/" >&2
+            exit 1
+          fi
+          while IFS= read -r migration; do
+            echo "Applying forward migration: $migration"
+            PGDATABASE=va_dunu_migrations_qualification psql -X -v ON_ERROR_STOP=1 -f "$migration"
+          done < <(printf '%s\n' "${migrations[@]}" | LC_ALL=C sort)
+          PGDATABASE=va_dunu_migrations_qualification psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/forward_migrations.test.sql
+          dropdb va_dunu_migrations_qualification
+          psql -X -v ON_ERROR_STOP=1 -c "
+            DROP ROLE va_dunu_staging_runtime,
+                      va_dunu_staging_operator,
+                      va_dunu_hosting_runtime,
+                      va_dunu_hosting_operator,
+                      anon,
+                      authenticated,
+                      service_role;
+          "
       - name: Initialize disposable roles and schema
         run: |
           psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/hosting_roles.sql
@@ -212,6 +351,7 @@ jobs:
           "
           PGDATABASE=va_dunu_cook_logs_qualification psql -X -v ON_ERROR_STOP=1 -f supabase/schema.sql
           PGDATABASE=va_dunu_cook_logs_qualification psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/cook_logs_rls.test.sql
+          PGDATABASE=va_dunu_cook_logs_qualification psql -X -v ON_ERROR_STOP=1 -f supabase/qualification/production_seed_and_migrations.test.sql
           createdb va_dunu_cook_logs_migration_qualification
           PGDATABASE=va_dunu_cook_logs_migration_qualification psql -X -v ON_ERROR_STOP=1 -c "
             CREATE SCHEMA auth;
@@ -254,17 +394,18 @@ jobs:
       - name: Verify competing versioned transactions
         run: bash supabase/qualification/hosting_concurrency.test.sh
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
       - name: Install locked application dependencies
         run: npm ci
-      - name: Install isolated pinned browser test driver
-        run: npm install --prefix "$RUNNER_TEMP/va-dunu-browser" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
+      - name: Setup isolated pinned browser test driver
+        id: playwright
+        uses: ./.github/actions/setup-playwright
       - name: Verify Shared Table recipient in Chrome over loopback HTTPS and Postgres
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
           VA_DUNU_RECIPIENT_BROWSER: '1'
         run: |
           tls_dir="$(mktemp -d "${RUNNER_TEMP}/va-dunu-recipient-tls.XXXXXX")"
@@ -277,11 +418,26 @@ jobs:
           PGDATABASE=va_dunu_shared_table_fixture node --test scripts/shared-table-postgres.test.mjs
       - name: Verify forwarded Shared Table suggestion after a Postgres reconnect
         env:
-          VA_DUNU_PLAYWRIGHT: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
           VA_DUNU_SUGGESTION_BROWSER_BACKEND: postgres
         run: |
           psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE va_dunu_shared_table_browser_fixture"
           PGDATABASE=va_dunu_shared_table_browser_fixture node --test scripts/menu-suggestion-browser.test.mjs
+      - name: Verify prepared dish Shared Table browser rehearsal over Postgres
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS va_dunu_shared_table_fixture"
+          psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE va_dunu_shared_table_fixture"
+          PGDATABASE=va_dunu_shared_table_fixture node --test scripts/prepared-dish-browser.test.mjs
+      - name: Verify prepared dish Shared Table composer browser rehearsal over Postgres
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
+          VA_DUNU_PREPARED_BROWSER_COMPOSER: '1'
+        run: |
+          psql -X -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS va_dunu_shared_table_fixture"
+          psql -X -v ON_ERROR_STOP=1 -c "CREATE DATABASE va_dunu_shared_table_fixture"
+          PGDATABASE=va_dunu_shared_table_fixture node --test scripts/prepared-dish-browser.test.mjs
       - name: Create restricted disposable application login
         run: |
           psql -X -v ON_ERROR_STOP=1 -c "CREATE ROLE va_dunu_qualification_login LOGIN NOINHERIT NOBYPASSRLS PASSWORD 'qualification-runtime-only'; GRANT va_dunu_hosting_runtime TO va_dunu_qualification_login; CREATE ROLE va_dunu_qualification_operator LOGIN NOINHERIT NOBYPASSRLS PASSWORD 'qualification-operator-only'; GRANT va_dunu_hosting_operator TO va_dunu_qualification_operator;"

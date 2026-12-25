@@ -1,25 +1,24 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { BellRing, Copy, Minus, Pause, Play, Plus, RotateCcw, Trash2, Truck, X } from 'lucide-react';
+import { Copy, Minus, Plus, Trash2, Truck, X } from 'lucide-react';
 import type {
   CartItem,
   GlobalHub,
-  KitchenTimer,
   MarketSection,
   ShoppingItem,
-} from '../types/cookbook';
-import { formatTimerRemainingForSpeech } from '../utils/cookTimers';
-import { formatTimerSeconds } from '../utils/formatters';
-import { freshListToGroceryLines } from '../data/freshList';
+} from '@va-dunu/core';
+import type { WebKitchenTimer } from '@va-dunu/core';
+import { freshListToGroceryLines } from '@va-dunu/core';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
+import { KitchenTimerDock } from './KitchenTimerDock';
+import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { useModalFocus } from '../utils/useModalFocus';
 import './ShoppingDialogs.css';
 import { mealKitPreview } from '../utils/mealKitPreview';
-import './KitchenTimers.css';
 
 interface KitchenDockProps {
   hub: GlobalHub;
-  timers: KitchenTimer[];
+  timers: WebKitchenTimer[];
   onToggleTimer: (id: string) => void;
   onResetTimer: (id: string) => void;
   onRemoveTimer: (id: string) => void;
@@ -36,6 +35,8 @@ interface KitchenDockProps {
   onClearCheckedMarket: () => void;
   onClearAllMarket: () => void;
   onOrderGroceries: (req: GroceryOrderRequest) => void;
+  onBrowseShop?: () => void;
+  onBrowseRecipes?: () => void;
 }
 
 const MARKET_SECTIONS: MarketSection[] = [
@@ -64,8 +65,11 @@ export function KitchenDock({
   onClearCheckedMarket,
   onClearAllMarket,
   onOrderGroceries,
+  onBrowseShop,
+  onBrowseRecipes,
 }: KitchenDockProps) {
   const { dialogRef, closeButtonRef, onKeyDown } = useModalFocus(drawerOpen, onCloseDrawer);
+  const { announce } = useStatusAnnouncer();
   const panelPrefix = useId();
   const cartTabId = `${panelPrefix}-cart-tab`;
   const listTabId = `${panelPrefix}-list-tab`;
@@ -114,88 +118,21 @@ export function KitchenDock({
     try {
       await navigator.clipboard.writeText(listText);
       setCopyResult({ text: listText, fallback: false, attempt: 0 });
+      announce('Remaining ingredients copied.');
     } catch {
       setCopyResult(previous => ({ text: listText, fallback: true, attempt: (previous?.attempt ?? 0) + 1 }));
+      announce('Automatic copy isn’t available. Copy the selected list manually.', { politeness: 'assertive' });
     }
   };
 
   return (
     <>
-      {timers.length > 0 && (
-        <aside className="timer-dock" aria-label="Active kitchen timers">
-          {timers.map((timer) => {
-            const state = timer.completed ? 'Done' : timer.running ? 'Running' : 'Paused';
-            const elapsed = Math.min(1, Math.max(0, 1 - timer.remainingSeconds / timer.totalSeconds));
-            return (
-              <div
-                key={timer.id}
-                className={`timer-card ${timer.completed ? 'completed' : ''}`}
-                role="group"
-                aria-label={timer.label}
-                data-timer-state={state.toLowerCase()}
-              >
-                <div className="kitchen-timer-heading">
-                  <span className="kitchen-timer-label">{timer.label}</span>
-                  <span className="kitchen-timer-state">
-                    {timer.completed && <BellRing size={14} aria-hidden="true" />}
-                    {state}
-                  </span>
-                </div>
-                <div className="kitchen-timer-context">{timer.recipeTitle}</div>
-                <div className="kitchen-timer-readout-row">
-                  <span
-                    role="timer"
-                    aria-label={`${timer.label}: ${formatTimerRemainingForSpeech(timer.remainingSeconds)}`}
-                    aria-live="off"
-                    className="kitchen-timer-readout tabular"
-                  >
-                    <span aria-hidden="true">{formatTimerSeconds(timer.remainingSeconds)}</span>
-                  </span>
-                  <div className="kitchen-timer-controls">
-                    {!timer.completed && (
-                      <button
-                        type="button"
-                        className="icon-control kitchen-timer-control"
-                        onClick={() => onToggleTimer(timer.id)}
-                        aria-label={timer.running ? 'Pause timer' : 'Resume timer'}
-                      >
-                        {timer.running ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="icon-control kitchen-timer-control"
-                      onClick={() => onResetTimer(timer.id)}
-                      aria-label="Reset timer"
-                    >
-                      <RotateCcw size={16} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-control kitchen-timer-control"
-                      onClick={() => onRemoveTimer(timer.id)}
-                      aria-label="Dismiss timer"
-                    >
-                      <X size={16} aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-                <div className="kitchen-timer-track" aria-hidden="true">
-                  <span style={{ inlineSize: `${elapsed * 100}%` }} />
-                </div>
-                <div role="status" aria-atomic="true" className="kitchen-timer-finish">
-                  {timer.completed && (
-                    <>
-                      <span className="sr-only">{timer.label} is done. </span>
-                      Check the food before moving on.
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </aside>
-      )}
+      <KitchenTimerDock
+        timers={timers}
+        onToggleTimer={onToggleTimer}
+        onResetTimer={onResetTimer}
+        onRemoveTimer={onRemoveTimer}
+      />
 
       {drawerOpen && (
         <dialog
@@ -255,9 +192,23 @@ export function KitchenDock({
                   </div>
 
                   {cartItems.length === 0 ? (
-                    <p className="prose-muted">
-                      Nothing saved yet. {mealKitPreview ? 'Browse Shop to save meal kits, bundles, or pantry bases.' : 'Browse Shop to save pantry bases.'}
-                    </p>
+                    <div className="drawer-empty-state">
+                      <p className="prose-muted">
+                        Nothing saved yet. {mealKitPreview ? 'Browse Shop to save meal kits, bundles, or pantry bases.' : 'Browse Shop to save pantry bases.'}
+                      </p>
+                      {onBrowseShop && (
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={() => {
+                            onCloseDrawer();
+                            onBrowseShop();
+                          }}
+                        >
+                          Browse Shop
+                        </button>
+                      )}
+                    </div>
                   ) : (
                     <ul className="ingredient-list" style={{ marginTop: 0 }}>
                       {cartItems.map((item) => {
@@ -348,15 +299,29 @@ export function KitchenDock({
                     <h2 className="subheading">Groceries to buy elsewhere</h2>
                     <p>Check off what you have, or copy what’s left. Nothing is sent to a retailer.</p>
                   </div>
-                  {visibleCopy && <p className="meta-line" role="status">{visibleCopy.fallback
+                  {visibleCopy && <p className="meta-line">{visibleCopy.fallback
                     ? 'Automatic copy isn’t available. Copy the selected list manually.'
                     : 'Remaining ingredients copied.'}</p>}
                   {visibleCopy?.fallback && <textarea ref={copyField} aria-label="Fresh list text" readOnly value={listText} rows={5} style={{ width: '100%' }} />}
                   {marketItems.length > 0 && !remaining.length && <p className="meta-line">Everything is checked off.</p>}
                   {marketItems.length === 0 ? (
-                    <p className="prose-muted">
-                      No ingredients yet. Open a recipe and choose “Add ingredients & view list”.
-                    </p>
+                    <div className="drawer-empty-state">
+                      <p className="prose-muted">
+                        No ingredients yet. Open any recipe to add its ingredients to your Fresh list.
+                      </p>
+                      {onBrowseRecipes && (
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={() => {
+                            onCloseDrawer();
+                            onBrowseRecipes();
+                          }}
+                        >
+                          Browse Recipes
+                        </button>
+                      )}
+                    </div>
                   ) : (
                     MARKET_SECTIONS.map((section) => {
                       const items = marketItems.filter((item) => item.marketSection === section);

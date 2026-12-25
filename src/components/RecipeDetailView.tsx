@@ -23,8 +23,8 @@ import {
   Truck,
   Volume2,
 } from 'lucide-react';
-import { PRODUCT_BY_ID } from '../data/commerce';
-import { otherFreshListRecipeBatchSizes, toFreshListItem, type GroceryListLine } from '../data/freshList';
+import { PRODUCT_BY_ID } from '@va-dunu/core';
+import { otherFreshListRecipeBatchSizes, toFreshListItem, type GroceryListLine } from '@va-dunu/core';
 import { COOK_TIME_ESTIMATE_NOTE, recipeForTable, RECIPE_BY_ID } from '../data/recipes';
 import type {
   CartItem,
@@ -33,29 +33,31 @@ import type {
   IngredientItem,
   Recipe,
   ShoppingItem,
-} from '../types/cookbook';
+} from '@va-dunu/core';
 import {
   formatMinutesReadable,
   formatScaledAmount,
   makeDishClipId,
   speakPronunciation,
   splitLeadingQuantity,
-} from '../utils/formatters';
+} from '@va-dunu/core';
 import {
   getBatchBarGuide,
   getBatchMultiplierPresets,
   getPotentScalingWarning,
   getRecipeTimeBreakdown,
   getRecipeYieldUnit,
-} from '../utils/recipeCraft';
+} from '@va-dunu/core';
 import {
   loadValidatedJSON,
   PREP_CHECKS_STORAGE_KEY,
   readPrepChecks,
 } from '../utils/storageGuards';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
+import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { RollingNumber } from './MotionPrimitives';
 import { PrekeseSubstitutions } from './PrekeseSubstitutions';
+import { ToggleGroup } from './ToggleGroup';
 
 interface RecipeDetailViewProps {
   kitUnavailable?: boolean;
@@ -118,6 +120,7 @@ export function RecipeDetailView({
   onRemoveCookLog,
 }: RecipeDetailViewProps) {
   const hasKit = Boolean(baseRecipe.kitMode);
+  const { announce } = useStatusAnnouncer();
   const [guests, setGuests] = useState<number>(initialGuests || baseRecipe.baseServings);
   const [unitSystem, setUnitSystem] = useState<'us' | 'metric'>(hub.defaultUnit);
   const recipe = useMemo(() => recipeForTable(baseRecipe, guests, unitSystem), [baseRecipe, guests, unitSystem]);
@@ -335,6 +338,7 @@ export function RecipeDetailView({
     e.preventDefault();
     persistCookLog();
     setLogSaved(true);
+    announce('Cook log saved.');
     setTimeout(() => setLogSaved(false), 2200);
   };
 
@@ -579,24 +583,17 @@ export function RecipeDetailView({
                 <h2 ref={ingredientsHeading} tabIndex={-1} className="recipe-reading-section-title">
                   Ingredients
                 </h2>
-                <div className="segmented-control" role="group" aria-label="Unit system">
-                  <button
-                    type="button"
-                    className={`segmented-option ${unitSystem === 'us' ? 'active' : ''}`}
-                    aria-pressed={unitSystem === 'us'}
-                    onClick={() => setUnitSystem('us')}
-                  >
-                    U.S.
-                  </button>
-                  <button
-                    type="button"
-                    className={`segmented-option ${unitSystem === 'metric' ? 'active' : ''}`}
-                    aria-pressed={unitSystem === 'metric'}
-                    onClick={() => setUnitSystem('metric')}
-                  >
-                    Metric
-                  </button>
-                </div>
+                <ToggleGroup<'us' | 'metric'>
+                  className="segmented-control"
+                  optionClassName="segmented-option"
+                  ariaLabel="Unit system"
+                  value={unitSystem}
+                  onChange={setUnitSystem}
+                  options={[
+                    { value: 'us', label: 'U.S.' },
+                    { value: 'metric', label: 'Metric' },
+                  ]}
+                />
               </div>
 
               {/* Exact Yield Stepper */}
@@ -648,26 +645,61 @@ export function RecipeDetailView({
               {hasKit && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
                   <span className="meta-line">Prep track:</span>
-                  <div className="segmented-control" role="group" aria-label="Scratch or Box Kit">
-                    <button
-                      type="button"
-                      className={`segmented-option ${!isKitMode ? 'active' : ''}`}
-                      onClick={() => setPrepMode('scratch')}
-                    >
-                      From scratch
-                    </button>
-                    <button
-                      type="button"
-                      className={`segmented-option ${isKitMode ? 'active' : ''}`}
-                      onClick={() => setPrepMode('kit')}
-                    >
-                      Box kit express
-                    </button>
-                  </div>
+                  <ToggleGroup<'scratch' | 'kit'>
+                    className="segmented-control"
+                    optionClassName="segmented-option"
+                    ariaLabel="Scratch or Box Kit"
+                    value={isKitMode ? 'kit' : 'scratch'}
+                    onChange={setPrepMode}
+                    options={[
+                      { value: 'scratch', label: 'From scratch' },
+                      { value: 'kit', label: 'Box kit express' },
+                    ]}
+                  />
                 </div>
               )}
             </div>
             <div className="recipe-reading-tools recipe-ingredient-tools" role="group" aria-label="Grocery tools">
+              {savedSizes.length > 0 && (
+                <p className="meta-line recipe-fresh-list-note" id={groceryChoiceId}>
+                  The Fresh list already has this recipe for {savedSizes.join(', ')} servings. Add {guests} only if you’re shopping for another batch.
+                </p>
+              )}
+
+              {savedSizes.length > 0 ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    aria-haspopup="dialog"
+                    aria-describedby={groceryChoiceId}
+                    onClick={() => onReviewRecipeGroceries([])}
+                  >
+                    <ShoppingBag size={15} aria-hidden="true" />
+                    View saved Fresh list
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    aria-haspopup="dialog"
+                    aria-describedby={groceryChoiceId}
+                    onClick={() => onReviewRecipeGroceries(groceryLines().map(toFreshListItem))}
+                  >
+                    Add a separate batch for {guests}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  aria-haspopup="dialog"
+                  onClick={() => onReviewRecipeGroceries(groceryLines().map(toFreshListItem))}
+                >
+                  <ShoppingBag size={15} aria-hidden="true" />
+                  {isKitMode ? 'Add fresh items to Fresh list' : 'Add to Fresh list'}
+                </button>
+              )}
+
               <button
                 type="button"
                 className="btn-secondary"
@@ -686,26 +718,8 @@ export function RecipeDetailView({
                   });
                 }}
               >
-                <Truck size={15} />
-                Build grocery list
-              </button>
-
-              {savedSizes.length > 0 && (
-                <>
-                  <p className="meta-line recipe-fresh-list-note" id={groceryChoiceId}>
-                    The Fresh list already has this recipe for {savedSizes.join(', ')} servings. Add {guests} only if you’re shopping for another batch.
-                  </p>
-                  <button type="button" className="btn-secondary" aria-haspopup="dialog"
-                    aria-describedby={groceryChoiceId} onClick={() => onReviewRecipeGroceries([])}>
-                    View saved list
-                  </button>
-                </>
-              )}
-              <button type="button" className="btn-secondary" aria-haspopup="dialog"
-                aria-describedby={savedSizes.length ? groceryChoiceId : undefined}
-                onClick={() => onReviewRecipeGroceries(groceryLines().map(toFreshListItem))}>
-                <ShoppingBag size={15} aria-hidden="true" />
-                {savedSizes.length ? `Add a separate batch for ${guests}` : isKitMode ? 'Add fresh items & view list' : 'Add ingredients & view list'}
+                <Truck size={15} aria-hidden="true" />
+                Plan store packs
               </button>
             </div>
 
@@ -760,6 +774,7 @@ export function RecipeDetailView({
                       ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
                       : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale);
                   const isSubOpen = expandedSubIdx === idx;
+                  const subPanelId = `${referenceId}-sub-${idx}`;
                   const showPrekeseHelp = recipe.id === 'VD-023' && ing.pantryId === 'VD-I005';
                   const isChecked = checkedSet.has(ing.name);
                   const potentWarning = getPotentScalingWarning(ing, scale);
@@ -823,6 +838,8 @@ export function RecipeDetailView({
                         <div>
                           <button
                             type="button"
+                            aria-expanded={isSubOpen}
+                            aria-controls={subPanelId}
                             onClick={() => setExpandedSubIdx(isSubOpen ? null : idx)}
                             style={{
                               display: 'inline-flex',
@@ -840,6 +857,7 @@ export function RecipeDetailView({
                           </button>
                           {isSubOpen && (
                             <div
+                              id={subPanelId}
                               style={{
                                 marginTop: '0.4rem',
                                 paddingLeft: '0.85rem',
@@ -1345,18 +1363,17 @@ export function RecipeDetailView({
               </label>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
-                <div className="segmented-control">
-                  {(['Retest', 'Saved', 'House Favorite'] as const).map((v) => (
-                    <button
-                      key={v}
-                      type="button"
-                      className={`segmented-option ${verdict === v ? 'active' : ''}`}
-                      onClick={() => setDraftVerdict(v)}
-                    >
-                      {v}
-                    </button>
-                  ))}
-                </div>
+                <ToggleGroup<CookLogEntry['verdict']>
+                  className="segmented-control"
+                  optionClassName="segmented-option"
+                  ariaLabel="Cook log verdict"
+                  value={verdict}
+                  onChange={setDraftVerdict}
+                  options={(['Retest', 'Saved', 'House Favorite'] as const).map((v) => ({
+                    value: v,
+                    label: v,
+                  }))}
+                />
                 <button type="submit" className="btn-primary">
                   {logSaved ? 'Cook log saved' : 'Save cook log'}
                 </button>

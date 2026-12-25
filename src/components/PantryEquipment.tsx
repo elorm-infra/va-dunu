@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KITCHEN_EQUIPMENT, resolveEquipmentAffiliateUrl, type EquipmentAffiliateOffer } from '../data/principles';
+import { KITCHEN_EQUIPMENT, resolveEquipmentAffiliateUrl, type EquipmentAffiliateOffer } from '@va-dunu/core';
 import './PantryEquipment.css';
 
 const filters = ['All tools', 'Prep', 'Batch cooking', 'Live fire'] as const;
@@ -21,11 +21,12 @@ const gear = KITCHEN_EQUIPMENT.flatMap((item) => {
 });
 const amazonTag = import.meta.env.VITE_AMAZON_AFFILIATE_TAG || 'vadunu-20';
 
-function RetailerLink({ offer, product }: { offer: EquipmentAffiliateOffer; product?: string }) {
+function RetailerLink({ offer, product }: { offer: EquipmentAffiliateOffer; product: string }) {
   const retailer = offer.retailer === 'Amazon Kitchen' ? 'Amazon' : offer.retailer;
   const url = new URL(offer.url);
   const search = url.pathname === '/s' || url.pathname.includes('/search/');
   const label = search ? `Search ${retailer}` : `View at ${retailer}`;
+  const productName = product.trim();
   return (
     <a
       href={resolveEquipmentAffiliateUrl(offer.url, amazonTag)}
@@ -33,7 +34,7 @@ function RetailerLink({ offer, product }: { offer: EquipmentAffiliateOffer; prod
       rel="sponsored noopener noreferrer"
       className="gear-retailer"
     >
-      {label}{product && <span className="sr-only"> for {product}</span>}
+      {label}{productName && <span className="sr-only"> for {productName}</span>}
       <span className="gear-link-note">Paid link</span>
       <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span>
     </a>
@@ -77,8 +78,8 @@ export function PantryEquipment() {
               <RetailerLink offer={offers[0]} product={title} />
               {offers.length > 1 && (
                 <details className="gear-alternatives">
-                  <summary>Another place to look</summary>
-                  {offers.slice(1).map((offer) => <RetailerLink key={offer.retailer} offer={offer} />)}
+                  <summary>Another place to look{title.trim() && <span className="sr-only"> for {title.trim()}</span>}</summary>
+                  {offers.slice(1).map((offer) => <RetailerLink key={offer.retailer} offer={offer} product={title} />)}
                 </details>
               )}
             </article>

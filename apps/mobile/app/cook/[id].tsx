@@ -1,38 +1,40 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, Easing, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Animated, AppState, Easing, Platform, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useKeepAwake } from 'expo-keep-awake';
-import * as Speech from 'expo-speech';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import {
   formatScaledAmount,
   formatTimerSeconds,
-  normalizeForSpeech,
-  pickBestWebVoice,
   recipeForTable,
   SENSORY_GUIDES,
-  speakPronunciation,
-  speakRecipeStep,
   splitLeadingQuantity,
-  stopSpeech,
 } from '@va-dunu/core';
 import {
   AdaptiveButton,
+  AdaptivePressable,
   AsankaGroovePattern,
   VaCulinaryProgressBar,
   VaText,
   sharedNativeStyles,
   triggerHaptic,
 } from '@/src/components/NativePrimitives';
+import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
 import { useAppState } from '@/src/state/AppStateContext';
 import { useReducedMotion } from '@/src/theme/motion';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 import { MissingDestination } from '@/src/components/MissingDestination';
 import { resolveRecipeLink, type RecipeLink } from '@/src/navigation/recipeLink';
-import { changeCookTimer, cookRemaining } from '@/src/navigation/cookRecovery';
+import {
+  changeCookTimer,
+  cookRemaining,
+  nextCookTimerBoundaryMs,
+  nextCookTimerDeadlineMs,
+  type StepTimer,
+} from '@/src/navigation/cookRecovery';
 import { useCookRecovery } from '@/src/navigation/useCookRecovery';
 
 export default function FullScreenCookOSScreen() {
@@ -67,82 +69,46 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
   const [voiceOn, setVoiceOn] = useState(false);
   const [panel, setPanel] = useState<'none' | 'ingredients' | 'rescue'>('none');
   const [selection, setSelection] = useState<{ step: number; id: string } | null>(null);
-  const bestNativeVoiceRef = useRef<string | undefined>(undefined);
+  const { speak, speakStep, stop } = useMobileSpeech();
 
   const currentStep = steps[stepIdx] || steps[0];
   const timerTotal = (currentStep.timerMinutes || 0) * 60;
   const timer = session?.timers[stepIdx];
   const [now, setNow] = useState(Date.now);
-  const timerSec = timer ? Math.ceil(cookRemaining(timer, now) / 1000) : timerTotal;
-  const timerRunning = timer?.deadlineAt != null && timerSec > 0;
-  const timerExpired = !!timer && timerSec === 0;
   const activeTimers = Object.entries(session?.timers ?? {}).filter(([, value]) => value.deadlineAt != null && cookRemaining(value, now) > 0);
   const otherActiveSteps = activeTimers.filter(([index]) => Number(index) !== stepIdx).map(([index]) => Number(index) + 1);
   const otherExpiredSteps = Object.entries(session?.timers ?? {})
     .filter(([index, value]) => Number(index) !== stepIdx && cookRemaining(value, now) === 0)
     .map(([index]) => Number(index) + 1);
-  const hasRunningTimers = activeTimers.length > 0;
   const previousActive = useRef<Set<string>>(new Set());
   const finishing = useRef(false);
 
 
-  // Pick the highest-quality Enhanced / Premium / Neural OS voice once on native iOS & Android
-  useEffect(() => {
-    if (Platform.OS === 'web') return;
-    void Speech.getAvailableVoicesAsync()
-      .then((voices) => {
-        const rankedInput = voices.map((v) => ({
-          name: `${v.name || ''} ${v.quality === Speech.VoiceQuality.Enhanced ? 'Enhanced' : ''}`.trim(),
-          lang: v.language || 'en-US',
-          voiceURI: v.identifier,
-        }));
-        const chosen = pickBestWebVoice(rankedInput);
-        if (chosen) {
-          bestNativeVoiceRef.current = chosen.voiceURI;
-        }
-      })
-      .catch(() => {});
-  }, []);
-
   useEffect(() => {
     if (voiceOn) {
-      if (Platform.OS === 'web') {
-        speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction);
-      } else {
-        Speech.stop();
-        const spoken = normalizeForSpeech(`Step ${stepIdx + 1}. ${currentStep.title}. ${currentStep.instruction}`);
-        Speech.speak(spoken, {
-          rate: 0.98,
-          pitch: 1.0,
-          voice: bestNativeVoiceRef.current,
-        });
-      }
-    } else if (Platform.OS === 'web') {
-      stopSpeech();
+      speakStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction, {
+        rate: 0.98,
+        pitch: 1.0,
+      });
     } else {
-      Speech.stop();
+      stop();
     }
-  }, [stepIdx, currentStep, voiceOn, recipe.id, isKit]);
+  }, [stepIdx, currentStep, voiceOn, recipe.id, isKit, speakStep, stop]);
 
   useEffect(() => {
-    return () => {
-      stopSpeech();
-      Speech.stop();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!hasRunningTimers) return;
+    if (!session) return;
+    const delay = nextCookTimerDeadlineMs(session.timers, Date.now());
+    if (delay === null) return;
     const refresh = () => setNow(Date.now());
-    const interval = setInterval(refresh, 250);
+    const timeout = setTimeout(refresh, Math.min(delay + 1, 2_147_483_647));
     const listener = AppState.addEventListener('change', state => {
       if (state === 'active') refresh();
     });
     return () => {
-      clearInterval(interval);
+      clearTimeout(timeout);
       listener.remove();
     };
-  }, [hasRunningTimers]);
+  }, [session, now]);
 
   useEffect(() => {
     if (!session) return;
@@ -155,17 +121,15 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
         triggerHaptic('success');
         if (voiceOn) {
           const message = `Timer finished for step ${Number(index) + 1}. Check the food before moving on.`;
-          if (Platform.OS === 'web') speakPronunciation(message);
-          else Speech.speak(normalizeForSpeech(message), { voice: bestNativeVoiceRef.current });
+          speak(message, { interrupt: false });
         }
       }
     }
     previousActive.current = running;
-  }, [now, session, voiceOn]);
+  }, [now, session, voiceOn, speak]);
 
   const leave = () => {
-    stopSpeech();
-    Speech.stop();
+    stop();
     if (router.canGoBack()) router.back();
     else router.replace({ pathname: '/recipe/[id]', params: { id: baseRecipe.id, guests: String(guests), mode: link.mode } });
   };
@@ -173,9 +137,6 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
   const guide = currentStep.sensoryGuide && SENSORY_GUIDES[currentStep.sensoryGuide];
   const activeSwatch = selection?.step === stepIdx ? guide?.swatches.find((sw) => sw.id === selection.id) : undefined;
 
-  const ringRadius = 46;
-  const ringCirc = 2 * Math.PI * ringRadius;
-  const ringOffset = timerTotal > 0 ? ringCirc * (1 - timerSec / timerTotal) : 0;
   const progressFraction = (stepIdx + 1) / Math.max(1, steps.length);
 
   if (!session) {
@@ -210,21 +171,20 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Pressable
+          <AdaptivePressable
             accessibilityRole="button"
             accessibilityLabel="Toggle voice guide"
-            accessibilityState={{ selected: voiceOn }}
+            selected={voiceOn}
             onPress={() => {
               triggerHaptic('light');
               const next = !voiceOn;
               setVoiceOn(next);
               if (!next) {
-                Speech.stop();
+                stop();
               }
             }}
             style={{
-              minWidth: 40,
-              minHeight: 40,
+              minWidth: t.minTapHeight,
               alignItems: 'center',
               justifyContent: 'center',
               borderRadius: 10,
@@ -238,16 +198,16 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
               size={18}
               color={voiceOn ? t.accentInk : t.textOnForest}
             />
-          </Pressable>
+          </AdaptivePressable>
 
-          <Pressable
+          <AdaptivePressable
             accessibilityRole="button"
+            accessibilityLabel="Done"
             onPress={() => {
               triggerHaptic('light');
               leave();
             }}
             style={{
-              minHeight: 40,
               justifyContent: 'center',
               paddingHorizontal: 14,
               borderRadius: 10,
@@ -259,7 +219,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
             <VaText role="label" tone="onForest">
               Done
             </VaText>
-          </Pressable>
+          </AdaptivePressable>
         </View>
       </View>
 
@@ -290,16 +250,16 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
 
       {/* Quick Overlay Drawer Toggles (Ingredients / Pot Rescue) */}
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: f.space.lg, paddingTop: 10 }}>
-        <Pressable
+        <AdaptivePressable
           accessibilityRole="button"
-          accessibilityState={{ selected: panel === 'ingredients' }}
+          accessibilityLabel="Ingredients"
+          selected={panel === 'ingredients'}
           onPress={() => {
             triggerHaptic('light');
             setPanel((p) => (p === 'ingredients' ? 'none' : 'ingredients'));
           }}
           style={{
             flex: 1,
-            minHeight: 40,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
@@ -319,18 +279,18 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
           <VaText role="caption" tone={panel === 'ingredients' ? 'accentInk' : 'onForest'} style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
             Ingredients
           </VaText>
-        </Pressable>
+        </AdaptivePressable>
 
-        <Pressable
+        <AdaptivePressable
           accessibilityRole="button"
-          accessibilityState={{ selected: panel === 'rescue' }}
+          accessibilityLabel="Pot rescue"
+          selected={panel === 'rescue'}
           onPress={() => {
             triggerHaptic('light');
             setPanel((p) => (p === 'rescue' ? 'none' : 'rescue'));
           }}
           style={{
             flex: 1,
-            minHeight: 40,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
@@ -350,7 +310,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
           <VaText role="caption" tone={panel === 'rescue' ? 'accentInk' : 'onForest'} style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
             Pot rescue
           </VaText>
-        </Pressable>
+        </AdaptivePressable>
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 32 }}>
@@ -467,74 +427,19 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
 
         {/* Live Circular Native SVG Timer Ring */}
         {currentStep.timerMinutes && (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: 16,
-              borderRadius: 14,
-              backgroundColor: t.bgForestElevated,
-              borderWidth: 1,
-              borderColor: t.borderOnForest,
+          <StepTimerCard
+            key={stepIdx}
+            timer={timer}
+            timerTotal={timerTotal}
+            timerLabel={currentStep.timerLabel || `${currentStep.timerMinutes}-minute target`}
+            onToggleTimer={(time) => {
+              setNow(time);
+              save(previous => ({
+                ...previous,
+                timers: { ...previous.timers, [stepIdx]: changeCookTimer(previous.timers[stepIdx], timerTotal * 1000, time) },
+              }));
             }}
-          >
-            <View style={{ width: 108, height: 108, alignItems: 'center', justifyContent: 'center' }}>
-              <Svg width={108} height={108} viewBox="0 0 108 108">
-                <Circle
-                  cx={54}
-                  cy={54}
-                  r={ringRadius}
-                  stroke={t.borderOnForest}
-                  strokeWidth={6}
-                  fill="none"
-                />
-                <Circle
-                  cx={54}
-                  cy={54}
-                  r={ringRadius}
-                  stroke={timerSec === 0 ? t.freshOnForest : t.accentOnForest}
-                  strokeWidth={6}
-                  strokeLinecap="round"
-                  strokeDasharray={ringCirc}
-                  strokeDashoffset={ringOffset}
-                  fill="none"
-                  rotation={-90}
-                  origin="54, 54"
-                />
-              </Svg>
-              <Text
-                style={[
-                  { position: 'absolute', fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: t.textOnForest },
-                  sharedNativeStyles.tabular,
-                ]}
-              >
-                {formatTimerSeconds(timerSec)}
-              </Text>
-            </View>
-
-            <View style={{ flex: 1, paddingLeft: 16, gap: 10 }}>
-              <VaText role="label" tone="onForest">
-                {currentStep.timerLabel || `${currentStep.timerMinutes}-minute target`}
-              </VaText>
-              <VaText role="small" tone="onForestMuted" accessibilityLiveRegion="polite">
-                {timerExpired ? 'Timer finished. Check the food before moving on.' : 'Check the timer here after leaving the app.'}
-              </VaText>
-              <AdaptiveButton
-                fullWidth
-                iconName={timerRunning ? 'pause' : 'play'}
-                label={timerRunning ? 'Pause timer' : timerExpired ? 'Restart timer' : timer ? 'Resume timer' : 'Start timer'}
-                onPress={() => {
-                  const time = Date.now();
-                  setNow(time);
-                  save(previous => ({
-                    ...previous,
-                    timers: { ...previous.timers, [stepIdx]: changeCookTimer(previous.timers[stepIdx], timerTotal * 1000, time) },
-                  }));
-                }}
-              />
-            </View>
-          </View>
+          />
         )}
 
         {/* Ghanaian Visual Sensory Calibration Dial */}
@@ -559,10 +464,11 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
               {guide.swatches.map((sw) => {
                 const active = sw.id === activeSwatch?.id;
                 return (
-                  <Pressable
+                  <AdaptivePressable
                     key={sw.id}
                     accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={`${guide.title}: ${sw.label}`}
+                    selected={active}
                     onPress={() => {
                       triggerHaptic('light');
                       setSelection({ step: stepIdx, id: sw.id });
@@ -571,7 +477,6 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: 7,
-                      minHeight: 38,
                       paddingHorizontal: 11,
                       paddingVertical: 7,
                       borderRadius: 9,
@@ -584,7 +489,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                     <VaText role="caption" tone="onForest" style={{ fontFamily: BRAND_FONTS.bodyMedium }}>
                       {sw.label}
                     </VaText>
-                  </Pressable>
+                  </AdaptivePressable>
                 );
               })}
             </View>
@@ -612,7 +517,10 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
           variant="secondary"
           disabled={stepIdx === 0}
           label="Previous"
-          onPress={() => save(previous => ({ ...previous, step: Math.max(0, previous.step - 1) }))}
+          onPress={() => {
+            setNow(Date.now());
+            save(previous => ({ ...previous, step: Math.max(0, previous.step - 1) }));
+          }}
           style={{ flex: 0.85 }}
           fullWidth
         />
@@ -621,6 +529,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
           trailingIconName={stepIdx < steps.length - 1 ? 'arrow-forward' : 'checkmark'}
           onPress={() => {
             if (stepIdx < steps.length - 1) {
+              setNow(Date.now());
               save(previous => ({ ...previous, step: Math.min(steps.length - 1, previous.step + 1) }));
             } else {
               if (finishing.current) return;
@@ -639,8 +548,8 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
 
 function AnimatedStepStage({ stepKey, children }: { stepKey: number; children: React.ReactNode }) {
   const reducedMotion = useReducedMotion();
-  const opacity = useRef(new Animated.Value(1)).current;
-  const translateX = useRef(new Animated.Value(0)).current;
+  const opacity = useState(() => new Animated.Value(1))[0];
+  const translateX = useState(() => new Animated.Value(0))[0];
   const prevKey = useRef(stepKey);
 
   useEffect(() => {
@@ -674,5 +583,118 @@ function AnimatedStepStage({ stepKey, children }: { stepKey: number; children: R
     <Animated.View style={{ gap: 10, opacity, transform: [{ translateX }] }}>
       {children}
     </Animated.View>
+  );
+}
+
+interface StepTimerCardProps {
+  timer: StepTimer | undefined;
+  timerTotal: number;
+  timerLabel: string;
+  onToggleTimer: (now: number) => void;
+}
+
+function StepTimerCard({ timer, timerTotal, timerLabel, onToggleTimer }: StepTimerCardProps) {
+  const t = useVaDunuTheme();
+  const [now, setNow] = useState(Date.now);
+
+  useEffect(() => {
+    if (!timer || timer.deadlineAt === null) return;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      if (timeoutId !== undefined) clearTimeout(timeoutId);
+      const delay = nextCookTimerBoundaryMs(timer, Date.now());
+      if (delay === null) return;
+      timeoutId = setTimeout(() => {
+        setNow(Date.now());
+        schedule();
+      }, delay);
+    };
+    const resync = () => {
+      setNow(Date.now());
+      schedule();
+    };
+    schedule();
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state === 'active') resync();
+    });
+    return () => {
+      if (timeoutId !== undefined) clearTimeout(timeoutId);
+      listener.remove();
+    };
+  }, [timer]);
+
+  const timerSec = timer ? Math.ceil(cookRemaining(timer, now) / 1000) : timerTotal;
+  const timerRunning = timer?.deadlineAt != null && timerSec > 0;
+  const timerExpired = !!timer && timerSec === 0;
+  const ringRadius = 46;
+  const ringCirc = 2 * Math.PI * ringRadius;
+  const ringOffset = timerTotal > 0 ? ringCirc * (1 - timerSec / timerTotal) : 0;
+
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: 16,
+        borderRadius: 14,
+        backgroundColor: t.bgForestElevated,
+        borderWidth: 1,
+        borderColor: t.borderOnForest,
+      }}
+    >
+      <View style={{ width: 108, height: 108, alignItems: 'center', justifyContent: 'center' }}>
+        <Svg width={108} height={108} viewBox="0 0 108 108">
+          <Circle
+            cx={54}
+            cy={54}
+            r={ringRadius}
+            stroke={t.borderOnForest}
+            strokeWidth={6}
+            fill="none"
+          />
+          <Circle
+            cx={54}
+            cy={54}
+            r={ringRadius}
+            stroke={timerSec === 0 ? t.freshOnForest : t.accentOnForest}
+            strokeWidth={6}
+            strokeLinecap="round"
+            strokeDasharray={ringCirc}
+            strokeDashoffset={ringOffset}
+            fill="none"
+            rotation={-90}
+            origin="54, 54"
+          />
+        </Svg>
+        <Text
+          style={[
+            { position: 'absolute', fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: t.textOnForest },
+            sharedNativeStyles.tabular,
+          ]}
+        >
+          {formatTimerSeconds(timerSec)}
+        </Text>
+      </View>
+
+      <View style={{ flex: 1, paddingLeft: 16, gap: 10 }}>
+        <VaText role="label" tone="onForest">
+          {timerLabel}
+        </VaText>
+        <VaText role="small" tone="onForestMuted" accessibilityLiveRegion="polite">
+          {timerExpired ? 'Timer finished. Check the food before moving on.' : 'Check the timer here after leaving the app.'}
+        </VaText>
+        <AdaptiveButton
+          fullWidth
+          iconName={timerRunning ? 'pause' : 'play'}
+          label={timerRunning ? 'Pause timer' : timerExpired ? 'Restart timer' : timer ? 'Resume timer' : 'Start timer'}
+          onPress={() => {
+            const time = Date.now();
+            setNow(time);
+            onToggleTimer(time);
+          }}
+        />
+      </View>
+    </View>
   );
 }
