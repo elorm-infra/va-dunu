@@ -1,32 +1,27 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, AppState, Easing, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Animated, AppState, Easing, Platform, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useKeepAwake } from 'expo-keep-awake';
-import * as Speech from 'expo-speech';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import {
   formatScaledAmount,
   formatTimerSeconds,
-  normalizeForSpeech,
-  pickBestWebVoice,
   recipeForTable,
   SENSORY_GUIDES,
-  speakPronunciation,
-  speakRecipeStep,
   splitLeadingQuantity,
-  stopSpeech,
 } from '@va-dunu/core';
 import {
   AdaptiveButton,
+  AdaptivePressable,
   AsankaGroovePattern,
   VaCulinaryProgressBar,
   VaText,
-  sharedNativeStyles,
-  triggerHaptic,
 } from '@/src/components/NativePrimitives';
-import { useAppState } from '@/src/state/AppStateContext';
+import { sharedNativeStyles, triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
+import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
+import { useAppState } from '@/src/state/appState';
 import { useReducedMotion } from '@/src/theme/motion';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
@@ -73,7 +68,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
   const [voiceOn, setVoiceOn] = useState(false);
   const [panel, setPanel] = useState<'none' | 'ingredients' | 'rescue'>('none');
   const [selection, setSelection] = useState<{ step: number; id: string } | null>(null);
-  const bestNativeVoiceRef = useRef<string | undefined>(undefined);
+  const { speak, speakStep, stop } = useMobileSpeech();
 
   const currentStep = steps[stepIdx] || steps[0];
   const timerTotal = (currentStep.timerMinutes || 0) * 60;
@@ -88,50 +83,16 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
   const finishing = useRef(false);
 
 
-  // Pick the highest-quality Enhanced / Premium / Neural OS voice once on native iOS & Android
-  useEffect(() => {
-    if (Platform.OS === 'web') return;
-    void Speech.getAvailableVoicesAsync()
-      .then((voices) => {
-        const rankedInput = voices.map((v) => ({
-          name: `${v.name || ''} ${v.quality === Speech.VoiceQuality.Enhanced ? 'Enhanced' : ''}`.trim(),
-          lang: v.language || 'en-US',
-          voiceURI: v.identifier,
-        }));
-        const chosen = pickBestWebVoice(rankedInput);
-        if (chosen) {
-          bestNativeVoiceRef.current = chosen.voiceURI;
-        }
-      })
-      .catch(() => {});
-  }, []);
-
   useEffect(() => {
     if (voiceOn) {
-      if (Platform.OS === 'web') {
-        speakRecipeStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction);
-      } else {
-        Speech.stop();
-        const spoken = normalizeForSpeech(`Step ${stepIdx + 1}. ${currentStep.title}. ${currentStep.instruction}`);
-        Speech.speak(spoken, {
-          rate: 0.98,
-          pitch: 1.0,
-          voice: bestNativeVoiceRef.current,
-        });
-      }
-    } else if (Platform.OS === 'web') {
-      stopSpeech();
+      speakStep(recipe.id, isKit ? 'kit' : 'scratch', stepIdx, currentStep.title, currentStep.instruction, {
+        rate: 0.98,
+        pitch: 1.0,
+      });
     } else {
-      Speech.stop();
+      stop();
     }
-  }, [stepIdx, currentStep, voiceOn, recipe.id, isKit]);
-
-  useEffect(() => {
-    return () => {
-      stopSpeech();
-      Speech.stop();
-    };
-  }, []);
+  }, [stepIdx, currentStep, voiceOn, recipe.id, isKit, speakStep, stop]);
 
   useEffect(() => {
     if (!session) return;
@@ -159,17 +120,15 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
         triggerHaptic('success');
         if (voiceOn) {
           const message = `Timer finished for step ${Number(index) + 1}. Check the food before moving on.`;
-          if (Platform.OS === 'web') speakPronunciation(message);
-          else Speech.speak(normalizeForSpeech(message), { voice: bestNativeVoiceRef.current });
+          speak(message, { interrupt: false });
         }
       }
     }
     previousActive.current = running;
-  }, [now, session, voiceOn]);
+  }, [now, session, voiceOn, speak]);
 
   const leave = () => {
-    stopSpeech();
-    Speech.stop();
+    stop();
     if (router.canGoBack()) router.back();
     else router.replace({ pathname: '/recipe/[id]', params: { id: baseRecipe.id, guests: String(guests), mode: link.mode } });
   };
@@ -211,21 +170,20 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Pressable
+          <AdaptivePressable
             accessibilityRole="button"
             accessibilityLabel="Toggle voice guide"
-            accessibilityState={{ selected: voiceOn }}
+            selected={voiceOn}
             onPress={() => {
               triggerHaptic('light');
               const next = !voiceOn;
               setVoiceOn(next);
               if (!next) {
-                Speech.stop();
+                stop();
               }
             }}
             style={{
-              minWidth: 40,
-              minHeight: 40,
+              minWidth: t.minTapHeight,
               alignItems: 'center',
               justifyContent: 'center',
               borderRadius: 10,
@@ -239,16 +197,16 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
               size={18}
               color={voiceOn ? t.accentInk : t.textOnForest}
             />
-          </Pressable>
+          </AdaptivePressable>
 
-          <Pressable
+          <AdaptivePressable
             accessibilityRole="button"
+            accessibilityLabel="Done"
             onPress={() => {
               triggerHaptic('light');
               leave();
             }}
             style={{
-              minHeight: 40,
               justifyContent: 'center',
               paddingHorizontal: 14,
               borderRadius: 10,
@@ -260,7 +218,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
             <VaText role="label" tone="onForest">
               Done
             </VaText>
-          </Pressable>
+          </AdaptivePressable>
         </View>
       </View>
 
@@ -291,16 +249,16 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
 
       {/* Quick Overlay Drawer Toggles (Ingredients / Pot Rescue) */}
       <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: f.space.lg, paddingTop: 10 }}>
-        <Pressable
+        <AdaptivePressable
           accessibilityRole="button"
-          accessibilityState={{ selected: panel === 'ingredients' }}
+          accessibilityLabel="Ingredients"
+          selected={panel === 'ingredients'}
           onPress={() => {
             triggerHaptic('light');
             setPanel((p) => (p === 'ingredients' ? 'none' : 'ingredients'));
           }}
           style={{
             flex: 1,
-            minHeight: 40,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
@@ -320,18 +278,18 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
           <VaText role="caption" tone={panel === 'ingredients' ? 'accentInk' : 'onForest'} style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
             Ingredients
           </VaText>
-        </Pressable>
+        </AdaptivePressable>
 
-        <Pressable
+        <AdaptivePressable
           accessibilityRole="button"
-          accessibilityState={{ selected: panel === 'rescue' }}
+          accessibilityLabel="Pot rescue"
+          selected={panel === 'rescue'}
           onPress={() => {
             triggerHaptic('light');
             setPanel((p) => (p === 'rescue' ? 'none' : 'rescue'));
           }}
           style={{
             flex: 1,
-            minHeight: 40,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
@@ -351,7 +309,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
           <VaText role="caption" tone={panel === 'rescue' ? 'accentInk' : 'onForest'} style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
             Pot rescue
           </VaText>
-        </Pressable>
+        </AdaptivePressable>
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 32 }}>
@@ -505,10 +463,11 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
               {guide.swatches.map((sw) => {
                 const active = sw.id === activeSwatch?.id;
                 return (
-                  <Pressable
+                  <AdaptivePressable
                     key={sw.id}
                     accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={`${guide.title}: ${sw.label}`}
+                    selected={active}
                     onPress={() => {
                       triggerHaptic('light');
                       setSelection({ step: stepIdx, id: sw.id });
@@ -517,7 +476,6 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: 7,
-                      minHeight: 38,
                       paddingHorizontal: 11,
                       paddingVertical: 7,
                       borderRadius: 9,
@@ -530,7 +488,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                     <VaText role="caption" tone="onForest" style={{ fontFamily: BRAND_FONTS.bodyMedium }}>
                       {sw.label}
                     </VaText>
-                  </Pressable>
+                  </AdaptivePressable>
                 );
               })}
             </View>
@@ -589,8 +547,8 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
 
 function AnimatedStepStage({ stepKey, children }: { stepKey: number; children: React.ReactNode }) {
   const reducedMotion = useReducedMotion();
-  const opacity = useRef(new Animated.Value(1)).current;
-  const translateX = useRef(new Animated.Value(0)).current;
+  const opacity = useState(() => new Animated.Value(1))[0];
+  const translateX = useState(() => new Animated.Value(0))[0];
   const prevKey = useRef(stepKey);
 
   useEffect(() => {

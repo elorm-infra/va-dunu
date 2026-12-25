@@ -1,6 +1,8 @@
 // @va-dunu/core — Shared platform-agnostic domain engine for Web PWA & Expo React Native (iOS / Android)
 
 export * from './types/cookbook';
+export * from './data/hubs';
+export * from './data/routeRegistry';
 export * from './data/commerce';
 export * from './data/forge';
 export * from './data/groceryProviders';
@@ -13,9 +15,13 @@ export * from './data/principles';
 export * from './data/recipes';
 export * from './utils/formatters';
 export * from './utils/recipeCraft';
+export * from './utils/cookTimers';
 export * from './utils/freshList';
+export * from './utils/pantryMatcher';
 export * from './utils/orchestrator';
 export * from './utils/dinnerClock';
+export * from './utils/dinnerRunOfShow';
+export * from './utils/dinnerRecovery';
 export * from './services/api';
 export { createLidScan, lidCode, lidScanMessage, type LidScanState } from './services/lidVerification';
 export * from './data/sensoryGuides';

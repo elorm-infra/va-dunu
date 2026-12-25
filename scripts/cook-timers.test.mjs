@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  formatCompactTimerSeconds,
   formatTimerRemainingForSpeech,
   makeWebTimer,
   nextWebTimerBoundaryMs,
@@ -11,7 +12,14 @@ import {
   tickWebTimer,
   toggleWebTimer,
   webTimerDisplaySeconds,
-} from '../src/utils/cookTimers.ts';
+} from '../packages/core/src/utils/cookTimers.ts';
+
+test('compact visual countdown formats 0:00, minutes, and hours cleanly', () => {
+  assert.equal(formatCompactTimerSeconds(0), '0:00');
+  assert.equal(formatCompactTimerSeconds(5), '0:05');
+  assert.equal(formatCompactTimerSeconds(760), '12:40');
+  assert.equal(formatCompactTimerSeconds(3662), '1:01:02');
+});
 
 test('countdown names speak units, while visual formatting remains separate', () => {
   assert.equal(formatTimerRemainingForSpeech(0), '0 seconds remaining');

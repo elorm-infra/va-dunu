@@ -1,13 +1,20 @@
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { withExternalOriginBrowser } from './lib/browser-test-harness.mjs';
 
-const ssr = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
+const ssr = await createServer({
+  configFile: false,
+  resolve: {
+    alias: {
+      '@va-dunu/core': fileURLToPath(new URL('../packages/core/src/index.ts', import.meta.url)),
+    },
+  },
+  server: { middlewareMode: true, hmr: false },
+});
 
 const { ALL_RECIPES } = await ssr.ssrLoadModule('/src/data/recipes.ts');
-const { STORE_PRODUCTS } = await ssr.ssrLoadModule('/src/data/commerce.ts');
-const { CERTIFIED_PARTNERS } = await ssr.ssrLoadModule('/src/data/partners.ts');
-const { DINNER_PRESETS } = await ssr.ssrLoadModule('/src/utils/orchestrator.ts');
+const { STORE_PRODUCTS, CERTIFIED_PARTNERS, DINNER_PRESETS } = await ssr.ssrLoadModule('@va-dunu/core');
 await ssr.close();
 
 const pages = [
@@ -44,6 +51,12 @@ await withExternalOriginBrowser({ originEnv: 'VA_DUNU_MATRIX_ORIGIN' }, async ({
     for (const [group, path, expected] of pages) {
       writes.length = 0;
       await page.goto(new URL(path, origin).href, { waitUntil: 'domcontentloaded' });
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await page.waitForFunction(() => {
+        if (document.querySelector('main[role="status"]')) return false;
+        return [...document.querySelectorAll('h1')]
+          .some(el => el.getClientRects().length && !el.closest('[hidden], [aria-hidden=true]'));
+      }, null, { timeout: 5000 }).catch(() => {});
       const issue = await page.evaluate(async ({ expected, group }) => {
         await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         const root = document.documentElement;

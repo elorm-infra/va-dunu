@@ -254,6 +254,7 @@ test('generated tokens.css defines light/dark ring and glow tokens and zeroes al
 test('shared native design-system components use semantic tokens instead of hard-coded hex colors', () => {
   const guardedFiles = [
     'apps/mobile/src/components/NativePrimitives.tsx',
+    'apps/mobile/src/components/nativePrimitiveHelpers.ts',
     'apps/mobile/src/components/NativePatterns.tsx',
   ];
   for (const file of guardedFiles) {

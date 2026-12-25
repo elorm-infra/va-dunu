@@ -192,6 +192,18 @@ export function readWebTimers(raw: unknown, now: number): WebKitchenTimer[] {
   return result;
 }
 
+/** Compact visual countdown (0:00, 12:40, 1:05:00) for mobile chips and timer dock cards. */
+export function formatCompactTimerSeconds(totalSeconds: number): string {
+  const total = numeric(totalSeconds) ? Math.max(0, Math.floor(totalSeconds)) : 0;
+  const hrs = Math.floor(total / 3600);
+  const mins = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  if (hrs > 0) {
+    return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+  return `${mins}:${String(secs).padStart(2, '0')}`;
+}
+
 /** Unambiguous, on-demand name for a silent countdown. */
 export function formatTimerRemainingForSpeech(totalSeconds: number): string {
   const total = Number.isFinite(totalSeconds) ? Math.max(0, Math.ceil(totalSeconds)) : 0;

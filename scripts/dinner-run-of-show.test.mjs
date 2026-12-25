@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dinnerPhaseWindow, dinnerRunOfShow, formatShiftedServeTime } from '../src/utils/dinnerRunOfShow.ts';
+import { dinnerPhaseWindow, dinnerRunOfShow, formatShiftedServeTime } from '../packages/core/src/utils/dinnerRunOfShow.ts';
+import {
+  computeRestoredRemainingSeconds,
+  dinnerScheduleKey,
+  validateDinnerRecovery,
+} from '../packages/core/src/utils/dinnerRecovery.ts';
 
 const phase = (id, laneIndex, startBeforeServe, endBeforeServe, stepIndex = 0) => ({
   id, recipeId: id, recipeTitle: id, stepIndex, stepTitle: id, instruction: '',
@@ -60,4 +65,30 @@ test('phase windows mark exact elapsed boundaries without asserting completion',
   assert.equal(dinnerPhaseWindow(step,-1),'unknown');
   assert.equal(dinnerPhaseWindow(step,NaN),'unknown');
   assert.equal(dinnerPhaseWindow(phase('invalid',0,4,4),200),'unknown');
+});
+
+test('platform-agnostic dinnerRecovery validates payloads and clamps backward clock jumps on restore', () => {
+  const now = 1_700_000_000_000;
+  const schedule = dinnerScheduleKey([phase('p1', 0, 30, 10)]);
+  const validPayload = {
+    path: 'mobile:clock',
+    savedAt: now - 60_000,
+    remainingSeconds: 1800,
+    running: true,
+    guests: 6,
+    serveTime: '19:00',
+    serveShift: 10,
+    selections: [{ recipeId: 'VD-009', mode: 'scratch' }],
+    schedule,
+    checkedPrep: ['Base stew'],
+  };
+  const parsed = validateDinnerRecovery(validPayload, 'mobile:clock', now, (id) => id === 'VD-009');
+  assert.ok(parsed);
+  assert.equal(parsed.serveShift, 10);
+  assert.equal(computeRestoredRemainingSeconds(parsed, now), 1740);
+  // Backward wall-clock jump before savedAt never inflates remaining seconds
+  assert.equal(computeRestoredRemainingSeconds(parsed, now - 120_000), 1800);
+  // Mismatched path or stale session (> 12h) is rejected
+  assert.equal(validateDinnerRecovery(validPayload, 'other:path', now, () => true), null);
+  assert.equal(validateDinnerRecovery({ ...validPayload, savedAt: now - 13 * 60 * 60 * 1000 }, 'mobile:clock', now, () => true), null);
 });

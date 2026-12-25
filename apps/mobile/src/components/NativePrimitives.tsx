@@ -11,14 +11,17 @@ import {
   Text,
   TextInput,
   View,
+  type AccessibilityRole,
+  type AccessibilityState,
+  type Insets,
   type LayoutChangeEvent,
+  type PressableProps,
   type StyleProp,
   type TextInputProps,
   type TextProps,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
@@ -32,22 +35,13 @@ import {
   type ElevationLevel,
   type TypographyRole,
 } from '../theme/tokens';
-import { VaRollingCounter, usePressScale, useReducedMotion } from '../theme/motion';
+import { usePressScale, useReducedMotion } from '../theme/motion';
+import { VaRollingCounter } from '../theme/VaRollingCounter';
+import { sharedNativeStyles, triggerHaptic } from './nativePrimitiveHelpers';
 
 export type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
-
-export function triggerHaptic(type: 'light' | 'medium' | 'success' = 'light') {
-  if (Platform.OS === 'web') return;
-  if (type === 'success') {
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  } else if (type === 'medium') {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-  } else {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  }
-}
 
 export type VaTextTone =
   | 'primary'
@@ -304,6 +298,138 @@ export function VaDunuDivider({
   );
 }
 
+export interface AdaptivePressableProps
+  extends Omit<
+    PressableProps,
+    | 'accessibilityRole'
+    | 'accessibilityLabel'
+    | 'accessibilityState'
+    | 'disabled'
+  > {
+  accessibilityRole: AccessibilityRole;
+  accessibilityLabel: string;
+  selected?: boolean;
+  expanded?: boolean;
+  checked?: boolean | 'mixed';
+  disabled?: boolean;
+  busy?: boolean;
+  /**
+   * Optional compact visual height below `t.minTapHeight`.
+   * Automatically computes symmetric vertical `hitSlop` so the effective touch
+   * target still meets 44pt on iOS/web and 48dp on Android.
+   */
+  compactHeight?: number;
+  /**
+   * Optional compact visual width below `t.minTapHeight`.
+   * Automatically computes symmetric horizontal `hitSlop` to meet `t.minTapHeight`.
+   */
+  compactWidth?: number;
+  haptic?: 'light' | 'medium' | 'success' | false;
+}
+
+function resolveHitSlop(
+  callerSlop: PressableProps['hitSlop'],
+  verticalPad: number,
+  horizontalPad: number
+): PressableProps['hitSlop'] {
+  if (verticalPad <= 0 && horizontalPad <= 0) return callerSlop;
+  const base: Insets =
+    typeof callerSlop === 'number'
+      ? { top: callerSlop, bottom: callerSlop, left: callerSlop, right: callerSlop }
+      : callerSlop ?? {};
+  return {
+    top: Math.max(base.top ?? 0, verticalPad),
+    bottom: Math.max(base.bottom ?? 0, verticalPad),
+    left: Math.max(base.left ?? 0, horizontalPad),
+    right: Math.max(base.right ?? 0, horizontalPad),
+  };
+}
+
+/**
+ * Enforced interactive touch primitive for Va Dunu ("Accra Atelier").
+ * Guarantees >= 44pt (iOS/web) / 48dp (Android) touch bounds via layout height
+ * or symmetric `hitSlop`, requires `accessibilityRole` and `accessibilityLabel`,
+ * and maps typed boolean states to native `accessibilityState`.
+ */
+export function AdaptivePressable({
+  accessibilityRole,
+  accessibilityLabel,
+  selected,
+  expanded,
+  checked,
+  disabled,
+  busy,
+  compactHeight,
+  compactWidth,
+  haptic = false,
+  hitSlop,
+  onPress,
+  style,
+  ...rest
+}: AdaptivePressableProps) {
+  const t = useVaDunuTheme();
+  const verticalPad =
+    compactHeight !== undefined && compactHeight < t.minTapHeight
+      ? Math.ceil((t.minTapHeight - compactHeight) / 2)
+      : 0;
+  const horizontalPad =
+    compactWidth !== undefined && compactWidth < t.minTapHeight
+      ? Math.ceil((t.minTapHeight - compactWidth) / 2)
+      : 0;
+
+  const accessibilityState: AccessibilityState = {};
+  if (selected !== undefined) accessibilityState.selected = selected;
+  if (expanded !== undefined) accessibilityState.expanded = expanded;
+  if (checked !== undefined) accessibilityState.checked = checked;
+  if (disabled !== undefined) accessibilityState.disabled = disabled;
+  if (busy !== undefined) accessibilityState.busy = busy;
+
+  const hasState = Object.keys(accessibilityState).length > 0;
+  const webStateProps: Record<string, unknown> = {};
+  if (Platform.OS === 'web') {
+    if (checked !== undefined) webStateProps.accessibilityChecked = checked;
+    if (expanded !== undefined) webStateProps.accessibilityExpanded = expanded;
+    if (selected !== undefined) {
+      if (accessibilityRole === 'button') {
+        webStateProps.accessibilityPressed = selected;
+      } else {
+        webStateProps.accessibilitySelected = selected;
+      }
+    }
+    if (disabled !== undefined) webStateProps.accessibilityDisabled = disabled;
+    if (busy !== undefined) webStateProps.accessibilityBusy = busy;
+  }
+
+  const minBoundsStyle: ViewStyle = {
+    minHeight: compactHeight !== undefined ? compactHeight : t.minTapHeight,
+    ...(compactWidth !== undefined ? { minWidth: compactWidth } : null),
+  };
+
+  return (
+    <Pressable
+      {...rest}
+      {...webStateProps}
+      disabled={disabled}
+      accessibilityRole={accessibilityRole}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={hasState ? accessibilityState : undefined}
+      hitSlop={resolveHitSlop(hitSlop, verticalPad, horizontalPad)}
+      onPress={
+        onPress
+          ? (event) => {
+              if (haptic) triggerHaptic(haptic);
+              onPress(event);
+            }
+          : undefined
+      }
+      style={(state) => [
+        minBoundsStyle,
+        typeof style === 'function' ? style(state) : style,
+      ]}
+    />
+  );
+}
+
 export interface AdaptiveButtonProps {
   label: string;
   onPress: () => void;
@@ -382,7 +508,7 @@ export function AdaptiveButton({
       : undefined;
 
   const iconSize = size === 'sm' ? 16 : 18;
-  const minHeight = size === 'sm' ? Math.max(t.minTapHeight - 4, 40) : t.minTapHeight;
+  const minHeight = t.minTapHeight;
 
   return (
     <Animated.View
@@ -484,7 +610,7 @@ export function AdaptiveSegmentedControl<T extends string>({
     0,
     options.findIndex((o) => o.value === value)
   );
-  const slideX = useRef(new Animated.Value(0)).current;
+  const slideX = useState(() => new Animated.Value(0))[0];
   const hasMeasuredRef = useRef(false);
 
   const trackPadding = 3;
@@ -531,6 +657,7 @@ export function AdaptiveSegmentedControl<T extends string>({
             <Pressable
               key={opt.value}
               accessibilityRole="button"
+              accessibilityLabel={opt.label}
               accessibilityState={{ selected: active }}
               android_ripple={{ color: t.ripple }}
               onPress={() => {
@@ -640,6 +767,7 @@ export function AdaptiveSegmentedControl<T extends string>({
           <Pressable
             key={opt.value}
             accessibilityRole="button"
+            accessibilityLabel={opt.label}
             accessibilityState={{ selected: active }}
             onPress={() => {
               triggerHaptic('light');
@@ -647,7 +775,7 @@ export function AdaptiveSegmentedControl<T extends string>({
             }}
             style={{
               flex: 1,
-              minHeight: Math.max(t.minTapHeight - 4, 40),
+              minHeight: t.minTapHeight,
               borderRadius: 8,
               alignItems: 'center',
               justifyContent: 'center',
@@ -1338,8 +1466,8 @@ export function AdaptiveSheet({
   const t = useVaDunuTheme();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
-  const translateY = useRef(new Animated.Value(360)).current;
-  const backdropOpacity = useRef(new Animated.Value(0)).current;
+  const translateY = useState(() => new Animated.Value(360))[0];
+  const backdropOpacity = useState(() => new Animated.Value(0))[0];
 
   useEffect(() => {
     if (!visible) return;
@@ -1470,7 +1598,7 @@ export function VaCulinaryProgressBar({
   const reducedMotion = useReducedMotion();
   const clamped = Math.max(0, Math.min(1, progress));
   const [trackWidth, setTrackWidth] = useState(0);
-  const animWidth = useRef(new Animated.Value(0)).current;
+  const animWidth = useState(() => new Animated.Value(0))[0];
 
   useEffect(() => {
     if (trackWidth <= 0) return;
@@ -1628,11 +1756,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: designFoundations.space.xl,
     paddingBottom: designFoundations.space.md,
     gap: designFoundations.space.md,
-  },
-});
-
-export const sharedNativeStyles = StyleSheet.create({
-  tabular: {
-    fontVariant: ['tabular-nums'],
   },
 });

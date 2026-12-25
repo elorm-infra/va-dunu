@@ -9,21 +9,22 @@ import {
   formatHubPrice,
   getKitTier,
   getScaledKitComponents,
-} from '../data/commerce';
+  PRODUCT_BY_ID,
+} from '@va-dunu/core';
 import { RECIPE_BY_ID } from '../data/recipes';
-import { kitFreshGroceryLine, toFreshListItem } from '../data/freshList';
+import { kitFreshGroceryLine, toFreshListItem } from '@va-dunu/core';
 import type {
   CartItem,
   GlobalHub,
   KitBoxSizeId,
   ShoppingItem,
-  StoreProduct,
-} from '../types/cookbook';
+} from '@va-dunu/core';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
+import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import './ShopEditorial.css';
 
 interface KitDetailViewProps {
-  product: StoreProduct;
+  kitId: string;
   hub: GlobalHub;
   onBack: () => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
@@ -34,7 +35,7 @@ interface KitDetailViewProps {
 }
 
 export function KitDetailView({
-  product,
+  kitId,
   hub,
   onBack,
   onAddToCart,
@@ -43,25 +44,29 @@ export function KitDetailView({
   onLaunchMeal,
   onOpenBundle,
 }: KitDetailViewProps) {
-  const details = product.kitDetails;
-  const isJollof = product.id === 'KIT-JOLLOF';
+  const product = PRODUCT_BY_ID[kitId];
+  const details = product?.kitDetails;
+  const isJollof = product?.id === 'KIT-JOLLOF';
   const [sizeId, setSizeId] = useState<KitBoxSizeId>('table');
   const [heatPref, setHeatPref] = useState<'Mild' | 'House Medium' | 'Accra Fire'>('House Medium');
   const [addedToBag, setAddedToBag] = useState(false);
   const [freshAdded, setFreshAdded] = useState(false);
+  const { announce } = useStatusAnnouncer();
 
-  const tier = useMemo(() => getKitTier(product, sizeId), [product, sizeId]);
+  const tier = useMemo(() => (product ? getKitTier(product, sizeId) : null), [product, sizeId]);
   const scaledComponents = useMemo(
-    () => getScaledKitComponents(product, sizeId),
+    () => (product ? getScaledKitComponents(product, sizeId) : []),
     [product, sizeId]
   );
+  const freshEstimateUsd = useMemo(
+    () => (product ? computeFreshEstimateUsd(product, sizeId) : 0),
+    [product, sizeId]
+  );
+
+  if (!product || !tier) return null;
 
   const unitPriceUsd = tier.priceUsd;
   const perPlateUsd = computePerPlateUsd(unitPriceUsd, tier);
-  const freshEstimateUsd = useMemo(
-    () => computeFreshEstimateUsd(product, sizeId),
-    [product, sizeId]
-  );
   const totalBoxWeight =
     hub.defaultUnit === 'metric' ? tier.totalWeightMetric : tier.totalWeightUs;
 
@@ -78,6 +83,7 @@ export function KitDetailView({
       image: product.image,
     });
     setAddedToBag(true);
+    announce(`Added ${tier.label} to preview bag.`);
     window.setTimeout(() => setAddedToBag(false), 2000);
   };
 
@@ -90,6 +96,7 @@ export function KitDetailView({
     if (!details) return;
     onAddItemsToMarket(freshGroceryLines().map(toFreshListItem));
     setFreshAdded(true);
+    announce('Saved to Fresh List.');
     window.setTimeout(() => setFreshAdded(false), 2200);
   };
 
@@ -119,12 +126,12 @@ export function KitDetailView({
             <p>{isJollof
               ? 'A proposed kit for separate-grain Ghanaian jollof, built around a slow-reduced tomato base.'
               : product.tagline}</p>
+            <FirstScreenJump target="kit-options-heading">Choose box size</FirstScreenJump>
             {details?.allergensLabel && (
               <p className="kit-edit-hero-allergens">
                 <strong>Allergens: {details.allergensLabel}</strong>
               </p>
             )}
-            <FirstScreenJump target="kit-options-heading">Choose box size</FirstScreenJump>
           </div>
           <figure>
             <DishImage src={product.image} alt="" variant="detail" loading="eager" />

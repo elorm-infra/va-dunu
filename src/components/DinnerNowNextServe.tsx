@@ -1,6 +1,7 @@
-import { useId, useRef } from 'react';
-import { formatTimerSeconds } from '../utils/formatters';
-import type { ScheduledPhase } from '../utils/orchestrator';
+import { useEffect, useId, useRef } from 'react';
+import { formatTimerSeconds } from '@va-dunu/core';
+import type { ScheduledPhase } from '@va-dunu/core';
+import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import './DinnerNowNextServe.css';
 
 type DelayMinutes = 5 | 10 | 15;
@@ -18,6 +19,7 @@ interface DinnerNowNextServeProps {
   onCancelDelay: () => void;
   onConfirmDelay: () => void;
   onInspect: (phase: ScheduledPhase) => void;
+  announceCompletion?: boolean;
 }
 
 export function DinnerNowNextServe({
@@ -33,12 +35,24 @@ export function DinnerNowNextServe({
   onCancelDelay,
   onConfirmDelay,
   onInspect,
+  announceCompletion = true,
 }: DinnerNowNextServeProps) {
   const delayId = useId();
   const delaySelectId = useId();
   const delayTrigger = useRef<HTMLButtonElement>(null);
+  const { announce } = useStatusAnnouncer();
   const finished = status === 'finished';
+  const wasFinishedRef = useRef(finished);
   const editingDelay = proposedServeLabel !== null && !finished;
+
+  useEffect(() => {
+    if (announceCompletion && finished && !wasFinishedRef.current) {
+      announce('The schedule has ended. Check each dish before serving.', {
+        dedupeKey: 'dinner-serving-window',
+      });
+    }
+    wasFinishedRef.current = finished;
+  }, [announceCompletion, finished, announce]);
 
   function closeDelay(action: () => void) {
     action();
@@ -92,7 +106,7 @@ export function DinnerNowNextServe({
           <h2>Serve</h2>
           <p className="dinner-live-plan__serve-target">Planned serve time: <strong>{serveLabel}</strong></p>
           {finished ? (
-            <p role="status">The schedule has ended. Check each dish before serving.</p>
+            <p>The schedule has ended. Check each dish before serving.</p>
           ) : (
             <>
               <p className="dinner-live-plan__clock">
