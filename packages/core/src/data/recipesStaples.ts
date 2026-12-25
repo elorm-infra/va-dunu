@@ -76,6 +76,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         pantryId: 'VD-I028',
       },
       {
+        portionKey: 'water',
         name: 'Filtered water',
         usAmount: 7,
         usUnit: 'cups',
@@ -107,7 +108,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Infuse the sorghum leaves and simmer beans',
         instruction:
-          'Place soaked black-eyed peas, tied waakye leaves, baking soda, and 4 cups (950 ml) water in a heavy pot. Bring to a boil, then simmer gently covered 30 to 40 minutes.',
+          'Place soaked black-eyed peas, tied waakye leaves, baking soda, and {{water:0.5714}} water in a heavy pot. Bring to a boil, then simmer gently covered 30 to 40 minutes.',
         checkpoint:
           'Liquid turns deep ruby-mahogany and beans press easily between thumb and finger while holding their skins intact.',
         timerMinutes: 35,
@@ -116,7 +117,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Add washed rice and salt',
         instruction:
-          'Keep leaves tucked at the side or remove half if color is already deep maroon. Add rinsed rice, salt, and enough hot water (about 2.5 to 3 cups) so liquid sits 1/2 inch above the rice-and-bean level.',
+          'Keep leaves tucked at the side or remove half if color is already deep maroon. Add rinsed rice, salt, and enough hot water (about {{water:0.4286}}) so liquid sits 1/2 inch above the rice-and-bean level.',
       },
       {
         title: 'Steam low and slow until fluffy',
@@ -611,12 +612,21 @@ export const STAPLES_RECIPES: Recipe[] = [
         metricUnit: 'g',
         marketSection: 'Supermarket Pantry',
       },
+      {
+        portionKey: 'water',
+        name: 'Filtered water (to cover)',
+        usAmount: 4,
+        usUnit: 'cups',
+        metricAmount: 950,
+        metricUnit: 'ml',
+        marketSection: 'Supermarket Pantry',
+      },
     ],
     method: [
       {
         title: 'Boil yam with whole tomatoes, onion, and chile',
         instruction:
-          'Place yam cubes, whole tomatoes, half onion, Scotch bonnet, and salt in a heavy pot. Add water just to cover (about 4 cups). Simmer 18 minutes until tomatoes soften and yams are half-tender.',
+          'Place yam cubes, whole tomatoes, half onion, Scotch bonnet, and salt in a heavy pot. Add water just to cover (about {{water}}). Simmer 18 minutes until tomatoes soften and yams are half-tender.',
         timerMinutes: 18,
         timerLabel: 'Simmer yam and whole aromatics',
       },
@@ -693,6 +703,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         pantryId: 'VD-I017',
       },
       {
+        portionKey: 'water',
         name: 'Cold water (for hydrating gari)',
         usAmount: 0.75,
         usUnit: 'cup',
@@ -749,7 +760,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Moisten gari lightly without soaking',
         instruction:
-          'Place gari in a wide bowl with salt. Sprinkle cold water 2 tablespoons at a time while fluffing with fingertips until every granule swells softly like damp sand. Rest 5 minutes.',
+          'Place gari in a wide bowl with salt. Sprinkle cold water {{water:0.1667}} at a time (up to {{water}} total) while fluffing with fingertips until every granule swells softly like damp sand. Rest 5 minutes.',
         checkpoint: 'Fluffy, separate damp grains that never clump into heavy dough.',
         timerMinutes: 5,
         timerLabel: 'Hydrate gari grains',
@@ -842,12 +853,13 @@ export const STAPLES_RECIPES: Recipe[] = [
         pantryId: 'VD-I011',
       },
       {
+        portionKey: 'water',
         name: 'Filtered water',
         usAmount: 3.5,
         usUnit: 'cups',
         metricAmount: 830,
         metricUnit: 'ml',
-        prep: '3 cups initial + 1/2 cup hot water for steaming phase',
+        prep: '{{water:0.8571}} initial + {{water:0.1429}} hot water for steaming phase',
         marketSection: 'Supermarket Pantry',
       },
       {
@@ -863,7 +875,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Dissolve doughs cold until silky',
         instruction:
-          'In a heavy flat-bottomed pot off the heat, work fermented corn dough, cassava dough, salt, and 3 cups (710 ml) cold water with a whisk or clean hand until completely smooth with zero lumps. Do not taste the uncooked slurry.',
+          'In a heavy flat-bottomed pot off the heat, work fermented corn dough, cassava dough, salt, and {{water:0.8571}} cold water with a whisk or clean hand until completely smooth with zero lumps. Do not taste the uncooked slurry.',
         checkpoint: 'Pourable pancake-batter slurry free of any grainy pockets.',
       },
       {
@@ -884,7 +896,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Steam-cook and final fold',
         instruction:
-          'Make small wells around the edge, pour in 1/2 cup hot water, cover tightly, and steam 5 minutes on low so raw starch cooks through. Uncover and drive vigorously 3 more minutes until silky, translucent, and pulling cleanly off the pot.',
+          'Make small wells around the edge, pour in {{water:0.1429}} hot water, cover tightly, and steam 5 minutes on low so raw starch cooks through. Uncover and drive vigorously 3 more minutes until silky, translucent, and pulling cleanly off the pot.',
         checkpoint: 'Tastes fully cooked with zero chalky raw cornmeal flavor; springs gently when pressed.',
         timerMinutes: 5,
         timerLabel: 'Steam banku covered',
@@ -952,6 +964,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       'A cornerstone of the Volta/Ewe family table. Unlike sour Ga banku made purely from fermented dough, classic Ewe akple blends fine unfermented corn flour with a touch of commercially fermented cassava dough (agbelima) stirred directly into simmering water.',
     ingredients: [
       {
+        portionKey: 'cornFlour',
         name: 'Fine white corn flour (Ghanaian abolo/akple flour or superfine white cornmeal)',
         usAmount: 2,
         usUnit: 'cups',
@@ -970,12 +983,13 @@ export const STAPLES_RECIPES: Recipe[] = [
         pantryId: 'VD-I011',
       },
       {
+        portionKey: 'water',
         name: 'Filtered water',
         usAmount: 4.75,
         usUnit: 'cups',
         metricAmount: 1120,
         metricUnit: 'ml',
-        prep: '1 cup cold for slurry, 3.5 cups boiling in pot, plus 1/4 cup hot water for steaming',
+        prep: '{{water:0.2105}} cold for slurry, {{water:0.7368}} boiling in pot, plus {{water:0.05263}} hot water for steaming',
         marketSection: 'Supermarket Pantry',
       },
       {
@@ -991,7 +1005,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Bring salted water to a gentle boil and start slurry',
         instruction:
-          'Bring 3.5 cups (830 ml) salted water to a boil in a heavy saucepan. Meanwhile whisk cassava dough and 1/2 cup of the corn flour with 1 cup cold water into a smooth thin slurry.',
+          'Bring {{water:0.7368}} salted water to a boil in a heavy saucepan. Meanwhile whisk cassava dough and {{cornFlour:0.25}} of the corn flour with {{water:0.2105}} cold water into a smooth thin slurry.',
       },
       {
         title: 'Cook the base porridge',
@@ -1004,12 +1018,12 @@ export const STAPLES_RECIPES: Recipe[] = [
         title: 'Rain in remaining corn flour and drive smooth',
         sensoryGuide: 'dough',
         instruction:
-          'Reduce heat to medium-low. Sprinkle remaining 1.5 cups corn flour gradually while folding vigorously with a wooden paddle (akple ta), pressing smoothly against the pot wall so zero dry pockets form.',
+          'Reduce heat to medium-low. Sprinkle remaining {{cornFlour:0.75}} corn flour gradually while folding vigorously with a wooden paddle (akple ta), pressing smoothly against the pot wall so zero dry pockets form.',
       },
       {
         title: 'Steam 6 minutes and finish smooth',
         instruction:
-          'Add the remaining 1/4 cup hot water around the rim, cover tightly, and cook on low 6 minutes. Drive firmly 2 to 3 more minutes until satin-smooth, shiny, and cohesive. Mold warm in a damp bowl.',
+          'Add the remaining {{water:0.05263}} hot water around the rim, cover tightly, and cook on low 6 minutes. Drive firmly 2 to 3 more minutes until satin-smooth, shiny, and cohesive. Mold warm in a damp bowl.',
         checkpoint: 'Mild sweet-corn fragrance, silky surface, zero grittiness.',
         timerMinutes: 6,
         timerLabel: 'Steam akple covered',
@@ -1203,12 +1217,13 @@ export const STAPLES_RECIPES: Recipe[] = [
         pantryId: 'VD-I010',
       },
       {
+        portionKey: 'water',
         name: 'Fresh warm drinking water (not cassava cooking water)',
         usAmount: 0.75,
         usUnit: 'cup',
         metricAmount: 180,
         metricUnit: 'ml',
-        prep: 'added only 1 to 2 tbsp at a time while pounding/blending',
+        prep: 'added a splash at a time while pounding/blending',
         marketSection: 'Supermarket Pantry',
       },
     ],
@@ -1223,7 +1238,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Puree hot in batches with minimal water',
         instruction:
-          'While hot, pound the drained cassava and plantain in a mortar or blend in small batches in an appliance rated for hot food. Use only fresh warm drinking water (1 to 2 tbsp at a time) to make a thick, stretchy paste. Never use the cassava cooking water.',
+          'While hot, pound the drained cassava and plantain in a mortar or blend in small batches in an appliance rated for hot food. Use only fresh warm drinking water (a splash at a time, up to {{water}} total) to make a thick, stretchy paste. Never use the cassava cooking water.',
       },
       {
         title: 'Drive briefly over low heat for elasticity',
@@ -1298,6 +1313,7 @@ export const STAPLES_RECIPES: Recipe[] = [
         marketSection: 'Supermarket Pantry',
       },
       {
+        portionKey: 'water',
         name: 'Filtered water',
         usAmount: 5,
         usUnit: 'cups',
@@ -1318,7 +1334,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Cook soft with extra water',
         instruction:
-          'Combine lightly rinsed jasmine rice, 5 cups water, and salt in a heavy pot. Bring to a boil, reduce to medium-low, cover, and cook 25 to 30 minutes until grains are very soft and all excess water absorbs.',
+          'Combine lightly rinsed jasmine rice, {{water}} water, and salt in a heavy pot. Bring to a boil, reduce to medium-low, cover, and cook 25 to 30 minutes until grains are very soft and all excess water absorbs.',
         timerMinutes: 28,
         timerLabel: 'Simmer rice until ultra-soft',
       },
@@ -1386,16 +1402,18 @@ export const STAPLES_RECIPES: Recipe[] = [
       'Kenkey’s magic is aflata: cooking one-third to one-half of commercially fermented corn dough into thick paste, then kneading it back into the remaining raw dough so steaming creates a cohesive, tender crumb. Use salted dough and corn husks for Ga Kenkey (Komi); omit salt and wrap in dried plantain leaves for Fante Kenkey (Dokono).',
     ingredients: [
       {
+        portionKey: 'cornDough',
         name: 'Commercially fermented white corn dough',
         usAmount: 6,
         usUnit: 'cups',
         metricAmount: 1350,
         metricUnit: 'g',
-        prep: 'chilled, clean sour aroma with zero mold; divided: 2 cups for aflata, 4 cups raw',
+        prep: 'chilled, clean sour aroma with zero mold; divided: {{cornDough:0.3333}} for aflata, {{cornDough:0.6667}} raw',
         marketSection: 'African & International Grocer',
         pantryId: 'VD-I016',
       },
       {
+        portionKey: 'water',
         name: 'Water (for cooking aflata)',
         usAmount: 3,
         usUnit: 'cups',
@@ -1432,7 +1450,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Cook the aflata base',
         instruction:
-          'Whisk 2 cups fermented corn dough, 3 cups water, and salt smoothly in a heavy pot. Cook over medium heat 10 to 12 minutes, stirring constantly with a heavy paddle until thick, glossy, and translucent.',
+          'Whisk {{cornDough:0.3333}} fermented corn dough, {{water}} water, and salt smoothly in a heavy pot. Cook over medium heat 10 to 12 minutes, stirring constantly with a heavy paddle until thick, glossy, and translucent.',
         checkpoint: 'Thick, smooth cooked paste pulling from pot edges.',
         timerMinutes: 12,
         timerLabel: 'Cook kenkey aflata',
@@ -1440,7 +1458,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Knead hot aflata into raw dough',
         instruction:
-          'Let aflata cool 5 minutes until safe to handle, then knead vigorously into the remaining 4 cups raw fermented corn dough until completely unified and pliable.',
+          'Let aflata cool 5 minutes until safe to handle, then knead vigorously into the remaining {{cornDough:0.6667}} raw fermented corn dough until completely unified and pliable.',
       },
       {
         title: 'Wrap snugly and steam 60 to 75 minutes',
@@ -1502,6 +1520,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       'Hausa for "hot stirred paste" (known in Dagbani as Saɣim and in Frafra/Gurune and Dagaare as Saɣabo), Tuo Zaafi is the beloved daily anchor of Tamale and Ghana’s Northern, Upper East, and Upper West regions, always served as a three-part symphony: soft TZ, green Ayoyo soup, and deep red stew.',
     ingredients: [
       {
+        portionKey: 'cornFlour',
         name: 'Fine white corn flour (or millet/sorghum flour)',
         usAmount: 2,
         usUnit: 'cups',
@@ -1519,12 +1538,13 @@ export const STAPLES_RECIPES: Recipe[] = [
         pantryId: 'VD-I040',
       },
       {
+        portionKey: 'water',
         name: 'Filtered water',
         usAmount: 5,
         usUnit: 'cups',
         metricAmount: 1180,
         metricUnit: 'ml',
-        prep: '1.5 cups cold for slurry, 3.5 cups boiling',
+        prep: '{{water:0.3}} cold for slurry, {{water:0.7}} boiling',
         marketSection: 'Supermarket Pantry',
       },
     ],
@@ -1532,7 +1552,7 @@ export const STAPLES_RECIPES: Recipe[] = [
       {
         title: 'Boil water and whisk thin corn porridge',
         instruction:
-          'Bring 3.5 cups water to a brisk boil in a heavy pot. Whisk 3/4 cup of the corn flour with 1.5 cups cold water until lump-free, then stream into boiling water while stirring steadily. Simmer 6 minutes; reserve 1 cup of this thin hot porridge in a bowl.',
+          'Bring {{water:0.7}} water to a brisk boil in a heavy pot. Whisk {{cornFlour:0.375}} of the corn flour with {{water:0.3}} cold water until lump-free, then stream into boiling water while stirring steadily. Simmer 6 minutes; reserve {{water:0.2}} of this thin hot porridge in a bowl.',
         timerMinutes: 6,
         timerLabel: 'Simmer TZ base porridge',
       },

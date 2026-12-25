@@ -40,6 +40,137 @@ function pickPrimaryTimer(timers: WebKitchenTimer[]): WebKitchenTimer | null {
   return timers[0];
 }
 
+function pickCookPillTimer(
+  timers: WebKitchenTimer[],
+  currentSessionKey: string,
+  currentStepIdx: number,
+): WebKitchenTimer | null {
+  if (timers.length === 0) return null;
+  const isCurrentStep = (timer: WebKitchenTimer) =>
+    timer.cookMeta?.sessionKey === currentSessionKey && timer.cookMeta?.stepIndex === currentStepIdx;
+  const others = timers.filter((timer) => !isCurrentStep(timer));
+  const pool = others.length > 0 ? others : timers;
+  return pickPrimaryTimer(pool);
+}
+
+export function CookModeTimerPill({
+  currentSessionKey,
+  currentStepIdx,
+}: {
+  currentSessionKey: string;
+  currentStepIdx: number;
+}) {
+  const t = useVaDunuTheme();
+  const { timers, openTimerSheet } = useKitchenTimers();
+
+  const featuredTimer = useMemo(
+    () => pickCookPillTimer(timers, currentSessionKey, currentStepIdx),
+    [timers, currentSessionKey, currentStepIdx],
+  );
+
+  const otherActiveSteps = useMemo(
+    () =>
+      timers
+        .filter(
+          (timer) =>
+            timer.cookMeta?.sessionKey === currentSessionKey &&
+            timer.cookMeta.stepIndex !== currentStepIdx &&
+            timer.running &&
+            !timer.completed,
+        )
+        .map((timer) => (timer.cookMeta?.stepIndex ?? 0) + 1)
+        .sort((a, b) => a - b),
+    [timers, currentSessionKey, currentStepIdx],
+  );
+
+  const otherExpiredSteps = useMemo(
+    () =>
+      timers
+        .filter(
+          (timer) =>
+            timer.cookMeta?.sessionKey === currentSessionKey &&
+            timer.cookMeta.stepIndex !== currentStepIdx &&
+            timer.completed,
+        )
+        .map((timer) => (timer.cookMeta?.stepIndex ?? 0) + 1)
+        .sort((a, b) => a - b),
+    [timers, currentSessionKey, currentStepIdx],
+  );
+
+  if (timers.length === 0 || !featuredTimer) return null;
+
+  const timeLabel = featuredTimer.completed
+    ? 'Done'
+    : formatCompactTimerSeconds(featuredTimer.remainingSeconds);
+
+  return (
+    <View style={styles.cookPillWrap}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Kitchen timers (${timers.length}). ${featuredTimer.label}: ${
+          featuredTimer.completed
+            ? 'Done. Check the food before moving on.'
+            : formatTimerRemainingForSpeech(featuredTimer.remainingSeconds)
+        }. Tap to manage all kitchen timers.`}
+        onPress={() => {
+          triggerHaptic('light');
+          openTimerSheet();
+        }}
+        style={({ pressed }) => [
+          styles.cookPillBtn,
+          {
+            minHeight: t.minTapHeight,
+            backgroundColor: t.bgForestElevated,
+            borderColor: featuredTimer.completed ? t.accent : t.borderOnForest,
+            opacity: pressed ? 0.88 : 1,
+          },
+        ]}
+      >
+        <View style={styles.cookPillLeft}>
+          <View
+            style={[
+              styles.cookPillDot,
+              {
+                backgroundColor: featuredTimer.completed
+                  ? t.accent
+                  : featuredTimer.running
+                    ? t.accentOnForest
+                    : t.textOnForestMuted,
+              },
+            ]}
+          />
+          <VaText role="label" tone="onForest" numberOfLines={1} style={{ flexShrink: 1 }}>
+            {`Timers (${timers.length}) · ${featuredTimer.label}`}
+          </VaText>
+          <VaText
+            role="label"
+            tone={featuredTimer.completed ? 'accentOnForest' : 'onForest'}
+            tabular
+            style={{ flexShrink: 0 }}
+          >
+            {timeLabel}
+          </VaText>
+        </View>
+        <Ionicons name="chevron-down" size={18} color={t.textOnForestMuted} />
+      </Pressable>
+
+      {otherActiveSteps.length > 0 && (
+        <VaText role="small" tone="onForestMuted">
+          {otherActiveSteps.length === 1 ? 'Timer running on step' : 'Timers running on steps'}{' '}
+          {otherActiveSteps.join(', ')}
+        </VaText>
+      )}
+
+      {otherExpiredSteps.length > 0 && (
+        <VaText role="small" tone="onForest" accessibilityLiveRegion="polite">
+          {otherExpiredSteps.length === 1 ? 'Timer finished on step' : 'Timers finished on steps'}{' '}
+          {otherExpiredSteps.join(', ')}. Check the food.
+        </VaText>
+      )}
+    </View>
+  );
+}
+
 export function MobileTimerDock() {
   const t = useVaDunuTheme();
   const insets = useSafeAreaInsets();
@@ -86,7 +217,7 @@ export function MobileTimerDock() {
     }
   }, [timers.length, timerSheetOpen, setTimerSheetOpen]);
 
-  if (inCookMode || timers.length === 0 || !primaryTimer) {
+  if (timers.length === 0 || !primaryTimer) {
     return null;
   }
 
@@ -109,7 +240,8 @@ export function MobileTimerDock() {
 
   return (
     <>
-      {/* Persistent Floating Multi-Timer Bar */}
+      {/* Persistent Floating Multi-Timer Bar (hidden in Cook Mode where CookModeTimerPill opens this sheet) */}
+      {!inCookMode && (
       <View
         pointerEvents="box-none"
         style={[
@@ -233,6 +365,7 @@ export function MobileTimerDock() {
           </View>
         </Pressable>
       </View>
+      )}
 
       {/* Interactive Multi-Timer Bottom Sheet */}
       <AdaptiveSheet
@@ -615,5 +748,31 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     paddingHorizontal: f.space.sm,
+  },
+  cookPillWrap: {
+    paddingHorizontal: f.space.lg,
+    paddingTop: f.space.sm + 2,
+    gap: f.space.xs,
+  },
+  cookPillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: f.space.sm,
+    paddingHorizontal: f.space.md + 2,
+    paddingVertical: f.space.sm,
+    borderRadius: f.radius.xl,
+    borderWidth: 1,
+  },
+  cookPillLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: f.space.sm,
+  },
+  cookPillDot: {
+    width: 8,
+    height: 8,
+    borderRadius: f.radius.sm,
   },
 });

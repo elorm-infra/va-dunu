@@ -16,17 +16,23 @@ export * from './data/recipes';
 export * from './utils/formatters';
 export * from './utils/recipeCraft';
 export * from './utils/cookTimers';
+export * from './utils/cookLogSync';
 export * from './utils/freshList';
 export * from './utils/pantryMatcher';
 export * from './utils/orchestrator';
+export * from './utils/recipeCatalog';
 export * from './utils/dinnerClock';
+export * from './utils/dinnerClockSession';
 export * from './utils/dinnerRunOfShow';
 export * from './utils/dinnerRecovery';
+export * from './utils/threeBoxBundle';
 export * from './services/api';
 export { createLidScan, lidCode, lidScanMessage, type LidScanState } from './services/lidVerification';
 export * from './data/sensoryGuides';
 
 export * from './hosting/preview';
+
+export * from './hosting/planner';
 
 export * from './hosting/request';
 
