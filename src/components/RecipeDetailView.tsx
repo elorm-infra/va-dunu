@@ -133,9 +133,20 @@ export function RecipeDetailView({
   const { announce } = useStatusAnnouncer();
   const [guests, setGuests] = useState<number>(initialGuests || baseRecipe.baseServings);
   const [unitSystem, setUnitSystem] = useState<'us' | 'metric'>(hub.defaultUnit);
-  const [prepMode, setPrepMode] = useState<'scratch' | 'kit'>(
-    initialPrepMode === 'kit' && hasKit ? 'kit' : 'scratch'
-  );
+  const prepModeScopeKey = `${baseRecipe.id}:${focusStep ?? ''}`;
+  const [prepModeOverride, setPrepModeOverride] = useState<{
+    scope: string;
+    mode: 'scratch' | 'kit';
+  } | null>(null);
+  const defaultPrepMode: 'scratch' | 'kit' = focusStep
+    ? 'scratch'
+    : initialPrepMode === 'kit' && hasKit
+      ? 'kit'
+      : 'scratch';
+  const prepMode: 'scratch' | 'kit' =
+    prepModeOverride?.scope === prepModeScopeKey ? prepModeOverride.mode : defaultPrepMode;
+  const setPrepMode = (mode: 'scratch' | 'kit') =>
+    setPrepModeOverride({ scope: prepModeScopeKey, mode });
   const [kitBoxes, setKitBoxes] = useState<number>(() => {
     if (baseRecipe.kitMode && initialPrepMode === 'kit' && initialGuests) {
       return Math.max(1, Math.min(6, Math.round(initialGuests / baseRecipe.kitMode.baseBoxServings)));
@@ -211,7 +222,6 @@ export function RecipeDetailView({
   }, [isEditingPrivateNote, recipe.id]);
   useEffect(() => {
     if (!focusStep) return;
-    setPrepMode('scratch');
     const frame = requestAnimationFrame(() => {
       const heading = tomatoBaseHeading.current;
       heading?.focus({ preventScroll: true });

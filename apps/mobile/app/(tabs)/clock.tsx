@@ -1,20 +1,16 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AppState, Image, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
-  buildOrchestratedDinnerPlan,
-  computeRestoredRemainingSeconds,
+  createDinnerClockSessionController,
   DINNER_DELAY_OPTIONS,
   DINNER_PRESETS,
-  DINNER_SERVE_READY_CUE,
-  DinnerClock,
   dinnerRunOfShow,
-  dinnerScheduleKey,
   type ClockSpeed,
+  type DinnerClock,
   type DinnerDelayMinutes,
-  type DinnerRecovery,
   type OrchestratedDinnerPlan,
   type ScheduledPhase,
   formatClockFromOffset,
@@ -22,10 +18,8 @@ import {
   formatMinutesReadable,
   formatShiftedServeTime,
   formatTimerSeconds,
-  makePhraseClipId,
   RECIPE_BY_ID,
   validateDinnerRecovery,
-  type DinnerDishSelection,
 } from '@va-dunu/core';
 import {
   AdaptiveButton,
@@ -43,7 +37,11 @@ import { resolveDishImage } from '@/src/assets/dishImages';
 import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
 import { useAppState, useKitchenTimers } from '@/src/state/appState';
 import { BRAND_FONTS, IS_ANDROID, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
-import { useDinnerClockControls, useDinnerClockSnapshot } from '@/src/utils/useDinnerClock';
+import {
+  useDinnerClockControls,
+  useDinnerClockSession,
+  useDinnerClockSnapshot,
+} from '@/src/utils/useDinnerClock';
 
 const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const LIVE_DINNER_STORAGE_KEY = 'va-dunu-mobile-live-dinner-v1';
@@ -56,196 +54,121 @@ export default function DinnerClockTabScreen() {
   const { speak, stop } = useMobileSpeech();
 
   const [presetId, setPresetId] = useState(DINNER_PRESETS[0].id);
-  const [selections, setSelections] = useState<DinnerDishSelection[]>(DINNER_PRESETS[0].dishes);
-  const [guests, setGuests] = useState(DINNER_PRESETS[0].defaultGuests);
-  const [serveTime, setServeTime] = useState('19:00');
-  const [draftTime, setDraftTime] = useState(serveTime);
+  const [draftTime, setDraftTime] = useState('19:00');
   const validTime = CLOCK_TIME.test(draftTime);
-  const [runStarted, setRunStarted] = useState(false);
-  const [serveShift, setServeShift] = useState(0);
-  const [delayedDeadline, setDelayedDeadline] = useState<number | null>(null);
-  const [delayOpen, setDelayOpen] = useState(false);
-  const [delayMinutes, setDelayMinutes] = useState<DinnerDelayMinutes>(5);
-  const [savedDinner, setSavedDinner] = useState<DinnerRecovery | null>(null);
-  const [recoveryNotice, setRecoveryNotice] = useState('');
-  const [checkpoint, setCheckpoint] = useState<{ seconds: number; running: boolean } | null>(null);
-  const [catchUpPhases, setCatchUpPhases] = useState<ScheduledPhase[]>([]);
   const [prepExpanded, setPrepExpanded] = useState(false);
   const [inspectedPhaseId, setInspectedPhaseId] = useState<string | null>(null);
-  const [voiceOn, setVoiceOn] = useState(false);
-  const announcedIdsRef = useRef<Set<string>>(new Set());
-  const finishedRef = useRef(false);
-  const prevMinutesRef = useRef<number | null>(null);
-  const wasRunningRef = useRef(false);
-  const wakeSyncRef = useRef(false);
-  const voiceOnRef = useRef(voiceOn);
 
-  useEffect(() => {
-    voiceOnRef.current = voiceOn;
-  }, [voiceOn]);
-
-  const [serveHour, serveMinute] = useMemo(() => {
-    const [h, m] = serveTime.split(':').map(Number);
-    const baseMinutes = (Number.isFinite(h) ? h : 19) * 60 + (Number.isFinite(m) ? m : 0) + serveShift;
-    return [Math.floor(baseMinutes / 60), baseMinutes % 60];
-  }, [serveTime, serveShift]);
-
-  const plan = useMemo(
-    () => buildOrchestratedDinnerPlan(selections, guests, hub.defaultUnit),
-    [selections, guests, hub.defaultUnit]
+  const [controller] = useState(() =>
+    createDinnerClockSessionController({
+      initialSelections: DINNER_PRESETS[0].dishes,
+      initialGuests: DINNER_PRESETS[0].defaultGuests,
+      initialServeTime: '19:00',
+      unitSystem: hub.defaultUnit,
+      getPath: () => MOBILE_RECOVERY_PATH,
+      persistence: {
+        load: async (path, now) => {
+          const raw = await AsyncStorage.getItem(LIVE_DINNER_STORAGE_KEY);
+          if (!raw) return null;
+          const parsed: unknown = JSON.parse(raw);
+          const valid = validateDinnerRecovery(
+            parsed,
+            path,
+            now,
+            (id) => Object.hasOwn(RECIPE_BY_ID, id)
+          );
+          if (!valid) {
+            await AsyncStorage.removeItem(LIVE_DINNER_STORAGE_KEY);
+          }
+          return valid;
+        },
+        save: (payload) => {
+          if (payload === null) {
+            void AsyncStorage.removeItem(LIVE_DINNER_STORAGE_KEY).catch(() => {});
+          } else {
+            void AsyncStorage.setItem(LIVE_DINNER_STORAGE_KEY, JSON.stringify(payload)).catch(() => {});
+          }
+        },
+      },
+      alerts: {
+        onFinish: () => {
+          triggerHaptic('success');
+        },
+      },
+      speech: {
+        speak: (text, opts) => {
+          speak(text, { ...opts, rate: 0.96 });
+        },
+        stop: () => stop(),
+      },
+      subscribeWake: (onWake) => {
+        const sub = AppState.addEventListener('change', (nextState) => {
+          if (nextState === 'active') onWake();
+        });
+        if (Platform.OS === 'web' && typeof document !== 'undefined' && typeof window !== 'undefined') {
+          const handleWebWake = () => {
+            if (document.visibilityState === 'hidden') return;
+            onWake();
+          };
+          document.addEventListener('visibilitychange', handleWebWake);
+          window.addEventListener('pageshow', handleWebWake);
+          return () => {
+            sub.remove();
+            document.removeEventListener('visibilitychange', handleWebWake);
+            window.removeEventListener('pageshow', handleWebWake);
+          };
+        }
+        return () => sub.remove();
+      },
+    })
   );
 
-  const totalSeconds = (plan.totalLeadMinutes + serveShift) * 60;
-  const clock = useMemo(() => {
-    const timer = new DinnerClock(totalSeconds);
-    if (checkpoint) {
-      timer.seek(checkpoint.seconds);
-      if (checkpoint.running && checkpoint.seconds > 0) timer.toggle();
-    }
-    return timer;
-  }, [totalSeconds, checkpoint]);
-  const { running, speed } = useDinnerClockControls(clock);
+  const session = useDinnerClockSession(controller);
+  const {
+    selections,
+    guests,
+    serveTime,
+    serveHour,
+    serveMinute,
+    serveShift,
+    serveLabel,
+    plan,
+    totalClockSeconds: totalSeconds,
+    clock,
+    runStarted,
+    delayOpen,
+    delayMinutes,
+    savedDinner,
+    recoveryNotice,
+    catchUpPhases,
+    voiceEnabled: voiceOn,
+  } = session;
+
+  const { speed } = useDinnerClockControls(clock);
+
+  useEffect(() => {
+    controller.connect();
+    return () => {
+      controller.dispose();
+    };
+  }, [controller]);
+
+  useEffect(() => {
+    controller.updateAdapters({
+      speech: {
+        speak: (text, opts) => {
+          speak(text, { ...opts, rate: 0.96 });
+        },
+        stop: () => stop(),
+      },
+    });
+  }, [controller, speak, stop]);
+
+  useEffect(() => {
+    controller.setUnitSystem(hub.defaultUnit);
+  }, [controller, hub.defaultUnit]);
 
   const showLiveSummary = runStarted && speed === 1;
-  const serveLabel = formatShiftedServeTime(serveTime, serveShift);
-
-  // Hydrate saved live dinner clock from AsyncStorage
-  useEffect(() => {
-    let active = true;
-    void (async () => {
-      try {
-        const raw = await AsyncStorage.getItem(LIVE_DINNER_STORAGE_KEY);
-        if (!raw || !active) return;
-        const parsed: unknown = JSON.parse(raw);
-        const valid = validateDinnerRecovery(
-          parsed,
-          MOBILE_RECOVERY_PATH,
-          Date.now(),
-          (id) => Object.hasOwn(RECIPE_BY_ID, id)
-        );
-        if (valid && active) {
-          setSavedDinner(valid);
-        } else {
-          await AsyncStorage.removeItem(LIVE_DINNER_STORAGE_KEY);
-        }
-      } catch {
-        // Ignore storage hydrate failures
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // Persist live (speed === 1) clock transitions to AsyncStorage; never persist rehearsals
-  useEffect(() => {
-    if (!runStarted || speed !== 1) return;
-    const payload: DinnerRecovery = {
-      path: MOBILE_RECOVERY_PATH,
-      savedAt: Date.now(),
-      remainingSeconds: clock.getSnapshot().remainingSeconds,
-      running,
-      guests,
-      serveTime,
-      serveShift,
-      selections,
-      schedule: dinnerScheduleKey(plan.phases),
-      ...(delayedDeadline === null ? {} : { delayedDeadline }),
-    };
-    void AsyncStorage.setItem(LIVE_DINNER_STORAGE_KEY, JSON.stringify(payload)).catch(() => {});
-  }, [runStarted, speed, clock, running, guests, serveTime, serveShift, selections, plan.phases, delayedDeadline]);
-
-  // Resync immediately on React Native AppState foreground transitions (and web visibility/pageshow)
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (nextState) => {
-      if (nextState === 'active') {
-        wakeSyncRef.current = true;
-        clock.sync();
-      }
-    });
-    if (Platform.OS === 'web' && typeof document !== 'undefined' && typeof window !== 'undefined') {
-      const handleWebWake = () => {
-        if (document.visibilityState === 'hidden') return;
-        wakeSyncRef.current = true;
-        clock.sync();
-      };
-      document.addEventListener('visibilitychange', handleWebWake);
-      window.addEventListener('pageshow', handleWebWake);
-      return () => {
-        sub.remove();
-        document.removeEventListener('visibilitychange', handleWebWake);
-        window.removeEventListener('pageshow', handleWebWake);
-      };
-    }
-    return () => sub.remove();
-  }, [clock]);
-
-  // Fire finish haptic/voice and phase-activation alerts imperatively so ticks never re-render the root screen
-  useEffect(() => {
-    const handleClockUpdate = () => {
-      const { remainingSeconds, running: isRunning, speed: currentSpeed } = clock.getSnapshot();
-      if (remainingSeconds === 0 && !finishedRef.current) {
-        triggerHaptic('success');
-        if (voiceOnRef.current) {
-          speak(DINNER_SERVE_READY_CUE, {
-            clipId: makePhraseClipId(DINNER_SERVE_READY_CUE),
-            rate: 0.96,
-          });
-        }
-      }
-      finishedRef.current = remainingSeconds === 0;
-
-      const minsBeforeServe = remainingSeconds / 60;
-      const isTickingOrJustFinished = isRunning || (wasRunningRef.current && remainingSeconds === 0);
-      const prevMinutes = prevMinutesRef.current;
-      prevMinutesRef.current = minsBeforeServe;
-      wasRunningRef.current = isRunning;
-      if (!isTickingOrJustFinished) return;
-
-      const newlyCrossed = plan.phases.filter(
-        (phase) =>
-          minsBeforeServe <= phase.startBeforeServe + 0.01 &&
-          !announcedIdsRef.current.has(phase.id)
-      );
-      if (newlyCrossed.length === 0) {
-        wakeSyncRef.current = false;
-        return;
-      }
-
-      newlyCrossed.forEach((p) => announcedIdsRef.current.add(p.id));
-      const missedFinished = newlyCrossed.filter(
-        (phase) => minsBeforeServe <= phase.endBeforeServe
-      );
-      const jumpedWhileAway =
-        currentSpeed === 1 &&
-        (missedFinished.length > 0 ||
-          wakeSyncRef.current ||
-          (prevMinutes !== null && prevMinutes - minsBeforeServe >= 0.5));
-      wakeSyncRef.current = false;
-
-      if (jumpedWhileAway) {
-        setCatchUpPhases((prev) => {
-          const seen = new Set(prev.map((p) => p.id));
-          const additions = newlyCrossed.filter((p) => !seen.has(p.id));
-          return additions.length > 0 ? [...prev, ...additions] : prev;
-        });
-      }
-
-      if (!voiceOnRef.current) return;
-      const cue = jumpedWhileAway
-        ? newlyCrossed.length === 1
-          ? `Synced after sleep. ${newlyCrossed[0].recipeTitle}: ${newlyCrossed[0].stepTitle}.`
-          : `Synced after sleep. ${newlyCrossed.length} steps started while away: ${newlyCrossed
-              .slice(0, 3)
-              .map((p) => `${p.recipeTitle} ${p.stepTitle}`)
-              .join(', ')}.`
-        : `Now starting ${newlyCrossed[0].recipeTitle}: ${newlyCrossed[0].stepTitle}`;
-      speak(cue, { rate: 0.96 });
-    };
-
-    handleClockUpdate();
-    return clock.subscribe(handleClockUpdate);
-  }, [clock, plan.phases, speak]);
 
   const buyableManifest = useMemo(
     () => plan.consolidatedIngredients.filter((ing) => ing.retailPack.pantryStatus !== 'tap_water'),
@@ -261,111 +184,33 @@ export default function DinnerClockTabScreen() {
   ];
 
   function resetPlanClock() {
-    announcedIdsRef.current.clear();
-    finishedRef.current = false;
-    prevMinutesRef.current = null;
-    wasRunningRef.current = false;
-    wakeSyncRef.current = false;
-    stop();
     setInspectedPhaseId(null);
-    setCatchUpPhases([]);
-    setRunStarted(false);
-    setServeShift(0);
-    setDelayedDeadline(null);
-    setDelayOpen(false);
-    setCheckpoint(null);
-    setSavedDinner(null);
-    setRecoveryNotice('');
-    void AsyncStorage.removeItem(LIVE_DINNER_STORAGE_KEY).catch(() => {});
-    clock.reset();
+    controller.resetClock({ stopSpeech: true });
   }
 
   function restoreSavedDinner() {
-    if (!savedDinner) return;
-    const restored = buildOrchestratedDinnerPlan(savedDinner.selections, savedDinner.guests, hub.defaultUnit);
-    if (
-      dinnerScheduleKey(restored.phases) !== savedDinner.schedule ||
-      savedDinner.remainingSeconds > (restored.totalLeadMinutes + savedDinner.serveShift) * 60
-    ) {
-      void AsyncStorage.removeItem(LIVE_DINNER_STORAGE_KEY).catch(() => {});
-      setSavedDinner(null);
-      setRecoveryNotice('The saved schedule has changed. Review your plan before starting.');
-      return;
-    }
-    const seconds = computeRestoredRemainingSeconds(savedDinner, Date.now());
-    announcedIdsRef.current = new Set(
-      restored.phases.filter((p) => seconds / 60 <= p.startBeforeServe).map((p) => p.id)
-    );
-    prevMinutesRef.current = seconds / 60;
-    wasRunningRef.current = savedDinner.running;
-    wakeSyncRef.current = false;
-    finishedRef.current = seconds === 0;
-    setSelections(savedDinner.selections);
-    setGuests(savedDinner.guests);
-    setServeTime(savedDinner.serveTime);
-    setDraftTime(savedDinner.serveTime);
-    setServeShift(savedDinner.serveShift);
-    setDelayedDeadline(savedDinner.delayedDeadline ?? null);
-    setCheckpoint({ seconds, running: savedDinner.running });
-    setSavedDinner(null);
-    setRecoveryNotice('');
-    setCatchUpPhases([]);
-    setRunStarted(true);
+    void controller.restoreSavedDinner().then((result) => {
+      if (result.ok) {
+        setDraftTime(controller.getSnapshot().serveTime);
+      }
+    });
   }
 
   function toggleRun() {
-    if (totalSeconds <= 0) return;
-    const currentRemaining = clock.getSnapshot().remainingSeconds;
-    if (!runStarted) {
-      if (savedDinner) {
-        void AsyncStorage.removeItem(LIVE_DINNER_STORAGE_KEY).catch(() => {});
-        setSavedDinner(null);
-      }
-      setRunStarted(true);
-    }
-    if (currentRemaining === 0) {
-      announcedIdsRef.current.clear();
-      finishedRef.current = false;
-      prevMinutesRef.current = null;
-      wasRunningRef.current = false;
-      wakeSyncRef.current = false;
-      setCatchUpPhases([]);
-      setDelayedDeadline(null);
-    } else if (delayedDeadline !== null) {
-      const seconds = Math.max(0, Math.ceil((delayedDeadline - Date.now()) / 1000));
-      setDelayedDeadline(null);
-      clock.seek(seconds);
-      if (seconds === 0) return;
-    }
-    clock.toggle();
+    controller.toggleRun();
   }
 
   function applyDelay() {
-    const snap = clock.getSnapshot();
-    if (!runStarted || snap.remainingSeconds <= 0 || !delayOpen) return;
-    triggerHaptic('light');
-    if (snap.running) clock.toggle();
-    const now = Date.now();
-    const deadline =
-      (delayedDeadline ?? now + clock.getSnapshot().remainingSeconds * 1000) + delayMinutes * 60000;
-    const seconds = Math.max(0, Math.ceil((deadline - now) / 1000));
-    setCheckpoint({ seconds, running: false });
-    setDelayedDeadline(seconds > 0 ? deadline : null);
-    setServeShift((shift) => shift + delayMinutes);
-    setDelayOpen(false);
+    if (controller.applyDelay()) {
+      triggerHaptic('light');
+    }
   }
 
   const handleToggleDishMode = (recipeId: string) => {
-    if (runStarted) return;
-    triggerHaptic('light');
-    resetPlanClock();
-    setSelections((prev) =>
-      prev.map((s) =>
-        s.recipeId === recipeId
-          ? { ...s, mode: s.mode === 'kit' ? 'scratch' : 'kit' }
-          : s
-      )
-    );
+    if (controller.toggleDishMode(recipeId)) {
+      triggerHaptic('light');
+      setInspectedPhaseId(null);
+    }
   };
 
   return (
@@ -415,8 +260,8 @@ export default function DinnerClockTabScreen() {
           serveLabel={serveLabel}
           delayOpen={delayOpen}
           delayMinutes={delayMinutes}
-          onDelayOpenChange={setDelayOpen}
-          onDelayMinutesChange={setDelayMinutes}
+          onDelayOpenChange={(open) => controller.setDelayOpen(open)}
+          onDelayMinutesChange={(mins) => controller.setDelayMinutes(mins)}
           onApplyDelay={applyDelay}
           onInspectPhase={setInspectedPhaseId}
         />
@@ -438,8 +283,8 @@ export default function DinnerClockTabScreen() {
                 triggerHaptic('light');
                 resetPlanClock();
                 setPresetId(p.id);
-                setSelections(p.dishes);
-                setGuests(p.defaultGuests);
+                controller.setSelections(p.dishes);
+                controller.setGuests(p.defaultGuests);
               }}
               style={{
                 justifyContent: 'center',
@@ -475,7 +320,7 @@ export default function DinnerClockTabScreen() {
               min={1}
               max={40}
               unitLabel="guest count"
-              onChange={(value) => { resetPlanClock(); setGuests(value); }}
+              onChange={(value) => { resetPlanClock(); controller.setGuests(value); }}
               formatValue={(n) => String(n)}
             />
           </View>
@@ -494,7 +339,7 @@ export default function DinnerClockTabScreen() {
               maxLength={5}
               onChangeText={(value) => {
                 setDraftTime(value);
-                if (CLOCK_TIME.test(value)) setServeTime(value);
+                if (CLOCK_TIME.test(value)) controller.setServeTime(value);
               }}
               style={[
                 sharedNativeStyles.tabular,
@@ -686,16 +531,12 @@ export default function DinnerClockTabScreen() {
         onReset={resetPlanClock}
         onSelectSpeed={(nextSpeed) => {
           if (runStarted) return;
-          clock.setSpeed(nextSpeed);
+          controller.setSpeed(nextSpeed);
         }}
-        onDismissCatchUp={() => setCatchUpPhases([])}
+        onDismissCatchUp={() => controller.dismissCatchUp()}
         onToggleVoice={() => {
           triggerHaptic('light');
-          const next = !voiceOn;
-          setVoiceOn(next);
-          if (!next) {
-            stop();
-          }
+          controller.toggleVoice();
         }}
         onSelectInspectedPhase={setInspectedPhaseId}
         onStartTimer={startTimer}
