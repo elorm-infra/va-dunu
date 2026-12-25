@@ -1,5 +1,6 @@
 import type { IngredientItem, Recipe } from '../types/cookbook';
 import { formatScaledAmount, toKitchenFraction } from './formatters';
+import { ML_PER_FL_OZ } from './units';
 
 export interface RecipeYieldUnit {
   singular: string;
@@ -200,7 +201,7 @@ function formatBatchVolume(ml: number, unitSystem: 'us' | 'metric'): string {
     const rounded = Math.max(10, Math.round(ml / 10) * 10);
     return `About ${rounded} ml`;
   }
-  const flOz = Math.max(1, Math.round(ml / 29.5735));
+  const flOz = Math.max(1, Math.round(ml / ML_PER_FL_OZ));
   if (flOz >= 64) {
     const quarts = (flOz / 32).toFixed(1).replace(/\.0$/, '');
     return `About ${flOz} fl oz (${quarts} qt)`;

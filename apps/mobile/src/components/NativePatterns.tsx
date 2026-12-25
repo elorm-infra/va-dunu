@@ -14,8 +14,8 @@ import {
   AdaptiveCard,
   VaGradientScrim,
   VaText,
-  triggerHaptic,
 } from './NativePrimitives';
+import { triggerHaptic } from './nativePrimitiveHelpers';
 import {
   BRAND_FONTS,
   IS_ANDROID,
@@ -554,7 +554,7 @@ export function VaSensorySwatchBar({
               <View
                 style={{
                   height: isActive ? 10 : 6,
-                  borderRadius: 999,
+                  borderRadius: f.radius.pill,
                   backgroundColor: swatch,
                   opacity: isActive ? 1 : 0.34,
                 }}

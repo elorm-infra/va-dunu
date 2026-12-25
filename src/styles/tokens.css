@@ -1,5 +1,6 @@
 /* Generated from packages/core/src/design/tokens.ts. Run npm run design:generate. */
 :root {
+  color-scheme: light;
   --bg-page: #F6F6F2;
   --bg-surface: #FFFFFF;
   --bg-paper: #FAF9F5;
@@ -46,6 +47,16 @@
   --bg-header-scrolled: rgba(246, 246, 242, 0.94);
   --scrim-dark: rgba(9, 23, 18, 0.82);
   --ripple: rgba(13, 36, 28, 0.12);
+  --disabled-opacity: 0.48;
+  --disabled-surface: #ECECE5;
+  --disabled-border: rgba(17, 22, 20, 0.14);
+  --disabled-ink: #5F6964;
+  --disabled-ink-on-forest: #8A9B93;
+  --selected-surface: #0D241C;
+  --selected-ink: #F6F6F2;
+  --selected-border: #0D241C;
+  --selected-surface-on-forest: #BA3418;
+  --selected-ink-on-forest: #FFFFFF;
   --shadow-raised: 0 2px 10px rgba(13, 36, 28, 0.05), 0 1px 2px rgba(13, 36, 28, 0.04);
   --shadow-floating: 0 10px 26px rgba(13, 36, 28, 0.09), 0 2px 6px rgba(13, 36, 28, 0.04);
   --shadow-sheet: 0 -8px 32px rgba(13, 36, 28, 0.14);
@@ -64,18 +75,63 @@
   --glow-atlas-pulse-peak: 0 0 0 16px rgba(201, 122, 38, 0);
   --glow-atlas-pulse-end: 0 0 0 0 rgba(201, 122, 38, 0);
   --scrim-photo-bottom: linear-gradient(180deg, rgba(13, 36, 28, 0) 0%, rgba(13, 36, 28, 0.56) 58%, rgba(9, 23, 18, 0.88) 100%);
+  --active-border-color: transparent;
+  --active-border-on-forest: transparent;
+  --active-indicator-color: var(--accent);
+  --active-indicator-on-forest: var(--accent-on-forest);
+  --active-outline-width: 0px;
+  --active-outline-color: transparent;
   --font-display: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --text-hero: clamp(2.125rem, 4.5vw, 3.1rem);
-  --text-heading: clamp(1.75rem, 2.8vw, 2.45rem);
+  --leading-hero: 1.1176;
+  --tracking-hero: -0.7px;
+  --weight-hero: 700;
+  --text-heading: clamp(1.625rem, 2.8vw, 2.45rem);
+  --leading-heading: 1.1923;
+  --tracking-heading: -0.5px;
+  --weight-heading: 700;
   --text-title: 1.25rem;
-  --text-numeric: 1.375rem;
-  --text-timer: clamp(2rem, 6vw, 3.25rem);
+  --leading-title: 1.25;
+  --tracking-title: -0.3px;
+  --weight-title: 600;
   --text-body: 1rem;
+  --leading-body: 1.5;
+  --tracking-body: 0;
+  --weight-body: 400;
+  --text-body-strong: 1rem;
+  --leading-body-strong: 1.5;
+  --tracking-body-strong: 0;
+  --weight-body-strong: 600;
   --text-measure: 0.9375rem;
-  --text-sm: 0.875rem;
+  --leading-measure: 1.3333;
+  --tracking-measure: 0;
+  --weight-measure: 700;
+  --text-small: 0.875rem;
+  --text-sm: var(--text-small);
+  --leading-small: 1.4286;
+  --tracking-small: 0;
+  --weight-small: 400;
+  --text-label: 0.875rem;
+  --leading-label: 1.2857;
+  --tracking-label: 0;
+  --weight-label: 600;
   --text-caption: 0.8125rem;
+  --leading-caption: 1.3846;
+  --tracking-caption: 0.1px;
+  --weight-caption: 500;
   --text-phonetic: 0.8125rem;
+  --leading-phonetic: 1.3846;
+  --tracking-phonetic: 0.4px;
+  --weight-phonetic: 500;
+  --text-numeric: 1.375rem;
+  --leading-numeric: 1.1818;
+  --tracking-numeric: -0.3px;
+  --weight-numeric: 700;
+  --text-timer: clamp(2rem, 6vw, 3.25rem);
+  --leading-timer: 1.0909;
+  --tracking-timer: -0.8px;
+  --weight-timer: 700;
   --container-max: 1280px;
   --gutter: clamp(12px, 4vw, 48px);
   --space-xs: 4px;
@@ -89,6 +145,7 @@
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-xl: 24px;
+  --radius-pill: 999px;
   --min-tap-height: 44px;
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
@@ -114,6 +171,7 @@
 }
 
 [data-theme='dark'] {
+  color-scheme: dark;
   --bg-page: #091712;
   --bg-surface: #10251E;
   --bg-paper: #122921;
@@ -160,6 +218,16 @@
   --bg-header-scrolled: rgba(9, 23, 18, 0.94);
   --scrim-dark: rgba(6, 16, 13, 0.86);
   --ripple: rgba(244, 244, 238, 0.14);
+  --disabled-opacity: 0.48;
+  --disabled-surface: #132B23;
+  --disabled-border: rgba(244, 244, 238, 0.14);
+  --disabled-ink: #7E948A;
+  --disabled-ink-on-forest: #7A9086;
+  --selected-surface: #F17857;
+  --selected-ink: #091712;
+  --selected-border: #F17857;
+  --selected-surface-on-forest: #F17857;
+  --selected-ink-on-forest: #091712;
   --shadow-raised: 0 4px 14px rgba(0, 0, 0, 0.28);
   --shadow-floating: 0 12px 28px rgba(0, 0, 0, 0.42);
   --shadow-sheet: 0 -10px 36px rgba(0, 0, 0, 0.56);
@@ -180,7 +248,204 @@
   --scrim-photo-bottom: linear-gradient(180deg, rgba(6, 16, 13, 0) 0%, rgba(6, 16, 13, 0.62) 58%, rgba(6, 16, 13, 0.92) 100%);
 }
 
+@media (prefers-contrast: more) {
+  :root {
+    --bg-page: #FFFFFF;
+    --bg-surface: #FFFFFF;
+    --bg-paper: #FFFFFF;
+    --bg-elevated: #F0F0EC;
+    --surface-tinted: #F0F0EC;
+    --bg-interactive: #E0E0D8;
+    --bg-forest: #000000;
+    --bg-forest-elevated: #111C18;
+    --text-primary: #000000;
+    --text-muted: #262B28;
+    --text-on-forest: #FFFFFF;
+    --text-on-forest-muted: #E2ECE7;
+    --accent: #9A230B;
+    --accent-hover: #7A1A07;
+    --accent-ink: #FFFFFF;
+    --accent-on-forest: #FFB49E;
+    --focus-ring: #000000;
+    --focus-ring-on-forest: #FFFFFF;
+    --border-hairline: #4A524E;
+    --border-subtle: #262B28;
+    --border-strong: #000000;
+    --border-on-forest: #FFFFFF;
+    --active-border-color: var(--text-primary);
+    --active-border-on-forest: var(--text-on-forest);
+    --active-indicator-color: var(--text-primary);
+    --active-indicator-on-forest: var(--text-on-forest);
+    --active-outline-width: 2px;
+    --active-outline-color: var(--text-primary);
+  }
+
+  [data-theme='dark'] {
+    --bg-page: #000000;
+    --bg-surface: #08120E;
+    --bg-paper: #08120E;
+    --bg-elevated: #11221B;
+    --surface-tinted: #11221B;
+    --bg-interactive: #1B342A;
+    --bg-forest: #000000;
+    --bg-forest-elevated: #11221B;
+    --text-primary: #FFFFFF;
+    --text-muted: #DAE6E0;
+    --text-on-forest: #FFFFFF;
+    --text-on-forest-muted: #DAE6E0;
+    --accent: #FF9B7F;
+    --accent-hover: #FFB8A3;
+    --accent-ink: #000000;
+    --accent-on-forest: #FF9B7F;
+    --focus-ring: #FFFFFF;
+    --focus-ring-on-forest: #FFFFFF;
+    --border-hairline: #A8B8B0;
+    --border-subtle: #DAE6E0;
+    --border-strong: #FFFFFF;
+    --border-on-forest: #FFFFFF;
+    --active-border-color: var(--text-primary);
+    --active-border-on-forest: var(--text-on-forest);
+    --active-indicator-color: var(--text-primary);
+    --active-indicator-on-forest: var(--text-on-forest);
+    --active-outline-width: 2px;
+    --active-outline-color: var(--text-primary);
+  }
+}
+
+@media (forced-colors: active) {
+  :root,
+  [data-theme='dark'] {
+    --bg-page: Canvas;
+    --bg-surface: Canvas;
+    --bg-paper: Canvas;
+    --bg-elevated: Canvas;
+    --surface-tinted: Canvas;
+    --bg-interactive: ButtonFace;
+    --bg-forest: Canvas;
+    --bg-forest-elevated: Canvas;
+    --text-primary: CanvasText;
+    --text-muted: CanvasText;
+    --text-on-forest: CanvasText;
+    --text-on-forest-muted: CanvasText;
+    --accent: ButtonFace;
+    --accent-hover: ButtonFace;
+    --accent-ink: ButtonText;
+    --accent-on-forest: Highlight;
+    --focus-ring: Highlight;
+    --focus-ring-on-forest: Highlight;
+    --border-hairline: CanvasText;
+    --border-subtle: CanvasText;
+    --border-strong: CanvasText;
+    --border-on-forest: CanvasText;
+    --active-border-color: Highlight;
+    --active-border-on-forest: Highlight;
+    --active-indicator-color: Highlight;
+    --active-indicator-on-forest: Highlight;
+    --active-outline-width: 2px;
+    --active-outline-color: Highlight;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root { --t-fast: 0ms; --t-base: 0ms; --t-slow: 0ms; --t-deliberate: 0ms; --t-ambient-fast: 0ms; --t-ambient-base: 0ms; --t-ambient-slow: 0ms; --t-ambient-steam: 0ms; }
   html { scroll-behavior: auto !important; }
+}
+
+.va-type-hero {
+  font-family: var(--font-display);
+  font-size: var(--text-hero);
+  line-height: var(--leading-hero);
+  letter-spacing: var(--tracking-hero);
+  font-weight: var(--weight-hero);
+}
+
+.va-type-heading {
+  font-family: var(--font-display);
+  font-size: var(--text-heading);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
+  font-weight: var(--weight-heading);
+}
+
+.va-type-title {
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  line-height: var(--leading-title);
+  letter-spacing: var(--tracking-title);
+  font-weight: var(--weight-title);
+}
+
+.va-type-body {
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  letter-spacing: var(--tracking-body);
+  font-weight: var(--weight-body);
+}
+
+.va-type-body-strong {
+  font-family: var(--font-body);
+  font-size: var(--text-body-strong);
+  line-height: var(--leading-body-strong);
+  letter-spacing: var(--tracking-body-strong);
+  font-weight: var(--weight-body-strong);
+}
+
+.va-type-measure {
+  font-family: var(--font-body);
+  font-size: var(--text-measure);
+  line-height: var(--leading-measure);
+  letter-spacing: var(--tracking-measure);
+  font-weight: var(--weight-measure);
+  font-variant-numeric: tabular-nums;
+}
+
+.va-type-small {
+  font-family: var(--font-body);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  letter-spacing: var(--tracking-small);
+  font-weight: var(--weight-small);
+}
+
+.va-type-label {
+  font-family: var(--font-body);
+  font-size: var(--text-label);
+  line-height: var(--leading-label);
+  letter-spacing: var(--tracking-label);
+  font-weight: var(--weight-label);
+}
+
+.va-type-caption {
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  letter-spacing: var(--tracking-caption);
+  font-weight: var(--weight-caption);
+}
+
+.va-type-phonetic {
+  font-family: var(--font-body);
+  font-size: var(--text-phonetic);
+  line-height: var(--leading-phonetic);
+  letter-spacing: var(--tracking-phonetic);
+  font-weight: var(--weight-phonetic);
+}
+
+.va-type-numeric {
+  font-family: var(--font-display);
+  font-size: var(--text-numeric);
+  line-height: var(--leading-numeric);
+  letter-spacing: var(--tracking-numeric);
+  font-weight: var(--weight-numeric);
+  font-variant-numeric: tabular-nums;
+}
+
+.va-type-timer {
+  font-family: var(--font-display);
+  font-size: var(--text-timer);
+  line-height: var(--leading-timer);
+  letter-spacing: var(--tracking-timer);
+  font-weight: var(--weight-timer);
+  font-variant-numeric: tabular-nums;
 }

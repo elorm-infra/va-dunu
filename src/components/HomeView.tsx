@@ -13,19 +13,21 @@ import type {
   GhanaRegionId,
   HeatLevel,
   RecipeFamily,
-} from '../types/cookbook';
-import { formatMinutesReadable } from '../utils/formatters';
-import { QUICK_PANTRY_TOKENS, scoreRecipesByPantry } from '../utils/pantryMatcher';
+} from '@va-dunu/core';
 import {
+  QUICK_PANTRY_TOKENS,
   RECIPE_BOOK_PARTS,
   RECIPE_FAMILIES,
   RECIPE_HEAT_OPTIONS,
   RECIPE_REGION_OPTIONS,
   filterRecipes,
+  formatMinutesReadable,
   formatRecipeFamilyShortLabel,
-} from '../utils/recipeCatalog';
+  scoreRecipesByPantry,
+} from '@va-dunu/core';
 import type { AppSection } from './SiteHeader';
 import { RollingNumber } from './MotionPrimitives';
+import { QuantityStepper } from './QuantityStepper';
 import { ToggleGroup } from './ToggleGroup';
 import { FoodSteam } from './FoodSteam';
 import { VoltaMagazine } from './VoltaMagazine';
@@ -178,25 +180,24 @@ export function HomeView({
 
                 <div className="launcher-field">
                   <span className="launcher-label">People eating</span>
-                  <div className="launcher-stepper" role="group" aria-label="Number of people">
-                    <button
-                      type="button"
-                      onClick={() => setLauncherGuests((g) => Math.max(1, g - 1))}
-                      aria-label="Decrease guests"
-                    >
-                      -
-                    </button>
-                    <span>
-                      <RollingNumber value={launcherGuests} /> {launcherGuests === 1 ? 'person' : 'people'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setLauncherGuests((g) => Math.min(40, g + 1))}
-                      aria-label="Increase guests"
-                    >
-                      +
-                    </button>
-                  </div>
+                  <QuantityStepper
+                    className="launcher-stepper"
+                    ariaLabel="Number of people"
+                    value={launcherGuests}
+                    min={1}
+                    max={40}
+                    onChange={setLauncherGuests}
+                    decrementLabel="Decrease guests"
+                    incrementLabel="Increase guests"
+                    renderValue={(val) => (
+                      <>
+                        <RollingNumber value={val} /> {val === 1 ? 'person' : 'people'}
+                      </>
+                    )}
+                    formatAnnouncement={(nextValue) =>
+                      `${nextValue} ${nextValue === 1 ? 'person' : 'people'}`
+                    }
+                  />
                 </div>
 
                 {mealKitPreview && (

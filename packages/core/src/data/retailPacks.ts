@@ -1,4 +1,11 @@
 import type { MarketSection } from '../types/cookbook';
+import {
+  GRAMS_PER_LB,
+  GRAMS_PER_OZ,
+  ML_PER_CUP,
+  RETAIL_VOLUME_TO_ML,
+  WEIGHT_TO_GRAMS,
+} from '../utils/units';
 
 export type PantryStatus = 'buy' | 'pantry_staple' | 'tap_water';
 
@@ -57,45 +64,6 @@ export interface RetailPackConversion {
   idpUnit: string;
 }
 
-const WEIGHT_TO_G: Record<string, number> = {
-  g: 1,
-  gram: 1,
-  grams: 1,
-  kg: 1000,
-  kilogram: 1000,
-  kilograms: 1000,
-  oz: 28.3495,
-  ounce: 28.3495,
-  ounces: 28.3495,
-  lb: 453.592,
-  lbs: 453.592,
-  pound: 453.592,
-  pounds: 453.592,
-};
-
-const VOLUME_TO_ML: Record<string, number> = {
-  ml: 1,
-  milliliter: 1,
-  milliliters: 1,
-  l: 1000,
-  liter: 1000,
-  liters: 1000,
-  tsp: 4.92892,
-  teaspoon: 4.92892,
-  teaspoons: 4.92892,
-  tbsp: 14.7868,
-  tablespoon: 14.7868,
-  tablespoons: 14.7868,
-  'fl oz': 29.5735,
-  cup: 236.588,
-  cups: 236.588,
-  'packed cup': 236.588,
-  'packed cups': 236.588,
-  quart: 946.353,
-  quarts: 946.353,
-  qt: 946.353,
-};
-
 function parseMixedFraction(raw: string): number | null {
   const s = raw.trim();
   if (!s) return null;
@@ -145,17 +113,17 @@ function resolveDimensions(input: RetailPackInput): ParsedDimensions {
     input.quantity > 0 &&
     rawUnit !== 'each'
   ) {
-    if (rawUnit in WEIGHT_TO_G) {
-      return { grams: input.quantity * WEIGHT_TO_G[rawUnit], ml: 0, count: 0, countUnit: '' };
+    if (rawUnit in WEIGHT_TO_GRAMS) {
+      return { grams: input.quantity * WEIGHT_TO_GRAMS[rawUnit], ml: 0, count: 0, countUnit: '' };
     }
-    if (rawUnit in VOLUME_TO_ML) {
-      return { grams: 0, ml: input.quantity * VOLUME_TO_ML[rawUnit], count: 0, countUnit: '' };
+    if (rawUnit in RETAIL_VOLUME_TO_ML) {
+      return { grams: 0, ml: input.quantity * RETAIL_VOLUME_TO_ML[rawUnit], count: 0, countUnit: '' };
     }
     // Check embedded can weight like "28-oz cans" or "6-oz can" or "12-oz can"
     const canOz = rawUnit.match(/(\d+(?:\.\d+)?)\s*-?\s*oz/);
     if (canOz) {
       return {
-        grams: input.quantity * Number(canOz[1]) * 28.3495,
+        grams: input.quantity * Number(canOz[1]) * GRAMS_PER_OZ,
         ml: 0,
         count: input.quantity,
         countUnit: 'can',
@@ -172,7 +140,7 @@ function resolveDimensions(input: RetailPackInput): ParsedDimensions {
     // Compound US weight: "2 lb 6 oz"
     const lbOz = text.match(/(\d+(?:\.\d+)?)\s*lbs?\s+(\d+(?:\.\d+)?)\s*oz/i);
     if (lbOz) {
-      grams += Number(lbOz[1]) * 453.592 + Number(lbOz[2]) * 28.3495;
+      grams += Number(lbOz[1]) * GRAMS_PER_LB + Number(lbOz[2]) * GRAMS_PER_OZ;
       return;
     }
 
@@ -181,10 +149,10 @@ function resolveDimensions(input: RetailPackInput): ParsedDimensions {
     if (rangeLead) {
       const upper = Number(rangeLead[2]);
       const u = (rangeLead[3] || '').trim().toLowerCase();
-      if (u in WEIGHT_TO_G) {
-        grams += upper * WEIGHT_TO_G[u];
-      } else if (u in VOLUME_TO_ML) {
-        ml += upper * VOLUME_TO_ML[u];
+      if (u in WEIGHT_TO_GRAMS) {
+        grams += upper * WEIGHT_TO_GRAMS[u];
+      } else if (u in RETAIL_VOLUME_TO_ML) {
+        ml += upper * RETAIL_VOLUME_TO_ML[u];
       } else {
         count += upper;
         if (!countUnit && u) countUnit = u;
@@ -199,7 +167,7 @@ function resolveDimensions(input: RetailPackInput): ParsedDimensions {
       if (canMatch) {
         const n = parseMixedFraction(canMatch[1]) ?? 1;
         const oz = Number(canMatch[2]);
-        grams += n * oz * 28.3495;
+        grams += n * oz * GRAMS_PER_OZ;
         count += n;
         countUnit = canMatch[3].toLowerCase();
         continue;
@@ -212,10 +180,10 @@ function resolveDimensions(input: RetailPackInput): ParsedDimensions {
       const val = parseMixedFraction(m[1]);
       if (val === null || val <= 0) continue;
       const u = (m[2] || '').trim().toLowerCase().replace(/\s+/g, ' ');
-      if (u in WEIGHT_TO_G) {
-        grams += val * WEIGHT_TO_G[u];
-      } else if (u in VOLUME_TO_ML) {
-        ml += val * VOLUME_TO_ML[u];
+      if (u in WEIGHT_TO_GRAMS) {
+        grams += val * WEIGHT_TO_GRAMS[u];
+      } else if (u in RETAIL_VOLUME_TO_ML) {
+        ml += val * RETAIL_VOLUME_TO_ML[u];
       } else {
         count += val;
         if (!countUnit && u) countUnit = u;
@@ -454,7 +422,7 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
 
   // 3. Rice (Basmati, Golden Sella, Jasmine, Parboiled, White) — ~195 g per cup
   if (/\brice\b/i.test(lower) && !/\b(vinegar|wine|noodle)\b/i.test(lower)) {
-    const grams = dims.grams > 0 ? dims.grams : dims.ml > 0 ? (dims.ml / 236.588) * 195 : 400;
+    const grams = dims.grams > 0 ? dims.grams : dims.ml > 0 ? (dims.ml / ML_PER_CUP) * 195 : 400;
     const riceTitle = /golden\s+sella|parboiled/i.test(lower)
       ? 'Golden Sella Basmati Rice'
       : /jasmine/i.test(lower)
@@ -508,7 +476,7 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
 
   // 4. Dried Black-Eyed Peas / Cowpeas — ~180 g per cup
   if (/\b(black-eyed\s+peas|cowpeas|dried\s+beans?)\b/i.test(lower)) {
-    const grams = dims.grams > 0 ? dims.grams : dims.ml > 0 ? (dims.ml / 236.588) * 180 : 340;
+    const grams = dims.grams > 0 ? dims.grams : dims.ml > 0 ? (dims.ml / ML_PER_CUP) * 180 : 340;
     if (unitSystem === 'metric') {
       const bags = Math.max(1, Math.ceil(grams / 500));
       return makePack({
@@ -537,7 +505,7 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
       lower
     )
   ) {
-    const grams = dims.grams > 0 ? dims.grams : dims.ml > 0 ? (dims.ml / 236.588) * 125 : 480;
+    const grams = dims.grams > 0 ? dims.grams : dims.ml > 0 ? (dims.ml / ML_PER_CUP) * 125 : 480;
     const isCassavaFlour = /\b(cassava\s+flour|kokonte|fufu\s+flour)\b/i.test(lower);
     const isMillet = /\bmillet\b/i.test(lower);
     const isBeanFlour = /\b(black-eyed\s+pea|bean|cowpea)\s+flour\b/i.test(lower);
@@ -574,7 +542,7 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
 
   // Estimated cup weights follow the recipes' paired US and metric amounts.
   function specialtyGrams(gramsPerCup: number, fallback: number) {
-    if (dims.grams > 0 || dims.ml > 0) return dims.grams + dims.ml / VOLUME_TO_ML.cup * gramsPerCup;
+    if (dims.grams > 0 || dims.ml > 0) return dims.grams + dims.ml / ML_PER_CUP * gramsPerCup;
     return fallback;
   }
 
@@ -739,7 +707,7 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
 
   // 6. Sugar
   if (/\b(granulated|white|brown)?\s*sugar\b/i.test(lower) && !/\bpea/i.test(lower)) {
-    const grams = dims.grams > 0 ? dims.grams : dims.ml > 0 ? (dims.ml / 236.588) * 200 : 150;
+    const grams = dims.grams > 0 ? dims.grams : dims.ml > 0 ? (dims.ml / ML_PER_CUP) * 200 : 150;
     const isSmall = grams <= 120;
     return makePack({
       retailName: 'Granulated Sugar',
@@ -839,7 +807,7 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
 
   // 9. Peanut Butter / Groundnut Paste & Roasted Peanuts
   if (/\b(peanut\s+butter|groundnut\s+paste)\b/i.test(lower)) {
-    const grams = dims.grams > 0 ? dims.grams : dims.ml > 0 ? (dims.ml / 236.588) * 255 : 255;
+    const grams = dims.grams > 0 ? dims.grams : dims.ml > 0 ? (dims.ml / ML_PER_CUP) * 255 : 255;
     const jars = Math.max(1, Math.ceil(grams / 454));
     return makePack({
       retailName: 'Unsweetened Smooth Peanut Butter',
@@ -853,7 +821,7 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
   }
 
   if (/\bpeanuts?\b/i.test(lower)) {
-    const grams = dims.grams > 0 ? dims.grams : dims.ml > 0 ? (dims.ml / 236.588) * 145 : 145;
+    const grams = dims.grams > 0 ? dims.grams : dims.ml > 0 ? (dims.ml / ML_PER_CUP) * 145 : 145;
     const packs = Math.max(1, Math.ceil(grams / 454));
     return makePack({
       retailName: 'Dry-Roasted Unsalted Peanuts',
@@ -1329,7 +1297,7 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
         idpUnitMultiplier: 0.5,
       });
     }
-    const lbs = Math.max(1, Math.ceil(grams / 453.592));
+    const lbs = Math.max(1, Math.ceil(grams / GRAMS_PER_LB));
     return makePack({
       retailName: cleanName,
       recipeNeedLabel: recipeNeed,
@@ -1353,7 +1321,7 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
         unitPackPriceUsd: 4,
       });
     }
-    const lbs = Math.max(1, Math.ceil(dims.grams / 453.592));
+    const lbs = Math.max(1, Math.ceil(dims.grams / GRAMS_PER_LB));
     return makePack({
       retailName: cleanName,
       recipeNeedLabel: recipeNeed,

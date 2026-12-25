@@ -1,38 +1,12 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
-import { once } from 'node:events';
-import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
+import { withViteBrowser } from './lib/browser-test-harness.mjs';
 
-const require = createRequire(import.meta.url);
-const base = 'http://127.0.0.1:4193';
-
-test('HomeView, RecipeDetailView, DinnerClockView, and PartnersView expose ToggleGroup and disclosure ARIA semantics', { timeout: 90000 }, async () => {
-  const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4193', '--strictPort'], { stdio: 'ignore' });
-  let browser;
-  try {
-    let ready = false;
-    for (let attempt = 0; attempt < 40; attempt++) {
-      if (vite.exitCode !== null) break;
-      try { if ((await fetch(base)).ok) { ready = true; break; } } catch {}
-      await delay(250);
-    }
-    assert(ready && vite.exitCode === null, 'fresh Vite preview not available');
-
-    const { chromium } = require(process.env.VA_DUNU_PLAYWRIGHT || 'playwright');
-    browser = await chromium.launch(process.env.VA_DUNU_CHROMIUM
-      ? { executablePath: process.env.VA_DUNU_CHROMIUM, args: ['--no-sandbox', '--disable-dev-shm-usage'] }
-      : { channel: 'chrome', headless: true });
-
+test('HomeView, RecipeDetailView, DinnerClockView, and PartnersView expose ToggleGroup and disclosure ARIA semantics', { timeout: 90000 }, () =>
+  withViteBrowser(async ({ browser, origin: base, isolate }) => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
     page.setDefaultTimeout(9000);
-    await page.route('**/*', route => {
-      const url = new URL(route.request().url());
-      if (url.origin !== base) return route.abort();
-      if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 503, json: { error: 'Preview only' } });
-      return route.continue();
-    });
+    await isolate(page, { apiError: 'Preview only' });
 
     // 1. HomeView: Cooking mode ToggleGroup
     await page.goto(base + '/');
@@ -166,9 +140,4 @@ test('HomeView, RecipeDetailView, DinnerClockView, and PartnersView expose Toggl
     assert.equal(await playbookButtons.nth(0).getAttribute('aria-pressed'), 'false');
 
     await page.close();
-  } finally {
-    await browser?.close();
-    vite.kill('SIGTERM');
-    if (vite.exitCode === null) await Promise.race([once(vite, 'exit'), delay(3000)]);
-  }
-});
+  }));

@@ -1,4 +1,4 @@
-import { HUB_BY_ID } from '../data/hubs';
+import { HUB_BY_ID, readThemePreference, type ThemePreference } from '@va-dunu/core';
 import type {
   CartItem,
   CookLogEntry,
@@ -6,7 +6,7 @@ import type {
   GroceryListLine,
   MarketSection,
   ShoppingItem,
-} from '../types/cookbook';
+} from '@va-dunu/core';
 import { COOK_PROGRESS_KEY, COOK_TIMERS_KEY } from './cookSessions';
 
 export const HUB_STORAGE_KEY = 'va-dunu-v2-hub';
@@ -100,8 +100,8 @@ export function readHubId(raw: unknown): GlobalHubId {
   return 'us';
 }
 
-export function readTheme(raw: unknown): 'light' | 'dark' {
-  return raw === 'dark' ? 'dark' : 'light';
+export function readTheme(raw: unknown): ThemePreference {
+  return readThemePreference(raw);
 }
 
 export function readCartItems(raw: unknown): CartItem[] {

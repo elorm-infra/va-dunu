@@ -23,12 +23,12 @@
 }
 .shop-edit-hero :is(h1,p), .kit-edit-hero :is(h1,p) { margin: 0; }
 .shop-edit-hero h1, .kit-edit-hero h1 {
-  font: 750 var(--shop-headline) / 1.03 var(--font-display);
+  font: 700 var(--shop-headline) / 1.03 var(--font-display);
   letter-spacing: -0.035em;
 }
 .shop-edit-hero p, .kit-edit-hero p { max-inline-size: 50ch; color: var(--text-on-forest-muted); }
 .kit-edit-hero .kit-edit-hero-allergens { color: var(--text-on-forest); }
-.shop-edit-eyebrow { font-size: var(--text-sm); font-weight: 750; letter-spacing: .045em; }
+.shop-edit-eyebrow { font-size: var(--text-sm); font-weight: var(--weight-heading); letter-spacing: .045em; }
 .shop-edit-feature-link { min-block-size: var(--min-tap-height); white-space: normal; }
 .shop-edit-hero figure, .kit-edit-hero figure {
   display: grid;
@@ -55,13 +55,14 @@
 .shop-edit-filters, .kit-edit-list-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 .shop-edit-filters button {
   min-block-size: var(--min-tap-height);
+  border-radius: var(--radius-pill);
   white-space: normal;
 }
 .shop-edit-filters button[aria-pressed='true'] {
-  border-color: var(--border-strong);
-  background: var(--bg-interactive);
-  color: var(--text-primary);
-  font-weight: 750;
+  border-color: var(--selected-border);
+  background-color: var(--selected-surface);
+  color: var(--selected-ink);
+  font-weight: var(--weight-heading);
 }
 .shop-edit-shelf { display: grid; gap: var(--space-lg); grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .shop-edit-card {
@@ -84,7 +85,7 @@
   gap: var(--space-sm);
   min-block-size: var(--min-tap-height);
   color: var(--text-primary);
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   text-decoration: underline;
   text-underline-offset: .2em;
 }
@@ -104,7 +105,7 @@
 }
 .kit-edit-layout :is(h2,p) { margin: 0; }
 .kit-edit-options fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
-.kit-edit-options legend, .kit-edit-heat { font-weight: 700; }
+.kit-edit-options legend, .kit-edit-heat { font-weight: var(--weight-heading); }
 .kit-edit-sizes, .kit-edit-heat { display: grid; gap: var(--space-sm); }
 .kit-edit-sizes { margin-block-start: var(--space-sm); }
 .kit-edit-sizes label {
@@ -159,7 +160,7 @@
 }
 .kit-edit-quantity strong {
   font-size: var(--text-measure);
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   color: var(--measure-ink);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;

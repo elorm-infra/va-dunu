@@ -37,10 +37,10 @@ import {
   VaDunuDivider,
   VaGradientScrim,
   VaText,
-  triggerHaptic,
 } from '@/src/components/NativePrimitives';
 import { RecipeFilterSheet } from '@/src/components/RecipeFilterSheet';
-import { useAppState } from '@/src/state/AppStateContext';
+import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
+import { useAppState } from '@/src/state/appState';
 import { lidVerificationEnabled } from '@/src/utils/lidVerification';
 import {
   BRAND_FONTS,
@@ -366,10 +366,10 @@ export default function CookTabScreen() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: 6,
+                gap: f.space.sm,
                 minHeight: Math.max(t.minTapHeight + 2, 48),
-                paddingHorizontal: 13,
-                borderRadius: IS_ANDROID ? 24 : 11,
+                paddingHorizontal: f.space.md,
+                borderRadius: IS_ANDROID ? f.radius.xl : f.radius.md,
                 backgroundColor: activeFilterCount > 0 ? t.surfaceTinted : t.bgPaper,
                 borderWidth: 1,
                 borderColor: activeFilterCount > 0 ? t.bgForest : t.borderSubtle,
@@ -413,11 +413,11 @@ export default function CookTabScreen() {
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 6,
+                gap: f.space.sm,
                 minHeight: t.minTapHeight,
-                paddingHorizontal: 13,
-                paddingVertical: 7,
-                borderRadius: 999,
+                paddingHorizontal: f.space.md,
+                paddingVertical: f.space.sm,
+                borderRadius: f.radius.pill,
                 backgroundColor: t.bgForest,
                 borderWidth: 1,
                 borderColor: t.bgForest,
@@ -446,11 +446,11 @@ export default function CookTabScreen() {
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 6,
+                gap: f.space.sm,
                 minHeight: t.minTapHeight,
-                paddingHorizontal: 13,
-                paddingVertical: 7,
-                borderRadius: 999,
+                paddingHorizontal: f.space.md,
+                paddingVertical: f.space.sm,
+                borderRadius: f.radius.pill,
                 backgroundColor: t.surfaceTinted,
                 borderWidth: 1,
                 borderColor: t.borderSubtle,
@@ -485,7 +485,7 @@ export default function CookTabScreen() {
                 gap: f.space.sm,
               }}
             >
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, gap: f.space.xs }}>
                 <VaText role="bodyStrong" tone="primary">
                   Tap ingredients in your kitchen
                 </VaText>
@@ -520,8 +520,8 @@ export default function CookTabScreen() {
                     }}
                     style={{
                       justifyContent: 'center',
-                      paddingHorizontal: 13,
-                      paddingVertical: 7,
+                      paddingHorizontal: f.space.md,
+                      paddingVertical: f.space.sm,
                       borderRadius: IS_ANDROID ? 19 : 9,
                       backgroundColor: active ? t.bgForest : t.surfaceTinted,
                       borderWidth: 1,
@@ -553,7 +553,7 @@ export default function CookTabScreen() {
             </VaText>
 
             {pantryMatches.length > 0 && (
-              <View style={{ gap: 8 }}>
+              <View style={{ gap: f.space.sm }}>
                 <VaDunuDivider />
                 {pantryMatches.map((m) => (
                   <Pressable
@@ -570,7 +570,7 @@ export default function CookTabScreen() {
                       minHeight: t.minTapHeight,
                     }}
                   >
-                    <View style={{ flex: 1, gap: 2 }}>
+                    <View style={{ flex: 1, gap: f.space.xs }}>
                       <VaText role="label" tone="primary">
                         {m.recipe.title}
                       </VaText>
@@ -645,7 +645,7 @@ export default function CookTabScreen() {
                 style={{ width: 64, height: 64, borderRadius: IS_ANDROID ? 12 : 9 }}
                 resizeMode="cover"
               />
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, gap: f.space.xs }}>
                 <VaText role="bodyStrong" tone="primary" style={{ fontFamily: BRAND_FONTS.displaySemiBold }}>
                   {recipe.title}
                 </VaText>
