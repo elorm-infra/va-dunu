@@ -54,6 +54,7 @@ import {
 } from '@va-dunu/core';
 import { availablePrepMode, lidVerificationEnabled, mealKitPreview } from './utils/mealKitPreview';
 import { parseWebRoute, webAppRoot, type WebRoute } from './utils/routes';
+import { subscribeToPageWake } from './utils/useWebTimerClock';
 import {
   designPalettes,
   resolveThemePreference,
@@ -533,14 +534,10 @@ export function App() {
       });
     };
     const timeout = window.setTimeout(sync, delay > 0 ? Math.min(delay + 1, 2_147_483_647) : 0);
-    window.addEventListener('pageshow', sync);
-    window.addEventListener('focus', sync);
-    document.addEventListener('visibilitychange', sync);
+    const unsubscribeWake = subscribeToPageWake(sync);
     return () => {
       window.clearTimeout(timeout);
-      window.removeEventListener('pageshow', sync);
-      window.removeEventListener('focus', sync);
-      document.removeEventListener('visibilitychange', sync);
+      unsubscribeWake();
     };
   }, [timers]);
 

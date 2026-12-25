@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import {
   formatTimerRemainingForSpeech,
-  nextWebTimerBoundaryMs,
   webTimerDisplaySeconds,
   type WebKitchenTimer,
 } from '@va-dunu/core';
@@ -40,6 +39,7 @@ import {
 
 import { SENSORY_GUIDES } from '../../packages/core/src/data/sensoryGuides';
 import { getRecipeStepSegments, recipeForTable } from '../data/recipes';
+import { useWebTimerNow } from '../utils/useWebTimerClock';
 import { AcousticWaveform } from './MotionPrimitives';
 
 interface CookModeOverlayProps {
@@ -1131,40 +1131,11 @@ export function CookStepTimer({
   onToggleTimer,
   onResetTimer,
 }: CookStepTimerProps) {
-  const [now, setNow] = useState(Date.now);
+  const now = useWebTimerNow(stepTimer);
   const [timerResetNotice, setTimerResetNotice] = useState<{ stepId: string; seq: number } | null>(null);
   const stepTimerRunning = Boolean(stepTimer?.running && !stepTimer.completed && stepTimer.deadlineAt !== null);
   const stepTimerDone = Boolean(stepTimer?.completed);
   const canResumeStepTimer = Boolean(stepTimer && !stepTimer.completed);
-
-  useEffect(() => {
-    if (!stepTimer || !stepTimerRunning) return;
-    let timeoutId: number | undefined;
-    const active = [stepTimer];
-    const schedule = () => {
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
-      const delay = nextWebTimerBoundaryMs(active, Date.now());
-      if (delay === null) return;
-      timeoutId = window.setTimeout(() => {
-        setNow(Date.now());
-        schedule();
-      }, delay);
-    };
-    const resync = () => {
-      setNow(Date.now());
-      schedule();
-    };
-    schedule();
-    window.addEventListener('pageshow', resync);
-    window.addEventListener('focus', resync);
-    document.addEventListener('visibilitychange', resync);
-    return () => {
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
-      window.removeEventListener('pageshow', resync);
-      window.removeEventListener('focus', resync);
-      document.removeEventListener('visibilitychange', resync);
-    };
-  }, [stepTimer, stepTimerRunning]);
 
   const stepTimerSec = stepTimer ? webTimerDisplaySeconds(stepTimer, now) : stepTimerTotal;
   const timerState = stepTimerDone ? 'Done' : stepTimerRunning ? 'Running' : stepTimer ? 'Paused' : 'Ready';
