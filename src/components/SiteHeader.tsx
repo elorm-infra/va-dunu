@@ -1,7 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Menu, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
-import { GLOBAL_HUBS } from '@va-dunu/core';
-import type { GlobalHubId } from '@va-dunu/core';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { Check, Menu, Monitor, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
+import { GLOBAL_HUBS, type GlobalHubId, type ResolvedTheme, type ThemePreference } from '@va-dunu/core';
 import { VaDunuMark } from './VaDunuMark';
 import './SiteHeaderWayfinding.css';
 
@@ -10,14 +9,21 @@ export type AppSection = 'home' | 'dinner' | 'recipe' | 'shop' | 'kit' | 'partne
 interface SiteHeaderProps {
   activeSection?: AppSection;
   onNavigate: (section: AppSection) => void;
-  theme: 'light' | 'dark';
-  onToggleTheme: () => void;
+  themePreference: ThemePreference;
+  systemTheme: ResolvedTheme;
+  onChangeTheme: (next: ThemePreference) => void;
   hubId: GlobalHubId;
   onChangeHub: (hubId: GlobalHubId) => void;
   bagCount: number;
   onOpenBag: () => void;
   onOpenCommandPalette: () => void;
 }
+
+const THEME_OPTIONS: readonly { value: ThemePreference; label: string }[] = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+];
 
 const NAV_ITEMS: { id: AppSection; label: string }[] = [
   { id: 'home', label: 'Cook' },
@@ -31,8 +37,9 @@ const NAV_ITEMS: { id: AppSection; label: string }[] = [
 export function SiteHeader({
   activeSection,
   onNavigate,
-  theme,
-  onToggleTheme,
+  themePreference,
+  systemTheme,
+  onChangeTheme,
   hubId,
   onChangeHub,
   bagCount,
@@ -41,8 +48,13 @@ export function SiteHeader({
 }: SiteHeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
   const mobileMenuRef = useRef<HTMLButtonElement>(null);
+  const themeWrapRef = useRef<HTMLDivElement>(null);
+  const themeButtonRef = useRef<HTMLButtonElement>(null);
+  const themeOptionRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const pendingThemeFocus = useRef<number | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
   const itemRefs = useRef<Partial<Record<AppSection, HTMLButtonElement | null>>>({});
   const [indicator, setIndicator] = useState<{ left: number; width: number; ready: boolean; wrapped: boolean }>({
@@ -106,12 +118,87 @@ export function SiteHeader({
     };
   }, [activeNavId]);
 
+  useEffect(() => {
+    if (!themeMenuOpen) return;
+    if (pendingThemeFocus.current !== null) {
+      const idx = pendingThemeFocus.current;
+      pendingThemeFocus.current = null;
+      themeOptionRefs.current[idx]?.focus({ preventScroll: true });
+    }
+    const onPointerDown = (event: MouseEvent) => {
+      if (themeWrapRef.current && !themeWrapRef.current.contains(event.target as Node)) {
+        setThemeMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setThemeMenuOpen(false);
+        themeButtonRef.current?.focus({ preventScroll: true });
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [themeMenuOpen]);
+
   const isOverHero = activeSection === 'home' && !scrolled && !mobileOpen;
 
   const handleNav = (id: AppSection) => {
     setMobileOpen(false);
+    setThemeMenuOpen(false);
     onNavigate(id);
   };
+
+  const activeThemeIndex = THEME_OPTIONS.findIndex((option) => option.value === themePreference);
+  const openThemeMenu = (focusIndex: number) => {
+    setMobileOpen(false);
+    pendingThemeFocus.current = focusIndex;
+    setThemeMenuOpen(true);
+  };
+  const selectTheme = (next: ThemePreference) => {
+    onChangeTheme(next);
+    setThemeMenuOpen(false);
+    themeButtonRef.current?.focus({ preventScroll: true });
+  };
+  const handleThemeTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      openThemeMenu(activeThemeIndex >= 0 ? activeThemeIndex : 0);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      openThemeMenu(THEME_OPTIONS.length - 1);
+    }
+  };
+  const handleThemeMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const currentIndex = themeOptionRefs.current.findIndex((el) => el === document.activeElement);
+    const count = THEME_OPTIONS.length;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      const nextIndex = currentIndex >= 0 ? (currentIndex + 1) % count : 0;
+      themeOptionRefs.current[nextIndex]?.focus({ preventScroll: true });
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      const nextIndex = currentIndex >= 0 ? (currentIndex - 1 + count) % count : count - 1;
+      themeOptionRefs.current[nextIndex]?.focus({ preventScroll: true });
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      themeOptionRefs.current[0]?.focus({ preventScroll: true });
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      themeOptionRefs.current[count - 1]?.focus({ preventScroll: true });
+    } else if (event.key === 'Tab') {
+      setThemeMenuOpen(false);
+    }
+  };
+
+  const themeTriggerLabel =
+    themePreference === 'system'
+      ? `Appearance settings (System, following ${systemTheme} mode)`
+      : `Appearance settings (${themePreference === 'dark' ? 'Dark' : 'Light'} mode)`;
 
   return (
     <>
@@ -210,21 +297,94 @@ export function SiteHeader({
               {bagCount > 0 && <span className="tabular text-accent">({bagCount})</span>}
             </button>
 
-            <button
-              type="button"
-              className="icon-control"
-              onClick={onToggleTheme}
-              aria-label={theme === 'light' ? 'Switch to evening forest mode' : 'Switch to sunlit studio mode'}
-            >
-              {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
-            </button>
+            <div className="appearance-menu-wrap" ref={themeWrapRef}>
+              <button
+                ref={themeButtonRef}
+                type="button"
+                className={`icon-control header-theme-btn ${themeMenuOpen ? 'active' : ''}`}
+                onClick={() => {
+                  if (themeMenuOpen) {
+                    setThemeMenuOpen(false);
+                  } else {
+                    openThemeMenu(activeThemeIndex >= 0 ? activeThemeIndex : 0);
+                  }
+                }}
+                onKeyDown={handleThemeTriggerKeyDown}
+                aria-haspopup="menu"
+                aria-expanded={themeMenuOpen}
+                aria-controls={themeMenuOpen ? 'header-appearance-menu' : undefined}
+                aria-label={themeTriggerLabel}
+                title="Appearance"
+              >
+                {themePreference === 'system' ? (
+                  <Monitor size={15} aria-hidden="true" />
+                ) : themePreference === 'light' ? (
+                  <Sun size={15} aria-hidden="true" />
+                ) : (
+                  <Moon size={15} aria-hidden="true" />
+                )}
+              </button>
+
+              {themeMenuOpen && (
+                <div
+                  id="header-appearance-menu"
+                  role="menu"
+                  aria-label="Theme appearance"
+                  className="appearance-menu"
+                  onKeyDown={handleThemeMenuKeyDown}
+                >
+                  {THEME_OPTIONS.map((option, index) => {
+                    const selected = themePreference === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        ref={(el) => {
+                          themeOptionRefs.current[index] = el;
+                        }}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={selected}
+                        className="appearance-menu-item"
+                        onClick={() => selectTheme(option.value)}
+                      >
+                        <span className="appearance-menu-item-lead">
+                          <span className="appearance-menu-icon" aria-hidden="true">
+                            {option.value === 'system' ? (
+                              <Monitor size={16} />
+                            ) : option.value === 'light' ? (
+                              <Sun size={16} />
+                            ) : (
+                              <Moon size={16} />
+                            )}
+                          </span>
+                          <span className="appearance-menu-copy">
+                            <span className="appearance-menu-label">{option.label}</span>
+                            {option.value === 'system' && (
+                              <span className="appearance-menu-subtitle">
+                                {systemTheme === 'dark' ? 'Following dark mode' : 'Following light mode'}
+                              </span>
+                            )}
+                          </span>
+                        </span>
+                        {selected && (
+                          <Check size={16} className="appearance-menu-check" aria-hidden="true" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
 
             <button
               type="button"
               className="icon-control mobile-menu-btn"
               ref={mobileMenuRef}
               aria-controls={mobileOpen ? 'primary-mobile-nav' : undefined}
-              onClick={() => setMobileOpen((open) => !open)}
+              onClick={() => {
+                setThemeMenuOpen(false);
+                setMobileOpen((open) => !open);
+              }}
               aria-expanded={mobileOpen}
               aria-label="Toggle navigation menu"
             >
