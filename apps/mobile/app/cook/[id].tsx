@@ -19,12 +19,11 @@ import {
   AsankaGroovePattern,
   VaCulinaryProgressBar,
   VaText,
-  sharedNativeStyles,
-  triggerHaptic,
 } from '@/src/components/NativePrimitives';
 import { CookModeTimerPill } from '@/src/components/MobileTimerDock';
+import { sharedNativeStyles, triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
-import { useAppState, useCookSessions, useKitchenTimers } from '@/src/state/AppStateContext';
+import { useAppState, useCookSessions, useKitchenTimers } from '@/src/state/appState';
 import { useReducedMotion } from '@/src/theme/motion';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
@@ -141,7 +140,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
               style={{
                 width: 64,
                 height: 64,
-                borderRadius: 32,
+                borderRadius: f.radius.pill,
                 backgroundColor: t.accent,
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -247,8 +246,8 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
             }}
             style={{
               justifyContent: 'center',
-              paddingHorizontal: 10,
-              borderRadius: 10,
+              paddingHorizontal: f.space.sm,
+              borderRadius: f.radius.md,
               backgroundColor: confirmRestartOpen ? t.surfaceOnForest : 'transparent',
               borderWidth: 1,
               borderColor: confirmRestartOpen ? t.borderOnForest : 'transparent',
@@ -268,8 +267,8 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
             }}
             style={{
               justifyContent: 'center',
-              paddingHorizontal: 12,
-              borderRadius: 10,
+              paddingHorizontal: f.space.md,
+              borderRadius: f.radius.md,
               backgroundColor: t.bgForestElevated,
               borderWidth: 1,
               borderColor: t.borderOnForest,
@@ -386,8 +385,8 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
             alignItems: 'center',
             justifyContent: 'center',
             gap: 6,
-            paddingVertical: 8,
-            borderRadius: 10,
+            paddingVertical: f.space.sm,
+            borderRadius: f.radius.md,
             backgroundColor: panel === 'rescue' ? t.accent : t.bgForestElevated,
             borderWidth: 1,
             borderColor: panel === 'rescue' ? t.accent : t.borderOnForest,
@@ -413,7 +412,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
               backgroundColor: t.bgForestElevated,
               borderWidth: 1,
               borderColor: t.borderOnForest,
-              gap: 6,
+              gap: f.space.xs,
             }}
           >
             <VaText role="label" tone="accentOnForest">
@@ -812,7 +811,7 @@ function StepTimerCard({
         </Text>
       </View>
 
-      <View style={{ flex: 1, paddingLeft: 16, gap: 10 }}>
+      <View style={{ flex: 1, paddingLeft: f.space.lg, gap: f.space.sm }}>
         <VaText role="label" tone="onForest">
           {timerLabel}
         </VaText>
@@ -836,7 +835,7 @@ function StepTimerCard({
               style={({ pressed }) => ({
                 justifyContent: 'center',
                 alignItems: 'center',
-                paddingHorizontal: 12,
+                paddingHorizontal: f.space.md,
                 borderRadius: t.buttonRadius,
                 borderWidth: 1,
                 borderColor: t.borderOnForest,

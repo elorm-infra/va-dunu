@@ -27,9 +27,9 @@ import {
   VaDunuDivider,
   VaGradientScrim,
   VaText,
-  triggerHaptic,
 } from '@/src/components/NativePrimitives';
-import { useAppState, useCookSessions } from '@/src/state/AppStateContext';
+import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
+import { useAppState, useCookSessions } from '@/src/state/appState';
 import { lidVerificationEnabled } from '@/src/utils/lidVerification';
 import {
   BRAND_FONTS,
@@ -358,7 +358,7 @@ export default function CookTabScreen() {
             <VaText role="bodyStrong" tone="primary">
               Tap ingredients in your kitchen
             </VaText>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: f.space.sm }}>
               {QUICK_PANTRY_TOKENS.map((tok) => {
                 const active = pantryIds.includes(tok.id);
                 return (
@@ -396,7 +396,7 @@ export default function CookTabScreen() {
             </View>
 
             {pantryMatches.length > 0 && (
-              <View style={{ gap: 8 }}>
+              <View style={{ gap: f.space.sm }}>
                 <VaDunuDivider />
                 {pantryMatches.map((m) => (
                   <Pressable
@@ -474,7 +474,7 @@ export default function CookTabScreen() {
                 style={{ width: 64, height: 64, borderRadius: IS_ANDROID ? 12 : 9 }}
                 resizeMode="cover"
               />
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, gap: f.space.xs }}>
                 <VaText role="bodyStrong" tone="primary" style={{ fontFamily: BRAND_FONTS.displaySemiBold }}>
                   {recipe.title}
                 </VaText>

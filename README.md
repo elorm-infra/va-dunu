@@ -54,7 +54,7 @@ Set `EXPO_PUBLIC_API_URL` (for example `https://vadunu.com/api`) to point native
 
 ## Deployment
 
-- **GitHub Pages (Static Prototype):** Auto-deployed on push to `main` via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) (`dist/` Web PWA + `dist/mobile/` Expo Mobile Web).
+- **GitHub Pages (Static Prototype):** Auto-deployed on push to `main` via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) after the reusable [`.github/workflows/quality.yml`](.github/workflows/quality.yml) gate passes (`dist/` Web PWA + `dist/mobile/` Expo Mobile Web + `dist/SHA256SUMS.txt` provenance manifest).
 - **Vercel + Supabase (Production Full-Stack):** Ready out of the box via [`vercel.json`](vercel.json), [`api/[...route].mjs`](api/[...route].mjs), [`supabase/schema.sql`](supabase/schema.sql), and [`supabase/seed.sql`](supabase/seed.sql). See [`docs/VERCEL_SUPABASE_MIGRATION.md`](docs/VERCEL_SUPABASE_MIGRATION.md) for the 10-minute cutover runbook.
 
 ## Verification Commands
@@ -63,6 +63,9 @@ Set `EXPO_PUBLIC_API_URL` (for example `https://vadunu.com/api`) to point native
 npm test                  # Unit, referential integrity, brand-voice, and Vercel+Supabase readiness tests
 npm run lint              # oxlint static checks
 npm run build             # Type-check web, server hosting, and qualification TypeScript files & build Web PWA
+npm run test:a11y:browser # Accessibility browser suites against dist/ (run npm run build first)
 npm run typecheck:mobile  # Type-check Expo Mobile App
 npm run build:vercel      # Combined Vercel Web (/) + Expo Mobile (/mobile) bundle
 ```
+
+For `npm run test:a11y:browser`, run `npm run build` first so Vite serves the latest `dist/` bundle. Set `VA_DUNU_PLAYWRIGHT` to point to an isolated `playwright` module or `VA_DUNU_CHROMIUM` to point to a local Chromium/Chrome executable if needed.

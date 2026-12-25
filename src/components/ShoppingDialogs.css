@@ -92,7 +92,7 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
 .grocery-saved-bar-icon {
   width: 22px;
   height: 22px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--surface-on-forest);
   color: var(--fresh-on-forest);
   display: inline-flex;
@@ -172,9 +172,14 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
   align-items: center;
   justify-content: space-between;
 }
+.preview-bag-item-actions button:disabled,
 .preview-bag-item-actions button[aria-disabled='true'] {
-  opacity: .55;
-  cursor: default;
+  background-color: var(--disabled-surface);
+  border-color: var(--disabled-border);
+  color: var(--disabled-ink);
+  opacity: var(--disabled-opacity);
+  cursor: not-allowed;
+  transform: none;
 }
 
 .grocery-copy-status:empty { margin: 0; height: 0; }
@@ -228,7 +233,7 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
   display: inline-flex;
   align-items: center;
   padding: 0.08rem 0.48rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   font-size: var(--text-caption);

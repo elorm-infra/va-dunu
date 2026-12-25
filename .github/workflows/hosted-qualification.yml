@@ -23,22 +23,24 @@ jobs:
         run: |
           test "$GITHUB_REPOSITORY" = elorm-infra/va-dunu
           test "$GITHUB_REF" = refs/heads/integration/hosting-native-experience
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
       - name: Install locked dependencies without privileged credentials
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm install --prefix "$RUNNER_TEMP/va-dunu-browser" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.56.1
-          "$RUNNER_TEMP/va-dunu-browser/node_modules/.bin/playwright" install --with-deps chromium
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Set up pinned Playwright and Chromium without privileged credentials
+        id: playwright
+        uses: ./.github/actions/setup-playwright
+        with:
+          install-chromium: 'true'
       - name: Smoke-test pinned Chromium without privileged credentials
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
+          PLAYWRIGHT_MODULE: ${{ steps.playwright.outputs.playwright-module }}
         run: node scripts/qualification/browser.mjs
       - name: Check application before hosted testing
         run: |
@@ -47,7 +49,7 @@ jobs:
       - name: Provision, deploy, qualify and reconcile
         id: qualify
         env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/va-dunu-browser/node_modules/playwright/index.mjs
+          PLAYWRIGHT_MODULE: ${{ steps.playwright.outputs.playwright-module }}
           VA_DUNU_AUTH_ADMIN_KEY: ${{ secrets.VA_DUNU_AUTH_ADMIN_KEY }}
           VA_DUNU_FIXTURE_DATABASE_URL: ${{ secrets.VA_DUNU_FIXTURE_DATABASE_URL }}
           VA_DUNU_VERCEL_TOKEN: ${{ secrets.VA_DUNU_VERCEL_TOKEN }}
@@ -60,7 +62,7 @@ jobs:
         run: node scripts/qualification/setup-evidence.mjs
       - name: Retain sanitized qualification result only
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: hosted-qualification-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: qualification-evidence/result.json
