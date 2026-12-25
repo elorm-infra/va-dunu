@@ -496,21 +496,29 @@ test('cook mode hardens wake lock recovery, speech recognition errors, TTS mic p
     // SpeechRecognition error mapping: distinct messages for not-allowed, no-speech, network
     const micBtn = dialog.getByRole('button', { name: /Hands-free mic|Listening hands-free/ });
     const voiceLog = dialog.locator('.voice-copilot-bar [role="status"]').first();
+    const waitForVoiceErrorStatus = () =>
+      mobilePage.waitForFunction(() => {
+        const text = document.querySelector('.voice-copilot-bar [role="status"]')?.textContent?.trim() || '';
+        return text.length > 0 && !text.startsWith('Listening hands-free.');
+      });
 
     await micBtn.click();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('not-allowed'));
+    await waitForVoiceErrorStatus();
     const notAllowedMsg = (await voiceLog.innerText()).trim();
     assert.doesNotMatch(notAllowedMsg, /Mic permission skipped/i);
     assert.match(notAllowedMsg, /permission/i);
 
     await micBtn.click();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('network'));
+    await waitForVoiceErrorStatus();
     const networkMsg = (await voiceLog.innerText()).trim();
     assert.doesNotMatch(networkMsg, /Mic permission skipped/i);
     assert.match(networkMsg, /network/i);
 
     await micBtn.click();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('no-speech', false));
+    await waitForVoiceErrorStatus();
     const noSpeechMsg = (await voiceLog.innerText()).trim();
     assert.doesNotMatch(noSpeechMsg, /Mic permission skipped/i);
     assert.match(noSpeechMsg, /No speech/i);
