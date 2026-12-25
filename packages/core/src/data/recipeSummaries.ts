@@ -21,6 +21,7 @@ export interface RecipeSummary {
   readonly kitProductId?: string;
   readonly primaryRecommendedProductId?: string;
   readonly ingredientNames: readonly string[];
+  readonly ingredientPantryIds?: Readonly<Record<number, string>>;
   readonly methodStepCount: number;
   readonly ingredientCount: number;
   readonly kitStepCount?: number;
@@ -56,7 +57,15 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Dried thyme or rosemary"
     ],
     "methodStepCount": 8,
-    "ingredientCount": 12
+    "ingredientCount": 12,
+    "ingredientPantryIds": {
+      "0": "VD-I024",
+      "2": "VD-I009",
+      "4": "VD-I007",
+      "5": "VD-I020",
+      "6": "VD-I002",
+      "7": "VD-I003"
+    }
   },
   {
     "id": "VD-002",
@@ -77,7 +86,11 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Cold water"
     ],
     "methodStepCount": 4,
-    "ingredientCount": 5
+    "ingredientCount": 5,
+    "ingredientPantryIds": {
+      "1": "VD-I009",
+      "3": "VD-I007"
+    }
   },
   {
     "id": "VD-003",
@@ -105,7 +118,12 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Fine salt, starting amount"
     ],
     "methodStepCount": 7,
-    "ingredientCount": 10
+    "ingredientCount": 10,
+    "ingredientPantryIds": {
+      "4": "VD-I007",
+      "5": "VD-I024",
+      "7": "VD-I020"
+    }
   },
   {
     "id": "VD-004",
@@ -133,7 +151,11 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Cold water, only as needed"
     ],
     "methodStepCount": 3,
-    "ingredientCount": 10
+    "ingredientCount": 10,
+    "ingredientPantryIds": {
+      "1": "VD-I008",
+      "3": "VD-I009"
+    }
   },
   {
     "id": "VD-006",
@@ -158,7 +180,12 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Neutral oil"
     ],
     "methodStepCount": 3,
-    "ingredientCount": 9
+    "ingredientCount": 9,
+    "ingredientPantryIds": {
+      "0": "VD-I009",
+      "2": "VD-I007",
+      "3": "VD-I025"
+    }
   },
   {
     "id": "VD-007",
@@ -184,7 +211,10 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Neutral oil (for basting oil)"
     ],
     "methodStepCount": 3,
-    "ingredientCount": 9
+    "ingredientCount": 9,
+    "ingredientPantryIds": {
+      "0": "VD-I015"
+    }
   },
   {
     "id": "VD-008",
@@ -211,7 +241,12 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Fresh lime juice, added after cooling"
     ],
     "methodStepCount": 5,
-    "ingredientCount": 10
+    "ingredientCount": 10,
+    "ingredientPantryIds": {
+      "0": "VD-I022",
+      "2": "VD-I009",
+      "5": "VD-I025"
+    }
   },
   {
     "id": "VD-009",
@@ -240,6 +275,9 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
     ],
     "methodStepCount": 5,
     "ingredientCount": 9,
+    "ingredientPantryIds": {
+      "0": "VD-I021"
+    },
     "kitStepCount": 4,
     "kitIngredientCount": 6
   },
@@ -266,6 +304,10 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
     ],
     "methodStepCount": 4,
     "ingredientCount": 5,
+    "ingredientPantryIds": {
+      "0": "VD-I010",
+      "4": "VD-I015"
+    },
     "kitStepCount": 2,
     "kitIngredientCount": 4
   },
@@ -352,7 +394,7 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
     "methodStepCount": 3,
     "ingredientCount": 8,
     "kitStepCount": 1,
-    "kitIngredientCount": 2
+    "kitIngredientCount": 5
   },
   {
     "id": "VD-010",
@@ -379,6 +421,12 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
     ],
     "methodStepCount": 4,
     "ingredientCount": 7,
+    "ingredientPantryIds": {
+      "0": "VD-I014",
+      "1": "VD-I021",
+      "2": "VD-I029",
+      "3": "VD-I028"
+    },
     "kitStepCount": 3,
     "kitIngredientCount": 6
   },
@@ -406,7 +454,10 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Black Shito or Green Kpakpo Shito"
     ],
     "methodStepCount": 4,
-    "ingredientCount": 9
+    "ingredientCount": 9,
+    "ingredientPantryIds": {
+      "3": "VD-I027"
+    }
   },
   {
     "id": "VD-012",
@@ -437,6 +488,14 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
     ],
     "methodStepCount": 5,
     "ingredientCount": 11,
+    "ingredientPantryIds": {
+      "0": "VD-I014",
+      "1": "VD-I001",
+      "4": "VD-I009",
+      "7": "VD-I003",
+      "8": "VD-I010",
+      "9": "VD-I017"
+    },
     "kitStepCount": 3,
     "kitIngredientCount": 6
   },
@@ -460,10 +519,17 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Scotch bonnet pepper",
       "Smoked mackerel, boned and flaked",
       "Ground dried shrimp",
-      "Fine salt"
+      "Fine salt",
+      "Filtered water (to cover)"
     ],
     "methodStepCount": 3,
-    "ingredientCount": 8
+    "ingredientCount": 9,
+    "ingredientPantryIds": {
+      "0": "VD-I012",
+      "1": "VD-I001",
+      "5": "VD-I003",
+      "6": "VD-I002"
+    }
   },
   {
     "id": "VD-014",
@@ -487,7 +553,10 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Fine salt"
     ],
     "methodStepCount": 3,
-    "ingredientCount": 7
+    "ingredientCount": 7,
+    "ingredientPantryIds": {
+      "0": "VD-I017"
+    }
   },
   {
     "id": "VD-015",
@@ -511,6 +580,10 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
     ],
     "methodStepCount": 5,
     "ingredientCount": 4,
+    "ingredientPantryIds": {
+      "0": "VD-I016",
+      "1": "VD-I011"
+    },
     "kitStepCount": 4,
     "kitIngredientCount": 5
   },
@@ -534,7 +607,10 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Fine salt"
     ],
     "methodStepCount": 4,
-    "ingredientCount": 4
+    "ingredientCount": 4,
+    "ingredientPantryIds": {
+      "1": "VD-I011"
+    }
   },
   {
     "id": "VD-017",
@@ -555,7 +631,12 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Fine salt"
     ],
     "methodStepCount": 3,
-    "ingredientCount": 4
+    "ingredientCount": 4,
+    "ingredientPantryIds": {
+      "0": "VD-I012",
+      "1": "VD-I010",
+      "2": "VD-I013"
+    }
   },
   {
     "id": "VD-018",
@@ -575,7 +656,11 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Fresh warm drinking water (not cassava cooking water)"
     ],
     "methodStepCount": 4,
-    "ingredientCount": 3
+    "ingredientCount": 3,
+    "ingredientPantryIds": {
+      "0": "VD-I011",
+      "1": "VD-I010"
+    }
   },
   {
     "id": "VD-019",
@@ -616,7 +701,10 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Dried corn husks (or dried plantain leaves for Fante style)"
     ],
     "methodStepCount": 4,
-    "ingredientCount": 4
+    "ingredientCount": 4,
+    "ingredientPantryIds": {
+      "0": "VD-I016"
+    }
   },
   {
     "id": "VD-021",
@@ -636,7 +724,10 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Filtered water"
     ],
     "methodStepCount": 3,
-    "ingredientCount": 3
+    "ingredientCount": 3,
+    "ingredientPantryIds": {
+      "1": "VD-I040"
+    }
   },
   {
     "id": "VD-022",
@@ -662,7 +753,12 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Fine salt"
     ],
     "methodStepCount": 4,
-    "ingredientCount": 9
+    "ingredientCount": 9,
+    "ingredientPantryIds": {
+      "0": "VD-I010",
+      "1": "VD-I001",
+      "4": "VD-I015"
+    }
   },
   {
     "id": "VD-023",
@@ -686,10 +782,16 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Tomato paste",
       "Prekese pod (Aidan fruit)",
       "African basil (akokobesa) or fresh thyme sprigs",
-      "Fine salt"
+      "Fine salt",
+      "Hot water"
     ],
     "methodStepCount": 4,
-    "ingredientCount": 10
+    "ingredientCount": 11,
+    "ingredientPantryIds": {
+      "3": "VD-I031",
+      "5": "VD-I007",
+      "7": "VD-I005"
+    }
   },
   {
     "id": "VD-024",
@@ -714,10 +816,15 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Yellow onion",
       "Scotch bonnet pepper",
       "Smoked fish (mackerel or herring), boned",
-      "Fine salt"
+      "Fine salt",
+      "Warm and hot water (divided)"
     ],
     "methodStepCount": 4,
-    "ingredientCount": 9,
+    "ingredientCount": 10,
+    "ingredientPantryIds": {
+      "1": "VD-I015",
+      "7": "VD-I003"
+    },
     "kitStepCount": 2,
     "kitIngredientCount": 4
   },
@@ -746,10 +853,17 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Smoked fish (catfish or mackerel), cleaned into large chunks",
       "Cleaned blue crabs (optional coastal richness)",
       "Ground dried shrimp or herring powder",
-      "Fine salt"
+      "Fine salt",
+      "Hot water (divided)"
     ],
     "methodStepCount": 4,
-    "ingredientCount": 11,
+    "ingredientCount": 12,
+    "ingredientPantryIds": {
+      "0": "VD-I035",
+      "3": "VD-I005",
+      "7": "VD-I003",
+      "9": "VD-I002"
+    },
     "kitStepCount": 2,
     "kitIngredientCount": 6
   },
@@ -777,10 +891,19 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Ground dried shrimp",
       "Kanwe (trona) or baking soda",
       "Fresh spinach or blanched shredded kontomire leaves",
-      "Fine salt"
+      "Fine salt",
+      "Water"
     ],
     "methodStepCount": 4,
-    "ingredientCount": 11
+    "ingredientCount": 12,
+    "ingredientPantryIds": {
+      "0": "VD-I033",
+      "1": "VD-I003",
+      "4": "VD-I001",
+      "6": "VD-I026",
+      "7": "VD-I002",
+      "8": "VD-I028"
+    }
   },
   {
     "id": "VD-027",
@@ -807,7 +930,14 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Fine salt (taste carefully after adding koobi)"
     ],
     "methodStepCount": 4,
-    "ingredientCount": 9
+    "ingredientCount": 9,
+    "ingredientPantryIds": {
+      "0": "VD-I019",
+      "1": "VD-I018",
+      "2": "VD-I001",
+      "6": "VD-I003",
+      "7": "VD-I027"
+    }
   },
   {
     "id": "VD-028",
@@ -831,7 +961,12 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Fine salt, adjusted after fish"
     ],
     "methodStepCount": 3,
-    "ingredientCount": 7
+    "ingredientCount": 7,
+    "ingredientPantryIds": {
+      "0": "VD-I031",
+      "1": "VD-I001",
+      "5": "VD-I027"
+    }
   },
   {
     "id": "VD-041",
@@ -855,7 +990,13 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Fine salt"
     ],
     "methodStepCount": 3,
-    "ingredientCount": 7
+    "ingredientCount": 7,
+    "ingredientPantryIds": {
+      "0": "VD-I032",
+      "2": "VD-I004",
+      "3": "VD-I003",
+      "4": "VD-I028"
+    }
   },
   {
     "id": "VD-042",
@@ -877,10 +1018,17 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Koobi (salted dried tilapia), soaked 20 min",
       "Yellow onion, peeled whole",
       "Fresh ginger and 2 green Scotch bonnet / kpakpo shito peppers",
-      "Fine salt, adjusted after tasting koobi"
+      "Fine salt, adjusted after tasting koobi",
+      "Water (divided)"
     ],
     "methodStepCount": 3,
-    "ingredientCount": 8
+    "ingredientCount": 9,
+    "ingredientPantryIds": {
+      "0": "VD-I019",
+      "1": "VD-I030",
+      "2": "VD-I003",
+      "4": "VD-I027"
+    }
   },
   {
     "id": "VD-043",
@@ -957,7 +1105,10 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Kosher salt"
     ],
     "methodStepCount": 3,
-    "ingredientCount": 6
+    "ingredientCount": 6,
+    "ingredientPantryIds": {
+      "2": "VD-I006"
+    }
   },
   {
     "id": "VD-034",
@@ -982,7 +1133,10 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Fine salt"
     ],
     "methodStepCount": 3,
-    "ingredientCount": 7
+    "ingredientCount": 7,
+    "ingredientPantryIds": {
+      "2": "VD-I023"
+    }
   },
   {
     "id": "VD-044",
@@ -1006,10 +1160,14 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Bruised prekese pod (optional celebratory perfume)",
       "Dried thyme and bay leaves",
       "Neutral oil (for browning)",
-      "Fine salt"
+      "Fine salt",
+      "Water (for braising)"
     ],
     "methodStepCount": 3,
-    "ingredientCount": 9
+    "ingredientCount": 10,
+    "ingredientPantryIds": {
+      "5": "VD-I005"
+    }
   },
   {
     "id": "VD-045",
@@ -1030,10 +1188,11 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Bell peppers and red onion (cut in 1-inch pieces for skewering)",
       "Neutral oil + 1 tbsp Tomato Stew Base (or Chichinga Spice Blend spice oil)",
       "Dried thyme and bay leaf",
-      "Fine salt"
+      "Fine salt",
+      "Water (for braising)"
     ],
     "methodStepCount": 3,
-    "ingredientCount": 6
+    "ingredientCount": 7
   },
   {
     "id": "VD-030",
@@ -1081,7 +1240,10 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Neutral oil (for lightly oiling board, rolling pin, and chef’s knife)"
     ],
     "methodStepCount": 4,
-    "ingredientCount": 5
+    "ingredientCount": 5,
+    "ingredientPantryIds": {
+      "0": "VD-I015"
+    }
   },
   {
     "id": "VD-047",
@@ -1105,7 +1267,12 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Neutral oil for frying koose (3 inches depth)"
     ],
     "methodStepCount": 4,
-    "ingredientCount": 7
+    "ingredientCount": 7,
+    "ingredientPantryIds": {
+      "0": "VD-I014",
+      "2": "VD-I036",
+      "3": "VD-I025"
+    }
   },
   {
     "id": "VD-048",
@@ -1130,7 +1297,11 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Red palm oil or neutral oil (for shallow pan-frying)"
     ],
     "methodStepCount": 2,
-    "ingredientCount": 8
+    "ingredientCount": 8,
+    "ingredientPantryIds": {
+      "0": "VD-I010",
+      "3": "VD-I009"
+    }
   },
   {
     "id": "VD-037",
@@ -1156,7 +1327,12 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Fresh charred pineapple wedges or rosemary sprigs"
     ],
     "methodStepCount": 2,
-    "ingredientCount": 10
+    "ingredientCount": 10,
+    "ingredientPantryIds": {
+      "5": "VD-I005",
+      "6": "VD-I009",
+      "7": "VD-I006"
+    }
   },
   {
     "id": "VD-038",
@@ -1198,10 +1374,14 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Evaporated milk or whole milk",
       "Granulated sugar or sweetened condensed milk, to taste",
       "Pure vanilla extract and pinch grated nutmeg",
-      "Pinch fine salt"
+      "Pinch fine salt",
+      "Water (for rolling millet pearls, if using flour)"
     ],
     "methodStepCount": 3,
-    "ingredientCount": 6
+    "ingredientCount": 7,
+    "ingredientPantryIds": {
+      "0": "VD-I036"
+    }
   },
   {
     "id": "VD-049",
@@ -1229,7 +1409,15 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Fine salt, adjusted after momoni"
     ],
     "methodStepCount": 4,
-    "ingredientCount": 10
+    "ingredientCount": 10,
+    "ingredientPantryIds": {
+      "1": "VD-I001",
+      "2": "VD-I038",
+      "4": "VD-I020",
+      "5": "VD-I009",
+      "6": "VD-I007",
+      "7": "VD-I026"
+    }
   },
   {
     "id": "VD-050",
@@ -1257,7 +1445,13 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Fine salt, adjusted after tasting fish"
     ],
     "methodStepCount": 4,
-    "ingredientCount": 10
+    "ingredientCount": 10,
+    "ingredientPantryIds": {
+      "1": "VD-I035",
+      "2": "VD-I014",
+      "4": "VD-I003",
+      "5": "VD-I002"
+    }
   },
   {
     "id": "VD-051",
@@ -1276,7 +1470,7 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "All-purpose flour (or cassava starch for gluten-free)",
       "Granulated sugar",
       "Instant dry yeast",
-      "Filtered water (2.5 cups for cooked porridge, 1 cup warm for batter)",
+      "Filtered water (for cooked porridge and warm batter)",
       "Sun-dried Keta schoolboys (whole dried anchovies)",
       "Ripe plum tomatoes, Keta shallots, and 2 Scotch bonnet peppers (for Abobi Tadi)",
       "Neutral oil for pan-frying anchovies",
@@ -1284,7 +1478,11 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Fine salt"
     ],
     "methodStepCount": 4,
-    "ingredientCount": 10
+    "ingredientCount": 10,
+    "ingredientPantryIds": {
+      "5": "VD-I041",
+      "6": "VD-I038"
+    }
   },
   {
     "id": "VD-052",
@@ -1310,7 +1508,15 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Fine salt, divided"
     ],
     "methodStepCount": 4,
-    "ingredientCount": 9
+    "ingredientCount": 9,
+    "ingredientPantryIds": {
+      "0": "VD-I019",
+      "1": "VD-I001",
+      "2": "VD-I003",
+      "3": "VD-I002",
+      "4": "VD-I038",
+      "5": "VD-I011"
+    }
   },
   {
     "id": "VD-053",
@@ -1337,7 +1543,11 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Fine salt"
     ],
     "methodStepCount": 4,
-    "ingredientCount": 10
+    "ingredientCount": 10,
+    "ingredientPantryIds": {
+      "0": "VD-I011",
+      "7": "VD-I008"
+    }
   },
   {
     "id": "VD-054",
@@ -1363,7 +1573,13 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Banana leaf squares or parchment paper pouches"
     ],
     "methodStepCount": 4,
-    "ingredientCount": 9
+    "ingredientCount": 9,
+    "ingredientPantryIds": {
+      "0": "VD-I014",
+      "2": "VD-I028",
+      "3": "VD-I009",
+      "5": "VD-I039"
+    }
   },
   {
     "id": "VD-055",
@@ -1386,7 +1602,11 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Fine salt"
     ],
     "methodStepCount": 4,
-    "ingredientCount": 5
+    "ingredientCount": 5,
+    "ingredientPantryIds": {
+      "2": "VD-I033",
+      "3": "VD-I001"
+    }
   },
   {
     "id": "VD-056",
@@ -1410,7 +1630,10 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
       "Pinch fine salt"
     ],
     "methodStepCount": 4,
-    "ingredientCount": 7
+    "ingredientCount": 7,
+    "ingredientPantryIds": {
+      "2": "VD-I009"
+    }
   }
 ];
 

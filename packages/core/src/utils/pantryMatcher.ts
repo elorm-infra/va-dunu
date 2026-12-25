@@ -1,60 +1,23 @@
 import { ALL_RECIPES } from '../data/recipes';
-import type { IngredientItem, Recipe } from '../types/cookbook';
-import { QUICK_PANTRY_TOKENS, type PantryToken } from './pantrySummaryMatcher';
+import type { Recipe } from '../types/cookbook';
+import {
+  ingredientMatchesToken,
+  QUICK_PANTRY_TOKENS,
+  type PantryToken,
+} from './pantrySummaryMatcher';
 
 export { QUICK_PANTRY_TOKENS, type PantryToken };
 
 // ========================================================
 // SMART FRIDGE & PANTRY MATCHER ("Cook With What You Have")
 // ========================================================
+
 export interface PantryMatchResult {
   recipe: Recipe;
   matchPercent: number;
   matchedLabels: string[];
   missingCount: number;
   bridgeProductId?: string;
-}
-
-function stripParentheticals(text: string): string {
-  let result = text;
-  let previous = '';
-  while (result !== previous) {
-    previous = result;
-    result = result.replace(/\([^()]*\)/g, ' ');
-  }
-  return result;
-}
-
-function normalizeIngredientText(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
-}
-
-function hasWholePhrase(normalizedText: string, phrase: string): boolean {
-  const normalizedPhrase = normalizeIngredientText(phrase);
-  if (!normalizedText || !normalizedPhrase) return false;
-  return ` ${normalizedText} `.includes(` ${normalizedPhrase} `);
-}
-
-function ingredientMatchesToken(ingredient: IngredientItem, token: PantryToken): boolean {
-  const rawNormalized = normalizeIngredientText(ingredient.name);
-  const strippedNormalized = normalizeIngredientText(stripParentheticals(ingredient.name));
-
-  if (
-    token.excludePhrases?.some(
-      (phrase) => hasWholePhrase(rawNormalized, phrase) || hasWholePhrase(strippedNormalized, phrase)
-    )
-  ) {
-    return false;
-  }
-
-  if (ingredient.pantryId && token.pantryIds?.includes(ingredient.pantryId)) {
-    return true;
-  }
-
-  return token.keywords.some((kw) => hasWholePhrase(strippedNormalized, kw));
 }
 
 export function scoreRecipeListByPantry(

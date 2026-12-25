@@ -134,32 +134,88 @@ export interface RecipeSummaryPantryMatchResult {
   bridgeProductId?: string;
 }
 
+function stripParentheticals(text: string): string {
+  let result = text;
+  let previous = '';
+  while (result !== previous) {
+    previous = result;
+    result = result.replace(/\([^()]*\)/g, ' ');
+  }
+  return result;
+}
+
+function normalizeIngredientText(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+function hasWholePhrase(normalizedText: string, phrase: string): boolean {
+  const normalizedPhrase = normalizeIngredientText(phrase);
+  if (!normalizedText || !normalizedPhrase) return false;
+  return ` ${normalizedText} `.includes(` ${normalizedPhrase} `);
+}
+
+export function ingredientMatchesToken(
+  ingredient: { name: string; pantryId?: string },
+  token: PantryToken
+): boolean {
+  const rawNormalized = normalizeIngredientText(ingredient.name);
+  const strippedNormalized = normalizeIngredientText(stripParentheticals(ingredient.name));
+
+  if (
+    token.excludePhrases?.some(
+      (phrase) => hasWholePhrase(rawNormalized, phrase) || hasWholePhrase(strippedNormalized, phrase)
+    )
+  ) {
+    return false;
+  }
+
+  if (ingredient.pantryId && token.pantryIds?.includes(ingredient.pantryId)) {
+    return true;
+  }
+
+  return token.keywords.some((kw) => hasWholePhrase(strippedNormalized, kw));
+}
+
 export function scoreRecipeSummariesByPantry(
   selectedTokenIds: string[],
   summaries: readonly RecipeSummary[] = RECIPE_SUMMARIES
 ): RecipeSummaryPantryMatchResult[] {
   if (selectedTokenIds.length === 0) return [];
   const activeTokens = QUICK_PANTRY_TOKENS.filter((t) => selectedTokenIds.includes(t.id));
+  if (activeTokens.length === 0) return [];
 
   const results: RecipeSummaryPantryMatchResult[] = [];
   for (const summary of summaries) {
-    const ingText = summary.ingredientNames.map((name) => name.toLowerCase()).join(' | ');
-    const matchedLabels: string[] = [];
+    const matchedTokenIds = new Set<string>();
+    let matchedIngredientCount = 0;
 
-    for (const token of activeTokens) {
-      if (token.keywords.some((kw) => ingText.includes(kw))) {
-        matchedLabels.push(token.label);
+    for (let i = 0; i < summary.ingredientNames.length; i += 1) {
+      const ingredient = {
+        name: summary.ingredientNames[i],
+        pantryId: summary.ingredientPantryIds?.[i],
+      };
+      let ingredientMatched = false;
+      for (const token of activeTokens) {
+        if (ingredientMatchesToken(ingredient, token)) {
+          matchedTokenIds.add(token.id);
+          ingredientMatched = true;
+        }
+      }
+      if (ingredientMatched) {
+        matchedIngredientCount += 1;
       }
     }
+
+    const matchedLabels = activeTokens
+      .filter((token) => matchedTokenIds.has(token.id))
+      .map((token) => token.label);
 
     if (matchedLabels.length === 0) continue;
 
     const coreIngredientsCount = Math.max(3, Math.min(8, summary.ingredientNames.length));
-    const matchedIngredientCount = summary.ingredientNames.filter((name) => {
-      const lower = name.toLowerCase();
-      return activeTokens.some((tok) => tok.keywords.some((kw) => lower.includes(kw)));
-    }).length;
-
     const score = Math.min(
       98,
       Math.round(
@@ -168,7 +224,7 @@ export function scoreRecipeSummariesByPantry(
       )
     );
 
-    const missingCount = Math.max(1, summary.ingredientNames.length - matchedIngredientCount);
+    const missingCount = Math.max(0, summary.ingredientNames.length - matchedIngredientCount);
     const bridgeProductId = summary.kitProductId || summary.primaryRecommendedProductId;
 
     results.push({

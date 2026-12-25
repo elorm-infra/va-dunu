@@ -22,7 +22,6 @@ import {
   designPalettes,
   HUB_BY_ID,
   isMealKitProductId,
-  loadVoiceManifest,
   makeWebTimer,
   MEAL_KIT_ROUTE_META,
   nextWebTimerDeadlineMs,

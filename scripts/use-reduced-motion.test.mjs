@@ -175,6 +175,7 @@ globalThis.__vaDunuReducedMotionTestMocks = {
 const VIRTUAL_MODULES = {
   react: 'virtual:reduced-motion-test-react',
   'react-native': 'virtual:reduced-motion-test-react-native',
+  '@va-dunu/core': 'virtual:reduced-motion-test-tokens',
   '../../../../packages/core/src/design/tokens': 'virtual:reduced-motion-test-tokens',
 };
 

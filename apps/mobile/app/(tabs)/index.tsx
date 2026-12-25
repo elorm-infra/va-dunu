@@ -901,6 +901,7 @@ const styles = StyleSheet.create({
   },
   searchBar: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: f.space.sm,
@@ -910,14 +911,17 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
+    minWidth: 0,
     fontFamily: BRAND_FONTS.bodyRegular,
     fontSize: f.typography.body.size,
   },
   clearSearchButton: {
+    flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },
   filtersButton: {
+    flexShrink: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
