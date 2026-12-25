@@ -21,7 +21,7 @@ import {
 } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { useAppState } from '@/src/state/appState';
-import { BRAND_FONTS, IS_IOS, getElevationStyle, useVaDunuTheme } from '@/src/theme/tokens';
+import { BRAND_FONTS, IS_IOS, designFoundations as f, getElevationStyle, useVaDunuTheme } from '@/src/theme/tokens';
 
 export default function BagAndFreshListScreen() {
   const router = useRouter();
@@ -368,13 +368,13 @@ export default function BagAndFreshListScreen() {
                   flexWrap: 'wrap',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: 8,
-                  paddingBottom: 12,
+                  gap: f.space.sm,
+                  paddingBottom: f.space.md,
                   borderBottomWidth: t.separatorWidth,
                   borderBottomColor: t.borderSubtle,
                 }}
               >
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: f.space.sm }}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="Share list"
@@ -386,7 +386,7 @@ export default function BagAndFreshListScreen() {
                     style={{
                       minHeight: tapSize,
                       minWidth: tapSize,
-                      paddingHorizontal: 14,
+                      paddingHorizontal: f.space.md,
                       borderRadius: t.buttonRadius,
                       borderWidth: 1,
                       borderColor: t.borderSubtle,
@@ -416,7 +416,7 @@ export default function BagAndFreshListScreen() {
                     style={{
                       minHeight: tapSize,
                       minWidth: tapSize,
-                      paddingHorizontal: 14,
+                      paddingHorizontal: f.space.md,
                       borderRadius: t.buttonRadius,
                       borderWidth: 1,
                       borderColor: t.borderSubtle,
@@ -443,13 +443,13 @@ export default function BagAndFreshListScreen() {
                     marginLeft: 'auto',
                     minHeight: tapSize,
                     minWidth: tapSize,
-                    paddingHorizontal: 10,
+                    paddingHorizontal: f.space.sm,
                     borderRadius: t.buttonRadius,
                     opacity: marketItems.length === 0 ? 0.45 : 1,
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: 6,
+                    gap: f.space.xs,
                   }}
                 >
                   <Ionicons name="trash-outline" size={16} color={t.textMuted} />
@@ -504,10 +504,10 @@ export default function BagAndFreshListScreen() {
                 />
 
                 {sectionGroups.map(({ section, items }) => (
-                  <AdaptiveCard key={section} style={{ gap: 6 }}>
+                  <AdaptiveCard key={section} style={{ gap: f.space.xs }}>
                     <View
                       style={{
-                        paddingBottom: 8,
+                        paddingBottom: f.space.sm,
                         borderBottomWidth: 1,
                         borderBottomColor: t.borderStrong,
                       }}
@@ -523,7 +523,7 @@ export default function BagAndFreshListScreen() {
                         style={{
                           flexDirection: 'row',
                           alignItems: 'center',
-                          gap: 8,
+                          gap: f.space.sm,
                           borderTopWidth: idx === 0 ? 0 : t.separatorWidth,
                           borderTopColor: t.borderSubtle,
                         }}
@@ -565,7 +565,7 @@ export default function BagAndFreshListScreen() {
                             >
                               {item.name}
                             </VaText>
-                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 6 }}>
+                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: f.space.xs }}>
                               <VaText role="measure" tone={item.checked ? 'muted' : 'measure'}>
                                 {item.amountLabel}
                               </VaText>
@@ -602,8 +602,8 @@ export default function BagAndFreshListScreen() {
       {tab === 'market' && clearedSnapshot && (
         <View
           style={{
-            paddingHorizontal: 16,
-            paddingTop: 10,
+            paddingHorizontal: f.space.lg,
+            paddingTop: f.space.sm,
             paddingBottom: Math.max(insets.bottom, 16),
             backgroundColor: t.bgPage,
             borderTopWidth: t.separatorWidth,
@@ -618,12 +618,12 @@ export default function BagAndFreshListScreen() {
                 borderColor: t.borderOnForest,
                 borderWidth: 1,
                 borderRadius: t.cardRadius,
-                paddingHorizontal: 14,
-                paddingVertical: 10,
+                paddingHorizontal: f.space.md,
+                paddingVertical: f.space.sm,
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                gap: 10,
+                gap: f.space.sm,
               },
               getElevationStyle('floating', t.mode),
             ]}
@@ -632,7 +632,7 @@ export default function BagAndFreshListScreen() {
               {`Cleared ${clearedSnapshot.length} ${clearedSnapshot.length === 1 ? 'ingredient' : 'ingredients'} from Fresh list`}
             </VaText>
 
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.xs }}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Undo clear Fresh list"
@@ -640,7 +640,7 @@ export default function BagAndFreshListScreen() {
                 style={{
                   minHeight: tapSize,
                   minWidth: tapSize,
-                  paddingHorizontal: 14,
+                  paddingHorizontal: f.space.md,
                   borderRadius: t.buttonRadius,
                   borderWidth: 1,
                   borderColor: t.borderControlOnForest,

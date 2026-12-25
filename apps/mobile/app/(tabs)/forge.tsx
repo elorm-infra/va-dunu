@@ -45,7 +45,7 @@ import {
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { useToast } from '@/src/components/ToastOverlay';
 import { useAppState } from '@/src/state/appState';
-import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
+import { BRAND_FONTS, IS_IOS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 type StoreSegment = 'kits' | 'pantry';
 const MAX_CONTENT_WIDTH = 760;

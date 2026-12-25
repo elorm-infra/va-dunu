@@ -35,7 +35,7 @@
 .recipe-sync-status {
   color: var(--text-muted);
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--weight-label);
 }
 .recipe-sync-status.is-error {
   color: var(--state-danger);
@@ -453,7 +453,7 @@
 }
 .recipe-kitchen-journal-label {
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   color: var(--text-primary);
 }
 .recipe-kitchen-journal-score-col {
@@ -484,7 +484,7 @@
   color: var(--text-muted);
   font: inherit;
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--weight-label);
   text-decoration: underline;
   text-underline-offset: 4px;
   cursor: pointer;

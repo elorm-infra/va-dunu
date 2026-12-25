@@ -206,7 +206,7 @@ export default function CookTabScreen() {
                     {`Step ${session.step + 1} of ${session.totalSteps} · ${session.guests} guests · ${trackLabel}`}
                   </VaText>
                 </View>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: f.space.sm }}>
                   <AdaptiveButton
                     size="sm"
                     iconName="play"
@@ -283,7 +283,7 @@ export default function CookTabScreen() {
         <View style={{ padding: f.space.lg, gap: f.space.md, position: 'relative', overflow: 'hidden', backgroundColor: t.bgForest }}>
           <AsankaGroovePattern opacity={0.07} align="right" />
 
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: f.space.sm }}>
             {FEATURED_LAUNCHER_IDS.map((id) => {
               const r = RECIPE_BY_ID[id];
               if (!r) return null;
@@ -744,7 +744,7 @@ export default function CookTabScreen() {
                 style={{ width: 64, height: 64, borderRadius: IS_ANDROID ? 12 : 9 }}
                 resizeMode="cover"
               />
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, gap: f.space.xs }}>
                 <VaText role="bodyStrong" tone="primary" style={{ fontFamily: BRAND_FONTS.displaySemiBold }}>
                   {recipe.title}
                 </VaText>

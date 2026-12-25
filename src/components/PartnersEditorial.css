@@ -190,8 +190,8 @@
   background: var(--state-danger-soft);
   color: var(--state-danger);
   font-size: var(--text-caption);
-  font-weight: 600;
-  line-height: 1.4;
+  font-weight: var(--weight-label);
+  line-height: var(--leading-small);
 }
 .hosting-plan-paper { display: grid; gap: var(--space-md); min-inline-size: 0; padding: var(--space-lg); }
 .hosting-plan-paper .hosting-brief-summary { padding-inline: var(--space-sm); }

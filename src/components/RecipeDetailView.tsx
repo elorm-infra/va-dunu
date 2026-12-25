@@ -688,7 +688,7 @@ export function RecipeDetailView({
               >
                 Kitchen journal
               </h2>
-              <p className="meta-line" style={{ margin: '0.2rem 0 0' }}>
+              <p className="meta-line" style={{ margin: 'var(--space-xs) 0 0' }}>
                 {journalSubtitle}
                 {logSaved ? ' · Saved' : ''}
               </p>

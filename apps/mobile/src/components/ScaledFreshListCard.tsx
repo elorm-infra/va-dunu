@@ -35,7 +35,7 @@ export function ScaledFreshListCard({
 
   return (
     <AdaptiveCard style={{ gap: f.space.md }}>
-      <View style={{ gap: 2 }}>
+      <View style={{ gap: f.space.xs }}>
         <View
           style={{
             flexDirection: 'row',
@@ -56,9 +56,9 @@ export function ScaledFreshListCard({
           <View
             style={{
               backgroundColor: isScaled ? t.measureChangedBg : t.bgElevated,
-              paddingHorizontal: 10,
-              paddingVertical: 4,
-              borderRadius: 999,
+              paddingHorizontal: f.space.sm,
+              paddingVertical: f.space.xs,
+              borderRadius: f.radius.pill,
               flexShrink: 0,
             }}
           >
@@ -75,13 +75,13 @@ export function ScaledFreshListCard({
         <VaText
           role="caption"
           tone="muted"
-          style={{ fontFamily: BRAND_FONTS.bodyRegular, marginTop: 2 }}
+          style={{ fontFamily: BRAND_FONTS.bodyRegular, marginTop: f.space.xs }}
         >
           These items are not in the proposed box.
         </VaText>
       </View>
 
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: f.space.sm }}>
         {freshLines.map((line, index) => {
           const fresh = freshAdditions[index];
           if (!fresh) return null;
@@ -91,10 +91,10 @@ export function ScaledFreshListCard({
               key={line.sourceRowKey ?? `${fresh.name}-${sizeId}-${index}`}
               style={{
                 paddingHorizontal: f.space.md,
-                paddingVertical: 11,
+                paddingVertical: f.space.sm,
                 borderRadius: f.radius.md,
                 backgroundColor: t.bgElevated,
-                gap: 6,
+                gap: f.space.xs,
               }}
             >
               <View
@@ -102,7 +102,7 @@ export function ScaledFreshListCard({
                   flexDirection: 'row',
                   justifyContent: 'space-between',
                   alignItems: 'flex-start',
-                  gap: 10,
+                  gap: f.space.sm,
                 }}
               >
                 <VaText role="label" tone="primary" style={{ flex: 1 }}>
@@ -122,9 +122,9 @@ export function ScaledFreshListCard({
                   <View
                     style={{
                       backgroundColor: t.measureChangedBg,
-                      paddingHorizontal: 10,
-                      paddingVertical: 3,
-                      borderRadius: 999,
+                      paddingHorizontal: f.space.sm,
+                      paddingVertical: f.space.xs,
+                      borderRadius: f.radius.pill,
                       flexShrink: 0,
                     }}
                   >
@@ -140,12 +140,12 @@ export function ScaledFreshListCard({
               </View>
 
               {fresh.plantBasedSwap ? (
-                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 5 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: f.space.xs }}>
                   <Ionicons
                     name="leaf-outline"
                     size={14}
                     color={t.fresh}
-                    style={{ marginTop: 2 }}
+                    style={{ marginTop: f.space.xs }}
                   />
                   <VaText role="caption" tone="fresh" style={{ flex: 1 }}>
                     Plant swap: {fresh.plantBasedSwap}

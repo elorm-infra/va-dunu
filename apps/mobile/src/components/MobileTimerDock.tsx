@@ -888,7 +888,7 @@ const styles = StyleSheet.create({
   cookPillWrap: {
     paddingHorizontal: f.space.lg,
     paddingTop: f.space.sm + 2,
-    gap: 6,
+    gap: f.space.xs,
   },
   cookPillBtn: {
     flexDirection: 'row',
@@ -904,11 +904,11 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: f.space.sm,
   },
   cookPillDot: {
     width: 8,
     height: 8,
-    borderRadius: 4,
+    borderRadius: f.radius.sm,
   },
 });

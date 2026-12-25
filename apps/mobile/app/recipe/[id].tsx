@@ -1069,7 +1069,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
               gap: f.space.sm,
             }}
           >
-            <View style={{ flex: 1, gap: 2 }}>
+            <View style={{ flex: 1, gap: f.space.xs }}>
               <VaText role="title" tone="primary" accessibilityRole="header">
                 Kitchen journal
               </VaText>

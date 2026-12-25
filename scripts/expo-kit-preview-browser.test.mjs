@@ -231,10 +231,12 @@ test('Expo floating toast overlay stays visible above sticky bar and tab bar whe
     assert(shopToastBox && tabBox, 'Shop toast and tab bar have bounding boxes');
     assert(shopToastBox.y >= 0 && shopToastBox.y + shopToastBox.height < tabBox.y, 'Shop toast floats above tab bar');
 
-    // 3-Box bundle save replaces message
-    const addThirdBox = page.getByRole('button', { name: /^Add .* selected$/ }).first();
-    await addThirdBox.scrollIntoViewIfNeeded();
-    await addThirdBox.click();
+    // 3-Box bundle save replaces message (bundle starts empty at 0/3)
+    const addBox = page.getByRole('button', { name: /^Add .* selected$/ }).first();
+    await addBox.scrollIntoViewIfNeeded();
+    for (let i = 0; i < 3; i += 1) {
+      await addBox.click();
+    }
     const saveBundleBtn = page.getByRole('button', { name: /^Save bundle preview/ });
     await saveBundleBtn.click();
     await page.getByText('Saved bundle preview to this device', { exact: true }).waitFor();

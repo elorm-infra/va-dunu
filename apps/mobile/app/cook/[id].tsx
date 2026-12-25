@@ -148,7 +148,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
               style={{
                 width: 64,
                 height: 64,
-                borderRadius: 32,
+                borderRadius: f.radius.lg,
                 backgroundColor: t.accent,
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -254,7 +254,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
             }}
             style={{
               justifyContent: 'center',
-              paddingHorizontal: 10,
+              paddingHorizontal: f.space.sm,
               borderRadius: 10,
               backgroundColor: confirmRestartOpen ? t.surfaceOnForest : 'transparent',
               borderWidth: 1,
@@ -275,7 +275,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
             }}
             style={{
               justifyContent: 'center',
-              paddingHorizontal: 12,
+              paddingHorizontal: f.space.md,
               borderRadius: 10,
               backgroundColor: t.bgForestElevated,
               borderWidth: 1,
@@ -394,7 +394,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
             justifyContent: 'center',
             gap: 6,
             paddingVertical: 8,
-            borderRadius: 10,
+            borderRadius: f.radius.md,
             backgroundColor: panel === 'rescue' ? t.accent : t.bgForestElevated,
             borderWidth: 1,
             borderColor: panel === 'rescue' ? t.accent : t.borderOnForest,
@@ -420,7 +420,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
               backgroundColor: t.bgForestElevated,
               borderWidth: 1,
               borderColor: t.borderOnForest,
-              gap: 6,
+              gap: f.space.xs,
             }}
           >
             <VaText role="label" tone="accentOnForest">
@@ -875,7 +875,7 @@ function StepTimerCard({
         </Text>
       </View>
 
-      <View style={{ flex: 1, paddingLeft: 16, gap: 10 }}>
+      <View style={{ flex: 1, paddingLeft: f.space.lg, gap: f.space.sm }}>
         <VaText role="label" tone="onForest">
           {timerLabel}
         </VaText>
@@ -899,7 +899,7 @@ function StepTimerCard({
               style={({ pressed }) => ({
                 justifyContent: 'center',
                 alignItems: 'center',
-                paddingHorizontal: 12,
+                paddingHorizontal: f.space.md,
                 borderRadius: t.buttonRadius,
                 borderWidth: 1,
                 borderColor: t.borderOnForest,

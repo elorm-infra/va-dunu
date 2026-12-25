@@ -230,7 +230,7 @@ function ToastOverlayViewport({
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 10,
+                gap: f.space.sm,
                 flex: 1,
                 minWidth: 0,
               }}
