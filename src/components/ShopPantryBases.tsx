@@ -1,5 +1,6 @@
 import { FirstScreenJump } from './FirstScreenJump';
 import { DishImage } from './DishImage';
+import { SrOnlyContext } from './SrOnlyContext';
 import { useState } from 'react';
 import { ArrowRight, Check, ShoppingBag } from 'lucide-react';
 import { formatHubPrice, PANTRY_BASES } from '@va-dunu/core';
@@ -111,7 +112,7 @@ export function ShopPantryBases({ hub, onAddToCart }: ShopPantryBasesProps) {
                 }}
               >
                 {saved?.id === product.id ? <Check size={16} aria-hidden="true" /> : <ShoppingBag size={16} aria-hidden="true" />}
-                Save to preview bag<span className="sr-only">: {copy.title}</span>
+                Save to preview bag<SrOnlyContext context={copy.title} separator=": " />
               </button>
             </div>
           </article>

@@ -8,7 +8,8 @@ import {ProfessionalOnboarding} from './ProfessionalOnboarding';
 
 type Role='host'|'cook'|'applicant';
 export function HostingPilot({config,role,onClose}:{config:NonNullable<ReturnType<typeof getHostingPilotConfig>>;role:Role;onClose:()=>void}){
-  const controller=useMemo(()=>createPilotSessionController({config,abortOnSignOut:false}),[config.projectUrl,config.key]);
+  const {projectUrl,key}=config;
+  const controller=useMemo(()=>createPilotSessionController({config:{projectUrl,key},abortOnSignOut:false}),[projectUrl,key]);
   const {session,client,busy,error}=useSyncExternalStore(controller.subscribe,controller.getSnapshot);
   const passwordRef=useRef<HTMLInputElement>(null);
   useEffect(()=>()=>controller.dispose(),[controller]);
@@ -28,7 +29,7 @@ export function HostingPilot({config,role,onClose}:{config:NonNullable<ReturnTyp
       <p style={{color:'var(--text-muted)',fontWeight:700,letterSpacing:1,margin:0}}>VA DUNU · INVITATION ONLY</p>
       <h1 style={{margin:0}}>{role==='host'?'Hosting pilot':role==='cook'?'Chef Studio pilot':'Professional application'}</h1>
       <p style={{margin:0}}>For invited testers only. Quotes are for qualification; no payment or confirmed booking is created.</p>
-      {!session&&<form onSubmit={submit} style={{display:'grid',gap:12}}>
+      {!session&&<form onSubmit={submit} style={{display:'grid',gap:'var(--space-md)'}}>
         <FormField label="Email">
           <input name="email" type="email" autoComplete="username" maxLength={320} required disabled={busy}/>
         </FormField>

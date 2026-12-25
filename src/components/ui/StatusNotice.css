@@ -7,8 +7,8 @@
   border: 1px solid var(--border-hairline);
   border-left-width: 3px;
   border-left-style: solid;
-  font-size: var(--text-sm);
-  line-height: 1.45;
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
   min-inline-size: 0;
 }
 
@@ -38,7 +38,7 @@
 
 .status-notice__icon {
   flex: 0 0 auto;
-  margin-top: 2px;
+  margin-top: 1px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -53,12 +53,12 @@
 
 .status-notice__title {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--weight-label);
 }
 
 .status-notice__detail {
   margin: 0;
   color: var(--text-muted);
   font-size: var(--text-caption);
-  line-height: 1.4;
+  line-height: var(--leading-caption);
 }

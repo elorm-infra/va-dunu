@@ -6,25 +6,25 @@
 }
 
 .form-field__label {
-  font-size: var(--text-sm);
-  font-weight: 600;
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
   color: var(--text-primary);
-  line-height: 1.35;
+  line-height: var(--leading-label);
 }
 
 .form-field__helper {
   margin: 0;
   color: var(--text-muted);
   font-size: var(--text-caption);
-  line-height: 1.35;
+  line-height: var(--leading-caption);
 }
 
 .form-field__error {
   margin: 0;
   color: var(--state-danger);
   font-size: var(--text-caption);
-  font-weight: 600;
-  line-height: 1.35;
+  font-weight: var(--weight-label);
+  line-height: var(--leading-caption);
 }
 
 .form-field .input-control {
@@ -38,7 +38,7 @@
   color: var(--text-primary);
   font-family: var(--font-body);
   font-size: var(--text-body);
-  line-height: 1.4;
+  line-height: var(--leading-body);
   transition: border-color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
 }
 

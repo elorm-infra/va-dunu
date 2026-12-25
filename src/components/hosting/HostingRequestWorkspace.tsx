@@ -12,7 +12,7 @@ import { StatusNotice } from '../ui/StatusNotice';
 
 type Props={role:'host'|'cook';client:HostingClient;renderQualificationService?:(request:HostingRequest)=>ReactNode};
 const panel={border:'1px solid var(--border-subtle)',borderRadius:16,padding:20,display:'grid',gap:12};
-const secondaryButton={font:'inherit',minHeight:'var(--min-tap-height)',padding:'10px 14px',border:'1px solid var(--border-control)',background:'var(--bg-paper)',color:'var(--text-primary)',borderRadius:'var(--radius-md)',width:'100%',boxSizing:'border-box' as const,cursor:'pointer'};
+const secondaryButton={font:'inherit',minHeight:'var(--min-tap-height)',padding:'var(--space-sm) var(--space-md)',border:'1px solid var(--border-control)',background:'var(--bg-paper)',color:'var(--text-primary)',borderRadius:'var(--radius-md)',width:'100%',boxSizing:'border-box' as const,cursor:'pointer'};
 const primaryButton={...secondaryButton,border:'1px solid var(--border-on-forest)',background:'var(--bg-forest)',color:'var(--text-on-forest)',fontWeight:600};
 
 export function HostingRequestWorkspace({role,client,renderQualificationService}:Props){
@@ -34,9 +34,9 @@ export function HostingRequestWorkspace({role,client,renderQualificationService}
     void controller.issueQuote({price,inclusions,cancellationTerms:terms,invalidMessage:'Enter a positive price, inclusions and cancellation terms.'});
   }
   return <section style={{...panel,maxWidth:680,margin:'0 auto',background:'var(--bg-surface)',color:'var(--text-primary)'}}>
-    <header><p style={{color:'var(--text-muted)',margin:0,fontSize:13,fontWeight:700,letterSpacing:1}}>{role==='host'?'HOSTING':'CHEF STUDIO'}</p><h1 style={{fontSize:30,margin:'6px 0'}}>{role==='host'?'Your gathering':'Your enquiries'}</h1><p>Plan and agree a quote. No payment or booking is made here.</p></header>
+    <header><p style={{color:'var(--text-muted)',margin:0,fontSize:'var(--text-caption)',fontWeight:700,letterSpacing:1}}>{role==='host'?'HOSTING':'CHEF STUDIO'}</p><h1 style={{fontSize:'var(--text-heading)',margin:'6px 0'}}>{role==='host'?'Your gathering':'Your enquiries'}</h1><p>Plan and agree a quote. No payment or booking is made here.</p></header>
     {role==='host'&&!request&&<form style={panel} onSubmit={e=>{e.preventDefault();create();}}>
-      <h2 style={{margin:0,fontSize:20}}>Create a request</h2>
+      <h2 style={{margin:0,fontSize:'var(--text-title)'}}>Create a request</h2>
       <FormField label="City">
         <input required value={city} disabled={busy||retryable} onChange={e=>{setCity(e.target.value);controller.resetDirectory();}}/>
       </FormField>
@@ -61,7 +61,7 @@ export function HostingRequestWorkspace({role,client,renderQualificationService}
       <button style={primaryButton} disabled={!editable||!selected}>Create draft{selected?' with '+selected.displayName:''}</button>
     </form>}
     <section style={panel}>
-      <h2 style={{margin:0,fontSize:20}}>{role==='host'?'My requests':'Enquiry inbox'}</h2>
+      <h2 style={{margin:0,fontSize:'var(--text-title)'}}>{role==='host'?'My requests':'Enquiry inbox'}</h2>
       <button style={primaryButton} disabled={busy||retryable} onClick={()=>void controller.browseInbox()}>Refresh {role==='host'?'requests':'enquiries'}</button>
       {inbox&&(!inbox.items.length?<StatusNotice tone="neutral" role="none">No requests to show.</StatusNotice>:inbox.items.map(item=><button key={item.id} style={{...secondaryButton,textAlign:'left'}} disabled={busy||retryable} onClick={()=>void controller.readRequest(item.id)}><strong>{item.city} · {item.guests} guests</strong><br/>{item.eventDate} · {item.status==='accepted'?'Quote accepted — not booked':item.status}</button>))}
       {inbox?.nextCursor&&<button style={secondaryButton} disabled={busy||retryable} onClick={()=>void controller.browseInbox(inbox.nextCursor??undefined)}>More requests</button>}
@@ -73,7 +73,7 @@ export function HostingRequestWorkspace({role,client,renderQualificationService}
     {refreshNeeded&&<StatusNotice tone="warning" role="status">Refresh the request before making another change.</StatusNotice>}
     {busy&&<StatusNotice tone="neutral" role="status">Working…</StatusNotice>}
     {request&&<article style={panel}>
-      <h2 style={{margin:0,fontSize:22}}>{request.city} · {request.guests} guests</h2>
+      <h2 style={{margin:0,fontSize:'var(--text-title)'}}>{request.city} · {request.guests} guests</h2>
       <p>{request.eventDate} · {request.service==='dropoff'?'Chef-prepared delivery':'Cook at event'}</p>
       <strong>Status: {request.status==='accepted'?hostingStatusLabel.accepted:request.status}</strong>
       {available.includes('submit')&&<button style={primaryButton} disabled={!editable} onClick={()=>void controller.act({type:'submit'})}>Send request to cook</button>}

@@ -1198,7 +1198,7 @@ export function AdaptiveBadge({
           gap: 5,
           paddingHorizontal: 10,
           paddingVertical: 4,
-          borderRadius: 999,
+          borderRadius: designFoundations.radius.pill,
           backgroundColor: palette.bg,
           borderWidth: tone === 'forest' ? 0 : 1,
           borderColor: t.borderHairline,
