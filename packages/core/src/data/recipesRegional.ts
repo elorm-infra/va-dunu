@@ -33,7 +33,7 @@ export const REGIONAL_DISCOVERY_RECIPES: Recipe[] = [
         usUnit: 'lb',
         metricAmount: 1130,
         metricUnit: 'g',
-        prep: 'scaled, rinsed, patted dry, rubbed with lime and 1 tsp salt',
+        prep: 'scaled, rinsed, patted dry, rubbed with lime and {{salt:0.6667}} salt',
         marketSection: 'Butcher & Fishmonger',
       },
       {
@@ -108,6 +108,7 @@ export const REGIONAL_DISCOVERY_RECIPES: Recipe[] = [
         marketSection: 'Produce',
       },
       {
+        portionKey: 'salt',
         name: 'Fine salt, adjusted after momoni',
         usAmount: 1.5,
         usUnit: 'tsp',
@@ -120,7 +121,7 @@ export const REGIONAL_DISCOVERY_RECIPES: Recipe[] = [
       {
         title: 'Season the fresh fish simply',
         instruction:
-          'Pat fish steaks completely dry. Rub cleanly with fresh lime juice, 1 tsp salt, and half the grated ginger. Refrigerate 15 minutes while building the stew base.',
+          'Pat fish steaks completely dry. Rub cleanly with fresh lime juice, {{salt:0.6667}} salt, and half the grated ginger. Refrigerate 15 minutes while building the stew base.',
         timerMinutes: 15,
         timerLabel: 'Season fresh coastal fish',
       },
@@ -267,6 +268,7 @@ export const REGIONAL_DISCOVERY_RECIPES: Recipe[] = [
         marketSection: 'Produce',
       },
       {
+        portionKey: 'water',
         name: 'Hot filtered water',
         usAmount: 5,
         usUnit: 'cups',
@@ -295,7 +297,7 @@ export const REGIONAL_DISCOVERY_RECIPES: Recipe[] = [
       {
         title: 'Simmer the palm-nut seafood soup',
         instruction:
-          'Whisk palm fruit cream with 5 cups hot water in a heavy pot. Add blended onion-ginger-pepper, blended tomatoes, ground dried shrimp, smoked fish, crabs, and salt. Simmer uncovered 25 minutes until rich ruby oil beads at the edges and crab flesh reaches 145 F (63 C) and turns opaque. Lift crabs and half the smoked fish out to a warm plate for garnishing.',
+          'Whisk palm fruit cream with {{water}} hot water in a heavy pot. Add blended onion-ginger-pepper, blended tomatoes, ground dried shrimp, smoked fish, crabs, and salt. Simmer uncovered 25 minutes until rich ruby oil beads at the edges and crab flesh reaches 145 F (63 C) and turns opaque. Lift crabs and half the smoked fish out to a warm plate for garnishing.',
         timerMinutes: 25,
         timerLabel: 'Simmer palm-nut broth',
       },
@@ -303,7 +305,7 @@ export const REGIONAL_DISCOVERY_RECIPES: Recipe[] = [
         title: 'Fold in toasted corn flour and drive silky',
         sensoryGuide: 'dough',
         instruction:
-          'Lower heat to medium-low and ladle out 1 cup hot soup as backup moisture. Gradually rain toasted corn flour over the simmering soup while stirring briskly with a heavy banku ta paddle, pressing firmly against the pot wall so zero lumps form. Fold in most of the black-eyed peas and beat 6 minutes until soft, glossy, and tender like warm polenta.',
+          'Lower heat to medium-low and ladle out {{water:0.2}} hot soup as backup moisture. Gradually rain toasted corn flour over the simmering soup while stirring briskly with a heavy banku ta paddle, pressing firmly against the pot wall so zero lumps form. Fold in most of the black-eyed peas and beat 6 minutes until soft, glossy, and tender like warm polenta.',
         checkpoint: 'Rich sunset-amber dough that holds a soft mound without feeling stiff or dry.',
         timerMinutes: 8,
         timerLabel: 'Drive silky Aprapransa',
@@ -365,6 +367,7 @@ export const REGIONAL_DISCOVERY_RECIPES: Recipe[] = [
       'An unmistakable Volta hospitality and roadside classic from Sogakope to Keta. Gently cooking half the maize batter into a glossy porridge before folding in the remainder yields Abolo’s soft spongy bite without needing multi-day home fermentation.',
     ingredients: [
       {
+        portionKey: 'cornFlour',
         name: 'Fine white corn flour (maize meal)',
         usAmount: 2.5,
         usUnit: 'cups',
@@ -397,11 +400,13 @@ export const REGIONAL_DISCOVERY_RECIPES: Recipe[] = [
         marketSection: 'Supermarket Pantry',
       },
       {
-        name: 'Filtered water (2.5 cups for cooked porridge, 1 cup warm for batter)',
+        portionKey: 'water',
+        name: 'Filtered water (for cooked porridge and warm batter)',
         usAmount: 3.5,
         usUnit: 'cups',
         metricAmount: 830,
         metricUnit: 'ml',
+        prep: '{{water:0.7143}} for cooked porridge, {{water:0.2857}} warm for batter',
         marketSection: 'Supermarket Pantry',
       },
       {
@@ -441,6 +446,7 @@ export const REGIONAL_DISCOVERY_RECIPES: Recipe[] = [
         marketSection: 'African & International Grocer',
       },
       {
+        portionKey: 'salt',
         name: 'Fine salt',
         usAmount: 1,
         usUnit: 'tsp',
@@ -453,14 +459,14 @@ export const REGIONAL_DISCOVERY_RECIPES: Recipe[] = [
       {
         title: 'Cook the quick corn porridge binder',
         instruction:
-          'Whisk 1 cup white corn flour into 2.5 cups water with 1/2 tsp salt until smooth. Cook over medium heat 8 minutes, stirring constantly until thick and translucent. Cool to lukewarm (about 105 F / 40 C).',
+          'Whisk {{cornFlour:0.4}} white corn flour into {{water:0.7143}} water with {{salt:0.5}} salt until smooth. Cook over medium heat 8 minutes, stirring constantly until thick and translucent. Cool to lukewarm (about 105 F / 40 C).',
         timerMinutes: 10,
         timerLabel: 'Cook abolo porridge binder',
       },
       {
         title: 'Fold in dry corn flour, sugar, and yeast, then rise',
         instruction:
-          'Beat remaining 1.5 cups corn flour, all-purpose flour, sugar, instant yeast, and 1 cup warm water into the lukewarm porridge until thick, smooth, and scoopable. Cover and let rise in a warm spot 35 to 45 minutes until puffy and lightly aerated.',
+          'Beat remaining {{cornFlour:0.6}} corn flour, all-purpose flour, sugar, instant yeast, and {{water:0.2857}} warm water into the lukewarm porridge until thick, smooth, and scoopable. Cover and let rise in a warm spot 35 to 45 minutes until puffy and lightly aerated.',
         timerMinutes: 40,
         timerLabel: 'Proof abolo batter',
       },
@@ -604,6 +610,7 @@ export const REGIONAL_DISCOVERY_RECIPES: Recipe[] = [
         marketSection: 'Supermarket Pantry',
       },
       {
+        portionKey: 'salt',
         name: 'Fine salt, divided',
         usAmount: 1.75,
         usUnit: 'tsp',
@@ -616,7 +623,7 @@ export const REGIONAL_DISCOVERY_RECIPES: Recipe[] = [
       {
         title: 'Squeeze grated sweet cassava thoroughly dry',
         instruction:
-          'Use only verified culinary sweet cassava (never bitter or unidentified roots, and never taste raw cassava). Place finely grated peeled cassava inside a clean cheesecloth or nut-milk bag and twist firmly over a bowl to wring out milky starch liquid; discard the squeezed raw cassava water. Mix dry cassava shreds with grated onion and 3/4 tsp salt, then roll tightly into compact walnut-sized balls.',
+          'Use only verified culinary sweet cassava (never bitter or unidentified roots, and never taste raw cassava). Place finely grated peeled cassava inside a clean cheesecloth or nut-milk bag and twist firmly over a bowl to wring out milky starch liquid; discard the squeezed raw cassava water. Mix dry cassava shreds with grated onion and {{salt:0.4286}} salt, then roll tightly into compact walnut-sized balls.',
         checkpoint: 'Firm, compact grated cassava balls that hold shape cleanly without weeping water.',
       },
       {
@@ -629,7 +636,7 @@ export const REGIONAL_DISCOVERY_RECIPES: Recipe[] = [
       {
         title: 'Build the zomi tomato stew and fold in greens',
         instruction:
-          'Warm zomi palm oil gently over medium-low heat. Add blended tomatoes, shallots, ginger, Scotch bonnet, ground dried shrimp, and 1 tsp salt; simmer uncovered 15 minutes until thickened and glossy oil beads at the rim. Fold in smoked fish chunks and drained greens; simmer 10 minutes more until richly united.',
+          'Warm zomi palm oil gently over medium-low heat. Add blended tomatoes, shallots, ginger, Scotch bonnet, ground dried shrimp, and {{salt:0.5714}} salt; simmer uncovered 15 minutes until thickened and glossy oil beads at the rim. Fold in smoked fish chunks and drained greens; simmer 10 minutes more until richly united.',
         timerMinutes: 25,
         timerLabel: 'Simmer Gboma Detsi',
       },
@@ -703,6 +710,7 @@ export const REGIONAL_DISCOVERY_RECIPES: Recipe[] = [
         pantryId: 'VD-I011',
       },
       {
+        portionKey: 'water',
         name: 'Filtered water (for hydrating dried akyɛkɛ if not frozen)',
         usAmount: 0.75,
         usUnit: 'cup',
@@ -711,6 +719,7 @@ export const REGIONAL_DISCOVERY_RECIPES: Recipe[] = [
         marketSection: 'Supermarket Pantry',
       },
       {
+        portionKey: 'oil',
         name: 'Neutral oil (or warm red palm oil for Western coastal color)',
         usAmount: 2,
         usUnit: 'tbsp',
@@ -768,6 +777,7 @@ export const REGIONAL_DISCOVERY_RECIPES: Recipe[] = [
         marketSection: 'Produce',
       },
       {
+        portionKey: 'salt',
         name: 'Fine salt',
         usAmount: 1,
         usUnit: 'tsp',
@@ -780,14 +790,14 @@ export const REGIONAL_DISCOVERY_RECIPES: Recipe[] = [
       {
         title: 'Hydrate dried grains gently',
         instruction:
-          'Follow package directions first. If using dried commercial akyɛkɛ, sprinkle 3/4 cup cool water and 1/2 tsp salt evenly over the grains, toss lightly with a fork, and rest 10 minutes until plump (if using thawed frozen akyɛkɛ, skip soaking and fluff directly).',
+          'Follow package directions first. If using dried commercial akyɛkɛ, sprinkle {{water}} cool water and {{salt:0.5}} salt evenly over the grains, toss lightly with a fork, and rest 10 minutes until plump (if using thawed frozen akyɛkɛ, skip soaking and fluff directly).',
         timerMinutes: 10,
         timerLabel: 'Hydrate akyɛkɛ grains',
       },
       {
         title: 'Steam over simmering water until fluffy',
         instruction:
-          'Line a steamer basket or colander with cheesecloth. Add hydrated akyɛkɛ, cover tightly, and steam over simmering water 15 to 18 minutes until tender, aromatic, and steaming hot throughout. Transfer to a wide bowl, drizzle with 2 tbsp oil, and fluff immediately with a fork so grains stay airy and separate.',
+          'Line a steamer basket or colander with cheesecloth. Add hydrated akyɛkɛ, cover tightly, and steam over simmering water 15 to 18 minutes until tender, aromatic, and steaming hot throughout. Transfer to a wide bowl, drizzle with {{oil}} oil, and fluff immediately with a fork so grains stay airy and separate.',
         checkpoint: 'Distinct, tender, slightly tangy pearls with zero clumping or dry crunch.',
         timerMinutes: 16,
         timerLabel: 'Steam akyɛkɛ fluffy',
@@ -795,7 +805,7 @@ export const REGIONAL_DISCOVERY_RECIPES: Recipe[] = [
       {
         title: 'Toss crisp coastal salad relish',
         instruction:
-          'Combine diced tomatoes, red onion, cucumber, green bell pepper, minced chile, fresh lime juice, and remaining 1/2 tsp salt in a chilled bowl right before plating.',
+          'Combine diced tomatoes, red onion, cucumber, green bell pepper, minced chile, fresh lime juice, and remaining {{salt:0.5}} salt in a chilled bowl right before plating.',
       },
       {
         title: 'Plate bright with grilled fish and shito',
@@ -1176,6 +1186,7 @@ export const REGIONAL_DISCOVERY_RECIPES: Recipe[] = [
         marketSection: 'Supermarket Pantry',
       },
       {
+        portionKey: 'water',
         name: 'Cold filtered water (strictly boiled-and-cooled or bottled)',
         usAmount: 6,
         usUnit: 'cups',
@@ -1201,14 +1212,14 @@ export const REGIONAL_DISCOVERY_RECIPES: Recipe[] = [
       {
         title: 'Blend fine with dates, ginger, and spice',
         instruction:
-          'Place plumped tiger nuts, pitted dates, sliced fresh ginger, optional coconut flesh, nutmeg, cinnamon, salt, and 3 cups cold filtered water into a high-powered blender. Blend 2 full minutes until creamy and thoroughly pulverized.',
+          'Place plumped tiger nuts, pitted dates, sliced fresh ginger, optional coconut flesh, nutmeg, cinnamon, salt, and {{water:0.5}} cold filtered water into a high-powered blender. Blend 2 full minutes until creamy and thoroughly pulverized.',
         timerMinutes: 3,
         timerLabel: 'Blend silky atadwe milk',
       },
       {
         title: 'Press through a sanitized nut-milk bag',
         instruction:
-          'Pour blended mash into a clean, sanitized nut-milk bag or triple-layered cheesecloth over a chilled pitcher. Squeeze firmly with clean hands, then rinse the pulp with the remaining 3 cups cold water and press a second time for maximum creaminess.',
+          'Pour blended mash into a clean, sanitized nut-milk bag or triple-layered cheesecloth over a chilled pitcher. Squeeze firmly with clean hands, then rinse the pulp with the remaining {{water:0.5}} cold water and press a second time for maximum creaminess.',
       },
       {
         title: 'Chill deeply and shake before pouring',

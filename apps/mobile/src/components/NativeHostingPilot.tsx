@@ -7,6 +7,7 @@ import {type getNativeHostingPilotConfig} from './nativeHostingPilotConfig';
 import {useVaDunuTheme,designFoundations as f} from '../theme/tokens';
 
 type Config=NonNullable<ReturnType<typeof getNativeHostingPilotConfig>>;
+function randomKey(){return globalThis.crypto.randomUUID();}
 
 export function NativeHostingPilot({role,config}:{role:HostingRequestScope;config:Config}){
   const t=useVaDunuTheme();
@@ -29,7 +30,7 @@ export function NativeHostingPilot({role,config}:{role:HostingRequestScope;confi
       <AdaptiveStatus title="INVITATION-ONLY PILOT" detail="Qualification quotes only. No payments or confirmed bookings." tone="warning"/>
       <AdaptiveButton label="Sign out" variant="secondary" onPress={()=>signOut()} />
     </View>
-    <NativeHostingWorkspace key={role} allowProfile={role==='cook'} role={role} client={client} newKey={()=>globalThis.crypto.randomUUID()}/>
+    <NativeHostingWorkspace key={role} allowProfile={role==='cook'} role={role} client={client} newKey={randomKey}/>
   </View>;
   return <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" style={{flex:1,backgroundColor:t.bgPage}} contentContainerStyle={{alignItems:'center',padding:f.space.lg}}>
     <AdaptiveCard style={{width:'100%',maxWidth:720,gap:f.space.md}}>

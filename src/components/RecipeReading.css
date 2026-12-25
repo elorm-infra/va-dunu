@@ -411,6 +411,14 @@
   align-items: center;
   gap: var(--space-sm);
 }
+.recipe-reading .step-scaled-qty {
+  background-color: var(--measure-changed-bg);
+  color: var(--measure-ink);
+  font-weight: var(--weight-heading);
+  font-variant-numeric: tabular-nums;
+  padding: 0 var(--space-xs);
+  border-radius: var(--radius-sm);
+}
 .recipe-reading .kit-upsell-strip { margin-block-start: var(--space-xl); }
 
 @media (min-width: 961px) {
