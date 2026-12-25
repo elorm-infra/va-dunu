@@ -1,0 +1,321 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { Readable } from 'node:stream';
+import { createServer as createViteServer } from 'vite';
+
+function createMockReq(method, url, body = null, headers = {}) {
+  const payload = body === null ? '' : typeof body === 'string' ? body : JSON.stringify(body);
+  const req = Readable.from(payload ? [Buffer.from(payload)] : []);
+  req.method = method;
+  req.url = url;
+  req.headers = {
+    host: '127.0.0.1:8787',
+    ...(body !== null ? { 'content-type': 'application/json' } : {}),
+    ...headers,
+  };
+  return req;
+}
+
+function createMockRes() {
+  let statusCode = 200;
+  let headers = {};
+  const chunks = [];
+  return {
+    writeHead(code, nextHeaders = {}) {
+      statusCode = code;
+      headers = { ...headers, ...nextHeaders };
+    },
+    end(chunk) {
+      if (chunk) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
+    },
+    get statusCode() {
+      return statusCode;
+    },
+    get headers() {
+      return headers;
+    },
+    get json() {
+      const text = Buffer.concat(chunks).toString('utf8');
+      return text ? JSON.parse(text) : null;
+    },
+  };
+}
+
+test('DELETE /api/cook-logs/:recipeId removes row in SQLite store and preserves uncooked notes', async () => {
+  const { handleApiRequest } = await import('../server/handler.mjs');
+  const { createSqliteStore } = await import('../server/store.mjs');
+
+  const store = await createSqliteStore();
+  const env = { ...process.env, VA_DUNU_ENABLE_LOCAL_DEMO_API: 'true', NODE_ENV: 'development' };
+
+  try {
+    await store.deleteCookLog('VD-001');
+    await store.deleteCookLog('VD-009');
+    // 1. PUT a cooked entry
+    const putRes = createMockRes();
+    await handleApiRequest(
+      createMockReq('PUT', '/api/cook-logs/VD-001', {
+        recipeId: 'VD-001',
+        date: '2026-12-23',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 6,
+        rating: 5,
+        notes: 'Used 2 habaneros and toasted dried shrimp longer.',
+        verdict: 'House Favorite',
+        cooked: true,
+        updatedAt: '2026-12-23T12:00:00.000Z',
+      }),
+      putRes,
+      { store, env }
+    );
+    assert.equal(putRes.statusCode, 200);
+    assert.deepEqual(putRes.json, { saved: true, recipeId: 'VD-001' });
+
+    // 2. PUT an uncooked note-only entry (must not force-mark cooked)
+    const putUncookedRes = createMockRes();
+    await handleApiRequest(
+      createMockReq('PUT', '/api/cook-logs/VD-009', {
+        recipeId: 'VD-009',
+        date: '',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 4,
+        notes: 'Try smoked paprika next time.',
+        verdict: 'Retest',
+        cooked: false,
+        updatedAt: '2026-12-23T12:05:00.000Z',
+      }),
+      putUncookedRes,
+      { store, env }
+    );
+    assert.equal(putUncookedRes.statusCode, 200);
+
+    // 3. GET returns both entries with cooked flags intact
+    const getRes1 = createMockRes();
+    await handleApiRequest(createMockReq('GET', '/api/cook-logs'), getRes1, { store, env });
+    assert.equal(getRes1.statusCode, 200);
+    assert.equal(getRes1.json.cookLogs['VD-001'].cooked, true);
+    assert.equal(getRes1.json.cookLogs['VD-001'].date, '2026-12-23');
+    assert.equal(getRes1.json.cookLogs['VD-009'].cooked, false);
+    assert.equal(getRes1.json.cookLogs['VD-009'].date, '');
+    assert.equal(getRes1.json.cookLogs['VD-009'].notes, 'Try smoked paprika next time.');
+
+    // 4. DELETE removes VD-001 and returns HTTP 200
+    const delRes = createMockRes();
+    await handleApiRequest(createMockReq('DELETE', '/api/cook-logs/VD-001'), delRes, { store, env });
+    assert.equal(delRes.statusCode, 200);
+    assert.deepEqual(delRes.json, { deleted: true, recipeId: 'VD-001' });
+
+    // 5. GET confirms VD-001 is permanently removed while VD-009 remains
+    const getRes2 = createMockRes();
+    await handleApiRequest(createMockReq('GET', '/api/cook-logs'), getRes2, { store, env });
+    assert.equal(getRes2.statusCode, 200);
+    assert.equal('VD-001' in getRes2.json.cookLogs, false);
+    assert.equal(getRes2.json.cookLogs['VD-009'].notes, 'Try smoked paprika next time.');
+  } finally {
+    await store.deleteCookLog('VD-001');
+    await store.deleteCookLog('VD-009');
+  }
+});
+
+test('Supabase store deleteCookLog enforces user_id and recipe_id scoping', async () => {
+  const { createSupabaseStore } = await import('../server/store.mjs');
+  const recordedCalls = [];
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    recordedCalls.push({ url: String(url), method: init.method || 'GET', headers: init.headers || {} });
+    return new Response(null, { status: 204 });
+  };
+
+  try {
+    const sbStore = createSupabaseStore({
+      url: 'https://demo.supabase.co',
+      key: 'service-role-key',
+    });
+
+    await assert.rejects(
+      () => sbStore.deleteCookLog('VD-001'),
+      (err) => err.name === 'HttpError' && err.statusCode === 400
+    );
+    await assert.rejects(
+      () => sbStore.deleteCookLog('', '11111111-1111-4111-8111-111111111111'),
+      (err) => err.name === 'HttpError' && err.statusCode === 400
+    );
+
+    await sbStore.deleteCookLog('VD-001', '11111111-1111-4111-8111-111111111111');
+    assert.equal(recordedCalls.length, 1);
+    assert.equal(recordedCalls[0].method, 'DELETE');
+    assert.equal(
+      recordedCalls[0].url,
+      'https://demo.supabase.co/rest/v1/cook_logs?user_id=eq.11111111-1111-4111-8111-111111111111&recipe_id=eq.VD-001'
+    );
+    assert.equal(recordedCalls[0].headers.Prefer, 'return=minimal');
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
+test('cookLogSync reconciles tombstones, pending saves, last-write-wins, and API delete helper', async () => {
+  const vite = await createViteServer({
+    root: process.cwd(),
+    server: { middlewareMode: true, hmr: false },
+    appType: 'custom',
+    logLevel: 'silent',
+  });
+
+  const origFetch = globalThis.fetch;
+  try {
+    const sync = await vite.ssrLoadModule('/packages/core/src/utils/cookLogSync.ts');
+    const api = await vite.ssrLoadModule('/packages/core/src/services/api.ts');
+    const guards = await vite.ssrLoadModule('/src/utils/storageGuards.ts');
+
+    // 1. isCookLogCooked handles legacy entries and explicit cooked: false
+    assert.equal(
+      sync.isCookLogCooked({
+        recipeId: 'VD-001',
+        date: '2026-12-20',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 5,
+        notes: 'Legacy cooked',
+        verdict: 'Saved',
+      }),
+      true
+    );
+    assert.equal(
+      sync.isCookLogCooked({
+        recipeId: 'VD-001',
+        date: '',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 5,
+        notes: 'Note only',
+        verdict: 'Saved',
+        cooked: false,
+      }),
+      false
+    );
+
+    // 2. Pending delete tombstone prevents resurrection from server and schedules toDelete
+    let state = sync.createEmptyCookLogSyncState();
+    state = sync.recordPendingCookLogDelete(state, 'VD-001', '2026-12-23T12:10:00.000Z');
+    state = sync.recordPendingCookLogSave(state, 'VD-009', '2026-12-23T12:12:00.000Z');
+
+    const localLogs = {
+      'VD-009': {
+        recipeId: 'VD-009',
+        date: '2026-12-23',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 6,
+        rating: 5,
+        notes: 'Local pending note',
+        verdict: 'House Favorite',
+        cooked: true,
+        updatedAt: '2026-12-23T12:12:00.000Z',
+      },
+      'VD-010': {
+        recipeId: 'VD-010',
+        date: '2026-12-20',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 4,
+        notes: 'Older local',
+        verdict: 'Saved',
+        cooked: true,
+        updatedAt: '2026-12-20T10:00:00.000Z',
+      },
+    };
+    const serverLogs = {
+      'VD-001': {
+        recipeId: 'VD-001',
+        date: '2026-12-19',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 5,
+        notes: 'Should stay deleted',
+        verdict: 'Saved',
+        cooked: true,
+        updatedAt: '2026-12-19T10:00:00.000Z',
+      },
+      'VD-009': {
+        recipeId: 'VD-009',
+        date: '2026-12-18',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 3,
+        notes: 'Stale server note',
+        verdict: 'Retest',
+        cooked: true,
+        updatedAt: '2026-12-18T10:00:00.000Z',
+      },
+      'VD-010': {
+        recipeId: 'VD-010',
+        date: '2026-12-22',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 5,
+        notes: 'Newer server note',
+        verdict: 'House Favorite',
+        cooked: true,
+        updatedAt: '2026-12-22T10:00:00.000Z',
+      },
+    };
+
+    const reconciled = sync.reconcileCookLogsWithServer(localLogs, serverLogs, state);
+    assert.equal('VD-001' in reconciled.merged, false, 'tombstoned entry must not resurrect');
+    assert.deepEqual(reconciled.toDelete, ['VD-001']);
+    assert.equal(reconciled.merged['VD-009'].notes, 'Local pending note');
+    assert.equal(reconciled.toPush.length, 1);
+    assert.equal(reconciled.toPush[0].recipeId, 'VD-009');
+    assert.equal(reconciled.merged['VD-010'].notes, 'Newer server note');
+
+    // 3. clearPendingCookLogOp removes tombstone after server confirmation
+    const cleared = sync.clearPendingCookLogOp(state, 'VD-001', 'delete');
+    assert.equal('VD-001' in cleared.pendingDeletes, false);
+
+    // 4. deleteCookLogFromBackend sends DELETE and handles 200 vs 500
+    api.configureVaDunuApi({ baseUrl: 'http://127.0.0.1:8787/api' });
+    let capturedDelete = null;
+    globalThis.fetch = async (url, init = {}) => {
+      capturedDelete = { url: String(url), method: init.method };
+      return new Response(JSON.stringify({ deleted: true, recipeId: 'VD-001' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    };
+    assert.equal(await api.deleteCookLogFromBackend('VD-001'), true);
+    assert.equal(capturedDelete.method, 'DELETE');
+    assert.equal(capturedDelete.url, 'http://127.0.0.1:8787/api/cook-logs/VD-001');
+
+    globalThis.fetch = async () => new Response('Server error', { status: 500 });
+    assert.equal(await api.deleteCookLogFromBackend('VD-001'), false);
+
+    // 5. storageGuards preserves legacy cook logs and reports quota errors cleanly
+    const legacyParsed = guards.readCookLogs({
+      'VD-001': {
+        recipeId: 'VD-001',
+        date: '2026-12-01',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 5,
+        notes: 'Legacy entry',
+        verdict: 'Saved',
+      },
+    });
+    assert.equal(legacyParsed['VD-001'].notes, 'Legacy entry');
+    assert.equal(
+      guards.safeSetStorageItem('test-key', 'value', {
+        setItem() {
+          throw new Error('QuotaExceededError');
+        },
+      }),
+      false
+    );
+  } finally {
+    globalThis.fetch = origFetch;
+    await vite.close();
+  }
+});

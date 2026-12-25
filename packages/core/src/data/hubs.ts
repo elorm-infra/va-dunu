@@ -106,3 +106,16 @@ export const GLOBAL_HUBS: GlobalHub[] = [
 export const HUB_BY_ID: Record<GlobalHubId, GlobalHub> = Object.fromEntries(
   GLOBAL_HUBS.map((h) => [h.id, h])
 ) as Record<GlobalHubId, GlobalHub>;
+
+export function formatHubPrice(usdAmount: number, hub: GlobalHub): string {
+  const converted = Math.round(usdAmount * hub.fxRateFromUsd);
+  return `${hub.currencySymbol}${converted.toLocaleString()}`;
+}
+
+export function formatHubExactPrice(usdAmount: number, hub: GlobalHub): string {
+  const converted = usdAmount * hub.fxRateFromUsd;
+  if (hub.id === 'gh') {
+    return `${hub.currencySymbol}${Math.round(converted).toLocaleString()}`;
+  }
+  return `${hub.currencySymbol}${converted.toFixed(2)}`;
+}

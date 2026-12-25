@@ -1,16 +1,28 @@
 import { FirstScreenJump } from './FirstScreenJump';
 import { useRef, useState } from 'react';
-import { computeThreeBoxBundle, formatHubPrice, getKitTier, MEAL_KITS, PRODUCT_BY_ID } from '@va-dunu/core';
-import type { CartItem, GlobalHub } from '@va-dunu/core';
+import {
+  formatHubPrice,
+  getKitTier,
+  MEAL_KITS,
+  PRODUCT_BY_ID,
+  THREE_BOX_BUNDLE_BOX_SIZES,
+  THREE_BOX_BUNDLE_FULL_NOTICE,
+  THREE_BOX_BUNDLE_SPICE_LEVELS,
+  addThreeBoxBundleKit,
+  buildThreeBoxBundleCartItem,
+  createThreeBoxBundleState,
+  getThreeBoxBundleSummary,
+  markThreeBoxBundleSaved,
+  removeThreeBoxBundleKit,
+  removeThreeBoxBundleSlot,
+  setThreeBoxBundleSize,
+  setThreeBoxBundleSpiceLevel,
+  type CartItem,
+  type GlobalHub,
+  type ThreeBoxBundleSizeId,
+  type ThreeBoxBundleSpiceLevel,
+} from '@va-dunu/core';
 import './ShopBundlePreview.css';
-
-const boxSizes = [
-  { id: 'table', name: 'Table', feeds: '4–6 per box', bagLabel: 'Table Boxes (4–6 ea)' },
-  { id: 'gathering', name: 'Gathering', feeds: '8–10 per box', bagLabel: 'Gathering Boxes (8–10 ea)' },
-] as const;
-const heatLevels = ['Mild', 'House Medium', 'Accra Fire'] as const;
-type BundleSize = typeof boxSizes[number];
-type BundleHeat = typeof heatLevels[number];
 
 interface ShopBundlePreviewProps {
   hub: GlobalHub;
@@ -20,40 +32,31 @@ interface ShopBundlePreviewProps {
 }
 
 export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true }: ShopBundlePreviewProps) {
-  const [selected, setSelected] = useState<string[]>([]);
-  const [size, setSize] = useState<BundleSize>(boxSizes[0]);
-  const [heat, setHeat] = useState<BundleHeat>('House Medium');
-  const [saved, setSaved] = useState(false);
+  const [bundleState, setBundleState] = useState(createThreeBoxBundleState);
   const pickHeading = useRef<HTMLHeadingElement>(null);
-  const summary = computeThreeBoxBundle(selected, size.id);
+  const summary = getThreeBoxBundleSummary(bundleState);
 
   if (!active) return null;
 
   function addBox(id: string) {
-    if (summary.isComplete) return;
-    setSelected((boxes) => boxes.length >= 3 ? boxes : [...boxes, id]);
-    setSaved(false);
+    setBundleState((prev) => addThreeBoxBundleKit(prev, id));
   }
 
   function removeBox(index: number) {
-    setSelected((boxes) => boxes.filter((_, slot) => slot !== index));
+    setBundleState((prev) => removeThreeBoxBundleSlot(prev, index));
     pickHeading.current?.focus();
-    setSaved(false);
+  }
+
+  function removeKit(id: string) {
+    setBundleState((prev) => removeThreeBoxBundleKit(prev, id));
   }
 
   function savePreview() {
-    if (!summary.isComplete || saved) return;
-    const names = selected.map((id) => PRODUCT_BY_ID[id].name.replace(/(?: Box)? Kit$/, '')).join(' + ');
-    onAddToCart({
-      productId: `BUNDLE-3BOX-${size.id}-${selected.join('-')}`,
-      name: '3-Box Ghana Feast Bundle Preview',
-      category: 'Meal Kits',
-      variantLabel: `${names} · ${size.bagLabel} · ${heat}`,
-      unitPriceUsd: summary.retailTotalUsd,
-      quantity: 1,
-      image: PRODUCT_BY_ID[selected[0]].image,
-    });
-    setSaved(true);
+    if (!summary.isComplete || bundleState.saved) return;
+    const item = buildThreeBoxBundleCartItem(bundleState);
+    if (!item) return;
+    onAddToCart(item);
+    setBundleState((prev) => markThreeBoxBundleSaved(prev));
   }
 
   return (
@@ -74,31 +77,28 @@ export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true
 
           <div className="bundle-edit-options">
             <label>Box size
-              <select className="select-control" value={size.id} onChange={(event) => {
-                const next = boxSizes.find((option) => option.id === event.target.value);
-                if (next) setSize(next);
-                setSaved(false);
+              <select className="select-control" value={bundleState.sizeId} onChange={(event) => {
+                setBundleState((prev) => setThreeBoxBundleSize(prev, event.target.value as ThreeBoxBundleSizeId));
               }}>
-                {boxSizes.map((option) => <option key={option.id} value={option.id}>{option.name} · {option.feeds}</option>)}
+                {THREE_BOX_BUNDLE_BOX_SIZES.map((option) => <option key={option.id} value={option.id}>{option.name} · {option.feeds}</option>)}
               </select>
             </label>
             <label>Spice level
-              <select className="select-control" value={heat} onChange={(event) => {
-                setHeat(event.target.value as BundleHeat);
-                setSaved(false);
+              <select className="select-control" value={bundleState.spiceLevel} onChange={(event) => {
+                setBundleState((prev) => setThreeBoxBundleSpiceLevel(prev, event.target.value as ThreeBoxBundleSpiceLevel));
               }}>
-                {heatLevels.map((level) => <option key={level}>{level}</option>)}
+                {THREE_BOX_BUNDLE_SPICE_LEVELS.map((level) => <option key={level} value={level}>{level}</option>)}
               </select>
             </label>
           </div>
 
           <ol className="bundle-edit-slots">
             {[0, 1, 2].map((index) => {
-              const kit = PRODUCT_BY_ID[selected[index]];
+              const kit = PRODUCT_BY_ID[bundleState.kitIds[index]];
               return <li key={index}>
                 <span className="bundle-edit-slot-number" aria-hidden="true">0{index + 1}</span>
                 {kit ? <>
-                  <span><strong>{kit.name}</strong><br /><small className="measure-inline-subtle">{getKitTier(kit, size.id).feedsLabel}</small></span>
+                  <span><strong>{kit.name}</strong><br /><small className="measure-inline-subtle">{getKitTier(kit, bundleState.sizeId).feedsLabel}</small></span>
                   <button type="button" className="bundle-edit-remove" aria-label={`Remove ${kit.name} from box ${index + 1}`} onClick={() => removeBox(index)}>Remove</button>
                 </> : <span className="bundle-edit-empty">Box {index + 1} · No kit selected</span>}
               </li>;
@@ -106,23 +106,57 @@ export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true
           </ol>
 
           {summary.count > 0 ? <div className="bundle-edit-total">
-            <span>{summary.isComplete ? 'Example total' : 'Example subtotal'}</span>
-            <strong>{formatHubPrice(summary.retailTotalUsd, hub)}</strong>
-            <small className="measure-inline-subtle">Feeds {summary.totalFeedsMin}–{summary.totalFeedsMax}</small>
+            <span className="bundle-edit-total-label">{summary.isComplete ? 'Example total' : 'Example subtotal'}</span>
+            <div className="bundle-edit-price-row">
+              <strong>{formatHubPrice(summary.isComplete ? summary.bundlePriceUsd : summary.retailTotalUsd, hub)}</strong>
+              {summary.isComplete && (
+                <>
+                  <s className="bundle-edit-retail">{formatHubPrice(summary.retailTotalUsd, hub)}</s>
+                  <span className="bundle-edit-savings">
+                    Save {summary.discountPct}% ({formatHubPrice(summary.savingsUsd, hub)})
+                  </span>
+                </>
+              )}
+            </div>
+            <small className="measure-inline-subtle">
+              Feeds {summary.totalFeedsMin}–{summary.totalFeedsMax}{summary.isComplete ? ' · Ordering isn’t open' : ''}
+            </small>
           </div> : <p className="bundle-edit-empty">Add a kit to see an example subtotal and servings.</p>}
           {!summary.isComplete && <button type="button" className="bundle-edit-remove" onClick={() => pickHeading.current?.focus()}>
             Go to the box choices
           </button>}
-          <button type="button" className="btn-primary bundle-edit-save" disabled={!summary.isComplete || saved} onClick={savePreview}>
-            {saved ? 'Saved to preview bag' : 'Save bundle to preview bag'}
+          <button type="button" className="btn-primary bundle-edit-save" disabled={!summary.isComplete || bundleState.saved} onClick={savePreview}>
+            {bundleState.saved ? 'Saved to preview bag' : 'Save bundle to preview bag'}
           </button>
         </section>
         <section className="bundle-edit-picker" aria-labelledby="bundle-edit-picks">
           <h2 id="bundle-edit-picks" ref={pickHeading} tabIndex={-1} className="first-screen-target">Choose your boxes</h2>
+          <div
+            className={
+              summary.isComplete
+                ? `bundle-edit-notice${bundleState.fullBundleFeedback ? ' bundle-edit-notice-active' : ''}`
+                : 'sr-only'
+            }
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            {summary.isComplete ? (
+              <>
+                {THREE_BOX_BUNDLE_FULL_NOTICE}
+                {bundleState.fullBundleAttemptCount > 0 && (
+                  <span className="sr-only">
+                    {' '}Use Remove in Your bundle or Remove 1 on a selected kit to free a slot.
+                    {bundleState.fullBundleAttemptCount > 1 ? ` (${bundleState.fullBundleAttemptCount})` : ''}
+                  </span>
+                )}
+              </>
+            ) : ''}
+          </div>
           <div className="bundle-edit-grid">
             {MEAL_KITS.map((kit) => {
-              const tier = getKitTier(kit, size.id);
-              const count = selected.filter((id) => id === kit.id).length;
+              const tier = getKitTier(kit, bundleState.sizeId);
+              const count = bundleState.kitIds.filter((id) => id === kit.id).length;
               return (
                 <article className="bundle-edit-card" key={kit.id}>
                   <div>
@@ -136,10 +170,22 @@ export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true
                       event.preventDefault();
                       onSelectKit(kit.id);
                     }}>See contents<span className="sr-only"> of {kit.name}</span></a>
-                    <button type="button" className="btn-secondary" aria-disabled={summary.isComplete}
-                      onClick={() => addBox(kit.id)}>
-                      Add box<span className="sr-only"> of {kit.name}</span>
-                    </button>
+                    <div className="bundle-edit-card-buttons">
+                      {count > 0 && (
+                        <button
+                          type="button"
+                          className="btn-secondary bundle-edit-card-remove"
+                          aria-label={`Remove 1 ${kit.name} from bundle`}
+                          onClick={() => removeKit(kit.id)}
+                        >
+                          Remove 1
+                        </button>
+                      )}
+                      <button type="button" className="btn-secondary" aria-disabled={summary.isComplete}
+                        onClick={() => addBox(kit.id)}>
+                        Add box<span className="sr-only"> of {kit.name}</span>
+                      </button>
+                    </div>
                   </div>
                 </article>
               );

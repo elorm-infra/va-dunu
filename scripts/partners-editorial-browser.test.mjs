@@ -35,6 +35,25 @@ test('Partners makes a clear, local-only host plan and a separate Chef Studio fr
       const guests = page.getByRole('spinbutton', { name: 'Guests' });
       await guests.fill('');
       assert.equal(await guests.inputValue(), '');
+      // Invalid guest input blocks copyPlan and View plan text without exposing stale counts
+      await page.evaluate(() => { window.copiedPlanForTest = null; });
+      await page.getByText('Guest count needed', { exact: true }).waitFor();
+      await page.getByText('Fix the guest count to save, copy, or view plan text.', { exact: true }).waitFor();
+      const copyBtn = page.getByRole('button', { name: 'Copy plan', exact: true });
+      const saveBtn = page.getByRole('button', { name: 'Save on this device', exact: true });
+      assert.equal(await copyBtn.getAttribute('aria-disabled'), 'true');
+      assert.equal(await saveBtn.getAttribute('aria-disabled'), 'true');
+      await copyBtn.click({ force: true });
+      assert.equal(await page.evaluate(() => window.copiedPlanForTest), null);
+      assert(await guests.evaluate(node => node === document.activeElement));
+      await page.getByText(/Enter a number of guests from 1 to 500/).waitFor();
+      await page.getByRole('button', { name: 'View plan text', exact: true }).click();
+      await page.getByRole('textbox', { name: 'Gathering plan' }).waitFor({ state: 'hidden' });
+      assert(await guests.evaluate(node => node === document.activeElement));
+      await guests.fill('0');
+      await copyBtn.click({ force: true });
+      assert.equal(await page.evaluate(() => window.copiedPlanForTest), null);
+      await page.getByText(/Enter between 1 and 500 guests/).waitFor();
       await guests.fill('18');
       await page.getByRole('combobox', { name: 'Region' }).selectOption('uk');
       await page.getByRole('combobox', { name: 'City' }).selectOption('London');

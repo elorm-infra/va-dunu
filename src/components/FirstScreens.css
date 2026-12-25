@@ -44,7 +44,7 @@
     font-size: var(--text-body);
     line-height: 1.4;
   }
-  .recipe-reading .recipe-reading-actions { margin-block: var(--space-md) var(--space-xs); gap: var(--space-sm); }
+  .recipe-reading .recipe-reading-actions { margin-block: var(--space-sm) var(--space-xs); gap: var(--space-sm); }
   .recipe-reading-intro .icon-control { min-height: 44px; }
   .recipe-reading .recipe-detail-hero { gap: var(--space-lg); }
 
