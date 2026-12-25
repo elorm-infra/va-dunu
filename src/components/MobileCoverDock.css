@@ -110,10 +110,6 @@
     overflow: auto;
   }
 
-  .mobile-explore-dialog::backdrop {
-    background: color-mix(in srgb, var(--bg-forest) 66%, transparent);
-  }
-
   .mobile-explore-panel {
     display: grid;
     gap: 0.6rem;

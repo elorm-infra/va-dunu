@@ -28,10 +28,6 @@
   background: var(--bg-paper);
 }
 
-.prekese-swap-dialog::backdrop {
-  background: var(--scrim-dark, rgb(0 0 0 / 0.58));
-}
-
 .prekese-swap-dialog h2 {
   font-size: var(--text-h3, 1.35rem);
   line-height: 1.2;

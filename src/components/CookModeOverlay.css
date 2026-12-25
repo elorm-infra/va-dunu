@@ -1,21 +1,5 @@
-/* The modal owns its three rows; only the instruction area scrolls. */
-dialog.cook-step-first {
-  inset: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  height: 100dvh;
-  max-height: none;
-  overflow: hidden;
-  box-sizing: border-box;
-}
-
-dialog.cook-step-first:not([open]) { display: none; }
-dialog.cook-step-first::backdrop { background: var(--bg-forest); }
-
+/* Shared top-layer reset and fullscreen ::backdrop live in ModalDialog.css.
+   The modal owns its three rows; only the instruction area scrolls. */
 .cook-step-first .cook-mode-header {
   display: flex;
   flex-wrap: wrap;

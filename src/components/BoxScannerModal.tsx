@@ -1,5 +1,6 @@
+import { useRef } from 'react';
 import { ArrowRight, QrCode, X } from 'lucide-react';
-import { useModalFocus } from '../utils/useModalFocus';
+import { ModalDialog } from './ModalDialog';
 import './ShoppingDialogs.css';
 import './WebRecovery.css';
 
@@ -10,21 +11,18 @@ interface BoxScannerModalProps {
 }
 
 export function BoxScannerModal({ helpHref, onClose, onBrowseKits }: BoxScannerModalProps) {
-  const { dialogRef, closeButtonRef, onKeyDown } = useModalFocus(
-    true,
-    onClose,
-    '[data-scanner-trigger], [data-search-trigger]',
-  );
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   return (
-    <dialog
-      ref={dialogRef}
+    <ModalDialog
+      open
+      onClose={onClose}
       className="modal-backdrop va-dunu-shopping-dialog scanner-preview-dialog"
+      backdrop="transparent"
       aria-labelledby="scanner-preview-title"
       aria-describedby="scanner-preview-description"
-      onKeyDown={onKeyDown}
-      onCancel={(event) => { event.preventDefault(); onClose(); }}
-      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+      initialFocusRef={closeButtonRef}
+      fallbackSelector="[data-scanner-trigger], [data-search-trigger]"
     >
       <div className="modal-shell">
         <div className="modal-head">
@@ -44,6 +42,6 @@ export function BoxScannerModal({ helpHref, onClose, onBrowseKits }: BoxScannerM
           <a className="btn-secondary" href={helpHref}>Preview help</a>
         </div>
       </div>
-    </dialog>
+    </ModalDialog>
   );
 }

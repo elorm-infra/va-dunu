@@ -1,32 +1,7 @@
-/* The native top layer supplies background inertness; the existing classes
-   still own the Va Dunu drawer and grocery layouts. */
-dialog.va-dunu-shopping-dialog {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  height: 100dvh;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  border: 0;
-  box-sizing: border-box;
-  overflow: hidden;
-}
-
-dialog.va-dunu-shopping-dialog:not([open]) {
-  display: none;
-}
-
-dialog.va-dunu-shopping-dialog::backdrop {
-  background: transparent;
-}
-
+/* Shared top-layer reset, ::backdrop, and scroll lock live in ModalDialog.css;
+   these rules own the Va Dunu drawer and grocery controls. */
 dialog.va-dunu-shopping-dialog.drawer-backdrop {
   padding: 0;
-}
-
-body:has(dialog.va-dunu-shopping-dialog[open]) {
-  overflow: hidden;
 }
 
 .va-dunu-shopping-dialog :is(button, a.btn-primary, a.btn-secondary, .retail-pack-check, .fresh-list-item-check) {
