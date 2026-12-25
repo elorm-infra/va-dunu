@@ -75,24 +75,24 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.65rem;
+  gap: var(--space-sm);
 }
 
 .grocery-saved-bar-message {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: var(--space-sm);
   min-width: 0;
   flex: 1 1 auto;
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: var(--weight-caption);
   line-height: 1.3;
 }
 
 .grocery-saved-bar-icon {
   width: 22px;
   height: 22px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--surface-on-forest);
   color: var(--fresh-on-forest);
   display: inline-flex;
@@ -103,7 +103,7 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
 
 .grocery-saved-bar-action {
   flex-shrink: 0;
-  padding: 0.45rem 0.85rem;
+  padding: var(--space-xs) var(--space-sm);
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-on-forest);
   background: transparent;
@@ -156,11 +156,11 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
   }
 
   .va-dunu-shopping-dialog .modal-shell {
-    padding-inline: 0.85rem;
+    padding-inline: var(--space-sm);
   }
 
   .va-dunu-shopping-dialog .drawer-head {
-    padding-inline: 0.85rem;
+    padding-inline: var(--space-sm);
   }
 }
 
@@ -172,9 +172,14 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
   align-items: center;
   justify-content: space-between;
 }
+.preview-bag-item-actions button:disabled,
 .preview-bag-item-actions button[aria-disabled='true'] {
-  opacity: .55;
-  cursor: default;
+  background-color: var(--disabled-surface);
+  border-color: var(--disabled-border);
+  color: var(--disabled-ink);
+  opacity: var(--disabled-opacity);
+  cursor: not-allowed;
+  transform: none;
 }
 
 .grocery-copy-status:empty { margin: 0; height: 0; }
@@ -228,13 +233,13 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
   display: inline-flex;
   align-items: center;
   padding: 0.08rem 0.48rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   font-size: var(--text-caption);
   font-weight: 600;
   color: var(--text-muted);
-  line-height: 1.35;
+  line-height: var(--leading-caption);
 }
 
 .fresh-list-item-body {
@@ -248,6 +253,159 @@ body:has(dialog.va-dunu-shopping-dialog[open]) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem;
+  gap: var(--space-xs);
+}
+
+.preview-bag-item-price {
+  margin-top: var(--space-xs);
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.preview-bag-subtotal-card {
+  margin-top: var(--space-lg);
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-paper);
+  border: 1px solid var(--border-subtle);
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.preview-bag-subtotal-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.preview-bag-subtotal-amount {
+  font-size: var(--text-body);
+  color: var(--text-primary);
+}
+
+.preview-bag-subtotal-note {
+  margin: 0;
+}
+
+.fresh-list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-lg);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.fresh-list-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.fresh-list-clear-btn {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-caption);
+  cursor: pointer;
+  transition: color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out);
+}
+
+.fresh-list-clear-btn:hover:not(:disabled) {
+  color: var(--text-primary);
+  background-color: var(--surface-tinted);
+}
+
+.fresh-list-clear-btn:disabled {
+  opacity: var(--disabled-opacity);
+  cursor: not-allowed;
+}
+
+.fresh-list-undo-footer {
+  padding: var(--space-sm) var(--space-lg) var(--space-md);
+  background-color: var(--bg-page);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.fresh-list-undo-bar {
+  width: 100%;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
+  border: 1px solid var(--border-on-forest);
+  box-shadow: var(--shadow-floating);
+  padding: var(--space-sm) var(--space-md);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.fresh-list-undo-message {
+  flex: 1 1 180px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-caption);
+  line-height: var(--leading-caption);
+  color: var(--text-on-forest);
+}
+
+.fresh-list-undo-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-shrink: 0;
+}
+
+.fresh-list-undo-btn {
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-control-on-forest);
+  background: transparent;
+  color: var(--text-on-forest);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-heading);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--t-fast) var(--ease-out);
+}
+
+.fresh-list-undo-btn:hover {
+  background-color: var(--surface-on-forest);
+}
+
+.fresh-list-undo-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-on-forest-muted);
+  cursor: pointer;
+  transition: color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out);
+}
+
+.fresh-list-undo-dismiss:hover {
+  color: var(--text-on-forest);
+  background-color: var(--surface-on-forest);
+}
+
+@media (max-width: 480px) {
+  .fresh-list-toolbar,
+  .fresh-list-undo-footer {
+    padding-inline: var(--space-sm);
+  }
 }
 

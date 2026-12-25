@@ -39,7 +39,7 @@ import {
 } from '@va-dunu/core';
 
 import { SENSORY_GUIDES } from '../../packages/core/src/data/sensoryGuides';
-import { recipeForTable } from '../data/recipes';
+import { getRecipeStepSegments, recipeForTable } from '../data/recipes';
 import { AcousticWaveform } from './MotionPrimitives';
 
 interface CookModeOverlayProps {
@@ -119,8 +119,15 @@ export function CookModeOverlay({
   onComplete,
   onClose,
 }: CookModeOverlayProps) {
-  const recipe = useMemo(() => recipeForTable(baseRecipe, guests, unitSystem), [baseRecipe, guests, unitSystem]);
-  const isKit = prepMode === 'kit' && Boolean(recipe.kitMode);
+  const isKit = prepMode === 'kit' && Boolean(baseRecipe.kitMode);
+  const kitBoxes =
+    isKit && baseRecipe.kitMode
+      ? Math.max(1, Math.min(6, Math.round(guests / baseRecipe.kitMode.baseBoxServings)))
+      : undefined;
+  const recipe = useMemo(
+    () => recipeForTable(baseRecipe, guests, unitSystem, kitBoxes),
+    [baseRecipe, guests, unitSystem, kitBoxes]
+  );
   const steps = isKit && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
   const scale = guests / recipe.baseServings;
 
@@ -390,7 +397,7 @@ export function CookModeOverlay({
         return false;
       }
     },
-    [clearMicRestartTimer]
+    [clearMicRestartTimer, updateVoiceLog]
   );
 
   const speakWithMicCoordination = useCallback(
@@ -517,7 +524,7 @@ export function CookModeOverlay({
       }
       updateVoiceLog(`Heard "${rawCommand}" -> Try "Next step", "Start timer", "Read ingredients", or "Pot rescue".`);
     },
-    [currentStep, goToStep, guests, handleStartStepTimer, isKit, recipe.id, recipe.kitMode, recipe.failureModes, recipe.ingredients, scale, speakWithMicCoordination, stepIdx, stepTimerRunning, unitSystem]
+    [currentStep, goToStep, guests, handleStartStepTimer, isKit, recipe.id, recipe.kitMode, recipe.failureModes, recipe.ingredients, scale, speakWithMicCoordination, stepIdx, stepTimerRunning, unitSystem, updateVoiceLog]
   );
 
   useEffect(() => {
@@ -692,6 +699,7 @@ export function CookModeOverlay({
         <div className="cook-header-recipe">
           <div id={recipeLabelId} className="cook-recipe-label">{recipe.title}</div>
           <div className="cook-header-detail">
+            {isKit && kitBoxes ? `${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'} · ` : ''}
             {guests} {guests === 1 ? 'person' : 'people'} · {isKit ? 'Meal kit' : 'From scratch'}
             {wakeActive && ' · Screen awake'}
           </div>
@@ -719,7 +727,7 @@ export function CookModeOverlay({
       </div>
 
       <div ref={bodyRef} className="cook-step-scroll">
-        <main className="cook-step-main">
+        <div className="cook-step-main">
           <section id={rescueId} className="cook-rescue-panel" hidden={!rescueOpen}>
             <div className="cook-rescue-heading">
               <h2 ref={rescueTitleRef} tabIndex={-1}>Pot rescue</h2>
@@ -738,7 +746,24 @@ export function CookModeOverlay({
             {currentStep.title}
           </h2>
           <div key={`step-${stepIdx}-${isKit ? 'kit' : 'scratch'}`} className={`cook-step-stage dir-${stepDirection}`}>
-            <p className="cook-step-text">{currentStep.instruction}</p>
+            <p className="cook-step-text">
+              {getRecipeStepSegments(
+                baseRecipe,
+                stepIdx,
+                isKit ? 'kit' : 'scratch',
+                guests,
+                unitSystem,
+                kitBoxes
+              ).map((segment, segIdx) =>
+                segment.isScaledAmount ? (
+                  <span key={segIdx} className="cook-step-scaled-qty">
+                    {segment.text}
+                  </span>
+                ) : (
+                  segment.text
+                )
+              )}
+            </p>
             {currentStep.checkpoint && (
               <p className="cook-checkpoint"><strong>Sensory checkpoint:</strong> {currentStep.checkpoint}</p>
             )}
@@ -757,7 +782,7 @@ export function CookModeOverlay({
           </div>
           {sensoryGauge && <div className="sensory-dial-panel">
             <div style={{ marginBottom: '0.75rem' }}>
-              <div className="subheading" style={{ color: '#f6f6f2' }}>
+              <div className="subheading" style={{ color: 'var(--text-on-forest)' }}>
                 {sensoryGauge.title}
               </div>
               <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
@@ -789,7 +814,7 @@ export function CookModeOverlay({
             <div role="status" aria-live="polite" aria-atomic="true">
               {activeSwatch && (
                 <div style={{ marginTop: '0.85rem', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest)' }}>
-                  <strong style={{ color: '#45b37c' }}>{activeSwatch.status}:</strong>{' '}
+                  <strong style={{ color: 'var(--fresh-on-forest)' }}>{activeSwatch.status}:</strong>{' '}
                   <span style={{ color: 'var(--text-on-forest-muted)' }}>{activeSwatch.guidance}</span>
                 </div>
               )}
@@ -801,7 +826,16 @@ export function CookModeOverlay({
               <summary>{isKit ? 'Meal kit checklist' : 'Ingredients checklist'}</summary>
               <div className="cook-extra-content">
                   <h2 className="subheading" style={{ color: 'var(--text-on-forest)', marginBottom: '0.35rem' }}>
-                    {isKit ? 'Meal kit + fresh checklist' : <>Scaled ingredients (<span className="measure-inline-subtle-on-forest">{guests} guests</span>)</>}
+                    {isKit ? (
+                      <>
+                        Meal kit + fresh checklist
+                        {kitBoxes ? (
+                          <> (<span className="measure-inline-subtle-on-forest">{kitBoxes} {kitBoxes === 1 ? 'box' : 'boxes'} · {guests} guests</span>)</>
+                        ) : null}
+                      </>
+                    ) : (
+                      <>Scaled ingredients (<span className="measure-inline-subtle-on-forest">{guests} guests</span>)</>
+                    )}
                   </h2>
                   <p style={{ marginTop: 0, fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
                     Check off each ingredient as it hits the pot.
@@ -949,7 +983,7 @@ export function CookModeOverlay({
                   >
                     <Volume2 size={15} />
                     <span className="cook-voice-btn-label">{voiceAuto ? 'Auto-read on' : 'Read steps aloud'}</span>
-                    {isSpeaking && <AcousticWaveform active color="#F39A82" label="Reading step aloud" />}
+                    {isSpeaking && <AcousticWaveform active color="var(--accent-on-forest)" label="Reading step aloud" />}
                   </button>
 
                 </div>
@@ -980,7 +1014,7 @@ export function CookModeOverlay({
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '0.35rem',
-                          fontSize: '0.76rem',
+                          fontSize: 'var(--text-caption)',
                           color: 'var(--text-on-forest-muted)',
                         }}
                       >
@@ -1004,21 +1038,21 @@ export function CookModeOverlay({
                             }
                           }}
                           style={{
-                            background: 'rgba(255,255,255,0.08)',
+                            background: 'var(--surface-on-forest)',
                             color: 'var(--text-on-forest)',
                             border: '1px solid var(--border-on-forest)',
                             borderRadius: '999px',
                             padding: '0.26rem 0.65rem',
-                            fontSize: '0.76rem',
+                            fontSize: 'var(--text-caption)',
                             maxWidth: '175px',
                             cursor: 'pointer',
                           }}
                         >
-                          <option value="" style={{ color: '#0d241c' }}>
+                          <option value="" style={{ color: 'var(--text-primary)', backgroundColor: 'var(--bg-surface)' }}>
                             Best natural voice
                           </option>
                           {voiceOptions.map((v) => (
-                            <option key={v.uri} value={v.uri} style={{ color: '#0d241c' }}>
+                            <option key={v.uri} value={v.uri} style={{ color: 'var(--text-primary)', backgroundColor: 'var(--bg-surface)' }}>
                               {v.name} ({v.lang})
                             </option>
                           ))}
@@ -1027,9 +1061,9 @@ export function CookModeOverlay({
                     ) : (
                       <span
                         style={{
-                          fontSize: '0.75rem',
-                          color: '#8de2b5',
-                          border: '1px solid rgba(141, 226, 181, 0.35)',
+                          fontSize: 'var(--text-caption)',
+                          color: 'var(--fresh-on-forest)',
+                          border: '1px solid var(--fresh-on-forest)',
                           borderRadius: '999px',
                           padding: '0.22rem 0.6rem',
                           fontWeight: 600,
@@ -1043,7 +1077,7 @@ export function CookModeOverlay({
               </div>
             </details>
           </div>
-        </main>
+        </div>
       </div>
 
       <footer className="cook-step-footer">

@@ -105,7 +105,7 @@ try{
   denied=false;
   await signIn();
   await visible(button('Find eligible cooks'));
-  assert.equal(providerCalls,2);assert.equal(admissionCalls,2);
+  assert.equal(providerCalls,2);await waitForCount(()=>admissionCalls,3);
   assert.equal(await button('Manage cook profile').count(),0,'host UI does not request or display a cook application');
   assert.deepEqual(profileCalls,[]);
   await page.screenshot({path:resolve(dir,'08-expo-pilot-admitted.png'),animations:'disabled',fullPage:true});

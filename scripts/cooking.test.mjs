@@ -9,10 +9,12 @@ const {
   DinnerClock,
   buildOrchestratedDinnerPlan,
   recipeForTable,
+  getRecipeStepSegments,
   RECIPE_BY_ID,
   ALL_RECIPES,
   formatScaledAmount,
   normalizeUsVolumeFromTeaspoons,
+  toKitchenFraction,
   stripInternalRecipeIds,
   FORGE_HARDWARE,
   PRODUCT_BY_ID,
@@ -33,6 +35,20 @@ const {
   computeKitPriceUsd,
   computePerPlateUsd,
   computeThreeBoxBundle,
+  THREE_BOX_BUNDLE_BOX_SIZES,
+  THREE_BOX_BUNDLE_SPICE_LEVELS,
+  THREE_BOX_BUNDLE_FULL_NOTICE,
+  THREE_BOX_BUNDLE_PREVIEW_NAME,
+  createThreeBoxBundleState,
+  getThreeBoxBundleSummary,
+  addThreeBoxBundleKit,
+  removeThreeBoxBundleSlot,
+  removeThreeBoxBundleKit,
+  setThreeBoxBundleSize,
+  setThreeBoxBundleSpiceLevel,
+  markThreeBoxBundleSaved,
+  resetThreeBoxBundle,
+  buildThreeBoxBundleCartItem,
   normalizeForSpeech,
   pickBestWebVoice,
   splitIntoNaturalChunks,
@@ -179,6 +195,167 @@ test('culinary unit normalizer eliminates awkward tsp overflows and fractional l
   }
 });
 
+test('small-batch US volumes floor to Pinch (< 1/8 tsp) and never render 0 tsp or 0', () => {
+  assert.equal(normalizeUsVolumeFromTeaspoons(0.02), 'Pinch (< 1/8 tsp)');
+  assert.equal(normalizeUsVolumeFromTeaspoons(0.0624), 'Pinch (< 1/8 tsp)');
+  assert.equal(normalizeUsVolumeFromTeaspoons(0.0625), '1/8 tsp');
+  assert.equal(normalizeUsVolumeFromTeaspoons(0.125), '1/8 tsp');
+  assert.equal(toKitchenFraction(0.0625), '1/8');
+  assert.notEqual(toKitchenFraction(0.01), '0');
+  assert.equal(formatScaledAmount(0.125, 'tsp', 1 / 6), 'Pinch (< 1/8 tsp)');
+  assert.equal(formatScaledAmount(0.5, 'tsp', 1 / 12), 'Pinch (< 1/8 tsp)');
+});
+
+test('CI scaling drift sweep: all 54 recipes scale cleanly across 1..40 guests in US and metric with zero hardcoded batch step amounts', () => {
+  // Literal per-portion / mold / scoop / pour dimensions that intentionally stay fixed regardless of batch size
+  const LITERAL_PORTION_ALLOWLIST = [
+    /\b30\s*g\b/i, // VD-002 ice-cube tray mold size
+    /\b1\s+cup\s+hot\s+mashed\s+rice\b/i, // VD-019 individual rice-ball scoop
+    /\b3-tbsp\s+mounds\b/i, // VD-048 individual tatale pancake scoop
+    /\b1\/3\s+cup\s+batter\b/i, // VD-054 individual leaf packet scoop
+    /\b4-oz\s+(?:servings|pours)\b/i, // VD-036 / VD-037 individual cocktail pour
+    /\b2\s+tbsp\s+extra\s+flour/i, // rescue/failure mode guidance (not in method)
+  ];
+  const BATCH_AMOUNT_IN_STEP_RE =
+    /\b\d+(?:[./]\d+)?(?:\s+\d+\/\d+)?\s*(?:cups?|tbsp|tsp|tablespoons?|teaspoons?|ml|l|liters?|g|kg|oz|lbs?|pounds?)\b/i;
+
+  assert.equal(ALL_RECIPES.length, 54);
+
+  for (const recipe of ALL_RECIPES) {
+    // 1. Check authored method steps (base vs 2x batch) for un-templated batch culinary amounts
+    const atBase = recipeForTable(recipe, recipe.baseServings, 'us');
+    const atDouble = recipeForTable(recipe, recipe.baseServings * 2, 'us');
+
+    for (let idx = 0; idx < recipe.method.length; idx++) {
+      const baseInstruction = atBase.method[idx].instruction;
+      const doubleInstruction = atDouble.method[idx].instruction;
+      const doubleSegments = getRecipeStepSegments(recipe, idx, 'scratch', recipe.baseServings * 2, 'us');
+      // Only inspect static (non-templated) text segments for leaked hardcoded batch culinary amounts
+      const staticText = doubleSegments
+        .filter((s) => !s.isScaledAmount)
+        .map((s) => s.text)
+        .join(' ');
+      const cleanedStatic = LITERAL_PORTION_ALLOWLIST.reduce((acc, rx) => acc.replace(rx, ''), staticText);
+      const match = cleanedStatic.match(BATCH_AMOUNT_IN_STEP_RE);
+      assert.equal(
+        match,
+        null,
+        `Un-templated batch culinary amount "${match?.[0]}" in ${recipe.id} step ${idx + 1}: "${baseInstruction}"`
+      );
+
+      // If the step has scaled tokens, doubling servings must actually change the rendered instruction
+      const hasTokens = doubleSegments.some((s) => s.isScaledAmount);
+      if (hasTokens) {
+        assert.notEqual(
+          doubleInstruction,
+          baseInstruction,
+          `${recipe.id} step ${idx + 1} has template tokens but did not change when doubled`
+        );
+      }
+    }
+
+    // 2. Sweep all guest counts 1..40 in both US and metric
+    for (const unitSystem of ['us', 'metric']) {
+      for (let guests = 1; guests <= 40; guests++) {
+        const scaled = recipeForTable(recipe, guests, unitSystem);
+        const scale = guests / recipe.baseServings;
+
+        for (const ing of scaled.ingredients) {
+          const baseAmt = unitSystem === 'us' ? ing.usAmount : ing.metricAmount;
+          const unit = unitSystem === 'us' ? ing.usUnit : ing.metricUnit;
+          if (baseAmt !== null && baseAmt > 0) {
+            const formatted = formatScaledAmount(baseAmt, unit, scale);
+            assert.notEqual(formatted, '0', `${recipe.id} (${guests} ${unitSystem}) ${ing.name} rendered "0"`);
+            assert.doesNotMatch(
+              formatted,
+              /^0\s+(?:tsp|tbsp|cup|cups|oz|lb|g|kg|ml|l)\b/i,
+              `${recipe.id} (${guests} ${unitSystem}) ${ing.name} rendered "${formatted}"`
+            );
+          }
+        }
+
+        for (const step of scaled.method) {
+          assert.doesNotMatch(step.instruction, /\{\{[^}]+\}\}/, `Unresolved token in ${recipe.id} (${guests} ${unitSystem})`);
+          assert.doesNotMatch(
+            step.instruction,
+            /\b0\s+(?:tsp|tbsp|cups?|oz|lbs?|g|kg|ml|l)\b/i,
+            `Zero quantity in ${recipe.id} (${guests} ${unitSystem}) step: "${step.instruction}"`
+          );
+        }
+      }
+    }
+  }
+});
+
+test('Box Kit Express scales all 11 kits across 1..6 boxes in US and metric and highlights scaled step segments', () => {
+  const kitRecipes = ALL_RECIPES.filter((r) => Boolean(r.kitMode));
+  assert.equal(kitRecipes.length, 11);
+
+  for (const recipe of kitRecipes) {
+    assert.ok(
+      recipe.kitMode.baseBoxServings > 0,
+      `${recipe.id} kitMode must define positive baseBoxServings`
+    );
+
+    for (const unitSystem of ['us', 'metric']) {
+      const oneBox = recipeForTable(recipe, recipe.kitMode.baseBoxServings, unitSystem, 1);
+      const twoBoxes = recipeForTable(recipe, recipe.kitMode.baseBoxServings * 2, unitSystem, 2);
+
+      // Included items must scale from 1 box to 2 boxes
+      assert.notDeepEqual(
+        twoBoxes.kitMode.includedInBox,
+        oneBox.kitMode.includedInBox,
+        `${recipe.id} (${unitSystem}) includedInBox should scale between 1 and 2 boxes`
+      );
+      // Fresh items must scale from 1 box to 2 boxes
+      assert.notDeepEqual(
+        twoBoxes.kitMode.freshItemsNeeded,
+        oneBox.kitMode.freshItemsNeeded,
+        `${recipe.id} (${unitSystem}) freshItemsNeeded should scale between 1 and 2 boxes`
+      );
+
+      for (let boxes = 1; boxes <= 6; boxes++) {
+        const guests = boxes * recipe.kitMode.baseBoxServings;
+        const scaled = recipeForTable(recipe, guests, unitSystem, boxes);
+        const kitCopy = [
+          ...scaled.kitMode.includedInBox,
+          ...scaled.kitMode.freshItemsNeeded,
+          ...scaled.kitMode.expressSteps.map((s) => s.instruction),
+        ].join('\n');
+        assert.doesNotMatch(kitCopy, /\{\{[^}]+\}\}/, `Unresolved kit token in ${recipe.id} (${boxes} boxes, ${unitSystem})`);
+        assert.doesNotMatch(
+          kitCopy,
+          /\b0\s+(?:tsp|tbsp|cups?|oz|lbs?|g|kg|ml|l)\b/i,
+          `Zero kit quantity in ${recipe.id} (${boxes} boxes, ${unitSystem})`
+        );
+      }
+    }
+  }
+
+  // Spot-check Waakye (VD-010) at 2 boxes (16 people) in US units
+  const waakye = RECIPE_BY_ID['VD-010'];
+  const waakyeTwo = recipeForTable(waakye, 16, 'us', 2);
+  assert.equal(waakye.kitMode.baseBoxServings, 8);
+  assert.match(waakyeTwo.kitMode.includedInBox[0], /^2 packs /);
+  assert.match(waakyeTwo.kitMode.includedInBox[1], /^2 sets /);
+  assert.match(waakyeTwo.kitMode.includedInBox[2], /^2 pouches /);
+  assert.match(waakyeTwo.kitMode.freshItemsNeeded[0], /^12 cups /);
+  assert.match(waakyeTwo.kitMode.freshItemsNeeded[1], /^For 16\b/);
+  assert.match(waakyeTwo.kitMode.expressSteps[0].instruction, /8 cups water/);
+  assert.match(waakyeTwo.kitMode.expressSteps[1].instruction, /4 cups hot water/);
+
+  const segments = getRecipeStepSegments(waakye, 0, 'kit', 16, 'us', 2);
+  assert.ok(
+    segments.some((s) => s.isScaledAmount && s.text === '8 cups'),
+    'Waakye 2-box step 1 should highlight "8 cups" as a scaled segment'
+  );
+  const oneBoxSegments = getRecipeStepSegments(waakye, 0, 'kit', 8, 'us', 1);
+  assert.ok(
+    oneBoxSegments.every((s) => !s.isScaledAmount),
+    'Waakye 1-box step 1 should not highlight quantities at baseline 1x'
+  );
+});
+
 test('no raw internal VD-xxx IDs leak into user-facing recipe or dinner clock copy', () => {
   assert.equal(stripInternalRecipeIds('Fix VD-003 before combining.'), 'Fix Tomato Stew Base before combining.');
   assert.equal(stripInternalRecipeIds('Serve with Fufu (VD-018) or Banku (VD-015).'), 'Serve with Fufu or Banku.');
@@ -311,6 +488,100 @@ test('every meal kit defines live-scaled Table/Gathering/Feast tiers, unboxing c
   assert.equal(complete.bundlePriceUsd, Math.round(102 * 0.85));
   assert.equal(complete.freeShippingUnlocked, true);
   assert.ok(complete.savingsUsd >= 15);
+});
+
+test('shared three-box bundle controller transitions, full-bundle feedback, and cart item serialization', () => {
+  assert.deepEqual(
+    THREE_BOX_BUNDLE_BOX_SIZES.map((s) => s.id),
+    ['table', 'gathering']
+  );
+  assert.deepEqual([...THREE_BOX_BUNDLE_SPICE_LEVELS], ['Mild', 'House Medium', 'Accra Fire']);
+
+  // Default empty state
+  let state = createThreeBoxBundleState();
+  assert.deepEqual(state.kitIds, []);
+  assert.equal(state.sizeId, 'table');
+  assert.equal(state.spiceLevel, 'House Medium');
+  assert.equal(state.fullBundleFeedback, null);
+  assert.equal(state.fullBundleAttemptCount, 0);
+  assert.equal(state.saved, false);
+  assert.equal(buildThreeBoxBundleCartItem(state), null);
+
+  // Unknown kit ID is ignored
+  assert.equal(addThreeBoxBundleKit(state, 'KIT-DOES-NOT-EXIST'), state);
+
+  // Add 1/3 and remove at 1/3
+  state = addThreeBoxBundleKit(state, 'KIT-JOLLOF');
+  assert.deepEqual(state.kitIds, ['KIT-JOLLOF']);
+  assert.equal(buildThreeBoxBundleCartItem(state), null);
+  state = removeThreeBoxBundleSlot(state, 0);
+  assert.deepEqual(state.kitIds, []);
+
+  // Add 2/3 and remove slot 0 at 2/3
+  state = addThreeBoxBundleKit(state, 'KIT-JOLLOF');
+  state = addThreeBoxBundleKit(state, 'KIT-WAAKYE');
+  assert.deepEqual(state.kitIds, ['KIT-JOLLOF', 'KIT-WAAKYE']);
+  state = removeThreeBoxBundleSlot(state, 0);
+  assert.deepEqual(state.kitIds, ['KIT-WAAKYE']);
+
+  // Out-of-bounds removal is a no-op
+  assert.equal(removeThreeBoxBundleSlot(state, 5), state);
+  assert.equal(removeThreeBoxBundleSlot(state, -1), state);
+
+  // Fill to 3/3: KIT-JOLLOF + KIT-WAAKYE + KIT-SOUPS at table size
+  state = resetThreeBoxBundle();
+  state = addThreeBoxBundleKit(state, 'KIT-JOLLOF');
+  state = addThreeBoxBundleKit(state, 'KIT-WAAKYE');
+  state = addThreeBoxBundleKit(state, 'KIT-SOUPS');
+  assert.deepEqual(state.kitIds, ['KIT-JOLLOF', 'KIT-WAAKYE', 'KIT-SOUPS']);
+  assert.equal(state.fullBundleFeedback, null);
+
+  const tableSummary = getThreeBoxBundleSummary(state);
+  assert.equal(tableSummary.isComplete, true);
+  assert.equal(tableSummary.retailTotalUsd, 102);
+  assert.equal(tableSummary.bundlePriceUsd, 87);
+  assert.equal(tableSummary.savingsUsd, 15);
+
+  const tableItem = buildThreeBoxBundleCartItem(state);
+  assert.deepEqual(tableItem, {
+    productId: 'BUNDLE-3BOX-table-KIT-JOLLOF-KIT-WAAKYE-KIT-SOUPS',
+    name: THREE_BOX_BUNDLE_PREVIEW_NAME,
+    category: 'Meal Kits',
+    variantLabel: 'Party Jollof + Complete Waakye Feast + Sunday Soup & Fufu Double-Pot · Table Boxes (4–6 ea) · House Medium',
+    unitPriceUsd: 87,
+    quantity: 1,
+    image: PRODUCT_BY_ID['KIT-JOLLOF'].image,
+  });
+
+  // Attempting to add a 4th box returns fullBundleFeedback without mutating kitIds
+  state = addThreeBoxBundleKit(state, 'KIT-REDRED');
+  assert.deepEqual(state.kitIds, ['KIT-JOLLOF', 'KIT-WAAKYE', 'KIT-SOUPS']);
+  assert.equal(state.fullBundleFeedback, THREE_BOX_BUNDLE_FULL_NOTICE);
+  assert.equal(state.fullBundleAttemptCount, 1);
+
+  // Marking saved, then changing size or spice clears saved flag
+  state = markThreeBoxBundleSaved(state);
+  assert.equal(state.saved, true);
+  state = setThreeBoxBundleSize(state, 'gathering');
+  assert.equal(state.sizeId, 'gathering');
+  assert.equal(state.saved, false);
+  state = setThreeBoxBundleSpiceLevel(state, 'Accra Fire');
+  assert.equal(state.spiceLevel, 'Accra Fire');
+
+  const gatheringSummary = getThreeBoxBundleSummary(state);
+  const gatheringItem = buildThreeBoxBundleCartItem(state);
+  assert.equal(gatheringItem.unitPriceUsd, gatheringSummary.bundlePriceUsd);
+  assert.equal(gatheringItem.productId, 'BUNDLE-3BOX-gathering-KIT-JOLLOF-KIT-WAAKYE-KIT-SOUPS');
+  assert.match(gatheringItem.variantLabel, /Gathering Boxes \(8–10 ea\) · Accra Fire$/);
+
+  // Removing a kit by ID clears fullBundleFeedback
+  state = removeThreeBoxBundleKit(state, 'KIT-WAAKYE');
+  assert.deepEqual(state.kitIds, ['KIT-JOLLOF', 'KIT-SOUPS']);
+  assert.equal(state.fullBundleFeedback, null);
+
+  // Reset returns clean empty state
+  state = resetThreeBoxBundle();
+  assert.deepEqual(state, createThreeBoxBundleState());
 });
 
 test('cross-platform referential integrity across Recipes, Kits, Forge, Dinner Clock, Atlas, Pantry, and Partners', () => {

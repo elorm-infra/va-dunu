@@ -1,25 +1,38 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import type { AtlasTarget } from './components/AtlasView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import type { GroceryOrderRequest } from './components/GroceryOrderModal';
 import { HomeView } from './components/HomeView';
 import { KitchenDock } from './components/KitchenDock';
 import { LiveStatusRegion } from './components/LiveStatusRegion';
+import { MainLandmark } from './components/MainLandmark';
 import { MobileBottomDock } from './components/MobileBottomDock';
+import type { PantryTarget } from './components/PantryView';
 import { RouteFocusAnnouncer } from './components/RouteFocusAnnouncer';
 import { SiteHeader, type AppSection } from './components/SiteHeader';
 import './components/FirstScreens.css';
 import type { StoreTab } from './components/ShopView';
 import { VaDunuMark } from './components/VaDunuMark';
 import { WebRecoveryStatus } from './components/WebRecoveryStatus';
-import { HUB_BY_ID } from '@va-dunu/core';
-import { appendFreshListItems } from '@va-dunu/core';
+import { appendFreshListItems, HUB_BY_ID, updateCartItemQuantity } from '@va-dunu/core';
 import { RECIPE_BY_ID } from './data/recipes';
 import { isMealKitProductId, MEAL_KIT_ROUTE_META } from '@va-dunu/core';
 import {
   checkBackendHealth,
+  deleteCookLogFromBackend,
   fetchCookLogs,
   syncCookLogToBackend,
 } from './services/api';
+import {
+  clearPendingCookLogOp,
+  createEmptyCookLogSyncState,
+  readCookLogSyncState,
+  reconcileCookLogsWithServer,
+  recordPendingCookLogDelete,
+  recordPendingCookLogSave,
+  type CookLogRecipeSyncStatus,
+  type CookLogSyncState,
+} from '../packages/core/src/utils/cookLogSync';
 import type {
   CartItem,
   CookLogEntry,
@@ -42,8 +55,15 @@ import {
 import { availablePrepMode, lidVerificationEnabled, mealKitPreview } from './utils/mealKitPreview';
 import { parseWebRoute, webAppRoot, type WebRoute } from './utils/routes';
 import {
+  designPalettes,
+  resolveThemePreference,
+  type ResolvedTheme,
+  type ThemePreference,
+} from '../packages/core/src/design/tokens';
+import {
   CART_STORAGE_KEY,
   COOKLOGS_STORAGE_KEY,
+  COOKLOGS_SYNC_STORAGE_KEY,
   HUB_STORAGE_KEY,
   loadValidatedJSON,
   MARKET_STORAGE_KEY,
@@ -52,6 +72,7 @@ import {
   readHubId,
   readMarketItems,
   readTheme,
+  safeSetStorageItem,
   THEME_STORAGE_KEY,
 } from './utils/storageGuards';
 
@@ -70,19 +91,17 @@ const GroceryOrderModal = lazy(() => import('./components/GroceryOrderModal').th
 
 function RouteLoadingFallback({ label }: { label: string }) {
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
+    <MainLandmark
       data-route-fallback="true"
       className="page-top-offset"
-      role="status"
-      aria-live="polite"
       style={{ minHeight: '60vh' }}
     >
       <div className="container">
-        <p className="meta-line">{label}</p>
+        <p className="meta-line" role="status" aria-live="polite">
+          {label}
+        </p>
       </div>
-    </main>
+    </MainLandmark>
   );
 }
 
@@ -162,15 +181,24 @@ export function App() {
   const [hubId, setHubId] = useState<GlobalHubId>(() =>
     loadValidatedJSON(HUB_STORAGE_KEY, 'us', readHubId)
   );
-  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
-    loadValidatedJSON(THEME_STORAGE_KEY, 'light', readTheme)
+  const [themePreference, setThemePreference] = useState<ThemePreference>(() =>
+    loadValidatedJSON(THEME_STORAGE_KEY, 'system', readTheme)
   );
+  const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light'
+  );
+  const resolvedTheme: ResolvedTheme = resolveThemePreference(themePreference, systemTheme);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<'cart' | 'market'>('cart');
   const [scannerOpen, setScannerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [groceryRequest, setGroceryRequest] = useState<GroceryOrderRequest | null>(null);
+  const [pantryTarget, setPantryTarget] = useState<PantryTarget | null>(null);
+  const [atlasTarget, setAtlasTarget] = useState<AtlasTarget | null>(null);
+  const targetNonceRef = useRef(0);
 
   const [cartItems, setCartItems] = useState<CartItem[]>(() =>
     loadValidatedJSON(CART_STORAGE_KEY, [], readCartItems)
@@ -178,10 +206,136 @@ export function App() {
   const [marketItems, setMarketItems] = useState<ShoppingItem[]>(() =>
     loadValidatedJSON(MARKET_STORAGE_KEY, [], readMarketItems)
   );
+  const marketItemsRef = useRef(marketItems);
+  useEffect(() => {
+    marketItemsRef.current = marketItems;
+  }, [marketItems]);
+  const deferMarketStorageRef = useRef(false);
+  const persistMarketItems = useCallback((items: ShoppingItem[]) => {
+    try {
+      localStorage.setItem(MARKET_STORAGE_KEY, JSON.stringify(items));
+    } catch {
+      // Ignore storage failures
+    }
+  }, []);
   const [cookLogs, setCookLogs] = useState<Record<string, CookLogEntry>>(() =>
     loadValidatedJSON(COOKLOGS_STORAGE_KEY, {}, readCookLogs)
   );
+  const [cookLogSyncState, setCookLogSyncState] = useState<CookLogSyncState>(() =>
+    loadValidatedJSON(COOKLOGS_SYNC_STORAGE_KEY, createEmptyCookLogSyncState(), readCookLogSyncState)
+  );
+  const [cookLogSyncStatus, setCookLogSyncStatus] = useState<Record<string, CookLogRecipeSyncStatus>>({});
   const [cookLogsEnabled, setCookLogsEnabled] = useState(false);
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const cookLogsRef = useRef(cookLogs);
+  cookLogsRef.current = cookLogs;
+  const cookLogSyncStateRef = useRef(cookLogSyncState);
+  cookLogSyncStateRef.current = cookLogSyncState;
+
+  const persistStorage = useCallback((key: string, value: string) => {
+    const ok = safeSetStorageItem(key, value);
+    if (!ok) {
+      setStorageWarning(
+        'Browser storage is full or unavailable. Changes stay active in this session, but may not persist after reload.'
+      );
+    }
+    return ok;
+  }, []);
+
+  const syncEntryToServer = useCallback(async (entry: CookLogEntry) => {
+    setCookLogSyncStatus((prev) => ({
+      ...prev,
+      [entry.recipeId]: { state: 'syncing', pendingOp: 'save' },
+    }));
+    const ok = await syncCookLogToBackend(entry);
+    if (ok) {
+      setCookLogSyncState((prev) => clearPendingCookLogOp(prev, entry.recipeId, 'save'));
+      setCookLogSyncStatus((prev) => ({
+        ...prev,
+        [entry.recipeId]: { state: 'synced' },
+      }));
+    } else {
+      setCookLogSyncStatus((prev) => ({
+        ...prev,
+        [entry.recipeId]: {
+          state: 'error',
+          pendingOp: 'save',
+          error: 'Could not sync your kitchen journal to the server. Your changes are kept on this device.',
+        },
+      }));
+    }
+    return ok;
+  }, []);
+
+  const deleteEntryFromServer = useCallback(async (recipeId: string) => {
+    setCookLogSyncStatus((prev) => ({
+      ...prev,
+      [recipeId]: { state: 'syncing', pendingOp: 'delete' },
+    }));
+    const ok = await deleteCookLogFromBackend(recipeId);
+    if (ok) {
+      setCookLogSyncState((prev) => clearPendingCookLogOp(prev, recipeId, 'delete'));
+      setCookLogSyncStatus((prev) => ({
+        ...prev,
+        [recipeId]: { state: 'idle' },
+      }));
+    } else {
+      setCookLogSyncStatus((prev) => ({
+        ...prev,
+        [recipeId]: {
+          state: 'error',
+          pendingOp: 'delete',
+          error: 'Could not remove this cook log from the server. It stays cleared here until sync succeeds.',
+        },
+      }));
+    }
+    return ok;
+  }, []);
+
+  const handleSaveCookLog = useCallback(
+    (entry: CookLogEntry) => {
+      const updatedAt = entry.updatedAt || new Date().toISOString();
+      const stamped: CookLogEntry = { ...entry, updatedAt };
+      setCookLogs((prev) => ({ ...prev, [stamped.recipeId]: stamped }));
+      setCookLogSyncState((prev) => recordPendingCookLogSave(prev, stamped.recipeId, updatedAt));
+      if (cookLogsEnabled) {
+        void syncEntryToServer(stamped);
+      }
+    },
+    [cookLogsEnabled, syncEntryToServer]
+  );
+
+  const handleRemoveCookLog = useCallback(
+    (recipeId: string) => {
+      const deletedAt = new Date().toISOString();
+      setCookLogs((prev) => {
+        if (!(recipeId in prev)) return prev;
+        const next = { ...prev };
+        delete next[recipeId];
+        return next;
+      });
+      setCookLogSyncState((prev) => recordPendingCookLogDelete(prev, recipeId, deletedAt));
+      if (cookLogsEnabled) {
+        void deleteEntryFromServer(recipeId);
+      }
+    },
+    [cookLogsEnabled, deleteEntryFromServer]
+  );
+
+  const handleRetryCookLogSync = useCallback(
+    (recipeId: string) => {
+      const syncState = cookLogSyncStateRef.current;
+      if (syncState.pendingDeletes[recipeId]) {
+        void deleteEntryFromServer(recipeId);
+        return;
+      }
+      const entry = cookLogsRef.current[recipeId];
+      if (entry) {
+        void syncEntryToServer(entry);
+      }
+    },
+    [deleteEntryFromServer, syncEntryToServer]
+  );
   const [timers, setTimers] = useState(() =>
     loadValidatedJSON(COOK_TIMERS_KEY, [], (raw) => readWebTimers(raw, Date.now()))
   );
@@ -207,8 +361,27 @@ export function App() {
       setCookLogsEnabled(enabled);
       if (!enabled) return;
       void fetchCookLogs().then((serverLogs) => {
-        if (!cancelled && serverLogs && Object.keys(serverLogs).length > 0) {
-          setCookLogs((prev) => ({ ...serverLogs, ...prev }));
+        if (cancelled || !serverLogs) return;
+        const { merged, toPush, toDelete } = reconcileCookLogsWithServer(
+          cookLogsRef.current,
+          serverLogs,
+          cookLogSyncStateRef.current
+        );
+        setCookLogs(merged);
+        setCookLogSyncStatus((prev) => {
+          const next = { ...prev };
+          for (const id of Object.keys(merged)) {
+            if (!next[id] || next[id].state === 'idle') {
+              next[id] = { state: 'synced' };
+            }
+          }
+          return next;
+        });
+        for (const recipeId of toDelete) {
+          void deleteEntryFromServer(recipeId);
+        }
+        for (const entry of toPush) {
+          void syncEntryToServer(entry);
         }
       });
     });
@@ -230,49 +403,58 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (theme === 'dark') {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const sync = (matches: boolean) => setSystemTheme(matches ? 'dark' : 'light');
+    sync(media.matches);
+    const onChange = (event: MediaQueryListEvent) => sync(event.matches);
+    if (typeof media.addEventListener === 'function') {
+      media.addEventListener('change', onChange);
+      return () => media.removeEventListener('change', onChange);
+    }
+    media.addListener(onChange);
+    return () => media.removeListener(onChange);
+  }, []);
+
+  useEffect(() => {
+    if (resolvedTheme === 'dark') {
       document.documentElement.setAttribute('data-theme', 'dark');
     } else {
       document.documentElement.removeAttribute('data-theme');
     }
-    try {
-      localStorage.setItem('va-dunu-v2-theme', JSON.stringify(theme));
-    } catch {
-      // Ignore storage failures
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute(
+        'content',
+        resolvedTheme === 'dark' ? designPalettes.dark.bgPage : designPalettes.light.bgForest
+      );
     }
-  }, [theme]);
+  }, [resolvedTheme]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('va-dunu-v2-hub', JSON.stringify(hubId));
-    } catch {
-      // Ignore storage failures
-    }
-  }, [hubId]);
+    persistStorage(THEME_STORAGE_KEY, JSON.stringify(themePreference));
+  }, [themePreference, persistStorage]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('va-dunu-v2-cart', JSON.stringify(cartItems));
-    } catch {
-      // Ignore storage failures
-    }
-  }, [cartItems]);
+    persistStorage(HUB_STORAGE_KEY, JSON.stringify(hubId));
+  }, [hubId, persistStorage]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('va-dunu-v2-market', JSON.stringify(marketItems));
-    } catch {
-      // Ignore storage failures
-    }
-  }, [marketItems]);
+    persistStorage(CART_STORAGE_KEY, JSON.stringify(cartItems));
+  }, [cartItems, persistStorage]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('va-dunu-v2-cooklogs', JSON.stringify(cookLogs));
-    } catch {
-      // Ignore storage failures
-    }
-  }, [cookLogs]);
+    if (deferMarketStorageRef.current) return;
+    persistMarketItems(marketItems);
+  }, [marketItems, persistMarketItems]);
+
+  useEffect(() => {
+    persistStorage(COOKLOGS_STORAGE_KEY, JSON.stringify(cookLogs));
+  }, [cookLogs, persistStorage]);
+
+  useEffect(() => {
+    persistStorage(COOKLOGS_SYNC_STORAGE_KEY, JSON.stringify(cookLogSyncState));
+  }, [cookLogSyncState, persistStorage]);
 
   // Prevent persistent floating timer bar from covering page footers & bottom-row CTAs
   useEffect(() => {
@@ -396,16 +578,6 @@ export function App() {
     runViewTransition(() => pushPage(tab === 'kits' ? '#/shop' : `#/shop/${tab}`));
   }, [pushPage]);
 
-  const openPartnersTarget = useCallback((
-    mode: 'host' | 'studio',
-    options?: { chefId?: string },
-  ) => {
-    const hash = mode === 'studio'
-      ? '#/partners/studio'
-      : options?.chefId ? `#/partners/chef/${encodeURIComponent(options.chefId)}` : '#/partners';
-    runViewTransition(() => pushPage(hash));
-  }, [pushPage]);
-
   const openKit = useCallback((kitId: string) => {
     runViewTransition(() => pushPage(`#/kit/${encodeURIComponent(kitId)}`));
   }, [pushPage]);
@@ -526,8 +698,25 @@ export function App() {
   );
 
   const handleAddItemsToMarket = useCallback((items: Omit<ShoppingItem, 'id' | 'checked'>[]) => {
+    deferMarketStorageRef.current = false;
     setMarketItems((prev) => appendFreshListItems(prev, items));
   }, []);
+
+  const handleClearAllMarket = useCallback(() => {
+    deferMarketStorageRef.current = true;
+    setMarketItems([]);
+  }, []);
+
+  const handleRestoreMarketItems = useCallback((items: ShoppingItem[]) => {
+    deferMarketStorageRef.current = false;
+    setMarketItems(items);
+    persistMarketItems(items);
+  }, [persistMarketItems]);
+
+  const handleFinalizeClearMarket = useCallback(() => {
+    deferMarketStorageRef.current = false;
+    persistMarketItems(marketItemsRef.current);
+  }, [persistMarketItems]);
 
   const handleReviewRecipeGroceries = useCallback((items: Omit<ShoppingItem, 'id' | 'checked'>[]) => {
     if (items.length > 0) handleAddItemsToMarket(items);
@@ -571,8 +760,9 @@ export function App() {
       <SiteHeader
         activeSection={section === 'not-found' ? undefined : section}
         onNavigate={navigate}
-        theme={theme}
-        onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+        themePreference={themePreference}
+        systemTheme={systemTheme}
+        onChangeTheme={setThemePreference}
         hubId={hubId}
         onChangeHub={setHubId}
         bagCount={totalBagCount}
@@ -665,20 +855,14 @@ export function App() {
               onAddToCart={handleAddToCart}
               onOrderGroceries={setGroceryRequest}
               savedCookLog={cookLogs[activeRecipe.id]}
-              onSaveCookLog={(entry) => {
-                setCookLogs((prev) => ({ ...prev, [entry.recipeId]: entry }));
-                if (cookLogsEnabled) {
-                  void syncCookLogToBackend(entry);
-                }
-              }}
-              onRemoveCookLog={(recipeId) => {
-                setCookLogs((prev) => {
-                  if (!(recipeId in prev)) return prev;
-                  const next = { ...prev };
-                  delete next[recipeId];
-                  return next;
-                });
-              }}
+              cookLogsEnabled={cookLogsEnabled}
+              cookLogSyncStatus={cookLogSyncStatus[activeRecipe.id]}
+              onSaveCookLog={handleSaveCookLog}
+              onRemoveCookLog={handleRemoveCookLog}
+              onRetryCookLogSync={handleRetryCookLogSync}
+              storageWarning={storageWarning}
+              onDismissStorageWarning={() => setStorageWarning(null)}
+              onStorageFailure={(msg) => setStorageWarning(msg)}
             />
           </Suspense>
         </ErrorBoundary>
@@ -732,7 +916,11 @@ export function App() {
       {section === 'atlas' && (
         <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
           <Suspense fallback={<RouteLoadingFallback label="Loading Culinary Atlas…" />}>
-            <AtlasView onSelectRecipe={openRecipe} />
+            <AtlasView
+              key={atlasTarget ? `atlas-${atlasTarget.nonce}` : 'atlas-default'}
+              onSelectRecipe={openRecipe}
+              target={atlasTarget}
+            />
           </Suspense>
         </ErrorBoundary>
       )}
@@ -740,7 +928,10 @@ export function App() {
       {section === 'pantry' && (
         <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
           <Suspense fallback={<RouteLoadingFallback label="Loading Pantry & Techniques…" />}>
-            <PantryView />
+            <PantryView
+              key={pantryTarget ? `pantry-${pantryTarget.nonce}` : 'pantry-default'}
+              target={pantryTarget}
+            />
           </Suspense>
         </ErrorBoundary>
       )}
@@ -842,13 +1033,7 @@ export function App() {
         onCloseDrawer={() => setDrawerOpen(false)}
         cartItems={activeCartItems}
         onUpdateCartQty={(id, delta) =>
-          setCartItems((prev) =>
-            prev
-              .map((item) =>
-                item.id === id ? { ...item, quantity: item.quantity + delta } : item
-              )
-              .filter((item) => item.quantity > 0)
-          )
+          setCartItems((prev) => updateCartItemQuantity(prev, id, delta))
         }
         onRemoveCartItem={(id) => setCartItems((prev) => prev.filter((item) => item.id !== id))}
         marketItems={marketItems}
@@ -863,7 +1048,9 @@ export function App() {
         onClearCheckedMarket={() =>
           setMarketItems((prev) => prev.filter((i) => !i.checked))
         }
-        onClearAllMarket={() => setMarketItems([])}
+        onClearAllMarket={handleClearAllMarket}
+        onRestoreMarketItems={handleRestoreMarketItems}
+        onFinalizeClearMarket={handleFinalizeClearMarket}
         onOrderGroceries={setGroceryRequest}
         onBrowseShop={() => navigate('shop')}
         onBrowseRecipes={() => navigate('home')}
@@ -938,13 +1125,29 @@ export function App() {
             <CommandPaletteModal
               hub={activeHub}
               onClose={() => setPaletteOpen(false)}
+              onNavigate={navigate}
               onSelectRecipe={openRecipe}
               onSelectKit={openKit}
               onOpenShopTarget={openShopTarget}
-              onOpenPartnersTarget={openPartnersTarget}
               onChangeHub={setHubId}
               onOpenScanner={() => setScannerOpen(true)}
               onLoadDinnerPreset={loadDinnerPreset}
+              onSelectPantryIngredient={(ingredientName) => {
+                targetNonceRef.current += 1;
+                setPantryTarget({ section: 'encyclopedia', query: ingredientName, nonce: targetNonceRef.current });
+              }}
+              onSelectTechnique={(techniqueTitle) => {
+                targetNonceRef.current += 1;
+                setPantryTarget({ section: 'techniques', query: techniqueTitle, nonce: targetNonceRef.current });
+              }}
+              onSelectRegion={(regionId) => {
+                targetNonceRef.current += 1;
+                setAtlasTarget({ kind: 'region', regionId, nonce: targetNonceRef.current });
+              }}
+              onSelectGlossaryTerm={(term) => {
+                targetNonceRef.current += 1;
+                setAtlasTarget({ kind: 'glossary', query: term, nonce: targetNonceRef.current });
+              }}
             />
           </Suspense>
         </ErrorBoundary>

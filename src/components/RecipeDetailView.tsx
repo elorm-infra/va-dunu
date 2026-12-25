@@ -22,9 +22,16 @@ import {
   Timer,
   Truck,
 } from 'lucide-react';
-import { PRODUCT_BY_ID } from '@va-dunu/core';
-import { otherFreshListRecipeBatchSizes, toFreshListItem, type GroceryListLine } from '@va-dunu/core';
-import { COOK_TIME_ESTIMATE_NOTE, recipeForTable, RECIPE_BY_ID } from '../data/recipes';
+import {
+  COOK_TIME_ESTIMATE_NOTE,
+  getRecipeStepSegments,
+  otherFreshListRecipeBatchSizes,
+  PRODUCT_BY_ID,
+  RECIPE_BY_ID,
+  recipeForTable,
+  toFreshListItem,
+  type GroceryListLine,
+} from '@va-dunu/core';
 import type {
   CartItem,
   CookLogEntry,
@@ -52,12 +59,19 @@ import {
   loadValidatedJSON,
   PREP_CHECKS_STORAGE_KEY,
   readPrepChecks,
+  safeSetStorageItem,
 } from '../utils/storageGuards';
+import {
+  isCookLogCooked,
+  type CookLogRecipeSyncStatus,
+} from '../../packages/core/src/utils/cookLogSync';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { RollingNumber } from './MotionPrimitives';
 import { PrekeseSubstitutions } from './PrekeseSubstitutions';
 import { PronounceButton } from './PronounceButton';
+import { QuantityStepper } from './QuantityStepper';
+import { SrOnlyContext } from './SrOnlyContext';
 import { ToggleGroup } from './ToggleGroup';
 
 interface RecipeDetailViewProps {
@@ -85,15 +99,20 @@ interface RecipeDetailViewProps {
   onOrderGroceries: (req: GroceryOrderRequest) => void;
   onSelectKit?: (kitId: string) => void;
   savedCookLog?: CookLogEntry;
+  cookLogsEnabled?: boolean;
+  cookLogSyncStatus?: CookLogRecipeSyncStatus;
   onSaveCookLog: (entry: CookLogEntry) => void;
   onRemoveCookLog?: (recipeId: string) => void;
+  onRetryCookLogSync?: (recipeId: string) => void;
+  storageWarning?: string | null;
+  onDismissStorageWarning?: () => void;
+  onStorageFailure?: (message: string) => void;
 }
 
 const REFERENCE_TABS = [
   ['failures', 'Failure modes and rescue'],
   ['storage', 'Storage, safety, and pairings'],
   ['research', 'Culinary rationale'],
-  ['log', 'My cook log'],
 ] as const;
 type ReferenceTab = (typeof REFERENCE_TABS)[number][0];
 
@@ -117,25 +136,53 @@ export function RecipeDetailView({
   onOrderGroceries,
   onSelectKit,
   savedCookLog,
+  cookLogsEnabled = false,
+  cookLogSyncStatus,
   onSaveCookLog,
   onRemoveCookLog,
+  onRetryCookLogSync,
+  storageWarning,
+  onDismissStorageWarning,
+  onStorageFailure,
 }: RecipeDetailViewProps) {
   const hasKit = Boolean(baseRecipe.kitMode);
   const { announce } = useStatusAnnouncer();
   const [guests, setGuests] = useState<number>(initialGuests || baseRecipe.baseServings);
   const [unitSystem, setUnitSystem] = useState<'us' | 'metric'>(hub.defaultUnit);
-  const recipe = useMemo(() => recipeForTable(baseRecipe, guests, unitSystem), [baseRecipe, guests, unitSystem]);
-  const [prepMode, setPrepMode] = useState<'scratch' | 'kit'>(
-    initialPrepMode === 'kit' && hasKit ? 'kit' : 'scratch'
+  const prepModeScopeKey = `${baseRecipe.id}:${focusStep ?? ''}`;
+  const [prepModeOverride, setPrepModeOverride] = useState<{
+    scope: string;
+    mode: 'scratch' | 'kit';
+  } | null>(null);
+  const defaultPrepMode: 'scratch' | 'kit' = focusStep
+    ? 'scratch'
+    : initialPrepMode === 'kit' && hasKit
+      ? 'kit'
+      : 'scratch';
+  const prepMode: 'scratch' | 'kit' =
+    prepModeOverride?.scope === prepModeScopeKey ? prepModeOverride.mode : defaultPrepMode;
+  const setPrepMode = (mode: 'scratch' | 'kit') =>
+    setPrepModeOverride({ scope: prepModeScopeKey, mode });
+  const [kitBoxes, setKitBoxes] = useState<number>(() => {
+    if (baseRecipe.kitMode && initialPrepMode === 'kit' && initialGuests) {
+      return Math.max(1, Math.min(6, Math.round(initialGuests / baseRecipe.kitMode.baseBoxServings)));
+    }
+    return 1;
+  });
+  const isKitMode = prepMode === 'kit' && Boolean(baseRecipe.kitMode);
+  const effectiveGuests =
+    isKitMode && baseRecipe.kitMode ? kitBoxes * baseRecipe.kitMode.baseBoxServings : guests;
+  const recipe = useMemo(
+    () => recipeForTable(baseRecipe, effectiveGuests, unitSystem, isKitMode ? kitBoxes : undefined),
+    [baseRecipe, effectiveGuests, unitSystem, isKitMode, kitBoxes]
   );
   const [expandedSubIdx, setExpandedSubIdx] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<ReferenceTab>('failures');
   const [activeStepState, setActiveStepState] = useState<{ scope: string; index: number } | null>(null);
   const [barServiceMode, setBarServiceMode] = useState<'prebatched' | 'spirit-on-side'>('prebatched');
-  const [isEditingPrivateNote, setIsEditingPrivateNote] = useState(false);
-  const [privateNoteSaved, setPrivateNoteSaved] = useState(false);
   const [speakingRecipeId, setSpeakingRecipeId] = useState<string | null>(null);
   const isSpeakingDish = speakingRecipeId === recipe.id;
+  const [localStorageWarning, setLocalStorageWarning] = useState<string | null>(null);
   const [prepChecksByRecipe, setPrepChecksByRecipe] = useState<Record<string, string[]>>(() =>
     loadValidatedJSON(PREP_CHECKS_STORAGE_KEY, {}, readPrepChecks)
   );
@@ -174,11 +221,16 @@ export function RecipeDetailView({
   const firstIngredientCheckRef = useRef<HTMLButtonElement>(null);
   const methodHeading = useRef<HTMLHeadingElement>(null);
   const tomatoBaseHeading = useRef<HTMLHeadingElement>(null);
-  const privateNotesCardRef = useRef<HTMLElement>(null);
   const baseWay = tomatoBaseWay(recipe.id);
+  const isPrepChecksMountedRef = useRef(false);
+  useEffect(() => {
+    setDraftNotes(null);
+    setDraftRating(null);
+    setDraftVerdict(null);
+    setLogSaved(false);
+  }, [recipe.id]);
   useEffect(() => {
     if (!focusStep) return;
-    setPrepMode('scratch');
     const frame = requestAnimationFrame(() => {
       const heading = tomatoBaseHeading.current;
       heading?.focus({ preventScroll: true });
@@ -212,12 +264,18 @@ export function RecipeDetailView({
   };
 
   useEffect(() => {
-    try {
-      localStorage.setItem(PREP_CHECKS_STORAGE_KEY, JSON.stringify(prepChecksByRecipe));
-    } catch {
-      // Ignore storage failures
+    if (!isPrepChecksMountedRef.current) {
+      isPrepChecksMountedRef.current = true;
+      return;
     }
-  }, [prepChecksByRecipe]);
+    const ok = safeSetStorageItem(PREP_CHECKS_STORAGE_KEY, JSON.stringify(prepChecksByRecipe));
+    if (!ok) {
+      const msg =
+        'Browser storage is full or unavailable. Ingredient prep checkmarks stay active in this session, but may not persist after reload.';
+      setLocalStorageWarning(msg);
+      onStorageFailure?.(msg);
+    }
+  }, [prepChecksByRecipe, onStorageFailure]);
 
   const jumpToReading = (heading: HTMLHeadingElement | null) => {
     heading?.focus({ preventScroll: true });
@@ -226,8 +284,8 @@ export function RecipeDetailView({
   const notes = draftNotes ?? savedCookLog?.notes ?? '';
   const verdict = draftVerdict ?? savedCookLog?.verdict ?? 'Saved';
 
-  const scale = useMemo(() => guests / recipe.baseServings, [guests, recipe.baseServings]);
-  const isKitMode = prepMode === 'kit' && Boolean(recipe.kitMode);
+  const scale = useMemo(() => effectiveGuests / recipe.baseServings, [effectiveGuests, recipe.baseServings]);
+  const isScaled = isKitMode ? kitBoxes > 1 : scale !== 1;
   const activeSteps = isKitMode && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
   const timeBreakdown = useMemo(
     () => getRecipeTimeBreakdown(recipe, isKitMode),
@@ -309,18 +367,18 @@ export function RecipeDetailView({
 
   const kitProduct = recipe.kitMode ? PRODUCT_BY_ID[recipe.kitMode.kitProductId] : undefined;
 
-  const savedSizes = otherFreshListRecipeBatchSizes(marketItems, recipe.id, isKitMode ? 'kit' : 'scratch', guests);
+  const savedSizes = otherFreshListRecipeBatchSizes(marketItems, recipe.id, isKitMode ? 'kit' : 'scratch', effectiveGuests);
   const groceryChoiceId = useId();
   const groceryLines = (): GroceryListLine[] => {
     if (isKitMode && recipe.kitMode) {
       return recipe.kitMode.freshItemsNeeded.map((fresh, index) => ({
         name: fresh,
-        sourceRowKey: `recipe:${recipe.id}:kit:${guests}:${index}`,
+        sourceRowKey: `recipe:${recipe.id}:kit:${effectiveGuests}:${index}`,
         quantity: null,
         unit: '',
         displayAmount: 'Use the amount shown in the recipe',
         marketSection: 'Produce',
-        sourceLabel: `${recipe.title} (box kit, ${guests} guests)`,
+        sourceLabel: `${recipe.title} (${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'}, ${effectiveGuests} guests)`,
         quantityNeedsReview: true,
       }));
     }
@@ -332,57 +390,115 @@ export function RecipeDetailView({
       const quantityNeedsReview = quantity === null || !Number.isFinite(quantity) || quantity <= 0 || compoundUnit;
       return {
         name: ing.name,
-        sourceRowKey: `recipe:${recipe.id}:scratch:${guests}:${index}`,
+        sourceRowKey: `recipe:${recipe.id}:scratch:${effectiveGuests}:${index}`,
         quantity: quantityNeedsReview ? null : quantity,
         unit,
         displayAmount: formatScaledAmount(baseAmount, unit, scale),
         marketSection: ing.marketSection,
-        sourceLabel: `${recipe.title} (scratch, ${guests} guests)`,
+        sourceLabel: `${recipe.title} (scratch, ${effectiveGuests} guests)`,
         quantityNeedsReview,
       };
     });
   };
 
-  const persistCookLog = (nextNotes = notes) => {
+  const isCooked = isCookLogCooked(savedCookLog);
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const activeStorageWarning = storageWarning || localStorageWarning;
+
+  const persistCookLog = (overrides?: {
+    cooked?: boolean;
+    date?: string;
+    notes?: string;
+    rating?: number;
+    verdict?: CookLogEntry['verdict'];
+  }) => {
+    const nextCooked = overrides?.cooked ?? isCooked;
+    const nextDate = nextCooked
+      ? overrides?.date ?? (savedCookLog?.date?.trim() || todayIso)
+      : '';
+    const nextNotes = (overrides?.notes ?? notes).trim();
+    const nextRating = overrides?.rating ?? rating;
+    const nextVerdict = overrides?.verdict ?? verdict;
     onSaveCookLog({
       recipeId: recipe.id,
-      date: new Date().toISOString().slice(0, 10),
+      date: nextDate,
       cookModeUsed: isKitMode ? 'kit' : 'scratch',
-      guestsCookedFor: guests,
-      rating,
-      notes: nextNotes.trim(),
-      verdict,
+      guestsCookedFor: effectiveGuests,
+      rating: nextRating,
+      notes: nextNotes,
+      verdict: nextVerdict,
+      cooked: nextCooked,
+      updatedAt: new Date().toISOString(),
     });
   };
 
   const handleToggleCooked = () => {
-    if (!savedCookLog) {
-      persistCookLog();
+    if (!isCooked) {
+      persistCookLog({ cooked: true, date: todayIso });
+      announce('Marked as cooked.');
       return;
     }
-    if (!savedCookLog.notes.trim() && onRemoveCookLog) {
+    const existingNotes = (savedCookLog?.notes ?? '').trim();
+    if (existingNotes) {
+      persistCookLog({ cooked: false, date: '', notes: existingNotes });
+      announce('Unmarked as cooked. Private note kept.');
+      return;
+    }
+    if (onRemoveCookLog) {
       onRemoveCookLog(recipe.id);
-      return;
+      setDraftNotes(null);
+      setDraftRating(null);
+      setDraftVerdict(null);
+      announce('Cook log cleared.');
     }
-    setIsEditingPrivateNote(true);
-    privateNotesCardRef.current?.scrollIntoView({ block: 'nearest' });
   };
 
-  const handleSaveLog = (e: React.SubmitEvent<HTMLFormElement>) => {
+  const handleSaveJournal = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    persistCookLog();
+    persistCookLog({ cooked: isCooked });
+    setDraftNotes(null);
+    setDraftRating(null);
+    setDraftVerdict(null);
     setLogSaved(true);
     announce('Cook log saved.');
     setTimeout(() => setLogSaved(false), 2200);
   };
 
-  const handleSavePrivateNote = (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    persistCookLog();
-    setIsEditingPrivateNote(false);
-    setPrivateNoteSaved(true);
-    setTimeout(() => setPrivateNoteSaved(false), 2200);
+  const handleCancelDraft = () => {
+    setDraftNotes(null);
+    setDraftRating(null);
+    setDraftVerdict(null);
   };
+
+  const handleClearCookLog = () => {
+    onRemoveCookLog?.(recipe.id);
+    setDraftNotes(null);
+    setDraftRating(null);
+    setDraftVerdict(null);
+    announce('Cook log cleared.');
+  };
+
+  const toolbarSyncLabel = (() => {
+    if (cookLogSyncStatus?.state === 'syncing') return 'Syncing…';
+    if (cookLogSyncStatus?.state === 'error') return 'Sync failed';
+    if (cookLogsEnabled && (savedCookLog || cookLogSyncStatus?.state === 'synced')) return 'Synced';
+    if (savedCookLog) return 'Saved on device';
+    return null;
+  })();
+
+  const journalSubtitle = (() => {
+    const cookedPart = isCooked
+      ? savedCookLog?.date === todayIso
+        ? 'Cooked today'
+        : `Cooked ${savedCookLog?.date || todayIso}`
+      : savedCookLog?.notes?.trim()
+        ? 'Not cooked yet · Private note saved'
+        : 'Not cooked yet';
+    if (cookLogSyncStatus?.state === 'syncing') return `${cookedPart} · Syncing…`;
+    if (cookLogSyncStatus?.state === 'error') return `${cookedPart} · Sync failed`;
+    if (cookLogsEnabled) return `${cookedPart} · Synced across web and mobile`;
+    return `${cookedPart} · Saved privately on this device`;
+  })();
 
   return (
     <main
@@ -396,16 +512,27 @@ export function RecipeDetailView({
             <ArrowLeft size={16} aria-hidden="true" />
             Back to recipes
           </button>
-          <button
-            type="button"
-            className={`recipe-opening-utility recipe-cooked-toggle${savedCookLog ? ' is-cooked' : ''}`}
-            aria-pressed={Boolean(savedCookLog)}
-            onClick={handleToggleCooked}
-          >
-            {savedCookLog && <Check size={15} aria-hidden="true" />}
-            {savedCookLog ? 'Cooked' : 'Mark as cooked'}
-          </button>
-          <RecipeShareAction key={recipe.id} id={recipe.id} title={recipe.title} />
+          <div className="recipe-opening-actions">
+            <div className="recipe-cooked-status-group">
+              <button
+                type="button"
+                className={`recipe-opening-utility recipe-cooked-toggle${isCooked ? ' is-cooked' : ''}`}
+                aria-pressed={isCooked}
+                onClick={handleToggleCooked}
+              >
+                {isCooked && <Check size={15} aria-hidden="true" />}
+                {isCooked ? 'Cooked' : 'Mark as cooked'}
+              </button>
+              {toolbarSyncLabel && (
+                <span
+                  className={`recipe-sync-status${cookLogSyncStatus?.state === 'error' ? ' is-error' : ''}`}
+                >
+                  {toolbarSyncLabel}
+                </span>
+              )}
+            </div>
+            <RecipeShareAction key={recipe.id} id={recipe.id} title={recipe.title} />
+          </div>
         </div>
 
         {/* Hero Split */}
@@ -455,7 +582,7 @@ export function RecipeDetailView({
               <button
                 type="button"
                 className="btn-primary"
-                onClick={() => onLaunchCookMode(recipe, guests, unitSystem, isKitMode ? 'kit' : 'scratch')}
+                onClick={() => onLaunchCookMode(recipe, effectiveGuests, unitSystem, isKitMode ? 'kit' : 'scratch')}
               >
                 <ChefHat size={18} />
                 Cook step-by-step
@@ -471,7 +598,7 @@ export function RecipeDetailView({
               <div className="recipe-reading-tools">
                 {onAddToDinnerClock && (
                   <button type="button" className="btn-secondary"
-                    onClick={() => onAddToDinnerClock(recipe.id, guests, isKitMode ? 'kit' : 'scratch')}>
+                    onClick={() => onAddToDinnerClock(recipe.id, effectiveGuests, isKitMode ? 'kit' : 'scratch')}>
                     <Clock size={15} aria-hidden="true" /> Add to dinner clock
                   </button>
                 )}
@@ -515,8 +642,16 @@ export function RecipeDetailView({
           </div>
           <div>
             <div className="spec-label">Scaled for</div>
-            <div className={`spec-value measure-inline tabular${scale !== 1 ? ' ingredient-qty is-scaled' : ''}`}>
-              <RollingNumber value={guests} /> {guests === 1 ? yieldUnit.singular : yieldUnit.plural}
+            <div className={`spec-value measure-inline tabular${isScaled ? ' ingredient-qty is-scaled' : ''}`}>
+              {isKitMode ? (
+                <>
+                  <RollingNumber value={kitBoxes} /> {kitBoxes === 1 ? 'box' : 'boxes'} · <RollingNumber value={effectiveGuests} /> people
+                </>
+              ) : (
+                <>
+                  <RollingNumber value={guests} /> {guests === 1 ? yieldUnit.singular : yieldUnit.plural}
+                </>
+              )}
             </div>
             {scale === 1 && recipe.yieldText && (
               <div className="spec-subvalue">{recipe.yieldText}</div>
@@ -543,6 +678,144 @@ export function RecipeDetailView({
             </div>
           )}
           <p className="recipe-timing-note">{COOK_TIME_ESTIMATE_NOTE}</p>
+        </section>
+
+        {/* Unified Kitchen Journal */}
+        <section
+          aria-labelledby={`${referenceId}-kitchen-journal-heading`}
+          className="recipe-kitchen-journal-card"
+        >
+          <div className="recipe-kitchen-journal-head">
+            <div>
+              <h2
+                id={`${referenceId}-kitchen-journal-heading`}
+                className="subheading"
+                style={{ margin: 0 }}
+              >
+                Kitchen journal
+              </h2>
+              <p className="meta-line" style={{ margin: 'var(--space-xs) 0 0' }}>
+                {journalSubtitle}
+                {logSaved ? ' · Saved' : ''}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={handleToggleCooked}
+            >
+              {isCooked ? 'Unmark cooked' : 'Mark as cooked'}
+            </button>
+          </div>
+
+          {cookLogSyncStatus?.state === 'error' && (
+            <div className="recipe-kitchen-journal-notice is-error" role="alert">
+              <AlertTriangle size={16} aria-hidden="true" />
+              <span>{cookLogSyncStatus.error || 'Sync failed. Your changes remain on this device.'}</span>
+              {onRetryCookLogSync && (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => onRetryCookLogSync(recipe.id)}
+                >
+                  Retry
+                </button>
+              )}
+            </div>
+          )}
+
+          {activeStorageWarning && (
+            <div className="recipe-kitchen-journal-notice is-warning" role="status">
+              <AlertTriangle size={16} aria-hidden="true" />
+              <span>{activeStorageWarning}</span>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  setLocalStorageWarning(null);
+                  onDismissStorageWarning?.();
+                }}
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          <form className="recipe-kitchen-journal-grid" onSubmit={handleSaveJournal}>
+            <div className="recipe-kitchen-journal-note-col">
+              <label
+                htmlFor={`${referenceId}-private-note`}
+                className="recipe-kitchen-journal-label"
+              >
+                Private kitchen note
+              </label>
+              <textarea
+                id={`${referenceId}-private-note`}
+                rows={3}
+                className="search-input"
+                value={notes}
+                onChange={(e) => setDraftNotes(e.target.value)}
+                placeholder="Adjustments, salt level, preferred brands, or timing tweaks for next time."
+              />
+              <div className="recipe-private-notes-actions">
+                <button type="submit" className="btn-primary">
+                  {logSaved ? 'Note saved' : 'Save note'}
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={handleCancelDraft}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+
+            <div className="recipe-kitchen-journal-score-col">
+              <div className="recipe-kitchen-journal-score-group">
+                <div className="recipe-kitchen-journal-score-head">
+                  <label
+                    htmlFor={`${referenceId}-cook-score`}
+                    className="recipe-kitchen-journal-label"
+                  >
+                    Overall cook score
+                  </label>
+                  <strong className="tabular">{rating} / 5</strong>
+                </div>
+                <input
+                  id={`${referenceId}-cook-score`}
+                  type="range"
+                  min={1}
+                  max={5}
+                  value={rating}
+                  onChange={(e) => setDraftRating(Number(e.target.value))}
+                  style={{ accentColor: 'var(--accent)', width: '100%' }}
+                />
+                <ToggleGroup<CookLogEntry['verdict']>
+                  className="segmented-control"
+                  optionClassName="segmented-option"
+                  ariaLabel="Cook log verdict"
+                  value={verdict}
+                  onChange={setDraftVerdict}
+                  options={(['Retest', 'Saved', 'House Favorite'] as const).map((v) => ({
+                    value: v,
+                    label: v,
+                  }))}
+                />
+              </div>
+              {savedCookLog && onRemoveCookLog && (
+                <div className="recipe-kitchen-journal-clear-row">
+                  <button
+                    type="button"
+                    className="recipe-kitchen-journal-clear"
+                    onClick={handleClearCookLog}
+                  >
+                    Clear cook log
+                  </button>
+                </div>
+              )}
+            </div>
+          </form>
         </section>
 
         {batchBarGuide && !isKitMode && (
@@ -627,33 +900,52 @@ export function RecipeDetailView({
                 />
               </div>
 
-              {/* Exact Yield Stepper */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
-                <span className="meta-line">{yieldUnit.controlVerb}</span>
-                <div className="segmented-control" role="group" aria-label="Adjust guest count">
-                  <button
-                    type="button"
-                    className="segmented-option"
-                    onClick={() => setGuests((g) => Math.max(1, g - 1))}
-                    aria-label={yieldUnit.plural === 'people' ? 'Fewer people' : `Fewer ${yieldUnit.plural}`}
-                  >
-                    -
-                  </button>
-                  <span className="measure-inline tabular" style={{ padding: '0.5rem 0.95rem' }}>
-                    {guests} {guests === 1 ? yieldUnit.singular : yieldUnit.plural}
-                  </span>
-                  <button
-                    type="button"
-                    className="segmented-option"
-                    onClick={() => setGuests((g) => Math.min(40, g + 1))}
-                    aria-label={yieldUnit.plural === 'people' ? 'More people' : `More ${yieldUnit.plural}`}
-                  >
-                    +
-                  </button>
+              {/* Exact Yield Stepper (Scratch) or Box Count Multiplier (Box Kit Express) */}
+              {isKitMode && recipe.kitMode ? (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-md)' }}>
+                  <span className="meta-line">Box count:</span>
+                  <QuantityStepper
+                    className="segmented-control"
+                    buttonClassName="segmented-option"
+                    valueClassName="measure-inline tabular"
+                    valueStyle={{ padding: 'var(--space-sm) var(--space-md)' }}
+                    ariaLabel="Adjust box count"
+                    value={kitBoxes}
+                    min={1}
+                    max={6}
+                    onChange={setKitBoxes}
+                    decrementLabel="Fewer boxes"
+                    incrementLabel="More boxes"
+                    renderValue={(val) => `${val} ${val === 1 ? 'box' : 'boxes'} · ${val * recipe.kitMode!.baseBoxServings} people`}
+                    formatAnnouncement={(nextValue) =>
+                      `${nextValue} ${nextValue === 1 ? 'box' : 'boxes'}, ${nextValue * recipe.kitMode!.baseBoxServings} people`
+                    }
+                  />
                 </div>
-              </div>
+              ) : (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-md)' }}>
+                  <span className="meta-line">{yieldUnit.controlVerb}</span>
+                  <QuantityStepper
+                    className="segmented-control"
+                    buttonClassName="segmented-option"
+                    valueClassName="measure-inline tabular"
+                    valueStyle={{ padding: 'var(--space-sm) var(--space-md)' }}
+                    ariaLabel="Adjust guest count"
+                    value={guests}
+                    min={1}
+                    max={40}
+                    onChange={setGuests}
+                    decrementLabel={yieldUnit.plural === 'people' ? 'Fewer people' : `Fewer ${yieldUnit.plural}`}
+                    incrementLabel={yieldUnit.plural === 'people' ? 'More people' : `More ${yieldUnit.plural}`}
+                    renderValue={(val) => `${val} ${val === 1 ? yieldUnit.singular : yieldUnit.plural}`}
+                    formatAnnouncement={(nextValue) =>
+                      `${nextValue} ${nextValue === 1 ? yieldUnit.singular : yieldUnit.plural}`
+                    }
+                  />
+                </div>
+              )}
 
-              {batchPresets.length > 1 && (
+              {!isKitMode && batchPresets.length > 1 && (
                 <div className="recipe-batch-presets-row">
                   <span className="meta-line">Batch preset:</span>
                   <div className="recipe-batch-presets" role="group" aria-label="Quick batch size">
@@ -693,7 +985,7 @@ export function RecipeDetailView({
             <div className="recipe-reading-tools recipe-ingredient-tools" role="group" aria-label="Grocery tools">
               {savedSizes.length > 0 && (
                 <p className="meta-line recipe-fresh-list-note" id={groceryChoiceId}>
-                  The Fresh list already has this recipe for {savedSizes.join(', ')} servings. Add {guests} only if you’re shopping for another batch.
+                  The Fresh list already has this recipe for {savedSizes.join(', ')} servings. Add {effectiveGuests} only if you’re shopping for another batch.
                 </p>
               )}
 
@@ -716,7 +1008,7 @@ export function RecipeDetailView({
                     aria-describedby={groceryChoiceId}
                     onClick={() => onReviewRecipeGroceries(groceryLines().map(toFreshListItem))}
                   >
-                    Add a separate batch for {guests}
+                    Add a separate batch for {effectiveGuests}
                   </button>
                 </>
               ) : (
@@ -737,8 +1029,10 @@ export function RecipeDetailView({
                 onClick={() => {
                   onOrderGroceries({
                     mode: 'recipe',
-                    title: `${recipe.title} (${guests} guests)`,
-                    servings: guests,
+                    title: isKitMode
+                      ? `${recipe.title} (${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'} · ${effectiveGuests} guests)`
+                      : `${recipe.title} (${effectiveGuests} guests)`,
+                    servings: effectiveGuests,
                     cookTimeMinutes: displayTime,
                     imageUrl: recipe.featuredImage
                       ? `https://elorm-infra.github.io/va-dunu/${recipe.featuredImage.replace(/^\.\//, '')}`
@@ -758,7 +1052,7 @@ export function RecipeDetailView({
               <div style={{ display: 'grid', gap: '1.5rem' }}>
                 <div>
                   <h3 className="subheading text-fresh" style={{ marginBottom: '0.45rem' }}>
-                    Included in {recipe.kitMode.kitName}
+                    Included in {recipe.kitMode.kitName}{kitBoxes > 1 ? ` (${kitBoxes} boxes)` : ''}
                   </h3>
                   <ul className="ingredient-list" style={{ marginTop: 0 }}>
                     {recipe.kitMode.includedInBox.map((item) => {
@@ -767,7 +1061,11 @@ export function RecipeDetailView({
                         <li key={item} className="ingredient-row">
                           <div className="ingredient-main">
                             <span>{quantity ? rest : item}</span>
-                            {quantity && <span className="ingredient-qty">{quantity}</span>}
+                            {quantity && (
+                              <span className={`ingredient-qty${kitBoxes > 1 ? ' is-scaled' : ''}`}>
+                                {quantity}
+                              </span>
+                            )}
                           </div>
                         </li>
                       );
@@ -786,7 +1084,11 @@ export function RecipeDetailView({
                         <li key={item} className="ingredient-row">
                           <div className="ingredient-main">
                             <span>{quantity ? rest : item}</span>
-                            {quantity && <span className="ingredient-qty">{quantity}</span>}
+                            {quantity && (
+                              <span className={`ingredient-qty${kitBoxes > 1 ? ' is-scaled' : ''}`}>
+                                {quantity}
+                              </span>
+                            )}
                           </div>
                         </li>
                       );
@@ -899,6 +1201,7 @@ export function RecipeDetailView({
                             }}
                           >
                             {isSubOpen ? 'Hide local substitutions' : `Local substitutions (${hub.name})`}
+                            <SrOnlyContext context={ing.name} separator=" for " />
                           </button>
                           {isSubOpen && (
                             <div
@@ -1013,26 +1316,33 @@ export function RecipeDetailView({
                               style={{ padding: '0.35rem 0.75rem' }}
                               onClick={() => onSelectKit(prod.id)}
                             >
-                              Unbox
+                              Unbox<SrOnlyContext context={prod.name} separator=" " />
                             </button>
                           )}
                           <button
                             type="button"
                             className="btn-secondary"
                             style={{ padding: '0.35rem 0.8rem' }}
-                            onClick={() =>
+                            onClick={() => {
+                              const quantity =
+                                isKitMode && recipe.kitMode && prod.id === recipe.kitMode.kitProductId
+                                  ? kitBoxes
+                                  : 1;
                               onAddToCart({
                                 productId: prod.id,
                                 name: prod.name,
                                 category: prod.category,
                                 variantLabel: prod.servingsOrSize,
                                 unitPriceUsd: prod.priceUsd,
-                                quantity: 1,
+                                quantity,
                                 image: prod.image,
-                              })
-                            }
+                              });
+                            }}
                           >
-                            Save to preview bag
+                            {isKitMode && recipe.kitMode && prod.id === recipe.kitMode.kitProductId && kitBoxes > 1
+                              ? `Save ${kitBoxes} boxes to preview bag`
+                              : 'Save to preview bag'}
+                            <SrOnlyContext context={prod.name} separator=": " />
                           </button>
                         </div>
                       </div>
@@ -1081,7 +1391,7 @@ export function RecipeDetailView({
                           type="button"
                           className="recipe-step-pin"
                           aria-pressed={isActiveStep}
-                          aria-label={isActiveStep ? `Unfocus step ${idx + 1}: ${step.title}` : `Focus step ${idx + 1}: ${step.title}`}
+                          aria-label={isActiveStep ? `Current step, step ${idx + 1}: ${step.title}` : `Focus step ${idx + 1}: ${step.title}`}
                           onClick={() => toggleActiveStep(idx)}
                         >
                           {isActiveStep ? 'Current step' : 'Focus step'}
@@ -1099,14 +1409,29 @@ export function RecipeDetailView({
                               )
                             }
                           >
-                            <Timer size={14} />
-                            Start {step.timerMinutes} min timer
+                            <Timer size={14} aria-hidden="true" />
+                            Start {step.timerMinutes} min timer<SrOnlyContext context={step.title} separator=" for " />
                           </button>
                         )}
                       </div>
                     </div>
                     <p className="prose" style={{ margin: 0 }}>
-                      {step.instruction}
+                      {getRecipeStepSegments(
+                        baseRecipe,
+                        idx,
+                        isKitMode ? 'kit' : 'scratch',
+                        effectiveGuests,
+                        unitSystem,
+                        isKitMode ? kitBoxes : undefined
+                      ).map((segment, segIdx) =>
+                        segment.isScaledAmount ? (
+                          <span key={segIdx} className="step-scaled-qty">
+                            {segment.text}
+                          </span>
+                        ) : (
+                          segment.text
+                        )
+                      )}
                     </p>
                     {pantryNote && (
                       <aside className="volta-recipe-note ghana-chef-note" aria-label="Pantry note: tomato stew base">
@@ -1159,72 +1484,6 @@ export function RecipeDetailView({
                 ))}
               </ul>
             </div>
-
-            <section
-              ref={privateNotesCardRef}
-              className="recipe-private-notes-card"
-              aria-label="My kitchen notes"
-            >
-              <div className="recipe-private-notes-head">
-                <div>
-                  <h3 className="subheading" style={{ margin: 0 }}>My kitchen notes</h3>
-                  <p className="meta-line" style={{ margin: '0.25rem 0 0' }}>
-                    {savedCookLog ? `Cooked ${savedCookLog.date}` : 'Not cooked yet'}
-                    {privateNoteSaved ? ' · Note saved' : ''}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className={`recipe-opening-utility recipe-cooked-toggle${savedCookLog ? ' is-cooked' : ''}`}
-                  aria-pressed={Boolean(savedCookLog)}
-                  onClick={handleToggleCooked}
-                >
-                  {savedCookLog && <Check size={15} aria-hidden="true" />}
-                  {savedCookLog ? 'Cooked' : 'Mark as cooked'}
-                </button>
-              </div>
-
-              {isEditingPrivateNote ? (
-                <form className="recipe-private-notes-form" onSubmit={handleSavePrivateNote}>
-                  <label htmlFor={`${referenceId}-private-note`} className="meta-line">
-                    Private recipe note
-                  </label>
-                  <textarea
-                    id={`${referenceId}-private-note`}
-                    rows={3}
-                    className="search-input"
-                    value={notes}
-                    onChange={(e) => setDraftNotes(e.target.value)}
-                    placeholder="Adjustments, salt level, preferred brands, or timing tweaks for next time."
-                  />
-                  <div className="recipe-private-notes-actions">
-                    <button type="submit" className="btn-primary">
-                      Save note
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={() => setIsEditingPrivateNote(false)}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </form>
-              ) : (
-                <div className="recipe-private-notes-actions" style={{ justifyContent: 'space-between' }}>
-                  <p className={notes.trim() ? 'prose' : 'meta-line'} style={{ margin: 0 }}>
-                    {notes.trim() || 'Save personal adjustments here. Stored privately on this device unless cook log sync is enabled.'}
-                  </p>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={() => setIsEditingPrivateNote(true)}
-                  >
-                    {notes.trim() ? 'Edit note' : 'Add private note'}
-                  </button>
-                </div>
-              )}
-            </section>
           </div>
         </section>
 
@@ -1376,54 +1635,6 @@ export function RecipeDetailView({
                 </p>
               </div>
             </div>
-          </div>
-
-          <div {...referencePanel('log')}>
-            <form onSubmit={handleSaveLog} style={{ maxWidth: '640px', display: 'grid', gap: '1.1rem' }}>
-              <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 'var(--text-sm)' }}>
-                <span>Overall cook score</span>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  <input
-                    type="range"
-                    min={1}
-                    max={5}
-                    value={rating}
-                    onChange={(e) => setDraftRating(Number(e.target.value))}
-                    style={{ accentColor: 'var(--accent)' }}
-                  />
-                  <strong className="tabular text-accent">{rating} / 5</strong>
-                </span>
-              </label>
-
-              <label style={{ display: 'grid', gap: '0.35rem', fontSize: 'var(--text-sm)' }}>
-                Kitchen notes (spice level, local brands, timing adjustments)
-                <textarea
-                  rows={3}
-                  className="search-input"
-                  style={{ height: 'auto', padding: '0.75rem' }}
-                  value={notes}
-                  onChange={(e) => setDraftNotes(e.target.value)}
-                  placeholder="Record notes for your next cook..."
-                />
-              </label>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
-                <ToggleGroup<CookLogEntry['verdict']>
-                  className="segmented-control"
-                  optionClassName="segmented-option"
-                  ariaLabel="Cook log verdict"
-                  value={verdict}
-                  onChange={setDraftVerdict}
-                  options={(['Retest', 'Saved', 'House Favorite'] as const).map((v) => ({
-                    value: v,
-                    label: v,
-                  }))}
-                />
-                <button type="submit" className="btn-primary">
-                  {logSaved ? 'Cook log saved' : 'Save cook log'}
-                </button>
-              </div>
-            </form>
           </div>
         </section>
       </div>

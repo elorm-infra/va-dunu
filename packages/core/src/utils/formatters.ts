@@ -114,6 +114,11 @@ const HALF_COUNT_UNITS: Record<string, [string, string]> = {
 export function normalizeUsVolumeFromTeaspoons(totalTeaspoons: number): string {
   if (totalTeaspoons <= 0) return '0 tsp';
 
+  // Below 1/16 tsp (0.0625 tsp): display a pinch instead of rounding down to 0 tsp
+  if (totalTeaspoons < 0.0625) {
+    return 'Pinch (< 1/8 tsp)';
+  }
+
   // Under 1 tbsp (3 tsp): keep in teaspoons with clean kitchen fractions
   if (totalTeaspoons < 2.92) {
     return `${toKitchenFraction(totalTeaspoons)} tsp`;
@@ -226,7 +231,8 @@ export function formatScaledAmount(amount: number | null, unit: string, scale: n
     return `${Math.max(1, rounded)} ${normUnit}`;
   }
   if (normUnit === 'kg' || normUnit === 'l') {
-    return `${Number(scaled.toFixed(2))} ${normUnit === 'l' ? 'L' : 'kg'}`;
+    const rounded = scaled > 0 ? Math.max(0.01, Number(scaled.toFixed(2))) : 0;
+    return `${rounded} ${normUnit === 'l' ? 'L' : 'kg'}`;
   }
 
   // Discrete countable items (leaves, pods, cloves, eggs, medium/large produce)
@@ -243,8 +249,10 @@ export function formatScaledAmount(amount: number | null, unit: string, scale: n
  */
 export function splitLeadingQuantity(text: string): { quantity: string | null; rest: string } {
   const trimmed = text.trim();
+  const forMatch = trimmed.match(/^(For\s+\d+)\s+(.+)$/i);
+  if (forMatch) return { quantity: forMatch[1].trim(), rest: forMatch[2].trim() };
   const match = trimmed.match(
-    /^(\d+(?:\s+\d+\/\d+|[./]\d+)?(?:\s*(?:to|–|-)\s*\d+(?:\s+\d+\/\d+|[./]\d+)?)?(?:\s*(?:cups?|tbsp|tsp|fl\s*oz|oz|lbs?|lb|g|kg|ml|l|qt|pints?|cans?|cloves?|sprigs?|pods?|leaves?|stalks?|bunches?|pieces?|packs?|pouches?|jars?|tins?|bottles?)\b)?)\s+(.+)$/i
+    /^(\d+(?:\s+\d+\/\d+|[./]\d+)?(?:\s*(?:to|–|-)\s*\d+(?:\s+\d+\/\d+|[./]\d+)?)?(?:\s*(?:cups?|tbsp|tsp|fl\s*oz|oz|lbs?|lb|g|kg|ml|l|qt|pints?|cans?|cloves?|sprigs?|pods?|leaves?|stalks?|bunches?|pieces?|packs?|pouches?|jars?|tins?|bottles?|sets?|boxes?|bags?|sachets?|mixes?|tubs?)\b)?)\s+(.+)$/i
   );
   if (!match) return { quantity: null, rest: trimmed };
   return { quantity: match[1].trim(), rest: match[2].trim() };
@@ -270,7 +278,7 @@ export function toKitchenFraction(value: number): string {
   let minDiff = Math.abs(frac - closest[0]);
   for (const candidate of fractions) {
     const diff = Math.abs(frac - candidate[0]);
-    if (diff < minDiff) {
+    if (diff < minDiff || (diff === minDiff && candidate[0] > closest[0])) {
       minDiff = diff;
       closest = candidate;
     }
@@ -280,7 +288,9 @@ export function toKitchenFraction(value: number): string {
     return `${whole + 1}`;
   }
   if (whole === 0) {
-    return closest[1] || value.toFixed(1).replace(/\.0$/, '');
+    if (closest[1]) return closest[1];
+    const rounded = value.toFixed(1).replace(/\.0$/, '');
+    return rounded === '0' ? '0.1' : rounded;
   }
   return closest[1] ? `${whole} ${closest[1]}` : `${whole}`;
 }
@@ -316,6 +326,35 @@ export function formatTimerSeconds(totalSeconds: number): string {
     return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
   }
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+export function formatTimelineScrubValueText(
+  remainingSeconds: number,
+  serveHour: number,
+  serveMinute: number
+): string {
+  const clampedSeconds = Number.isFinite(remainingSeconds)
+    ? Math.max(0, Math.round(remainingSeconds))
+    : 0;
+  const clockTime = formatClockFromOffset(
+    serveHour,
+    serveMinute,
+    -Math.ceil(clampedSeconds / 60)
+  );
+  if (clampedSeconds === 0) {
+    return `Serving window, ${clockTime}`;
+  }
+
+  const hours = Math.floor(clampedSeconds / 3600);
+  const minutes = Math.floor((clampedSeconds % 3600) / 60);
+  const seconds = clampedSeconds % 60;
+  const parts: string[] = [];
+
+  if (hours > 0) parts.push(`${hours} ${hours === 1 ? 'hour' : 'hours'}`);
+  if (minutes > 0) parts.push(`${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`);
+  if (seconds > 0) parts.push(`${seconds} ${seconds === 1 ? 'second' : 'seconds'}`);
+
+  return `${parts.join(' ')} before serving, ${clockTime}`;
 }
 
 export {

@@ -173,7 +173,7 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       assert(triggerSize.x >= 0 && triggerSize.x + triggerSize.width <= width);
       await searchTrigger.click();
       const palette = page.getByRole('dialog', { name: 'Va Dunu command palette' });
-      const find = palette.getByRole('searchbox', { name: 'Search recipes and previews' });
+      const find = palette.getByRole('combobox', { name: 'Search Va Dunu' });
       const paletteStatus = palette.getByRole('status');
       await palette.waitFor();
       assert.equal(await focused(find), true);
@@ -182,22 +182,26 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       assert.equal((await paletteStatus.textContent())?.trim(), '');
       const sheet = await palette.locator('.command-palette-shell').boundingBox();
       assert(sheet && sheet.width === width && sheet.height >= viewportHeight - 1);
-      const cmdRows = palette.locator('.command-palette-results .cmd-row');
+      const cmdRows = palette.getByRole('option');
       assert((await cmdRows.count()) >= 2, 'expected multiple command palette rows on open');
+      const firstId = await cmdRows.first().getAttribute('id');
+      const secondId = await cmdRows.nth(1).getAttribute('id');
+      const lastId = await cmdRows.last().getAttribute('id');
+      assert.equal(await find.getAttribute('aria-activedescendant'), firstId);
+      assert.equal(await cmdRows.first().getAttribute('aria-selected'), 'true');
       await page.keyboard.press('ArrowDown');
-      assert.equal(await focused(cmdRows.first()), true);
-      await page.keyboard.press('ArrowDown');
-      assert.equal(await focused(cmdRows.nth(1)), true);
+      assert.equal(await focused(find), true);
+      assert.equal(await find.getAttribute('aria-activedescendant'), secondId);
+      assert.equal(await cmdRows.nth(1).getAttribute('aria-selected'), 'true');
       await page.keyboard.press('End');
-      assert.equal(await focused(cmdRows.last()), true);
+      assert.equal(await find.getAttribute('aria-activedescendant'), lastId);
+      assert.equal(await cmdRows.last().getAttribute('aria-selected'), 'true');
       await page.keyboard.press('Home');
-      assert.equal(await focused(cmdRows.first()), true);
+      assert.equal(await find.getAttribute('aria-activedescendant'), firstId);
+      assert.equal(await cmdRows.first().getAttribute('aria-selected'), 'true');
       await page.keyboard.press('ArrowUp');
       assert.equal(await focused(find), true);
-      await page.keyboard.press('ArrowUp');
-      assert.equal(await focused(cmdRows.last()), true);
-      await page.keyboard.press('Backspace');
-      assert.equal(await focused(find), true);
+      assert.equal(await find.getAttribute('aria-activedescendant'), lastId);
       await find.fill('no-match-12345');
       await paletteStatus.filter({ hasText: 'No matches' }).waitFor();
       await palette.getByRole('button', { name: 'Clear', exact: true }).click();
@@ -239,7 +243,8 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
         const box = await fallback.boundingBox();
         assert(box && box.y + box.height <= viewportHeight, 'the closest swap fits on the first phone screen');
       }
-      const more = prekeseEntry.getByText('Buying, using & storing', { exact: true });
+      const more = prekeseEntry.locator('summary');
+      assert.match(await more.innerText(), /^Buying, using & storing/);
       await more.press('Enter');
       assert.equal(await prekeseEntry.locator('details').getAttribute('open'), '');
       await more.press('Enter');
@@ -398,7 +403,7 @@ test('Dinner Clock dish removals and Kitchen Dock timer dismissals restore keybo
 
     // 2. Kitchen Dock timer dismissals (multiple -> adjacent dismiss button, last -> #main-content without scroll jump)
     await page.goto(base + '/#/recipe/VD-023');
-    const startTimerButtons = page.getByRole('button', { name: /^Start \d+ min timer$/ });
+    const startTimerButtons = page.getByRole('button', { name: /^Start \d+ min timer for / });
     await startTimerButtons.first().waitFor();
     const timerTriggerCount = await startTimerButtons.count();
     assert(timerTriggerCount >= 3, `expected at least 3 timer triggers on VD-023, found ${timerTriggerCount}`);
@@ -408,7 +413,7 @@ test('Dinner Clock dish removals and Kitchen Dock timer dismissals restore keybo
 
     const timerDock = page.locator('aside.timer-dock');
     const timerCards = timerDock.locator('.timer-card');
-    const dismissButtons = timerDock.locator('button[aria-label="Dismiss timer"]');
+    const dismissButtons = timerDock.locator('button[data-timer-dismiss="true"]');
     await dismissButtons.nth(2).waitFor();
     const timerLabels = await timerCards.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-label')));
     assert.equal(timerLabels.length, 3);
@@ -419,7 +424,7 @@ test('Dinner Clock dish removals and Kitchen Dock timer dismissals restore keybo
     await page.waitForFunction(() => document.querySelectorAll('aside.timer-dock .timer-card').length === 2);
     active = await activeSnapshot();
     assert.notEqual(active.tagName, 'BODY', 'dismissing first timer must not drop focus to BODY');
-    assert.equal(active.ariaLabel, 'Dismiss timer');
+    assert.equal(active.ariaLabel, `Dismiss ${timerLabels[1]} timer`);
     assert.equal(active.timerGroupLabel, timerLabels[1]);
 
     // Dismiss last timer via Space -> focus moves to previous timer's Dismiss button
@@ -428,7 +433,7 @@ test('Dinner Clock dish removals and Kitchen Dock timer dismissals restore keybo
     await page.waitForFunction(() => document.querySelectorAll('aside.timer-dock .timer-card').length === 1);
     active = await activeSnapshot();
     assert.notEqual(active.tagName, 'BODY', 'dismissing last timer must not drop focus to BODY');
-    assert.equal(active.ariaLabel, 'Dismiss timer');
+    assert.equal(active.ariaLabel, `Dismiss ${timerLabels[1]} timer`);
     assert.equal(active.timerGroupLabel, timerLabels[1]);
 
     // Dismiss final timer via Enter -> .timer-dock unmounts, focus moves to #main-content without scrolling
@@ -453,7 +458,7 @@ test('Dinner Clock dish removals and Kitchen Dock timer dismissals restore keybo
       modalButton.textContent = 'Modal control';
       dialog.appendChild(modalButton);
       document.body.appendChild(dialog);
-      const dismiss = document.querySelector('aside.timer-dock button[aria-label="Dismiss timer"]');
+      const dismiss = document.querySelector('aside.timer-dock button[data-timer-dismiss="true"]');
       dismiss.focus();
       dialog.showModal();
       modalButton.focus();

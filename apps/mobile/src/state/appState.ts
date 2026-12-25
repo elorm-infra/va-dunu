@@ -1,12 +1,17 @@
 import { createContext, useContext } from 'react';
 import type {
   CartItem,
+  CookLogEntry,
+  CookLogRecipeSyncStatus,
+  CookTimerMetadata,
   GlobalHub,
   GlobalHubId,
   GroceryListLine,
   ShoppingItem,
+  ThemePreference,
   WebKitchenTimer,
 } from '@va-dunu/core';
+import type { CookSessionRecord, CookTrackMode } from '../navigation/cookSessionRegistry';
 
 export interface MobileGroceryRequest {
   mode: 'recipe' | 'shopping_list';
@@ -22,6 +27,8 @@ export interface AppStateValue {
   hubId: GlobalHubId;
   hub: GlobalHub;
   setHubId: (id: GlobalHubId) => void;
+  themePreference: ThemePreference;
+  setThemePreference: (pref: ThemePreference) => void;
   cartItems: CartItem[];
   addToCart: (item: Omit<CartItem, 'id'>) => void;
   updateCartQty: (id: string, delta: number) => void;
@@ -30,20 +37,36 @@ export interface AppStateValue {
   marketItems: ShoppingItem[];
   addMarketItems: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
   toggleMarketItem: (id: string) => void;
-  clearMarket: () => void;
-  startTimer: (label: string, recipeTitle: string, minutes: number) => void;
+  removeMarketItem: (id: string) => void;
+  clearCheckedMarket: () => void;
+  clearMarket: (options?: { deferPersist?: boolean }) => void;
+  restoreMarketItems: (items: ShoppingItem[]) => void;
+  finalizeClearMarket: () => void;
+  startTimer: (label: string, recipeTitle: string, minutes: number, cookMeta?: CookTimerMetadata) => void;
   openTimerSheet: () => void;
   pendingGroceryRequest: (MobileGroceryRequest & { requestId: string }) | null;
   prepareGroceryRequest: (req: MobileGroceryRequest) => string;
   totalBagCount: number;
+  cookLogs: Record<string, CookLogEntry>;
+  cookLogsEnabled: boolean;
+  cookLogSyncStatus: Record<string, CookLogRecipeSyncStatus>;
+  saveCookLog: (entry: CookLogEntry) => void;
+  removeCookLog: (recipeId: string) => void;
+  retryCookLogSync: (recipeId: string) => void;
+  prepChecksByRecipe: Record<string, string[]>;
+  togglePrepCheck: (recipeId: string, ingredientName: string) => void;
+  clearPrepChecks: (recipeId: string) => void;
+  storageWarning: string | null;
+  dismissStorageWarning: () => void;
 }
 
 export interface KitchenTimerValue {
   timers: WebKitchenTimer[];
-  startTimer: (label: string, recipeTitle: string, minutes: number) => void;
+  startTimer: (label: string, recipeTitle: string, minutes: number, cookMeta?: CookTimerMetadata) => void;
   toggleTimer: (id: string) => void;
   resetTimer: (id: string) => void;
   removeTimer: (id: string) => void;
+  clearSessionTimers: (sessionKey: string) => number;
   timerSheetOpen: boolean;
   setTimerSheetOpen: (open: boolean) => void;
   openTimerSheet: () => void;
@@ -51,8 +74,25 @@ export interface KitchenTimerValue {
   setTimerVoiceCues: (enabled: boolean) => void;
 }
 
+export interface CookSessionValue {
+  sessions: CookSessionRecord[];
+  hydrated: boolean;
+  getSession: (sessionKey: string) => CookSessionRecord | undefined;
+  getSessionsForRecipe: (recipeId: string) => CookSessionRecord[];
+  saveSessionStep: (input: {
+    recipeId: string;
+    guests: number;
+    mode: CookTrackMode;
+    step: number;
+  }) => void;
+  restartSession: (sessionKey: string) => number;
+  finishSession: (sessionKey: string) => number;
+  discardSession: (sessionKey: string) => number;
+}
+
 export const AppStateContext = createContext<AppStateValue | null>(null);
 export const KitchenTimerContext = createContext<KitchenTimerValue | null>(null);
+export const CookSessionContext = createContext<CookSessionValue | null>(null);
 
 export function useAppState(): AppStateValue {
   const ctx = useContext(AppStateContext);
@@ -63,5 +103,11 @@ export function useAppState(): AppStateValue {
 export function useKitchenTimers(): KitchenTimerValue {
   const ctx = useContext(KitchenTimerContext);
   if (!ctx) throw new Error('useKitchenTimers must be used inside AppStateProvider');
+  return ctx;
+}
+
+export function useCookSessions(): CookSessionValue {
+  const ctx = useContext(CookSessionContext);
+  if (!ctx) throw new Error('useCookSessions must be used inside AppStateProvider');
   return ctx;
 }

@@ -204,3 +204,208 @@ test('workspace controller handles 409 conflicts, 401/403 session resets, and qu
   assert.equal(controller.getSnapshot().request, null);
   assert.equal(controller.getSnapshot().retryable, false);
 });
+
+test('workspace controller computes availableActions for host and cook roles before and after quote expiry', async () => {
+  const quote = {
+    revision: 1,
+    subtotalCents: 45000,
+    feesCents: 4500,
+    taxCents: 2705,
+    totalCents: 52205,
+    inclusions: 'Dinner service',
+    cancellationTerms: '24h notice',
+    expiresAt: 2000,
+  };
+
+  let now = 1500;
+  let current = sampleRequest({ status: 'draft' });
+  const client = {
+    read: async () => current,
+  };
+
+  const hostController = createHostingWorkspaceController({
+    role: 'host',
+    client,
+    clock: () => now,
+  });
+
+  // Empty when no request is loaded.
+  assert.deepEqual(hostController.getSnapshot().availableActions, []);
+
+  // Draft -> submit + cancel for host.
+  await hostController.readRequest('req-1');
+  assert.deepEqual(hostController.getSnapshot().availableActions, ['submit', 'cancel']);
+
+  // Submitted -> cancel only for host.
+  current = sampleRequest({ status: 'submitted', version: 1 });
+  await hostController.readRequest('req-1');
+  assert.deepEqual(hostController.getSnapshot().availableActions, ['cancel']);
+
+  // Quoted before expiry -> accept + cancel for host.
+  current = sampleRequest({ status: 'quoted', version: 2, quotes: [quote] });
+  await hostController.readRequest('req-1');
+  assert.deepEqual(hostController.getSnapshot().availableActions, ['accept', 'cancel']);
+
+  // Quoted at/after expiry -> cancel only for host.
+  now = 2000;
+  await hostController.readRequest('req-1');
+  assert.deepEqual(hostController.getSnapshot().availableActions, ['cancel']);
+
+  // Clearing request resets availableActions to empty.
+  hostController.clearRequest();
+  assert.deepEqual(hostController.getSnapshot().availableActions, []);
+
+  // Cook role: draft -> [], submitted -> quote + decline, quoted (before & after expiry) -> quote + decline.
+  let cookNow = 1500;
+  let cookCurrent = sampleRequest({ status: 'draft' });
+  const cookController = createHostingWorkspaceController({
+    role: 'cook',
+    client: { read: async () => cookCurrent },
+    clock: () => cookNow,
+  });
+
+  assert.deepEqual(cookController.getSnapshot().availableActions, []);
+
+  await cookController.readRequest('req-1');
+  assert.deepEqual(cookController.getSnapshot().availableActions, []);
+
+  cookCurrent = sampleRequest({ status: 'submitted', version: 1 });
+  await cookController.readRequest('req-1');
+  assert.deepEqual(cookController.getSnapshot().availableActions, ['quote', 'decline']);
+
+  cookCurrent = sampleRequest({ status: 'quoted', version: 2, quotes: [quote] });
+  await cookController.readRequest('req-1');
+  assert.deepEqual(cookController.getSnapshot().availableActions, ['quote', 'decline']);
+
+  cookNow = 2500;
+  await cookController.readRequest('req-1');
+  assert.deepEqual(cookController.getSnapshot().availableActions, ['quote', 'decline']);
+
+  cookCurrent = sampleRequest({ status: 'accepted', version: 3, quotes: [quote] });
+  await cookController.readRequest('req-1');
+  assert.deepEqual(cookController.getSnapshot().availableActions, []);
+});
+
+test('workspace controller preserves inbox on readRequest and reconciles createRequest and act in place', async () => {
+  let stored = sampleRequest({ id: 'req-1', status: 'submitted', version: 1 });
+  let listCalls = 0;
+
+  const client = {
+    list: async () => {
+      listCalls += 1;
+      return {
+        items: [
+          {
+            id: 'req-1',
+            cookId: 'cook-1',
+            city: 'Washington DC',
+            guests: 24,
+            eventDate: '2027-01-10',
+            service: 'dropoff',
+            status: 'submitted',
+            version: 1,
+          },
+          {
+            id: 'req-2',
+            cookId: 'cook-2',
+            city: 'Silver Spring',
+            guests: 40,
+            eventDate: '2027-01-18',
+            service: 'livefire',
+            status: 'quoted',
+            version: 2,
+          },
+        ],
+        nextCursor: 'cursor-next',
+      };
+    },
+    read: async () => stored,
+    create: async () => sampleRequest({ id: 'req-3', city: 'Alexandria', guests: 18, status: 'draft', version: 0 }),
+    act: async (_id, version, action) => {
+      stored = sampleRequest({
+        id: 'req-1',
+        status: action.type === 'quote' ? 'quoted' : action.type === 'decline' ? 'declined' : 'submitted',
+        version: version + 1,
+      });
+      return stored;
+    },
+  };
+
+  const controller = createHostingWorkspaceController({ role: 'cook', client, newKey: () => 'k-1', clock: () => 1000 });
+
+  // Track inboxLoading during initial browseInbox
+  const loadingStates = [];
+  const unsubscribe = controller.subscribe(() => {
+    loadingStates.push(controller.getSnapshot().inboxLoading);
+  });
+  await controller.browseInbox();
+  unsubscribe();
+  assert.equal(listCalls, 1);
+  assert.deepEqual(loadingStates, [true, false]);
+  assert.equal(controller.getSnapshot().inbox?.items.length, 2);
+  assert.equal(controller.getSnapshot().inbox?.nextCursor, 'cursor-next');
+
+  // Opening a request preserves inbox and nextCursor
+  await controller.readRequest('req-1');
+  assert.equal(controller.getSnapshot().request?.id, 'req-1');
+  assert.equal(controller.getSnapshot().inbox?.items.length, 2);
+  assert.equal(controller.getSnapshot().inbox?.nextCursor, 'cursor-next');
+
+  // Acting on a request reconciles the updated summary in place
+  await controller.issueQuote({ price: '450.00', inclusions: 'Jollof', cancellationTerms: '24h notice' });
+  const afterQuote = controller.getSnapshot();
+  assert.equal(afterQuote.request?.status, 'quoted');
+  assert.equal(afterQuote.request?.version, 2);
+  assert.deepEqual(
+    afterQuote.inbox?.items.map((item) => [item.id, item.status, item.version]),
+    [
+      ['req-1', 'quoted', 2],
+      ['req-2', 'quoted', 2],
+    ],
+  );
+  assert.equal(afterQuote.inbox?.nextCursor, 'cursor-next');
+
+  // Creating a new request reconciles it into the visible inbox without wiping existing items
+  await controller.createRequest({
+    cookId: 'cook-1',
+    city: 'Alexandria',
+    guests: 18,
+    eventDate: '2027-02-02',
+    service: 'dropoff',
+  });
+  const afterCreate = controller.getSnapshot();
+  assert.deepEqual(
+    afterCreate.inbox?.items.map((item) => [item.id, item.status]),
+    [
+      ['req-3', 'draft'],
+      ['req-1', 'quoted'],
+      ['req-2', 'quoted'],
+    ],
+  );
+  assert.equal(afterCreate.inbox?.nextCursor, 'cursor-next');
+});
+
+test('browseInbox does not fire when retryable is true', async () => {
+  let listCalls = 0;
+  const client = {
+    list: async () => {
+      listCalls += 1;
+      return { items: [], nextCursor: null };
+    },
+    create: async () => {
+      throw new HostingClientError(503, 'Unavailable');
+    },
+  };
+  const controller = createHostingWorkspaceController({ role: 'host', client, newKey: () => 'k-retry' });
+  await controller.createRequest({
+    cookId: 'cook-1',
+    city: 'Washington DC',
+    guests: 24,
+    eventDate: '2027-01-10',
+    service: 'dropoff',
+  });
+  assert.equal(controller.getSnapshot().retryable, true);
+  await controller.browseInbox();
+  assert.equal(listCalls, 0);
+  assert.equal(controller.getSnapshot().inboxLoading, false);
+});
