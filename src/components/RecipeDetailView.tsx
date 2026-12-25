@@ -218,6 +218,7 @@ export function RecipeDetailView({
 
   const rating = draftRating ?? savedCookLog?.rating ?? 5;
   const ingredientsHeading = useRef<HTMLHeadingElement>(null);
+  const firstIngredientCheckRef = useRef<HTMLButtonElement>(null);
   const methodHeading = useRef<HTMLHeadingElement>(null);
   const tomatoBaseHeading = useRef<HTMLHeadingElement>(null);
   const baseWay = tomatoBaseWay(recipe.id);
@@ -349,6 +350,11 @@ export function RecipeDetailView({
       delete next[recipe.id];
       return next;
     });
+    if (firstIngredientCheckRef.current) {
+      firstIngredientCheckRef.current.focus();
+    } else {
+      ingredientsHeading.current?.focus();
+    }
   };
 
   const recommendedProducts = useMemo(
@@ -1095,6 +1101,10 @@ export function RecipeDetailView({
               </div>
             ) : (
               (() => {
+                const firstRenderedIngredientIdx =
+                  isSpiritOnSide && batchBarGuide
+                    ? (batchBarGuide.baseIndices[0] ?? batchBarGuide.spiritIndices[0] ?? 0)
+                    : 0;
                 const renderScratchIngredient = (ing: IngredientItem, idx: number) => {
                   const qty =
                     unitSystem === 'us'
@@ -1108,10 +1118,16 @@ export function RecipeDetailView({
                   const perGlassLabel = isSpiritOnSide ? spiritPerGlassByIndex.get(idx) : undefined;
                   const dependencyRecipe =
                     ing.dependencyRecipeId ? RECIPE_BY_ID[ing.dependencyRecipeId] : undefined;
+                  const dependencySrText = dependencyRecipe
+                    ? dependencyRecipe.title.trim().toLowerCase() === ing.name.trim().toLowerCase()
+                      ? ' (open base recipe)'
+                      : ` (open base recipe: ${dependencyRecipe.title})`
+                    : '';
                   return (
                     <li key={ing.name} className={`ingredient-row${isChecked ? ' is-checked' : ''}`}>
                       <div className="ingredient-row-head">
                         <button
+                          ref={idx === firstRenderedIngredientIdx ? firstIngredientCheckRef : undefined}
                           type="button"
                           className="ingredient-check-btn"
                           aria-pressed={isChecked}
@@ -1127,15 +1143,19 @@ export function RecipeDetailView({
                             {dependencyRecipe ? (
                               <>
                                 <span className="recipe-print-only recipe-print-ingredient-name">{ing.name}</span>
-                                <button
-                                  type="button"
+                                <a
                                   className="ingredient-dependency-link"
-                                  onClick={() => onSelectRecipe(ing.dependencyRecipeId!)}
-                                  title={`Open base recipe: ${dependencyRecipe.title}`}
+                                  href={`#/recipe/${encodeURIComponent(dependencyRecipe.id)}`}
+                                  onClick={(event) => {
+                                    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                                    event.preventDefault();
+                                    onSelectRecipe(dependencyRecipe.id);
+                                  }}
                                 >
                                   {ing.name}
+                                  <span className="sr-only">{dependencySrText}</span>
                                   <ArrowUpRight size={14} aria-hidden="true" />
-                                </button>
+                                </a>
                               </>
                             ) : (
                               ing.name
