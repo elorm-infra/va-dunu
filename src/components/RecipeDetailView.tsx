@@ -22,9 +22,16 @@ import {
   Timer,
   Truck,
 } from 'lucide-react';
-import { PRODUCT_BY_ID } from '@va-dunu/core';
-import { otherFreshListRecipeBatchSizes, toFreshListItem, type GroceryListLine } from '@va-dunu/core';
-import { COOK_TIME_ESTIMATE_NOTE, recipeForTable, RECIPE_BY_ID } from '../data/recipes';
+import {
+  COOK_TIME_ESTIMATE_NOTE,
+  getRecipeStepSegments,
+  otherFreshListRecipeBatchSizes,
+  PRODUCT_BY_ID,
+  RECIPE_BY_ID,
+  recipeForTable,
+  toFreshListItem,
+  type GroceryListLine,
+} from '@va-dunu/core';
 import type {
   CartItem,
   CookLogEntry,
@@ -132,9 +139,21 @@ function RecipeDetailContent({
   const { announce } = useStatusAnnouncer();
   const [guests, setGuests] = useState<number>(initialGuests || baseRecipe.baseServings);
   const [unitSystem, setUnitSystem] = useState<'us' | 'metric'>(hub.defaultUnit);
-  const recipe = useMemo(() => recipeForTable(baseRecipe, guests, unitSystem), [baseRecipe, guests, unitSystem]);
   const [prepMode, setPrepMode] = useState<'scratch' | 'kit'>(
     initialPrepMode === 'kit' && hasKit ? 'kit' : 'scratch'
+  );
+  const [kitBoxes, setKitBoxes] = useState<number>(() => {
+    if (baseRecipe.kitMode && initialPrepMode === 'kit' && initialGuests) {
+      return Math.max(1, Math.min(6, Math.round(initialGuests / baseRecipe.kitMode.baseBoxServings)));
+    }
+    return 1;
+  });
+  const isKitMode = prepMode === 'kit' && Boolean(baseRecipe.kitMode);
+  const effectiveGuests =
+    isKitMode && baseRecipe.kitMode ? kitBoxes * baseRecipe.kitMode.baseBoxServings : guests;
+  const recipe = useMemo(
+    () => recipeForTable(baseRecipe, effectiveGuests, unitSystem, isKitMode ? kitBoxes : undefined),
+    [baseRecipe, effectiveGuests, unitSystem, isKitMode, kitBoxes]
   );
   const [expandedSubIdx, setExpandedSubIdx] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<ReferenceTab>('failures');
@@ -246,8 +265,8 @@ function RecipeDetailContent({
   const notes = draftNotes ?? savedCookLog?.notes ?? '';
   const verdict = draftVerdict ?? savedCookLog?.verdict ?? 'Saved';
 
-  const scale = useMemo(() => guests / recipe.baseServings, [guests, recipe.baseServings]);
-  const isKitMode = prepMode === 'kit' && Boolean(recipe.kitMode);
+  const scale = useMemo(() => effectiveGuests / recipe.baseServings, [effectiveGuests, recipe.baseServings]);
+  const isScaled = isKitMode ? kitBoxes > 1 : scale !== 1;
   const activeSteps = isKitMode && recipe.kitMode ? recipe.kitMode.expressSteps : recipe.method;
   const timeBreakdown = useMemo(
     () => getRecipeTimeBreakdown(recipe, isKitMode),
@@ -324,18 +343,18 @@ function RecipeDetailContent({
 
   const kitProduct = recipe.kitMode ? PRODUCT_BY_ID[recipe.kitMode.kitProductId] : undefined;
 
-  const savedSizes = otherFreshListRecipeBatchSizes(marketItems, recipe.id, isKitMode ? 'kit' : 'scratch', guests);
+  const savedSizes = otherFreshListRecipeBatchSizes(marketItems, recipe.id, isKitMode ? 'kit' : 'scratch', effectiveGuests);
   const groceryChoiceId = useId();
   const groceryLines = (): GroceryListLine[] => {
     if (isKitMode && recipe.kitMode) {
       return recipe.kitMode.freshItemsNeeded.map((fresh, index) => ({
         name: fresh,
-        sourceRowKey: `recipe:${recipe.id}:kit:${guests}:${index}`,
+        sourceRowKey: `recipe:${recipe.id}:kit:${effectiveGuests}:${index}`,
         quantity: null,
         unit: '',
         displayAmount: 'Use the amount shown in the recipe',
         marketSection: 'Produce',
-        sourceLabel: `${recipe.title} (box kit, ${guests} guests)`,
+        sourceLabel: `${recipe.title} (${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'}, ${effectiveGuests} guests)`,
         quantityNeedsReview: true,
       }));
     }
@@ -347,12 +366,12 @@ function RecipeDetailContent({
       const quantityNeedsReview = quantity === null || !Number.isFinite(quantity) || quantity <= 0 || compoundUnit;
       return {
         name: ing.name,
-        sourceRowKey: `recipe:${recipe.id}:scratch:${guests}:${index}`,
+        sourceRowKey: `recipe:${recipe.id}:scratch:${effectiveGuests}:${index}`,
         quantity: quantityNeedsReview ? null : quantity,
         unit,
         displayAmount: formatScaledAmount(baseAmount, unit, scale),
         marketSection: ing.marketSection,
-        sourceLabel: `${recipe.title} (scratch, ${guests} guests)`,
+        sourceLabel: `${recipe.title} (scratch, ${effectiveGuests} guests)`,
         quantityNeedsReview,
       };
     });
@@ -363,7 +382,7 @@ function RecipeDetailContent({
       recipeId: recipe.id,
       date: new Date().toISOString().slice(0, 10),
       cookModeUsed: isKitMode ? 'kit' : 'scratch',
-      guestsCookedFor: guests,
+      guestsCookedFor: effectiveGuests,
       rating,
       notes: nextNotes.trim(),
       verdict,
@@ -477,7 +496,7 @@ function RecipeDetailContent({
               <button
                 type="button"
                 className="btn-primary"
-                onClick={() => onLaunchCookMode(recipe, guests, unitSystem, isKitMode ? 'kit' : 'scratch')}
+                onClick={() => onLaunchCookMode(recipe, effectiveGuests, unitSystem, isKitMode ? 'kit' : 'scratch')}
               >
                 <ChefHat size={18} />
                 Cook step-by-step
@@ -493,7 +512,7 @@ function RecipeDetailContent({
               <div className="recipe-reading-tools">
                 {onAddToDinnerClock && (
                   <button type="button" className="btn-secondary"
-                    onClick={() => onAddToDinnerClock(recipe.id, guests, isKitMode ? 'kit' : 'scratch')}>
+                    onClick={() => onAddToDinnerClock(recipe.id, effectiveGuests, isKitMode ? 'kit' : 'scratch')}>
                     <Clock size={15} aria-hidden="true" /> Add to dinner clock
                   </button>
                 )}
@@ -537,8 +556,16 @@ function RecipeDetailContent({
           </div>
           <div>
             <div className="spec-label">Scaled for</div>
-            <div className={`spec-value measure-inline tabular${scale !== 1 ? ' ingredient-qty is-scaled' : ''}`}>
-              <RollingNumber value={guests} /> {guests === 1 ? yieldUnit.singular : yieldUnit.plural}
+            <div className={`spec-value measure-inline tabular${isScaled ? ' ingredient-qty is-scaled' : ''}`}>
+              {isKitMode ? (
+                <>
+                  <RollingNumber value={kitBoxes} /> {kitBoxes === 1 ? 'box' : 'boxes'} · <RollingNumber value={effectiveGuests} /> people
+                </>
+              ) : (
+                <>
+                  <RollingNumber value={guests} /> {guests === 1 ? yieldUnit.singular : yieldUnit.plural}
+                </>
+              )}
             </div>
             {scale === 1 && recipe.yieldText && (
               <div className="spec-subvalue">{recipe.yieldText}</div>
@@ -649,29 +676,52 @@ function RecipeDetailContent({
                 />
               </div>
 
-              {/* Exact Yield Stepper */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
-                <span className="meta-line">{yieldUnit.controlVerb}</span>
-                <QuantityStepper
-                  className="segmented-control"
-                  buttonClassName="segmented-option"
-                  valueClassName="measure-inline tabular"
-                  valueStyle={{ padding: '0.5rem 0.95rem' }}
-                  ariaLabel="Adjust guest count"
-                  value={guests}
-                  min={1}
-                  max={40}
-                  onChange={setGuests}
-                  decrementLabel={yieldUnit.plural === 'people' ? 'Fewer people' : `Fewer ${yieldUnit.plural}`}
-                  incrementLabel={yieldUnit.plural === 'people' ? 'More people' : `More ${yieldUnit.plural}`}
-                  renderValue={(val) => `${val} ${val === 1 ? yieldUnit.singular : yieldUnit.plural}`}
-                  formatAnnouncement={(nextValue) =>
-                    `${nextValue} ${nextValue === 1 ? yieldUnit.singular : yieldUnit.plural}`
-                  }
-                />
-              </div>
+              {/* Exact Yield Stepper (Scratch) or Box Count Multiplier (Box Kit Express) */}
+              {isKitMode && recipe.kitMode ? (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-md)' }}>
+                  <span className="meta-line">Box count:</span>
+                  <QuantityStepper
+                    className="segmented-control"
+                    buttonClassName="segmented-option"
+                    valueClassName="measure-inline tabular"
+                    valueStyle={{ padding: 'var(--space-sm) var(--space-md)' }}
+                    ariaLabel="Adjust box count"
+                    value={kitBoxes}
+                    min={1}
+                    max={6}
+                    onChange={setKitBoxes}
+                    decrementLabel="Fewer boxes"
+                    incrementLabel="More boxes"
+                    renderValue={(val) => `${val} ${val === 1 ? 'box' : 'boxes'} · ${val * recipe.kitMode!.baseBoxServings} people`}
+                    formatAnnouncement={(nextValue) =>
+                      `${nextValue} ${nextValue === 1 ? 'box' : 'boxes'}, ${nextValue * recipe.kitMode!.baseBoxServings} people`
+                    }
+                  />
+                </div>
+              ) : (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-md)' }}>
+                  <span className="meta-line">{yieldUnit.controlVerb}</span>
+                  <QuantityStepper
+                    className="segmented-control"
+                    buttonClassName="segmented-option"
+                    valueClassName="measure-inline tabular"
+                    valueStyle={{ padding: 'var(--space-sm) var(--space-md)' }}
+                    ariaLabel="Adjust guest count"
+                    value={guests}
+                    min={1}
+                    max={40}
+                    onChange={setGuests}
+                    decrementLabel={yieldUnit.plural === 'people' ? 'Fewer people' : `Fewer ${yieldUnit.plural}`}
+                    incrementLabel={yieldUnit.plural === 'people' ? 'More people' : `More ${yieldUnit.plural}`}
+                    renderValue={(val) => `${val} ${val === 1 ? yieldUnit.singular : yieldUnit.plural}`}
+                    formatAnnouncement={(nextValue) =>
+                      `${nextValue} ${nextValue === 1 ? yieldUnit.singular : yieldUnit.plural}`
+                    }
+                  />
+                </div>
+              )}
 
-              {batchPresets.length > 1 && (
+              {!isKitMode && batchPresets.length > 1 && (
                 <div className="recipe-batch-presets-row">
                   <span className="meta-line">Batch preset:</span>
                   <div className="recipe-batch-presets" role="group" aria-label="Quick batch size">
@@ -711,7 +761,7 @@ function RecipeDetailContent({
             <div className="recipe-reading-tools recipe-ingredient-tools" role="group" aria-label="Grocery tools">
               {savedSizes.length > 0 && (
                 <p className="meta-line recipe-fresh-list-note" id={groceryChoiceId}>
-                  The Fresh list already has this recipe for {savedSizes.join(', ')} servings. Add {guests} only if you’re shopping for another batch.
+                  The Fresh list already has this recipe for {savedSizes.join(', ')} servings. Add {effectiveGuests} only if you’re shopping for another batch.
                 </p>
               )}
 
@@ -734,7 +784,7 @@ function RecipeDetailContent({
                     aria-describedby={groceryChoiceId}
                     onClick={() => onReviewRecipeGroceries(groceryLines().map(toFreshListItem))}
                   >
-                    Add a separate batch for {guests}
+                    Add a separate batch for {effectiveGuests}
                   </button>
                 </>
               ) : (
@@ -755,8 +805,10 @@ function RecipeDetailContent({
                 onClick={() => {
                   onOrderGroceries({
                     mode: 'recipe',
-                    title: `${recipe.title} (${guests} guests)`,
-                    servings: guests,
+                    title: isKitMode
+                      ? `${recipe.title} (${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'} · ${effectiveGuests} guests)`
+                      : `${recipe.title} (${effectiveGuests} guests)`,
+                    servings: effectiveGuests,
                     cookTimeMinutes: displayTime,
                     imageUrl: recipe.featuredImage
                       ? `https://elorm-infra.github.io/va-dunu/${recipe.featuredImage.replace(/^\.\//, '')}`
@@ -776,7 +828,7 @@ function RecipeDetailContent({
               <div style={{ display: 'grid', gap: '1.5rem' }}>
                 <div>
                   <h3 className="subheading text-fresh" style={{ marginBottom: '0.45rem' }}>
-                    Included in {recipe.kitMode.kitName}
+                    Included in {recipe.kitMode.kitName}{kitBoxes > 1 ? ` (${kitBoxes} boxes)` : ''}
                   </h3>
                   <ul className="ingredient-list" style={{ marginTop: 0 }}>
                     {recipe.kitMode.includedInBox.map((item) => {
@@ -785,7 +837,11 @@ function RecipeDetailContent({
                         <li key={item} className="ingredient-row">
                           <div className="ingredient-main">
                             <span>{quantity ? rest : item}</span>
-                            {quantity && <span className="ingredient-qty">{quantity}</span>}
+                            {quantity && (
+                              <span className={`ingredient-qty${kitBoxes > 1 ? ' is-scaled' : ''}`}>
+                                {quantity}
+                              </span>
+                            )}
                           </div>
                         </li>
                       );
@@ -804,7 +860,11 @@ function RecipeDetailContent({
                         <li key={item} className="ingredient-row">
                           <div className="ingredient-main">
                             <span>{quantity ? rest : item}</span>
-                            {quantity && <span className="ingredient-qty">{quantity}</span>}
+                            {quantity && (
+                              <span className={`ingredient-qty${kitBoxes > 1 ? ' is-scaled' : ''}`}>
+                                {quantity}
+                              </span>
+                            )}
                           </div>
                         </li>
                       );
@@ -1025,19 +1085,26 @@ function RecipeDetailContent({
                             type="button"
                             className="btn-secondary"
                             style={{ padding: '0.35rem 0.8rem' }}
-                            onClick={() =>
+                            onClick={() => {
+                              const quantity =
+                                isKitMode && recipe.kitMode && prod.id === recipe.kitMode.kitProductId
+                                  ? kitBoxes
+                                  : 1;
                               onAddToCart({
                                 productId: prod.id,
                                 name: prod.name,
                                 category: prod.category,
                                 variantLabel: prod.servingsOrSize,
                                 unitPriceUsd: prod.priceUsd,
-                                quantity: 1,
+                                quantity,
                                 image: prod.image,
-                              })
-                            }
+                              });
+                            }}
                           >
-                            Save to preview bag<SrOnlyContext context={prod.name} separator=": " />
+                            {isKitMode && recipe.kitMode && prod.id === recipe.kitMode.kitProductId && kitBoxes > 1
+                              ? `Save ${kitBoxes} boxes to preview bag`
+                              : 'Save to preview bag'}
+                            <SrOnlyContext context={prod.name} separator=": " />
                           </button>
                         </div>
                       </div>
@@ -1111,7 +1178,22 @@ function RecipeDetailContent({
                       </div>
                     </div>
                     <p className="prose" style={{ margin: 0 }}>
-                      {step.instruction}
+                      {getRecipeStepSegments(
+                        baseRecipe,
+                        idx,
+                        isKitMode ? 'kit' : 'scratch',
+                        effectiveGuests,
+                        unitSystem,
+                        isKitMode ? kitBoxes : undefined
+                      ).map((segment, segIdx) =>
+                        segment.isScaledAmount ? (
+                          <span key={segIdx} className="step-scaled-qty">
+                            {segment.text}
+                          </span>
+                        ) : (
+                          segment.text
+                        )
+                      )}
                     </p>
                     {pantryNote && (
                       <aside className="volta-recipe-note ghana-chef-note" aria-label="Pantry note: tomato stew base">

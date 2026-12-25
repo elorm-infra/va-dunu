@@ -75,7 +75,7 @@ test('Expo recipe opens the saved Fresh List and preserves checked quantities', 
       const ingredient = checks.filter({ hasText: item }).first();
       await ingredient.waitFor();
       const count = await checks.count();
-      const expectedSource = mode === 'scratch' ? 'Party Jollof (8 guests, scratch)' : 'Party Jollof (8 guests, box kit)';
+      const expectedSource = mode === 'scratch' ? 'Party Jollof (8 guests, scratch)' : 'Party Jollof (1 box, 8 guests)';
       assert((await ingredient.innerText()).includes(expectedSource));
       if (mode === 'kit') assert.equal(await page.getByRole('checkbox', { name: /Golden Sella basmati or parboiled long-grain rice/i }).count(), 0);
       await ingredient.press('Space');

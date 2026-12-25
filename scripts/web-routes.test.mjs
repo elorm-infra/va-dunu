@@ -115,6 +115,16 @@ test('lightweight recipeSummaries stays synchronized with ALL_RECIPES and pantry
       summary.ingredientNames,
       recipe.ingredients.map((item) => item.name)
     );
+    const expectedPantryIds = Object.fromEntries(
+      recipe.ingredients
+        .map((item, idx) => [idx, item.pantryId])
+        .filter(([, pantryId]) => Boolean(pantryId))
+    );
+    assert.deepEqual(
+      summary.ingredientPantryIds ?? {},
+      expectedPantryIds,
+      `ingredientPantryIds mismatch for ${recipe.id}`
+    );
     assert.equal(summary.methodStepCount, recipe.method.length);
     assert.equal(summary.ingredientCount, recipe.ingredients.length);
     assert.equal(summary.kitStepCount, recipe.kitMode?.expressSteps.length);
@@ -126,7 +136,12 @@ test('lightweight recipeSummaries stays synchronized with ALL_RECIPES and pantry
     );
   }
 
-  for (const tokenIds of [['rice'], ['plantain'], ['rice', 'tomatoes', 'chicken'], ['fish', 'ginger', 'peanuts']]) {
+  const tokenCombos = [
+    ...summaryMatcher.QUICK_PANTRY_TOKENS.map((token) => [token.id]),
+    ['rice', 'tomatoes', 'chicken'],
+    ['fish', 'ginger', 'peanuts'],
+  ];
+  for (const tokenIds of tokenCombos) {
     const summaryResults = summaryMatcher.scoreRecipeSummariesByPantry(tokenIds);
     const fullResults = fullMatcher.scoreRecipesByPantry(tokenIds);
     assert.deepEqual(
@@ -145,6 +160,21 @@ test('lightweight recipeSummaries stays synchronized with ALL_RECIPES and pantry
         bridgeProductId: item.bridgeProductId,
       })),
       `Pantry scoring mismatch for tokens: ${tokenIds.join(',')}`
+    );
+  }
+
+  const catalogMod = await vite.ssrLoadModule('/packages/core/src/utils/recipeCatalog.ts');
+  for (const filters of [
+    {},
+    { query: 'fire table' },
+    { query: 'dawadawa' },
+    { part: 'Soups & Stews', kitOnly: true, query: 'soup' },
+    { family: 'Ghana Canon', region: 'forest-akan', heat: 'Medium' },
+  ]) {
+    assert.deepEqual(
+      catalogMod.filterRecipeSummaries(summariesMod.RECIPE_SUMMARIES, filters).map((item) => item.id),
+      catalogMod.filterRecipes(recipesMod.ALL_RECIPES, filters).map((item) => item.id),
+      `Catalog filter mismatch for ${JSON.stringify(filters)}`
     );
   }
 

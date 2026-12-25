@@ -1,6 +1,10 @@
 import { ALL_RECIPES } from '../data/recipes';
 import type { Recipe } from '../types/cookbook';
-import { QUICK_PANTRY_TOKENS, type PantryToken } from './pantrySummaryMatcher';
+import {
+  QUICK_PANTRY_TOKENS,
+  ingredientMatchesToken,
+  type PantryToken,
+} from './pantrySummaryMatcher';
 
 export { QUICK_PANTRY_TOKENS, type PantryToken };
 
@@ -16,29 +20,39 @@ export interface PantryMatchResult {
   bridgeProductId?: string;
 }
 
-export function scoreRecipesByPantry(selectedTokenIds: string[]): PantryMatchResult[] {
+export function scoreRecipeListByPantry(
+  recipes: readonly Recipe[],
+  selectedTokenIds: string[]
+): PantryMatchResult[] {
   if (selectedTokenIds.length === 0) return [];
   const activeTokens = QUICK_PANTRY_TOKENS.filter((t) => selectedTokenIds.includes(t.id));
+  if (activeTokens.length === 0) return [];
 
   const results: PantryMatchResult[] = [];
-  for (const recipe of ALL_RECIPES) {
-    const ingText = recipe.ingredients.map((i) => i.name.toLowerCase()).join(' | ');
-    const matchedLabels: string[] = [];
+  for (const recipe of recipes) {
+    const matchedTokenIds = new Set<string>();
+    let matchedIngredientCount = 0;
 
-    for (const token of activeTokens) {
-      if (token.keywords.some((kw) => ingText.includes(kw))) {
-        matchedLabels.push(token.label);
+    for (const ingredient of recipe.ingredients) {
+      let ingredientMatched = false;
+      for (const token of activeTokens) {
+        if (ingredientMatchesToken(ingredient, token)) {
+          matchedTokenIds.add(token.id);
+          ingredientMatched = true;
+        }
+      }
+      if (ingredientMatched) {
+        matchedIngredientCount += 1;
       }
     }
+
+    const matchedLabels = activeTokens
+      .filter((token) => matchedTokenIds.has(token.id))
+      .map((token) => token.label);
 
     if (matchedLabels.length === 0) continue;
 
     const coreIngredientsCount = Math.max(3, Math.min(8, recipe.ingredients.length));
-    const matchedIngredientCount = recipe.ingredients.filter((ing) => {
-      const lower = ing.name.toLowerCase();
-      return activeTokens.some((tok) => tok.keywords.some((kw) => lower.includes(kw)));
-    }).length;
-
     const score = Math.min(
       98,
       Math.round(
@@ -47,7 +61,7 @@ export function scoreRecipesByPantry(selectedTokenIds: string[]): PantryMatchRes
       )
     );
 
-    const missingCount = Math.max(1, recipe.ingredients.length - matchedIngredientCount);
+    const missingCount = Math.max(0, recipe.ingredients.length - matchedIngredientCount);
     const bridgeProductId = recipe.kitMode?.kitProductId || recipe.recommendedProductIds?.[0];
 
     results.push({
@@ -60,4 +74,8 @@ export function scoreRecipesByPantry(selectedTokenIds: string[]): PantryMatchRes
   }
 
   return results.sort((a, b) => b.matchPercent - a.matchPercent || a.missingCount - b.missingCount);
+}
+
+export function scoreRecipesByPantry(selectedTokenIds: string[]): PantryMatchResult[] {
+  return scoreRecipeListByPantry(ALL_RECIPES, selectedTokenIds);
 }

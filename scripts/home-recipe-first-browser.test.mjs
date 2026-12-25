@@ -52,9 +52,13 @@ test('Home leads with cooking and keeps the complete catalog reachable', { timeo
       await plants.press('Enter');
       assert.equal(await plants.getAttribute('aria-pressed'), 'true');
       assert((await plants.boundingBox()).height >= 44);
-      await matcher.getByRole('status').getByText(/recipe ideas/i).waitFor();
-      assert((await matcher.getByRole('article').count()) > 0);
-      assert.match(await matcher.getByRole('article').first().innerText(), /Approximate pantry match: Ripe Plantains/i);
+      await matcher.getByRole('status').getByText(/Showing 4 of \d+ recipe ideas/i).waitFor();
+      assert.equal(await matcher.getByRole('article').count(), 4);
+      assert.match(await matcher.getByRole('article').first().innerText(), /Uses Ripe Plantains · \d+ other ingredients?/i);
+      const showMorePantry = matcher.getByRole('button', { name: /Show \d+ more recipe ideas?/i });
+      assert((await showMorePantry.boundingBox()).height >= 44);
+      await showMorePantry.press('Enter');
+      assert((await matcher.getByRole('article').count()) > 4);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
       await matcher.getByRole('button', { name: 'Clear selection' }).press('Enter');
       await empty.waitFor();

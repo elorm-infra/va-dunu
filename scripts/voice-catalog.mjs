@@ -237,6 +237,7 @@ export async function buildVoiceCatalog(options = {}) {
       makePantryClipId,
       makePhraseClipId,
       makeStepClipId,
+      recipeForTable,
     } = core;
 
     const baseRecipes = recipeFilter
@@ -366,7 +367,8 @@ export async function buildVoiceCatalog(options = {}) {
 
     if (scope === 'all' || scope === 'steps') {
       for (const r of recipes) {
-        r.method.forEach((step, idx) => {
+        const rendered = recipeForTable(r, r.baseServings, 'us', r.kitMode ? 1 : undefined);
+        rendered.method.forEach((step, idx) => {
           const cleanTitle = cleanStepTextForGemini(step.title);
           const cleanInstruction = cleanStepTextForGemini(step.instruction);
           const batchText = `Step ${idx + 1}: ${cleanTitle}. ${cleanInstruction}`;
@@ -383,8 +385,8 @@ export async function buildVoiceCatalog(options = {}) {
           });
         });
 
-        if (r.kitMode && Array.isArray(r.kitMode.expressSteps)) {
-          r.kitMode.expressSteps.forEach((step, idx) => {
+        if (rendered.kitMode && Array.isArray(rendered.kitMode.expressSteps)) {
+          rendered.kitMode.expressSteps.forEach((step, idx) => {
             const cleanTitle = cleanStepTextForGemini(step.title);
             const cleanInstruction = cleanStepTextForGemini(step.instruction);
             const batchText = `Step ${idx + 1}: ${cleanTitle}. ${cleanInstruction}`;
