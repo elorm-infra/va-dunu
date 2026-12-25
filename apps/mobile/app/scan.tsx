@@ -188,7 +188,7 @@ function ActiveScanBoxKitScreen() {
                   borderRadius: 20,
                   borderWidth: 2,
                   borderColor: verifiedBatch ? t.freshOnForest : t.textOnForest,
-                  backgroundColor: 'rgba(6, 16, 13, 0.14)',
+                  backgroundColor: t.scrimSubtle,
                 }}
               />
               {/* Hardware flashlight button */}

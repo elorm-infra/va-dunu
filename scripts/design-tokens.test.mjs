@@ -3,12 +3,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
+  brandSwatches,
   designPalettes,
   highContrastPalettes,
   forcedColorsTokens,
   activeStateTokens,
   designFoundations as f,
   cssColorNames,
+  resolveElevationStyle,
 } from '../packages/core/src/design/tokens.ts';
 
 function parseRgb(color) {
@@ -493,6 +495,27 @@ test('non-color token bypass guard rejects hardcoded shadows, outline colors, an
   assert.deepEqual(validReducedMotion, []);
 });
 
+test('iOS elevation uses pure black shadowColor in dark mode and forest shadowColor in light mode', () => {
+  for (const level of ['raised', 'floating', 'sheet']) {
+    const darkStyle = resolveElevationStyle(level, 'dark', 'ios');
+    const lightStyle = resolveElevationStyle(level, 'light', 'ios');
+    assert.equal(darkStyle.shadowColor, '#000000', `iOS dark ${level} elevation must use #000000 shadowColor`);
+    assert.equal(lightStyle.shadowColor, brandSwatches.forest, `iOS light ${level} elevation must use brandSwatches.forest`);
+    assert.equal(darkStyle.shadowOpacity, f.elevation[level].ios.opacityDark);
+    assert.equal(lightStyle.shadowOpacity, f.elevation[level].ios.opacityLight);
+  }
+  assert.deepEqual(resolveElevationStyle('flat', 'dark', 'ios'), {});
+  assert.deepEqual(resolveElevationStyle('floating', 'dark', 'android'), { elevation: f.elevation.floating.android });
+  assert.deepEqual(resolveElevationStyle('floating', 'dark', 'web'), { boxShadow: f.elevation.floating.webDark });
+
+  const mobileTokens = readFileSync('apps/mobile/src/theme/tokens.ts', 'utf8');
+  assert.match(
+    mobileTokens,
+    /export function getElevationStyle[\s\S]*?resolveElevationStyle\(/,
+    'apps/mobile/src/theme/tokens.ts getElevationStyle must delegate to resolveElevationStyle'
+  );
+});
+
 
 const toKebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 
@@ -582,6 +605,8 @@ const RESERVED_CROSS_PLATFORM_TOKENS = new Set([
   '--icon-display',
   '--icon-stroke-default',
   '--icon-stroke-emphasis',
+  '--scrim-subtle',
+  '--scrim-medium',
 ]);
 
 test('generated tokens.css covers all 12 typography roles with variables and .va-type-* utilities', () => {

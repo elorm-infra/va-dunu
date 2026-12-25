@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Image, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
+import { Image, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -27,7 +27,7 @@ import {
   type IngredientItem,
 } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
-import { AdaptiveButton, AdaptiveCard, AdaptiveSegmentedControl, AdaptiveStepper, AsankaGroovePattern, VaGradientScrim, VaText, AdaptivePressable } from '@/src/components/NativePrimitives';
+import { AdaptiveButton, AdaptiveCard, AdaptiveSegmentedControl, AdaptiveStepper, AsankaGroovePattern, VaGradientScrim, VaText, AdaptivePressable, AdaptiveField } from '@/src/components/NativePrimitives';
 import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
 import { useAppState, useCookSessions } from '@/src/state/appState';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
@@ -1159,23 +1159,16 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
             <VaText role="caption" tone="primary" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
               Private kitchen note
             </VaText>
-            <TextInput
-              accessibilityLabel="Private kitchen note"
+            <AdaptiveField
+              label="Private kitchen note"
+              hideLabel
               multiline
               numberOfLines={3}
               value={journalNotes}
               onChangeText={setDraftNotes}
               placeholder="Spice level, local brands, or timing tweaks for next time."
-              placeholderTextColor={t.textMuted}
-              style={{
+              inputStyle={{
                 minHeight: 84,
-                padding: f.space.md,
-                borderRadius: f.radius.sm,
-                borderWidth: 1,
-                borderColor: t.borderSubtle,
-                backgroundColor: t.bgPaper,
-                color: t.textPrimary,
-                fontFamily: BRAND_FONTS.bodyRegular,
                 textAlignVertical: 'top',
               }}
             />

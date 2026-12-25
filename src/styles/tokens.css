@@ -45,6 +45,8 @@
   --border-control: #767C79;
   --border-control-on-forest: #879890;
   --bg-header-scrolled: rgba(246, 246, 242, 0.94);
+  --scrim-subtle: rgba(9, 23, 18, 0.14);
+  --scrim-medium: rgba(9, 23, 18, 0.55);
   --scrim-dark: rgba(9, 23, 18, 0.82);
   --ripple: rgba(13, 36, 28, 0.12);
   --disabled-opacity: 0.48;
@@ -224,6 +226,8 @@
   --border-control: #7B8E86;
   --border-control-on-forest: #7B8E86;
   --bg-header-scrolled: rgba(9, 23, 18, 0.94);
+  --scrim-subtle: rgba(6, 16, 13, 0.14);
+  --scrim-medium: rgba(6, 16, 13, 0.55);
   --scrim-dark: rgba(6, 16, 13, 0.86);
   --ripple: rgba(244, 244, 238, 0.14);
   --disabled-opacity: 0.48;

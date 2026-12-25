@@ -1020,7 +1020,7 @@ export function AdaptiveField({
         {leadingIcon ? (
           <Ionicons
             name={leadingIcon}
-            size={18}
+            size={designFoundations.icon.size.lg}
             color={iconColor}
             style={{ marginRight: designFoundations.space.xs }}
           />

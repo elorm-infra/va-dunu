@@ -86,7 +86,7 @@ export const RecipeCatalogRow = React.memo(function RecipeCatalogRow({
             : formatMinutesReadable(recipe.totalMinutes)}
         </VaText>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={t.textMuted} />
+      <Ionicons name="chevron-forward" size={f.icon.size.lg} color={t.textMuted} />
     </AdaptivePressable>
   );
 });

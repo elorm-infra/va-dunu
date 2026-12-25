@@ -184,7 +184,7 @@ export function RecipeFilterSheet({
               </VaText>
               <Ionicons
                 name={regionsExpanded ? 'chevron-down' : 'chevron-forward'}
-                size={18}
+                size={f.icon.size.lg}
                 color={t.textMuted}
               />
             </View>

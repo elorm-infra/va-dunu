@@ -76,7 +76,7 @@ export function MobileStepTimerChip({
     >
       <Ionicons
         name={activeTimer?.completed ? 'notifications' : 'timer-outline'}
-        size={16}
+        size={f.icon.size.md}
         color={iconColor}
       />
       <VaText role="label" tone={textTone} tabular>

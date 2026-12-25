@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Linking, Platform, ScrollView, Text, View } from 'react-native';
+import { Linking, Platform, ScrollView, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -170,7 +170,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
           <AdaptiveCard style={{ gap: f.space.sm }}>
             <VaText role="heading">Copy grocery list</VaText>
             <VaText role="small" tone="muted">Select the text to copy the list, including items you need to check.</VaText>
-            <Text selectable style={{ color: t.textPrimary }}>{shoppingList}</Text>
+            <VaText role="small" tone="primary" selectable>{shoppingList}</VaText>
           </AdaptiveCard>
         )}
 

@@ -228,7 +228,7 @@ function ToastOverlayViewport({
                 minWidth: 0,
               }}
             >
-              <Ionicons name="checkmark-circle" size={20} color={t.freshOnForest} />
+              <Ionicons name="checkmark-circle" size={f.icon.size.lg} color={t.freshOnForest} />
               <VaText
                 role="caption"
                 tone="onForest"

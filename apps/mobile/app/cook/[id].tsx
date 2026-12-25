@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Platform, ScrollView, Text, View } from 'react-native';
+import { Animated, Easing, Platform, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -154,7 +154,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                 justifyContent: 'center',
               }}
             >
-              <Ionicons name="checkmark" size={34} color={t.accentInk} />
+              <Ionicons name="checkmark" size={f.icon.size.display} color={t.accentInk} />
             </View>
             <VaText role="label" tone="accentOnForest" align="center">
               Dish complete
@@ -449,7 +449,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                       >
                         <Ionicons
                           name={checked ? 'checkbox' : 'square-outline'}
-                          size={20}
+                          size={f.icon.size.lg}
                           color={checked ? t.freshOnForest : t.textOnForestMuted}
                         />
                         <VaText
@@ -486,7 +486,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                       >
                         <Ionicons
                           name={checked ? 'checkbox' : 'square-outline'}
-                          size={20}
+                          size={f.icon.size.lg}
                           color={checked ? t.freshOnForest : t.textOnForestMuted}
                         />
                         <VaText
@@ -523,13 +523,12 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
               Instant pot rescue matrix
             </VaText>
             {recipe.failureModes.map((fm) => (
-              <Text
-                key={fm.failure}
-                style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 14, color: t.textOnForest, lineHeight: 20 }}
-              >
-                <Text style={{ fontFamily: BRAND_FONTS.bodyBold }}>{fm.failure}: </Text>
+              <VaText key={fm.failure} role="small" tone="onForest">
+                <VaText role="small" tone="onForest" style={{ fontFamily: BRAND_FONTS.bodyBold }}>
+                  {fm.failure}:{' '}
+                </VaText>
                 {fm.countermeasure}
-              </Text>
+              </VaText>
             ))}
           </View>
         )}
@@ -542,7 +541,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
           <VaText role="heading" tone="onForest">
             {currentStep.title}
           </VaText>
-          <Text style={{ fontFamily: BRAND_FONTS.bodyRegular, fontSize: 18, lineHeight: 28, color: t.textOnForest }}>
+          <VaText role="heading" tone="onForest" style={{ fontFamily: BRAND_FONTS.bodyRegular }}>
             {getRecipeStepSegments(
               baseRecipe,
               stepIdx,
@@ -565,7 +564,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                 segment.text
               )
             )}
-          </Text>
+          </VaText>
         </AnimatedStepStage>
 
         {currentStep.checkpoint && (
@@ -865,14 +864,14 @@ function StepTimerCard({
             origin="54, 54"
           />
         </Svg>
-        <Text
-          style={[
-            { position: 'absolute', fontFamily: BRAND_FONTS.displayBold, fontSize: 19, color: t.textOnForest },
-            sharedNativeStyles.tabular,
-          ]}
+        <VaText
+          role="heading"
+          tone="onForest"
+          tabular
+          style={{ position: 'absolute', fontFamily: BRAND_FONTS.displayBold }}
         >
           {formatTimerSeconds(timerSec)}
-        </Text>
+        </VaText>
       </View>
 
       <View style={{ flex: 1, paddingLeft: f.space.lg, gap: f.space.sm }}>

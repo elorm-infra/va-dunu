@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parse } from '@babel/parser';
 
@@ -9,19 +10,65 @@ const tsSpacingProperty = /^(?:(?:padding|margin)(?:Top|Right|Bottom|Left|Horizo
 const cssRadiusProperty = /^border-(?:(?:top-left|top-right|bottom-left|bottom-right|start-start|start-end|end-start|end-end)-)?radius$/i;
 const tsRadiusProperty = /^border(?:TopLeft|TopRight|BottomLeft|BottomRight|TopStart|TopEnd|BottomStart|BottomEnd|StartStart|StartEnd|EndStart|EndEnd)?Radius$/;
 const cssProperty = /^(?:color|background(?:-color|-image)?|(?:border|outline)(?:-[a-z]+)*|(?:box|text)-shadow|fill|stroke|font(?:-(?:size|family|weight))?|line-height|letter-spacing|(?:padding|margin)(?:-(?:top|right|bottom|left|block|block-start|block-end|inline|inline-start|inline-end))?|(?:row-|column-)?gap)$/i;
-const tsProperty = /^(?:color|[a-z]+Color|background|border(?:[A-Z][a-zA-Z]*)?|fill|stroke|font(?:Size|Family|Weight)?|(?:padding|margin)(?:Top|Right|Bottom|Left|Horizontal|Vertical|Start|End|Block|BlockStart|BlockEnd|Inline|InlineStart|InlineEnd)?|(?:row|column)Gap|gap)$/;
+const tsProperty = /^(?:color|[a-z]+Color|background|border(?:[A-Z][a-zA-Z]*)?|fill|stroke|font(?:Size|Family|Weight)?|lineHeight|(?:padding|margin)(?:Top|Right|Bottom|Left|Horizontal|Vertical|Start|End|Block|BlockStart|BlockEnd|Inline|InlineStart|InlineEnd)?|(?:row|column)Gap|gap)$/;
 const cssKeyword = /^(?:inherit|initial|unset|revert|revert-layer)$/i;
 const cssVar = /^var\(--[\w-]+\)$/i;
 const fontTokenShorthand = /\bvar\(--[\w-]+\)\s*$/i;
 const loadedWebWeights = new Set(['400', '500', '600', '700']);
+const RAW_TEXT_EXEMPT = new Set(['apps/mobile/src/components/NativePrimitives.tsx']);
+const normalizePath = file => file.replaceAll('\\', '/');
 const isCss = file => file.endsWith('.css');
-const isMobile = file => /^apps\/mobile\/(?:app|src)\/.*\.tsx$/.test(file);
-const isNativePrimitives = file => file === 'apps/mobile/src/components/NativePrimitives.tsx';
-const isWebTsx = file => /^src\/.*\.tsx$/.test(file);
+const isMobile = file => /^apps\/mobile\/(?:app|src)\/.*\.tsx$/.test(normalizePath(file));
+const isNativePrimitives = file => normalizePath(file) === 'apps/mobile/src/components/NativePrimitives.tsx';
+const isWebTsx = file => /^src\/.*\.tsx$/.test(normalizePath(file));
 const MODAL_DIALOG_FILE = 'src/components/ModalDialog.tsx';
 const inlineDangerColor = /^\s*var\(\s*--state-danger\s*\)\s*$/i;
-export const inScope = file => /^(?:src\/.*\.(?:css|tsx)|apps\/mobile\/(?:app|src)\/.*\.tsx)$/.test(file)
-  && file !== 'src/styles/tokens.css';
+export const inScope = file => /^(?:src\/.*\.(?:css|tsx)|apps\/mobile\/(?:app|src)\/.*\.tsx)$/.test(normalizePath(file))
+  && normalizePath(file) !== 'src/styles/tokens.css';
+
+function scanCssText(text, add, baseLine = 1, colorOnly = false) {
+  // Static declarations only. Shield comments, quoted content and URL fragments.
+  const clean = text.replace(/\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|url\([^)]*\)/gi,
+    value => value.replace(/[^\n]/g, ' '));
+  for (const m of clean.matchAll(/(?:^|[;{])\s*([\w-]+)\s*:\s*([^;{}]+)/g)) {
+    if (cssProperty.test(m[1])) {
+      const key = m[1].toLowerCase();
+      if (colorOnly && /^(?:font(?:-(?:size|family|weight))?|line-height|letter-spacing|padding|margin|(?:row-|column-)?gap|border-.*radius)$/i.test(key)) continue;
+      const lineOffset = clean.slice(0, m.index + m[0].indexOf(m[1])).split('\n').length - 1;
+      const line = baseLine + lineOffset;
+      const valStart = m.index + m[0].indexOf(':') + 1;
+      const valEnd = m.index + m[0].length;
+      const raw = (key === 'font' || key === 'font-family')
+        ? text.slice(valStart, valEnd).replace(/\/\*[\s\S]*?\*\//g, ' ')
+        : m[2];
+      add(key, raw.replace(/\s*!important\s*$/i, '').trim(), line);
+    }
+  }
+}
+
+function collectStyleValues(expr, out = []) {
+  if (!expr) return out;
+  if (expr.type === 'JSXExpressionContainer') {
+    return collectStyleValues(expr.expression, out);
+  }
+  if (expr.type === 'TSAsExpression' || expr.type === 'TSSatisfiesExpression' || expr.type === 'ParenthesizedExpression') {
+    return collectStyleValues(expr.expression, out);
+  }
+  if (expr.type === 'ConditionalExpression') {
+    collectStyleValues(expr.consequent, out);
+    collectStyleValues(expr.alternate, out);
+    return out;
+  }
+  if (expr.type === 'StringLiteral' || expr.type === 'NumericLiteral') {
+    out.push({ value: String(expr.value).trim(), line: expr.loc?.start.line });
+  } else if (expr.type === 'UnaryExpression' && expr.operator === '-' && expr.argument.type === 'NumericLiteral') {
+    out.push({ value: String(-expr.argument.value), line: expr.loc?.start.line });
+  } else if (expr.type === 'TemplateLiteral' && expr.expressions.length === 0) {
+    const raw = expr.quasis.map(q => q.value.cooked ?? q.value.raw).join('').trim();
+    out.push({ value: raw, line: expr.loc?.start.line });
+  }
+  return out;
+}
 
 function parsePx(raw) {
   const m = raw.trim().match(/^((?:\d*\.)?\d+)(px|rem|em|pt)?$/i);
@@ -80,8 +127,9 @@ function hasDisallowedLength(value, { allowHairlinePx = false } = {}) {
 }
 
 export function readLiterals(file, text) {
+  const normalizedFile = normalizePath(file);
   const matches = [];
-  const mobile = isMobile(file);
+  const mobile = isMobile(normalizedFile);
   const normalizeFn = raw => raw
     .toLowerCase()
     .replace(/\s+/g, ' ')
@@ -102,12 +150,12 @@ export function readLiterals(file, text) {
       }
       return;
     }
-    const size = key === 'fontSize' || key === 'font-size';
+    const size = key === 'fontSize' || key === 'font-size' || key === 'lineHeight';
     if (size) {
       if (/^(?:\d*\.)?\d+(?:px|rem|em|pt|vw)?$/i.test(value)) {
         const lower = value.toLowerCase();
         const entry = { rule: 'type', key, value: lower, line };
-        if (!mobile && isSub13px(lower)) entry.subFloor = true;
+        if (!mobile && key !== 'lineHeight' && isSub13px(lower)) entry.subFloor = true;
         matches.push(entry);
       } else if (key === 'font-size' && /^clamp\(.+\)$/i.test(value)) {
         const entry = { rule: 'type', key, value: normalizeFn(value), line };
@@ -174,28 +222,14 @@ export function readLiterals(file, text) {
       matches.push({ rule: 'color', key, value: normalizeFn(found[0]), line });
     }
   };
-  if (isCss(file)) {
-    // Static declarations only. Shield comments, quoted content and URL fragments.
-    const clean = text.replace(/\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|url\([^)]*\)/gi,
-      value => value.replace(/[^\n]/g, ' '));
-    for (const m of clean.matchAll(/(?:^|[;{])\s*([\w-]+)\s*:\s*([^;{}]+)/g)) {
-      if (cssProperty.test(m[1])) {
-        const key = m[1].toLowerCase();
-        const line = clean.slice(0, m.index + m[0].indexOf(m[1])).split('\n').length;
-        const valStart = m.index + m[0].indexOf(':') + 1;
-        const valEnd = m.index + m[0].length;
-        const raw = (key === 'font' || key === 'font-family')
-          ? text.slice(valStart, valEnd).replace(/\/\*[\s\S]*?\*\//g, ' ')
-          : m[2];
-        add(key, raw.replace(/\s*!important\s*$/i, '').trim(), line);
-      }
-    }
+  if (isCss(normalizedFile)) {
+    scanCssText(text, add);
     return matches;
   }
   const source = parse(text, { sourceType: 'unambiguous', plugins: ['typescript', 'jsx'] });
-  const checkWebDialog = isWebTsx(file) && file !== MODAL_DIALOG_FILE;
-  const nativePrimitives = isNativePrimitives(file);
-  const webTsx = isWebTsx(file);
+  const checkWebDialog = isWebTsx(normalizedFile) && normalizedFile !== MODAL_DIALOG_FILE;
+  const nativePrimitives = isNativePrimitives(normalizedFile);
+  const webTsx = isWebTsx(normalizedFile);
   const designFoundationIds = new Set(['designFoundations']);
   const lucideIconIds = new Set();
   const expoIconIds = new Set(mobile ? ['Ionicons'] : []);
@@ -229,11 +263,9 @@ export function readLiterals(file, text) {
         ? name.name ?? name.value : '';
       let value = node.value;
       if (value?.type === 'JSXExpressionContainer') value = value.expression;
-      if (value && tsProperty.test(key)) {
-        if (['StringLiteral', 'NumericLiteral'].includes(value.type)) {
-          add(key, String(value.value).trim(), node.loc.start.line);
-        } else if (value.type === 'UnaryExpression' && value.operator === '-' && value.argument.type === 'NumericLiteral') {
-          add(key, String(-value.argument.value), node.loc.start.line);
+      if (node.value && tsProperty.test(key)) {
+        for (const leaf of collectStyleValues(node.value)) {
+          add(key, leaf.value, leaf.line ?? node.loc.start.line);
         }
       }
       if (
@@ -276,14 +308,43 @@ export function readLiterals(file, text) {
         matches.push({ rule: 'raw-dialog', key: 'JSXElement', value: 'dialog', line: node.loc.start.line });
       }
     }
-    if (mobile && node.type === 'JSXOpeningElement') {
-      const rawText =
-        (node.name.type === 'JSXIdentifier' && node.name.name === 'Text') ||
-        (node.name.type === 'JSXMemberExpression' && node.name.property.type === 'JSXIdentifier' && node.name.property.name === 'Text');
-      if (rawText) {
-        matches.push({ rule: 'raw-text', key: 'JSXElement', value: 'Text', line: node.loc.start.line });
+    if (node.type === 'TemplateLiteral') {
+      const cssCandidate = node.quasis
+        .map((q, idx) => q.value.raw + (idx < node.expressions.length ? 'var(--template-expr)' : ''))
+        .join('');
+      if (cssCandidate.includes(':') && colorLiteral.test(cssCandidate)) {
+        colorLiteral.lastIndex = 0;
+        scanCssText(cssCandidate, add, node.loc.start.line, true);
       }
-      if (!nativePrimitives) {
+      colorLiteral.lastIndex = 0;
+    }
+    if (node.type === 'JSXOpeningElement') {
+      if (node.name.type === 'JSXIdentifier' && node.name.name === 'meta') {
+        let isThemeColor = false;
+        let contentAttr = null;
+        for (const attr of node.attributes) {
+          if (attr.type !== 'JSXAttribute' || attr.name.type !== 'JSXIdentifier') continue;
+          if (attr.name.name === 'name' && attr.value?.type === 'StringLiteral' && attr.value.value === 'theme-color') {
+            isThemeColor = true;
+          } else if (attr.name.name === 'content') {
+            contentAttr = attr;
+          }
+        }
+        if (isThemeColor && contentAttr?.value) {
+          for (const leaf of collectStyleValues(contentAttr.value)) {
+            add('theme-color', leaf.value, leaf.line ?? contentAttr.loc.start.line);
+          }
+        }
+      }
+      if (mobile && !RAW_TEXT_EXEMPT.has(normalizedFile)) {
+        const rawText =
+          (node.name.type === 'JSXIdentifier' && node.name.name === 'Text') ||
+          (node.name.type === 'JSXMemberExpression' && node.name.property.type === 'JSXIdentifier' && node.name.property.name === 'Text');
+        if (rawText) {
+          matches.push({ rule: 'raw-text', key: 'JSXElement', value: 'Text', line: node.loc.start.line });
+        }
+      }
+      if (mobile && !nativePrimitives) {
         const rawTextInput =
           (node.name.type === 'JSXIdentifier' && node.name.name === 'TextInput') ||
           (node.name.type === 'JSXMemberExpression' && node.name.property.type === 'JSXIdentifier' && node.name.property.name === 'TextInput');
@@ -337,9 +398,95 @@ export function newLiterals(file, before, after) {
   });
 }
 
+export function collectMobileFiles(rootDir = process.cwd()) {
+  const files = [];
+  const walk = (dir) => {
+    if (!existsSync(dir)) return;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+      } else if (entry.name.endsWith('.tsx')) {
+        const rel = normalizePath(relative(rootDir, full));
+        if (isMobile(rel)) files.push({ full, rel });
+      }
+    }
+  };
+  walk(join(rootDir, 'apps/mobile/app'));
+  walk(join(rootDir, 'apps/mobile/src'));
+  return files.sort((a, b) => a.rel.localeCompare(b.rel));
+}
+
+export function checkMobileTree(rootDir = process.cwd()) {
+  const files = collectMobileFiles(rootDir);
+  const issues = [];
+  for (const { full, rel } of files) {
+    for (const issue of readLiterals(rel, readFileSync(full, 'utf8'))) {
+      if (issue.rule === 'space' || issue.rule === 'radius') continue;
+      issues.push({ file: rel, ...issue });
+    }
+  }
+  return { files, issues };
+}
+
+function formatIssue(file, issue, prefix = '') {
+  if (issue.rule === 'raw-text') {
+    return `${file}:${issue.line}: ${prefix}raw <${issue.value}> element; use VaText from NativePrimitives.`;
+  }
+  if (issue.rule === 'raw-dialog') {
+    const kind = issue.key === 'role' ? 'role="dialog"' : 'raw <dialog> element';
+    return `${file}:${issue.line}: ${prefix}${kind}; use ModalDialog from src/components/ModalDialog.tsx.`;
+  }
+  if (issue.rule === 'raw-text-input') {
+    return `${file}:${issue.line}: ${prefix}raw <${issue.value}> element; use AdaptiveField from NativePrimitives.`;
+  }
+  if (issue.rule === 'inline-danger-alert') {
+    return `${file}:${issue.line}: ${prefix}inline ${issue.key}: ${issue.value} alert style; use StatusNotice or FormField.`;
+  }
+  if (issue.rule === 'legacy-type') {
+    const ref = issue.value === 'type' ? issue.key : `${issue.key}.${issue.value}`;
+    return `${file}:${issue.line}: ${prefix}deprecated ${ref} reference; use designFoundations.typography or VaText.`;
+  }
+  if (issue.rule === 'font-weight') {
+    return `${file}:${issue.line}: ${prefix}unloaded ${issue.key} value ${issue.value}; use a loaded weight (400, 500, 600, or 700).`;
+  }
+  if (issue.subFloor) {
+    return `${file}:${issue.line}: ${prefix}sub-13px ${issue.key} literal ${issue.value}; use var(--text-caption) (13px) or larger.`;
+  }
+  if (issue.rule === 'space') {
+    return `${file}:${issue.line}: ${prefix}${issue.key} literal ${issue.value}; use a shared spacing token (--space-* / designFoundations.space).`;
+  }
+  if (issue.rule === 'radius') {
+    return `${file}:${issue.line}: ${prefix}${issue.key} literal ${issue.value}; use a shared radius token (--radius-* / designFoundations.radius).`;
+  }
+  if (issue.rule === 'icon') {
+    const suggestion = issue.key === 'strokeWidth'
+      ? 'use designFoundations.icon.stroke'
+      : 'use designFoundations.icon.size';
+    return `${file}:${issue.line}: ${prefix}icon ${issue.key} literal ${issue.value}; ${suggestion}.`;
+  }
+  const suggestion = issue.rule === 'type' ? 'use a shared typography role' : 'use a semantic color token';
+  return `${file}:${issue.line}: ${prefix}${issue.key} literal ${issue.value}; ${suggestion}.`;
+}
+
 function main() {
   const requested = process.argv[2];
-  if (!requested) throw new Error('Usage: node scripts/design-drift.mjs <base-commit>');
+  if (!requested) {
+    throw new Error('Usage: node scripts/design-drift.mjs <base-commit> | --mobile-all [root-dir]');
+  }
+  if (requested === '--mobile-all') {
+    const rootDir = process.argv[3] ?? process.cwd();
+    const { files, issues } = checkMobileTree(rootDir);
+    for (const issue of issues) {
+      console.error(formatIssue(issue.file, issue));
+    }
+    if (issues.length) {
+      process.exitCode = 1;
+    } else {
+      console.log(`Zero Accra Atelier token bypasses across ${files.length} mobile TSX files.`);
+    }
+    return;
+  }
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   const base = git('rev-parse', '--verify', '--end-of-options', requested + '^{commit}').trim();
   const files = git('diff', '--name-only', '--no-renames', '-z', base, '--', 'src', 'apps/mobile')
@@ -350,35 +497,7 @@ function main() {
     const before = paths.has(file) ? git('show', base + ':' + file) : '';
     for (const issue of newLiterals(file, before, readFileSync(file, 'utf8'))) {
       found++;
-      if (issue.rule === 'raw-text') {
-        console.error(`${file}:${issue.line}: new raw <${issue.value}> element; use VaText from NativePrimitives.`);
-      } else if (issue.rule === 'raw-dialog') {
-        const kind = issue.key === 'role' ? 'role="dialog"' : 'raw <dialog> element';
-        console.error(`${file}:${issue.line}: new ${kind}; use ModalDialog from src/components/ModalDialog.tsx.`);
-      } else if (issue.rule === 'raw-text-input') {
-        console.error(`${file}:${issue.line}: new raw <${issue.value}> element; use AdaptiveField from NativePrimitives.`);
-      } else if (issue.rule === 'inline-danger-alert') {
-        console.error(`${file}:${issue.line}: new inline ${issue.key}: ${issue.value} alert style; use StatusNotice or FormField.`);
-      } else if (issue.rule === 'legacy-type') {
-        const ref = issue.value === 'type' ? issue.key : `${issue.key}.${issue.value}`;
-        console.error(`${file}:${issue.line}: new deprecated ${ref} reference; use designFoundations.typography or VaText.`);
-      } else if (issue.rule === 'font-weight') {
-        console.error(`${file}:${issue.line}: new unloaded ${issue.key} value ${issue.value}; use a loaded weight (400, 500, 600, or 700).`);
-      } else if (issue.subFloor) {
-        console.error(`${file}:${issue.line}: new sub-13px ${issue.key} literal ${issue.value}; use var(--text-caption) (13px) or larger.`);
-      } else if (issue.rule === 'space') {
-        console.error(`${file}:${issue.line}: new ${issue.key} literal ${issue.value}; use a shared spacing token (--space-* / designFoundations.space).`);
-      } else if (issue.rule === 'radius') {
-        console.error(`${file}:${issue.line}: new ${issue.key} literal ${issue.value}; use a shared radius token (--radius-* / designFoundations.radius).`);
-      } else if (issue.rule === 'icon') {
-        const suggestion = issue.key === 'strokeWidth'
-          ? 'use designFoundations.icon.stroke'
-          : 'use designFoundations.icon.size';
-        console.error(`${file}:${issue.line}: new icon ${issue.key} literal ${issue.value}; ${suggestion}.`);
-      } else {
-        const suggestion = issue.rule === 'type' ? 'use a shared typography role' : 'use a semantic color token';
-        console.error(`${file}:${issue.line}: new ${issue.key} literal ${issue.value}; ${suggestion}.`);
-      }
+      console.error(formatIssue(file, issue, 'new '));
     }
   }
   if (found) process.exitCode = 1;

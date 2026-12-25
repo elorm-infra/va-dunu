@@ -188,7 +188,7 @@ export default function ShopScreen() {
                               paddingHorizontal: 8,
                               paddingVertical: 4,
                               borderRadius: 6,
-                              backgroundColor: 'rgba(35, 122, 83, 0.13)',
+                              backgroundColor: t.freshSoft,
                             }}
                           >
                             <VaText

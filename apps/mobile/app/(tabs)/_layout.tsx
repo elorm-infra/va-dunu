@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Text, useColorScheme, View } from 'react-native';
+import { useColorScheme, View } from 'react-native';
 import { Tabs, usePathname, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import type { ThemePreference } from '@va-dunu/core';
@@ -132,16 +132,14 @@ function HeaderActions({ tabName }: { tabName: string }) {
           size={designFoundations.icon.size.md}
           color={totalBagCount > 0 ? t.accent : t.textPrimary}
         />
-        <Text
-          style={{
-            fontFamily: BRAND_FONTS.bodySemiBold,
-            fontSize: 13,
-            color: totalBagCount > 0 ? t.accent : t.textPrimary,
-            fontVariant: ['tabular-nums'],
-          }}
+        <VaText
+          role="caption"
+          tone={totalBagCount > 0 ? 'accent' : 'primary'}
+          tabular
+          style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
         >
           {totalBagCount}
-        </Text>
+        </VaText>
       </AdaptivePressable>
 
       {appearanceOpen && (
@@ -271,8 +269,8 @@ export default function TabsLayout() {
         },
         tabBarLabelStyle: {
           fontFamily: BRAND_FONTS.bodySemiBold,
-          fontSize: 13,
-          lineHeight: 17,
+          fontSize: designFoundations.typography.caption.size,
+          lineHeight: designFoundations.typography.caption.lineHeight,
           paddingBottom: 2,
         },
         headerStyle: {
@@ -283,7 +281,7 @@ export default function TabsLayout() {
         headerTitleAlign: IS_IOS ? 'center' : 'left',
         headerTitleStyle: {
           fontFamily: BRAND_FONTS.displayBold,
-          fontSize: IS_IOS ? 18 : 21,
+          fontSize: IS_IOS ? designFoundations.typography.heading.size : designFoundations.typography.title.size,
         },
         headerRight: () => <HeaderActions tabName={route.name} />,
       })}
