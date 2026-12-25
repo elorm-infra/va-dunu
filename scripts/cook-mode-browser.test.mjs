@@ -234,10 +234,29 @@ test('kitchen timer is glanceable and announces completion without ticking annou
     await pill.waitFor();
     const collapsedBox = await dock.boundingBox();
     assert.ok(collapsedBox && collapsedBox.height <= 56, 'mobile timer dock defaults to a compact single-line pill');
+    const pillLabel = (await pill.locator('.timer-dock-pill-label').textContent())?.trim();
+    assert.ok(pillLabel, 'collapsed mobile pill displays primary timer label');
+    await pill.getByRole('button', { name: `Pause ${pillLabel} timer`, exact: true }).waitFor();
+    await dock.getByRole('button', { name: 'Expand kitchen timers', exact: true }).click();
+    const activeAfterExpand = await page.evaluate(() => ({
+      tagName: document.activeElement?.tagName ?? null,
+      ariaLabel: document.activeElement?.getAttribute('aria-label') ?? null,
+    }));
+    assert.notEqual(activeAfterExpand.tagName, 'BODY', 'expanding mobile timer dock must not drop focus to BODY');
+    assert.equal(activeAfterExpand.ariaLabel, 'Collapse kitchen timers');
+    await dock.getByRole('button', { name: 'Collapse kitchen timers', exact: true }).click();
+    const activeAfterCollapse = await page.evaluate(() => ({
+      tagName: document.activeElement?.tagName ?? null,
+      ariaLabel: document.activeElement?.getAttribute('aria-label') ?? null,
+    }));
+    assert.notEqual(activeAfterCollapse.tagName, 'BODY', 'collapsing mobile timer dock must not drop focus to BODY');
+    assert.equal(activeAfterCollapse.ariaLabel, 'Expand kitchen timers');
     await dock.getByRole('button', { name: 'Expand kitchen timers', exact: true }).click();
     const card = dock.locator('.timer-card');
     const count = card.getByRole('timer');
     await card.getByText('Running', { exact: true }).waitFor();
+    const firstLabel = await card.getAttribute('aria-label');
+    assert.equal(firstLabel, pillLabel);
     assert.equal(await count.getAttribute('aria-live'), 'off');
     assert.match(await count.ariaSnapshot(),/timer "[^"]+: [0-9][^"]+ remaining"/);
 
@@ -253,14 +272,14 @@ test('kitchen timer is glanceable and announces completion without ticking annou
       const text = document.querySelector('.timer-card [role="timer"]')?.textContent;
       return text?.split(':').reduce((sum, part) => 60 * sum + Number(part), 0) <= previous - 14;
     }, before);
-    await card.getByRole('button', { name: 'Pause timer' }).click();
+    await card.getByRole('button', { name: `Pause ${firstLabel} timer`, exact: true }).click();
     await card.getByText('Paused', { exact: true }).waitFor();
     before = await count.textContent();
     const pausedName = await count.getAttribute('aria-label');
     await shiftClock(30_000);
     assert.equal(await count.textContent(), before);
     assert.equal(await count.getAttribute('aria-label'), pausedName);
-    await card.getByRole('button', { name: 'Resume timer' }).click();
+    await card.getByRole('button', { name: `Resume ${firstLabel} timer`, exact: true }).click();
     await card.getByText('Running', { exact: true }).waitFor();
     await shiftClock(24 * 60 * 60 * 1000);
     await card.getByText('Done', { exact: true }).waitFor();
@@ -269,11 +288,10 @@ test('kitchen timer is glanceable and announces completion without ticking annou
     assert.equal(await card.evaluate(el => getComputedStyle(el).animationName), 'none', 'honor reduced motion');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     assert.equal(await card.evaluate(el => getComputedStyle(el).animationName), 'kitchen-timer-arrival');
-    await card.getByRole('button', { name: 'Reset timer' }).click();
+    await card.getByRole('button', { name: `Reset ${firstLabel} timer`, exact: true }).click();
     await card.getByText('Paused', { exact: true }).waitFor();
     assert.ok(secs(await count.textContent()) > 0);
     assert.equal((await card.getByRole('status').textContent()).trim(), '');
-    const firstLabel = await card.getAttribute('aria-label');
     await page.getByRole('button', { name: 'Resume saved cook' }).click();
     await cook.getByRole('button', { name: 'Next step', exact: true }).click();
     while (!(await start.count())) await cook.getByRole('button', { name: 'Next step', exact: true }).click();
@@ -285,10 +303,11 @@ test('kitchen timer is glanceable and announces completion without ticking annou
     assert.ok(dockSize.actual <= dockSize.viewport * 0.39, 'timer dock leaves most of the phone visible');
     assert.ok(dockSize.content > dockSize.actual, 'multiple timers can scroll');
     const second = cards.nth(1);
-    assert.notEqual(await second.getAttribute('aria-label'), firstLabel);
-    await second.getByRole('button', { name: 'Dismiss timer' }).click();
+    const secondLabel = await second.getAttribute('aria-label');
+    assert.notEqual(secondLabel, firstLabel);
+    await second.getByRole('button', { name: `Dismiss ${secondLabel} timer`, exact: true }).click();
     assert.equal(await cards.count(), 1);
-    await dock.getByRole('group', { name: firstLabel, exact: true }).getByRole('button', { name: 'Dismiss timer' }).click();
+    await dock.getByRole('group', { name: firstLabel, exact: true }).getByRole('button', { name: `Dismiss ${firstLabel} timer`, exact: true }).click();
     await dock.waitFor({ state: 'hidden' });
   }));
 

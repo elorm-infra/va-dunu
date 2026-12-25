@@ -11,6 +11,7 @@ import {
   normalizeForSpeech,
   pickBestWebVoice,
   playTimerChime,
+  readThemePreference,
   readWebTimers,
   resetWebTimer,
   shouldPersistWebTimers,
@@ -20,6 +21,7 @@ import {
   type CartItem,
   type GlobalHubId,
   type ShoppingItem,
+  type ThemePreference,
   type WebKitchenTimer,
 } from '@va-dunu/core';
 import { triggerHaptic } from '../components/nativePrimitiveHelpers';
@@ -33,6 +35,7 @@ import {
 
 const STORAGE_KEYS = {
   hub: 'va-dunu-mobile-hub',
+  theme: 'va-dunu-mobile-theme',
   cart: 'va-dunu-mobile-cart',
   market: 'va-dunu-mobile-market',
   timers: 'va-dunu-mobile-timers',
@@ -65,6 +68,7 @@ configureVoiceEngine({ audioBaseUrl: mobileAudioBase, apiBaseUrl: apiBase });
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [hubId, setHubIdState] = useState<GlobalHubId>('us');
+  const [themePreference, setThemePreferenceState] = useState<ThemePreference>('system');
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [marketItems, setMarketItems] = useState<ShoppingItem[]>([]);
   const [timers, setTimers] = useState<WebKitchenTimer[]>([]);
@@ -104,14 +108,16 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void (async () => {
       try {
-        const [h, c, m, rawTimers, rawVoice] = await Promise.all([
+        const [h, th, c, m, rawTimers, rawVoice] = await Promise.all([
           AsyncStorage.getItem(STORAGE_KEYS.hub),
+          AsyncStorage.getItem(STORAGE_KEYS.theme),
           AsyncStorage.getItem(STORAGE_KEYS.cart),
           AsyncStorage.getItem(STORAGE_KEYS.market),
           AsyncStorage.getItem(STORAGE_KEYS.timers),
           AsyncStorage.getItem(STORAGE_KEYS.timerVoiceCues),
         ]);
         if (h) setHubIdState(JSON.parse(h) as GlobalHubId);
+        if (th) setThemePreferenceState(readThemePreference(JSON.parse(th)));
         if (c) setCartItems(JSON.parse(c) as CartItem[]);
         if (m) setMarketItems(JSON.parse(m) as ShoppingItem[]);
         if (rawVoice !== null) {
@@ -143,6 +149,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const setHubId = useCallback((next: GlobalHubId) => {
     setHubIdState(next);
     void AsyncStorage.setItem(STORAGE_KEYS.hub, JSON.stringify(next));
+  }, []);
+
+  const setThemePreference = useCallback((next: ThemePreference) => {
+    setThemePreferenceState(next);
+    void AsyncStorage.setItem(STORAGE_KEYS.theme, JSON.stringify(next));
   }, []);
 
   const addToCart = useCallback((item: Omit<CartItem, 'id'>) => {
@@ -330,6 +341,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       hubId,
       hub,
       setHubId,
+      themePreference,
+      setThemePreference,
       cartItems,
       addToCart,
       updateCartQty,
@@ -349,6 +362,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       hubId,
       hub,
       setHubId,
+      themePreference,
+      setThemePreference,
       cartItems,
       addToCart,
       updateCartQty,

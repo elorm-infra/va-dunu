@@ -19,9 +19,11 @@ export * from './utils/cookTimers';
 export * from './utils/freshList';
 export * from './utils/pantryMatcher';
 export * from './utils/orchestrator';
+export * from './utils/recipeCatalog';
 export * from './utils/dinnerClock';
 export * from './utils/dinnerRunOfShow';
 export * from './utils/dinnerRecovery';
+export * from './utils/threeBoxBundle';
 export * from './services/api';
 export { createLidScan, lidCode, lidScanMessage, type LidScanState } from './services/lidVerification';
 export * from './data/sensoryGuides';
@@ -49,3 +51,11 @@ export * from './hosting/onboarding-controller';
 export * from './gathering/sharedTable';
 
 export * from './gathering/tableHandoff';
+
+export {
+  readThemePreference,
+  resolveThemePreference,
+  type ResolvedTheme,
+  type ThemePreference,
+} from './design/tokens';
+
