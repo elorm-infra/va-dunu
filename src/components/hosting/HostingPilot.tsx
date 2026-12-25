@@ -1,12 +1,9 @@
 import {useEffect,useMemo,useRef,useSyncExternalStore} from 'react';
-import {createPilotSessionController,pilotConfig} from '../../../packages/core/src/index';
+import {createPilotSessionController} from '../../../packages/core/src/index';
+import {type getHostingPilotConfig} from './hostingPilotConfig';
 import {HostingRequestWorkspace} from './HostingRequestWorkspace';
 import {ProfessionalOnboarding} from './ProfessionalOnboarding';
 
-declare const __VA_DUNU_PILOT_HOST__:string;
-export function getHostingPilotConfig(){
-  return pilotConfig({buildHost:__VA_DUNU_PILOT_HOST__,hostname:window.location.hostname,protocol:window.location.protocol,projectUrl:import.meta.env.VITE_VA_DUNU_STAGING_AUTH_URL,key:import.meta.env.VITE_VA_DUNU_STAGING_PUBLISHABLE_KEY});
-}
 type Role='host'|'cook'|'applicant';
 export function HostingPilot({config,role,onClose}:{config:NonNullable<ReturnType<typeof getHostingPilotConfig>>;role:Role;onClose:()=>void}){
   const controller=useMemo(()=>createPilotSessionController({config,abortOnSignOut:false}),[config.projectUrl,config.key]);

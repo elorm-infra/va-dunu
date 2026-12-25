@@ -2,12 +2,12 @@ import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Tabs, usePathname, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useAppState } from '@/src/state/AppStateContext';
+import { useAppState } from '@/src/state/appState';
 import {
   VaDunuMarkNative,
   VaText,
-  triggerHaptic,
 } from '@/src/components/NativePrimitives';
+import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { BRAND_FONTS, IS_ANDROID, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
 import { lidVerificationEnabled } from '@/src/utils/lidVerification';
 

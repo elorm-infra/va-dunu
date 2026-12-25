@@ -1,5 +1,6 @@
 import type { GroceryListLine, KitFreshAddition, ShoppingItem } from '../types/cookbook';
 import { formatScaledAmount } from './formatters';
+import { STANDARD_VOLUME_TO_ML, WEIGHT_TO_GRAMS } from './units';
 
 type DraftItem = Omit<ShoppingItem, 'id' | 'checked'>;
 
@@ -7,11 +8,16 @@ const positive = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value > 0;
 const key = (value: string) => value.trim().toLowerCase().replace(/\s+/g, ' ');
 const canonicalUnits: Record<string, readonly [string, number]> = {
-  g: ['g', 1], grams: ['g', 1], kg: ['g', 1000], oz: ['g', 28.3495],
-  lb: ['g', 453.592], lbs: ['g', 453.592], pound: ['g', 453.592], pounds: ['g', 453.592],
-  ml: ['ml', 1], l: ['ml', 1000], tsp: ['ml', 4.92892], tbsp: ['ml', 14.7868],
-  'fl oz': ['ml', 29.5735], cup: ['ml', 236.588], cups: ['ml', 236.588],
-  each: ['each', 1], whole: ['each', 1], plantain: ['each', 1], plantains: ['each', 1],
+  ...Object.fromEntries(
+    Object.entries(WEIGHT_TO_GRAMS).map(([unit, factor]) => [unit, ['g', factor] as const]),
+  ),
+  ...Object.fromEntries(
+    Object.entries(STANDARD_VOLUME_TO_ML).map(([unit, factor]) => [unit, ['ml', factor] as const]),
+  ),
+  each: ['each', 1],
+  whole: ['each', 1],
+  plantain: ['each', 1],
+  plantains: ['each', 1],
 };
 
 export function normalizeGroceryListLine(line: GroceryListLine): GroceryListLine {

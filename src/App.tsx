@@ -693,7 +693,6 @@ export function App() {
               onChangeTab={openShopTarget}
               onAddToCart={handleAddToCart}
               onSelectKit={openKit}
-              onLaunchMeal={launchMeal}
             />
           </Suspense>
         </ErrorBoundary>
@@ -939,7 +938,6 @@ export function App() {
             <CommandPaletteModal
               hub={activeHub}
               onClose={() => setPaletteOpen(false)}
-              onNavigate={navigate}
               onSelectRecipe={openRecipe}
               onSelectKit={openKit}
               onOpenShopTarget={openShopTarget}

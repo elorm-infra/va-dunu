@@ -6,7 +6,6 @@ import { CERTIFIED_PARTNERS } from '@va-dunu/core';
 import { ALL_RECIPES } from '../data/recipes';
 import type { GlobalHub, GlobalHubId } from '@va-dunu/core';
 import { DINNER_PRESETS } from '@va-dunu/core';
-import type { AppSection } from './SiteHeader';
 import './CommandPaletteWayfinding.css';
 
 const EMPTY_STATUS_MESSAGE = 'No matches. Try a dish or ingredient, like jollof or prekese.';
@@ -18,7 +17,6 @@ const SEARCHABLE_PRODUCTS = STORE_PRODUCTS.filter(
 interface CommandPaletteModalProps {
   hub: GlobalHub;
   onClose: () => void;
-  onNavigate: (section: AppSection) => void;
   onSelectRecipe: (recipeId: string) => void;
   onSelectKit: (kitId: string) => void;
   onOpenShopTarget: (tab: 'kits' | 'bundle' | 'pantry') => void;

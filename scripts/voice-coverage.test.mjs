@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import {
   buildBatchStylePrompt,
+  buildVoiceCatalog,
+  cleanStepTextForGemini,
   clipNeedsGeneration,
   evaluateVoiceCoverage,
   extractPhoneticHintsFromMap,
@@ -705,5 +707,97 @@ test('voiceEngine defers GHANAIAN_PHONETIC_MAP RegExp compilation until first sp
   } finally {
     globalThis.RegExp = OriginalRegExp;
     await freshVite.close();
+  }
+});
+
+test('normalizeForSpeech and cleanStepTextForGemini share culinary shorthand expansion and preserve studio clip hashes', async () => {
+  const parityCases = [
+    ['Simmer for 1–2 hrs and rest 1-2 hours.', 'Simmer for 1 to 2 hours and rest 1 to 2 hours.'],
+    ['Braise 2–3 hr or slow cook 3-4 hour.', 'Braise 2 to 3 hours or slow cook 3 to 4 hours.'],
+    ['Boil 10–15 mins, then steep 5-8 min or 20–25 minutes.', 'Boil 10 to 15 minutes, then steep 5 to 8 minutes or 20 to 25 minutes.'],
+    ['Roast at 375°F (190 °C) until golden.', 'Roast at 375 degrees Fahrenheit (190 degrees Celsius) until golden.'],
+    [
+      'Add 2 tbsp oil, 1.5 tsp salt, 4 qt stock, 12 oz tomatoes, 2 lbs beef, and cook 5 min.',
+      'Add 2 tablespoons oil, 1.5 teaspoons salt, 4 quarts stock, 12 ounces tomatoes, 2 pounds beef, and cook 5 minutes.',
+    ],
+    [
+      'Mix 1/2 cup water, 1/4 cup oil, 3/4 cup broth, 1/3 cup stock, and 2/3 cup milk.',
+      'Mix half cup water, quarter cup oil, three quarters cup broth, one third cup stock, and two thirds cup milk.',
+    ],
+    [
+      'Fold in ½ onion, ¼ pepper, ¾ lime, ⅓ ginger, and ⅔ garlic.',
+      'Fold in half onion, quarter pepper, three quarters lime, one third ginger, and two thirds garlic.',
+    ],
+    ['Stir gently — keep warm · serve hot – immediately.', 'Stir gently, keep warm, serve hot, immediately.'],
+  ];
+
+  for (const [input, expected] of parityCases) {
+    assert.equal(normalizeForSpeech(input), expected, `normalizeForSpeech mismatch for: ${input}`);
+    assert.equal(cleanStepTextForGemini(input), expected, `cleanStepTextForGemini mismatch for: ${input}`);
+  }
+
+  // Gemini-only Ghanaian spelling overrides stay isolated to cleanStepTextForGemini
+  assert.equal(
+    cleanStepTextForGemini('Serve Gob3, Waakye, and Kyinkyinga — Woezɔ!'),
+    'Serve Gobɛ, Wah-cheh, and Chichinga, Wezɔ!'
+  );
+  assert.equal(cleanStepTextForGemini(''), '');
+  assert.equal(cleanStepTextForGemini(null), '');
+
+  // Verify full studio voice catalog remains 361/361 with 0 outdated hashes
+  const catalog = await buildVoiceCatalog({ scope: 'all' });
+  const report = evaluateVoiceCoverage(catalog, manifest, 'public/audio');
+  assert.equal(report.total, 361);
+  assert.equal(report.present.length, 361);
+  assert.equal(report.missing.length, 0);
+  assert.equal(report.outdated.length, 0);
+  assert.deepEqual(report.staleKeys, []);
+});
+
+test('registerExternalSpeechStopper invokes stoppers in stopSpeech, isolates errors, and unregisters cleanly', () => {
+  const { registerExternalSpeechStopper, stopSpeech } = core;
+  const events = [];
+  const originalWindow = globalThis.window;
+  let cancelCalls = 0;
+
+  globalThis.window = {
+    speechSynthesis: {
+      cancel() {
+        cancelCalls += 1;
+        events.push('speechSynthesis.cancel');
+      },
+    },
+  };
+
+  const unregisterThrowing = registerExternalSpeechStopper(() => {
+    events.push('throwing');
+    throw new Error('simulated external audio failure');
+  });
+  const unregisterHealthy = registerExternalSpeechStopper(() => {
+    events.push('healthy');
+  });
+
+  try {
+    assert.doesNotThrow(() => stopSpeech());
+    assert.deepEqual(events, ['throwing', 'healthy', 'speechSynthesis.cancel']);
+    assert.equal(cancelCalls, 1);
+
+    events.length = 0;
+    unregisterThrowing();
+    stopSpeech();
+    assert.deepEqual(events, ['healthy', 'speechSynthesis.cancel']);
+
+    events.length = 0;
+    unregisterHealthy();
+    stopSpeech();
+    assert.deepEqual(events, ['speechSynthesis.cancel']);
+  } finally {
+    unregisterThrowing();
+    unregisterHealthy();
+    if (originalWindow === undefined) {
+      delete globalThis.window;
+    } else {
+      globalThis.window = originalWindow;
+    }
   }
 });
