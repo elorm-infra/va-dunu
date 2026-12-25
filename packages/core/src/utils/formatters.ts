@@ -318,12 +318,13 @@ export function formatTimerSeconds(totalSeconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
+export { configureVoiceEngine } from './voiceConfig';
+export type { VoiceEngineConfigOptions } from './voiceConfig';
 export {
   DINNER_SERVE_READY_CUE,
   GHANAIAN_PHONETIC_MAP,
   NO_PRESET_TIMER_CUE,
   clearLiveBlobCache,
-  configureVoiceEngine,
   getNaturalWebVoices,
   getPantryPhraseFallbackIds,
   getVoiceEngineStatus,

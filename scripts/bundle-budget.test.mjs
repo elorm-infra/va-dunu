@@ -6,7 +6,8 @@ import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { build } from 'vite';
 
-const MAX_INITIAL_ENTRY_GZIP_BYTES = 240_000;
+const MAX_INITIAL_ENTRY_RAW_BYTES = 500_000;
+const MAX_INITIAL_ENTRY_GZIP_BYTES = 140_000;
 const ASSET_NAME_PATTERN = /^assets\/[A-Za-z0-9_-]+\.(?:m?js|css)$/;
 
 test('production web build splits secondary routes/modals, stays under initial JS budget, and preserves sw.js asset caching', async () => {
@@ -31,16 +32,39 @@ test('production web build splits secondary routes/modals, stays under initial J
 
     assert.ok(initialScripts.length > 0, 'Expected at least one initial JS entry script in index.html');
 
+    let totalRawBytes = 0;
     let totalGzipBytes = 0;
+    let entryJsSource = '';
     for (const relPath of initialScripts) {
       const content = readFileSync(join(outDir, relPath));
+      totalRawBytes += content.length;
       totalGzipBytes += gzipSync(content, { level: 9 }).length;
+      entryJsSource += content.toString('utf8');
     }
+
+    assert.ok(
+      totalRawBytes < MAX_INITIAL_ENTRY_RAW_BYTES,
+      `Initial web JS entry raw size ${totalRawBytes} bytes must stay under Vite's ${MAX_INITIAL_ENTRY_RAW_BYTES} byte limit`
+    );
 
     assert.ok(
       totalGzipBytes <= MAX_INITIAL_ENTRY_GZIP_BYTES,
       `Initial web JS entry gzip-9 size ${totalGzipBytes} bytes exceeds budget of ${MAX_INITIAL_ENTRY_GZIP_BYTES} bytes`
     );
+
+    // Full recipe bodies, atlas/geography data, and voice playback must stay out of the entry chunk.
+    for (const forbiddenInEntry of [
+      'holdingAndStorage',
+      'Northern & Savannah Belt',
+      'Ghana Statistical Service',
+      'manifest.json',
+    ]) {
+      assert.equal(
+        entryJsSource.includes(forbiddenInEntry),
+        false,
+        `Initial entry chunk must not bundle "${forbiddenInEntry}"`
+      );
+    }
 
     const emittedAssets = readdirSync(join(outDir, 'assets'))
       .map((name) => `assets/${name}`)
@@ -63,11 +87,18 @@ test('production web build splits secondary routes/modals, stays under initial J
       'assets/commerce-',
       'assets/partners-',
       'assets/orchestrator-',
+      'assets/recipes-',
       'assets/retailPacks-',
+      'assets/voiceEngine-',
     ]) {
       assert.ok(
         jsChunks.some((chunk) => chunk.startsWith(expectedPrefix)),
         `Expected split JS chunk starting with ${expectedPrefix}, found: ${jsChunks.join(', ')}`
+      );
+      assert.equal(
+        initialScripts.some((chunk) => chunk.startsWith(expectedPrefix)),
+        false,
+        `Expected ${expectedPrefix} to remain a non-entry lazy chunk`
       );
     }
 

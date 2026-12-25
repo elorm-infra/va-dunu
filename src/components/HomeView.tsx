@@ -7,7 +7,7 @@ import {
   Search,
   SlidersHorizontal,
 } from 'lucide-react';
-import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
+import { RECIPE_SUMMARIES, RECIPE_SUMMARY_BY_ID } from '../data/recipeSummaries';
 import type {
   BookPart,
   GhanaRegionId,
@@ -15,7 +15,7 @@ import type {
   RecipeFamily,
 } from '@va-dunu/core';
 import { formatMinutesReadable } from '@va-dunu/core';
-import { QUICK_PANTRY_TOKENS, scoreRecipesByPantry } from '@va-dunu/core';
+import { QUICK_PANTRY_TOKENS, scoreRecipeSummariesByPantry } from '@va-dunu/core';
 import type { AppSection } from './SiteHeader';
 import { RollingNumber } from './MotionPrimitives';
 import { ToggleGroup } from './ToggleGroup';
@@ -84,11 +84,11 @@ export function HomeView({
   const [selectedPantryIds, setSelectedPantryIds] = useState<string[]>([]);
   const firstPantryToken = useRef<HTMLButtonElement>(null);
 
-  const selectedLauncherRecipe = RECIPE_BY_ID[launcherDishId] || ALL_RECIPES[0];
-  const kitAvailableForLauncher = Boolean(selectedLauncherRecipe?.kitMode);
+  const selectedLauncherRecipe = RECIPE_SUMMARY_BY_ID[launcherDishId] || RECIPE_SUMMARIES[0];
+  const kitAvailableForLauncher = Boolean(selectedLauncherRecipe?.hasKitMode);
 
   const pantryMatches = useMemo(
-    () => (matcherOpen ? scoreRecipesByPantry(selectedPantryIds).slice(0, 4) : []),
+    () => (matcherOpen ? scoreRecipeSummariesByPantry(selectedPantryIds, RECIPE_SUMMARIES).slice(0, 4) : []),
     [matcherOpen, selectedPantryIds]
   );
 
@@ -100,18 +100,18 @@ export function HomeView({
 
   const filteredRecipes = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return ALL_RECIPES.filter((r) => {
+    return RECIPE_SUMMARIES.filter((r) => {
       if (selectedPart !== 'All' && r.part !== selectedPart) return false;
       if (selectedFamily !== 'All' && r.family !== selectedFamily) return false;
       if (selectedRegion !== 'all' && r.region !== selectedRegion) return false;
       if (selectedHeat !== 'all' && r.heat !== selectedHeat) return false;
-      if (kitOnly && !r.kitMode) return false;
+      if (kitOnly && !r.hasKitMode) return false;
       if (!q) return true;
       return (
         r.title.toLowerCase().includes(q) ||
         (r.localName && r.localName.toLowerCase().includes(q)) ||
         r.descriptor.toLowerCase().includes(q) ||
-        r.ingredients.some((i) => i.name.toLowerCase().includes(q))
+        r.ingredientNames.some((name) => name.toLowerCase().includes(q))
       );
     });
   }, [query, selectedPart, selectedFamily, selectedRegion, selectedHeat, kitOnly]);
@@ -179,14 +179,14 @@ export function HomeView({
                     onChange={(e) => {
                       const nextId = e.target.value;
                       setLauncherDishId(nextId);
-                      if (!RECIPE_BY_ID[nextId]?.kitMode) {
+                      if (!RECIPE_SUMMARY_BY_ID[nextId]?.hasKitMode) {
                         setLauncherMode('scratch');
                       }
                     }}
                   >
-                    {ALL_RECIPES.map((r) => (
+                    {RECIPE_SUMMARIES.map((r) => (
                       <option key={r.id} value={r.id}>
-                        {r.title} {r.kitMode ? '(Kit available)' : ''}
+                        {r.title} {r.hasKitMode ? '(Kit available)' : ''}
                       </option>
                     ))}
                   </select>
@@ -287,7 +287,7 @@ export function HomeView({
           </div>
           <div className="home-picks-grid">
             {PICK_IDS.map((id) => {
-              const recipe = RECIPE_BY_ID[id];
+              const recipe = RECIPE_SUMMARY_BY_ID[id];
               return (
                 <article key={id}>
                   <DishImage

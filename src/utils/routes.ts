@@ -1,4 +1,4 @@
-import { RECIPE_BY_ID } from '../data/recipes';
+import { RECIPE_SUMMARY_BY_ID } from '../data/recipeSummaries';
 import {
   CERTIFIED_PARTNER_IDS,
   DINNER_PRESET_IDS,
@@ -48,7 +48,7 @@ export function parseHashRoute(hash: string): WebRoute {
     case 'pantry':
       return parts.length === 1 ? { section: view } : notFound;
     case 'recipe':
-      if (!Object.hasOwn(RECIPE_BY_ID, id)) return notFound;
+      if (!Object.hasOwn(RECIPE_SUMMARY_BY_ID, id)) return notFound;
       if (parts.length === 2) return { section: 'recipe', recipeId: id };
       return selection === TOMATO_BASE_JUMP && tomatoBaseWay(id)
         ? { section: 'recipe', recipeId: id, focusStep: TOMATO_BASE_JUMP } : notFound;

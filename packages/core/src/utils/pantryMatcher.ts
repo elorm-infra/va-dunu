@@ -1,30 +1,12 @@
 import { ALL_RECIPES } from '../data/recipes';
 import type { Recipe } from '../types/cookbook';
+import { QUICK_PANTRY_TOKENS, type PantryToken } from './pantrySummaryMatcher';
+
+export { QUICK_PANTRY_TOKENS, type PantryToken };
 
 // ========================================================
 // SMART FRIDGE & PANTRY MATCHER ("Cook With What You Have")
 // ========================================================
-
-export interface PantryToken {
-  id: string;
-  label: string;
-  keywords: string[];
-}
-
-export const QUICK_PANTRY_TOKENS: PantryToken[] = [
-  { id: 'rice', label: 'Rice', keywords: ['rice', 'basmati', 'jasmine'] },
-  { id: 'tomatoes', label: 'Tomatoes / Paste', keywords: ['tomato', 'tomatoes', 'tomato paste'] },
-  { id: 'plantain', label: 'Ripe Plantains', keywords: ['plantain'] },
-  { id: 'chicken', label: 'Chicken', keywords: ['chicken'] },
-  { id: 'beef', label: 'Beef / Goat', keywords: ['beef', 'goat', 'sirloin', 'steak'] },
-  { id: 'fish', label: 'Tilapia / Fish', keywords: ['tilapia', 'snapper', 'fish', 'mackerel', 'herring'] },
-  { id: 'beans', label: 'Black-Eyed Peas', keywords: ['black-eyed peas', 'beans', 'cowpeas'] },
-  { id: 'peanuts', label: 'Peanut Butter / Nuts', keywords: ['peanut', 'groundnut'] },
-  { id: 'spinach', label: 'Spinach / Greens', keywords: ['spinach', 'kontomire', 'taro', 'collard', 'okra'] },
-  { id: 'ginger', label: 'Ginger & Onions', keywords: ['ginger', 'onion', 'shallot'] },
-  { id: 'cornmeal', label: 'Corn / Cassava Dough', keywords: ['corn', 'cassava', 'banku', 'gari', 'fufu'] },
-  { id: 'eggs', label: 'Eggs', keywords: ['egg'] },
-];
 
 export interface PantryMatchResult {
   recipe: Recipe;
