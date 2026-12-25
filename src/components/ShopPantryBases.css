@@ -18,7 +18,7 @@
 
 .pantry-bases-edit h1 {
   max-inline-size: 19ch;
-  font: 750 clamp(2.15rem, 5vw, 4.1rem) / 1.04 var(--font-display);
+  font: 700 clamp(2.15rem, 5vw, 4.1rem) / 1.04 var(--font-display);
   letter-spacing: -0.035em;
   text-wrap: balance;
 }
@@ -30,7 +30,7 @@
 
 .pantry-bases-kicker {
   font-size: var(--text-sm);
-  font-weight: 750;
+  font-weight: var(--weight-heading);
   letter-spacing: 0.055em;
   text-transform: uppercase;
 }
@@ -103,7 +103,7 @@
 }
 
 .pantry-bases-edit h3 {
-  font: 750 clamp(1.3rem, 2.4vw, 1.8rem) / 1.13 var(--font-display);
+  font: 700 clamp(1.3rem, 2.4vw, 1.8rem) / 1.13 var(--font-display);
   letter-spacing: -0.015em;
 }
 
@@ -122,7 +122,7 @@
   min-block-size: var(--min-tap-height);
   color: var(--text-primary);
   font-size: var(--text-sm);
-  font-weight: 650;
+  font-weight: var(--weight-label);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
@@ -147,7 +147,7 @@
 .pantry-bases-edit-size {
   color: var(--measure-ink);
   font-size: var(--text-measure);
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   font-variant-numeric: tabular-nums;
 }
 

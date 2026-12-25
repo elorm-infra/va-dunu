@@ -6,7 +6,8 @@ import {ProfessionalOnboarding} from './ProfessionalOnboarding';
 
 type Role='host'|'cook'|'applicant';
 export function HostingPilot({config,role,onClose}:{config:NonNullable<ReturnType<typeof getHostingPilotConfig>>;role:Role;onClose:()=>void}){
-  const controller=useMemo(()=>createPilotSessionController({config,abortOnSignOut:false}),[config.projectUrl,config.key]);
+  const {projectUrl,key}=config;
+  const controller=useMemo(()=>createPilotSessionController({config:{projectUrl,key},abortOnSignOut:false}),[projectUrl,key]);
   const {session,client,busy,error}=useSyncExternalStore(controller.subscribe,controller.getSnapshot);
   const passwordRef=useRef<HTMLInputElement>(null);
   useEffect(()=>()=>controller.dispose(),[controller]);

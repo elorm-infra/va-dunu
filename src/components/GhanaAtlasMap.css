@@ -20,7 +20,7 @@
 .ghana-map-source { margin: 0; }
 
 .ghana-map-heading h3 {
-  font: 750 1.35rem / 1.15 var(--font-display);
+  font: 700 1.35rem / 1.15 var(--font-display);
   color: var(--text-on-forest);
 }
 
@@ -37,7 +37,7 @@
   max-inline-size: 100%;
   gap: var(--space-xs);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-heading);
 }
 
 .ghana-map-heading select {
@@ -85,7 +85,7 @@
 
 .ghana-story-pin text {
   font-size: 13px;
-  font-weight: 750;
+  font-weight: var(--weight-heading);
   paint-order: stroke;
   stroke: var(--bg-forest);
   stroke-width: 3;
@@ -102,7 +102,7 @@
   fill: var(--text-on-forest-muted);
   font-family: var(--font-body);
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--weight-label);
   letter-spacing: .12em;
 }
 
@@ -136,12 +136,12 @@
   min-block-size: var(--min-tap-height);
 }
 
-.atlas-lens-note h3 { font: 750 1.3rem / 1.15 var(--font-display); }
+.atlas-lens-note h3 { font: 700 1.3rem / 1.15 var(--font-display); }
 .atlas-lens-kicker, .atlas-lens-disclaimer {
   color: var(--text-on-forest-muted);
   font-size: var(--text-sm);
 }
-.atlas-lens-kicker { font-weight: 750; letter-spacing: .045em; text-transform: uppercase; }
+.atlas-lens-kicker { font-weight: var(--weight-heading); letter-spacing: .045em; text-transform: uppercase; }
 .atlas-lens-disclaimer { border-block-start: 1px solid var(--border-on-forest); padding-block-start: var(--space-sm); }
 
 .atlas-lens-select {
@@ -149,7 +149,7 @@
   min-inline-size: 0;
   gap: var(--space-xs);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-heading);
 }
 .atlas-lens-select select {
   inline-size: 100%;
@@ -167,7 +167,7 @@
   gap: var(--space-md);
 }
 .atlas-lens-route dt { color: var(--text-on-forest-muted); font-size: var(--text-sm); }
-.atlas-lens-route dd { font-weight: 700; }
+.atlas-lens-route dd { font-weight: var(--weight-heading); }
 .atlas-lens-places {
   display: flex;
   flex-wrap: wrap;

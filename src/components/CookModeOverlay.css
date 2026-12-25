@@ -12,12 +12,12 @@
 
 .cook-step-first .cook-header-recipe { flex: 1 1 120px; min-width: 0; }
 .cook-step-first .cook-recipe-label {
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
 .cook-step-first .cook-header-detail {
-  font-size: .8125rem;
+  font-size: var(--text-caption);
   color: var(--text-on-forest-muted);
   margin-top: .2rem;
 }
@@ -63,17 +63,25 @@
   background: transparent;
   padding: .5rem .65rem;
   font: inherit;
-  font-size: .875rem;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-label);
   cursor: pointer;
 }
-.cook-step-first .cook-action-secondary:disabled { opacity: .45; cursor: default; }
+.cook-step-first .cook-action-secondary:disabled,
+.cook-step-first .cook-action-secondary[aria-disabled='true'] {
+  background-color: var(--surface-on-forest);
+  border-color: var(--border-on-forest);
+  color: var(--disabled-ink-on-forest);
+  opacity: var(--disabled-opacity);
+  cursor: not-allowed;
+  transform: none;
+}
 .cook-step-first .cook-timer-action {
   background: var(--bg-forest-elevated);
   border-color: var(--text-on-forest-muted);
 }
 .cook-step-first .cook-rescue-btn {
-  color: #ffbca8;
+  color: var(--accent-on-forest);
   white-space: normal;
 }
 .cook-step-first .cook-rescue-btn[aria-expanded="true"] { background-color: var(--bg-forest-elevated); }
@@ -109,22 +117,25 @@
   padding: clamp(1.1rem, 5vw, 2.7rem) max(1rem, env(safe-area-inset-right)) calc(3.25rem + env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left));
 }
 .cook-step-first .cook-step-index {
-  color: #ffbca8;
-  font-size: .875rem;
-  font-weight: 700;
+  color: var(--accent-on-forest);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-heading);
   margin-bottom: .4rem;
 }
 .cook-step-first .cook-step-title {
   color: var(--text-on-forest);
-  font-size: clamp(1.7rem, 6vw, 2.6rem);
-  line-height: 1.13;
+  font-family: var(--font-display);
+  font-size: var(--text-heading);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
+  font-weight: var(--weight-heading);
   margin: 0 0 .85rem;
   overflow-wrap: anywhere;
 }
 .cook-step-first .cook-step-text { margin: 0; }
 .cook-step-first .cook-checkpoint {
   margin: 1rem 0 0;
-  border-left: 3px solid #45b37c;
+  border-left: 3px solid var(--fresh-on-forest);
   padding-left: .75rem;
   color: var(--text-on-forest-muted);
 }
@@ -144,7 +155,7 @@
   background: var(--bg-forest-elevated);
 }
 .cook-step-first .cook-rescue-heading { justify-content: space-between; flex-wrap: wrap; }
-.cook-step-first .cook-rescue-heading h2 { font-size: 1.2rem; margin: 0; color: #ffbca8; }
+.cook-step-first .cook-rescue-heading h2 { font-size: var(--text-title); margin: 0; color: var(--accent-on-forest); }
 .cook-step-first .cook-rescue-panel ul { padding-left: 1.2rem; }
 .cook-step-first .cook-rescue-panel li + li { margin-top: .55rem; }
 
@@ -157,7 +168,7 @@
   box-sizing: border-box;
   padding: .75rem .2rem;
   cursor: pointer;
-  font-weight: 650;
+  font-weight: var(--weight-label);
 }
 .cook-step-first .cook-extra-content { padding: .35rem 0 1rem; }
 .cook-step-first .cook-check-label {
@@ -176,7 +187,7 @@
 }
 .cook-step-first .voice-trigger-btn {
   height: auto;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: .45rem .85rem;
 }
 
@@ -205,7 +216,7 @@
 .cook-step-first .cook-step-timer-state {
   color: var(--text-on-forest);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-heading);
 }
 .cook-step-first .cook-step-timer-progress {
   color: var(--accent-on-forest);
