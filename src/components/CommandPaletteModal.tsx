@@ -20,10 +20,9 @@ import {
   UtensilsCrossed,
   X,
 } from 'lucide-react';
-import type { GhanaRegionId, GlobalHub, GlobalHubId } from '../types/cookbook';
+import { DINNER_PRESETS, type GhanaRegionId, type GlobalHub, type GlobalHubId } from '@va-dunu/core';
 import { searchCommandPalette } from '../utils/commandPaletteSearch';
 import { lidVerificationEnabled, mealKitPreview } from '../utils/mealKitPreview';
-import { DINNER_PRESETS } from '../utils/orchestrator';
 import type { AppSection } from './SiteHeader';
 import './CommandPaletteWayfinding.css';
 

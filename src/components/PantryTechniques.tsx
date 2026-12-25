@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowUpRight, Search } from 'lucide-react';
-import { TECHNIQUE_GUIDES } from '../data/pantryAndTechniques';
+import { TECHNIQUE_GUIDES } from '@va-dunu/core';
 import { RECIPE_BY_ID } from '../data/recipes';
-import type { TechniqueGuide } from '../types/cookbook';
+import type { TechniqueGuide } from '@va-dunu/core';
 import './PantryTechniques.css';
 
 const categories = [

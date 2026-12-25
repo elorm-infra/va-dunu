@@ -1,8 +1,17 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
-const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
+const vite = await createServer({
+  configFile: false,
+  resolve: {
+    alias: {
+      '@va-dunu/core': fileURLToPath(new URL('../packages/core/src/index.ts', import.meta.url)),
+    },
+  },
+  server: { middlewareMode: true, hmr: false },
+});
 after(() => vite.close());
 const { searchCommandPalette } = await vite.ssrLoadModule('/src/utils/commandPaletteSearch.ts');
 

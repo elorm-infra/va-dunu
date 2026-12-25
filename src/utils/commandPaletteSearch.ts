@@ -1,17 +1,20 @@
-import { CULINARY_GLOSSARY, GHANA_REGIONS } from '../data/atlasAndGlossary';
-import { GLOBAL_HUBS, STORE_PRODUCTS } from '../data/commerce';
-import { PANTRY_INGREDIENTS, TECHNIQUE_GUIDES } from '../data/pantryAndTechniques';
+import {
+  CULINARY_GLOSSARY,
+  GHANA_REGIONS,
+  GLOBAL_HUBS,
+  PANTRY_INGREDIENTS,
+  STORE_PRODUCTS,
+  TECHNIQUE_GUIDES,
+  type GlobalHub,
+  type GlobalHubId,
+  type GlossaryTerm,
+  type PantryIngredient,
+  type Recipe,
+  type RegionProfile,
+  type StoreProduct,
+  type TechniqueGuide,
+} from '@va-dunu/core';
 import { ALL_RECIPES } from '../data/recipes';
-import type {
-  GlobalHub,
-  GlobalHubId,
-  GlossaryTerm,
-  PantryIngredient,
-  Recipe,
-  RegionProfile,
-  StoreProduct,
-  TechniqueGuide,
-} from '../types/cookbook';
 
 export type AtlasGlossaryEntry =
   | { kind: 'region'; id: string; region: RegionProfile }
