@@ -80,6 +80,8 @@ jobs:
         include:
           - shard: web-core
             install_mobile: false
+          - shard: web-a11y
+            install_mobile: false
           - shard: web-shop-pantry
             install_mobile: false
           - shard: web-table-hosting
@@ -88,7 +90,7 @@ jobs:
             install_mobile: true
           - shard: expo-deep-link
             install_mobile: false
-          - shard: expo-kit-preview
+          - shard: expo-route-sweep
             install_mobile: false
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -143,11 +145,6 @@ jobs:
           node --test scripts/dinner-live-browser.test.mjs
           node --test scripts/consumer-beta-journey.test.mjs
           node scripts/web-page-matrix-browser.mjs
-      - name: Browser qualification — cooking accessibility
-        if: matrix.shard == 'web-core'
-        env:
-          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
-        run: npm run test:a11y:browser
       - name: Browser qualification — recipe-first Home
         if: matrix.shard == 'web-core'
         env:
@@ -163,6 +160,12 @@ jobs:
         env:
           VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test scripts/atlas-volta-browser.test.mjs
+
+      - name: Browser qualification — cooking accessibility
+        if: matrix.shard == 'web-a11y'
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
+        run: npm run test:a11y:browser
 
       - name: Browser qualification — meal kit storefront and detail
         if: matrix.shard == 'web-shop-pantry'
@@ -236,12 +239,17 @@ jobs:
         env:
           VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test --test-concurrency=1 scripts/expo-deep-link-browser.test.mjs
-
       - name: Browser qualification — Expo kit previews
-        if: matrix.shard == 'expo-kit-preview'
+        if: matrix.shard == 'expo-deep-link'
         env:
           VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: node --test --test-concurrency=1 scripts/expo-kit-preview-browser.test.mjs
+
+      - name: Browser qualification — Expo authored route sweep
+        if: matrix.shard == 'expo-route-sweep'
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
+        run: node --test --test-concurrency=1 scripts/expo-route-sweep-browser.test.mjs
 
       - name: Retain qualification screenshots
         if: always()
