@@ -119,6 +119,15 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricUnit: 'g',
         marketSection: 'Supermarket Pantry',
       },
+      {
+        name: 'Hot water',
+        usAmount: 6,
+        usUnit: 'cups',
+        metricAmount: 1420,
+        metricUnit: 'ml',
+        portionKey: 'water',
+        marketSection: 'Supermarket Pantry',
+      },
     ],
     method: [
       {
@@ -131,14 +140,14 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       {
         title: 'Poach whole vegetables directly in the pot',
         instruction:
-          'Add 6 cups (1.4 L) hot water, whole tomatoes, garden eggs, whole onions, 1 Scotch bonnet, and bruised prekese. Bring to a boil, then simmer gently 25 minutes until skins burst and vegetables soften through.',
+          'Add {{water}} hot water, whole tomatoes, garden eggs, whole onions, 1 Scotch bonnet, and bruised prekese. Bring to a boil, then simmer gently 25 minutes until skins burst and vegetables soften through.',
         timerMinutes: 25,
         timerLabel: 'Poach tomatoes and garden eggs',
       },
       {
         title: 'Blend and strain back smooth',
         instruction:
-          'Lift out softened tomatoes, garden eggs, onions, and chile. Blend completely smooth with 1 cup hot broth, then push through a medium strainer back into the pot so seeds and skins stay behind.',
+          'Lift out softened tomatoes, garden eggs, onions, and chile. Blend completely smooth with {{water:0.1667}} hot broth, then push through a medium strainer back into the pot so seeds and skins stay behind.',
       },
       {
         title: 'Simmer until goat yields and broth glows',
@@ -277,6 +286,16 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricUnit: 'g',
         marketSection: 'Supermarket Pantry',
       },
+      {
+        name: 'Warm and hot water (divided)',
+        usAmount: 6,
+        usUnit: 'cups',
+        metricAmount: 1420,
+        metricUnit: 'ml',
+        portionKey: 'water',
+        prep: 'divided for peanut emulsion, blending tomatoes, and the pot',
+        marketSection: 'Supermarket Pantry',
+      },
     ],
     method: [
       {
@@ -289,7 +308,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       {
         title: 'Cook down the groundnut paste first',
         instruction:
-          'In a separate medium saucepan, whisk natural peanut butter with 1.5 cups warm water until completely smooth. Simmer gently over medium-low heat 12 to 15 minutes, stirring often, until thickened and gleaming peanut oil starts beading at the rim.',
+          'In a separate medium saucepan, whisk natural peanut butter with {{water:0.25}} warm water until completely smooth. Simmer gently over medium-low heat 12 to 15 minutes, stirring often, until thickened and gleaming peanut oil starts beading at the rim.',
         checkpoint: 'Raw peanut aroma transforms into warm roasted-nut fragrance with glossy surface oil.',
         timerMinutes: 14,
         timerLabel: 'Cook groundnut emulsion',
@@ -297,7 +316,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       {
         title: 'Build tomato broth and combine',
         instruction:
-          'Blend tomatoes, onion, and Scotch bonnet smooth with 1 cup water and strain into the steamed chicken pot. Pour in the cooked peanut base plus 3.5 cups hot water, stirring smoothly to unify.',
+          'Blend tomatoes, onion, and Scotch bonnet smooth with {{water:0.1667}} water and strain into the steamed chicken pot. Pour in the cooked peanut base plus {{water:0.5833}} hot water, stirring smoothly to unify.',
       },
       {
         title: 'Simmer slowly until amber oil floats',
@@ -460,24 +479,34 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricUnit: 'g',
         marketSection: 'Supermarket Pantry',
       },
+      {
+        name: 'Hot water (divided)',
+        usAmount: 7,
+        usUnit: 'cups',
+        metricAmount: 1650,
+        metricUnit: 'ml',
+        portionKey: 'water',
+        prep: 'divided for braising, whisking palm fruit cream, and the soup pot',
+        marketSection: 'Supermarket Pantry',
+      },
     ],
     method: [
       {
         title: 'Steam-braise goat with aromatics and prekese',
         instruction:
-          'Place goat/oxtail, VD-002 House Seasoning Base, bruised prekese pod, and salt in a heavy Dutch oven. Cover and steam 20 minutes until deeply fragrant; add 1 cup water and simmer 20 minutes more until meat begins yielding.',
+          'Place goat/oxtail, VD-002 House Seasoning Base, bruised prekese pod, and salt in a heavy Dutch oven. Cover and steam 20 minutes until deeply fragrant; add {{water:0.1429}} water and simmer 20 minutes more until meat begins yielding.',
         timerMinutes: 20,
         timerLabel: 'Steam goat with prekese',
       },
       {
         title: 'Emulsify and strain the palm fruit cream',
         instruction:
-          'Whisk canned palm soup base in a large bowl with 4 cups (950 ml) hot water until completely smooth and creamy. Pour through a coarse sieve into the pot, discarding any dark gritty sediment at the bottom of the can.',
+          'Whisk canned palm soup base in a large bowl with {{water:0.5714}} hot water until completely smooth and creamy. Pour through a coarse sieve into the pot, discarding any dark gritty sediment at the bottom of the can.',
       },
       {
         title: 'Add blended tomato-onion base and simmer slow',
         instruction:
-          'Add blended tomatoes, onion, Scotch bonnet, dried shrimp powder, and 2 cups hot water. Bring to a boil, skim surface foam once, then simmer uncovered 45 minutes until thickened and ruby palm oil rises to the rim.',
+          'Add blended tomatoes, onion, Scotch bonnet, dried shrimp powder, and {{water:0.2857}} hot water. Bring to a boil, skim surface foam once, then simmer uncovered 45 minutes until thickened and ruby palm oil rises to the rim.',
         timerMinutes: 45,
         timerLabel: 'Simmer palm-nut soup',
       },
@@ -649,12 +678,21 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricUnit: 'g',
         marketSection: 'Supermarket Pantry',
       },
+      {
+        name: 'Water',
+        usAmount: 4.5,
+        usUnit: 'cups',
+        metricAmount: 1050,
+        metricUnit: 'ml',
+        portionKey: 'water',
+        marketSection: 'Supermarket Pantry',
+      },
     ],
     method: [
       {
         title: 'Build a fragrant seafood stock',
         instruction:
-          'Combine 4.5 cups (1.05 L) water, smoked fish, half the VD-002 House Seasoning Base, rinsed momoni, and dried shrimp powder in a heavy pot. Simmer 20 minutes so deep coastal umami infuses the broth.',
+          'Combine {{water}} water, smoked fish, half the VD-002 House Seasoning Base, rinsed momoni, and dried shrimp powder in a heavy pot. Simmer 20 minutes so deep coastal umami infuses the broth.',
         timerMinutes: 20,
         timerLabel: 'Simmer smoked fish stock',
       },
@@ -1247,19 +1285,29 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         metricUnit: 'g',
         marketSection: 'Supermarket Pantry',
       },
+      {
+        name: 'Water (divided)',
+        usAmount: 7,
+        usUnit: 'cups',
+        metricAmount: 1650,
+        metricUnit: 'ml',
+        portionKey: 'water',
+        prep: 'divided for blanching, cool blending, and simmering the broth',
+        marketSection: 'Supermarket Pantry',
+      },
     ],
     method: [
       {
         title: 'Blanch greens and turkey berries bright green',
         instruction:
-          'Boil kontomire leaves and turkey berries in 2 cups water for 8 to 10 minutes until tender. Drain and discard the blanching water (this removes soluble oxalates and throat itch, especially when using cocoyam or taro leaves), then blend completely silky smooth with 1 cup fresh cool water so the green stays vivid.',
+          'Boil kontomire leaves and turkey berries in {{water:0.2857}} water for 8 to 10 minutes until tender. Drain and discard the blanching water (this removes soluble oxalates and throat itch, especially when using cocoyam or taro leaves), then blend completely silky smooth with {{water:0.1429}} fresh cool water so the green stays vivid.',
         timerMinutes: 9,
         timerLabel: 'Blanch kontomire and turkey berries',
       },
       {
         title: 'Build the smoky forest broth',
         instruction:
-          'Simmer 4 cups water with smoked fish, mushrooms, soaked koobi, whole onion, ginger, and green chiles for 20 minutes. Lift out softened onion, ginger, and chiles; blend smooth and strain back into the broth.',
+          'Simmer {{water:0.5714}} water with smoked fish, mushrooms, soaked koobi, whole onion, ginger, and green chiles for 20 minutes. Lift out softened onion, ginger, and chiles; blend smooth and strain back into the broth.',
         timerMinutes: 20,
         timerLabel: 'Simmer smoked fish and mushroom stock',
       },
@@ -1369,6 +1417,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
         usUnit: 'cup',
         metricAmount: 60,
         metricUnit: 'ml',
+        portionKey: 'water',
         marketSection: 'Supermarket Pantry',
       },
     ],
@@ -1376,7 +1425,7 @@ export const SOUPS_STEWS_RECIPES: Recipe[] = [
       {
         title: 'Warm tomato stew base with crisp vegetables',
         instruction:
-          'Heat VD-003 Tomato Stew Base with 1/4 cup water in a wide skillet over medium heat until bubbling. Stir in sliced red onion and diced green bell pepper; cook 3 minutes.',
+          'Heat VD-003 Tomato Stew Base with {{water}} water in a wide skillet over medium heat until bubbling. Stir in sliced red onion and diced green bell pepper; cook 3 minutes.',
       },
       {
         title: 'Fold in corned beef gently',
