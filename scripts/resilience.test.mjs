@@ -1,12 +1,18 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 import { handleApiRequest } from '../server/handler.mjs';
 
 const vite = await createServer({
+  resolve: {
+    alias: {
+      '@va-dunu/core': fileURLToPath(new URL('../packages/core/src/index.ts', import.meta.url)),
+    },
+  },
   server: { middlewareMode: true },
   appType: 'custom',
   logLevel: 'silent',
@@ -191,11 +197,12 @@ test('storage guards validate all five localStorage keys and reject corrupted sh
   assert.equal(readHubId(null), 'us');
 
   // 2. Theme
+  assert.equal(readTheme('system'), 'system');
   assert.equal(readTheme('light'), 'light');
   assert.equal(readTheme('dark'), 'dark');
-  assert.equal(readTheme('midnight'), 'light');
-  assert.equal(readTheme(true), 'light');
-  assert.equal(readTheme({}), 'light');
+  assert.equal(readTheme('midnight'), 'system');
+  assert.equal(readTheme(true), 'system');
+  assert.equal(readTheme({}), 'system');
 
   // 3. Cart items
   const validCartItem = {
@@ -308,7 +315,7 @@ test('loadValidatedJSON and clearSavedAppStorage handle corrupted JSON and stora
   };
 
   assert.equal(loadValidatedJSON(HUB_STORAGE_KEY, 'us', readHubId, storage), 'uk');
-  assert.equal(loadValidatedJSON(THEME_STORAGE_KEY, 'light', readTheme, storage), 'dark');
+  assert.equal(loadValidatedJSON(THEME_STORAGE_KEY, 'system', readTheme, storage), 'dark');
   assert.deepEqual(loadValidatedJSON(CART_STORAGE_KEY, [], readCartItems, storage), []);
   assert.deepEqual(loadValidatedJSON(MARKET_STORAGE_KEY, [], readMarketItems, storage), []);
   assert.deepEqual(loadValidatedJSON(COOKLOGS_STORAGE_KEY, {}, readCookLogs, storage), {});

@@ -1,7 +1,10 @@
 import { FirstScreenJump } from './FirstScreenJump';
 import { useRef, useState } from 'react';
-import { formatHubPrice, getKitTier, MEAL_KITS, PRODUCT_BY_ID } from '../data/commerce';
 import {
+  formatHubPrice,
+  getKitTier,
+  MEAL_KITS,
+  PRODUCT_BY_ID,
   THREE_BOX_BUNDLE_BOX_SIZES,
   THREE_BOX_BUNDLE_FULL_NOTICE,
   THREE_BOX_BUNDLE_SPICE_LEVELS,
@@ -14,10 +17,11 @@ import {
   removeThreeBoxBundleSlot,
   setThreeBoxBundleSize,
   setThreeBoxBundleSpiceLevel,
+  type CartItem,
+  type GlobalHub,
   type ThreeBoxBundleSizeId,
   type ThreeBoxBundleSpiceLevel,
-} from '../../packages/core/src/utils/threeBoxBundle';
-import type { CartItem, GlobalHub } from '../types/cookbook';
+} from '@va-dunu/core';
 import './ShopBundlePreview.css';
 
 interface ShopBundlePreviewProps {

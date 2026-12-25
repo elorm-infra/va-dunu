@@ -20,9 +20,9 @@ import {
 import {
   VaCulinaryProgressBar,
   VaText,
-  triggerHaptic,
 } from './NativePrimitives';
-import { useKitchenTimers } from '../state/AppStateContext';
+import { triggerHaptic } from './nativePrimitiveHelpers';
+import { useKitchenTimers } from '../state/appState';
 import { useReducedMotion } from '../theme/motion';
 import {
   BRAND_FONTS,
