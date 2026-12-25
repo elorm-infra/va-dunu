@@ -243,6 +243,11 @@
   font-size: var(--text-sm);
 }
 .cook-step-first .cook-timer-finish svg { flex: none; color: var(--accent-on-forest); }
+.cook-step-first .cook-step-scaled-qty {
+  color: var(--measure-ink-on-forest);
+  font-weight: var(--weight-heading);
+  font-variant-numeric: tabular-nums;
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .cook-step-first .cook-timer-finish {
