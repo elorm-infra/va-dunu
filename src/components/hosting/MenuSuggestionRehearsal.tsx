@@ -1,6 +1,11 @@
 import { useId, useRef, useState, type SubmitEvent } from 'react';
-import { guestMenuSuggestions, needsGuestConfirmation, type MenuSuggestionState, type changeMenuSuggestion } from '../../../packages/core/src/gathering/menuSuggestions';
-import { formatShiftedServeTime } from '@va-dunu/core';
+import {
+  formatShiftedServeTime,
+  guestMenuSuggestions,
+  needsGuestConfirmation,
+  type changeMenuSuggestion,
+  type MenuSuggestionState,
+} from '@va-dunu/core';
 
 type Command = Parameters<typeof changeMenuSuggestion>[2];
 type Props = {

@@ -31,6 +31,8 @@ import { useAppState } from '@/src/state/appState';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 import { MissingDestination } from '@/src/components/MissingDestination';
+import { ScaledFreshListCard } from '@/src/components/ScaledFreshListCard';
+import { useToast } from '@/src/components/ToastOverlay';
 
 export default function KitDetailScreen() {
   const { id } = useLocalSearchParams();
@@ -44,6 +46,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
   const insets = useSafeAreaInsets();
   const t = useVaDunuTheme();
   const { hub, addToCart, addMarketItems, prepareGroceryRequest } = useAppState();
+  const { showToast } = useToast();
 
   const details = product.kitDetails;
   const isJollof = product.id === 'KIT-JOLLOF';
@@ -51,7 +54,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
   const [sizeId, setSizeId] = useState<KitBoxSizeId>('table');
   const [heatPref, setHeatPref] = useState<'Mild' | 'House Medium' | 'Accra Fire'>('House Medium');
   const [cadence, setCadence] = useState<KitPurchaseCadence>('once');
-  const [addedToast, setAddedToast] = useState<string | null>(null);
+  const [footerHeight, setFooterHeight] = useState(86);
 
   const tier = useMemo(() => getKitTier(product, sizeId), [product, sizeId]);
   const scaledComponents = useMemo(
@@ -64,11 +67,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
   const freshEstimateUsd = computeFreshEstimateUsd(product, sizeId);
   const totalBoxWeight =
     hub.defaultUnit === 'metric' ? tier.totalWeightMetric : tier.totalWeightUs;
-
-  const flashToast = (msg: string) => {
-    setAddedToast(msg);
-    setTimeout(() => setAddedToast(null), 2400);
-  };
+  const toastBottomOffset = Math.max(footerHeight - insets.bottom, 74) + f.space.md;
 
   const handleAddBox = () => {
     triggerHaptic('success');
@@ -85,7 +84,14 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
       quantity: 1,
       image: product.image,
     });
-    flashToast(`Saved ${tier.label} to this device`);
+    showToast({
+      message: `Saved ${tier.label} to this device`,
+      action: {
+        label: 'View bag',
+        onPress: () => router.push({ pathname: '/bag', params: { tab: 'bag' } }),
+      },
+      bottomOffset: toastBottomOffset,
+    });
   };
 
   const freshLines = useMemo(() => (details?.freshAdditions ?? []).map((item, index) => ({
@@ -97,7 +103,14 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
     if (!freshLines.length) return;
     triggerHaptic('success');
     addMarketItems(freshLines.map(toFreshListItem));
-    flashToast('Fresh items saved to your Fresh List');
+    showToast({
+      message: 'Fresh items saved to your Fresh List',
+      action: {
+        label: 'View list',
+        onPress: () => router.push({ pathname: '/bag', params: { tab: 'market' } }),
+      },
+      bottomOffset: toastBottomOffset,
+    });
   };
 
   const handleOrderFreshGroceries = () => {
@@ -149,29 +162,6 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
         </View>
 
         <View style={{ padding: f.space.lg, gap: f.space.lg }}>
-          {addedToast && (
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: f.space.sm,
-                paddingHorizontal: f.space.md,
-                paddingVertical: f.space.sm,
-                borderRadius: f.radius.md,
-                backgroundColor: t.bgForest,
-              }}
-            >
-              <Ionicons name="checkmark-circle" size={18} color={t.freshOnForest} />
-              <VaText
-                role="caption"
-                tone="onForest"
-                style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
-              >
-                {addedToast}
-              </VaText>
-            </View>
-          )}
-
           {/* Header & Value Anchor */}
           <View style={{ gap: f.space.sm }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -333,7 +323,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
               </VaText>
             </View>
 
-            {scaledComponents.map(({ item, displayQtyLabel, isBonus }, idx) => (
+            {scaledComponents.map(({ item, count, displayQtyLabel, isBonus }, idx) => (
               <View
                 key={`${item.id}-${sizeId}`}
                 style={{
@@ -384,6 +374,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
                   style={{ fontFamily: BRAND_FONTS.bodyRegular }}
                 >
                   {item.originNote} · {hub.defaultUnit === 'metric' ? item.netWeightMetric : item.netWeightUs}
+                  {count > 1 && !item.netWeightUs.includes('total') && item.netWeightUs !== 'Included' ? ' each' : ''}
                 </VaText>
               </View>
             ))}
@@ -391,74 +382,15 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
 
           {/* JUST ADD FRESH SPLIT CARD */}
           {details && (
-            <AdaptiveCard style={{ gap: f.space.md }}>
-              <View>
-                <VaText
-                  role="title"
-                  tone="primary"
-                  tabular
-                  style={{ fontFamily: BRAND_FONTS.displayBold }}
-                >
-                  Just add fresh (~{formatHubPrice(freshEstimateUsd, hub)})
-                </VaText>
-                <VaText
-                  role="caption"
-                  tone="muted"
-                  style={{ fontFamily: BRAND_FONTS.bodyRegular, marginTop: f.space.xs }}
-                >
-                  These items are not in the proposed box.
-                </VaText>
-              </View>
-
-              {details.freshAdditions.map((fresh) => (
-                <View
-                  key={fresh.name}
-                  style={{
-                    padding: f.space.md,
-                    borderRadius: f.radius.md,
-                    backgroundColor: t.bgElevated,
-                    gap: f.space.xs,
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: f.space.sm }}>
-                    <VaText
-                      role="label"
-                      tone="primary"
-                      style={{ flex: 1 }}
-                    >
-                      {fresh.name}
-                    </VaText>
-                    <VaText role="measure" tone="measure">
-                      {hub.defaultUnit === 'metric' ? fresh.amountMetric : fresh.amountUs}
-                    </VaText>
-                  </View>
-                  {fresh.plantBasedSwap && (
-                    <VaText role="caption" tone="fresh">
-                      Plant swap: {fresh.plantBasedSwap}
-                    </VaText>
-                  )}
-                </View>
-              ))}
-
-              <View style={{ flexDirection: 'row', gap: f.space.sm }}>
-                <View style={{ flex: 1 }}>
-                  <AdaptiveButton
-                    variant="secondary"
-                    fullWidth
-                    label="Add Fresh List"
-                    onPress={handleAddFreshItems}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <AdaptiveButton
-                    variant="forest"
-                    fullWidth
-                    label="Review grocery list"
-                    onPress={handleOrderFreshGroceries}
-                  />
-                </View>
-              </View>
-            </AdaptiveCard>
+            <ScaledFreshListCard
+              freshEstimateLabel={formatHubPrice(freshEstimateUsd, hub)}
+              tier={tier}
+              sizeId={sizeId}
+              freshAdditions={details.freshAdditions}
+              freshLines={freshLines}
+              onAddFreshItems={handleAddFreshItems}
+              onOrderFreshGroceries={handleOrderFreshGroceries}
+            />
           )}
 
           {/* Allergens & Express Cook Flow Preview */}
@@ -502,6 +434,12 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
 
       {/* Sticky Safe-Area Bottom Add-to-Bag Bar */}
       <View
+        onLayout={(event) => {
+          const nextHeight = Math.round(event.nativeEvent.layout.height);
+          if (nextHeight > 0 && nextHeight !== footerHeight) {
+            setFooterHeight(nextHeight);
+          }
+        }}
         style={{
           position: 'absolute',
           left: 0,

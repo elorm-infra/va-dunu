@@ -26,30 +26,14 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Download qualified web bundle
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            apps/mobile/package-lock.json
-      - name: Install & build Web PWA
-        run: |
-          npm ci
-          npm test
-          npm run build
-      - name: Install & export Expo Mobile App (/va-dunu/mobile)
-        working-directory: apps/mobile
-        env:
-          EXPO_WEB_BASE_URL: /va-dunu/mobile
-        run: |
-          npm ci
-          npx expo export --platform web
-      - name: Assemble combined Pages bundle
-        run: node scripts/assemble-pages.mjs
+          name: web-dist
+          path: dist
+      - name: Verify SHA-256 release checksums
+        working-directory: dist
+        run: sha256sum -c SHA256SUMS.txt
       - name: Upload SHA-256 release checksums
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

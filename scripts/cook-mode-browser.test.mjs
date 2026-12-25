@@ -117,7 +117,7 @@ test('390px guided cook: step first, keyboard modal, rescue, checklist, timer an
     await dialog.getByRole('button', { name: 'Complete dish', exact: true }).click();
     await dialog.waitFor({ state: 'hidden' });
     assert.equal(await focused(opener), true);
-    assert.equal(await page.getByText('My cook log', { exact: true }).count(), 1, 'completion leaves the recipe and cook log available');
+    assert.equal(await page.getByText('Kitchen journal', { exact: true }).count(), 1, 'completion leaves the recipe and Kitchen journal available');
     console.log(JSON.stringify({ viewport: [390, 844], openingInstruction: visibleAtLoad }));
   }));
 
@@ -131,11 +131,15 @@ test('cook step, checklist and one wall-clock timer recover after background and
       const originalNow = Date.now.bind(Date);
       Date.now = () => originalNow() + Number(sessionStorage.getItem('cook-test-clock-offset') || 0);
     });
-    const shiftClock = (delta) => page.evaluate((ms) => {
+    const shiftClock = (delta, wakeEvent = 'visibilitychange') => page.evaluate(({ ms, eventName }) => {
       const key = 'cook-test-clock-offset';
       sessionStorage.setItem(key, String(Number(sessionStorage.getItem(key) || 0) + ms));
-      document.dispatchEvent(new Event('visibilitychange'));
-    }, delta);
+      if (eventName === 'visibilitychange') {
+        document.dispatchEvent(new Event('visibilitychange'));
+      } else {
+        window.dispatchEvent(new Event(eventName));
+      }
+    }, { ms: delta, eventName: wakeEvent });
     await page.goto(origin.href + '#/recipe/VD-009');
     await page.getByRole('button', { name: 'Cook step-by-step', exact: true }).click();
     const dialog = page.getByRole('dialog');
@@ -174,6 +178,15 @@ test('cook step, checklist and one wall-clock timer recover after background and
     assert.match(restoredName, /^Step countdown timer: [0-9].+ remaining$/);
     await checklist.click();
     assert.equal(await dialog.getByRole('checkbox').first().isChecked(), true);
+
+    for (const wakeEvent of ['pageshow', 'focus']) {
+      const beforeWake = seconds(await countdown.textContent());
+      await shiftClock(15_000, wakeEvent);
+      await page.waitForFunction((previous) => {
+        const text = document.querySelector('dialog[open] [role="timer"] text')?.textContent;
+        return text?.split(':').reduce((sum, part) => 60 * sum + Number(part), 0) <= previous - 14;
+      }, beforeWake);
+    }
 
     await dialog.getByRole('button', { name: 'Pause timer' }).click();
     const paused = await countdown.textContent();
@@ -217,10 +230,14 @@ test('kitchen timer is glanceable and announces completion without ticking annou
       const originalNow = Date.now.bind(Date);
       Date.now = () => originalNow() + Number(sessionStorage.getItem('dock-clock') || 0);
     });
-    const shiftClock = (delta) => page.evaluate((ms) => {
+    const shiftClock = (delta, wakeEvent = 'visibilitychange') => page.evaluate(({ ms, eventName }) => {
       sessionStorage.setItem('dock-clock', String(Number(sessionStorage.getItem('dock-clock') || 0) + ms));
-      document.dispatchEvent(new Event('visibilitychange'));
-    }, delta);
+      if (eventName === 'visibilitychange') {
+        document.dispatchEvent(new Event('visibilitychange'));
+      } else {
+        window.dispatchEvent(new Event(eventName));
+      }
+    }, { ms: delta, eventName: wakeEvent });
     const secs = (value) => value.split(':').reduce((sum, part) => 60 * sum + Number(part), 0);
     await page.goto(origin.href + '#/recipe/VD-009');
     await page.getByRole('button', { name: 'Cook step-by-step', exact: true }).click();
@@ -266,18 +283,20 @@ test('kitchen timer is glanceable and announces completion without ticking annou
       const size = await control.boundingBox();
       assert.ok(size.width >= 44 && size.height >= 44, 'controls are thumb-sized');
     }
-    let before = secs(await count.textContent());
-    await shiftClock(15_000);
-    await page.waitForFunction((previous) => {
-      const text = document.querySelector('.timer-card [role="timer"]')?.textContent;
-      return text?.split(':').reduce((sum, part) => 60 * sum + Number(part), 0) <= previous - 14;
-    }, before);
+    for (const wakeEvent of ['visibilitychange', 'pageshow', 'focus']) {
+      const before = secs(await count.textContent());
+      await shiftClock(15_000, wakeEvent);
+      await page.waitForFunction((previous) => {
+        const text = document.querySelector('.timer-card [role="timer"]')?.textContent;
+        return text?.split(':').reduce((sum, part) => 60 * sum + Number(part), 0) <= previous - 14;
+      }, before);
+    }
     await card.getByRole('button', { name: `Pause ${firstLabel} timer`, exact: true }).click();
     await card.getByText('Paused', { exact: true }).waitFor();
-    before = await count.textContent();
+    const pausedBefore = await count.textContent();
     const pausedName = await count.getAttribute('aria-label');
     await shiftClock(30_000);
-    assert.equal(await count.textContent(), before);
+    assert.equal(await count.textContent(), pausedBefore);
     assert.equal(await count.getAttribute('aria-label'), pausedName);
     await card.getByRole('button', { name: `Resume ${firstLabel} timer`, exact: true }).click();
     await card.getByText('Running', { exact: true }).waitFor();

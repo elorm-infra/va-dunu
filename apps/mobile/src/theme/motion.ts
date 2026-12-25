@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Platform } from 'react-native';
-import { designFoundations } from '../../../../packages/core/src/design/tokens';
+import { designFoundations } from '@va-dunu/core';
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 

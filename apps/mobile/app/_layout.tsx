@@ -16,6 +16,7 @@ import {
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { AsankaGroovePattern, VaDunuMarkNative } from '@/src/components/NativePrimitives';
 import { MobileTimerDock } from '@/src/components/MobileTimerDock';
+import { ToastProvider } from '@/src/components/ToastOverlay';
 import { AppStateProvider } from '@/src/state/AppStateContext';
 import { useAppState } from '@/src/state/appState';
 import { useReducedMotion } from '@/src/theme/motion';
@@ -34,16 +35,13 @@ if (Platform.OS !== 'web') {
 function BrandedLaunchOverlay({ ready }: { ready: boolean }) {
   const t = useVaDunuTheme();
   const reduceMotion = useReducedMotion();
-  const [visible, setVisible] = useState(true);
+  const [dismissed, setDismissed] = useState(false);
   const opacity = useState(() => new Animated.Value(1))[0];
   const scale = useState(() => new Animated.Value(1))[0];
+  const visible = !dismissed && !(ready && reduceMotion);
 
   useEffect(() => {
-    if (!ready) return;
-    if (reduceMotion) {
-      setVisible(false);
-      return;
-    }
+    if (!ready || reduceMotion || dismissed) return;
     const timer = setTimeout(() => {
       Animated.parallel([
         Animated.timing(opacity, {
@@ -56,10 +54,10 @@ function BrandedLaunchOverlay({ ready }: { ready: boolean }) {
           duration: designFoundations.motion.slow,
           useNativeDriver: Platform.OS !== 'web',
         }),
-      ]).start(() => setVisible(false));
+      ]).start(() => setDismissed(true));
     }, 280);
     return () => clearTimeout(timer);
-  }, [ready, opacity, scale, reduceMotion]);
+  }, [ready, opacity, scale, reduceMotion, dismissed]);
 
   if (!visible) return null;
 
@@ -225,10 +223,12 @@ function ThemedAppShell({ ready }: { ready: boolean }) {
 
   return (
     <VaDunuThemeOverrideProvider mode={overrideMode}>
-      <View style={{ flex: 1 }}>
-        <RootNavigator />
-        <BrandedLaunchOverlay ready={ready} />
-      </View>
+      <ToastProvider>
+        <View style={{ flex: 1 }}>
+          <RootNavigator />
+          <BrandedLaunchOverlay ready={ready} />
+        </View>
+      </ToastProvider>
     </VaDunuThemeOverrideProvider>
   );
 }
