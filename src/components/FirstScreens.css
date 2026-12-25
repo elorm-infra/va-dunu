@@ -22,7 +22,7 @@
 
   .first-screen-target { scroll-margin-top: calc(var(--site-header-height, 4.5rem) + 1rem); }
 
-  .page-top-offset.recipe-reading { padding-top: calc(var(--site-header-height, 4.5rem) + var(--space-md)); }
+  .page-top-offset.recipe-reading { padding-top: calc(var(--site-header-height, 4.5rem) + var(--space-sm)); }
   .recipe-reading .recipe-opening-back { margin-bottom: var(--space-xs); }
   .recipe-reading .recipe-reading-kicker { margin-bottom: var(--space-xs); letter-spacing: 0.03em; }
   .recipe-reading .recipe-opening-language { margin-top: var(--space-sm); gap: var(--space-sm); }
@@ -44,7 +44,7 @@
     font-size: var(--text-body);
     line-height: 1.4;
   }
-  .recipe-reading .recipe-reading-actions { margin-block: var(--space-md) var(--space-xs); gap: var(--space-sm); }
+  .recipe-reading .recipe-reading-actions { margin-block: var(--space-sm) var(--space-xs); gap: var(--space-sm); }
   .recipe-reading-intro .icon-control { min-height: 44px; }
   .recipe-reading .recipe-detail-hero { gap: var(--space-lg); }
 
