@@ -17,21 +17,21 @@ import {
   GHANA_REGIONS,
   INGREDIENT_TRAILS,
   type IngredientOriginTrail,
-} from '../data/atlasAndGlossary';
+} from '@va-dunu/core';
 import { RECIPE_BY_ID } from '../data/recipes';
 import { DishImage } from './DishImage';
 import type {
   GhanaRegionId,
   GlossaryTerm,
   RegionProfile,
-} from '../types/cookbook';
+} from '@va-dunu/core';
 import {
   formatMinutesReadable,
   makePhraseClipId,
   registerExternalSpeechStopper,
   speakPronunciation,
   stopSpeech,
-} from '../utils/formatters';
+} from '@va-dunu/core';
 import { AtlasVoltaLead } from './AtlasVoltaLead';
 import { GhanaAtlasMap } from './GhanaAtlasMap';
 import { PronounceButton } from './PronounceButton';

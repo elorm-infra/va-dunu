@@ -22,8 +22,8 @@ import {
   Timer,
   Truck,
 } from 'lucide-react';
-import { PRODUCT_BY_ID } from '../data/commerce';
-import { otherFreshListRecipeBatchSizes, toFreshListItem, type GroceryListLine } from '../data/freshList';
+import { PRODUCT_BY_ID } from '@va-dunu/core';
+import { otherFreshListRecipeBatchSizes, toFreshListItem, type GroceryListLine } from '@va-dunu/core';
 import { COOK_TIME_ESTIMATE_NOTE, recipeForTable, RECIPE_BY_ID } from '../data/recipes';
 import type {
   CartItem,
@@ -32,7 +32,7 @@ import type {
   IngredientItem,
   Recipe,
   ShoppingItem,
-} from '../types/cookbook';
+} from '@va-dunu/core';
 import {
   formatMinutesReadable,
   formatScaledAmount,
@@ -40,14 +40,14 @@ import {
   speakPronunciation,
   splitLeadingQuantity,
   stopSpeech,
-} from '../utils/formatters';
+} from '@va-dunu/core';
 import {
   getBatchBarGuide,
   getBatchMultiplierPresets,
   getPotentScalingWarning,
   getRecipeTimeBreakdown,
   getRecipeYieldUnit,
-} from '../utils/recipeCraft';
+} from '@va-dunu/core';
 import {
   loadValidatedJSON,
   PREP_CHECKS_STORAGE_KEY,
