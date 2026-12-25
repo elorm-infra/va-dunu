@@ -252,7 +252,59 @@ const GHANAIAN_PHONETIC_RULE_SPECS: ReadonlyArray<readonly [string, string]> = [
   ['ahaban', 'ah-hah-bahn'],
 ];
 
+interface CompiledPhoneticMatcher {
+  combinedPattern: RegExp;
+  literalReplacements: ReadonlyMap<string, string>;
+  fallbackRules: ReadonlyArray<readonly [RegExp, string]>;
+}
+
+const LITERAL_RULE_BRANCH_RE = /^[^\\[\]().?*+{}^$|]+$/;
+
+let compiledPhoneticMatcher: CompiledPhoneticMatcher | null = null;
 let compiledPhoneticMap: ReadonlyArray<readonly [RegExp, string]> | null = null;
+
+function getCompiledPhoneticMatcher(): CompiledPhoneticMatcher {
+  if (!compiledPhoneticMatcher) {
+    const literalReplacements = new Map<string, string>();
+    const fallbackRules: Array<readonly [RegExp, string]> = [];
+
+    for (const [pattern, replacement] of GHANAIAN_PHONETIC_RULE_SPECS) {
+      const branches = pattern.split('|');
+      if (branches.every((branch) => LITERAL_RULE_BRANCH_RE.test(branch))) {
+        for (const branch of branches) {
+          const key = branch.toLowerCase();
+          if (!literalReplacements.has(key)) {
+            literalReplacements.set(key, replacement);
+          }
+        }
+      } else {
+        fallbackRules.push([new RegExp(`^(?:${pattern})$`, 'iu'), replacement]);
+      }
+    }
+
+    const combinedSource = GHANAIAN_PHONETIC_RULE_SPECS.map(([pattern]) => pattern).join('|');
+    compiledPhoneticMatcher = {
+      combinedPattern: new RegExp(
+        `(?<![\\p{L}\\p{N}_])(?:${combinedSource})(?![\\p{L}\\p{N}_])`,
+        'giu'
+      ),
+      literalReplacements,
+      fallbackRules,
+    };
+  }
+  return compiledPhoneticMatcher;
+}
+
+function applyPhoneticRules(text: string, lowercaseReplacements: boolean): string {
+  const { combinedPattern, literalReplacements, fallbackRules } = getCompiledPhoneticMatcher();
+  return text.replace(combinedPattern, (match) => {
+    const replacement =
+      literalReplacements.get(match.toLowerCase()) ??
+      fallbackRules.find(([pattern]) => pattern.test(match))?.[1];
+    if (replacement === undefined) return match;
+    return lowercaseReplacements ? replacement.toLowerCase() : replacement;
+  });
+}
 
 /**
  * Lazily compiles the 186 Unicode-aware Ghanaian phonetic RegExp rules on first use
@@ -477,9 +529,7 @@ export function normalizeForSpeech(text: string, pronunciationHint?: string): st
       .replace(/(^|[\s,(])m{1,2}-/g, '$1um-');
 
     // If a hint still references Ghanaian orthography (e.g. "Va ɖu nu"), normalize it cleanly
-    for (const [pattern, spoken] of getGhanaianPhoneticMap()) {
-      cleanHint = cleanHint.replace(pattern, spoken.toLowerCase());
-    }
+    cleanHint = applyPhoneticRules(cleanHint, true);
 
     cleanHint = cleanHint.replace(/\s+/g, ' ').trim();
     if (cleanHint.length > 0) {
@@ -487,11 +537,7 @@ export function normalizeForSpeech(text: string, pronunciationHint?: string): st
     }
   }
 
-  let out = expandCulinaryShorthand(text);
-
-  for (const [pattern, spoken] of getGhanaianPhoneticMap()) {
-    out = out.replace(pattern, spoken);
-  }
+  const out = applyPhoneticRules(expandCulinaryShorthand(text), false);
 
   return out.replace(/\s+/g, ' ').trim();
 }
@@ -1031,7 +1077,6 @@ export function speakPronunciation(text: string, options: SpeakOptions = {}): vo
   stopSpeech();
   const gen = playbackGeneration;
   const isShort = options.isShortPhrase ?? text.trim().length <= 42;
-  const spokenText = normalizeForSpeech(text, options.pronunciationHint);
 
   void (async () => {
     // Tier 1: Pre-generated Gemini 3.8 studio audio clip (instant, $0/mo, offline-capable)
@@ -1059,6 +1104,14 @@ export function speakPronunciation(text: string, options: SpeakOptions = {}): vo
       }
     }
 
+    let cachedSpokenText: string | null = null;
+    const getSpokenText = (): string => {
+      if (cachedSpokenText === null) {
+        cachedSpokenText = normalizeForSpeech(text, options.pronunciationHint);
+      }
+      return cachedSpokenText;
+    };
+
     // Tier 2: Optional live Gemini 3.8 Flash-Lite TTS API (cached in-browser as bounded LRU Blob URLs)
     if (liveTtsEnabled && typeof fetch !== 'undefined') {
       let bearerToken: string | null = null;
@@ -1077,6 +1130,7 @@ export function speakPronunciation(text: string, options: SpeakOptions = {}): vo
       if (gen !== playbackGeneration) return;
 
       if (!liveTtsAuthRequired || bearerToken) {
+        const spokenText = getSpokenText();
         const cacheKey = `${options.clipId || ''}|${spokenText}`;
         let blobUrl = getLiveBlobCacheEntry(cacheKey);
         if (!blobUrl) {
@@ -1134,7 +1188,7 @@ export function speakPronunciation(text: string, options: SpeakOptions = {}): vo
 
     // Tier 3: Ranked device neural TTS + Ghanaian phonetic dictionary + natural sentence pacing
     if (gen !== playbackGeneration) return;
-    speakWithRankedWebVoice(spokenText, gen, { ...options, isShortPhrase: isShort });
+    speakWithRankedWebVoice(getSpokenText(), gen, { ...options, isShortPhrase: isShort });
   })();
 }
 
