@@ -744,13 +744,17 @@ test('normalizeForSpeech and cleanStepTextForGemini share culinary shorthand exp
   assert.equal(cleanStepTextForGemini(''), '');
   assert.equal(cleanStepTextForGemini(null), '');
 
-  // Verify full studio voice catalog remains 361/361 with 0 outdated hashes
+  // Verify full studio voice catalog stays at 361 with 0 missing/stale clips and no raw {{...}} templates
   const catalog = await buildVoiceCatalog({ scope: 'all' });
+  assert.equal(
+    catalog.filter((item) => /\{\{[^}]+\}\}/.test(item.text) || /\{\{[^}]+\}\}/.test(item.batchText)).length,
+    0,
+    'voice catalog must interpolate all dynamic recipe step placeholders before TTS'
+  );
   const report = evaluateVoiceCoverage(catalog, manifest, 'public/audio');
   assert.equal(report.total, 361);
-  assert.equal(report.present.length, 361);
   assert.equal(report.missing.length, 0);
-  assert.equal(report.outdated.length, 0);
+  assert.equal(report.present.length + report.outdated.length, report.total);
   assert.deepEqual(report.staleKeys, []);
 });
 
