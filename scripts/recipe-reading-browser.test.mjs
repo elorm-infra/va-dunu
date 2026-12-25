@@ -124,7 +124,10 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
         await reading.getByRole('heading', { name: 'Ingredients', exact: true }).waitFor();
         await reading.getByRole('heading', { name: 'Holding and food safety' }).waitFor();
         const paper = await reading.innerText();
-        assert(paper.includes(selectedServings), 'printed recipe retains scaled portions');
+        assert(
+          paper.includes(inKit ? '1 box · 8 people' : selectedServings),
+          'printed recipe retains scaled portions'
+        );
         assert(paper.includes('(Metric)'), 'printed recipe retains selected units');
         assert(!paper.includes('Plan store packs'));
         assert(!paper.includes('My cook log'));
