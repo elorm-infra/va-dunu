@@ -18,8 +18,8 @@ import {
   X,
 } from 'lucide-react';
 import { availablePrepMode, mealKitPreview } from '../utils/mealKitPreview';
-import { formatHubPrice, PRODUCT_BY_ID } from '../data/commerce';
-import { toFreshListItem, type GroceryListLine } from '../data/freshList';
+import { formatHubPrice, PRODUCT_BY_ID } from '@va-dunu/core';
+import { toFreshListItem, type GroceryListLine } from '@va-dunu/core';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import { DinnerNowNextServe } from './DinnerNowNextServe';
 import { DishImage } from './DishImage';
@@ -28,9 +28,9 @@ import {
   keepDinnerRecovery,
   readDinnerRecovery,
 } from '../utils/dinnerRecovery';
-import { dinnerPhaseWindow, dinnerRunOfShow, formatShiftedServeTime } from '../utils/dinnerRunOfShow';
+import { dinnerPhaseWindow, dinnerRunOfShow, formatShiftedServeTime } from '@va-dunu/core';
 import { formatActivePhasesAnnouncement } from '../utils/statusAnnouncer';
-import type { CartItem, GlobalHub, ShoppingItem } from '../types/cookbook';
+import type { CartItem, GlobalHub, ShoppingItem } from '@va-dunu/core';
 import {
   formatClockFromOffset,
   formatMinutesReadable,
@@ -38,13 +38,13 @@ import {
   playTimerChime,
   speakPronunciation,
   stopSpeech,
-} from '../utils/formatters';
+} from '@va-dunu/core';
 import {
   DINNER_PRESETS,
   type DinnerDishSelection,
   type OrchestratedDinnerPlan,
   type ScheduledPhase,
-} from '../utils/orchestrator';
+} from '@va-dunu/core';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { ToggleGroup } from './ToggleGroup';
 

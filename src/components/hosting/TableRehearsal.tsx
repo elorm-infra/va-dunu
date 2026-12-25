@@ -6,9 +6,9 @@ import { applyGuestCommand, createSharedTable, editDish, type GuestCommand, type
 import { menuShareText, renderMenuCard } from './menuShareCard';
 import { menuTimingNotes } from '../../../packages/core/src/gathering/tableTiming';
 import { reviewedMenu } from '../../../packages/core/src/gathering/reviewedMenu';
-import { formatShiftedServeTime } from '../../utils/dinnerRunOfShow';
-import { formatClockFromOffset } from '../../utils/formatters';
-import { toFreshListItem } from '../../data/freshList';
+import { formatShiftedServeTime } from '@va-dunu/core';
+import { formatClockFromOffset } from '@va-dunu/core';
+import { toFreshListItem } from '@va-dunu/core';
 import { readLocalTableDraft, saveLocalTableDraft } from './localTableDraft';
 import { changeMenuSuggestion, type MenuSuggestionState } from '../../../packages/core/src/gathering/menuSuggestions';
 import MenuSuggestionRehearsal from './MenuSuggestionRehearsal';
