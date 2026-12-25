@@ -383,11 +383,12 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                       handleSpeak(activeProfile.greeting!.phrase, activeProfile.greeting!.pronunciation)
                     }
                   >
-                    <Volume2 size={15} />
+                    <Volume2 size={15} aria-hidden="true" />
                     <span>
                       <strong>“{activeProfile.greeting.phrase}”</strong> · {activeProfile.greeting.translation}{' '}
-                      <span style={{ opacity: 0.78 }}>({activeProfile.greeting.language})</span>
+                      <span>({activeProfile.greeting.language})</span>
                     </span>
+                    <span className="sr-only">, listen to greeting</span>
                   </button>
                 )}
               </div>
@@ -604,7 +605,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                       <span style={{ fontSize: 'var(--text-caption)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#F39A82' }}>
                         {languageLabel(phrase.language)}
                       </span>
-                      {phrase.pronunciation && <Volume2 size={15} color={playing ? '#45B37C' : '#F6F6F2'} />}
+                      {phrase.pronunciation && <Volume2 size={15} color={playing ? '#45B37C' : '#F6F6F2'} aria-hidden="true" />}
                     </span>
                     <span style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 700, color: '#F6F6F2' }}>
                       {phrase.term}
@@ -623,6 +624,7 @@ export function AtlasView({ onSelectRecipe }: AtlasViewProps) {
                     onClick={() => handleSpeak(phrase.term, phrase.pronunciation)}
                   >
                     {contents}
+                    <span className="sr-only">, listen to pronunciation</span>
                   </button>
                 ) : (
                   <div key={phrase.term} className="atlas-welcome-tile" style={{ cursor: 'default' }}>

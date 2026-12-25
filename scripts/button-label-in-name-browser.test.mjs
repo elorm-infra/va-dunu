@@ -138,6 +138,48 @@ test('Accessible names match visible labels across all six components and dynami
     assert.equal(await firstAtlasBtn.evaluate((el) => Array.from(el.childNodes).filter((n) => !(n instanceof HTMLElement && n.classList.contains('sr-only'))).map((n) => n.textContent).join('').trim()), 'Listen');
     assert.equal(await getAxNameViaCdp(page, '.atlas-glossary-card button.icon-control', 0), `Listen to ${firstAtlasTerm}`);
 
+    // 2a. AtlasView greeting button and six welcome tiles (aria-pressed, aria-hidden, label-in-name)
+    const getVisibleTextWithoutSrOnly = (el) =>
+      Array.from(el.children)
+        .filter((child) => child instanceof HTMLElement && !child.classList.contains('sr-only'))
+        .map((child) => child.innerText.replace(/\s+/g, ' ').trim())
+        .filter(Boolean)
+        .join(' ');
+
+    const greetingBtn = page.locator('.atlas-greeting-btn').first();
+    await greetingBtn.waitFor();
+    assert.equal(await greetingBtn.getAttribute('aria-label'), null);
+    assert.equal(await greetingBtn.getAttribute('aria-pressed'), 'false');
+    assert.equal(await greetingBtn.locator('svg').getAttribute('aria-hidden'), 'true');
+    const greetingVisible = await greetingBtn.evaluate(getVisibleTextWithoutSrOnly);
+    const greetingAxName = (await getAxNameViaCdp(page, '.atlas-greeting-btn', 0)).replace(/\s+/g, ' ').trim();
+    assert(greetingAxName.startsWith(greetingVisible), `Expected "${greetingAxName}" to start with "${greetingVisible}"`);
+    assert.match(greetingAxName, /,\s*listen to greeting$/);
+
+    await greetingBtn.click();
+    assert.equal(await greetingBtn.getAttribute('aria-pressed'), 'true');
+    await greetingBtn.click();
+    assert.equal(await greetingBtn.getAttribute('aria-pressed'), 'false');
+
+    const welcomeTiles = page.locator('button.atlas-welcome-tile');
+    const welcomeTileCount = await welcomeTiles.count();
+    assert.equal(welcomeTileCount, 6);
+    for (let i = 0; i < welcomeTileCount; i++) {
+      const tile = welcomeTiles.nth(i);
+      assert.equal(await tile.getAttribute('aria-label'), null);
+      assert.equal(await tile.getAttribute('aria-pressed'), 'false');
+      assert.equal(await tile.locator('svg').getAttribute('aria-hidden'), 'true');
+      const visibleText = await tile.evaluate(getVisibleTextWithoutSrOnly);
+      const axName = (await getAxNameViaCdp(page, 'button.atlas-welcome-tile', i)).replace(/\s+/g, ' ').trim();
+      assert(axName.startsWith(visibleText), `Expected "${axName}" to start with "${visibleText}"`);
+      assert.match(axName, /,\s*listen to pronunciation$/);
+
+      await tile.click();
+      assert.equal(await tile.getAttribute('aria-pressed'), 'true');
+      await tile.click();
+      assert.equal(await tile.getAttribute('aria-pressed'), 'false');
+    }
+
     // 2b. RecipeDetailView PronounceButton (desktop + dynamic Listen -> Stop -> Listen transition)
     await page.goto(origin + '/#/recipe/VD-026');
     const recipePronounceBtn = page.locator('.recipe-opening-language button.icon-control').first();
