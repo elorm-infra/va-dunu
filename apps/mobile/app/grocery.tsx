@@ -28,9 +28,9 @@ import {
   AdaptivePressable,
   AsankaGroovePattern,
   VaText,
-  triggerHaptic,
 } from '@/src/components/NativePrimitives';
-import { useAppState, type MobileGroceryRequest } from '@/src/state/AppStateContext';
+import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
+import { useAppState, type MobileGroceryRequest } from '@/src/state/appState';
 import { BRAND_FONTS, IS_IOS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 export default function GroceryOrderSheetScreen() {

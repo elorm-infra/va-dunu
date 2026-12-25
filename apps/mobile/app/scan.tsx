@@ -26,8 +26,8 @@ import {
   AdaptiveSectionHeader,
   AdaptiveStatus,
   VaText,
-  triggerHaptic,
 } from '@/src/components/NativePrimitives';
+import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { BRAND_FONTS, IS_IOS, designFoundations, useVaDunuTheme } from '@/src/theme/tokens';
 import { lidVerificationEnabled } from '@/src/utils/lidVerification';
 

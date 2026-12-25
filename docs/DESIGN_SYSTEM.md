@@ -56,11 +56,11 @@ Organize pages through Volta Forest bands, open Limestone canvas, Warm Paper car
 
 ## 4. Motion & Accessibility Physics
 
-Implemented with zero extra dependencies in [`apps/mobile/src/theme/motion.tsx`](../apps/mobile/src/theme/motion.tsx) and CSS variables in [`src/styles/tokens.css`](../src/styles/tokens.css):
+Implemented with zero extra dependencies in [`apps/mobile/src/theme/motion.ts`](../apps/mobile/src/theme/motion.ts), [`apps/mobile/src/theme/VaRollingCounter.tsx`](../apps/mobile/src/theme/VaRollingCounter.tsx), and CSS variables in [`src/styles/tokens.css`](../src/styles/tokens.css):
 
 - `useReducedMotion()`: reactive hook listening to `AccessibilityInfo` (iOS/Android) and `prefers-reduced-motion: reduce` (Web).
 - `usePressScale()`: spring compression (`0.975` buttons, `0.985` editorial cards) using GPU-composited `transform`, degrading cleanly to instant no-op under Reduce Motion.
-- `VaRollingCounter`: animated `tabular-nums` counter for steppers, guest counts, and batch values.
+- `VaRollingCounter` ([`apps/mobile/src/theme/VaRollingCounter.tsx`](../apps/mobile/src/theme/VaRollingCounter.tsx)): animated `tabular-nums` counter for steppers, guest counts, and batch values.
 - Touch targets strictly enforce **≥ 44pt** (iOS/Web) and **≥ 48dp** (Android).
 
 ## 5. Component Catalog
@@ -93,7 +93,7 @@ Start with one proven specimen before adding variants. The [Jollof walkthrough a
 | --- | --- | --- | --- |
 | **Color and hierarchy** | Generated CSS roles; compare the timer and Next in the recipe specimen. | Semantic theme roles through `VaText`, `AdaptiveButton` and `AdaptiveStatus`. | Defined token checks pass in both themes. Inspect actual text over images and translucent surfaces. One dominant action per task state; status is readable without color. |
 | **Type and touch** | Shared type roles; keep the 13px caption floor and 44px tap targets for kitchen controls. | `VaText` and adaptive controls; check 44pt on iOS and 48dp on Android. | At 320px with enlarged text, no horizontal scrolling or dock overlap. On real phones, system text scaling cannot hide the instruction, timer or recovery action. |
-| **Overlays and motion** | Check initial focus, Escape where applicable, focus return, and reduced-motion behavior in browser tests. | `AdaptiveSheet` and [motion helpers](../apps/mobile/src/theme/motion.tsx); use platform dismiss and navigation gestures. | Keyboard and screen-reader users can enter and leave; reduced motion still presents the result. Use text for timer states and exceptions, not animation or sound alone. |
+| **Overlays and motion** | Check initial focus, Escape where applicable, focus return, and reduced-motion behavior in browser tests. | `AdaptiveSheet` and [motion helpers](../apps/mobile/src/theme/motion.ts); use platform dismiss and navigation gestures. | Keyboard and screen-reader users can enter and leave; reduced motion still presents the result. Use text for timer states and exceptions, not animation or sound alone. |
 | **Recovery and truth** | Verify normal, empty or unavailable, and recoverable failure states with browser fixtures. | Use the same domain state and verify background/resume while running and while paused. | No silent reset, false confirmation or stale status. Record explicitly what required a real device, cook-through or service rehearsal. |
 
 ### Path to 10/10

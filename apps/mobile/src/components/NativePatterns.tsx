@@ -14,8 +14,8 @@ import {
   AdaptiveCard,
   VaGradientScrim,
   VaText,
-  triggerHaptic,
 } from './NativePrimitives';
+import { triggerHaptic } from './nativePrimitiveHelpers';
 import {
   BRAND_FONTS,
   IS_ANDROID,
