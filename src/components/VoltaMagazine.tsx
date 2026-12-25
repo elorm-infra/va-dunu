@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowRight, Pause, Volume2 } from 'lucide-react';
 import { GHANA_TABLE_ISSUES } from '../data/ghanaTableIssues';
-import { GHANA_REGIONS } from '../data/atlasAndGlossary';
+import { GHANA_REGIONS } from '@va-dunu/core';
 import { GhanaVoltaInset } from './GhanaAtlasMap';
 import { FoodSteam } from './FoodSteam';
 import { DishImage } from './DishImage';

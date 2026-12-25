@@ -11,10 +11,10 @@ import './components/FirstScreens.css';
 import type { StoreTab } from './components/ShopView';
 import { VaDunuMark } from './components/VaDunuMark';
 import { WebRecoveryStatus } from './components/WebRecoveryStatus';
-import { HUB_BY_ID } from './data/hubs';
-import { appendFreshListItems, updateCartItemQuantity } from './data/freshList';
+import { HUB_BY_ID } from '@va-dunu/core';
+import { appendFreshListItems, updateCartItemQuantity } from '@va-dunu/core';
 import { RECIPE_BY_ID } from './data/recipes';
-import { isMealKitProductId, MEAL_KIT_ROUTE_META } from './data/routeRegistry';
+import { isMealKitProductId, MEAL_KIT_ROUTE_META } from '@va-dunu/core';
 import {
   checkBackendHealth,
   fetchCookLogs,
@@ -26,8 +26,8 @@ import type {
   GlobalHubId,
   Recipe,
   ShoppingItem,
-} from './types/cookbook';
-import { configureVoiceEngine, loadVoiceManifest, playTimerChime } from './utils/formatters';
+} from '@va-dunu/core';
+import { configureVoiceEngine, loadVoiceManifest, playTimerChime } from '@va-dunu/core';
 import { launchFlyToBag, runViewTransition } from './utils/motion';
 import { COOK_PROGRESS_KEY, COOK_TIMERS_KEY, cookSessionKey, readCookProgress, type CookProgress } from './utils/cookSessions';
 import {
@@ -38,7 +38,7 @@ import {
   shouldPersistWebTimers,
   tickWebTimer,
   toggleWebTimer,
-} from './utils/cookTimers';
+} from '@va-dunu/core';
 import { availablePrepMode, lidVerificationEnabled, mealKitPreview } from './utils/mealKitPreview';
 import { parseWebRoute, webAppRoot, type WebRoute } from './utils/routes';
 import {
