@@ -468,3 +468,144 @@ export function stepBasketPackOverrides(
         : { ...state.excludedOverrides },
   };
 }
+
+export interface DeriveGroceryBasketViewInput {
+  hubId: GlobalHubId;
+  unitSystem?: 'us' | 'metric';
+  items: readonly GroceryListLine[];
+  defaultKitProductId?: string;
+  includeMealKits?: boolean;
+  providerId?: string;
+  overrides?: Partial<{
+    excludedOverrides: Readonly<Record<string, boolean>>;
+    packOverrides: Readonly<Record<string, number>>;
+  }>;
+}
+
+export interface GrocerySupermarketRowView {
+  item: GroceryBasketItem;
+  excluded: boolean;
+  packCount: number;
+  liveSummary: string;
+  linePriceUsd: number;
+  isStaple: boolean;
+}
+
+export interface GroceryBasketView {
+  providers: GroceryProvider[];
+  activeProvider: GroceryProvider;
+  split: TwoBasketSplitResult;
+  manualLines: GroceryListLine[];
+  activeSupermarketItems: GroceryBasketItem[];
+  supermarketRows: GrocerySupermarketRowView[];
+  estimatedActiveUsd: number;
+  hasShoppingLines: boolean;
+  providerSearchUrl: string | null;
+}
+
+export function deriveGroceryBasketView(
+  input: DeriveGroceryBasketViewInput
+): GroceryBasketView {
+  const unitSystem = input.unitSystem ?? 'us';
+  const includeMealKits = input.includeMealKits ?? true;
+  const providers = getProvidersForHub(input.hubId);
+  const activeProvider =
+    providers.find((provider) => provider.id === input.providerId) || providers[0];
+
+  const { knownLines, manualLines } = partitionGroceryListLines(input.items, unitSystem);
+  const rawSplit = classifyTwoBasket(
+    knownLines,
+    includeMealKits ? input.defaultKitProductId : undefined,
+    unitSystem
+  );
+  const split: TwoBasketSplitResult = includeMealKits
+    ? rawSplit
+    : {
+        ...rawSplit,
+        recommendedVaDunuProducts: rawSplit.recommendedVaDunuProducts.filter(
+          ({ product }) => product.category !== 'Meal Kits'
+        ),
+      };
+
+  const excludedOverrides = input.overrides?.excludedOverrides ?? {};
+  const packOverrides = input.overrides?.packOverrides ?? {};
+
+  const activeSupermarketItems = getActiveSupermarketItems(
+    split.supermarketItems,
+    excludedOverrides
+  );
+  const estimatedActiveUsd = estimateActiveSupermarketUsd(
+    activeSupermarketItems,
+    packOverrides
+  );
+
+  const supermarketRows: GrocerySupermarketRowView[] = split.supermarketItems.map((item) => {
+    const override = excludedOverrides[item.id];
+    const excluded = override !== undefined ? override : !item.selected;
+    const packCount = Math.max(1, packOverrides[item.id] ?? item.packCount);
+    const liveSummary = formatRetailPackLabel(packCount, item.packUnit, item.packSizeLabel);
+    const linePriceUsd = Math.max(1, Math.round(packCount * item.unitPackPriceUsd));
+    const isStaple = item.pantryStatus === 'pantry_staple';
+    return {
+      item,
+      excluded,
+      packCount,
+      liveSummary,
+      linePriceUsd,
+      isStaple,
+    };
+  });
+
+  const hasShoppingLines =
+    activeSupermarketItems.length + split.specialtyItems.length + manualLines.length > 0;
+  const providerSearchUrl = activeSupermarketItems.length
+    ? activeProvider.buildSearchUrl(activeSupermarketItems.map((item) => item.retailName))
+    : null;
+
+  return {
+    providers,
+    activeProvider,
+    split,
+    manualLines,
+    activeSupermarketItems,
+    supermarketRows,
+    estimatedActiveUsd,
+    hasShoppingLines,
+    providerSearchUrl,
+  };
+}
+
+export interface FormatGroceryShoppingListInput {
+  title: string;
+  activeSupermarketItems: readonly GroceryBasketItem[];
+  specialtyItems: readonly GroceryBasketItem[];
+  manualLines: readonly GroceryListLine[];
+  packOverrides?: Readonly<Record<string, number>>;
+}
+
+export function formatGroceryShoppingList({
+  title,
+  activeSupermarketItems,
+  specialtyItems,
+  manualLines,
+  packOverrides = {},
+}: FormatGroceryShoppingListInput): string {
+  const formattedPackLines = activeSupermarketItems.map((item) => {
+    const count = Math.max(1, packOverrides[item.id] ?? item.packCount);
+    return `- ${item.retailName}: ${formatRetailPackLabel(count, item.packUnit, item.packSizeLabel)} (Recipe needs ${item.recipeNeedLabel})`;
+  });
+  const formattedSpecialtyLines = specialtyItems.map(
+    (item) => `- ${item.name}: ${item.recipeNeedLabel}`
+  );
+  const formattedManualLines = manualLines.map(
+    (item) => `- ${item.name}: ${item.displayAmount || 'Amount not provided'} (${item.sourceLabel}; confirm amount)`
+  );
+  return [
+    title,
+    ...(formattedPackLines.length ? ['Supermarket groceries', ...formattedPackLines] : []),
+    ...(formattedSpecialtyLines.length ? ['Specialty groceries', ...formattedSpecialtyLines] : []),
+    ...(formattedManualLines.length
+      ? ['Check these amounts before shopping', ...formattedManualLines]
+      : []),
+  ].join('\n');
+}

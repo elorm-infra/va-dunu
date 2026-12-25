@@ -105,17 +105,29 @@ test('Expo grocery pack controls are operable without an external store request'
     const included = page.getByRole('checkbox', { checked: true }).first();
     await included.waitFor();
     const name = (await included.getAttribute('aria-label')).slice('Include '.length);
+    const copyCard = page.getByText('Copy grocery list', { exact: true }).locator('..');
+    const initialListText = await copyCard.innerText();
+    assert.match(initialListText, /Light Soup/i);
+    assert.match(initialListText, /Supermarket groceries/);
+    assert.match(initialListText, /\(Recipe needs [^)]+\)/);
+    assert.ok(initialListText.includes(`- ${name}: `), initialListText);
+
     const checkbox = page.getByRole('checkbox', { name: 'Include ' + name, exact: true });
     await use(checkbox, 'Space');
     assert.equal(await checkbox.getAttribute('aria-checked'), 'false');
+    assert.equal((await copyCard.innerText()).includes(`- ${name}: `), false);
     await use(checkbox, 'Space');
     assert.equal(await checkbox.getAttribute('aria-checked'), 'true');
+    assert.equal((await copyCard.innerText()).includes(`- ${name}: `), true);
+
     const up = page.getByRole('button', { name: 'Increase ' + name + ' pack count, currently ' });
     const count = Number((await up.getAttribute('aria-label')).split(' ').at(-1));
     await use(up);
+    assert.ok((await copyCard.innerText()).includes(`- ${name}: ${count + 1} `), await copyCard.innerText());
     const down = page.getByRole('button', { name: 'Decrease ' + name + ' pack count, currently ' + (count + 1), exact: true });
     await use(down);
     assert.equal(await up.getAttribute('aria-label'), 'Increase ' + name + ' pack count, currently ' + count);
+    assert.ok((await copyCard.innerText()).includes(`- ${name}: ${count} `), await copyCard.innerText());
 
     const provider = page.getByRole('button', { name: 'Walmart Grocery', exact: true });
     await use(provider);
