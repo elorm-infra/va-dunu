@@ -315,12 +315,12 @@
   line-height: 1.35;
 }
 
-.hosting-page .input-control[aria-invalid='true'] {
+.input-control[aria-invalid='true'] {
   border-color: var(--state-danger);
   box-shadow: var(--ring-danger);
 }
 
-.hosting-page .input-control[aria-invalid='true']:focus-visible {
+.input-control[aria-invalid='true']:focus-visible {
   border-color: var(--state-danger);
   box-shadow: var(--ring-danger-focus);
 }

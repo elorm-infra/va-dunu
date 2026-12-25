@@ -1,0 +1,61 @@
+.form-field {
+  display: grid;
+  gap: var(--space-xs);
+  align-content: start;
+  min-inline-size: 0;
+}
+
+.form-field__label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.form-field__helper {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  line-height: 1.35;
+}
+
+.form-field__error {
+  margin: 0;
+  color: var(--state-danger);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.form-field .input-control {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--min-tap-height);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-control);
+  background-color: var(--bg-paper);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: 1.4;
+  transition: border-color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
+}
+
+.form-field .input-control:focus-visible {
+  border-color: var(--accent);
+}
+
+.form-field .input-control[aria-invalid='true'] {
+  border-color: var(--state-danger);
+  box-shadow: var(--ring-danger);
+}
+
+.form-field .input-control[aria-invalid='true']:focus-visible {
+  border-color: var(--state-danger);
+  box-shadow: var(--ring-danger-focus);
+}
+
+[data-theme='dark'] .form-field .input-control {
+  color-scheme: dark;
+}

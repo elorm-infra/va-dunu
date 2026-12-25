@@ -2719,7 +2719,8 @@ body.has-active-timer .site-footer {
   color: var(--text-primary);
 }
 
-.hosting-page .input-control {
+.input-control {
+  box-sizing: border-box;
   width: 100%;
   min-height: var(--min-tap-height);
   padding: 0.55rem 0.85rem;
@@ -2733,11 +2734,27 @@ body.has-active-timer .site-footer {
   transition: border-color var(--t-fast) var(--ease-out), box-shadow var(--t-fast) var(--ease-out);
 }
 
-.hosting-page .input-control:focus-visible {
+.input-control:focus-visible {
   border-color: var(--accent);
 }
 
-[data-theme='dark'] .hosting-page .input-control {
+.input-control:disabled {
+  background-color: var(--surface-tinted);
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.input-control[aria-invalid='true'] {
+  border-color: var(--state-danger);
+  box-shadow: var(--ring-danger);
+}
+
+.input-control[aria-invalid='true']:focus-visible {
+  border-color: var(--state-danger);
+  box-shadow: var(--ring-danger-focus);
+}
+
+[data-theme='dark'] .input-control {
   color-scheme: dark;
 }
 
@@ -4565,7 +4582,7 @@ body.has-active-timer .site-footer {
 }
 
 .measure-inline,
-.hosting-page .input-control.measure-inline {
+.input-control.measure-inline {
   font-size: var(--text-measure);
   font-weight: 700;
   color: var(--measure-ink);

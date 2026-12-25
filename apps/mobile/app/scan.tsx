@@ -5,7 +5,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   View,
 } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
@@ -23,6 +22,7 @@ import {
 import {
   AdaptiveButton,
   AdaptiveCard,
+  AdaptiveField,
   AdaptiveSectionHeader,
   AdaptiveStatus,
   VaText,
@@ -428,10 +428,13 @@ function ActiveScanBoxKitScreen() {
             Enter Lid Batch Code Manually
           </VaText>
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-            <TextInput
-              accessibilityLabel="Lid batch code"
+            <AdaptiveField
+              label="Lid batch code"
+              hideLabel
+              surface="onForest"
+              clearable
+              invalid={scan.status === 'invalid'}
               accessibilityHint={scan.status === 'invalid' ? lidScanMessage(scan) : undefined}
-              maxFontSizeMultiplier={1.45}
               value={manualCode}
               onChangeText={(value) => {
                 pauseCameraScanning();
@@ -439,24 +442,12 @@ function ActiveScanBoxKitScreen() {
                 setManualCode(value);
               }}
               placeholder="VD-ABC-1234"
-              placeholderTextColor={t.textOnForestMuted}
               autoCapitalize="characters"
               autoCorrect={false}
               returnKeyType="go"
               onSubmitEditing={() => void resolveBatchCode(manualCode)}
-              style={{
-                flex: 1,
-                minWidth: 0,
-                minHeight: t.minTapHeight,
-                borderRadius: t.buttonRadius,
-                paddingHorizontal: 14,
-                backgroundColor: 'rgba(6, 16, 13, 0.55)',
-                borderWidth: 1,
-                borderColor: t.borderOnForest,
-                color: t.textOnForest,
-                fontFamily: BRAND_FONTS.bodySemiBold,
-                fontSize: designFoundations.typography.body.size,
-              }}
+              style={{ flex: 1, minWidth: 0 }}
+              inputStyle={{ fontFamily: BRAND_FONTS.bodySemiBold }}
             />
             <AdaptiveButton
               label="Verify"

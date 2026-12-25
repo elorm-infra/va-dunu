@@ -11,6 +11,9 @@ const cssVar = /^var\(--[\w-]+\)$/i;
 const fontTokenShorthand = /\bvar\(--[\w-]+\)\s*$/i;
 const isCss = file => file.endsWith('.css');
 const isMobile = file => /^apps\/mobile\/(?:app|src)\/.*\.tsx$/.test(file);
+const isNativePrimitives = file => file === 'apps/mobile/src/components/NativePrimitives.tsx';
+const isWebTsx = file => /^src\/.*\.tsx$/.test(file);
+const inlineDangerColor = /^\s*var\(\s*--state-danger\s*\)\s*$/i;
 export const inScope = file => /^(?:src\/.*\.(?:css|tsx)|apps\/mobile\/(?:app|src)\/.*\.tsx)$/.test(file)
   && file !== 'src/styles/tokens.css';
 
@@ -63,6 +66,8 @@ export function readLiterals(file, text) {
   }
   const source = parse(text, { sourceType: 'unambiguous', plugins: ['typescript', 'jsx'] });
   const mobile = isMobile(file);
+  const nativePrimitives = isNativePrimitives(file);
+  const webTsx = isWebTsx(file);
   const designFoundationIds = new Set(['designFoundations']);
   if (mobile) {
     for (const stmt of source.program.body) {
@@ -84,6 +89,9 @@ export function readLiterals(file, text) {
       if (value && tsProperty.test(key) && ['StringLiteral', 'NumericLiteral'].includes(value.type)) {
         add(key, String(value.value).trim(), node.loc.start.line);
       }
+      if (webTsx && key === 'color' && value?.type === 'StringLiteral' && inlineDangerColor.test(value.value)) {
+        matches.push({ rule: 'inline-danger-alert', key: 'color', value: 'var(--state-danger)', line: node.loc.start.line });
+      }
     }
     if (mobile && node.type === 'JSXOpeningElement') {
       const rawText =
@@ -91,6 +99,14 @@ export function readLiterals(file, text) {
         (node.name.type === 'JSXMemberExpression' && node.name.property.type === 'JSXIdentifier' && node.name.property.name === 'Text');
       if (rawText) {
         matches.push({ rule: 'raw-text', key: 'JSXElement', value: 'Text', line: node.loc.start.line });
+      }
+      if (!nativePrimitives) {
+        const rawTextInput =
+          (node.name.type === 'JSXIdentifier' && node.name.name === 'TextInput') ||
+          (node.name.type === 'JSXMemberExpression' && node.name.property.type === 'JSXIdentifier' && node.name.property.name === 'TextInput');
+        if (rawTextInput) {
+          matches.push({ rule: 'raw-text-input', key: 'JSXElement', value: 'TextInput', line: node.loc.start.line });
+        }
       }
     }
     if (mobile && node.type === 'MemberExpression' && !node.computed) {
@@ -153,6 +169,10 @@ function main() {
       found++;
       if (issue.rule === 'raw-text') {
         console.error(`${file}:${issue.line}: new raw <${issue.value}> element; use VaText from NativePrimitives.`);
+      } else if (issue.rule === 'raw-text-input') {
+        console.error(`${file}:${issue.line}: new raw <${issue.value}> element; use AdaptiveField from NativePrimitives.`);
+      } else if (issue.rule === 'inline-danger-alert') {
+        console.error(`${file}:${issue.line}: new inline ${issue.key}: ${issue.value} alert style; use StatusNotice or FormField.`);
       } else if (issue.rule === 'legacy-type') {
         const ref = issue.value === 'type' ? issue.key : `${issue.key}.${issue.value}`;
         console.error(`${file}:${issue.line}: new deprecated ${ref} reference; use designFoundations.typography or VaText.`);

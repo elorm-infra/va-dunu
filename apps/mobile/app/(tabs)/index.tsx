@@ -4,7 +4,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -20,6 +19,7 @@ import { resolveDishImage } from '@/src/assets/dishImages';
 import {
   AdaptiveButton,
   AdaptiveCard,
+  AdaptiveField,
   AdaptivePressable,
   AdaptiveSegmentedControl,
   AdaptiveStepper,
@@ -35,7 +35,6 @@ import {
   BRAND_FONTS,
   IS_ANDROID,
   designFoundations as f,
-  getElevationStyle,
   useVaDunuTheme,
 } from '@/src/theme/tokens';
 
@@ -220,47 +219,15 @@ export default function CookTabScreen() {
 
       {/* Search + Smart Fridge Matcher */}
       <View style={{ gap: f.space.sm + 2 }}>
-        <View
-          style={[
-            {
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 10,
-              backgroundColor: t.bgPaper,
-              borderRadius: IS_ANDROID ? 24 : 11,
-              borderWidth: 1,
-              borderColor: t.borderSubtle,
-              paddingHorizontal: 14,
-              minHeight: Math.max(t.minTapHeight + 2, 48),
-            },
-            getElevationStyle('raised', t.mode),
-          ]}
-        >
-          <Ionicons name="search" size={18} color={t.textMuted} />
-          <TextInput
-            accessibilityLabel="Search Ghanaian meals or ingredients"
-            placeholder="Search Ghanaian meals or ingredients..."
-            placeholderTextColor={t.textMuted}
-            value={query}
-            onChangeText={setQuery}
-            style={{
-              flex: 1,
-              fontFamily: BRAND_FONTS.bodyRegular,
-              fontSize: 15,
-              color: t.textPrimary,
-            }}
-          />
-          {query.length > 0 && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Clear recipe search"
-              onPress={() => setQuery('')}
-              style={{ width: t.minTapHeight, height: t.minTapHeight, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Ionicons name="close-circle" size={18} color={t.textMuted} />
-            </Pressable>
-          )}
-        </View>
+        <AdaptiveField
+          label="Search Ghanaian meals or ingredients"
+          hideLabel
+          leadingIcon="search"
+          clearable
+          placeholder="Search Ghanaian meals or ingredients..."
+          value={query}
+          onChangeText={setQuery}
+        />
 
         <AdaptiveButton
           variant={matcherOpen ? 'forest' : 'secondary'}
