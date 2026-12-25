@@ -390,7 +390,7 @@ export function CookModeOverlay({
         return false;
       }
     },
-    [clearMicRestartTimer]
+    [clearMicRestartTimer, updateVoiceLog]
   );
 
   const speakWithMicCoordination = useCallback(
@@ -517,7 +517,7 @@ export function CookModeOverlay({
       }
       updateVoiceLog(`Heard "${rawCommand}" -> Try "Next step", "Start timer", "Read ingredients", or "Pot rescue".`);
     },
-    [currentStep, goToStep, guests, handleStartStepTimer, isKit, recipe.id, recipe.kitMode, recipe.failureModes, recipe.ingredients, scale, speakWithMicCoordination, stepIdx, stepTimerRunning, unitSystem]
+    [currentStep, goToStep, guests, handleStartStepTimer, isKit, recipe.id, recipe.kitMode, recipe.failureModes, recipe.ingredients, scale, speakWithMicCoordination, stepIdx, stepTimerRunning, unitSystem, updateVoiceLog]
   );
 
   useEffect(() => {
@@ -719,7 +719,7 @@ export function CookModeOverlay({
       </div>
 
       <div ref={bodyRef} className="cook-step-scroll">
-        <main className="cook-step-main">
+        <div className="cook-step-main">
           <section id={rescueId} className="cook-rescue-panel" hidden={!rescueOpen}>
             <div className="cook-rescue-heading">
               <h2 ref={rescueTitleRef} tabIndex={-1}>Pot rescue</h2>
@@ -1043,7 +1043,7 @@ export function CookModeOverlay({
               </div>
             </details>
           </div>
-        </main>
+        </div>
       </div>
 
       <footer className="cook-step-footer">

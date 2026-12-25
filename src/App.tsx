@@ -1,10 +1,13 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import type { AtlasTarget } from './components/AtlasView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import type { GroceryOrderRequest } from './components/GroceryOrderModal';
 import { HomeView } from './components/HomeView';
 import { KitchenDock } from './components/KitchenDock';
 import { LiveStatusRegion } from './components/LiveStatusRegion';
+import { MainLandmark } from './components/MainLandmark';
 import { MobileBottomDock } from './components/MobileBottomDock';
+import type { PantryTarget } from './components/PantryView';
 import { RouteFocusAnnouncer } from './components/RouteFocusAnnouncer';
 import { SiteHeader, type AppSection } from './components/SiteHeader';
 import './components/FirstScreens.css';
@@ -76,19 +79,17 @@ const GroceryOrderModal = lazy(() => import('./components/GroceryOrderModal').th
 
 function RouteLoadingFallback({ label }: { label: string }) {
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
+    <MainLandmark
       data-route-fallback="true"
       className="page-top-offset"
-      role="status"
-      aria-live="polite"
       style={{ minHeight: '60vh' }}
     >
       <div className="container">
-        <p className="meta-line">{label}</p>
+        <p className="meta-line" role="status" aria-live="polite">
+          {label}
+        </p>
       </div>
-    </main>
+    </MainLandmark>
   );
 }
 
@@ -183,6 +184,9 @@ export function App() {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [groceryRequest, setGroceryRequest] = useState<GroceryOrderRequest | null>(null);
+  const [pantryTarget, setPantryTarget] = useState<PantryTarget | null>(null);
+  const [atlasTarget, setAtlasTarget] = useState<AtlasTarget | null>(null);
+  const targetNonceRef = useRef(0);
 
   const [cartItems, setCartItems] = useState<CartItem[]>(() =>
     loadValidatedJSON(CART_STORAGE_KEY, [], readCartItems)
@@ -430,16 +434,6 @@ export function App() {
 
   const openShopTarget = useCallback((tab: StoreTab) => {
     runViewTransition(() => pushPage(tab === 'kits' ? '#/shop' : `#/shop/${tab}`));
-  }, [pushPage]);
-
-  const openPartnersTarget = useCallback((
-    mode: 'host' | 'studio',
-    options?: { chefId?: string },
-  ) => {
-    const hash = mode === 'studio'
-      ? '#/partners/studio'
-      : options?.chefId ? `#/partners/chef/${encodeURIComponent(options.chefId)}` : '#/partners';
-    runViewTransition(() => pushPage(hash));
   }, [pushPage]);
 
   const openKit = useCallback((kitId: string) => {
@@ -769,7 +763,11 @@ export function App() {
       {section === 'atlas' && (
         <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
           <Suspense fallback={<RouteLoadingFallback label="Loading Culinary Atlas…" />}>
-            <AtlasView onSelectRecipe={openRecipe} />
+            <AtlasView
+              key={atlasTarget ? `atlas-${atlasTarget.nonce}` : 'atlas-default'}
+              onSelectRecipe={openRecipe}
+              target={atlasTarget}
+            />
           </Suspense>
         </ErrorBoundary>
       )}
@@ -777,7 +775,10 @@ export function App() {
       {section === 'pantry' && (
         <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
           <Suspense fallback={<RouteLoadingFallback label="Loading Pantry & Techniques…" />}>
-            <PantryView />
+            <PantryView
+              key={pantryTarget ? `pantry-${pantryTarget.nonce}` : 'pantry-default'}
+              target={pantryTarget}
+            />
           </Suspense>
         </ErrorBoundary>
       )}
@@ -975,13 +976,29 @@ export function App() {
             <CommandPaletteModal
               hub={activeHub}
               onClose={() => setPaletteOpen(false)}
+              onNavigate={navigate}
               onSelectRecipe={openRecipe}
               onSelectKit={openKit}
               onOpenShopTarget={openShopTarget}
-              onOpenPartnersTarget={openPartnersTarget}
               onChangeHub={setHubId}
               onOpenScanner={() => setScannerOpen(true)}
               onLoadDinnerPreset={loadDinnerPreset}
+              onSelectPantryIngredient={(ingredientName) => {
+                targetNonceRef.current += 1;
+                setPantryTarget({ section: 'encyclopedia', query: ingredientName, nonce: targetNonceRef.current });
+              }}
+              onSelectTechnique={(techniqueTitle) => {
+                targetNonceRef.current += 1;
+                setPantryTarget({ section: 'techniques', query: techniqueTitle, nonce: targetNonceRef.current });
+              }}
+              onSelectRegion={(regionId) => {
+                targetNonceRef.current += 1;
+                setAtlasTarget({ kind: 'region', regionId, nonce: targetNonceRef.current });
+              }}
+              onSelectGlossaryTerm={(term) => {
+                targetNonceRef.current += 1;
+                setAtlasTarget({ kind: 'glossary', query: term, nonce: targetNonceRef.current });
+              }}
             />
           </Suspense>
         </ErrorBoundary>
