@@ -10,7 +10,8 @@ type Config=NonNullable<ReturnType<typeof getNativeHostingPilotConfig>>;
 
 export function NativeHostingPilot({role,config}:{role:HostingRequestScope;config:Config}){
   const t=useVaDunuTheme();
-  const controller=useMemo(()=>createPilotSessionController({config:config.auth,apiOrigin:config.apiOrigin,abortOnSignOut:true}),[config.auth.projectUrl,config.auth.key,config.apiOrigin]);
+  const {auth:{projectUrl,key},apiOrigin}=config;
+  const controller=useMemo(()=>createPilotSessionController({config:{projectUrl,key},apiOrigin,abortOnSignOut:true}),[projectUrl,key,apiOrigin]);
   const {client,busy,error}=useSyncExternalStore(controller.subscribe,controller.getSnapshot);
   const [email,setEmail]=useState(''),[password,setPassword]=useState('');
   useEffect(()=>()=>controller.dispose(),[controller]);
