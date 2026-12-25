@@ -1,5 +1,9 @@
-import { parseReviewedMenu, reviewedMenu, type ReviewedMenu } from '../../../packages/core/src/gathering/reviewedMenu';
-import type { SharedTable } from '../../../packages/core/src/gathering/sharedTable';
+import {
+  parseReviewedMenu,
+  reviewedMenu,
+  type ReviewedMenu,
+  type SharedTable,
+} from '@va-dunu/core';
 
 const KEY = 'va-dunu-table-rehearsal-draft';
 const MAX_DRAFT_CHARS = 8192;

@@ -4,11 +4,9 @@ import {
   subscribeDinnerClockControls,
   type ClockControlState,
   type DinnerClock,
-} from '../../packages/core/src/utils/dinnerClock.ts';
-import type {
-  DinnerClockSessionController,
-  DinnerClockSessionState,
-} from '../../packages/core/src/utils/dinnerClockSession.ts';
+  type DinnerClockSessionController,
+  type DinnerClockSessionState,
+} from '@va-dunu/core';
 
 export { getDinnerClockControlState, type ClockControlState };
 

@@ -15,29 +15,27 @@ import {
   X,
 } from 'lucide-react';
 import {
-  formatTimerRemainingForSpeech,
-  webTimerDisplaySeconds,
-  type WebKitchenTimer,
-} from '@va-dunu/core';
-import type { Recipe } from '@va-dunu/core';
-import {
   NO_PRESET_TIMER_CUE,
+  SENSORY_GUIDES,
   configureVoiceEngine,
   formatScaledAmount,
+  formatTimerRemainingForSpeech,
   formatTimerSeconds,
   getNaturalWebVoices,
   getVoiceEngineStatus,
   loadVoiceManifest,
   makePhraseClipId,
   makeStepClipId,
+  nextWebTimerBoundaryMs,
   speakPronunciation,
   speakRecipeStep,
   splitLeadingQuantity,
   stopSpeech,
+  webTimerDisplaySeconds,
+  type Recipe,
   type VoiceOptionInfo,
+  type WebKitchenTimer,
 } from '@va-dunu/core';
-
-import { SENSORY_GUIDES } from '../../packages/core/src/data/sensoryGuides';
 import { getRecipeStepSegments, recipeForTable } from '../data/recipes';
 import { useWebTimerNow } from '../utils/useWebTimerClock';
 import { AcousticWaveform } from './MotionPrimitives';
