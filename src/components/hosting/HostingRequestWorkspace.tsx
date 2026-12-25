@@ -9,7 +9,7 @@ import {
   type HostingDisplayStep,
   type HostingRequest,
   type HostingRequestStatus,
-} from '../../../packages/core/src/index';
+} from '@va-dunu/core';
 import './HostingRequestWorkspace.css';
 
 type Props = {

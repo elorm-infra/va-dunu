@@ -3,7 +3,7 @@ import {
   classifyOnboardingSimpleError,
   createOnboardingController,
   type HostingClient,
-} from '../../../packages/core/src/index';
+} from '@va-dunu/core';
 
 const card={background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius:16,padding:20,display:'grid',gap:14};
 const input={font:'inherit',padding:'10px 12px',border:'1px solid var(--border-strong)',background:'var(--bg-paper)',color:'var(--text-primary)',borderRadius:8,width:'100%',boxSizing:'border-box' as const};

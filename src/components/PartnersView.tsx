@@ -16,22 +16,20 @@ import { getHostingPilotConfig } from './hosting/hostingPilotConfig';
 import { ToggleGroup } from './ToggleGroup';
 import {
   CERTIFIED_PARTNERS,
+  CHEF_STUDIO_CAPABILITIES,
   formatGatheringPlanText,
   GLOBAL_HUBS,
   HOSTING_PLAYBOOKS,
-  isSameGatheringPlan,
-  type GlobalHub,
-  type GlobalHubId,
-} from '@va-dunu/core';
-import {
-  CHEF_STUDIO_CAPABILITIES,
   HOSTING_SERVICES,
   hostingMenu,
   hostingSampleCities,
   hostingSamples,
+  isSameGatheringPlan,
+  type GlobalHub,
+  type GlobalHubId,
   type HostingBrief,
   type HostingService,
-} from '../../packages/core/src/hosting/preview';
+} from '@va-dunu/core';
 
 import './PartnersEditorial.css';
 

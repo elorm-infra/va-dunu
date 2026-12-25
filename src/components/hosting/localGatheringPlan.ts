@@ -2,7 +2,7 @@ import {
   GATHERING_PLAN_KEY,
   parseGatheringPlan,
   type LocalGatheringPlan,
-} from '../../../packages/core/src/hosting/planner';
+} from '@va-dunu/core';
 
 export { GATHERING_PLAN_KEY, parseGatheringPlan, type LocalGatheringPlan };
 

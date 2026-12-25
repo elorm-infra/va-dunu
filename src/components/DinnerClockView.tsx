@@ -18,8 +18,30 @@ import {
   X,
 } from 'lucide-react';
 import { availablePrepMode, mealKitPreview } from '../utils/mealKitPreview';
-import { formatHubPrice, PRODUCT_BY_ID } from '@va-dunu/core';
-import { toFreshListItem, type GroceryListLine } from '@va-dunu/core';
+import {
+  DINNER_PRESETS,
+  DinnerClock,
+  dinnerPhaseWindow,
+  dinnerRunOfShow,
+  formatClockFromOffset,
+  formatHubPrice,
+  formatMinutesReadable,
+  formatShiftedServeTime,
+  formatTimelineScrubValueText,
+  formatTimerSeconds,
+  playTimerChime,
+  PRODUCT_BY_ID,
+  speakPronunciation,
+  stopSpeech,
+  toFreshListItem,
+  type CartItem,
+  type DinnerDishSelection,
+  type GlobalHub,
+  type GroceryListLine,
+  type OrchestratedDinnerPlan,
+  type ScheduledPhase,
+  type ShoppingItem,
+} from '@va-dunu/core';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import { DinnerNowNextServe } from './DinnerNowNextServe';
 import { DishImage } from './DishImage';
@@ -31,30 +53,12 @@ import {
   keepDinnerRecovery,
   readDinnerRecovery,
 } from '../utils/dinnerRecovery';
-import { dinnerPhaseWindow, dinnerRunOfShow, formatShiftedServeTime } from '@va-dunu/core';
 import { formatActivePhasesAnnouncement } from '../utils/statusAnnouncer';
-import type { CartItem, GlobalHub, ShoppingItem } from '@va-dunu/core';
-import {
-  formatClockFromOffset,
-  formatMinutesReadable,
-  formatTimelineScrubValueText,
-  formatTimerSeconds,
-  playTimerChime,
-  speakPronunciation,
-  stopSpeech,
-} from '@va-dunu/core';
-import {
-  DINNER_PRESETS,
-  type DinnerDishSelection,
-  type OrchestratedDinnerPlan,
-  type ScheduledPhase,
-} from '@va-dunu/core';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { QuantityStepper } from './QuantityStepper';
 import { ToggleGroup } from './ToggleGroup';
 
-import type { DinnerClock } from '../../packages/core/src/utils/dinnerClock';
-import { createDinnerClockSessionController } from '../../packages/core/src/utils/dinnerClockSession';
+import { createDinnerClockSessionController } from '@va-dunu/core';
 import {
   useDinnerClockControls,
   useDinnerClockSession,

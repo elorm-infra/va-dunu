@@ -13,6 +13,7 @@ import {
   toggleWebTimer,
   webTimerDisplaySeconds,
 } from '../packages/core/src/utils/cookTimers.ts';
+import { subscribeToPageWake } from '../src/utils/useWebTimerClock.ts';
 
 test('compact visual countdown formats 0:00, minutes, and hours cleanly', () => {
   assert.equal(formatCompactTimerSeconds(0), '0:00');
@@ -107,6 +108,24 @@ test('persisted invalid, repeated and oversized states cannot start extra timers
   assert.equal(readWebTimers(many, start).length, 64);
 });
 
+test('timer ID validation rejects ASCII control characters but allows space and C1 range', () => {
+  const timer = make();
+  const rejected = [
+    { ...timer, id: 'bad\u0000id' },
+    { ...timer, id: 'bad\u001fid' },
+    { ...timer, id: 'bad\u007fid' },
+  ];
+  assert.deepEqual(readWebTimers(rejected, start), []);
+
+  const spaceTimer = { ...timer, id: 'timer\u0020one' };
+  const c1LowTimer = { ...timer, id: 'timer\u0080id' };
+  const c1HighTimer = { ...timer, id: 'timer\u009fid' };
+  assert.deepEqual(
+    readWebTimers([spaceTimer, c1LowTimer, c1HighTimer], start).map((t) => t.id),
+    [spaceTimer.id, c1LowTimer.id, c1HighTimer.id],
+  );
+});
+
 test('steady-state ticks on running timers do not mark storage dirty, while transitions do', () => {
   const initial = make(10);
   assert.equal(shouldPersistWebTimers(null, [initial]), true);
@@ -184,4 +203,71 @@ test('cookMeta metadata on step timers survives serialization and ignores malfor
   const cleaned = readWebTimers(JSON.stringify([badMeta]), start);
   assert.equal(cleaned.length, 1);
   assert.equal('cookMeta' in cleaned[0], false);
+});
+
+test('subscribeToPageWake registers pageshow, focus, and visibilitychange listeners and cleans up completely', () => {
+  const win = new EventTarget();
+  const doc = new EventTarget();
+  let wakes = 0;
+
+  const unsubscribe = subscribeToPageWake(() => {
+    wakes += 1;
+  }, { window: win, document: doc });
+
+  win.dispatchEvent(new Event('pageshow'));
+  assert.equal(wakes, 1);
+  win.dispatchEvent(new Event('focus'));
+  assert.equal(wakes, 2);
+  doc.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(wakes, 3);
+
+  // Unrelated events or events on the wrong target do not trigger wake.
+  win.dispatchEvent(new Event('visibilitychange'));
+  doc.dispatchEvent(new Event('pageshow'));
+  doc.dispatchEvent(new Event('focus'));
+  assert.equal(wakes, 3);
+
+  unsubscribe();
+  win.dispatchEvent(new Event('pageshow'));
+  win.dispatchEvent(new Event('focus'));
+  doc.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(wakes, 3);
+});
+
+test('subscribeToPageWake uses global window and document by default and safely no-ops when absent', () => {
+  // Without browser globals in Node, subscribing and cleaning up should not throw.
+  const noopCleanup = subscribeToPageWake(() => {});
+  assert.equal(typeof noopCleanup, 'function');
+  noopCleanup();
+
+  const previousWindow = globalThis.window;
+  const previousDocument = globalThis.document;
+  const fakeWindow = new EventTarget();
+  const fakeDocument = new EventTarget();
+  let wakes = 0;
+
+  try {
+    Object.defineProperty(globalThis, 'window', { value: fakeWindow, configurable: true, writable: true });
+    Object.defineProperty(globalThis, 'document', { value: fakeDocument, configurable: true, writable: true });
+
+    const unsubscribe = subscribeToPageWake(() => {
+      wakes += 1;
+    });
+
+    fakeWindow.dispatchEvent(new Event('pageshow'));
+    fakeWindow.dispatchEvent(new Event('focus'));
+    fakeDocument.dispatchEvent(new Event('visibilitychange'));
+    assert.equal(wakes, 3);
+
+    unsubscribe();
+    fakeWindow.dispatchEvent(new Event('pageshow'));
+    fakeWindow.dispatchEvent(new Event('focus'));
+    fakeDocument.dispatchEvent(new Event('visibilitychange'));
+    assert.equal(wakes, 3);
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window;
+    else Object.defineProperty(globalThis, 'window', { value: previousWindow, configurable: true, writable: true });
+    if (previousDocument === undefined) delete globalThis.document;
+    else Object.defineProperty(globalThis, 'document', { value: previousDocument, configurable: true, writable: true });
+  }
 });

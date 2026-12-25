@@ -14,52 +14,52 @@ import './components/FirstScreens.css';
 import type { StoreTab } from './components/ShopView';
 import { VaDunuMark } from './components/VaDunuMark';
 import { WebRecoveryStatus } from './components/WebRecoveryStatus';
-import { appendFreshListItems, HUB_BY_ID, updateCartItemQuantity } from '@va-dunu/core';
+import {
+  appendFreshListItems,
+  clearPendingCookLogOp,
+  configureVoiceEngine,
+  createEmptyCookLogSyncState,
+  designPalettes,
+  HUB_BY_ID,
+  isMealKitProductId,
+  loadVoiceManifest,
+  makeWebTimer,
+  MEAL_KIT_ROUTE_META,
+  nextWebTimerDeadlineMs,
+  playTimerChime,
+  readCookLogSyncState,
+  readWebTimers,
+  reconcileCookLogsWithServer,
+  recordPendingCookLogDelete,
+  recordPendingCookLogSave,
+  resetWebTimer,
+  resolveThemePreference,
+  shouldPersistWebTimers,
+  tickWebTimer,
+  toggleWebTimer,
+  updateCartItemQuantity,
+  type CartItem,
+  type CookLogEntry,
+  type CookLogRecipeSyncStatus,
+  type CookLogSyncState,
+  type GlobalHubId,
+  type Recipe,
+  type ResolvedTheme,
+  type ShoppingItem,
+  type ThemePreference,
+} from '@va-dunu/core';
 import { RECIPE_BY_ID } from './data/recipes';
-import { isMealKitProductId, MEAL_KIT_ROUTE_META } from '@va-dunu/core';
 import {
   checkBackendHealth,
   deleteCookLogFromBackend,
   fetchCookLogs,
   syncCookLogToBackend,
 } from './services/api';
-import {
-  clearPendingCookLogOp,
-  createEmptyCookLogSyncState,
-  readCookLogSyncState,
-  reconcileCookLogsWithServer,
-  recordPendingCookLogDelete,
-  recordPendingCookLogSave,
-  type CookLogRecipeSyncStatus,
-  type CookLogSyncState,
-} from '../packages/core/src/utils/cookLogSync';
-import type {
-  CartItem,
-  CookLogEntry,
-  GlobalHubId,
-  Recipe,
-  ShoppingItem,
-} from '@va-dunu/core';
-import { configureVoiceEngine, loadVoiceManifest, playTimerChime } from '@va-dunu/core';
 import { launchFlyToBag, runViewTransition } from './utils/motion';
 import { COOK_PROGRESS_KEY, COOK_TIMERS_KEY, cookSessionKey, readCookProgress, type CookProgress } from './utils/cookSessions';
-import {
-  makeWebTimer,
-  nextWebTimerDeadlineMs,
-  readWebTimers,
-  resetWebTimer,
-  shouldPersistWebTimers,
-  tickWebTimer,
-  toggleWebTimer,
-} from '@va-dunu/core';
 import { availablePrepMode, lidVerificationEnabled, mealKitPreview } from './utils/mealKitPreview';
 import { parseWebRoute, webAppRoot, type WebRoute } from './utils/routes';
-import {
-  designPalettes,
-  resolveThemePreference,
-  type ResolvedTheme,
-  type ThemePreference,
-} from '../packages/core/src/design/tokens';
+import { subscribeToPageWake } from './utils/useWebTimerClock';
 import {
   CART_STORAGE_KEY,
   COOKLOGS_STORAGE_KEY,
@@ -533,14 +533,10 @@ export function App() {
       });
     };
     const timeout = window.setTimeout(sync, delay > 0 ? Math.min(delay + 1, 2_147_483_647) : 0);
-    window.addEventListener('pageshow', sync);
-    window.addEventListener('focus', sync);
-    document.addEventListener('visibilitychange', sync);
+    const unsubscribeWake = subscribeToPageWake(sync);
     return () => {
       window.clearTimeout(timeout);
-      window.removeEventListener('pageshow', sync);
-      window.removeEventListener('focus', sync);
-      document.removeEventListener('visibilitychange', sync);
+      unsubscribeWake();
     };
   }, [timers]);
 
