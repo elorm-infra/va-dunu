@@ -3,20 +3,18 @@
 .recipe-opening-share { justify-self: end; }
 
 .recipe-share-status {
-  flex: 1 0 100%;
-  order: 3;
-  text-align: end;
+  grid-column: 1 / -1;
+  justify-self: end;
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
 
-/* Keep the live region mounted without reserving a row. */
+/* Keep the live region mounted without reserving a grid row. */
 .recipe-share-status:empty { position: absolute; }
 
 .recipe-share-fallback {
-  flex: 0 1 min(100%, 25rem);
-  margin-inline-start: auto;
-  order: 3;
+  grid-column: 1 / -1;
+  justify-self: end;
   inline-size: min(100%, 25rem);
   display: grid;
   gap: var(--space-xs);

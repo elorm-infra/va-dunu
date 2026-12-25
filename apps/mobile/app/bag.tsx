@@ -12,9 +12,9 @@ import {
   AdaptivePressable,
   AdaptiveSegmentedControl,
   VaText,
-  triggerHaptic,
 } from '@/src/components/NativePrimitives';
-import { useAppState } from '@/src/state/AppStateContext';
+import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
+import { useAppState } from '@/src/state/appState';
 import { BRAND_FONTS, IS_IOS, useVaDunuTheme } from '@/src/theme/tokens';
 
 export default function BagAndFreshListScreen() {

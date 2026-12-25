@@ -249,3 +249,126 @@ test('Atlas keeps shared Ghana geography across all food stories, offline', { ti
       await context.close();
     }
   }));
+
+test('Atlas and RecipeDetailView unify stop toggles, Volta overlap isolation, and navigation cleanup', { timeout: 60000 }, () =>
+  withViteBrowser(async ({ browser, origin, isolate }) => {
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      reducedMotion: 'reduce',
+      serviceWorkers: 'block',
+    });
+    const writes = await isolate(context, { stubApi: false });
+    const page = await context.newPage();
+    page.setDefaultTimeout(9000);
+
+    await page.addInitScript(() => {
+      window.__speechAudit = {
+        audioInstances: [],
+        cancelCalls: 0,
+      };
+      class MockAudio {
+        constructor(src) {
+          this.src = src;
+          this.paused = true;
+          this.currentTime = 0;
+          this.pauseCalls = 0;
+          window.__speechAudit.audioInstances.push(this);
+        }
+        play() {
+          this.paused = false;
+          return Promise.resolve();
+        }
+        pause() {
+          this.paused = true;
+          this.pauseCalls += 1;
+        }
+        load() {}
+      }
+      window.Audio = MockAudio;
+      Object.defineProperty(window, 'speechSynthesis', {
+        configurable: true,
+        value: {
+          cancel() {
+            window.__speechAudit.cancelCalls += 1;
+          },
+          speak() {},
+          getVoices() { return []; },
+        },
+      });
+    });
+
+    await page.goto(origin + '/#/atlas');
+    const start = page.getByRole('region', { name: 'Where the lagoon meets the table' });
+    await start.waitFor();
+
+    // 1. Start Volta welcome audio, then trigger an Atlas glossary clip -> Volta pauses and resets to 0.
+    const hearBtn = start.getByRole('button', { name: 'Hear the welcome' });
+    await hearBtn.click();
+    await start.getByRole('button', { name: 'Pause welcome' }).waitFor();
+    const voltaStateBefore = await start.locator('audio').evaluate((el) => ({ paused: el.paused }));
+    assert.equal(voltaStateBefore.paused, false, 'Volta welcome audio should be playing');
+
+    const firstGlossaryBtn = page.locator('.atlas-glossary-card button.icon-control').first();
+    await firstGlossaryBtn.click();
+    assert.equal(await firstGlossaryBtn.getAttribute('aria-pressed'), 'true');
+    await start.getByRole('button', { name: 'Hear the welcome' }).waitFor();
+    const voltaStateAfter = await start.locator('audio').evaluate((el) => ({
+      paused: el.paused,
+      currentTime: el.currentTime,
+    }));
+    assert.equal(voltaStateAfter.paused, true, 'Starting Atlas pronunciation must pause Volta welcome audio');
+    assert.equal(voltaStateAfter.currentTime, 0, 'Volta welcome audio must reset to 0 when stopped externally');
+
+    // 2. Re-clicking the active glossary button stops playback and resets aria-pressed.
+    const cancelsBeforeStop = await page.evaluate(() => window.__speechAudit.cancelCalls);
+    await firstGlossaryBtn.click();
+    assert.equal(await firstGlossaryBtn.getAttribute('aria-pressed'), 'false');
+    const cancelsAfterStop = await page.evaluate(() => window.__speechAudit.cancelCalls);
+    assert(cancelsAfterStop > cancelsBeforeStop, 'Re-clicking active glossary button must call stopSpeech');
+
+    // 3. Greeting button and welcome tiles expose aria-pressed and toggle off on re-click.
+    const greetingBtn = page.locator('.atlas-greeting-btn').first();
+    assert.equal(await greetingBtn.getAttribute('aria-pressed'), 'false');
+    await greetingBtn.click();
+    assert.equal(await greetingBtn.getAttribute('aria-pressed'), 'true');
+    await greetingBtn.click();
+    assert.equal(await greetingBtn.getAttribute('aria-pressed'), 'false');
+
+    const welcomeTile = page.locator('.atlas-welcome-tile').first();
+    assert.equal(await welcomeTile.getAttribute('aria-pressed'), 'false');
+    await welcomeTile.click();
+    assert.equal(await welcomeTile.getAttribute('aria-pressed'), 'true');
+
+    // 4. Starting Volta welcome clears active Atlas speaking state.
+    await start.getByRole('button', { name: 'Hear the welcome' }).click();
+    await start.getByRole('button', { name: 'Pause welcome' }).waitFor();
+    assert.equal(await welcomeTile.getAttribute('aria-pressed'), 'false');
+
+    // 5. Navigating away from Atlas stops speech on unmount.
+    const cancelsBeforeAtlasNav = await page.evaluate(() => window.__speechAudit.cancelCalls);
+    await start.getByRole('button', { name: 'Cook fetri detsi' }).click();
+    await page.waitForURL((url) => url.hash === '#/recipe/VD-026');
+    await page.getByRole('heading', { name: /Fetri Detsi/, level: 1 }).first().waitFor();
+    const cancelsAfterAtlasNav = await page.evaluate(() => window.__speechAudit.cancelCalls);
+    assert(cancelsAfterAtlasNav > cancelsBeforeAtlasNav, 'Leaving Atlas must stop active speech');
+
+    // 6. RecipeDetailView PronounceButton toggles Listen -> Stop -> Listen and cleans up on navigation.
+    const dishBtn = page.locator('.recipe-opening-language button.icon-control').first();
+    assert.equal(await dishBtn.getAttribute('aria-pressed'), 'false');
+    await dishBtn.click();
+    assert.equal(await dishBtn.getAttribute('aria-pressed'), 'true');
+    await dishBtn.click();
+    assert.equal(await dishBtn.getAttribute('aria-pressed'), 'false');
+
+    await dishBtn.click();
+    assert.equal(await dishBtn.getAttribute('aria-pressed'), 'true');
+    const cancelsBeforeRecipeNav = await page.evaluate(() => window.__speechAudit.cancelCalls);
+    await page.getByRole('button', { name: 'Back to recipes' }).click();
+    await page.waitForURL((url) => url.hash !== '#/recipe/VD-026');
+    const cancelsAfterRecipeNav = await page.evaluate(() => window.__speechAudit.cancelCalls);
+    assert(cancelsAfterRecipeNav > cancelsBeforeRecipeNav, 'Leaving RecipeDetailView must stop active speech');
+
+    assert.deepEqual(writes, []);
+    await context.close();
+  }));
+
