@@ -159,6 +159,27 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
+.phonetic-guide {
+  font-family: var(--font-body);
+  font-size: var(--text-phonetic);
+  font-weight: var(--weight-phonetic);
+  letter-spacing: var(--tracking-phonetic);
+}
+
+.timer-type {
+  font-family: var(--font-display);
+  font-size: var(--text-timer);
+  font-weight: var(--weight-timer);
+  line-height: var(--leading-timer);
+  letter-spacing: var(--tracking-timer);
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-type--compact {
+  font-size: var(--text-timer-compact);
+  line-height: var(--leading-timer-compact);
+  letter-spacing: var(--tracking-timer-compact);
+}
 :focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
@@ -1502,8 +1523,13 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.03em;
-  color: #f6f6f2;
+  color: var(--text-on-forest);
   margin-top: 0.25rem;
+}
+
+.live-clock-readout.timer-type {
+  font-size: var(--text-timer);
+  letter-spacing: var(--tracking-timer);
 }
 
 .gantt-shell {

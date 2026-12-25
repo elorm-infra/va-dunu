@@ -756,7 +756,7 @@ function MobileLiveSummary({
         ) : (
           <View style={{ gap: f.space.sm }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: f.space.sm, flexWrap: 'wrap' }}>
-              <VaText role="numeric" tone="primary" tabular>
+              <VaText role="timerCompact" tone="primary">
                 {formatTimerSeconds(Math.max(0, remainingSeconds))}
               </VaText>
               <VaText role="caption" tone="muted">

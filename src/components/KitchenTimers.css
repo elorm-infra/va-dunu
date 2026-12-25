@@ -209,15 +209,6 @@
   margin-block: var(--space-sm);
 }
 
-.kitchen-timer-readout {
-  font-family: var(--font-display);
-  font-size: var(--text-timer);
-  font-weight: var(--weight-timer);
-  line-height: var(--leading-timer);
-  letter-spacing: var(--tracking-timer);
-  font-variant-numeric: tabular-nums;
-}
-
 .timer-dock .kitchen-timer-control {
   display: grid;
   place-items: center;

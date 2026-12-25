@@ -148,7 +148,8 @@ export type TypographyRole =
   | 'caption'
   | 'phonetic'
   | 'numeric'
-  | 'timer';
+  | 'timer'
+  | 'timerCompact';
 
 export type ElevationLevel = 'flat' | 'raised' | 'floating' | 'sheet';
 
@@ -218,6 +219,7 @@ export const designFoundations = {
       tabular: true,
       webFluid: { min: 32, preferred: '6vw', max: 52 },
     },
+    timerCompact: { size: 22, lineHeight: 26, letterSpacing: -0.3, font: 'displayBold', tabular: true },
   },
   // Calibrated cross-platform Z-plane hierarchy
   elevation: {

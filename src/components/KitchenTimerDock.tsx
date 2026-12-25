@@ -200,7 +200,7 @@ export function KitchenTimerDock({
                 role="timer"
                 aria-label={`${timer.label}: ${formatTimerRemainingForSpeech(remainingSeconds)}`}
                 aria-live="off"
-                className="kitchen-timer-readout tabular"
+                className="kitchen-timer-readout timer-type"
               >
                 <span aria-hidden="true">{formatTimerSeconds(remainingSeconds)}</span>
               </span>
