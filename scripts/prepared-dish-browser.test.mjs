@@ -5,6 +5,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import pg from 'postgres';
 import { createServer as createVite } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -38,6 +39,7 @@ test(composer ? 'one published composer menu carries a guest request through ack
   const sql = pg({ host:'127.0.0.1', port:Number(process.env.PGPORT || 5432),
     database:'va_dunu_shared_table_fixture', ssl:false });
   const vite = await createVite({ configFile:false, base:'/', appType:'custom', plugins:composer ? [react()] : [],
+    resolve:{ alias:{ '@va-dunu/core':fileURLToPath(new URL('../packages/core/src/index.ts', import.meta.url)) } },
     define:{ __VA_DUNU_PILOT_HOST__:JSON.stringify('') }, server:{ middlewareMode:true, hmr:false } });
   let browser, server;
   t.after(async () => {
