@@ -35,6 +35,7 @@ import {
   stopSpeech,
 } from '@va-dunu/core';
 import { AtlasVoltaLead } from './AtlasVoltaLead';
+import { ToggleGroup } from './ToggleGroup';
 import { GhanaAtlasMap } from './GhanaAtlasMap';
 import { PronounceButton } from './PronounceButton';
 import {
@@ -260,27 +261,29 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
           <div className="atlas-map-plate">
             {/* Map Lens Switcher */}
             <div className="atlas-plate-toolbar">
-              <div className="atlas-lens-strip" role="group" aria-label="Map cartography lens">
-                {(
+              <ToggleGroup<'regions' | 'trails' | 'flavor' | 'festivals'>
+                className="atlas-lens-strip"
+                optionClassName="atlas-lens-btn"
+                ariaLabel="Map cartography lens"
+                value={isDiaspora ? null : mapLens}
+                onChange={switchLens}
+                options={(
                   [
                     { id: 'regions', label: 'Regions', icon: MapPin },
                     { id: 'trails', label: 'Spice Trails', icon: Route },
                     { id: 'flavor', label: 'Flavor Notes', icon: Flame },
                     { id: 'festivals', label: 'Festivals', icon: Calendar },
                   ] as const
-                ).map(({ id, label, icon: Icon }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={!isDiaspora && mapLens === id}
-                    className={`atlas-lens-btn ${!isDiaspora && mapLens === id ? 'active' : ''}`}
-                    onClick={() => switchLens(id)}
-                  >
-                    <Icon size={designFoundations.icon.size.sm} />
-                    <span>{label}</span>
-                  </button>
-                ))}
-              </div>
+                ).map(({ id, label, icon: Icon }) => ({
+                  value: id,
+                  label: (
+                    <>
+                      <Icon size={designFoundations.icon.size.sm} />
+                      <span>{label}</span>
+                    </>
+                  ),
+                }))}
+              />
 
               <button
                 type="button"
@@ -358,19 +361,17 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
           {/* RIGHT: Editorial Regional Field Dossier */}
           <div className="atlas-dossier">
             {/* Region Quick Switcher */}
-            <div className="segmented-control" role="group" aria-label="Regions quick switch">
-              {GHANA_REGIONS.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  aria-pressed={selectedRegion === r.id}
-                  className={`segmented-option ${selectedRegion === r.id ? 'active' : ''}`}
-                  onClick={() => setSelectedRegion(r.id)}
-                >
-                  {SHORT_REGION_NAMES[r.id]}
-                </button>
-              ))}
-            </div>
+            <ToggleGroup
+              className="segmented-control"
+              optionClassName="segmented-option"
+              ariaLabel="Regions quick switch"
+              value={selectedRegion}
+              onChange={setSelectedRegion}
+              options={GHANA_REGIONS.map((r) => ({
+                value: r.id,
+                label: SHORT_REGION_NAMES[r.id],
+              }))}
+            />
 
             {/* Hero Photo Banner + Spoken Greeting */}
             <div className="atlas-hero-card">
@@ -600,19 +601,17 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
                 is a generated pronunciation guide.
               </p>
             </div>
-            <div className="segmented-control" role="group" aria-label="Filter glossary by language">
-              {LANGUAGES.map((lang) => (
-                <button
-                  key={lang}
-                  type="button"
-                  className={`segmented-option ${selectedLanguage === lang ? 'active' : ''}`}
-                  aria-pressed={selectedLanguage === lang}
-                  onClick={() => setSelectedLanguage(lang)}
-                >
-                  {languageLabel(lang)}
-                </button>
-              ))}
-            </div>
+            <ToggleGroup
+              className="segmented-control"
+              optionClassName="segmented-option"
+              ariaLabel="Filter glossary by language"
+              value={selectedLanguage}
+              onChange={setSelectedLanguage}
+              options={LANGUAGES.map((lang) => ({
+                value: lang,
+                label: languageLabel(lang),
+              }))}
+            />
           </div>
 
           {/* Keep the overview out of filtered results so it cannot contradict them. */}

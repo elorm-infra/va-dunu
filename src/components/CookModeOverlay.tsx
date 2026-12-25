@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
+import { ToggleGroup } from './ToggleGroup';
 import './CookModeOverlay.css';
 import {
   AlertTriangle,
@@ -823,26 +824,25 @@ function CookModeOverlayContent({
               </div>
             </div>
 
-            <div className="sensory-swatch-row">
-              {sensoryGauge.swatches.map((swatch) => {
-                const isActive = swatch.id === activeSwatch?.id;
-                return (
-                  <button
-                    key={swatch.id}
-                    type="button"
-                    className={`sensory-swatch-btn ${isActive ? 'active' : ''}`}
-                    aria-pressed={isActive}
-                    onClick={() => setSelection({ step: stepIdx, id: swatch.id })}
-                  >
+            <ToggleGroup
+              className="sensory-swatch-row"
+              optionClassName="sensory-swatch-btn"
+              ariaLabel={sensoryGauge.title}
+              value={activeSwatch?.id}
+              onChange={(id) => setSelection({ step: stepIdx, id })}
+              options={sensoryGauge.swatches.map((swatch) => ({
+                value: swatch.id,
+                label: (
+                  <>
                     <span
                       className="sensory-color-dot"
                       style={{ backgroundColor: swatch.color }}
                     />
                     <span>{swatch.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+                  </>
+                ),
+              }))}
+            />
 
             <div role="status" aria-live="polite" aria-atomic="true">
               {activeSwatch && (

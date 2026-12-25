@@ -1,13 +1,5 @@
 import React, { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import {
-  FlatList,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-  type ListRenderItemInfo,
-} from 'react-native';
+import { FlatList, Image, ScrollView, StyleSheet, View, type ListRenderItemInfo } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -280,7 +272,7 @@ const CookHeroLauncher = React.memo(function CookHeroLauncher() {
         />
 
         {lidVerificationEnabled && (
-          <Pressable
+          <AdaptivePressable
             accessibilityRole="button"
             accessibilityLabel="Have a Va Dunu box? Scan QR for express timers"
             onPress={() => {
@@ -293,7 +285,7 @@ const CookHeroLauncher = React.memo(function CookHeroLauncher() {
             <VaText role="caption" tone="onForestMuted">
               Have a Va Dunu box? Scan QR for express timers
             </VaText>
-          </Pressable>
+          </AdaptivePressable>
         )}
       </View>
     </AdaptiveCard>
@@ -402,7 +394,7 @@ const FridgeMatcher = React.memo(function FridgeMatcher() {
               {visiblePantryMatches.map((m) => {
                 const missingLabel = `${m.missingCount} other ${m.missingCount === 1 ? 'ingredient' : 'ingredients'}`;
                 return (
-                  <Pressable
+                  <AdaptivePressable
                     key={m.recipe.id}
                     accessibilityRole="button"
                     accessibilityLabel={`${m.recipe.title}, uses ${m.matchedLabels.join(', ')}, ${missingLabel}, ${m.matchPercent}% match`}
@@ -420,7 +412,7 @@ const FridgeMatcher = React.memo(function FridgeMatcher() {
                     <VaText role="label" tone="fresh" tabular>
                       {m.matchPercent}% match
                     </VaText>
-                  </Pressable>
+                  </AdaptivePressable>
                 );
               })}
               {nextPantryPageCount > 0 && (
@@ -491,7 +483,7 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
             style={styles.searchField}
           />
 
-          <Pressable
+          <AdaptivePressable
             accessibilityRole="button"
             accessibilityLabel={
               activeFilterCount > 0 ? `Filters (${activeFilterCount} active)` : 'Filters'
@@ -525,7 +517,7 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
                 style={styles.filterBadge}
               />
             )}
-          </Pressable>
+          </AdaptivePressable>
         </View>
 
         <ScrollView
@@ -534,7 +526,7 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
           contentContainerStyle={styles.filterStripContent}
         >
           {activeChips.map((chip) => (
-            <Pressable
+            <AdaptivePressable
               key={chip.key}
               accessibilityRole="button"
               accessibilityLabel={`Remove ${chip.label} filter`}
@@ -555,7 +547,7 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
                 {chip.label}
               </VaText>
               <Ionicons name="close" size={f.icon.size.sm} color={t.textOnForest} />
-            </Pressable>
+            </AdaptivePressable>
           ))}
 
           {!kitOnly && (

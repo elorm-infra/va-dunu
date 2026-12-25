@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Platform, Pressable, ScrollView, Share, View } from 'react-native';
+import { AccessibilityInfo, Platform, ScrollView, Share, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -175,7 +175,7 @@ export default function BagAndFreshListScreen() {
         options={{
           title: 'Bag & Fresh List',
           headerRight: () => (
-            <Pressable
+            <AdaptivePressable
               onPress={() => {
                 finalizePendingClear();
                 router.back();
@@ -187,7 +187,7 @@ export default function BagAndFreshListScreen() {
               <VaText role="label" tone="accent">
                 {IS_IOS ? 'Done' : 'Close'}
               </VaText>
-            </Pressable>
+            </AdaptivePressable>
           ),
         }}
       />
@@ -280,7 +280,7 @@ export default function BagAndFreshListScreen() {
                         </View>
 
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                          <Pressable
+                          <AdaptivePressable
                             accessibilityRole="button"
                             accessibilityLabel={`Decrease quantity of ${item.name}, currently ${item.quantity}`}
                             accessibilityState={{ disabled: isMinQty }}
@@ -302,7 +302,7 @@ export default function BagAndFreshListScreen() {
                             }}
                           >
                             <Ionicons name="remove" size={f.icon.size.md} color={isMinQty ? t.textMuted : t.textPrimary} />
-                          </Pressable>
+                          </AdaptivePressable>
                           <VaText
                             role="measure"
                             tone="measure"
@@ -310,7 +310,7 @@ export default function BagAndFreshListScreen() {
                           >
                             {item.quantity}
                           </VaText>
-                          <Pressable
+                          <AdaptivePressable
                             accessibilityRole="button"
                             accessibilityLabel={`Increase quantity of ${item.name}, currently ${item.quantity}`}
                             onPress={() => {
@@ -328,15 +328,15 @@ export default function BagAndFreshListScreen() {
                             }}
                           >
                             <Ionicons name="add" size={f.icon.size.md} color={t.textPrimary} />
-                          </Pressable>
-                          <Pressable
+                          </AdaptivePressable>
+                          <AdaptivePressable
                             accessibilityRole="button"
                             accessibilityLabel={`Remove ${item.name} from bag`}
                             onPress={() => removeCartItem(item.id)}
                             style={{ width: tapSize, height: tapSize, alignItems: 'center', justifyContent: 'center' }}
                           >
                             <Ionicons name="trash-outline" size={f.icon.size.lg} color={t.textMuted} />
-                          </Pressable>
+                          </AdaptivePressable>
                         </View>
                       </View>
                     );
@@ -375,7 +375,7 @@ export default function BagAndFreshListScreen() {
                 }}
               >
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: f.space.sm }}>
-                  <Pressable
+                  <AdaptivePressable
                     accessibilityRole="button"
                     accessibilityLabel="Share list"
                     accessibilityState={{ disabled: remaining.length === 0 }}
@@ -402,9 +402,9 @@ export default function BagAndFreshListScreen() {
                     <VaText role="label" tone={remaining.length === 0 ? 'muted' : 'primary'}>
                       Share list
                     </VaText>
-                  </Pressable>
+                  </AdaptivePressable>
 
-                  <Pressable
+                  <AdaptivePressable
                     accessibilityRole="button"
                     accessibilityLabel="Clear checked"
                     accessibilityState={{ disabled: !hasChecked }}
@@ -430,10 +430,10 @@ export default function BagAndFreshListScreen() {
                     <VaText role="label" tone={hasChecked ? 'primary' : 'muted'}>
                       Clear checked
                     </VaText>
-                  </Pressable>
+                  </AdaptivePressable>
                 </View>
 
-                <Pressable
+                <AdaptivePressable
                   accessibilityRole="button"
                   accessibilityLabel="Clear all"
                   accessibilityState={{ disabled: marketItems.length === 0 }}
@@ -456,7 +456,7 @@ export default function BagAndFreshListScreen() {
                   <VaText role="label" tone="muted">
                     Clear all
                   </VaText>
-                </Pressable>
+                </AdaptivePressable>
               </View>
             )}
 
@@ -576,7 +576,7 @@ export default function BagAndFreshListScreen() {
                           </View>
                         </AdaptivePressable>
 
-                        <Pressable
+                        <AdaptivePressable
                           accessibilityRole="button"
                           accessibilityLabel={`Remove ${item.name}`}
                           onPress={() => removeMarketItem(item.id)}
@@ -588,7 +588,7 @@ export default function BagAndFreshListScreen() {
                           }}
                         >
                           <Ionicons name="close" size={f.icon.size.lg} color={t.textMuted} />
-                        </Pressable>
+                        </AdaptivePressable>
                       </View>
                     ))}
                   </AdaptiveCard>
@@ -633,7 +633,7 @@ export default function BagAndFreshListScreen() {
             </VaText>
 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.xs }}>
-              <Pressable
+              <AdaptivePressable
                 accessibilityRole="button"
                 accessibilityLabel="Undo clear Fresh list"
                 onPress={handleUndoClearMarket}
@@ -651,9 +651,9 @@ export default function BagAndFreshListScreen() {
                 <VaText role="label" tone="onForest">
                   Undo
                 </VaText>
-              </Pressable>
+              </AdaptivePressable>
 
-              <Pressable
+              <AdaptivePressable
                 accessibilityRole="button"
                 accessibilityLabel="Dismiss notification"
                 onPress={finalizePendingClear}
@@ -665,7 +665,7 @@ export default function BagAndFreshListScreen() {
                 }}
               >
                 <Ionicons name="close" size={f.icon.size.lg} color={t.textOnForestMuted} />
-              </Pressable>
+              </AdaptivePressable>
             </View>
           </View>
         </View>

@@ -1,15 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AccessibilityInfo,
-  Animated,
-  Easing,
-  Platform,
-  Pressable,
-  View,
-} from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { VaText } from '@/src/components/NativePrimitives';
+import { VaText, AdaptivePressable } from '@/src/components/NativePrimitives';
 import { useReducedMotion } from '@/src/theme/motion';
 import {
   BRAND_FONTS,
@@ -247,7 +240,7 @@ function ToastOverlayViewport({
             </View>
 
             {toast.action ? (
-              <Pressable
+              <AdaptivePressable
                 accessibilityRole="button"
                 accessibilityLabel={toast.action.label}
                 hitSlop={8}
@@ -274,7 +267,7 @@ function ToastOverlayViewport({
                 >
                   {toast.action.label}
                 </VaText>
-              </Pressable>
+              </AdaptivePressable>
             ) : null}
           </View>
         </Animated.View>

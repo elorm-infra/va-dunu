@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Animated, Easing, Platform, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -433,7 +433,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                     const { quantity, rest } = splitLeadingQuantity(item);
                     const checked = checkedSet.has(item);
                     return (
-                      <Pressable
+                      <AdaptivePressable
                         key={item}
                         accessibilityRole="checkbox"
                         accessibilityLabel={`Mark ${item} as prepped`}
@@ -464,13 +464,13 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                             {quantity}
                           </VaText>
                         ) : null}
-                      </Pressable>
+                      </AdaptivePressable>
                     );
                   })
                 : recipe.ingredients.map((ing) => {
                     const checked = checkedSet.has(ing.name);
                     return (
-                      <Pressable
+                      <AdaptivePressable
                         key={ing.name}
                         accessibilityRole="checkbox"
                         accessibilityLabel={`Mark ${ing.name} as prepped`}
@@ -501,7 +501,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
                             ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
                             : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale)}
                         </VaText>
-                      </Pressable>
+                      </AdaptivePressable>
                     );
                   });
             })()}

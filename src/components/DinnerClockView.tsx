@@ -521,25 +521,25 @@ export const DinnerClockView = memo(function DinnerClockView({
             <p className="clock-mobile-lead">Choose a menu and a serve time. The Clock works backward so up to four dishes finish together.</p>
           </div>
 
-          <div className="clock-blueprint-strip" role="group" aria-label="Curated multi-dish dinner tables">
-            {DINNER_PRESETS.map((preset) => {
-              const isMatch =
-                preset.dishes.length === selections.length &&
-                preset.dishes.every((d, i) => selections[i]?.recipeId === d.recipeId);
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  aria-pressed={isMatch}
-                  className={`clock-blueprint-pill ${isMatch ? 'is-active' : ''}`}
-                  disabled={runStarted}
-                  onClick={() => loadPreset(preset.id)}
-                >
-                  {preset.name}
-                </button>
-              );
-            })}
-          </div>
+          <ToggleGroup
+            className="clock-blueprint-strip"
+            optionClassName="clock-blueprint-pill"
+            activeClassName="is-active"
+            ariaLabel="Curated multi-dish dinner tables"
+            value={
+              DINNER_PRESETS.find(
+                (preset) =>
+                  preset.dishes.length === selections.length &&
+                  preset.dishes.every((d, i) => selections[i]?.recipeId === d.recipeId)
+              )?.id ?? null
+            }
+            onChange={loadPreset}
+            options={DINNER_PRESETS.map((preset) => ({
+              value: preset.id,
+              label: preset.name,
+              disabled: runStarted,
+            }))}
+          />
         </div>
       </section>
 
@@ -665,26 +665,36 @@ export const DinnerClockView = memo(function DinnerClockView({
 
                   <div className="clock-dish-footer">
                     {mealKitPreview && entry.recipe.kitMode ? (
-                      <div className="clock-mode-toggle" role="group" aria-label={`Preparation mode for ${entry.recipe.title}`}>
-                        <button
-                          type="button"
-                          className={`clock-mode-btn ${entry.mode === 'kit' ? 'is-active' : ''}`}
-                          disabled={runStarted}
-                          aria-pressed={entry.mode === 'kit'}
-                          onClick={() => entry.mode !== 'kit' && toggleDishMode(entry.recipe.id)}
-                        >
-                          Box kit<SrOnlyContext context={entry.recipe.title} separator=" for " />
-                        </button>
-                        <button
-                          type="button"
-                          className={`clock-mode-btn ${entry.mode === 'scratch' ? 'is-active' : ''}`}
-                          disabled={runStarted}
-                          aria-pressed={entry.mode === 'scratch'}
-                          onClick={() => entry.mode !== 'scratch' && toggleDishMode(entry.recipe.id)}
-                        >
-                          Scratch<SrOnlyContext context={entry.recipe.title} separator=" for " />
-                        </button>
-                      </div>
+                      <ToggleGroup<'kit' | 'scratch'>
+                        className="clock-mode-toggle"
+                        optionClassName="clock-mode-btn"
+                        activeClassName="is-active"
+                        ariaLabel={`Preparation mode for ${entry.recipe.title}`}
+                        value={entry.mode}
+                        onChange={(nextMode) => {
+                          if (entry.mode !== nextMode) toggleDishMode(entry.recipe.id);
+                        }}
+                        options={[
+                          {
+                            value: 'kit',
+                            label: (
+                              <>
+                                Box kit<SrOnlyContext context={entry.recipe.title} separator=" for " />
+                              </>
+                            ),
+                            disabled: runStarted,
+                          },
+                          {
+                            value: 'scratch',
+                            label: (
+                              <>
+                                Scratch<SrOnlyContext context={entry.recipe.title} separator=" for " />
+                              </>
+                            ),
+                            disabled: runStarted,
+                          },
+                        ]}
+                      />
                     ) : (
                       <span className="clock-track-tag">Fresh prep track</span>
                     )}

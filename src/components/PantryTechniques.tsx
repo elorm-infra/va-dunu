@@ -4,6 +4,7 @@ import { TECHNIQUE_GUIDES } from '@va-dunu/core';
 import { RECIPE_BY_ID } from '../data/recipes';
 import type { TechniqueGuide } from '@va-dunu/core';
 import { ContextualDisclosure } from './ContextualDisclosure';
+import { ToggleGroup } from './ToggleGroup';
 import './PantryTechniques.css';
 import { designFoundations } from '../../packages/core/src/design/tokens';
 
@@ -112,11 +113,14 @@ export function PantryTechniques({ targetQuery, targetNonce }: PantryTechniquesP
         </div>
       </header>
 
-      <div className="pantry-techniques-filters" role="group" aria-label="Filter techniques by category">
-        {categories.map((value) => (
-          <button type="button" key={value} aria-pressed={category === value} onClick={() => setCategory(value)}>{value}</button>
-        ))}
-      </div>
+      <ToggleGroup
+        className="pantry-techniques-filters"
+        activeClassName=""
+        ariaLabel="Filter techniques by category"
+        value={category}
+        onChange={setCategory}
+        options={categories.map((value) => ({ value, label: value }))}
+      />
 
       <p className="pantry-techniques-count" role="status">
         {guides.length} {guides.length === 1 ? 'technique' : 'techniques'}

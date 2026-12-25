@@ -308,6 +308,7 @@ export interface AdaptivePressableProps
   > {
   accessibilityRole: AccessibilityRole;
   accessibilityLabel: string;
+  accessibilityState?: AccessibilityState;
   selected?: boolean;
   expanded?: boolean;
   checked?: boolean | 'mixed';
@@ -325,7 +326,18 @@ export interface AdaptivePressableProps
    */
   compactWidth?: number;
   haptic?: 'light' | 'medium' | 'success' | false;
+  /**
+   * Standard pressed-feedback opacity preset so callers do not hand-roll
+   * ad-hoc pressed opacities. Use `'none'` for modal backdrop dismiss targets
+   * or controls that provide their own pressed highlight.
+   */
+  pressedFeedback?: 'standard' | 'subtle' | 'none';
 }
+
+const PRESSED_FEEDBACK_OPACITY: Record<'standard' | 'subtle', number> = {
+  standard: 0.8,
+  subtle: 0.9,
+};
 
 function resolveHitSlop(
   callerSlop: PressableProps['hitSlop'],
@@ -354,6 +366,7 @@ function resolveHitSlop(
 export function AdaptivePressable({
   accessibilityRole,
   accessibilityLabel,
+  accessibilityState: callerAccessibilityState,
   selected,
   expanded,
   checked,
@@ -362,12 +375,15 @@ export function AdaptivePressable({
   compactHeight,
   compactWidth,
   haptic = false,
+  pressedFeedback = 'standard',
   hitSlop,
   onPress,
   style,
   ...rest
 }: AdaptivePressableProps) {
   const t = useVaDunuTheme();
+  const pressedOpacity =
+    pressedFeedback === 'none' ? undefined : PRESSED_FEEDBACK_OPACITY[pressedFeedback];
   const verticalPad =
     compactHeight !== undefined && compactHeight < t.minTapHeight
       ? Math.ceil((t.minTapHeight - compactHeight) / 2)
@@ -377,27 +393,33 @@ export function AdaptivePressable({
       ? Math.ceil((t.minTapHeight - compactWidth) / 2)
       : 0;
 
+  const resolvedSelected = selected ?? callerAccessibilityState?.selected;
+  const resolvedExpanded = expanded ?? callerAccessibilityState?.expanded;
+  const resolvedChecked = checked ?? callerAccessibilityState?.checked;
+  const resolvedDisabled = disabled ?? callerAccessibilityState?.disabled;
+  const resolvedBusy = busy ?? callerAccessibilityState?.busy;
+
   const accessibilityState: AccessibilityState = {};
-  if (selected !== undefined) accessibilityState.selected = selected;
-  if (expanded !== undefined) accessibilityState.expanded = expanded;
-  if (checked !== undefined) accessibilityState.checked = checked;
-  if (disabled !== undefined) accessibilityState.disabled = disabled;
-  if (busy !== undefined) accessibilityState.busy = busy;
+  if (resolvedSelected !== undefined) accessibilityState.selected = resolvedSelected;
+  if (resolvedExpanded !== undefined) accessibilityState.expanded = resolvedExpanded;
+  if (resolvedChecked !== undefined) accessibilityState.checked = resolvedChecked;
+  if (resolvedDisabled !== undefined) accessibilityState.disabled = resolvedDisabled;
+  if (resolvedBusy !== undefined) accessibilityState.busy = resolvedBusy;
 
   const hasState = Object.keys(accessibilityState).length > 0;
   const webStateProps: Record<string, unknown> = {};
   if (Platform.OS === 'web') {
-    if (checked !== undefined) webStateProps.accessibilityChecked = checked;
-    if (expanded !== undefined) webStateProps.accessibilityExpanded = expanded;
-    if (selected !== undefined) {
+    if (resolvedChecked !== undefined) webStateProps.accessibilityChecked = resolvedChecked;
+    if (resolvedExpanded !== undefined) webStateProps.accessibilityExpanded = resolvedExpanded;
+    if (resolvedSelected !== undefined) {
       if (accessibilityRole === 'button') {
-        webStateProps.accessibilityPressed = selected;
+        webStateProps.accessibilityPressed = resolvedSelected;
       } else {
-        webStateProps.accessibilitySelected = selected;
+        webStateProps.accessibilitySelected = resolvedSelected;
       }
     }
-    if (disabled !== undefined) webStateProps.accessibilityDisabled = disabled;
-    if (busy !== undefined) webStateProps.accessibilityBusy = busy;
+    if (resolvedDisabled !== undefined) webStateProps.accessibilityDisabled = resolvedDisabled;
+    if (resolvedBusy !== undefined) webStateProps.accessibilityBusy = resolvedBusy;
   }
 
   const minBoundsStyle: ViewStyle = {
@@ -425,6 +447,9 @@ export function AdaptivePressable({
       style={(state) => [
         minBoundsStyle,
         typeof style === 'function' ? style(state) : style,
+        state.pressed && !disabled && pressedOpacity !== undefined
+          ? { opacity: pressedOpacity }
+          : null,
       ]}
     />
   );

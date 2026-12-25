@@ -1,9 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { usePathname, useSegments } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,11 +8,7 @@ import {
   formatTimerRemainingForSpeech,
   type WebKitchenTimer,
 } from '@va-dunu/core';
-import {
-  AdaptiveSheet,
-  VaCulinaryProgressBar,
-  VaText,
-} from './NativePrimitives';
+import { AdaptiveSheet, VaCulinaryProgressBar, VaText, AdaptivePressable } from './NativePrimitives';
 import { triggerHaptic } from './nativePrimitiveHelpers';
 import { useKitchenTimers } from '../state/appState';
 import {
@@ -105,7 +97,7 @@ export function CookModeTimerPill({
 
   return (
     <View style={styles.cookPillWrap}>
-      <Pressable
+      <AdaptivePressable
         accessibilityRole="button"
         accessibilityLabel={`Kitchen timers (${timers.length}). ${featuredTimer.label}: ${
           featuredTimer.completed
@@ -152,7 +144,7 @@ export function CookModeTimerPill({
           </VaText>
         </View>
         <Ionicons name="chevron-down" size={f.icon.size.lg} color={t.textOnForestMuted} />
-      </Pressable>
+      </AdaptivePressable>
 
       {otherActiveSteps.length > 0 && (
         <VaText role="small" tone="onForestMuted">
@@ -252,7 +244,7 @@ export function MobileTimerDock() {
           },
         ]}
       >
-        <Pressable
+        <AdaptivePressable
           accessibilityRole="button"
           accessibilityLabel={`Active kitchen timers (${timers.length}). ${primaryTimer.label}: ${
             primaryTimer.completed
@@ -363,7 +355,7 @@ export function MobileTimerDock() {
               ]}
             />
           </View>
-        </Pressable>
+        </AdaptivePressable>
       </View>
       )}
 
@@ -375,7 +367,7 @@ export function MobileTimerDock() {
         tone="forest"
         closeAccessibilityLabel="Close timers"
         headerAction={
-          <Pressable
+          <AdaptivePressable
             accessibilityRole="button"
             accessibilityLabel={
               timerVoiceCues
@@ -403,7 +395,7 @@ export function MobileTimerDock() {
               size={f.icon.size.lg}
               color={timerVoiceCues ? t.textOnForest : t.textOnForestMuted}
             />
-          </Pressable>
+          </AdaptivePressable>
         }
       >
         {orderedTimers.map((timer) => {
@@ -517,7 +509,7 @@ export function MobileTimerDock() {
 
                     {timer.completed ? (
                       <View style={styles.controlsRow}>
-                        <Pressable
+                        <AdaptivePressable
                           accessibilityRole="button"
                           accessibilityLabel={`Reset ${timer.label} timer`}
                           onPress={() => resetTimer(timer.id)}
@@ -537,9 +529,9 @@ export function MobileTimerDock() {
                           <VaText role="label" tone="onForest">
                             Reset
                           </VaText>
-                        </Pressable>
+                        </AdaptivePressable>
 
-                        <Pressable
+                        <AdaptivePressable
                           accessibilityRole="button"
                           accessibilityLabel={`Dismiss ${timer.label} timer`}
                           onPress={() => removeTimer(timer.id)}
@@ -557,11 +549,11 @@ export function MobileTimerDock() {
                           <VaText role="label" tone="accentInk">
                             Dismiss
                           </VaText>
-                        </Pressable>
+                        </AdaptivePressable>
                       </View>
                     ) : (
                       <View style={styles.controlsRowCompact}>
-                        <Pressable
+                        <AdaptivePressable
                           accessibilityRole="button"
                           accessibilityLabel={`${timer.running ? 'Pause' : 'Resume'} ${timer.label} timer`}
                           onPress={() => toggleTimer(timer.id)}
@@ -583,9 +575,9 @@ export function MobileTimerDock() {
                           <VaText role="label" tone="onForest">
                             {timer.running ? 'Pause' : 'Resume'}
                           </VaText>
-                        </Pressable>
+                        </AdaptivePressable>
 
-                        <Pressable
+                        <AdaptivePressable
                           accessibilityRole="button"
                           accessibilityLabel={`Reset ${timer.label} timer`}
                           onPress={() => resetTimer(timer.id)}
@@ -603,9 +595,9 @@ export function MobileTimerDock() {
                           <VaText role="label" tone="onForest">
                             Reset
                           </VaText>
-                        </Pressable>
+                        </AdaptivePressable>
 
-                        <Pressable
+                        <AdaptivePressable
                           accessibilityRole="button"
                           accessibilityLabel={`Dismiss ${timer.label} timer`}
                           onPress={() => removeTimer(timer.id)}
@@ -623,7 +615,7 @@ export function MobileTimerDock() {
                           <VaText role="label" tone="onForest">
                             Dismiss
                           </VaText>
-                        </Pressable>
+                        </AdaptivePressable>
                       </View>
                     )}
                   </View>

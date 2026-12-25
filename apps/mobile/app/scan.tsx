@@ -1,12 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
@@ -19,14 +12,7 @@ import {
   lidScanMessage,
   type LidScanState,
 } from '@va-dunu/core';
-import {
-  AdaptiveButton,
-  AdaptiveCard,
-  AdaptiveField,
-  AdaptiveSectionHeader,
-  AdaptiveStatus,
-  VaText,
-} from '@/src/components/NativePrimitives';
+import { AdaptivePressable, AdaptiveButton, AdaptiveCard, AdaptiveField, AdaptiveSectionHeader, AdaptiveStatus, VaText } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { BRAND_FONTS, IS_IOS, designFoundations, useVaDunuTheme } from '@/src/theme/tokens';
 import { lidVerificationEnabled } from '@/src/utils/lidVerification';
@@ -36,7 +22,7 @@ const f = designFoundations;
 function ScanCloseButton({ onPress }: { onPress: () => void }) {
   const t = useVaDunuTheme();
   return (
-    <Pressable
+    <AdaptivePressable
       accessibilityRole="button"
       accessibilityLabel={IS_IOS ? 'Done' : 'Close'}
       onPress={onPress}
@@ -45,7 +31,7 @@ function ScanCloseButton({ onPress }: { onPress: () => void }) {
       <VaText role="label" tone="onForest">
         {IS_IOS ? 'Done' : 'Close'}
       </VaText>
-    </Pressable>
+    </AdaptivePressable>
   );
 }
 
@@ -206,7 +192,7 @@ function ActiveScanBoxKitScreen() {
                 }}
               />
               {/* Hardware flashlight button */}
-              <Pressable
+              <AdaptivePressable
                 accessibilityRole="button"
                 accessibilityLabel="Flashlight"
                 accessibilityState={{ selected: torchOn }}
@@ -242,7 +228,7 @@ function ActiveScanBoxKitScreen() {
                 >
                   {torchOn ? 'Torch On' : 'Torch'}
                 </VaText>
-              </Pressable>
+              </AdaptivePressable>
             </>
           ) : (
             <View style={{ padding: 24, alignItems: 'center', gap: 12 }}>

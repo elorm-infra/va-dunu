@@ -6,6 +6,7 @@ import type { CartItem, GlobalHub } from '@va-dunu/core';
 import { ShopBundlePreview } from './ShopBundlePreview';
 import { ShopPantryBases } from './ShopPantryBases';
 import { DishImage } from './DishImage';
+import { ToggleGroup } from './ToggleGroup';
 import type { RouteShopTab } from '../utils/routes';
 import './ShopEditorial.css';
 import { designFoundations } from '../../packages/core/src/design/tokens';
@@ -98,19 +99,21 @@ export function ShopView({
             </header>
             <div className="shop-edit-shelf-head">
               <h2>Meal kit collection</h2>
-              <div className="shop-edit-filters" role="group" aria-label="Filter meal kit previews">
-                {([
-                  { id: 'all', label: 'All kits' },
-                  { id: 'plant', label: 'Plant-based' },
-                  { id: 'fast', label: '40 min or less (est.)' },
-                  { id: 'fire', label: 'Grill & fire' },
-                  { id: 'double', label: 'Sunday feast' },
-                ] as const).map(({ id, label }) => (
-                  <button key={id} type="button" className="filter-chip" aria-pressed={kitFilter === id} onClick={() => setKitFilter(id)}>
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <ToggleGroup<'all' | 'plant' | 'fast' | 'fire' | 'double'>
+                className="shop-edit-filters"
+                optionClassName="filter-chip"
+                activeClassName=""
+                ariaLabel="Filter meal kit previews"
+                value={kitFilter}
+                onChange={setKitFilter}
+                options={[
+                  { value: 'all', label: 'All kits' },
+                  { value: 'plant', label: 'Plant-based' },
+                  { value: 'fast', label: '40 min or less (est.)' },
+                  { value: 'fire', label: 'Grill & fire' },
+                  { value: 'double', label: 'Sunday feast' },
+                ]}
+              />
               <p role="status" className="meta-line">{visibleKits.length} {visibleKits.length === 1 ? 'kit' : 'kits'}</p>
             </div>
             <div className="shop-edit-shelf">

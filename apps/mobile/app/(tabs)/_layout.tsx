@@ -1,14 +1,10 @@
 import React, { useState } from 'react';
-import { Pressable, Text, useColorScheme, View } from 'react-native';
+import { Text, useColorScheme, View } from 'react-native';
 import { Tabs, usePathname, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import type { ThemePreference } from '@va-dunu/core';
 import { useAppState } from '@/src/state/appState';
-import {
-  AdaptiveSheet,
-  VaDunuMarkNative,
-  VaText,
-} from '@/src/components/NativePrimitives';
+import { AdaptiveSheet, VaDunuMarkNative, VaText, AdaptivePressable } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import {
   BRAND_FONTS,
@@ -61,7 +57,7 @@ function HeaderActions({ tabName }: { tabName: string }) {
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginRight: 12 }}>
-      <Pressable
+      <AdaptivePressable
         accessibilityRole="button"
         accessibilityLabel={appearanceButtonLabel}
         accessibilityHint="Choose System, Light, or Dark appearance"
@@ -84,10 +80,10 @@ function HeaderActions({ tabName }: { tabName: string }) {
           size={designFoundations.icon.size.lg}
           color={t.textPrimary}
         />
-      </Pressable>
+      </AdaptivePressable>
 
       {lidVerificationEnabled && (
-        <Pressable
+        <AdaptivePressable
           accessibilityRole="button"
           accessibilityLabel="Scan Box Kit QR code"
           onPress={() => {
@@ -105,10 +101,10 @@ function HeaderActions({ tabName }: { tabName: string }) {
           })}
         >
           <Ionicons name={IS_IOS ? 'qr-code-outline' : 'qr-code'} size={designFoundations.icon.size.lg} color={t.textPrimary} />
-        </Pressable>
+        </AdaptivePressable>
       )}
 
-      <Pressable
+      <AdaptivePressable
         accessibilityRole="button"
         accessibilityLabel={`Open bag (${totalBagCount} ${totalBagCount === 1 ? 'item' : 'items'})`}
         onPress={() => {
@@ -146,7 +142,7 @@ function HeaderActions({ tabName }: { tabName: string }) {
         >
           {totalBagCount}
         </Text>
-      </Pressable>
+      </AdaptivePressable>
 
       {appearanceOpen && (
         <AdaptiveSheet
@@ -159,7 +155,7 @@ function HeaderActions({ tabName }: { tabName: string }) {
             {APPEARANCE_OPTIONS.map((option) => {
               const selected = themePreference === option.value;
               return (
-                <Pressable
+                <AdaptivePressable
                   key={option.value}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: selected }}
@@ -217,7 +213,7 @@ function HeaderActions({ tabName }: { tabName: string }) {
                   {selected && (
                     <Ionicons name="checkmark" size={designFoundations.icon.size.lg} color={t.accent} />
                   )}
-                </Pressable>
+                </AdaptivePressable>
               );
             })}
           </View>

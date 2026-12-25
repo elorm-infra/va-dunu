@@ -6,6 +6,7 @@ import { TomatoBaseWays } from './TomatoBaseWays';
 import { PantryTechniques } from './PantryTechniques';
 import { PronounceButton } from './PronounceButton';
 import { ContextualDisclosure } from './ContextualDisclosure';
+import { ToggleGroup } from './ToggleGroup';
 import { RECIPE_BY_ID } from '../data/recipes';
 import type { PantryIngredient } from '@va-dunu/core';
 import {
@@ -179,32 +180,18 @@ export function PantryView({ target }: PantryViewProps = {}) {
           </header>
         )}
 
-        <div className="tab-strip pantry-sections" role="group" aria-label="Kitchen handbook sections">
-          <button
-            type="button"
-            aria-pressed={section === 'encyclopedia'}
-            className={`tab-item ${section === 'encyclopedia' ? 'active' : ''}`}
-            onClick={() => setSection('encyclopedia')}
-          >
-            Ingredients
-          </button>
-          <button
-            type="button"
-            aria-pressed={section === 'techniques'}
-            className={`tab-item ${section === 'techniques' ? 'active' : ''}`}
-            onClick={() => setSection('techniques')}
-          >
-            Techniques
-          </button>
-          <button
-            type="button"
-            aria-pressed={section === 'equipment'}
-            className={`tab-item ${section === 'equipment' ? 'active' : ''}`}
-            onClick={() => setSection('equipment')}
-          >
-            Equipment
-          </button>
-        </div>
+        <ToggleGroup<'encyclopedia' | 'techniques' | 'equipment'>
+          className="tab-strip pantry-sections"
+          optionClassName="tab-item"
+          ariaLabel="Kitchen handbook sections"
+          value={section}
+          onChange={setSection}
+          options={[
+            { value: 'encyclopedia', label: 'Ingredients' },
+            { value: 'techniques', label: 'Techniques' },
+            { value: 'equipment', label: 'Equipment' },
+          ]}
+        />
 
         {section === 'encyclopedia' && (
           <>

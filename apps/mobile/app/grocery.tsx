@@ -1,12 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import {
-  Linking,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from 'react-native';
+import { Linking, Platform, ScrollView, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -126,7 +119,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
         options={{
           title: 'Grocery list',
           headerRight: () => (
-            <Pressable
+            <AdaptivePressable
               onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
               accessibilityRole="button"
               accessibilityLabel={IS_IOS ? 'Done' : 'Close'}
@@ -135,7 +128,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
               <VaText role="label" tone="accent">
                 {IS_IOS ? 'Done' : 'Close'}
               </VaText>
-            </Pressable>
+            </AdaptivePressable>
           ),
         }}
       />
@@ -334,7 +327,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                         overflow: 'hidden',
                       }}
                     >
-                      <Pressable
+                      <AdaptivePressable
                         accessibilityRole="button"
                         accessibilityLabel={`Decrease ${item.retailName} pack count, currently ${count}`}
                         disabled={count <= 1}
@@ -348,13 +341,13 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                         }}
                       >
                         <Ionicons name="remove" size={f.icon.size.md} color={t.textPrimary} />
-                      </Pressable>
+                      </AdaptivePressable>
                       <View style={{ paddingHorizontal: 10 }}>
                         <VaText role="measure" tone="measure">
                           {liveSummary}
                         </VaText>
                       </View>
-                      <Pressable
+                      <AdaptivePressable
                         accessibilityRole="button"
                         accessibilityLabel={`Increase ${item.retailName} pack count, currently ${count}`}
                         disabled={count >= Number.MAX_SAFE_INTEGER}
@@ -367,7 +360,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                         }}
                       >
                         <Ionicons name="add" size={f.icon.size.md} color={t.textPrimary} />
-                      </Pressable>
+                      </AdaptivePressable>
                     </View>
                   </View>
                 </View>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, Switch, View } from 'react-native';
+import { Switch, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   RECIPE_BOOK_PARTS,
@@ -13,13 +13,7 @@ import {
   type HeatLevel,
   type RecipeFamily,
 } from '@va-dunu/core';
-import {
-  AdaptiveButton,
-  AdaptiveSegmentedControl,
-  AdaptiveSheet,
-  VaDunuDivider,
-  VaText,
-} from '@/src/components/NativePrimitives';
+import { AdaptiveButton, AdaptiveSegmentedControl, AdaptiveSheet, VaDunuDivider, VaText, AdaptivePressable } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import {
   BRAND_FONTS,
@@ -113,7 +107,7 @@ export function RecipeFilterSheet({
             {RECIPE_BOOK_PARTS.map((item) => {
               const active = part === item;
               return (
-                <Pressable
+                <AdaptivePressable
                   key={item}
                   accessibilityRole="button"
                   accessibilityLabel={item}
@@ -142,7 +136,7 @@ export function RecipeFilterSheet({
                   >
                     {item}
                   </VaText>
-                </Pressable>
+                </AdaptivePressable>
               );
             })}
           </View>
@@ -162,7 +156,7 @@ export function RecipeFilterSheet({
 
         {/* Region */}
         <View style={{ gap: f.space.sm }}>
-          <Pressable
+          <AdaptivePressable
             accessibilityRole="button"
             accessibilityLabel={`Region: ${getRecipeRegionLabel(region)}`}
             accessibilityState={{ expanded: regionsExpanded }}
@@ -194,14 +188,14 @@ export function RecipeFilterSheet({
                 color={t.textMuted}
               />
             </View>
-          </Pressable>
+          </AdaptivePressable>
 
           {regionsExpanded && (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: f.space.sm }}>
               {RECIPE_REGION_OPTIONS.map((opt) => {
                 const active = region === opt.value;
                 return (
-                  <Pressable
+                  <AdaptivePressable
                     key={opt.value}
                     accessibilityRole="button"
                     accessibilityLabel={opt.label}
@@ -230,7 +224,7 @@ export function RecipeFilterSheet({
                     >
                       {opt.label}
                     </VaText>
-                  </Pressable>
+                  </AdaptivePressable>
                 );
               })}
             </View>
@@ -246,7 +240,7 @@ export function RecipeFilterSheet({
             {RECIPE_HEAT_OPTIONS.map((opt) => {
               const active = heat === opt.value;
               return (
-                <Pressable
+                <AdaptivePressable
                   key={opt.value}
                   accessibilityRole="button"
                   accessibilityLabel={opt.label}
@@ -275,7 +269,7 @@ export function RecipeFilterSheet({
                   >
                     {opt.label}
                   </VaText>
-                </Pressable>
+                </AdaptivePressable>
               );
             })}
           </View>

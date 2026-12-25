@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Image, Platform, Pressable, ScrollView, View } from 'react-native';
+import { AppState, Image, Platform, ScrollView, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -426,7 +426,7 @@ export default function DinnerClockTabScreen() {
                 </View>
 
                 {hasKit ? (
-                  <Pressable
+                  <AdaptivePressable
                     accessibilityRole="button"
                     accessibilityLabel={`${entry.recipe.title}: ${entry.mode === 'kit' ? 'Box kit mode' : 'From scratch'}. Tap to switch preparation mode.`}
                     onPress={() => handleToggleDishMode(entry.recipe.id)}
@@ -454,7 +454,7 @@ export default function DinnerClockTabScreen() {
                       size={f.icon.size.sm}
                       color={entry.mode === 'kit' ? t.accentOnForest : t.textMuted}
                     />
-                  </Pressable>
+                  </AdaptivePressable>
                 ) : (
                   <View style={{ minHeight: t.minTapHeight, justifyContent: 'center' }}>
                     <VaText role="caption" tone="muted">
@@ -707,7 +707,7 @@ function MobileLiveSummary({
         ) : (
           <View style={{ gap: f.space.sm }}>
             {flow.next.map((phase) => (
-              <Pressable
+              <AdaptivePressable
                 key={phase.id}
                 accessibilityRole="button"
                 accessibilityLabel={`Inspect ${phase.stepTitle} for ${phase.recipeTitle}`}
@@ -733,7 +733,7 @@ function MobileLiveSummary({
                 <VaText role="label" tone="primary">
                   {phase.stepTitle}
                 </VaText>
-              </Pressable>
+              </AdaptivePressable>
             ))}
           </View>
         )}
@@ -1011,7 +1011,7 @@ function MobileLiveClockDeck({
               </VaText>
             </View>
           </View>
-          <Pressable
+          <AdaptivePressable
             accessibilityRole="button"
             accessibilityLabel="Dismiss sync notice"
             onPress={onDismissCatchUp}
@@ -1023,11 +1023,11 @@ function MobileLiveClockDeck({
             }}
           >
             <Ionicons name="close" size={f.icon.size.lg} color={t.textOnForestMuted} />
-          </Pressable>
+          </AdaptivePressable>
         </View>
       )}
 
-      <Pressable
+      <AdaptivePressable
         accessibilityRole="button"
         accessibilityLabel={voiceOn ? 'Mute dinner voice cues' : 'Enable dinner voice cues'}
         accessibilityState={{ selected: voiceOn }}
@@ -1057,7 +1057,7 @@ function MobileLiveClockDeck({
         >
           {voiceOn ? 'Voice cues on' : 'Voice cues off'}
         </VaText>
-      </Pressable>
+      </AdaptivePressable>
 
       {/* Spacious Tappable 36px Multi-Track Gantt Lanes */}
       <View style={{ gap: 12, paddingTop: 4 }}>
@@ -1117,7 +1117,7 @@ function MobileLiveClockDeck({
                   const isNarrow = widthPct < 14;
                   const stepNumber = pIdx + 1;
                   return (
-                    <Pressable
+                    <AdaptivePressable
                       key={phase.id}
                       accessibilityRole="button"
                       accessibilityLabel={`Step ${stepNumber}, ${phase.recipeTitle}: ${phase.stepTitle} (${phase.durationMinutes} min)${isElapsed ? ' (scheduled time passed)' : ''}`}
@@ -1150,7 +1150,7 @@ function MobileLiveClockDeck({
                       >
                         {isNarrow ? String(stepNumber) : phase.stepTitle}
                       </VaText>
-                    </Pressable>
+                    </AdaptivePressable>
                   );
                 })}
                 <View
@@ -1176,7 +1176,7 @@ function MobileLiveClockDeck({
             <VaText role="label" tone="accentOnForest" style={{ flex: 1 }}>
               Inspecting · {inspectedPhase.recipeTitle}
             </VaText>
-            <Pressable
+            <AdaptivePressable
               accessibilityRole="button"
               accessibilityLabel="Back to live"
               onPress={() => {
@@ -1197,7 +1197,7 @@ function MobileLiveClockDeck({
               <VaText role="caption" tone="onForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
                 Back to live
               </VaText>
-            </Pressable>
+            </AdaptivePressable>
           </View>
           <View
             style={{

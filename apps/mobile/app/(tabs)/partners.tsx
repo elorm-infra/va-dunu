@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Image, ScrollView, Share, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -323,7 +323,7 @@ function HostingPlanningPreview() {
             {HOSTING_PLAYBOOKS.map((p) => {
               const selected = menuId === p.id;
               return (
-                <Pressable
+                <AdaptivePressable
                   key={p.id}
                   accessibilityRole="button"
                   accessibilityLabel={`${p.title}, ${p.guestRange.join(' to ')} guests suggested`}
@@ -364,7 +364,7 @@ function HostingPlanningPreview() {
                       {p.guestRange.join('–')} guests suggested
                     </VaText>
                   </View>
-                </Pressable>
+                </AdaptivePressable>
               );
             })}
           </ScrollView>
