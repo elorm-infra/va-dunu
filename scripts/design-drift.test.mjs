@@ -367,3 +367,80 @@ test('CI command blocks newly added raw spacing and border-radius literals while
     rmSync(cwd, { recursive: true, force: true });
   }
 });
+
+test('web Lucide and mobile Ionicons catch literal numeric icon sizes and strokeWidth while allowing tokens and brand marks', () => {
+  const webCode = `import { ArrowRight, Check } from 'lucide-react';
+  import { designFoundations } from '../../packages/core/src/design/tokens';
+  export const view = (
+    <div>
+      <VaDunuMark size={26} />
+      <ArrowRight size={designFoundations.icon.size.md} />
+      <ArrowRight size={15} />
+      <Check size={13} strokeWidth={3} />
+    </div>
+  );`;
+  assert.deepEqual(
+    readLiterals('src/components/Sample.tsx', webCode).map(x => [x.rule, x.key, x.value, x.line]),
+    [
+      ['icon', 'size', '15', 7],
+      ['icon', 'size', '13', 8],
+      ['icon', 'strokeWidth', '3', 8],
+    ]
+  );
+
+  const mobileCode = `import { Ionicons } from '@expo/vector-icons';
+  import { designFoundations } from '../theme/tokens';
+  export const view = (
+    <View>
+      <VaDunuMarkNative size={28} />
+      <Ionicons name="search" size={designFoundations.icon.size.lg} />
+      <Ionicons name="close" size={18} />
+    </View>
+  );`;
+  assert.deepEqual(
+    readLiterals('apps/mobile/app/sample.tsx', mobileCode).map(x => [x.rule, x.key, x.value, x.line]),
+    [
+      ['icon', 'size', '18', 7],
+    ]
+  );
+});
+
+test('CI command blocks newly added raw numeric icon sizes on web and mobile while allowing designFoundations.icon tokens', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'va-dunu-icon-drift-'));
+  try {
+    const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    const save = (file, value) => writeFileSync(join(cwd, file), value);
+    mkdirSync(join(cwd, 'src/components'), { recursive: true });
+    mkdirSync(join(cwd, 'apps/mobile/app'), { recursive: true });
+    git('init', '--quiet');
+    save('src/components/Btn.tsx', `import { ArrowRight } from 'lucide-react';
+export const Btn = () => <ArrowRight size={designFoundations.icon.size.md} />;`);
+    save('apps/mobile/app/btn.tsx', `import { Ionicons } from '@expo/vector-icons';
+export const Btn = () => <Ionicons name="arrow-forward" size={designFoundations.icon.size.md} />;`);
+    git('add', '.');
+    git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '--quiet', '-m', 'baseline');
+    const base = git('rev-parse', 'HEAD');
+    const check = () => spawnSync(process.execPath,
+      [fileURLToPath(new URL('./design-drift.mjs', import.meta.url)), base], { cwd, encoding: 'utf8' });
+
+    // Adding raw numeric icon sizes fails
+    save('src/components/Btn.tsx', `import { ArrowRight } from 'lucide-react';
+export const Btn = () => <ArrowRight size={15} strokeWidth={1.85} />;`);
+    save('apps/mobile/app/btn.tsx', `import { Ionicons } from '@expo/vector-icons';
+export const Btn = () => <Ionicons name="arrow-forward" size={17} />;`);
+    const result = check();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /src\/components\/Btn\.tsx:2: new icon size literal 15; use designFoundations\.icon\.size\./);
+    assert.match(result.stderr, /src\/components\/Btn\.tsx:2: new icon strokeWidth literal 1\.85; use designFoundations\.icon\.stroke\./);
+    assert.match(result.stderr, /apps\/mobile\/app\/btn\.tsx:2: new icon size literal 17; use designFoundations\.icon\.size\./);
+
+    // Switching to tokenized icon sizes passes
+    save('src/components/Btn.tsx', `import { ArrowRight } from 'lucide-react';
+export const Btn = () => <ArrowRight size={designFoundations.icon.size.lg} strokeWidth={designFoundations.icon.stroke.emphasis} />;`);
+    save('apps/mobile/app/btn.tsx', `import { Ionicons } from '@expo/vector-icons';
+export const Btn = () => <Ionicons name="arrow-forward" size={designFoundations.icon.size.lg} />;`);
+    assert.equal(check().status, 0);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});

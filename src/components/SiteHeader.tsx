@@ -1,3 +1,4 @@
+import { designFoundations } from '@va-dunu/core';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Check, Menu, Monitor, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
 import { GLOBAL_HUBS, type GlobalHubId, type ResolvedTheme, type ThemePreference } from '@va-dunu/core';
@@ -263,7 +264,7 @@ export function SiteHeader({
               aria-keyshortcuts="Meta+K Control+K"
               title="Search Va Dunu"
             >
-              <Search size={18} aria-hidden="true" />
+              <Search size={designFoundations.icon.size.lg} aria-hidden="true" />
               <span className="sr-only">Search Va Dunu </span>
               <span className="action-label tabular header-search-shortcut">⌘K</span>
             </button>
@@ -292,7 +293,7 @@ export function SiteHeader({
               onClick={onOpenBag}
               aria-label={`Open preview bag and fresh list (${bagCount} items)`}
             >
-              <ShoppingBag size={15} strokeWidth={1.85} />
+              <ShoppingBag size={designFoundations.icon.size.sm} strokeWidth={designFoundations.icon.stroke.default} />
               <span className="action-label">Preview bag</span>
               {bagCount > 0 && <span className="tabular text-accent">({bagCount})</span>}
             </button>
@@ -317,11 +318,11 @@ export function SiteHeader({
                 title="Appearance"
               >
                 {themePreference === 'system' ? (
-                  <Monitor size={15} aria-hidden="true" />
+                  <Monitor size={designFoundations.icon.size.sm} aria-hidden="true" />
                 ) : themePreference === 'light' ? (
-                  <Sun size={15} aria-hidden="true" />
+                  <Sun size={designFoundations.icon.size.sm} aria-hidden="true" />
                 ) : (
-                  <Moon size={15} aria-hidden="true" />
+                  <Moon size={designFoundations.icon.size.sm} aria-hidden="true" />
                 )}
               </button>
 
@@ -350,11 +351,11 @@ export function SiteHeader({
                         <span className="appearance-menu-item-lead">
                           <span className="appearance-menu-icon" aria-hidden="true">
                             {option.value === 'system' ? (
-                              <Monitor size={16} />
+                              <Monitor size={designFoundations.icon.size.md} />
                             ) : option.value === 'light' ? (
-                              <Sun size={16} />
+                              <Sun size={designFoundations.icon.size.md} />
                             ) : (
-                              <Moon size={16} />
+                              <Moon size={designFoundations.icon.size.md} />
                             )}
                           </span>
                           <span className="appearance-menu-copy">
@@ -367,7 +368,7 @@ export function SiteHeader({
                           </span>
                         </span>
                         {selected && (
-                          <Check size={16} className="appearance-menu-check" aria-hidden="true" />
+                          <Check size={designFoundations.icon.size.md} className="appearance-menu-check" aria-hidden="true" />
                         )}
                       </button>
                     );
@@ -388,7 +389,7 @@ export function SiteHeader({
               aria-expanded={mobileOpen}
               aria-label="Toggle navigation menu"
             >
-              {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+              {mobileOpen ? <X size={designFoundations.icon.size.lg} /> : <Menu size={designFoundations.icon.size.lg} />}
             </button>
           </div>
         </div>

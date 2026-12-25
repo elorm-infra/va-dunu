@@ -10,6 +10,7 @@ import { useListRemovalFocus } from '../utils/useListRemovalFocus';
 import { canFocus } from '../utils/useModalFocus';
 import { useWebTimerNow } from '../utils/useWebTimerClock';
 import './KitchenTimers.css';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 export interface KitchenTimerDockProps {
   timers: WebKitchenTimer[];
@@ -137,7 +138,7 @@ export function KitchenTimerDock({
                   primaryHasDuplicateLabel,
                 )}
               >
-                {primaryTimer.running ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
+                {primaryTimer.running ? <Pause size={designFoundations.icon.size.md} aria-hidden="true" /> : <Play size={designFoundations.icon.size.md} aria-hidden="true" />}
               </button>
             )}
             <button
@@ -148,7 +149,7 @@ export function KitchenTimerDock({
               aria-label="Expand kitchen timers"
               onClick={handleExpand}
             >
-              <ChevronUp size={16} aria-hidden="true" />
+              <ChevronUp size={designFoundations.icon.size.md} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -167,7 +168,7 @@ export function KitchenTimerDock({
             aria-label="Collapse kitchen timers"
             onClick={handleCollapse}
           >
-            <ChevronDown size={16} aria-hidden="true" />
+            <ChevronDown size={designFoundations.icon.size.md} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -189,7 +190,7 @@ export function KitchenTimerDock({
             <div className="kitchen-timer-heading">
               <span className="kitchen-timer-label">{timer.label}</span>
               <span className="kitchen-timer-state">
-                {timer.completed && <BellRing size={14} aria-hidden="true" />}
+                {timer.completed && <BellRing size={designFoundations.icon.size.sm} aria-hidden="true" />}
                 {state}
               </span>
             </div>
@@ -215,7 +216,7 @@ export function KitchenTimerDock({
                       hasDuplicateLabel,
                     )}
                   >
-                    {timer.running ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+                    {timer.running ? <Pause size={designFoundations.icon.size.md} aria-hidden="true" /> : <Play size={designFoundations.icon.size.md} aria-hidden="true" />}
                   </button>
                 )}
                 <button
@@ -224,7 +225,7 @@ export function KitchenTimerDock({
                   onClick={() => onResetTimer(timer.id)}
                   aria-label={formatTimerActionLabel('Reset', timer, hasDuplicateLabel)}
                 >
-                  <RotateCcw size={16} aria-hidden="true" />
+                  <RotateCcw size={designFoundations.icon.size.md} aria-hidden="true" />
                 </button>
                 <button
                   type="button"
@@ -239,7 +240,7 @@ export function KitchenTimerDock({
                   }}
                   aria-label={formatTimerActionLabel('Dismiss', timer, hasDuplicateLabel)}
                 >
-                  <X size={16} aria-hidden="true" />
+                  <X size={designFoundations.icon.size.md} aria-hidden="true" />
                 </button>
               </div>
             </div>

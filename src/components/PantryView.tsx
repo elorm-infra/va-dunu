@@ -20,6 +20,7 @@ import {
   writeHistoryStateKey,
 } from '../utils/historyState';
 import './PantryView.css';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 
 const PANTRY_CATEGORIES: ('All' | PantryIngredient['category'])[] = [
@@ -154,7 +155,7 @@ export function PantryView({ target }: PantryViewProps = {}) {
             <div className="pantry-lookup">
               <label htmlFor="pantry-search">Search pantry ingredients</label>
               <div className="pantry-search">
-                <Search size={19} aria-hidden="true" />
+                <Search size={designFoundations.icon.size.lg} aria-hidden="true" />
                 <input
                   id="pantry-search"
                   type="search"
@@ -257,7 +258,7 @@ export function PantryView({ target }: PantryViewProps = {}) {
                         playing={speakingId === item.id}
                         activeLabel="Stop"
                         className="pantry-listen-btn"
-                        iconSize={15}
+                        iconSize={designFoundations.icon.size.md}
                         onClick={() => handleSpeakIngredient(item)}
                       />
                     </div>

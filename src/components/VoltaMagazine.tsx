@@ -1,3 +1,4 @@
+import { designFoundations } from '@va-dunu/core';
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowRight, Pause, Volume2 } from 'lucide-react';
 import { GHANA_TABLE_ISSUES } from '../data/ghanaTableIssues';
@@ -145,7 +146,7 @@ export function VoltaMagazine() {
             <p className="volta-issue-kicker">{issue.kicker}</p>
             <h2 id="volta-cover-title" ref={heading}>{issue.title}</h2>
             <p className="volta-issue-dek">{issue.dek}</p>
-            <a className="btn-primary volta-issue-cook" href={recipeHref}>{issue.cookLabel} <ArrowRight size={18} aria-hidden="true" /></a>
+            <a className="btn-primary volta-issue-cook" href={recipeHref}>{issue.cookLabel} <ArrowRight size={designFoundations.icon.size.lg} aria-hidden="true" /></a>
             {issue.greeting && welcomeMeta && (
               <div className="volta-issue-welcome">
                 <p><span lang={welcomeMeta.lang}>{issue.greeting.phrase}</span> <span>· {issue.greeting.translation}</span></p>
@@ -153,7 +154,7 @@ export function VoltaMagazine() {
                   onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
                   onError={() => { setPlaying(false); setAudioError(true); }} />
                 <button type="button" onClick={() => void hearWelcome()}>
-                  {playing ? <Pause size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
+                  {playing ? <Pause size={designFoundations.icon.size.md} aria-hidden="true" /> : <Volume2 size={designFoundations.icon.size.md} aria-hidden="true" />}
                   {playing ? 'Pause welcome' : welcomeMeta.buttonLabel}
                 </button>
                 {audioError && <p role="status">Audio is unavailable. The welcome is written above.</p>}

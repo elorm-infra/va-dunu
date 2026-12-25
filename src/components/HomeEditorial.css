@@ -39,7 +39,6 @@
   text-decoration: underline;
   text-underline-offset: .18em;
 }
-.home-picks-grid a svg, .home-outro a svg { flex: none; }
 .home-picks-grid article div > p:last-child { color: var(--text-muted); font-size: var(--text-sm); }
 .home-catalog-controls {
   display: grid;

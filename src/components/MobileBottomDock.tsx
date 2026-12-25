@@ -5,6 +5,7 @@ import type { GlobalHubId } from '@va-dunu/core';
 import { useModalFocus } from '../utils/useModalFocus';
 import type { AppSection } from './SiteHeader';
 import './MobileCoverDock.css';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 const tabs = [
   { section: 'home', label: 'Cook', Icon: CookingPot },
@@ -49,7 +50,7 @@ export function MobileBottomDock({ activeSection, hubId, onNavigate, onChangeHub
               event.currentTarget.focus({ preventScroll: true });
               setExploreOpen(true);
             }}>
-            <Icon size={19} aria-hidden="true" /> <span>{label}</span>
+            <Icon size={designFoundations.icon.size.lg} aria-hidden="true" /> <span>{label}</span>
           </button>
         ) : (
           <a key={section} href={`#/${section}`} className="mobile-dock-link"
@@ -59,7 +60,7 @@ export function MobileBottomDock({ activeSection, hubId, onNavigate, onChangeHub
               event.preventDefault();
               onNavigate(section);
             }}>
-            <Icon size={19} aria-hidden="true" /> <span>{label}</span>
+            <Icon size={designFoundations.icon.size.lg} aria-hidden="true" /> <span>{label}</span>
           </a>
         ))}
       </nav>
@@ -72,7 +73,7 @@ export function MobileBottomDock({ activeSection, hubId, onNavigate, onChangeHub
             <div className="mobile-explore-head">
               <h2 id="mobile-explore-title">Explore</h2>
               <button type="button" ref={closeButtonRef} className="icon-control" onClick={close} aria-label="Close Explore">
-                <X size={18} aria-hidden="true" />
+                <X size={designFoundations.icon.size.lg} aria-hidden="true" />
               </button>
             </div>
             {destinations.map(({ section, title, detail }) => (

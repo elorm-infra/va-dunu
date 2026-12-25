@@ -690,7 +690,7 @@ export default function ShopScreen() {
                     });
                     notifySaved(`Saved ${prod.name} to this device`);
                   }}
-                  icon={<Ionicons name="bag-add-outline" size={16} color={t.textPrimary} />}
+                  icon={<Ionicons name="bag-add-outline" size={f.icon.size.md} color={t.textPrimary} />}
                 />
               </AdaptiveCard>
             ))}
@@ -786,7 +786,7 @@ export default function ShopScreen() {
                         variant="secondary"
                         label={`${primaryOffer.retailer} · Paid link`}
                         accessibilityLabel={`${primaryOffer.retailer} · Paid link for ${eq.recommendedProduct}`}
-                        icon={<Ionicons name="open-outline" size={14} color={t.textPrimary} />}
+                        icon={<Ionicons name="open-outline" size={f.icon.size.sm} color={t.textPrimary} />}
                         onPress={() => {
                           void Linking.openURL(primaryOffer.url);
                         }}

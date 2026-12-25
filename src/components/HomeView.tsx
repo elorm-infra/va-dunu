@@ -32,6 +32,7 @@ import { FoodSteam } from './FoodSteam';
 import { VoltaMagazine } from './VoltaMagazine';
 import { DishImage } from './DishImage';
 import './HomeEditorial.css';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 interface HomeViewProps {
   onLaunchMeal: (recipeId: string, guests: number, mode: 'scratch' | 'kit') => void;
@@ -240,13 +241,13 @@ export function HomeView({
               </div>
               <button type="submit" className="btn-primary">
                 Start cooking
-                <ArrowRight size={17} />
+                <ArrowRight size={designFoundations.icon.size.md} />
               </button>
             </form>
 
             {import.meta.env.DEV && onStartSharedMenu && (
               <button type="button" className="hero-utility-link home-shared-menu-entry" onClick={onStartSharedMenu}>
-                Hosting? Build a shared menu <ArrowRight size={15} aria-hidden="true" />
+                Hosting? Build a shared menu <ArrowRight size={designFoundations.icon.size.md} aria-hidden="true" />
               </button>
             )}
             <div className="hero-os-quicklinks">
@@ -261,12 +262,12 @@ export function HomeView({
                     onOpenScanner();
                   }}
                 >
-                  <QrCode size={15} />
+                  <QrCode size={designFoundations.icon.size.md} />
                   Preview the kit lid scanner
                 </button>
               )}
               <button type="button" className="hero-utility-link" onClick={() => onNavigate('dinner')}>
-                <Clock size={15} />
+                <Clock size={designFoundations.icon.size.md} />
                 Cooking a full spread? Open the Dinner Clock
               </button>
             </div>
@@ -297,7 +298,7 @@ export function HomeView({
                   />
                   <div>
                     <p className="home-editorial-kicker">{recipe.part}</p>
-                    <h3><a href={`#/recipe/${id}`}>{recipe.title} <ArrowRight size={16} aria-hidden="true" /></a></h3>
+                    <h3><a href={`#/recipe/${id}`}>{recipe.title} <ArrowRight size={designFoundations.icon.size.md} aria-hidden="true" /></a></h3>
                     <p>{formatMinutesReadable(recipe.totalMinutes)}</p>
                   </div>
                 </article>
@@ -310,7 +311,7 @@ export function HomeView({
                 event.currentTarget.focus({ preventScroll: true });
                 onOpenScanner();
               }}>
-              <QrCode size={15} aria-hidden="true" /> Preview the kit lid scanner
+              <QrCode size={designFoundations.icon.size.md} aria-hidden="true" /> Preview the kit lid scanner
             </button>
           )}
         </div>
@@ -333,7 +334,7 @@ export function HomeView({
 
           <div className="home-catalog-controls">
             <div className="search-field">
-              <Search size={16} />
+              <Search size={designFoundations.icon.size.md} />
               <label htmlFor="meal-search" className="sr-only">
                 Search Ghanaian meals or ingredients
               </label>
@@ -433,7 +434,7 @@ export function HomeView({
               aria-controls={matcherOpen ? "home-pantry-matcher" : undefined}
               onClick={() => setMatcherOpen((open) => !open)}
             >
-              <SlidersHorizontal size={14} />
+              <SlidersHorizontal size={designFoundations.icon.size.sm} />
               {matcherOpen ? 'Close fridge matcher' : 'Cook with what you have'}
             </button>
           </div>
@@ -570,13 +571,13 @@ export function HomeView({
             <p className="home-editorial-kicker">For the kitchen</p>
             <h2>Shop the previews</h2>
             <p>{mealKitPreview ? 'Browse meal kits and pantry bases.' : 'Explore Ghanaian pantry bases.'} Ordering isn’t open.</p>
-            <a href="#/shop">Explore Shop <ArrowRight size={15} aria-hidden="true" /></a>
+            <a href="#/shop">Explore Shop <ArrowRight size={designFoundations.icon.size.md} aria-hidden="true" /></a>
           </article>
           <article>
             <p className="home-editorial-kicker">Around the table</p>
             <h2>Plan a Ghanaian gathering</h2>
             <p>Explore example menus and make a plan for your guests. Bookings aren’t open.</p>
-            <a href="#/partners">Explore Hosting <ArrowRight size={15} aria-hidden="true" /></a>
+            <a href="#/partners">Explore Hosting <ArrowRight size={designFoundations.icon.size.md} aria-hidden="true" /></a>
           </article>
         </div>
       </section>

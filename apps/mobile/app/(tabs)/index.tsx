@@ -289,7 +289,7 @@ const CookHeroLauncher = React.memo(function CookHeroLauncher() {
             }}
             style={[styles.scanButton, { minHeight: t.minTapHeight }]}
           >
-            <Ionicons name="qr-code-outline" size={16} color={t.accentOnForest} />
+            <Ionicons name="qr-code-outline" size={f.icon.size.md} color={t.accentOnForest} />
             <VaText role="caption" tone="onForestMuted">
               Have a Va Dunu box? Scan QR for express timers
             </VaText>
@@ -490,7 +490,7 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
               getElevationStyle('raised', t.mode),
             ]}
           >
-            <Ionicons name="search" size={18} color={t.textMuted} />
+            <Ionicons name="search" size={f.icon.size.lg} color={t.textMuted} />
             <TextInput
               accessibilityLabel="Search Ghanaian meals or ingredients"
               placeholder="Search Ghanaian meals or ingredients..."
@@ -506,7 +506,7 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
                 onPress={() => onChangeQuery('')}
                 style={[styles.clearSearchButton, { width: t.minTapHeight, height: t.minTapHeight }]}
               >
-                <Ionicons name="close-circle" size={18} color={t.textMuted} />
+                <Ionicons name="close-circle" size={f.icon.size.lg} color={t.textMuted} />
               </Pressable>
             )}
           </View>
@@ -532,7 +532,7 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
           >
             <Ionicons
               name="options-outline"
-              size={18}
+              size={f.icon.size.lg}
               color={activeFilterCount > 0 ? t.bgForest : t.textPrimary}
             />
             <VaText role="label" tone="primary">
@@ -574,7 +574,7 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
               <VaText role="caption" tone="onForest" style={styles.filterChipActiveText}>
                 {chip.label}
               </VaText>
-              <Ionicons name="close" size={14} color={t.textOnForest} />
+              <Ionicons name="close" size={f.icon.size.sm} color={t.textOnForest} />
             </Pressable>
           ))}
 
@@ -596,7 +596,7 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
                 },
               ]}
             >
-              <Ionicons name="cube-outline" size={14} color={t.textPrimary} />
+              <Ionicons name="cube-outline" size={f.icon.size.sm} color={t.textPrimary} />
               <VaText role="caption" tone="primary" style={styles.pantryTokenText}>
                 Box kit express
               </VaText>

@@ -1,3 +1,4 @@
+import { designFoundations } from '@va-dunu/core';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Copy, Minus, Plus, Trash2, Truck, X } from 'lucide-react';
@@ -260,7 +261,7 @@ export function KitchenDock({
                 onClick={onCloseDrawer}
                 aria-label="Close drawer"
               >
-                <X size={18} />
+                <X size={designFoundations.icon.size.lg} />
               </button>
             </div>
 
@@ -321,8 +322,8 @@ export function KitchenDock({
                                 onChange={(nextQty) => onUpdateCartQty(item.id, nextQty - item.quantity)}
                                 decrementLabel={`Decrease quantity of ${label}`}
                                 incrementLabel={`Increase quantity of ${label}`}
-                                decrementIcon={<Minus size={13} />}
-                                incrementIcon={<Plus size={13} />}
+                                decrementIcon={<Minus size={designFoundations.icon.size.sm} />}
+                                incrementIcon={<Plus size={designFoundations.icon.size.sm} />}
                                 formatAnnouncement={(nextQty) => `${nextQty} of ${label}`}
                               />
                               <button
@@ -359,7 +360,7 @@ export function KitchenDock({
                   <div className="fresh-list-toolbar">
                     <div className="fresh-list-toolbar-actions">
                       <button type="button" className="btn-secondary" disabled={!remaining.length} onClick={() => void handleCopyMarket()}>
-                        <Copy size={14} aria-hidden="true" /> Copy list
+                        <Copy size={designFoundations.icon.size.sm} aria-hidden="true" /> Copy list
                       </button>
                       <button type="button" className="btn-secondary" disabled={!hasChecked} onClick={onClearCheckedMarket}>
                         Clear checked
@@ -371,7 +372,7 @@ export function KitchenDock({
                       disabled={marketItems.length === 0}
                       onClick={handleClearAllMarket}
                     >
-                      <Trash2 size={15} aria-hidden="true" />
+                      <Trash2 size={designFoundations.icon.size.sm} aria-hidden="true" />
                       Clear all
                     </button>
                   </div>
@@ -455,7 +456,7 @@ export function KitchenDock({
                                   aria-label={`Remove ${item.name}`}
                                   style={{ border: 0, background: 'transparent', color: 'var(--text-muted)' }}
                                 >
-                                  <X size={14} />
+                                  <X size={designFoundations.icon.size.sm} />
                                 </button>
                               </li>
                             ))}
@@ -481,7 +482,7 @@ export function KitchenDock({
                         });
                       }}
                     >
-                      <Truck size={16} />
+                      <Truck size={designFoundations.icon.size.md} />
                       Build grocery list
                     </button>
                   </div>
@@ -508,7 +509,7 @@ export function KitchenDock({
                           onClick={finalizePendingClear}
                           aria-label="Dismiss notification"
                         >
-                          <X size={16} aria-hidden="true" />
+                          <X size={designFoundations.icon.size.md} aria-hidden="true" />
                         </button>
                       </div>
                     </div>

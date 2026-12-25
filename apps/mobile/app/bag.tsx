@@ -215,7 +215,7 @@ export default function BagAndFreshListScreen() {
           <View style={{ gap: 14 }}>
             {cartItems.length === 0 ? (
               <AdaptiveCard style={{ alignItems: 'center', paddingVertical: 32, gap: 10 }}>
-                <Ionicons name="bag-outline" size={34} color={t.textMuted} />
+                <Ionicons name="bag-outline" size={f.icon.size.display} color={t.textMuted} />
                 <VaText
                   role="title"
                   tone="primary"
@@ -301,7 +301,7 @@ export default function BagAndFreshListScreen() {
                               justifyContent: 'center',
                             }}
                           >
-                            <Ionicons name="remove" size={16} color={isMinQty ? t.textMuted : t.textPrimary} />
+                            <Ionicons name="remove" size={f.icon.size.md} color={isMinQty ? t.textMuted : t.textPrimary} />
                           </Pressable>
                           <VaText
                             role="measure"
@@ -327,7 +327,7 @@ export default function BagAndFreshListScreen() {
                               justifyContent: 'center',
                             }}
                           >
-                            <Ionicons name="add" size={16} color={t.textPrimary} />
+                            <Ionicons name="add" size={f.icon.size.md} color={t.textPrimary} />
                           </Pressable>
                           <Pressable
                             accessibilityRole="button"
@@ -335,7 +335,7 @@ export default function BagAndFreshListScreen() {
                             onPress={() => removeCartItem(item.id)}
                             style={{ width: tapSize, height: tapSize, alignItems: 'center', justifyContent: 'center' }}
                           >
-                            <Ionicons name="trash-outline" size={18} color={t.textMuted} />
+                            <Ionicons name="trash-outline" size={f.icon.size.lg} color={t.textMuted} />
                           </Pressable>
                         </View>
                       </View>
@@ -398,7 +398,7 @@ export default function BagAndFreshListScreen() {
                       gap: 6,
                     }}
                   >
-                    <Ionicons name="share-outline" size={16} color={remaining.length === 0 ? t.textMuted : t.textPrimary} />
+                    <Ionicons name="share-outline" size={f.icon.size.md} color={remaining.length === 0 ? t.textMuted : t.textPrimary} />
                     <VaText role="label" tone={remaining.length === 0 ? 'muted' : 'primary'}>
                       Share list
                     </VaText>
@@ -452,7 +452,7 @@ export default function BagAndFreshListScreen() {
                     gap: f.space.xs,
                   }}
                 >
-                  <Ionicons name="trash-outline" size={16} color={t.textMuted} />
+                  <Ionicons name="trash-outline" size={f.icon.size.md} color={t.textMuted} />
                   <VaText role="label" tone="muted">
                     Clear all
                   </VaText>
@@ -470,7 +470,7 @@ export default function BagAndFreshListScreen() {
 
             {marketItems.length === 0 ? (
               <AdaptiveCard style={{ alignItems: 'center', paddingVertical: 32, gap: 10 }}>
-                <Ionicons name="list-outline" size={34} color={t.textMuted} />
+                <Ionicons name="list-outline" size={f.icon.size.display} color={t.textMuted} />
                 <VaText
                   role="title"
                   tone="primary"
@@ -552,7 +552,7 @@ export default function BagAndFreshListScreen() {
                         >
                           <Ionicons
                             name={item.checked ? 'checkmark-circle' : 'ellipse-outline'}
-                            size={22}
+                            size={f.icon.size.xl}
                             color={item.checked ? t.fresh : t.textMuted}
                           />
                           <View style={{ flex: 1 }}>
@@ -587,7 +587,7 @@ export default function BagAndFreshListScreen() {
                             justifyContent: 'center',
                           }}
                         >
-                          <Ionicons name="close" size={18} color={t.textMuted} />
+                          <Ionicons name="close" size={f.icon.size.lg} color={t.textMuted} />
                         </Pressable>
                       </View>
                     ))}
@@ -664,7 +664,7 @@ export default function BagAndFreshListScreen() {
                   justifyContent: 'center',
                 }}
               >
-                <Ionicons name="close" size={18} color={t.textOnForestMuted} />
+                <Ionicons name="close" size={f.icon.size.lg} color={t.textOnForestMuted} />
               </Pressable>
             </View>
           </View>

@@ -101,7 +101,7 @@ export function RecipeReferenceSection({ recipe, onSelectRecipe }: RecipeReferen
                       opacity: IS_IOS && pressed ? 0.78 : 1,
                     })}
                   >
-                    {paired.liveFire ? <Ionicons name="flame-outline" size={15} color={t.fire} /> : null}
+                    {paired.liveFire ? <Ionicons name="flame-outline" size={f.icon.size.sm} color={t.fire} /> : null}
                     <VaText role="label" tone="primary" style={{ flexShrink: 1 }}>
                       {paired.title}
                     </VaText>

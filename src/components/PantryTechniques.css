@@ -68,8 +68,6 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-.pantry-techniques-search svg { flex: none; }
-
 .pantry-techniques-search input {
   min-inline-size: 0;
   inline-size: 100%;
@@ -210,8 +208,6 @@
   color: var(--text-primary);
   text-underline-offset: 0.2em;
 }
-
-.pantry-technique-recipes svg { flex: none; }
 
 @media (max-width: 700px) {
   .pantry-techniques-head,

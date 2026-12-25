@@ -2,6 +2,7 @@ import { ArrowRight, QrCode, X } from 'lucide-react';
 import { useModalFocus } from '../utils/useModalFocus';
 import './ShoppingDialogs.css';
 import './WebRecovery.css';
+import { designFoundations } from '../../packages/core/src/design/tokens';
 
 interface BoxScannerModalProps {
   helpHref: string;
@@ -28,9 +29,9 @@ export function BoxScannerModal({ helpHref, onClose, onBrowseKits }: BoxScannerM
     >
       <div className="modal-shell">
         <div className="modal-head">
-          <span className="recovery-kicker"><QrCode size={18} aria-hidden="true" /> Kit lid scanner</span>
+          <span className="recovery-kicker"><QrCode size={designFoundations.icon.size.lg} aria-hidden="true" /> Kit lid scanner</span>
           <button type="button" className="icon-control" ref={closeButtonRef} onClick={onClose} aria-label="Close scanner">
-            <X size={18} aria-hidden="true" />
+            <X size={designFoundations.icon.size.lg} aria-hidden="true" />
           </button>
         </div>
         <h2 className="section-heading" id="scanner-preview-title">Lid verification isn’t open yet</h2>
@@ -39,7 +40,7 @@ export function BoxScannerModal({ helpHref, onClose, onBrowseKits }: BoxScannerM
         </p>
         <div className="recovery-actions">
           <button type="button" className="btn-primary" onClick={onBrowseKits}>
-            Browse kit previews <ArrowRight size={16} aria-hidden="true" />
+            Browse kit previews <ArrowRight size={designFoundations.icon.size.md} aria-hidden="true" />
           </button>
           <a className="btn-secondary" href={helpHref}>Preview help</a>
         </div>

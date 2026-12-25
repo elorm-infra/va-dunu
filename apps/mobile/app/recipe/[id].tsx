@@ -304,7 +304,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                 opacity: pressed ? 0.7 : 1,
               })}
             >
-              <Ionicons name="share-outline" size={20} color={t.textPrimary} />
+              <Ionicons name="share-outline" size={f.icon.size.lg} color={t.textPrimary} />
               <VaText role="caption" tone="primary" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
                 Share
               </VaText>
@@ -362,7 +362,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
               >
                 <Ionicons
                   name={speakingDish ? 'volume-high' : 'volume-medium-outline'}
-                  size={16}
+                  size={f.icon.size.md}
                   color={speakingDish ? t.textOnForest : t.textPrimary}
                 />
                 <VaText role="label" tone={speakingDish ? 'onForest' : 'primary'}>
@@ -659,7 +659,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                     >
                       <Ionicons
                         name={checked ? 'checkbox' : 'square-outline'}
-                        size={20}
+                        size={f.icon.size.lg}
                         color={checked ? t.fresh : t.textMuted}
                       />
                       <VaText
@@ -738,7 +738,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                           >
                             <Ionicons
                               name={checked ? 'checkbox' : 'square-outline'}
-                              size={22}
+                              size={f.icon.size.xl}
                               color={checked ? t.fresh : t.textMuted}
                             />
                           </Pressable>
@@ -769,7 +769,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                                     {ing.name}
                                     {ing.optional ? ' (optional)' : ''}
                                   </VaText>
-                                  <Ionicons name="open-outline" size={14} color={t.accent} />
+                                  <Ionicons name="open-outline" size={f.icon.size.sm} color={t.accent} />
                                 </View>
                                 <VaText role="caption" tone="muted">
                                   Open base recipe
@@ -1108,7 +1108,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                 gap: f.space.xs,
               }}
             >
-              {isCooked && <Ionicons name="checkmark" size={16} color={t.accent} />}
+              {isCooked && <Ionicons name="checkmark" size={f.icon.size.md} color={t.accent} />}
               <VaText
                 role="caption"
                 tone={isCooked ? 'accent' : 'primary'}

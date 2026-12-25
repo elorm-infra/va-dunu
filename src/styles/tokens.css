@@ -146,6 +146,14 @@
   --radius-lg: 14px;
   --radius-xl: 24px;
   --radius-pill: 999px;
+  --icon-xs: 12px;
+  --icon-sm: 14px;
+  --icon-md: 16px;
+  --icon-lg: 20px;
+  --icon-xl: 24px;
+  --icon-display: 32px;
+  --icon-stroke-default: 2;
+  --icon-stroke-emphasis: 2.5;
   --min-tap-height: 44px;
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;

@@ -456,7 +456,7 @@ export default function DinnerClockTabScreen() {
                     </VaText>
                     <Ionicons
                       name="swap-horizontal"
-                      size={14}
+                      size={f.icon.size.sm}
                       color={entry.mode === 'kit' ? t.accentOnForest : t.textMuted}
                     />
                   </Pressable>
@@ -501,7 +501,7 @@ export default function DinnerClockTabScreen() {
             </VaText>
             <Ionicons
               name={prepExpanded ? 'chevron-up' : 'chevron-down'}
-              size={16}
+              size={f.icon.size.md}
               color={t.textMuted}
             />
           </View>
@@ -1027,7 +1027,7 @@ function MobileLiveClockDeck({
               justifyContent: 'center',
             }}
           >
-            <Ionicons name="close" size={18} color={t.textOnForestMuted} />
+            <Ionicons name="close" size={f.icon.size.lg} color={t.textOnForestMuted} />
           </Pressable>
         </View>
       )}
@@ -1052,7 +1052,7 @@ function MobileLiveClockDeck({
       >
         <Ionicons
           name={voiceOn ? 'volume-high' : 'volume-mute'}
-          size={16}
+          size={f.icon.size.md}
           color={voiceOn ? t.freshOnForest : t.textOnForestMuted}
         />
         <VaText

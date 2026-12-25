@@ -81,7 +81,7 @@ function HeaderActions({ tabName }: { tabName: string }) {
       >
         <Ionicons
           name={IS_IOS ? activeAppearanceOption.iosIcon : activeAppearanceOption.androidIcon}
-          size={20}
+          size={designFoundations.icon.size.lg}
           color={t.textPrimary}
         />
       </Pressable>
@@ -104,7 +104,7 @@ function HeaderActions({ tabName }: { tabName: string }) {
             opacity: pressed ? 0.8 : 1,
           })}
         >
-          <Ionicons name={IS_IOS ? 'qr-code-outline' : 'qr-code'} size={21} color={t.textPrimary} />
+          <Ionicons name={IS_IOS ? 'qr-code-outline' : 'qr-code'} size={designFoundations.icon.size.lg} color={t.textPrimary} />
         </Pressable>
       )}
 
@@ -133,7 +133,7 @@ function HeaderActions({ tabName }: { tabName: string }) {
       >
         <Ionicons
           name={IS_IOS ? 'bag-outline' : 'bag'}
-          size={16}
+          size={designFoundations.icon.size.md}
           color={totalBagCount > 0 ? t.accent : t.textPrimary}
         />
         <Text
@@ -200,7 +200,7 @@ function HeaderActions({ tabName }: { tabName: string }) {
                   >
                     <Ionicons
                       name={IS_IOS ? option.iosIcon : option.androidIcon}
-                      size={20}
+                      size={designFoundations.icon.size.lg}
                       color={selected ? t.accent : t.textMuted}
                     />
                     <View style={{ gap: designFoundations.space.xs, flex: 1 }}>
@@ -215,7 +215,7 @@ function HeaderActions({ tabName }: { tabName: string }) {
                     </View>
                   </View>
                   {selected && (
-                    <Ionicons name="checkmark" size={20} color={t.accent} />
+                    <Ionicons name="checkmark" size={designFoundations.icon.size.lg} color={t.accent} />
                   )}
                 </Pressable>
               );
@@ -247,11 +247,11 @@ function TabIcon({
           backgroundColor: focused ? t.accentSoft : 'transparent',
         }}
       >
-        <Ionicons name={name} size={22} color={color} />
+        <Ionicons name={name} size={designFoundations.icon.size.xl} color={color} />
       </View>
     );
   }
-  return <Ionicons name={name} size={22} color={color} />;
+  return <Ionicons name={name} size={designFoundations.icon.size.xl} color={color} />;
 }
 
 export default function TabsLayout() {
