@@ -43,8 +43,9 @@ import {
   VaText,
 } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
+import { useToast } from '@/src/components/ToastOverlay';
 import { useAppState } from '@/src/state/appState';
-import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
+import { BRAND_FONTS, IS_IOS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 type StoreSegment = 'kits' | 'pantry';
 const MAX_CONTENT_WIDTH = 760;
@@ -53,18 +54,25 @@ export default function ShopScreen() {
   const t = useVaDunuTheme();
   const router = useRouter();
   const { hub, addToCart } = useAppState();
+  const { showToast } = useToast();
 
   // Lead with Meal Kits as the primary storefront tab
   const [segment, setSegment] = useState<StoreSegment>('kits');
-  const [toast, setToast] = useState<string | null>(null);
 
   // Mobile 3-Box Bundle builder state (shared controller, starts empty at 0/3)
   const [bundleState, setBundleState] = useState(createThreeBoxBundleState);
   const bundleSummary = useMemo(() => getThreeBoxBundleSummary(bundleState), [bundleState]);
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 2200);
+  const shopToastOffset = (IS_IOS ? 56 : 76) + f.space.md;
+  const notifySaved = (msg: string) => {
+    showToast({
+      message: msg,
+      action: {
+        label: 'View bag',
+        onPress: () => router.push({ pathname: '/bag', params: { tab: 'bag' } }),
+      },
+      bottomOffset: shopToastOffset,
+    });
   };
 
   const openKit = (id: string) => router.push({ pathname: '/kit/[id]', params: { id } });
@@ -85,29 +93,6 @@ export default function ShopScreen() {
             { value: 'pantry', label: 'Pantry & Gear' },
           ]}
         />
-
-        {toast && (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 8,
-              paddingHorizontal: 13,
-              paddingVertical: 10,
-              borderRadius: 10,
-              backgroundColor: t.bgForest,
-            }}
-          >
-            <Ionicons name="checkmark-circle" size={17} color={t.freshOnForest} />
-            <VaText
-              role="caption"
-              tone="onForest"
-              style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
-            >
-              {toast}
-            </VaText>
-          </View>
-        )}
 
         {/* ============================================================
             SEGMENT 1: MEAL KITS IN A BOX (TRANSPARENT UNBOXING CARDS + 3-BOX BUNDLE)
@@ -250,7 +235,7 @@ export default function ShopScreen() {
                     </View>
                   </Pressable>
 
-                  <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 14, paddingBottom: 14 }}>
+                  <View style={{ flexDirection: 'row', gap: f.space.sm, paddingHorizontal: f.space.md, paddingBottom: f.space.md }}>
                     <View style={{ flex: 1.25 }}>
                       <AdaptiveButton
                         fullWidth
@@ -276,7 +261,7 @@ export default function ShopScreen() {
                             quantity: 1,
                             image: kit.image,
                           });
-                          showToast(`Saved ${kit.name} to this device`);
+                          notifySaved(`Saved ${kit.name} to this device`);
                         }}
                       />
                     </View>
@@ -627,7 +612,7 @@ export default function ShopScreen() {
                   if (!item) return;
                   triggerHaptic('success');
                   addToCart(item);
-                  showToast('Saved bundle preview to this device');
+                  notifySaved('Saved bundle preview to this device');
                 }}
               />
             </AdaptiveCard>
@@ -703,7 +688,7 @@ export default function ShopScreen() {
                       quantity: 1,
                       image: prod.image,
                     });
-                    showToast(`Saved ${prod.name} to this device`);
+                    notifySaved(`Saved ${prod.name} to this device`);
                   }}
                   icon={<Ionicons name="bag-add-outline" size={16} color={t.textPrimary} />}
                 />
