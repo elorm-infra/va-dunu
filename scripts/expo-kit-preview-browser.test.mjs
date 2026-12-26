@@ -60,8 +60,8 @@ test('Expo kit shelf labels prices as examples and does not repeat the unconfirm
 
 test('Expo recipe opens the saved Fresh List and preserves checked quantities', { timeout: 60000 }, async () => {
   for (const [width, mode, label, item] of [
-    [390, 'scratch', 'Add ingredients & view list', /Golden Sella basmati or parboiled long-grain rice/i],
-    [320, 'kit', 'Add fresh items & view list', /sliced red onion garnish/i],
+    [390, 'scratch', 'Add to Fresh list', /Golden Sella basmati or parboiled long-grain rice/i],
+    [320, 'kit', 'Add fresh items to Fresh list', /sliced red onion garnish/i],
   ]) {
     const { browser, context, writes } = await openExpoBrowser({ width, height: 844 }, width === 320 ? 'dark' : 'light');
     try {
@@ -70,6 +70,9 @@ test('Expo recipe opens the saved Fresh List and preserves checked quantities', 
       await page.goto(origin + mount + '/recipe/VD-009?guests=8&mode=' + mode);
       const action = page.getByRole('button', { name: label, exact: true });
       await action.press('Enter');
+      const viewFreshToast = page.getByRole('button', { name: 'View Fresh list', exact: true });
+      await viewFreshToast.waitFor();
+      await viewFreshToast.press('Enter');
       await page.waitForURL(url => url.pathname === mount + '/bag' && url.searchParams.get('tab') === 'market');
       const checks = page.getByRole('checkbox');
       const ingredient = checks.filter({ hasText: item }).first();
@@ -87,6 +90,9 @@ test('Expo recipe opens the saved Fresh List and preserves checked quantities', 
       await page.getByRole('button', { name: /^(Close|Done)$/ }).press('Enter');
       await page.waitForURL(url => url.pathname === mount + '/recipe/VD-009');
       await action.press('Enter');
+      await viewFreshToast.waitFor();
+      await viewFreshToast.press('Enter');
+      await page.waitForURL(url => url.pathname === mount + '/bag' && url.searchParams.get('tab') === 'market');
       await ingredient.waitFor();
       assert.equal(await ingredient.getAttribute('aria-checked'), 'true');
       assert.equal(await checks.count(), count);

@@ -161,6 +161,7 @@ test('all core routes, KIT-JOLLOF, and Cook Mode pass axe-core color-contrast in
 
       // Add ingredients to KitchenDock Fresh list and check off rows
       await page.getByRole('button', { name: /add to fresh list/i }).first().click();
+      await page.getByRole('button', { name: 'View Fresh list', exact: true }).click();
       const dockDialog = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
       await dockDialog.waitFor();
       const freshTab = dockDialog.getByRole('tab', { name: /^Fresh list/ });
