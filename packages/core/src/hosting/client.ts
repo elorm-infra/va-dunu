@@ -10,10 +10,31 @@ export type HostingClientAction =
   | {type:'quote';quote:Pick<HostingQuote,'subtotalCents'|'inclusions'|'cancellationTerms'|'expiresAt'>};
 export class HostingClientError extends Error {
   readonly status:number;
-  constructor(status:number,message:string){
+  readonly code?:string;
+  constructor(status:number,message:string,code?:string){
     super(message);
     this.name='HostingClientError';
     this.status=status;
+    this.code=code;
+  }
+}
+const DEFAULT_HOSTING_TIMEOUT_MS=10_000;
+const MAX_ERROR_MESSAGE_LENGTH=200;
+function sanitizeServerMessage(raw:unknown):string|null{
+  if(typeof raw!=='string')return null;
+  const cleaned=raw.replace(/\p{Cc}/gu,' ').replace(/\s+/g,' ').trim();
+  if(!cleaned)return null;
+  return cleaned.length>MAX_ERROR_MESSAGE_LENGTH?cleaned.slice(0,MAX_ERROR_MESSAGE_LENGTH).trimEnd():cleaned;
+}
+async function readBadRequestDetails(response:Response):Promise<{message:string|null;code?:string}>{
+  try{
+    const parsed=await response.json();
+    if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return {message:null};
+    const record=parsed as {error?:unknown;code?:unknown};
+    const code=typeof record.code==='string'&&/^[A-Z0-9_]{1,64}$/.test(record.code)?record.code:undefined;
+    return {message:sanitizeServerMessage(record.error),code};
+  }catch{
+    return {message:null};
   }
 }
 interface HostingClientOptions {
@@ -21,6 +42,7 @@ interface HostingClientOptions {
   apiOrigin?:string;
   token:()=>Promise<string>;
   fetchImpl?:typeof fetch;
+  timeoutMs?:number;
   // Invite-only shells conservatively discard their session on access denial.
   onAccessDenied?:()=>void;
 }
@@ -31,22 +53,40 @@ export function createHostingClient(options:HostingClientOptions){
     const local=url.protocol==='http:'&&url.hostname==='127.0.0.1';
     if((url.protocol!=='https:'&&!local)||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw new Error('Invalid API origin.');
   }
+  const timeoutMs=typeof options.timeoutMs==='number'&&Number.isFinite(options.timeoutMs)&&options.timeoutMs>0?options.timeoutMs:DEFAULT_HOSTING_TIMEOUT_MS;
   const root=origin.replace(/\/$/,'')+'/api/hosting/v1';
   const exchange=async(method:'GET'|'POST'|'PATCH',path:string,body?:unknown,key?:string):Promise<unknown>=>{
     let token:string;
     try{token=await options.token();}catch{options.onAccessDenied?.();throw new HostingClientError(401,'Sign in to continue.');}
     if(!token){options.onAccessDenied?.();throw new HostingClientError(401,'Sign in to continue.');}
     let response:Response;
+    const controller=new AbortController();
+    let timedOut=false;
+    const timer=setTimeout(()=>{
+      timedOut=true;
+      controller.abort();
+    },timeoutMs);
     try{
       response=await (options.fetchImpl??fetch)(root+path,{
-        method,redirect:'error',cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/json',...(body===undefined?{}:{'Content-Type':'application/json','Idempotency-Key':key??''})},
+        method,redirect:'error',cache:'no-store',signal:controller.signal,headers:{Authorization:'Bearer '+token,Accept:'application/json',...(body===undefined?{}:{'Content-Type':'application/json','Idempotency-Key':key??''})},
         ...(body===undefined?{}:{body:JSON.stringify(body)})
       });
-    }catch{throw new HostingClientError(0,'Connection interrupted. You can retry the same action.');}
+    }catch(error){
+      if(timedOut||(error instanceof Error&&error.name==='AbortError')){
+        throw new HostingClientError(0,'The request timed out. You can retry the same action or check the latest status.');
+      }
+      throw new HostingClientError(0,'Connection interrupted. You can retry the same action.');
+    }finally{
+      clearTimeout(timer);
+    }
     if(!response.ok){
       const status=response.status;
       if(status===401||status===403)options.onAccessDenied?.();
-      const message=status===401||status===403?'You do not have access to this request.':status===409?'This request has changed or the quote is no longer available. Refresh before continuing.':status===400?'Check the request details.':'The service is unavailable. Retry the same action.';
+      if(status===400){
+        const details=await readBadRequestDetails(response);
+        throw new HostingClientError(400,details.message??'Check the request details.',details.code);
+      }
+      const message=status===401||status===403?'You do not have access to this request.':status===409?'This request has changed or the quote is no longer available. Refresh before continuing.':'The service is unavailable. Retry the same action.';
       throw new HostingClientError(status,message);
     }
     let payload:unknown;
