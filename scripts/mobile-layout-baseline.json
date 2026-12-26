@@ -1,0 +1,66 @@
+{
+  "apps/mobile/app/(tabs)/_layout.tsx": {
+    "space": 12,
+    "radius": 4
+  },
+  "apps/mobile/app/(tabs)/clock.tsx": {
+    "space": 43,
+    "radius": 5
+  },
+  "apps/mobile/app/(tabs)/forge.tsx": {
+    "space": 31,
+    "radius": 4
+  },
+  "apps/mobile/app/(tabs)/partners.tsx": {
+    "space": 5,
+    "radius": 0
+  },
+  "apps/mobile/app/_layout.tsx": {
+    "space": 2,
+    "radius": 1
+  },
+  "apps/mobile/app/bag.tsx": {
+    "space": 20,
+    "radius": 0
+  },
+  "apps/mobile/app/chef-studio.tsx": {
+    "space": 1,
+    "radius": 0
+  },
+  "apps/mobile/app/cook/[id].tsx": {
+    "space": 32,
+    "radius": 10
+  },
+  "apps/mobile/app/design-reference.tsx": {
+    "space": 10,
+    "radius": 0
+  },
+  "apps/mobile/app/grocery.tsx": {
+    "space": 20,
+    "radius": 0
+  },
+  "apps/mobile/app/recipe/[id].tsx": {
+    "space": 19,
+    "radius": 0
+  },
+  "apps/mobile/app/scan.tsx": {
+    "space": 18,
+    "radius": 3
+  },
+  "apps/mobile/src/components/MissingDestination.tsx": {
+    "space": 2,
+    "radius": 0
+  },
+  "apps/mobile/src/components/MobileTimerDock.tsx": {
+    "space": 15,
+    "radius": 1
+  },
+  "apps/mobile/src/components/NativePatterns.tsx": {
+    "space": 9,
+    "radius": 2
+  },
+  "apps/mobile/src/components/RecipeReferenceSection.tsx": {
+    "space": 2,
+    "radius": 0
+  }
+}

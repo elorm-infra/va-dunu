@@ -398,6 +398,49 @@ export function newLiterals(file, before, after) {
   });
 }
 
+export const MOBILE_LAYOUT_BASELINE_REL = 'scripts/mobile-layout-baseline.json';
+
+export function isWebZeroTolerance(issue) {
+  return (
+    issue.rule === 'icon' ||
+    Boolean(issue.subFloor) ||
+    issue.rule === 'font-weight' ||
+    issue.rule === 'raw-dialog' ||
+    issue.rule === 'inline-danger-alert'
+  );
+}
+
+export function collectWebFiles(rootDir = process.cwd()) {
+  const files = [];
+  const walk = (dir) => {
+    if (!existsSync(dir)) return;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+      } else if (entry.name.endsWith('.css') || entry.name.endsWith('.tsx')) {
+        const rel = normalizePath(relative(rootDir, full));
+        if (inScope(rel) && rel.startsWith('src/')) files.push({ full, rel });
+      }
+    }
+  };
+  walk(join(rootDir, 'src'));
+  return files.sort((a, b) => a.rel.localeCompare(b.rel));
+}
+
+export function checkWebTree(rootDir = process.cwd()) {
+  const files = collectWebFiles(rootDir);
+  const issues = [];
+  for (const { full, rel } of files) {
+    for (const issue of readLiterals(rel, readFileSync(full, 'utf8'))) {
+      if (isWebZeroTolerance(issue)) {
+        issues.push({ file: rel, ...issue });
+      }
+    }
+  }
+  return { files, issues };
+}
+
 export function collectMobileFiles(rootDir = process.cwd()) {
   const files = [];
   const walk = (dir) => {
@@ -417,19 +460,110 @@ export function collectMobileFiles(rootDir = process.cwd()) {
   return files.sort((a, b) => a.rel.localeCompare(b.rel));
 }
 
-export function checkMobileTree(rootDir = process.cwd()) {
+function loadMobileLayoutBaseline(rootDir, baselinePath) {
+  if (baselinePath) {
+    return JSON.parse(readFileSync(baselinePath, 'utf8'));
+  }
+  const defaultPath = join(rootDir, MOBILE_LAYOUT_BASELINE_REL);
+  if (!existsSync(defaultPath)) return {};
+  return JSON.parse(readFileSync(defaultPath, 'utf8'));
+}
+
+export function checkMobileTree(rootDir = process.cwd(), { baselinePath } = {}) {
   const files = collectMobileFiles(rootDir);
+  const baseline = loadMobileLayoutBaseline(rootDir, baselinePath);
+  const seenFiles = new Set();
   const issues = [];
   for (const { full, rel } of files) {
+    seenFiles.add(rel);
+    const hasBaselineEntry = Object.prototype.hasOwnProperty.call(baseline, rel);
+    const rawEntry = hasBaselineEntry ? baseline[rel] : null;
+    const cap = {
+      space: rawEntry?.space ?? 0,
+      radius: rawEntry?.radius ?? 0,
+    };
+    const layoutHits = { space: [], radius: [] };
     for (const issue of readLiterals(rel, readFileSync(full, 'utf8'))) {
-      if (issue.rule === 'space' || issue.rule === 'radius') continue;
-      issues.push({ file: rel, ...issue });
+      if (issue.rule === 'space' || issue.rule === 'radius') {
+        layoutHits[issue.rule].push(issue);
+      } else {
+        issues.push({ file: rel, ...issue });
+      }
+    }
+    if (hasBaselineEntry && cap.space === 0 && cap.radius === 0 && layoutHits.space.length === 0 && layoutHits.radius.length === 0) {
+      issues.push({
+        file: rel,
+        rule: 'mobile-ratchet-stale',
+        key: 'baseline',
+        value: '0',
+        line: 1,
+        expected: 0,
+        actual: 0,
+      });
+      continue;
+    }
+    for (const rule of ['space', 'radius']) {
+      const hits = layoutHits[rule];
+      const expected = cap[rule];
+      if (!hasBaselineEntry || expected === 0) {
+        if (hits.length > 0) {
+          for (const hit of hits) {
+            issues.push({ file: rel, ...hit });
+          }
+        }
+      } else if (hits.length > expected) {
+        issues.push({
+          file: rel,
+          rule: 'mobile-ratchet-exceeded',
+          key: rule,
+          value: String(hits.length),
+          line: hits[hits.length - 1].line,
+          expected,
+          actual: hits.length,
+        });
+      } else if (hits.length < expected) {
+        issues.push({
+          file: rel,
+          rule: 'mobile-ratchet-stale',
+          key: rule,
+          value: String(hits.length),
+          line: 1,
+          expected,
+          actual: hits.length,
+        });
+      }
+    }
+  }
+  for (const rel of Object.keys(baseline).sort((a, b) => a.localeCompare(b))) {
+    if (!seenFiles.has(rel)) {
+      issues.push({
+        file: rel,
+        rule: 'mobile-ratchet-stale',
+        key: 'missing-file',
+        value: '0',
+        line: 1,
+        expected: (baseline[rel]?.space ?? 0) + (baseline[rel]?.radius ?? 0),
+        actual: 0,
+      });
     }
   }
   return { files, issues };
 }
 
 function formatIssue(file, issue, prefix = '') {
+  if (issue.rule === 'mobile-ratchet-exceeded') {
+    const token = issue.key === 'radius' ? 'designFoundations.radius' : 'designFoundations.space';
+    return `${file}:${issue.line}: mobile ${issue.key} literal count is ${issue.actual} (baseline cap: ${issue.expected}); use ${token} instead of raw numbers.`;
+  }
+  if (issue.rule === 'mobile-ratchet-stale') {
+    if (issue.key === 'missing-file') {
+      return `${file}: listed in ${MOBILE_LAYOUT_BASELINE_REL} but file no longer exists; remove the stale baseline entry.`;
+    }
+    if (issue.key === 'baseline') {
+      return `${file}: listed in ${MOBILE_LAYOUT_BASELINE_REL} with 0 remaining literals; remove the stale baseline entry.`;
+    }
+    return `${file}: mobile ${issue.key} literal count dropped from ${issue.expected} to ${issue.actual}; lower the cap in ${MOBILE_LAYOUT_BASELINE_REL} (or remove the entry if both counts are 0).`;
+  }
   if (issue.rule === 'raw-text') {
     return `${file}:${issue.line}: ${prefix}raw <${issue.value}> element; use VaText from NativePrimitives.`;
   }
@@ -472,7 +606,20 @@ function formatIssue(file, issue, prefix = '') {
 function main() {
   const requested = process.argv[2];
   if (!requested) {
-    throw new Error('Usage: node scripts/design-drift.mjs <base-commit> | --mobile-all [root-dir]');
+    throw new Error('Usage: node scripts/design-drift.mjs <base-commit> | --mobile-all [root-dir] | --web-all [root-dir]');
+  }
+  if (requested === '--web-all') {
+    const rootDir = process.argv[3] ?? process.cwd();
+    const { files, issues } = checkWebTree(rootDir);
+    for (const issue of issues) {
+      console.error(formatIssue(issue.file, issue));
+    }
+    if (issues.length) {
+      process.exitCode = 1;
+    } else {
+      console.log(`Zero Accra Atelier zero-tolerance violations across ${files.length} web UI files.`);
+    }
+    return;
   }
   if (requested === '--mobile-all') {
     const rootDir = process.argv[3] ?? process.cwd();
