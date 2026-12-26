@@ -29,6 +29,7 @@ import {
   otherFreshListRecipeBatchSizes,
   PRODUCT_BY_ID,
   recipeForTable,
+  recipeKitFreshGroceryLine,
   toFreshListItem,
   type GroceryListLine,
 } from '@va-dunu/core';
@@ -378,16 +379,14 @@ function RecipeDetailContent({
   const groceryChoiceId = useId();
   const groceryLines = (): GroceryListLine[] => {
     if (isKitMode && recipe.kitMode) {
-      return recipe.kitMode.freshItemsNeeded.map((fresh, index) => ({
-        name: fresh,
-        sourceRowKey: `recipe:${recipe.id}:kit:${effectiveGuests}:${index}`,
-        quantity: null,
-        unit: '',
-        displayAmount: 'Use the amount shown in the recipe',
-        marketSection: 'Produce',
-        sourceLabel: `${recipe.title} (${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'}, ${effectiveGuests} guests)`,
-        quantityNeedsReview: true,
-      }));
+      const sourceLabel = `${recipe.title} (${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'}, ${effectiveGuests} guests)`;
+      return recipe.kitMode.freshItemsNeeded.map((fresh, index) =>
+        recipeKitFreshGroceryLine(
+          fresh,
+          sourceLabel,
+          `recipe:${recipe.id}:kit:${effectiveGuests}:${index}`,
+        ),
+      );
     }
     return recipe.ingredients.map((ing, index) => {
       const baseAmount = unitSystem === 'us' ? ing.usAmount : ing.metricAmount;

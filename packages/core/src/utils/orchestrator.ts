@@ -9,6 +9,7 @@ import {
   stripInternalRecipeIds,
   toKitchenFraction,
 } from './formatters';
+import { inferMarketSection } from './freshList';
 import {
   GRAMS_PER_OZ,
   ML_PER_TSP,
@@ -498,15 +499,9 @@ export function buildOrchestratedDinnerPlan(
           existing.sourceDishes.add(recipe.title);
           existing.rawPerDish.push(`${recipe.title}: ${fresh}`);
         } else {
-          const inferredSection: MarketSection =
-            /\b(beef|sirloin|chicken|goat|tilapia|snapper|fish|shrimp|crab|oxtail)\b/i.test(fresh)
-              ? 'Butcher & Fishmonger'
-              : /\b(oil|stock|broth|tequila|liqueur|water|peanut|egg|salt)\b/i.test(fresh)
-                ? 'Supermarket Pantry'
-                : 'Produce';
           buckets.set(key, {
             displayName: fresh,
-            marketSection: inferredSection,
+            marketSection: inferMarketSection(fresh),
             sourceDishes: new Set([recipe.title]),
             weightGrams: 0,
             volumeMl: 0,
