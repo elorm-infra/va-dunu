@@ -190,10 +190,7 @@
 }
 
 .shop-edit-tabs {
-  flex-wrap: wrap;
-  gap: 0 var(--space-lg);
   margin-block-end: var(--space-lg);
 }
 
-.shop-edit-tabs .tab-item { min-block-size: var(--min-tap-height); text-decoration: none; }
 .kit-edit-sizes input { accent-color: var(--accent); }
