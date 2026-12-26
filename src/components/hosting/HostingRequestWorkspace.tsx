@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Check, RefreshCw, X } from 'lucide-react';
 import {
   createHostingWorkspaceController,
@@ -11,6 +11,9 @@ import {
   type HostingRequest,
   type HostingRequestStatus,
 } from '@va-dunu/core';
+import { ModalDialog } from '../ModalDialog';
+import { StatusNotice } from '../ui/StatusNotice';
+import { useStatusAnnouncer } from '../../utils/useStatusAnnouncer';
 import './HostingRequestWorkspace.css';
 
 type Props = {
@@ -182,12 +185,47 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
   const [date, setDate] = useState('');
   const [service, setService] = useState<'dropoff' | 'livefire'>('dropoff');
   const [pendingDanger, setPendingDanger] = useState<{ action: DangerAction; scope: string } | null>(null);
+  const { announce } = useStatusAnnouncer();
+  const keepOpenRef = useRef<HTMLButtonElement>(null);
+  const prevInboxLoadingRef = useRef(false);
+  const prevRefreshNeededRef = useRef(false);
+  const prevWorkingRef = useRef(false);
+  const dangerDialogId = useId();
+  const dangerTitleId = useId();
+  const dangerDescId = useId();
 
   useEffect(() => {
     if (!controller.getSnapshot().retryable) {
       void controller.browseInbox();
     }
   }, [controller]);
+
+  const showInboxLoading = inboxLoading && !inbox;
+  const showWorking = busy && !inboxLoading;
+  const inboxLoadingMessage = role === 'host' ? 'Loading requests…' : 'Loading enquiries…';
+  const refreshNeededMessage = 'Refresh the request before making another change.';
+  const workingMessage = 'Working…';
+
+  useEffect(() => {
+    if (showInboxLoading && !prevInboxLoadingRef.current) {
+      announce(inboxLoadingMessage);
+    }
+    prevInboxLoadingRef.current = showInboxLoading;
+  }, [announce, inboxLoadingMessage, showInboxLoading]);
+
+  useEffect(() => {
+    if (refreshNeeded && !prevRefreshNeededRef.current) {
+      announce(refreshNeededMessage);
+    }
+    prevRefreshNeededRef.current = refreshNeeded;
+  }, [announce, refreshNeeded]);
+
+  useEffect(() => {
+    if (showWorking && !prevWorkingRef.current) {
+      announce(workingMessage);
+    }
+    prevWorkingRef.current = showWorking;
+  }, [announce, showWorking]);
 
   const dangerAction: DangerAction | null = available.includes('decline')
     ? 'decline'
@@ -197,6 +235,11 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
   const dangerScope = request && editable ? `${request.id}:${request.version}` : null;
   const activePendingDanger =
     pendingDanger && dangerScope && pendingDanger.scope === dangerScope ? pendingDanger.action : null;
+  const dangerDialogOpen = Boolean(dangerAction && activePendingDanger === dangerAction);
+
+  function closeDangerDialog() {
+    setPendingDanger(null);
+  }
 
   function create() {
     if (!editable || !selected) return;
@@ -220,7 +263,7 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
       <header className="hosting-ws-card">
         <div>
           <p className="hosting-ws-kicker">{role === 'host' ? 'HOSTING' : 'CHEF STUDIO'}</p>
-          <h1 className="hosting-ws-heading">{role === 'host' ? 'Your gathering' : 'Your enquiries'}</h1>
+          <h1 className="hosting-ws-heading" tabIndex={-1}>{role === 'host' ? 'Your gathering' : 'Your enquiries'}</h1>
           <p className="hosting-ws-subtitle">Plan and agree a quote. No payment or booking is made here.</p>
         </div>
       </header>
@@ -350,41 +393,42 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
           </button>
         </div>
 
-        {inboxLoading && !inbox && (
-          <p className="hosting-ws-status-note" role="status">
-            Loading {role === 'host' ? 'requests' : 'enquiries'}…
-          </p>
+        {showInboxLoading && (
+          <StatusNotice tone="neutral" role="none">
+            {inboxLoadingMessage}
+          </StatusNotice>
         )}
 
         {inbox &&
           (!inbox.items.length ? (
             <p className="hosting-ws-copy">No requests to show.</p>
           ) : (
-            <div className="hosting-ws-inbox-list" role="list">
+            <ul className="hosting-ws-inbox-list">
               {inbox.items.map((item) => {
                 const isSelected = request?.id === item.id;
                 return (
-                  <button
-                    type="button"
-                    key={item.id}
-                    aria-current={isSelected ? 'true' : undefined}
-                    className={`hosting-ws-inbox-row${isSelected ? ' hosting-ws-inbox-row--selected' : ''}`}
-                    disabled={busy}
-                    onClick={() => void controller.readRequest(item.id)}
-                  >
-                    <span className="hosting-ws-inbox-meta">
-                      <span className="hosting-ws-inbox-title">
-                        {item.city} · {item.guests} guests
+                  <li key={item.id} className="hosting-ws-inbox-item">
+                    <button
+                      type="button"
+                      aria-current={isSelected ? 'true' : undefined}
+                      className={`hosting-ws-inbox-row${isSelected ? ' hosting-ws-inbox-row--selected' : ''}`}
+                      disabled={busy}
+                      onClick={() => void controller.readRequest(item.id)}
+                    >
+                      <span className="hosting-ws-inbox-meta">
+                        <span className="hosting-ws-inbox-title">
+                          {item.city} · {item.guests} guests
+                        </span>
+                        <span className="hosting-ws-inbox-date">{item.eventDate}</span>
                       </span>
-                      <span className="hosting-ws-inbox-date">{item.eventDate}</span>
-                    </span>
-                    <span className={`hosting-ws-status-pill ${statusToneClass(item.status)}`}>
-                      {hostingStatusLabel[item.status]}
-                    </span>
-                  </button>
+                      <span className={`hosting-ws-status-pill ${statusToneClass(item.status)}`}>
+                        {hostingStatusLabel[item.status]}
+                      </span>
+                    </button>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           ))}
 
         {inbox?.nextCursor && (
@@ -466,21 +510,25 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
         </section>
       )}
       {refreshNeeded && (
-        <p role="status" className="hosting-ws-status-note">
-          Refresh the request before making another change.
-        </p>
+        <StatusNotice tone="warning" role="none">
+          {refreshNeededMessage}
+        </StatusNotice>
       )}
-      {busy && !inboxLoading && (
-        <p role="status" className="hosting-ws-status-note">
-          Working…
-        </p>
+      {showWorking && (
+        <StatusNotice tone="neutral" role="none">
+          {workingMessage}
+        </StatusNotice>
       )}
 
       {request && (
         <article className="hosting-ws-card">
           <div className="hosting-ws-detail-header">
             <div>
-              <h2 className="hosting-ws-section-title">
+              <h2
+                className="hosting-ws-section-title"
+                tabIndex={-1}
+                data-hosting-detail-heading="true"
+              >
                 {request.city} · {request.guests} guests
               </h2>
               <p className="hosting-ws-subtitle">
@@ -551,51 +599,65 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
 
           {dangerAction && (
             <div className="hosting-ws-danger-zone">
-              {activePendingDanger === dangerAction ? (
-                <div
-                  className="hosting-ws-danger-confirm"
-                  role="region"
-                  aria-label={dangerAction === 'decline' ? 'Confirm declining enquiry' : 'Confirm cancelling request'}
-                >
-                  <p className="hosting-ws-danger-message">
-                    {dangerAction === 'decline'
-                      ? 'Declining ends this enquiry permanently. You cannot reopen it.'
-                      : 'Cancelling ends this request permanently. You cannot reopen it.'}
-                  </p>
-                  <div className="hosting-ws-actions-row">
-                    <button
-                      type="button"
-                      className="hosting-ws-btn hosting-ws-btn--danger"
-                      disabled={!editable}
-                      onClick={() => confirmDanger(dangerAction)}
-                    >
-                      {dangerAction === 'decline' ? 'Confirm decline' : 'Confirm cancel'}
-                    </button>
-                    <button
-                      type="button"
-                      className="hosting-ws-btn"
-                      onClick={() => setPendingDanger(null)}
-                    >
-                      Keep open
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  className="hosting-ws-btn hosting-ws-btn--danger-outline"
-                  disabled={!editable}
-                  onClick={() => {
-                    if (dangerScope) setPendingDanger({ action: dangerAction, scope: dangerScope });
-                  }}
-                >
-                  {dangerAction === 'decline' ? 'Decline request' : 'Cancel request'}
-                </button>
-              )}
+              <button
+                type="button"
+                className="hosting-ws-btn hosting-ws-btn--danger-outline"
+                aria-haspopup="dialog"
+                aria-controls={dangerDialogId}
+                disabled={!editable}
+                onClick={() => {
+                  if (dangerScope) setPendingDanger({ action: dangerAction, scope: dangerScope });
+                }}
+              >
+                {dangerAction === 'decline' ? 'Decline request' : 'Cancel request'}
+              </button>
             </div>
           )}
         </article>
       )}
+
+      <ModalDialog
+        open={dangerDialogOpen}
+        onClose={closeDangerDialog}
+        id={dangerDialogId}
+        className="hosting-ws-danger-dialog"
+        backdrop="scrim"
+        aria-labelledby={dangerTitleId}
+        aria-describedby={dangerDescId}
+        initialFocusRef={keepOpenRef}
+        fallbackSelector='[data-hosting-detail-heading="true"], .hosting-ws-heading'
+      >
+        {activePendingDanger && (
+          <div className="hosting-ws-danger-dialog-body">
+            <h2 id={dangerTitleId} className="hosting-ws-section-title">
+              {activePendingDanger === 'decline' ? 'Decline enquiry?' : 'Cancel request?'}
+            </h2>
+            <p id={dangerDescId} className="hosting-ws-danger-message">
+              {activePendingDanger === 'decline'
+                ? 'Declining ends this enquiry permanently. You cannot reopen it.'
+                : 'Cancelling ends this request permanently. You cannot reopen it.'}
+            </p>
+            <div className="hosting-ws-actions-row">
+              <button
+                type="button"
+                className="hosting-ws-btn hosting-ws-btn--danger"
+                disabled={!editable}
+                onClick={() => confirmDanger(activePendingDanger)}
+              >
+                {activePendingDanger === 'decline' ? 'Confirm decline' : 'Confirm cancel'}
+              </button>
+              <button
+                ref={keepOpenRef}
+                type="button"
+                className="hosting-ws-btn"
+                onClick={closeDangerDialog}
+              >
+                Keep open
+              </button>
+            </div>
+          </div>
+        )}
+      </ModalDialog>
     </section>
   );
 }

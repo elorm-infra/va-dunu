@@ -120,7 +120,7 @@
   min-height: var(--min-tap-height);
   padding: var(--space-sm) var(--space-lg);
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-control);
   background: var(--bg-surface);
   color: var(--text-primary);
   cursor: pointer;
@@ -206,15 +206,22 @@
 }
 
 .hosting-ws-inbox-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: grid;
   gap: var(--space-md);
+}
+
+.hosting-ws-inbox-item {
+  min-width: 0;
 }
 
 .hosting-ws-inbox-row {
   width: 100%;
   text-align: left;
   background: var(--bg-paper);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-md);
   padding: var(--space-lg);
   min-height: var(--min-tap-height);
@@ -244,7 +251,7 @@
 }
 
 .hosting-ws-inbox-row--selected {
-  border: 2px solid var(--bg-forest);
+  border: 2px solid var(--selected-border);
   background: var(--bg-paper);
 }
 
@@ -268,7 +275,7 @@
   width: 100%;
   text-align: left;
   background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-md);
   padding: var(--space-md);
   min-height: var(--min-tap-height);
@@ -472,24 +479,36 @@
   justify-content: flex-start;
 }
 
-.hosting-ws-danger-confirm {
-  background: var(--state-danger-soft);
+.hosting-ws-danger-dialog {
+  box-sizing: border-box;
+  inline-size: min(30rem, calc(100% - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  margin: auto;
+  padding: var(--space-xl);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--bg-surface);
   border: 1px solid var(--state-danger);
   border-radius: var(--radius-lg);
-  padding: var(--space-lg);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  color: var(--text-primary);
+  box-shadow: var(--shadow-floating);
+}
+
+.hosting-ws-danger-dialog-body {
+  display: grid;
   gap: var(--space-lg);
-  flex-wrap: wrap;
 }
 
 .hosting-ws-danger-message {
   margin: 0;
   font-size: var(--text-sm);
   color: var(--text-primary);
-  flex: 1 1 220px;
   line-height: var(--leading-small);
+}
+
+.hosting-ws-heading:focus:not(:focus-visible),
+[data-hosting-detail-heading="true"]:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .hosting-ws-alert {
