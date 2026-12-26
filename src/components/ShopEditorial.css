@@ -1,3 +1,28 @@
+/* Verified Chefs Marketplace */
+
+.filter-chip {
+  min-height: var(--min-tap-height);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+}
+
+.filter-chip:hover:not(.active):not([aria-pressed='true']) {
+  border-color: var(--border-strong);
+}
+
+.filter-chip.active {
+  background-color: var(--selected-surface);
+  border-color: var(--selected-border);
+  color: var(--selected-ink);
+}
+
+
 .shop-edit, .kit-edit {
   --shop-headline: clamp(2.15rem, 4.6vw, 4.4rem);
 }

@@ -4,7 +4,7 @@ dialog.va-dunu-shopping-dialog.drawer-backdrop {
   padding: 0;
 }
 
-.va-dunu-shopping-dialog :is(button, a.btn-primary, a.btn-secondary, .retail-pack-check, .fresh-list-item-check) {
+.va-dunu-shopping-dialog :is(button, a.btn-primary, a.btn-secondary, .fresh-list-item-check) {
   min-width: 44px;
   min-height: 44px;
 }
@@ -18,80 +18,9 @@ dialog.va-dunu-shopping-dialog.drawer-backdrop {
 }
 
 .va-dunu-shopping-dialog :is(button, a[href], textarea):focus-visible,
-.va-dunu-shopping-dialog :is(.retail-pack-check, .fresh-list-item-check):has(input:focus-visible) {
+.va-dunu-shopping-dialog .fresh-list-item-check:has(input:focus-visible) {
   outline: var(--focus-ring-width) solid var(--focus-ring);
   outline-offset: calc(var(--focus-ring-offset) * -1);
-}
-
-.va-dunu-shopping-dialog .retail-pack-stepper {
-  min-height: 44px;
-  height: auto;
-  max-width: 100%;
-}
-
-.va-dunu-shopping-dialog .retail-pack-step-btn {
-  flex: 0 0 44px;
-  min-width: 44px;
-  min-height: 44px;
-}
-
-.grocery-saved-bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  margin-top: 1rem;
-  padding: 0.65rem 0.85rem;
-  border-radius: var(--radius-md);
-  background-color: var(--bg-forest);
-  color: var(--text-on-forest);
-  border: 1px solid var(--border-on-forest);
-  box-shadow: var(--shadow-floating);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-}
-
-.grocery-saved-bar-message {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  min-width: 0;
-  flex: 1 1 auto;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-caption);
-  line-height: 1.3;
-}
-
-.grocery-saved-bar-icon {
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius-pill);
-  background-color: var(--surface-on-forest);
-  color: var(--fresh-on-forest);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.grocery-saved-bar-action {
-  flex-shrink: 0;
-  padding: var(--space-xs) var(--space-sm);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-on-forest);
-  background: transparent;
-  color: var(--text-on-forest);
-  font-size: var(--text-caption);
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color var(--t-fast) var(--ease-out);
-}
-
-.grocery-saved-bar-action:hover {
-  background-color: var(--surface-on-forest);
 }
 
 .drawer-empty-state {
@@ -126,14 +55,6 @@ dialog.va-dunu-shopping-dialog.drawer-backdrop {
 }
 
 @media (max-width: 480px) {
-  .va-dunu-shopping-dialog.modal-backdrop {
-    padding: 0.65rem;
-  }
-
-  .va-dunu-shopping-dialog .modal-shell {
-    padding-inline: var(--space-sm);
-  }
-
   .va-dunu-shopping-dialog .drawer-head {
     padding-inline: var(--space-sm);
   }
@@ -157,8 +78,6 @@ dialog.va-dunu-shopping-dialog.drawer-backdrop {
   transform: none;
 }
 
-.grocery-copy-status:empty { margin: 0; height: 0; }
-
 /* Shared muted state for excluded GroceryOrderModal rows and checked KitchenDock rows */
 .va-dunu-shopping-dialog .is-shopping-row-muted {
   background-color: var(--surface-tinted);
@@ -171,36 +90,16 @@ dialog.va-dunu-shopping-dialog.drawer-backdrop {
   color: var(--text-muted);
 }
 
-.va-dunu-shopping-dialog .is-shopping-row-muted + .retail-pack-row {
-  border-top-color: transparent;
-}
-
-.is-shopping-row-muted :is(.retail-pack-name, .shopping-row-title) {
+.is-shopping-row-muted .shopping-row-title {
   text-decoration: line-through;
   color: var(--text-muted);
 }
 
 .is-shopping-row-muted :is(
-  .retail-pack-need,
-  .retail-pack-note,
-  .retail-pack-badge,
-  .retail-pack-price,
-  .retail-pack-step-btn,
   .measure-inline,
   .measure-inline-subtle,
   .meta-line
 ) {
-  color: var(--text-muted);
-}
-
-.is-shopping-row-muted .retail-pack-stepper {
-  background-color: var(--bg-elevated);
-  border-color: var(--border-subtle);
-}
-
-.is-shopping-row-muted .retail-staple-pill {
-  background-color: var(--bg-paper);
-  border-color: var(--border-subtle);
   color: var(--text-muted);
 }
 

@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { ArrowRight, QrCode, X } from 'lucide-react';
 import { ModalDialog } from './ModalDialog';
 import './ShoppingDialogs.css';
+import './LazyModalShell.css';
 import './WebRecovery.css';
 import { designFoundations } from '../../packages/core/src/design/tokens';
 

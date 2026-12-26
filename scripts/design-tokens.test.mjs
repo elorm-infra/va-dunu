@@ -690,15 +690,19 @@ test('primary, secondary, and on-forest buttons define unified disabled rules an
     'global.css must define on-forest disabled rules for .btn-primary and .btn-secondary'
   );
 
+  const atlasViewCss = readFileSync('src/components/AtlasView.css', 'utf8');
   assert.match(
-    globalCss,
+    atlasViewCss,
     /\.atlas-lens-btn\.active\s*\{[^}]*background-color:\s*var\(--selected-surface-on-forest\)[^}]*color:\s*var\(--selected-ink-on-forest\)/s,
-    'global.css .atlas-lens-btn.active must use semantic on-forest selected tokens instead of hardcoded #d43e1c'
+    'AtlasView.css .atlas-lens-btn.active must use semantic on-forest selected tokens instead of hardcoded #d43e1c'
   );
 
   for (const file of [
     'src/styles/global.css',
+    'src/components/AtlasView.css',
     'src/components/CookModeOverlay.css',
+    'src/components/DinnerClockView.css',
+    'src/components/GroceryOrderModal.css',
     'src/components/ShoppingDialogs.css',
     'src/components/ShopBundlePreview.css',
     'src/components/PartnersEditorial.css',

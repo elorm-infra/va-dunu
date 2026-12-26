@@ -513,3 +513,37 @@ test('repository has zero raw <dialog> or role="dialog" elements outside src/com
   walk(srcRoot, '');
   assert.deepEqual(violations, [], `Found raw <dialog> or role="dialog" outside ModalDialog.tsx:\n${violations.join('\n')}`);
 });
+
+test('CI command allows moving unchanged CSS literals across stylesheets while still rejecting net-new literals', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'va-dunu-css-move-drift-'));
+  try {
+    const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    const save = (file, value) => writeFileSync(join(cwd, file), value);
+    mkdirSync(join(cwd, 'src/styles'), { recursive: true });
+    mkdirSync(join(cwd, 'src/components'), { recursive: true });
+    git('init', '--quiet');
+    save('src/styles/global.css', '.entry { color: var(--text-primary); }\n.route { padding: 1.25rem; color: #abcdef; }\n');
+    git('add', '.');
+    git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '--quiet', '-m', 'baseline');
+    const base = git('rev-parse', 'HEAD');
+    const check = () => spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL('./design-drift.mjs', import.meta.url)), base],
+      { cwd, encoding: 'utf8' }
+    );
+
+    // Extracting .route verbatim into a new route stylesheet stays green
+    save('src/styles/global.css', '.entry { color: var(--text-primary); }\n');
+    save('src/components/Route.css', '.route { padding: 1.25rem; color: #abcdef; }\n');
+    git('add', '-N', 'src/components/Route.css');
+    assert.equal(check().status, 0);
+
+    // Adding a net-new literal alongside the moved rule still fails
+    save('src/components/Route.css', '.route { padding: 1.25rem; color: #abcdef; margin: 14px; }\n');
+    const result = check();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /src\/components\/Route\.css:1: new margin literal 14px/);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});

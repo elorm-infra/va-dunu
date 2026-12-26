@@ -27,6 +27,8 @@ import type { CartItem, GlobalHub } from '@va-dunu/core';
 import { ModalDialog } from './ModalDialog';
 import { QuantityStepper } from './QuantityStepper';
 import './ShoppingDialogs.css';
+import './LazyModalShell.css';
+import './GroceryOrderModal.css';
 
 export interface GroceryOrderRequest {
   mode: 'recipe' | 'shopping_list';

@@ -34,6 +34,7 @@ import {
   speakPronunciation,
   stopSpeech,
 } from '@va-dunu/core';
+import './AtlasView.css';
 import { AtlasVoltaLead } from './AtlasVoltaLead';
 import { ToggleGroup } from './ToggleGroup';
 import { GhanaAtlasMap } from './GhanaAtlasMap';
