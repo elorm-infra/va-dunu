@@ -6,7 +6,6 @@ import { TomatoBaseWays } from './TomatoBaseWays';
 import { PantryTechniques } from './PantryTechniques';
 import { PronounceButton } from './PronounceButton';
 import { ContextualDisclosure } from './ContextualDisclosure';
-import { ToggleGroup } from './ToggleGroup';
 import { TabList } from './TabList';
 import { EmptyState } from './EmptyState';
 import { FormField } from './ui/FormField';

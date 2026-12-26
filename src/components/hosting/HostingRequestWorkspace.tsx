@@ -496,39 +496,44 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
         </StatusNotice>
       )}
       {retryable && (
-        <section role="status" aria-live="polite" className="hosting-ws-recovery">
-          <div className="hosting-ws-recovery-text">
-            <h3 className="hosting-ws-section-title">We could not confirm your last action</h3>
-            <p className="hosting-ws-copy">
-              {error || 'The connection was interrupted. You can retry the same action or check the latest status first.'}
-            </p>
-          </div>
-          <div className="hosting-ws-actions-row">
-            <Button
-              variant="primary"
-              loading={busy && pendingAction === 'retry'}
-              disabled={busy}
-              onClick={() => runTracked('retry', controller.retryPending())}
-            >
-              Retry same action
-            </Button>
-            <Button
-              variant="secondary"
-              loading={busy && pendingAction === 'checkStatus'}
-              disabled={busy}
-              onClick={() => runTracked('checkStatus', controller.checkStatus())}
-            >
-              Check status
-            </Button>
-            <Button
-              variant="ghost"
-              disabled={busy}
-              onClick={() => controller.dismissPending()}
-            >
-              Dismiss
-            </Button>
-          </div>
-        </section>
+        <StatusNotice
+          tone="warning"
+          role="status"
+          ariaLive="polite"
+          className="hosting-ws-recovery"
+          title="We could not confirm your last action"
+          detail={
+            error ||
+            'The connection was interrupted. You can retry the same action or check the latest status first.'
+          }
+          action={
+            <div className="hosting-ws-actions-row">
+              <Button
+                variant="primary"
+                loading={busy && pendingAction === 'retry'}
+                disabled={busy}
+                onClick={() => runTracked('retry', controller.retryPending())}
+              >
+                Retry same action
+              </Button>
+              <Button
+                variant="secondary"
+                loading={busy && pendingAction === 'checkStatus'}
+                disabled={busy}
+                onClick={() => runTracked('checkStatus', controller.checkStatus())}
+              >
+                Check status
+              </Button>
+              <Button
+                variant="ghost"
+                disabled={busy}
+                onClick={() => controller.dismissPending()}
+              >
+                Dismiss
+              </Button>
+            </div>
+          }
+        />
       )}
       {refreshNeeded && (
         <StatusNotice tone="warning" compact role="none">
