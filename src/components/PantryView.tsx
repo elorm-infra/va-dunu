@@ -62,9 +62,11 @@ export type PantryTarget =
 
 interface PantryViewProps {
   target?: PantryTarget | null;
+  onConsumeTarget?: (nonce: number) => void;
 }
 
-export function PantryView({ target }: PantryViewProps = {}) {
+export function PantryView({ target, onConsumeTarget }: PantryViewProps = {}) {
+  const [appliedTargetNonce, setAppliedTargetNonce] = useState<number | null>(() => target?.nonce ?? null);
   const [section, setSection] = useState<'encyclopedia' | 'techniques' | 'equipment'>(
     () => target?.section ?? 'encyclopedia',
   );
@@ -77,18 +79,29 @@ export function PantryView({ target }: PantryViewProps = {}) {
   );
   const [speakingId, setSpeakingId] = useState<string | null>(null);
 
+  if (target && target.nonce !== appliedTargetNonce) {
+    setAppliedTargetNonce(target.nonce);
+    setSection(target.section);
+    if (target.section === 'encyclopedia') {
+      setCategory('All');
+      setQuery(target.query);
+    }
+  }
+
   useEffect(() => () => stopSpeech(), []);
 
   useEffect(() => {
     if (!target || target.section !== 'encyclopedia') return;
+    const { nonce } = target;
     const frame = requestAnimationFrame(() => {
       const searchInput = document.getElementById('pantry-search');
       searchInput?.focus({ preventScroll: true });
       const firstEntry = document.querySelector<HTMLElement>('.pantry-entry');
       firstEntry?.scrollIntoView({ block: 'center' });
+      onConsumeTarget?.(nonce);
     });
     return () => cancelAnimationFrame(frame);
-  }, [target]);
+  }, [target, onConsumeTarget]);
 
   const handleSpeakIngredient = (item: PantryIngredient) => {
     if (speakingId === item.id) {
@@ -185,7 +198,12 @@ export function PantryView({ target }: PantryViewProps = {}) {
           optionClassName="tab-item"
           ariaLabel="Kitchen handbook sections"
           value={section}
-          onChange={setSection}
+          onChange={(nextSection) => {
+            if (target) {
+              onConsumeTarget?.(target.nonce);
+            }
+            setSection(nextSection);
+          }}
           options={[
             { value: 'encyclopedia', label: 'Ingredients' },
             { value: 'techniques', label: 'Techniques' },
@@ -312,6 +330,7 @@ export function PantryView({ target }: PantryViewProps = {}) {
           <PantryTechniques
             targetQuery={target?.section === 'techniques' ? target.query : undefined}
             targetNonce={target?.section === 'techniques' ? target.nonce : undefined}
+            onConsumeTarget={onConsumeTarget}
           />
         )}
 
