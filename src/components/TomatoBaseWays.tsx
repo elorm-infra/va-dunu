@@ -1,6 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import { TOMATO_BASE_JUMP, TOMATO_BASE_WAYS } from '../data/tomatoBaseWays';
-import { designFoundations } from '../../packages/core/src/design/tokens';
+import { designFoundations } from '@va-dunu/core';
 
 export function TomatoBaseWays() {
   return (

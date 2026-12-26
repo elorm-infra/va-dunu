@@ -3,7 +3,7 @@ import { ArrowRight, QrCode, X } from 'lucide-react';
 import { ModalDialog } from './ModalDialog';
 import './ShoppingDialogs.css';
 import './WebRecovery.css';
-import { designFoundations } from '../../packages/core/src/design/tokens';
+import { designFoundations } from '@va-dunu/core';
 
 interface BoxScannerModalProps {
   helpHref: string;

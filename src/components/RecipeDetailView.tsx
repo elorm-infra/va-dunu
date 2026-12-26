@@ -65,7 +65,7 @@ import {
 import {
   isCookLogCooked,
   type CookLogRecipeSyncStatus,
-} from '../../packages/core/src/utils/cookLogSync';
+} from '@va-dunu/core';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { RollingNumber } from './MotionPrimitives';

@@ -15,6 +15,7 @@ import type {
   RecipeFamily,
 } from '@va-dunu/core';
 import {
+  designFoundations,
   formatMinutesReadable,
   QUICK_PANTRY_TOKENS,
   scoreRecipeSummariesByPantry,
@@ -32,7 +33,6 @@ import { FoodSteam } from './FoodSteam';
 import { VoltaMagazine } from './VoltaMagazine';
 import { DishImage } from './DishImage';
 import './HomeEditorial.css';
-import { designFoundations } from '../../packages/core/src/design/tokens';
 
 interface HomeViewProps {
   onLaunchMeal: (recipeId: string, guests: number, mode: 'scratch' | 'kit') => void;
