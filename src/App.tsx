@@ -199,6 +199,10 @@ export function App() {
   const [cartItems, setCartItems] = useState<CartItem[]>(() =>
     loadValidatedJSON(CART_STORAGE_KEY, [], readCartItems)
   );
+  const cartItemsRef = useRef(cartItems);
+  useEffect(() => {
+    cartItemsRef.current = cartItems;
+  }, [cartItems]);
   const [marketItems, setMarketItems] = useState<ShoppingItem[]>(() =>
     loadValidatedJSON(MARKET_STORAGE_KEY, [], readMarketItems)
   );
@@ -242,6 +246,55 @@ export function App() {
     return ok;
   }, []);
 
+  const handleChangeTheme = useCallback(
+    (next: ThemePreference) => {
+      setThemePreference(next);
+      persistStorage(THEME_STORAGE_KEY, JSON.stringify(next));
+    },
+    [persistStorage]
+  );
+
+  const handleChangeHub = useCallback(
+    (next: GlobalHubId) => {
+      setHubId(next);
+      persistStorage(HUB_STORAGE_KEY, JSON.stringify(next));
+    },
+    [persistStorage]
+  );
+
+  const updateCartItems = useCallback(
+    (updater: (prev: CartItem[]) => CartItem[]) => {
+      const next = updater(cartItemsRef.current);
+      if (next === cartItemsRef.current) return;
+      cartItemsRef.current = next;
+      setCartItems(next);
+      persistStorage(CART_STORAGE_KEY, JSON.stringify(next));
+    },
+    [persistStorage]
+  );
+
+  const updateCookLogs = useCallback(
+    (updater: (prev: Record<string, CookLogEntry>) => Record<string, CookLogEntry>) => {
+      const next = updater(cookLogsRef.current);
+      if (next === cookLogsRef.current) return;
+      cookLogsRef.current = next;
+      setCookLogs(next);
+      persistStorage(COOKLOGS_STORAGE_KEY, JSON.stringify(next));
+    },
+    [persistStorage]
+  );
+
+  const updateCookLogSyncState = useCallback(
+    (updater: (prev: CookLogSyncState) => CookLogSyncState) => {
+      const next = updater(cookLogSyncStateRef.current);
+      if (next === cookLogSyncStateRef.current) return;
+      cookLogSyncStateRef.current = next;
+      setCookLogSyncState(next);
+      persistStorage(COOKLOGS_SYNC_STORAGE_KEY, JSON.stringify(next));
+    },
+    [persistStorage]
+  );
+
   const syncEntryToServer = useCallback(async (entry: CookLogEntry) => {
     setCookLogSyncStatus((prev) => ({
       ...prev,
@@ -249,7 +302,7 @@ export function App() {
     }));
     const ok = await syncCookLogToBackend(entry);
     if (ok) {
-      setCookLogSyncState((prev) => clearPendingCookLogOp(prev, entry.recipeId, 'save'));
+      updateCookLogSyncState((prev) => clearPendingCookLogOp(prev, entry.recipeId, 'save'));
       setCookLogSyncStatus((prev) => ({
         ...prev,
         [entry.recipeId]: { state: 'synced' },
@@ -265,7 +318,7 @@ export function App() {
       }));
     }
     return ok;
-  }, []);
+  }, [updateCookLogSyncState]);
 
   const deleteEntryFromServer = useCallback(async (recipeId: string) => {
     setCookLogSyncStatus((prev) => ({
@@ -274,7 +327,7 @@ export function App() {
     }));
     const ok = await deleteCookLogFromBackend(recipeId);
     if (ok) {
-      setCookLogSyncState((prev) => clearPendingCookLogOp(prev, recipeId, 'delete'));
+      updateCookLogSyncState((prev) => clearPendingCookLogOp(prev, recipeId, 'delete'));
       setCookLogSyncStatus((prev) => ({
         ...prev,
         [recipeId]: { state: 'idle' },
@@ -290,36 +343,36 @@ export function App() {
       }));
     }
     return ok;
-  }, []);
+  }, [updateCookLogSyncState]);
 
   const handleSaveCookLog = useCallback(
     (entry: CookLogEntry) => {
       const updatedAt = entry.updatedAt || new Date().toISOString();
       const stamped: CookLogEntry = { ...entry, updatedAt };
-      setCookLogs((prev) => ({ ...prev, [stamped.recipeId]: stamped }));
-      setCookLogSyncState((prev) => recordPendingCookLogSave(prev, stamped.recipeId, updatedAt));
+      updateCookLogs((prev) => ({ ...prev, [stamped.recipeId]: stamped }));
+      updateCookLogSyncState((prev) => recordPendingCookLogSave(prev, stamped.recipeId, updatedAt));
       if (cookLogsEnabled) {
         void syncEntryToServer(stamped);
       }
     },
-    [cookLogsEnabled, syncEntryToServer]
+    [cookLogsEnabled, syncEntryToServer, updateCookLogs, updateCookLogSyncState]
   );
 
   const handleRemoveCookLog = useCallback(
     (recipeId: string) => {
       const deletedAt = new Date().toISOString();
-      setCookLogs((prev) => {
+      updateCookLogs((prev) => {
         if (!(recipeId in prev)) return prev;
         const next = { ...prev };
         delete next[recipeId];
         return next;
       });
-      setCookLogSyncState((prev) => recordPendingCookLogDelete(prev, recipeId, deletedAt));
+      updateCookLogSyncState((prev) => recordPendingCookLogDelete(prev, recipeId, deletedAt));
       if (cookLogsEnabled) {
         void deleteEntryFromServer(recipeId);
       }
     },
-    [cookLogsEnabled, deleteEntryFromServer]
+    [cookLogsEnabled, deleteEntryFromServer, updateCookLogs, updateCookLogSyncState]
   );
 
   const handleRetryCookLogSync = useCallback(
@@ -367,7 +420,7 @@ export function App() {
           serverLogs,
           cookLogSyncStateRef.current
         );
-        setCookLogs(merged);
+        updateCookLogs(() => merged);
         setCookLogSyncStatus((prev) => {
           const next = { ...prev };
           for (const id of Object.keys(merged)) {
@@ -400,7 +453,7 @@ export function App() {
       window.removeEventListener('beforeinstallprompt', onInstallPrompt);
       window.removeEventListener('appinstalled', onInstalled);
     };
-  }, []);
+  }, [deleteEntryFromServer, syncEntryToServer, updateCookLogs]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
@@ -432,29 +485,9 @@ export function App() {
   }, [resolvedTheme]);
 
   useEffect(() => {
-    persistStorage(THEME_STORAGE_KEY, JSON.stringify(themePreference));
-  }, [themePreference, persistStorage]);
-
-  useEffect(() => {
-    persistStorage(HUB_STORAGE_KEY, JSON.stringify(hubId));
-  }, [hubId, persistStorage]);
-
-  useEffect(() => {
-    persistStorage(CART_STORAGE_KEY, JSON.stringify(cartItems));
-  }, [cartItems, persistStorage]);
-
-  useEffect(() => {
     if (deferMarketStorageRef.current) return;
     persistMarketItems(marketItems);
   }, [marketItems, persistMarketItems]);
-
-  useEffect(() => {
-    persistStorage(COOKLOGS_STORAGE_KEY, JSON.stringify(cookLogs));
-  }, [cookLogs, persistStorage]);
-
-  useEffect(() => {
-    persistStorage(COOKLOGS_SYNC_STORAGE_KEY, JSON.stringify(cookLogSyncState));
-  }, [cookLogSyncState, persistStorage]);
 
   // Prevent persistent floating timer bar from covering page footers & bottom-row CTAs
   useEffect(() => {
@@ -657,7 +690,7 @@ export function App() {
         launchFlyToBag(activeTrigger, first.image);
       }
 
-      setCartItems((prev) => {
+      updateCartItems((prev) => {
         const next = [...prev];
         for (const item of allowed) {
           const existingIndex = next.findIndex(
@@ -683,7 +716,7 @@ export function App() {
         setDrawerOpen(true);
       }
     },
-    []
+    [updateCartItems]
   );
 
   const handleAddToCart = useCallback(
@@ -758,9 +791,9 @@ export function App() {
         onNavigate={navigate}
         themePreference={themePreference}
         systemTheme={systemTheme}
-        onChangeTheme={setThemePreference}
+        onChangeTheme={handleChangeTheme}
         hubId={hubId}
-        onChangeHub={setHubId}
+        onChangeHub={handleChangeHub}
         bagCount={totalBagCount}
         onOpenBag={() => {
           if (activeCartItems.length === 0 && marketItems.length > 0) {
@@ -959,7 +992,7 @@ export function App() {
           activeSection={section === 'not-found' ? undefined : section}
           hubId={hubId}
           onNavigate={navigate}
-          onChangeHub={setHubId}
+          onChangeHub={handleChangeHub}
         />
       )}
 
@@ -1029,9 +1062,9 @@ export function App() {
         onCloseDrawer={() => setDrawerOpen(false)}
         cartItems={activeCartItems}
         onUpdateCartQty={(id, delta) =>
-          setCartItems((prev) => updateCartItemQuantity(prev, id, delta))
+          updateCartItems((prev) => updateCartItemQuantity(prev, id, delta))
         }
-        onRemoveCartItem={(id) => setCartItems((prev) => prev.filter((item) => item.id !== id))}
+        onRemoveCartItem={(id) => updateCartItems((prev) => prev.filter((item) => item.id !== id))}
         marketItems={marketItems}
         onToggleMarketItem={(id) =>
           setMarketItems((prev) =>
@@ -1125,7 +1158,7 @@ export function App() {
               onSelectRecipe={openRecipe}
               onSelectKit={openKit}
               onOpenShopTarget={openShopTarget}
-              onChangeHub={setHubId}
+              onChangeHub={handleChangeHub}
               onOpenScanner={() => setScannerOpen(true)}
               onLoadDinnerPreset={loadDinnerPreset}
               onSelectPantryIngredient={(ingredientName) => {

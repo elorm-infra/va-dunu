@@ -218,24 +218,55 @@ function RecipeDetailContent({
   }
 
   // Personal cook log state (draft overrides async server-hydrated savedCookLog seamlessly)
-  const [draftRating, setDraftRating] = useState<number | null>(null);
-  const [draftNotes, setDraftNotes] = useState<string | null>(null);
-  const [draftVerdict, setDraftVerdict] = useState<CookLogEntry['verdict'] | null>(null);
-  const [logSaved, setLogSaved] = useState(false);
+  const [cookLogDraft, setCookLogDraft] = useState<{
+    recipeId: string;
+    rating: number | null;
+    notes: string | null;
+    verdict: CookLogEntry['verdict'] | null;
+    logSaved: boolean;
+  } | null>(null);
+  const logSavedTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const activeDraft = cookLogDraft?.recipeId === recipe.id ? cookLogDraft : null;
 
-  const rating = draftRating ?? savedCookLog?.rating ?? 5;
+  const rating = activeDraft?.rating ?? savedCookLog?.rating ?? 5;
+  const notes = activeDraft?.notes ?? savedCookLog?.notes ?? '';
+  const verdict = activeDraft?.verdict ?? savedCookLog?.verdict ?? 'Saved';
+  const logSaved = activeDraft?.logSaved ?? false;
+
+  const updateCookLogDraft = (patch: {
+    rating?: number | null;
+    notes?: string | null;
+    verdict?: CookLogEntry['verdict'] | null;
+    logSaved?: boolean;
+  }) => {
+    const targetRecipeId = recipe.id;
+    setCookLogDraft((current) => {
+      const base =
+        current?.recipeId === targetRecipeId
+          ? current
+          : {
+              recipeId: targetRecipeId,
+              rating: null,
+              notes: null,
+              verdict: null,
+              logSaved: false,
+            };
+      return { ...base, ...patch };
+    });
+  };
+
   const ingredientsHeading = useRef<HTMLHeadingElement>(null);
   const firstIngredientCheckRef = useRef<HTMLButtonElement>(null);
   const methodHeading = useRef<HTMLHeadingElement>(null);
   const tomatoBaseHeading = useRef<HTMLHeadingElement>(null);
   const baseWay = tomatoBaseWay(recipe.id);
-  const isPrepChecksMountedRef = useRef(false);
   useEffect(() => {
-    setDraftNotes(null);
-    setDraftRating(null);
-    setDraftVerdict(null);
-    setLogSaved(false);
-  }, [recipe.id]);
+    return () => {
+      if (logSavedTimeoutRef.current !== null) {
+        clearTimeout(logSavedTimeoutRef.current);
+      }
+    };
+  }, []);
   useEffect(() => {
     if (!focusStep) return;
     const frame = requestAnimationFrame(() => {
@@ -270,26 +301,10 @@ function RecipeDetailContent({
     });
   };
 
-  useEffect(() => {
-    if (!isPrepChecksMountedRef.current) {
-      isPrepChecksMountedRef.current = true;
-      return;
-    }
-    const ok = safeSetStorageItem(PREP_CHECKS_STORAGE_KEY, JSON.stringify(prepChecksByRecipe));
-    if (!ok) {
-      const msg =
-        'Browser storage is full or unavailable. Ingredient prep checkmarks stay active in this session, but may not persist after reload.';
-      setLocalStorageWarning(msg);
-      onStorageFailure?.(msg);
-    }
-  }, [prepChecksByRecipe, onStorageFailure]);
-
   const jumpToReading = (heading: HTMLHeadingElement | null) => {
     heading?.focus({ preventScroll: true });
     heading?.scrollIntoView({ block: 'start' });
   };
-  const notes = draftNotes ?? savedCookLog?.notes ?? '';
-  const verdict = draftVerdict ?? savedCookLog?.verdict ?? 'Saved';
 
   const scale = useMemo(() => effectiveGuests / recipe.baseServings, [effectiveGuests, recipe.baseServings]);
   const isScaled = isKitMode ? kitBoxes > 1 : scale !== 1;
@@ -336,27 +351,37 @@ function RecipeDetailContent({
     (count, ing) => (checkedSet.has(ing.name) ? count + 1 : count),
     0
   );
+  const persistPrepChecks = (next: Record<string, string[]>) => {
+    const ok = safeSetStorageItem(PREP_CHECKS_STORAGE_KEY, JSON.stringify(next));
+    if (!ok) {
+      const msg =
+        'Browser storage is full or unavailable. Ingredient prep checkmarks stay active in this session, but may not persist after reload.';
+      setLocalStorageWarning(msg);
+      onStorageFailure?.(msg);
+    }
+  };
   const toggleIngredientCheck = (name: string) => {
-    setPrepChecksByRecipe((prev) => {
-      const current = prev[recipe.id] || [];
-      const nextList = current.includes(name)
-        ? current.filter((item) => item !== name)
-        : [...current, name];
-      if (nextList.length === 0) {
-        const next = { ...prev };
-        delete next[recipe.id];
-        return next;
-      }
-      return { ...prev, [recipe.id]: nextList };
-    });
+    const current = prepChecksByRecipe[recipe.id] || [];
+    const nextList = current.includes(name)
+      ? current.filter((item) => item !== name)
+      : [...current, name];
+    let next: Record<string, string[]>;
+    if (nextList.length === 0) {
+      next = { ...prepChecksByRecipe };
+      delete next[recipe.id];
+    } else {
+      next = { ...prepChecksByRecipe, [recipe.id]: nextList };
+    }
+    setPrepChecksByRecipe(next);
+    persistPrepChecks(next);
   };
   const clearIngredientChecks = () => {
-    setPrepChecksByRecipe((prev) => {
-      if (!(recipe.id in prev)) return prev;
-      const next = { ...prev };
+    if (recipe.id in prepChecksByRecipe) {
+      const next = { ...prepChecksByRecipe };
       delete next[recipe.id];
-      return next;
-    });
+      setPrepChecksByRecipe(next);
+      persistPrepChecks(next);
+    }
     if (firstIngredientCheckRef.current) {
       firstIngredientCheckRef.current.focus();
     } else {
@@ -454,35 +479,43 @@ function RecipeDetailContent({
     }
     if (onRemoveCookLog) {
       onRemoveCookLog(recipe.id);
-      setDraftNotes(null);
-      setDraftRating(null);
-      setDraftVerdict(null);
+      setCookLogDraft(null);
       announce('Cook log cleared.');
     }
   };
 
   const handleSaveJournal = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const targetRecipeId = recipe.id;
     persistCookLog({ cooked: isCooked });
-    setDraftNotes(null);
-    setDraftRating(null);
-    setDraftVerdict(null);
-    setLogSaved(true);
+    setCookLogDraft({
+      recipeId: targetRecipeId,
+      rating: null,
+      notes: null,
+      verdict: null,
+      logSaved: true,
+    });
     announce('Cook log saved.');
-    setTimeout(() => setLogSaved(false), 2200);
+    if (logSavedTimeoutRef.current !== null) {
+      clearTimeout(logSavedTimeoutRef.current);
+    }
+    logSavedTimeoutRef.current = setTimeout(() => {
+      logSavedTimeoutRef.current = null;
+      setCookLogDraft((current) =>
+        current?.recipeId === targetRecipeId
+          ? { ...current, logSaved: false }
+          : current
+      );
+    }, 2200);
   };
 
   const handleCancelDraft = () => {
-    setDraftNotes(null);
-    setDraftRating(null);
-    setDraftVerdict(null);
+    setCookLogDraft(null);
   };
 
   const handleClearCookLog = () => {
     onRemoveCookLog?.(recipe.id);
-    setDraftNotes(null);
-    setDraftRating(null);
-    setDraftVerdict(null);
+    setCookLogDraft(null);
     announce('Cook log cleared.');
   };
 
@@ -762,7 +795,7 @@ function RecipeDetailContent({
                 rows={3}
                 className="search-input"
                 value={notes}
-                onChange={(e) => setDraftNotes(e.target.value)}
+                onChange={(e) => updateCookLogDraft({ notes: e.target.value })}
                 placeholder="Adjustments, salt level, preferred brands, or timing tweaks for next time."
               />
               <div className="recipe-private-notes-actions">
@@ -796,7 +829,7 @@ function RecipeDetailContent({
                   min={1}
                   max={5}
                   value={rating}
-                  onChange={(e) => setDraftRating(Number(e.target.value))}
+                  onChange={(e) => updateCookLogDraft({ rating: Number(e.target.value) })}
                   style={{ accentColor: 'var(--accent)', width: '100%' }}
                 />
                 <ToggleGroup<CookLogEntry['verdict']>
@@ -804,7 +837,7 @@ function RecipeDetailContent({
                   optionClassName="segmented-option"
                   ariaLabel="Cook log verdict"
                   value={verdict}
-                  onChange={setDraftVerdict}
+                  onChange={(nextVerdict) => updateCookLogDraft({ verdict: nextVerdict })}
                   options={(['Retest', 'Saved', 'House Favorite'] as const).map((v) => ({
                     value: v,
                     label: v,
