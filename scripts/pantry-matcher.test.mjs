@@ -5,11 +5,13 @@ import { createServer } from 'vite';
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
 after(() => vite.close());
 
-const { ALL_RECIPES, QUICK_PANTRY_TOKENS, RECIPE_BY_ID } = await vite.ssrLoadModule('/packages/core/src/index.ts');
+const { ALL_RECIPES, QUICK_PANTRY_TOKENS, RECIPE_BY_ID, RECIPE_SUMMARIES } = await vite.ssrLoadModule(
+  '/packages/core/src/index.ts'
+);
 const { scoreRecipeListByPantry, scoreRecipesByPantry } = await vite.ssrLoadModule(
   '/packages/core/src/utils/pantryMatcher.ts'
 );
-const { scoreRecipeItemsByPantry, scoreRecipeSummariesByPantry } = await vite.ssrLoadModule(
+const { ingredientMatchesToken, scoreRecipeItemsByPantry, scoreRecipeSummariesByPantry } = await vite.ssrLoadModule(
   '/packages/core/src/utils/pantrySummaryMatcher.ts'
 );
 
@@ -193,4 +195,178 @@ test('scoreRecipeItemsByPantry scores arbitrary recipe shapes and keeps summary/
     }));
     assert.deepEqual(summary, full, `Summary/full pantry parity mismatch for token ${token.id}`);
   }
+});
+
+function referenceScoreRecipes(recipes, selectedTokenIds) {
+  const activeTokens = QUICK_PANTRY_TOKENS.filter((token) => selectedTokenIds.includes(token.id));
+  if (activeTokens.length === 0) return [];
+  const results = [];
+  for (const recipe of recipes) {
+    const matchedTokenIds = new Set();
+    let matchedIngredientCount = 0;
+    for (const ingredient of recipe.ingredients) {
+      let ingredientMatched = false;
+      for (const token of activeTokens) {
+        if (ingredientMatchesToken(ingredient, token)) {
+          matchedTokenIds.add(token.id);
+          ingredientMatched = true;
+        }
+      }
+      if (ingredientMatched) matchedIngredientCount += 1;
+    }
+    const matchedLabels = activeTokens
+      .filter((token) => matchedTokenIds.has(token.id))
+      .map((token) => token.label);
+    if (matchedLabels.length === 0) continue;
+    const coreIngredientsCount = Math.max(3, Math.min(8, recipe.ingredients.length));
+    const matchPercent = Math.min(
+      98,
+      Math.round(
+        (matchedLabels.length / activeTokens.length) * 55 +
+          (Math.min(matchedIngredientCount, coreIngredientsCount) / coreIngredientsCount) * 45
+      )
+    );
+    results.push({
+      id: recipe.id,
+      matchPercent,
+      matchedLabels,
+      missingCount: Math.max(0, recipe.ingredients.length - matchedIngredientCount),
+      bridgeProductId: recipe.kitMode?.kitProductId || recipe.recommendedProductIds?.[0],
+    });
+  }
+  return results.sort((a, b) => b.matchPercent - a.matchPercent || a.missingCount - b.missingCount);
+}
+
+function projectMatchResults(results) {
+  return results.map((item) => ({
+    id: item.recipe.id,
+    matchPercent: item.matchPercent,
+    matchedLabels: item.matchedLabels,
+    missingCount: item.missingCount,
+    bridgeProductId: item.bridgeProductId,
+  }));
+}
+
+test('exact parity between scoreRecipeSummariesByPantry, scoreRecipesByPantry, and ingredientMatchesToken across 1, 4, and 12 tokens', () => {
+  const tokenSelections = [
+    ['rice'],
+    ['ginger', 'fish', 'tomatoes', 'plantain'],
+    QUICK_PANTRY_TOKENS.map((token) => token.id),
+    [...QUICK_PANTRY_TOKENS.map((token) => token.id).reverse(), 'rice', 'unknown-token'],
+  ];
+
+  for (const selectedTokenIds of tokenSelections) {
+    const expected = referenceScoreRecipes(ALL_RECIPES, selectedTokenIds);
+    const fullResults = projectMatchResults(scoreRecipesByPantry(selectedTokenIds));
+    const summaryResults = projectMatchResults(scoreRecipeSummariesByPantry(selectedTokenIds, RECIPE_SUMMARIES));
+
+    assert.deepEqual(
+      fullResults,
+      expected,
+      `scoreRecipesByPantry parity mismatch for [${selectedTokenIds.join(', ')}]`
+    );
+    assert.deepEqual(
+      summaryResults,
+      expected,
+      `scoreRecipeSummariesByPantry parity mismatch for [${selectedTokenIds.join(', ')}]`
+    );
+  }
+});
+
+test('synthetic frozen recipes and custom PantryToken objects work without mutating inputs', () => {
+  const baseRecipe = RECIPE_BY_ID['VD-019'];
+  const syntheticRecipe = Object.freeze({
+    ...baseRecipe,
+    id: 'VD-SYNTH-FROZEN',
+    ingredients: Object.freeze([
+      Object.freeze({
+        name: 'Sweet cassava (peeled, no garden eggs)',
+        usAmount: 1,
+        usUnit: 'lb',
+        metricAmount: 450,
+        metricUnit: 'g',
+        marketSection: 'Produce',
+      }),
+      Object.freeze({
+        name: 'Fine salt (adjusted after tasting fish)',
+        usAmount: 1,
+        usUnit: 'tsp',
+        metricAmount: 5,
+        metricUnit: 'g',
+        marketSection: 'Pantry',
+      }),
+      Object.freeze({
+        name: 'House grain staple',
+        usAmount: 1,
+        usUnit: 'cup',
+        metricAmount: 200,
+        metricUnit: 'g',
+        marketSection: 'Pantry',
+        pantryId: 'VD-I021',
+      }),
+    ]),
+  });
+
+  const syntheticSummary = Object.freeze({
+    ...RECIPE_SUMMARIES.find((summary) => summary.id === 'VD-019'),
+    id: 'VD-SYNTH-FROZEN',
+    ingredientNames: Object.freeze(syntheticRecipe.ingredients.map((item) => item.name)),
+    ingredientPantryIds: Object.freeze(syntheticRecipe.ingredients.map((item) => item.pantryId)),
+  });
+
+  const selection = ['rice', 'fish', 'cornmeal', 'eggs'];
+  const expected = referenceScoreRecipes([syntheticRecipe], selection);
+  const fullResults = projectMatchResults(scoreRecipeListByPantry([syntheticRecipe], selection));
+  const summaryResults = projectMatchResults(scoreRecipeSummariesByPantry(selection, [syntheticSummary]));
+
+  assert.deepEqual(fullResults, expected);
+  assert.deepEqual(summaryResults, expected);
+  assert.deepEqual(fullResults[0].matchedLabels, ['Rice', 'Corn / Cassava Dough']);
+
+  const customToken = {
+    id: 'custom-dawadawa',
+    label: 'Dawadawa',
+    pantryIds: ['VD-CUSTOM-1'],
+    keywords: ['Dawadawa!', 'Fermented Locust-Bean', '---'],
+    excludePhrases: ['Vanilla Bean', 'Artificial Dawadawa'],
+  };
+
+  assert.equal(ingredientMatchesToken({ name: 'Ground dawadawa (toasted)' }, customToken), true);
+  assert.equal(ingredientMatchesToken({ name: 'Fresh fermented locust-bean paste' }, customToken), true);
+  assert.equal(ingredientMatchesToken({ name: 'Unlabeled spice', pantryId: 'VD-CUSTOM-1' }, customToken), true);
+  assert.equal(ingredientMatchesToken({ name: 'Artificial dawadawa powder', pantryId: 'VD-CUSTOM-1' }, customToken), false);
+  assert.equal(ingredientMatchesToken({ name: 'Vanilla bean pod (fermented locust-bean note)' }, customToken), false);
+  assert.equal(ingredientMatchesToken({ name: 'Seasoning (dawadawa optional)' }, customToken), false);
+  assert.equal(ingredientMatchesToken({ name: '---' }, customToken), false);
+});
+
+test('warm scoring of RECIPE_SUMMARIES and ALL_RECIPES performs zero regex calls', () => {
+  const allTokenIds = QUICK_PANTRY_TOKENS.map((token) => token.id);
+  const oneTokenIds = [allTokenIds[0]];
+  const fourTokenIds = allTokenIds.slice(0, 4);
+
+  scoreRecipeSummariesByPantry(oneTokenIds, RECIPE_SUMMARIES);
+  scoreRecipesByPantry(oneTokenIds);
+
+  const originalReplace = String.prototype.replace;
+  let regexCalls = 0;
+  String.prototype.replace = function instrumentedReplace(pattern, ...rest) {
+    if (pattern instanceof RegExp) {
+      regexCalls += 1;
+    }
+    return originalReplace.call(this, pattern, ...rest);
+  };
+
+  try {
+    for (const tokenIds of [oneTokenIds, fourTokenIds, allTokenIds]) {
+      const summaryResults = scoreRecipeSummariesByPantry(tokenIds, RECIPE_SUMMARIES);
+      const fullResults = scoreRecipesByPantry(tokenIds);
+      assert(summaryResults.length > 0);
+      assert.equal(summaryResults.length, fullResults.length);
+    }
+  } finally {
+    String.prototype.replace = originalReplace;
+  }
+
+  assert.equal(regexCalls, 0, `Expected 0 regex calls during warm scoring, observed ${regexCalls}`);
 });
