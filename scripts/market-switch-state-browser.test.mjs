@@ -42,15 +42,34 @@ test('RecipeDetailView and KitDetailView preserve local state across market swit
     const updatedGuestsText = (await guestStepper.locator('.measure-inline').innerText()).trim();
     assert.notEqual(updatedGuestsText, initialGuestsText, 'Guest count incremented before market switch');
 
+    const openKitchenJournal = async () => {
+      await reading.getByRole('button', { name: 'Kitchen journal', exact: true }).click();
+      const drawer = page.getByRole('dialog', { name: 'Kitchen journal' });
+      await drawer.waitFor();
+      return drawer;
+    };
+
+    const closeKitchenJournal = async (drawer) => {
+      await page.keyboard.press('Escape');
+      await drawer.waitFor({ state: 'hidden' });
+    };
+
+    const readPrivateNote = async () => {
+      const drawer = await openKitchenJournal();
+      const value = await drawer.getByRole('textbox', { name: 'Private kitchen note' }).inputValue();
+      await closeKitchenJournal(drawer);
+      return value;
+    };
+
     // Enter an unsaved private kitchen note.
-    const journalCard = reading.getByRole('region', { name: 'Kitchen journal' });
-    const noteInput = journalCard.getByRole('textbox', { name: 'Private kitchen note' });
     const unsavedNote = 'Toast the tomato base 5 min longer for deeper smokiness';
-    await noteInput.fill(unsavedNote);
+    const initialJournalDrawer = await openKitchenJournal();
+    await initialJournalDrawer.getByRole('textbox', { name: 'Private kitchen note' }).fill(unsavedNote);
+    await closeKitchenJournal(initialJournalDrawer);
 
     // Switch market US (us) -> UK (metric): local state survives, unitSystem follows UK default (Metric).
     await hubSelect.selectOption('uk');
-    assert.equal(await noteInput.inputValue(), unsavedNote, 'Unsaved cook-log note survives US -> UK switch');
+    assert.equal(await readPrivateNote(), unsavedNote, 'Unsaved cook-log note survives US -> UK switch');
     assert.equal(
       (await guestStepper.locator('.measure-inline').innerText()).trim(),
       updatedGuestsText,
@@ -66,7 +85,7 @@ test('RecipeDetailView and KitDetailView preserve local state across market swit
     assert.equal(await kitPrepBtn.getAttribute('aria-pressed'), 'true');
 
     await hubSelect.selectOption('gh');
-    assert.equal(await noteInput.inputValue(), unsavedNote, 'Unsaved cook-log note survives UK -> GH switch');
+    assert.equal(await readPrivateNote(), unsavedNote, 'Unsaved cook-log note survives UK -> GH switch');
     assert.equal(await kitPrepBtn.getAttribute('aria-pressed'), 'true', 'Prep mode survives UK -> GH switch');
     assert.equal(await metricUnitBtn.getAttribute('aria-pressed'), 'true', 'unitSystem stays Metric on GH hub');
     assert.match(await reading.innerText(), /Ghana \(Metric\)/, 'Recipe hub label updates to Ghana');
@@ -76,7 +95,7 @@ test('RecipeDetailView and KitDetailView preserve local state across market swit
     assert.equal(await usUnitBtn.getAttribute('aria-pressed'), 'true');
 
     await hubSelect.selectOption('eu');
-    assert.equal(await noteInput.inputValue(), unsavedNote, 'Unsaved note survives GH -> EU switch');
+    assert.equal(await readPrivateNote(), unsavedNote, 'Unsaved note survives GH -> EU switch');
     assert.equal(await kitPrepBtn.getAttribute('aria-pressed'), 'true', 'Prep mode survives GH -> EU switch');
     assert.equal(await usUnitBtn.getAttribute('aria-pressed'), 'true', 'Manual U.S. override persists on EU hub');
     assert.match(await reading.innerText(), /European Union \(U\.S\.\)/, 'Recipe hub label updates while keeping U.S. override');
@@ -96,7 +115,7 @@ test('RecipeDetailView and KitDetailView preserve local state across market swit
       'Navigating to a new recipe resets unitSystem to active hub default (Metric)'
     );
     assert.equal(
-      await reading.getByRole('region', { name: 'Kitchen journal' }).getByRole('textbox', { name: 'Private kitchen note' }).inputValue(),
+      await readPrivateNote(),
       '',
       'Navigating to a new recipe clears previous unsaved cook-log note'
     );
