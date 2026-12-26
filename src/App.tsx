@@ -191,6 +191,14 @@ export function App() {
   const [atlasTarget, setAtlasTarget] = useState<AtlasTarget | null>(null);
   const targetNonceRef = useRef(0);
 
+  const consumeAtlasTarget = useCallback((nonce: number) => {
+    setAtlasTarget((current) => (current?.nonce === nonce ? null : current));
+  }, []);
+
+  const consumePantryTarget = useCallback((nonce: number) => {
+    setPantryTarget((current) => (current?.nonce === nonce ? null : current));
+  }, []);
+
   const [cartItems, setCartItems] = useState<CartItem[]>(() =>
     loadValidatedJSON(CART_STORAGE_KEY, [], readCartItems)
   );
@@ -409,6 +417,12 @@ export function App() {
     setScannerOpen(false);
     setPaletteOpen(false);
     setGroceryRequest(null);
+    if (next.route.section !== 'pantry') {
+      setPantryTarget(null);
+    }
+    if (next.route.section !== 'atlas') {
+      setAtlasTarget(null);
+    }
   }, []);
 
   useEffect(() => {
@@ -833,9 +847,9 @@ export function App() {
         <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
           <Suspense fallback={<RouteLoadingFallback label="Loading Culinary Atlas…" />}>
             <AtlasView
-              key={atlasTarget ? `atlas-${atlasTarget.nonce}` : 'atlas-default'}
               onSelectRecipe={openRecipe}
               target={atlasTarget}
+              onConsumeTarget={consumeAtlasTarget}
             />
           </Suspense>
         </ErrorBoundary>
@@ -845,8 +859,8 @@ export function App() {
         <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
           <Suspense fallback={<RouteLoadingFallback label="Loading Pantry & Techniques…" />}>
             <PantryView
-              key={pantryTarget ? `pantry-${pantryTarget.nonce}` : 'pantry-default'}
               target={pantryTarget}
+              onConsumeTarget={consumePantryTarget}
             />
           </Suspense>
         </ErrorBoundary>

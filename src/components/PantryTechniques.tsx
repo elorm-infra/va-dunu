@@ -64,14 +64,22 @@ function TechniqueCard({ guide }: { guide: TechniqueGuide }) {
 interface PantryTechniquesProps {
   targetQuery?: string;
   targetNonce?: number;
+  onConsumeTarget?: (nonce: number) => void;
 }
 
-export function PantryTechniques({ targetQuery, targetNonce }: PantryTechniquesProps = {}) {
+export function PantryTechniques({ targetQuery, targetNonce, onConsumeTarget }: PantryTechniquesProps = {}) {
+  const [appliedTargetNonce, setAppliedTargetNonce] = useState<number | undefined>(() => targetNonce);
   const [query, setQuery] = useState(targetQuery ?? '');
   const [category, setCategory] = useState<(typeof categories)[number]>('All techniques');
   const inputId = useId();
   const headingId = useId();
   const input = useRef<HTMLInputElement>(null);
+
+  if (targetQuery !== undefined && targetNonce !== undefined && targetNonce !== appliedTargetNonce) {
+    setAppliedTargetNonce(targetNonce);
+    setQuery(targetQuery);
+    setCategory('All techniques');
+  }
 
   useEffect(() => {
     if (targetQuery === undefined || targetNonce === undefined) return;
@@ -79,9 +87,10 @@ export function PantryTechniques({ targetQuery, targetNonce }: PantryTechniquesP
       input.current?.focus({ preventScroll: true });
       const firstCard = document.querySelector<HTMLElement>('.pantry-technique');
       firstCard?.scrollIntoView({ block: 'center' });
+      onConsumeTarget?.(targetNonce);
     });
     return () => cancelAnimationFrame(frame);
-  }, [targetQuery, targetNonce]);
+  }, [targetQuery, targetNonce, onConsumeTarget]);
 
   const words = searchWords(query);
 
