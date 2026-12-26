@@ -8,6 +8,8 @@ after(() => vite.close());
 const {
   DinnerClock,
   buildOrchestratedDinnerPlan,
+  buildDinnerClockBundleSummary,
+  buildDinnerClockBundleCartItems,
   recipeForTable,
   getRecipeStepSegments,
   RECIPE_BY_ID,
@@ -353,6 +355,189 @@ test('Box Kit Express scales all 11 kits across 1..6 boxes in US and metric and 
   assert.ok(
     oneBoxSegments.every((s) => !s.isScaledAmount),
     'Waakye 1-box step 1 should not highlight quantities at baseline 1x'
+  );
+});
+
+test('Dinner Clock scales all 11 Box Kit recipes by whole boxes across 1x, 2x, 3x in US and metric without capping at 6', () => {
+  const kitRecipes = ALL_RECIPES.filter((r) => Boolean(r.kitMode));
+  assert.equal(kitRecipes.length, 11);
+
+  for (const unitSystem of ['us', 'metric']) {
+    let recipesWithScaledExpressSteps = 0;
+
+    for (const recipe of kitRecipes) {
+      const baseBoxServings = recipe.kitMode.baseBoxServings;
+      const kitProductId = recipe.kitMode.kitProductId;
+
+      const plan1x = buildOrchestratedDinnerPlan([{ recipeId: recipe.id, mode: 'kit' }], baseBoxServings, unitSystem);
+      const plan2x = buildOrchestratedDinnerPlan([{ recipeId: recipe.id, mode: 'kit' }], baseBoxServings * 2, unitSystem);
+      const plan3x = buildOrchestratedDinnerPlan([{ recipeId: recipe.id, mode: 'kit' }], baseBoxServings * 3, unitSystem);
+
+      assert.equal(plan1x.dishes[0].kitBoxes, 1, `${recipe.id} (${unitSystem}) 1x kitBoxes`);
+      assert.equal(plan2x.dishes[0].kitBoxes, 2, `${recipe.id} (${unitSystem}) 2x kitBoxes`);
+      assert.equal(plan3x.dishes[0].kitBoxes, 3, `${recipe.id} (${unitSystem}) 3x kitBoxes`);
+
+      assert.deepEqual(plan1x.recommendedKitProductIds, [kitProductId]);
+      assert.equal(plan1x.recommendedKitQuantities[kitProductId], 1);
+      assert.equal(plan2x.recommendedKitQuantities[kitProductId], 2);
+      assert.equal(plan3x.recommendedKitQuantities[kitProductId], 3);
+
+      // Exact parity with recipeForTable(..., boxes) for 1x, 2x, 3x
+      const expected1x = recipeForTable(recipe, baseBoxServings, unitSystem, 1);
+      const expected2x = recipeForTable(recipe, baseBoxServings * 2, unitSystem, 2);
+      const expected3x = recipeForTable(recipe, baseBoxServings * 3, unitSystem, 3);
+      assert.deepEqual(plan1x.dishes[0].recipe.kitMode, expected1x.kitMode);
+      assert.deepEqual(plan2x.dishes[0].recipe.kitMode, expected2x.kitMode);
+      assert.deepEqual(plan3x.dishes[0].recipe.kitMode, expected3x.kitMode);
+
+      // Included items and fresh items must scale at 2x and 3x relative to 1x
+      assert.notDeepEqual(
+        plan2x.dishes[0].recipe.kitMode.includedInBox,
+        plan1x.dishes[0].recipe.kitMode.includedInBox,
+        `${recipe.id} (${unitSystem}) includedInBox should scale at 2x`
+      );
+      assert.notDeepEqual(
+        plan3x.dishes[0].recipe.kitMode.includedInBox,
+        plan2x.dishes[0].recipe.kitMode.includedInBox,
+        `${recipe.id} (${unitSystem}) includedInBox should scale at 3x`
+      );
+      assert.notDeepEqual(
+        plan2x.dishes[0].recipe.kitMode.freshItemsNeeded,
+        plan1x.dishes[0].recipe.kitMode.freshItemsNeeded,
+        `${recipe.id} (${unitSystem}) freshItemsNeeded should scale at 2x`
+      );
+      assert.notDeepEqual(
+        plan3x.dishes[0].recipe.kitMode.freshItemsNeeded,
+        plan2x.dishes[0].recipe.kitMode.freshItemsNeeded,
+        `${recipe.id} (${unitSystem}) freshItemsNeeded should scale at 3x`
+      );
+
+      // Verify templated expressSteps scale across 1x -> 2x -> 3x
+      const steps1x = plan1x.dishes[0].recipe.kitMode.expressSteps.map((s) => s.instruction);
+      const steps2x = plan2x.dishes[0].recipe.kitMode.expressSteps.map((s) => s.instruction);
+      const steps3x = plan3x.dishes[0].recipe.kitMode.expressSteps.map((s) => s.instruction);
+      if (JSON.stringify(steps1x) !== JSON.stringify(steps2x)) {
+        recipesWithScaledExpressSteps += 1;
+        assert.notDeepEqual(
+          steps3x,
+          steps2x,
+          `${recipe.id} (${unitSystem}) expressSteps should continue scaling at 3x`
+        );
+      }
+
+      // Scheduled phases and fresh items must have no unresolved tokens or zero quantities
+      for (const [boxes, plan] of [[1, plan1x], [2, plan2x], [3, plan3x]]) {
+        const renderedCopy = [
+          ...plan.dishes[0].recipe.kitMode.includedInBox,
+          ...plan.dishes[0].recipe.kitMode.freshItemsNeeded,
+          ...plan.dishes[0].recipe.kitMode.expressSteps.map((s) => s.instruction),
+          ...plan.phases.map((p) => p.instruction),
+        ].join('\n');
+        assert.doesNotMatch(
+          renderedCopy,
+          /\{\{[^}]+\}\}/,
+          `Unresolved template token in ${recipe.id} (${boxes} boxes, ${unitSystem})`
+        );
+        assert.doesNotMatch(
+          renderedCopy,
+          /\b0\s+(?:tsp|tbsp|cups?|oz|lbs?|g|kg|ml|l)\b/i,
+          `Zero quantity in ${recipe.id} (${boxes} boxes, ${unitSystem})`
+        );
+      }
+    }
+
+    assert.equal(
+      recipesWithScaledExpressSteps,
+      9,
+      `Expected all 9 kits with templated expressSteps to scale in ${unitSystem}`
+    );
+  }
+
+  // Scratch mode leaves kitBoxes undefined and does not add kit quantities
+  const scratchPlan = buildOrchestratedDinnerPlan([{ recipeId: 'VD-010', mode: 'scratch' }], 16, 'us');
+  assert.equal(scratchPlan.dishes[0].kitBoxes, undefined);
+  assert.deepEqual(scratchPlan.recommendedKitProductIds, []);
+  assert.deepEqual(scratchPlan.recommendedKitQuantities, {});
+
+  // Do not cap kitBoxes at 6: 30 guests with a 4-serving kit requires 8 boxes
+  const thirtyGuestBanku = buildOrchestratedDinnerPlan([{ recipeId: 'VD-015', mode: 'kit' }], 30, 'us');
+  assert.equal(thirtyGuestBanku.dishes[0].kitBoxes, 8);
+  assert.equal(thirtyGuestBanku.recommendedKitQuantities['KIT-BANKU'], 8);
+});
+
+test('Dinner Clock deduplicates shared kits to max box count and computes scaled bundle totals and bag quantities', () => {
+  // Coastal Banku preset pair: VD-015 and VD-032 share KIT-BANKU (baseBoxServings = 4)
+  const coastal12 = buildOrchestratedDinnerPlan(
+    [
+      { recipeId: 'VD-015', mode: 'kit' },
+      { recipeId: 'VD-032', mode: 'kit' },
+      { recipeId: 'VD-004', mode: 'scratch' },
+    ],
+    12,
+    'us'
+  );
+  assert.equal(coastal12.dishes[0].kitBoxes, 3);
+  assert.equal(coastal12.dishes[1].kitBoxes, 3);
+  assert.equal(coastal12.dishes[2].kitBoxes, undefined);
+  assert.deepEqual(coastal12.recommendedKitProductIds, ['KIT-BANKU']);
+  assert.equal(coastal12.recommendedKitQuantities['KIT-BANKU'], 3);
+
+  const coastalSummary = buildDinnerClockBundleSummary(coastal12);
+  const bankuProduct = PRODUCT_BY_ID['KIT-BANKU'];
+  assert.equal(coastalSummary.items.length, 1);
+  assert.equal(coastalSummary.items[0].quantity, 3);
+  assert.equal(coastalSummary.items[0].lineTotalUsd, bankuProduct.priceUsd * 3);
+  assert.equal(coastalSummary.totalUsd, bankuProduct.priceUsd * 3);
+  assert.equal(coastalSummary.totalBoxes, 3);
+
+  const coastalCartItems = buildDinnerClockBundleCartItems(coastal12);
+  assert.equal(coastalCartItems.length, 1);
+  assert.equal(coastalCartItems[0].productId, 'KIT-BANKU');
+  assert.equal(coastalCartItems[0].unitPriceUsd, bankuProduct.priceUsd);
+  assert.equal(coastalCartItems[0].quantity, 3);
+
+  // Mixed portions on shared kit should take the maximum required box count
+  const mixedShared = buildOrchestratedDinnerPlan(
+    [
+      { recipeId: 'VD-015', mode: 'kit', portions: 12 },
+      { recipeId: 'VD-032', mode: 'kit', portions: 8 },
+    ],
+    8,
+    'us'
+  );
+  assert.equal(mixedShared.dishes[0].kitBoxes, 3);
+  assert.equal(mixedShared.dishes[1].kitBoxes, 2);
+  assert.equal(mixedShared.recommendedKitQuantities['KIT-BANKU'], 3);
+
+  // Multi-kit bundle (Weeknight Gob3 for 18 guests: VD-012 KIT-REDRED baseBoxServings=6 -> 3 boxes, VD-035 PANTRY-SOBOLO baseBoxServings=12 -> 2 boxes)
+  const multiKit18 = buildOrchestratedDinnerPlan(
+    [
+      { recipeId: 'VD-012', mode: 'kit' },
+      { recipeId: 'VD-035', mode: 'kit' },
+    ],
+    18,
+    'us'
+  );
+  assert.equal(multiKit18.dishes[0].kitBoxes, 3);
+  assert.equal(multiKit18.dishes[1].kitBoxes, 2);
+  assert.deepEqual(multiKit18.recommendedKitQuantities, {
+    'KIT-REDRED': 3,
+    'PANTRY-SOBOLO': 2,
+  });
+
+  const multiSummary = buildDinnerClockBundleSummary(multiKit18);
+  const expectedTotal =
+    PRODUCT_BY_ID['KIT-REDRED'].priceUsd * 3 + PRODUCT_BY_ID['PANTRY-SOBOLO'].priceUsd * 2;
+  assert.equal(multiSummary.totalUsd, expectedTotal);
+  assert.equal(multiSummary.totalBoxes, 5);
+
+  const multiCartItems = buildDinnerClockBundleCartItems(multiKit18);
+  assert.deepEqual(
+    multiCartItems.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+    [
+      { productId: 'KIT-REDRED', quantity: 3 },
+      { productId: 'PANTRY-SOBOLO', quantity: 2 },
+    ]
   );
 });
 
