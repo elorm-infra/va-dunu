@@ -5,11 +5,14 @@ import { createServer } from 'vite';
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
 after(() => vite.close());
 const {
-  DINNER_PRESETS, FRESH_LIST_UNDO_WINDOW_MS, MARKET_SECTIONS, PRODUCT_BY_ID, RECIPE_BY_ID,
+  ALL_RECIPES, DINNER_PRESETS, FRESH_LIST_UNDO_WINDOW_MS, GLOBAL_HUBS, MARKET_SECTIONS,
+  PRODUCT_BY_ID, RECIPE_BY_ID, STORE_PRODUCTS,
   appendFreshListItems, buildOrchestratedDinnerPlan, calculateBagSubtotalUsd, clampCartQuantity,
-  classifyTwoBasket, formatFreshListText, formatScaledAmount, freshListToGroceryLines,
-  groupFreshListBySection, kitFreshGroceryLine, normalizeGroceryListLine,
-  otherFreshListRecipeBatchSizes, toFreshListItem, updateCartItemQuantity,
+  classifyTwoBasket, createFreshListUndoController, deriveGroceryBasketView, formatFreshListText,
+  formatScaledAmount, freshListToGroceryLines, groupFreshListBySection, inferMarketSection,
+  kitFreshGroceryLine, normalizeGroceryListLine, otherFreshListRecipeBatchSizes,
+  partitionGroceryListLines, recipeForTable, recipeKitFreshGroceryLine, toFreshListItem,
+  updateCartItemQuantity,
 } = await vite.ssrLoadModule('/packages/core/src/index.ts');
 
 function roundTrip(lines) {
@@ -237,4 +240,366 @@ test('cart quantity clamping and bag subtotal math keep quantity-one items intac
 
   const afterDecrementFromTwo = updateCartItemQuantity(cart, 'c2', -1);
   assert.equal(afterDecrementFromTwo[1].quantity, 1);
+});
+
+function createFakeTimers() {
+  let nextId = 1;
+  const scheduled = new Map();
+  const cleared = [];
+  return {
+    scheduled,
+    cleared,
+    setTimer(fn, delay) {
+      const id = nextId++;
+      scheduled.set(id, { fn, delay });
+      return id;
+    },
+    clearTimer(id) {
+      cleared.push(id);
+      scheduled.delete(id);
+    },
+    fireAll() {
+      const entries = [...scheduled.entries()];
+      scheduled.clear();
+      for (const [, entry] of entries) entry.fn();
+    },
+  };
+}
+
+const SAMPLE_FRESH_ITEMS = [
+  { id: 'f1', name: 'Okra pods', amountLabel: '1 lb', marketSection: 'Produce', sourceLabel: 'Okro Stew', checked: false },
+  { id: 'f2', name: 'Basmati rice', amountLabel: '2 cups', marketSection: 'Supermarket Pantry', sourceLabel: 'Party Jollof', checked: false },
+];
+
+test('createFreshListUndoController ignores empty lists without scheduling timers or notifying listeners', () => {
+  const timers = createFakeTimers();
+  let clears = 0;
+  let finalizes = 0;
+  let announcements = 0;
+  let notifications = 0;
+  const controller = createFreshListUndoController({
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+    onClear: () => { clears++; },
+    onFinalize: () => { finalizes++; },
+    onAnnounce: () => { announcements++; },
+  });
+  controller.subscribe(() => { notifications++; });
+
+  assert.equal(controller.clear([]), false);
+  assert.equal(controller.getSnapshot().clearedSnapshot, null);
+  assert.equal(timers.scheduled.size, 0);
+  assert.equal(clears, 0);
+  assert.equal(finalizes, 0);
+  assert.equal(announcements, 0);
+  assert.equal(notifications, 0);
+});
+
+test('createFreshListUndoController formats singular and plural copy and restores before expiry', () => {
+  const timers = createFakeTimers();
+  const announcements = [];
+  const restored = [];
+  let clears = 0;
+  let finalizes = 0;
+  const controller = createFreshListUndoController({
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+    onClear: () => { clears++; },
+    onRestore: (items) => { restored.push(items); },
+    onFinalize: () => { finalizes++; },
+    onAnnounce: (msg) => { announcements.push(msg); },
+  });
+
+  // Singular
+  assert.equal(controller.clear([SAMPLE_FRESH_ITEMS[0]]), true);
+  assert.equal(clears, 1);
+  assert.equal(controller.getSnapshot().clearedSnapshot.length, 1);
+  assert.equal(timers.scheduled.size, 1);
+  assert.equal([...timers.scheduled.values()][0].delay, FRESH_LIST_UNDO_WINDOW_MS);
+  assert.equal(announcements.at(-1), 'Cleared 1 ingredient from Fresh list. Undo available for 8 seconds.');
+
+  assert.equal(controller.undo(), true);
+  assert.equal(controller.getSnapshot().clearedSnapshot, null);
+  assert.equal(timers.scheduled.size, 0);
+  assert.deepEqual(restored[0], [SAMPLE_FRESH_ITEMS[0]]);
+  assert.equal(announcements.at(-1), 'Restored 1 ingredient to Fresh list.');
+
+  // Calling undo twice is a no-op
+  assert.equal(controller.undo(), false);
+  assert.equal(restored.length, 1);
+  assert.equal(announcements.length, 2);
+
+  // Plural
+  assert.equal(controller.clear(SAMPLE_FRESH_ITEMS), true);
+  assert.equal(announcements.at(-1), 'Cleared 2 ingredients from Fresh list. Undo available for 8 seconds.');
+  assert.equal(controller.undo(), true);
+  assert.equal(announcements.at(-1), 'Restored 2 ingredients to Fresh list.');
+  assert.deepEqual(restored[1], SAMPLE_FRESH_ITEMS);
+  assert.equal(finalizes, 0);
+});
+
+test('createFreshListUndoController timeout expiry invokes the latest updated onFinalize callback', () => {
+  const timers = createFakeTimers();
+  let staleFinalizeCalls = 0;
+  let freshFinalizeCalls = 0;
+  let notifications = 0;
+  const controller = createFreshListUndoController({
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+    onFinalize: () => { staleFinalizeCalls++; },
+  });
+  controller.subscribe(() => { notifications++; });
+
+  assert.equal(controller.clear(SAMPLE_FRESH_ITEMS), true);
+  assert.equal(notifications, 1);
+
+  controller.setCallbacks({ onFinalize: () => { freshFinalizeCalls++; } });
+  timers.fireAll();
+
+  assert.equal(staleFinalizeCalls, 0);
+  assert.equal(freshFinalizeCalls, 1);
+  assert.equal(controller.getSnapshot().clearedSnapshot, null);
+  assert.equal(notifications, 2);
+});
+
+test('createFreshListUndoController finalize is idempotent and cancels active timer', () => {
+  const timers = createFakeTimers();
+  let finalizes = 0;
+  let notifications = 0;
+  const controller = createFreshListUndoController({
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+    onFinalize: () => { finalizes++; },
+  });
+  controller.subscribe(() => { notifications++; });
+
+  controller.clear(SAMPLE_FRESH_ITEMS);
+  assert.equal(timers.scheduled.size, 1);
+
+  controller.finalize();
+  controller.finalize();
+
+  assert.equal(timers.scheduled.size, 0);
+  assert.equal(finalizes, 1);
+  assert.equal(controller.getSnapshot().clearedSnapshot, null);
+  assert.equal(notifications, 2);
+});
+
+test('createFreshListUndoController dispose cancels active timer and flushes onFinalize without notifying listeners', () => {
+  const timers = createFakeTimers();
+  let staleFinalizes = 0;
+  let latestFinalizes = 0;
+  let notifications = 0;
+  const controller = createFreshListUndoController({
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+    onFinalize: () => { staleFinalizes++; },
+  });
+  controller.subscribe(() => { notifications++; });
+
+  controller.clear(SAMPLE_FRESH_ITEMS);
+  assert.equal(notifications, 1);
+  assert.equal(timers.scheduled.size, 1);
+
+  controller.setCallbacks({ onFinalize: () => { latestFinalizes++; } });
+  controller.dispose();
+
+  assert.equal(timers.scheduled.size, 0);
+  assert.equal(staleFinalizes, 0);
+  assert.equal(latestFinalizes, 1);
+  assert.equal(notifications, 1);
+  assert.equal(controller.getSnapshot().clearedSnapshot, null);
+
+  // Subsequent dispose or finalize is a no-op
+  controller.dispose();
+  controller.finalize();
+  assert.equal(latestFinalizes, 1);
+});
+
+test('createFreshListUndoController with windowMs: null keeps undo persistent without scheduling a timer', () => {
+  const timers = createFakeTimers();
+  const announcements = [];
+  const restored = [];
+  let finalizes = 0;
+  const controller = createFreshListUndoController({
+    windowMs: null,
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+    onRestore: (items) => { restored.push(items); },
+    onFinalize: () => { finalizes++; },
+    onAnnounce: (msg) => { announcements.push(msg); },
+  });
+
+  assert.equal(controller.clear(SAMPLE_FRESH_ITEMS), true);
+  assert.equal(timers.scheduled.size, 0);
+  assert.equal(controller.getSnapshot().clearedSnapshot.length, 2);
+  assert.equal(announcements.at(-1), 'Cleared 2 ingredients from Fresh list. Undo available.');
+
+  assert.equal(controller.undo(), true);
+  assert.deepEqual(restored[0], SAMPLE_FRESH_ITEMS);
+  assert.equal(announcements.at(-1), 'Restored 2 ingredients to Fresh list.');
+  assert.equal(finalizes, 0);
+
+  assert.equal(controller.clear([SAMPLE_FRESH_ITEMS[0]]), true);
+  assert.equal(timers.scheduled.size, 0);
+  assert.equal(announcements.at(-1), 'Cleared 1 ingredient from Fresh list. Undo available.');
+
+  controller.finalize();
+  assert.equal(finalizes, 1);
+  assert.equal(controller.getSnapshot().clearedSnapshot, null);
+});
+
+test('inferMarketSection classifies all 4 aisles and never misfiles kit meats, seafood, oils, stocks, or liquor under Produce', () => {
+  assert.equal(inferMarketSection('2 1/2 lb bone-in chicken'), 'Butcher & Fishmonger');
+  assert.equal(inferMarketSection('4 whole gutted tilapia'), 'Butcher & Fishmonger');
+  assert.equal(inferMarketSection('For 8 Smoked fish'), 'Butcher & Fishmonger');
+  assert.equal(inferMarketSection('Chicken or vegetable stock (plus 1 medium onion for topping)'), 'Supermarket Pantry');
+  assert.equal(inferMarketSection('3/4 cup + 2 tbsp neutral oil'), 'Supermarket Pantry');
+  assert.equal(inferMarketSection('3 cups blanco tequila'), 'Supermarket Pantry');
+  assert.equal(inferMarketSection('3/4 cup orange liqueur'), 'Supermarket Pantry');
+  assert.equal(inferMarketSection('For 8 Roasted peanuts'), 'Supermarket Pantry');
+  assert.equal(inferMarketSection('Zomi spiced red palm oil'), 'African & International Grocer');
+  assert.equal(inferMarketSection('4 firm yellow speckled plantains'), 'Produce');
+  assert.equal(inferMarketSection('1 1/2 cups fresh lime juice'), 'Produce');
+
+  const nonProduceKeyword = /\b(beef|sirloin|chicken|goat|tilapia|snapper|fish|oil|stock|broth|tequila|liqueur|water|peanuts?)\b/i;
+
+  for (const recipe of ALL_RECIPES.filter((r) => r.kitMode)) {
+    const scaled = recipeForTable(recipe, recipe.kitMode.baseBoxServings, 'us', 1);
+    for (const fresh of scaled.kitMode.freshItemsNeeded) {
+      const line = recipeKitFreshGroceryLine(fresh, recipe.title);
+      if (nonProduceKeyword.test(fresh)) {
+        assert.notEqual(line.marketSection, 'Produce', `Expected non-Produce section for ${recipe.id}: ${fresh}`);
+      }
+    }
+  }
+
+  for (const kit of STORE_PRODUCTS.filter((p) => p.kitDetails)) {
+    for (const addition of kit.kitDetails.freshAdditions) {
+      const line = kitFreshGroceryLine(addition, 1, 'us', kit.name);
+      if (nonProduceKeyword.test(addition.name)) {
+        assert.notEqual(line.marketSection, 'Produce', `Expected non-Produce section for ${kit.id}: ${addition.name}`);
+      }
+    }
+  }
+});
+
+test('recipeKitFreshGroceryLine parses leading fractions, compound measures, and count units while guarding ambiguous lines', () => {
+  const chicken = recipeKitFreshGroceryLine('2 1/2 lb bone-in chicken', 'Groundnut Soup', 'recipe:VD-024:kit:6:0');
+  assert.equal(chicken.quantityNeedsReview, false);
+  assert.equal(chicken.quantity, 2.5);
+  assert.equal(chicken.unit, 'lb');
+  assert.equal(chicken.displayAmount, '2 1/2 lb');
+  assert.equal(chicken.name, 'Bone-in chicken');
+  assert.equal(chicken.marketSection, 'Butcher & Fishmonger');
+  assert.equal(chicken.sourceRowKey, 'recipe:VD-024:kit:6:0');
+
+  const plantains = recipeKitFreshGroceryLine('4 firm yellow speckled plantains', 'Kelewele');
+  assert.equal(plantains.quantityNeedsReview, false);
+  assert.equal(plantains.quantity, 4);
+  assert.equal(plantains.countAmount, 4);
+  assert.equal(plantains.countUnit, 'each');
+  assert.equal(plantains.displayAmount, '4');
+  assert.equal(plantains.name, 'Firm yellow speckled plantains');
+  assert.equal(plantains.marketSection, 'Produce');
+
+  const tilapia = recipeKitFreshGroceryLine('4 whole gutted tilapia', 'Whole Charcoal-Grilled Tilapia');
+  assert.equal(tilapia.quantityNeedsReview, false);
+  assert.equal(tilapia.quantity, 4);
+  assert.equal(tilapia.countAmount, 4);
+  assert.equal(tilapia.countUnit, 'whole');
+  assert.equal(tilapia.displayAmount, '4 whole');
+  assert.equal(tilapia.name, 'Gutted tilapia');
+  assert.equal(tilapia.marketSection, 'Butcher & Fishmonger');
+
+  const compoundOil = recipeKitFreshGroceryLine('3/4 cup + 2 tbsp neutral oil', 'Chichinga');
+  assert.equal(compoundOil.quantityNeedsReview, false);
+  assert.equal(compoundOil.displayAmount, '3/4 cup + 2 tbsp');
+  assert.equal(compoundOil.name, 'Neutral oil');
+  assert.equal(compoundOil.marketSection, 'Supermarket Pantry');
+  assert(compoundOil.volumeMl && Math.abs(compoundOil.volumeMl - (0.75 * 236.588 + 2 * 14.7868)) < 0.01);
+
+  for (const ambiguous of [
+    '3 lb cubed beef sirloin or mushrooms',
+    '2 1/2 cups water or low-sodium stock',
+    '4 tomatoes, 1 onion, ginger',
+    'For 8 Optional: avocado, boiled eggs, fried ripe plantain',
+    'For 10 Red onion & bell peppers',
+    '2-3 ripe plantains',
+    '2 to 3 lbs chicken thighs',
+  ]) {
+    const line = recipeKitFreshGroceryLine(ambiguous, 'Test Recipe');
+    assert.equal(line.quantityNeedsReview, true, `Expected manual review for "${ambiguous}"`);
+    assert.equal(line.quantity, null);
+    assert.equal(line.unit, '');
+  }
+});
+
+test('all 11 kitMode recipes with unambiguous fresh items produce supermarket packs, non-zero estimates, and retailer search URLs', () => {
+  const usHub = GLOBAL_HUBS.find((h) => h.defaultUnit === 'us');
+  const metricHub = GLOBAL_HUBS.find((h) => h.defaultUnit === 'metric');
+  assert(usHub && metricHub);
+
+  const kitRecipes = ALL_RECIPES.filter((r) => r.kitMode);
+  assert.equal(kitRecipes.length, 11);
+
+  const expectedWithPacks = new Set(['VD-012', 'VD-024', 'VD-029', 'VD-031', 'VD-032', 'VD-036']);
+  const expectedTapExcluded = new Set(['VD-010', 'VD-015', 'VD-035']);
+
+  for (const hub of [usHub, metricHub]) {
+    for (const recipe of kitRecipes) {
+      const scaled = recipeForTable(recipe, recipe.kitMode.baseBoxServings, hub.defaultUnit, 1);
+      const lines = scaled.kitMode.freshItemsNeeded.map((fresh, index) =>
+        recipeKitFreshGroceryLine(fresh, recipe.title, `recipe:${recipe.id}:kit:${recipe.kitMode.baseBoxServings}:${index}`),
+      );
+      const { knownLines, manualLines } = partitionGroceryListLines(lines, hub.defaultUnit);
+      const basket = deriveGroceryBasketView({
+        items: knownLines,
+        hub,
+        defaultKitProductId: recipe.kitMode.kitProductId,
+      });
+
+      if (expectedWithPacks.has(recipe.id)) {
+        assert(basket.split.supermarketItems.length > 0, `${recipe.id} (${hub.defaultUnit}) should suggest supermarket packs`);
+        assert(basket.estimatedActiveUsd > 0, `${recipe.id} (${hub.defaultUnit}) should have a non-zero cost estimate`);
+        assert(basket.providerSearchUrl, `${recipe.id} (${hub.defaultUnit}) should have an active providerSearchUrl`);
+      }
+      if (expectedTapExcluded.has(recipe.id)) {
+        assert(basket.split.excludedTapItems.length > 0, `${recipe.id} (${hub.defaultUnit}) should exclude tap water`);
+      }
+      for (const manual of manualLines) {
+        assert.equal(manual.quantityNeedsReview, true);
+      }
+    }
+  }
+});
+
+test('adding Box Kit recipe fresh items twice merges unambiguous numeric quantities in freshListToGroceryLines', () => {
+  const recipe = RECIPE_BY_ID['VD-024'];
+  const usScaled = recipeForTable(recipe, 6, 'us', 1);
+  const metricScaled = recipeForTable(recipe, 6, 'metric', 1);
+
+  const firstBatch = usScaled.kitMode.freshItemsNeeded.map((fresh, index) =>
+    toFreshListItem(recipeKitFreshGroceryLine(fresh, 'Groundnut Soup (1 box, 6 guests)', `recipe:VD-024:kit:6:${index}`)),
+  );
+  const secondBatch = metricScaled.kitMode.freshItemsNeeded.map((fresh, index) =>
+    toFreshListItem(recipeKitFreshGroceryLine(fresh, 'Groundnut Soup (2 boxes, 12 guests)', `recipe:VD-024:kit:12:${index}`)),
+  );
+
+  const saved = appendFreshListItems(appendFreshListItems([], firstBatch), secondBatch);
+  const merged = freshListToGroceryLines(saved);
+
+  const chickenLines = merged.filter((line) => /bone-in chicken/i.test(line.name));
+  assert.equal(chickenLines.length, 1);
+  assert.equal(chickenLines[0].marketSection, 'Butcher & Fishmonger');
+  assert.equal(chickenLines[0].unit, 'g');
+  assert(chickenLines[0].weightGrams && chickenLines[0].weightGrams > 2200);
+  assert.equal(chickenLines[0].displayAmount, '2 1/2 lb + 1.13 kg');
+
+  const plantainBatch1 = toFreshListItem(recipeKitFreshGroceryLine('4 firm yellow speckled plantains', 'Kelewele (1 box)', 'recipe:VD-029:kit:8:0'));
+  const plantainBatch2 = toFreshListItem(recipeKitFreshGroceryLine('4 firm yellow speckled plantains', 'Kelewele (2 boxes)', 'recipe:VD-029:kit:16:0'));
+  const mergedPlantains = freshListToGroceryLines(appendFreshListItems([], [plantainBatch1, plantainBatch2]));
+  assert.equal(mergedPlantains.length, 1);
+  assert.equal(mergedPlantains[0].countAmount, 8);
+  assert.equal(mergedPlantains[0].displayAmount, '4 + 4');
 });

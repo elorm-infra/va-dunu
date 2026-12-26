@@ -110,6 +110,7 @@ test('lightweight recipeSummaries stays synchronized with ALL_RECIPES and pantry
     assert.equal(summary.liveFire, recipe.liveFire);
     assert.equal(summary.hasKitMode, Boolean(recipe.kitMode));
     assert.equal(summary.kitProductId, recipe.kitMode?.kitProductId);
+    assert.equal(summary.kitExpressMinutes, recipe.kitMode?.expressMinutes);
     assert.equal(summary.primaryRecommendedProductId, recipe.recommendedProductIds?.[0]);
     assert.deepEqual(
       summary.ingredientNames,
@@ -155,4 +156,17 @@ test('lightweight recipeSummaries stays synchronized with ALL_RECIPES and pantry
     assert.equal(issue.greeting.phrase, region.greeting.phrase);
     assert.equal(issue.greeting.translation, region.greeting.translation);
   }
+
+  const plannerMod = await vite.ssrLoadModule('/packages/core/src/hosting/planner.ts');
+  const partyJollof = recipesMod.RECIPE_BY_ID[plannerMod.MISSING_PIECE_BASE_SPEC.recipeId];
+  assert.ok(partyJollof, `Missing recipe ${plannerMod.MISSING_PIECE_BASE_SPEC.recipeId} for hosting planner parity`);
+  const stewBaseRow = partyJollof.ingredients.find(
+    (row) => row.dependencyRecipeId === plannerMod.MISSING_PIECE_BASE_SPEC.dependencyRecipeId
+  );
+  assert.ok(stewBaseRow, 'Missing VD-003 ingredient row on VD-009 Party Jollof');
+  assert.equal(plannerMod.MISSING_PIECE_BASE_SPEC.baseServings, partyJollof.baseServings);
+  assert.equal(plannerMod.MISSING_PIECE_BASE_SPEC.usAmount, stewBaseRow.usAmount);
+  assert.equal(plannerMod.MISSING_PIECE_BASE_SPEC.usUnit, stewBaseRow.usUnit);
+  assert.equal(plannerMod.MISSING_PIECE_BASE_SPEC.metricAmount, stewBaseRow.metricAmount);
+  assert.equal(plannerMod.MISSING_PIECE_BASE_SPEC.metricUnit, stewBaseRow.metricUnit);
 });

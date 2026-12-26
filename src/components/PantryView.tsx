@@ -7,9 +7,10 @@ import { PantryTechniques } from './PantryTechniques';
 import { PronounceButton } from './PronounceButton';
 import { ContextualDisclosure } from './ContextualDisclosure';
 import { ToggleGroup } from './ToggleGroup';
-import { RECIPE_BY_ID } from '../data/recipes';
+import { RECIPE_SUMMARY_BY_ID } from '../data/recipeSummaries';
 import type { PantryIngredient } from '@va-dunu/core';
 import {
+  designFoundations,
   getPantryPhraseFallbackIds,
   makePantryClipId,
   speakPronunciation,
@@ -21,7 +22,6 @@ import {
   writeHistoryStateKey,
 } from '../utils/historyState';
 import './PantryView.css';
-import { designFoundations } from '../../packages/core/src/design/tokens';
 
 
 const PANTRY_CATEGORIES: ('All' | PantryIngredient['category'])[] = [
@@ -51,7 +51,7 @@ function readPantryReturn(): PantryReturn | null {
   return saved && saved.url === currentUrl() && typeof saved.query === 'string'
     && saved.query.length <= 512 && saved.category && PANTRY_CATEGORIES.includes(saved.category)
     && typeof saved.expanded === 'boolean' && typeof saved.recipe === 'string'
-    && ingredient?.usedInIds.includes(saved.recipe) && Object.hasOwn(RECIPE_BY_ID, saved.recipe)
+    && ingredient?.usedInIds.includes(saved.recipe) && Object.hasOwn(RECIPE_SUMMARY_BY_ID, saved.recipe)
     ? saved as PantryReturn : null;
 }
 
@@ -137,7 +137,7 @@ export function PantryView({ target }: PantryViewProps = {}) {
         item.description.toLowerCase().includes(q) ||
         item.flavorProfile.toLowerCase().includes(q) ||
         Object.values(item.substitutions).some((swap) => swap.toLowerCase().includes(q)) ||
-        item.usedInIds.some((id) => RECIPE_BY_ID[id]?.title.toLowerCase().includes(q))
+        item.usedInIds.some((id) => RECIPE_SUMMARY_BY_ID[id]?.title.toLowerCase().includes(q))
       );
     });
     return q ? matches.sort((a, b) => Number(directMatch(b)) - Number(directMatch(a))) : matches;
@@ -273,12 +273,12 @@ export function PantryView({ target }: PantryViewProps = {}) {
                     </dl>
                   </ContextualDisclosure>
 
-                  {item.usedInIds.some((rId) => RECIPE_BY_ID[rId]) && (
+                  {item.usedInIds.some((rId) => RECIPE_SUMMARY_BY_ID[rId]) && (
                     <div className="pantry-used-in">
                       <p>Cook with it</p>
                       <ul>
                         {item.usedInIds.slice(0, 5).map((rId) => {
-                          const r = RECIPE_BY_ID[rId];
+                          const r = RECIPE_SUMMARY_BY_ID[rId];
                           return r ? (
                             <li key={rId}>
                               <a

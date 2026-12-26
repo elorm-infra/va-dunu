@@ -1,9 +1,10 @@
 import { designFoundations } from '@va-dunu/core';
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { KeyboardEvent, RefObject } from 'react';
 import { Copy, Minus, Plus, Trash2, Truck, X } from 'lucide-react';
 import {
   calculateBagSubtotalUsd,
+  createFreshListUndoController,
   formatFreshListText,
   formatHubPrice,
   freshListToGroceryLines,
@@ -181,13 +182,18 @@ function KitchenDockDrawer({
   };
   const [copyResult, setCopyResult] = useState<{ text: string; fallback: boolean; attempt: number } | null>(null);
   const copyField = useRef<HTMLTextAreaElement>(null);
-  const [clearedSnapshot, setClearedSnapshot] = useState<ShoppingItem[] | null>(null);
-  const clearedSnapshotRef = useRef<ShoppingItem[] | null>(null);
+  const undoController = useMemo(() => createFreshListUndoController({ windowMs: null }), []);
+  const { clearedSnapshot } = useSyncExternalStore(undoController.subscribe, undoController.getSnapshot);
   const undoButtonRef = useRef<HTMLButtonElement>(null);
-  const onFinalizeClearMarketRef = useRef(onFinalizeClearMarket);
+
   useEffect(() => {
-    onFinalizeClearMarketRef.current = onFinalizeClearMarket;
-  }, [onFinalizeClearMarket]);
+    undoController.setCallbacks({
+      onClear: onClearAllMarket,
+      onRestore: onRestoreMarketItems,
+      onFinalize: onFinalizeClearMarket,
+      onAnnounce: announce,
+    });
+  }, [undoController, onClearAllMarket, onRestoreMarketItems, onFinalizeClearMarket, announce]);
 
   // If an action removes the control holding focus (for example, Clear all or
   // dismissing the undo bar), keep the next keyboard step inside the drawer.
@@ -198,25 +204,13 @@ function KitchenDockDrawer({
     }
   }, [cartItems, marketItems, activeDrawerTab, clearedSnapshot, dialogRef, closeButtonRef]);
 
-  const finalizePendingClear = useCallback(() => {
-    if (!clearedSnapshotRef.current) return;
-    clearedSnapshotRef.current = null;
-    setClearedSnapshot(null);
-    onFinalizeClearMarketRef.current();
-  }, []);
-
   useEffect(() => {
-    if (marketItems.length > 0 && clearedSnapshotRef.current) {
-      finalizePendingClear();
+    if (marketItems.length > 0) {
+      undoController.finalize();
     }
-  }, [marketItems.length, finalizePendingClear]);
+  }, [marketItems.length, undoController]);
 
-  useEffect(() => () => {
-    if (clearedSnapshotRef.current) {
-      clearedSnapshotRef.current = null;
-      onFinalizeClearMarketRef.current();
-    }
-  }, []);
+  useEffect(() => () => undoController.dispose(), [undoController]);
 
   useLayoutEffect(() => {
     if (clearedSnapshot) {
@@ -225,23 +219,11 @@ function KitchenDockDrawer({
   }, [clearedSnapshot]);
 
   const handleClearAllMarket = () => {
-    if (marketItems.length === 0) return;
-    const snapshot = marketItems;
-    clearedSnapshotRef.current = snapshot;
-    setClearedSnapshot(snapshot);
-    onClearAllMarket();
-    const countLabel = `${snapshot.length} ${snapshot.length === 1 ? 'ingredient' : 'ingredients'}`;
-    announce(`Cleared ${countLabel} from Fresh list. Undo available.`);
+    undoController.clear(marketItems);
   };
 
   const handleUndoClearMarket = () => {
-    const snapshot = clearedSnapshotRef.current;
-    if (!snapshot) return;
-    clearedSnapshotRef.current = null;
-    setClearedSnapshot(null);
-    onRestoreMarketItems(snapshot);
-    const countLabel = `${snapshot.length} ${snapshot.length === 1 ? 'ingredient' : 'ingredients'}`;
-    announce(`Restored ${countLabel} to Fresh list.`);
+    undoController.undo();
   };
 
   const subtotalUsd = calculateBagSubtotalUsd(cartItems);
@@ -549,7 +531,7 @@ function KitchenDockDrawer({
                         <button
                           type="button"
                           className="fresh-list-undo-dismiss"
-                          onClick={finalizePendingClear}
+                          onClick={() => undoController.finalize()}
                           aria-label="Dismiss notification"
                         >
                           <X size={designFoundations.icon.size.md} aria-hidden="true" />

@@ -215,6 +215,11 @@ test('affected components mount no conditional role="status" and keep KitchenTim
     false,
     'KitchenDock should not auto-expire the Fresh list undo bar after 8 seconds'
   );
+  assert.match(
+    kitchenDock,
+    /createFreshListUndoController\(\{\s*windowMs:\s*null\s*\}\)/,
+    'KitchenDock must configure createFreshListUndoController with windowMs: null for persistent undo'
+  );
   assert.equal(
     /recoveryNotice\s*&&\s*<p[^>]*role="status"/.test(dinnerClock),
     false,
