@@ -4,7 +4,7 @@ import { ModalDialog } from './ModalDialog';
 import './ShoppingDialogs.css';
 import './LazyModalShell.css';
 import './WebRecovery.css';
-import { designFoundations } from '../../packages/core/src/design/tokens';
+import { designFoundations } from '@va-dunu/core';
 
 interface BoxScannerModalProps {
   helpHref: string;

@@ -7,4 +7,4 @@ export {
   MIN_GUESTS,
   validateGuestInput,
   type GuestValidationResult,
-} from '../../../packages/core/src/hosting/planner';
+} from '@va-dunu/core';

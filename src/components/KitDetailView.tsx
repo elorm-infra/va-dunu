@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import {
   computeFreshEstimateUsd,
   computePerPlateUsd,
+  designFoundations,
   formatHubExactPrice,
   formatHubPrice,
   getKitTier,
@@ -22,7 +23,6 @@ import type {
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import './ShopEditorial.css';
-import { designFoundations } from '../../packages/core/src/design/tokens';
 
 interface KitDetailViewProps {
   kitId: string;

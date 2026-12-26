@@ -165,12 +165,6 @@
   gap: 1rem 1.25rem;
 }
 
-.hosting-field-label {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
 .input-control {
   box-sizing: border-box;
   width: 100%;
@@ -403,17 +397,6 @@
   color: var(--text-muted);
 }
 
-.hosting-callout-warning {
-  margin: 0;
-  padding: 0.7rem 0.9rem;
-  border-radius: var(--radius-md);
-  background-color: var(--state-fire-soft);
-  border-left: 3px solid var(--state-fire);
-  color: var(--state-fire);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
 .hosting-dish-list {
   list-style: none;
   margin: 0;
@@ -522,20 +505,6 @@
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text-primary);
-}
-
-.hosting-empty-notice {
-  padding: 1.25rem;
-  border-radius: var(--radius-md);
-  background-color: var(--surface-tinted);
-  border: 1px solid var(--border-hairline);
-  border-left: 3px solid var(--border-strong);
-}
-
-.hosting-empty-notice p {
-  margin: 0;
-  font-size: 0.94rem;
-  color: var(--text-muted);
 }
 
 .hosting-workbench-rail {
@@ -952,20 +921,6 @@
 
 .hosting-fields-grid .planner-field {
   align-content: start;
-}
-
-.hosting-field-hint {
-  color: var(--text-muted);
-  font-size: var(--text-caption);
-  line-height: 1.35;
-}
-
-.hosting-field-error {
-  margin: 0;
-  color: var(--state-danger);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-label);
-  line-height: 1.35;
 }
 
 .input-control[aria-invalid='true'] {

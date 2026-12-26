@@ -741,7 +741,7 @@
     .recipe-reading-more, .recipe-reading-tools, .segmented-control,
     .recipe-reading-recommendations, .kit-upsell-strip, .recipe-screen-reference,
     .recipe-batch-presets-row, .recipe-prep-status, .ingredient-check-btn,
-    .ingredient-dependency-link, .recipe-step-pin, .recipe-private-notes-card, .recipe-kitchen-journal-card, .recipe-bar-spirit-toggle
+    .ingredient-dependency-link, .recipe-step-pin, .recipe-kitchen-journal-card, .recipe-bar-spirit-toggle
   ),
   .recipe-reading .recipe-reading-ingredient-controls > div:not(:first-child) {
     display: none !important;

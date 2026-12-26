@@ -1648,8 +1648,7 @@ body.has-active-timer .site-footer {
 
   .launcher-mode-toggle button.active,
   .segmented-option.active,
-  [data-theme='dark'] .segmented-option.active,
-  .dark-segmented .segmented-option.active {
+  [data-theme='dark'] .segmented-option.active {
     background-color: ButtonFace;
     color: ButtonText;
     border-color: Highlight;

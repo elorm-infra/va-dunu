@@ -121,9 +121,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [prepChecksByRecipe, setPrepChecksByRecipe] = useState<Record<string, string[]>>({});
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
   const cookLogsRef = useRef(cookLogs);
-  cookLogsRef.current = cookLogs;
+  useEffect(() => {
+    cookLogsRef.current = cookLogs;
+  }, [cookLogs]);
   const cookLogSyncStateRef = useRef(cookLogSyncState);
-  cookLogSyncStateRef.current = cookLogSyncState;
+  useEffect(() => {
+    cookLogSyncStateRef.current = cookLogSyncState;
+  }, [cookLogSyncState]);
   const [cookSessions, setCookSessions] = useState<CookSessionRecord[]>([]);
   const [cookSessionsHydrated, setCookSessionsHydrated] = useState(false);
   const [timerSheetOpen, setTimerSheetOpen] = useState(false);

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Share2 } from 'lucide-react';
 import './RecipeShareAction.css';
-import { designFoundations } from '../../packages/core/src/design/tokens';
+import { designFoundations } from '@va-dunu/core';
 
 const publicRecipePreviews: Readonly<Partial<Record<string, string>>> = {
   'VD-009': 'party-jollof',

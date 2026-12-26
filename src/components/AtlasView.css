@@ -92,13 +92,6 @@
   border-color: #e5ad4a;
 }
 
-.atlas-svg {
-  width: 100%;
-  height: auto;
-  max-height: 540px;
-  display: block;
-}
-
 /* Right Column: Living Field Dossier */
 .atlas-dossier {
   display: grid;
