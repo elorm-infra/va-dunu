@@ -20,6 +20,7 @@ import { QuantityStepper } from './QuantityStepper';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { ModalDialog } from './ModalDialog';
 import { StorageWarningBanner } from './StorageWarningBanner';
+import { Button } from './ui/Button';
 import './ShoppingDialogs.css';
 import { mealKitPreview } from '../utils/mealKitPreview';
 
@@ -409,15 +410,16 @@ function KitchenDockDrawer({
                         Clear checked
                       </button>
                     </div>
-                    <button
-                      type="button"
+                    <Button
+                      variant="dangerOutline"
+                      size="sm"
                       className="fresh-list-clear-btn"
                       disabled={marketItems.length === 0}
                       onClick={handleClearAllMarket}
                     >
                       <Trash2 size={designFoundations.icon.size.sm} aria-hidden="true" />
                       Clear all
-                    </button>
+                    </Button>
                   </div>
                 )}
 

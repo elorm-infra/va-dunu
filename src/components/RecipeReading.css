@@ -234,23 +234,6 @@
   padding-block-end: var(--space-xs);
   border-bottom: 1px solid var(--border-hairline);
 }
-.recipe-prep-clear-btn {
-  min-block-size: var(--min-tap-height);
-  padding: var(--space-xs) var(--space-sm);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--accent);
-  font: inherit;
-  font-size: var(--text-caption);
-  font-weight: var(--weight-heading);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
-}
-.recipe-prep-clear-btn:hover {
-  background: var(--accent-soft);
-}
 .recipe-ingredient-group-title {
   margin: var(--space-lg) 0 var(--space-xs);
   padding-block-start: var(--space-sm);
