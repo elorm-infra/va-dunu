@@ -75,6 +75,11 @@ import {
 } from '@va-dunu/core';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
+import {
+  resolveRecipeUnitSystem,
+  type RecipeUnitSystem,
+  type RecipeUnitSystemOverride,
+} from '../utils/recipeUnitSystem';
 import { RollingNumber } from './MotionPrimitives';
 import { PrekeseSubstitutions } from './PrekeseSubstitutions';
 import { PronounceButton } from './PronounceButton';
@@ -162,7 +167,14 @@ function RecipeDetailContent({
   const hasKit = Boolean(baseRecipe.kitMode);
   const { announce } = useStatusAnnouncer();
   const [guests, setGuests] = useState<number>(initialGuests || baseRecipe.baseServings);
-  const [unitSystem, setUnitSystem] = useState<'us' | 'metric'>(hub.defaultUnit);
+  const [unitSystemOverride, setUnitSystemOverride] = useState<RecipeUnitSystemOverride | null>(null);
+  const unitSystem: RecipeUnitSystem = resolveRecipeUnitSystem(
+    unitSystemOverride,
+    baseRecipe.id,
+    hub.defaultUnit
+  );
+  const setUnitSystem = (unit: RecipeUnitSystem) =>
+    setUnitSystemOverride({ recipeId: baseRecipe.id, unit });
   const prepModeScopeKey = `${baseRecipe.id}:${focusStep ?? ''}`;
   const [prepModeOverride, setPrepModeOverride] = useState<{
     scope: string;

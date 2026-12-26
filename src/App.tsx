@@ -739,7 +739,7 @@ export function App() {
         <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
           <Suspense fallback={<RouteLoadingFallback label="Loading recipe…" />}>
             <RecipeDetailView
-              key={`${activeRecipeSummary.id}-${launchedGuests ?? 'base'}-${launchedPrepMode ?? 'def'}-${hubId}`}
+              key={`${activeRecipeSummary.id}-${launchedGuests ?? 'base'}-${launchedPrepMode ?? 'def'}`}
               recipeId={activeRecipeSummary.id}
               hub={activeHub}
               initialGuests={launchedGuests}
@@ -800,7 +800,7 @@ export function App() {
         <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
           <Suspense fallback={<RouteLoadingFallback label="Loading meal kit…" />}>
             <KitDetailView
-              key={`${activeKitId}-${hubId}`}
+              key={activeKitId}
               kitId={activeKitId}
               hub={activeHub}
               onBack={() => navigate('shop')}
