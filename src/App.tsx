@@ -691,6 +691,8 @@ export function App() {
         onOpenCommandPalette={() => setPaletteOpen(true)}
       />
 
+      <WebRecoveryStatus helpHref={helpHref} />
+
       {TableRehearsal && rehearsalEnabled && (
         <div hidden={!rehearsalActive}>
           <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
@@ -882,7 +884,6 @@ export function App() {
       )}
 
       <footer className="site-footer">
-        <div className="container"><WebRecoveryStatus helpHref={helpHref} /></div>
         <div className="container footer-grid">
           <div style={{ maxWidth: '480px' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.65rem' }}>

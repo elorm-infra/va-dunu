@@ -437,3 +437,98 @@ test('ErrorBoundary renders children normally and displays plain-language recove
   sectionInstance.handleGoHome();
   assert.equal(wentHome, 1);
 });
+
+test('WebRecoveryStatus renders offline and update-ready banners, supports dismiss/restore transitions, and mounts below SiteHeader', async () => {
+  const {
+    WebRecoveryStatus,
+    getActiveRecoveryNotice,
+    recoveryStatusReducer,
+  } = await vite.ssrLoadModule('/src/components/WebRecoveryStatus.tsx');
+
+  const originalNavigatorDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const setOnline = (onLine) => {
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { onLine },
+    });
+  };
+
+  try {
+    // 1. Online with no update renders an empty live status region.
+    setOnline(true);
+    const idleHtml = renderToStaticMarkup(
+      React.createElement(WebRecoveryStatus, { helpHref: '/about-preview.html' }),
+    );
+    assert.equal(idleHtml, '<div role="status" class="recovery-status"></div>');
+
+    // 2. Offline renders the non-dismissible offline notice without refresh/dismiss buttons.
+    setOnline(false);
+    const offlineHtml = renderToStaticMarkup(
+      React.createElement(WebRecoveryStatus, { helpHref: '/about-preview.html', initialUpdateReady: true }),
+    );
+    assert.match(offlineHtml, /role="status"/);
+    assert.match(offlineHtml, /class="recovery-status-banner"/);
+    assert.match(offlineHtml, /<strong>You’re offline\.<\/strong>/);
+    assert.doesNotMatch(offlineHtml, /Refresh now/);
+    assert.doesNotMatch(offlineHtml, /Later/);
+
+    // 3. Online with an update ready renders About updates, Later, and Refresh now actions.
+    setOnline(true);
+    const updateHtml = renderToStaticMarkup(
+      React.createElement(WebRecoveryStatus, { helpHref: '/about-preview.html', initialUpdateReady: true }),
+    );
+    assert.match(updateHtml, /role="status"/);
+    assert.match(updateHtml, /class="recovery-status-banner"/);
+    assert.match(updateHtml, /<strong>An update is ready\.<\/strong>/);
+    assert.match(updateHtml, /href="\/about-preview\.html#offline"/);
+    assert.match(updateHtml, /About updates/);
+    assert.match(updateHtml, /class="btn-secondary"[^>]*>Later<\/button>/);
+    assert.match(updateHtml, /class="btn-primary"[^>]*>Refresh now<\/button>/);
+  } finally {
+    if (originalNavigatorDesc) {
+      Object.defineProperty(globalThis, 'navigator', originalNavigatorDesc);
+    }
+  }
+
+  // 4. Reducer and active-notice priority rules: dismiss, offline override, online restore, and newer controllerchange reset.
+  let state = { offline: false, updateReady: false, dismissed: false };
+  assert.equal(getActiveRecoveryNotice(state), null);
+
+  state = recoveryStatusReducer(state, { type: 'controllerchange' });
+  assert.equal(getActiveRecoveryNotice(state), 'update');
+
+  // Offline takes priority over updateReady; returning online restores update notice if not dismissed.
+  state = recoveryStatusReducer(state, { type: 'offline' });
+  assert.equal(getActiveRecoveryNotice(state), 'offline');
+  state = recoveryStatusReducer(state, { type: 'online' });
+  assert.equal(getActiveRecoveryNotice(state), 'update');
+
+  // Dismissing hides the update notice, while offline remains non-dismissible.
+  state = recoveryStatusReducer(state, { type: 'dismiss' });
+  assert.equal(state.dismissed, true);
+  assert.equal(getActiveRecoveryNotice(state), null);
+  state = recoveryStatusReducer(state, { type: 'offline' });
+  assert.equal(getActiveRecoveryNotice(state), 'offline');
+  state = recoveryStatusReducer(state, { type: 'online' });
+  assert.equal(getActiveRecoveryNotice(state), null);
+
+  // A newer controllerchange resets dismissed to false and surfaces the update notice again.
+  state = recoveryStatusReducer(state, { type: 'controllerchange' });
+  assert.equal(state.dismissed, false);
+  assert.equal(getActiveRecoveryNotice(state), 'update');
+
+  // 5. App.tsx mounts WebRecoveryStatus directly below SiteHeader and not inside site-footer.
+  const appSource = readFileSync('src/App.tsx', 'utf8');
+  const headerCloseIdx = appSource.indexOf('onOpenCommandPalette={() => setPaletteOpen(true)}');
+  const recoveryIdx = appSource.indexOf('<WebRecoveryStatus helpHref={helpHref} />');
+  const footerIdx = appSource.indexOf('<footer className="site-footer">');
+  assert.notEqual(headerCloseIdx, -1);
+  assert.notEqual(recoveryIdx, -1);
+  assert.notEqual(footerIdx, -1);
+  assert(
+    recoveryIdx > headerCloseIdx && recoveryIdx < footerIdx,
+    'WebRecoveryStatus must mount after SiteHeader and before site-footer',
+  );
+  const footerSection = appSource.slice(footerIdx);
+  assert.doesNotMatch(footerSection, /WebRecoveryStatus/);
+});
