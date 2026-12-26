@@ -3,7 +3,7 @@ import type { AtlasTarget } from './components/AtlasView';
 import type { DinnerClockHandoff } from './components/DinnerClockView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import type { GroceryOrderRequest } from './components/GroceryOrderModal';
-import { HomeView } from './components/HomeView';
+import { HomeView, type HomeCatalogState } from './components/HomeView';
 import { KitchenDock } from './components/KitchenDock';
 import { LiveStatusRegion } from './components/LiveStatusRegion';
 import { MainLandmark } from './components/MainLandmark';
@@ -109,6 +109,19 @@ const localTableRehearsal = () => import.meta.env.DEV
 
 const webAudioBase = `${(import.meta.env.BASE_URL || './').replace(/\/$/, '')}/audio`;
 configureVoiceEngine({ audioBaseUrl: webAudioBase });
+
+const INITIAL_HOME_CATALOG_STATE: HomeCatalogState = {
+  query: '',
+  selectedPart: 'All',
+  selectedFamily: 'All',
+  selectedRegion: 'all',
+  selectedHeat: 'all',
+  kitOnly: false,
+  expanded: undefined,
+  matcherOpen: false,
+  selectedPantryIds: [],
+  pantryExpanded: undefined,
+};
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -327,6 +340,7 @@ export function App() {
     loadValidatedJSON(COOK_PROGRESS_KEY, [], readCookProgress)
   );
   const [completedRecipe, setCompletedRecipe] = useState<string | null>(null);
+  const [homeCatalogState, setHomeCatalogState] = useState<HomeCatalogState>(INITIAL_HOME_CATALOG_STATE);
   const previousTimers = useRef<typeof timers | null>(null);
   const [cookModeState, setCookModeState] = useState<{
     recipe: Recipe;
@@ -759,6 +773,8 @@ export function App() {
       {section === 'home' && (
         <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
           <HomeView
+            catalogState={homeCatalogState}
+            onCatalogStateChange={setHomeCatalogState}
             onLaunchMeal={launchMeal}
             onSelectRecipe={openRecipe}
             onNavigate={navigate}

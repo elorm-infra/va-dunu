@@ -82,6 +82,10 @@ export function getRecipeRegionLabel(region: 'all' | GhanaRegionId): string {
   return RECIPE_REGION_OPTIONS.find((opt) => opt.value === region)?.label ?? 'All regions';
 }
 
+export function getRecipeHeatLabel(heat: 'all' | HeatLevel): string {
+  return RECIPE_HEAT_OPTIONS.find((opt) => opt.value === heat)?.label ?? heat;
+}
+
 export function countActiveRecipeFilters(filters: RecipeCatalogFilters): number {
   let count = 0;
   if (filters.part && filters.part !== 'All') count += 1;
