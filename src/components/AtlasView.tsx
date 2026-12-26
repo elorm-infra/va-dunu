@@ -51,6 +51,7 @@ export type AtlasTarget =
 interface AtlasViewProps {
   onSelectRecipe: (id: string) => void;
   target?: AtlasTarget | null;
+  onConsumeTarget?: (nonce: number) => void;
 }
 
 type MapLens = 'regions' | 'trails' | 'flavor' | 'festivals';
@@ -116,9 +117,10 @@ const languageLabel = (language: 'All' | GlossaryTerm['language']) =>
         ? 'Nzema'
         : language;
 
-export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
+export function AtlasView({ onSelectRecipe, target, onConsumeTarget }: AtlasViewProps) {
   const mapHeading = useRef<HTMLHeadingElement>(null);
   const [returnTo] = useState(readAtlasReturn);
+  const [appliedTargetNonce, setAppliedTargetNonce] = useState<number | null>(() => target?.nonce ?? null);
   const [selectedRegion, setSelectedRegion] = useState<GhanaRegionId>(
     () => (target?.kind === 'region' ? target.regionId : returnTo?.region ?? 'volta-ewe'),
   );
@@ -135,6 +137,17 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
   const [speakingTerm, setSpeakingTerm] = useState<string | null>(null);
   const startingSpeechRef = useRef(false);
 
+  if (target && target.nonce !== appliedTargetNonce) {
+    setAppliedTargetNonce(target.nonce);
+    if (target.kind === 'region') {
+      setSelectedRegion(target.regionId);
+      setMapLens('regions');
+    } else {
+      setSelectedLanguage('All');
+      setGlossaryQuery(target.query);
+    }
+  }
+
   useEffect(() => {
     const unregister = registerExternalSpeechStopper(() => {
       if (!startingSpeechRef.current) {
@@ -149,10 +162,12 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
 
   useEffect(() => {
     if (!target) return;
+    const { nonce } = target;
     if (target.kind === 'region') {
       const frame = requestAnimationFrame(() => {
         mapHeading.current?.focus({ preventScroll: true });
         mapHeading.current?.scrollIntoView({ block: 'start' });
+        onConsumeTarget?.(nonce);
       });
       return () => cancelAnimationFrame(frame);
     }
@@ -160,9 +175,10 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
       const searchInput = document.getElementById('glossary-search');
       searchInput?.focus({ preventScroll: true });
       searchInput?.scrollIntoView({ block: 'center' });
+      onConsumeTarget?.(nonce);
     });
     return () => cancelAnimationFrame(frame);
-  }, [target]);
+  }, [target, onConsumeTarget]);
 
   useEffect(() => {
     if (!returnTo) return;

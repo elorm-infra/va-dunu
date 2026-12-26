@@ -196,6 +196,76 @@ test('cookLogSync reconciles tombstones, pending saves, last-write-wins, and API
       false
     );
 
+    // 1b. hasCookLogContent detects non-empty notes, non-default ratings, and non-default verdicts
+    assert.equal(sync.hasCookLogContent(null), false);
+    assert.equal(sync.hasCookLogContent(undefined), false);
+    assert.equal(
+      sync.hasCookLogContent({
+        recipeId: 'VD-001',
+        date: '2026-12-20',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 5,
+        notes: '   ',
+        verdict: 'Saved',
+        cooked: true,
+      }),
+      false
+    );
+    assert.equal(
+      sync.hasCookLogContent({
+        recipeId: 'VD-001',
+        date: '',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 5,
+        notes: 'Add more ginger next time',
+        verdict: 'Saved',
+        cooked: false,
+      }),
+      true
+    );
+    assert.equal(
+      sync.hasCookLogContent({
+        recipeId: 'VD-001',
+        date: '',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 4,
+        notes: '',
+        verdict: 'Saved',
+        cooked: false,
+      }),
+      true
+    );
+    assert.equal(
+      sync.hasCookLogContent({
+        recipeId: 'VD-001',
+        date: '',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 5,
+        notes: '',
+        verdict: 'House Favorite',
+        cooked: false,
+      }),
+      true
+    );
+    assert.equal(
+      sync.hasCookLogContent({
+        recipeId: 'VD-001',
+        date: '',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 5,
+        notes: '',
+        verdict: 'Retest',
+        cooked: false,
+      }),
+      true
+    );
+    assert.equal(sync.COOK_LOG_UNDO_WINDOW_MS, 8000);
+
     // 2. Pending delete tombstone prevents resurrection from server and schedules toDelete
     let state = sync.createEmptyCookLogSyncState();
     state = sync.recordPendingCookLogDelete(state, 'VD-001', '2026-12-23T12:10:00.000Z');
@@ -663,15 +733,27 @@ test('kitchen journal helpers build entries, resolve toggle-cooked actions, and 
     assert.equal(unmarkedWithNote.entry.notes, 'Add extra ginger');
     assert.equal(unmarkedWithNote.announcement, 'Unmarked as cooked. Private note kept.');
 
-    // 4. resolveToggleCookedAction removes entry when unmarking cooked without notes
-    const removedWithoutNote = core.resolveToggleCookedAction({
+    // 4. resolveToggleCookedAction preserves rating/verdict-only journal entries and removes empty entries
+    const unmarkedWithVerdictOnly = core.resolveToggleCookedAction({
       recipeId: 'VD-001',
       cookModeUsed: 'scratch',
       guestsCookedFor: 4,
       savedEntry: { ...built, notes: '   ' },
       now: fixedNow,
     });
-    assert.deepEqual(removedWithoutNote, {
+    assert.equal(unmarkedWithVerdictOnly.action, 'save');
+    assert.equal(unmarkedWithVerdictOnly.entry.cooked, false);
+    assert.equal(unmarkedWithVerdictOnly.entry.date, '');
+    assert.equal(unmarkedWithVerdictOnly.announcement, 'Unmarked as cooked. Journal entry kept.');
+
+    const removedWithoutContent = core.resolveToggleCookedAction({
+      recipeId: 'VD-001',
+      cookModeUsed: 'scratch',
+      guestsCookedFor: 4,
+      savedEntry: { ...built, notes: '   ', rating: 5, verdict: 'Saved' },
+      now: fixedNow,
+    });
+    assert.deepEqual(removedWithoutContent, {
       action: 'remove',
       recipeId: 'VD-001',
       announcement: 'Cook log cleared.',
@@ -744,7 +826,7 @@ test('kitchen journal helpers build entries, resolve toggle-cooked actions, and 
         todayIso: '2026-12-25',
         variant: 'detailed',
       }),
-      'Not cooked yet · Private note saved · Saved privately on this device'
+      'Not cooked yet · Entry saved · Saved privately on this device'
     );
     assert.equal(
       core.formatCookLogJournalSubtitle({

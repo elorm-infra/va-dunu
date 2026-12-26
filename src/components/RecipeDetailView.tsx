@@ -5,7 +5,7 @@ import './VoltaMagazine.css';
 import { GHANA_TABLE_CHEF_NOTES, GHANA_TABLE_NOTE_STEPS } from '../data/ghanaTableIssues';
 import './RecipeReading.css';
 import { RecipeShareAction } from './RecipeShareAction';
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { TOMATO_BASE_JUMP, tomatoBaseWay } from '../data/tomatoBaseWays';
 import {
   AlertTriangle,
@@ -22,6 +22,7 @@ import {
   ShoppingBag,
   Timer,
   Truck,
+  X,
 } from 'lucide-react';
 import {
   COOK_TIME_ESTIMATE_NOTE,
@@ -66,6 +67,7 @@ import {
 import {
   buildCookLogEntry,
   COOK_LOG_SAVED_NOTICE_MS,
+  COOK_LOG_UNDO_WINDOW_MS,
   formatCookLogJournalSubtitle,
   formatCookLogToolbarSyncLabel,
   getCookLogSyncErrorMessage,
@@ -75,6 +77,11 @@ import {
 } from '@va-dunu/core';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
+import {
+  resolveRecipeUnitSystem,
+  type RecipeUnitSystem,
+  type RecipeUnitSystemOverride,
+} from '../utils/recipeUnitSystem';
 import { RollingNumber } from './MotionPrimitives';
 import { PrekeseSubstitutions } from './PrekeseSubstitutions';
 import { PronounceButton } from './PronounceButton';
@@ -112,8 +119,6 @@ interface RecipeDetailViewProps {
   onSaveCookLog: (entry: CookLogEntry) => void;
   onRemoveCookLog?: (recipeId: string) => void;
   onRetryCookLogSync?: (recipeId: string) => void;
-  storageWarning?: string | null;
-  onDismissStorageWarning?: () => void;
   onStorageFailure?: (message: string) => void;
 }
 
@@ -155,14 +160,19 @@ function RecipeDetailContent({
   onSaveCookLog,
   onRemoveCookLog,
   onRetryCookLogSync,
-  storageWarning,
-  onDismissStorageWarning,
   onStorageFailure,
 }: Omit<RecipeDetailViewProps, 'recipeId'> & { recipe: Recipe }) {
   const hasKit = Boolean(baseRecipe.kitMode);
   const { announce } = useStatusAnnouncer();
   const [guests, setGuests] = useState<number>(initialGuests || baseRecipe.baseServings);
-  const [unitSystem, setUnitSystem] = useState<'us' | 'metric'>(hub.defaultUnit);
+  const [unitSystemOverride, setUnitSystemOverride] = useState<RecipeUnitSystemOverride | null>(null);
+  const unitSystem: RecipeUnitSystem = resolveRecipeUnitSystem(
+    unitSystemOverride,
+    baseRecipe.id,
+    hub.defaultUnit
+  );
+  const setUnitSystem = (unit: RecipeUnitSystem) =>
+    setUnitSystemOverride({ recipeId: baseRecipe.id, unit });
   const prepModeScopeKey = `${baseRecipe.id}:${focusStep ?? ''}`;
   const [prepModeOverride, setPrepModeOverride] = useState<{
     scope: string;
@@ -196,7 +206,6 @@ function RecipeDetailContent({
   const [barServiceMode, setBarServiceMode] = useState<'prebatched' | 'spirit-on-side'>('prebatched');
   const [speakingRecipeId, setSpeakingRecipeId] = useState<string | null>(null);
   const isSpeakingDish = speakingRecipeId === recipe.id;
-  const [localStorageWarning, setLocalStorageWarning] = useState<string | null>(null);
   const [prepChecksByRecipe, setPrepChecksByRecipe] = useState<Record<string, string[]>>(() =>
     loadValidatedJSON(PREP_CHECKS_STORAGE_KEY, {}, readPrepChecks)
   );
@@ -235,10 +244,14 @@ function RecipeDetailContent({
   const logSavedTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeDraft = cookLogDraft?.recipeId === recipe.id ? cookLogDraft : null;
 
-  const rating = activeDraft?.rating ?? savedCookLog?.rating ?? 5;
-  const notes = activeDraft?.notes ?? savedCookLog?.notes ?? '';
-  const verdict = activeDraft?.verdict ?? savedCookLog?.verdict ?? 'Saved';
+  const savedNotes = savedCookLog?.notes ?? '';
+  const savedRating = savedCookLog?.rating ?? 5;
+  const savedVerdict = savedCookLog?.verdict ?? 'Saved';
+  const rating = activeDraft?.rating ?? savedRating;
+  const notes = activeDraft?.notes ?? savedNotes;
+  const verdict = activeDraft?.verdict ?? savedVerdict;
   const logSaved = activeDraft?.logSaved ?? false;
+  const isDirty = notes !== savedNotes || rating !== savedRating || verdict !== savedVerdict;
 
   const updateCookLogDraft = (patch: {
     rating?: number | null;
@@ -262,6 +275,40 @@ function RecipeDetailContent({
     });
   };
 
+  const [clearedCookLogSnapshot, setClearedCookLogSnapshot] = useState<{
+    recipeId: string;
+    entry: CookLogEntry;
+    draftNotes: string | null;
+    draftRating: number | null;
+    draftVerdict: CookLogEntry['verdict'] | null;
+  } | null>(null);
+  const clearedCookLogSnapshotRef = useRef<{
+    recipeId: string;
+    entry: CookLogEntry;
+    draftNotes: string | null;
+    draftRating: number | null;
+    draftVerdict: CookLogEntry['verdict'] | null;
+  } | null>(null);
+  const cookLogUndoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cookLogUndoButtonRef = useRef<HTMLButtonElement>(null);
+
+  const clearCookLogUndoTimer = useCallback(() => {
+    if (cookLogUndoTimerRef.current !== null) {
+      clearTimeout(cookLogUndoTimerRef.current);
+      cookLogUndoTimerRef.current = null;
+    }
+  }, []);
+
+  const dismissClearedCookLogUndo = useCallback(() => {
+    clearCookLogUndoTimer();
+    if (!clearedCookLogSnapshotRef.current) return;
+    clearedCookLogSnapshotRef.current = null;
+    setClearedCookLogSnapshot(null);
+  }, [clearCookLogUndoTimer]);
+
+  const visibleClearedCookLogSnapshot =
+    clearedCookLogSnapshot?.recipeId === recipe.id ? clearedCookLogSnapshot : null;
+
   const ingredientsHeading = useRef<HTMLHeadingElement>(null);
   const firstIngredientCheckRef = useRef<HTMLButtonElement>(null);
   const methodHeading = useRef<HTMLHeadingElement>(null);
@@ -272,8 +319,18 @@ function RecipeDetailContent({
       if (logSavedTimeoutRef.current !== null) {
         clearTimeout(logSavedTimeoutRef.current);
       }
+      if (cookLogUndoTimerRef.current !== null) {
+        clearTimeout(cookLogUndoTimerRef.current);
+        cookLogUndoTimerRef.current = null;
+      }
+      clearedCookLogSnapshotRef.current = null;
     };
-  }, []);
+  }, [recipe.id]);
+  useLayoutEffect(() => {
+    if (visibleClearedCookLogSnapshot) {
+      cookLogUndoButtonRef.current?.focus({ preventScroll: true });
+    }
+  }, [visibleClearedCookLogSnapshot]);
   useEffect(() => {
     if (!focusStep) return;
     const frame = requestAnimationFrame(() => {
@@ -363,7 +420,6 @@ function RecipeDetailContent({
     if (!ok) {
       const msg =
         'Browser storage is full or unavailable. Ingredient prep checkmarks stay active in this session, but may not persist after reload.';
-      setLocalStorageWarning(msg);
       onStorageFailure?.(msg);
     }
   };
@@ -440,7 +496,6 @@ function RecipeDetailContent({
 
   const isCooked = isCookLogCooked(savedCookLog);
   const [todayIso] = useState(() => new Date().toISOString().slice(0, 10));
-  const activeStorageWarning = storageWarning || localStorageWarning;
 
   const persistCookLog = (overrides?: {
     cooked?: boolean;
@@ -462,6 +517,7 @@ function RecipeDetailContent({
   };
 
   const handleToggleCooked = () => {
+    dismissClearedCookLogUndo();
     const resolution = resolveToggleCookedAction({
       recipeId: recipe.id,
       cookModeUsed: isKitMode ? 'kit' : 'scratch',
@@ -476,7 +532,6 @@ function RecipeDetailContent({
     }
     if (onRemoveCookLog) {
       onRemoveCookLog(resolution.recipeId);
-      setCookLogDraft(null);
       announce(resolution.announcement);
     }
   };
@@ -484,6 +539,7 @@ function RecipeDetailContent({
   const handleSaveJournal = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     const targetRecipeId = recipe.id;
+    dismissClearedCookLogUndo();
     persistCookLog({ cooked: isCooked });
     setCookLogDraft({
       recipeId: targetRecipeId,
@@ -507,13 +563,67 @@ function RecipeDetailContent({
   };
 
   const handleCancelDraft = () => {
+    if (!isDirty) return;
     setCookLogDraft(null);
+    announce('Draft changes discarded.');
   };
 
   const handleClearCookLog = () => {
-    onRemoveCookLog?.(recipe.id);
+    if (!savedCookLog || !onRemoveCookLog) return;
+    clearCookLogUndoTimer();
+    const snapshot = {
+      recipeId: recipe.id,
+      entry: { ...savedCookLog },
+      draftNotes: activeDraft?.notes ?? null,
+      draftRating: activeDraft?.rating ?? null,
+      draftVerdict: activeDraft?.verdict ?? null,
+    };
+    clearedCookLogSnapshotRef.current = snapshot;
+    setClearedCookLogSnapshot(snapshot);
+    onRemoveCookLog(recipe.id);
     setCookLogDraft(null);
-    announce('Cook log cleared.');
+    announce('Cook log cleared. Undo available for 8 seconds.');
+    cookLogUndoTimerRef.current = setTimeout(() => {
+      cookLogUndoTimerRef.current = null;
+      if (clearedCookLogSnapshotRef.current !== snapshot) return;
+      clearedCookLogSnapshotRef.current = null;
+      setClearedCookLogSnapshot(null);
+    }, COOK_LOG_UNDO_WINDOW_MS);
+  };
+
+  const handleUndoClearCookLog = () => {
+    const snapshot = clearedCookLogSnapshotRef.current;
+    if (!snapshot || snapshot.recipeId !== recipe.id) return;
+    clearCookLogUndoTimer();
+    clearedCookLogSnapshotRef.current = null;
+    setClearedCookLogSnapshot(null);
+    onSaveCookLog({
+      ...snapshot.entry,
+      updatedAt: new Date().toISOString(),
+    });
+    setCookLogDraft({
+      recipeId: recipe.id,
+      notes: snapshot.draftNotes,
+      rating: snapshot.draftRating,
+      verdict: snapshot.draftVerdict,
+      logSaved: false,
+    });
+    announce('Cook log restored.');
+  };
+
+  const handleDraftNotesChange = (value: string) => {
+    dismissClearedCookLogUndo();
+    updateCookLogDraft({ notes: value });
+  };
+
+  const handleDraftRatingChange = (value: number) => {
+    dismissClearedCookLogUndo();
+    updateCookLogDraft({ rating: value });
+  };
+
+  const handleDraftVerdictChange = (value: CookLogEntry['verdict']) => {
+    dismissClearedCookLogUndo();
+    updateCookLogDraft({ verdict: value });
   };
 
   const toolbarSyncLabel = formatCookLogToolbarSyncLabel({
@@ -754,23 +864,6 @@ function RecipeDetailContent({
             </div>
           )}
 
-          {activeStorageWarning && (
-            <div className="recipe-kitchen-journal-notice is-warning" role="status">
-              <AlertTriangle size={designFoundations.icon.size.md} aria-hidden="true" />
-              <span>{activeStorageWarning}</span>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => {
-                  setLocalStorageWarning(null);
-                  onDismissStorageWarning?.();
-                }}
-              >
-                Dismiss
-              </button>
-            </div>
-          )}
-
           <form className="recipe-kitchen-journal-grid" onSubmit={handleSaveJournal}>
             <div className="recipe-kitchen-journal-note-col">
               <label
@@ -784,16 +877,17 @@ function RecipeDetailContent({
                 rows={3}
                 className="search-input"
                 value={notes}
-                onChange={(e) => updateCookLogDraft({ notes: e.target.value })}
+                onChange={(e) => handleDraftNotesChange(e.target.value)}
                 placeholder="Adjustments, salt level, preferred brands, or timing tweaks for next time."
               />
               <div className="recipe-private-notes-actions">
                 <button type="submit" className="btn-primary">
-                  {logSaved ? 'Note saved' : 'Save note'}
+                  {logSaved ? 'Saved' : 'Save entry'}
                 </button>
                 <button
                   type="button"
                   className="btn-secondary"
+                  disabled={!isDirty}
                   onClick={handleCancelDraft}
                 >
                   Cancel
@@ -818,7 +912,7 @@ function RecipeDetailContent({
                   min={1}
                   max={5}
                   value={rating}
-                  onChange={(e) => updateCookLogDraft({ rating: Number(e.target.value) })}
+                  onChange={(e) => handleDraftRatingChange(Number(e.target.value))}
                   style={{ accentColor: 'var(--accent)', width: '100%' }}
                 />
                 <ToggleGroup<CookLogEntry['verdict']>
@@ -826,7 +920,7 @@ function RecipeDetailContent({
                   optionClassName="segmented-option"
                   ariaLabel="Cook log verdict"
                   value={verdict}
-                  onChange={(nextVerdict) => updateCookLogDraft({ verdict: nextVerdict })}
+                  onChange={handleDraftVerdictChange}
                   options={(['Retest', 'Saved', 'House Favorite'] as const).map((v) => ({
                     value: v,
                     label: v,
@@ -846,6 +940,32 @@ function RecipeDetailContent({
               )}
             </div>
           </form>
+
+          {visibleClearedCookLogSnapshot && (
+            <div className="recipe-kitchen-journal-undo-bar">
+              <span className="recipe-kitchen-journal-undo-message">
+                Cook log cleared
+              </span>
+              <div className="recipe-kitchen-journal-undo-actions">
+                <button
+                  ref={cookLogUndoButtonRef}
+                  type="button"
+                  className="recipe-kitchen-journal-undo-btn"
+                  onClick={handleUndoClearCookLog}
+                >
+                  Undo
+                </button>
+                <button
+                  type="button"
+                  className="recipe-kitchen-journal-undo-dismiss"
+                  onClick={dismissClearedCookLogUndo}
+                  aria-label="Dismiss notification"
+                >
+                  <X size={designFoundations.icon.size.md} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
         </section>
 
         {batchBarGuide && !isKitMode && (

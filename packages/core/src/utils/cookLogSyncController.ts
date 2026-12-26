@@ -9,6 +9,7 @@ import {
 import {
   clearPendingCookLogOp,
   createEmptyCookLogSyncState,
+  hasCookLogContent,
   isCookLogCooked,
   readCookLogSyncState,
   reconcileCookLogsWithServer,
@@ -117,16 +118,24 @@ export function resolveToggleCookedAction(
     };
   }
 
-  const existingNotes = (input.savedEntry?.notes ?? '').trim();
-  if (existingNotes) {
+  if (hasCookLogContent(input.savedEntry)) {
+    const existingNotes = (input.savedEntry?.notes ?? '').trim();
     return {
       action: 'save',
       entry: buildCookLogEntry({
         ...input,
         now: updatedAt,
-        overrides: { cooked: false, date: '', notes: existingNotes },
+        overrides: {
+          cooked: false,
+          date: '',
+          notes: input.savedEntry?.notes ?? '',
+          rating: input.savedEntry?.rating ?? 5,
+          verdict: input.savedEntry?.verdict ?? 'Saved',
+        },
       }),
-      announcement: 'Unmarked as cooked. Private note kept.',
+      announcement: existingNotes
+        ? 'Unmarked as cooked. Private note kept.'
+        : 'Unmarked as cooked. Journal entry kept.',
     };
   }
 
@@ -169,8 +178,8 @@ export function formatCookLogJournalSubtitle(input: CookLogJournalSubtitleInput)
     ? input.savedCookLog?.date === todayIso
       ? 'Cooked today'
       : `Cooked ${input.savedCookLog?.date || todayIso}`
-    : input.savedCookLog?.notes?.trim()
-      ? 'Not cooked yet · Private note saved'
+    : hasCookLogContent(input.savedCookLog)
+      ? 'Not cooked yet · Entry saved'
       : 'Not cooked yet';
 
   let syncPart: string;
