@@ -292,7 +292,7 @@ export function VaDunuDivider({
         style={{
           width: 5,
           height: 5,
-          borderRadius: 2.5,
+          borderRadius: designFoundations.radius.pill,
           backgroundColor: forest ? t.accentOnForest : t.accent,
         }}
       />
@@ -624,6 +624,8 @@ export interface AdaptiveSegmentedControlProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   inverted?: boolean;
+  semanticRole?: 'tablist' | 'buttons';
+  accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -637,8 +639,12 @@ export function AdaptiveSegmentedControl<T extends string>({
   value,
   onChange,
   inverted = false,
+  semanticRole = 'buttons',
+  accessibilityLabel,
   style,
 }: AdaptiveSegmentedControlProps<T>) {
+  const isTablist = semanticRole === 'tablist';
+  const itemRole: AccessibilityRole = isTablist ? 'tab' : 'button';
   const t = useVaDunuTheme();
   const reducedMotion = useReducedMotion();
   const [trackWidth, setTrackWidth] = useState(0);
@@ -674,10 +680,12 @@ export function AdaptiveSegmentedControl<T extends string>({
   if (IS_ANDROID) {
     return (
       <View
+        accessibilityRole={isTablist ? 'tablist' : undefined}
+        accessibilityLabel={accessibilityLabel}
         style={[
           {
             flexDirection: 'row',
-            borderRadius: 22,
+            borderRadius: designFoundations.radius.xl,
             borderWidth: 1,
             borderColor: inverted ? t.borderOnForest : t.borderSubtle,
             backgroundColor: inverted ? t.bgForestElevated : t.surfaceTinted,
@@ -692,7 +700,7 @@ export function AdaptiveSegmentedControl<T extends string>({
           return (
             <Pressable
               key={opt.value}
-              accessibilityRole="button"
+              accessibilityRole={itemRole}
               accessibilityLabel={opt.label}
               accessibilityState={{ selected: active }}
               android_ripple={{ color: t.ripple }}
@@ -705,9 +713,9 @@ export function AdaptiveSegmentedControl<T extends string>({
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: 5,
-                paddingHorizontal: 10,
-                paddingVertical: 9,
+                gap: designFoundations.space.xs,
+                paddingHorizontal: designFoundations.space.md,
+                paddingVertical: designFoundations.space.sm,
                 borderRightWidth: idx < options.length - 1 ? 1 : 0,
                 borderRightColor: inverted ? t.borderOnForest : t.borderHairline,
                 backgroundColor: active
@@ -759,12 +767,14 @@ export function AdaptiveSegmentedControl<T extends string>({
 
   return (
     <View
+      accessibilityRole={isTablist ? 'tablist' : undefined}
+      accessibilityLabel={accessibilityLabel}
       onLayout={handleLayout}
       style={[
         {
           flexDirection: 'row',
           padding: trackPadding,
-          borderRadius: 11,
+          borderRadius: designFoundations.radius.md,
           backgroundColor: inverted ? t.bgForestElevated : t.surfaceTinted,
           borderWidth: 1,
           borderColor: inverted ? t.borderOnForest : t.borderHairline,
@@ -782,7 +792,7 @@ export function AdaptiveSegmentedControl<T extends string>({
               bottom: trackPadding,
               left: trackPadding,
               width: segmentWidth,
-              borderRadius: 8,
+              borderRadius: designFoundations.radius.sm,
               backgroundColor: inverted ? t.accent : t.bgPaper,
               transform: [{ translateX: slideX }],
             },
@@ -802,7 +812,7 @@ export function AdaptiveSegmentedControl<T extends string>({
         return (
           <Pressable
             key={opt.value}
-            accessibilityRole="button"
+            accessibilityRole={itemRole}
             accessibilityLabel={opt.label}
             accessibilityState={{ selected: active }}
             onPress={() => {
@@ -812,11 +822,11 @@ export function AdaptiveSegmentedControl<T extends string>({
             style={{
               flex: 1,
               minHeight: t.minTapHeight,
-              borderRadius: 8,
+              borderRadius: designFoundations.radius.sm,
               alignItems: 'center',
               justifyContent: 'center',
-              paddingHorizontal: 8,
-              paddingVertical: 6,
+              paddingHorizontal: designFoundations.space.sm,
+              paddingVertical: designFoundations.space.xs,
               backgroundColor: fallbackBg,
               zIndex: 1,
             }}
@@ -1169,7 +1179,6 @@ export function AdaptiveStatus({
         name={toneConfig.icon}
         size={designFoundations.icon.size.lg}
         color={toneConfig.fg}
-        style={{ marginTop: 1 }}
       />
       <View style={{ flex: 1, gap: designFoundations.space.xs }}>
         <VaText
@@ -1238,9 +1247,9 @@ export function AdaptiveBadge({
           alignSelf: 'flex-start',
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 5,
-          paddingHorizontal: 10,
-          paddingVertical: 4,
+          gap: designFoundations.space.xs,
+          paddingHorizontal: designFoundations.space.md,
+          paddingVertical: designFoundations.space.xs,
           borderRadius: designFoundations.radius.pill,
           backgroundColor: palette.bg,
           borderWidth: tone === 'forest' ? 0 : 1,
@@ -1318,7 +1327,7 @@ export function AdaptiveStepper({
           borderRadius: t.buttonRadius + 2,
           borderWidth: 1,
           borderColor,
-          padding: 4,
+          padding: designFoundations.space.xs,
           gap: designFoundations.space.sm,
         }}
       >
@@ -1347,7 +1356,7 @@ export function AdaptiveStepper({
           <Ionicons name="remove" size={designFoundations.icon.size.lg} color={iconColor} />
         </Pressable>
 
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: designFoundations.space.sm }}>
           <VaRollingCounter
             value={value}
             format={formatValue ?? ((n) => (unitLabel ? `${n} ${unitLabel}` : String(n)))}
@@ -1494,7 +1503,7 @@ export function AdaptiveSheet({
           </View>
           {title ? (
             <View style={styles.sheetHeader}>
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1, gap: designFoundations.space.xs }}>
                 <VaText
                   role="title"
                   tone={isForest ? 'onForest' : 'primary'}
@@ -1546,6 +1555,112 @@ export function AdaptiveSheet({
         </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
+  );
+}
+
+export interface AdaptiveEmptyStateProps {
+  variant?: 'card' | 'inline';
+  icon?: keyof typeof Ionicons.glyphMap;
+  title: string;
+  message?: string;
+  align?: 'left' | 'center';
+  tone?: 'paper' | 'forest';
+  actionLabel?: string;
+  onAction?: () => void;
+  actionVariant?: AdaptiveButtonProps['variant'];
+  liveRegion?: 'none' | 'polite';
+  style?: StyleProp<ViewStyle>;
+}
+
+/**
+ * Shared empty-state primitive for native screens:
+ * - `card`: editorial paper or forest card with optional icon, heading, guidance, and recovery action
+ * - `inline`: compact muted inline copy for unselected slots or compact empty lists
+ */
+export function AdaptiveEmptyState({
+  variant = 'card',
+  icon,
+  title,
+  message,
+  align = 'left',
+  tone = 'paper',
+  actionLabel,
+  onAction,
+  actionVariant = 'secondary',
+  liveRegion = 'none',
+  style,
+}: AdaptiveEmptyStateProps) {
+  const t = useVaDunuTheme();
+  const isForest = tone === 'forest';
+  const isCentered = align === 'center';
+
+  if (variant === 'inline') {
+    if (!message) {
+      return (
+        <VaText
+          role="caption"
+          tone={isForest ? 'onForestMuted' : 'muted'}
+          align={align}
+          accessibilityLiveRegion={liveRegion === 'polite' ? 'polite' : undefined}
+        >
+          {title}
+        </VaText>
+      );
+    }
+    return (
+      <View style={[{ gap: designFoundations.space.xs }, style]}>
+        <VaText
+          role="label"
+          tone={isForest ? 'onForest' : 'primary'}
+          align={align}
+          accessibilityLiveRegion={liveRegion === 'polite' ? 'polite' : undefined}
+        >
+          {title}
+        </VaText>
+        <VaText role="small" tone={isForest ? 'onForestMuted' : 'muted'} align={align}>
+          {message}
+        </VaText>
+      </View>
+    );
+  }
+
+  return (
+    <AdaptiveCard
+      tone={isForest ? 'forest' : 'paper'}
+      padding={isCentered ? 'lg' : 'md'}
+      style={[
+        {
+          alignItems: isCentered ? 'center' : 'flex-start',
+          gap: designFoundations.space.sm,
+        },
+        style,
+      ]}
+    >
+      {icon ? (
+        <Ionicons
+          name={icon}
+          size={isCentered ? designFoundations.icon.size.display : designFoundations.icon.size.xl}
+          color={isForest ? t.textOnForestMuted : t.textMuted}
+        />
+      ) : null}
+      <VaText
+        role={isCentered ? 'title' : 'label'}
+        tone={isForest ? 'onForest' : 'primary'}
+        align={align}
+        accessibilityLiveRegion={liveRegion === 'polite' ? 'polite' : undefined}
+        style={isCentered ? { fontFamily: BRAND_FONTS.displayBold } : undefined}
+      >
+        {title}
+      </VaText>
+      {message ? (
+        <VaText role="small" tone={isForest ? 'onForestMuted' : 'muted'} align={align}>
+          {message}
+        </VaText>
+      ) : null}
+      {actionLabel && onAction ? (
+        <AdaptiveButton label={actionLabel} variant={actionVariant} onPress={onAction} />
+      ) : null}
+    </AdaptiveCard>
   );
 }
 
@@ -1730,7 +1845,7 @@ const styles = StyleSheet.create({
   ornamentDividerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: designFoundations.space.md,
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -1739,7 +1854,7 @@ const styles = StyleSheet.create({
     gap: designFoundations.space.md,
   },
   sectionHeaderAction: {
-    paddingTop: 2,
+    paddingTop: designFoundations.space.xs,
   },
   clearBtn: {
     width: 44,
@@ -1763,13 +1878,13 @@ const styles = StyleSheet.create({
   },
   sheetGrabberWrap: {
     alignItems: 'center',
-    paddingTop: 10,
-    paddingBottom: 6,
+    paddingTop: designFoundations.space.md,
+    paddingBottom: designFoundations.space.xs,
   },
   sheetGrabber: {
     width: 38,
     height: 4,
-    borderRadius: 2,
+    borderRadius: designFoundations.radius.pill,
   },
   sheetHeader: {
     flexDirection: 'row',
@@ -1787,7 +1902,7 @@ const styles = StyleSheet.create({
   sheetCloseBtn: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: designFoundations.radius.pill,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

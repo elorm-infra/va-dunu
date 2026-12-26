@@ -5,6 +5,8 @@ import { RECIPE_SUMMARY_BY_ID } from '../data/recipeSummaries';
 import type { TechniqueGuide } from '@va-dunu/core';
 import { ContextualDisclosure } from './ContextualDisclosure';
 import { ToggleGroup } from './ToggleGroup';
+import { EmptyState } from './EmptyState';
+import { FormField } from './ui/FormField';
 import './PantryTechniques.css';
 
 const categories = [
@@ -112,13 +114,22 @@ export function PantryTechniques({ targetQuery, targetNonce, onConsumeTarget }: 
           <h1 id={headingId}>Kitchen techniques</h1>
           <p>Learn what to look, listen, and smell for as you cook.</p>
         </div>
-        <div className="pantry-techniques-search">
-          <label htmlFor={inputId}>Find a technique</label>
-          <div>
-            <Search size={designFoundations.icon.size.lg} aria-hidden="true" />
-            <input id={inputId} ref={input} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Try tomato paste or jollof" />
-          </div>
-        </div>
+        <FormField
+          id={inputId}
+          label="Find a technique"
+          density="compact"
+          leadingIcon={<Search size={designFoundations.icon.size.lg} aria-hidden="true" />}
+          className="pantry-techniques-search"
+        >
+          <input
+            id={inputId}
+            ref={input}
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Try tomato paste or jollof"
+          />
+        </FormField>
       </header>
 
       <ToggleGroup
@@ -136,11 +147,21 @@ export function PantryTechniques({ targetQuery, targetNonce, onConsumeTarget }: 
       {guides.length ? (
         <div className="pantry-technique-list">{guides.map((guide) => <TechniqueCard key={guide.id} guide={guide} />)}</div>
       ) : (
-        <div className="pantry-techniques-empty">
-          <h2>No techniques match</h2>
-          <p>Try a dish, ingredient, or shorter search.</p>
-          <button type="button" className="btn-secondary" onClick={() => { setQuery(''); setCategory('All techniques'); input.current?.focus(); }}>Clear search and filters</button>
-        </div>
+        <EmptyState
+          variant="card"
+          headingLevel="h2"
+          icon={<Search size={designFoundations.icon.size.md} aria-hidden="true" />}
+          title="No techniques match"
+          body="Try a dish, ingredient, or shorter search."
+          action={{
+            label: 'Clear search and filters',
+            onClick: () => {
+              setQuery('');
+              setCategory('All techniques');
+              input.current?.focus();
+            },
+          }}
+        />
       )}
     </section>
   );

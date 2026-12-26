@@ -18,7 +18,7 @@ const REQUIRED_OVERLAY_SELECTORS = [
   { file: 'src/styles/global.css', selector: '.drawer-footer' },
   { file: 'src/styles/global.css', selector: '.mobile-nav-panel' },
   { file: 'src/styles/global.css', selector: '.modal-backdrop' },
-  { file: 'src/components/ShoppingDialogs.css', selector: '.va-dunu-shopping-dialog.modal-backdrop' },
+  { file: 'src/components/LazyModalShell.css', selector: '.va-dunu-shopping-dialog.modal-backdrop' },
   { file: 'src/components/ShoppingDialogs.css', selector: '.va-dunu-shopping-dialog .drawer-head' },
 ];
 

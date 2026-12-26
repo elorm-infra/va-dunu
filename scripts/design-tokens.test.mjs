@@ -775,19 +775,30 @@ test('primary, secondary, and on-forest buttons define unified disabled rules an
     'global.css must define on-forest disabled rules for .btn-primary and .btn-secondary'
   );
 
+  const atlasViewCss = readFileSync('src/components/AtlasView.css', 'utf8');
   assert.match(
-    globalCss,
+    atlasViewCss,
     /\.atlas-lens-btn\.active\s*\{[^}]*background-color:\s*var\(--selected-surface-on-forest\)[^}]*color:\s*var\(--selected-ink-on-forest\)/s,
-    'global.css .atlas-lens-btn.active must use semantic on-forest selected tokens instead of hardcoded #d43e1c'
+    'AtlasView.css .atlas-lens-btn.active must use semantic on-forest selected tokens instead of hardcoded #d43e1c'
   );
 
-  for (const file of [
-    'src/styles/global.css',
-    'src/components/CookModeOverlay.css',
-    'src/components/ShoppingDialogs.css',
-    'src/components/ShopBundlePreview.css',
-    'src/components/PartnersEditorial.css',
-  ]) {
+  const cssFiles = [];
+  const walkCss = (dir, relDir = 'src') => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = join(dir, entry.name);
+      const relPath = `${relDir}/${entry.name}`;
+      if (entry.isDirectory()) {
+        walkCss(fullPath, relPath);
+      } else if (entry.isFile() && entry.name.endsWith('.css') && relPath !== 'src/styles/tokens.css') {
+        cssFiles.push(relPath);
+      }
+    }
+  };
+  walkCss('src');
+  cssFiles.sort((a, b) => a.localeCompare(b));
+  assert.ok(cssFiles.length > 5, `Expected recursive CSS walk to scan more than 5 stylesheets, found ${cssFiles.length}`);
+
+  for (const file of cssFiles) {
     const css = readFileSync(file, 'utf8');
     for (const block of css.matchAll(/([^{}]*(?::disabled|\[aria-disabled=['"]true['"]\])[^{}]*)\{([^{}]+)\}/g)) {
       const selector = block[1].trim();
