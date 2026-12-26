@@ -6,6 +6,8 @@ import {
   type changeMenuSuggestion,
   type MenuSuggestionState,
 } from '@va-dunu/core';
+import { ChoiceField } from '../ui/ChoiceField';
+import { FormField } from '../ui/FormField';
 
 type Command = Parameters<typeof changeMenuSuggestion>[2];
 type Props = {
@@ -47,16 +49,20 @@ function HostReview({ row, slots, canAdd, serveTime, act }: {
       event.preventDefault();
       if (ready && destination) act({kind:'review',id:row.id,revision:row.revision,destination,terms});
     }}>
-      <label>Where it goes<select name="destination" required value={choice} onChange={event => setChoice(event.currentTarget.value)}>
-        <option value="" disabled>Choose one</option>
-        {canAdd && <option value="add">Add another dish</option>}
-        {slots.map(slot => <option key={slot.id} value={`${slot.id}:${slot.revision}`}>Replace {slot.dish}</option>)}
-      </select></label>
+      <FormField label="Where it goes">
+        <select name="destination" required value={choice} onChange={event => setChoice(event.currentTarget.value)}>
+          <option value="" disabled>Choose one</option>
+          {canAdd && <option value="add">Add another dish</option>}
+          {slots.map(slot => <option key={slot.id} value={`${slot.id}:${slot.revision}`}>Replace {slot.dish}</option>)}
+        </select>
+      </FormField>
       <div className="table-lab-suggest-terms">
-        <label>Requested portions<input name="portions" type="number" min={1} max={40} required
-          value={portions} onChange={event => setPortions(event.currentTarget.value)} /></label>
-        <label>Requested arrival<input name="bringBy" type="time" required
-          value={bringBy} onChange={event => setBringBy(event.currentTarget.value)} /></label>
+        <FormField label="Requested portions">
+          <input name="portions" type="number" min={1} max={40} required value={portions} onChange={event => setPortions(event.currentTarget.value)} />
+        </FormField>
+        <FormField label="Requested arrival">
+          <input name="bringBy" type="time" required value={bringBy} onChange={event => setBringBy(event.currentTarget.value)} />
+        </FormField>
       </div>
       <p id={outcomeId}>{outcome}</p>
       <button type="submit" aria-describedby={outcomeId}>{action}</button>
@@ -102,17 +108,37 @@ export default function MenuSuggestionRehearsal({ state, guest, serveTime, submi
         <summary ref={summary}>Suggest a dish</summary>
         <p>Suggest a finished dish. Only the host sees your suggestion and note until there’s a decision. Your note never goes on the shared menu.</p>
         <form onSubmit={sendSuggestion}>
-          <label>Dish name<input name="dish" required maxLength={60} placeholder="e.g. Groundnut stew" /></label>
-          <label>Private note (optional)<input name="note" maxLength={180} /></label>
-          <label className="table-lab-suggest-check"><input type="checkbox" checked={offer} onChange={e => {
-            setOffer(e.currentTarget.checked); setProposeTerms(false);
-          }} /> I can bring it</label>
-          {offer && <label className="table-lab-suggest-check"><input type="checkbox" checked={proposeTerms}
-            onChange={e => setProposeTerms(e.currentTarget.checked)} /> Propose portions and arrival time</label>}
-          {offer && proposeTerms && <div className="table-lab-suggest-terms">
-            <label>Portions you can bring<input name="portions" type="number" min={1} max={40} required /></label>
-            <label>Time you can bring it<input name="bringBy" type="time" required defaultValue={serveTime} /></label>
-          </div>}
+          <FormField label="Dish name" helper="Only the host sees your suggestion until there is a decision.">
+            <input name="dish" required maxLength={60} placeholder="e.g. Groundnut stew" />
+          </FormField>
+          <FormField label="Private note (optional)">
+            <input name="note" maxLength={180} placeholder="Spice level or dietary note" />
+          </FormField>
+          <ChoiceField
+            label="I can bring it"
+            checked={offer}
+            onChange={e => {
+              setOffer(e.currentTarget.checked);
+              setProposeTerms(false);
+            }}
+          />
+          {offer && (
+            <ChoiceField
+              label="Propose portions and arrival time"
+              checked={proposeTerms}
+              onChange={e => setProposeTerms(e.currentTarget.checked)}
+            />
+          )}
+          {offer && proposeTerms && (
+            <div className="table-lab-suggest-terms">
+              <FormField label="Portions you can bring">
+                <input name="portions" type="number" min={1} max={40} required />
+              </FormField>
+              <FormField label="Time you can bring it">
+                <input name="bringBy" type="time" required defaultValue={serveTime} />
+              </FormField>
+            </div>
+          )}
           <button type="submit">Send suggestion</button>
         </form>
       </details>

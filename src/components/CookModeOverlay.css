@@ -143,6 +143,16 @@
   margin-top: 1rem;
 }
 .cook-step-first .sensory-dial-panel { margin-top: 1rem; }
+.cook-step-first .sensory-dial-status-notice {
+  margin-top: var(--space-md);
+  background: var(--bg-forest-elevated);
+  border-color: var(--fresh-on-forest);
+  color: var(--text-on-forest);
+}
+.cook-step-first .sensory-dial-status-notice .status-notice__icon,
+.cook-step-first .sensory-dial-status-notice strong {
+  color: var(--fresh-on-forest);
+}
 
 .cook-step-first .cook-rescue-panel {
   margin: 0 0 1rem;

@@ -9,6 +9,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Check, Menu, Monitor, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
 import { VaDunuMark } from './VaDunuMark';
+import { FormField } from './ui/FormField';
 import './SiteHeaderWayfinding.css';
 
 export type AppSection = 'home' | 'dinner' | 'recipe' | 'shop' | 'kit' | 'partners' | 'atlas' | 'pantry';
@@ -323,22 +324,25 @@ export function SiteHeader({
               <span className="action-label tabular header-search-shortcut">⌘K</span>
             </button>
 
-            <label htmlFor="global-hub-select" className="sr-only">
-              Select operating market and currency
-            </label>
-            <select
+            <FormField
+              label="Select operating market and currency"
               id="global-hub-select"
-              className="hub-select header-main-hub"
-              value={hubId}
-              title={GLOBAL_HUBS.find((h) => h.id === hubId)?.name}
-              onChange={(e) => onChangeHub(e.target.value as GlobalHubId)}
+              hideLabel
+              density="compact"
             >
-              {GLOBAL_HUBS.map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.id.toUpperCase()} · {h.currencyCode}
-                </option>
-              ))}
-            </select>
+              <select
+                className="hub-select header-main-hub"
+                value={hubId}
+                title={GLOBAL_HUBS.find((h) => h.id === hubId)?.name}
+                onChange={(e) => onChangeHub(e.target.value as GlobalHubId)}
+              >
+                {GLOBAL_HUBS.map((h) => (
+                  <option key={h.id} value={h.id}>
+                    {h.id.toUpperCase()} · {h.currencyCode}
+                  </option>
+                ))}
+              </select>
+            </FormField>
 
             <button
               type="button"
