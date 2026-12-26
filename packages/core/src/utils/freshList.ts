@@ -11,6 +11,136 @@ export const MARKET_SECTIONS: readonly MarketSection[] = [
 
 export const FRESH_LIST_UNDO_WINDOW_MS = 8000;
 
+export interface FreshListUndoState {
+  clearedSnapshot: ShoppingItem[] | null;
+}
+
+export interface FreshListUndoCallbacks {
+  onClear?: () => void;
+  onRestore?: (items: ShoppingItem[]) => void;
+  onFinalize?: () => void;
+  onAnnounce?: (message: string) => void;
+}
+
+export interface FreshListUndoControllerOptions extends FreshListUndoCallbacks {
+  windowMs?: number;
+  setTimer?: typeof setTimeout;
+  clearTimer?: typeof clearTimeout;
+}
+
+export interface FreshListUndoController {
+  getSnapshot(): FreshListUndoState;
+  subscribe(listener: () => void): () => void;
+  setCallbacks(callbacks: FreshListUndoCallbacks): void;
+  clear(items: readonly ShoppingItem[]): boolean;
+  undo(): boolean;
+  finalize(): void;
+  dispose(): void;
+}
+
+function formatIngredientCount(count: number): string {
+  return `${count} ${count === 1 ? 'ingredient' : 'ingredients'}`;
+}
+
+function formatClearedAnnouncement(count: number, windowMs: number): string {
+  const seconds = Math.max(1, Math.round(windowMs / 1000));
+  const unit = seconds === 1 ? 'second' : 'seconds';
+  return `Cleared ${formatIngredientCount(count)} from Fresh list. Undo available for ${seconds} ${unit}.`;
+}
+
+function formatRestoredAnnouncement(count: number): string {
+  return `Restored ${formatIngredientCount(count)} to Fresh list.`;
+}
+
+export function createFreshListUndoController(
+  options: FreshListUndoControllerOptions = {},
+): FreshListUndoController {
+  const windowMs = options.windowMs ?? FRESH_LIST_UNDO_WINDOW_MS;
+  const setTimer = options.setTimer ?? setTimeout;
+  const clearTimer = options.clearTimer ?? clearTimeout;
+
+  const listeners = new Set<() => void>();
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let snapshot: FreshListUndoState = { clearedSnapshot: null };
+  let callbacks: FreshListUndoCallbacks = {
+    onClear: options.onClear,
+    onRestore: options.onRestore,
+    onFinalize: options.onFinalize,
+    onAnnounce: options.onAnnounce,
+  };
+
+  function emit(clearedSnapshot: ShoppingItem[] | null) {
+    if (snapshot.clearedSnapshot === clearedSnapshot) return;
+    snapshot = { clearedSnapshot };
+    for (const listener of listeners) listener();
+  }
+
+  function clearUndoTimer() {
+    if (timer !== null) {
+      clearTimer(timer);
+      timer = null;
+    }
+  }
+
+  function setCallbacks(next: FreshListUndoCallbacks) {
+    callbacks = { ...callbacks, ...next };
+  }
+
+  function finalize() {
+    clearUndoTimer();
+    if (!snapshot.clearedSnapshot) return;
+    emit(null);
+    callbacks.onFinalize?.();
+  }
+
+  function clear(items: readonly ShoppingItem[]): boolean {
+    if (items.length === 0) return false;
+    clearUndoTimer();
+    const nextSnapshot = [...items];
+    emit(nextSnapshot);
+    callbacks.onClear?.();
+    callbacks.onAnnounce?.(formatClearedAnnouncement(nextSnapshot.length, windowMs));
+    timer = setTimer(() => {
+      timer = null;
+      finalize();
+    }, Math.max(0, windowMs));
+    return true;
+  }
+
+  function undo(): boolean {
+    const pending = snapshot.clearedSnapshot;
+    if (!pending) return false;
+    clearUndoTimer();
+    emit(null);
+    callbacks.onRestore?.(pending);
+    callbacks.onAnnounce?.(formatRestoredAnnouncement(pending.length));
+    return true;
+  }
+
+  function dispose() {
+    clearUndoTimer();
+    listeners.clear();
+    if (!snapshot.clearedSnapshot) return;
+    snapshot = { clearedSnapshot: null };
+    callbacks.onFinalize?.();
+  }
+
+  return {
+    getSnapshot: () => snapshot,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    setCallbacks,
+    clear,
+    undo,
+    finalize,
+    dispose,
+  };
+}
+
 export interface MarketSectionGroup {
   section: MarketSection;
   items: ShoppingItem[];
