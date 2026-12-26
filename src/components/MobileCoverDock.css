@@ -93,6 +93,13 @@
     scroll-padding-bottom: var(--mobile-dock-clearance);
   }
 
+  html:has(.mobile-bottom-dock):has(.timer-dock) {
+    scroll-padding-bottom: max(
+      var(--mobile-dock-clearance),
+      min(calc(var(--timer-dock-clearance, var(--mobile-dock-clearance)) + 1rem), 55dvh)
+    );
+  }
+
   body:has(.mobile-bottom-dock) {
     padding-bottom: var(--mobile-dock-clearance);
   }

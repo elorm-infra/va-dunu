@@ -15,12 +15,17 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--site-header-height, 72px) + 1rem);
+  scroll-padding-bottom: 0px;
   background-color: var(--bg-page);
   color: var(--text-primary);
   font-family: var(--font-body);
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+html:has(.timer-dock) {
+  scroll-padding-bottom: min(calc(var(--timer-dock-clearance, 0px) + 1rem), 55dvh);
 }
 
 body {
@@ -1957,11 +1962,17 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
 
 /* Floating Timer Dock Clearance: keep footers & bottom-row CTAs unobstructed */
 body.has-active-timer main {
-  padding-bottom: calc(var(--space-section) + var(--space-section) + var(--safe-bottom));
+  padding-bottom: max(
+    calc(var(--space-section) + var(--space-section) + var(--safe-bottom)),
+    calc(var(--timer-dock-clearance, 0px) + var(--space-lg))
+  );
 }
 
 body.has-active-timer .site-footer {
-  padding-bottom: calc(var(--space-section) + var(--space-section) + var(--space-xl) + var(--safe-bottom));
+  padding-bottom: max(
+    calc(var(--space-section) + var(--space-section) + var(--space-xl) + var(--safe-bottom)),
+    calc(var(--timer-dock-clearance, 0px) + var(--space-xl))
+  );
 }
 
 /* ========================
