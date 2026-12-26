@@ -9,6 +9,9 @@ const { ALL_RECIPES, QUICK_PANTRY_TOKENS, RECIPE_BY_ID } = await vite.ssrLoadMod
 const { scoreRecipeListByPantry, scoreRecipesByPantry } = await vite.ssrLoadModule(
   '/packages/core/src/utils/pantryMatcher.ts'
 );
+const { scoreRecipeItemsByPantry, scoreRecipeSummariesByPantry } = await vite.ssrLoadModule(
+  '/packages/core/src/utils/pantrySummaryMatcher.ts'
+);
 
 test('eggs excludes garden eggs and eggplants and returns genuine egg dishes', () => {
   const results = scoreRecipesByPantry(['eggs']);
@@ -152,5 +155,42 @@ test('all 12 QUICK_PANTRY_TOKENS return valid PantryMatchResult entries', () => 
       assert(Array.isArray(match.matchedLabels) && match.matchedLabels.includes(token.label));
       assert(match.missingCount >= 0 && match.missingCount < match.recipe.ingredients.length);
     }
+  }
+});
+
+test('scoreRecipeItemsByPantry scores arbitrary recipe shapes and keeps summary/full parity across all tokens', () => {
+  const customItems = [
+    {
+      slug: 'custom-jollof',
+      items: [{ name: 'Jasmine rice' }, { name: 'Tomato paste' }, { name: 'Salt' }],
+      bridge: 'KIT-CUSTOM',
+    },
+  ];
+  const customResults = scoreRecipeItemsByPantry(customItems, ['rice', 'tomatoes'], {
+    getIngredients: (item) => item.items,
+    getBridgeProductId: (item) => item.bridge,
+  });
+  assert.equal(customResults.length, 1);
+  assert.equal(customResults[0].recipe.slug, 'custom-jollof');
+  assert.deepEqual(customResults[0].matchedLabels, ['Rice', 'Tomatoes / Paste']);
+  assert.equal(customResults[0].missingCount, 1);
+  assert.equal(customResults[0].bridgeProductId, 'KIT-CUSTOM');
+
+  for (const token of QUICK_PANTRY_TOKENS) {
+    const full = scoreRecipesByPantry([token.id]).map((m) => ({
+      id: m.recipe.id,
+      matchPercent: m.matchPercent,
+      matchedLabels: m.matchedLabels,
+      missingCount: m.missingCount,
+      bridgeProductId: m.bridgeProductId,
+    }));
+    const summary = scoreRecipeSummariesByPantry([token.id]).map((m) => ({
+      id: m.recipe.id,
+      matchPercent: m.matchPercent,
+      matchedLabels: m.matchedLabels,
+      missingCount: m.missingCount,
+      bridgeProductId: m.bridgeProductId,
+    }));
+    assert.deepEqual(summary, full, `Summary/full pantry parity mismatch for token ${token.id}`);
   }
 });

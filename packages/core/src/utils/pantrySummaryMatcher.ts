@@ -126,13 +126,25 @@ export const QUICK_PANTRY_TOKENS: PantryToken[] = [
   },
 ];
 
-export interface RecipeSummaryPantryMatchResult {
-  recipe: RecipeSummary;
+export interface PantryMatchableIngredient {
+  name: string;
+  pantryId?: string;
+}
+
+export interface GenericPantryMatchResult<TRecipe> {
+  recipe: TRecipe;
   matchPercent: number;
   matchedLabels: string[];
   missingCount: number;
   bridgeProductId?: string;
 }
+
+export interface PantryRecipeExtractor<TRecipe> {
+  getIngredients: (recipe: TRecipe) => readonly PantryMatchableIngredient[];
+  getBridgeProductId: (recipe: TRecipe) => string | undefined;
+}
+
+export type RecipeSummaryPantryMatchResult = GenericPantryMatchResult<RecipeSummary>;
 
 function stripParentheticals(text: string): string {
   let result = text;
@@ -179,24 +191,22 @@ export function ingredientMatchesToken(
   return token.keywords.some((kw) => hasWholePhrase(strippedNormalized, kw));
 }
 
-export function scoreRecipeSummariesByPantry(
+export function scoreRecipeItemsByPantry<TRecipe>(
+  recipes: readonly TRecipe[],
   selectedTokenIds: string[],
-  summaries: readonly RecipeSummary[] = RECIPE_SUMMARIES
-): RecipeSummaryPantryMatchResult[] {
+  extractor: PantryRecipeExtractor<TRecipe>
+): GenericPantryMatchResult<TRecipe>[] {
   if (selectedTokenIds.length === 0) return [];
   const activeTokens = QUICK_PANTRY_TOKENS.filter((t) => selectedTokenIds.includes(t.id));
   if (activeTokens.length === 0) return [];
 
-  const results: RecipeSummaryPantryMatchResult[] = [];
-  for (const summary of summaries) {
+  const results: GenericPantryMatchResult<TRecipe>[] = [];
+  for (const recipe of recipes) {
+    const ingredients = extractor.getIngredients(recipe);
     const matchedTokenIds = new Set<string>();
     let matchedIngredientCount = 0;
 
-    for (let i = 0; i < summary.ingredientNames.length; i += 1) {
-      const ingredient = {
-        name: summary.ingredientNames[i],
-        pantryId: summary.ingredientPantryIds?.[i],
-      };
+    for (const ingredient of ingredients) {
       let ingredientMatched = false;
       for (const token of activeTokens) {
         if (ingredientMatchesToken(ingredient, token)) {
@@ -215,7 +225,7 @@ export function scoreRecipeSummariesByPantry(
 
     if (matchedLabels.length === 0) continue;
 
-    const coreIngredientsCount = Math.max(3, Math.min(8, summary.ingredientNames.length));
+    const coreIngredientsCount = Math.max(3, Math.min(8, ingredients.length));
     const score = Math.min(
       98,
       Math.round(
@@ -224,11 +234,11 @@ export function scoreRecipeSummariesByPantry(
       )
     );
 
-    const missingCount = Math.max(0, summary.ingredientNames.length - matchedIngredientCount);
-    const bridgeProductId = summary.kitProductId || summary.primaryRecommendedProductId;
+    const missingCount = Math.max(0, ingredients.length - matchedIngredientCount);
+    const bridgeProductId = extractor.getBridgeProductId(recipe);
 
     results.push({
-      recipe: summary,
+      recipe,
       matchPercent: score,
       matchedLabels,
       missingCount,
@@ -237,4 +247,18 @@ export function scoreRecipeSummariesByPantry(
   }
 
   return results.sort((a, b) => b.matchPercent - a.matchPercent || a.missingCount - b.missingCount);
+}
+
+export function scoreRecipeSummariesByPantry(
+  selectedTokenIds: string[],
+  summaries: readonly RecipeSummary[] = RECIPE_SUMMARIES
+): RecipeSummaryPantryMatchResult[] {
+  return scoreRecipeItemsByPantry(summaries, selectedTokenIds, {
+    getIngredients: (summary) =>
+      summary.ingredientNames.map((name, index) => ({
+        name,
+        pantryId: summary.ingredientPantryIds?.[index],
+      })),
+    getBridgeProductId: (summary) => summary.kitProductId || summary.primaryRecommendedProductId,
+  });
 }
