@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type {
+  BasketOverrideState,
   CartItem,
   CookLogEntry,
   CookLogRecipeSyncStatus,
@@ -45,7 +46,12 @@ export interface AppStateValue {
   startTimer: (label: string, recipeTitle: string, minutes: number, cookMeta?: CookTimerMetadata) => void;
   openTimerSheet: () => void;
   pendingGroceryRequest: (MobileGroceryRequest & { requestId: string }) | null;
+  pendingGroceryOverrides: BasketOverrideState;
+  pendingGroceryProviderId: string | undefined;
+  groceryHydrated: boolean;
   prepareGroceryRequest: (req: MobileGroceryRequest) => string;
+  updatePendingGroceryOverrides: (updater: (prev: BasketOverrideState) => BasketOverrideState) => void;
+  setPendingGroceryProviderId: (providerId: string | undefined) => void;
   totalBagCount: number;
   cookLogs: Record<string, CookLogEntry>;
   cookLogsEnabled: boolean;
