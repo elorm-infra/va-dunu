@@ -532,7 +532,6 @@ function RecipeDetailContent({
     }
     if (onRemoveCookLog) {
       onRemoveCookLog(resolution.recipeId);
-      setCookLogDraft(null);
       announce(resolution.announcement);
     }
   };

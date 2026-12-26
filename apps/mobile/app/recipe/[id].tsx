@@ -298,9 +298,6 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
       return;
     }
     removeCookLog(resolution.recipeId);
-    setDraftNotes(null);
-    setDraftRating(null);
-    setDraftVerdict(null);
   };
 
   const handleSaveJournal = () => {

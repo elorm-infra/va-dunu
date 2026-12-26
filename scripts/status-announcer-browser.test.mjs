@@ -443,7 +443,7 @@ test('collapsed mobile KitchenTimerDock announces timer completion via LiveStatu
     const timerLabel = ((await timerPill.locator('.timer-dock-pill-label').textContent()) || '').trim().replace(/\s+/g, ' ');
     assert.ok(timerLabel.length > 0, 'Expected non-empty timer label in collapsed mobile pill');
 
-    const focusAnchor = page.getByRole('button', { name: /Save note|Note saved/ });
+    const focusAnchor = page.locator('.recipe-private-notes-actions').getByRole('button', { name: /Save entry|Saved/ });
     await focusAnchor.scrollIntoViewIfNeeded();
     await focusAnchor.focus();
     assert.equal(await focusAnchor.evaluate((el) => document.activeElement === el), true, 'Expected focus anchor to hold focus before timer completion');
