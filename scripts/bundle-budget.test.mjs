@@ -99,7 +99,7 @@ test('production web build splits secondary routes/modals, stays under initial J
       'assets/RecipeDetailView-',
       'assets/ShopView-',
       'assets/commerce-',
-      'assets/orchestrator-',
+      'assets/dinnerPresets-',
       'assets/recipes-',
       'assets/retailPacks-',
       'assets/voiceEngine-',
@@ -112,6 +112,54 @@ test('production web build splits secondary routes/modals, stays under initial J
         initialScripts.some((chunk) => chunk.startsWith(expectedPrefix)),
         false,
         `Expected ${expectedPrefix} to remain a non-entry lazy chunk`
+      );
+    }
+
+    // Non-cooking lazy views and global search must not transitively import the full recipes chunk.
+    const staticImportsByChunk = new Map();
+    for (const relPath of jsChunks) {
+      const source = readFileSync(join(outDir, relPath), 'utf8');
+      const deps = new Set();
+      for (const match of source.matchAll(/\b(?:import|export)\b[^"';]*?\bfrom\s*["']\.\/([^"']+\.js)["']/g)) {
+        deps.add(`assets/${match[1]}`);
+      }
+      for (const match of source.matchAll(/\bimport\s*["']\.\/([^"']+\.js)["']/g)) {
+        deps.add(`assets/${match[1]}`);
+      }
+      staticImportsByChunk.set(relPath, [...deps]);
+    }
+    const collectTransitiveStaticImports = (startChunk) => {
+      const visited = new Set();
+      const stack = [startChunk];
+      while (stack.length > 0) {
+        const current = stack.pop();
+        if (visited.has(current)) continue;
+        visited.add(current);
+        for (const dep of staticImportsByChunk.get(current) ?? []) {
+          stack.push(dep);
+        }
+      }
+      return visited;
+    };
+    const recipeChunks = new Set(jsChunks.filter((chunk) => chunk.startsWith('assets/recipes-')));
+    assert.ok(recipeChunks.size > 0, 'Expected at least one recipes-*.js chunk in dist/assets/');
+
+    for (const nonCookingPrefix of [
+      'assets/AtlasView-',
+      'assets/PantryView-',
+      'assets/ShopView-',
+      'assets/KitDetailView-',
+      'assets/PartnersView-',
+      'assets/CommandPaletteModal-',
+    ]) {
+      const chunk = jsChunks.find((candidate) => candidate.startsWith(nonCookingPrefix));
+      assert.ok(chunk, `Expected emitted JS chunk starting with ${nonCookingPrefix}`);
+      const closure = collectTransitiveStaticImports(chunk);
+      const importedRecipes = [...closure].filter((dep) => recipeChunks.has(dep));
+      assert.deepEqual(
+        importedRecipes,
+        [],
+        `Non-cooking chunk ${chunk} must not transitively import recipes chunks (${importedRecipes.join(', ')})`
       );
     }
 

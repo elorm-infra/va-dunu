@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Pause, Volume2 } from 'lucide-react';
 import { GHANA_REGIONS } from '@va-dunu/core';
-import { RECIPE_BY_ID } from '../data/recipes';
+import { RECIPE_SUMMARY_BY_ID } from '../data/recipeSummaries';
 import { formatMinutesReadable, registerExternalSpeechStopper, stopSpeech } from '@va-dunu/core';
 import { GhanaVoltaInset } from './GhanaAtlasMap';
 import { DishImage } from './DishImage';
@@ -9,7 +9,7 @@ import './AtlasVoltaLead.css';
 import { designFoundations } from '../../packages/core/src/design/tokens';
 
 const place = GHANA_REGIONS.find(region => region.id === 'volta-ewe');
-const dish = RECIPE_BY_ID['VD-026'];
+const dish = RECIPE_SUMMARY_BY_ID['VD-026'];
 const audioPath = `${import.meta.env.BASE_URL}audio/pronunciations/phrase-woezo-va-du-nu.mp3`;
 
 interface Props {
