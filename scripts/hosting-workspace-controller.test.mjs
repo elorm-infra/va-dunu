@@ -385,18 +385,85 @@ test('workspace controller preserves inbox on readRequest and reconciles createR
   assert.equal(afterCreate.inbox?.nextCursor, 'cursor-next');
 });
 
-test('browseInbox does not fire when retryable is true', async () => {
+test('browseInbox and readRequest remain usable during retryable recovery and checkStatus/dismissPending exit safely', async () => {
   let listCalls = 0;
+  let readCalls = 0;
+  let failRead = false;
+  const busyChanges = [];
   const client = {
     list: async () => {
       listCalls += 1;
-      return { items: [], nextCursor: null };
+      return {
+        items: [
+          {
+            id: 'req-1',
+            cookId: 'cook-1',
+            city: 'Washington DC',
+            guests: 24,
+            eventDate: '2027-01-10',
+            service: 'dropoff',
+            status: 'submitted',
+            version: 1,
+          },
+        ],
+        nextCursor: null,
+      };
+    },
+    read: async () => {
+      readCalls += 1;
+      if (failRead) throw new HostingClientError(503, 'Service unavailable');
+      return sampleRequest({ id: 'req-1', status: 'quoted', version: 2 });
+    },
+    act: async () => {
+      throw new HostingClientError(0, 'The request timed out.');
     },
     create: async () => {
       throw new HostingClientError(503, 'Unavailable');
     },
   };
-  const controller = createHostingWorkspaceController({ role: 'host', client, newKey: () => 'k-retry' });
+
+  const controller = createHostingWorkspaceController({
+    role: 'cook',
+    client,
+    newKey: () => 'k-retry',
+    onBusyChange: (b) => busyChanges.push(b),
+  });
+
+  // Load request then hit uncertain timeout on mutation.
+  await controller.readRequest('req-1');
+  assert.equal(controller.getSnapshot().request?.id, 'req-1');
+
+  await controller.act({ type: 'decline' });
+  assert.equal(controller.getSnapshot().retryable, true);
+  assert.equal(controller.getSnapshot().editable, false);
+  assert.equal(busyChanges.at(-1), true);
+
+  // browseInbox still fires during retryable recovery and preserves onBusyChange(true).
+  await controller.browseInbox();
+  assert.equal(listCalls, 1);
+  assert.equal(controller.getSnapshot().inbox?.items.length, 1);
+  assert.equal(controller.getSnapshot().retryable, true);
+  assert.equal(busyChanges.at(-1), true);
+
+  // Failed checkStatus preserves open request and retryable state.
+  failRead = true;
+  await controller.checkStatus();
+  assert.equal(readCalls, 2);
+  assert.equal(controller.getSnapshot().request?.id, 'req-1');
+  assert.equal(controller.getSnapshot().retryable, true);
+  assert.equal(busyChanges.at(-1), true);
+
+  // Successful checkStatus refreshes the open request and exits retryable.
+  failRead = false;
+  await controller.checkStatus();
+  assert.equal(readCalls, 3);
+  assert.equal(controller.getSnapshot().request?.version, 2);
+  assert.equal(controller.getSnapshot().retryable, false);
+  assert.equal(controller.getSnapshot().editable, true);
+  assert.equal(busyChanges.at(-1), false);
+
+  // Uncertain createRequest with no open request: dismissPending exits retryable cleanly.
+  controller.clearRequest();
   await controller.createRequest({
     cookId: 'cook-1',
     city: 'Washington DC',
@@ -405,7 +472,92 @@ test('browseInbox does not fire when retryable is true', async () => {
     service: 'dropoff',
   });
   assert.equal(controller.getSnapshot().retryable, true);
-  await controller.browseInbox();
-  assert.equal(listCalls, 0);
-  assert.equal(controller.getSnapshot().inboxLoading, false);
+  assert.equal(busyChanges.at(-1), true);
+
+  controller.dismissPending();
+  assert.equal(controller.getSnapshot().retryable, false);
+  assert.equal(controller.getSnapshot().editable, true);
+  assert.equal(controller.getSnapshot().error, '');
+  assert.equal(busyChanges.at(-1), false);
+
+  // Uncertain createRequest with no open request: checkStatus refreshes inbox and clears retryable.
+  await controller.createRequest({
+    cookId: 'cook-1',
+    city: 'Washington DC',
+    guests: 24,
+    eventDate: '2027-01-10',
+    service: 'dropoff',
+  });
+  assert.equal(controller.getSnapshot().retryable, true);
+  await controller.checkStatus();
+  assert.equal(listCalls, 2);
+  assert.equal(controller.getSnapshot().retryable, false);
+  assert.equal(controller.getSnapshot().editable, true);
+  assert.equal(busyChanges.at(-1), false);
 });
+
+test('failed readRequest preserves open request on network/5xx errors and clears only on 401/403/404', async () => {
+  let nextReadError = null;
+  const client = {
+    read: async () => {
+      if (nextReadError) throw nextReadError;
+      return sampleRequest({ id: 'req-open', status: 'submitted', version: 1 });
+    },
+  };
+  const controller = createHostingWorkspaceController({ role: 'host', client });
+  await controller.readRequest('req-open');
+  assert.equal(controller.getSnapshot().request?.id, 'req-open');
+
+  // Network (0) and 503 preserve the open request.
+  for (const status of [0, 503]) {
+    nextReadError = new HostingClientError(status, 'Temporary outage');
+    await controller.readRequest('req-open');
+    assert.equal(controller.getSnapshot().request?.id, 'req-open');
+    assert.equal(controller.getSnapshot().error, 'Temporary outage');
+  }
+
+  // 404 clears the open request.
+  nextReadError = new HostingClientError(404, 'Not found');
+  await controller.readRequest('req-open');
+  assert.equal(controller.getSnapshot().request, null);
+
+  // 401 and 403 also clear the open request.
+  for (const status of [401, 403]) {
+    nextReadError = null;
+    await controller.readRequest('req-open');
+    assert.equal(controller.getSnapshot().request?.id, 'req-open');
+    nextReadError = new HostingClientError(status, 'Access denied');
+    await controller.readRequest('req-open');
+    assert.equal(controller.getSnapshot().request, null);
+  }
+});
+
+test('workspace controller unlocks busy and enters retryable when hosting client times out', async () => {
+  const { createHostingClient } = await vite.ssrLoadModule('/packages/core/src/hosting/client.ts');
+  const hangingFetch = (_url, init) =>
+    new Promise((_resolve, reject) => {
+      init.signal.addEventListener('abort', () => {
+        const err = new Error('Aborted');
+        err.name = 'AbortError';
+        reject(err);
+      });
+    });
+  const client = createHostingClient({
+    token: async () => 'fixture',
+    fetchImpl: hangingFetch,
+    timeoutMs: 25,
+  });
+  const controller = createHostingWorkspaceController({ role: 'host', client, newKey: () => 'k-timeout' });
+  await controller.createRequest({
+    cookId: 'cook-1',
+    city: 'Washington DC',
+    guests: 24,
+    eventDate: '2027-01-10',
+    service: 'dropoff',
+  });
+  const snap = controller.getSnapshot();
+  assert.equal(snap.busy, false);
+  assert.equal(snap.retryable, true);
+  assert.match(snap.error, /timed out/i);
+});
+

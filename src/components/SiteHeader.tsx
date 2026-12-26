@@ -52,6 +52,7 @@ export function SiteHeader({
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const headerRef = useRef<HTMLElement | null>(null);
   const mobileMenuRef = useRef<HTMLButtonElement>(null);
+  const mobileNavRef = useRef<HTMLElement>(null);
   const themeWrapRef = useRef<HTMLDivElement>(null);
   const themeButtonRef = useRef<HTMLButtonElement>(null);
   const themeOptionRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -169,6 +170,38 @@ export function SiteHeader({
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [themeMenuOpen]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const isInsideMobileNav = (target: EventTarget | null) =>
+      target instanceof Node &&
+      Boolean(mobileNavRef.current?.contains(target) || mobileMenuRef.current?.contains(target));
+    const onPointerDown = (event: MouseEvent) => {
+      if (!isInsideMobileNav(event.target)) {
+        setMobileOpen(false);
+      }
+    };
+    const onFocusIn = (event: FocusEvent) => {
+      if (!isInsideMobileNav(event.target)) {
+        setMobileOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setMobileOpen(false);
+        mobileMenuRef.current?.focus({ preventScroll: true });
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileOpen]);
 
   const isOverHero = activeSection === 'home' && !scrolled && !mobileOpen;
 
@@ -421,15 +454,10 @@ export function SiteHeader({
 
       {mobileOpen && (
         <nav
+          ref={mobileNavRef}
           id="primary-mobile-nav"
           className="mobile-nav-panel header-wayfinding-panel"
           aria-label="Mobile menu"
-          onKeyDown={(event) => {
-            if (event.key !== 'Escape') return;
-            event.preventDefault();
-            setMobileOpen(false);
-            mobileMenuRef.current?.focus({ preventScroll: true });
-          }}
         >
           {NAV_ITEMS.map((item) => (
             <button

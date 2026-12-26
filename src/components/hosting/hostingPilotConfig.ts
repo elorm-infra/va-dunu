@@ -3,6 +3,7 @@ import { pilotConfig } from '@va-dunu/core';
 declare const __VA_DUNU_PILOT_HOST__: string;
 
 export function getHostingPilotConfig() {
+  if (!__VA_DUNU_PILOT_HOST__) return null;
   return pilotConfig({
     buildHost: __VA_DUNU_PILOT_HOST__,
     hostname: window.location.hostname,
