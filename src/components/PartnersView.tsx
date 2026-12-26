@@ -33,7 +33,9 @@ import {
   type HostingService,
 } from '@va-dunu/core';
 
+import './PartnersView.css';
 import './PartnersEditorial.css';
+import './FirstScreens.css';
 
 declare const __VA_DUNU_PILOT_HOST__: string;
 

@@ -219,3 +219,9 @@
     margin-inline-start: auto;
   }
 }
+
+@media (max-width: 680px) {
+  .recovery-page .recovery-card {
+    margin-top: var(--space-md);
+  }
+}

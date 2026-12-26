@@ -1,3 +1,20 @@
+.timer-card {
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
+  border: 1px solid var(--border-on-forest);
+  border-radius: var(--radius-md);
+  padding: var(--space-lg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  box-shadow: var(--shadow-floating);
+}
+
+.timer-card.completed {
+  border-color: var(--accent);
+}
+
 .timer-dock {
   max-height: min(50dvh, calc(100dvh - 2.5rem));
   overflow-y: auto;

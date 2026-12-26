@@ -1,0 +1,363 @@
+/* Culinary Atlas View styles (co-located from global.css) */
+/* ========================
+   v8 CULINARY ATLAS CARTOGRAPHY, RADAR & SOUNDBOARD
+   ======================== */
+
+.atlas-stage-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.15fr);
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  align-items: start;
+}
+
+.atlas-map-plate {
+  position: sticky;
+  top: 84px;
+  border-radius: var(--radius-lg);
+  background: radial-gradient(circle at 28% 18%, #163b2e 0%, #0b2119 56%, #071510 100%);
+  border: 1px solid var(--border-on-forest);
+  padding: var(--space-lg);
+  color: var(--text-on-forest);
+  display: grid;
+  gap: var(--space-md);
+  box-shadow: var(--shadow-floating);
+}
+
+.atlas-plate-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.atlas-lens-strip {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  padding: var(--space-xs);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-on-forest);
+  border: 1px solid var(--border-on-forest);
+}
+
+.atlas-lens-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: var(--min-tap-height);
+  padding: 0 var(--space-md);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-on-forest-muted);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-label);
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+}
+
+.atlas-lens-btn:hover:not(.active) {
+  color: var(--text-on-forest);
+  background-color: var(--surface-on-forest);
+}
+
+.atlas-lens-btn.active {
+  background-color: var(--selected-surface-on-forest);
+  color: var(--selected-ink-on-forest);
+  border-color: var(--active-border-on-forest);
+}
+
+.atlas-diaspora-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: var(--min-tap-height);
+  min-height: var(--min-tap-height);
+  padding: 0 var(--space-md);
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--gold-on-forest) 45%, transparent);
+  background-color: var(--brand-gold-soft);
+  color: var(--gold-on-forest);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-heading);
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+}
+
+.atlas-diaspora-btn:hover,
+.atlas-diaspora-btn.active {
+  background-color: var(--selected-surface-on-forest);
+  color: var(--selected-ink-on-forest);
+  border-color: var(--active-border-on-forest);
+}
+
+/* Right Column: Living Field Dossier */
+.atlas-dossier {
+  display: grid;
+  gap: var(--space-xl);
+}
+
+.atlas-hero-card {
+  position: relative;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  min-height: 230px;
+  background-color: var(--bg-forest);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: flex-end;
+}
+
+.atlas-hero-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.atlas-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(7, 20, 15, 0.16) 0%, rgba(7, 20, 15, 0.62) 48%, rgba(7, 20, 15, 0.92) 100%);
+}
+
+.atlas-hero-overlay {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: var(--space-xl);
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.atlas-greeting-btn {
+  margin-top: var(--space-xs);
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--min-tap-height);
+  min-height: var(--min-tap-height);
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-control-on-forest);
+  background-color: var(--scrim-dark);
+  color: var(--text-on-forest);
+  font-size: var(--text-caption);
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out);
+}
+
+.atlas-greeting-btn:hover,
+.atlas-greeting-btn.is-speaking {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.atlas-crop-pill {
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-caption);
+  color: var(--text-primary);
+}
+
+.atlas-culture-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-md);
+}
+
+.atlas-culture-card {
+  padding: var(--space-lg) var(--space-lg);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  display: grid;
+  gap: var(--space-sm);
+  align-content: start;
+}
+
+.atlas-culture-card a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--min-tap-height);
+}
+
+.atlas-culture-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-heading);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-phonetic);
+  color: var(--text-primary);
+}
+
+.atlas-dish-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-md);
+}
+
+.atlas-dish-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-md) var(--space-sm) var(--space-sm);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out);
+}
+
+.atlas-dish-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.atlas-dish-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.atlas-dish-title {
+  font-weight: var(--weight-label);
+  font-size: var(--text-sm);
+  line-height: var(--leading-title);
+  color: var(--text-primary);
+}
+
+.atlas-dish-meta {
+  font-size: var(--text-caption);
+  color: var(--text-muted);
+  margin-top: var(--space-xs);
+}
+
+/* Spice Trails Explorer */
+.atlas-trails-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: var(--space-lg);
+}
+
+.atlas-trail-card {
+  padding: var(--space-lg);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  transition: border-color var(--t-fast) var(--ease-out);
+}
+
+.atlas-trail-card.is-active {
+  box-shadow: var(--shadow-raised);
+}
+
+/* Host Welcome Audio Deck */
+.atlas-welcome-deck {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: var(--space-md);
+  margin-top: var(--space-lg);
+}
+
+.atlas-welcome-tile {
+  padding: var(--space-lg);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-on-forest);
+  background-color: var(--bg-forest);
+  text-align: left;
+  display: grid;
+  gap: var(--space-xs);
+  cursor: pointer;
+  transition: transform var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out);
+}
+
+.atlas-welcome-tile:hover,
+.atlas-welcome-tile.is-speaking {
+  transform: translateY(-2px);
+  border-color: var(--accent-on-forest);
+}
+
+/* Searchable Glossary Soundboard */
+.atlas-glossary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-lg);
+}
+
+.atlas-glossary-card {
+  padding: var(--space-lg);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  transition: border-color var(--t-fast) var(--ease-out);
+}
+
+.atlas-glossary-card.is-speaking {
+  border-color: var(--accent);
+}
+
+@media (max-width: 960px) {
+  .atlas-stage-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .atlas-map-plate {
+    position: static;
+  }
+}
+
+/* 6. Atlas Living Soundboard Acoustic Ripple & Animated Spice Trail Draw */
+@keyframes atlasSoundRipple {
+  0% {
+    box-shadow: var(--glow-atlas-pulse-start);
+  }
+  70% {
+    box-shadow: var(--glow-atlas-pulse-peak);
+  }
+  100% {
+    box-shadow: var(--glow-atlas-pulse-end);
+  }
+}
+
+.atlas-welcome-tile.is-speaking,
+.atlas-greeting-btn.is-speaking,
+.atlas-glossary-card.is-speaking {
+  animation: atlasSoundRipple var(--t-ambient-base) var(--ease-out) infinite;
+}
+
+@media (forced-colors: active) {
+  .atlas-lens-btn:not(.active) {
+    border-color: Canvas;
+  }
+
+  .atlas-lens-btn.active {
+    background-color: ButtonFace;
+    color: ButtonText;
+    border-color: Highlight;
+    outline: var(--active-outline-width) solid var(--active-outline-color);
+    outline-offset: -3px;
+    font-weight: var(--weight-heading);
+  }
+}

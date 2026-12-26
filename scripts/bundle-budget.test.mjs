@@ -10,10 +10,12 @@ import { build } from 'vite';
 
 const MAX_INITIAL_ENTRY_RAW_BYTES = 500_000;
 const MAX_INITIAL_ENTRY_GZIP_BYTES = 140_000;
+const MAX_INITIAL_ENTRY_CSS_RAW_BYTES = 75_000;
+const MAX_INITIAL_ENTRY_CSS_GZIP_BYTES = 14_000;
 const MAX_PARTNERS_VIEW_RAW_BYTES = 85_000;
 const MAX_PARTNERS_VIEW_GZIP_BYTES = 25_000;
-const MAX_PARTNERS_VIEW_CSS_RAW_BYTES = 10_000;
-const MAX_PARTNERS_VIEW_CSS_GZIP_BYTES = 2_500;
+const MAX_PARTNERS_VIEW_CSS_RAW_BYTES = 24_000;
+const MAX_PARTNERS_VIEW_CSS_GZIP_BYTES = 4_800;
 const ASSET_NAME_PATTERN = /^assets\/[A-Za-z0-9_-]+\.(?:m?js|css)$/;
 const VITE_BIN = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url));
 
@@ -52,6 +54,7 @@ test('production web build splits secondary routes/modals, stays under initial J
     const expectedEntryAssets = [...new Set([...initialScripts, ...entryStylesheets])].sort();
 
     assert.ok(initialScripts.length > 0, 'Expected at least one initial JS entry script in index.html');
+    assert.ok(entryStylesheets.length > 0, 'Expected at least one initial CSS entry stylesheet in index.html');
 
     let totalRawBytes = 0;
     let totalGzipBytes = 0;
@@ -61,6 +64,16 @@ test('production web build splits secondary routes/modals, stays under initial J
       totalRawBytes += content.length;
       totalGzipBytes += gzipSync(content, { level: 9 }).length;
       entryJsSource += content.toString('utf8');
+    }
+
+    let totalCssRawBytes = 0;
+    let totalCssGzipBytes = 0;
+    let entryCssSource = '';
+    for (const relPath of entryStylesheets) {
+      const content = readFileSync(join(outDir, relPath));
+      totalCssRawBytes += content.length;
+      totalCssGzipBytes += gzipSync(content, { level: 9 }).length;
+      entryCssSource += content.toString('utf8');
     }
 
     assert.ok(
@@ -73,12 +86,42 @@ test('production web build splits secondary routes/modals, stays under initial J
       `Initial web JS entry gzip-9 size ${totalGzipBytes} bytes exceeds budget of ${MAX_INITIAL_ENTRY_GZIP_BYTES} bytes`
     );
 
-    // Full recipe bodies, atlas/geography data, and voice playback must stay out of the entry chunk.
+    assert.ok(
+      totalCssRawBytes < MAX_INITIAL_ENTRY_CSS_RAW_BYTES,
+      `Initial web CSS entry raw size ${totalCssRawBytes} bytes must stay under ${MAX_INITIAL_ENTRY_CSS_RAW_BYTES} bytes`
+    );
+
+    assert.ok(
+      totalCssGzipBytes < MAX_INITIAL_ENTRY_CSS_GZIP_BYTES,
+      `Initial web CSS entry gzip-9 size ${totalCssGzipBytes} bytes must stay under ${MAX_INITIAL_ENTRY_CSS_GZIP_BYTES} bytes`
+    );
+
+    // Deferred route and dock CSS must stay out of the entry stylesheet.
+    for (const forbiddenCssInEntry of [
+      '.live-clock-deck',
+      '.hosting-hero-band',
+      '.atlas-stage-grid',
+      '.retail-pack-list',
+      '.va-dunu-shopping-dialog',
+      '.timer-dock-pill',
+      '.cook-ring-card',
+      '.recipe-specs-grid',
+    ]) {
+      assert.equal(
+        entryCssSource.includes(forbiddenCssInEntry),
+        false,
+        `Initial entry CSS must not bundle deferred selector "${forbiddenCssInEntry}"`
+      );
+    }
+
+    // Full recipe bodies, atlas/geography data, voice playback, and lazy dock/timer UI must stay out of the entry chunk.
     for (const forbiddenInEntry of [
       'holdingAndStorage',
       'Northern & Savannah Belt',
       'Ghana Statistical Service',
       'manifest.json',
+      'Preview bag and fresh grocery list',
+      'Active kitchen timers',
     ]) {
       assert.equal(
         entryJsSource.includes(forbiddenInEntry),
@@ -101,6 +144,8 @@ test('production web build splits secondary routes/modals, stays under initial J
       'assets/DinnerClockView-',
       'assets/GroceryOrderModal-',
       'assets/KitDetailView-',
+      'assets/KitchenDock-',
+      'assets/KitchenTimerDock-',
       'assets/PantryView-',
       'assets/PartnersView-',
       'assets/RecipeDetailView-',

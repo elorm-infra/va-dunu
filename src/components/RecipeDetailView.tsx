@@ -1,9 +1,11 @@
 import { designFoundations } from '@va-dunu/core';
 import { FoodSteam } from './FoodSteam';
 import { DishImage } from './DishImage';
+import './RecipeDetailView.css';
 import './VoltaMagazine.css';
 import { GHANA_TABLE_CHEF_NOTES, GHANA_TABLE_NOTE_STEPS } from '../data/ghanaTableIssues';
 import './RecipeReading.css';
+import './FirstScreens.css';
 import { RecipeShareAction } from './RecipeShareAction';
 import { Button } from './ui/Button';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';

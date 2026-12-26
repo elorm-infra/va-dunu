@@ -9,6 +9,7 @@ import { DishImage } from './DishImage';
 import { ToggleGroup } from './ToggleGroup';
 import type { RouteShopTab } from '../utils/routes';
 import './ShopEditorial.css';
+import './FirstScreens.css';
 
 export type StoreTab = RouteShopTab;
 

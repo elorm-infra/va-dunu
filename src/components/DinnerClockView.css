@@ -1,0 +1,1540 @@
+/* Dinner Clock View styles (co-located from global.css) */
+/* ========================
+   VA DUNU V3: SYNCHRONIZED DINNER CLOCK & GANTT TIMELINE
+   ======================== */
+
+.live-clock-deck {
+  padding: clamp(1.35rem, 3vw, 2.25rem);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
+  display: grid;
+  gap: var(--space-xl);
+}
+
+.live-clock-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-lg);
+  padding-bottom: var(--space-xl);
+  border-bottom: 1px solid var(--border-on-forest);
+}
+
+.live-clock-readout {
+  font-family: var(--font-display);
+  font-size: var(--text-timer);
+  font-weight: var(--weight-heading);
+  line-height: var(--leading-timer);
+  letter-spacing: var(--tracking-hero);
+  color: var(--text-on-forest);
+  margin-top: var(--space-xs);
+}
+
+.live-clock-readout.timer-type {
+  font-size: var(--text-timer);
+  letter-spacing: var(--tracking-timer);
+}
+
+.gantt-shell {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.gantt-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-sm);
+  color: var(--text-on-forest-muted);
+  padding-left: calc(var(--space-section) + var(--space-section) + var(--space-section) + var(--space-section) + var(--space-md));
+}
+
+.gantt-tracks {
+  position: relative;
+  display: grid;
+  gap: var(--space-md);
+}
+
+.gantt-lane-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: var(--text-on-forest);
+  box-shadow: var(--glow-playhead);
+  pointer-events: none;
+  z-index: 4;
+  transform: translateX(-1px);
+}
+
+.gantt-row {
+  display: grid;
+  grid-template-columns: 195px 1fr;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.gantt-row-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+
+.gantt-bar-lane {
+  position: relative;
+  min-height: 40px;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-on-forest);
+  border: 1px solid rgba(246, 246, 242, 0.1);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+
+.gantt-bar-track {
+  position: relative;
+  min-width: 100%;
+  height: 38px;
+}
+
+.gantt-phase-bar {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  min-width: 24px;
+  min-height: 24px;
+  border: 1px solid var(--scrim-subtle);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-sm);
+  color: var(--accent-ink);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-label);
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: opacity var(--t-fast) var(--ease-out), transform var(--t-fast) var(--ease-out);
+}
+
+.gantt-phase-bar.is-active {
+  box-shadow: var(--ring-on-forest);
+  outline: var(--active-outline-width) solid var(--active-outline-color);
+  outline-offset: 1px;
+  z-index: 2;
+}
+
+.gantt-phase-bar.is-selected {
+  outline: var(--focus-ring-width) solid var(--focus-ring-on-forest);
+  outline-offset: var(--focus-ring-offset);
+  z-index: 3;
+}
+
+.gantt-bar-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gantt-phase-bar.is-narrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  text-align: center;
+}
+
+.gantt-phase-bar.is-narrow .gantt-bar-text {
+  display: none;
+}
+
+.gantt-bar-badge {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-heading);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-timer);
+}
+
+.gantt-phase-bar.is-narrow .gantt-bar-badge {
+  display: inline-flex;
+}
+
+
+.active-burner-card {
+  padding: var(--space-lg) var(--space-lg);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-forest-elevated);
+  border: 1px solid var(--border-on-forest);
+}
+
+@media (max-width: 820px) {
+  .gantt-axis {
+    padding-left: 0;
+  }
+
+  .gantt-row {
+    grid-template-columns: 1fr;
+    gap: var(--space-xs);
+  }
+}
+
+/* 7. Synchronized Dinner Clock Living Playhead & Bar Choreography */
+.gantt-lane-playhead {
+  transition: left var(--t-base) var(--ease-out);
+  box-shadow: var(--glow-playhead);
+}
+
+.gantt-lane-playhead::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-on-forest);
+  transform: translateX(-50%);
+  box-shadow: var(--glow-playhead-dot);
+}
+
+@keyframes ganttBarReveal {
+  from {
+    opacity: 0;
+    transform: scaleX(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+.gantt-phase-bar {
+  transform-origin: left center;
+  animation: ganttBarReveal var(--t-slow) var(--ease-out) both;
+  transition: opacity var(--t-base) var(--ease-out), transform var(--t-fast) var(--ease-out), box-shadow var(--t-base) var(--ease-out);
+}
+
+@keyframes ganttUpcomingGlow {
+  0%, 100% { box-shadow: var(--ring-upcoming-start); }
+  50% { box-shadow: var(--ring-upcoming-peak); }
+}
+
+.gantt-phase-bar.is-upcoming {
+  box-shadow: var(--ring-upcoming-start);
+  animation: ganttUpcomingGlow var(--t-ambient-base) var(--ease-out) 3 forwards;
+}
+
+/* ========================
+   ACCRA ATELIER v2: DINNER CLOCK ORCHESTRATOR & RETAIL PACK GROCERY MODAL
+   ======================== */
+:root {
+  --clock-lane-1-bg: var(--accent);
+  --clock-lane-1-ink: var(--accent-ink);
+  --clock-lane-2-bg: var(--fresh-on-forest);
+  --clock-lane-2-ink: var(--bg-forest);
+  --clock-lane-3-bg: var(--brand-gold);
+  --clock-lane-3-ink: var(--text-on-forest);
+  --clock-lane-4-bg: var(--brand-clay);
+  --clock-lane-4-ink: var(--text-on-forest);
+}
+
+[data-theme='dark'] {
+  --clock-lane-1-bg: var(--accent);
+  --clock-lane-1-ink: var(--accent-ink);
+  --clock-lane-2-bg: var(--fresh-on-forest);
+  --clock-lane-2-ink: var(--bg-forest);
+  --clock-lane-3-bg: var(--brand-gold);
+  --clock-lane-3-ink: var(--bg-forest);
+  --clock-lane-4-bg: var(--brand-clay);
+  --clock-lane-4-ink: var(--bg-forest);
+}
+
+.page-top-offset.clock-page {
+  padding-top: var(--site-header-height, 4.5rem);
+  padding-bottom: calc(var(--space-section) + var(--space-xxl));
+}
+
+.clock-hero-band {
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
+  border-bottom: 1px solid var(--border-on-forest);
+  position: relative;
+  overflow: hidden;
+}
+
+.clock-asanka-grooves {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(460px, 75vw);
+  height: 100%;
+  color: var(--text-on-forest);
+  pointer-events: none;
+}
+
+.clock-hero-inner {
+  position: relative;
+  padding-block: clamp(2.25rem, 4.5vw, 3.75rem);
+  display: grid;
+  gap: var(--space-xl);
+}
+
+.clock-hero-copy {
+  display: grid;
+  gap: var(--space-md);
+  max-width: 62ch;
+}
+
+.clock-hero-kicker {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-label);
+  letter-spacing: var(--tracking-phonetic);
+  color: var(--accent-on-forest);
+}
+
+.clock-hero-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-hero);
+  line-height: var(--leading-timer);
+  letter-spacing: var(--tracking-heading);
+  color: var(--text-on-forest);
+}
+
+.clock-hero-lead {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  color: var(--text-on-forest-muted);
+}
+
+.clock-blueprint-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.clock-blueprint-pill {
+  min-height: var(--min-tap-height);
+  padding: var(--space-sm) var(--space-lg);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-on-forest);
+  background-color: var(--bg-forest-elevated);
+  color: var(--text-on-forest);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-label);
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-out),
+    border-color var(--t-fast) var(--ease-out),
+    color var(--t-fast) var(--ease-out);
+}
+
+.clock-blueprint-pill:hover:not(.is-active) {
+  border-color: var(--accent-on-forest);
+}
+
+.clock-blueprint-pill.is-active {
+  background-color: var(--selected-surface-on-forest);
+  border-color: var(--selected-surface-on-forest);
+  color: var(--selected-ink-on-forest);
+  outline: var(--active-outline-width) solid var(--active-outline-color);
+  outline-offset: 1px;
+}
+
+.clock-workbench {
+  margin-top: clamp(2rem, 3.5vw, 3rem);
+  display: grid;
+  gap: clamp(2rem, 3.5vw, 2.75rem);
+}
+
+.clock-lineup-section {
+  display: grid;
+  gap: var(--space-xl);
+}
+
+.clock-lineup-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-lg);
+}
+
+.clock-section-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-heading);
+  line-height: var(--leading-title);
+  letter-spacing: var(--tracking-title);
+  color: var(--text-primary);
+}
+
+.clock-section-sub {
+  margin: var(--space-xs) 0 0;
+  font-size: var(--text-measure);
+  line-height: var(--leading-body);
+  color: var(--text-muted);
+}
+
+.clock-service-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-lg);
+}
+
+.clock-control-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  max-width: 100%;
+}
+
+.clock-control-label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-label);
+  color: var(--text-muted);
+}
+
+.clock-stepper {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--min-tap-height);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-paper);
+  overflow: visible;
+  box-shadow: var(--shadow-raised);
+}
+
+.clock-stepper-btn {
+  min-width: var(--min-tap-height);
+  min-height: var(--min-tap-height);
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-out);
+}
+
+.clock-stepper-btn:first-child {
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+
+.clock-stepper-btn:last-child {
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.clock-stepper-btn:hover:not(:disabled):not([aria-disabled='true']) {
+  background-color: var(--surface-tinted);
+}
+
+.clock-stepper-btn:disabled,
+.clock-stepper-btn[aria-disabled='true'] {
+  background-color: var(--disabled-surface);
+  border-color: var(--disabled-border);
+  color: var(--disabled-ink);
+  opacity: var(--disabled-opacity);
+  cursor: not-allowed;
+  transform: none;
+}
+
+.clock-stepper-val {
+  min-width: 36px;
+  text-align: center;
+  font-size: var(--text-measure);
+  font-weight: var(--weight-heading);
+  color: var(--measure-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.clock-time-input {
+  min-height: var(--min-tap-height);
+  max-width: 100%;
+  min-width: 0;
+  padding: 0 var(--space-md);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-paper);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-label);
+  box-shadow: var(--shadow-raised);
+}
+
+.clock-dish-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+  gap: var(--space-lg);
+}
+
+.clock-dish-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  padding: var(--space-lg) var(--space-lg);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-paper);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-raised);
+  min-width: 0;
+}
+
+.clock-dish-add-card {
+  justify-content: center;
+  border-style: dashed;
+  background-color: var(--surface-tinted);
+  box-shadow: none;
+}
+
+.clock-add-row {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.clock-dish-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-sm) var(--space-md);
+}
+
+.clock-dish-thumb {
+  width: 54px;
+  height: 54px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  flex-shrink: 0;
+  background-color: var(--bg-forest);
+  border: 1px solid var(--border-hairline);
+}
+
+.clock-dish-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.clock-dish-title-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--min-tap-height);
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  display: grid;
+  align-content: center;
+  gap: var(--space-xs);
+  cursor: pointer;
+}
+
+.clock-dish-name-row {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.clock-dish-name-row .clock-lane-dot {
+  margin-top: var(--space-sm);
+}
+
+.clock-lane-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+}
+
+.clock-dish-name {
+  font-family: var(--font-display);
+  font-size: var(--text-body);
+  font-weight: var(--weight-heading);
+  line-height: var(--leading-title);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.clock-dish-title-btn:hover .clock-dish-name {
+  color: var(--accent);
+}
+
+.clock-dish-meta {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.clock-dish-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--min-tap-height);
+  min-height: var(--min-tap-height);
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  padding: var(--space-xs);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+}
+
+.clock-dish-remove:hover {
+  background-color: var(--surface-tinted);
+  color: var(--text-primary);
+}
+
+.clock-dish-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--border-hairline);
+}
+
+.clock-mode-toggle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  padding: var(--space-xs);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-tinted);
+  border: 1px solid var(--border-hairline);
+}
+
+.clock-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--min-tap-height);
+  border: 2px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-label);
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+}
+
+.clock-mode-btn.is-active {
+  background-color: var(--selected-surface);
+  color: var(--selected-ink);
+  border-color: var(--active-border-color);
+}
+
+.clock-track-tag {
+  font-size: var(--text-caption);
+  font-weight: var(--weight-caption);
+  color: var(--text-muted);
+}
+
+.clock-fire-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-label);
+  color: var(--state-fire);
+}
+
+.clock-callout {
+  padding: var(--space-lg) var(--space-lg);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-sm) var(--space-md);
+}
+
+.clock-callout-prep {
+  display: block;
+  min-inline-size: 0;
+  margin: 0;
+  background-color: var(--surface-tinted);
+  border: 1px solid var(--border-hairline);
+  border-left: 3px solid var(--brand-clay);
+  color: var(--text-muted);
+}
+
+.clock-callout-prep legend {
+  padding-inline: var(--space-xs);
+  color: var(--text-primary);
+  font-weight: var(--weight-heading);
+}
+
+.clock-callout-prep p {
+  margin: 0 0 var(--space-xs);
+}
+
+.clock-prep-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0 var(--space-lg);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.clock-prep-list label {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.clock-prep-list input {
+  flex: none;
+  margin: 0;
+  margin-inline-start: calc(0px - var(--space-sm));
+}
+
+.clock-callout-warn {
+  background-color: var(--state-fire-soft);
+  border-left: 3px solid var(--accent);
+  color: var(--text-primary);
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.clock-callout-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.clock-handoff-banner {
+  margin-block: var(--space-md) var(--space-lg);
+}
+
+.clock-handoff-card {
+  padding: var(--space-lg) var(--space-xl);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-tinted);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--accent);
+  color: var(--text-primary);
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.clock-handoff-title {
+  margin: 0;
+  font-size: var(--text-title);
+  line-height: var(--leading-title);
+  color: var(--text-primary);
+}
+
+.clock-handoff-copy {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  color: var(--text-muted);
+}
+
+.clock-handoff-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-block-start: var(--space-xs);
+}
+
+/* Upgraded Volta Forest Command Deck */
+.clock-page .live-clock-deck {
+  padding: clamp(1.5rem, 3.2vw, 2.5rem);
+  border-radius: var(--radius-xl);
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
+  box-shadow: var(--shadow-floating);
+  display: grid;
+  gap: var(--space-xxl);
+}
+
+.live-clock-headline {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.live-clock-caption {
+  font-size: var(--text-sm);
+  color: var(--text-on-forest-muted);
+}
+
+.live-clock-caption strong {
+  color: var(--text-on-forest);
+}
+
+.clock-page .live-clock-readout {
+  color: var(--text-on-forest);
+}
+
+.live-clock-savings {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-label);
+  color: var(--fresh-on-forest);
+  margin-top: var(--space-xs);
+}
+
+.live-clock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.clock-deck-secondary-btn {
+  border-color: var(--border-on-forest);
+  color: var(--text-on-forest);
+  background-color: transparent;
+}
+
+.clock-deck-secondary-btn:hover,
+.clock-deck-secondary-btn.is-on {
+  background-color: var(--bg-forest-elevated);
+  color: var(--text-on-forest);
+}
+
+.clock-speed-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  padding: var(--space-xs);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-on-forest);
+  background-color: var(--bg-forest-elevated);
+}
+
+.clock-speed-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--min-tap-height);
+  border: 2px solid transparent;
+  background: transparent;
+  color: var(--text-on-forest-muted);
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-label);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+}
+
+.clock-speed-btn.is-active {
+  background-color: var(--selected-surface-on-forest);
+  color: var(--selected-ink-on-forest);
+  border-color: var(--active-border-on-forest);
+}
+
+/* Spacious 50px Gantt Tracks with Time-Tick Gridlines */
+.clock-page .gantt-shell {
+  gap: var(--space-md);
+}
+
+.clock-page .gantt-axis {
+  padding-left: calc(var(--space-section) + var(--space-section) + var(--space-section) + var(--space-section) + var(--space-xxl));
+}
+
+.gantt-mobile-schedule {
+  display: none;
+}
+
+.gantt-axis-serve {
+  color: var(--accent-on-forest);
+  font-weight: var(--weight-heading);
+}
+
+.clock-page .gantt-tracks {
+  gap: var(--space-lg);
+}
+
+.clock-page .gantt-row {
+  grid-template-columns: 210px 1fr;
+  gap: var(--space-md);
+}
+
+.gantt-row-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-weight: var(--weight-label);
+  color: var(--text-on-forest);
+  line-height: var(--leading-label);
+}
+
+.gantt-row-meta {
+  font-size: var(--text-caption);
+  color: var(--text-on-forest-muted);
+  margin-top: var(--space-xs);
+}
+
+.clock-page .gantt-bar-lane {
+  min-height: 54px;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-forest-elevated);
+  border: 1px solid var(--border-on-forest);
+}
+
+.clock-page .gantt-bar-lane:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-on-forest);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.clock-page .gantt-bar-track {
+  height: 52px;
+  background-image: linear-gradient(
+    to right,
+    transparent calc(25% - 1px),
+    var(--border-on-forest) 25%,
+    transparent calc(25% + 1px),
+    transparent calc(50% - 1px),
+    var(--border-on-forest) 50%,
+    transparent calc(50% + 1px),
+    transparent calc(75% - 1px),
+    var(--border-on-forest) 75%,
+    transparent calc(75% + 1px)
+  );
+}
+
+.clock-page .gantt-phase-bar {
+  top: 4px;
+  bottom: 4px;
+  min-width: 24px;
+  min-height: var(--min-tap-height);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--scrim-subtle);
+  padding: 0 var(--space-md);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-label);
+  opacity: 0.9;
+  cursor: pointer;
+}
+
+.clock-page .gantt-phase-bar:hover {
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+.clock-page .gantt-phase-bar.is-elapsed {
+  background-color: var(--border-on-forest);
+  color: var(--text-on-forest-muted);
+}
+
+.clock-page .gantt-phase-bar.is-active {
+  opacity: 1;
+  box-shadow: var(--ring-on-forest);
+  outline: var(--active-outline-width) solid var(--active-outline-color);
+  outline-offset: 1px;
+}
+
+.clock-page .gantt-phase-bar.is-selected {
+  opacity: 1;
+  outline: var(--focus-ring-width) solid var(--focus-ring-on-forest);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.clock-page .gantt-phase-bar.is-narrow {
+  padding: 0;
+}
+
+.clock-wake-sync-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--bg-forest-elevated);
+  border: 1px solid var(--border-on-forest);
+  color: var(--text-on-forest);
+  font-size: var(--text-caption);
+}
+
+.clock-wake-sync-copy {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  flex: 1;
+}
+
+.clock-wake-sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--fresh-on-forest);
+  flex-shrink: 0;
+}
+
+.clock-wake-sync-text {
+  display: grid;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.clock-wake-sync-list {
+  color: var(--text-on-forest-muted);
+  overflow-wrap: anywhere;
+}
+
+.clock-wake-sync-dismiss {
+  display: grid;
+  place-items: center;
+  min-width: var(--min-tap-height);
+  min-height: var(--min-tap-height);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-on-forest-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.clock-wake-sync-dismiss:hover {
+  color: var(--text-on-forest);
+  border-color: var(--border-on-forest);
+}
+
+.gantt-scrub-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  margin-top: var(--space-sm);
+}
+
+.gantt-scrub-label {
+  font-size: var(--text-sm);
+  color: var(--text-on-forest-muted);
+  white-space: nowrap;
+}
+
+.gantt-scrub-slider {
+  width: 100%;
+  min-height: var(--min-tap-height);
+  accent-color: var(--accent);
+}
+
+/* Unified 60/40 Live Stage + Calm Run-of-Show Timeline */
+.clock-focus-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  padding-top: var(--space-xl);
+  border-top: 1px solid var(--border-on-forest);
+  align-items: start;
+}
+
+.clock-stage-panel,
+.clock-run-of-show {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+  min-width: 0;
+}
+
+.clock-stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.clock-stage-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  font-weight: var(--weight-heading);
+  color: var(--text-on-forest);
+}
+
+.clock-ros-hint {
+  font-size: var(--text-caption);
+  color: var(--text-on-forest-muted);
+}
+
+.clock-back-live-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  height: 32px;
+  padding: 0 var(--space-md);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-on-forest);
+  background-color: var(--bg-forest-elevated);
+  color: var(--text-on-forest);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-label);
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease-out);
+}
+
+.clock-back-live-btn:hover {
+  border-color: var(--accent-on-forest);
+}
+
+.clock-stage-list {
+  display: grid;
+  gap: var(--space-md);
+}
+
+.clock-stage-card {
+  padding: var(--space-lg) var(--space-xl);
+  border-radius: var(--radius-lg);
+}
+
+.clock-stage-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.clock-stage-dish {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-label);
+  color: var(--text-on-forest-muted);
+}
+
+.clock-stage-window {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-label);
+  color: var(--fresh-on-forest);
+}
+
+.clock-stage-dur {
+  font-size: var(--text-caption);
+  font-weight: var(--weight-label);
+  color: var(--accent-on-forest);
+}
+
+.clock-stage-step-title {
+  margin-top: var(--space-sm);
+  font-family: var(--font-display);
+  font-size: var(--text-title);
+  font-weight: var(--weight-heading);
+  line-height: var(--leading-title);
+  color: var(--text-on-forest);
+}
+
+.clock-stage-instruction {
+  margin: var(--space-sm) 0 0;
+  font-size: var(--text-measure);
+  line-height: var(--leading-body);
+  color: var(--text-on-forest-muted);
+}
+
+.clock-stage-checkpoint {
+  margin-top: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--fresh-on-forest);
+  background-color: var(--state-fresh-soft);
+  font-size: var(--text-sm);
+  line-height: var(--leading-small);
+  color: var(--text-on-forest);
+}
+
+.clock-ros-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 350px;
+  overflow-y: auto;
+  padding-right: var(--space-xs);
+}
+
+.clock-ros-li {
+  border-bottom: 1px solid var(--border-on-forest);
+}
+
+.clock-ros-li:last-child {
+  border-bottom: 0;
+}
+
+.clock-ros-row {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-md);
+  padding: var(--space-md) var(--space-sm);
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-on-forest);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out);
+}
+
+.clock-ros-row:hover {
+  background-color: var(--bg-forest-elevated);
+}
+
+.clock-ros-row.is-active {
+  background-color: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: var(--active-border-on-forest);
+}
+
+.clock-ros-row.is-selected {
+  background-color: var(--bg-forest-elevated);
+  outline: var(--focus-ring-width) solid var(--focus-ring-on-forest);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.clock-ros-time {
+  font-size: var(--text-caption);
+  font-weight: var(--weight-label);
+  color: var(--accent-on-forest);
+  min-width: 62px;
+  flex-shrink: 0;
+}
+
+.clock-ros-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-xs);
+  font-size: var(--text-sm);
+  line-height: var(--leading-label);
+}
+
+.clock-ros-copy strong {
+  color: var(--text-on-forest);
+  font-weight: var(--weight-label);
+}
+
+.clock-ros-copy span {
+  color: var(--text-on-forest-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.clock-ros-dur {
+  font-size: var(--text-caption);
+  color: var(--text-on-forest-muted);
+  flex-shrink: 0;
+}
+
+.clock-ros-copy .clock-ros-status {
+  white-space: normal;
+}
+
+.clock-stage-window-note {
+  color: var(--text-on-forest);
+  font-weight: var(--weight-label);
+}
+
+/* Bottom Split: Warm Paper Box Kits + Store-Ready Manifest */
+.clock-bottom-split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr);
+  gap: var(--space-xl);
+  align-items: start;
+}
+
+.clock-paper-panel {
+  padding: clamp(1.35rem, 2.5vw, 1.85rem);
+  border-radius: var(--radius-xl);
+  background-color: var(--bg-paper);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-raised);
+  min-width: 0;
+}
+
+.clock-bundle-footer {
+  margin-top: var(--space-xl);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.clock-grocery-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-lg);
+}
+
+.clock-grocery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.clock-manifest-scroll {
+  margin: var(--space-lg) 0 0;
+  max-height: 410px;
+  overflow-y: auto;
+  padding-right: var(--space-xs);
+}
+
+.clock-manifest-scroll:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+  border-radius: var(--radius-sm);
+}
+
+.clock-manifest-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.clock-manifest-row {
+  padding-block: var(--space-md);
+  border-top: 1px solid var(--border-hairline);
+}
+
+.clock-manifest-row:first-child {
+  border-top: 0;
+}
+
+.clock-manifest-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-lg);
+}
+
+.clock-manifest-title-col {
+  display: grid;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.clock-manifest-name {
+  font-weight: var(--weight-label);
+  font-size: var(--text-measure);
+  color: var(--text-primary);
+}
+
+.clock-manifest-sub {
+  font-size: var(--text-caption);
+  color: var(--text-muted);
+}
+
+.clock-manifest-pack {
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-sm);
+  background-color: var(--measure-changed-bg);
+  border: 1px solid var(--border-subtle);
+  font-size: var(--text-measure);
+  font-weight: var(--weight-heading);
+  color: var(--measure-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 960px) {
+  .clock-focus-split,
+  .clock-bottom-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 820px) {
+  .clock-page .gantt-axis {
+    padding-left: 0;
+  }
+
+  .clock-page .gantt-row {
+    grid-template-columns: 1fr;
+    gap: var(--space-sm);
+  }
+}
+
+@media (max-width: 620px) {
+  .clock-workbench,
+  .clock-page .live-clock-deck,
+  .clock-page .gantt-row,
+  .clock-focus-split,
+  .clock-bottom-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .clock-page .gantt-axis {
+    gap: var(--space-sm);
+    flex-wrap: wrap;
+  }
+
+  .live-clock-actions {
+    min-width: 0;
+  }
+
+  .live-clock-actions .btn-primary {
+    min-width: 0;
+    white-space: normal;
+    text-align: start;
+  }
+
+  .clock-page .gantt-scrub-slider {
+    min-width: 0;
+  }
+
+  .clock-page .gantt-phase-bar {
+    padding-inline: var(--space-xs);
+  }
+
+  .clock-page .gantt-phase-bar.is-narrow-mobile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    text-align: center;
+  }
+
+  .clock-page .gantt-phase-bar.is-narrow-mobile .gantt-bar-badge {
+    display: inline-flex;
+  }
+
+  .clock-page .gantt-phase-bar.is-narrow-mobile .gantt-bar-text {
+    display: none;
+  }
+
+  .clock-page .is-planning .gantt-phase-bar {
+    padding-inline: 0;
+  }
+
+  .is-planning .gantt-bar-text {
+    display: none;
+  }
+
+  .gantt-mobile-schedule {
+    display: block;
+    color: var(--text-on-forest);
+    font-size: var(--text-sm);
+  }
+
+  .gantt-mobile-schedule summary {
+    align-content: center;
+    min-height: 44px;
+    cursor: pointer;
+  }
+
+  .gantt-mobile-schedule summary span,
+  .gantt-mobile-schedule li span {
+    color: var(--text-on-forest-muted);
+  }
+
+  .gantt-mobile-schedule ol {
+    margin: 0 0 var(--space-sm);
+    padding-inline-start: var(--space-xl);
+  }
+
+  .gantt-mobile-schedule li {
+    padding-block: var(--space-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .gantt-mobile-schedule li span {
+    display: block;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .clock-dish-card,
+  .clock-stepper,
+  .clock-time-input {
+    border-width: 2px;
+    border-color: var(--border-strong);
+  }
+}
+
+@media (forced-colors: active) {
+  .clock-blueprint-pill {
+    border-color: ButtonText;
+    background-color: ButtonFace;
+    color: ButtonText;
+  }
+
+  .clock-mode-btn:not(.is-active),
+  .clock-speed-btn:not(.is-active),
+  .clock-ros-row:not(.is-active) {
+    border-color: Canvas;
+  }
+
+  .clock-blueprint-pill.is-active,
+  .clock-mode-btn.is-active,
+  .clock-speed-btn.is-active,
+  .clock-page .gantt-phase-bar.is-active,
+  .clock-ros-row.is-active {
+    background-color: ButtonFace;
+    color: ButtonText;
+    border-color: Highlight;
+    outline: var(--active-outline-width) solid var(--active-outline-color);
+    outline-offset: -3px;
+    font-weight: var(--weight-heading);
+  }
+
+  .clock-ros-row.is-active .clock-ros-time {
+    color: ButtonText;
+  }
+
+  .clock-blueprint-pill.is-active {
+    outline: var(--active-outline-width) solid var(--active-outline-color);
+    outline-offset: 1px;
+  }
+
+  .clock-page .gantt-phase-bar {
+    border-color: ButtonText;
+  }
+
+  .clock-page .gantt-phase-bar.is-active {
+    outline: var(--active-outline-width) solid var(--active-outline-color);
+    outline-offset: 1px;
+  }
+
+  .clock-page .gantt-phase-bar.is-selected,
+  .clock-ros-row.is-selected {
+    outline: var(--active-outline-width) solid Highlight;
+    outline-offset: 1px;
+  }
+
+  :is(
+    .clock-blueprint-pill,
+    .gantt-phase-bar,
+    .clock-ros-row
+  ):focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+}

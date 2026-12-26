@@ -1,3 +1,29 @@
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-drawer);
+  background-color: var(--scrim-medium);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.drawer-panel {
+  width: min(480px, 100vw);
+  height: 100%;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  border-left: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.drawer-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-xl) calc(var(--space-xl) + var(--safe-right)) calc(var(--space-xl) + var(--safe-bottom)) calc(var(--space-xl) + var(--safe-left));
+}
+
 /* Shared top-layer reset, ::backdrop, and scroll lock live in ModalDialog.css;
    these rules own the Va Dunu drawer and grocery controls. */
 dialog.va-dunu-shopping-dialog.drawer-backdrop {
