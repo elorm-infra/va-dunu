@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as Rea
 import { Check, Menu, Monitor, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
 import { GLOBAL_HUBS, type GlobalHubId, type ResolvedTheme, type ThemePreference } from '@va-dunu/core';
 import { VaDunuMark } from './VaDunuMark';
+import { FormField } from './ui/FormField';
 import './SiteHeaderWayfinding.css';
 
 export type AppSection = 'home' | 'dinner' | 'recipe' | 'shop' | 'kit' | 'partners' | 'atlas' | 'pantry';
@@ -77,6 +78,7 @@ export function SiteHeader({
     const headerEl = headerRef.current;
     if (!headerEl) return;
 
+    let rafId: number | null = null;
     const updateHeaderHeight = () => {
       const height = Math.ceil(headerEl.getBoundingClientRect().height);
       if (height > 0) {
@@ -84,13 +86,36 @@ export function SiteHeader({
       }
     };
 
+    const scheduleHeaderMeasurement = () => {
+      updateHeaderHeight();
+      if (typeof window.requestAnimationFrame === 'function') {
+        if (rafId !== null) window.cancelAnimationFrame(rafId);
+        rafId = window.requestAnimationFrame(() => {
+          rafId = null;
+          updateHeaderHeight();
+        });
+      }
+    };
+
     updateHeaderHeight();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateHeaderHeight) : null;
     ro?.observe(headerEl);
-    window.addEventListener('resize', updateHeaderHeight);
+    window.addEventListener('resize', scheduleHeaderMeasurement);
+    window.addEventListener('orientationchange', scheduleHeaderMeasurement);
+    const visualViewport = window.visualViewport;
+    visualViewport?.addEventListener('resize', scheduleHeaderMeasurement);
+    const screenOrientation = typeof screen !== 'undefined' ? screen.orientation : undefined;
+    screenOrientation?.addEventListener?.('change', scheduleHeaderMeasurement);
+
     return () => {
+      if (rafId !== null && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(rafId);
+      }
       ro?.disconnect();
-      window.removeEventListener('resize', updateHeaderHeight);
+      window.removeEventListener('resize', scheduleHeaderMeasurement);
+      window.removeEventListener('orientationchange', scheduleHeaderMeasurement);
+      visualViewport?.removeEventListener('resize', scheduleHeaderMeasurement);
+      screenOrientation?.removeEventListener?.('change', scheduleHeaderMeasurement);
       document.documentElement.style.removeProperty('--site-header-height');
     };
   }, []);
@@ -302,22 +327,25 @@ export function SiteHeader({
               <span className="action-label tabular header-search-shortcut">⌘K</span>
             </button>
 
-            <label htmlFor="global-hub-select" className="sr-only">
-              Select operating market and currency
-            </label>
-            <select
+            <FormField
+              label="Select operating market and currency"
               id="global-hub-select"
-              className="hub-select header-main-hub"
-              value={hubId}
-              title={GLOBAL_HUBS.find((h) => h.id === hubId)?.name}
-              onChange={(e) => onChangeHub(e.target.value as GlobalHubId)}
+              hideLabel
+              density="compact"
             >
-              {GLOBAL_HUBS.map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.id.toUpperCase()} · {h.currencyCode}
-                </option>
-              ))}
-            </select>
+              <select
+                className="hub-select header-main-hub"
+                value={hubId}
+                title={GLOBAL_HUBS.find((h) => h.id === hubId)?.name}
+                onChange={(e) => onChangeHub(e.target.value as GlobalHubId)}
+              >
+                {GLOBAL_HUBS.map((h) => (
+                  <option key={h.id} value={h.id}>
+                    {h.id.toUpperCase()} · {h.currencyCode}
+                  </option>
+                ))}
+              </select>
+            </FormField>
 
             <button
               type="button"
@@ -450,8 +478,7 @@ export function SiteHeader({
               {item.label}
             </button>
           ))}
-          <label className="header-mobile-hub">
-            <span>Market and currency</span>
+          <FormField label="Market and currency" density="compact" className="header-mobile-hub">
             <select
               className="hub-select"
               value={hubId}
@@ -461,7 +488,7 @@ export function SiteHeader({
                 <option key={hub.id} value={hub.id}>{hub.id.toUpperCase()} · {hub.currencyCode}</option>
               ))}
             </select>
-          </label>
+          </FormField>
         </nav>
       )}
     </>

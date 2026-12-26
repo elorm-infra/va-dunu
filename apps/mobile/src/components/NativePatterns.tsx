@@ -19,7 +19,6 @@ import {
   BRAND_FONTS,
   IS_ANDROID,
   designFoundations as f,
-  getElevationStyle,
   useVaDunuTheme,
 } from '../theme/tokens';
 import { usePressScale } from '../theme/motion';
@@ -54,7 +53,7 @@ export function AdaptiveChoice({
   return (
     <Animated.View
       style={[
-        { alignSelf: compact ? 'flex-start' : 'stretch', opacity: disabled ? 0.52 : 1 },
+        { alignSelf: compact ? 'flex-start' : 'stretch', opacity: disabled ? t.disabledOpacity : 1 },
         animatedStyle,
       ]}
     >
@@ -215,103 +214,6 @@ export function AdaptiveDiscoveryCard({
         style={{ minHeight: t.minTapHeight }}
       >
         {card}
-      </AdaptivePressable>
-    </Animated.View>
-  );
-}
-
-/**
- * Full-bleed photographic editorial feature card with multi-stop Volta Forest gradient clearing,
- * sculptural ivory display typography, and zero decorative badge clutter over the photograph.
- */
-export function AdaptiveEditorialCard({
-  image,
-  title,
-  subtitle,
-  meta,
-  actionLabel,
-  onPress,
-  aspectRatio = 16 / 10,
-  style,
-}: {
-  image: ImageSourcePropType;
-  title: string;
-  subtitle?: string;
-  meta?: string;
-  actionLabel?: string;
-  onPress?: () => void;
-  aspectRatio?: number;
-  style?: StyleProp<ViewStyle>;
-}) {
-  const t = useVaDunuTheme();
-  const { animatedStyle, onPressIn, onPressOut } = usePressScale(
-    f.motion.cardPressScale,
-    !onPress
-  );
-
-  const cardBody = (
-    <View
-      style={[
-        {
-          borderRadius: t.cardRadius + 2,
-          overflow: 'hidden',
-          backgroundColor: t.bgForest,
-          aspectRatio,
-          width: '100%',
-          justifyContent: 'flex-end',
-        },
-        getElevationStyle('floating', t.mode),
-        style,
-      ]}
-    >
-      <Image
-        source={image}
-        accessibilityIgnoresInvertColors
-        accessible={false}
-        resizeMode="cover"
-        style={StyleSheet.absoluteFill}
-      />
-      <VaGradientScrim fromOpacity={0} midOpacity={0.42} toOpacity={0.92} />
-      <View style={{ padding: f.space.xl, gap: f.space.xs + 2 }}>
-        {meta ? (
-          <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-            {meta}
-          </VaText>
-        ) : null}
-        <VaText role="heading" tone="onForest">
-          {title}
-        </VaText>
-        {subtitle ? (
-          <VaText role="small" tone="onForestMuted" numberOfLines={2}>
-            {subtitle}
-          </VaText>
-        ) : null}
-        {actionLabel ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
-            <VaText role="label" tone="onForest">
-              {actionLabel}
-            </VaText>
-            <Ionicons name="arrow-forward" size={f.icon.size.md} color={t.accentOnForest} />
-          </View>
-        ) : null}
-      </View>
-    </View>
-  );
-
-  if (!onPress) return cardBody;
-
-  return (
-    <Animated.View style={animatedStyle}>
-      <AdaptivePressable
-        accessibilityRole="button"
-        accessibilityLabel={[title, meta, subtitle, actionLabel].filter(Boolean).join('. ')}
-        haptic="light"
-        pressedFeedback="none"
-        onPressIn={onPressIn}
-        onPressOut={onPressOut}
-        onPress={onPress}
-      >
-        {cardBody}
       </AdaptivePressable>
     </Animated.View>
   );

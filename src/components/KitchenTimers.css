@@ -17,8 +17,8 @@
 
 @media (max-width: 680px) {
   .timer-dock {
-    left: max(0.75rem, env(safe-area-inset-left, 0px));
-    right: max(0.75rem, env(safe-area-inset-right, 0px));
+    left: max(var(--space-md), var(--safe-left));
+    right: max(var(--space-md), var(--safe-right));
     width: auto;
     max-width: 33rem;
     margin-inline: auto;

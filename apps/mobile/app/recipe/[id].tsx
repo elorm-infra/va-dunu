@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Image, Share, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -35,7 +35,7 @@ import {
   type IngredientItem,
 } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
-import { AdaptiveButton, AdaptiveCard, AdaptiveSegmentedControl, AdaptiveStepper, AsankaGroovePattern, VaGradientScrim, VaText, AdaptivePressable, AdaptiveField } from '@/src/components/NativePrimitives';
+import { AdaptiveButton, AdaptiveCard, AdaptiveSafeScrollView, AdaptiveSegmentedControl, AdaptiveStepper, AsankaGroovePattern, VaGradientScrim, VaText, AdaptivePressable, AdaptiveField } from '@/src/components/NativePrimitives';
 import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
 import { useAppState, useCookSessions } from '@/src/state/appState';
 import { BRAND_FONTS, designFoundations as f, getElevationStyle, useVaDunuTheme } from '@/src/theme/tokens';
@@ -401,9 +401,8 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
           ),
         }}
       />
-      <ScrollView
-        style={{ flex: 1, backgroundColor: t.bgPage }}
-        contentContainerStyle={{ padding: f.space.lg, gap: f.space.lg, paddingBottom: f.space.section }}
+      <AdaptiveSafeScrollView
+        contentContainerStyle={{ gap: f.space.lg }}
       >
         <View
           style={{
@@ -1385,7 +1384,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
           recipe={recipe}
           onSelectRecipe={(nextId) => router.push({ pathname: '/recipe/[id]', params: { id: nextId } })}
         />
-      </ScrollView>
+      </AdaptiveSafeScrollView>
     </>
   );
 }

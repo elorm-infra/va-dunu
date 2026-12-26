@@ -127,9 +127,33 @@ async function auditForcedColorsControls(page, selectors) {
       }
     }
 
+    const rootStyle = getComputedStyle(document.documentElement);
+    const expectedForcedTokens = {
+      '--selected-surface': ['SelectedItem'],
+      '--selected-ink': ['SelectedItemText'],
+      '--selected-border': ['SelectedItem'],
+      '--selected-surface-on-forest': ['SelectedItem'],
+      '--selected-ink-on-forest': ['SelectedItemText'],
+      '--disabled-surface': ['Canvas'],
+      '--disabled-border': ['GrayText'],
+      '--disabled-ink': ['GrayText'],
+      '--disabled-ink-on-forest': ['GrayText'],
+      '--disabled-opacity': ['1'],
+      '--border-control': ['CanvasText', 'ButtonText'],
+      '--border-control-on-forest': ['CanvasText', 'ButtonText'],
+    };
+    const tokenMismatches = [];
+    for (const [prop, allowed] of Object.entries(expectedForcedTokens)) {
+      const actual = rootStyle.getPropertyValue(prop).trim();
+      if (!allowed.includes(actual)) {
+        tokenMismatches.push(`${prop}=${actual || '(empty)'} (expected ${allowed.join(' or ')})`);
+      }
+    }
+
     return {
       seen,
       findings,
+      tokenMismatches,
       overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
       scrollWidth: document.documentElement.scrollWidth,
       clientWidth: document.documentElement.clientWidth,
@@ -216,6 +240,14 @@ test('all 7 primary routes preserve visible, distinct active states under forced
             route: route.name,
             hash: route.hash,
             findings: result.findings,
+          });
+        }
+        if (result.tokenMismatches.length > 0) {
+          failures.push({
+            viewport: vp.name,
+            route: route.name,
+            hash: route.hash,
+            tokenMismatches: result.tokenMismatches,
           });
         }
         if (result.overflow) {

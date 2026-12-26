@@ -177,7 +177,7 @@ body:has(dialog.command-palette-dialog[open]) {
 
   .command-palette-head {
     gap: var(--space-xs);
-    padding-top: max(var(--space-md), env(safe-area-inset-top));
+    padding-top: max(var(--space-md), var(--safe-top));
   }
 
   .command-palette-results {
@@ -186,12 +186,12 @@ body:has(dialog.command-palette-dialog[open]) {
   }
 
   .command-palette-footer {
-    padding-bottom: max(var(--space-sm), env(safe-area-inset-bottom));
+    padding-bottom: max(var(--space-sm), var(--safe-bottom));
   }
 
   .command-palette-head,
   .command-palette-results,
   .command-palette-footer {
-    padding-inline: var(--space-md);
+    padding-inline: max(var(--space-md), var(--safe-left)) max(var(--space-md), var(--safe-right));
   }
 }

@@ -9,7 +9,7 @@ import {
   type HostingQuote,
   type HostingRequestScope,
 } from '@va-dunu/core';
-import {AdaptiveButton,AdaptiveCard,AdaptiveField,AdaptiveSectionHeader,AdaptiveStatus,VaText} from './NativePrimitives';
+import {AdaptiveButton,AdaptiveCard,AdaptiveEmptyState,AdaptiveField,AdaptiveSectionHeader,AdaptiveStatus,VaText} from './NativePrimitives';
 import {AdaptiveChoice,AdaptiveDiscoveryCard,AdaptiveTimeline,AdaptiveMoneyBreakdown} from './NativePatterns';
 import {NativeCookProfile} from './NativeCookProfile';
 import {BRAND_FONTS,useVaDunuTheme,designFoundations as f} from '../theme/tokens';
@@ -49,7 +49,7 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
   },[controller]);
 
   const dangerAction:DangerAction|null=available.includes('decline')?'decline':available.includes('cancel')?'cancel':null;
-  const dangerScope=request&&editable?`${request.id}:${request.version}`:null;
+  const dangerScope=request&&!retryable&&!refreshNeeded?`${request.id}:${request.version}`:null;
   const activePendingDanger=pendingDanger&&dangerScope&&pendingDanger.scope===dangerScope?pendingDanger.action:null;
   function create(){
     if(!editable||!selected)return;
@@ -60,8 +60,10 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
     void controller.issueQuote(values);
   }
   function confirmDanger(action:DangerAction){
-    setPendingDanger(null);
-    void controller.act({type:action});
+    const scope=dangerScope;
+    void controller.act({type:action}).finally(()=>{
+      setPendingDanger(current=>current&&scope&&current.scope===scope?null:current);
+    });
   }
   return <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" style={{flex:1,backgroundColor:t.bgPage}} contentContainerStyle={{padding:f.space.lg,paddingBottom:f.space.section,gap:f.space.lg,alignItems:'center'}}>
     <View style={{width:'100%',maxWidth:720,gap:f.space.lg}}>
@@ -82,7 +84,7 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
         <AdaptiveButton label="Find eligible cooks" fullWidth disabled={!editable} onPress={()=>void controller.browseDirectory({city,guests:Number(guests),service})}/>
         {directory?<><VaText role="small" tone="muted">Matching capacity and service, not confirmed availability.</VaText>
           {directory.items.map(b=><AdaptiveDiscoveryCard key={b.id} title={b.displayName} eyebrow={b.city} detail={'Up to '+b.capacity+' guests'} selected={selected?.id===b.id} onPress={editable?()=>controller.selectBusiness(b):undefined}/>)}
-          {!directory.items.length?<AdaptiveStatus title="No matching profiles"/>:null}
+          {!directory.items.length?<AdaptiveEmptyState title="No matching profiles"/>:null}
           {directory.nextCursor?<AdaptiveButton label="More cooks" variant="secondary" disabled={!editable} onPress={()=>void controller.browseDirectory({city,guests:Number(guests),service},directory.nextCursor??undefined)}/>:null}
           <AdaptiveButton label="Create draft" fullWidth disabled={!editable||!selected} onPress={create}/>
         </>:null}
@@ -92,7 +94,7 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
         <AdaptiveButton label="Refresh list" variant="secondary" fullWidth loading={inboxLoading} disabled={busy} onPress={()=>void controller.browseInbox()}/>
         {inboxLoading&&!inbox?<AdaptiveStatus title={role==='host'?'Loading requests…':'Loading enquiries…'}/>:null}
         {inbox?.items.map(r=><AdaptiveDiscoveryCard key={r.id} title={r.city+' · '+r.guests+' guests'} eyebrow={hostingStatusLabel[r.status]} detail={r.eventDate} selected={request?.id===r.id} onPress={!busy?()=>void controller.readRequest(r.id):undefined}/>)}
-        {inbox&&inbox.items.length===0?<AdaptiveStatus title="No requests to show"/>:null}
+        {inbox&&inbox.items.length===0?<AdaptiveEmptyState title="No requests to show"/>:null}
         {inbox?.nextCursor?<AdaptiveButton label="More requests" variant="secondary" disabled={busy} onPress={()=>void controller.browseInbox(inbox.nextCursor??undefined)}/>:null}
       </AdaptiveCard>
       {role==='cook'&&allowProfile?<AdaptiveCard style={{gap:f.space.md}}>
@@ -120,11 +122,11 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
                 detail={dangerAction==='decline'?'Declining ends this enquiry permanently. You cannot reopen it.':'Cancelling ends this request permanently. You cannot reopen it.'}
                 tone="error"
               />
-              <AdaptiveButton label={dangerAction==='decline'?'Confirm decline':'Confirm cancel'} fullWidth disabled={!editable} onPress={()=>confirmDanger(dangerAction)}/>
-              <AdaptiveButton label="Keep open" variant="secondary" fullWidth onPress={()=>setPendingDanger(null)}/>
+              <AdaptiveButton label={dangerAction==='decline'?'Confirm decline':'Confirm cancel'} variant="danger" fullWidth loading={busy} disabled={!editable} onPress={()=>confirmDanger(dangerAction)}/>
+              <AdaptiveButton label="Keep open" variant="secondary" fullWidth disabled={busy} onPress={()=>setPendingDanger(null)}/>
             </View>
           ):(
-            <AdaptiveButton label={dangerAction==='decline'?'Decline enquiry':'Cancel request'} variant="secondary" fullWidth disabled={!editable} onPress={()=>{if(dangerScope)setPendingDanger({action:dangerAction,scope:dangerScope});}}/>
+            <AdaptiveButton label={dangerAction==='decline'?'Decline enquiry':'Cancel request'} variant="dangerOutline" fullWidth disabled={!editable} onPress={()=>{if(dangerScope)setPendingDanger({action:dangerAction,scope:dangerScope});}}/>
           )
         ):null}
         <AdaptiveButton label="Refresh request" variant="secondary" fullWidth disabled={busy} onPress={()=>void controller.readRequest(request.id)}/>

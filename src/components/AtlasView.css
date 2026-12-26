@@ -73,7 +73,8 @@
   display: inline-flex;
   align-items: center;
   gap: 0.38rem;
-  height: 34px;
+  min-width: var(--min-tap-height);
+  min-height: var(--min-tap-height);
   padding: 0 0.8rem;
   border-radius: var(--radius-pill);
   border: 1px solid rgba(229, 173, 74, 0.45);
@@ -137,6 +138,8 @@
   justify-self: start;
   display: inline-flex;
   align-items: center;
+  min-width: var(--min-tap-height);
+  min-height: var(--min-tap-height);
   gap: 0.5rem;
   padding: 0.48rem 0.85rem;
   border-radius: var(--radius-pill);

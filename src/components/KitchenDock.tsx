@@ -1,6 +1,6 @@
 import { designFoundations } from '@va-dunu/core';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { KeyboardEvent, RefObject } from 'react';
+import type { RefObject } from 'react';
 import { Copy, Minus, Plus, Trash2, Truck, X } from 'lucide-react';
 import {
   calculateBagSubtotalUsd,
@@ -17,9 +17,15 @@ import {
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { KitchenTimerDock } from './KitchenTimerDock';
 import { QuantityStepper } from './QuantityStepper';
+import { TabList } from './TabList';
+import { EmptyState } from './EmptyState';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { ModalDialog } from './ModalDialog';
 import { StorageWarningBanner } from './StorageWarningBanner';
+import { Button } from './ui/Button';
+import { ChoiceField } from './ui/ChoiceField';
+import { FormField } from './ui/FormField';
+import { StatusNotice } from './ui/StatusNotice';
 import './ShoppingDialogs.css';
 import { mealKitPreview } from '../utils/mealKitPreview';
 
@@ -182,15 +188,6 @@ function KitchenDockDrawer({
   const listPanelId = `${panelPrefix}-list-panel`;
   const tab = activeDrawerTab;
   const setTab = onChangeDrawerTab;
-  const onDrawerTabKeys = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    const next = event.key === 'Home' ? 'cart'
-      : event.key === 'End' ? 'market'
-      : tab === 'cart' ? 'market' : 'cart';
-    setTab(next);
-    document.getElementById(next === 'cart' ? cartTabId : listTabId)?.focus();
-  };
   const [copyResult, setCopyResult] = useState<{ text: string; fallback: boolean; attempt: number } | null>(null);
   const copyField = useRef<HTMLTextAreaElement>(null);
   const undoController = useMemo(() => createFreshListUndoController({ windowMs: null }), []);
@@ -264,32 +261,26 @@ function KitchenDockDrawer({
   return (
           <div className="drawer-panel">
             <div className="drawer-head">
-              <div className="segmented-control" role="tablist" aria-label="Shopping lists" onKeyDown={onDrawerTabKeys}>
-                <button
-                  type="button"
-                  role="tab"
-                  id={cartTabId}
-                  aria-controls={cartPanelId}
-                  tabIndex={tab === 'cart' ? 0 : -1}
-                  aria-selected={tab === 'cart'}
-                  className={`segmented-option ${tab === 'cart' ? 'active' : ''}`}
-                  onClick={() => setTab('cart')}
-                >
-                  Preview bag ({cartItems.reduce((s, i) => s + i.quantity, 0)})
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  id={listTabId}
-                  aria-controls={listPanelId}
-                  tabIndex={tab === 'market' ? 0 : -1}
-                  aria-selected={tab === 'market'}
-                  className={`segmented-option ${tab === 'market' ? 'active' : ''}`}
-                  onClick={() => setTab('market')}
-                >
-                  Fresh list ({marketItems.filter((i) => !i.checked).length})
-                </button>
-              </div>
+              <TabList<'cart' | 'market'>
+                variant="segmented"
+                ariaLabel="Shopping lists"
+                value={tab}
+                onChange={setTab}
+                tabs={[
+                  {
+                    value: 'cart',
+                    id: cartTabId,
+                    panelId: cartPanelId,
+                    label: `Preview bag (${cartItems.reduce((s, i) => s + i.quantity, 0)})`,
+                  },
+                  {
+                    value: 'market',
+                    id: listTabId,
+                    panelId: listPanelId,
+                    label: `Fresh list (${marketItems.filter((i) => !i.checked).length})`,
+                  },
+                ]}
+              />
               <button
                 type="button"
                 className="icon-control"
@@ -316,23 +307,23 @@ function KitchenDockDrawer({
                   </div>
 
                   {cartItems.length === 0 ? (
-                    <div className="drawer-empty-state">
-                      <p className="prose-muted">
-                        Nothing saved yet. {mealKitPreview ? 'Browse Shop to save meal kits, bundles, or pantry bases.' : 'Browse Shop to save pantry bases.'}
-                      </p>
-                      {onBrowseShop && (
-                        <button
-                          type="button"
-                          className="btn-secondary"
-                          onClick={() => {
-                            onCloseDrawer();
-                            onBrowseShop();
-                          }}
-                        >
-                          Browse Shop
-                        </button>
-                      )}
-                    </div>
+                    <EmptyState
+                      variant="compact"
+                      headingLevel="h3"
+                      title="Your preview bag is empty"
+                      body={`Nothing saved yet. ${mealKitPreview ? 'Browse Shop to save meal kits, bundles, or pantry bases.' : 'Browse Shop to save pantry bases.'}`}
+                      action={
+                        onBrowseShop
+                          ? {
+                              label: 'Browse Shop',
+                              onClick: () => {
+                                onCloseDrawer();
+                                onBrowseShop();
+                              },
+                            }
+                          : undefined
+                      }
+                    />
                   ) : (
                     <>
                       <ul className="ingredient-list" style={{ marginTop: 0 }}>
@@ -409,15 +400,16 @@ function KitchenDockDrawer({
                         Clear checked
                       </button>
                     </div>
-                    <button
-                      type="button"
+                    <Button
+                      variant="dangerOutline"
+                      size="sm"
                       className="fresh-list-clear-btn"
                       disabled={marketItems.length === 0}
                       onClick={handleClearAllMarket}
                     >
                       <Trash2 size={designFoundations.icon.size.sm} aria-hidden="true" />
                       Clear all
-                    </button>
+                    </Button>
                   </div>
                 )}
 
@@ -429,26 +421,30 @@ function KitchenDockDrawer({
                   {visibleCopy && <p className="meta-line">{visibleCopy.fallback
                     ? 'Automatic copy isn’t available. Copy the selected list manually.'
                     : 'Remaining ingredients copied.'}</p>}
-                  {visibleCopy?.fallback && <textarea ref={copyField} aria-label="Fresh list text" readOnly value={listText} rows={5} style={{ width: '100%' }} />}
+                  {visibleCopy?.fallback && (
+                    <FormField label="Fresh list text" hideLabel>
+                      <textarea ref={copyField} aria-label="Fresh list text" readOnly value={listText} rows={5} style={{ width: '100%' }} />
+                    </FormField>
+                  )}
                   {marketItems.length > 0 && !remaining.length && <p className="meta-line">Everything is checked off.</p>}
                   {marketItems.length === 0 ? (
-                    <div className="drawer-empty-state">
-                      <p className="prose-muted">
-                        No ingredients yet. Open any recipe to add its ingredients to your Fresh list.
-                      </p>
-                      {onBrowseRecipes && (
-                        <button
-                          type="button"
-                          className="btn-secondary"
-                          onClick={() => {
-                            onCloseDrawer();
-                            onBrowseRecipes();
-                          }}
-                        >
-                          Browse Recipes
-                        </button>
-                      )}
-                    </div>
+                    <EmptyState
+                      variant="compact"
+                      headingLevel="h3"
+                      title="Your fresh list is empty"
+                      body="No ingredients yet. Open any recipe to add its ingredients to your Fresh list."
+                      action={
+                        onBrowseRecipes
+                          ? {
+                              label: 'Browse Recipes',
+                              onClick: () => {
+                                onCloseDrawer();
+                                onBrowseRecipes();
+                              },
+                            }
+                          : undefined
+                      }
+                    />
                   ) : (
                     sectionGroups.map(({ section, items }) => (
                         <div key={section} style={{ marginBottom: '1.6rem' }}>
@@ -474,25 +470,25 @@ function KitchenDockDrawer({
                                   gap: '0.75rem',
                                 }}
                               >
-                                <label className="fresh-list-item-check" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', cursor: 'pointer', flex: 1 }}>
-                                  <input
-                                    type="checkbox"
-                                    checked={item.checked}
-                                    onChange={() => onToggleMarketItem(item.id)}
-                                    style={{ marginInlineStart: '-0.5rem' }}
-                                  />
-                                  <div className="fresh-list-item-body">
-                                    <div className="shopping-row-title" style={{ fontSize: 'var(--text-sm)' }}>
-                                      <strong className="measure-inline tabular">{item.amountLabel}</strong> {item.name}
+                                <ChoiceField
+                                  variant="inline"
+                                  className="fresh-list-item-check"
+                                  checked={item.checked}
+                                  onChange={() => onToggleMarketItem(item.id)}
+                                  label={
+                                    <div className="fresh-list-item-body">
+                                      <div className="shopping-row-title" style={{ fontSize: 'var(--text-sm)' }}>
+                                        <strong className="measure-inline tabular">{item.amountLabel}</strong> {item.name}
+                                      </div>
+                                      <div className="fresh-list-item-meta">
+                                        <span className="meta-line">{item.sourceLabel}</span>
+                                        {item.checked && (
+                                          <span className="shopping-row-status-pill" aria-hidden="true">Checked</span>
+                                        )}
+                                      </div>
                                     </div>
-                                    <div className="fresh-list-item-meta">
-                                      <span className="meta-line">{item.sourceLabel}</span>
-                                      {item.checked && (
-                                        <span className="shopping-row-status-pill" aria-hidden="true">Checked</span>
-                                      )}
-                                    </div>
-                                  </div>
-                                </label>
+                                  }
+                                />
                                 <button
                                   type="button"
                                   onClick={() => onRemoveMarketItem(item.id)}
@@ -533,29 +529,34 @@ function KitchenDockDrawer({
 
                 {clearedSnapshot && (
                   <div className="fresh-list-undo-footer">
-                    <div className="fresh-list-undo-bar">
-                      <span className="fresh-list-undo-message">
-                        Cleared {clearedSnapshot.length} {clearedSnapshot.length === 1 ? 'ingredient' : 'ingredients'} from Fresh list
-                      </span>
-                      <div className="fresh-list-undo-actions">
-                        <button
-                          ref={undoButtonRef}
-                          type="button"
-                          className="fresh-list-undo-btn"
-                          onClick={handleUndoClearMarket}
-                        >
-                          Undo
-                        </button>
-                        <button
-                          type="button"
-                          className="fresh-list-undo-dismiss"
-                          onClick={() => undoController.finalize()}
-                          aria-label="Dismiss notification"
-                        >
-                          <X size={designFoundations.icon.size.md} aria-hidden="true" />
-                        </button>
-                      </div>
-                    </div>
+                    <StatusNotice
+                      tone="neutral"
+                      compact
+                      role="none"
+                      className="fresh-list-undo-bar"
+                      action={
+                        <div className="fresh-list-undo-actions">
+                          <button
+                            ref={undoButtonRef}
+                            type="button"
+                            className="fresh-list-undo-btn"
+                            onClick={handleUndoClearMarket}
+                          >
+                            Undo
+                          </button>
+                          <button
+                            type="button"
+                            className="fresh-list-undo-dismiss"
+                            onClick={() => undoController.finalize()}
+                            aria-label="Dismiss notification"
+                          >
+                            <X size={designFoundations.icon.size.md} aria-hidden="true" />
+                          </button>
+                        </div>
+                      }
+                    >
+                      Cleared {clearedSnapshot.length} {clearedSnapshot.length === 1 ? 'ingredient' : 'ingredients'} from Fresh list
+                    </StatusNotice>
                   </div>
                 )}
             </div>

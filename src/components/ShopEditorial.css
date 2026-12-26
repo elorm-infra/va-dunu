@@ -202,6 +202,7 @@
 }
 .kit-edit-allergens p { color: var(--text-muted); }
 .kit-edit-allergens strong { color: var(--text-primary); }
+.kit-edit-allergens a { display: inline-flex; align-items: center; min-block-size: var(--min-tap-height); }
 @media (max-width: 850px) {
   .shop-edit-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -214,10 +215,7 @@
 }
 
 .shop-edit-tabs {
-  flex-wrap: wrap;
-  gap: 0 var(--space-lg);
   margin-block-end: var(--space-lg);
 }
 
-.shop-edit-tabs .tab-item { min-block-size: var(--min-tap-height); text-decoration: none; }
 .kit-edit-sizes input { accent-color: var(--accent); }

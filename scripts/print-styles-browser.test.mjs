@@ -120,6 +120,24 @@ test('all web routes print with hidden chrome, dark ink on white paper, and inta
               (el) => getComputedStyle(el).display !== 'none'
             ).length;
 
+            const selectedTokenValues = {
+              selectedSurface: htmlStyle.getPropertyValue('--selected-surface').trim().toUpperCase(),
+              selectedSurfaceOnForest: htmlStyle.getPropertyValue('--selected-surface-on-forest').trim().toUpperCase(),
+              selectedInk: htmlStyle.getPropertyValue('--selected-ink').trim().toUpperCase(),
+              disabledOpacity: htmlStyle.getPropertyValue('--disabled-opacity').trim(),
+              borderControl: htmlStyle.getPropertyValue('--border-control').trim().toUpperCase(),
+            };
+
+            const forbiddenSelectedBgs = new Set(['rgb(13, 36, 28)', 'rgb(241, 120, 87)']);
+            const badSelectedControls = [];
+            for (const el of document.querySelectorAll('[aria-pressed="true"], [aria-selected="true"], .active, .is-active, .is-selected')) {
+              const style = getComputedStyle(el);
+              if (style.display === 'none' || style.visibility === 'hidden') continue;
+              if (forbiddenSelectedBgs.has(style.backgroundColor)) {
+                badSelectedControls.push(`${el.className || el.tagName}:${style.backgroundColor}`);
+              }
+            }
+
             let recipeChecks = null;
             if (hash === '#/recipe/VD-009') {
               const reading = document.querySelector('main.recipe-reading');
@@ -148,6 +166,8 @@ test('all web routes print with hidden chrome, dark ink on white paper, and inta
               h1Count: visibleH1s.length,
               h1Colors,
               hiddenWrappersVisible,
+              selectedTokenValues,
+              badSelectedControls,
               recipeChecks,
             };
           }, { chromeSelectors: HIDDEN_CHROME_SELECTORS, hash: route.hash });
@@ -181,6 +201,22 @@ test('all web routes print with hidden chrome, dark ink on white paper, and inta
           }
           if (report.hiddenWrappersVisible > 0) {
             routeIssues.push(`${report.hiddenWrappersVisible} [hidden] wrapper(s) became visible in print`);
+          }
+          const isWhiteHex = (value) => value === '#FFFFFF' || value === '#FFF';
+          if (!isWhiteHex(report.selectedTokenValues.selectedSurface)) {
+            routeIssues.push(`--selected-surface=${report.selectedTokenValues.selectedSurface}`);
+          }
+          if (!isWhiteHex(report.selectedTokenValues.selectedSurfaceOnForest)) {
+            routeIssues.push(`--selected-surface-on-forest=${report.selectedTokenValues.selectedSurfaceOnForest}`);
+          }
+          if (report.selectedTokenValues.selectedInk !== '#171717') {
+            routeIssues.push(`--selected-ink=${report.selectedTokenValues.selectedInk}`);
+          }
+          if (report.selectedTokenValues.disabledOpacity !== '1') {
+            routeIssues.push(`--disabled-opacity=${report.selectedTokenValues.disabledOpacity}`);
+          }
+          if (report.badSelectedControls.length > 0) {
+            routeIssues.push(`dark/vermilion selected background in print: ${report.badSelectedControls.join(', ')}`);
           }
           if (report.recipeChecks) {
             for (const [key, ok] of Object.entries(report.recipeChecks)) {
