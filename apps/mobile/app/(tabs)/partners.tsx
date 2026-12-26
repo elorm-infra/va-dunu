@@ -190,10 +190,6 @@ function HostingPlanningPreview() {
     }
   }
 
-  const renderChip = (key: string, label: string, selected: boolean, onPress: () => void) => (
-    <AdaptiveChoice key={key} label={label} selected={selected} onPress={onPress} compact />
-  );
-
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
@@ -239,13 +235,19 @@ function HostingPlanningPreview() {
               Region
             </VaText>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: f.space.sm }}>
-              {GLOBAL_HUBS.map((h) =>
-                renderChip(h.id, h.name, h.id === planHub.id, () => {
-                  hasEditedRef.current = true;
-                  setPlanHubId(h.id);
-                  setCity('');
-                })
-              )}
+              {GLOBAL_HUBS.map((h) => (
+                <AdaptiveChoice
+                  key={h.id}
+                  label={h.name}
+                  selected={h.id === planHub.id}
+                  onPress={() => {
+                    hasEditedRef.current = true;
+                    setPlanHubId(h.id);
+                    setCity('');
+                  }}
+                  compact
+                />
+              ))}
             </View>
           </View>
 
@@ -254,12 +256,18 @@ function HostingPlanningPreview() {
               City
             </VaText>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: f.space.sm }}>
-              {hostingSampleCities(planHub.id).map((c) =>
-                renderChip(c, c, c === city, () => {
-                  hasEditedRef.current = true;
-                  setCity(c);
-                })
-              )}
+              {hostingSampleCities(planHub.id).map((c) => (
+                <AdaptiveChoice
+                  key={c}
+                  label={c}
+                  selected={c === city}
+                  onPress={() => {
+                    hasEditedRef.current = true;
+                    setCity(c);
+                  }}
+                  compact
+                />
+              ))}
             </View>
           </View>
 
@@ -309,10 +317,16 @@ function HostingPlanningPreview() {
                 }}
               />
             ))}
-            {renderChip('plant', 'Include plant-forward options', plantForward, () => {
-              hasEditedRef.current = true;
-              setPlantForward((v) => !v);
-            })}
+            <AdaptiveChoice
+              key="plant"
+              label="Include plant-forward options"
+              selected={plantForward}
+              onPress={() => {
+                hasEditedRef.current = true;
+                setPlantForward((v) => !v);
+              }}
+              compact
+            />
           </View>
         </AdaptiveCard>
 

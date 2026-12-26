@@ -19,6 +19,7 @@ export interface RecipeSummary {
   readonly liveFire?: boolean;
   readonly hasKitMode: boolean;
   readonly kitProductId?: string;
+  readonly kitExpressMinutes?: number;
   readonly primaryRecommendedProductId?: string;
   readonly ingredientNames: readonly string[];
   readonly ingredientPantryIds?: Readonly<Record<number, string>>;
@@ -261,6 +262,7 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
     "featuredImage": "./images/dish-party-jollof.jpg",
     "hasKitMode": true,
     "kitProductId": "KIT-JOLLOF",
+    "kitExpressMinutes": 60,
     "primaryRecommendedProductId": "KIT-JOLLOF",
     "ingredientNames": [
       "Golden Sella basmati or parboiled long-grain rice",
@@ -294,6 +296,7 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
     "featuredImage": "./images/dish-kelewele-street.jpg",
     "hasKitMode": true,
     "kitProductId": "KIT-CHICHINGA",
+    "kitExpressMinutes": 18,
     "primaryRecommendedProductId": "KIT-CHICHINGA",
     "ingredientNames": [
       "Ripe yellow plantains with black speckles, still firm",
@@ -325,6 +328,7 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
     "liveFire": true,
     "hasKitMode": true,
     "kitProductId": "KIT-CHICHINGA",
+    "kitExpressMinutes": 30,
     "primaryRecommendedProductId": "KIT-CHICHINGA",
     "ingredientNames": [
       "Beef sirloin or tri-tip",
@@ -354,6 +358,7 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
     "featuredImage": "./images/dish-sobolo-bar.jpg",
     "hasKitMode": true,
     "kitProductId": "PANTRY-SOBOLO",
+    "kitExpressMinutes": 3,
     "primaryRecommendedProductId": "PANTRY-SOBOLO",
     "ingredientNames": [
       "Sobolo Concentrate, fully chilled",
@@ -380,6 +385,7 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
     "featuredImage": "./images/dish-sobolo-bar.jpg",
     "hasKitMode": true,
     "kitProductId": "PANTRY-SOBOLO",
+    "kitExpressMinutes": 5,
     "primaryRecommendedProductId": "PANTRY-SOBOLO",
     "ingredientNames": [
       "Blanco tequila (100% agave)",
@@ -409,6 +415,7 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
     "featuredImage": "./images/dish-waakye.jpg",
     "hasKitMode": true,
     "kitProductId": "KIT-WAAKYE",
+    "kitExpressMinutes": 50,
     "primaryRecommendedProductId": "KIT-WAAKYE",
     "ingredientNames": [
       "Dried black-eyed peas",
@@ -472,6 +479,7 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
     "featuredImage": "./images/dish-red-red.jpg",
     "hasKitMode": true,
     "kitProductId": "KIT-REDRED",
+    "kitExpressMinutes": 35,
     "primaryRecommendedProductId": "KIT-REDRED",
     "ingredientNames": [
       "Dried black-eyed peas",
@@ -571,6 +579,7 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
     "featuredImage": "./images/dish-banku-tilapia.jpg",
     "hasKitMode": true,
     "kitProductId": "KIT-BANKU",
+    "kitExpressMinutes": 35,
     "primaryRecommendedProductId": "KIT-BANKU",
     "ingredientNames": [
       "Fermented corn dough (refrigerated Ghanaian market tub)",
@@ -806,6 +815,7 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
     "featuredImage": "./images/dish-soups-fufu.jpg",
     "hasKitMode": true,
     "kitProductId": "KIT-SOUPS",
+    "kitExpressMinutes": 55,
     "primaryRecommendedProductId": "KIT-SOUPS",
     "ingredientNames": [
       "Bone-in chicken thighs and drumsticks (or goat meat)",
@@ -841,6 +851,7 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
     "featuredImage": "./images/dish-soups-fufu.jpg",
     "hasKitMode": true,
     "kitProductId": "KIT-SOUPS",
+    "kitExpressMinutes": 65,
     "primaryRecommendedProductId": "KIT-SOUPS",
     "ingredientNames": [
       "Canned Ghanaian palm fruit soup base (palm fruit cream)",
@@ -1067,6 +1078,7 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = [
     "liveFire": true,
     "hasKitMode": true,
     "kitProductId": "KIT-BANKU",
+    "kitExpressMinutes": 35,
     "primaryRecommendedProductId": "KIT-BANKU",
     "ingredientNames": [
       "Whole gutted, scaled tilapia (about 1.25 to 1.5 lb each)",

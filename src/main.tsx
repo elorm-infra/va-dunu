@@ -4,6 +4,7 @@ import './styles/tokens.css';
 import './styles/global.css';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { clearSavedAppStorage } from './utils/storageGuards';
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
@@ -13,7 +14,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ErrorBoundary scope="root">
+    <ErrorBoundary scope="root" onResetStorage={clearSavedAppStorage}>
       <App />
     </ErrorBoundary>
   </StrictMode>

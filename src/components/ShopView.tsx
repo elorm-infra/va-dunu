@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { mealKitPreview } from '../utils/mealKitPreview';
-import { formatHubPrice, getKitTier, MEAL_KITS, PRODUCT_BY_ID } from '@va-dunu/core';
+import { designFoundations, formatHubPrice, getKitTier, MEAL_KITS, PRODUCT_BY_ID } from '@va-dunu/core';
 import type { CartItem, GlobalHub } from '@va-dunu/core';
 import { ShopBundlePreview } from './ShopBundlePreview';
 import { ShopPantryBases } from './ShopPantryBases';
@@ -9,7 +9,6 @@ import { DishImage } from './DishImage';
 import { ToggleGroup } from './ToggleGroup';
 import type { RouteShopTab } from '../utils/routes';
 import './ShopEditorial.css';
-import { designFoundations } from '../../packages/core/src/design/tokens';
 
 export type StoreTab = RouteShopTab;
 

@@ -5,13 +5,14 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import {
   computeFreshEstimateUsd,
   computePerPlateUsd,
+  designFoundations,
   formatHubExactPrice,
   formatHubPrice,
   getKitTier,
   getScaledKitComponents,
   PRODUCT_BY_ID,
 } from '@va-dunu/core';
-import { RECIPE_BY_ID } from '../data/recipes';
+import { RECIPE_SUMMARY_BY_ID } from '../data/recipeSummaries';
 import { kitFreshGroceryLine, toFreshListItem } from '@va-dunu/core';
 import type {
   CartItem,
@@ -22,7 +23,6 @@ import type {
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import './ShopEditorial.css';
-import { designFoundations } from '../../packages/core/src/design/tokens';
 
 interface KitDetailViewProps {
   kitId: string;
@@ -173,7 +173,7 @@ export function KitDetailView({
             <button type="button" className="btn-secondary" onClick={handleAddBoxToBag}>
               {addedToBag ? `Added ${tier.label} to preview bag` : `Save ${tier.label} to preview bag`}
             </button>
-            {primaryRecipeId && <button type="button" className="btn-primary" onClick={() => onLaunchMeal(primaryRecipeId, tier.feedsMax, RECIPE_BY_ID[primaryRecipeId]?.kitMode ? 'kit' : 'scratch')}>
+            {primaryRecipeId && <button type="button" className="btn-primary" onClick={() => onLaunchMeal(primaryRecipeId, tier.feedsMax, RECIPE_SUMMARY_BY_ID[primaryRecipeId]?.hasKitMode ? 'kit' : 'scratch')}>
               Preview step-by-step recipe <ArrowRight size={designFoundations.icon.size.md} aria-hidden="true" />
             </button>}
             {onOpenBundle && <button type="button" className="kit-edit-text-action" onClick={onOpenBundle}>Preview a 3-box bundle</button>}
