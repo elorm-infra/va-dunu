@@ -63,10 +63,12 @@ import {
   HUB_STORAGE_KEY,
   loadValidatedJSON,
   MARKET_STORAGE_KEY,
+  PREP_CHECKS_STORAGE_KEY,
   readCartItems,
   readCookLogs,
   readHubId,
   readMarketItems,
+  readPrepChecks,
   readTheme,
   safeSetStorageItem,
   THEME_STORAGE_KEY,
@@ -110,6 +112,8 @@ const localTableRehearsal = () => import.meta.env.DEV
 
 const webAudioBase = `${(import.meta.env.BASE_URL || './').replace(/\/$/, '')}/audio`;
 configureVoiceEngine({ audioBaseUrl: webAudioBase });
+
+const EMPTY_PREP_CHECKS: readonly string[] = [];
 
 const INITIAL_HOME_CATALOG_STATE: HomeCatalogState = {
   query: '',
@@ -336,6 +340,47 @@ export function App() {
   );
   const [savedCooks, setSavedCooks] = useState(() =>
     loadValidatedJSON(COOK_PROGRESS_KEY, [], readCookProgress)
+  );
+  const [prepChecksByRecipe, setPrepChecksByRecipe] = useState<Record<string, string[]>>(() =>
+    loadValidatedJSON(PREP_CHECKS_STORAGE_KEY, {}, readPrepChecks)
+  );
+  const prepChecksRef = useRef(prepChecksByRecipe);
+  useEffect(() => {
+    prepChecksRef.current = prepChecksByRecipe;
+  }, [prepChecksByRecipe]);
+
+  const togglePrepCheck = useCallback(
+    (recipeId: string, name: string) => {
+      const currentByRecipe = prepChecksRef.current;
+      const current = currentByRecipe[recipeId] || [];
+      const nextList = current.includes(name)
+        ? current.filter((item) => item !== name)
+        : [...current, name];
+      let next: Record<string, string[]>;
+      if (nextList.length === 0) {
+        next = { ...currentByRecipe };
+        delete next[recipeId];
+      } else {
+        next = { ...currentByRecipe, [recipeId]: nextList };
+      }
+      prepChecksRef.current = next;
+      setPrepChecksByRecipe(next);
+      persistStorage(PREP_CHECKS_STORAGE_KEY, JSON.stringify(next));
+    },
+    [persistStorage]
+  );
+
+  const clearPrepChecks = useCallback(
+    (recipeId: string) => {
+      const currentByRecipe = prepChecksRef.current;
+      if (!(recipeId in currentByRecipe)) return;
+      const next = { ...currentByRecipe };
+      delete next[recipeId];
+      prepChecksRef.current = next;
+      setPrepChecksByRecipe(next);
+      persistStorage(PREP_CHECKS_STORAGE_KEY, JSON.stringify(next));
+    },
+    [persistStorage]
   );
   const [completedRecipe, setCompletedRecipe] = useState<string | null>(null);
   const [homeCatalogState, setHomeCatalogState] = useState<HomeCatalogState>(INITIAL_HOME_CATALOG_STATE);
@@ -605,16 +650,25 @@ export function App() {
   const currentSession = cookModeState && { ...cookModeState, recipeId: cookModeState.recipe.id };
   const currentCookKey = currentSession ? cookSessionKey(currentSession) : null;
   const currentProgress = currentCookKey ? savedCooks.find(cook => cookSessionKey(cook) === currentCookKey) : null;
-  const saveCookProgress = (stepIndex: number, checkedIndices: number[]) => {
+  const saveCookProgress = (stepIndex: number) => {
     if (!currentSession || !currentCookKey) return;
     const { recipeId, guests, prepMode, unitSystem } = currentSession;
-    const entry: CookProgress = { recipeId, guests, prepMode, unitSystem, stepIndex, checkedIndices, savedAt: Date.now() };
+    const entry: CookProgress = {
+      recipeId,
+      guests,
+      prepMode,
+      unitSystem,
+      stepIndex,
+      checkedIndices: currentProgress?.checkedIndices ?? [],
+      savedAt: Date.now(),
+    };
     setSavedCooks((previous) => [entry, ...previous.filter(cook => cookSessionKey(cook) !== currentCookKey)].slice(0, 12));
   };
   const completeCook = () => {
     if (!currentSession || !currentCookKey) return;
     setSavedCooks(previous => previous.filter(cook => cookSessionKey(cook) !== currentCookKey));
     setTimers(previous => previous.filter(timer => !timer.id.startsWith(currentCookKey + ':step:')));
+    clearPrepChecks(currentSession.recipeId);
     setCompletedRecipe(currentSession.recipeId);
     setCookModeState(null);
   };
@@ -849,7 +903,9 @@ export function App() {
               onSaveCookLog={handleSaveCookLog}
               onRemoveCookLog={handleRemoveCookLog}
               onRetryCookLogSync={handleRetryCookLogSync}
-              onStorageFailure={(msg) => setStorageWarning(msg)}
+              checkedPrepNames={prepChecksByRecipe[activeRecipeSummary.id] ?? EMPTY_PREP_CHECKS}
+              onTogglePrepCheck={(name) => togglePrepCheck(activeRecipeSummary.id, name)}
+              onClearPrepChecks={() => clearPrepChecks(activeRecipeSummary.id)}
             />
           </Suspense>
         </ErrorBoundary>
@@ -1059,8 +1115,10 @@ export function App() {
               key={currentCookKey}
               sessionKey={currentCookKey}
               stepIndex={currentProgress?.stepIndex ?? 0}
-              checkedIndices={currentProgress?.checkedIndices ?? []}
               onProgressChange={saveCookProgress}
+              checkedPrepNames={prepChecksByRecipe[cookModeState.recipe.id] ?? EMPTY_PREP_CHECKS}
+              onTogglePrepCheck={(name) => togglePrepCheck(cookModeState.recipe.id, name)}
+              onClearPrepChecks={() => clearPrepChecks(cookModeState.recipe.id)}
               timers={timers}
               onToggleTimer={toggleTimer}
               onResetTimer={resetTimer}
@@ -1070,7 +1128,7 @@ export function App() {
               unitSystem={cookModeState.unitSystem}
               prepMode={cookModeState.prepMode}
               onStartTimer={(timerId, label, minutes) => {
-                saveCookProgress(currentProgress?.stepIndex ?? 0, currentProgress?.checkedIndices ?? []);
+                saveCookProgress(currentProgress?.stepIndex ?? 0);
                 handleStartTimer(label, cookModeState.recipe.title, minutes, timerId);
               }}
               onClose={() => setCookModeState(null)}
