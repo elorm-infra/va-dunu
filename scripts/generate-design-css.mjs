@@ -3,6 +3,7 @@ import {
   designPalettes,
   highContrastPalettes,
   forcedColorsTokens,
+  printPalette,
   activeStateTokens,
   designFoundations as f,
   designFonts,
@@ -138,6 +139,11 @@ export function renderDesignCss() {
     ...motionDurationKeys.map(([key, cssVar]) => `  --${cssVar}: ${f.motion[key]}ms;`),
   ].join('\n');
 
+  const printShadows = Object.keys(f.elevation)
+    .filter((level) => level !== 'flat')
+    .map((level) => `    --shadow-${level}: none;`)
+    .join('\n');
+
   const reducedMotionVars = motionDurationKeys
     .map(([, cssVar]) => `--${cssVar}: 0ms;`)
     .join(' ');
@@ -181,6 +187,14 @@ export function renderDesignCss() {
     "  [data-theme='dark'] {",
     indentedColors(forcedColorsTokens),
     cssVars(activeStateTokens.forcedColors, '    '),
+    '  }',
+    '}',
+    '',
+    '@media print {',
+    '  :root,',
+    "  [data-theme='dark'] {",
+    indentedColors(printPalette),
+    printShadows,
     '  }',
     '}',
     '',

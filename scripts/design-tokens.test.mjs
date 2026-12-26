@@ -7,6 +7,7 @@ import {
   designPalettes,
   highContrastPalettes,
   forcedColorsTokens,
+  printPalette,
   activeStateTokens,
   designFoundations as f,
   cssColorNames,
@@ -721,13 +722,38 @@ test('primary, secondary, and on-forest buttons define unified disabled rules an
   }
 });
 
-test('high-contrast palettes meet WCAG 2.2 SC 1.4.3 and SC 1.4.11 and forced-colors tokens emit system color blocks', () => {
+test('high-contrast, forced-colors, and print palettes enforce 58-key parity, contrast, monotonic borders, and generated CSS blocks', () => {
+  const expectedKeys = Object.keys(cssColorNames).sort();
+  assert.equal(expectedKeys.length, 58, 'cssColorNames must define 58 semantic color keys');
+
+  assert.deepEqual(
+    Object.keys(highContrastPalettes.light).sort(),
+    expectedKeys,
+    'highContrastPalettes.light must define all 58 DesignPalette keys'
+  );
+  assert.deepEqual(
+    Object.keys(highContrastPalettes.dark).sort(),
+    expectedKeys,
+    'highContrastPalettes.dark must define all 58 DesignPalette keys'
+  );
+  assert.deepEqual(
+    Object.keys(forcedColorsTokens).sort(),
+    expectedKeys,
+    'forcedColorsTokens must define all 58 DesignPalette keys'
+  );
+  assert.deepEqual(
+    Object.keys(printPalette).sort(),
+    expectedKeys,
+    'printPalette must define all 58 DesignPalette keys'
+  );
+
   const textPairs = [
     ['textPrimary', 'bgPage'],
     ['textMuted', 'bgPage'],
     ['textPrimary', 'bgSurface'],
     ['textMuted', 'bgSurface'],
     ['textPrimary', 'bgPaper'],
+    ['textMuted', 'bgPaper'],
     ['textPrimary', 'bgElevated'],
     ['textPrimary', 'surfaceTinted'],
     ['accentInk', 'accent'],
@@ -740,27 +766,103 @@ test('high-contrast palettes meet WCAG 2.2 SC 1.4.3 and SC 1.4.11 and forced-col
     ['focusRing', 'bgPage'],
     ['focusRing', 'bgSurface'],
     ['focusRingOnForest', 'bgForest'],
+    ['disabledInk', 'disabledSurface'],
+    ['disabledInk', 'bgSurface'],
+    ['disabledInkOnForest', 'bgForest'],
+    ['disabledInkOnForest', 'bgForestElevated'],
+  ];
+
+  const aaaStatusAndSelectedPairs = [
+    ['measureInk', 'bgSurface'],
+    ['measureInk', 'bgPage'],
+    ['measureInkOnForest', 'bgForest'],
+    ['fresh', 'bgSurface'],
+    ['fresh', 'bgPage'],
+    ['freshOnForest', 'bgForest'],
+    ['fire', 'bgSurface'],
+    ['fireOnForest', 'bgForest'],
+    ['danger', 'bgSurface'],
+    ['dangerOnForest', 'bgForest'],
+    ['clay', 'bgSurface'],
+    ['gold', 'bgSurface'],
+    ['goldOnForest', 'bgForest'],
+    ['selectedInk', 'selectedSurface'],
+    ['selectedInkOnForest', 'selectedSurfaceOnForest'],
+  ];
+
+  const tintedPairs = [
+    ['accent', 'accentSoft'],
+    ['measureInk', 'measureChangedBg'],
+    ['fresh', 'freshSoft'],
+    ['fire', 'fireSoft'],
+    ['danger', 'dangerSoft'],
+    ['clay', 'claySoft'],
+    ['gold', 'goldSoft'],
   ];
 
   const borderPairs = [
     ['borderHairline', 'bgPage'],
     ['borderHairline', 'bgSurface'],
+    ['borderHairline', 'bgElevated'],
     ['borderSubtle', 'bgPage'],
     ['borderSubtle', 'bgSurface'],
+    ['borderSubtle', 'bgElevated'],
     ['borderStrong', 'bgPage'],
     ['borderStrong', 'bgSurface'],
+    ['borderControl', 'bgPage'],
+    ['borderControl', 'bgSurface'],
+    ['borderControl', 'bgElevated'],
     ['borderOnForest', 'bgForest'],
+    ['borderControlOnForest', 'bgForest'],
+    ['borderControlOnForest', 'bgForestElevated'],
+    ['disabledBorder', 'bgSurface'],
+    ['disabledBorder', 'disabledSurface'],
   ];
 
   for (const mode of ['light', 'dark']) {
-    const merged = { ...designPalettes[mode], ...highContrastPalettes[mode] };
+    const p = highContrastPalettes[mode];
     for (const [fg, bg] of textPairs) {
-      const ratio = contrastRatio(merged[fg], merged[bg]);
+      const ratio = contrastRatio(p[fg], p[bg]);
       assert.ok(ratio >= 4.5, `highContrast.${mode}: ${fg} on ${bg} = ${ratio.toFixed(2)} (< 4.5)`);
     }
+    for (const [fg, bg] of aaaStatusAndSelectedPairs) {
+      const ratio = contrastRatio(p[fg], p[bg]);
+      assert.ok(ratio >= 7.0, `highContrast.${mode}: ${fg} on ${bg} = ${ratio.toFixed(2)} (< 7.0)`);
+    }
+    for (const [fg, softBg] of tintedPairs) {
+      const surfaceRatio = contrastRatio(p[fg], p[softBg], p.bgSurface);
+      assert.ok(
+        surfaceRatio >= 4.5,
+        `highContrast.${mode}: ${fg} on ${softBg} over bgSurface = ${surfaceRatio.toFixed(2)} (< 4.5)`
+      );
+      const paperRatio = contrastRatio(p[fg], p[softBg], p.bgPaper);
+      assert.ok(
+        paperRatio >= 4.5,
+        `highContrast.${mode}: ${fg} on ${softBg} over bgPaper = ${paperRatio.toFixed(2)} (< 4.5)`
+      );
+    }
     for (const [border, bg] of borderPairs) {
-      const ratio = contrastRatio(merged[border], merged[bg]);
+      const ratio = contrastRatio(p[border], p[bg]);
       assert.ok(ratio >= 3.0, `highContrast.${mode}: ${border} on ${bg} = ${ratio.toFixed(2)} (< 3.0)`);
+    }
+    assert.ok(
+      Number(p.disabledOpacity) >= 0.75,
+      `highContrast.${mode}: disabledOpacity must be >= 0.75, got ${p.disabledOpacity}`
+    );
+
+    // Monotonic border contrast ordering: borderControl >= borderSubtle >= borderHairline
+    for (const surface of ['bgSurface', 'bgElevated']) {
+      const hairlineRatio = contrastRatio(p.borderHairline, p[surface]);
+      const subtleRatio = contrastRatio(p.borderSubtle, p[surface]);
+      const controlRatio = contrastRatio(p.borderControl, p[surface]);
+      assert.ok(
+        subtleRatio >= hairlineRatio,
+        `highContrast.${mode}: borderSubtle (${subtleRatio.toFixed(2)}) must be >= borderHairline (${hairlineRatio.toFixed(2)}) on ${surface}`
+      );
+      assert.ok(
+        controlRatio >= subtleRatio,
+        `highContrast.${mode}: borderControl (${controlRatio.toFixed(2)}) must be >= borderSubtle (${subtleRatio.toFixed(2)}) on ${surface}`
+      );
     }
   }
 
@@ -776,15 +878,107 @@ test('high-contrast palettes meet WCAG 2.2 SC 1.4.3 and SC 1.4.11 and forced-col
     'GrayText',
     'LinkText',
   ]);
+  const forcedColorsOverlayKeys = new Set(['scrimSubtle', 'scrimMedium', 'scrimDark', 'ripple']);
+
+  assert.equal(forcedColorsTokens.disabledOpacity, '1', 'forcedColorsTokens.disabledOpacity must be "1"');
+  assert.equal(forcedColorsTokens.selectedSurface, 'SelectedItem');
+  assert.equal(forcedColorsTokens.selectedInk, 'SelectedItemText');
+  assert.equal(forcedColorsTokens.selectedBorder, 'SelectedItem');
+  assert.equal(forcedColorsTokens.selectedSurfaceOnForest, 'SelectedItem');
+  assert.equal(forcedColorsTokens.selectedInkOnForest, 'SelectedItemText');
+  assert.equal(forcedColorsTokens.disabledSurface, 'Canvas');
+  assert.equal(forcedColorsTokens.disabledBorder, 'GrayText');
+  assert.equal(forcedColorsTokens.disabledInk, 'GrayText');
+  assert.equal(forcedColorsTokens.disabledInkOnForest, 'GrayText');
+  for (const key of ['borderControl', 'borderControlOnForest']) {
+    assert.ok(
+      forcedColorsTokens[key] === 'CanvasText' || forcedColorsTokens[key] === 'ButtonText',
+      `forcedColorsTokens.${key} must use CanvasText or ButtonText, got "${forcedColorsTokens[key]}"`
+    );
+  }
   for (const [key, value] of Object.entries(forcedColorsTokens)) {
+    if (key === 'disabledOpacity') continue;
+    if (forcedColorsOverlayKeys.has(key)) {
+      assert.ok(
+        value === 'transparent' || value === 'Canvas',
+        `forcedColorsTokens.${key} must use transparent or Canvas, got "${value}"`
+      );
+      continue;
+    }
     assert.ok(allowedSystemColors.has(value), `forcedColorsTokens.${key} must use a CSS system color keyword, got "${value}"`);
   }
   assert.equal(activeStateTokens.forcedColors['active-border-color'], 'Highlight');
   assert.equal(activeStateTokens.forcedColors['active-indicator-color'], 'Highlight');
 
+  // Monochrome print palette validation
+  const printSurfaceKeys = [
+    'bgPage', 'bgSurface', 'bgPaper', 'bgElevated', 'surfaceTinted', 'bgInteractive',
+    'bgForest', 'bgForestElevated', 'surfaceOnForest', 'headerScrolled',
+    'disabledSurface', 'selectedSurface', 'selectedSurfaceOnForest',
+  ];
+  for (const key of printSurfaceKeys) {
+    assert.equal(printPalette[key], '#FFFFFF', `printPalette.${key} must be #FFFFFF, got "${printPalette[key]}"`);
+  }
+  const printInkKeys = [
+    'textPrimary', 'textMuted', 'textOnForest', 'textOnForestMuted',
+    'accent', 'accentHover', 'accentInk', 'accentOnForest',
+    'measureInk', 'measureInkOnForest', 'fresh', 'freshOnForest',
+    'fire', 'fireOnForest', 'danger', 'dangerOnForest',
+    'clay', 'gold', 'goldOnForest', 'focusRing', 'focusRingOnForest',
+    'selectedInk', 'selectedInkOnForest',
+  ];
+  for (const key of printInkKeys) {
+    assert.equal(printPalette[key], '#171717', `printPalette.${key} must be #171717, got "${printPalette[key]}"`);
+  }
+  assert.equal(printPalette.disabledOpacity, '1', 'printPalette.disabledOpacity must be "1"');
+  for (const key of ['disabledInk', 'disabledInkOnForest']) {
+    const ratio = contrastRatio(printPalette[key], '#FFFFFF');
+    assert.ok(ratio >= 4.5, `printPalette.${key} on #FFFFFF = ${ratio.toFixed(2)} (< 4.5)`);
+  }
+  for (const key of ['borderControl', 'borderControlOnForest', 'selectedBorder']) {
+    const ratio = contrastRatio(printPalette[key], '#FFFFFF');
+    assert.ok(ratio >= 3.0, `printPalette.${key} on #FFFFFF = ${ratio.toFixed(2)} (< 3.0)`);
+  }
+  for (const [key, value] of Object.entries(printPalette)) {
+    assert.notEqual(value.toUpperCase(), '#0D241C', `printPalette.${key} must not use dark forest #0D241C`);
+    assert.notEqual(value.toUpperCase(), '#F17857', `printPalette.${key} must not use vermilion #F17857`);
+    if (value.startsWith('#')) {
+      const { r, g, b } = parseRgb(value);
+      assert.ok(r === g && g === b, `printPalette.${key} (${value}) must be monochrome grayscale`);
+    }
+  }
+
   const css = readFileSync('src/styles/tokens.css', 'utf8');
-  assert.match(css, /@media\s*\(prefers-contrast:\s*more\)/, 'tokens.css must emit @media (prefers-contrast: more)');
-  assert.match(css, /@media\s*\(forced-colors:\s*active\)/, 'tokens.css must emit @media (forced-colors: active)');
+  const hcBlock = css.match(/@media\s*\(prefers-contrast:\s*more\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
+  const hcLightBlock = hcBlock.match(/:root\s*\{([^}]+)\}/)?.[1] ?? '';
+  const hcDarkBlock = hcBlock.match(/\[data-theme='dark'\]\s*\{([^}]+)\}/)?.[1] ?? '';
+  const fcBlock = css.match(/@media\s*\(forced-colors:\s*active\)\s*\{[\s\S]*?\{([^}]+)\}\s*\}/)?.[1] ?? '';
+  const printBlock = css.match(/@media\s+print\s*\{[\s\S]*?\{([^}]+)\}\s*\}/)?.[1] ?? '';
+
+  assert.ok(hcLightBlock.length > 0, 'tokens.css must emit :root inside @media (prefers-contrast: more)');
+  assert.ok(hcDarkBlock.length > 0, "tokens.css must emit [data-theme='dark'] inside @media (prefers-contrast: more)");
+  assert.ok(fcBlock.length > 0, 'tokens.css must emit @media (forced-colors: active)');
+  assert.ok(printBlock.length > 0, 'tokens.css must emit @media print');
+
+  for (const cssVar of Object.values(cssColorNames)) {
+    assert.ok(hcLightBlock.includes(`--${cssVar}:`), `tokens.css high-contrast light missing --${cssVar}`);
+    assert.ok(hcDarkBlock.includes(`--${cssVar}:`), `tokens.css high-contrast dark missing --${cssVar}`);
+    assert.ok(fcBlock.includes(`--${cssVar}:`), `tokens.css forced-colors missing --${cssVar}`);
+    assert.ok(printBlock.includes(`--${cssVar}:`), `tokens.css print missing --${cssVar}`);
+  }
+  for (const shadowVar of ['--shadow-raised', '--shadow-floating', '--shadow-sheet']) {
+    assert.ok(printBlock.includes(`${shadowVar}: none;`), `tokens.css print missing ${shadowVar}: none;`);
+  }
+
+  const globalCss = readFileSync('src/styles/global.css', 'utf8');
+  const globalPrintIdx = globalCss.indexOf('@media print');
+  assert.ok(globalPrintIdx !== -1, 'global.css must retain @media print layout and chrome-hiding rules');
+  const globalPrintBlock = globalCss.slice(globalPrintIdx);
+  assert.doesNotMatch(
+    globalPrintBlock,
+    /--(?:bg|text|border|selected|disabled|shadow)-[a-z0-9-]+\s*:/,
+    'global.css @media print must not duplicate palette or shadow custom property declarations from tokens.css'
+  );
 });
 
 
