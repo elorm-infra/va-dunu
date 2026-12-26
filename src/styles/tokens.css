@@ -288,6 +288,9 @@
     --border-subtle: #262B28;
     --border-strong: #000000;
     --border-on-forest: #FFFFFF;
+    --selected-surface: #000000;
+    --selected-ink: #FFFFFF;
+    --selected-border: #000000;
     --active-border-color: var(--text-primary);
     --active-border-on-forest: var(--text-on-forest);
     --active-indicator-color: var(--text-primary);
@@ -319,6 +322,9 @@
     --border-subtle: #DAE6E0;
     --border-strong: #FFFFFF;
     --border-on-forest: #FFFFFF;
+    --selected-surface: #FF9B7F;
+    --selected-ink: #000000;
+    --selected-border: #FF9B7F;
     --active-border-color: var(--text-primary);
     --active-border-on-forest: var(--text-on-forest);
     --active-indicator-color: var(--text-primary);
@@ -353,6 +359,9 @@
     --border-subtle: CanvasText;
     --border-strong: CanvasText;
     --border-on-forest: CanvasText;
+    --selected-surface: Highlight;
+    --selected-ink: HighlightText;
+    --selected-border: Highlight;
     --active-border-color: Highlight;
     --active-border-on-forest: Highlight;
     --active-indicator-color: Highlight;

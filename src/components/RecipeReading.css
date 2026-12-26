@@ -220,9 +220,9 @@
   background: var(--bg-elevated);
 }
 .recipe-batch-preset-btn.active {
-  background: var(--bg-forest);
-  border-color: var(--bg-forest);
-  color: var(--text-on-forest);
+  background: var(--selected-surface);
+  border-color: var(--selected-border);
+  color: var(--selected-ink);
 }
 .recipe-prep-status {
   display: flex;
@@ -383,9 +383,9 @@
   color: var(--text-primary);
 }
 .recipe-step-pin[aria-pressed='true'] {
-  background: var(--bg-forest);
-  border-color: var(--bg-forest);
-  color: var(--text-on-forest);
+  background: var(--selected-surface);
+  border-color: var(--selected-border);
+  color: var(--selected-ink);
 }
 .recipe-reading .method-step .prose { max-inline-size: 66ch; }
 .recipe-kitchen-journal-card {

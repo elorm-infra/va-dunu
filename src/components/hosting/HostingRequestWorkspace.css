@@ -147,14 +147,14 @@
 }
 
 .hosting-ws-btn--primary {
-  background: var(--bg-forest);
-  border-color: var(--bg-forest);
-  color: var(--text-on-forest);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .hosting-ws-btn--primary:hover:not(:disabled) {
-  background: var(--bg-forest-elevated);
-  border-color: var(--bg-forest-elevated);
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 .hosting-ws-btn--danger {
