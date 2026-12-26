@@ -70,9 +70,11 @@ test('Bundle starts empty and saves exactly three preview boxes without any comm
       const bag = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
       await bag.waitFor();
       assert.match(await bag.innerText(), /3-Box Ghana Feast Bundle Preview/i);
-      const livePolite = page.locator('[data-live-status="polite"]');
+      const livePoliteSelector = '[data-live-status="polite"]:not(dialog *)';
+      const livePolite = page.locator(livePoliteSelector);
       await page.waitForFunction(
-        () => /Bundle saved to preview bag\./i.test(document.querySelector('[data-live-status="polite"]')?.textContent ?? '')
+        (selector) => /Bundle saved to preview bag\./i.test(document.querySelector(selector)?.textContent ?? ''),
+        livePoliteSelector
       );
       assert.match(await livePolite.textContent(), /Bundle saved to preview bag\./i);
       assert.match(await count.innerText(), /3 of 3 boxes selected · Saved to preview bag/);
