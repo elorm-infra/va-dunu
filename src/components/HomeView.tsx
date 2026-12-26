@@ -15,6 +15,8 @@ import type {
   RecipeFamily,
 } from '@va-dunu/core';
 import {
+  designFoundations,
+  filterRecipes,
   formatMinutesReadable,
   QUICK_PANTRY_TOKENS,
   scoreRecipeSummariesByPantry,
@@ -32,7 +34,6 @@ import { FoodSteam } from './FoodSteam';
 import { VoltaMagazine } from './VoltaMagazine';
 import { DishImage } from './DishImage';
 import './HomeEditorial.css';
-import { designFoundations } from '../../packages/core/src/design/tokens';
 
 interface HomeViewProps {
   onLaunchMeal: (recipeId: string, guests: number, mode: 'scratch' | 'kit') => void;
@@ -98,23 +99,18 @@ export function HomeView({
     );
   };
 
-  const filteredRecipes = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return RECIPE_SUMMARIES.filter((r) => {
-      if (selectedPart !== 'All' && r.part !== selectedPart) return false;
-      if (selectedFamily !== 'All' && r.family !== selectedFamily) return false;
-      if (selectedRegion !== 'all' && r.region !== selectedRegion) return false;
-      if (selectedHeat !== 'all' && r.heat !== selectedHeat) return false;
-      if (kitOnly && !r.hasKitMode) return false;
-      if (!q) return true;
-      return (
-        r.title.toLowerCase().includes(q) ||
-        (r.localName && r.localName.toLowerCase().includes(q)) ||
-        r.descriptor.toLowerCase().includes(q) ||
-        r.ingredientNames.some((name) => name.toLowerCase().includes(q))
-      );
-    });
-  }, [query, selectedPart, selectedFamily, selectedRegion, selectedHeat, kitOnly]);
+  const filteredRecipes = useMemo(
+    () =>
+      filterRecipes(RECIPE_SUMMARIES, {
+        query,
+        part: selectedPart,
+        family: selectedFamily,
+        region: selectedRegion,
+        heat: selectedHeat,
+        kitOnly,
+      }),
+    [query, selectedPart, selectedFamily, selectedRegion, selectedHeat, kitOnly]
+  );
 
   const handleLauncherSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();

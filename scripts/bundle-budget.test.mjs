@@ -1,14 +1,21 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { build } from 'vite';
 
 const MAX_INITIAL_ENTRY_RAW_BYTES = 500_000;
 const MAX_INITIAL_ENTRY_GZIP_BYTES = 140_000;
+const MAX_PARTNERS_VIEW_RAW_BYTES = 85_000;
+const MAX_PARTNERS_VIEW_GZIP_BYTES = 25_000;
+const MAX_PARTNERS_VIEW_CSS_RAW_BYTES = 10_000;
+const MAX_PARTNERS_VIEW_CSS_GZIP_BYTES = 2_500;
 const ASSET_NAME_PATTERN = /^assets\/[A-Za-z0-9_-]+\.(?:m?js|css)$/;
+const VITE_BIN = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url));
 
 test('production web build splits secondary routes/modals, stays under initial JS budget, and preserves sw.js asset caching', async () => {
   const outDir = mkdtempSync(join(tmpdir(), 'va-dunu-bundle-budget-'));
@@ -99,7 +106,7 @@ test('production web build splits secondary routes/modals, stays under initial J
       'assets/RecipeDetailView-',
       'assets/ShopView-',
       'assets/commerce-',
-      'assets/orchestrator-',
+      'assets/dinnerPresets-',
       'assets/recipes-',
       'assets/retailPacks-',
       'assets/voiceEngine-',
@@ -112,6 +119,113 @@ test('production web build splits secondary routes/modals, stays under initial J
         initialScripts.some((chunk) => chunk.startsWith(expectedPrefix)),
         false,
         `Expected ${expectedPrefix} to remain a non-entry lazy chunk`
+      );
+    }
+
+    // Non-cooking lazy views and global search must not transitively import the full recipes chunk.
+    const staticImportsByChunk = new Map();
+    for (const relPath of jsChunks) {
+      const source = readFileSync(join(outDir, relPath), 'utf8');
+      const deps = new Set();
+      for (const match of source.matchAll(/\b(?:import|export)\b[^"';]*?\bfrom\s*["']\.\/([^"']+\.js)["']/g)) {
+        deps.add(`assets/${match[1]}`);
+      }
+      for (const match of source.matchAll(/\bimport\s*["']\.\/([^"']+\.js)["']/g)) {
+        deps.add(`assets/${match[1]}`);
+      }
+      staticImportsByChunk.set(relPath, [...deps]);
+    }
+    const collectTransitiveStaticImports = (startChunk) => {
+      const visited = new Set();
+      const stack = [startChunk];
+      while (stack.length > 0) {
+        const current = stack.pop();
+        if (visited.has(current)) continue;
+        visited.add(current);
+        for (const dep of staticImportsByChunk.get(current) ?? []) {
+          stack.push(dep);
+        }
+      }
+      return visited;
+    };
+    const recipeChunks = new Set(jsChunks.filter((chunk) => chunk.startsWith('assets/recipes-')));
+    assert.ok(recipeChunks.size > 0, 'Expected at least one recipes-*.js chunk in dist/assets/');
+
+    for (const nonCookingPrefix of [
+      'assets/AtlasView-',
+      'assets/PantryView-',
+      'assets/ShopView-',
+      'assets/KitDetailView-',
+      'assets/PartnersView-',
+      'assets/CommandPaletteModal-',
+    ]) {
+      const chunk = jsChunks.find((candidate) => candidate.startsWith(nonCookingPrefix));
+      assert.ok(chunk, `Expected emitted JS chunk starting with ${nonCookingPrefix}`);
+      const closure = collectTransitiveStaticImports(chunk);
+      const importedRecipes = [...closure].filter((dep) => recipeChunks.has(dep));
+      assert.deepEqual(
+        importedRecipes,
+        [],
+        `Non-cooking chunk ${chunk} must not transitively import recipes chunks (${importedRecipes.join(', ')})`
+      );
+    }
+
+    // Production builds must not emit a HostingPilot chunk or bundle pilot code/styles into PartnersView.
+    assert.equal(
+      emittedAssets.some((asset) => asset.startsWith('assets/HostingPilot-')),
+      false,
+      `Production build must not emit an assets/HostingPilot-* chunk, found: ${emittedAssets.join(', ')}`
+    );
+
+    const partnersJsChunk = jsChunks.find((chunk) => chunk.startsWith('assets/PartnersView-'));
+    const partnersCssChunk = emittedAssets.find(
+      (asset) => asset.startsWith('assets/PartnersView-') && asset.endsWith('.css')
+    );
+    assert.ok(partnersJsChunk, 'Expected a split PartnersView JS chunk');
+    assert.ok(partnersCssChunk, 'Expected a split PartnersView CSS chunk');
+
+    const partnersJsBuf = readFileSync(join(outDir, partnersJsChunk));
+    const partnersJsGzip = gzipSync(partnersJsBuf, { level: 9 }).length;
+    assert.ok(
+      partnersJsBuf.length <= MAX_PARTNERS_VIEW_RAW_BYTES,
+      `Production ${partnersJsChunk} raw size ${partnersJsBuf.length} bytes exceeds ceiling of ${MAX_PARTNERS_VIEW_RAW_BYTES} bytes`
+    );
+    assert.ok(
+      partnersJsGzip <= MAX_PARTNERS_VIEW_GZIP_BYTES,
+      `Production ${partnersJsChunk} gzip-9 size ${partnersJsGzip} bytes exceeds ceiling of ${MAX_PARTNERS_VIEW_GZIP_BYTES} bytes`
+    );
+    const partnersJsSource = partnersJsBuf.toString('utf8');
+    for (const forbiddenInPartnersJs of [
+      'VA DUNU · INVITATION ONLY',
+      'anlqytozkwxhhyugffns.supabase.co',
+      '/auth/v1/token',
+      '/api/hosting/v1',
+      'HostingRequestWorkspace',
+      'ProfessionalOnboarding',
+    ]) {
+      assert.equal(
+        partnersJsSource.includes(forbiddenInPartnersJs),
+        false,
+        `Production ${partnersJsChunk} must not bundle pilot string "${forbiddenInPartnersJs}"`
+      );
+    }
+
+    const partnersCssBuf = readFileSync(join(outDir, partnersCssChunk));
+    const partnersCssGzip = gzipSync(partnersCssBuf, { level: 9 }).length;
+    assert.ok(
+      partnersCssBuf.length <= MAX_PARTNERS_VIEW_CSS_RAW_BYTES,
+      `Production ${partnersCssChunk} raw size ${partnersCssBuf.length} bytes exceeds ceiling of ${MAX_PARTNERS_VIEW_CSS_RAW_BYTES} bytes`
+    );
+    assert.ok(
+      partnersCssGzip <= MAX_PARTNERS_VIEW_CSS_GZIP_BYTES,
+      `Production ${partnersCssChunk} gzip-9 size ${partnersCssGzip} bytes exceeds ceiling of ${MAX_PARTNERS_VIEW_CSS_GZIP_BYTES} bytes`
+    );
+    const partnersCssSource = partnersCssBuf.toString('utf8');
+    for (const forbiddenInPartnersCss of ['.hosting-ws-workspace', '.hosting-ws-card']) {
+      assert.equal(
+        partnersCssSource.includes(forbiddenInPartnersCss),
+        false,
+        `Production ${partnersCssChunk} must not bundle pilot CSS selector "${forbiddenInPartnersCss}"`
       );
     }
 
@@ -135,12 +249,77 @@ test('production web build splits secondary routes/modals, stays under initial J
       expectedLazyAssets,
       'sw.js BUILD.lazyAssets must contain all remaining emitted split JS and CSS chunks'
     );
+    assert.equal(
+      snapshot.lazyAssets.some((asset) => asset.startsWith('assets/HostingPilot-')),
+      false,
+      'sw.js BUILD.lazyAssets must not contain any HostingPilot asset in production'
+    );
     const overlap = snapshot.entryAssets.filter((asset) => snapshot.lazyAssets.includes(asset));
     assert.deepEqual(overlap, [], 'BUILD.entryAssets and BUILD.lazyAssets must be disjoint');
     assert.deepEqual(
       [...snapshot.entryAssets, ...snapshot.lazyAssets].sort(),
       emittedAssets,
       'disjoint union of BUILD.entryAssets and BUILD.lazyAssets must equal all emitted assets'
+    );
+  } finally {
+    rmSync(outDir, { recursive: true, force: true });
+  }
+});
+
+test('invited preview build emits HostingPilot as a separate lazy chunk without bloating PartnersView', () => {
+  const outDir = mkdtempSync(join(tmpdir(), 'va-dunu-preview-bundle-'));
+  try {
+    execFileSync(process.execPath, [VITE_BIN, 'build', '--outDir', outDir, '--logLevel', 'silent'], {
+      env: {
+        ...process.env,
+        VERCEL_ENV: 'preview',
+        VERCEL_GIT_COMMIT_REF: 'integration/hosting-native-experience',
+        VITE_VA_DUNU_HOSTING_PILOT: 'true',
+        VERCEL_URL: 'va-dunu-preview.vercel.app',
+      },
+    });
+
+    const html = readFileSync(join(outDir, 'index.html'), 'utf8');
+    const emittedAssets = readdirSync(join(outDir, 'assets'))
+      .map((name) => `assets/${name}`)
+      .sort();
+    const hostingPilotJs = emittedAssets.find(
+      (asset) => asset.startsWith('assets/HostingPilot-') && asset.endsWith('.js')
+    );
+    const hostingPilotCss = emittedAssets.find(
+      (asset) => asset.startsWith('assets/HostingPilot-') && asset.endsWith('.css')
+    );
+    assert.ok(
+      hostingPilotJs,
+      `Expected invited preview build to emit a split assets/HostingPilot-*.js chunk, found: ${emittedAssets.join(', ')}`
+    );
+    assert.ok(
+      hostingPilotCss,
+      `Expected invited preview build to emit a split assets/HostingPilot-*.css chunk, found: ${emittedAssets.join(', ')}`
+    );
+    assert.equal(
+      html.includes(hostingPilotJs),
+      false,
+      'HostingPilot JS chunk must remain lazy-loaded and not be referenced in index.html'
+    );
+
+    const partnersJs = emittedAssets.find(
+      (asset) => asset.startsWith('assets/PartnersView-') && asset.endsWith('.js')
+    );
+    const partnersCss = emittedAssets.find(
+      (asset) => asset.startsWith('assets/PartnersView-') && asset.endsWith('.css')
+    );
+    assert.ok(partnersJs, 'Expected PartnersView JS chunk in preview build');
+    assert.ok(partnersCss, 'Expected PartnersView CSS chunk in preview build');
+    assert.equal(
+      readFileSync(join(outDir, partnersJs), 'utf8').includes('/api/hosting/v1'),
+      false,
+      'Preview PartnersView JS chunk must keep hosting API client code inside the lazy HostingPilot chunk'
+    );
+    assert.equal(
+      readFileSync(join(outDir, partnersCss), 'utf8').includes('.hosting-ws-workspace'),
+      false,
+      'Preview PartnersView CSS chunk must keep HostingRequestWorkspace.css inside the lazy HostingPilot chunk'
     );
   } finally {
     rmSync(outDir, { recursive: true, force: true });
