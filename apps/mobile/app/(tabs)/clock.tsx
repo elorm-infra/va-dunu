@@ -417,7 +417,12 @@ export default function DinnerClockTabScreen() {
               min={1}
               max={40}
               unitLabel="guest count"
-              onChange={(value) => { resetPlanClock(); controller.setGuests(value); }}
+              disabled={runStarted}
+              onChange={(value) => {
+                if (runStarted) return;
+                resetPlanClock();
+                controller.setGuests(value);
+              }}
               formatValue={(n) => String(n)}
             />
           </View>
@@ -432,10 +437,12 @@ export default function DinnerClockTabScreen() {
               accessibilityLabel="Serve time in 24-hour format"
               accessibilityHint={!validTime ? `Enter a valid time from 00:00 to 23:59. The plan still uses ${serveTime}.` : undefined}
               invalid={!validTime}
+              editable={!runStarted}
               value={draftTime}
               placeholder="19:00"
               maxLength={5}
               onChangeText={(value) => {
+                if (runStarted) return;
                 setDraftTime(value);
                 if (CLOCK_TIME.test(value)) controller.setServeTime(value);
               }}
@@ -524,7 +531,8 @@ export default function DinnerClockTabScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={`Remove ${entry.recipe.title}`}
                       disabled={runStarted}
-                      hitSlop={8}
+                      compactHeight={28}
+                      compactWidth={28}
                       onPress={() => handleRemoveDish(entry.recipe.id)}
                       style={{
                         width: 28,
@@ -1339,6 +1347,7 @@ function MobileLiveClockDeck({
 
       <AdaptiveSegmentedControl
         inverted
+        disabled={runStarted}
         value={String(speed)}
         onChange={(value) => onSelectSpeed(Number(value) as ClockSpeed)}
         options={[
@@ -1475,7 +1484,6 @@ function MobileLiveClockDeck({
                   backgroundColor: t.bgForestElevated,
                   borderWidth: 1,
                   borderColor: t.borderOnForest,
-                  overflow: 'hidden',
                   position: 'relative',
                 }}
               >
@@ -1492,6 +1500,7 @@ function MobileLiveClockDeck({
                       key={phase.id}
                       accessibilityRole="button"
                       accessibilityLabel={`Step ${stepNumber}, ${phase.recipeTitle}: ${phase.stepTitle} (${phase.durationMinutes} min)${isElapsed ? ' (scheduled time passed)' : ''}`}
+                      compactHeight={30}
                       onPress={() => {
                         triggerHaptic('light');
                         onSelectInspectedPhase(phase.id);
