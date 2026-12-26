@@ -182,10 +182,81 @@ test('RecipeDetailView meets WCAG 2.5.3, 2.4.3, 4.1.3, and 1.4.11 in light and d
       );
 
       const textarea = journalCard.getByRole('textbox', { name: 'Private kitchen note' });
+      const cancelBtn = journalCard.getByRole('button', { name: 'Cancel', exact: true });
       await textarea.waitFor();
-      await textarea.fill('Slightly less salt next batch');
-      await journalCard.getByRole('button', { name: 'Save note', exact: true }).click();
+
+      // Cancel must be disabled when clean
+      assert.equal(await cancelBtn.isDisabled(), true, `[${theme}] Cancel must be disabled when journal form is clean`);
+
+      // Unmarking cooked with unsaved draft keeps active draft intact
+      await openingCookedBtn.click();
+      await page.waitForFunction(
+        () => window.__statusLog.filter((msg) => msg === 'Marked as cooked.').length >= 2
+      );
+      await textarea.fill('Unsaved draft kept on unmark');
+      assert.equal(await cancelBtn.isDisabled(), false, `[${theme}] Cancel must enable when draft is dirty`);
+      await openingCookedBtn.click();
+      await page.waitForFunction(
+        () => window.__statusLog.filter((msg) => msg === 'Cook log cleared.').length >= 2
+      );
+      assert.equal(
+        await textarea.inputValue(),
+        'Unsaved draft kept on unmark',
+        `[${theme}] Unmarking cooked must preserve unsaved draft text`
+      );
+      await cancelBtn.click();
+      await page.waitForFunction(() => window.__statusLog.includes('Draft changes discarded.'));
+      assert.equal(await textarea.inputValue(), '', `[${theme}] Cancel must discard unsaved draft`);
+      assert.equal(await cancelBtn.isDisabled(), true, `[${theme}] Cancel must disable again after discarding draft`);
+
+      // Unmarking cooked with a saved non-default verdict (empty notes) preserves entry and updates subtitle
+      await journalCard.getByRole('button', { name: 'House Favorite', exact: true }).click();
+      await journalCard.getByRole('button', { name: 'Save entry', exact: true }).click();
       await page.waitForFunction(() => window.__statusLog.includes('Cook log saved.'));
+      await openingCookedBtn.click();
+      await page.waitForFunction(
+        () => window.__statusLog.filter((msg) => msg === 'Marked as cooked.').length >= 3
+      );
+      await openingCookedBtn.click();
+      await page.waitForFunction(() => window.__statusLog.includes('Unmarked as cooked. Journal entry kept.'));
+      assert.equal(
+        await journalCard.getByRole('button', { name: 'House Favorite', exact: true }).getAttribute('aria-pressed'),
+        'true',
+        `[${theme}] Unmarking cooked must preserve saved non-default verdict`
+      );
+      assert.match(
+        await journalCard.locator('.recipe-kitchen-journal-head .meta-line').innerText(),
+        /Not cooked yet · Entry saved/,
+        `[${theme}] Subtitle must indicate Entry saved for uncooked entries with saved rating or verdict`
+      );
+
+      // Clear cook log shows inline Undo bar and Undo restores the entry
+      await journalCard.getByRole('button', { name: 'Clear cook log', exact: true }).click();
+      await page.waitForFunction(() => window.__statusLog.includes('Cook log cleared. Undo available for 8 seconds.'));
+      const undoBtn = journalCard.getByRole('button', { name: 'Undo', exact: true });
+      await undoBtn.waitFor();
+      if (SCREENSHOT_DIR) {
+        await journalCard.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: `${SCREENSHOT_DIR}/recipe-detail-journal-undo-${theme}.png`, fullPage: false });
+      }
+      await undoBtn.click();
+      await page.waitForFunction(() => window.__statusLog.includes('Cook log restored.'));
+      assert.equal(await undoBtn.count(), 0, `[${theme}] Undo bar must close after restoring`);
+      assert.equal(
+        await journalCard.getByRole('button', { name: 'House Favorite', exact: true }).getAttribute('aria-pressed'),
+        'true',
+        `[${theme}] Undo must restore saved verdict`
+      );
+
+      // Clear again, then edit while Undo bar is visible -> Undo bar dismisses and new edit is kept
+      await journalCard.getByRole('button', { name: 'Clear cook log', exact: true }).click();
+      await undoBtn.waitFor();
+      await textarea.fill('Slightly less salt next batch');
+      assert.equal(await undoBtn.count(), 0, `[${theme}] Editing while Undo bar is visible must dismiss Undo bar`);
+      await journalCard.getByRole('button', { name: 'Save entry', exact: true }).click();
+      await page.waitForFunction(
+        () => window.__statusLog.filter((msg) => msg === 'Cook log saved.').length >= 2
+      );
 
       if (SCREENSHOT_DIR) {
         await journalCard.scrollIntoViewIfNeeded();
@@ -194,15 +265,15 @@ test('RecipeDetailView meets WCAG 2.5.3, 2.4.3, 4.1.3, and 1.4.11 in light and d
 
       // Repeat save emits 'Cook log saved.' a second time
       await delay(220);
-      await journalCard.getByRole('button', { name: /Save note|Note saved/ }).click();
+      await journalCard.locator('.recipe-private-notes-actions').getByRole('button', { name: /Save entry|Saved/ }).click();
       await page.waitForFunction(
-        () => window.__statusLog.filter((msg) => msg === 'Cook log saved.').length >= 2
+        () => window.__statusLog.filter((msg) => msg === 'Cook log saved.').length >= 3
       );
 
       // Mark cooked, then clicking Cooked when a note already exists unmarks cooked while keeping the private note
       await openingCookedBtn.click();
       await page.waitForFunction(
-        () => window.__statusLog.filter((msg) => msg === 'Marked as cooked.').length >= 2
+        () => window.__statusLog.filter((msg) => msg === 'Marked as cooked.').length >= 4
       );
       assert.equal(await openingCookedBtn.getAttribute('aria-pressed'), 'true');
 
