@@ -5,7 +5,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { inScope, newLiterals, readLiterals } from './design-drift.mjs';
+import {
+  checkMobileTree,
+  checkWebTree,
+  inScope,
+  MOBILE_LAYOUT_BASELINE_REL,
+  newLiterals,
+  readLiterals,
+} from './design-drift.mjs';
 
 test('checks web and native presentation but not tokens, data or docs', () => {
   for (const file of ['src/styles/global.css', 'src/components/Card.tsx', 'apps/mobile/app/(tabs)/cook.tsx']) assert(inScope(file));
@@ -127,7 +134,10 @@ test('web TSX catches inline var(--state-danger) alert styles while allowing Sta
   const bad = `export const alert = <p role="alert" style={{ color: 'var(--state-danger)' }}>Bad</p>;`;
   assert.deepEqual(
     readLiterals('src/components/Form.tsx', bad).map(x => [x.rule, x.key, x.value, x.line]),
-    [['inline-danger-alert', 'color', 'var(--state-danger)', 1]]
+    [
+      ['raw-web-status-banner', 'role', 'alert', 1],
+      ['inline-danger-alert', 'color', 'var(--state-danger)', 1],
+    ]
   );
   const ok = `export const notice = <StatusNotice tone="error">Good</StatusNotice>;`;
   assert.deepEqual(readLiterals('src/components/Form.tsx', ok), []);
@@ -512,4 +522,270 @@ test('repository has zero raw <dialog> or role="dialog" elements outside src/com
   };
   walk(srcRoot, '');
   assert.deepEqual(violations, [], `Found raw <dialog> or role="dialog" outside ModalDialog.tsx:\n${violations.join('\n')}`);
+});
+
+test('web TSX catches raw form controls outside FormField/ChoiceField while allowing range sliders and src/components/ui/', () => {
+  const bad = `export const form = (
+    <form>
+      <input type="text" />
+      <select><option>A</option></select>
+      <textarea />
+      <input type="checkbox" />
+      <input type="radio" name="g" />
+      <FormField id="ok" label="Ok"><input id="ok" type="text" /></FormField>
+      <FormField id="bad-cb" label="Bad"><input id="bad-cb" type="checkbox" /></FormField>
+      <input type="range" min={1} max={10} />
+      <ChoiceField type="checkbox" label="Good" checked onChange={() => {}} />
+    </form>
+  );`;
+  const findings = readLiterals('src/components/SampleForm.tsx', bad);
+  assert.deepEqual(
+    findings.map(x => [x.rule, x.key, x.value, x.line]),
+    [
+      ['raw-web-form-control', 'JSXElement', 'input', 3],
+      ['raw-web-form-control', 'JSXElement', 'select', 4],
+      ['raw-web-form-control', 'JSXElement', 'textarea', 5],
+      ['raw-web-form-control', 'JSXElement', 'checkbox', 6],
+      ['raw-web-form-control', 'JSXElement', 'radio', 7],
+      ['raw-web-form-control', 'JSXElement', 'checkbox', 9],
+    ],
+  );
+  // Primitives under src/components/ui/ are allowed to render raw controls.
+  assert.deepEqual(
+    readLiterals('src/components/ui/ChoiceField.tsx', 'export const ok = <input type="checkbox" />;'),
+    [],
+  );
+});
+
+test('web TSX catches raw visible role="alert"/"status" banners while allowing StatusNotice, sr-only, and lightweight counts', () => {
+  const code = `export const notices = (
+    <div>
+      <div role="alert" className="custom-alert">Error</div>
+      <p role="status" className="custom-banner">Saved</p>
+      <StatusNotice tone="info" role="status">Canonical</StatusNotice>
+      <div role="status" className="sr-only">Announced</div>
+      <p role="status" className="meta-line">12 recipes</p>
+      <p role="status" className="gear-count">5 items</p>
+      <p role="status" className="bundle-edit-progress">2 of 3</p>
+      <span role="status" className="acoustic-wave" />
+      <div role="status" aria-live="polite" aria-atomic="true">
+        {ready && <StatusNotice tone="success" role="none">Ready</StatusNotice>}
+      </div>
+    </div>
+  );`;
+  const findings = readLiterals('src/components/SampleBanner.tsx', code);
+  assert.deepEqual(
+    findings.map(x => [x.rule, x.key, x.value, x.line]),
+    [
+      ['raw-web-status-banner', 'role', 'alert', 3],
+      ['raw-web-status-banner', 'role', 'status', 4],
+    ],
+  );
+  // StatusNotice itself is allowed to render role="status" / role="alert".
+  assert.deepEqual(
+    readLiterals('src/components/ui/StatusNotice.tsx', 'export const ok = <div role="alert">Err</div>;'),
+    [],
+  );
+});
+
+test('repository has zero raw web form controls or status banners outside src/components/ui/', () => {
+  const srcRoot = fileURLToPath(new URL('../src', import.meta.url));
+  const violations = [];
+  const walk = (dir, relDir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = join(dir, entry.name);
+      const relPath = relDir ? `${relDir}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        walk(fullPath, relPath);
+      } else if (entry.isFile() && entry.name.endsWith('.tsx')) {
+        const repoPath = `src/${relPath}`;
+        if (repoPath.startsWith('src/components/ui/')) continue;
+        const source = readFileSync(fullPath, 'utf8');
+        for (const finding of readLiterals(repoPath, source)) {
+          if (finding.rule === 'raw-web-form-control' || finding.rule === 'raw-web-status-banner') {
+            violations.push(`${repoPath}:${finding.line}: ${finding.rule} (${finding.key}=${finding.value})`);
+          }
+        }
+      }
+    }
+  };
+  walk(srcRoot, '');
+  assert.deepEqual(
+    violations,
+    [],
+    `Found raw web form controls or status banners outside src/components/ui/:\n${violations.join('\n')}`,
+  );
+});
+
+test('CI command allows moving unchanged CSS literals across stylesheets while still rejecting net-new literals', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'va-dunu-css-move-drift-'));
+  try {
+    const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    const save = (file, value) => writeFileSync(join(cwd, file), value);
+    mkdirSync(join(cwd, 'src/styles'), { recursive: true });
+    mkdirSync(join(cwd, 'src/components'), { recursive: true });
+    git('init', '--quiet');
+    save('src/styles/global.css', '.entry { color: var(--text-primary); }\n.route { padding: 1.25rem; color: #abcdef; }\n');
+    git('add', '.');
+    git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', 'commit', '--quiet', '-m', 'baseline');
+    const base = git('rev-parse', 'HEAD');
+    const check = () => spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL('./design-drift.mjs', import.meta.url)), base],
+      { cwd, encoding: 'utf8' }
+    );
+
+    // Extracting .route verbatim into a new route stylesheet stays green
+    save('src/styles/global.css', '.entry { color: var(--text-primary); }\n');
+    save('src/components/Route.css', '.route { padding: 1.25rem; color: #abcdef; }\n');
+    git('add', '-N', 'src/components/Route.css');
+    assert.equal(check().status, 0);
+
+    // Adding a net-new literal alongside the moved rule still fails
+    save('src/components/Route.css', '.route { padding: 1.25rem; color: #abcdef; margin: 14px; }\n');
+    const result = check();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /src\/components\/Route\.css:1: new margin literal 14px/);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('--web-all checks full src/ tree for zero-tolerance web rules while allowing legacy non-zero-tolerance CSS literals', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'va-dunu-web-all-'));
+  try {
+    const save = (file, value) => writeFileSync(join(cwd, file), value);
+    mkdirSync(join(cwd, 'src/styles'), { recursive: true });
+    mkdirSync(join(cwd, 'src/components'), { recursive: true });
+    const runWebAll = () => spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL('./design-drift.mjs', import.meta.url)), '--web-all', cwd],
+      { encoding: 'utf8' }
+    );
+
+    // tokens.css is excluded even if it has raw font-size; legacy CSS color/space/radius is allowed in --web-all
+    save('src/styles/tokens.css', ':root { font-size: 10px; font-weight: 800; }');
+    save('src/styles/page.css', '.legacy { color: #abcdef; padding: 12px; border-radius: 6px; font-size: var(--text-caption); }');
+    save('src/components/ModalDialog.tsx', 'export const ModalDialog = () => <dialog open />;');
+    save('src/components/Good.tsx', `import { Check } from 'lucide-react';
+export const Good = () => <Check size={designFoundations.icon.size.sm} strokeWidth={designFoundations.icon.stroke.emphasis} />;`);
+
+    const cleanTree = checkWebTree(cwd);
+    assert.equal(cleanTree.files.length, 3);
+    assert.deepEqual(cleanTree.issues, []);
+    const cleanCli = runWebAll();
+    assert.equal(cleanCli.status, 0);
+    assert.match(cleanCli.stdout, /Zero Accra Atelier zero-tolerance violations across 3 web UI files\./);
+
+    // Introducing each zero-tolerance violation fails --web-all
+    save('src/styles/page.css', '.bad { font-size: 0.74rem; font-weight: 650; }');
+    save('src/components/Bad.tsx', `import { Check } from 'lucide-react';
+export const Bad = () => (
+  <div>
+    <Check size={14} strokeWidth={2.5} />
+    <dialog open />
+    <p style={{ color: 'var(--state-danger)' }}>Alert</p>
+  </div>
+);`);
+
+    const dirtyTree = checkWebTree(cwd);
+    assert.deepEqual(
+      dirtyTree.issues.map(i => [i.file, i.rule, i.key, i.value, Boolean(i.subFloor)]),
+      [
+        ['src/components/Bad.tsx', 'icon', 'size', '14', false],
+        ['src/components/Bad.tsx', 'icon', 'strokeWidth', '2.5', false],
+        ['src/components/Bad.tsx', 'raw-dialog', 'JSXElement', 'dialog', false],
+        ['src/components/Bad.tsx', 'inline-danger-alert', 'color', 'var(--state-danger)', false],
+        ['src/styles/page.css', 'type', 'font-size', '0.74rem', true],
+        ['src/styles/page.css', 'font-weight', 'font-weight', '650', false],
+      ]
+    );
+    const dirtyCli = runWebAll();
+    assert.equal(dirtyCli.status, 1);
+    assert.match(dirtyCli.stderr, /src\/components\/Bad\.tsx:4: icon size literal 14; use designFoundations\.icon\.size\./);
+    assert.match(dirtyCli.stderr, /src\/components\/Bad\.tsx:4: icon strokeWidth literal 2\.5; use designFoundations\.icon\.stroke\./);
+    assert.match(dirtyCli.stderr, /src\/components\/Bad\.tsx:5: raw <dialog> element/);
+    assert.match(dirtyCli.stderr, /src\/components\/Bad\.tsx:6: inline color: var\(--state-danger\) alert style/);
+    assert.match(dirtyCli.stderr, /src\/styles\/page\.css:1: sub-13px font-size literal 0\.74rem/);
+    assert.match(dirtyCli.stderr, /src\/styles\/page\.css:1: unloaded font-weight value 650/);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test('--mobile-all enforces per-file space/radius baseline ratchet and requires lowering stale caps', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'va-dunu-mobile-ratchet-'));
+  try {
+    const save = (file, value) => writeFileSync(join(cwd, file), value);
+    mkdirSync(join(cwd, 'apps/mobile/app'), { recursive: true });
+    mkdirSync(join(cwd, 'apps/mobile/src/components'), { recursive: true });
+    mkdirSync(join(cwd, 'scripts'), { recursive: true });
+    const runMobileAll = () => spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL('./design-drift.mjs', import.meta.url)), '--mobile-all', cwd],
+      { encoding: 'utf8' }
+    );
+
+    save('apps/mobile/app/legacy.tsx', 'export const Legacy = () => <View style={{ padding: 10, gap: 6, borderRadius: 8 }} />;');
+    save('apps/mobile/src/components/Clean.tsx', 'export const Clean = () => <View style={{ padding: designFoundations.space.md, borderRadius: designFoundations.radius.md }} />;');
+    save(MOBILE_LAYOUT_BASELINE_REL, JSON.stringify({
+      'apps/mobile/app/legacy.tsx': { space: 2, radius: 1 },
+    }, null, 2));
+
+    // Exact baseline match passes
+    assert.deepEqual(checkMobileTree(cwd).issues, []);
+    const passCli = runMobileAll();
+    assert.equal(passCli.status, 0);
+    assert.match(passCli.stdout, /Zero Accra Atelier token bypasses across 2 mobile TSX files\./);
+
+    // Exceeding baseline in a tracked file fails (unit + CLI)
+    save('apps/mobile/app/legacy.tsx', 'export const Legacy = () => <View style={{ padding: 10, gap: 6, marginTop: 4, borderRadius: 8 }} />;');
+    const exceedCli = runMobileAll();
+    assert.equal(exceedCli.status, 1);
+    assert.match(exceedCli.stderr, /apps\/mobile\/app\/legacy\.tsx:1: mobile space literal count is 3 \(baseline cap: 2\)/);
+
+    // Introducing a literal in an unlisted file fails
+    save('apps/mobile/app/legacy.tsx', 'export const Legacy = () => <View style={{ padding: 10, gap: 6, borderRadius: 8 }} />;');
+    save('apps/mobile/src/components/Clean.tsx', 'export const Clean = () => <View style={{ padding: 12, borderRadius: 9 }} />;');
+    assert.deepEqual(
+      checkMobileTree(cwd).issues.map(i => [i.file, i.rule, i.key, i.value]),
+      [
+        ['apps/mobile/src/components/Clean.tsx', 'space', 'padding', '12'],
+        ['apps/mobile/src/components/Clean.tsx', 'radius', 'borderRadius', '9'],
+      ]
+    );
+
+    // Removing a legacy literal without lowering the baseline fails (ratchet-down enforcement, unit + CLI)
+    save('apps/mobile/src/components/Clean.tsx', 'export const Clean = () => <View style={{ padding: designFoundations.space.md }} />;');
+    save('apps/mobile/app/legacy.tsx', 'export const Legacy = () => <View style={{ padding: 10, borderRadius: designFoundations.radius.md }} />;');
+    const staleTree = checkMobileTree(cwd);
+    assert.deepEqual(
+      staleTree.issues.map(i => [i.file, i.rule, i.key, i.expected, i.actual]),
+      [
+        ['apps/mobile/app/legacy.tsx', 'mobile-ratchet-stale', 'space', 2, 1],
+        ['apps/mobile/app/legacy.tsx', 'mobile-ratchet-stale', 'radius', 1, 0],
+      ]
+    );
+    const staleCli = runMobileAll();
+    assert.equal(staleCli.status, 1);
+    assert.match(staleCli.stderr, /mobile space literal count dropped from 2 to 1; lower the cap in scripts\/mobile-layout-baseline\.json/);
+    assert.match(staleCli.stderr, /mobile radius literal count dropped from 1 to 0; lower the cap in scripts\/mobile-layout-baseline\.json/);
+
+    // Deleting a tracked file without removing its baseline entry fails; lowering the baseline restores green
+    save(MOBILE_LAYOUT_BASELINE_REL, JSON.stringify({
+      'apps/mobile/app/legacy.tsx': { space: 1, radius: 0 },
+      'apps/mobile/app/deleted.tsx': { space: 3, radius: 1 },
+    }, null, 2));
+    assert.deepEqual(
+      checkMobileTree(cwd).issues.map(i => [i.file, i.rule, i.key]),
+      [['apps/mobile/app/deleted.tsx', 'mobile-ratchet-stale', 'missing-file']]
+    );
+
+    save(MOBILE_LAYOUT_BASELINE_REL, JSON.stringify({
+      'apps/mobile/app/legacy.tsx': { space: 1, radius: 0 },
+    }, null, 2));
+    assert.deepEqual(checkMobileTree(cwd).issues, []);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
 });

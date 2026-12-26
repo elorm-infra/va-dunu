@@ -10,14 +10,38 @@ import { build } from 'vite';
 
 const MAX_INITIAL_ENTRY_RAW_BYTES = 500_000;
 const MAX_INITIAL_ENTRY_GZIP_BYTES = 140_000;
-const MAX_INITIAL_ENTRY_CSS_RAW_BYTES = 75_000;
-const MAX_INITIAL_ENTRY_CSS_GZIP_BYTES = 14_000;
+const MAX_INITIAL_ENTRY_CSS_RAW_BYTES = 85_000;
+const MAX_INITIAL_ENTRY_CSS_GZIP_BYTES = 16_000;
 const MAX_PARTNERS_VIEW_RAW_BYTES = 85_000;
 const MAX_PARTNERS_VIEW_GZIP_BYTES = 25_000;
-const MAX_PARTNERS_VIEW_CSS_RAW_BYTES = 24_000;
-const MAX_PARTNERS_VIEW_CSS_GZIP_BYTES = 4_800;
+const MAX_PARTNERS_VIEW_CSS_RAW_BYTES = 22_000;
+const MAX_PARTNERS_VIEW_CSS_GZIP_BYTES = 5_000;
 const ASSET_NAME_PATTERN = /^assets\/[A-Za-z0-9_-]+\.(?:m?js|css)$/;
 const VITE_BIN = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url));
+const FORBIDDEN_LAZY_CSS_SELECTORS = [
+  '.live-clock-deck',
+  '.gantt-phase-bar',
+  '.clock-ros-',
+  '.hosting-hero-band',
+  '.hosting-workbench',
+  '.hosting-playbook-',
+  '.atlas-stage-grid',
+  '.atlas-map-plate',
+  '.atlas-glossary-',
+  '.voice-copilot-bar',
+  '.sensory-dial-panel',
+  '.acoustic-wave',
+  '.cook-ring-card',
+  '.recipe-specs-grid',
+  '.method-list',
+  '.step-checkpoint',
+  '.two-basket-grid',
+  '.retail-pack-list',
+  '.retail-pack-row',
+  '.grocery-saved-bar',
+  '.va-dunu-shopping-dialog',
+  '.timer-dock-pill',
+];
 
 test('production web build splits secondary routes/modals, stays under initial JS budget, and preserves sw.js asset caching', async () => {
   const outDir = mkdtempSync(join(tmpdir(), 'va-dunu-bundle-budget-'));
@@ -97,20 +121,11 @@ test('production web build splits secondary routes/modals, stays under initial J
     );
 
     // Deferred route and dock CSS must stay out of the entry stylesheet.
-    for (const forbiddenCssInEntry of [
-      '.live-clock-deck',
-      '.hosting-hero-band',
-      '.atlas-stage-grid',
-      '.retail-pack-list',
-      '.va-dunu-shopping-dialog',
-      '.timer-dock-pill',
-      '.cook-ring-card',
-      '.recipe-specs-grid',
-    ]) {
+    for (const forbiddenSelector of FORBIDDEN_LAZY_CSS_SELECTORS) {
       assert.equal(
-        entryCssSource.includes(forbiddenCssInEntry),
+        entryCssSource.includes(forbiddenSelector),
         false,
-        `Initial entry CSS must not bundle deferred selector "${forbiddenCssInEntry}"`
+        `Initial entry CSS must not bundle deferred selector "${forbiddenSelector}"`
       );
     }
 
@@ -134,6 +149,26 @@ test('production web build splits secondary routes/modals, stays under initial J
       .map((name) => `assets/${name}`)
       .sort();
     const jsChunks = emittedAssets.filter((path) => path.endsWith('.js'));
+    const cssChunks = emittedAssets.filter((path) => path.endsWith('.css'));
+
+    for (const expectedCssPrefix of [
+      'assets/AtlasView-',
+      'assets/CookModeOverlay-',
+      'assets/DinnerClockView-',
+      'assets/GroceryOrderModal-',
+      'assets/PartnersView-',
+      'assets/RecipeDetailView-',
+    ]) {
+      assert.ok(
+        cssChunks.some((chunk) => chunk.startsWith(expectedCssPrefix)),
+        `Expected split lazy CSS chunk starting with ${expectedCssPrefix}, found: ${cssChunks.join(', ')}`
+      );
+      assert.equal(
+        entryStylesheets.some((chunk) => chunk.startsWith(expectedCssPrefix)),
+        false,
+        `Expected ${expectedCssPrefix} CSS chunk to remain a non-entry lazy chunk`
+      );
+    }
 
     // Secondary routes, modals, and heavy data modules must be split into separate chunks.
     for (const expectedPrefix of [

@@ -1070,9 +1070,7 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
   font-weight: 600;
 }
 
-/* ========================
-   RECIPE COOK OS WORKBENCH
-   ======================== */
+
 .page-top-offset {
   padding-top: calc(var(--site-header-height, 4.5rem) + 1.5rem);
 }
@@ -1096,45 +1094,6 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
-}
-
-
-/* Tables */
-.data-table-wrap {
-  width: 100%;
-  overflow-x: auto;
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: var(--text-sm);
-}
-
-.data-table th {
-  padding: 0.75rem 1rem 0.75rem 0;
-  font-weight: 600;
-  color: var(--text-muted);
-  border-bottom: 1px solid var(--border-strong);
-  white-space: nowrap;
-}
-
-.data-table td {
-  padding: 0.85rem 1rem 0.85rem 0;
-  border-bottom: 1px solid var(--border-subtle);
-  vertical-align: top;
-  color: var(--text-primary);
-}
-
-.section-forest .data-table th {
-  color: var(--text-on-forest-muted);
-  border-bottom-color: var(--border-on-forest);
-}
-
-.section-forest .data-table td {
-  color: var(--text-on-forest);
-  border-bottom-color: var(--border-on-forest);
 }
 
 /* ========================
@@ -1405,6 +1364,7 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
   }
 
   .hub-select {
+    min-height: 2.125rem;
     max-width: 104px;
     padding: 0.25rem 1.45rem 0.25rem 0.5rem;
     font-size: 0.8125rem;
@@ -1423,30 +1383,6 @@ body.has-active-timer main {
 
 body.has-active-timer .site-footer {
   padding-bottom: calc(var(--space-section) + var(--space-section) + var(--space-xl) + var(--safe-bottom));
-}
-
-/* Verified Chefs Marketplace */
-
-.filter-chip {
-  min-height: var(--min-tap-height);
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface);
-  color: var(--text-primary);
-  font-size: 0.82rem;
-  font-weight: 600;
-  transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
-}
-
-.filter-chip:hover:not(.active):not([aria-pressed='true']) {
-  border-color: var(--border-strong);
-}
-
-.filter-chip.active {
-  background-color: var(--selected-surface);
-  border-color: var(--selected-border);
-  color: var(--selected-ink);
 }
 
 /* ==========================================================================
