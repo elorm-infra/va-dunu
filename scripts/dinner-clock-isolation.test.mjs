@@ -450,3 +450,241 @@ test('unfocused mobile Dinner Clock tab performs 0 visual renders, preserves bac
     controller.dispose();
   }
 });
+
+function getJsxAttr(openingEl, attrName) {
+  return openingEl.attributes.find(
+    (attr) => attr.type === 'JSXAttribute' && attr.name?.type === 'JSXIdentifier' && attr.name.name === attrName
+  );
+}
+
+function getJsxNumericAttr(openingEl, attrName) {
+  const attr = getJsxAttr(openingEl, attrName);
+  if (attr?.value?.type === 'JSXExpressionContainer' && attr.value.expression?.type === 'NumericLiteral') {
+    return attr.value.expression.value;
+  }
+  return null;
+}
+
+function getJsxStringAttr(openingEl, attrName) {
+  const attr = getJsxAttr(openingEl, attrName);
+  if (attr?.value?.type === 'StringLiteral') return attr.value.value;
+  return null;
+}
+
+function hasEarlyReturnGuard(fnNode, identifierName) {
+  if (!fnNode || fnNode.body?.type !== 'BlockStatement') return false;
+  const firstStmt = fnNode.body.body[0];
+  return (
+    firstStmt?.type === 'IfStatement' &&
+    firstStmt.test?.type === 'Identifier' &&
+    firstStmt.test.name === identifierName &&
+    (firstStmt.consequent?.type === 'ReturnStatement' ||
+      (firstStmt.consequent?.type === 'BlockStatement' &&
+        firstStmt.consequent.body[0]?.type === 'ReturnStatement'))
+  );
+}
+
+function collectJsxElementNodes(node, tagName, results = []) {
+  if (!node || typeof node !== 'object') return results;
+  if (
+    node.type === 'JSXElement' &&
+    node.openingElement?.name?.type === 'JSXIdentifier' &&
+    node.openingElement.name.name === tagName
+  ) {
+    results.push(node);
+  }
+  for (const value of Object.values(node)) {
+    if (Array.isArray(value)) {
+      for (const item of value) collectJsxElementNodes(item, tagName, results);
+    } else if (value && typeof value === 'object' && 'type' in value) {
+      collectJsxElementNodes(value, tagName, results);
+    }
+  }
+  return results;
+}
+
+function findObjectProperty(node, keyName) {
+  if (!node || typeof node !== 'object') return null;
+  if (
+    node.type === 'ObjectProperty' &&
+    !node.computed &&
+    ((node.key?.type === 'Identifier' && node.key.name === keyName) ||
+      (node.key?.type === 'StringLiteral' && node.key.value === keyName))
+  ) {
+    return node;
+  }
+  for (const value of Object.values(node)) {
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        const found = findObjectProperty(item, keyName);
+        if (found) return found;
+      }
+    } else if (value && typeof value === 'object' && 'type' in value) {
+      const found = findObjectProperty(value, keyName);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+test('mobile Dinner Clock locks live-run controls and uses compact pressable sizing without Gantt clipping', () => {
+  const mobileAst = parseTsx(new URL('../apps/mobile/app/(tabs)/clock.tsx', import.meta.url));
+  const mobileRoot = findFunctionNode(mobileAst, 'DinnerClockTabScreen');
+  const mobileDeck = findFunctionNode(mobileAst, 'MobileLiveClockDeck');
+  assert.ok(mobileRoot, 'DinnerClockTabScreen function exists');
+  assert.ok(mobileDeck, 'MobileLiveClockDeck function exists');
+
+  // 1. Guest count AdaptiveStepper: disabled={runStarted} + guarded onChange
+  const steppers = collectJsxElements(mobileRoot, 'AdaptiveStepper');
+  const guestStepper = steppers.find((el) => getJsxStringAttr(el, 'unitLabel') === 'guest count');
+  assert.ok(guestStepper, 'guest count AdaptiveStepper exists');
+  const stepperDisabled = getJsxAttr(guestStepper, 'disabled');
+  assert.equal(
+    stepperDisabled?.value?.expression?.type === 'Identifier' && stepperDisabled.value.expression.name,
+    'runStarted',
+    'guest AdaptiveStepper must bind disabled={runStarted}'
+  );
+  const stepperOnChange = getJsxAttr(guestStepper, 'onChange')?.value?.expression;
+  assert.equal(
+    hasEarlyReturnGuard(stepperOnChange, 'runStarted'),
+    true,
+    'guest AdaptiveStepper onChange must return early when runStarted is true'
+  );
+
+  // 2. Serve hot AdaptiveField: editable={!runStarted} + guarded onChangeText
+  const fields = collectJsxElements(mobileRoot, 'AdaptiveField');
+  const serveField = fields.find((el) => getJsxStringAttr(el, 'label') === 'Serve hot');
+  assert.ok(serveField, 'Serve hot AdaptiveField exists');
+  const fieldEditable = getJsxAttr(serveField, 'editable')?.value?.expression;
+  assert.equal(
+    fieldEditable?.type === 'UnaryExpression' &&
+      fieldEditable.operator === '!' &&
+      fieldEditable.argument?.type === 'Identifier' &&
+      fieldEditable.argument.name,
+    'runStarted',
+    'Serve hot AdaptiveField must bind editable={!runStarted}'
+  );
+  const fieldOnChangeText = getJsxAttr(serveField, 'onChangeText')?.value?.expression;
+  assert.equal(
+    hasEarlyReturnGuard(fieldOnChangeText, 'runStarted'),
+    true,
+    'Serve hot AdaptiveField onChangeText must return early when runStarted is true'
+  );
+
+  // 3. Dish remove AdaptivePressable: disabled={runStarted}, compactHeight={28}, compactWidth={28}
+  const rootPressables = collectJsxElements(mobileRoot, 'AdaptivePressable');
+  const removeBtn = rootPressables.find((el) => {
+    const onPressExpr = getJsxAttr(el, 'onPress')?.value?.expression;
+    return collectCallNames(onPressExpr).has('handleRemoveDish');
+  });
+  assert.ok(removeBtn, 'dish remove AdaptivePressable exists');
+  const removeDisabled = getJsxAttr(removeBtn, 'disabled')?.value?.expression;
+  assert.equal(
+    removeDisabled?.type === 'Identifier' && removeDisabled.name,
+    'runStarted',
+    'dish remove AdaptivePressable must bind disabled={runStarted}'
+  );
+  assert.equal(getJsxNumericAttr(removeBtn, 'compactHeight'), 28, 'dish remove button must pass compactHeight={28}');
+  assert.equal(getJsxNumericAttr(removeBtn, 'compactWidth'), 28, 'dish remove button must pass compactWidth={28}');
+
+  // 4. Speed AdaptiveSegmentedControl: disabled={runStarted}
+  const segmentedControls = collectJsxElements(mobileDeck, 'AdaptiveSegmentedControl');
+  assert.equal(segmentedControls.length, 1, 'MobileLiveClockDeck renders one AdaptiveSegmentedControl');
+  const speedDisabled = getJsxAttr(segmentedControls[0], 'disabled')?.value?.expression;
+  assert.equal(
+    speedDisabled?.type === 'Identifier' && speedDisabled.name,
+    'runStarted',
+    'speed AdaptiveSegmentedControl must bind disabled={runStarted}'
+  );
+
+  // 5. Gantt phase block AdaptivePressable: compactHeight={30} inside 36px lane without overflow: hidden
+  const laneViews = collectJsxElementNodes(mobileDeck, 'View').filter((viewEl) => {
+    const styleAttr = getJsxAttr(viewEl.openingElement, 'style');
+    const heightProp = findObjectProperty(styleAttr, 'height');
+    return heightProp?.value?.type === 'NumericLiteral' && heightProp.value.value === 36;
+  });
+  assert.equal(laneViews.length, 1, 'MobileLiveClockDeck renders a 36px Gantt lane View');
+  const laneStyleAttr = getJsxAttr(laneViews[0].openingElement, 'style');
+  const laneOverflowProp = findObjectProperty(laneStyleAttr, 'overflow');
+  assert.equal(laneOverflowProp, null, '36px Gantt lane wrapper must not set overflow: hidden');
+
+  const phasePressables = collectJsxElements(laneViews[0], 'AdaptivePressable');
+  assert.equal(phasePressables.length, 1, '36px Gantt lane renders phase block AdaptivePressable');
+  assert.equal(
+    getJsxNumericAttr(phasePressables[0], 'compactHeight'),
+    30,
+    'Gantt phase block AdaptivePressable must pass compactHeight={30}'
+  );
+});
+
+test('AdaptiveSegmentedControl implements disabled state across Android and iOS/web branches', () => {
+  const primitivesAst = parseTsx(new URL('../apps/mobile/src/components/NativePrimitives.tsx', import.meta.url));
+  const segmentedFn = findFunctionNode(primitivesAst, 'AdaptiveSegmentedControl');
+  assert.ok(segmentedFn, 'AdaptiveSegmentedControl function exists');
+
+  // Check disabled prop in destructured parameter
+  const param = segmentedFn.params[0];
+  assert.equal(param?.type, 'ObjectPattern');
+  const hasDisabledParam = param.properties.some(
+    (prop) => prop.type === 'ObjectProperty' && prop.key?.type === 'Identifier' && prop.key.name === 'disabled'
+  );
+  assert.equal(hasDisabledParam, true, 'AdaptiveSegmentedControl must accept a disabled prop');
+
+  // Check both Android and iOS/web container Views apply t.disabledOpacity
+  const views = collectJsxElements(segmentedFn, 'View');
+  const opacityViews = views.filter((v) => {
+    const opacityProp = findObjectProperty(getJsxAttr(v, 'style'), 'opacity');
+    return (
+      opacityProp?.value?.type === 'ConditionalExpression' &&
+      opacityProp.value.test?.type === 'Identifier' &&
+      opacityProp.value.test.name === 'disabled' &&
+      opacityProp.value.consequent?.type === 'MemberExpression' &&
+      opacityProp.value.consequent.property?.name === 'disabledOpacity'
+    );
+  });
+  assert.equal(
+    opacityViews.length,
+    2,
+    'AdaptiveSegmentedControl must apply t.disabledOpacity on both Android and iOS/web tracks'
+  );
+
+  // Check every Pressable in AdaptiveSegmentedControl
+  const pressables = collectJsxElements(segmentedFn, 'Pressable');
+  assert.equal(pressables.length, 2, 'AdaptiveSegmentedControl renders Android and iOS/web segment Pressables');
+
+  let foundAndroidRipple = false;
+  for (const pressable of pressables) {
+    const disabledAttr = getJsxAttr(pressable, 'disabled')?.value?.expression;
+    assert.equal(
+      disabledAttr?.type === 'Identifier' && disabledAttr.name,
+      'disabled',
+      'every segment Pressable must pass disabled={disabled}'
+    );
+
+    const a11yStateAttr = getJsxAttr(pressable, 'accessibilityState')?.value?.expression;
+    const disabledStateProp = findObjectProperty(a11yStateAttr, 'disabled');
+    assert.ok(disabledStateProp, 'every segment Pressable must expose accessibilityState.disabled');
+
+    const onPressExpr = getJsxAttr(pressable, 'onPress')?.value?.expression;
+    assert.equal(
+      hasEarlyReturnGuard(onPressExpr, 'disabled'),
+      true,
+      'every segment Pressable onPress must return early when disabled is true'
+    );
+
+    const rippleAttr = getJsxAttr(pressable, 'android_ripple')?.value?.expression;
+    if (rippleAttr) {
+      foundAndroidRipple = true;
+      assert.equal(
+        rippleAttr.type === 'ConditionalExpression' &&
+          rippleAttr.test?.type === 'Identifier' &&
+          rippleAttr.test.name === 'disabled' &&
+          rippleAttr.consequent?.type === 'Identifier' &&
+          rippleAttr.consequent.name === 'undefined',
+        true,
+        'Android segment Pressable must omit android_ripple when disabled is true'
+      );
+    }
+  }
+  assert.equal(foundAndroidRipple, true, 'Android segment Pressable configures conditional android_ripple');
+});

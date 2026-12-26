@@ -139,3 +139,46 @@ test('CLI exits 1 on synthetic undersized, unlabeled, or raw Pressable fixtures 
     rmSync(cwd, { recursive: true, force: true });
   }
 });
+
+test('accepts compact AdaptivePressable sizing for 28px remove buttons and 30px Gantt blocks and rejects missing compactHeight', () => {
+  const compliantCompact = `
+    export function ClockControls() {
+      return (
+        <View>
+          <AdaptivePressable
+            accessibilityRole="button"
+            accessibilityLabel="Remove Party Jollof"
+            compactHeight={28}
+            compactWidth={28}
+            style={{ width: 28, height: 28 }}
+            onPress={() => {}}
+          />
+          <AdaptivePressable
+            accessibilityRole="button"
+            accessibilityLabel="Step 1, Party Jollof: Roast peppers (15 min)"
+            compactHeight={30}
+            style={{ position: 'absolute', top: 3, bottom: 3 }}
+            onPress={() => {}}
+          />
+        </View>
+      );
+    }
+  `;
+  assert.deepEqual(checkMobileA11y('apps/mobile/app/(tabs)/clock.tsx', compliantCompact), []);
+
+  const missingCompactHeight = `
+    export function BrokenCompact() {
+      return (
+        <AdaptivePressable
+          accessibilityRole="button"
+          accessibilityLabel="Remove Party Jollof"
+          style={{ width: 28, height: 28 }}
+          onPress={() => {}}
+        />
+      );
+    }
+  `;
+  const issues = checkMobileA11y('apps/mobile/app/(tabs)/clock.tsx', missingCompactHeight);
+  assert.equal(issues.length, 1);
+  assert.equal(issues[0].rule, 'min-tap-height');
+});

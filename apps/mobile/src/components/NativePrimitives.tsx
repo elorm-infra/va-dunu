@@ -621,6 +621,7 @@ export interface AdaptiveSegmentedControlProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   inverted?: boolean;
+  disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -634,6 +635,7 @@ export function AdaptiveSegmentedControl<T extends string>({
   value,
   onChange,
   inverted = false,
+  disabled = false,
   style,
 }: AdaptiveSegmentedControlProps<T>) {
   const t = useVaDunuTheme();
@@ -680,6 +682,7 @@ export function AdaptiveSegmentedControl<T extends string>({
             backgroundColor: inverted ? t.bgForestElevated : t.surfaceTinted,
             overflow: 'hidden',
             minHeight: t.minTapHeight,
+            opacity: disabled ? t.disabledOpacity : 1,
           },
           style,
         ]}
@@ -689,11 +692,13 @@ export function AdaptiveSegmentedControl<T extends string>({
           return (
             <Pressable
               key={opt.value}
+              disabled={disabled}
               accessibilityRole="button"
               accessibilityLabel={opt.label}
-              accessibilityState={{ selected: active }}
-              android_ripple={{ color: t.ripple }}
+              accessibilityState={{ selected: active, disabled }}
+              android_ripple={disabled ? undefined : { color: t.ripple }}
               onPress={() => {
+                if (disabled) return;
                 triggerHaptic('light');
                 onChange(opt.value);
               }}
@@ -766,6 +771,7 @@ export function AdaptiveSegmentedControl<T extends string>({
           borderWidth: 1,
           borderColor: inverted ? t.borderOnForest : t.borderHairline,
           position: 'relative',
+          opacity: disabled ? t.disabledOpacity : 1,
         },
         style,
       ]}
@@ -799,10 +805,12 @@ export function AdaptiveSegmentedControl<T extends string>({
         return (
           <Pressable
             key={opt.value}
+            disabled={disabled}
             accessibilityRole="button"
             accessibilityLabel={opt.label}
-            accessibilityState={{ selected: active }}
+            accessibilityState={{ selected: active, disabled }}
             onPress={() => {
+              if (disabled) return;
               triggerHaptic('light');
               onChange(opt.value);
             }}
