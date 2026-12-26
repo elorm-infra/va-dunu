@@ -289,3 +289,122 @@ test('RecipeDetailView meets WCAG 2.5.3, 2.4.3, 4.1.3, and 1.4.11 in light and d
       await page.close();
     }
   }));
+
+test('CookModeOverlay restores focus to recipe opener under StrictMode and falls back on unmounted triggers', { timeout: 90000 }, () =>
+  withViteBrowser({ mode: 'dev' }, async ({ browser, origin, isolate }) => {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 800 },
+      reducedMotion: 'reduce',
+      serviceWorkers: 'block',
+    });
+    page.setDefaultTimeout(12000);
+    await isolate(page);
+
+    await page.goto(`${origin}/#/recipe/VD-026`);
+    const reading = page.locator('.recipe-reading');
+    const cookTrigger = reading.locator('[data-cook-mode-trigger="true"]');
+    await cookTrigger.waitFor();
+    const dialog = page.getByRole('dialog');
+    const stepTitle = dialog.locator('.cook-step-title');
+
+    const getFocusedInfo = () =>
+      page.evaluate(() => {
+        const el = document.activeElement;
+        return {
+          tagName: el?.tagName ?? null,
+          isCookTrigger: el?.getAttribute('data-cook-mode-trigger') === 'true',
+          isBagTarget: el?.getAttribute('data-bag-target') === 'true',
+          text: el?.textContent?.trim() ?? '',
+          insideOpenDialog: Boolean(el?.closest('dialog[open]')),
+          dialogLabel: el?.closest('dialog[open]')?.getAttribute('aria-label') ?? null,
+        };
+      });
+
+    // 1. Two consecutive Escape open-close cycles under React StrictMode
+    for (let cycle = 1; cycle <= 2; cycle += 1) {
+      await cookTrigger.focus();
+      await page.keyboard.press('Enter');
+      await dialog.waitFor();
+      assert.equal(
+        await stepTitle.evaluate((el) => document.activeElement === el),
+        true,
+        `Cycle ${cycle}: opening CookModeOverlay must focus step heading`
+      );
+      if (SCREENSHOT_DIR && cycle === 1) {
+        await page.screenshot({ path: `${SCREENSHOT_DIR}/cook-mode-open-vd026.png`, fullPage: false });
+      }
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden' });
+      const afterEscape = await getFocusedInfo();
+      assert.equal(afterEscape.isCookTrigger, true, `Cycle ${cycle}: Escape must return focus to Cook step-by-step, got ${JSON.stringify(afterEscape)}`);
+      assert.equal(afterEscape.isBagTarget, false, `Cycle ${cycle}: Escape must not jump focus to header Preview bag button`);
+    }
+
+    if (SCREENSHOT_DIR) {
+      await page.screenshot({ path: `${SCREENSHOT_DIR}/cook-mode-closed-focus-restored-vd026.png`, fullPage: false });
+    }
+
+    // 2. Clicking "Exit cook mode" returns focus to Cook step-by-step
+    await cookTrigger.click();
+    await dialog.waitFor();
+    await dialog.getByRole('button', { name: 'Exit cook mode', exact: true }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    const afterExit = await getFocusedInfo();
+    assert.equal(afterExit.isCookTrigger, true, `Exit cook mode must return focus to Cook step-by-step, got ${JSON.stringify(afterExit)}`);
+    assert.equal(afterExit.isBagTarget, false, 'Exit cook mode must not jump focus to header Preview bag button');
+
+    // 3. Unmounted opener ("Resume saved cook" -> "Complete dish") falls back to recipe trigger, not header bag
+    await cookTrigger.click();
+    await dialog.waitFor();
+    await dialog.getByRole('button', { name: 'Next step', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Exit cook mode', exact: true }).click();
+    await dialog.waitFor({ state: 'hidden' });
+
+    const resumeBtn = reading.getByRole('button', { name: 'Resume saved cook', exact: true });
+    await resumeBtn.waitFor();
+    await resumeBtn.click();
+    await dialog.waitFor();
+    const nextBtn = dialog.getByRole('button', { name: 'Next step', exact: true });
+    while (await nextBtn.count()) {
+      await nextBtn.click();
+    }
+    await dialog.getByRole('button', { name: 'Complete dish', exact: true }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    assert.equal(await resumeBtn.count(), 0, 'Resume saved cook unmounts after completing dish');
+    const afterUnmountedOpener = await getFocusedInfo();
+    assert.equal(
+      afterUnmountedOpener.isCookTrigger,
+      true,
+      `Completing dish from unmounted Resume saved cook must focus Cook step-by-step fallback, got ${JSON.stringify(afterUnmountedOpener)}`
+    );
+    assert.equal(afterUnmountedOpener.isBagTarget, false, 'Unmounted opener fallback must not jump focus to header Preview bag button');
+
+    // 4. Dialog-to-dialog handoff (KitchenDock -> GroceryOrderModal) keeps focus inside newly opened dialog
+    const drawerDialog = page.locator('dialog[open][aria-label="Preview bag and fresh grocery list"]');
+    const addFreshBtn = reading.getByRole('button', { name: /Add .*fresh/i }).first();
+    await addFreshBtn.click();
+    if (!(await drawerDialog.isVisible())) {
+      await page.locator('[data-bag-target="true"]').first().click();
+    }
+    await drawerDialog.waitFor();
+    const freshTab = drawerDialog.getByRole('tab', { name: /Fresh list/i });
+    if (await freshTab.count()) {
+      await freshTab.click();
+    }
+    const buildGroceryBtn = drawerDialog.getByRole('button', { name: 'Build grocery list', exact: true });
+    await buildGroceryBtn.waitFor();
+    await buildGroceryBtn.click();
+    const groceryDialog = page.locator('dialog[open][aria-label="Grocery shopping list"]');
+    await groceryDialog.waitFor();
+    await page.evaluate(() => new Promise((resolve) => queueMicrotask(resolve)));
+    const handoffFocus = await getFocusedInfo();
+    assert.equal(
+      handoffFocus.insideOpenDialog && handoffFocus.dialogLabel === 'Grocery shopping list',
+      true,
+      `KitchenDock -> GroceryOrderModal handoff must keep focus inside GroceryOrderModal, got ${JSON.stringify(handoffFocus)}`
+    );
+    await page.keyboard.press('Escape');
+    await groceryDialog.waitFor({ state: 'hidden' });
+
+    await page.close();
+  }));
