@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { RefreshCw, WifiOff } from 'lucide-react';
 import { StatusNotice } from './ui/StatusNotice';
 import './WebRecovery.css';
-import { designFoundations } from '../../packages/core/src/design/tokens';
+import { designFoundations } from '@va-dunu/core';
 
 export function WebRecoveryStatus({ helpHref }: { helpHref: string }) {
   const [offline, setOffline] = useState(() => navigator.onLine === false);

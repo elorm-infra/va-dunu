@@ -1,13 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowUpRight, Search } from 'lucide-react';
-import { TECHNIQUE_GUIDES } from '@va-dunu/core';
+import { designFoundations, TECHNIQUE_GUIDES } from '@va-dunu/core';
 import { RECIPE_BY_ID } from '../data/recipes';
 import type { TechniqueGuide } from '@va-dunu/core';
 import { ContextualDisclosure } from './ContextualDisclosure';
 import { ToggleGroup } from './ToggleGroup';
 import { FormField } from './ui/FormField';
 import './PantryTechniques.css';
-import { designFoundations } from '../../packages/core/src/design/tokens';
 
 const categories = [
   'All techniques',

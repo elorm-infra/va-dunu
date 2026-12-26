@@ -20,6 +20,7 @@ import { StatusNotice } from './ui/StatusNotice';
 import {
   CERTIFIED_PARTNERS,
   CHEF_STUDIO_CAPABILITIES,
+  designFoundations,
   formatGatheringPlanText,
   GLOBAL_HUBS,
   HOSTING_PLAYBOOKS,
@@ -35,7 +36,6 @@ import {
 } from '@va-dunu/core';
 
 import './PartnersEditorial.css';
-import { designFoundations } from '../../packages/core/src/design/tokens';
 
 interface PartnersViewProps {
   hub: GlobalHub;

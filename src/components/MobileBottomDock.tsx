@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Clock3, Compass, CookingPot, ShoppingBag, Users, X } from 'lucide-react';
-import { GLOBAL_HUBS } from '@va-dunu/core';
+import { designFoundations, GLOBAL_HUBS } from '@va-dunu/core';
 import type { GlobalHubId } from '@va-dunu/core';
 import { ModalDialog } from './ModalDialog';
 import type { AppSection } from './SiteHeader';
 import { FormField } from './ui/FormField';
 import './MobileCoverDock.css';
-import { designFoundations } from '../../packages/core/src/design/tokens';
 
 const tabs = [
   { section: 'home', label: 'Cook', Icon: CookingPot },

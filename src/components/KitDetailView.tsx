@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import {
   computeFreshEstimateUsd,
   computePerPlateUsd,
+  designFoundations,
   formatHubExactPrice,
   formatHubPrice,
   getKitTier,
@@ -24,7 +25,6 @@ import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { ChoiceField } from './ui/ChoiceField';
 import { FormField } from './ui/FormField';
 import './ShopEditorial.css';
-import { designFoundations } from '../../packages/core/src/design/tokens';
 
 interface KitDetailViewProps {
   kitId: string;

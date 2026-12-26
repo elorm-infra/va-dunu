@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { BellRing, ChevronDown, ChevronUp, Pause, Play, RotateCcw, X } from 'lucide-react';
 import {
+  designFoundations,
   formatTimerRemainingForSpeech,
   webTimerDisplaySeconds,
   type WebKitchenTimer,
@@ -11,7 +12,6 @@ import { canFocus } from '../utils/useModalFocus';
 import { useWebTimerNow } from '../utils/useWebTimerClock';
 import { StatusNotice } from './ui/StatusNotice';
 import './KitchenTimers.css';
-import { designFoundations } from '../../packages/core/src/design/tokens';
 
 export interface KitchenTimerDockProps {
   timers: WebKitchenTimer[];

@@ -21,6 +21,7 @@ import {
   NO_PRESET_TIMER_CUE,
   SENSORY_GUIDES,
   configureVoiceEngine,
+  designFoundations,
   formatScaledAmount,
   formatTimerRemainingForSpeech,
   formatTimerSeconds,
@@ -45,7 +46,6 @@ import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { LiveStatusRegion } from './LiveStatusRegion';
 import { ModalDialog } from './ModalDialog';
 import { AcousticWaveform } from './MotionPrimitives';
-import { designFoundations } from '../../packages/core/src/design/tokens';
 
 interface CookModeOverlayProps {
   recipe: Recipe;
