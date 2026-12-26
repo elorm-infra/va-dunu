@@ -168,6 +168,28 @@ test('CommandPaletteModal supports WAI-ARIA combobox navigation, full encycloped
     await palette.waitFor({ state: 'hidden' });
     assert.equal(await trigger.evaluate((el) => document.activeElement === el), true);
 
+    // Section jumps: Hosting and Chef Studio surface in search and move focus to destination instead of search trigger
+    await trigger.click();
+    await palette.waitFor();
+    await input.fill('hosting');
+    const hostingOpt = palette.getByRole('group', { name: /^Jump to section/ }).getByRole('option', { name: /Hosting/ });
+    await hostingOpt.click();
+    await palette.waitFor({ state: 'hidden' });
+    await page.waitForURL('**/#/partners');
+    await page.waitForFunction(() => document.activeElement?.id === 'main-content');
+    assert.equal(await trigger.evaluate((el) => document.activeElement === el), false);
+
+    await trigger.click();
+    await palette.waitFor();
+    await input.fill('studio');
+    const studioOpt = palette.getByRole('group', { name: /^Jump to section/ }).getByRole('option', { name: /Chef Studio/ });
+    await studioOpt.click();
+    await palette.waitFor({ state: 'hidden' });
+    await page.waitForURL('**/#/partners/studio');
+    await page.getByRole('heading', { name: 'Chef Studio', exact: true }).waitFor();
+    await page.waitForFunction(() => document.activeElement?.id === 'main-content');
+    assert.equal(await trigger.evaluate((el) => document.activeElement === el), false);
+
     await context.close();
   } finally {
     await browser?.close();

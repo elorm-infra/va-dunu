@@ -38,6 +38,7 @@ import {
   updateCartItemQuantity,
   type CartItem,
   type CookLogEntry,
+  type GhanaRegionId,
   type GlobalHubId,
   type Recipe,
   type ResolvedTheme,
@@ -54,7 +55,15 @@ import {
 import { launchFlyToBag, runViewTransition } from './utils/motion';
 import { COOK_PROGRESS_KEY, COOK_TIMERS_KEY, cookSessionKey, readCookProgress, type CookProgress } from './utils/cookSessions';
 import { availablePrepMode, lidVerificationEnabled, mealKitPreview } from './utils/mealKitPreview';
-import { parseWebRoute, webAppRoot, type WebRoute } from './utils/routes';
+import {
+  backLabelForOrigin,
+  NAV_STATE_KEY,
+  readRouteNavMeta,
+  writeHistoryStateKey,
+  type NavOriginSection,
+  type RouteNavMeta,
+} from './utils/historyState';
+import { canonicalHash, parseWebRoute, webAppRoot, type WebRoute } from './utils/routes';
 import { subscribeToPageWake } from './utils/useWebTimerClock';
 import {
   CART_STORAGE_KEY,
@@ -130,8 +139,20 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 type LaunchDish = { recipeId: string; guests: number; mode: 'kit' | 'scratch' };
-type RouteLaunch = { recipe?: LaunchDish; dinner?: LaunchDish };
-type BrowserPage = { route: WebRoute; urlKey: string; launch: RouteLaunch; kitUnavailable?: boolean };
+type RouteLaunch = {
+  recipe?: LaunchDish;
+  dinner?: LaunchDish;
+  pantry?: PantryTarget;
+  atlas?: AtlasTarget;
+};
+type BrowserPage = {
+  route: WebRoute;
+  urlKey: string;
+  launch: RouteLaunch;
+  nav: RouteNavMeta;
+  canonicalHash?: string;
+  kitUnavailable?: boolean;
+};
 
 function validLaunch(value: unknown): value is LaunchDish {
   if (!value || typeof value !== 'object') return false;
@@ -142,8 +163,47 @@ function validLaunch(value: unknown): value is LaunchDish {
     && (item.mode === 'kit' || item.mode === 'scratch');
 }
 
+function validPantryTarget(value: unknown): value is PantryTarget {
+  if (!value || typeof value !== 'object') return false;
+  const item = value as Partial<PantryTarget>;
+  return (item.section === 'encyclopedia' || item.section === 'techniques')
+    && typeof item.query === 'string' && item.query.length <= 512
+    && typeof item.nonce === 'number' && Number.isFinite(item.nonce);
+}
+
+const VALID_GHANA_REGION_IDS: ReadonlySet<string> = new Set<GhanaRegionId>([
+  'northern-savannah',
+  'forest-akan',
+  'volta-ewe',
+  'coastal-ga',
+  'central-fante',
+  'global-hub',
+  'national',
+]);
+
+function validAtlasTarget(value: unknown): value is AtlasTarget {
+  if (!value || typeof value !== 'object') return false;
+  const item = value as Partial<AtlasTarget>;
+  if (typeof item.nonce !== 'number' || !Number.isFinite(item.nonce)) return false;
+  if (item.kind === 'region') {
+    return typeof item.regionId === 'string' && VALID_GHANA_REGION_IDS.has(item.regionId);
+  }
+  if (item.kind === 'glossary') {
+    return typeof item.query === 'string' && item.query.length <= 512;
+  }
+  return false;
+}
+
+function routeToOriginSection(route: WebRoute): NavOriginSection | undefined {
+  if (route.section === 'not-found') return undefined;
+  if (route.section === 'partners') return route.mode === 'studio' ? 'studio' : 'partners';
+  return route.section;
+}
+
 function readBrowserPage(): BrowserPage {
-  if (typeof window === 'undefined') return { route: { section: 'home' }, urlKey: '/', launch: {} };
+  if (typeof window === 'undefined') {
+    return { route: { section: 'home' }, urlKey: '/', launch: {}, nav: { depth: 0 } };
+  }
   const { pathname, hash } = window.location;
   const parsed = parseWebRoute(pathname, hash, import.meta.env.BASE_URL);
   let route = parsed;
@@ -155,7 +215,10 @@ function readBrowserPage(): BrowserPage {
       route = recipeId ? { section: 'recipe', recipeId } : { section: 'shop', tab: 'pantry' };
     }
   }
-  const state = window.history.state?.vaDunuLaunch;
+  const normalizedHash = canonicalHash(hash, route);
+  const effectiveHash = normalizedHash ?? hash;
+  const historyState = window.history.state as Record<string, unknown> | null;
+  const state = historyState?.vaDunuLaunch as Partial<RouteLaunch> | undefined;
   const launch: RouteLaunch = {};
   if (route.section === 'recipe' && validLaunch(state?.recipe) && state.recipe.recipeId === route.recipeId) {
     launch.recipe = { ...state.recipe, mode: availablePrepMode(state.recipe.mode) };
@@ -163,7 +226,21 @@ function readBrowserPage(): BrowserPage {
   if (route.section === 'dinner' && !route.presetId && validLaunch(state?.dinner)) {
     launch.dinner = { ...state.dinner, mode: availablePrepMode(state.dinner.mode) };
   }
-  return { route, launch, kitUnavailable, urlKey: pathname + hash + JSON.stringify(launch) };
+  if (route.section === 'pantry' && !historyState?.vaDunuPantryReturnV1 && validPantryTarget(state?.pantry)) {
+    launch.pantry = state.pantry;
+  }
+  if (route.section === 'atlas' && !historyState?.vaDunuAtlasReturnV1 && validAtlasTarget(state?.atlas)) {
+    launch.atlas = state.atlas;
+  }
+  const nav = readRouteNavMeta(historyState) ?? { depth: 0 };
+  return {
+    route,
+    launch,
+    nav,
+    canonicalHash: normalizedHash ?? undefined,
+    kitUnavailable,
+    urlKey: pathname + effectiveHash + JSON.stringify(launch),
+  };
 }
 
 type DinnerInitialLaunch = { presetId?: string; initialDish?: LaunchDish };
@@ -175,8 +252,9 @@ function dinnerInitialForPage(page: BrowserPage): DinnerInitialLaunch {
 }
 
 export function App() {
-  const [page, setPage] = useState(readBrowserPage);
+  const [page, setPage] = useState(() => readBrowserPage());
   const pageKey = useRef(page.urlKey);
+  const currentPageRef = useRef(page);
   const { route } = page;
   const { section } = route;
   const rehearsalEnabled = localTableRehearsal();
@@ -209,8 +287,8 @@ export function App() {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [groceryRequest, setGroceryRequest] = useState<GroceryOrderRequest | null>(null);
-  const [pantryTarget, setPantryTarget] = useState<PantryTarget | null>(null);
-  const [atlasTarget, setAtlasTarget] = useState<AtlasTarget | null>(null);
+  const [pantryTarget, setPantryTarget] = useState<PantryTarget | null>(() => page.launch.pantry ?? null);
+  const [atlasTarget, setAtlasTarget] = useState<AtlasTarget | null>(() => page.launch.atlas ?? null);
   const targetNonceRef = useRef(0);
 
   const consumeAtlasTarget = useCallback((nonce: number) => {
@@ -425,6 +503,7 @@ export function App() {
   const applyBrowserPage = useCallback((next: BrowserPage, options?: { fromLocationEvent?: boolean }) => {
     if (pageKey.current === next.urlKey) return;
     pageKey.current = next.urlKey;
+    currentPageRef.current = next;
     setPage(next);
     if (next.route.section === 'dinner') {
       if (!dinnerMountedRef.current) {
@@ -453,14 +532,68 @@ export function App() {
     setGroceryRequest(null);
     if (next.route.section !== 'pantry') {
       setPantryTarget(null);
+    } else if (options?.fromLocationEvent) {
+      if (next.launch.pantry) {
+        targetNonceRef.current += 1;
+        setPantryTarget({ ...next.launch.pantry, nonce: targetNonceRef.current });
+      } else {
+        setPantryTarget(null);
+      }
     }
     if (next.route.section !== 'atlas') {
       setAtlasTarget(null);
+    } else if (options?.fromLocationEvent) {
+      if (next.launch.atlas) {
+        targetNonceRef.current += 1;
+        setAtlasTarget({ ...next.launch.atlas, nonce: targetNonceRef.current });
+      } else {
+        setAtlasTarget(null);
+      }
     }
   }, []);
 
   useEffect(() => {
-    const onLocation = () => applyBrowserPage(readBrowserPage(), { fromLocationEvent: true });
+    if (!page.canonicalHash) return;
+    const { pathname, search, hash } = window.location;
+    if (hash === page.canonicalHash) return;
+    try {
+      window.history.replaceState(window.history.state, '', pathname + search + page.canonicalHash);
+    } catch {
+      // Ignore SecurityError in restricted environments.
+    }
+  }, [page.canonicalHash]);
+
+  useEffect(() => {
+    if (!readRouteNavMeta()) {
+      writeHistoryStateKey(NAV_STATE_KEY, currentPageRef.current.nav);
+    }
+    const onLocation = () => {
+      const historyState = window.history.state as Record<string, unknown> | null;
+      const launchState = historyState?.vaDunuLaunch as Partial<RouteLaunch> | undefined;
+      if (historyState?.vaDunuPantryReturnV1 && launchState?.pantry) {
+        const nextLaunch: Partial<RouteLaunch> = { ...launchState };
+        delete nextLaunch.pantry;
+        writeHistoryStateKey('vaDunuLaunch', nextLaunch);
+      }
+      if (historyState?.vaDunuAtlasReturnV1 && launchState?.atlas) {
+        const nextLaunch: Partial<RouteLaunch> = { ...launchState };
+        delete nextLaunch.atlas;
+        writeHistoryStateKey('vaDunuLaunch', nextLaunch);
+      }
+      const nextPage = readBrowserPage();
+      if (nextPage.canonicalHash && window.location.hash !== nextPage.canonicalHash) {
+        try {
+          window.history.replaceState(
+            window.history.state,
+            '',
+            window.location.pathname + window.location.search + nextPage.canonicalHash,
+          );
+        } catch {
+          // Ignore SecurityError in restricted environments.
+        }
+      }
+      applyBrowserPage(nextPage, { fromLocationEvent: true });
+    };
     window.addEventListener('popstate', onLocation);
     window.addEventListener('hashchange', onLocation);
     onLocation();
@@ -528,7 +661,12 @@ export function App() {
     const base = parseWebRoute(pathname, '', import.meta.env.BASE_URL).section === 'home' ? pathname : root;
     const key = base + hash + JSON.stringify(launch);
     if (pageKey.current === key) return;
-    window.history.pushState({ vaDunuLaunch: launch }, '', base + search + hash);
+    const prev = currentPageRef.current;
+    const fromSection = routeToOriginSection(prev.route);
+    const nextNav: RouteNavMeta = fromSection
+      ? { depth: prev.nav.depth + 1, fromSection }
+      : { depth: prev.nav.depth + 1 };
+    window.history.pushState({ vaDunuLaunch: launch, [NAV_STATE_KEY]: nextNav }, '', base + search + hash);
     applyBrowserPage(readBrowserPage());
   }, [applyBrowserPage]);
 
@@ -821,7 +959,8 @@ export function App() {
               initialPrepMode={launchedPrepMode}
               kitUnavailable={page.kitUnavailable}
               focusStep={route.section === 'recipe' ? route.focusStep : undefined}
-              onBack={() => navigate('home')}
+              onBack={page.nav.depth > 0 ? () => window.history.back() : () => navigate('home')}
+              backLabel={backLabelForOrigin(page.nav.depth > 0 ? page.nav.fromSection : undefined, 'recipe')}
               onSelectRecipe={openRecipe}
               onSelectKit={openKit}
               onAddToDinnerClock={addRecipeToDinnerClock}
@@ -876,7 +1015,8 @@ export function App() {
               key={activeKitId}
               kitId={activeKitId}
               hub={activeHub}
-              onBack={() => navigate('shop')}
+              onBack={page.nav.depth > 0 ? () => window.history.back() : () => navigate('shop')}
+              backLabel={backLabelForOrigin(page.nav.depth > 0 ? page.nav.fromSection : undefined, 'kit')}
               onAddToCart={handleAddToCart}
               onAddItemsToMarket={handleAddItemsToMarket}
               onOrderGroceries={setGroceryRequest}
@@ -895,6 +1035,7 @@ export function App() {
               hub={activeHub}
               initialAudienceMode={route.mode}
               initialChefId={route.mode === 'host' ? route.chefId : undefined}
+              onSelectRecipe={openRecipe}
             />
           </Suspense>
         </ErrorBoundary>
@@ -918,6 +1059,7 @@ export function App() {
             <PantryView
               target={pantryTarget}
               onConsumeTarget={consumePantryTarget}
+              onSelectRecipe={openRecipe}
             />
           </Suspense>
         </ErrorBoundary>
@@ -1116,6 +1258,7 @@ export function App() {
               hub={activeHub}
               onClose={() => setPaletteOpen(false)}
               onNavigate={navigate}
+              onOpenChefStudio={() => runViewTransition(() => pushPage('#/partners/studio'))}
               onSelectRecipe={openRecipe}
               onSelectKit={openKit}
               onOpenShopTarget={openShopTarget}
@@ -1124,19 +1267,43 @@ export function App() {
               onLoadDinnerPreset={loadDinnerPreset}
               onSelectPantryIngredient={(ingredientName) => {
                 targetNonceRef.current += 1;
-                setPantryTarget({ section: 'encyclopedia', query: ingredientName, nonce: targetNonceRef.current });
+                const target: PantryTarget = { section: 'encyclopedia', query: ingredientName, nonce: targetNonceRef.current };
+                setPantryTarget(target);
+                if (currentPageRef.current.route.section === 'pantry') {
+                  pushPage('#/pantry', { pantry: target });
+                } else {
+                  runViewTransition(() => pushPage('#/pantry', { pantry: target }));
+                }
               }}
               onSelectTechnique={(techniqueTitle) => {
                 targetNonceRef.current += 1;
-                setPantryTarget({ section: 'techniques', query: techniqueTitle, nonce: targetNonceRef.current });
+                const target: PantryTarget = { section: 'techniques', query: techniqueTitle, nonce: targetNonceRef.current };
+                setPantryTarget(target);
+                if (currentPageRef.current.route.section === 'pantry') {
+                  pushPage('#/pantry', { pantry: target });
+                } else {
+                  runViewTransition(() => pushPage('#/pantry', { pantry: target }));
+                }
               }}
               onSelectRegion={(regionId) => {
                 targetNonceRef.current += 1;
-                setAtlasTarget({ kind: 'region', regionId, nonce: targetNonceRef.current });
+                const target: AtlasTarget = { kind: 'region', regionId, nonce: targetNonceRef.current };
+                setAtlasTarget(target);
+                if (currentPageRef.current.route.section === 'atlas') {
+                  pushPage('#/atlas', { atlas: target });
+                } else {
+                  runViewTransition(() => pushPage('#/atlas', { atlas: target }));
+                }
               }}
               onSelectGlossaryTerm={(term) => {
                 targetNonceRef.current += 1;
-                setAtlasTarget({ kind: 'glossary', query: term, nonce: targetNonceRef.current });
+                const target: AtlasTarget = { kind: 'glossary', query: term, nonce: targetNonceRef.current };
+                setAtlasTarget(target);
+                if (currentPageRef.current.route.section === 'atlas') {
+                  pushPage('#/atlas', { atlas: target });
+                } else {
+                  runViewTransition(() => pushPage('#/atlas', { atlas: target }));
+                }
               }}
             />
           </Suspense>

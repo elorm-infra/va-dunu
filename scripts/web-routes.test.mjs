@@ -13,7 +13,7 @@ const vite = await createServer({
   server: { middlewareMode: true, hmr: false },
 });
 after(() => vite.close());
-const { parseHashRoute, parseWebRoute } = await vite.ssrLoadModule('/src/utils/routes.ts');
+const { canonicalHash, parseHashRoute, parseWebRoute } = await vite.ssrLoadModule('/src/utils/routes.ts');
 
 test('known routes select exactly the requested catalog destination', () => {
   const examples = [
@@ -31,6 +31,18 @@ test('known routes select exactly the requested catalog destination', () => {
     ['#/partners/chef/PTN-US-01', { section: 'partners', mode: 'host', chefId: 'PTN-US-01' }],
   ];
   for (const [hash, result] of examples) assert.deepEqual(parseHashRoute(hash), result, hash);
+});
+
+test('canonicalHash normalizes legacy studio tab hashes to #/partners/studio', () => {
+  for (const tab of ['bookings', 'wholesale', 'kits', 'kitchens', 'tiers']) {
+    const hash = `#/partners/studio/${tab}`;
+    const route = parseHashRoute(hash);
+    assert.deepEqual(route, { section: 'partners', mode: 'studio' });
+    assert.equal(canonicalHash(hash, route), '#/partners/studio');
+  }
+  assert.equal(canonicalHash('#/partners/studio', { section: 'partners', mode: 'studio' }), null);
+  assert.equal(canonicalHash('#/partners', { section: 'partners', mode: 'host' }), null);
+  assert.equal(canonicalHash('#/home', { section: 'home' }), null);
 });
 
 test('unavailable, ambiguous, and path-escape-shaped links always use recovery', () => {

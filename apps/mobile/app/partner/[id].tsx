@@ -1,7 +1,8 @@
 import React from 'react';
-import { Redirect, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Image, StyleSheet, View } from 'react-native';
 import { GLOBAL_HUBS, hostingSampleCities, hostingSamples } from '@va-dunu/core';
+import { MissingDestination } from '@/src/components/MissingDestination';
 import {
   AdaptiveCard,
   AdaptiveSafeScrollView,
@@ -14,22 +15,29 @@ import { resolveDishImage } from '@/src/assets/dishImages';
 import { BRAND_FONTS, designFoundations as f } from '@/src/theme/tokens';
 
 export default function PartnerSampleProfile() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const p = GLOBAL_HUBS.flatMap((h) =>
-    hostingSampleCities(h.id).flatMap((city) =>
-      hostingSamples({
-        hubId: h.id,
-        city,
-        guests: 1,
-        menuId: '',
-        service: 'dropoff',
-        plantForward: false,
-        date: '',
-      })
-    )
-  ).find((item) => item.id === id);
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const partnerId = typeof id === 'string' ? id : undefined;
+  const p = partnerId
+    ? GLOBAL_HUBS.flatMap((h) =>
+        hostingSampleCities(h.id).flatMap((city) =>
+          hostingSamples({
+            hubId: h.id,
+            city,
+            guests: 1,
+            menuId: '',
+            service: 'dropoff',
+            plantForward: false,
+            date: '',
+          })
+        )
+      ).find((item) => item.id === partnerId)
+    : undefined;
 
-  if (!p) return <Redirect href="/partners" />;
+  if (!p) {
+    return (
+      <MissingDestination message="This example cook profile is no longer available. Return to Cook to keep exploring." />
+    );
+  }
 
   return (
     <AdaptiveSafeScrollView

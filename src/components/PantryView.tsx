@@ -65,9 +65,10 @@ export type PantryTarget =
 interface PantryViewProps {
   target?: PantryTarget | null;
   onConsumeTarget?: (nonce: number) => void;
+  onSelectRecipe?: (recipeId: string) => void;
 }
 
-export function PantryView({ target, onConsumeTarget }: PantryViewProps = {}) {
+export function PantryView({ target, onConsumeTarget, onSelectRecipe }: PantryViewProps = {}) {
   const sectionTabsId = useId();
   const [appliedTargetNonce, setAppliedTargetNonce] = useState<number | null>(() => target?.nonce ?? null);
   const [section, setSection] = useState<'encyclopedia' | 'techniques' | 'equipment'>(
@@ -352,6 +353,10 @@ export function PantryView({ target, onConsumeTarget }: PantryViewProps = {}) {
                                     ingredient: item.id, recipe: r.id,
                                     expanded: event.currentTarget.closest('article')?.querySelector('details')?.open ?? false,
                                   } satisfies PantryReturn);
+                                  if (onSelectRecipe) {
+                                    event.preventDefault();
+                                    onSelectRecipe(r.id);
+                                  }
                                 }}
                               >
                                 {r.title}

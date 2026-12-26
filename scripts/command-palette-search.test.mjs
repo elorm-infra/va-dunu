@@ -52,6 +52,7 @@ test('asanka query returns Technique guide, Atlas regions, and Glossary terms', 
 
 test('unindexed equipment query returns zero matches and mealKitPreview flag gates meal kits', () => {
   const empty = searchCommandPalette('Wide-Floor Jollof Dutch Oven', { activeHubId: 'us', mealKitPreview: true });
+  assert.equal(empty.sections.length, 0);
   assert.equal(empty.recipes.length, 0);
   assert.equal(empty.pantry.length, 0);
   assert.equal(empty.techniques.length, 0);
@@ -65,4 +66,25 @@ test('unindexed equipment query returns zero matches and mealKitPreview flag gat
     false,
     'meal kits must be excluded when mealKitPreview is false',
   );
+});
+
+test('section jumps surface Hosting, Chef Studio, Atlas, and Pantry entries', () => {
+  const initial = searchCommandPalette('', { activeHubId: 'us', mealKitPreview: true });
+  assert.deepEqual(
+    initial.sections.map((section) => section.target),
+    ['home', 'dinner', 'shop', 'partners', 'studio', 'atlas', 'pantry'],
+  );
+
+  for (const [query, expectedTarget] of [
+    ['hosting', 'partners'],
+    ['studio', 'studio'],
+    ['atlas', 'atlas'],
+    ['pantry', 'pantry'],
+  ]) {
+    const results = searchCommandPalette(query, { activeHubId: 'us', mealKitPreview: true });
+    assert(
+      results.sections.some((section) => section.target === expectedTarget),
+      `expected section target ${expectedTarget} for query "${query}"`,
+    );
+  }
 });
