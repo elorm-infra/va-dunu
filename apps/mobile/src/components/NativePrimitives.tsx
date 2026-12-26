@@ -621,6 +621,8 @@ export interface AdaptiveSegmentedControlProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   inverted?: boolean;
+  semanticRole?: 'tablist' | 'buttons';
+  accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -634,8 +636,12 @@ export function AdaptiveSegmentedControl<T extends string>({
   value,
   onChange,
   inverted = false,
+  semanticRole = 'buttons',
+  accessibilityLabel,
   style,
 }: AdaptiveSegmentedControlProps<T>) {
+  const isTablist = semanticRole === 'tablist';
+  const itemRole: AccessibilityRole = isTablist ? 'tab' : 'button';
   const t = useVaDunuTheme();
   const reducedMotion = useReducedMotion();
   const [trackWidth, setTrackWidth] = useState(0);
@@ -671,6 +677,8 @@ export function AdaptiveSegmentedControl<T extends string>({
   if (IS_ANDROID) {
     return (
       <View
+        accessibilityRole={isTablist ? 'tablist' : undefined}
+        accessibilityLabel={accessibilityLabel}
         style={[
           {
             flexDirection: 'row',
@@ -689,7 +697,7 @@ export function AdaptiveSegmentedControl<T extends string>({
           return (
             <Pressable
               key={opt.value}
-              accessibilityRole="button"
+              accessibilityRole={itemRole}
               accessibilityLabel={opt.label}
               accessibilityState={{ selected: active }}
               android_ripple={{ color: t.ripple }}
@@ -756,6 +764,8 @@ export function AdaptiveSegmentedControl<T extends string>({
 
   return (
     <View
+      accessibilityRole={isTablist ? 'tablist' : undefined}
+      accessibilityLabel={accessibilityLabel}
       onLayout={handleLayout}
       style={[
         {
@@ -799,7 +809,7 @@ export function AdaptiveSegmentedControl<T extends string>({
         return (
           <Pressable
             key={opt.value}
-            accessibilityRole="button"
+            accessibilityRole={itemRole}
             accessibilityLabel={opt.label}
             accessibilityState={{ selected: active }}
             onPress={() => {
@@ -1538,6 +1548,112 @@ export function AdaptiveSheet({
         </Animated.View>
       </View>
     </Modal>
+  );
+}
+
+export interface AdaptiveEmptyStateProps {
+  variant?: 'card' | 'inline';
+  icon?: keyof typeof Ionicons.glyphMap;
+  title: string;
+  message?: string;
+  align?: 'left' | 'center';
+  tone?: 'paper' | 'forest';
+  actionLabel?: string;
+  onAction?: () => void;
+  actionVariant?: AdaptiveButtonProps['variant'];
+  liveRegion?: 'none' | 'polite';
+  style?: StyleProp<ViewStyle>;
+}
+
+/**
+ * Shared empty-state primitive for native screens:
+ * - `card`: editorial paper or forest card with optional icon, heading, guidance, and recovery action
+ * - `inline`: compact muted inline copy for unselected slots or compact empty lists
+ */
+export function AdaptiveEmptyState({
+  variant = 'card',
+  icon,
+  title,
+  message,
+  align = 'left',
+  tone = 'paper',
+  actionLabel,
+  onAction,
+  actionVariant = 'secondary',
+  liveRegion = 'none',
+  style,
+}: AdaptiveEmptyStateProps) {
+  const t = useVaDunuTheme();
+  const isForest = tone === 'forest';
+  const isCentered = align === 'center';
+
+  if (variant === 'inline') {
+    if (!message) {
+      return (
+        <VaText
+          role="caption"
+          tone={isForest ? 'onForestMuted' : 'muted'}
+          align={align}
+          accessibilityLiveRegion={liveRegion === 'polite' ? 'polite' : undefined}
+        >
+          {title}
+        </VaText>
+      );
+    }
+    return (
+      <View style={[{ gap: designFoundations.space.xs }, style]}>
+        <VaText
+          role="label"
+          tone={isForest ? 'onForest' : 'primary'}
+          align={align}
+          accessibilityLiveRegion={liveRegion === 'polite' ? 'polite' : undefined}
+        >
+          {title}
+        </VaText>
+        <VaText role="small" tone={isForest ? 'onForestMuted' : 'muted'} align={align}>
+          {message}
+        </VaText>
+      </View>
+    );
+  }
+
+  return (
+    <AdaptiveCard
+      tone={isForest ? 'forest' : 'paper'}
+      padding={isCentered ? 'lg' : 'md'}
+      style={[
+        {
+          alignItems: isCentered ? 'center' : 'flex-start',
+          gap: designFoundations.space.sm,
+        },
+        style,
+      ]}
+    >
+      {icon ? (
+        <Ionicons
+          name={icon}
+          size={isCentered ? designFoundations.icon.size.display : designFoundations.icon.size.xl}
+          color={isForest ? t.textOnForestMuted : t.textMuted}
+        />
+      ) : null}
+      <VaText
+        role={isCentered ? 'title' : 'label'}
+        tone={isForest ? 'onForest' : 'primary'}
+        align={align}
+        accessibilityLiveRegion={liveRegion === 'polite' ? 'polite' : undefined}
+        style={isCentered ? { fontFamily: BRAND_FONTS.displayBold } : undefined}
+      >
+        {title}
+      </VaText>
+      {message ? (
+        <VaText role="small" tone={isForest ? 'onForestMuted' : 'muted'} align={align}>
+          {message}
+        </VaText>
+      ) : null}
+      {actionLabel && onAction ? (
+        <AdaptiveButton label={actionLabel} variant={actionVariant} onPress={onAction} />
+      ) : null}
+    </AdaptiveCard>
   );
 }
 
