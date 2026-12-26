@@ -469,6 +469,7 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
   kitOnly,
   onEnableKitOnly,
   onOpenFilters,
+  onOpenEquipmentGuide,
 }: {
   query: string;
   onChangeQuery: (value: string) => void;
@@ -478,6 +479,7 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
   kitOnly: boolean;
   onEnableKitOnly: () => void;
   onOpenFilters: () => void;
+  onOpenEquipmentGuide: () => void;
 }) {
   const t = useVaDunuTheme();
 
@@ -599,6 +601,34 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
         </ScrollView>
 
         <FridgeMatcher />
+
+        <AdaptivePressable
+          accessibilityRole="button"
+          accessibilityLabel="Looking for pots & tools? Browse Equipment guide"
+          onPress={() => {
+            triggerHaptic('light');
+            onOpenEquipmentGuide();
+          }}
+          style={({ pressed }) => [
+            styles.equipmentGuideLink,
+            {
+              minHeight: t.minTapHeight,
+              backgroundColor: pressed ? t.bgElevated : t.surfaceTinted,
+              borderColor: t.borderSubtle,
+            },
+          ]}
+        >
+          <View style={styles.equipmentGuideLinkLead}>
+            <Ionicons name="restaurant-outline" size={f.icon.size.md} color={t.accent} />
+            <VaText role="caption" tone="muted" style={styles.equipmentGuideLinkText}>
+              Looking for pots &amp; tools?{' '}
+              <VaText role="caption" tone="primary" style={styles.equipmentGuideLinkStrong}>
+                Browse Equipment guide
+              </VaText>
+            </VaText>
+          </View>
+          <Ionicons name="arrow-forward" size={f.icon.size.md} color={t.textPrimary} />
+        </AdaptivePressable>
       </View>
 
       {/* Public recipe catalog section heading */}
@@ -711,6 +741,7 @@ export default function CookTabScreen() {
 
   const handleEnableKitOnly = useCallback(() => setKitOnly(true), []);
   const handleOpenFilters = useCallback(() => setFilterSheetOpen(true), []);
+  const handleOpenEquipmentGuide = useCallback(() => router.push('/equipment'), [router]);
 
   const totalRecipes = filteredRecipes.length;
   const renderItem = useCallback(
@@ -736,9 +767,10 @@ export default function CookTabScreen() {
         kitOnly={kitOnly}
         onEnableKitOnly={handleEnableKitOnly}
         onOpenFilters={handleOpenFilters}
+        onOpenEquipmentGuide={handleOpenEquipmentGuide}
       />
     ),
-    [query, totalRecipes, activeFilterCount, activeChips, kitOnly, handleEnableKitOnly, handleOpenFilters]
+    [query, totalRecipes, activeFilterCount, activeChips, kitOnly, handleEnableKitOnly, handleOpenFilters, handleOpenEquipmentGuide]
   );
 
   const listEmpty = useMemo(
@@ -1008,6 +1040,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'baseline',
+  },
+  equipmentGuideLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: f.space.sm,
+    paddingHorizontal: f.space.md,
+    paddingVertical: f.space.sm,
+    borderRadius: f.radius.md,
+    borderWidth: 1,
+  },
+  equipmentGuideLinkLead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: f.space.sm,
+    flex: 1,
+  },
+  equipmentGuideLinkText: {
+    flex: 1,
+  },
+  equipmentGuideLinkStrong: {
+    fontFamily: BRAND_FONTS.bodySemiBold,
   },
   emptyCard: {
     gap: f.space.xs,

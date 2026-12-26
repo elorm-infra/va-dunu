@@ -1,7 +1,7 @@
 {
   "name": "Va Dunu",
   "short_name": "Va Dunu",
-  "description": "Ghanaian recipes, step-by-step cooking, and meal planning. Kits, cookware, and hosting are previews.",
+  "description": "Ghanaian recipes, step-by-step cooking, and meal planning. Kits and hosting are previews.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Image, Linking, ScrollView, View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -8,13 +8,13 @@ import {
   computeFreshEstimateUsd,
   computePerPlateUsd,
   createThreeBoxBundleState,
-  EQUIPMENT_FTC_DISCLOSURE,
+  filterMealKits,
   formatHubExactPrice,
   formatHubPrice,
   getKitTier,
   getScaledKitComponents,
   getThreeBoxBundleSummary,
-  KITCHEN_EQUIPMENT,
+  MEAL_KIT_FILTERS,
   MEAL_KITS,
   PANTRY_BASES,
   PRODUCT_BY_ID,
@@ -26,6 +26,7 @@ import {
   THREE_BOX_BUNDLE_BOX_SIZES,
   THREE_BOX_BUNDLE_FULL_NOTICE,
   THREE_BOX_BUNDLE_SPICE_LEVELS,
+  type MealKitFilterId,
 } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
 import { AdaptiveButton, AdaptiveCard, AdaptiveSegmentedControl, AsankaGroovePattern, VaGradientScrim, VaText, AdaptivePressable } from '@/src/components/NativePrimitives';
@@ -34,8 +35,46 @@ import { useToast } from '@/src/components/toastContext';
 import { useAppState } from '@/src/state/appState';
 import { BRAND_FONTS, IS_IOS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
-type StoreSegment = 'kits' | 'pantry';
+type StoreSegment = 'kits' | 'bundle' | 'pantry';
 const MAX_CONTENT_WIDTH = 760;
+
+function EquipmentGuideBanner({ onPress }: { onPress: () => void }) {
+  const t = useVaDunuTheme();
+  return (
+    <AdaptivePressable
+      accessibilityRole="button"
+      accessibilityLabel="Looking for pots & tools? Browse Equipment guide"
+      onPress={() => {
+        triggerHaptic('light');
+        onPress();
+      }}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: f.space.sm,
+        minHeight: t.minTapHeight,
+        paddingHorizontal: f.space.md,
+        paddingVertical: f.space.sm,
+        borderRadius: f.radius.md,
+        backgroundColor: pressed ? t.bgElevated : t.surfaceTinted,
+        borderWidth: Math.max(t.separatorWidth, 1),
+        borderColor: t.borderSubtle,
+      })}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.sm, flex: 1 }}>
+        <Ionicons name="restaurant-outline" size={f.icon.size.md} color={t.accent} />
+        <VaText role="caption" tone="muted" style={{ flex: 1 }}>
+          Looking for pots &amp; tools?{' '}
+          <VaText role="caption" tone="primary" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
+            Browse Equipment guide
+          </VaText>
+        </VaText>
+      </View>
+      <Ionicons name="arrow-forward" size={f.icon.size.md} color={t.textPrimary} />
+    </AdaptivePressable>
+  );
+}
 
 export default function ShopScreen() {
   const t = useVaDunuTheme();
@@ -43,8 +82,10 @@ export default function ShopScreen() {
   const { hub, addToCart } = useAppState();
   const { showToast } = useToast();
 
-  // Lead with Meal Kits as the primary storefront tab
+  // Lead with Meal kits as the primary storefront tab
   const [segment, setSegment] = useState<StoreSegment>('kits');
+  const [kitFilter, setKitFilter] = useState<MealKitFilterId>('all');
+  const visibleKits = useMemo(() => filterMealKits(MEAL_KITS, kitFilter), [kitFilter]);
 
   // Mobile 3-Box Bundle builder state (shared controller, starts empty at 0/3)
   const [bundleState, setBundleState] = useState(createThreeBoxBundleState);
@@ -76,17 +117,18 @@ export default function ShopScreen() {
           value={segment}
           onChange={setSegment}
           options={[
-            { value: 'kits', label: 'Meal Kits' },
-            { value: 'pantry', label: 'Pantry & Gear' },
+            { value: 'kits', label: 'Meal kits' },
+            { value: 'bundle', label: 'Bundles' },
+            { value: 'pantry', label: 'Pantry bases' },
           ]}
         />
 
         {/* ============================================================
-            SEGMENT 1: MEAL KITS IN A BOX (TRANSPARENT UNBOXING CARDS + 3-BOX BUNDLE)
+            SEGMENT 1: MEAL KITS IN A BOX (SHARED 5-CHIP FILTER BAR + CARDS)
             ============================================================ */}
         {segment === 'kits' && (
-          <View style={{ gap: 16 }}>
-            <View style={{ gap: 4 }}>
+          <View style={{ gap: f.space.lg }}>
+            <View style={{ gap: f.space.xs }}>
               <VaText role="heading" tone="primary">
                 Ghanaian Meal Kits in a Box
               </VaText>
@@ -95,8 +137,51 @@ export default function ShopScreen() {
               </VaText>
             </View>
 
+            <View style={{ gap: f.space.sm }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: f.space.sm }}>
+                {MEAL_KIT_FILTERS.map((option) => {
+                  const active = kitFilter === option.value;
+                  return (
+                    <AdaptivePressable
+                      key={option.value}
+                      accessibilityRole="button"
+                      accessibilityLabel={option.label}
+                      selected={active}
+                      onPress={() => {
+                        triggerHaptic('light');
+                        setKitFilter(option.value);
+                      }}
+                      style={{
+                        minHeight: t.minTapHeight,
+                        justifyContent: 'center',
+                        paddingHorizontal: f.space.md,
+                        paddingVertical: f.space.xs,
+                        borderRadius: f.radius.pill,
+                        backgroundColor: active ? t.selectedSurface : t.bgSurface,
+                        borderWidth: Math.max(t.separatorWidth, 1),
+                        borderColor: active ? t.selectedBorder : t.borderSubtle,
+                      }}
+                    >
+                      <VaText
+                        role="caption"
+                        tone={active ? 'onForest' : 'primary'}
+                        style={{
+                          fontFamily: active ? BRAND_FONTS.bodySemiBold : BRAND_FONTS.bodyMedium,
+                        }}
+                      >
+                        {option.label}
+                      </VaText>
+                    </AdaptivePressable>
+                  );
+                })}
+              </View>
+              <VaText role="caption" tone="muted" accessibilityLiveRegion="polite" tabular>
+                {visibleKits.length} {visibleKits.length === 1 ? 'kit' : 'kits'}
+              </VaText>
+            </View>
+
             {/* Full Visual Kit Cards */}
-            {MEAL_KITS.map((kit) => {
+            {visibleKits.map((kit) => {
               const tableTier = getKitTier(kit, 'table');
               const components = getScaledKitComponents(kit, 'table');
               const perPlate = computePerPlateUsd(tableTier.priceUsd, tableTier);
@@ -257,6 +342,15 @@ export default function ShopScreen() {
               );
             })}
 
+            <EquipmentGuideBanner onPress={() => router.push('/equipment')} />
+          </View>
+        )}
+
+        {/* ============================================================
+            SEGMENT 2: 3-BOX FEAST BUNDLE BUILDER
+            ============================================================ */}
+        {segment === 'bundle' && (
+          <View style={{ gap: f.space.lg }}>
             {/* Build Your 3-Box Bundle Card */}
             <AdaptiveCard forest style={{ gap: 12, overflow: 'hidden', position: 'relative' }}>
               <AsankaGroovePattern opacity={0.08} align="right" />
@@ -607,10 +701,10 @@ export default function ShopScreen() {
         )}
 
         {/* ============================================================
-            SEGMENT 3: SIGNATURE PANTRY BASES & CURATED PARTNER GEAR
+            SEGMENT 3: SIGNATURE PANTRY BASES
             ============================================================ */}
         {segment === 'pantry' && (
-          <View style={{ gap: 16 }}>
+          <View style={{ gap: f.space.lg }}>
             <VaText
               role="title"
               tone="primary"
@@ -682,107 +776,7 @@ export default function ShopScreen() {
               </AdaptiveCard>
             ))}
 
-            {/* FTC-Compliant Partner Appliances & Precision Tools */}
-            <View style={{ gap: f.space.md, marginTop: f.space.sm }}>
-              <VaText
-                role="title"
-                tone="primary"
-                accessibilityRole="header"
-                style={{ fontFamily: BRAND_FONTS.displayBold }}
-              >
-                Appliances &amp; tools that earn their place
-              </VaText>
-
-              <AdaptiveCard style={{ gap: f.space.xs, borderLeftWidth: 3, borderLeftColor: t.accent }}>
-                <VaText
-                  role="caption"
-                  tone="primary"
-                  style={{ fontFamily: BRAND_FONTS.bodyBold }}
-                >
-                  FTC Disclosure · Partner Links
-                </VaText>
-                <VaText
-                  role="caption"
-                  tone="muted"
-                  style={{ fontFamily: BRAND_FONTS.bodyRegular }}
-                >
-                  {EQUIPMENT_FTC_DISCLOSURE}
-                </VaText>
-              </AdaptiveCard>
-
-              {KITCHEN_EQUIPMENT.filter((eq) => eq.monetization === 'affiliate').map((eq) => {
-                const primaryOffer = eq.affiliateOffers?.[0];
-                if (!primaryOffer) return null;
-                return (
-                  <AdaptiveCard key={eq.id} style={{ gap: f.space.sm }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: f.space.sm }}>
-                      <VaText
-                        role="caption"
-                        tone="accent"
-                        style={{
-                          fontFamily: BRAND_FONTS.bodyBold,
-                          letterSpacing: 0.5,
-                          textTransform: 'uppercase',
-                        }}
-                      >
-                        {eq.slot}
-                      </VaText>
-                      <View
-                        style={{
-                          paddingHorizontal: 7,
-                          paddingVertical: 2,
-                          borderRadius: 5,
-                          backgroundColor: t.bgElevated,
-                          borderWidth: t.separatorWidth,
-                          borderColor: t.borderStrong,
-                        }}
-                      >
-                        <VaText
-                          role="caption"
-                          tone="primary"
-                          style={{ fontFamily: BRAND_FONTS.bodyBold }}
-                        >
-                          Paid link
-                        </VaText>
-                      </View>
-                    </View>
-                    <VaText
-                      role="bodyStrong"
-                      tone="primary"
-                      style={{ fontFamily: BRAND_FONTS.displaySemiBold }}
-                    >
-                      {eq.recommendedProduct}
-                    </VaText>
-                    <VaText
-                      role="caption"
-                      tone="muted"
-                      style={{ fontFamily: BRAND_FONTS.bodyRegular }}
-                    >
-                      {eq.whyItEarnsItsPlace}
-                    </VaText>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 2 }}>
-                      <VaText
-                        role="caption"
-                        tone="primary"
-                        tabular
-                        style={{ fontFamily: BRAND_FONTS.bodyBold }}
-                      >
-                        {eq.priceRangeLabel}
-                      </VaText>
-                      <AdaptiveButton
-                        variant="secondary"
-                        label={`${primaryOffer.retailer} · Paid link`}
-                        accessibilityLabel={`${primaryOffer.retailer} · Paid link for ${eq.recommendedProduct}`}
-                        icon={<Ionicons name="open-outline" size={f.icon.size.sm} color={t.textPrimary} />}
-                        onPress={() => {
-                          void Linking.openURL(primaryOffer.url);
-                        }}
-                      />
-                    </View>
-                  </AdaptiveCard>
-                );
-              })}
-            </View>
+            <EquipmentGuideBanner onPress={() => router.push('/equipment')} />
           </View>
         )}
       </View>
