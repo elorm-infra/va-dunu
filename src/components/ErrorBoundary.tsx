@@ -1,6 +1,7 @@
 import { Component, createRef, type ErrorInfo, type ReactNode } from 'react';
 import { MainLandmark } from './MainLandmark';
 import { ModalDialog } from './ModalDialog';
+import { StatusNotice } from './ui/StatusNotice';
 import './WebRecovery.css';
 
 export interface ErrorBoundaryProps {
@@ -93,10 +94,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       return (
         <MainLandmark className="page-top-offset recovery-page">
           <div className="container">
-            <section className="recovery-card" role="alert">
+            <section className="recovery-card">
               <span className="recovery-kicker">Va Dunu kitchen</span>
               <h1 className="section-heading">{heading}</h1>
-              <p className="section-intro">{body}</p>
+              <StatusNotice tone="error" role="alert">
+                {body}
+              </StatusNotice>
               <div className="recovery-actions">
                 <button type="button" className="btn-primary" onClick={this.handleReload}>
                   Reload page
@@ -129,10 +132,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           closeOnBackdropClick={dismissible}
           initialFocusRef={this.recoveryActionRef}
         >
-          <section className="recovery-card" role="alert">
+          <section className="recovery-card">
             <span className="recovery-kicker">Va Dunu kitchen</span>
             <h2 className="section-heading">{heading}</h2>
-            <p className="section-intro">{body}</p>
+            <StatusNotice tone="error" role="alert">
+              {body}
+            </StatusNotice>
             <div className="recovery-actions">
               <button
                 ref={this.recoveryActionRef}
@@ -164,10 +169,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return (
       <MainLandmark className="page-top-offset recovery-page">
         <div className="container">
-          <section className="recovery-card" role="alert">
+          <section className="recovery-card">
             <span className="recovery-kicker">Va Dunu kitchen</span>
             <h2 className="section-heading">{heading}</h2>
-            <p className="section-intro">{body}</p>
+            <StatusNotice tone="error" role="alert">
+              {body}
+            </StatusNotice>
             <div className="recovery-actions">
               <button type="button" className="btn-primary" onClick={this.handleRetry}>
                 Try again
