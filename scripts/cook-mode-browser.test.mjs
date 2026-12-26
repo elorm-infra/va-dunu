@@ -285,7 +285,10 @@ test('kitchen timer is glanceable and announces completion without ticking annou
     assert.ok(await count.evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 28));
     assert.equal(await count.evaluate(el => getComputedStyle(el).fontVariantNumeric), 'tabular-nums');
     assert.equal(await count.evaluate(el => el.classList.contains('timer-type')), true);
-    assert.equal((await card.getByRole('status').textContent()).trim(), '');
+    const politeStatus = page.locator('[data-live-status="polite"][role="status"][aria-live="polite"][aria-atomic="true"]');
+    assert.equal(await card.getByRole('status').count(), 0, 'timer card omits duplicate role="status"');
+    assert.equal((await card.locator('.kitchen-timer-finish').textContent()).trim(), '');
+    assert.doesNotMatch((await politeStatus.textContent()) ?? '', /Check the food before moving on\./);
     for (const control of await card.getByRole('button').all()) {
       const size = await control.boundingBox();
       assert.ok(size.width >= 44 && size.height >= 44, 'controls are thumb-sized');
@@ -309,7 +312,8 @@ test('kitchen timer is glanceable and announces completion without ticking annou
     await card.getByText('Running', { exact: true }).waitFor();
     await shiftClock(24 * 60 * 60 * 1000);
     await card.getByText('Done', { exact: true }).waitFor();
-    await card.getByRole('status').filter({ hasText: 'Check the food before moving on.' }).waitFor();
+    await card.locator('.kitchen-timer-finish').filter({ hasText: 'Check the food before moving on.' }).waitFor();
+    await politeStatus.filter({ hasText: `${firstLabel} is done. Check the food before moving on.` }).waitFor();
     assert.equal(secs(await count.textContent()), 0);
     assert.equal(await card.evaluate(el => getComputedStyle(el).animationName), 'none', 'honor reduced motion');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -317,7 +321,7 @@ test('kitchen timer is glanceable and announces completion without ticking annou
     await card.getByRole('button', { name: `Reset ${firstLabel} timer`, exact: true }).click();
     await card.getByText('Paused', { exact: true }).waitFor();
     assert.ok(secs(await count.textContent()) > 0);
-    assert.equal((await card.getByRole('status').textContent()).trim(), '');
+    assert.equal((await card.locator('.kitchen-timer-finish').textContent()).trim(), '');
     await page.getByRole('button', { name: 'Resume saved cook' }).click();
     await cook.getByRole('button', { name: 'Next step', exact: true }).click();
     while (!(await start.count())) await cook.getByRole('button', { name: 'Next step', exact: true }).click();
