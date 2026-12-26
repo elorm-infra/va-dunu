@@ -38,8 +38,8 @@ test('public pages explain preview limits and a recipe can produce a local groce
       await page.getByRole('heading', { name: /Party Jollof/i }).first().waitFor();
       assert.doesNotMatch(await page.locator('body').innerText(), forbidden);
       await page.getByText(/concept ingredient list/i).waitFor();
-      const bagDrawer = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
-      const bagTrigger = page.getByRole('button', { name: /Open preview bag and fresh list/ });
+      const bagDrawer = page.getByRole('dialog', { name: 'Preview bag and Fresh list' });
+      const bagTrigger = page.getByRole('button', { name: /Open Preview bag and Fresh list/ });
       const saveKit = page.getByRole('button', { name: /^Save .+ to preview bag$/ });
       const spice = page.getByRole('combobox', { name: 'Spice level' });
       await spice.selectOption('Mild');
@@ -81,15 +81,15 @@ test('public pages explain preview limits and a recipe can produce a local groce
       await bagDrawer.waitFor({ state: 'hidden' });
       await page.goto(origin + '/#/recipe/VD-009');
       await page.getByRole('button', { name: 'Plan store packs', exact: true }).first().click();
-      const modal = page.getByRole('dialog', { name: 'Grocery shopping list' });
+      const modal = page.getByRole('dialog', { name: 'Store pack estimator' });
       await modal.waitFor();
       assert.doesNotMatch(await modal.innerText(), forbidden);
       const selected = modal.locator('.retail-pack-row').filter({ has: page.locator('input:checked') }).first();
       await selected.getByRole('button', { name: /^Increase/ }).click();
       const name = await selected.locator('.retail-pack-name').innerText();
       const badge = await selected.locator('.retail-pack-badge').innerText();
-      await modal.getByRole('button', { name: 'Copy grocery list' }).click();
-      const list = modal.getByRole('textbox', { name: 'Grocery list text' });
+      await modal.getByRole('button', { name: 'Copy store pack list' }).click();
+      const list = modal.getByRole('textbox', { name: 'Store pack list text' });
       await list.waitFor();
       assert(await list.evaluate(node => node === document.activeElement && node.selectionStart === 0 && node.selectionEnd === node.value.length));
       await modal.getByRole('status').filter({ hasText: 'Copy the selected list manually' }).waitFor();
@@ -101,12 +101,12 @@ test('public pages explain preview limits and a recipe can produce a local groce
       await modal.getByRole('button', { name: 'Walmart Grocery', exact: true }).click();
       assert.match(await modal.getByRole('link', { name: /^Search on Walmart/ }).getAttribute('href'), /^https:\/\/www\.walmart\.com\//);
       if (width === 1440) {
-        const drawer = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
+        const drawer = page.getByRole('dialog', { name: 'Preview bag and Fresh list' });
         const openGrocery = (fromDrawer = false) => (fromDrawer ? drawer : page)
-          .getByRole('button', { name: /^(?:Plan store packs|Build grocery list)$/ }).first().click();
-        const closeGroceries = () => modal.getByRole('button', { name: 'Close grocery shopping list' }).click();
+          .getByRole('button', { name: 'Plan store packs' }).first().click();
+        const closeGroceries = () => modal.getByRole('button', { name: 'Close Store pack estimator' }).click();
         const openFresh = async () => {
-          await page.getByRole('button', { name: /Open preview bag and fresh list/ }).click();
+          await page.getByRole('button', { name: /Open Preview bag and Fresh list/ }).click();
           const fresh = page.getByRole('tab', { name: /^Fresh list/ });
           await fresh.waitFor();
           if (await fresh.getAttribute('aria-selected') !== 'true') await fresh.click();
@@ -120,8 +120,8 @@ test('public pages explain preview limits and a recipe can produce a local groce
         };
         for (const [hash, savedButton, savedStatus, item] of [
           ['recipe/VD-009', 'Add to Fresh list', null, /basmati rice/i],
-          ['kit/KIT-JOLLOF', 'Add to Fresh List', 'Saved to Fresh List', /plantains/i],
-          ['dinner', 'Save to fresh list', 'Saved to list', /basmati rice/i],
+          ['kit/KIT-JOLLOF', 'Add to Fresh list', 'Saved to Fresh list', /plantains/i],
+          ['dinner', 'Save to Fresh list', 'Saved to Fresh list', /basmati rice/i],
         ]) {
           await page.goto(origin + '/#/' + hash);
           await page.evaluate(() => localStorage.removeItem('va-dunu-v2-market'));
@@ -157,7 +157,7 @@ test('public pages explain preview limits and a recipe can produce a local groce
         assert.equal(await modal.locator('.retail-pack-row').count(), 0);
         assert.equal(await modal.getByRole('link', { name: /^Search on/ }).count(), 0);
         await modal.getByText(/No retailer search is available for these items/).waitFor();
-        await modal.getByRole('button', { name: 'Copy grocery list' }).click();
+        await modal.getByRole('button', { name: 'Copy store pack list' }).click();
         assert.match(await list.inputValue(), /3 onions \+ 2 tomatoes/);
         await page.goto(origin + '/#/recipe/VD-009');
         await page.evaluate(() => localStorage.setItem('va-dunu-v2-hub', JSON.stringify('gh')));
@@ -167,8 +167,8 @@ test('public pages explain preview limits and a recipe can produce a local groce
         assert.equal(await modal.getByRole('button', { name: /Instacart|Walmart/ }).count(), 0);
         assert.match(await modal.getByRole('link', { name: /^Search on Hubtel/ }).getAttribute('href'), /^https:\/\/hubtel\.com\//);
         await page.evaluate(() => { window.allowCopyForTest = true; });
-        await modal.getByRole('button', { name: 'Copy grocery list' }).click();
-        await modal.getByRole('status').filter({ hasText: 'Grocery list copied.' }).waitFor();
+        await modal.getByRole('button', { name: 'Copy store pack list' }).click();
+        await modal.getByRole('status').filter({ hasText: 'Store pack list copied.' }).waitFor();
         assert.match(await page.evaluate(() => window.copiedGroceryForTest), /Supermarket groceries/);
         assert.equal(await list.isVisible(), false, 'success does not open the manual-copy fallback');
       }

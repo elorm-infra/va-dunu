@@ -144,7 +144,7 @@ test('all core routes, KIT-JOLLOF, and Cook Mode pass axe-core color-contrast in
       // Open GroceryOrderModal on VD-009 (contains default-excluded pantry staple rows)
       await page.goto(`${base}/#/recipe/VD-009`, { waitUntil: 'domcontentloaded' });
       await page.getByRole('button', { name: /plan store packs/i }).first().click();
-      const groceryDialog = page.getByRole('dialog', { name: 'Grocery shopping list' });
+      const groceryDialog = page.getByRole('dialog', { name: 'Store pack estimator' });
       await groceryDialog.waitFor();
       const excludedRows = groceryDialog.locator('.retail-pack-row.is-shopping-row-muted');
       assert((await excludedRows.count()) > 0, `expected excluded muted rows in GroceryOrderModal (${theme})`);
@@ -156,12 +156,12 @@ test('all core routes, KIT-JOLLOF, and Cook Mode pass axe-core color-contrast in
       if (groceryViolations.length > 0) {
         failures.push({ theme, route: 'GroceryOrderModal (excluded rows)', hash: '#/recipe/VD-009', violations: groceryViolations });
       }
-      await groceryDialog.getByRole('button', { name: 'Close grocery shopping list' }).click();
+      await groceryDialog.getByRole('button', { name: 'Close Store pack estimator' }).click();
       await groceryDialog.waitFor({ state: 'hidden' });
 
       // Add ingredients to KitchenDock Fresh list and check off rows
       await page.getByRole('button', { name: /add to fresh list/i }).first().click();
-      const dockDialog = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
+      const dockDialog = page.getByRole('dialog', { name: 'Preview bag and Fresh list' });
       await dockDialog.waitFor();
       const freshTab = dockDialog.getByRole('tab', { name: /^Fresh list/ });
       if ((await freshTab.getAttribute('aria-selected')) !== 'true') await freshTab.click();

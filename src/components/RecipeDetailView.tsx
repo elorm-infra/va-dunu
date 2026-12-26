@@ -1,4 +1,4 @@
-import { designFoundations } from '@va-dunu/core';
+import { SHOPPING_GLOSSARY, designFoundations } from '@va-dunu/core';
 import { FoodSteam } from './FoodSteam';
 import { DishImage } from './DishImage';
 import './VoltaMagazine.css';
@@ -1141,7 +1141,7 @@ function RecipeDetailContent({
                     onClick={() => onReviewRecipeGroceries([])}
                   >
                     <ShoppingBag size={designFoundations.icon.size.sm} aria-hidden="true" />
-                    View saved Fresh list
+                    {SHOPPING_GLOSSARY.freshList.viewSavedAction}
                   </button>
                   <button
                     type="button"
@@ -1161,7 +1161,7 @@ function RecipeDetailContent({
                   onClick={() => onReviewRecipeGroceries(groceryLines().map(toFreshListItem))}
                 >
                   <ShoppingBag size={designFoundations.icon.size.sm} aria-hidden="true" />
-                  {isKitMode ? 'Add fresh items to Fresh list' : 'Add to Fresh list'}
+                  {isKitMode ? SHOPPING_GLOSSARY.freshList.addFreshItemsAction : SHOPPING_GLOSSARY.freshList.addAction}
                 </button>
               )}
 
@@ -1186,7 +1186,7 @@ function RecipeDetailContent({
                 }}
               >
                 <Truck size={designFoundations.icon.size.sm} aria-hidden="true" />
-                Plan store packs
+                {SHOPPING_GLOSSARY.storePackEstimator.planAction}
               </button>
             </div>
 

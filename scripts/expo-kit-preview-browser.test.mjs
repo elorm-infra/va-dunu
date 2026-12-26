@@ -32,8 +32,8 @@ test('All six Expo kit previews disclose ingredients and save sized estimates lo
         const items = JSON.parse(localStorage.getItem('va-dunu-mobile-cart') || '[]');
         return items.some(item => item.productId === id && item.variantLabel.includes('Accra Fire') && item.quantity === 1);
       }, expected);
-      await page.getByRole('button', { name: 'Add Fresh List', exact: true }).press('Enter');
-      await page.getByText('Fresh items saved to your Fresh List', { exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Add to Fresh list', exact: true }).press('Enter');
+      await page.getByText('Fresh items saved to your Fresh list', { exact: true }).waitFor();
       await page.waitForFunction(() => JSON.parse(localStorage.getItem('va-dunu-mobile-market') || '[]').length > 0);
       assert.equal(await page.getByRole('button', { name: /^(buy now|reserve|check out|checkout|subscribe)$/i }).count(), 0);
     }
@@ -197,13 +197,13 @@ test('Expo floating toast overlay stays visible above sticky bar and tab bar whe
     // 1. Kit Detail: scrolled down, toast floats above sticky footer inside aria-live="polite"
     await page.goto(origin + mount + '/kit/KIT-JOLLOF');
     await page.getByRole('button', { name: /^Gather / }).click();
-    const addFreshBtn = page.getByRole('button', { name: 'Add Fresh List', exact: true });
+    const addFreshBtn = page.getByRole('button', { name: 'Add to Fresh list', exact: true });
     await addFreshBtn.scrollIntoViewIfNeeded();
     await addFreshBtn.click();
 
-    const liveRegion = page.locator('[aria-live="polite"]').filter({ hasText: 'Fresh items saved to your Fresh List' });
+    const liveRegion = page.locator('[aria-live="polite"]').filter({ hasText: 'Fresh items saved to your Fresh list' });
     await liveRegion.waitFor();
-    const toastBox = await page.getByText('Fresh items saved to your Fresh List', { exact: true }).boundingBox();
+    const toastBox = await page.getByText('Fresh items saved to your Fresh list', { exact: true }).boundingBox();
     const stickySaveBtn = page.getByRole('button', { name: /^Save Gathering Box to preview bag$/ });
     const stickyBox = await stickySaveBtn.boundingBox();
     assert(toastBox && stickyBox, 'Toast and sticky button have bounding boxes');
@@ -212,7 +212,7 @@ test('Expo floating toast overlay stays visible above sticky bar and tab bar whe
     // Rapid consecutive save replaces active toast cleanly
     await stickySaveBtn.click();
     await page.getByText('Saved Gathering Box to this device', { exact: true }).waitFor();
-    assert.equal(await page.getByText('Fresh items saved to your Fresh List', { exact: true }).count(), 0);
+    assert.equal(await page.getByText('Fresh items saved to your Fresh list', { exact: true }).count(), 0);
     await page.getByRole('button', { name: 'View bag', exact: true }).click();
     await page.waitForURL(url => url.pathname === mount + '/bag' && url.searchParams.get('tab') === 'bag');
 

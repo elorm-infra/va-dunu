@@ -14,6 +14,7 @@ import {
   PlusJakartaSans_600SemiBold,
   PlusJakartaSans_700Bold,
 } from '@expo-google-fonts/plus-jakarta-sans';
+import { SHOPPING_GLOSSARY } from '@va-dunu/core';
 import { AsankaGroovePattern, VaDunuMarkNative, VaText } from '@/src/components/NativePrimitives';
 import {
   MobileErrorBoundary,
@@ -197,7 +198,7 @@ function RootNavigator() {
         <Stack.Screen
           name="grocery"
           options={{
-            title: 'Order Ingredients',
+            title: SHOPPING_GLOSSARY.storePackEstimator.mobileScreenTitle,
             presentation: IS_IOS ? 'formSheet' : 'modal',
             ...(IS_IOS ? { sheetAllowedDetents: [0.7, 1.0], sheetGrabberVisible: true } : {}),
           }}
@@ -205,7 +206,7 @@ function RootNavigator() {
         <Stack.Screen
           name="bag"
           options={{
-            title: 'Bag & Fresh List',
+            title: SHOPPING_GLOSSARY.previewBag.drawerTitle,
             presentation: IS_IOS ? 'formSheet' : 'modal',
             ...(IS_IOS ? { sheetAllowedDetents: [0.7, 1.0], sheetGrabberVisible: true } : {}),
           }}

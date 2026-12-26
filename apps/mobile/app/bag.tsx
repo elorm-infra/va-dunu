@@ -4,6 +4,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  SHOPPING_GLOSSARY,
   calculateBagSubtotalUsd,
   createFreshListUndoController,
   formatFreshListText,
@@ -88,7 +89,7 @@ export default function BagAndFreshListScreen() {
     if (!groceryLines.length) return;
     const requestId = prepareGroceryRequest({
       mode: 'shopping_list',
-      title: 'Va Dunu Fresh Market List',
+      title: SHOPPING_GLOSSARY.freshList.shareTitle,
       servings: 0,
       cookTimeMinutes: 0,
       items: groceryLines,
@@ -101,7 +102,7 @@ export default function BagAndFreshListScreen() {
     triggerHaptic('light');
     try {
       await Share.share({
-        title: 'Va Dunu Fresh Market List',
+        title: SHOPPING_GLOSSARY.freshList.shareTitle,
         message: listText,
       });
       announceStatus('Fresh list ready to share.');
@@ -137,7 +138,7 @@ export default function BagAndFreshListScreen() {
     <View style={{ flex: 1, backgroundColor: t.bgPage }}>
       <Stack.Screen
         options={{
-          title: 'Bag & Fresh List',
+          title: SHOPPING_GLOSSARY.previewBag.drawerTitle,
           headerRight: () => (
             <AdaptivePressable
               onPress={() => {
@@ -166,11 +167,11 @@ export default function BagAndFreshListScreen() {
           options={[
             {
               value: 'bag',
-              label: `Store Bag (${cartItems.reduce((s, i) => s + i.quantity, 0)})`,
+              label: SHOPPING_GLOSSARY.previewBag.tabLabel(cartItems.reduce((s, i) => s + i.quantity, 0)),
             },
             {
               value: 'market',
-              label: `Fresh List (${remaining.length})`,
+              label: SHOPPING_GLOSSARY.freshList.tabLabel(remaining.length),
             },
           ]}
         />
@@ -186,10 +187,10 @@ export default function BagAndFreshListScreen() {
                   align="center"
                   style={{ fontFamily: BRAND_FONTS.displayBold }}
                 >
-                  Your Va Dunu preview bag is empty
+                  {SHOPPING_GLOSSARY.previewBag.emptyTitle}
                 </VaText>
                 <VaText role="small" tone="muted" align="center">
-                  Browse Box Kits and Pantry Bases in Shop.
+                  {SHOPPING_GLOSSARY.previewBag.emptyMobileNote}
                 </VaText>
                 <AdaptiveButton
                   label="Browse Shop"
@@ -317,7 +318,7 @@ export default function BagAndFreshListScreen() {
                     </VaText>
                   </View>
                   <VaText role="small" tone="muted">
-                    Bag preview only. Items are saved on this device. Checkout is not available.
+                    {SHOPPING_GLOSSARY.previewBag.subtotalNote}
                   </VaText>
                 </AdaptiveCard>
               </>
@@ -441,7 +442,7 @@ export default function BagAndFreshListScreen() {
                   align="center"
                   style={{ fontFamily: BRAND_FONTS.displayBold }}
                 >
-                  Fresh market list is empty
+                  {SHOPPING_GLOSSARY.freshList.emptyTitle}
                 </VaText>
                 <VaText role="small" tone="muted" align="center">
                   Send merged ingredients from any Recipe or the Synchronized Dinner Clock here,
@@ -459,7 +460,7 @@ export default function BagAndFreshListScreen() {
             ) : (
               <>
                 <AdaptiveButton
-                  label={groceryLines.length ? 'Build grocery list' : 'All ingredients checked'}
+                  label={groceryLines.length ? SHOPPING_GLOSSARY.storePackEstimator.planAction : 'All ingredients checked'}
                   disabled={!groceryLines.length}
                   variant="primary"
                   fullWidth
@@ -599,7 +600,7 @@ export default function BagAndFreshListScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.xs }}>
               <AdaptivePressable
                 accessibilityRole="button"
-                accessibilityLabel="Undo clear Fresh list"
+                accessibilityLabel={SHOPPING_GLOSSARY.freshList.undoClearAriaLabel}
                 onPress={handleUndoClearMarket}
                 style={{
                   minHeight: tapSize,

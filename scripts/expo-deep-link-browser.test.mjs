@@ -88,11 +88,11 @@ test('Expo grocery pack controls are operable without an external store request'
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
     await page.goto(origin + mount + '/grocery?requestId=expired');
-    await page.getByText('No grocery list open', { exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Open Fresh List', exact: true }).click();
+    await page.getByText('No store pack estimate open', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Open Fresh list', exact: true }).click();
     await page.waitForURL(url => url.pathname === mount + '/bag' && url.searchParams.get('tab') === 'market');
     await page.goto(origin + mount + '/recipe/VD-023');
-    await page.getByRole('button', { name: 'Build grocery list', exact: true }).click();
+    await page.getByRole('button', { name: 'Plan store packs', exact: true }).click();
     await page.waitForURL(url => url.pathname === mount + '/grocery');
     await page.getByText('Share or copy list', { exact: true }).waitFor();
 
@@ -132,7 +132,7 @@ test('Expo grocery pack controls are operable without an external store request'
       });
     });
     await use(page.getByRole('button', { name: 'Share list', exact: true }));
-    await page.getByText('Grocery list copied.', { exact: true }).waitFor();
+    await page.getByText('Store pack list copied.', { exact: true }).waitFor();
     assert.ok((await page.evaluate(() => window.__copiedText))?.includes(`- ${name}: `));
 
     const checkbox = page.getByRole('checkbox', { name: 'Include ' + name, exact: true });
@@ -168,10 +168,10 @@ test('Expo grocery pack controls are operable without an external store request'
     assert.equal(await page.getByRole('button', { name: 'Increase ' + name + ' pack count, currently ' + count, exact: true }).count(), 1);
 
     // Adding a specialty item triggers View bag toast and updates header Bag shortcut
-    const addSpecialty = page.getByRole('button', { name: 'Add to Va Dunu Bag', exact: true }).first();
+    const addSpecialty = page.getByRole('button', { name: 'Save to preview bag', exact: true }).first();
     await use(addSpecialty);
-    await page.getByRole('button', { name: 'View bag', exact: true }).waitFor();
-    const headerBag = page.getByRole('button', { name: 'Open bag (1 item)', exact: true });
+    await page.getByRole('button', { name: 'View preview bag', exact: true }).waitFor();
+    const headerBag = page.getByRole('button', { name: 'Open Preview bag (1 item)', exact: true });
     await headerBag.waitFor();
     await headerBag.click();
     await page.waitForURL(url => url.pathname === mount + '/bag' && url.searchParams.get('tab') === 'bag');
@@ -370,7 +370,7 @@ test('Expo export recovers from invalid detail links and opens only the requeste
     await clockPage.evaluate(() => { window.phaseCues = []; });
     await clockPage.getByRole('button', { name: 'Start rehearsal', exact: true }).click();
     await clockPage.waitForFunction(cue => window.phaseCues.includes(cue), openingCue);
-    await clockPage.getByRole('button', { name: 'Build grocery list', exact: true }).click();
+    await clockPage.getByRole('button', { name: 'Plan store packs', exact: true }).click();
     await clockPage.waitForURL(url => url.pathname === mount + '/grocery');
     await clockPage.getByText('Va Dunu Dinner Table (3 dishes · 6 guests)', { exact: true }).first().waitFor();
     await clockPage.close();
@@ -398,7 +398,7 @@ test('Expo preview bag and Fresh List have keyboard-operable, named controls at 
 
     await open('/kit/KIT-JOLLOF');
     await page.getByRole('button', { name: /^Save .* to preview bag$/ }).click();
-    await page.getByRole('button', { name: 'Add Fresh List', exact: true }).click();
+    await page.getByRole('button', { name: 'Add to Fresh list', exact: true }).click();
     await open('/bag');
     await use(page.getByRole('button', { name: /^Increase quantity of Party Jollof Box Kit.*currently 1$/ }));
     await use(page.getByRole('button', { name: /^Decrease quantity of Party Jollof Box Kit.*currently 2$/ }));
@@ -423,9 +423,9 @@ test('Expo preview bag and Fresh List have keyboard-operable, named controls at 
     for (let i = 1; i < await items.count(); i++) await use(items.nth(i), 'Space');
     assert.ok(await page.getByRole('button', { name: 'All ingredients checked', exact: true }).isDisabled());
     await use(next, 'Space');
-    await page.getByRole('button', { name: 'Build grocery list', exact: true }).click();
+    await page.getByRole('button', { name: 'Plan store packs', exact: true }).click();
     await page.waitForURL(url => url.pathname === mount + '/grocery');
-    await page.getByText('Va Dunu Fresh Market List', { exact: true }).first().waitFor();
+    await page.getByText('Va Dunu Fresh list', { exact: true }).first().waitFor();
     await page.getByText('Share or copy list', { exact: true }).waitFor();
     assert.deepEqual(writes, []);
   } finally {

@@ -3,6 +3,7 @@ import { DishImage } from './DishImage';
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import {
+  SHOPPING_GLOSSARY,
   computeFreshEstimateUsd,
   computePerPlateUsd,
   designFoundations,
@@ -97,7 +98,7 @@ export function KitDetailView({
     if (!details) return;
     onAddItemsToMarket(freshGroceryLines().map(toFreshListItem));
     setFreshAdded(true);
-    announce('Saved to Fresh List.');
+    announce(SHOPPING_GLOSSARY.freshList.savedAnnouncement);
     window.setTimeout(() => setFreshAdded(false), 2200);
   };
 
@@ -171,7 +172,7 @@ export function KitDetailView({
               <span>About {formatHubExactPrice(perPlateUsd, hub)} per serving</span>
             </p>
             <button type="button" className="btn-secondary" onClick={handleAddBoxToBag}>
-              {addedToBag ? `Added ${tier.label} to preview bag` : `Save ${tier.label} to preview bag`}
+              {addedToBag ? `Added ${tier.label} to preview bag` : SHOPPING_GLOSSARY.previewBag.saveItemAction(tier.label)}
             </button>
             {primaryRecipeId && <button type="button" className="btn-primary" onClick={() => onLaunchMeal(primaryRecipeId, tier.feedsMax, RECIPE_SUMMARY_BY_ID[primaryRecipeId]?.hasKitMode ? 'kit' : 'scratch')}>
               Preview step-by-step recipe <ArrowRight size={designFoundations.icon.size.md} aria-hidden="true" />
@@ -213,8 +214,12 @@ export function KitDetailView({
                   })}
                 </ul>
                 <div className="kit-edit-list-actions">
-                  <button type="button" className="btn-secondary" onClick={handleSendFreshToList}>{freshAdded ? 'Saved to Fresh List' : 'Add to Fresh List'}</button>
-                  <button type="button" className="btn-secondary" onClick={handleOrderFreshGroceries}>Build grocery list</button>
+                  <button type="button" className="btn-secondary" onClick={handleSendFreshToList}>
+                    {freshAdded ? SHOPPING_GLOSSARY.freshList.savedAction : SHOPPING_GLOSSARY.freshList.addAction}
+                  </button>
+                  <button type="button" className="btn-secondary" onClick={handleOrderFreshGroceries}>
+                    {SHOPPING_GLOSSARY.storePackEstimator.planAction}
+                  </button>
                 </div>
               </section>
             )}

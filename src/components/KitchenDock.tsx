@@ -3,6 +3,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncEx
 import type { KeyboardEvent, RefObject } from 'react';
 import { Copy, Minus, Plus, Trash2, Truck, X } from 'lucide-react';
 import {
+  SHOPPING_GLOSSARY,
   calculateBagSubtotalUsd,
   createFreshListUndoController,
   formatFreshListText,
@@ -120,7 +121,7 @@ export function KitchenDock({
           dialogRef={dialogRef}
           className="drawer-backdrop va-dunu-shopping-dialog"
           backdrop="transparent"
-          aria-label="Preview bag and fresh grocery list"
+          aria-label={SHOPPING_GLOSSARY.previewBag.drawerAriaLabel}
           initialFocusRef={closeButtonRef}
         >
           <KitchenDockDrawer
@@ -265,7 +266,7 @@ function KitchenDockDrawer({
   return (
           <div className="drawer-panel">
             <div className="drawer-head">
-              <div className="segmented-control" role="tablist" aria-label="Shopping lists" onKeyDown={onDrawerTabKeys}>
+              <div className="segmented-control" role="tablist" aria-label={SHOPPING_GLOSSARY.previewBag.tablistAriaLabel} onKeyDown={onDrawerTabKeys}>
                 <button
                   type="button"
                   role="tab"
@@ -276,7 +277,7 @@ function KitchenDockDrawer({
                   className={`segmented-option ${tab === 'cart' ? 'active' : ''}`}
                   onClick={() => setTab('cart')}
                 >
-                  Preview bag ({cartItems.reduce((s, i) => s + i.quantity, 0)})
+                  {SHOPPING_GLOSSARY.previewBag.tabLabel(cartItems.reduce((s, i) => s + i.quantity, 0))}
                 </button>
                 <button
                   type="button"
@@ -288,7 +289,7 @@ function KitchenDockDrawer({
                   className={`segmented-option ${tab === 'market' ? 'active' : ''}`}
                   onClick={() => setTab('market')}
                 >
-                  Fresh list ({marketItems.filter((i) => !i.checked).length})
+                  {SHOPPING_GLOSSARY.freshList.tabLabel(marketItems.filter((i) => !i.checked).length)}
                 </button>
               </div>
               <button
@@ -312,8 +313,8 @@ function KitchenDockDrawer({
             <div id={cartPanelId} className="va-dunu-fresh-panel" role="tabpanel" aria-labelledby={cartTabId} hidden={tab !== 'cart'}>
                 <div className="drawer-scroll">
                   <div className="shopping-panel-intro">
-                    <h2 className="subheading">Saved Va Dunu previews</h2>
-                    <p>Saved on this device. This isn’t an order, and checkout isn’t open.</p>
+                    <h2 className="subheading">{SHOPPING_GLOSSARY.previewBag.panelHeading}</h2>
+                    <p>{SHOPPING_GLOSSARY.previewBag.panelNote}</p>
                   </div>
 
                   {cartItems.length === 0 ? (
@@ -391,7 +392,7 @@ function KitchenDockDrawer({
                           </strong>
                         </div>
                         <p className="meta-line preview-bag-subtotal-note">
-                          Bag preview only. Items are saved on this device. Checkout is not available.
+                          {SHOPPING_GLOSSARY.previewBag.subtotalNote}
                         </p>
                       </div>
                     </>
@@ -404,7 +405,7 @@ function KitchenDockDrawer({
                   <div className="fresh-list-toolbar">
                     <div className="fresh-list-toolbar-actions">
                       <button type="button" className="btn-secondary" disabled={!remaining.length} onClick={() => void handleCopyMarket()}>
-                        <Copy size={designFoundations.icon.size.sm} aria-hidden="true" /> Copy list
+                        <Copy size={designFoundations.icon.size.sm} aria-hidden="true" /> {SHOPPING_GLOSSARY.freshList.copyAction}
                       </button>
                       <button type="button" className="btn-secondary" disabled={!hasChecked} onClick={onClearCheckedMarket}>
                         Clear checked
@@ -431,7 +432,7 @@ function KitchenDockDrawer({
                   {visibleCopy && <p className="meta-line">{visibleCopy.fallback
                     ? 'Automatic copy isn’t available. Copy the selected list manually.'
                     : 'Remaining ingredients copied.'}</p>}
-                  {visibleCopy?.fallback && <textarea ref={copyField} aria-label="Fresh list text" readOnly value={listText} rows={5} style={{ width: '100%' }} />}
+                  {visibleCopy?.fallback && <textarea ref={copyField} aria-label={SHOPPING_GLOSSARY.freshList.textAreaAriaLabel} readOnly value={listText} rows={5} style={{ width: '100%' }} />}
                   {marketItems.length > 0 && !remaining.length && <p className="meta-line">Everything is checked off.</p>}
                   {marketItems.length === 0 ? (
                     <div className="drawer-empty-state">
@@ -522,13 +523,13 @@ function KitchenDockDrawer({
                         onCloseDrawer();
                         onOrderGroceries({
                           mode: 'shopping_list',
-                          title: `Va Dunu Fresh List (${groceryLines.length} items)`,
+                          title: SHOPPING_GLOSSARY.freshList.requestTitle(groceryLines.length),
                           items: groceryLines,
                         });
                       }}
                     >
                       <Truck size={designFoundations.icon.size.md} />
-                      Build grocery list
+                      {SHOPPING_GLOSSARY.storePackEstimator.planAction}
                     </button>
                   </div>
                 )}

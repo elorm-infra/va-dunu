@@ -32,7 +32,7 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       await action(dish('Red Red'), 'I’ll bring this').click();
       await action(dish('Red Red'), 'I’ll cook it').click();
       assert(await kitchen.getByText('6 portions', { exact: true }).isVisible());
-      await kitchen.getByText('Fresh List · preview').click();
+      await kitchen.getByText('Fresh list · preview').click();
       assert(await kitchen.getByText(/black.eyed peas.*2 cups/i).isVisible());
       await kitchen.getByText('Dinner Clock · estimated plan').click();
       assert(await kitchen.getByText(/5:.*PM · /).first().isVisible());
@@ -527,7 +527,7 @@ test('local Va Dunu menu connects claims to a scaled recipe, fresh list and cloc
       await selected.getByRole('button',{name:'I’ll bring this',exact:true}).click();
       await selected.getByRole('button',{name:'I’ll cook it',exact:true}).click();
       const cookPlan = composer.getByRole('complementary');
-      await cookPlan.getByText('Fresh List · preview').click();
+      await cookPlan.getByText('Fresh list · preview').click();
       await cookPlan.getByText(/African white yam/i).waitFor();
       await cookPlan.getByText('Dinner Clock · estimated plan').click();
       await cookPlan.getByText(/5:.*PM · /).first().waitFor();
