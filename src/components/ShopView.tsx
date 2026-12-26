@@ -7,6 +7,7 @@ import { ShopBundlePreview } from './ShopBundlePreview';
 import { ShopPantryBases } from './ShopPantryBases';
 import { DishImage } from './DishImage';
 import { ToggleGroup } from './ToggleGroup';
+import { SubNav } from './SubNav';
 import type { RouteShopTab } from '../utils/routes';
 import './ShopEditorial.css';
 
@@ -51,24 +52,19 @@ export function ShopView({
   return (
     <main id="main-content" tabIndex={-1} className="page-top-offset shop-opening-page">
       <div className="container" style={{ paddingBottom: '5rem' }}>
-        {mealKitPreview && <nav className="tab-strip shop-edit-tabs" aria-label="Shop collections">
-          {([
-            ['kits', 'Meal kits'],
-            ['bundle', 'Bundles'],
-            ['pantry', 'Pantry Bases'],
-          ] as const).map(([tab, label]) => (
-            <a key={tab} href={tab === 'kits' ? '#/shop' : `#/shop/${tab}`}
-              className={`tab-item ${activeTab === tab ? 'active' : ''}`}
-              aria-current={activeTab === tab ? 'page' : undefined}
-              onClick={(event) => {
-                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                event.preventDefault();
-                onChangeTab(tab);
-              }}>
-              {label}
-            </a>
-          ))}
-        </nav>}
+        {mealKitPreview && (
+          <SubNav<StoreTab>
+            className="shop-edit-tabs"
+            ariaLabel="Shop collections"
+            activeValue={activeTab}
+            onSelect={onChangeTab}
+            items={[
+              { value: 'kits', label: 'Meal kits', href: '#/shop' },
+              { value: 'bundle', label: 'Bundles', href: '#/shop/bundle' },
+              { value: 'pantry', label: 'Pantry Bases', href: '#/shop/pantry' },
+            ]}
+          />
+        )}
 
         {activeTab === 'kits' && (
           <section className="shop-edit" aria-label="Ghanaian meal kit previews">

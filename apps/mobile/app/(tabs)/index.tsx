@@ -24,6 +24,7 @@ import {
   AdaptiveBadge,
   AdaptiveButton,
   AdaptiveCard,
+  AdaptiveEmptyState,
   AdaptiveField,
   AdaptivePressable,
   AdaptiveSegmentedControl,
@@ -743,19 +744,13 @@ export default function CookTabScreen() {
 
   const listEmpty = useMemo(
     () => (
-      <AdaptiveCard tone="paper" padding="md" style={styles.emptyCard}>
-        <VaText role="label" accessibilityLiveRegion="polite">
-          No matching recipes
-        </VaText>
-        <VaText role="small" tone="muted">
-          Try a shorter search or clear your filters.
-        </VaText>
-        <AdaptiveButton
-          variant="secondary"
-          label="Clear search and filters"
-          onPress={clearSearchAndFilters}
-        />
-      </AdaptiveCard>
+      <AdaptiveEmptyState
+        title="No matching recipes"
+        message="Try a shorter search or clear your filters."
+        actionLabel="Clear search and filters"
+        onAction={clearSearchAndFilters}
+        liveRegion="polite"
+      />
     ),
     [clearSearchAndFilters]
   );
@@ -1008,8 +1003,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'baseline',
-  },
-  emptyCard: {
-    gap: f.space.xs,
   },
 });
