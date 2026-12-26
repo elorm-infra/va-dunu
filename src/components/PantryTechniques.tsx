@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowUpRight, Search } from 'lucide-react';
 import { designFoundations, TECHNIQUE_GUIDES } from '@va-dunu/core';
-import { RECIPE_BY_ID } from '../data/recipes';
+import { RECIPE_SUMMARY_BY_ID } from '../data/recipeSummaries';
 import type { TechniqueGuide } from '@va-dunu/core';
 import { ContextualDisclosure } from './ContextualDisclosure';
 import { ToggleGroup } from './ToggleGroup';
@@ -49,7 +49,7 @@ function TechniqueCard({ guide }: { guide: TechniqueGuide }) {
             <p className="pantry-techniques-kicker">Try it in a recipe</p>
             <ul>
               {guide.relatedRecipeIds.map((id) => {
-                const recipe = RECIPE_BY_ID[id];
+                const recipe = RECIPE_SUMMARY_BY_ID[id];
                 if (!recipe) return null;
                 return <li key={id}><a href={`#/recipe/${encodeURIComponent(id)}`}>{recipe.title} <ArrowUpRight size={designFoundations.icon.size.md} aria-hidden="true" /></a></li>;
               })}
@@ -64,14 +64,22 @@ function TechniqueCard({ guide }: { guide: TechniqueGuide }) {
 interface PantryTechniquesProps {
   targetQuery?: string;
   targetNonce?: number;
+  onConsumeTarget?: (nonce: number) => void;
 }
 
-export function PantryTechniques({ targetQuery, targetNonce }: PantryTechniquesProps = {}) {
+export function PantryTechniques({ targetQuery, targetNonce, onConsumeTarget }: PantryTechniquesProps = {}) {
+  const [appliedTargetNonce, setAppliedTargetNonce] = useState<number | undefined>(() => targetNonce);
   const [query, setQuery] = useState(targetQuery ?? '');
   const [category, setCategory] = useState<(typeof categories)[number]>('All techniques');
   const inputId = useId();
   const headingId = useId();
   const input = useRef<HTMLInputElement>(null);
+
+  if (targetQuery !== undefined && targetNonce !== undefined && targetNonce !== appliedTargetNonce) {
+    setAppliedTargetNonce(targetNonce);
+    setQuery(targetQuery);
+    setCategory('All techniques');
+  }
 
   useEffect(() => {
     if (targetQuery === undefined || targetNonce === undefined) return;
@@ -79,9 +87,10 @@ export function PantryTechniques({ targetQuery, targetNonce }: PantryTechniquesP
       input.current?.focus({ preventScroll: true });
       const firstCard = document.querySelector<HTMLElement>('.pantry-technique');
       firstCard?.scrollIntoView({ block: 'center' });
+      onConsumeTarget?.(targetNonce);
     });
     return () => cancelAnimationFrame(frame);
-  }, [targetQuery, targetNonce]);
+  }, [targetQuery, targetNonce, onConsumeTarget]);
 
   const words = searchWords(query);
 
@@ -90,7 +99,7 @@ export function PantryTechniques({ targetQuery, targetNonce }: PantryTechniquesP
     if (!words.length) return true;
     const haystack = searchWords([
       guide.title, guide.category, guide.summary, guide.sensoryCue, guide.commonMistake, ...guide.steps,
-      ...guide.relatedRecipeIds.map((id) => RECIPE_BY_ID[id]?.title ?? ''),
+      ...guide.relatedRecipeIds.map((id) => RECIPE_SUMMARY_BY_ID[id]?.title ?? ''),
     ].join(' ')).join(' ');
     return words.every((word) => haystack.includes(word));
   });

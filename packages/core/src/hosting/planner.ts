@@ -1,5 +1,4 @@
 import { GLOBAL_HUBS, HUB_BY_ID } from '../data/commerce';
-import { RECIPE_BY_ID } from '../data/recipes';
 import { formatScaledAmount } from '../utils/formatters';
 import {
   HOSTING_SERVICES,
@@ -38,29 +37,34 @@ export function validateGuestInput(raw: string): GuestValidationResult {
 
 export const MISSING_PIECE_BASE_ID = 'VD-003';
 export const MISSING_PIECE_BASE_NAME = 'Ghana Tomato Stew Base';
+export const MISSING_PIECE_BASE_SPEC = {
+  recipeId: 'VD-009',
+  dependencyRecipeId: MISSING_PIECE_BASE_ID,
+  baseServings: 12,
+  usAmount: 6,
+  usUnit: 'cups',
+  metricAmount: 1450,
+  metricUnit: 'ml',
+} as const;
 
 export function canMarkMissingPiece(plan: Pick<HostingBrief, 'service' | 'menuId'>): boolean {
   return plan.service === 'cook' && plan.menuId === 'HP-01';
 }
 
 export function estimateMissingPiece(plan: HostingBrief, units: 'us' | 'metric'): string | null {
-  const jollof = RECIPE_BY_ID['VD-009'];
-  const ingredient = jollof?.ingredients.find(row => row.dependencyRecipeId === MISSING_PIECE_BASE_ID);
   const range = hostingMenu(plan.menuId)?.guestRange;
   if (
     !canMarkMissingPiece(plan) ||
     !range ||
     !Number.isInteger(plan.guests) ||
     plan.guests < range[0] ||
-    plan.guests > range[1] ||
-    !ingredient
+    plan.guests > range[1]
   ) {
     return null;
   }
-  const amount = units === 'us' ? ingredient.usAmount : ingredient.metricAmount;
-  const unit = units === 'us' ? ingredient.usUnit : ingredient.metricUnit;
-  if (amount === null || !Number.isFinite(amount) || amount <= 0 || !unit) return null;
-  return formatScaledAmount(amount, unit, plan.guests / jollof.baseServings);
+  const amount = units === 'us' ? MISSING_PIECE_BASE_SPEC.usAmount : MISSING_PIECE_BASE_SPEC.metricAmount;
+  const unit = units === 'us' ? MISSING_PIECE_BASE_SPEC.usUnit : MISSING_PIECE_BASE_SPEC.metricUnit;
+  return formatScaledAmount(amount, unit, plan.guests / MISSING_PIECE_BASE_SPEC.baseServings);
 }
 
 export const GATHERING_PLAN_KEY = 'va-dunu-gathering-plan-v1';

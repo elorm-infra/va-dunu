@@ -253,7 +253,7 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       const journalCard = reading.getByRole('region', { name: 'Kitchen journal' });
       const noteInput = journalCard.getByRole('textbox', { name: 'Private kitchen note' });
       await noteInput.fill('Slightly less salt next batch');
-      await journalCard.getByRole('button', { name: 'Save note', exact: true }).click();
+      await journalCard.getByRole('button', { name: 'Save entry', exact: true }).click();
       const storedLogs = await page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-cooklogs') || '{}'));
       assert.equal(storedLogs['VD-009']?.notes, 'Slightly less salt next batch');
       // Cancel discards unsaved edits and restores saved text
