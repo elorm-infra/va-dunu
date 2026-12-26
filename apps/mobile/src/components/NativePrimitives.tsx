@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Animated,
   Easing,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -29,12 +30,14 @@ import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop } from 'react
 import {
   BRAND_FONTS,
   IS_ANDROID,
+  IS_IOS,
   designFoundations,
   getElevationStyle,
   useVaDunuTheme,
   type ElevationLevel,
   type TypographyRole,
 } from '../theme/tokens';
+import { useBottomOverlayInsets } from '../state/bottomOverlayInsets';
 import { usePressScale, useReducedMotion } from '../theme/motion';
 import { VaRollingCounter } from '../theme/VaRollingCounter';
 import { sharedNativeStyles, triggerHaptic } from './nativePrimitiveHelpers';
@@ -1458,7 +1461,11 @@ export function AdaptiveSheet({
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <View style={styles.sheetRoot}>
+      <KeyboardAvoidingView
+        style={styles.sheetRoot}
+        behavior={IS_IOS ? 'padding' : 'height'}
+        enabled={Platform.OS !== 'web'}
+      >
         <Animated.View
           style={[
             StyleSheet.absoluteFill,
@@ -1540,12 +1547,13 @@ export function AdaptiveSheet({
           <ScrollView
             bounces={false}
             showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.sheetBody}
           >
             {children}
           </ScrollView>
         </Animated.View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -1806,10 +1814,11 @@ export function AdaptiveSafeScrollView({
 }: AdaptiveSafeScrollViewProps) {
   const t = useVaDunuTheme();
   const insets = useSafeAreaInsets();
+  const { dockClearance } = useBottomOverlayInsets();
 
   const safeContentStyle: ViewStyle = {
     paddingTop: includeTopInset ? basePadding + insets.top : basePadding,
-    paddingBottom: baseBottomPadding + insets.bottom,
+    paddingBottom: baseBottomPadding + insets.bottom + dockClearance,
     paddingLeft: basePadding + insets.left,
     paddingRight: basePadding + insets.right,
   };
