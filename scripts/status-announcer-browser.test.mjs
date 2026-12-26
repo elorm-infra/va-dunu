@@ -396,3 +396,102 @@ test('shared LiveStatusRegion announces clock phases, serving window, saves, and
 
     await page.close();
   }));
+
+test('collapsed mobile KitchenTimerDock announces timer completion via LiveStatusRegion without focus shifts', { timeout: 90000 }, () =>
+  withViteBrowser(async ({ browser, origin: BASE }) => {
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: 'reduce',
+      serviceWorkers: 'block',
+    });
+    page.setDefaultTimeout(10000);
+
+    await page.addInitScript(() => {
+      const realNow = Date.now.bind(Date);
+      Date.now = () => realNow() + Number(sessionStorage.getItem('status-test-shift') || 0);
+    });
+
+    await page.route('**/*', (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin !== BASE) return route.abort();
+      if (url.pathname.startsWith('/api/')) {
+        return route.fulfill({ status: 503, json: { error: 'Preview only' } });
+      }
+      return route.continue();
+    });
+
+    await page.goto(`${BASE}/#/recipe/VD-023`);
+    const startTimerBtn = page.getByRole('button', { name: /^Start \d+ min timer for / }).first();
+    await startTimerBtn.waitFor();
+    await attachAnnouncementRecorder(page);
+
+    await startTimerBtn.click();
+
+    const timerDock = page.locator('aside.timer-dock[data-expanded="false"]');
+    await timerDock.waitFor();
+    const timerPill = timerDock.locator('.timer-dock-pill');
+    await timerPill.waitFor();
+
+    const stackDisplay = await timerDock.locator('.timer-dock-stack').evaluate((el) => getComputedStyle(el).display);
+    assert.equal(stackDisplay, 'none', 'Collapsed mobile .timer-dock-stack must remain display: none');
+    assert.equal(
+      await timerDock.locator('[role="status"]').count(),
+      0,
+      'KitchenTimerDock must not mount a local role="status" inside .timer-dock-stack'
+    );
+
+    const timerLabel = ((await timerPill.locator('.timer-dock-pill-label').textContent()) || '').trim().replace(/\s+/g, ' ');
+    assert.ok(timerLabel.length > 0, 'Expected non-empty timer label in collapsed mobile pill');
+
+    const focusAnchor = page.getByRole('button', { name: /Save note|Note saved/ });
+    await focusAnchor.scrollIntoViewIfNeeded();
+    await focusAnchor.focus();
+    assert.equal(await focusAnchor.evaluate((el) => document.activeElement === el), true, 'Expected focus anchor to hold focus before timer completion');
+
+    // Fast-forward wall clock past the timer deadline and wake the timer sync without touching focus.
+    await page.evaluate(() => {
+      sessionStorage.setItem('status-test-shift', String(24 * 60 * 60 * 1000));
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    const expectedAnnouncement = `${timerLabel} is done. Check the food before moving on.`;
+    await timerDock.locator('.timer-dock-pill[data-timer-state="done"]').waitFor();
+    await page.waitForFunction(
+      (expected) => window.__statusLog.polite.includes(expected),
+      expectedAnnouncement
+    );
+    await delay(300);
+
+    const completionAnnouncements = await page.evaluate(
+      (expected) => window.__statusLog.polite.filter((entry) => entry === expected),
+      expectedAnnouncement
+    );
+    assert.equal(
+      completionAnnouncements.length,
+      1,
+      `Expected exactly 1 timer completion announcement, got ${JSON.stringify(completionAnnouncements)}`
+    );
+    assert.equal(
+      await focusAnchor.evaluate((el) => document.activeElement === el),
+      true,
+      'Timer completion announcement must not shift focus'
+    );
+    assert.equal(
+      await timerDock.locator('[role="status"]').count(),
+      0,
+      'Completed KitchenTimerDock must not mount a duplicate local role="status"'
+    );
+
+    if (SCREENSHOT_DIR) {
+      await page.screenshot({ path: `${SCREENSHOT_DIR}/mobile-timer-dock-completed.png`, fullPage: false });
+    }
+
+    // Hydrated already-completed timers on reload must not re-announce.
+    await page.reload();
+    await page.locator('aside.timer-dock[data-expanded="false"] .timer-dock-pill[data-timer-state="done"]').waitFor();
+    await delay(250);
+    const hydratedPoliteText = await page.locator('[data-live-status="polite"]').textContent();
+    assert.equal(hydratedPoliteText, '', 'Hydrated already-completed timer must not trigger an announcement on mount');
+
+    await page.close();
+  }));
