@@ -1,14 +1,10 @@
 // No durable session storage. The provider verifies credentials; the Hosting API
 // independently verifies identity and invitation. Never use user metadata for authorization.
 import {createHostingClient} from './client';
-const PROJECT='https://anlqytozkwxhhyugffns.supabase.co';
+import {pilotConfig, type PilotConfig} from './pilot-config';
 const JWT=/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 export interface PilotSession { accessToken:string; expiresAt:number }
-export function pilotConfig(input:{buildHost:string;hostname:string;protocol:string;projectUrl:unknown;key:unknown}){
-  if(!input.buildHost||input.hostname!==input.buildHost||input.protocol!=='https:'||input.projectUrl!==PROJECT||typeof input.key!=='string'||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(input.key))return null;
-  return {projectUrl:PROJECT,key:input.key};
-}
-export type PilotConfig=NonNullable<ReturnType<typeof pilotConfig>>;
+export {pilotConfig, type PilotConfig};
 export function createPilotAuth(config:PilotConfig,fetchImpl:typeof fetch=fetch,clock=Date.now){
   const headers={apikey:config.key,'Content-Type':'application/json',Accept:'application/json'};
   return {

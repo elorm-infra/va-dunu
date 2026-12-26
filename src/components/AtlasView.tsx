@@ -19,7 +19,7 @@ import {
   INGREDIENT_TRAILS,
   type IngredientOriginTrail,
 } from '@va-dunu/core';
-import { RECIPE_BY_ID } from '../data/recipes';
+import { RECIPE_SUMMARY_BY_ID } from '../data/recipeSummaries';
 import { DishImage } from './DishImage';
 import { SrOnlyContext } from './SrOnlyContext';
 import type {
@@ -475,7 +475,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
               </div>
               <div className="atlas-dish-grid">
                 {activeProfile.signatureDishIds.map((id) => {
-                  const dish = RECIPE_BY_ID[id];
+                  const dish = RECIPE_SUMMARY_BY_ID[id];
                   if (!dish) return null;
                   return (
                     <button
@@ -529,7 +529,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
           <div className="atlas-trails-grid">
             {INGREDIENT_TRAILS.map((trail) => {
               const isSelected = mapLens === 'trails' && activeTrail.id === trail.id;
-              const trailRecipe = RECIPE_BY_ID[trail.recipeId];
+              const trailRecipe = RECIPE_SUMMARY_BY_ID[trail.recipeId];
               const cookContext = trailRecipe ? `${trailRecipe.title} (${trail.name})` : trail.name;
               return (
                 <article
@@ -683,7 +683,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
           {/* Soundboard Cards Grid */}
           <div className="atlas-glossary-grid">
             {filteredGlossary.map((item) => {
-              const relatedDish = item.relatedRecipeId ? RECIPE_BY_ID[item.relatedRecipeId] : undefined;
+              const relatedDish = item.relatedRecipeId ? RECIPE_SUMMARY_BY_ID[item.relatedRecipeId] : undefined;
               const playing = speakingTerm === item.term;
               return (
                 <article

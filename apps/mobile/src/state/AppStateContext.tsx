@@ -1,13 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Speech from 'expo-speech';
 import {
   appendFreshListItems,
   checkBackendHealth,
-  clearPendingCookLogOp,
   configureVaDunuApi,
   configureVoiceEngine,
+  createCookLogSyncController,
   createEmptyCookLogSyncState,
   deleteCookLogFromBackend,
   fetchCookLogs,
@@ -19,9 +19,6 @@ import {
   readCookLogSyncState,
   readThemePreference,
   readWebTimers,
-  reconcileCookLogsWithServer,
-  recordPendingCookLogDelete,
-  recordPendingCookLogSave,
   RECIPE_BY_ID,
   resetWebTimer,
   shouldPersistWebTimers,
@@ -32,8 +29,6 @@ import {
   updateCartItemQuantity,
   type CartItem,
   type CookLogEntry,
-  type CookLogRecipeSyncStatus,
-  type CookLogSyncState,
   type CookTimerMetadata,
   type GlobalHubId,
   type ShoppingItem,
@@ -114,20 +109,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     marketItemsRef.current = marketItems;
   }, [marketItems]);
   const [timers, setTimers] = useState<WebKitchenTimer[]>([]);
-  const [cookLogs, setCookLogs] = useState<Record<string, CookLogEntry>>({});
-  const [cookLogSyncState, setCookLogSyncState] = useState<CookLogSyncState>(createEmptyCookLogSyncState);
-  const [cookLogSyncStatus, setCookLogSyncStatus] = useState<Record<string, CookLogRecipeSyncStatus>>({});
-  const [cookLogsEnabled, setCookLogsEnabled] = useState(false);
   const [prepChecksByRecipe, setPrepChecksByRecipe] = useState<Record<string, string[]>>({});
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
-  const cookLogsRef = useRef(cookLogs);
-  useEffect(() => {
-    cookLogsRef.current = cookLogs;
-  }, [cookLogs]);
-  const cookLogSyncStateRef = useRef(cookLogSyncState);
-  useEffect(() => {
-    cookLogSyncStateRef.current = cookLogSyncState;
-  }, [cookLogSyncState]);
   const [cookSessions, setCookSessions] = useState<CookSessionRecord[]>([]);
   const [cookSessionsHydrated, setCookSessionsHydrated] = useState(false);
   const [timerSheetOpen, setTimerSheetOpen] = useState(false);
@@ -174,69 +157,32 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setStorageWarning(null);
   }, []);
 
-  const syncCookLogEntry = useCallback(
-    async (entry: CookLogEntry) => {
-      setCookLogSyncStatus((prev) => ({
-        ...prev,
-        [entry.recipeId]: { state: 'syncing', pendingOp: 'save' },
-      }));
-      const ok = await syncCookLogToBackend(entry);
-      if (ok) {
-        setCookLogSyncState((prev) => {
-          const next = clearPendingCookLogOp(prev, entry.recipeId, 'save');
-          persistMobileStorage(STORAGE_KEYS.cookLogsSync, JSON.stringify(next));
-          return next;
-        });
-        setCookLogSyncStatus((prev) => ({
-          ...prev,
-          [entry.recipeId]: { state: 'synced' },
-        }));
-      } else {
-        setCookLogSyncStatus((prev) => ({
-          ...prev,
-          [entry.recipeId]: {
-            state: 'error',
-            pendingOp: 'save',
-            error: 'Could not sync your kitchen journal. Your changes stay saved on this device.',
+  const cookLogController = useMemo(
+    () =>
+      createCookLogSyncController({
+        storage: {
+          saveCookLogs: (nextLogs) => {
+            persistMobileStorage(STORAGE_KEYS.cookLogs, JSON.stringify(nextLogs));
           },
-        }));
-      }
-      return ok;
-    },
+          saveSyncState: (nextSyncState) => {
+            persistMobileStorage(STORAGE_KEYS.cookLogsSync, JSON.stringify(nextSyncState));
+          },
+        },
+        api: {
+          checkBackendHealth,
+          fetchCookLogs,
+          syncCookLogToBackend,
+          deleteCookLogFromBackend,
+        },
+      }),
     [persistMobileStorage]
   );
 
-  const deleteCookLogEntry = useCallback(
-    async (recipeId: string) => {
-      setCookLogSyncStatus((prev) => ({
-        ...prev,
-        [recipeId]: { state: 'syncing', pendingOp: 'delete' },
-      }));
-      const ok = await deleteCookLogFromBackend(recipeId);
-      if (ok) {
-        setCookLogSyncState((prev) => {
-          const next = clearPendingCookLogOp(prev, recipeId, 'delete');
-          persistMobileStorage(STORAGE_KEYS.cookLogsSync, JSON.stringify(next));
-          return next;
-        });
-        setCookLogSyncStatus((prev) => ({
-          ...prev,
-          [recipeId]: { state: 'idle' },
-        }));
-      } else {
-        setCookLogSyncStatus((prev) => ({
-          ...prev,
-          [recipeId]: {
-            state: 'error',
-            pendingOp: 'delete',
-            error: 'Could not remove this cook log from the server. It stays cleared here until sync succeeds.',
-          },
-        }));
-      }
-      return ok;
-    },
-    [persistMobileStorage]
-  );
+  const {
+    cookLogs,
+    syncStatus: cookLogSyncStatus,
+    cookLogsEnabled,
+  } = useSyncExternalStore(cookLogController.subscribe, cookLogController.getSnapshot);
 
   useEffect(() => {
     let cancelled = false;
@@ -269,12 +215,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           const parsedLogs = JSON.parse(rawCookLogs);
           if (parsedLogs && typeof parsedLogs === 'object' && !Array.isArray(parsedLogs)) {
             hydratedCookLogs = parsedLogs as Record<string, CookLogEntry>;
-            setCookLogs(hydratedCookLogs);
           }
         }
         if (rawCookLogsSync) {
           hydratedSyncState = readCookLogSyncState(JSON.parse(rawCookLogsSync));
-          setCookLogSyncState(hydratedSyncState);
+        }
+        if (rawCookLogs || rawCookLogsSync) {
+          cookLogController.hydrate(hydratedCookLogs, hydratedSyncState);
         }
         if (rawPrepChecks) {
           const parsedChecks = JSON.parse(rawPrepChecks);
@@ -360,102 +307,34 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         setCookSessionsHydrated(true);
       }
 
-      const health = await checkBackendHealth();
       if (cancelled) return;
-      const enabled = Boolean(health.connected && health.cookLogsEnabled);
-      setCookLogsEnabled(enabled);
-      if (!enabled) return;
-
-      const serverLogs = await fetchCookLogs();
-      if (cancelled || !serverLogs) return;
-      const { merged, toPush, toDelete } = reconcileCookLogsWithServer(
-        { ...hydratedCookLogs, ...cookLogsRef.current },
-        serverLogs,
-        {
-          pendingSaves: { ...hydratedSyncState.pendingSaves, ...cookLogSyncStateRef.current.pendingSaves },
-          pendingDeletes: { ...hydratedSyncState.pendingDeletes, ...cookLogSyncStateRef.current.pendingDeletes },
-          lastWriteAt: { ...hydratedSyncState.lastWriteAt, ...cookLogSyncStateRef.current.lastWriteAt },
-        }
-      );
-      setCookLogs(merged);
-      persistMobileStorage(STORAGE_KEYS.cookLogs, JSON.stringify(merged));
-      setCookLogSyncStatus((prev) => {
-        const next = { ...prev };
-        for (const id of Object.keys(merged)) {
-          if (!next[id] || next[id].state === 'idle') {
-            next[id] = { state: 'synced' };
-          }
-        }
-        return next;
-      });
-      for (const recipeId of toDelete) {
-        void deleteCookLogEntry(recipeId);
-      }
-      for (const entry of toPush) {
-        void syncCookLogEntry(entry);
-      }
+      await cookLogController.reconcileWithBackend();
     })();
     return () => {
       cancelled = true;
+      cookLogController.dispose();
     };
-  }, [deleteCookLogEntry, persistMobileStorage, syncCookLogEntry]);
+  }, [cookLogController]);
 
   const saveCookLog = useCallback(
     (entry: CookLogEntry) => {
-      const updatedAt = entry.updatedAt || new Date().toISOString();
-      const stamped: CookLogEntry = { ...entry, updatedAt };
-      setCookLogs((prev) => {
-        const next = { ...prev, [stamped.recipeId]: stamped };
-        persistMobileStorage(STORAGE_KEYS.cookLogs, JSON.stringify(next));
-        return next;
-      });
-      setCookLogSyncState((prev) => {
-        const next = recordPendingCookLogSave(prev, stamped.recipeId, updatedAt);
-        persistMobileStorage(STORAGE_KEYS.cookLogsSync, JSON.stringify(next));
-        return next;
-      });
-      if (cookLogsEnabled) {
-        void syncCookLogEntry(stamped);
-      }
+      void cookLogController.saveCookLog(entry);
     },
-    [cookLogsEnabled, persistMobileStorage, syncCookLogEntry]
+    [cookLogController]
   );
 
   const removeCookLog = useCallback(
     (recipeId: string) => {
-      const deletedAt = new Date().toISOString();
-      setCookLogs((prev) => {
-        if (!(recipeId in prev)) return prev;
-        const next = { ...prev };
-        delete next[recipeId];
-        persistMobileStorage(STORAGE_KEYS.cookLogs, JSON.stringify(next));
-        return next;
-      });
-      setCookLogSyncState((prev) => {
-        const next = recordPendingCookLogDelete(prev, recipeId, deletedAt);
-        persistMobileStorage(STORAGE_KEYS.cookLogsSync, JSON.stringify(next));
-        return next;
-      });
-      if (cookLogsEnabled) {
-        void deleteCookLogEntry(recipeId);
-      }
+      void cookLogController.removeCookLog(recipeId);
     },
-    [cookLogsEnabled, deleteCookLogEntry, persistMobileStorage]
+    [cookLogController]
   );
 
   const retryCookLogSync = useCallback(
     (recipeId: string) => {
-      const syncState = cookLogSyncStateRef.current;
-      if (syncState.pendingDeletes[recipeId]) {
-        void deleteCookLogEntry(recipeId);
-        return;
-      }
-      const entry = cookLogsRef.current[recipeId];
-      if (entry) {
-        void syncCookLogEntry(entry);
-      }
+      void cookLogController.retryCookLogSync(recipeId);
     },
-    [deleteCookLogEntry, syncCookLogEntry]
+    [cookLogController]
   );
 
   const togglePrepCheck = useCallback(

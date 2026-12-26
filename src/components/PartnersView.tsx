@@ -1,5 +1,5 @@
 import { ArrowUpRight, Check } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { CookoutDayCard } from './hosting/CookoutDayCard';
 import { DishImage } from './DishImage';
 import { GATHERING_PLAN_KEY, readGatheringPlan, type LocalGatheringPlan } from './hosting/localGatheringPlan';
@@ -11,7 +11,6 @@ import {
   validateGuestInput,
 } from './hosting/guestValidation';
 import { MISSING_PIECE_BASE_ID, MISSING_PIECE_BASE_NAME, canMarkMissingPiece, estimateMissingPiece } from './hosting/missingPiece';
-import { HostingPilot } from './hosting/HostingPilot';
 import { getHostingPilotConfig } from './hosting/hostingPilotConfig';
 import { ToggleGroup } from './ToggleGroup';
 import { FormField } from './ui/FormField';
@@ -35,6 +34,12 @@ import {
 } from '@va-dunu/core';
 
 import './PartnersEditorial.css';
+
+declare const __VA_DUNU_PILOT_HOST__: string;
+
+const HostingPilot = __VA_DUNU_PILOT_HOST__
+  ? lazy(() => import('./hosting/HostingPilot').then((m) => ({ default: m.HostingPilot })))
+  : null;
 
 interface PartnersViewProps {
   hub: GlobalHub;
@@ -194,14 +199,26 @@ export function PartnersView({
   const linkedCook = initialChefId ? CERTIFIED_PARTNERS.find(({ id }) => id === initialChefId) : undefined;
   const activeService = HOSTING_SERVICES.find((s) => s.id === service) ?? HOSTING_SERVICES[0];
 
-  if (pilotRole && pilotConfig) {
+  if (pilotRole && pilotConfig && HostingPilot) {
     return (
-      <HostingPilot
-        key={pilotRole}
-        config={pilotConfig}
-        role={pilotRole}
-        onClose={() => setPilotRole(null)}
-      />
+      <Suspense
+        fallback={(
+          <main id="main-content" tabIndex={-1} className="page-top-offset hosting-page">
+            <div className="container">
+              <p className="meta-line" role="status" aria-live="polite">
+                Loading hosting pilot…
+              </p>
+            </div>
+          </main>
+        )}
+      >
+        <HostingPilot
+          key={pilotRole}
+          config={pilotConfig}
+          role={pilotRole}
+          onClose={() => setPilotRole(null)}
+        />
+      </Suspense>
     );
   }
 
