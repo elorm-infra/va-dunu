@@ -105,8 +105,6 @@ interface RecipeDetailViewProps {
   onSaveCookLog: (entry: CookLogEntry) => void;
   onRemoveCookLog?: (recipeId: string) => void;
   onRetryCookLogSync?: (recipeId: string) => void;
-  storageWarning?: string | null;
-  onDismissStorageWarning?: () => void;
   onStorageFailure?: (message: string) => void;
 }
 
@@ -148,8 +146,6 @@ function RecipeDetailContent({
   onSaveCookLog,
   onRemoveCookLog,
   onRetryCookLogSync,
-  storageWarning,
-  onDismissStorageWarning,
   onStorageFailure,
 }: Omit<RecipeDetailViewProps, 'recipeId'> & { recipe: Recipe }) {
   const hasKit = Boolean(baseRecipe.kitMode);
@@ -189,7 +185,6 @@ function RecipeDetailContent({
   const [barServiceMode, setBarServiceMode] = useState<'prebatched' | 'spirit-on-side'>('prebatched');
   const [speakingRecipeId, setSpeakingRecipeId] = useState<string | null>(null);
   const isSpeakingDish = speakingRecipeId === recipe.id;
-  const [localStorageWarning, setLocalStorageWarning] = useState<string | null>(null);
   const [prepChecksByRecipe, setPrepChecksByRecipe] = useState<Record<string, string[]>>(() =>
     loadValidatedJSON(PREP_CHECKS_STORAGE_KEY, {}, readPrepChecks)
   );
@@ -279,7 +274,6 @@ function RecipeDetailContent({
     if (!ok) {
       const msg =
         'Browser storage is full or unavailable. Ingredient prep checkmarks stay active in this session, but may not persist after reload.';
-      setLocalStorageWarning(msg);
       onStorageFailure?.(msg);
     }
   }, [prepChecksByRecipe, onStorageFailure]);
@@ -410,7 +404,6 @@ function RecipeDetailContent({
 
   const isCooked = isCookLogCooked(savedCookLog);
   const todayIso = new Date().toISOString().slice(0, 10);
-  const activeStorageWarning = storageWarning || localStorageWarning;
 
   const persistCookLog = (overrides?: {
     cooked?: boolean;
@@ -728,23 +721,6 @@ function RecipeDetailContent({
                   Retry
                 </button>
               )}
-            </div>
-          )}
-
-          {activeStorageWarning && (
-            <div className="recipe-kitchen-journal-notice is-warning" role="status">
-              <AlertTriangle size={designFoundations.icon.size.md} aria-hidden="true" />
-              <span>{activeStorageWarning}</span>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => {
-                  setLocalStorageWarning(null);
-                  onDismissStorageWarning?.();
-                }}
-              >
-                Dismiss
-              </button>
             </div>
           )}
 

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { AtlasTarget } from './components/AtlasView';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { StorageWarningBanner } from './components/StorageWarningBanner';
 import type { GroceryOrderRequest } from './components/GroceryOrderModal';
 import { HomeView } from './components/HomeView';
 import { KitchenDock } from './components/KitchenDock';
@@ -207,13 +208,6 @@ export function App() {
     marketItemsRef.current = marketItems;
   }, [marketItems]);
   const deferMarketStorageRef = useRef(false);
-  const persistMarketItems = useCallback((items: ShoppingItem[]) => {
-    try {
-      localStorage.setItem(MARKET_STORAGE_KEY, JSON.stringify(items));
-    } catch {
-      // Ignore storage failures
-    }
-  }, []);
   const [cookLogs, setCookLogs] = useState<Record<string, CookLogEntry>>(() =>
     loadValidatedJSON(COOKLOGS_STORAGE_KEY, {}, readCookLogs)
   );
@@ -232,11 +226,15 @@ export function App() {
     const ok = safeSetStorageItem(key, value);
     if (!ok) {
       setStorageWarning(
-        'Browser storage is full or unavailable. Changes stay active in this session, but may not persist after reload.'
+        'Browser storage is full or unavailable. Your active timers and grocery list stay active in this session, but changes may not save after reload.'
       );
     }
     return ok;
   }, []);
+
+  const persistMarketItems = useCallback((items: ShoppingItem[]) => {
+    persistStorage(MARKET_STORAGE_KEY, JSON.stringify(items));
+  }, [persistStorage]);
 
   const syncEntryToServer = useCallback(async (entry: CookLogEntry) => {
     setCookLogSyncStatus((prev) => ({
@@ -543,13 +541,13 @@ export function App() {
     const old = previousTimers.current;
     previousTimers.current = timers;
     if (shouldPersistWebTimers(old, timers)) {
-      try { localStorage.setItem(COOK_TIMERS_KEY, JSON.stringify(timers)); } catch { /* Local storage may be unavailable. */ }
+      persistStorage(COOK_TIMERS_KEY, JSON.stringify(timers));
     }
-  }, [timers]);
+  }, [timers, persistStorage]);
 
   useEffect(() => {
-    try { localStorage.setItem(COOK_PROGRESS_KEY, JSON.stringify(savedCooks)); } catch { /* Local storage may be unavailable. */ }
-  }, [savedCooks]);
+    persistStorage(COOK_PROGRESS_KEY, JSON.stringify(savedCooks));
+  }, [savedCooks, persistStorage]);
 
   const pushPage = useCallback((hash: string, launch: RouteLaunch = {}) => {
     const { pathname, search } = window.location;
@@ -769,6 +767,13 @@ export function App() {
         onOpenCommandPalette={() => setPaletteOpen(true)}
       />
 
+      {!cookModeState && !drawerOpen && (
+        <StorageWarningBanner
+          message={storageWarning}
+          onDismiss={() => setStorageWarning(null)}
+        />
+      )}
+
       {TableRehearsal && rehearsalEnabled && (
         <div hidden={!rehearsalActive}>
           <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
@@ -852,8 +857,6 @@ export function App() {
               onSaveCookLog={handleSaveCookLog}
               onRemoveCookLog={handleRemoveCookLog}
               onRetryCookLogSync={handleRetryCookLogSync}
-              storageWarning={storageWarning}
-              onDismissStorageWarning={() => setStorageWarning(null)}
               onStorageFailure={(msg) => setStorageWarning(msg)}
             />
           </Suspense>
@@ -1046,6 +1049,8 @@ export function App() {
         onOrderGroceries={setGroceryRequest}
         onBrowseShop={() => navigate('shop')}
         onBrowseRecipes={() => navigate('home')}
+        storageWarning={storageWarning}
+        onDismissStorageWarning={() => setStorageWarning(null)}
       />
 
       {cookModeState && currentCookKey && (
@@ -1078,6 +1083,8 @@ export function App() {
                 handleStartTimer(label, cookModeState.recipe.title, minutes, timerId);
               }}
               onClose={() => setCookModeState(null)}
+              storageWarning={storageWarning}
+              onDismissStorageWarning={() => setStorageWarning(null)}
             />
           </Suspense>
         </ErrorBoundary>

@@ -385,9 +385,9 @@ test('ErrorBoundary renders children normally and displays plain-language recove
   let resetCalled = 0;
   let reloadCalled = 0;
 
-  // Root recovery fallback without unconfirmed storage wipe (matching src/main.tsx)
+  // Root recovery fallback wires clearSavedAppStorage in src/main.tsx
   const mainSource = readFileSync('src/main.tsx', 'utf8');
-  assert.doesNotMatch(mainSource, /onResetStorage|clearSavedAppStorage/);
+  assert.match(mainSource, /<ErrorBoundary\s+scope="root"\s+onResetStorage=\{clearSavedAppStorage\}/);
   const safeRootInstance = new ErrorBoundary({
     scope: 'root',
     onReload: () => { reloadCalled += 1; },
@@ -398,10 +398,17 @@ test('ErrorBoundary renders children normally and displays plain-language recove
   assert.match(safeRootHtml, /Reload page/);
   assert.doesNotMatch(safeRootHtml, /Reset saved data/);
 
-  // Optional storage reset callback behavior on ErrorBoundary itself
+  // Root recovery with clearSavedAppStorage clears all APP_STORAGE_KEYS before reloading
+  const storageBacking = new Map(APP_STORAGE_KEYS.map((key) => [key, '"saved"']));
+  const fakeStorage = {
+    removeItem(key) { storageBacking.delete(key); },
+  };
   const rootInstance = new ErrorBoundary({
     scope: 'root',
-    onResetStorage: () => { resetCalled += 1; },
+    onResetStorage: () => {
+      resetCalled += 1;
+      clearSavedAppStorage(fakeStorage);
+    },
     onReload: () => { reloadCalled += 1; },
     children: React.createElement('p', null, 'App'),
   });
@@ -414,6 +421,9 @@ test('ErrorBoundary renders children normally and displays plain-language recove
   rootInstance.handleResetStorage();
   assert.equal(resetCalled, 1);
   assert.equal(reloadCalled, 1);
+  for (const key of APP_STORAGE_KEYS) {
+    assert.equal(storageBacking.has(key), false, `expected ${key} to be cleared on root reset`);
+  }
 
   // Modal recovery fallback
   let closed = 0;
@@ -436,4 +446,30 @@ test('ErrorBoundary renders children normally and displays plain-language recove
   assert.equal(modalInstance.state.hasError, false);
   sectionInstance.handleGoHome();
   assert.equal(wentHome, 1);
+});
+
+test('StorageWarningBanner renders accessible alert markup and App routes all storage writes through persistStorage', async () => {
+  const { StorageWarningBanner } = await vite.ssrLoadModule('/src/components/StorageWarningBanner.tsx');
+
+  const emptyHtml = renderToStaticMarkup(
+    React.createElement(StorageWarningBanner, { message: null, onDismiss: () => {} })
+  );
+  assert.equal(emptyHtml, '');
+
+  const activeHtml = renderToStaticMarkup(
+    React.createElement(StorageWarningBanner, {
+      message: 'Browser storage is full or unavailable.',
+      onDismiss: () => {},
+    })
+  );
+  assert.match(activeHtml, /role="alert"/);
+  assert.match(activeHtml, /Browser storage is full or unavailable\./);
+  assert.match(activeHtml, /Dismiss/);
+
+  const appSource = readFileSync('src/App.tsx', 'utf8');
+  assert.doesNotMatch(appSource, /localStorage\.setItem/, 'src/App.tsx should route all writes through persistStorage');
+  assert.match(appSource, /persistStorage\(MARKET_STORAGE_KEY/);
+  assert.match(appSource, /persistStorage\(COOK_TIMERS_KEY/);
+  assert.match(appSource, /persistStorage\(COOK_PROGRESS_KEY/);
+  assert.match(appSource, /<StorageWarningBanner/);
 });
