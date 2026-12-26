@@ -462,6 +462,9 @@ export const highContrastPalettes = {
     borderSubtle: '#262B28',
     borderStrong: '#000000',
     borderOnForest: '#FFFFFF',
+    selectedSurface: '#000000',
+    selectedInk: '#FFFFFF',
+    selectedBorder: '#000000',
   },
   dark: {
     bgPage: '#000000',
@@ -486,6 +489,9 @@ export const highContrastPalettes = {
     borderSubtle: '#DAE6E0',
     borderStrong: '#FFFFFF',
     borderOnForest: '#FFFFFF',
+    selectedSurface: '#FF9B7F',
+    selectedInk: '#000000',
+    selectedBorder: '#FF9B7F',
   },
 } as const;
 
@@ -513,6 +519,9 @@ export const forcedColorsTokens = {
   borderSubtle: 'CanvasText',
   borderStrong: 'CanvasText',
   borderOnForest: 'CanvasText',
+  selectedSurface: 'Highlight',
+  selectedInk: 'HighlightText',
+  selectedBorder: 'Highlight',
 } as const;
 
 // Semantic structural active-state tokens shared across default, high-contrast,

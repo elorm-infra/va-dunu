@@ -69,9 +69,9 @@
   }
 
   .mobile-dock-link[aria-current] {
-    background: var(--bg-forest);
-    color: var(--text-on-forest);
-    border-color: var(--active-border-color);
+    background: var(--selected-surface);
+    color: var(--selected-ink);
+    border-color: var(--selected-border);
   }
 
   @media (forced-colors: active) {

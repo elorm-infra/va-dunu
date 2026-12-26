@@ -163,6 +163,78 @@ test('semantic control border tokens meet 3:1 WCAG 2.2 SC 1.4.11 non-text contra
   );
 });
 
+test('semantic selectedSurface and selectedBorder tokens meet 3:1 WCAG 2.2 SC 1.4.11 contrast across surfaces in both modes', () => {
+  const surfaces = ['bgPage', 'bgSurface', 'bgPaper', 'surfaceTinted', 'bgElevated'];
+
+  for (const [mode, p] of Object.entries(designPalettes)) {
+    for (const token of ['selectedSurface', 'selectedBorder']) {
+      assert.match(p[token], /^#[0-9A-Fa-f]{6}$/, `${mode}: ${token} must be an opaque hex color`);
+      for (const surface of surfaces) {
+        const ratio = contrastRatio(p[token], p[surface]);
+        assert.ok(
+          ratio >= 3.0,
+          `${mode}: ${token} on ${surface} = ${ratio.toFixed(2)} (expected >= 3.00)`
+        );
+      }
+    }
+  }
+});
+
+function findBgForestSelectedStateViolations(entries) {
+  const interactiveStateSelector =
+    /(?:\.active\b|\.is-active\b|\.is-selected\b|--selected\b|\[aria-pressed\s*=\s*['"]?true['"]?\]|\[aria-current(?:=[^\]]+)?\]|\[aria-selected\s*=\s*['"]?true['"]?\])/i;
+  const bgForestRef = /var\(\s*--bg-forest\s*(?:,|\))/;
+  const violations = [];
+
+  for (const { file, content } of entries) {
+    const stripped = content.replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const block of stripped.matchAll(/([^{}@]+)\{([^{}]+)\}/g)) {
+      const rawSelector = block[1].trim();
+      const body = block[2];
+      if (!bgForestRef.test(body)) continue;
+      const matchingSelectors = rawSelector
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => interactiveStateSelector.test(s));
+      for (const selector of matchingSelectors) {
+        violations.push({ file, selector });
+      }
+    }
+  }
+  return violations;
+}
+
+test('active, pressed, current, and selected control selectors must not use var(--bg-forest)', () => {
+  const webCssFiles = walkFiles('src', (file) => file.endsWith('.css') && file !== 'src/styles/tokens.css');
+  const entries = webCssFiles.map((file) => ({ file, content: readFileSync(file, 'utf8') }));
+  const violations = findBgForestSelectedStateViolations(entries);
+  assert.deepEqual(
+    violations,
+    [],
+    `Found var(--bg-forest) on interactive selected/active selector(s): ${JSON.stringify(violations)}`
+  );
+
+  // Negative fixtures: var(--bg-forest) on active, pressed, current, or selected selectors must fail CI
+  const fixtureViolations = findBgForestSelectedStateViolations([
+    {
+      file: 'src/components/Fixture.css',
+      content: `
+        .chip.active { background: var(--bg-forest); color: var(--text-on-forest); }
+        .toggle[aria-pressed='true'] { background-color: var(--bg-forest); }
+        .dock-link[aria-current] { background: var(--bg-forest); }
+        .inbox-row--selected { border: 2px solid var(--bg-forest); }
+        .editorial-banner { background: var(--bg-forest); }
+      `,
+    },
+  ]);
+  assert.deepEqual(fixtureViolations, [
+    { file: 'src/components/Fixture.css', selector: '.chip.active' },
+    { file: 'src/components/Fixture.css', selector: ".toggle[aria-pressed='true']" },
+    { file: 'src/components/Fixture.css', selector: '.dock-link[aria-current]' },
+    { file: 'src/components/Fixture.css', selector: '.inbox-row--selected' },
+  ]);
+});
+
 test('generated tokens.css has zero duplicate CSS custom property names per rule block', () => {
   const css = readFileSync('src/styles/tokens.css', 'utf8');
   assert.match(css, /:root\s*\{[^}]*\bcolor-scheme:\s*light;/);
@@ -740,6 +812,7 @@ test('high-contrast palettes meet WCAG 2.2 SC 1.4.3 and SC 1.4.11 and forced-col
     ['focusRing', 'bgPage'],
     ['focusRing', 'bgSurface'],
     ['focusRingOnForest', 'bgForest'],
+    ['selectedInk', 'selectedSurface'],
   ];
 
   const borderPairs = [
@@ -750,6 +823,16 @@ test('high-contrast palettes meet WCAG 2.2 SC 1.4.3 and SC 1.4.11 and forced-col
     ['borderStrong', 'bgPage'],
     ['borderStrong', 'bgSurface'],
     ['borderOnForest', 'bgForest'],
+    ['selectedSurface', 'bgPage'],
+    ['selectedSurface', 'bgSurface'],
+    ['selectedSurface', 'bgPaper'],
+    ['selectedSurface', 'surfaceTinted'],
+    ['selectedSurface', 'bgElevated'],
+    ['selectedBorder', 'bgPage'],
+    ['selectedBorder', 'bgSurface'],
+    ['selectedBorder', 'bgPaper'],
+    ['selectedBorder', 'surfaceTinted'],
+    ['selectedBorder', 'bgElevated'],
   ];
 
   for (const mode of ['light', 'dark']) {

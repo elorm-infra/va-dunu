@@ -9,7 +9,7 @@ import {StatusNotice} from '../ui/StatusNotice';
 
 const card={background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius:16,padding:20,display:'grid',gap:14};
 const secondaryButton={font:'inherit',minHeight:'var(--min-tap-height)',padding:'var(--space-sm) var(--space-md)',border:'1px solid var(--border-control)',background:'var(--bg-paper)',color:'var(--text-primary)',borderRadius:'var(--radius-md)',width:'100%',boxSizing:'border-box' as const,cursor:'pointer'};
-const primaryButton={...secondaryButton,border:'1px solid var(--border-on-forest)',background:'var(--bg-forest)',color:'var(--text-on-forest)',fontWeight:600};
+const primaryButton={...secondaryButton,border:'1px solid var(--accent)',background:'var(--accent)',color:'var(--accent-ink)',fontWeight:600};
 const labels={submitted:'Submitted for review',approved:'Approved — awaiting publication',rejected:'Application not approved',published:'Business profile published',revoked:'Business profile withdrawn'};
 export function ProfessionalOnboarding({client}:{client:HostingClient}){
   const controller=useMemo(()=>createOnboardingController({

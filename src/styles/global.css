@@ -1473,9 +1473,9 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
 }
 
 .pantry-token-btn.active {
-  background-color: var(--bg-forest);
-  border-color: var(--bg-forest);
-  color: var(--text-on-forest);
+  background-color: var(--selected-surface);
+  border-color: var(--selected-border);
+  color: var(--selected-ink);
   font-weight: 600;
 }
 

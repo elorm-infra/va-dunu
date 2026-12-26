@@ -424,9 +424,9 @@ export function HomeView({
               type="button"
               className="btn-secondary"
               style={{
-                backgroundColor: matcherOpen ? 'var(--bg-forest)' : 'transparent',
-                color: matcherOpen ? 'var(--text-on-forest)' : 'var(--text-primary)',
-                borderColor: matcherOpen ? 'var(--bg-forest)' : 'var(--border-strong)',
+                backgroundColor: matcherOpen ? 'var(--selected-surface)' : 'transparent',
+                color: matcherOpen ? 'var(--selected-ink)' : 'var(--text-primary)',
+                borderColor: matcherOpen ? 'var(--selected-border)' : 'var(--border-strong)',
               }}
               aria-expanded={matcherOpen}
               aria-controls={matcherOpen ? "home-pantry-matcher" : undefined}
