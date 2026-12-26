@@ -535,24 +535,30 @@ test('cook mode hardens wake lock recovery, speech recognition errors, TTS mic p
 
     await micBtn.click();
     await politeStatus.filter({ hasText: /Listening hands-free/i }).waitFor();
+    await voiceLog.filter({ hasText: /Listening hands-free/i }).waitFor();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('not-allowed'));
     await assertiveStatus.filter({ hasText: /permission/i }).waitFor();
+    await voiceLog.filter({ hasText: /permission/i }).waitFor();
     const notAllowedMsg = (await voiceLog.innerText()).trim();
     assert.doesNotMatch(notAllowedMsg, /Mic permission skipped/i);
     assert.match(notAllowedMsg, /permission/i);
 
     await micBtn.click();
+    await politeStatus.filter({ hasText: /Listening hands-free/i }).waitFor();
     await voiceLog.filter({ hasText: /Listening hands-free/i }).waitFor();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('network'));
     await assertiveStatus.filter({ hasText: /network/i }).waitFor();
+    await voiceLog.filter({ hasText: /network/i }).waitFor();
     const networkMsg = (await voiceLog.innerText()).trim();
     assert.doesNotMatch(networkMsg, /Mic permission skipped/i);
     assert.match(networkMsg, /network/i);
 
     await micBtn.click();
+    await politeStatus.filter({ hasText: /Listening hands-free/i }).waitFor();
     await voiceLog.filter({ hasText: /Listening hands-free/i }).waitFor();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('no-speech', false));
     await politeStatus.filter({ hasText: /No speech/i }).waitFor();
+    await voiceLog.filter({ hasText: /No speech/i }).waitFor();
     const noSpeechMsg = (await voiceLog.innerText()).trim();
     assert.doesNotMatch(noSpeechMsg, /Mic permission skipped/i);
     assert.match(noSpeechMsg, /No speech/i);
@@ -693,8 +699,9 @@ test('cook mode exposes always-mounted polite status live regions for voice, sen
 
     const politeStatusHandle = await politeStatus.elementHandle();
     await dialog.locator('.voice-trigger-btn', { hasText: 'Start timer' }).click();
-    assert.match(await voiceLog.innerText(), /Heard "Start timer"/);
     await politeStatus.filter({ hasText: /Heard "Start timer"/ }).waitFor();
+    await voiceLog.filter({ hasText: /Heard "Start timer"/ }).waitFor();
+    assert.match(await voiceLog.innerText(), /Heard "Start timer"/);
     assert.equal(
       await politeStatus.evaluate((node, original) => node === original, politeStatusHandle),
       true,
@@ -702,13 +709,16 @@ test('cook mode exposes always-mounted polite status live regions for voice, sen
     );
 
     await dialog.locator('.voice-trigger-btn', { hasText: 'Read ingredients' }).click();
-    assert.match(await voiceLog.innerText(), /Heard "Read ingredients" -> Read scaled quantities/);
     await politeStatus.filter({ hasText: /Heard "Read ingredients" -> Read scaled quantities/ }).waitFor();
-    await dialog.locator('.voice-trigger-btn', { hasText: 'Read ingredients' }).click();
+    await voiceLog.filter({ hasText: /Heard "Read ingredients" -> Read scaled quantities/ }).waitFor();
     assert.match(await voiceLog.innerText(), /Heard "Read ingredients" -> Read scaled quantities/);
+    await dialog.locator('.voice-trigger-btn', { hasText: 'Read ingredients' }).click();
     await page.waitForFunction(
       () => window.__cookPoliteLog.filter((entry) => entry.includes('Heard "Read ingredients" -> Read scaled quantities')).length >= 2
     );
+    await politeStatus.filter({ hasText: /Heard "Read ingredients" -> Read scaled quantities/ }).waitFor();
+    await voiceLog.filter({ hasText: /Heard "Read ingredients" -> Read scaled quantities/ }).waitFor();
+    assert.match(await voiceLog.innerText(), /Heard "Read ingredients" -> Read scaled quantities/);
 
     // Navigate to Step 2 of 5 on VD-009 (sensory calibration + step timer).
     await dialog.getByRole('button', { name: 'Next step', exact: true }).click();
