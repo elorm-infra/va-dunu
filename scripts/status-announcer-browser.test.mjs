@@ -175,7 +175,11 @@ test('shared LiveStatusRegion announces clock phases, serving window, saves, and
     await page.evaluate(() => sessionStorage.setItem('status-test-shift', '0'));
     await page.goto(`${BASE}/#/recipe/VD-023`);
     await attachAnnouncementRecorder(page);
-    const saveLogBtn = page.locator('.recipe-private-notes-actions').getByRole('button', { name: /Save entry|Saved/ });
+    const journalTrigger = page.getByRole('button', { name: 'Kitchen journal', exact: true });
+    await journalTrigger.click();
+    const journalDrawer = page.getByRole('dialog', { name: 'Kitchen journal' });
+    await journalDrawer.waitFor();
+    const saveLogBtn = journalDrawer.locator('.recipe-private-notes-actions').getByRole('button', { name: /Save entry|Saved/ });
     await saveLogBtn.focus();
     await saveLogBtn.click();
     await page.waitForFunction(() => window.__statusLog.polite.includes('Cook log saved.'));
@@ -192,6 +196,8 @@ test('shared LiveStatusRegion announces clock phases, serving window, saves, and
       await saveLogBtn.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${SCREENSHOT_DIR}/recipe-cook-log-saved.png`, fullPage: false });
     }
+    await page.keyboard.press('Escape');
+    await journalDrawer.waitFor({ state: 'hidden' });
 
     // 6. KitDetailView: Save to preview bag + Add to Fresh List twice in a row.
     await page.goto(`${BASE}/#/kit/KIT-JOLLOF`);
@@ -443,7 +449,7 @@ test('collapsed mobile KitchenTimerDock announces timer completion via LiveStatu
     const timerLabel = ((await timerPill.locator('.timer-dock-pill-label').textContent()) || '').trim().replace(/\s+/g, ' ');
     assert.ok(timerLabel.length > 0, 'Expected non-empty timer label in collapsed mobile pill');
 
-    const focusAnchor = page.locator('.recipe-private-notes-actions').getByRole('button', { name: /Save entry|Saved/ });
+    const focusAnchor = page.getByRole('button', { name: 'Kitchen journal', exact: true });
     await focusAnchor.scrollIntoViewIfNeeded();
     await focusAnchor.focus();
     assert.equal(await focusAnchor.evaluate((el) => document.activeElement === el), true, 'Expected focus anchor to hold focus before timer completion');
