@@ -199,6 +199,76 @@ test('cookLogSync reconciles tombstones, pending saves, last-write-wins, and API
       false
     );
 
+    // 1b. hasCookLogContent detects non-empty notes, non-default ratings, and non-default verdicts
+    assert.equal(sync.hasCookLogContent(null), false);
+    assert.equal(sync.hasCookLogContent(undefined), false);
+    assert.equal(
+      sync.hasCookLogContent({
+        recipeId: 'VD-001',
+        date: '2026-12-20',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 5,
+        notes: '   ',
+        verdict: 'Saved',
+        cooked: true,
+      }),
+      false
+    );
+    assert.equal(
+      sync.hasCookLogContent({
+        recipeId: 'VD-001',
+        date: '',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 5,
+        notes: 'Add more ginger next time',
+        verdict: 'Saved',
+        cooked: false,
+      }),
+      true
+    );
+    assert.equal(
+      sync.hasCookLogContent({
+        recipeId: 'VD-001',
+        date: '',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 4,
+        notes: '',
+        verdict: 'Saved',
+        cooked: false,
+      }),
+      true
+    );
+    assert.equal(
+      sync.hasCookLogContent({
+        recipeId: 'VD-001',
+        date: '',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 5,
+        notes: '',
+        verdict: 'House Favorite',
+        cooked: false,
+      }),
+      true
+    );
+    assert.equal(
+      sync.hasCookLogContent({
+        recipeId: 'VD-001',
+        date: '',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 5,
+        notes: '',
+        verdict: 'Retest',
+        cooked: false,
+      }),
+      true
+    );
+    assert.equal(sync.COOK_LOG_UNDO_WINDOW_MS, 8000);
+
     // 2. Pending delete tombstone prevents resurrection from server and schedules toDelete
     let state = sync.createEmptyCookLogSyncState();
     state = sync.recordPendingCookLogDelete(state, 'VD-001', '2026-12-23T12:10:00.000Z');

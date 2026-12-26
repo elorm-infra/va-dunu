@@ -5,7 +5,7 @@ import './VoltaMagazine.css';
 import { GHANA_TABLE_CHEF_NOTES, GHANA_TABLE_NOTE_STEPS } from '../data/ghanaTableIssues';
 import './RecipeReading.css';
 import { RecipeShareAction } from './RecipeShareAction';
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { TOMATO_BASE_JUMP, tomatoBaseWay } from '../data/tomatoBaseWays';
 import {
   AlertTriangle,
@@ -22,6 +22,7 @@ import {
   ShoppingBag,
   Timer,
   Truck,
+  X,
 } from 'lucide-react';
 import {
   COOK_TIME_ESTIMATE_NOTE,
@@ -63,6 +64,8 @@ import {
   safeSetStorageItem,
 } from '../utils/storageGuards';
 import {
+  COOK_LOG_UNDO_WINDOW_MS,
+  hasCookLogContent,
   isCookLogCooked,
   type CookLogRecipeSyncStatus,
 } from '../../packages/core/src/utils/cookLogSync';
@@ -222,6 +225,39 @@ function RecipeDetailContent({
   const [draftNotes, setDraftNotes] = useState<string | null>(null);
   const [draftVerdict, setDraftVerdict] = useState<CookLogEntry['verdict'] | null>(null);
   const [logSaved, setLogSaved] = useState(false);
+  const [clearedCookLogSnapshot, setClearedCookLogSnapshot] = useState<{
+    recipeId: string;
+    entry: CookLogEntry;
+    draftNotes: string | null;
+    draftRating: number | null;
+    draftVerdict: CookLogEntry['verdict'] | null;
+  } | null>(null);
+  const clearedCookLogSnapshotRef = useRef<{
+    recipeId: string;
+    entry: CookLogEntry;
+    draftNotes: string | null;
+    draftRating: number | null;
+    draftVerdict: CookLogEntry['verdict'] | null;
+  } | null>(null);
+  const cookLogUndoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cookLogUndoButtonRef = useRef<HTMLButtonElement>(null);
+
+  const clearCookLogUndoTimer = useCallback(() => {
+    if (cookLogUndoTimerRef.current !== null) {
+      clearTimeout(cookLogUndoTimerRef.current);
+      cookLogUndoTimerRef.current = null;
+    }
+  }, []);
+
+  const dismissClearedCookLogUndo = useCallback(() => {
+    clearCookLogUndoTimer();
+    if (!clearedCookLogSnapshotRef.current) return;
+    clearedCookLogSnapshotRef.current = null;
+    setClearedCookLogSnapshot(null);
+  }, [clearCookLogUndoTimer]);
+
+  const visibleClearedCookLogSnapshot =
+    clearedCookLogSnapshot?.recipeId === recipe.id ? clearedCookLogSnapshot : null;
 
   const rating = draftRating ?? savedCookLog?.rating ?? 5;
   const ingredientsHeading = useRef<HTMLHeadingElement>(null);
@@ -235,7 +271,19 @@ function RecipeDetailContent({
     setDraftRating(null);
     setDraftVerdict(null);
     setLogSaved(false);
+    return () => {
+      if (cookLogUndoTimerRef.current !== null) {
+        clearTimeout(cookLogUndoTimerRef.current);
+        cookLogUndoTimerRef.current = null;
+      }
+      clearedCookLogSnapshotRef.current = null;
+    };
   }, [recipe.id]);
+  useLayoutEffect(() => {
+    if (visibleClearedCookLogSnapshot) {
+      cookLogUndoButtonRef.current?.focus({ preventScroll: true });
+    }
+  }, [visibleClearedCookLogSnapshot]);
   useEffect(() => {
     if (!focusStep) return;
     const frame = requestAnimationFrame(() => {
@@ -290,6 +338,10 @@ function RecipeDetailContent({
   };
   const notes = draftNotes ?? savedCookLog?.notes ?? '';
   const verdict = draftVerdict ?? savedCookLog?.verdict ?? 'Saved';
+  const savedNotes = savedCookLog?.notes ?? '';
+  const savedRating = savedCookLog?.rating ?? 5;
+  const savedVerdict = savedCookLog?.verdict ?? 'Saved';
+  const isDirty = notes !== savedNotes || rating !== savedRating || verdict !== savedVerdict;
 
   const scale = useMemo(() => effectiveGuests / recipe.baseServings, [effectiveGuests, recipe.baseServings]);
   const isScaled = isKitMode ? kitBoxes > 1 : scale !== 1;
@@ -440,28 +492,36 @@ function RecipeDetailContent({
   };
 
   const handleToggleCooked = () => {
+    dismissClearedCookLogUndo();
     if (!isCooked) {
       persistCookLog({ cooked: true, date: todayIso });
       announce('Marked as cooked.');
       return;
     }
-    const existingNotes = (savedCookLog?.notes ?? '').trim();
-    if (existingNotes) {
-      persistCookLog({ cooked: false, date: '', notes: existingNotes });
-      announce('Unmarked as cooked. Private note kept.');
+    if (hasCookLogContent(savedCookLog)) {
+      persistCookLog({
+        cooked: false,
+        date: '',
+        notes: savedCookLog?.notes ?? '',
+        rating: savedCookLog?.rating ?? 5,
+        verdict: savedCookLog?.verdict ?? 'Saved',
+      });
+      announce(
+        savedCookLog?.notes?.trim()
+          ? 'Unmarked as cooked. Private note kept.'
+          : 'Unmarked as cooked. Journal entry kept.'
+      );
       return;
     }
     if (onRemoveCookLog) {
       onRemoveCookLog(recipe.id);
-      setDraftNotes(null);
-      setDraftRating(null);
-      setDraftVerdict(null);
       announce('Cook log cleared.');
     }
   };
 
   const handleSaveJournal = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
+    dismissClearedCookLogUndo();
     persistCookLog({ cooked: isCooked });
     setDraftNotes(null);
     setDraftRating(null);
@@ -472,17 +532,68 @@ function RecipeDetailContent({
   };
 
   const handleCancelDraft = () => {
+    if (!isDirty) return;
     setDraftNotes(null);
     setDraftRating(null);
     setDraftVerdict(null);
+    announce('Draft changes discarded.');
   };
 
   const handleClearCookLog = () => {
-    onRemoveCookLog?.(recipe.id);
+    if (!savedCookLog || !onRemoveCookLog) return;
+    clearCookLogUndoTimer();
+    const snapshot = {
+      recipeId: recipe.id,
+      entry: { ...savedCookLog },
+      draftNotes,
+      draftRating,
+      draftVerdict,
+    };
+    clearedCookLogSnapshotRef.current = snapshot;
+    setClearedCookLogSnapshot(snapshot);
+    onRemoveCookLog(recipe.id);
     setDraftNotes(null);
     setDraftRating(null);
     setDraftVerdict(null);
-    announce('Cook log cleared.');
+    setLogSaved(false);
+    announce('Cook log cleared. Undo available for 8 seconds.');
+    cookLogUndoTimerRef.current = setTimeout(() => {
+      cookLogUndoTimerRef.current = null;
+      if (clearedCookLogSnapshotRef.current !== snapshot) return;
+      clearedCookLogSnapshotRef.current = null;
+      setClearedCookLogSnapshot(null);
+    }, COOK_LOG_UNDO_WINDOW_MS);
+  };
+
+  const handleUndoClearCookLog = () => {
+    const snapshot = clearedCookLogSnapshotRef.current;
+    if (!snapshot || snapshot.recipeId !== recipe.id) return;
+    clearCookLogUndoTimer();
+    clearedCookLogSnapshotRef.current = null;
+    setClearedCookLogSnapshot(null);
+    onSaveCookLog({
+      ...snapshot.entry,
+      updatedAt: new Date().toISOString(),
+    });
+    setDraftNotes(snapshot.draftNotes);
+    setDraftRating(snapshot.draftRating);
+    setDraftVerdict(snapshot.draftVerdict);
+    announce('Cook log restored.');
+  };
+
+  const handleDraftNotesChange = (value: string) => {
+    dismissClearedCookLogUndo();
+    setDraftNotes(value);
+  };
+
+  const handleDraftRatingChange = (value: number) => {
+    dismissClearedCookLogUndo();
+    setDraftRating(value);
+  };
+
+  const handleDraftVerdictChange = (value: CookLogEntry['verdict']) => {
+    dismissClearedCookLogUndo();
+    setDraftVerdict(value);
   };
 
   const toolbarSyncLabel = (() => {
@@ -498,8 +609,8 @@ function RecipeDetailContent({
       ? savedCookLog?.date === todayIso
         ? 'Cooked today'
         : `Cooked ${savedCookLog?.date || todayIso}`
-      : savedCookLog?.notes?.trim()
-        ? 'Not cooked yet · Private note saved'
+      : hasCookLogContent(savedCookLog)
+        ? 'Not cooked yet · Entry saved'
         : 'Not cooked yet';
     if (cookLogSyncStatus?.state === 'syncing') return `${cookedPart} · Syncing…`;
     if (cookLogSyncStatus?.state === 'error') return `${cookedPart} · Sync failed`;
@@ -761,16 +872,17 @@ function RecipeDetailContent({
                 rows={3}
                 className="search-input"
                 value={notes}
-                onChange={(e) => setDraftNotes(e.target.value)}
+                onChange={(e) => handleDraftNotesChange(e.target.value)}
                 placeholder="Adjustments, salt level, preferred brands, or timing tweaks for next time."
               />
               <div className="recipe-private-notes-actions">
                 <button type="submit" className="btn-primary">
-                  {logSaved ? 'Note saved' : 'Save note'}
+                  {logSaved ? 'Saved' : 'Save entry'}
                 </button>
                 <button
                   type="button"
                   className="btn-secondary"
+                  disabled={!isDirty}
                   onClick={handleCancelDraft}
                 >
                   Cancel
@@ -795,7 +907,7 @@ function RecipeDetailContent({
                   min={1}
                   max={5}
                   value={rating}
-                  onChange={(e) => setDraftRating(Number(e.target.value))}
+                  onChange={(e) => handleDraftRatingChange(Number(e.target.value))}
                   style={{ accentColor: 'var(--accent)', width: '100%' }}
                 />
                 <ToggleGroup<CookLogEntry['verdict']>
@@ -803,7 +915,7 @@ function RecipeDetailContent({
                   optionClassName="segmented-option"
                   ariaLabel="Cook log verdict"
                   value={verdict}
-                  onChange={setDraftVerdict}
+                  onChange={handleDraftVerdictChange}
                   options={(['Retest', 'Saved', 'House Favorite'] as const).map((v) => ({
                     value: v,
                     label: v,
@@ -823,6 +935,32 @@ function RecipeDetailContent({
               )}
             </div>
           </form>
+
+          {visibleClearedCookLogSnapshot && (
+            <div className="recipe-kitchen-journal-undo-bar">
+              <span className="recipe-kitchen-journal-undo-message">
+                Cook log cleared
+              </span>
+              <div className="recipe-kitchen-journal-undo-actions">
+                <button
+                  ref={cookLogUndoButtonRef}
+                  type="button"
+                  className="recipe-kitchen-journal-undo-btn"
+                  onClick={handleUndoClearCookLog}
+                >
+                  Undo
+                </button>
+                <button
+                  type="button"
+                  className="recipe-kitchen-journal-undo-dismiss"
+                  onClick={dismissClearedCookLogUndo}
+                  aria-label="Dismiss notification"
+                >
+                  <X size={designFoundations.icon.size.md} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
         </section>
 
         {batchBarGuide && !isKitMode && (

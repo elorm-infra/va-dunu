@@ -175,18 +175,18 @@ test('shared LiveStatusRegion announces clock phases, serving window, saves, and
     await page.evaluate(() => sessionStorage.setItem('status-test-shift', '0'));
     await page.goto(`${BASE}/#/recipe/VD-023`);
     await attachAnnouncementRecorder(page);
-    const saveLogBtn = page.getByRole('button', { name: /Save note|Note saved/ });
+    const saveLogBtn = page.locator('.recipe-private-notes-actions').getByRole('button', { name: /Save entry|Saved/ });
     await saveLogBtn.focus();
     await saveLogBtn.click();
     await page.waitForFunction(() => window.__statusLog.polite.includes('Cook log saved.'));
-    assert.equal(await saveLogBtn.evaluate((el) => document.activeElement === el), true, 'Focus must stay on Save note button');
+    assert.equal(await saveLogBtn.evaluate((el) => document.activeElement === el), true, 'Focus must stay on Save entry button');
 
     await delay(220);
     await saveLogBtn.click();
     await page.waitForFunction(
       () => window.__statusLog.polite.filter((entry) => entry === 'Cook log saved.').length >= 2
     );
-    assert.equal(await saveLogBtn.evaluate((el) => document.activeElement === el), true, 'Focus must stay on Save note button on repeat');
+    assert.equal(await saveLogBtn.evaluate((el) => document.activeElement === el), true, 'Focus must stay on Save entry button on repeat');
 
     if (SCREENSHOT_DIR) {
       await saveLogBtn.scrollIntoViewIfNeeded();
