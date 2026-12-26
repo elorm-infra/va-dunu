@@ -4,10 +4,6 @@ import test, { after } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parse } from '@babel/parser';
 import { createServer } from 'vite';
-import {
-  buildRecipeSearchIndex,
-  filterIndexedRecipes,
-} from '../apps/mobile/src/utils/recipeCatalogSearch.ts';
 
 const vite = await createServer({
   configFile: false,
@@ -20,7 +16,12 @@ const vite = await createServer({
 });
 after(() => vite.close());
 
-const { ALL_RECIPES } = await vite.ssrLoadModule('/packages/core/src/index.ts');
+const {
+  ALL_RECIPES,
+  buildRecipeSearchIndex,
+  filterIndexedRecipes,
+  filterRecipes,
+} = await vite.ssrLoadModule('/packages/core/src/index.ts');
 
 function parseTsx(relPath) {
   return parse(readFileSync(new URL(relPath, import.meta.url), 'utf8'), {
@@ -253,31 +254,44 @@ test('RecipeCatalogRow is memoized with React.memo and hoists styles via StyleSh
   assert.ok(getJsxAttr(pressables[0], 'accessibilityLabel'), 'RecipeCatalogRow must preserve accessibilityLabel');
 });
 
-test('pre-indexed recipe search matches original filter identically for title, localName, part, and ingredients', () => {
+test('pre-indexed recipe search matches canonical filterRecipes identically for title, localName, descriptor, part, and ingredients', () => {
   const index = buildRecipeSearchIndex(ALL_RECIPES);
   assert.equal(index.length, ALL_RECIPES.length);
-
-  const legacyFilter = (query) => {
-    const q = query.trim().toLowerCase();
-    if (!q) return ALL_RECIPES;
-    return ALL_RECIPES.filter(
-      (r) =>
-        r.title.toLowerCase().includes(q) ||
-        (r.localName && r.localName.toLowerCase().includes(q)) ||
-        r.part.toLowerCase().includes(q) ||
-        r.ingredients.some((i) => i.name.toLowerCase().includes(q))
-    );
-  };
 
   assert.equal(filterIndexedRecipes(index, '', ALL_RECIPES), ALL_RECIPES);
   assert.equal(filterIndexedRecipes(index, '   ', ALL_RECIPES), ALL_RECIPES);
 
   const sampleLocalName = ALL_RECIPES.find((r) => r.localName)?.localName ?? 'nkatenkwan';
+  const sampleWithDescriptorOnly = ALL_RECIPES.find((r) => {
+    const words = r.descriptor.toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 6);
+    return words.some(
+      (w) =>
+        !r.title.toLowerCase().includes(w) &&
+        !(r.localName && r.localName.toLowerCase().includes(w)) &&
+        !r.part.toLowerCase().includes(w) &&
+        !r.ingredients.some((i) => i.name.toLowerCase().includes(w))
+    );
+  });
+  assert.ok(sampleWithDescriptorOnly, 'expected a recipe with a descriptor-only keyword');
+  const uniqueDescriptorWord = sampleWithDescriptorOnly.descriptor
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .find(
+      (w) =>
+        w.length >= 6 &&
+        !sampleWithDescriptorOnly.title.toLowerCase().includes(w) &&
+        !(sampleWithDescriptorOnly.localName && sampleWithDescriptorOnly.localName.toLowerCase().includes(w)) &&
+        !sampleWithDescriptorOnly.part.toLowerCase().includes(w) &&
+        !sampleWithDescriptorOnly.ingredients.some((i) => i.name.toLowerCase().includes(w))
+    );
+
   const queries = [
     'jollof',
     '  JOLLOF  ',
     sampleLocalName.slice(0, 5).toUpperCase(),
+    uniqueDescriptorWord,
     'Soups & Stews',
+    'fire table',
     'ginger',
     'plantain',
     'palm oil',
@@ -285,8 +299,14 @@ test('pre-indexed recipe search matches original filter identically for title, l
   ];
 
   for (const q of queries) {
-    const expectedIds = legacyFilter(q).map((r) => r.id);
+    const expectedIds = filterRecipes(ALL_RECIPES, { query: q }).map((r) => r.id);
     const actualIds = filterIndexedRecipes(index, q, ALL_RECIPES).map((r) => r.id);
     assert.deepEqual(actualIds, expectedIds, `Indexed search mismatch for query "${q}"`);
   }
+
+  const descriptorMatches = filterIndexedRecipes(index, uniqueDescriptorWord, ALL_RECIPES);
+  assert.ok(
+    descriptorMatches.some((r) => r.id === sampleWithDescriptorOnly.id),
+    `Expected descriptor query "${uniqueDescriptorWord}" to match ${sampleWithDescriptorOnly.id}`
+  );
 });

@@ -1,13 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowUpRight, Search } from 'lucide-react';
-import { TECHNIQUE_GUIDES } from '@va-dunu/core';
-import { RECIPE_BY_ID } from '../data/recipes';
+import { designFoundations, TECHNIQUE_GUIDES } from '@va-dunu/core';
+import { RECIPE_SUMMARY_BY_ID } from '../data/recipeSummaries';
 import type { TechniqueGuide } from '@va-dunu/core';
 import { ContextualDisclosure } from './ContextualDisclosure';
 import { ToggleGroup } from './ToggleGroup';
 import { EmptyState } from './EmptyState';
 import './PantryTechniques.css';
-import { designFoundations } from '../../packages/core/src/design/tokens';
 
 const categories = [
   'All techniques',
@@ -51,7 +50,7 @@ function TechniqueCard({ guide }: { guide: TechniqueGuide }) {
             <p className="pantry-techniques-kicker">Try it in a recipe</p>
             <ul>
               {guide.relatedRecipeIds.map((id) => {
-                const recipe = RECIPE_BY_ID[id];
+                const recipe = RECIPE_SUMMARY_BY_ID[id];
                 if (!recipe) return null;
                 return <li key={id}><a href={`#/recipe/${encodeURIComponent(id)}`}>{recipe.title} <ArrowUpRight size={designFoundations.icon.size.md} aria-hidden="true" /></a></li>;
               })}
@@ -92,7 +91,7 @@ export function PantryTechniques({ targetQuery, targetNonce }: PantryTechniquesP
     if (!words.length) return true;
     const haystack = searchWords([
       guide.title, guide.category, guide.summary, guide.sensoryCue, guide.commonMistake, ...guide.steps,
-      ...guide.relatedRecipeIds.map((id) => RECIPE_BY_ID[id]?.title ?? ''),
+      ...guide.relatedRecipeIds.map((id) => RECIPE_SUMMARY_BY_ID[id]?.title ?? ''),
     ].join(' ')).join(' ');
     return words.every((word) => haystack.includes(word));
   });

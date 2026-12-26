@@ -1,6 +1,6 @@
 import { ScrollViewStyleReset } from 'expo-router/html';
 import type { ReactNode } from 'react';
-import { brandSwatches, designPalettes } from '../../../packages/core/src/design/tokens';
+import { brandSwatches, designPalettes } from '@va-dunu/core';
 
 const basePath = process.env.EXPO_WEB_BASE_URL || '';
 

@@ -1,16 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, Platform, ScrollView, Share, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  FRESH_LIST_UNDO_WINDOW_MS,
   calculateBagSubtotalUsd,
+  createFreshListUndoController,
   formatFreshListText,
   formatHubPrice,
   freshListToGroceryLines,
   groupFreshListBySection,
-  type ShoppingItem,
 } from '@va-dunu/core';
 import {
   AdaptiveButton,
@@ -47,14 +46,9 @@ export default function BagAndFreshListScreen() {
   const [tab, setTab] = useState<'bag' | 'market'>(
     initialTab === 'market' || (cartItems.length === 0 && marketItems.length > 0) ? 'market' : 'bag'
   );
-  const [clearedSnapshot, setClearedSnapshot] = useState<ShoppingItem[] | null>(null);
+  const undoController = useMemo(() => createFreshListUndoController(), []);
+  const { clearedSnapshot } = useSyncExternalStore(undoController.subscribe, undoController.getSnapshot);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const clearedSnapshotRef = useRef<ShoppingItem[] | null>(null);
-  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const finalizeClearMarketRef = useRef(finalizeClearMarket);
-  useEffect(() => {
-    finalizeClearMarketRef.current = finalizeClearMarket;
-  }, [finalizeClearMarket]);
 
   const announceStatus = useCallback((message: string) => {
     setStatusMessage(message);
@@ -63,37 +57,22 @@ export default function BagAndFreshListScreen() {
     }
   }, []);
 
-  const clearUndoTimer = useCallback(() => {
-    if (undoTimerRef.current !== null) {
-      clearTimeout(undoTimerRef.current);
-      undoTimerRef.current = null;
-    }
-  }, []);
-
-  const finalizePendingClear = useCallback(() => {
-    clearUndoTimer();
-    if (!clearedSnapshotRef.current) return;
-    clearedSnapshotRef.current = null;
-    setClearedSnapshot(null);
-    finalizeClearMarketRef.current();
-  }, [clearUndoTimer]);
+  useEffect(() => {
+    undoController.setCallbacks({
+      onClear: () => clearMarket({ deferPersist: true }),
+      onRestore: restoreMarketItems,
+      onFinalize: finalizeClearMarket,
+      onAnnounce: announceStatus,
+    });
+  }, [undoController, clearMarket, restoreMarketItems, finalizeClearMarket, announceStatus]);
 
   useEffect(() => {
-    if (marketItems.length > 0 && clearedSnapshotRef.current) {
-      finalizePendingClear();
+    if (marketItems.length > 0) {
+      undoController.finalize();
     }
-  }, [marketItems.length, finalizePendingClear]);
+  }, [marketItems.length, undoController]);
 
-  useEffect(() => () => {
-    if (undoTimerRef.current !== null) {
-      clearTimeout(undoTimerRef.current);
-      undoTimerRef.current = null;
-    }
-    if (clearedSnapshotRef.current) {
-      clearedSnapshotRef.current = null;
-      finalizeClearMarketRef.current();
-    }
-  }, []);
+  useEffect(() => () => undoController.dispose(), [undoController]);
 
   const subtotalUsd = useMemo(() => calculateBagSubtotalUsd(cartItems), [cartItems]);
   const remaining = useMemo(() => marketItems.filter((item) => !item.checked), [marketItems]);
@@ -138,34 +117,15 @@ export default function BagAndFreshListScreen() {
   };
 
   const handleClearAllMarket = () => {
-    if (marketItems.length === 0) return;
-    triggerHaptic('medium');
-    clearUndoTimer();
-    const snapshot = marketItems;
-    clearedSnapshotRef.current = snapshot;
-    setClearedSnapshot(snapshot);
-    clearMarket({ deferPersist: true });
-    const countLabel = `${snapshot.length} ${snapshot.length === 1 ? 'ingredient' : 'ingredients'}`;
-    announceStatus(`Cleared ${countLabel} from Fresh list. Undo available for 8 seconds.`);
-    undoTimerRef.current = setTimeout(() => {
-      undoTimerRef.current = null;
-      if (!clearedSnapshotRef.current) return;
-      clearedSnapshotRef.current = null;
-      setClearedSnapshot(null);
-      finalizeClearMarket();
-    }, FRESH_LIST_UNDO_WINDOW_MS);
+    if (undoController.clear(marketItems)) {
+      triggerHaptic('medium');
+    }
   };
 
   const handleUndoClearMarket = () => {
-    const snapshot = clearedSnapshotRef.current;
-    if (!snapshot) return;
-    triggerHaptic('success');
-    clearUndoTimer();
-    clearedSnapshotRef.current = null;
-    setClearedSnapshot(null);
-    restoreMarketItems(snapshot);
-    const countLabel = `${snapshot.length} ${snapshot.length === 1 ? 'ingredient' : 'ingredients'}`;
-    announceStatus(`Restored ${countLabel} to Fresh list.`);
+    if (undoController.undo()) {
+      triggerHaptic('success');
+    }
   };
 
   const tapSize = Math.max(t.minTapHeight, 44);
@@ -178,7 +138,7 @@ export default function BagAndFreshListScreen() {
           headerRight: () => (
             <AdaptivePressable
               onPress={() => {
-                finalizePendingClear();
+                undoController.finalize();
                 router.back();
               }}
               accessibilityRole="button"
@@ -470,7 +430,7 @@ export default function BagAndFreshListScreen() {
                 actionLabel="Browse Recipes"
                 actionVariant="forest"
                 onAction={() => {
-                  finalizePendingClear();
+                  undoController.finalize();
                   router.replace('/(tabs)');
                 }}
               />
@@ -638,7 +598,7 @@ export default function BagAndFreshListScreen() {
               <AdaptivePressable
                 accessibilityRole="button"
                 accessibilityLabel="Dismiss notification"
-                onPress={finalizePendingClear}
+                onPress={() => undoController.finalize()}
                 style={{
                   width: tapSize,
                   height: tapSize,

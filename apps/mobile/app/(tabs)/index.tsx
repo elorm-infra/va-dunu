@@ -4,7 +4,9 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
   ALL_RECIPES,
+  buildRecipeSearchIndex,
   countActiveRecipeFilters,
+  filterIndexedRecipes,
   filterRecipes,
   formatRecipeFamilyShortLabel,
   getRecipeRegionLabel,
@@ -37,10 +39,6 @@ import { RecipeCatalogRow } from '@/src/components/RecipeCatalogRow';
 import { RecipeFilterSheet } from '@/src/components/RecipeFilterSheet';
 import { useAppState, useCookSessions } from '@/src/state/appState';
 import { lidVerificationEnabled } from '@/src/utils/lidVerification';
-import {
-  buildRecipeSearchIndex,
-  filterIndexedRecipes,
-} from '@/src/utils/recipeCatalogSearch';
 import {
   BRAND_FONTS,
   IS_ANDROID,
