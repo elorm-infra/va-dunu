@@ -7,7 +7,7 @@ import type {
   KitBoxTier,
   KitFreshAddition,
 } from '@va-dunu/core';
-import { AdaptiveButton, AdaptiveCard, VaText } from '@/src/components/NativePrimitives';
+import { AdaptiveBadge, AdaptiveButton, AdaptiveCard, VaText } from '@/src/components/NativePrimitives';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 export interface ScaledFreshListCardProps {
@@ -53,24 +53,12 @@ export function ScaledFreshListCard({
           >
             Just add fresh (~{freshEstimateLabel})
           </VaText>
-          <View
-            style={{
-              backgroundColor: isScaled ? t.measureChangedBg : t.bgElevated,
-              paddingHorizontal: f.space.sm,
-              paddingVertical: f.space.xs,
-              borderRadius: f.radius.pill,
-              flexShrink: 0,
-            }}
-          >
-            <VaText
-              role="caption"
-              tone={isScaled ? 'measure' : 'muted'}
-              tabular
-              style={{ fontFamily: BRAND_FONTS.bodyBold }}
-            >
-              {tierChipLabel}
-            </VaText>
-          </View>
+          <AdaptiveBadge
+            label={tierChipLabel}
+            tone={isScaled ? 'clay' : 'neutral'}
+            tabular
+            style={{ flexShrink: 0 }}
+          />
         </View>
         <VaText
           role="caption"
@@ -119,19 +107,12 @@ export function ScaledFreshListCard({
                 </VaText>
 
                 {isScaled ? (
-                  <View
-                    style={{
-                      backgroundColor: t.measureChangedBg,
-                      paddingHorizontal: f.space.sm,
-                      paddingVertical: f.space.xs,
-                      borderRadius: f.radius.pill,
-                      flexShrink: 0,
-                    }}
-                  >
-                    <VaText role="measure" tone="measure" tabular>
-                      {line.displayAmount}
-                    </VaText>
-                  </View>
+                  <AdaptiveBadge
+                    label={line.displayAmount}
+                    tone="clay"
+                    tabular
+                    style={{ flexShrink: 0 }}
+                  />
                 ) : (
                   <VaText role="measure" tone="measure" tabular style={{ flexShrink: 0 }}>
                     {line.displayAmount}

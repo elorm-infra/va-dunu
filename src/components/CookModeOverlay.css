@@ -7,7 +7,7 @@
   justify-content: space-between;
   flex: none;
   gap: var(--space-xs) var(--space-sm);
-  padding: max(var(--space-md), env(safe-area-inset-top)) max(var(--space-md), env(safe-area-inset-right)) var(--space-md) max(var(--space-md), env(safe-area-inset-left));
+  padding: max(var(--space-md), var(--safe-top)) max(var(--space-md), var(--safe-right)) var(--space-md) max(var(--space-md), var(--safe-left));
 }
 
 .cook-step-first .cook-header-recipe { flex: 1 1 120px; min-width: 0; }
@@ -111,7 +111,7 @@
   margin-inline: auto;
 }
 .cook-step-first .cook-step-main {
-  padding: clamp(1.1rem, 5vw, 2.7rem) max(1rem, env(safe-area-inset-right)) calc(3.25rem + env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left));
+  padding: clamp(1.1rem, 5vw, 2.7rem) max(var(--space-lg), var(--safe-right)) calc(var(--space-section) + var(--space-xs) + var(--safe-bottom)) max(var(--space-lg), var(--safe-left));
 }
 .cook-step-first .cook-step-index {
   color: var(--accent-on-forest);
@@ -202,7 +202,7 @@
   flex: none;
   border-top: 1px solid var(--border-on-forest);
   background: var(--bg-forest);
-  padding: .65rem max(1rem, env(safe-area-inset-right)) max(.65rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  padding: var(--space-md) max(var(--space-lg), var(--safe-right)) max(var(--space-md), var(--safe-bottom)) max(var(--space-lg), var(--safe-left));
 }
 .cook-step-first .cook-step-navigation {
   display: grid;

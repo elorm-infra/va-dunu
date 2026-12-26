@@ -4,7 +4,7 @@
 .table-lab-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-block: var(--space-sm); }
 .table-lab button, .table-lab summary { min-block-size: var(--min-tap-height); }
 .table-lab button { padding: var(--space-sm) var(--space-md); color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
-.table-lab button[aria-pressed='true'] { color: var(--text-on-forest); background: var(--bg-forest); }
+.table-lab button[aria-pressed='true'] { color: var(--selected-ink); background: var(--selected-surface); border-color: var(--selected-border); }
 .table-lab-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-xl); align-items: start; }
 .table-lab-card { padding: var(--space-lg); background: var(--bg-paper); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); }
 .table-lab-rows { list-style: none; padding: 0; }

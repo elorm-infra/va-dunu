@@ -220,9 +220,9 @@
   background: var(--bg-elevated);
 }
 .recipe-batch-preset-btn.active {
-  background: var(--bg-forest);
-  border-color: var(--bg-forest);
-  color: var(--text-on-forest);
+  background: var(--selected-surface);
+  border-color: var(--selected-border);
+  color: var(--selected-ink);
 }
 .recipe-prep-status {
   display: flex;
@@ -233,23 +233,6 @@
   margin-block-start: var(--space-sm);
   padding-block-end: var(--space-xs);
   border-bottom: 1px solid var(--border-hairline);
-}
-.recipe-prep-clear-btn {
-  min-block-size: var(--min-tap-height);
-  padding: var(--space-xs) var(--space-sm);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--accent);
-  font: inherit;
-  font-size: var(--text-caption);
-  font-weight: var(--weight-heading);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
-}
-.recipe-prep-clear-btn:hover {
-  background: var(--accent-soft);
 }
 .recipe-ingredient-group-title {
   margin: var(--space-lg) 0 var(--space-xs);
@@ -383,9 +366,9 @@
   color: var(--text-primary);
 }
 .recipe-step-pin[aria-pressed='true'] {
-  background: var(--bg-forest);
-  border-color: var(--bg-forest);
-  color: var(--text-on-forest);
+  background: var(--selected-surface);
+  border-color: var(--selected-border);
+  color: var(--selected-ink);
 }
 .recipe-reading .method-step .prose { max-inline-size: 66ch; }
 .recipe-kitchen-journal-card {

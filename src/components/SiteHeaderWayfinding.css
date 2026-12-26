@@ -124,12 +124,6 @@
   .site-header .header-actions .header-search-shortcut {
     display: none;
   }
-
-  .site-header .header-actions .icon-control,
-  .site-header .header-actions .hub-select {
-    min-width: 44px;
-    min-height: 44px;
-  }
 }
 
 @media (max-width: 480px) {
@@ -152,7 +146,6 @@
   }
 
   .header-mobile-hub .hub-select {
-    min-height: 44px;
     max-width: 120px;
     background-position: calc(100% - 10px) center, calc(100% - 5px) center;
   }

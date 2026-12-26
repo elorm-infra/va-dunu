@@ -13,6 +13,7 @@ import {
 } from '@va-dunu/core';
 import { FormField } from '../ui/FormField';
 import { ModalDialog } from '../ModalDialog';
+import { Button } from '../ui/Button';
 import { StatusNotice } from '../ui/StatusNotice';
 import { useStatusAnnouncer } from '../../utils/useStatusAnnouncer';
 import './HostingRequestWorkspace.css';
@@ -98,11 +99,13 @@ function HostingQuoteForm({
   isRevision,
   initialQuote,
   editable,
+  loading,
   onSubmit,
 }: {
   isRevision: boolean;
   initialQuote: HostingQuote | undefined;
   editable: boolean;
+  loading: boolean;
   onSubmit: (values: { price: string; inclusions: string; cancellationTerms: string }) => void;
 }) {
   const [price, setPrice] = useState(() =>
@@ -148,9 +151,9 @@ function HostingQuoteForm({
       <p className="hosting-ws-copy">
         Quote expires in 24 hours. Fees and tax are added automatically when you send this quote.
       </p>
-      <button className="hosting-ws-btn hosting-ws-btn--primary hosting-ws-btn--full" disabled={!editable}>
+      <Button type="submit" variant="primary" fullWidth loading={loading} disabled={!editable}>
         Send quote
-      </button>
+      </Button>
     </form>
   );
 }
@@ -188,6 +191,7 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
   const dangerDialogId = useId();
   const dangerTitleId = useId();
   const dangerDescId = useId();
+  const [pendingAction, setPendingAction] = useState<string | null>(null);
 
   useEffect(() => {
     if (!controller.getSnapshot().retryable) {
@@ -227,7 +231,7 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
     : available.includes('cancel')
       ? 'cancel'
       : null;
-  const dangerScope = request && editable ? `${request.id}:${request.version}` : null;
+  const dangerScope = request && !retryable && !refreshNeeded ? `${request.id}:${request.version}` : null;
   const activePendingDanger =
     pendingDanger && dangerScope && pendingDanger.scope === dangerScope ? pendingDanger.action : null;
   const dangerDialogOpen = Boolean(dangerAction && activePendingDanger === dangerAction);
@@ -236,21 +240,39 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
     setPendingDanger(null);
   }
 
-  function create() {
-    if (!editable || !selected) return;
-    void controller.createRequest({ cookId: selected.id, city, guests, eventDate: date, service });
-  }
-
-  function issueQuote(values: { price: string; inclusions: string; cancellationTerms: string }) {
-    void controller.issueQuote({
-      ...values,
-      invalidMessage: 'Enter a positive price, inclusions and cancellation terms.',
+  function runTracked(name: string, task: Promise<unknown>) {
+    setPendingAction(name);
+    void task.finally(() => {
+      setPendingAction((current) => (current === name ? null : current));
     });
   }
 
+  function create() {
+    if (!editable || !selected) return;
+    runTracked(
+      'create',
+      controller.createRequest({ cookId: selected.id, city, guests, eventDate: date, service }),
+    );
+  }
+
+  function issueQuote(values: { price: string; inclusions: string; cancellationTerms: string }) {
+    runTracked(
+      'quote',
+      controller.issueQuote({
+        ...values,
+        invalidMessage: 'Enter a positive price, inclusions and cancellation terms.',
+      }),
+    );
+  }
+
   function confirmDanger(action: DangerAction) {
-    setPendingDanger(null);
-    void controller.act({ type: action });
+    const scope = dangerScope;
+    runTracked(
+      'danger',
+      controller.act({ type: action }).finally(() => {
+        setPendingDanger((current) => (current && scope && current.scope === scope ? null : current));
+      }),
+    );
   }
 
   return (
@@ -318,14 +340,15 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
               <option value="livefire">Cook at my event</option>
             </select>
           </FormField>
-          <button
-            type="button"
-            className="hosting-ws-btn hosting-ws-btn--primary hosting-ws-btn--full"
+          <Button
+            variant="primary"
+            fullWidth
+            loading={busy && pendingAction === 'directory'}
             disabled={busy || retryable}
-            onClick={() => void controller.browseDirectory({ city, guests, service })}
+            onClick={() => runTracked('directory', controller.browseDirectory({ city, guests, service }))}
           >
             Find eligible cooks
-          </button>
+          </Button>
           {directory && (
             <div className="hosting-ws-subcard">
               <h3 className="hosting-ws-section-title">Available profiles</h3>
@@ -349,35 +372,47 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
                 </button>
               ))}
               {directory.nextCursor && (
-                <button
-                  type="button"
-                  className="hosting-ws-btn hosting-ws-btn--full"
+                <Button
+                  variant="secondary"
+                  fullWidth
+                  loading={busy && pendingAction === 'moreCooks'}
                   disabled={busy || retryable}
-                  onClick={() => void controller.browseDirectory({ city, guests, service }, directory.nextCursor ?? undefined)}
+                  onClick={() =>
+                    runTracked(
+                      'moreCooks',
+                      controller.browseDirectory({ city, guests, service }, directory.nextCursor ?? undefined),
+                    )
+                  }
                 >
                   More cooks
-                </button>
+                </Button>
               )}
             </div>
           )}
-          <button className="hosting-ws-btn hosting-ws-btn--primary hosting-ws-btn--full" disabled={!editable || !selected}>
+          <Button
+            type="submit"
+            variant="primary"
+            fullWidth
+            loading={busy && pendingAction === 'create'}
+            disabled={!editable || !selected}
+          >
             Create draft{selected ? ' with ' + selected.displayName : ''}
-          </button>
+          </Button>
         </form>
       )}
 
       <section className="hosting-ws-card" aria-busy={inboxLoading}>
         <div className="hosting-ws-card-header">
           <h2 className="hosting-ws-section-title">{role === 'host' ? 'My requests' : 'Enquiry inbox'}</h2>
-          <button
-            type="button"
-            className="hosting-ws-btn"
+          <Button
+            variant="secondary"
+            loading={inboxLoading}
             disabled={busy}
             onClick={() => void controller.browseInbox()}
           >
             <RefreshCw size={16} aria-hidden="true" />
             <span>Refresh {role === 'host' ? 'requests' : 'enquiries'}</span>
-          </button>
+          </Button>
         </div>
 
         {showInboxLoading && (
@@ -419,37 +454,37 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
           ))}
 
         {inbox?.nextCursor && (
-          <button
-            type="button"
-            className="hosting-ws-btn hosting-ws-btn--full"
+          <Button
+            variant="secondary"
+            fullWidth
+            loading={busy && pendingAction === 'moreRequests'}
             disabled={busy}
-            onClick={() => void controller.browseInbox(inbox.nextCursor ?? undefined)}
+            onClick={() => runTracked('moreRequests', controller.browseInbox(inbox.nextCursor ?? undefined))}
           >
             More requests
-          </button>
+          </Button>
         )}
 
         {(request || (request && role === 'host')) && (
           <div className="hosting-ws-actions-row">
             {request && (
-              <button
-                type="button"
-                className="hosting-ws-btn"
+              <Button
+                variant="secondary"
+                loading={busy && pendingAction === 'read'}
                 disabled={busy}
-                onClick={() => void controller.readRequest(request.id)}
+                onClick={() => runTracked('read', controller.readRequest(request.id))}
               >
                 Refresh open request
-              </button>
+              </Button>
             )}
             {request && role === 'host' && (
-              <button
-                type="button"
-                className="hosting-ws-btn"
-                disabled={busy || retryable}
+              <Button
+                variant="secondary"
+                disabled={busy}
                 onClick={() => controller.clearRequest()}
               >
                 Plan another gathering
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -468,30 +503,29 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
           className="hosting-ws-recovery"
           action={
             <div className="hosting-ws-actions-row">
-              <button
-                type="button"
-                className="hosting-ws-btn hosting-ws-btn--primary"
+              <Button
+                variant="primary"
+                loading={busy && pendingAction === 'retry'}
                 disabled={busy}
-                onClick={() => void controller.retryPending()}
+                onClick={() => runTracked('retry', controller.retryPending())}
               >
                 Retry same action
-              </button>
-              <button
-                type="button"
-                className="hosting-ws-btn"
+              </Button>
+              <Button
+                variant="secondary"
+                loading={busy && pendingAction === 'checkStatus'}
                 disabled={busy}
-                onClick={() => void controller.checkStatus()}
+                onClick={() => runTracked('checkStatus', controller.checkStatus())}
               >
                 Check status
-              </button>
-              <button
-                type="button"
-                className="hosting-ws-btn hosting-ws-btn--ghost"
+              </Button>
+              <Button
+                variant="ghost"
                 disabled={busy}
                 onClick={() => controller.dismissPending()}
               >
                 Dismiss
-              </button>
+              </Button>
             </div>
           }
         >
@@ -538,14 +572,15 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
           <HostingProgressTimeline request={request} />
 
           {available.includes('submit') && (
-            <button
-              type="button"
-              className="hosting-ws-btn hosting-ws-btn--primary hosting-ws-btn--full"
+            <Button
+              variant="primary"
+              fullWidth
+              loading={busy && pendingAction === 'submit'}
               disabled={!editable}
-              onClick={() => void controller.act({ type: 'submit' })}
+              onClick={() => runTracked('submit', controller.act({ type: 'submit' }))}
             >
               Send request to cook
-            </button>
+            </Button>
           )}
 
           {quote && (
@@ -567,14 +602,17 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
               <p className="hosting-ws-copy">Expires: {new Date(quote.expiresAt).toLocaleString()}</p>
               <p className="hosting-ws-copy">Cancellation terms: {quote.cancellationTerms}</p>
               {role === 'host' && request.status === 'quoted' && (
-                <button
-                  type="button"
-                  className="hosting-ws-btn hosting-ws-btn--primary hosting-ws-btn--full"
+                <Button
+                  variant="primary"
+                  fullWidth
+                  loading={busy && pendingAction === 'accept'}
                   disabled={!editable || !available.includes('accept')}
-                  onClick={() => void controller.act({ type: 'accept', quoteRevision: quote.revision })}
+                  onClick={() =>
+                    runTracked('accept', controller.act({ type: 'accept', quoteRevision: quote.revision }))
+                  }
                 >
                   Accept quote · {formatHostingUsd(quote.totalCents)}
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -585,6 +623,7 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
               isRevision={request.status === 'quoted'}
               initialQuote={quote}
               editable={editable}
+              loading={busy && pendingAction === 'quote'}
               onSubmit={issueQuote}
             />
           )}
@@ -593,9 +632,8 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
 
           {dangerAction && (
             <div className="hosting-ws-danger-zone">
-              <button
-                type="button"
-                className="hosting-ws-btn hosting-ws-btn--danger-outline"
+              <Button
+                variant="dangerOutline"
                 aria-haspopup="dialog"
                 aria-controls={dangerDialogId}
                 disabled={!editable}
@@ -604,7 +642,7 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
                 }}
               >
                 {dangerAction === 'decline' ? 'Decline request' : 'Cancel request'}
-              </button>
+              </Button>
             </div>
           )}
         </article>
@@ -632,22 +670,22 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
                 : 'Cancelling ends this request permanently. You cannot reopen it.'}
             </p>
             <div className="hosting-ws-actions-row">
-              <button
-                type="button"
-                className="hosting-ws-btn hosting-ws-btn--danger"
+              <Button
+                variant="danger"
+                loading={busy && pendingAction === 'danger'}
                 disabled={!editable}
                 onClick={() => confirmDanger(activePendingDanger)}
               >
                 {activePendingDanger === 'decline' ? 'Confirm decline' : 'Confirm cancel'}
-              </button>
-              <button
+              </Button>
+              <Button
                 ref={keepOpenRef}
-                type="button"
-                className="hosting-ws-btn"
+                variant="secondary"
+                disabled={busy}
                 onClick={closeDangerDialog}
               >
                 Keep open
-              </button>
+              </Button>
             </div>
           </div>
         )}

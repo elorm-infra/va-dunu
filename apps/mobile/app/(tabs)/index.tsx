@@ -535,6 +535,7 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
               <AdaptiveBadge
                 tone="forest"
                 label={String(activeFilterCount)}
+                tabular
                 style={styles.filterBadge}
               />
             )}
@@ -944,7 +945,6 @@ const styles = StyleSheet.create({
   filterBadge: {
     minWidth: f.space.lg,
     paddingHorizontal: f.space.xs,
-    borderRadius: f.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
