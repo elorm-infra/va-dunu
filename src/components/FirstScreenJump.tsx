@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ArrowDown } from 'lucide-react';
-import { designFoundations } from '../../packages/core/src/design/tokens';
+import { designFoundations } from '@va-dunu/core';
 
 export function FirstScreenJump({ target, children }: { target: string; children: ReactNode }) {
   return (
