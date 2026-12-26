@@ -152,15 +152,40 @@ test('onboarding controller supports mobile status error classification (5xx, 40
   assert.equal(controller.getSnapshot().editing, false);
   assert.equal(synced.length, 2);
 
-  // 400 validation error and 403 unavailable error.
+  // 400 validation error surfaces specific client message and falls back when generic/empty; 403 stays unavailable.
   controller.startEdit();
-  nextError = new HostingClientError(400, 'Bad input');
+  nextError = new HostingClientError(400, 'Invalid event date.', 'INVALID');
   await controller.submit({ ...payload, displayName: 'Bad' });
+  assert.equal(controller.getSnapshot().error, 'Invalid event date.');
+
+  nextError = new HostingClientError(400, 'Check the request details.');
+  await controller.submit({ ...payload, displayName: 'Bad generic' });
   assert.equal(controller.getSnapshot().error, 'Check your application details and try again.');
 
   nextError = new HostingClientError(403, 'Forbidden');
   await controller.submit({ ...payload, displayName: 'Denied' });
   assert.equal(controller.getSnapshot().error, 'This application is unavailable.');
+});
+
+test('onboarding controller unlocks busy when hosting client times out', async () => {
+  const { createHostingClient } = await vite.ssrLoadModule('/packages/core/src/hosting/client.ts');
+  const hangingFetch = (_url, init) =>
+    new Promise((_resolve, reject) => {
+      init.signal.addEventListener('abort', () => {
+        const err = new Error('Aborted');
+        err.name = 'AbortError';
+        reject(err);
+      });
+    });
+  const client = createHostingClient({
+    token: async () => 'fixture',
+    fetchImpl: hangingFetch,
+    timeoutMs: 25,
+  });
+  const controller = createOnboardingController({ client });
+  await controller.refresh();
+  assert.equal(controller.getSnapshot().busy, false);
+  assert.ok(controller.getSnapshot().error);
 });
 
 test('onboarding controller ignores late responses after dispose', async () => {
