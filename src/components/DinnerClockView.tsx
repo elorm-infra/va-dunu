@@ -591,8 +591,10 @@ export const DinnerClockView = memo(function DinnerClockView({
     countAmount: ingredient.countAmount,
     countUnit: ingredient.countUnit,
     // A retail size cannot safely treat grams plus liquid or count as one pack.
-    quantityNeedsReview: [ingredient.weightGrams, ingredient.volumeMl, ingredient.countAmount]
-      .filter((amount) => typeof amount === 'number' && amount > 0).length !== 1,
+    quantityNeedsReview:
+      ingredient.quantityNeedsReview ??
+      [ingredient.weightGrams, ingredient.volumeMl, ingredient.countAmount]
+        .filter((amount) => typeof amount === 'number' && amount > 0).length !== 1,
   }));
 
   const handleExportMergedMarket = () => {
@@ -1142,16 +1144,24 @@ export const DinnerClockView = memo(function DinnerClockView({
               className="clock-manifest-scroll"
             >
               <ul className="clock-manifest-list">
-                {buyableManifestItems.map((ing) => (
-                  <li key={`${ing.marketSection}-${ing.name}`} className="clock-manifest-row">
+                {buyableManifestItems.map((ing, idx) => (
+                  <li key={`${ing.marketSection}-${ing.name}-${ing.sourceDishes.join('|')}-${idx}`} className="clock-manifest-row">
                     <div className="clock-manifest-main">
                       <div className="clock-manifest-title-col">
                         <span className="clock-manifest-name">
                           {ing.retailPack.retailName}
                         </span>
                         <span className="clock-manifest-sub">
-                          Recipe needs <span className="measure-inline-subtle">{ing.amountSummary}</span> · {ing.sourceDishes.join(', ')}
-                          {ing.retailPack.pantryStatus === 'pantry_staple' ? ' · Pantry staple' : ''}
+                          {ing.quantityNeedsReview && ing.retailPack.packCount === 0 ? (
+                            <>
+                              <span className="measure-inline-subtle">{ing.amountSummary}</span> · {ing.sourceDishes.join(', ')}
+                            </>
+                          ) : (
+                            <>
+                              Recipe needs <span className="measure-inline-subtle">{ing.amountSummary}</span> · {ing.sourceDishes.join(', ')}
+                              {ing.retailPack.pantryStatus === 'pantry_staple' ? ' · Pantry staple' : ''}
+                            </>
+                          )}
                         </span>
                       </div>
                       <span className="clock-manifest-pack tabular">
