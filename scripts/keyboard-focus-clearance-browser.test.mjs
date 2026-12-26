@@ -199,3 +199,278 @@ test('root scroll-padding-top prevents fixed header focus obscuration across all
       await page.close();
     }
   }));
+
+async function inspectActiveFocusWithTimerDock(page) {
+  return page.evaluate(() => {
+    const active = document.activeElement;
+    if (!active || active === document.body || active === document.documentElement) {
+      return { skip: true, isBody: true };
+    }
+    const header = document.querySelector('header.site-header');
+    const mobileDock = document.querySelector('.mobile-bottom-dock');
+    const timerDock = document.querySelector('aside.timer-dock');
+    const rect = active.getBoundingClientRect();
+    const visible = rect.width > 0 && rect.height > 0;
+    const inHeader = Boolean(header && header.contains(active));
+    const inMobileDock = Boolean(mobileDock && mobileDock.contains(active));
+    const inTimerDock = Boolean(timerDock && timerDock.contains(active));
+
+    let coveredByTimerDock = 0;
+    let coveredByBottomOverlay = 0;
+    if (visible && timerDock) {
+      const insetX = Math.min(4, rect.width / 4);
+      const insetY = Math.min(4, rect.height / 4);
+      const points = [
+        [rect.left + rect.width / 2, rect.top + rect.height / 2],
+        [rect.left + insetX, rect.top + insetY],
+        [rect.right - insetX, rect.top + insetY],
+        [rect.left + insetX, rect.bottom - insetY],
+        [rect.right - insetX, rect.bottom - insetY],
+      ];
+      for (const [rawX, rawY] of points) {
+        const px = Math.min(window.innerWidth - 1, Math.max(0, rawX));
+        const py = Math.min(window.innerHeight - 1, Math.max(0, rawY));
+        const topEl = document.elementFromPoint(px, py);
+        if (!topEl || topEl === active || active.contains(topEl)) continue;
+        const hitTimer = timerDock.contains(topEl);
+        const hitMobileDock = Boolean(mobileDock && mobileDock.contains(topEl));
+        if (hitTimer) coveredByTimerDock += 1;
+        if (hitTimer || hitMobileDock) coveredByBottomOverlay += 1;
+      }
+    }
+
+    const label = (
+      active.getAttribute('aria-label') ||
+      active.textContent ||
+      active.id ||
+      active.className ||
+      active.tagName
+    ).toString().trim().replace(/\s+/g, ' ').slice(0, 60);
+
+    return {
+      skip: false,
+      isBody: false,
+      tag: active.tagName.toLowerCase(),
+      label,
+      visible,
+      inHeader,
+      inMobileDock,
+      inTimerDock,
+      fullyObscuredByTimerDock: coveredByTimerDock === 5,
+      fullyObscuredByBottomOverlay: coveredByBottomOverlay === 5,
+      rect: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right },
+      scrollY: window.scrollY,
+    };
+  });
+}
+
+async function sweepRouteWithActiveTimer(page) {
+  const maxSteps = 260;
+  const obscured = [];
+
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+    const start = document.querySelector('header.site-header button, header.site-header a');
+    if (start instanceof HTMLElement) start.focus({ preventScroll: true });
+  });
+
+  let forwardSteps = 0;
+  let reachedPageContent = false;
+  for (let step = 0; step < maxSteps; step++) {
+    await page.keyboard.press('Tab');
+    const info = await inspectActiveFocusWithTimerDock(page);
+    if (info.isBody) {
+      if (reachedPageContent) break;
+      continue;
+    }
+    if (reachedPageContent && info.inHeader) break;
+    forwardSteps++;
+    if (!info.inHeader && !info.inMobileDock && !info.inTimerDock) {
+      reachedPageContent = true;
+      if (info.visible && (info.fullyObscuredByTimerDock || info.fullyObscuredByBottomOverlay)) {
+        obscured.push({ direction: 'Tab', step, label: info.label, tag: info.tag, rect: info.rect, scrollY: info.scrollY });
+      }
+    }
+  }
+
+  const backwardSteps = Math.max(forwardSteps + 5, 40);
+  for (let step = 0; step < backwardSteps; step++) {
+    await page.keyboard.press('Shift+Tab');
+    const info = await inspectActiveFocusWithTimerDock(page);
+    if (info.isBody) break;
+    if (!info.inHeader && !info.inMobileDock && !info.inTimerDock) {
+      if (info.visible && (info.fullyObscuredByTimerDock || info.fullyObscuredByBottomOverlay)) {
+        obscured.push({ direction: 'Shift+Tab', step, label: info.label, tag: info.tag, rect: info.rect, scrollY: info.scrollY });
+      }
+    }
+  }
+
+  return { forwardSteps, obscured };
+}
+
+async function readTimerDockClearanceMetrics(page) {
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  return page.evaluate(() => {
+    const rootStyle = getComputedStyle(document.documentElement);
+    const inlineClearance = document.documentElement.style.getPropertyValue('--timer-dock-clearance').trim();
+    const timerDock = document.querySelector('aside.timer-dock');
+    const timerRect = timerDock ? timerDock.getBoundingClientRect() : null;
+    const expectedClearancePx = timerRect ? Math.ceil(window.innerHeight - timerRect.top) : null;
+    const topEdgeOffsetPx = timerRect ? window.innerHeight - timerRect.top : null;
+    return {
+      inlineClearance,
+      scrollPaddingBottom: rootStyle.scrollPaddingBottom,
+      scrollPaddingBottomPx: parseFloat(rootStyle.scrollPaddingBottom) || 0,
+      expectedClearancePx,
+      topEdgeOffsetPx,
+      hasTimerDock: Boolean(timerDock),
+    };
+  });
+}
+
+test('active timer dock updates --timer-dock-clearance and prevents focus obscuration across viewports', { timeout: 120_000 }, () =>
+  withViteBrowser(async ({ browser, origin: base, isolate }) => {
+    const TIMER_VIEWPORTS = [
+      { name: 'mobile-se', width: 320, height: 568, isMobile: true, hasTouch: true },
+      { name: 'mobile-pro', width: 390, height: 844, isMobile: true, hasTouch: true },
+      { name: 'tablet', width: 768, height: 1024, isMobile: false, hasTouch: false },
+    ];
+
+    for (const vp of TIMER_VIEWPORTS) {
+      const page = await browser.newPage({
+        viewport: { width: vp.width, height: vp.height },
+        isMobile: vp.isMobile,
+        hasTouch: vp.hasTouch,
+        reducedMotion: 'reduce',
+        serviceWorkers: 'block',
+      });
+      page.setDefaultTimeout(10_000);
+      await isolate(page, { apiError: 'Preview only' });
+
+      await page.goto(`${base}/#/recipe/VD-026`, { waitUntil: 'domcontentloaded' });
+      await waitForRouteReady(page);
+
+      const baseline = await readTimerDockClearanceMetrics(page);
+      assert.equal(baseline.inlineClearance, '', `${vp.name}: --timer-dock-clearance must be unset when no timer is active`);
+      if (vp.isMobile) {
+        assert.ok(baseline.scrollPaddingBottomPx >= 88, `${vp.name}: baseline mobile scroll-padding-bottom should be >= 88px`);
+      } else {
+        assert.equal(baseline.scrollPaddingBottomPx, 0, `${vp.name}: baseline tablet scroll-padding-bottom should be 0px`);
+      }
+
+      const timerButtons = page.locator('button', { hasText: /Start \d+ min timer/ });
+      assert.ok((await timerButtons.count()) >= 2, `${vp.name}: expected at least 2 step timer buttons on VD-026`);
+
+      await timerButtons.nth(0).click();
+      await page.locator('aside.timer-dock').waitFor({ state: 'visible' });
+
+      const activeOne = await readTimerDockClearanceMetrics(page);
+      assert.equal(
+        activeOne.inlineClearance,
+        `${activeOne.expectedClearancePx}px`,
+        `${vp.name} (1 timer): --timer-dock-clearance must equal Math.ceil(innerHeight - rect.top)`,
+      );
+      assert.ok(
+        activeOne.scrollPaddingBottomPx > activeOne.topEdgeOffsetPx,
+        `${vp.name} (1 timer): scroll-padding-bottom (${activeOne.scrollPaddingBottomPx}px) must exceed timer dock top offset (${activeOne.topEdgeOffsetPx}px)`,
+      );
+
+      const recipeSweepOne = await sweepRouteWithActiveTimer(page);
+      assert.ok(recipeSweepOne.forwardSteps > 5, `${vp.name} recipe (1 timer): expected focusable controls`);
+      assert.deepEqual(
+        recipeSweepOne.obscured,
+        [],
+        `${vp.name} recipe (1 timer): focused control(s) fully obscured by aside.timer-dock`,
+      );
+
+      // Navigate to Home while keeping timer active
+      await page.evaluate(() => {
+        window.location.hash = '#/home';
+      });
+      await waitForRouteReady(page);
+      await page.locator('aside.timer-dock').waitFor({ state: 'visible' });
+
+      const homeSweep = await sweepRouteWithActiveTimer(page);
+      assert.ok(homeSweep.forwardSteps > 5, `${vp.name} home (1 timer): expected focusable controls`);
+      assert.deepEqual(
+        homeSweep.obscured,
+        [],
+        `${vp.name} home (1 timer): focused control(s) fully obscured by aside.timer-dock`,
+      );
+
+      // Return to recipe for expanded mobile / multi-timer tablet checks
+      await page.evaluate(() => {
+        window.location.hash = '#/recipe/VD-026';
+      });
+      await waitForRouteReady(page);
+
+      if (vp.isMobile) {
+        await page.locator('button[aria-label="Expand kitchen timers"]').click();
+        await page.locator('aside.timer-dock[data-expanded="true"]').waitFor({ state: 'visible' });
+
+        const expanded = await readTimerDockClearanceMetrics(page);
+        assert.equal(
+          expanded.inlineClearance,
+          `${expanded.expectedClearancePx}px`,
+          `${vp.name} (expanded): --timer-dock-clearance must equal Math.ceil(innerHeight - rect.top)`,
+        );
+        assert.ok(
+          expanded.scrollPaddingBottomPx > expanded.topEdgeOffsetPx,
+          `${vp.name} (expanded): scroll-padding-bottom (${expanded.scrollPaddingBottomPx}px) must exceed expanded timer dock top offset (${expanded.topEdgeOffsetPx}px)`,
+        );
+
+        const expandedSweep = await sweepRouteWithActiveTimer(page);
+        assert.deepEqual(
+          expandedSweep.obscured,
+          [],
+          `${vp.name} recipe (expanded): focused control(s) fully obscured by expanded aside.timer-dock`,
+        );
+      } else {
+        await timerButtons.nth(1).click();
+        await page.waitForFunction(
+          () => document.querySelectorAll('aside.timer-dock .timer-card').length >= 2,
+          null,
+          { timeout: 5000 },
+        );
+
+        const activeTwo = await readTimerDockClearanceMetrics(page);
+        assert.equal(
+          activeTwo.inlineClearance,
+          `${activeTwo.expectedClearancePx}px`,
+          `${vp.name} (2 timers): --timer-dock-clearance must equal Math.ceil(innerHeight - rect.top)`,
+        );
+        assert.ok(
+          activeTwo.scrollPaddingBottomPx > activeTwo.topEdgeOffsetPx,
+          `${vp.name} (2 timers): scroll-padding-bottom (${activeTwo.scrollPaddingBottomPx}px) must exceed 2-timer dock top offset (${activeTwo.topEdgeOffsetPx}px)`,
+        );
+
+        const twoTimerSweep = await sweepRouteWithActiveTimer(page);
+        assert.deepEqual(
+          twoTimerSweep.obscured,
+          [],
+          `${vp.name} recipe (2 timers): focused control(s) fully obscured by 2-timer aside.timer-dock`,
+        );
+      }
+
+      // Dismiss all timers and verify cleanup + baseline restoration
+      const dismissButtons = page.locator('aside.timer-dock button[data-timer-dismiss="true"]');
+      while ((await dismissButtons.count()) > 0) {
+        await dismissButtons.first().click();
+      }
+      await page.locator('aside.timer-dock').waitFor({ state: 'detached' });
+
+      const afterDismiss = await readTimerDockClearanceMetrics(page);
+      assert.equal(
+        afterDismiss.inlineClearance,
+        '',
+        `${vp.name}: --timer-dock-clearance must be removed after dismissing all timers`,
+      );
+      assert.equal(
+        afterDismiss.scrollPaddingBottomPx,
+        baseline.scrollPaddingBottomPx,
+        `${vp.name}: scroll-padding-bottom must revert to baseline (${baseline.scrollPaddingBottomPx}px) after dismissing all timers`,
+      );
+
+      await page.close();
+    }
+  }));

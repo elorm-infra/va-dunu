@@ -64,6 +64,57 @@ export function KitchenTimerDock({
   const isMobileExpanded = mobileExpanded && timers.length > 0;
 
   useLayoutEffect(() => {
+    const rootStyle = document.documentElement.style;
+    const dockEl = timerDockRef.current;
+    if (timers.length === 0 || !dockEl) {
+      rootStyle.removeProperty('--timer-dock-clearance');
+      return;
+    }
+
+    let rafId: number | null = null;
+    const updateTimerDockClearance = () => {
+      const rect = dockEl.getBoundingClientRect();
+      const clearance = Math.ceil(window.innerHeight - rect.top);
+      if (rect.height > 0 && clearance > 0) {
+        rootStyle.setProperty('--timer-dock-clearance', `${clearance}px`);
+      }
+    };
+
+    const scheduleTimerDockMeasurement = () => {
+      updateTimerDockClearance();
+      if (typeof window.requestAnimationFrame === 'function') {
+        if (rafId !== null) window.cancelAnimationFrame(rafId);
+        rafId = window.requestAnimationFrame(() => {
+          rafId = null;
+          updateTimerDockClearance();
+        });
+      }
+    };
+
+    scheduleTimerDockMeasurement();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateTimerDockClearance) : null;
+    ro?.observe(dockEl);
+    window.addEventListener('resize', scheduleTimerDockMeasurement);
+    window.addEventListener('orientationchange', scheduleTimerDockMeasurement);
+    const visualViewport = window.visualViewport;
+    visualViewport?.addEventListener('resize', scheduleTimerDockMeasurement);
+    const screenOrientation = typeof screen !== 'undefined' ? screen.orientation : undefined;
+    screenOrientation?.addEventListener?.('change', scheduleTimerDockMeasurement);
+
+    return () => {
+      if (rafId !== null && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(rafId);
+      }
+      ro?.disconnect();
+      window.removeEventListener('resize', scheduleTimerDockMeasurement);
+      window.removeEventListener('orientationchange', scheduleTimerDockMeasurement);
+      visualViewport?.removeEventListener('resize', scheduleTimerDockMeasurement);
+      screenOrientation?.removeEventListener?.('change', scheduleTimerDockMeasurement);
+      rootStyle.removeProperty('--timer-dock-clearance');
+    };
+  }, [timers.length, isMobileExpanded]);
+
+  useLayoutEffect(() => {
     const pending = pendingToggleFocusRef.current;
     if (!pending) return;
     pendingToggleFocusRef.current = null;
