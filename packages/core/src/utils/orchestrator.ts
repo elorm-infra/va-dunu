@@ -6,7 +6,7 @@ import {
 } from '../data/dinnerPresets';
 import { recipeForTable, RECIPE_BY_ID } from '../data/recipes';
 import { convertToRetailPack, type RetailPackConversion } from '../data/retailPacks';
-import type { MarketSection, MethodStep, Recipe } from '../types/cookbook';
+import type { CartItem, MarketSection, MethodStep, Recipe, StoreProduct } from '../types/cookbook';
 import {
   formatDiscreteCount,
   formatScaledAmount,
@@ -69,12 +69,60 @@ export interface OrchestratedDinnerPlan {
     effectiveMinutes: number;
     laneIndex: number;
     kitProductId?: string;
+    kitBoxes?: number;
   }[];
   collisions: string[];
   preparedIngredients: string[];
   recommendedKitProductIds: string[];
+  recommendedKitQuantities: Record<string, number>;
   consolidatedIngredients: ConsolidatedIngredient[];
   mergedLinesCount: number;
+}
+
+export interface DinnerClockBundleItem {
+  product: StoreProduct;
+  quantity: number;
+  lineTotalUsd: number;
+}
+
+export interface DinnerClockBundleSummary {
+  items: DinnerClockBundleItem[];
+  totalUsd: number;
+  totalBoxes: number;
+}
+
+export function buildDinnerClockBundleSummary(
+  plan: Pick<OrchestratedDinnerPlan, 'recommendedKitProductIds' | 'recommendedKitQuantities'>
+): DinnerClockBundleSummary {
+  const items: DinnerClockBundleItem[] = [];
+  for (const id of plan.recommendedKitProductIds) {
+    const product = PRODUCT_BY_ID[id];
+    if (!product) continue;
+    const rawQty = plan.recommendedKitQuantities[id];
+    const quantity = typeof rawQty === 'number' && Number.isFinite(rawQty) ? Math.max(1, Math.round(rawQty)) : 1;
+    items.push({
+      product,
+      quantity,
+      lineTotalUsd: product.priceUsd * quantity,
+    });
+  }
+  const totalUsd = items.reduce((sum, item) => sum + item.lineTotalUsd, 0);
+  const totalBoxes = items.reduce((sum, item) => sum + item.quantity, 0);
+  return { items, totalUsd, totalBoxes };
+}
+
+export function buildDinnerClockBundleCartItems(
+  plan: Pick<OrchestratedDinnerPlan, 'recommendedKitProductIds' | 'recommendedKitQuantities'>
+): Omit<CartItem, 'id'>[] {
+  return buildDinnerClockBundleSummary(plan).items.map(({ product, quantity }) => ({
+    productId: product.id,
+    name: product.name,
+    category: product.category,
+    variantLabel: `${product.servingsOrSize} · Dinner Clock bundle`,
+    unitPriceUsd: product.priceUsd,
+    quantity,
+    image: product.image,
+  }));
 }
 
 // ========================================================
@@ -333,7 +381,11 @@ export function buildOrchestratedDinnerPlan(
       const base = RECIPE_BY_ID[sel.recipeId];
       if (!base) return null;
       const portions = sel.portions ?? guests;
-      const recipe = recipeForTable(base, portions, unitSystem);
+      const kitBoxes =
+        sel.mode === 'kit' && base.kitMode
+          ? Math.max(1, Math.ceil(portions / base.kitMode.baseBoxServings))
+          : undefined;
+      const recipe = recipeForTable(base, portions, unitSystem, kitBoxes);
       const effectiveMode: 'kit' | 'scratch' = sel.mode === 'kit' && recipe.kitMode ? 'kit' : 'scratch';
       const scratchSchedule = scheduleSteps(recipe.method, recipe.totalMinutes);
       const kit = effectiveMode === 'kit' ? recipe.kitMode : undefined;
@@ -350,6 +402,7 @@ export function buildOrchestratedDinnerPlan(
         effectiveMinutes: schedule.reduce((sum, phase) => sum + phase.minutes, 0),
         laneIndex,
         kitProductId: effectiveMode === 'kit' ? recipe.kitMode?.kitProductId : undefined,
+        kitBoxes,
       };
     })
     .filter((d): d is NonNullable<typeof d> => Boolean(d));
@@ -411,9 +464,15 @@ export function buildOrchestratedDinnerPlan(
   }
 
   const kitIdSet = new Set<string>();
+  const recommendedKitQuantities: Record<string, number> = {};
   resolvedDishes.forEach((d) => {
     if (d.kitProductId && PRODUCT_BY_ID[d.kitProductId]) {
       kitIdSet.add(d.kitProductId);
+      const boxes = d.kitBoxes ?? 1;
+      recommendedKitQuantities[d.kitProductId] = Math.max(
+        recommendedKitQuantities[d.kitProductId] ?? 0,
+        boxes
+      );
     }
   });
 
@@ -571,6 +630,7 @@ export function buildOrchestratedDinnerPlan(
     collisions,
     preparedIngredients,
     recommendedKitProductIds: Array.from(kitIdSet),
+    recommendedKitQuantities,
     consolidatedIngredients,
     mergedLinesCount,
   };

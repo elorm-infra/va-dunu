@@ -22,6 +22,8 @@ import { ChoiceField } from './ui/ChoiceField';
 import { FormField } from './ui/FormField';
 import { StatusNotice } from './ui/StatusNotice';
 import {
+  buildDinnerClockBundleCartItems,
+  buildDinnerClockBundleSummary,
   DINNER_PRESETS,
   DinnerClock,
   dinnerPhaseWindow,
@@ -33,7 +35,6 @@ import {
   formatTimelineScrubValueText,
   formatTimerSeconds,
   playTimerChime,
-  PRODUCT_BY_ID,
   speakPronunciation,
   stopSpeech,
   toFreshListItem,
@@ -518,14 +519,13 @@ export const DinnerClockView = memo(function DinnerClockView({
     [selections, guests, plan.preparedIngredients]
   );
 
-  const bundleProducts = useMemo(
-    () =>
-      plan.recommendedKitProductIds
-        .map((id) => PRODUCT_BY_ID[id])
-        .filter(Boolean),
-    [plan.recommendedKitProductIds]
+  const bundleSummary = useMemo(
+    () => buildDinnerClockBundleSummary(plan),
+    [plan.recommendedKitProductIds, plan.recommendedKitQuantities]
   );
-  const bundleTotalUsd = bundleProducts.reduce((sum, p) => sum + p.priceUsd, 0);
+  const bundleItems = bundleSummary.items;
+  const bundleTotalUsd = bundleSummary.totalUsd;
+  const bundleTotalBoxes = bundleSummary.totalBoxes;
 
   const loadPreset = (presetId: string) => {
     if (runStarted) return;
@@ -566,16 +566,8 @@ export const DinnerClockView = memo(function DinnerClockView({
   };
 
   const handleOrderBundleKits = () => {
-    bundleProducts.forEach((product) => {
-      onAddToCart({
-        productId: product.id,
-        name: product.name,
-        category: product.category,
-        variantLabel: `${product.servingsOrSize} · Dinner Clock bundle`,
-        unitPriceUsd: product.priceUsd,
-        quantity: 1,
-        image: product.image,
-      });
+    buildDinnerClockBundleCartItems(plan).forEach((item) => {
+      onAddToCart(item);
     });
     setKitsAdded(true);
     announce('Kits saved to preview bag.');
@@ -1052,7 +1044,7 @@ export const DinnerClockView = memo(function DinnerClockView({
               Kit concepts for this menu. Ordering is not open.
             </p>
 
-            {bundleProducts.length === 0 ? (
+            {bundleItems.length === 0 ? (
               <p className="prose-muted" style={{ marginTop: '1rem', marginBottom: 0 }}>
                 All dishes are currently set to From Scratch mode. Switch any kit-ready dish above
                 to Box Kit to compress prep time automatically.
@@ -1060,7 +1052,7 @@ export const DinnerClockView = memo(function DinnerClockView({
             ) : (
               <>
                 <ul className="ingredient-list" style={{ marginTop: '1rem' }}>
-                  {bundleProducts.map((product) => (
+                  {bundleItems.map(({ product, quantity, lineTotalUsd }) => (
                     <li key={product.id} className="ingredient-row">
                       <div className="ingredient-main">
                         {onSelectKit && product.category === 'Meal Kits' ? (
@@ -1090,9 +1082,13 @@ export const DinnerClockView = memo(function DinnerClockView({
                             {product.name}
                           </span>
                         )}
-                        <span className="product-price tabular">{formatHubPrice(product.priceUsd, hub)}</span>
+                        <span className="product-price tabular">{formatHubPrice(lineTotalUsd, hub)}</span>
                       </div>
-                      <span className="meta-line measure-inline-subtle">{product.servingsOrSize}</span>
+                      <span className="meta-line measure-inline-subtle">
+                        {quantity > 1
+                          ? `${quantity} boxes · ${product.servingsOrSize} per box`
+                          : product.servingsOrSize}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -1103,7 +1099,7 @@ export const DinnerClockView = memo(function DinnerClockView({
                   </div>
                   <button type="button" className="btn-primary" onClick={handleOrderBundleKits}>
                     {kitsAdded ? <Check size={designFoundations.icon.size.md} /> : <ShoppingBag size={designFoundations.icon.size.md} />}
-                    {kitsAdded ? 'Kits saved to preview bag' : `Save ${bundleProducts.length} kits to preview bag`}
+                    {kitsAdded ? 'Kits saved to preview bag' : `Save ${bundleTotalBoxes} kits to preview bag`}
                   </button>
                 </div>
               </>
