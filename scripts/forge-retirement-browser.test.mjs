@@ -21,7 +21,7 @@ test('retired cookware goes to recovery; kits, recipes, and saved records remain
       await page.goto(origin + '/#/shop');
       const tabs = page.getByRole('navigation', { name: 'Shop collections' });
       await tabs.waitFor();
-      assert.deepEqual(await tabs.getByRole('link').allTextContents(), ['Meal kits', 'Bundles', 'Pantry Bases']);
+      assert.deepEqual(await tabs.getByRole('link').allTextContents(), ['Meal kits', 'Bundles', 'Pantry bases']);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.getByRole('button', { name: 'Open preview bag and fresh list (0 items)', exact: true }).click();
       const bag = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });

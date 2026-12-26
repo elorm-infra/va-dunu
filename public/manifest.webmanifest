@@ -36,8 +36,8 @@
       "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Kit & Cookware Preview",
-      "short_name": "Kits & Forge",
+      "name": "Shop Preview",
+      "short_name": "Shop",
       "url": "./#/shop",
       "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },

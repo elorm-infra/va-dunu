@@ -18,6 +18,8 @@ test('All six Expo kit previews disclose ingredients and save sized estimates lo
     for (const [id, allergen] of cases) {
       await page.goto(origin + mount + '/kit/' + id);
       await page.getByText('Preview pricing. No checkout or subscription is available.', { exact: true }).waitFor();
+      assert.equal(await page.getByRole('button', { name: 'Monthly estimate', exact: true }).count(), 0);
+      assert.equal(await page.getByRole('button', { name: 'One box', exact: true }).count(), 0);
       const caution = page.getByText(allergen).last();
       assert.equal(await caution.count(), 1);
       if (id === 'KIT-JOLLOF') assert.equal(await page.getByText(/Est\. 60 min box-to-table/i).count(), 0);
@@ -30,7 +32,7 @@ test('All six Expo kit previews disclose ingredients and save sized estimates lo
       const expected = id + '-gathering-once-accrafire';
       await page.waitForFunction(id => {
         const items = JSON.parse(localStorage.getItem('va-dunu-mobile-cart') || '[]');
-        return items.some(item => item.productId === id && item.variantLabel.includes('Accra Fire') && item.quantity === 1);
+        return items.some(item => item.productId === id && item.variantLabel.includes('Accra Fire') && item.variantLabel.includes('One-Time Box') && item.quantity === 1);
       }, expected);
       await page.getByRole('button', { name: 'Add Fresh List', exact: true }).press('Enter');
       await page.getByText('Fresh items saved to your Fresh List', { exact: true }).waitFor();
@@ -52,6 +54,10 @@ test('Expo kit shelf labels prices as examples and does not repeat the unconfirm
     await page.getByText(/Prices are examples and ordering isn’t open/).waitFor();
     assert.equal(await page.getByText(/60 min box-to-table/).count(), 0);
     assert((await page.getByText(/35 min box-to-table/).count()) > 0);
+    await page.getByRole('button', { name: '40 min or less (est.)', exact: true }).click();
+    await page.getByText('3 kits', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'All kits', exact: true }).click();
+    await page.getByText('6 kits', { exact: true }).waitFor();
     assert.deepEqual(writes, []);
   } finally {
     await browser.close();
@@ -216,7 +222,7 @@ test('Expo floating toast overlay stays visible above sticky bar and tab bar whe
     await page.getByRole('button', { name: 'View bag', exact: true }).click();
     await page.waitForURL(url => url.pathname === mount + '/bag' && url.searchParams.get('tab') === 'bag');
 
-    // 2. Shop: scrolled down on Meal Kits and Pantry & Gear tabs, toast floats above tab bar
+    // 2. Shop: scrolled down on Meal kits, Bundles, and Pantry bases tabs, toast floats above tab bar
     await page.goto(origin + mount + '/forge');
     await page.getByText('Ghanaian Meal Kits in a Box', { exact: true }).waitFor();
     const lastKitSave = page.getByRole('button', { name: /Save preview of/i }).last();
@@ -231,7 +237,8 @@ test('Expo floating toast overlay stays visible above sticky bar and tab bar whe
     assert(shopToastBox && tabBox, 'Shop toast and tab bar have bounding boxes');
     assert(shopToastBox.y >= 0 && shopToastBox.y + shopToastBox.height < tabBox.y, 'Shop toast floats above tab bar');
 
-    // 3-Box bundle save replaces message (bundle starts empty at 0/3)
+    // 3-Box bundle save on Bundles tab replaces message (bundle starts empty at 0/3)
+    await page.getByRole('button', { name: 'Bundles', exact: true }).click();
     const addBox = page.getByRole('button', { name: /^Add .* selected$/ }).first();
     await addBox.scrollIntoViewIfNeeded();
     for (let i = 0; i < 3; i += 1) {
@@ -241,8 +248,8 @@ test('Expo floating toast overlay stays visible above sticky bar and tab bar whe
     await saveBundleBtn.click();
     await page.getByText('Saved bundle preview to this device', { exact: true }).waitFor();
 
-    // Pantry & Gear tab save while scrolled down
-    await page.getByRole('button', { name: 'Pantry & Gear', exact: true }).click();
+    // Pantry bases tab save while scrolled down
+    await page.getByRole('button', { name: 'Pantry bases', exact: true }).click();
     const pantrySaveBtn = page.getByRole('button', { name: /^Save to preview bag:/ }).last();
     await pantrySaveBtn.scrollIntoViewIfNeeded();
     await pantrySaveBtn.click();
