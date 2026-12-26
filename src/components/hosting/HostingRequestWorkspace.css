@@ -179,6 +179,32 @@
   border-color: var(--state-danger);
 }
 
+.hosting-ws-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-muted);
+}
+
+.hosting-ws-btn--ghost:hover:not(:disabled) {
+  background: var(--bg-paper);
+  border-color: transparent;
+  color: var(--text-primary);
+}
+
+.hosting-ws-recovery {
+  background: var(--state-fire-soft);
+  border: 1px solid var(--state-fire);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  display: grid;
+  gap: var(--space-md);
+}
+
+.hosting-ws-recovery-text {
+  display: grid;
+  gap: var(--space-xs);
+}
+
 .hosting-ws-inbox-list {
   display: grid;
   gap: var(--space-md);

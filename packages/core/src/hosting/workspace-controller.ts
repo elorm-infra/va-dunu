@@ -63,6 +63,8 @@ export interface HostingWorkspaceController {
   readRequest(id: string): Promise<void>;
   act(action: HostingClientAction): Promise<void>;
   retryPending(): Promise<void>;
+  checkStatus(): Promise<void>;
+  dismissPending(): void;
   issueQuote(input: IssueQuoteInput): Promise<boolean>;
 }
 
@@ -153,7 +155,6 @@ export function createHostingWorkspaceController(
   async function run(task: () => Promise<HostingRequest>, mutation: boolean): Promise<void> {
     if (!begin()) return;
     if (mutation) pending = task;
-    let uncertain = false;
     try {
       const next = await task();
       request = next;
@@ -164,13 +165,22 @@ export function createHostingWorkspaceController(
     } catch (e) {
       const status = e instanceof HostingClientError ? e.status : 0;
       error = e instanceof HostingClientError ? e.message : DEFAULT_ERROR_MESSAGE;
-      uncertain = mutation && (status === 0 || status >= 500);
-      retryable = uncertain;
-      refreshNeeded = status === 409 && !!request;
-      if (!uncertain) pending = null;
-      if (!mutation || status === 401 || status === 403) request = null;
+      if (mutation) {
+        const uncertain = status === 0 || status >= 500;
+        retryable = uncertain;
+        if (!uncertain) pending = null;
+        refreshNeeded = status === 409 && !!request;
+      } else if (status === 401 || status === 403 || status === 404) {
+        retryable = false;
+        pending = null;
+        refreshNeeded = false;
+      }
+      if (status === 401 || status === 403 || status === 404) {
+        request = null;
+        refreshNeeded = false;
+      }
     } finally {
-      end(uncertain);
+      end(retryable);
     }
   }
 
@@ -191,12 +201,12 @@ export function createHostingWorkspaceController(
       selected = null;
       error = e instanceof HostingClientError ? e.message : browseErrorMessage;
     } finally {
-      end();
+      end(retryable);
     }
   }
 
   async function browseInbox(cursor?: string): Promise<void> {
-    if (retryable || lock) return;
+    if (lock) return;
     inboxLoading = true;
     if (!begin()) {
       inboxLoading = false;
@@ -209,11 +219,12 @@ export function createHostingWorkspaceController(
           ? { items: [...inbox.items, ...result.items], nextCursor: result.nextCursor }
           : result;
     } catch (e) {
-      inbox = null;
+      const status = e instanceof HostingClientError ? e.status : 0;
+      if (status === 401 || status === 403) inbox = null;
       error = e instanceof HostingClientError ? e.message : browseErrorMessage;
     } finally {
       inboxLoading = false;
-      end();
+      end(retryable);
     }
   }
 
@@ -252,7 +263,6 @@ export function createHostingWorkspaceController(
   }
 
   async function readRequest(id: string): Promise<void> {
-    if (retryable) return;
     await run(() => options.client.read(id), false);
   }
 
@@ -266,6 +276,47 @@ export function createHostingWorkspaceController(
   async function retryPending(): Promise<void> {
     if (!pending) return;
     await run(pending, true);
+  }
+
+  async function checkStatus(): Promise<void> {
+    if (request) {
+      await readRequest(request.id);
+      return;
+    }
+    if (lock) return;
+    inboxLoading = true;
+    if (!begin()) {
+      inboxLoading = false;
+      return;
+    }
+    try {
+      const result = await options.client.list(options.role);
+      inbox = result;
+      retryable = false;
+      refreshNeeded = false;
+      pending = null;
+    } catch (e) {
+      const status = e instanceof HostingClientError ? e.status : 0;
+      error = e instanceof HostingClientError ? e.message : browseErrorMessage;
+      if (status === 401 || status === 403 || status === 404) {
+        inbox = null;
+        retryable = false;
+        refreshNeeded = false;
+        pending = null;
+      }
+    } finally {
+      inboxLoading = false;
+      end(retryable);
+    }
+  }
+
+  function dismissPending(): void {
+    if (lock) return;
+    pending = null;
+    retryable = false;
+    error = '';
+    options.onBusyChange?.(false);
+    notify();
   }
 
   async function issueQuote(input: IssueQuoteInput): Promise<boolean> {
@@ -304,6 +355,8 @@ export function createHostingWorkspaceController(
     readRequest,
     act,
     retryPending,
+    checkStatus,
+    dismissPending,
     issueQuote,
   };
 }

@@ -7,6 +7,7 @@ import {
   hostingTimeline,
   type HostingClient,
   type HostingDisplayStep,
+  type HostingQuote,
   type HostingRequest,
   type HostingRequestStatus,
 } from '@va-dunu/core';
@@ -89,6 +90,73 @@ function HostingProgressTimeline({ request }: { request: HostingRequest }) {
   );
 }
 
+function HostingQuoteForm({
+  isRevision,
+  initialQuote,
+  editable,
+  onSubmit,
+}: {
+  isRevision: boolean;
+  initialQuote: HostingQuote | undefined;
+  editable: boolean;
+  onSubmit: (values: { price: string; inclusions: string; cancellationTerms: string }) => void;
+}) {
+  const [price, setPrice] = useState(() =>
+    initialQuote ? (initialQuote.subtotalCents / 100).toFixed(2) : '',
+  );
+  const [inclusions, setInclusions] = useState(() => initialQuote?.inclusions ?? '');
+  const [terms, setTerms] = useState(() => initialQuote?.cancellationTerms ?? '');
+
+  return (
+    <form
+      className="hosting-ws-subcard"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit({ price, inclusions, cancellationTerms: terms });
+      }}
+    >
+      <h3 className="hosting-ws-section-title">{isRevision ? 'Revise quote' : 'Prepare quote'}</h3>
+      <label className="hosting-ws-field">
+        Food and service (USD)
+        <input
+          required
+          inputMode="decimal"
+          placeholder="0.00"
+          className="hosting-ws-control"
+          value={price}
+          onChange={(e) => setPrice(e.target.value)}
+        />
+      </label>
+      <label className="hosting-ws-field">
+        What is included
+        <textarea
+          required
+          rows={3}
+          className="hosting-ws-control"
+          value={inclusions}
+          onChange={(e) => setInclusions(e.target.value)}
+        />
+      </label>
+      <label className="hosting-ws-field">
+        Cancellation terms
+        <textarea
+          required
+          rows={2}
+          className="hosting-ws-control"
+          value={terms}
+          onChange={(e) => setTerms(e.target.value)}
+        />
+      </label>
+      <p className="hosting-ws-copy">
+        Quote expires in 24 hours. Fees and tax are added automatically when you send this quote.
+      </p>
+      <button className="hosting-ws-btn hosting-ws-btn--primary hosting-ws-btn--full" disabled={!editable}>
+        Send quote
+      </button>
+    </form>
+  );
+}
+
 export function HostingRequestWorkspace({ role, client, renderQualificationService }: Props) {
   const controller = useMemo(
     () => createHostingWorkspaceController({ role, client, browseErrorMessage: 'Unable to load results.' }),
@@ -113,9 +181,6 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
   const [guests, setGuests] = useState(24);
   const [date, setDate] = useState('');
   const [service, setService] = useState<'dropoff' | 'livefire'>('dropoff');
-  const [price, setPrice] = useState('450.00');
-  const [inclusions, setInclusions] = useState('');
-  const [terms, setTerms] = useState('');
   const [pendingDanger, setPendingDanger] = useState<{ action: DangerAction; scope: string } | null>(null);
 
   useEffect(() => {
@@ -138,11 +203,9 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
     void controller.createRequest({ cookId: selected.id, city, guests, eventDate: date, service });
   }
 
-  function issueQuote() {
+  function issueQuote(values: { price: string; inclusions: string; cancellationTerms: string }) {
     void controller.issueQuote({
-      price,
-      inclusions,
-      cancellationTerms: terms,
+      ...values,
       invalidMessage: 'Enter a positive price, inclusions and cancellation terms.',
     });
   }
@@ -279,7 +342,7 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
           <button
             type="button"
             className="hosting-ws-btn"
-            disabled={busy || retryable}
+            disabled={busy}
             onClick={() => void controller.browseInbox()}
           >
             <RefreshCw size={16} aria-hidden="true" />
@@ -306,7 +369,7 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
                     key={item.id}
                     aria-current={isSelected ? 'true' : undefined}
                     className={`hosting-ws-inbox-row${isSelected ? ' hosting-ws-inbox-row--selected' : ''}`}
-                    disabled={busy || retryable}
+                    disabled={busy}
                     onClick={() => void controller.readRequest(item.id)}
                   >
                     <span className="hosting-ws-inbox-meta">
@@ -328,7 +391,7 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
           <button
             type="button"
             className="hosting-ws-btn hosting-ws-btn--full"
-            disabled={busy || retryable}
+            disabled={busy}
             onClick={() => void controller.browseInbox(inbox.nextCursor ?? undefined)}
           >
             More requests
@@ -341,7 +404,7 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
               <button
                 type="button"
                 className="hosting-ws-btn"
-                disabled={busy || retryable}
+                disabled={busy}
                 onClick={() => void controller.readRequest(request.id)}
               >
                 Refresh open request
@@ -361,20 +424,46 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
         )}
       </section>
 
-      {error && (
+      {error && !retryable && (
         <p role="alert" className="hosting-ws-alert">
           {error}
         </p>
       )}
       {retryable && (
-        <button
-          type="button"
-          className="hosting-ws-btn hosting-ws-btn--primary hosting-ws-btn--full"
-          disabled={busy}
-          onClick={() => void controller.retryPending()}
-        >
-          Retry the same action
-        </button>
+        <section role="status" aria-live="polite" className="hosting-ws-recovery">
+          <div className="hosting-ws-recovery-text">
+            <h3 className="hosting-ws-section-title">We could not confirm your last action</h3>
+            <p className="hosting-ws-copy">
+              {error || 'The connection was interrupted. You can retry the same action or check the latest status first.'}
+            </p>
+          </div>
+          <div className="hosting-ws-actions-row">
+            <button
+              type="button"
+              className="hosting-ws-btn hosting-ws-btn--primary"
+              disabled={busy}
+              onClick={() => void controller.retryPending()}
+            >
+              Retry same action
+            </button>
+            <button
+              type="button"
+              className="hosting-ws-btn"
+              disabled={busy}
+              onClick={() => void controller.checkStatus()}
+            >
+              Check status
+            </button>
+            <button
+              type="button"
+              className="hosting-ws-btn hosting-ws-btn--ghost"
+              disabled={busy}
+              onClick={() => controller.dismissPending()}
+            >
+              Dismiss
+            </button>
+          </div>
+        </section>
       )}
       {refreshNeeded && (
         <p role="status" className="hosting-ws-status-note">
@@ -449,51 +538,13 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
           )}
 
           {available.includes('quote') && (
-            <form
-              className="hosting-ws-subcard"
-              onSubmit={(e) => {
-                e.preventDefault();
-                issueQuote();
-              }}
-            >
-              <h3 className="hosting-ws-section-title">
-                {request.status === 'quoted' ? 'Revise quote' : 'Prepare quote'}
-              </h3>
-              <label className="hosting-ws-field">
-                Food and service (USD)
-                <input
-                  required
-                  inputMode="decimal"
-                  className="hosting-ws-control"
-                  value={price}
-                  onChange={(e) => setPrice(e.target.value)}
-                />
-              </label>
-              <label className="hosting-ws-field">
-                What is included
-                <textarea
-                  required
-                  rows={3}
-                  className="hosting-ws-control"
-                  value={inclusions}
-                  onChange={(e) => setInclusions(e.target.value)}
-                />
-              </label>
-              <label className="hosting-ws-field">
-                Cancellation terms
-                <textarea
-                  required
-                  rows={2}
-                  className="hosting-ws-control"
-                  value={terms}
-                  onChange={(e) => setTerms(e.target.value)}
-                />
-              </label>
-              <p className="hosting-ws-copy">Quote expires in 24 hours. The server calculates fees and tax.</p>
-              <button className="hosting-ws-btn hosting-ws-btn--primary hosting-ws-btn--full" disabled={!editable}>
-                Send quote
-              </button>
-            </form>
+            <HostingQuoteForm
+              key={`${request.id}:${quote?.revision ?? 'none'}`}
+              isRevision={request.status === 'quoted'}
+              initialQuote={quote}
+              editable={editable}
+              onSubmit={issueQuote}
+            />
           )}
 
           {request.status === 'accepted' && renderQualificationService?.(request)}
