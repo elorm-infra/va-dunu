@@ -33,10 +33,27 @@ async function publicDestinations() {
   }
 }
 
+const SWEEP_VIEWPORTS = [
+  [320, 640, 'light'],
+  [390, 844, 'dark'],
+];
+
+function selectedViewports(rawValue = process.env.EXPO_SWEEP_VIEWPORT) {
+  if (rawValue === undefined || rawValue === '') return SWEEP_VIEWPORTS;
+  const matched = SWEEP_VIEWPORTS.filter(([, , theme]) => theme === rawValue);
+  if (matched.length === 0) {
+    throw new Error(
+      `Unsupported EXPO_SWEEP_VIEWPORT=${JSON.stringify(rawValue)}; expected "light", "dark", or unset.`,
+    );
+  }
+  return matched;
+}
+
 test('Expo production web export resolves public screens and each authored detail link', { timeout: 360000 }, async (t) => {
+  const viewports = selectedViewports();
   const routes = await publicDestinations();
   assert.equal(new Set(routes.map(([path]) => path)).size, routes.length);
-  for (const [width, height, theme] of [[320, 640, 'light'], [390, 844, 'dark']]) {
+  for (const [width, height, theme] of viewports) {
     const { browser, context, writes } = await openExpoBrowser({ width, height }, theme);
     try {
       const page = await context.newPage();

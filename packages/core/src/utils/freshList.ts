@@ -11,6 +11,141 @@ export const MARKET_SECTIONS: readonly MarketSection[] = [
 
 export const FRESH_LIST_UNDO_WINDOW_MS = 8000;
 
+export interface FreshListUndoState {
+  clearedSnapshot: ShoppingItem[] | null;
+}
+
+export interface FreshListUndoCallbacks {
+  onClear?: () => void;
+  onRestore?: (items: ShoppingItem[]) => void;
+  onFinalize?: () => void;
+  onAnnounce?: (message: string) => void;
+}
+
+export interface FreshListUndoControllerOptions extends FreshListUndoCallbacks {
+  windowMs?: number | null;
+  setTimer?: typeof setTimeout;
+  clearTimer?: typeof clearTimeout;
+}
+
+export interface FreshListUndoController {
+  getSnapshot(): FreshListUndoState;
+  subscribe(listener: () => void): () => void;
+  setCallbacks(callbacks: FreshListUndoCallbacks): void;
+  clear(items: readonly ShoppingItem[]): boolean;
+  undo(): boolean;
+  finalize(): void;
+  dispose(): void;
+}
+
+function formatIngredientCount(count: number): string {
+  return `${count} ${count === 1 ? 'ingredient' : 'ingredients'}`;
+}
+
+function formatClearedAnnouncement(count: number, windowMs: number | null): string {
+  if (windowMs === null) {
+    return `Cleared ${formatIngredientCount(count)} from Fresh list. Undo available.`;
+  }
+  const seconds = Math.max(1, Math.round(windowMs / 1000));
+  const unit = seconds === 1 ? 'second' : 'seconds';
+  return `Cleared ${formatIngredientCount(count)} from Fresh list. Undo available for ${seconds} ${unit}.`;
+}
+
+function formatRestoredAnnouncement(count: number): string {
+  return `Restored ${formatIngredientCount(count)} to Fresh list.`;
+}
+
+export function createFreshListUndoController(
+  options: FreshListUndoControllerOptions = {},
+): FreshListUndoController {
+  const windowMs = options.windowMs === undefined ? FRESH_LIST_UNDO_WINDOW_MS : options.windowMs;
+  const setTimer = options.setTimer ?? setTimeout;
+  const clearTimer = options.clearTimer ?? clearTimeout;
+
+  const listeners = new Set<() => void>();
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let snapshot: FreshListUndoState = { clearedSnapshot: null };
+  let callbacks: FreshListUndoCallbacks = {
+    onClear: options.onClear,
+    onRestore: options.onRestore,
+    onFinalize: options.onFinalize,
+    onAnnounce: options.onAnnounce,
+  };
+
+  function emit(clearedSnapshot: ShoppingItem[] | null) {
+    if (snapshot.clearedSnapshot === clearedSnapshot) return;
+    snapshot = { clearedSnapshot };
+    for (const listener of listeners) listener();
+  }
+
+  function clearUndoTimer() {
+    if (timer !== null) {
+      clearTimer(timer);
+      timer = null;
+    }
+  }
+
+  function setCallbacks(next: FreshListUndoCallbacks) {
+    callbacks = { ...callbacks, ...next };
+  }
+
+  function finalize() {
+    clearUndoTimer();
+    if (!snapshot.clearedSnapshot) return;
+    emit(null);
+    callbacks.onFinalize?.();
+  }
+
+  function clear(items: readonly ShoppingItem[]): boolean {
+    if (items.length === 0) return false;
+    clearUndoTimer();
+    const nextSnapshot = [...items];
+    emit(nextSnapshot);
+    callbacks.onClear?.();
+    callbacks.onAnnounce?.(formatClearedAnnouncement(nextSnapshot.length, windowMs));
+    if (windowMs !== null) {
+      timer = setTimer(() => {
+        timer = null;
+        finalize();
+      }, Math.max(0, windowMs));
+    }
+    return true;
+  }
+
+  function undo(): boolean {
+    const pending = snapshot.clearedSnapshot;
+    if (!pending) return false;
+    clearUndoTimer();
+    emit(null);
+    callbacks.onRestore?.(pending);
+    callbacks.onAnnounce?.(formatRestoredAnnouncement(pending.length));
+    return true;
+  }
+
+  function dispose() {
+    clearUndoTimer();
+    listeners.clear();
+    if (!snapshot.clearedSnapshot) return;
+    snapshot = { clearedSnapshot: null };
+    callbacks.onFinalize?.();
+  }
+
+  return {
+    getSnapshot: () => snapshot,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    setCallbacks,
+    clear,
+    undo,
+    finalize,
+    dispose,
+  };
+}
+
 export interface MarketSectionGroup {
   section: MarketSection;
   items: ShoppingItem[];
@@ -215,6 +350,197 @@ export function freshListToGroceryLines(items: readonly ShoppingItem[]): Grocery
   return result;
 }
 
+const AFRICAN_GROCER_RE =
+  /\b(zomi|palm\s+oil|palm\s+fruit|shito|gari|prekese|hwentia|waakye\s+leaves?|koobi|momoni|agbelima|kontomire|kokonte|dawadawa|egusi|atti[eé]k[eé]|banku\s+mix|fufu\s+flour|garden\s+eggs?)\b/i;
+const STOCK_OR_BROTH_RE = /\b(stock|broth)\b/i;
+const BUTCHER_OR_FISHMONGER_RE =
+  /\b(beef|sirloin|chicken|goat|lamb|pork|turkey|tilapia|snapper|mackerel|catfish|sea\s+bass|fish|shrimp|prawn|crab|oxtail)\b/i;
+const SUPERMARKET_PANTRY_RE =
+  /\b(oil|stock|broth|tequila|liqueur|water|peanuts?|eggs?|salt|rice|sugar|vinegar)\b/i;
+
+export function inferMarketSection(name: string): MarketSection {
+  if (AFRICAN_GROCER_RE.test(name)) return 'African & International Grocer';
+  if (STOCK_OR_BROTH_RE.test(name)) return 'Supermarket Pantry';
+  if (BUTCHER_OR_FISHMONGER_RE.test(name)) return 'Butcher & Fishmonger';
+  if (SUPERMARKET_PANTRY_RE.test(name)) return 'Supermarket Pantry';
+  return 'Produce';
+}
+
+const NUM_TOKEN = '\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?';
+const WEIGHT_UNIT_TOKEN = 'kg|kilograms?|g|grams?|lbs?|pounds?|oz|ounces?';
+const VOLUME_UNIT_TOKEN = 'fl\\s+oz|cups?|tbsp|tablespoons?|tsp|teaspoons?|quarts?|qt|ml|milliliters?|l|liters?';
+
+const LEADING_RANGE_RE = new RegExp(`^(?:${NUM_TOKEN})\\s*(?:-|–|\\bto\\b)\\s*(?:${NUM_TOKEN})\\b`, 'i');
+const COMPOUND_VOLUME_RE = new RegExp(
+  `^(${NUM_TOKEN})\\s+(${VOLUME_UNIT_TOKEN})\\s*\\+\\s*(${NUM_TOKEN})\\s+(${VOLUME_UNIT_TOKEN})\\s+(.+)$`,
+  'i',
+);
+const COMPOUND_WEIGHT_RE = new RegExp(
+  `^(${NUM_TOKEN})\\s+(lbs?|pounds?)\\s+(${NUM_TOKEN})\\s+(oz|ounces?)\\s+(.+)$`,
+  'i',
+);
+const LEADING_MEASURE_RE = new RegExp(
+  `^(${NUM_TOKEN})\\s+(${WEIGHT_UNIT_TOKEN}|${VOLUME_UNIT_TOKEN})\\s+(.+)$`,
+  'i',
+);
+const LEADING_COUNT_RE = new RegExp(`^(${NUM_TOKEN})\\s+(.+)$`);
+
+function parseMixedNumber(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const mixed = trimmed.match(/^(\d+)\s+(\d+)\/(\d+)$/);
+  if (mixed) {
+    const den = Number(mixed[3]);
+    return den > 0 ? Number(mixed[1]) + Number(mixed[2]) / den : null;
+  }
+  const frac = trimmed.match(/^(\d+)\/(\d+)$/);
+  if (frac) {
+    const den = Number(frac[2]);
+    return den > 0 ? Number(frac[1]) / den : null;
+  }
+  const value = Number(trimmed);
+  return Number.isFinite(value) ? value : null;
+}
+
+function capitalizeLeading(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return trimmed;
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+}
+
+function isAmbiguousFreshItem(itemName: string): boolean {
+  const trimmed = itemName.trim();
+  if (!trimmed) return true;
+  return /\bor\b|\bplus\b|\boptional\b/i.test(trimmed) || /[,&+/]/.test(trimmed);
+}
+
+export function recipeKitFreshGroceryLine(
+  freshItem: string,
+  sourceLabel: string,
+  sourceRowKey?: string,
+): GroceryListLine {
+  const raw = freshItem.trim();
+  const marketSection = inferMarketSection(raw);
+  const manualLine = (): GroceryListLine =>
+    normalizeGroceryListLine({
+      name: raw,
+      ...(sourceRowKey ? { sourceRowKey } : {}),
+      quantity: null,
+      unit: '',
+      displayAmount: 'Use the amount shown in the recipe',
+      marketSection,
+      sourceLabel,
+      quantityNeedsReview: true,
+    });
+
+  if (!raw || /^for\s+\d+\b/i.test(raw) || /\boptional\b/i.test(raw) || LEADING_RANGE_RE.test(raw)) {
+    return manualLine();
+  }
+
+  const compoundVol = raw.match(COMPOUND_VOLUME_RE);
+  if (compoundVol) {
+    const v1 = parseMixedNumber(compoundVol[1]);
+    const u1 = compoundVol[2].trim().toLowerCase().replace(/\s+/g, ' ');
+    const v2 = parseMixedNumber(compoundVol[3]);
+    const u2 = compoundVol[4].trim().toLowerCase().replace(/\s+/g, ' ');
+    const rest = compoundVol[5].trim();
+    if (
+      positive(v1) &&
+      positive(v2) &&
+      u1 in STANDARD_VOLUME_TO_ML &&
+      u2 in STANDARD_VOLUME_TO_ML &&
+      !isAmbiguousFreshItem(rest)
+    ) {
+      const volumeMl = v1 * STANDARD_VOLUME_TO_ML[u1] + v2 * STANDARD_VOLUME_TO_ML[u2];
+      return normalizeGroceryListLine({
+        name: capitalizeLeading(rest),
+        ...(sourceRowKey ? { sourceRowKey } : {}),
+        quantity: volumeMl,
+        unit: 'ml',
+        volumeMl,
+        displayAmount: `${compoundVol[1].trim()} ${compoundVol[2].trim()} + ${compoundVol[3].trim()} ${compoundVol[4].trim()}`,
+        marketSection,
+        sourceLabel,
+        quantityNeedsReview: false,
+      });
+    }
+    return manualLine();
+  }
+
+  const compoundWeight = raw.match(COMPOUND_WEIGHT_RE);
+  if (compoundWeight) {
+    const lbs = parseMixedNumber(compoundWeight[1]);
+    const oz = parseMixedNumber(compoundWeight[3]);
+    const rest = compoundWeight[5].trim();
+    if (positive(lbs) && positive(oz) && !isAmbiguousFreshItem(rest)) {
+      const weightGrams = lbs * WEIGHT_TO_GRAMS.lb + oz * WEIGHT_TO_GRAMS.oz;
+      return normalizeGroceryListLine({
+        name: capitalizeLeading(rest),
+        ...(sourceRowKey ? { sourceRowKey } : {}),
+        quantity: weightGrams,
+        unit: 'g',
+        weightGrams,
+        displayAmount: `${compoundWeight[1].trim()} ${compoundWeight[2].trim()} ${compoundWeight[3].trim()} ${compoundWeight[4].trim()}`,
+        marketSection,
+        sourceLabel,
+        quantityNeedsReview: false,
+      });
+    }
+    return manualLine();
+  }
+
+  const measureMatch = raw.match(LEADING_MEASURE_RE);
+  if (measureMatch) {
+    const quantity = parseMixedNumber(measureMatch[1]);
+    const unit = measureMatch[2].trim();
+    const rest = measureMatch[3].trim();
+    const unitNorm = unit.toLowerCase().replace(/\s+/g, ' ');
+    if (positive(quantity) && !isAmbiguousFreshItem(rest)) {
+      const weightGrams = unitNorm in WEIGHT_TO_GRAMS ? quantity * WEIGHT_TO_GRAMS[unitNorm] : undefined;
+      const volumeMl = unitNorm in STANDARD_VOLUME_TO_ML ? quantity * STANDARD_VOLUME_TO_ML[unitNorm] : undefined;
+      return normalizeGroceryListLine({
+        name: capitalizeLeading(rest),
+        ...(sourceRowKey ? { sourceRowKey } : {}),
+        quantity,
+        unit,
+        weightGrams,
+        volumeMl,
+        displayAmount: `${measureMatch[1].trim()} ${unit}`,
+        marketSection,
+        sourceLabel,
+        quantityNeedsReview: false,
+      });
+    }
+    return manualLine();
+  }
+
+  const countMatch = raw.match(LEADING_COUNT_RE);
+  if (countMatch) {
+    const quantity = parseMixedNumber(countMatch[1]);
+    const rest = countMatch[2].trim();
+    if (positive(quantity) && !isAmbiguousFreshItem(rest)) {
+      const wholeMatch = rest.match(/^whole\s+(.+)$/i);
+      const isWhole = Boolean(wholeMatch);
+      const itemName = wholeMatch ? wholeMatch[1].trim() : rest;
+      const countUnit = isWhole ? 'whole' : 'each';
+      return normalizeGroceryListLine({
+        name: capitalizeLeading(itemName),
+        ...(sourceRowKey ? { sourceRowKey } : {}),
+        quantity,
+        unit: countUnit,
+        countAmount: quantity,
+        countUnit,
+        displayAmount: isWhole ? `${countMatch[1].trim()} whole` : countMatch[1].trim(),
+        marketSection,
+        sourceLabel,
+        quantityNeedsReview: false,
+      });
+    }
+  }
+
+  return manualLine();
+}
+
 export function kitFreshGroceryLine(
   item: KitFreshAddition, multiplier: number, unitSystem: 'us' | 'metric', sourceLabel: string,
 ): GroceryListLine {
@@ -232,7 +558,7 @@ export function kitFreshGroceryLine(
     name: item.name,
     quantity,
     unit,
-    marketSection: 'Produce',
+    marketSection: inferMarketSection(item.name),
     sourceLabel,
     quantityNeedsReview: manual,
     displayAmount: manual ? manualLabel : /plantain/i.test(unit)

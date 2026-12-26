@@ -96,10 +96,82 @@ export function countActiveRecipeFilters(filters: RecipeCatalogFilters): number 
   return count;
 }
 
-export function filterRecipes(
-  recipes: readonly Recipe[],
+export type FilterableRecipe = Pick<
+  Recipe,
+  'title' | 'localName' | 'descriptor' | 'part' | 'family' | 'region' | 'heat'
+> &
+  (
+    | { readonly ingredients: readonly { readonly name: string }[]; readonly kitMode?: unknown }
+    | { readonly ingredientNames: readonly string[]; readonly hasKitMode: boolean }
+  );
+
+export interface IndexedRecipeEntry<TRecipe extends FilterableRecipe = Recipe> {
+  recipe: TRecipe;
+  titleLower: string;
+  localNameLower: string;
+  descriptorLower: string;
+  partLower: string;
+  ingredientNamesLower: string[];
+}
+
+function hasKitMode(recipe: FilterableRecipe): boolean {
+  if ('hasKitMode' in recipe) return recipe.hasKitMode;
+  return Boolean(recipe.kitMode);
+}
+
+function getIngredientNames(recipe: FilterableRecipe): readonly string[] {
+  if ('ingredientNames' in recipe) return recipe.ingredientNames;
+  return recipe.ingredients.map((i) => i.name);
+}
+
+function matchesIngredientQuery(recipe: FilterableRecipe, q: string): boolean {
+  if ('ingredientNames' in recipe) {
+    return recipe.ingredientNames.some((name) => name.toLowerCase().includes(q));
+  }
+  return recipe.ingredients.some((i) => i.name.toLowerCase().includes(q));
+}
+
+export function buildRecipeSearchIndex<TRecipe extends FilterableRecipe>(
+  recipes: readonly TRecipe[]
+): IndexedRecipeEntry<TRecipe>[] {
+  return recipes.map((recipe) => ({
+    recipe,
+    titleLower: recipe.title.toLowerCase(),
+    localNameLower: recipe.localName ? recipe.localName.toLowerCase() : '',
+    descriptorLower: recipe.descriptor.toLowerCase(),
+    partLower: recipe.part.toLowerCase(),
+    ingredientNamesLower: getIngredientNames(recipe).map((name) => name.toLowerCase()),
+  }));
+}
+
+export function filterIndexedRecipes<TRecipe extends FilterableRecipe>(
+  index: readonly IndexedRecipeEntry<TRecipe>[],
+  query: string,
+  allRecipes: readonly TRecipe[]
+): TRecipe[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return allRecipes as TRecipe[];
+
+  const matches: TRecipe[] = [];
+  for (let i = 0; i < index.length; i += 1) {
+    const entry = index[i];
+    if (
+      entry.titleLower.includes(q) ||
+      (entry.localNameLower.length > 0 && entry.localNameLower.includes(q)) ||
+      entry.descriptorLower.includes(q) ||
+      entry.partLower.includes(q) ||
+      entry.ingredientNamesLower.some((name) => name.includes(q))
+    ) {
+      matches.push(entry.recipe);
+    }
+  }
+  return matches;
+}
+
+export function filterRecipes<TRecipe extends FilterableRecipe>(
+  recipes: readonly TRecipe[],
   filters: RecipeCatalogFilters
-): Recipe[] {
+): TRecipe[] {
   const part = filters.part ?? 'All';
   const family = filters.family ?? 'All';
   const region = filters.region ?? 'all';
@@ -112,14 +184,14 @@ export function filterRecipes(
     if (family !== 'All' && r.family !== family) return false;
     if (region !== 'all' && r.region !== region) return false;
     if (heat !== 'all' && r.heat !== heat) return false;
-    if (kitOnly && !r.kitMode) return false;
+    if (kitOnly && !hasKitMode(r)) return false;
     if (!q) return true;
     return (
       r.title.toLowerCase().includes(q) ||
       Boolean(r.localName && r.localName.toLowerCase().includes(q)) ||
       r.descriptor.toLowerCase().includes(q) ||
       r.part.toLowerCase().includes(q) ||
-      r.ingredients.some((i) => i.name.toLowerCase().includes(q))
+      matchesIngredientQuery(r, q)
     );
   });
 }
