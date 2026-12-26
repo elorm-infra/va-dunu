@@ -336,7 +336,7 @@ test('mobile web preferences sheet switches market and theme immediately, persis
     assert.equal(await page.evaluate(() => localStorage.getItem('va-dunu-mobile-hub')), '"gh"');
 
     // 6. Hosting planner region chip does NOT mutate global hubId
-    await page.getByRole('tab', { name: /Hosting/i }).first().click();
+    await page.getByRole('tab', { name: /Host & chefs/i }).first().click();
     const canadaChip = page.getByRole('button', { name: /Canada/i }).first();
     await canadaChip.waitFor({ state: 'visible', timeout: 10000 });
     await canadaChip.click();
