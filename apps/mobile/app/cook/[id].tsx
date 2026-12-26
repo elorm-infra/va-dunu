@@ -21,7 +21,7 @@ import {
   VaCulinaryProgressBar,
   VaText,
 } from '@/src/components/NativePrimitives';
-import { sharedNativeStyles, triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
+import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { CookModeTimerPill } from '@/src/components/MobileTimerDock';
 import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
 import { useAppState, useCookSessions, useKitchenTimers } from '@/src/state/appState';

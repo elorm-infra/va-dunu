@@ -10,6 +10,7 @@ import { ToggleGroup } from './ToggleGroup';
 import { RECIPE_BY_ID } from '../data/recipes';
 import type { PantryIngredient } from '@va-dunu/core';
 import {
+  designFoundations,
   getPantryPhraseFallbackIds,
   makePantryClipId,
   speakPronunciation,
@@ -21,7 +22,6 @@ import {
   writeHistoryStateKey,
 } from '../utils/historyState';
 import './PantryView.css';
-import { designFoundations } from '../../packages/core/src/design/tokens';
 
 
 const PANTRY_CATEGORIES: ('All' | PantryIngredient['category'])[] = [

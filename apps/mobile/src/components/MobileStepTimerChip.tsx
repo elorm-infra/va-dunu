@@ -1,5 +1,4 @@
 import React from 'react';
-import {  } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatCompactTimerSeconds } from '@va-dunu/core';
 import { AdaptivePressable, VaText } from './NativePrimitives';

@@ -32,7 +32,7 @@ import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme
 
 import { MissingDestination } from '@/src/components/MissingDestination';
 import { ScaledFreshListCard } from '@/src/components/ScaledFreshListCard';
-import { useToast } from '@/src/components/ToastOverlay';
+import { useToast } from '@/src/components/toastContext';
 
 export default function KitDetailScreen() {
   const { id } = useLocalSearchParams();
