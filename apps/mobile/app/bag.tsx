@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   calculateBagSubtotalUsd,
   createFreshListUndoController,
+  DOMAIN_COPY,
   formatFreshListText,
   formatHubPrice,
   freshListToGroceryLines,
@@ -185,7 +186,7 @@ export default function BagAndFreshListScreen() {
                 icon="bag-outline"
                 align="center"
                 title="Your Va Dunu preview bag is empty"
-                message="Browse Box Kits and Pantry Bases in Shop."
+                message={DOMAIN_COPY.browseMealKitsAndPantry}
                 actionLabel="Browse Shop"
                 actionVariant="forest"
                 onAction={() => {

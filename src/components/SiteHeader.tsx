@@ -1,7 +1,7 @@
 import { designFoundations } from '@va-dunu/core';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Check, Menu, Monitor, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
-import { GLOBAL_HUBS, type GlobalHubId, type ResolvedTheme, type ThemePreference } from '@va-dunu/core';
+import { DOMAIN_COPY, GLOBAL_HUBS, type GlobalHubId, type ResolvedTheme, type ThemePreference } from '@va-dunu/core';
 import { VaDunuMark } from './VaDunuMark';
 import { FormField } from './ui/FormField';
 import './SiteHeaderWayfinding.css';
@@ -478,7 +478,7 @@ export function SiteHeader({
               {item.label}
             </button>
           ))}
-          <FormField label="Market and currency" density="compact" className="header-mobile-hub">
+          <FormField label={DOMAIN_COPY.marketAndCurrency} density="compact" className="header-mobile-hub">
             <select
               className="hub-select"
               value={hubId}

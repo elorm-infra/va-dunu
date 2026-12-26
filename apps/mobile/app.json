@@ -13,7 +13,7 @@
       "bundleIdentifier": "com.vadunu.app",
       "backgroundColor": "#0D241C",
       "infoPlist": {
-        "NSCameraUsageDescription": "Va Dunu uses the camera to scan Box Kit QR codes and unlock express cooking timers."
+        "NSCameraUsageDescription": "Va Dunu uses the camera to scan Meal Kit QR codes and unlock express cooking timers."
       }
     },
     "android": {
@@ -39,7 +39,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow Va Dunu to scan physical Box Kit QR codes for instant express timers."
+          "cameraPermission": "Allow Va Dunu to scan physical Meal Kit QR codes for instant express timers."
         }
       ],
       [

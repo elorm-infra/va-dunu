@@ -6,6 +6,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import {
+  DOMAIN_COPY,
   formatScaledAmount,
   formatTimerSeconds,
   getRecipeStepSegments,
@@ -121,7 +122,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
   }
 
   if (completedSummary) {
-    const modeLabel = completedSummary.mode === 'kit' ? 'Box kit' : 'From scratch';
+    const modeLabel = completedSummary.mode === 'kit' ? DOMAIN_COPY.mealKit : 'From scratch';
     return (
       <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={{ flex: 1, backgroundColor: t.bgForest }}>
         <AsankaGroovePattern opacity={0.07} align="center" />
@@ -210,7 +211,7 @@ function FullScreenCookOS({ link }: { link: RecipeLink }) {
             {recipe.title}
           </VaText>
           <VaText role="caption" tone="onForestMuted" numberOfLines={1} tabular>
-            {`Step ${stepIdx + 1} of ${steps.length} · ${kitBoxes ? `${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'} · ` : ''}${guests} guests · ${isKit ? 'Box kit' : 'From scratch'}`}
+            {`Step ${stepIdx + 1} of ${steps.length} · ${kitBoxes ? `${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'} · ` : ''}${guests} guests · ${isKit ? DOMAIN_COPY.mealKit : 'From scratch'}`}
           </VaText>
         </View>
 

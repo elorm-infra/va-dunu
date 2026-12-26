@@ -59,9 +59,9 @@ test('RecipeDetailView and KitDetailView preserve local state across market swit
     assert.equal(await metricUnitBtn.getAttribute('aria-pressed'), 'true', 'unitSystem updates to Metric on UK hub');
     assert.match(await reading.innerText(), /United Kingdom \(Metric\)/, 'Recipe hub label updates to United Kingdom');
 
-    // Switch prep mode to Box kit express, then switch UK (metric) -> Ghana (metric).
-    const prepGroup = reading.getByRole('group', { name: 'Scratch or Box Kit' });
-    const kitPrepBtn = prepGroup.getByRole('button', { name: 'Box kit express', exact: true });
+    // Switch prep mode to Meal kit express, then switch UK (metric) -> Ghana (metric).
+    const prepGroup = reading.getByRole('group', { name: 'Scratch or Meal kit' });
+    const kitPrepBtn = prepGroup.getByRole('button', { name: 'Meal kit express', exact: true });
     await kitPrepBtn.click();
     assert.equal(await kitPrepBtn.getAttribute('aria-pressed'), 'true');
 

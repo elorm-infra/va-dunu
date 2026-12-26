@@ -38,10 +38,10 @@ test('HomeView, RecipeDetailView, DinnerClockView, and PartnersView expose Toggl
     assert.equal(await usBtn.getAttribute('aria-pressed'), 'true');
     assert.equal(await metricBtn.getAttribute('aria-pressed'), 'false');
 
-    const prepGroup = page.getByRole('group', { name: 'Scratch or Box Kit' });
+    const prepGroup = page.getByRole('group', { name: 'Scratch or Meal kit' });
     await prepGroup.waitFor();
     const scratchTrack = prepGroup.getByRole('button', { name: 'From scratch', exact: true });
-    const kitTrack = prepGroup.getByRole('button', { name: 'Box kit express', exact: true });
+    const kitTrack = prepGroup.getByRole('button', { name: 'Meal kit express', exact: true });
     assert.equal(await scratchTrack.getAttribute('aria-pressed'), 'true');
     assert.equal(await kitTrack.getAttribute('aria-pressed'), 'false');
     await kitTrack.click();
@@ -65,8 +65,8 @@ test('HomeView, RecipeDetailView, DinnerClockView, and PartnersView expose Toggl
     assert.equal(await openSubButton.getAttribute('aria-expanded'), 'false');
     assert.equal(await page.locator(`[id="${subControlsId}"]`).count(), 0);
 
-    // Cook log verdict ToggleGroup (inside unified Kitchen journal card)
-    const verdictGroup = page.getByRole('group', { name: 'Cook log verdict' });
+    // Kitchen journal verdict ToggleGroup (inside unified Kitchen journal card)
+    const verdictGroup = page.getByRole('group', { name: 'Kitchen journal verdict' });
     await verdictGroup.waitFor();
     const retestBtn = verdictGroup.getByRole('button', { name: 'Retest', exact: true });
     const savedBtn = verdictGroup.getByRole('button', { name: 'Saved', exact: true });

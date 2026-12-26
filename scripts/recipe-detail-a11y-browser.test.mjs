@@ -168,9 +168,9 @@ test('RecipeDetailView meets WCAG 2.5.3, 2.4.3, 4.1.3, and 1.4.11 in light and d
       await page.waitForFunction(() => window.__statusLog.includes('Marked as cooked.'));
       assert.equal(await openingCookedBtn.getAttribute('aria-pressed'), 'true');
 
-      // Clicking Cooked with empty notes clears cook log and announces removal
+      // Clicking Cooked with empty notes clears kitchen journal and announces removal
       await openingCookedBtn.click();
-      await page.waitForFunction(() => window.__statusLog.includes('Cook log cleared.'));
+      await page.waitForFunction(() => window.__statusLog.includes('Kitchen journal cleared.'));
       assert.equal(await openingCookedBtn.getAttribute('aria-pressed'), 'false');
 
       // 4. WCAG 4.1.3 Status Messages: unified Kitchen journal saves, repeat-saves, and preserves notes on unmark
@@ -197,7 +197,7 @@ test('RecipeDetailView meets WCAG 2.5.3, 2.4.3, 4.1.3, and 1.4.11 in light and d
       assert.equal(await cancelBtn.isDisabled(), false, `[${theme}] Cancel must enable when draft is dirty`);
       await openingCookedBtn.click();
       await page.waitForFunction(
-        () => window.__statusLog.filter((msg) => msg === 'Cook log cleared.').length >= 2
+        () => window.__statusLog.filter((msg) => msg === 'Kitchen journal cleared.').length >= 2
       );
       assert.equal(
         await textarea.inputValue(),
@@ -212,7 +212,7 @@ test('RecipeDetailView meets WCAG 2.5.3, 2.4.3, 4.1.3, and 1.4.11 in light and d
       // Unmarking cooked with a saved non-default verdict (empty notes) preserves entry and updates subtitle
       await journalCard.getByRole('button', { name: 'House Favorite', exact: true }).click();
       await journalCard.getByRole('button', { name: 'Save entry', exact: true }).click();
-      await page.waitForFunction(() => window.__statusLog.includes('Cook log saved.'));
+      await page.waitForFunction(() => window.__statusLog.includes('Kitchen journal saved.'));
       await openingCookedBtn.click();
       await page.waitForFunction(
         () => window.__statusLog.filter((msg) => msg === 'Marked as cooked.').length >= 3
@@ -230,9 +230,9 @@ test('RecipeDetailView meets WCAG 2.5.3, 2.4.3, 4.1.3, and 1.4.11 in light and d
         `[${theme}] Subtitle must indicate Entry saved for uncooked entries with saved rating or verdict`
       );
 
-      // Clear cook log shows inline Undo bar and Undo restores the entry
-      await journalCard.getByRole('button', { name: 'Clear cook log', exact: true }).click();
-      await page.waitForFunction(() => window.__statusLog.includes('Cook log cleared. Undo available for 8 seconds.'));
+      // Clear kitchen journal shows inline Undo bar and Undo restores the entry
+      await journalCard.getByRole('button', { name: 'Clear kitchen journal', exact: true }).click();
+      await page.waitForFunction(() => window.__statusLog.includes('Kitchen journal cleared. Undo available for 8 seconds.'));
       const undoBtn = journalCard.getByRole('button', { name: 'Undo', exact: true });
       await undoBtn.waitFor();
       if (SCREENSHOT_DIR) {
@@ -240,7 +240,7 @@ test('RecipeDetailView meets WCAG 2.5.3, 2.4.3, 4.1.3, and 1.4.11 in light and d
         await page.screenshot({ path: `${SCREENSHOT_DIR}/recipe-detail-journal-undo-${theme}.png`, fullPage: false });
       }
       await undoBtn.click();
-      await page.waitForFunction(() => window.__statusLog.includes('Cook log restored.'));
+      await page.waitForFunction(() => window.__statusLog.includes('Kitchen journal restored.'));
       assert.equal(await undoBtn.count(), 0, `[${theme}] Undo bar must close after restoring`);
       assert.equal(
         await journalCard.getByRole('button', { name: 'House Favorite', exact: true }).getAttribute('aria-pressed'),
@@ -249,13 +249,13 @@ test('RecipeDetailView meets WCAG 2.5.3, 2.4.3, 4.1.3, and 1.4.11 in light and d
       );
 
       // Clear again, then edit while Undo bar is visible -> Undo bar dismisses and new edit is kept
-      await journalCard.getByRole('button', { name: 'Clear cook log', exact: true }).click();
+      await journalCard.getByRole('button', { name: 'Clear kitchen journal', exact: true }).click();
       await undoBtn.waitFor();
       await textarea.fill('Slightly less salt next batch');
       assert.equal(await undoBtn.count(), 0, `[${theme}] Editing while Undo bar is visible must dismiss Undo bar`);
       await journalCard.getByRole('button', { name: 'Save entry', exact: true }).click();
       await page.waitForFunction(
-        () => window.__statusLog.filter((msg) => msg === 'Cook log saved.').length >= 2
+        () => window.__statusLog.filter((msg) => msg === 'Kitchen journal saved.').length >= 2
       );
 
       if (SCREENSHOT_DIR) {
@@ -263,11 +263,11 @@ test('RecipeDetailView meets WCAG 2.5.3, 2.4.3, 4.1.3, and 1.4.11 in light and d
         await page.screenshot({ path: `${SCREENSHOT_DIR}/recipe-detail-private-notes-${theme}.png`, fullPage: false });
       }
 
-      // Repeat save emits 'Cook log saved.' a second time
+      // Repeat save emits 'Kitchen journal saved.' a second time
       await delay(220);
       await journalCard.locator('.recipe-private-notes-actions').getByRole('button', { name: /Save entry|Saved/ }).click();
       await page.waitForFunction(
-        () => window.__statusLog.filter((msg) => msg === 'Cook log saved.').length >= 3
+        () => window.__statusLog.filter((msg) => msg === 'Kitchen journal saved.').length >= 3
       );
 
       // Mark cooked, then clicking Cooked when a note already exists unmarks cooked while keeping the private note

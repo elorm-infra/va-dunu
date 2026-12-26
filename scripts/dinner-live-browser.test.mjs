@@ -95,8 +95,8 @@ test('four-dish plan has readable steps and prep; live serve time changes only o
       assert(addedTitles.some(title => title.trim() === simpleTitle.trim()), JSON.stringify({ simpleTitle, addedTitles }));
       await presets.getByRole('button', { name: 'Friday Party Jollof & Fire Table', exact: true }).click();
       const jollof = lineup.getByRole('group', { name: 'Preparation mode for Party Jollof' });
-      await jollof.getByRole('button', { name: 'Box kit' }).click();
-      assert.equal(await jollof.getByRole('button', { name: 'Box kit' }).getAttribute('aria-pressed'), 'true');
+      await jollof.getByRole('button', { name: 'Meal kit' }).click();
+      assert.equal(await jollof.getByRole('button', { name: 'Meal kit' }).getAttribute('aria-pressed'), 'true');
       await jollof.getByRole('button', { name: 'Scratch' }).click();
       assert.equal(await jollof.getByRole('button', { name: 'Scratch' }).getAttribute('aria-pressed'), 'true');
 

@@ -229,8 +229,8 @@ test('Chromium accessibility tree has zero duplicate generic card button or disc
     await page.locator('.clock-dish-card').first().waitFor();
     const dinnerControls = await getFullAxInteractiveNames(page);
     assert(
-      dinnerControls.some((c) => c.name.startsWith('Box kit for ')),
-      'DinnerClockView Box kit buttons must include recipe title'
+      dinnerControls.some((c) => c.name.startsWith('Meal kit for ')),
+      'DinnerClockView Meal kit buttons must include recipe title'
     );
     assert(
       dinnerControls.some((c) => c.name.startsWith('Scratch for ')),

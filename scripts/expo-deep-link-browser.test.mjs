@@ -23,7 +23,7 @@ test('Expo shared navigation works on a narrow screen', { timeout: 60000 }, asyn
     }
 
     const bag = page.getByRole('button', { name: 'Open bag (0 items)', exact: true });
-    assert.equal(await page.getByRole('button', { name: 'Scan Box Kit QR code', exact: true }).count(), 0);
+    assert.equal(await page.getByRole('button', { name: 'Scan Meal Kit QR code', exact: true }).count(), 0);
     const rect = await bag.boundingBox();
     assert.ok(rect && rect.width >= 44 && rect.height >= 44 && rect.x + rect.width <= 320, JSON.stringify(rect));
     await bag.getByText('0', { exact: true }).waitFor();
@@ -223,7 +223,7 @@ test('Expo export recovers from invalid detail links and opens only the requeste
     await page.getByRole('button', { name: 'Waakye', exact: true }).click();
     assert.equal(await page.getByRole('button', { name: 'Waakye', exact: true }).getAttribute('aria-pressed'), 'true');
     await page.getByRole('button', { name: 'Increase People eating', exact: true }).click();
-    await page.getByRole('button', { name: 'Box kit', exact: true }).click();
+    await page.getByRole('button', { name: 'Meal kit', exact: true }).click();
     await page.getByRole('button', { name: 'Cook Waakye', exact: true }).click();
     await page.waitForURL(url => url.pathname === mount + '/recipe/VD-010'
       && url.searchParams.get('guests') === '7' && url.searchParams.get('mode') === 'kit');

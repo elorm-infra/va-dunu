@@ -4,6 +4,7 @@ import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import {
+  DOMAIN_COPY,
   PRODUCT_BY_ID,
   RECIPE_BY_ID,
   verifyQrBatchCode,
@@ -53,7 +54,7 @@ function ClosedLidVerificationScreen() {
     <>
       <Stack.Screen
         options={{
-          title: 'Scan Box Kit',
+          title: DOMAIN_COPY.scanMealKitTitle,
           headerRight: () => <ScanCloseButton onPress={handleClose} />,
         }}
       />
@@ -135,7 +136,7 @@ function ActiveScanBoxKitScreen() {
     <>
       <Stack.Screen
         options={{
-          title: 'Scan Box Kit',
+          title: DOMAIN_COPY.scanMealKitTitle,
           headerRight: () => (
             <ScanCloseButton
               onPress={() => {
@@ -248,7 +249,7 @@ function ActiveScanBoxKitScreen() {
               <VaText role="small" tone="onForestMuted" align="center">
                 {isWeb
                   ? 'Enter your printed lid code below to check the Va Dunu batch registry.'
-                  : 'Point at the QR code printed inside your Va Dunu Box Kit lid, or enter the code below.'}
+                  : 'Point at the QR code printed inside your Va Dunu Meal Kit lid, or enter the code below.'}
               </VaText>
               {!isWeb && (
                 <AdaptiveButton

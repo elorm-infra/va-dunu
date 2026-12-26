@@ -7,6 +7,7 @@ import {
   COOK_LOG_SAVED_NOTICE_MS,
   COOK_LOG_UNDO_WINDOW_MS,
   COOK_TIME_ESTIMATE_NOTE,
+  DOMAIN_COPY,
   formatCookLogJournalSubtitle,
   formatHubPrice,
   formatMinutesReadable,
@@ -486,7 +487,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
               Continue cooking
             </VaText>
             {savedRecipeSessions.map((session, idx) => {
-              const trackLabel = session.mode === 'kit' ? 'Box kit' : 'From scratch';
+              const trackLabel = session.mode === 'kit' ? DOMAIN_COPY.mealKit : 'From scratch';
               return (
                 <View
                   key={session.sessionKey}
@@ -683,7 +684,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
               value={prepMode}
               onChange={setPrepMode}
               options={[
-                { value: 'kit', label: `Box kit (est. ${recipe.kitMode!.expressMinutes} min)` },
+                { value: 'kit', label: `${DOMAIN_COPY.mealKit} (est. ${recipe.kitMode!.expressMinutes} min)` },
                 { value: 'scratch', label: `From scratch (${formatMinutesReadable(recipe.totalMinutes)})` },
               ]}
             />
@@ -1159,7 +1160,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
           >
             <View style={{ flex: 1, gap: f.space.xs }}>
               <VaText role="title" tone="primary" accessibilityRole="header">
-                Kitchen journal
+                {DOMAIN_COPY.kitchenJournal}
               </VaText>
               <VaText role="caption" tone="muted">
                 {formatCookLogJournalSubtitle({
@@ -1298,7 +1299,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
             {savedCookLog && (
               <AdaptivePressable
                 accessibilityRole="button"
-                accessibilityLabel="Clear cook log"
+                accessibilityLabel={DOMAIN_COPY.clearKitchenJournal}
                 onPress={handleClearCookLog}
                 style={{
                   minHeight: t.minTapHeight,
@@ -1311,7 +1312,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                   tone="muted"
                   style={{ textDecorationLine: 'underline' }}
                 >
-                  Clear cook log
+                  {DOMAIN_COPY.clearKitchenJournal}
                 </VaText>
               </AdaptivePressable>
             )}
@@ -1337,13 +1338,13 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
               ]}
             >
               <VaText role="small" tone="onForest" style={{ flex: 1 }}>
-                Cook log cleared
+                {DOMAIN_COPY.kitchenJournalCleared}
               </VaText>
 
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.xs }}>
                 <AdaptivePressable
                   accessibilityRole="button"
-                  accessibilityLabel="Undo clear cook log"
+                  accessibilityLabel={DOMAIN_COPY.undoClearKitchenJournalAria}
                   onPress={handleUndoClearCookLog}
                   style={{
                     minHeight: t.minTapHeight,

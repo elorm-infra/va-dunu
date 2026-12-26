@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { mealKitPreview } from '../utils/mealKitPreview';
-import { designFoundations, formatHubPrice, getKitTier, MEAL_KITS, PRODUCT_BY_ID } from '@va-dunu/core';
+import { designFoundations, DOMAIN_COPY, formatHubPrice, getKitTier, MEAL_KITS, PRODUCT_BY_ID } from '@va-dunu/core';
 import type { CartItem, GlobalHub } from '@va-dunu/core';
 import { ShopBundlePreview } from './ShopBundlePreview';
 import { ShopPantryBases } from './ShopPantryBases';
@@ -59,7 +59,7 @@ export function ShopView({
             activeValue={activeTab}
             onSelect={onChangeTab}
             items={[
-              { value: 'kits', label: 'Meal kits', href: '#/shop' },
+              { value: 'kits', label: DOMAIN_COPY.mealKits, href: '#/shop' },
               { value: 'bundle', label: 'Bundles', href: '#/shop/bundle' },
               { value: 'pantry', label: 'Pantry Bases', href: '#/shop/pantry' },
             ]}
@@ -93,7 +93,7 @@ export function ShopView({
               </figure>
             </header>
             <div className="shop-edit-shelf-head">
-              <h2>Meal kit collection</h2>
+              <h2>{DOMAIN_COPY.mealKitCollectionHeading}</h2>
               <ToggleGroup<'all' | 'plant' | 'fast' | 'fire' | 'double'>
                 className="shop-edit-filters"
                 optionClassName="filter-chip"

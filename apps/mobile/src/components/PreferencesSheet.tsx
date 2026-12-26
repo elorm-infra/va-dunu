@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, useColorScheme, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { GLOBAL_HUBS } from '@va-dunu/core';
+import { DOMAIN_COPY, GLOBAL_HUBS } from '@va-dunu/core';
 import {
   AdaptivePressable,
   AdaptiveSheet,
@@ -34,11 +34,11 @@ function PreferencesSheet({ onClose }: { onClose: () => void }) {
       <View style={styles.sheetSections}>
         <View style={styles.section}>
           <VaText role="label" tone="muted" accessibilityRole="header">
-            Market and currency
+            {DOMAIN_COPY.marketAndCurrency}
           </VaText>
           <View
             accessibilityRole="radiogroup"
-            accessibilityLabel="Market and currency"
+            accessibilityLabel={DOMAIN_COPY.marketAndCurrency}
             style={styles.marketList}
           >
             {GLOBAL_HUBS.map((option) => {
