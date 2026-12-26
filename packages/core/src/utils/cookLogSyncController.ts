@@ -248,7 +248,22 @@ export function createCookLogSyncController(
   };
 
   const listeners = new Set<() => void>();
+  const recipeSequences = new Map<string, number>();
   let generation = 0;
+
+  function nextRecipeSequence(recipeId: string): number {
+    const next = (recipeSequences.get(recipeId) ?? 0) + 1;
+    recipeSequences.set(recipeId, next);
+    return next;
+  }
+
+  function isCurrentOperation(
+    recipeId: string,
+    opGeneration: number,
+    opSequence: number
+  ): boolean {
+    return opGeneration === generation && recipeSequences.get(recipeId) === opSequence;
+  }
 
   let snapshot: CookLogSyncSnapshot = {
     cookLogs: options.initialCookLogs ? { ...options.initialCookLogs } : {},
@@ -275,8 +290,12 @@ export function createCookLogSyncController(
     }
   }
 
-  async function syncEntryToServer(entry: CookLogEntry, opGeneration: number): Promise<boolean> {
-    if (opGeneration !== generation) return false;
+  async function syncEntryToServer(
+    entry: CookLogEntry,
+    opGeneration: number,
+    opSequence: number
+  ): Promise<boolean> {
+    if (!isCurrentOperation(entry.recipeId, opGeneration, opSequence)) return false;
     emit({
       syncStatus: {
         ...snapshot.syncStatus,
@@ -290,7 +309,7 @@ export function createCookLogSyncController(
     } catch {
       ok = false;
     }
-    if (opGeneration !== generation) return false;
+    if (!isCurrentOperation(entry.recipeId, opGeneration, opSequence)) return false;
 
     if (ok) {
       const nextSyncState = clearPendingCookLogOp(snapshot.syncState, entry.recipeId, 'save');
@@ -317,8 +336,12 @@ export function createCookLogSyncController(
     return ok;
   }
 
-  async function deleteEntryFromServer(recipeId: string, opGeneration: number): Promise<boolean> {
-    if (opGeneration !== generation) return false;
+  async function deleteEntryFromServer(
+    recipeId: string,
+    opGeneration: number,
+    opSequence: number
+  ): Promise<boolean> {
+    if (!isCurrentOperation(recipeId, opGeneration, opSequence)) return false;
     emit({
       syncStatus: {
         ...snapshot.syncStatus,
@@ -332,7 +355,7 @@ export function createCookLogSyncController(
     } catch {
       ok = false;
     }
-    if (opGeneration !== generation) return false;
+    if (!isCurrentOperation(recipeId, opGeneration, opSequence)) return false;
 
     if (ok) {
       const nextSyncState = clearPendingCookLogOp(snapshot.syncState, recipeId, 'delete');
@@ -417,8 +440,10 @@ export function createCookLogSyncController(
       enabled = false;
     }
 
-    emit({ cookLogsEnabled: enabled });
-    if (!enabled) return;
+    if (!enabled) {
+      emit({ cookLogsEnabled: false });
+      return;
+    }
 
     let serverLogs: Record<string, CookLogEntry> | null = null;
     try {
@@ -426,7 +451,33 @@ export function createCookLogSyncController(
     } catch {
       serverLogs = null;
     }
-    if (opGeneration !== generation || !serverLogs) return;
+    if (opGeneration !== generation) return;
+
+    if (!serverLogs) {
+      const pendingSaveIds = Object.keys(snapshot.syncState.pendingSaves);
+      const pendingDeleteIds = Object.keys(snapshot.syncState.pendingDeletes);
+      if (pendingSaveIds.length > 0 || pendingDeleteIds.length > 0) {
+        const nextSyncStatus: Record<string, CookLogRecipeSyncStatus> = { ...snapshot.syncStatus };
+        for (const recipeId of pendingSaveIds) {
+          nextSyncStatus[recipeId] = {
+            state: 'error',
+            pendingOp: 'save',
+            error: COOK_LOG_SYNC_ERRORS.saveFailed,
+          };
+        }
+        for (const recipeId of pendingDeleteIds) {
+          nextSyncStatus[recipeId] = {
+            state: 'error',
+            pendingOp: 'delete',
+            error: COOK_LOG_SYNC_ERRORS.deleteFailed,
+          };
+        }
+        emit({ cookLogsEnabled: false, syncStatus: nextSyncStatus });
+      } else {
+        emit({ cookLogsEnabled: false });
+      }
+      return;
+    }
 
     const { merged, toPush, toDelete } = reconcileCookLogsWithServer(
       snapshot.cookLogs,
@@ -434,14 +485,20 @@ export function createCookLogSyncController(
       snapshot.syncState
     );
 
+    const queuedPushIds = new Set(toPush.map((entry) => entry.recipeId));
+    const queuedDeleteIds = new Set(toDelete);
     const nextSyncStatus: Record<string, CookLogRecipeSyncStatus> = { ...snapshot.syncStatus };
     for (const id of Object.keys(merged)) {
+      if (queuedPushIds.has(id) || queuedDeleteIds.has(id)) {
+        continue;
+      }
       if (!nextSyncStatus[id] || nextSyncStatus[id].state === 'idle') {
         nextSyncStatus[id] = { state: 'synced' };
       }
     }
 
     emit({
+      cookLogsEnabled: true,
       cookLogs: merged,
       syncStatus: nextSyncStatus,
     });
@@ -449,16 +506,19 @@ export function createCookLogSyncController(
 
     const operations: Promise<boolean>[] = [];
     for (const recipeId of toDelete) {
-      operations.push(deleteEntryFromServer(recipeId, opGeneration));
+      const opSequence = nextRecipeSequence(recipeId);
+      operations.push(deleteEntryFromServer(recipeId, opGeneration, opSequence));
     }
     for (const entry of toPush) {
-      operations.push(syncEntryToServer(entry, opGeneration));
+      const opSequence = nextRecipeSequence(entry.recipeId);
+      operations.push(syncEntryToServer(entry, opGeneration, opSequence));
     }
     await Promise.all(operations);
   }
 
   async function saveCookLog(entry: CookLogEntry): Promise<boolean> {
     const opGeneration = generation;
+    const opSequence = nextRecipeSequence(entry.recipeId);
     const updatedAt = entry.updatedAt || clock();
     const stamped: CookLogEntry = { ...entry, updatedAt };
     const nextCookLogs: Record<string, CookLogEntry> = {
@@ -479,13 +539,14 @@ export function createCookLogSyncController(
     storage?.saveSyncState?.(nextSyncState);
 
     if (snapshot.cookLogsEnabled) {
-      return syncEntryToServer(stamped, opGeneration);
+      return syncEntryToServer(stamped, opGeneration, opSequence);
     }
     return true;
   }
 
   async function removeCookLog(recipeId: string): Promise<boolean> {
     const opGeneration = generation;
+    const opSequence = nextRecipeSequence(recipeId);
     const deletedAt = clock();
     const hasEntry = recipeId in snapshot.cookLogs;
     let nextCookLogs = snapshot.cookLogs;
@@ -505,7 +566,7 @@ export function createCookLogSyncController(
     storage?.saveSyncState?.(nextSyncState);
 
     if (snapshot.cookLogsEnabled) {
-      return deleteEntryFromServer(recipeId, opGeneration);
+      return deleteEntryFromServer(recipeId, opGeneration, opSequence);
     }
     return true;
   }
@@ -513,11 +574,13 @@ export function createCookLogSyncController(
   async function retryCookLogSync(recipeId: string): Promise<boolean> {
     const opGeneration = generation;
     if (snapshot.syncState.pendingDeletes[recipeId]) {
-      return deleteEntryFromServer(recipeId, opGeneration);
+      const opSequence = nextRecipeSequence(recipeId);
+      return deleteEntryFromServer(recipeId, opGeneration, opSequence);
     }
     const entry = snapshot.cookLogs[recipeId];
     if (entry) {
-      return syncEntryToServer(entry, opGeneration);
+      const opSequence = nextRecipeSequence(recipeId);
+      return syncEntryToServer(entry, opGeneration, opSequence);
     }
     return false;
   }
