@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
   cookRemaining,
@@ -17,6 +18,13 @@ import {
   serializeCookSessionRegistry,
   upsertCookSession,
 } from '../apps/mobile/src/navigation/cookSessionRegistry.ts';
+import {
+  ALL_MOBILE_STORAGE_KEYS,
+  clearSavedMobileStorage,
+  hydrateMobileStorage,
+  MOBILE_STORAGE_KEYS,
+  safeSetAsyncStorageItem,
+} from '../apps/mobile/src/state/mobileStorage.ts';
 
 const SAMPLE_RECIPE_BY_ID = {
   'VD-009': {
@@ -131,4 +139,139 @@ test('legacy va-dunu-native-cook-v1 keys migrate step progress and timers into s
     mode: 'kit',
     sessionKey: 'VD-009:8:kit',
   });
+});
+
+test('hydrateMobileStorage isolates corrupt cart or hub keys while hydrating timers, cookSessions, and cookLogs', async () => {
+  const now = 1_800_000_000_000;
+  const sig = computeCookPlanSignature(SAMPLE_RECIPE_BY_ID, 'VD-009', 'kit');
+  assert.ok(sig);
+
+  const validSession = {
+    sessionKey: makeCookSessionKey('VD-009', 6, 'kit'),
+    recipeId: 'VD-009',
+    recipeTitle: sig.recipeTitle,
+    guests: 6,
+    mode: 'kit',
+    step: 1,
+    totalSteps: sig.totalSteps,
+    plan: sig.plan,
+    updatedAt: now - 10_000,
+  };
+  const validTimer = {
+    id: 'timer-jollof-1',
+    label: 'Steam rice',
+    recipeTitle: 'Party Jollof Rice',
+    totalSeconds: 1200,
+    remainingSeconds: 900,
+    deadlineAt: now + 900_000,
+    running: true,
+    completed: false,
+  };
+  const validCookLog = {
+    recipeId: 'VD-009',
+    date: '2026-12-20',
+    cookModeUsed: 'kit',
+    guestsCookedFor: 6,
+    rating: 5,
+    notes: 'Smoky and rich.',
+    verdict: 'House Favorite',
+  };
+
+  const makeMockStorage = (entries) => {
+    const map = new Map(entries);
+    return {
+      map,
+      async getItem(key) { return map.has(key) ? map.get(key) : null; },
+      async setItem(key, value) { map.set(key, value); },
+      async removeItem(key) { map.delete(key); },
+      async getAllKeys() { return Array.from(map.keys()); },
+    };
+  };
+
+  // Case 1: corrupt va-dunu-mobile-cart
+  const cartCorruptStorage = makeMockStorage([
+    [MOBILE_STORAGE_KEYS.hub, JSON.stringify('uk')],
+    [MOBILE_STORAGE_KEYS.theme, JSON.stringify('dark')],
+    [MOBILE_STORAGE_KEYS.cart, '{corrupt-cart-json'],
+    [MOBILE_STORAGE_KEYS.timers, JSON.stringify([validTimer])],
+    [MOBILE_STORAGE_KEYS.cookSessions, serializeCookSessionRegistry([validSession])],
+    [MOBILE_STORAGE_KEYS.cookLogs, JSON.stringify({ 'VD-009': validCookLog })],
+  ]);
+
+  const hydratedCartCorrupt = await hydrateMobileStorage(cartCorruptStorage, SAMPLE_RECIPE_BY_ID, now);
+  assert.equal(hydratedCartCorrupt.hubId, 'uk');
+  assert.equal(hydratedCartCorrupt.themePreference, 'dark');
+  assert.deepEqual(hydratedCartCorrupt.cartItems, []);
+  assert.equal(hydratedCartCorrupt.timers.length, 1);
+  assert.equal(hydratedCartCorrupt.timers[0].id, 'timer-jollof-1');
+  assert.equal(hydratedCartCorrupt.cookSessions.length, 1);
+  assert.equal(hydratedCartCorrupt.cookSessions[0].sessionKey, validSession.sessionKey);
+  assert.deepEqual(hydratedCartCorrupt.cookLogs, { 'VD-009': validCookLog });
+  assert.deepEqual(hydratedCartCorrupt.corruptedKeys, [MOBILE_STORAGE_KEYS.cart]);
+  assert.ok(hydratedCartCorrupt.warning && hydratedCartCorrupt.warning.includes('One saved setting'));
+  assert.equal(cartCorruptStorage.map.has(MOBILE_STORAGE_KEYS.cart), false, 'corrupt cart key should be reset');
+
+  // Case 2: corrupt va-dunu-mobile-hub
+  const hubCorruptStorage = makeMockStorage([
+    [MOBILE_STORAGE_KEYS.hub, '<<<not-json>>>'],
+    [MOBILE_STORAGE_KEYS.timers, JSON.stringify([validTimer])],
+    [MOBILE_STORAGE_KEYS.cookSessions, serializeCookSessionRegistry([validSession])],
+    [MOBILE_STORAGE_KEYS.cookLogs, JSON.stringify({ 'VD-009': validCookLog })],
+  ]);
+
+  const hydratedHubCorrupt = await hydrateMobileStorage(hubCorruptStorage, SAMPLE_RECIPE_BY_ID, now);
+  assert.equal(hydratedHubCorrupt.hubId, 'us');
+  assert.equal(hydratedHubCorrupt.timers.length, 1);
+  assert.equal(hydratedHubCorrupt.cookSessions.length, 1);
+  assert.deepEqual(hydratedHubCorrupt.cookLogs, { 'VD-009': validCookLog });
+  assert.deepEqual(hydratedHubCorrupt.corruptedKeys, [MOBILE_STORAGE_KEYS.hub]);
+  assert.ok(hydratedHubCorrupt.warning);
+  assert.equal(hubCorruptStorage.map.has(MOBILE_STORAGE_KEYS.hub), false, 'corrupt hub key should be reset');
+});
+
+test('safeSetAsyncStorageItem surfaces write failures and clearSavedMobileStorage resets all mobile keys', async () => {
+  const failingStorage = {
+    async setItem() { throw new Error('QuotaExceededError'); },
+  };
+  assert.equal(await safeSetAsyncStorageItem(MOBILE_STORAGE_KEYS.cart, '[]', failingStorage), false);
+
+  const okMap = new Map();
+  const okStorage = {
+    async setItem(key, value) { okMap.set(key, value); },
+    async removeItem(key) { okMap.delete(key); },
+    async getAllKeys() { return Array.from(okMap.keys()); },
+  };
+  assert.equal(await safeSetAsyncStorageItem(MOBILE_STORAGE_KEYS.cart, '[]', okStorage), true);
+  assert.equal(okMap.get(MOBILE_STORAGE_KEYS.cart), '[]');
+
+  for (const key of ALL_MOBILE_STORAGE_KEYS) {
+    okMap.set(key, '"saved"');
+  }
+  const legacyKey = makeLegacyCookStorageKey('VD-009', 6, 'kit');
+  okMap.set(legacyKey, '{"version":1}');
+  okMap.set('unrelated-third-party-key', 'keep-me');
+
+  await clearSavedMobileStorage(okStorage);
+  for (const key of ALL_MOBILE_STORAGE_KEYS) {
+    assert.equal(okMap.has(key), false, `expected ${key} to be cleared`);
+  }
+  assert.equal(okMap.has(legacyKey), false, 'expected legacy cook key to be cleared');
+  assert.equal(okMap.get('unrelated-third-party-key'), 'keep-me');
+});
+
+test('mobile AppStateContext, root _layout, and recipe detail enforce global storage warning and root ErrorBoundary', () => {
+  const appStateSource = readFileSync('apps/mobile/src/state/AppStateContext.tsx', 'utf8');
+  assert.doesNotMatch(
+    appStateSource,
+    /AsyncStorage\.setItem/,
+    'AppStateContext.tsx must route all writes through persistMobileStorage/safeSetAsyncStorageItem',
+  );
+
+  const layoutSource = readFileSync('apps/mobile/app/_layout.tsx', 'utf8');
+  assert.match(layoutSource, /<MobileStorageWarningBanner\s*\/>/);
+  assert.match(layoutSource, /<MobileErrorBoundary>/);
+  assert.match(layoutSource, /export\s*\{\s*MobileRouteErrorBoundary\s+as\s+ErrorBoundary\s*\}/);
+
+  const recipeSource = readFileSync('apps/mobile/app/recipe/[id].tsx', 'utf8');
+  assert.doesNotMatch(recipeSource, /storageWarning/, 'recipe/[id].tsx should not render a duplicate recipe-only storageWarning banner');
 });

@@ -72,8 +72,6 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
     prepChecksByRecipe,
     togglePrepCheck,
     clearPrepChecks,
-    storageWarning,
-    dismissStorageWarning,
   } = useAppState();
   const { getSessionsForRecipe, discardSession } = useCookSessions();
 
@@ -1224,28 +1222,6 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                 label="Retry sync"
                 variant="secondary"
                 onPress={() => retryCookLogSync(recipe.id)}
-              />
-            </View>
-          )}
-
-          {storageWarning && (
-            <View
-              style={{
-                padding: f.space.md,
-                borderRadius: f.radius.sm,
-                borderWidth: 1,
-                borderColor: t.fire,
-                backgroundColor: t.fireSoft,
-                gap: f.space.sm,
-              }}
-            >
-              <VaText role="caption" tone="fire">
-                {storageWarning}
-              </VaText>
-              <AdaptiveButton
-                label="Dismiss"
-                variant="secondary"
-                onPress={dismissStorageWarning}
               />
             </View>
           )}

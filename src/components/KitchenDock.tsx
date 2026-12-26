@@ -19,6 +19,7 @@ import { KitchenTimerDock } from './KitchenTimerDock';
 import { QuantityStepper } from './QuantityStepper';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { ModalDialog } from './ModalDialog';
+import { StorageWarningBanner } from './StorageWarningBanner';
 import './ShoppingDialogs.css';
 import { mealKitPreview } from '../utils/mealKitPreview';
 
@@ -45,6 +46,8 @@ interface KitchenDockProps {
   onOrderGroceries: (req: GroceryOrderRequest) => void;
   onBrowseShop?: () => void;
   onBrowseRecipes?: () => void;
+  storageWarning?: string | null;
+  onDismissStorageWarning?: () => void;
 }
 
 interface KitchenDockDrawerProps {
@@ -92,6 +95,8 @@ export function KitchenDock({
   onOrderGroceries,
   onBrowseShop,
   onBrowseRecipes,
+  storageWarning,
+  onDismissStorageWarning,
 }: KitchenDockProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -289,6 +294,13 @@ function KitchenDockDrawer({
                 <X size={designFoundations.icon.size.lg} />
               </button>
             </div>
+            {storageWarning && onDismissStorageWarning && (
+              <StorageWarningBanner
+                message={storageWarning}
+                onDismiss={onDismissStorageWarning}
+                inline
+              />
+            )}
 
             <div id={cartPanelId} className="va-dunu-fresh-panel" role="tabpanel" aria-labelledby={cartTabId} hidden={tab !== 'cart'}>
                 <div className="drawer-scroll">

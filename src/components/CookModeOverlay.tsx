@@ -42,6 +42,7 @@ import { useWebTimerNow } from '../utils/useWebTimerClock';
 import type { StatusPoliteness } from '../utils/statusAnnouncer';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { ModalDialog } from './ModalDialog';
+import { StorageWarningBanner } from './StorageWarningBanner';
 import { AcousticWaveform } from './MotionPrimitives';
 
 interface CookModeOverlayProps {
@@ -59,6 +60,8 @@ interface CookModeOverlayProps {
   onResetTimer: (timerId: string) => void;
   onComplete: () => void;
   onClose: () => void;
+  storageWarning?: string | null;
+  onDismissStorageWarning?: () => void;
 }
 
 interface SpeechRecognitionErrorEventLike {
@@ -152,6 +155,8 @@ function CookModeOverlayContent({
   onResetTimer,
   onComplete,
   onClose,
+  storageWarning,
+  onDismissStorageWarning,
   recipeLabelId,
   stepTitleRef,
   dialogKeyDownRef,
@@ -759,6 +764,13 @@ function CookModeOverlayContent({
 
       <div ref={bodyRef} className="cook-step-scroll">
         <div className="cook-step-main">
+          {storageWarning && onDismissStorageWarning && (
+            <StorageWarningBanner
+              message={storageWarning}
+              onDismiss={onDismissStorageWarning}
+              inline
+            />
+          )}
           <section id={rescueId} className="cook-rescue-panel" hidden={!rescueOpen}>
             <div className="cook-rescue-heading">
               <h2 ref={rescueTitleRef} tabIndex={-1}>Pot rescue</h2>
