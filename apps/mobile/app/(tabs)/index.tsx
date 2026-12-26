@@ -57,6 +57,10 @@ const ActiveCookSessionsCard = React.memo(function ActiveCookSessionsCard() {
   const router = useRouter();
   const t = useVaDunuTheme();
   const { sessions, restartSession, discardSession } = useCookSessions();
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    sessionKey: string;
+    action: 'restart' | 'discard';
+  } | null>(null);
 
   if (sessions.length === 0) return null;
 
@@ -74,11 +78,13 @@ const ActiveCookSessionsCard = React.memo(function ActiveCookSessionsCard() {
       </View>
       {sessions.map((session, idx) => {
         const trackLabel = session.mode === 'kit' ? 'Box kit' : 'From scratch';
+        const rowConfirmAction =
+          pendingConfirm?.sessionKey === session.sessionKey ? pendingConfirm.action : null;
         return (
           <View
             key={session.sessionKey}
             style={[
-              styles.sessionRow,
+              styles.sessionItem,
               idx > 0
                 ? {
                     paddingTop: f.space.md,
@@ -88,58 +94,142 @@ const ActiveCookSessionsCard = React.memo(function ActiveCookSessionsCard() {
                 : null,
             ]}
           >
-            <View style={styles.sessionMeta}>
-              <VaText role="bodyStrong" tone="primary">
-                {session.recipeTitle}
-              </VaText>
-              <VaText role="small" tone="muted" tabular>
-                {`Step ${session.step + 1} of ${session.totalSteps} · ${session.guests} guests · ${trackLabel}`}
-              </VaText>
+            <View style={styles.sessionRow}>
+              <View style={styles.sessionMeta}>
+                <VaText role="bodyStrong" tone="primary">
+                  {session.recipeTitle}
+                </VaText>
+                <VaText role="small" tone="muted" tabular>
+                  {`Step ${session.step + 1} of ${session.totalSteps} · ${session.guests} guests · ${trackLabel}`}
+                </VaText>
+              </View>
+              <View style={styles.sessionActions}>
+                <AdaptiveButton
+                  size="sm"
+                  iconName="play"
+                  label="Resume"
+                  accessibilityLabel={`Resume ${session.recipeTitle}`}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/cook/[id]',
+                      params: {
+                        id: session.recipeId,
+                        guests: String(session.guests),
+                        mode: session.mode,
+                      },
+                    })
+                  }
+                  style={styles.sessionResumeBtn}
+                />
+                <AdaptiveButton
+                  variant="secondary"
+                  size="sm"
+                  iconName="refresh"
+                  label="Restart"
+                  accessibilityLabel={`Restart ${session.recipeTitle} from Step 1`}
+                  expanded={rowConfirmAction === 'restart'}
+                  onPress={() => {
+                    triggerHaptic('light');
+                    setPendingConfirm((current) =>
+                      current?.sessionKey === session.sessionKey && current.action === 'restart'
+                        ? null
+                        : { sessionKey: session.sessionKey, action: 'restart' }
+                    );
+                  }}
+                />
+                <AdaptiveButton
+                  variant="ghost"
+                  size="sm"
+                  label="Discard"
+                  accessibilityLabel={`Discard saved ${session.recipeTitle} session`}
+                  expanded={rowConfirmAction === 'discard'}
+                  onPress={() => {
+                    triggerHaptic('light');
+                    setPendingConfirm((current) =>
+                      current?.sessionKey === session.sessionKey && current.action === 'discard'
+                        ? null
+                        : { sessionKey: session.sessionKey, action: 'discard' }
+                    );
+                  }}
+                />
+              </View>
             </View>
-            <View style={styles.sessionActions}>
-              <AdaptiveButton
-                size="sm"
-                iconName="play"
-                label="Resume"
-                accessibilityLabel={`Resume ${session.recipeTitle}`}
-                onPress={() =>
-                  router.push({
-                    pathname: '/cook/[id]',
-                    params: {
-                      id: session.recipeId,
-                      guests: String(session.guests),
-                      mode: session.mode,
-                    },
-                  })
-                }
-                style={styles.sessionResumeBtn}
-              />
-              <AdaptiveButton
-                variant="secondary"
-                size="sm"
-                iconName="refresh"
-                label="Restart"
-                accessibilityLabel={`Restart ${session.recipeTitle} from Step 1`}
-                onPress={() => {
-                  restartSession(session.sessionKey);
-                  router.push({
-                    pathname: '/cook/[id]',
-                    params: {
-                      id: session.recipeId,
-                      guests: String(session.guests),
-                      mode: session.mode,
-                    },
-                  });
-                }}
-              />
-              <AdaptiveButton
-                variant="ghost"
-                size="sm"
-                label="Discard"
-                accessibilityLabel={`Discard saved ${session.recipeTitle} session`}
-                onPress={() => discardSession(session.sessionKey)}
-              />
-            </View>
+
+            {rowConfirmAction && (
+              <View
+                style={[
+                  styles.sessionConfirmBox,
+                  {
+                    backgroundColor: t.bgSurface,
+                    borderColor: rowConfirmAction === 'discard' ? t.borderStrong : t.accent,
+                    borderRadius: t.cardRadius,
+                  },
+                ]}
+              >
+                <VaText role="label" tone="primary">
+                  {rowConfirmAction === 'restart'
+                    ? `Restart ${session.recipeTitle} from Step 1?`
+                    : `Discard saved ${session.recipeTitle} session?`}
+                </VaText>
+                <VaText role="small" tone="muted">
+                  {rowConfirmAction === 'restart'
+                    ? 'Resets step progress to Step 1 and clears active timers for this dish.'
+                    : 'Removes saved step progress and active timers for this dish.'}
+                </VaText>
+                <View style={styles.sessionConfirmActions}>
+                  <AdaptiveButton
+                    variant="secondary"
+                    size="sm"
+                    label="Cancel"
+                    accessibilityLabel={
+                      rowConfirmAction === 'restart'
+                        ? `Cancel restarting ${session.recipeTitle}`
+                        : `Cancel discarding ${session.recipeTitle}`
+                    }
+                    onPress={() => setPendingConfirm(null)}
+                    style={styles.sessionConfirmBtn}
+                    fullWidth
+                  />
+                  {rowConfirmAction === 'restart' ? (
+                    <AdaptiveButton
+                      size="sm"
+                      iconName="refresh"
+                      label="Restart cook"
+                      accessibilityLabel={`Confirm restart ${session.recipeTitle} from Step 1`}
+                      onPress={() => {
+                        triggerHaptic('medium');
+                        setPendingConfirm(null);
+                        restartSession(session.sessionKey);
+                        router.push({
+                          pathname: '/cook/[id]',
+                          params: {
+                            id: session.recipeId,
+                            guests: String(session.guests),
+                            mode: session.mode,
+                          },
+                        });
+                      }}
+                      style={styles.sessionConfirmBtn}
+                      fullWidth
+                    />
+                  ) : (
+                    <AdaptiveButton
+                      variant="danger"
+                      size="sm"
+                      label="Discard session"
+                      accessibilityLabel={`Confirm discard saved ${session.recipeTitle} session`}
+                      onPress={() => {
+                        triggerHaptic('medium');
+                        setPendingConfirm(null);
+                        discardSession(session.sessionKey);
+                      }}
+                      style={styles.sessionConfirmBtn}
+                      fullWidth
+                    />
+                  )}
+                </View>
+              </View>
+            )}
           </View>
         );
       })}
@@ -818,19 +908,31 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  sessionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  sessionItem: {
     gap: f.space.sm,
     paddingVertical: f.space.sm,
   },
-  sessionMeta: {
+  sessionRow: {
+    gap: f.space.sm,
+  },
+  sessionConfirmBox: {
+    padding: f.space.md,
+    borderWidth: 1,
+    gap: f.space.sm,
+  },
+  sessionConfirmActions: {
+    flexDirection: 'row',
+    gap: f.space.sm,
+  },
+  sessionConfirmBtn: {
     flex: 1,
+  },
+  sessionMeta: {
     gap: f.space.xs,
   },
   sessionActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: f.space.sm,
   },

@@ -60,12 +60,6 @@ import {
   getRecipeYieldUnit,
 } from '@va-dunu/core';
 import {
-  loadValidatedJSON,
-  PREP_CHECKS_STORAGE_KEY,
-  readPrepChecks,
-  safeSetStorageItem,
-} from '../utils/storageGuards';
-import {
   buildCookLogEntry,
   COOK_LOG_SAVED_NOTICE_MS,
   COOK_LOG_UNDO_WINDOW_MS,
@@ -120,7 +114,9 @@ interface RecipeDetailViewProps {
   onSaveCookLog: (entry: CookLogEntry) => void;
   onRemoveCookLog?: (recipeId: string) => void;
   onRetryCookLogSync?: (recipeId: string) => void;
-  onStorageFailure?: (message: string) => void;
+  checkedPrepNames: readonly string[];
+  onTogglePrepCheck: (name: string) => void;
+  onClearPrepChecks: () => void;
 }
 
 const REFERENCE_TABS = [
@@ -161,7 +157,9 @@ function RecipeDetailContent({
   onSaveCookLog,
   onRemoveCookLog,
   onRetryCookLogSync,
-  onStorageFailure,
+  checkedPrepNames,
+  onTogglePrepCheck,
+  onClearPrepChecks,
 }: Omit<RecipeDetailViewProps, 'recipeId'> & { recipe: Recipe }) {
   const hasKit = Boolean(baseRecipe.kitMode);
   const { announce } = useStatusAnnouncer();
@@ -207,9 +205,6 @@ function RecipeDetailContent({
   const [barServiceMode, setBarServiceMode] = useState<'prebatched' | 'spirit-on-side'>('prebatched');
   const [speakingRecipeId, setSpeakingRecipeId] = useState<string | null>(null);
   const isSpeakingDish = speakingRecipeId === recipe.id;
-  const [prepChecksByRecipe, setPrepChecksByRecipe] = useState<Record<string, string[]>>(() =>
-    loadValidatedJSON(PREP_CHECKS_STORAGE_KEY, {}, readPrepChecks)
-  );
   const referenceId = useId();
   const referenceButtons = useRef<Partial<Record<ReferenceTab, HTMLButtonElement | null>>>({});
   function navigateReference(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -409,43 +404,18 @@ function RecipeDetailContent({
     );
 
   const checkedSet = useMemo(
-    () => new Set(prepChecksByRecipe[recipe.id] ?? []),
-    [prepChecksByRecipe, recipe.id]
+    () => new Set(checkedPrepNames),
+    [checkedPrepNames]
   );
   const checkedIngredientCount = recipe.ingredients.reduce(
     (count, ing) => (checkedSet.has(ing.name) ? count + 1 : count),
     0
   );
-  const persistPrepChecks = (next: Record<string, string[]>) => {
-    const ok = safeSetStorageItem(PREP_CHECKS_STORAGE_KEY, JSON.stringify(next));
-    if (!ok) {
-      const msg =
-        'Browser storage is full or unavailable. Ingredient prep checkmarks stay active in this session, but may not persist after reload.';
-      onStorageFailure?.(msg);
-    }
-  };
   const toggleIngredientCheck = (name: string) => {
-    const current = prepChecksByRecipe[recipe.id] || [];
-    const nextList = current.includes(name)
-      ? current.filter((item) => item !== name)
-      : [...current, name];
-    let next: Record<string, string[]>;
-    if (nextList.length === 0) {
-      next = { ...prepChecksByRecipe };
-      delete next[recipe.id];
-    } else {
-      next = { ...prepChecksByRecipe, [recipe.id]: nextList };
-    }
-    setPrepChecksByRecipe(next);
-    persistPrepChecks(next);
+    onTogglePrepCheck(name);
   };
   const clearIngredientChecks = () => {
-    if (recipe.id in prepChecksByRecipe) {
-      const next = { ...prepChecksByRecipe };
-      delete next[recipe.id];
-      setPrepChecksByRecipe(next);
-      persistPrepChecks(next);
-    }
+    onClearPrepChecks();
     if (firstIngredientCheckRef.current) {
       firstIngredientCheckRef.current.focus();
     } else {

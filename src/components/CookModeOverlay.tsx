@@ -52,8 +52,10 @@ interface CookModeOverlayProps {
   prepMode: 'scratch' | 'kit';
   sessionKey: string;
   stepIndex: number;
-  checkedIndices: number[];
-  onProgressChange: (stepIndex: number, checkedIndices: number[]) => void;
+  onProgressChange: (stepIndex: number) => void;
+  checkedPrepNames: readonly string[];
+  onTogglePrepCheck: (name: string) => void;
+  onClearPrepChecks?: () => void;
   timers: WebKitchenTimer[];
   onStartTimer: (timerId: string, label: string, minutes: number) => void;
   onToggleTimer: (timerId: string) => void;
@@ -147,8 +149,9 @@ function CookModeOverlayContent({
   prepMode,
   sessionKey,
   stepIndex,
-  checkedIndices,
   onProgressChange,
+  checkedPrepNames,
+  onTogglePrepCheck,
   timers,
   onStartTimer,
   onToggleTimer,
@@ -175,7 +178,7 @@ function CookModeOverlayContent({
 
   const stepIdx = Math.max(0, Math.min(steps.length - 1, stepIndex));
   const [stepDirection, setStepDirection] = useState<'next' | 'prev'>('next');
-  const checkedItems = useMemo(() => new Set(checkedIndices), [checkedIndices]);
+  const checkedItems = useMemo(() => new Set(checkedPrepNames), [checkedPrepNames]);
   const [wakeActive, setWakeActive] = useState(false);
   const [voiceAuto, setVoiceAuto] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
@@ -212,9 +215,9 @@ function CookModeOverlayContent({
       const nextIndex = Math.max(0, Math.min(steps.length - 1, stepIdx + delta));
       if (nextIndex === stepIdx) return;
       setStepDirection(delta >= 0 ? 'next' : 'prev');
-      onProgressChange(nextIndex, checkedIndices);
+      onProgressChange(nextIndex);
     },
-    [checkedIndices, onProgressChange, stepIdx, steps.length]
+    [onProgressChange, stepIdx, steps.length]
   );
 
   const handleDialogKeys = useCallback(
@@ -725,8 +728,8 @@ function CookModeOverlayContent({
     if (voiceAuto) readStepAutomatically();
   }, [voiceAuto, readStepAutomatically]);
 
-  const toggleItem = (idx: number) => {
-    onProgressChange(stepIdx, checkedItems.has(idx) ? checkedIndices.filter((item) => item !== idx) : [...checkedIndices, idx]);
+  const toggleItem = (name: string) => {
+    onTogglePrepCheck(name);
   };
 
   return (
@@ -888,8 +891,9 @@ function CookModeOverlayContent({
                       {[
                         ...recipe.kitMode.includedInBox.map((x) => ({ label: x, tag: 'In box' })),
                         ...recipe.kitMode.freshItemsNeeded.map((x) => ({ label: x, tag: 'Fresh' })),
-                      ].map((entry, idx) => {
+                      ].map((entry) => {
                         const { quantity, rest } = splitLeadingQuantity(entry.label);
+                        const isChecked = checkedItems.has(entry.label);
                         return (
                           <li
                             key={entry.label}
@@ -899,10 +903,10 @@ function CookModeOverlayContent({
                             <label className="cook-check-label">
                               <input
                                 type="checkbox"
-                                checked={Boolean(checkedItems.has(idx))}
-                                onChange={() => toggleItem(idx)}
+                                checked={isChecked}
+                                onChange={() => toggleItem(entry.label)}
                               />
-                              <span className={`cook-ing-text ${checkedItems.has(idx) ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
+                              <span className={`cook-ing-text ${isChecked ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
                                 <strong style={{ color: 'var(--measure-ink-on-forest)' }}>{entry.tag}:</strong>{' '}
                                 {quantity ? <><strong className="cook-ing-qty tabular">{quantity}</strong> {rest}</> : entry.label}
                               </span>
@@ -913,11 +917,12 @@ function CookModeOverlayContent({
                     </ul>
                   ) : (
                     <ul className="ingredient-list">
-                      {recipe.ingredients.map((ing, idx) => {
+                      {recipe.ingredients.map((ing) => {
                         const qty =
                           unitSystem === 'us'
                             ? formatScaledAmount(ing.usAmount, ing.usUnit, scale)
                             : formatScaledAmount(ing.metricAmount, ing.metricUnit, scale);
+                        const isChecked = checkedItems.has(ing.name);
                         return (
                           <li
                             key={ing.name}
@@ -927,10 +932,10 @@ function CookModeOverlayContent({
                             <label className="cook-check-label">
                               <input
                                 type="checkbox"
-                                checked={Boolean(checkedItems.has(idx))}
-                                onChange={() => toggleItem(idx)}
+                                checked={isChecked}
+                                onChange={() => toggleItem(ing.name)}
                               />
-                              <span className={`cook-ing-text ${checkedItems.has(idx) ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
+                              <span className={`cook-ing-text ${isChecked ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
                                 <strong className="cook-ing-qty tabular">
                                   {qty}
                                 </strong>{' '}

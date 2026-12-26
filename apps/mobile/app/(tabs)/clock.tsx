@@ -1259,6 +1259,7 @@ function MobileLiveClockDeck({
 }: MobileLiveClockDeckProps) {
   const t = useVaDunuTheme();
   const { remainingSeconds, running, speed } = useDinnerClockSnapshot(clock, isActive);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   const minsBeforeServe = remainingSeconds / 60;
   const elapsedPct =
@@ -1333,9 +1334,49 @@ function MobileLiveClockDeck({
         <AdaptiveButton
           variant="secondary"
           label="Reset"
-          onPress={onReset}
+          expanded={confirmResetOpen}
+          onPress={() => {
+            triggerHaptic('light');
+            setConfirmResetOpen((open) => !open);
+          }}
         />
       </View>
+
+      {confirmResetOpen && (
+        <View
+          style={{
+            padding: f.space.md,
+            borderRadius: t.cardRadius,
+            backgroundColor: t.bgForestElevated,
+            borderWidth: 1,
+            borderColor: t.accentOnForest,
+            gap: f.space.sm,
+          }}
+        >
+          <VaText role="small" tone="onForest">
+            Reset the schedule and return to planning? Individual timers you started stay in your kitchen timers.
+          </VaText>
+          <View style={{ gap: f.space.sm }}>
+            <AdaptiveButton
+              size="sm"
+              label="Reset dinner plan"
+              onPress={() => {
+                triggerHaptic('medium');
+                setConfirmResetOpen(false);
+                onReset();
+              }}
+              fullWidth
+            />
+            <AdaptiveButton
+              variant="secondary"
+              size="sm"
+              label="Keep dinner plan"
+              onPress={() => setConfirmResetOpen(false)}
+              fullWidth
+            />
+          </View>
+        </View>
+      )}
 
       <AdaptiveSegmentedControl
         inverted
