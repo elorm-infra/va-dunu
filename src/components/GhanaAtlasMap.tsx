@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { atlasStoryPins, ghanaBoundaries, ghanaBoundaryViewBox } from '../data/ghanaAtlasGeography';
 import type { GhanaRegionId } from '@va-dunu/core';
+import { FormField } from './ui/FormField';
 import './GhanaAtlasMap.css';
 
 const codeForStory: Partial<Record<GhanaRegionId, string>> = {
@@ -31,13 +32,12 @@ export function GhanaAtlasMap({ story, onSelectStory }: { story: GhanaRegionId; 
           <h3>Ghana’s 16 regions</h3>
           <p>Boundaries show administrative regions. City pins open food stories, not culinary borders.</p>
         </div>
-        <label>
-          Find a region
+        <FormField label="Find a region" density="compact">
           <select value={selectedCode ?? ''} onChange={(event) => chooseBoundary(event.target.value)}>
             <option value="">All regions</option>
             {ghanaBoundaries.map(({ code, name }) => <option value={code} key={code}>{name}</option>)}
           </select>
-        </label>
+        </FormField>
       </div>
       <svg viewBox={ghanaBoundaryViewBox} role="group" aria-labelledby={mapId} className="ghana-map-plate">
         <title id={mapId}>Ghana’s 2021 regional boundaries and five food-story city pins</title>
