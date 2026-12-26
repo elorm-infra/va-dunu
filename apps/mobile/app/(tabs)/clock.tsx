@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Image, Platform, ScrollView, View } from 'react-native';
+import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { AccessibilityInfo, AppState, Image, Platform, ScrollView, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  ALL_RECIPES,
   createDinnerClockSessionController,
   DINNER_DELAY_OPTIONS,
   DINNER_PRESETS,
@@ -21,12 +22,15 @@ import {
   validateDinnerRecovery,
 } from '@va-dunu/core';
 import {
+  AdaptiveBadge,
   AdaptiveButton,
   AdaptiveCard,
   AdaptiveField,
   AdaptivePressable,
   AdaptiveSectionHeader,
   AdaptiveSegmentedControl,
+  AdaptiveSheet,
+  AdaptiveStatus,
   AdaptiveStepper,
   AsankaGroovePattern,
   VaCulinaryProgressBar,
@@ -39,6 +43,21 @@ import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
 import { useAppState } from '@/src/state/appState';
 import { BRAND_FONTS, IS_ANDROID, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 import {
+  addDinnerDishSelection,
+  buildDinnerFreshListItems,
+  buildDinnerGroceryLines,
+  findMatchingPresetId,
+  getBuyableManifest,
+  groupBuyableManifestBySection,
+  MAX_DINNER_DISHES,
+  MIN_DINNER_DISHES,
+  removeDinnerDishSelection,
+} from '@/src/utils/dinnerClockLineup';
+import {
+  buildRecipeSearchIndex,
+  filterIndexedRecipes,
+} from '@/src/utils/recipeCatalogSearch';
+import {
   useDinnerClockControls,
   useDinnerClockSession,
   useDinnerClockSnapshot,
@@ -47,18 +66,23 @@ import {
 const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const LIVE_DINNER_STORAGE_KEY = 'va-dunu-mobile-live-dinner-v1';
 const MOBILE_RECOVERY_PATH = 'mobile:clock';
+const INDEXED_RECIPES = buildRecipeSearchIndex(ALL_RECIPES);
 
 export default function DinnerClockTabScreen() {
   const router = useRouter();
   const t = useVaDunuTheme();
-  const { hub, startTimer, prepareGroceryRequest } = useAppState();
+  const { hub, startTimer, prepareGroceryRequest, addMarketItems } = useAppState();
   const { speak, stop } = useMobileSpeech();
 
-  const [presetId, setPresetId] = useState(DINNER_PRESETS[0].id);
   const [draftTime, setDraftTime] = useState('19:00');
   const validTime = CLOCK_TIME.test(draftTime);
   const [prepExpanded, setPrepExpanded] = useState(false);
   const [inspectedPhaseId, setInspectedPhaseId] = useState<string | null>(null);
+  const [addDishOpen, setAddDishOpen] = useState(false);
+  const [addDishQuery, setAddDishQuery] = useState('');
+  const deferredAddDishQuery = useDeferredValue(addDishQuery);
+  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
+  const [freshListSaved, setFreshListSaved] = useState<{ message: string; tableKey: string } | null>(null);
 
   const [controller] = useState(() =>
     createDinnerClockSessionController({
@@ -172,9 +196,38 @@ export default function DinnerClockTabScreen() {
   const showLiveSummary = runStarted && speed === 1;
 
   const buyableManifest = useMemo(
-    () => plan.consolidatedIngredients.filter((ing) => ing.retailPack.pantryStatus !== 'tap_water'),
+    () => getBuyableManifest(plan.consolidatedIngredients),
     [plan.consolidatedIngredients]
   );
+
+  const manifestGroups = useMemo(
+    () => groupBuyableManifestBySection(plan.consolidatedIngredients),
+    [plan.consolidatedIngredients]
+  );
+
+  const activePresetId = useMemo(
+    () => findMatchingPresetId(selections, DINNER_PRESETS),
+    [selections]
+  );
+
+  const selectedRecipeIds = useMemo(
+    () => new Set(selections.map((s) => s.recipeId)),
+    [selections]
+  );
+
+  const availableRecipes = useMemo(() => {
+    const matched = filterIndexedRecipes(INDEXED_RECIPES, deferredAddDishQuery, ALL_RECIPES);
+    return matched.filter((recipe) => !selectedRecipeIds.has(recipe.id));
+  }, [deferredAddDishQuery, selectedRecipeIds]);
+
+  const currentTableKey = useMemo(
+    () =>
+      `${guests}:${hub.defaultUnit}:${selections.map((s) => `${s.recipeId}:${s.mode}`).join(',')}`,
+    [guests, hub.defaultUnit, selections]
+  );
+
+  const activeFreshListNotice =
+    freshListSaved && freshListSaved.tableKey === currentTableKey ? freshListSaved.message : null;
 
   // Semantic, AA-safe Gantt lane palettes derived strictly from theme tokens (zero raw hexes)
   const lanePalettes = [
@@ -208,9 +261,45 @@ export default function DinnerClockTabScreen() {
   }
 
   const handleToggleDishMode = (recipeId: string) => {
+    if (runStarted) return;
     if (controller.toggleDishMode(recipeId)) {
       triggerHaptic('light');
       setInspectedPhaseId(null);
+    }
+  };
+
+  const handleRemoveDish = (recipeId: string) => {
+    const next = removeDinnerDishSelection(selections, recipeId, runStarted);
+    if (!next) return;
+    triggerHaptic('light');
+    resetPlanClock();
+    controller.setSelections(next);
+  };
+
+  const handleAddDish = (recipeId: string) => {
+    const next = addDinnerDishSelection(selections, recipeId, runStarted);
+    if (!next) return;
+    triggerHaptic('light');
+    resetPlanClock();
+    controller.setSelections(next);
+    setAddDishOpen(false);
+    setAddDishQuery('');
+  };
+
+  const handleToggleManifestSection = (section: string) => {
+    triggerHaptic('light');
+    setCollapsedSections((prev) => ({ ...prev, [section]: !prev[section] }));
+  };
+
+  const handleSaveToFreshList = () => {
+    const items = buildDinnerFreshListItems(plan.consolidatedIngredients, guests);
+    if (items.length === 0) return;
+    addMarketItems(items);
+    triggerHaptic('success');
+    const message = `Saved ${items.length} ${items.length === 1 ? 'item' : 'items'} to your Fresh List.`;
+    setFreshListSaved({ message, tableKey: currentTableKey });
+    if (Platform.OS !== 'web') {
+      AccessibilityInfo.announceForAccessibility(message);
     }
   };
 
@@ -271,7 +360,7 @@ export default function DinnerClockTabScreen() {
       {/* Curated Multi-Dish Blueprints */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {DINNER_PRESETS.map((p) => {
-          const active = p.id === presetId;
+          const active = p.id === activePresetId;
           return (
             <AdaptivePressable
               key={p.id}
@@ -283,7 +372,6 @@ export default function DinnerClockTabScreen() {
                 if (runStarted) return;
                 triggerHaptic('light');
                 resetPlanClock();
-                setPresetId(p.id);
                 controller.setSelections(p.dishes);
                 controller.setGuests(p.defaultGuests);
               }}
@@ -389,7 +477,7 @@ export default function DinnerClockTabScreen() {
                   gap: 8,
                 }}
               >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.sm }}>
                   <View
                     style={{
                       width: 42,
@@ -405,13 +493,13 @@ export default function DinnerClockTabScreen() {
                       resizeMode="cover"
                     />
                   </View>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                  <View style={{ flex: 1, minWidth: 0, gap: f.space.xs }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.xs }}>
                       <View
                         style={{
                           width: 8,
                           height: 8,
-                          borderRadius: 4,
+                          borderRadius: f.radius.pill,
                           backgroundColor: lane.fill,
                         }}
                       />
@@ -423,12 +511,38 @@ export default function DinnerClockTabScreen() {
                       Start {startAt} · {entry.effectiveMinutes}m
                     </VaText>
                   </View>
+                  {selections.length > MIN_DINNER_DISHES && (
+                    <AdaptivePressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove ${entry.recipe.title}`}
+                      disabled={runStarted}
+                      hitSlop={8}
+                      onPress={() => handleRemoveDish(entry.recipe.id)}
+                      style={{
+                        width: 28,
+                        height: 28,
+                        borderRadius: f.radius.pill,
+                        backgroundColor: t.bgPaper,
+                        borderWidth: 1,
+                        borderColor: t.borderSubtle,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Ionicons
+                        name="close"
+                        size={f.icon.size.sm}
+                        color={t.textMuted}
+                      />
+                    </AdaptivePressable>
+                  )}
                 </View>
 
                 {hasKit ? (
                   <AdaptivePressable
                     accessibilityRole="button"
                     accessibilityLabel={`${entry.recipe.title}: ${entry.mode === 'kit' ? 'Box kit mode' : 'From scratch'}. Tap to switch preparation mode.`}
+                    disabled={runStarted}
                     onPress={() => handleToggleDishMode(entry.recipe.id)}
                     style={{
                       minHeight: t.minTapHeight,
@@ -465,6 +579,55 @@ export default function DinnerClockTabScreen() {
               </View>
             );
           })}
+
+          {selections.length < MAX_DINNER_DISHES && (
+            <AdaptivePressable
+              accessibilityRole="button"
+              accessibilityLabel={`Add dish to table, ${selections.length} of ${MAX_DINNER_DISHES} dishes selected`}
+              disabled={runStarted}
+              onPress={() => {
+                if (runStarted) return;
+                triggerHaptic('light');
+                setAddDishQuery('');
+                setAddDishOpen(true);
+              }}
+              style={{
+                width: 124,
+                padding: f.space.md,
+                borderRadius: f.radius.md,
+                borderWidth: 1,
+                borderStyle: 'dashed',
+                borderColor: t.borderStrong,
+                backgroundColor: t.surfaceTinted,
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: f.space.sm,
+              }}
+            >
+              <View
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: f.radius.pill,
+                  backgroundColor: t.bgPaper,
+                  borderWidth: 1,
+                  borderColor: t.borderSubtle,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ionicons name="add" size={f.icon.size.lg} color={t.accent} />
+              </View>
+              <View style={{ alignItems: 'center', gap: f.space.xs }}>
+                <VaText role="label" tone="primary" align="center">
+                  Add dish
+                </VaText>
+                <VaText role="caption" tone="muted" tabular align="center">
+                  {`(${selections.length}/${MAX_DINNER_DISHES})`}
+                </VaText>
+              </View>
+            </AdaptivePressable>
+          )}
         </ScrollView>
       </AdaptiveCard>
 
@@ -540,86 +703,281 @@ export default function DinnerClockTabScreen() {
       {/* Store-Ready Combined Grocery Manifest + One-Tap Grocer Delivery */}
       <AdaptiveCard tone="paper" style={{ gap: f.space.md }}>
         <AdaptiveSectionHeader
-          title={`Store-ready grocery list (${guests} guests)`}
+          title={`Store-ready grocery list (${guests} guests · ${buyableManifest.length} ${buyableManifest.length === 1 ? 'item' : 'items'})`}
           description={`Converted to real store pack sizes in ${hub.defaultUnit === 'metric' ? 'metric' : 'U.S.'} measures${
             plan.mergedLinesCount > 0 ? ` · ${plan.mergedLinesCount} shared lines totaled` : ''
           }.`}
         />
 
-        <AdaptiveButton
-          fullWidth
-          label="Build grocery list"
-          iconName="cart-outline"
-          onPress={() => {
-            const requestId = prepareGroceryRequest({
-              mode: 'shopping_list',
-              title: `Va Dunu Dinner Table (${selections.length} dishes · ${guests} guests)`,
-              servings: guests,
-              cookTimeMinutes: plan.totalLeadMinutes,
-              defaultKitProductId: plan.recommendedKitProductIds[0],
-              items: plan.consolidatedIngredients.map((ing) => ({
-                name: ing.name,
-                quantity: ing.countAmount ?? null,
-                unit: ing.countUnit ?? '',
-                displayAmount: ing.amountSummary,
-                marketSection: ing.marketSection,
-                sourceLabel: ing.sourceDishes.join(' + '),
-                weightGrams: ing.weightGrams,
-                volumeMl: ing.volumeMl,
-                countAmount: ing.countAmount,
-                countUnit: ing.countUnit,
-                quantityNeedsReview: !(ing.weightGrams || ing.volumeMl || ing.countAmount),
-              })),
-            });
-            router.push({ pathname: '/grocery', params: { requestId } });
-          }}
-        />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: f.space.sm }}>
+          <AdaptiveButton
+            size="sm"
+            style={{ flex: 1, minWidth: 148 }}
+            label="Build grocery list"
+            iconName="cart-outline"
+            onPress={() => {
+              const requestId = prepareGroceryRequest({
+                mode: 'shopping_list',
+                title: `Va Dunu Dinner Table (${selections.length} dishes · ${guests} guests)`,
+                servings: guests,
+                cookTimeMinutes: plan.totalLeadMinutes,
+                defaultKitProductId: plan.recommendedKitProductIds[0],
+                items: buildDinnerGroceryLines(plan.consolidatedIngredients, guests),
+              });
+              router.push({ pathname: '/grocery', params: { requestId } });
+            }}
+          />
+          <AdaptiveButton
+            size="sm"
+            style={{ flex: 1, minWidth: 148 }}
+            variant="secondary"
+            label={activeFreshListNotice ? 'Saved to fresh list' : 'Save to fresh list'}
+            iconName={activeFreshListNotice ? 'checkmark-circle-outline' : 'bookmark-outline'}
+            onPress={handleSaveToFreshList}
+          />
+        </View>
 
-        <View>
-          {buyableManifest.slice(0, 14).map((ing, idx) => (
-            <View
-              key={`${ing.marketSection}-${ing.name}`}
-              style={{
-                paddingVertical: 10,
-                borderBottomWidth:
-                  idx < Math.min(14, buyableManifest.length) - 1
-                    ? Math.max(t.separatorWidth, 1)
-                    : 0,
-                borderBottomColor: t.borderHairline,
-                gap: 3,
-              }}
-            >
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                <VaText
-                  role={ing.mergedAcrossDishes ? 'label' : 'small'}
-                  tone="primary"
-                  style={{ flex: 1 }}
-                >
-                  {ing.retailPack.retailName}
-                </VaText>
-                <View
+        {activeFreshListNotice && (
+          <View style={{ gap: f.space.sm }}>
+            <AdaptiveStatus
+              tone="success"
+              title={activeFreshListNotice}
+              detail="Review or check off items anytime in your Fresh List."
+            />
+            <AdaptiveButton
+              variant="secondary"
+              size="sm"
+              label="View Fresh List"
+              iconName="basket-outline"
+              onPress={() => router.push({ pathname: '/bag', params: { tab: 'market' } })}
+            />
+          </View>
+        )}
+
+        <View style={{ gap: f.space.md }}>
+          {manifestGroups.map((group) => {
+            const isCollapsed = Boolean(collapsedSections[group.section]);
+            const countLabel = `${group.items.length} ${group.items.length === 1 ? 'item' : 'items'}`;
+            return (
+              <View
+                key={group.section}
+                style={{
+                  borderRadius: f.radius.md,
+                  borderWidth: 1,
+                  borderColor: t.borderHairline,
+                  backgroundColor: t.surfaceTinted,
+                  overflow: 'hidden',
+                }}
+              >
+                <AdaptivePressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${group.section}, ${countLabel}`}
+                  expanded={!isCollapsed}
+                  onPress={() => handleToggleManifestSection(group.section)}
                   style={{
-                    paddingHorizontal: 9,
-                    paddingVertical: 4,
-                    borderRadius: f.radius.sm,
-                    backgroundColor: t.measureChangedBg,
-                    borderWidth: 1,
-                    borderColor: t.borderHairline,
+                    minHeight: t.minTapHeight,
+                    paddingHorizontal: f.space.md,
+                    paddingVertical: f.space.sm,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: f.space.sm,
                   }}
                 >
-                  <VaText role="measure" tone="measure">
-                    {ing.retailPack.retailSummary}
+                  <VaText role="label" tone="primary" style={{ flex: 1 }}>
+                    {group.section}
                   </VaText>
-                </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.sm }}>
+                    <VaText role="caption" tone="muted" tabular>
+                      {countLabel}
+                    </VaText>
+                    <Ionicons
+                      name={isCollapsed ? 'chevron-down' : 'chevron-up'}
+                      size={f.icon.size.md}
+                      color={t.textMuted}
+                    />
+                  </View>
+                </AdaptivePressable>
+
+                {!isCollapsed && (
+                  <View
+                    style={{
+                      backgroundColor: t.bgPaper,
+                      paddingHorizontal: f.space.md,
+                      borderTopWidth: Math.max(t.separatorWidth, 1),
+                      borderTopColor: t.borderHairline,
+                    }}
+                  >
+                    {group.items.map((ing, idx) => (
+                      <View
+                        key={`${ing.marketSection}-${ing.name}`}
+                        style={{
+                          paddingVertical: f.space.sm,
+                          borderBottomWidth:
+                            idx < group.items.length - 1 ? Math.max(t.separatorWidth, 1) : 0,
+                          borderBottomColor: t.borderHairline,
+                          gap: f.space.xs,
+                        }}
+                      >
+                        <View
+                          style={{
+                            flexDirection: 'row',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: f.space.sm,
+                          }}
+                        >
+                          <VaText
+                            role={ing.mergedAcrossDishes ? 'label' : 'small'}
+                            tone="primary"
+                            style={{ flex: 1 }}
+                          >
+                            {ing.retailPack.retailName}
+                          </VaText>
+                          <View
+                            style={{
+                              paddingHorizontal: f.space.sm,
+                              paddingVertical: f.space.xs,
+                              borderRadius: f.radius.sm,
+                              backgroundColor: t.measureChangedBg,
+                              borderWidth: 1,
+                              borderColor: t.borderHairline,
+                            }}
+                          >
+                            <VaText role="measure" tone="measure">
+                              {ing.retailPack.retailSummary}
+                            </VaText>
+                          </View>
+                        </View>
+                        <VaText role="caption" tone="muted">
+                          Recipe needs{' '}
+                          <VaText
+                            role="caption"
+                            tone="measure"
+                            tabular
+                            style={{ fontFamily: BRAND_FONTS.bodyBold }}
+                          >
+                            {ing.amountSummary}
+                          </VaText>{' '}
+                          · {ing.sourceDishes.join(', ')}
+                          {ing.retailPack.pantryStatus === 'pantry_staple' ? ' · Pantry staple' : ''}
+                        </VaText>
+                      </View>
+                    ))}
+                  </View>
+                )}
               </View>
-              <VaText role="caption" tone="muted">
-                Recipe needs <VaText role="caption" tone="measure" tabular style={{ fontFamily: BRAND_FONTS.bodyBold }}>{ing.amountSummary}</VaText> · {ing.sourceDishes.join(', ')}
-                {ing.retailPack.pantryStatus === 'pantry_staple' ? ' · Pantry staple' : ''}
-              </VaText>
-            </View>
-          ))}
+            );
+          })}
         </View>
       </AdaptiveCard>
+
+      {/* Add Dish Recipe Picker Bottom Sheet */}
+      {addDishOpen && !runStarted && (
+        <AdaptiveSheet
+          visible
+          onClose={() => setAddDishOpen(false)}
+          title={`Add dish to table (${selections.length}/${MAX_DINNER_DISHES})`}
+          subtitle="Pick any recipe to synchronize on your Dinner Clock"
+          closeAccessibilityLabel="Close add dish sheet"
+        >
+          <AdaptiveField
+            label="Search recipes"
+            hideLabel
+            leadingIcon="search"
+            clearable
+            clearAccessibilityLabel="Clear recipe search"
+            placeholder="Search Ghanaian recipes..."
+            value={addDishQuery}
+            onChangeText={setAddDishQuery}
+          />
+
+          {availableRecipes.length === 0 ? (
+            <View style={{ paddingVertical: f.space.lg, alignItems: 'center', gap: f.space.xs }}>
+              <VaText role="label" tone="primary">
+                No matching recipes found
+              </VaText>
+              <VaText role="small" tone="muted" align="center">
+                Try another search term or clear your query to browse all unselected dishes.
+              </VaText>
+            </View>
+          ) : (
+            <View>
+              {availableRecipes.map((recipe, idx) => (
+                <View
+                  key={recipe.id}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: f.space.md,
+                    paddingVertical: f.space.md,
+                    borderBottomWidth:
+                      idx < availableRecipes.length - 1 ? Math.max(t.separatorWidth, 1) : 0,
+                    borderBottomColor: t.borderHairline,
+                  }}
+                >
+                  <View
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: f.space.md,
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 56,
+                        height: 56,
+                        borderRadius: f.radius.sm,
+                        overflow: 'hidden',
+                        backgroundColor: t.bgForest,
+                      }}
+                    >
+                      <Image
+                        source={resolveDishImage(recipe.featuredImage)}
+                        style={{ width: 56, height: 56 }}
+                        resizeMode="cover"
+                      />
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0, gap: f.space.xs }}>
+                      <VaText role="bodyStrong" tone="primary" numberOfLines={1}>
+                        {recipe.title}
+                      </VaText>
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          flexWrap: 'wrap',
+                          gap: f.space.sm,
+                        }}
+                      >
+                        <VaText role="caption" tone="muted" tabular>
+                          {`${recipe.totalMinutes}m`}
+                        </VaText>
+                        <AdaptiveBadge
+                          label={recipe.kitMode ? 'Kit available' : 'Fresh prep'}
+                          tone={recipe.kitMode ? 'fresh' : 'neutral'}
+                        />
+                      </View>
+                    </View>
+                  </View>
+
+                  <AdaptiveButton
+                    variant="secondary"
+                    size="sm"
+                    label="+ Add"
+                    accessibilityLabel={`Add ${recipe.title} to table`}
+                    disabled={runStarted || selections.length >= MAX_DINNER_DISHES}
+                    onPress={() => handleAddDish(recipe.id)}
+                  />
+                </View>
+              ))}
+            </View>
+          )}
+        </AdaptiveSheet>
+      )}
     </ScrollView>
   );
 }
