@@ -68,6 +68,8 @@ interface KitchenDockDrawerProps {
   onOrderGroceries: (req: GroceryOrderRequest) => void;
   onBrowseShop?: () => void;
   onBrowseRecipes?: () => void;
+  storageWarning?: string | null;
+  onDismissStorageWarning?: () => void;
   dialogRef: RefObject<HTMLDialogElement | null>;
   closeButtonRef: RefObject<HTMLButtonElement | null>;
 }
@@ -138,6 +140,8 @@ export function KitchenDock({
             onOrderGroceries={onOrderGroceries}
             onBrowseShop={onBrowseShop}
             onBrowseRecipes={onBrowseRecipes}
+            storageWarning={storageWarning}
+            onDismissStorageWarning={onDismissStorageWarning}
             dialogRef={dialogRef}
             closeButtonRef={closeButtonRef}
           />
@@ -165,6 +169,8 @@ function KitchenDockDrawer({
   onOrderGroceries,
   onBrowseShop,
   onBrowseRecipes,
+  storageWarning,
+  onDismissStorageWarning,
   dialogRef,
   closeButtonRef,
 }: KitchenDockDrawerProps) {
