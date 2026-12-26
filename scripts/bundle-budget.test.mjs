@@ -10,12 +10,34 @@ import { build } from 'vite';
 
 const MAX_INITIAL_ENTRY_RAW_BYTES = 500_000;
 const MAX_INITIAL_ENTRY_GZIP_BYTES = 140_000;
+const MAX_INITIAL_ENTRY_CSS_RAW_BYTES = 90_000;
+const MAX_INITIAL_ENTRY_CSS_GZIP_BYTES = 16_500;
 const MAX_PARTNERS_VIEW_RAW_BYTES = 85_000;
 const MAX_PARTNERS_VIEW_GZIP_BYTES = 25_000;
-const MAX_PARTNERS_VIEW_CSS_RAW_BYTES = 10_000;
-const MAX_PARTNERS_VIEW_CSS_GZIP_BYTES = 2_500;
+const MAX_PARTNERS_VIEW_CSS_RAW_BYTES = 22_000;
+const MAX_PARTNERS_VIEW_CSS_GZIP_BYTES = 4_500;
 const ASSET_NAME_PATTERN = /^assets\/[A-Za-z0-9_-]+\.(?:m?js|css)$/;
 const VITE_BIN = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url));
+const FORBIDDEN_LAZY_CSS_SELECTORS = [
+  '.live-clock-deck',
+  '.gantt-phase-bar',
+  '.clock-ros-',
+  '.hosting-hero-band',
+  '.hosting-workbench',
+  '.hosting-playbook-',
+  '.atlas-stage-grid',
+  '.atlas-map-plate',
+  '.atlas-glossary-',
+  '.voice-copilot-bar',
+  '.sensory-dial-panel',
+  '.acoustic-wave',
+  '.recipe-specs-grid',
+  '.method-list',
+  '.step-checkpoint',
+  '.two-basket-grid',
+  '.retail-pack-row',
+  '.grocery-saved-bar',
+];
 
 test('production web build splits secondary routes/modals, stays under initial JS budget, and preserves sw.js asset caching', async () => {
   const outDir = mkdtempSync(join(tmpdir(), 'va-dunu-bundle-budget-'));
@@ -52,6 +74,7 @@ test('production web build splits secondary routes/modals, stays under initial J
     const expectedEntryAssets = [...new Set([...initialScripts, ...entryStylesheets])].sort();
 
     assert.ok(initialScripts.length > 0, 'Expected at least one initial JS entry script in index.html');
+    assert.ok(entryStylesheets.length > 0, 'Expected at least one initial CSS entry stylesheet in index.html');
 
     let totalRawBytes = 0;
     let totalGzipBytes = 0;
@@ -73,6 +96,34 @@ test('production web build splits secondary routes/modals, stays under initial J
       `Initial web JS entry gzip-9 size ${totalGzipBytes} bytes exceeds budget of ${MAX_INITIAL_ENTRY_GZIP_BYTES} bytes`
     );
 
+    let totalCssRawBytes = 0;
+    let totalCssGzipBytes = 0;
+    let entryCssSource = '';
+    for (const relPath of entryStylesheets) {
+      const content = readFileSync(join(outDir, relPath));
+      totalCssRawBytes += content.length;
+      totalCssGzipBytes += gzipSync(content, { level: 9 }).length;
+      entryCssSource += content.toString('utf8');
+    }
+
+    assert.ok(
+      totalCssRawBytes <= MAX_INITIAL_ENTRY_CSS_RAW_BYTES,
+      `Initial web CSS entry raw size ${totalCssRawBytes} bytes exceeds budget of ${MAX_INITIAL_ENTRY_CSS_RAW_BYTES} bytes`
+    );
+
+    assert.ok(
+      totalCssGzipBytes <= MAX_INITIAL_ENTRY_CSS_GZIP_BYTES,
+      `Initial web CSS entry gzip-9 size ${totalCssGzipBytes} bytes exceeds budget of ${MAX_INITIAL_ENTRY_CSS_GZIP_BYTES} bytes`
+    );
+
+    for (const forbiddenSelector of FORBIDDEN_LAZY_CSS_SELECTORS) {
+      assert.equal(
+        entryCssSource.includes(forbiddenSelector),
+        false,
+        `Initial entry CSS must not bundle lazy-route selector "${forbiddenSelector}"`
+      );
+    }
+
     // Full recipe bodies, atlas/geography data, and voice playback must stay out of the entry chunk.
     for (const forbiddenInEntry of [
       'holdingAndStorage',
@@ -91,6 +142,26 @@ test('production web build splits secondary routes/modals, stays under initial J
       .map((name) => `assets/${name}`)
       .sort();
     const jsChunks = emittedAssets.filter((path) => path.endsWith('.js'));
+    const cssChunks = emittedAssets.filter((path) => path.endsWith('.css'));
+
+    for (const expectedCssPrefix of [
+      'assets/AtlasView-',
+      'assets/CookModeOverlay-',
+      'assets/DinnerClockView-',
+      'assets/GroceryOrderModal-',
+      'assets/PartnersView-',
+      'assets/RecipeDetailView-',
+    ]) {
+      assert.ok(
+        cssChunks.some((chunk) => chunk.startsWith(expectedCssPrefix)),
+        `Expected split lazy CSS chunk starting with ${expectedCssPrefix}, found: ${cssChunks.join(', ')}`
+      );
+      assert.equal(
+        entryStylesheets.some((chunk) => chunk.startsWith(expectedCssPrefix)),
+        false,
+        `Expected ${expectedCssPrefix} CSS chunk to remain a non-entry lazy chunk`
+      );
+    }
 
     // Secondary routes, modals, and heavy data modules must be split into separate chunks.
     for (const expectedPrefix of [

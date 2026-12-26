@@ -490,18 +490,49 @@ function main() {
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   const base = git('rev-parse', '--verify', '--end-of-options', requested + '^{commit}').trim();
   const files = git('diff', '--name-only', '--no-renames', '-z', base, '--', 'src', 'apps/mobile')
-    .split('\0').filter(file => inScope(file) && existsSync(file));
+    .split('\0').filter(file => inScope(file));
   const paths = new Set(git('ls-tree', '-rz', '--name-only', base, '--', 'src', 'apps/mobile').split('\0'));
+  const literalKey = m => [m.rule, m.key, m.value].join(':');
+  // Credit exact CSS declarations removed from one stylesheet against the same
+  // declarations moved into another stylesheet in the same diff (e.g. route CSS extraction).
+  const removedCssPool = new Map();
+  const pendingCssIssues = [];
   let found = 0;
   for (const file of files) {
     const before = paths.has(file) ? git('show', base + ':' + file) : '';
-    for (const issue of newLiterals(file, before, readFileSync(file, 'utf8'))) {
-      found++;
-      console.error(formatIssue(file, issue, 'new '));
+    const after = existsSync(file) ? readFileSync(file, 'utf8') : '';
+    if (isCss(file)) {
+      const beforeCounts = new Map();
+      for (const m of readLiterals(file, before)) beforeCounts.set(literalKey(m), (beforeCounts.get(literalKey(m)) ?? 0) + 1);
+      for (const m of readLiterals(file, after)) {
+        const k = literalKey(m);
+        const n = beforeCounts.get(k) ?? 0;
+        if (n > 0) beforeCounts.set(k, n - 1);
+        else pendingCssIssues.push({ file, issue: m });
+      }
+      for (const [k, remaining] of beforeCounts) {
+        if (remaining > 0) removedCssPool.set(k, (removedCssPool.get(k) ?? 0) + remaining);
+      }
+    } else if (existsSync(file)) {
+      for (const issue of newLiterals(file, before, after)) {
+        found++;
+        console.error(formatIssue(file, issue, 'new '));
+      }
     }
   }
+  for (const { file, issue } of pendingCssIssues) {
+    const k = literalKey(issue);
+    const credit = removedCssPool.get(k) ?? 0;
+    if (credit > 0) {
+      removedCssPool.set(k, credit - 1);
+      continue;
+    }
+    found++;
+    console.error(formatIssue(file, issue, 'new '));
+  }
+  const existingFiles = files.filter(file => existsSync(file));
   if (found) process.exitCode = 1;
-  else console.log(`No new Accra Atelier literals in ${files.length} changed UI files.`);
+  else console.log(`No new Accra Atelier literals in ${existingFiles.length} changed UI files.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

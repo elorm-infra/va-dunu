@@ -1,3 +1,275 @@
+.cook-ing-qty {
+  font-size: var(--text-measure);
+  font-weight: 700;
+  color: var(--measure-ink-on-forest);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ========================
+   HANDS-FREE VOICE COOK OS OVERLAY
+   ======================== */
+.cook-mode-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-cook);
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.cook-mode-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.15rem var(--gutter);
+  border-bottom: 1px solid var(--border-on-forest);
+}
+
+.cook-progress-track {
+  height: 4px;
+  width: 100%;
+  background-color: rgba(246, 246, 242, 0.14);
+}
+
+.cook-progress-fill {
+  height: 100%;
+  background-color: var(--accent);
+  transition: width var(--t-base) var(--ease-out);
+}
+
+.cook-step-text {
+  font-size: clamp(1.2rem, 2.2vw, 1.55rem);
+  line-height: 1.55;
+  color: var(--text-on-forest);
+  max-width: 55ch;
+}
+
+
+/* ========================
+   VA DUNU V3: COOK OS VOICE CO-PILOT, SVG RING & SENSORY DIAL
+   ======================== */
+.voice-copilot-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem var(--gutter);
+  background-color: rgba(246, 246, 242, 0.05);
+  border-bottom: 1px solid var(--border-on-forest);
+}
+
+.voice-trigger-btn {
+  height: 30px;
+  padding: 0 0.65rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-on-forest);
+  background-color: transparent;
+  color: var(--text-on-forest);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  transition: background-color var(--t-fast) var(--ease-out);
+}
+
+.voice-trigger-btn:hover {
+  background-color: var(--bg-forest-elevated);
+}
+
+.cook-ring-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.1rem 1.25rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-forest-elevated);
+  border: 1px solid var(--border-on-forest);
+  min-width: 170px;
+}
+
+.sensory-dial-panel {
+  margin-top: 1.75rem;
+  padding: 1.2rem 1.35rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-forest-elevated);
+  border: 1px solid var(--border-on-forest);
+}
+
+.sensory-swatch-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.55rem;
+}
+
+.sensory-swatch-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-on-forest);
+  background-color: rgba(13, 36, 28, 0.55);
+  color: var(--text-on-forest);
+  font-size: var(--text-sm);
+  text-align: left;
+  transition: border-color var(--t-fast) var(--ease-out),
+    background-color var(--t-fast) var(--ease-out);
+}
+
+.sensory-swatch-btn.active {
+  border-color: #f39a82;
+  background-color: rgba(212, 62, 28, 0.22);
+  font-weight: 600;
+}
+
+.sensory-color-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+
+.cook-mode-overlay {
+  animation: vdCookOverlayIn var(--t-base) var(--ease-out) both;
+}
+
+/* 5. Cook Mode "Living Stove" Physics */
+.cook-progress-fill {
+  position: relative;
+  transition: width var(--t-slow) var(--ease-out);
+}
+
+.cook-progress-fill::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  transform: translate(50%, -50%);
+  background: radial-gradient(circle, #ffd2b8 0%, #d43e1c 58%, transparent 72%);
+  pointer-events: none;
+}
+
+@keyframes cookStepEnterNext {
+  from {
+    opacity: 0;
+    transform: translate3d(26px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes cookStepEnterPrev {
+  from {
+    opacity: 0;
+    transform: translate3d(-26px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.cook-step-stage.dir-next {
+  animation: cookStepEnterNext var(--t-slow) var(--ease-out) both;
+}
+
+.cook-step-stage.dir-prev {
+  animation: cookStepEnterPrev var(--t-slow) var(--ease-out) both;
+}
+
+/* Acoustic Voice Waveform */
+.acoustic-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 16px;
+  vertical-align: middle;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity var(--t-base) var(--ease-out), transform var(--t-base) var(--ease-out);
+}
+
+.acoustic-wave.is-active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.acoustic-wave-bar {
+  width: 2.5px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  transform-origin: center;
+  transform: scaleY(0.28);
+}
+
+.acoustic-wave.is-active .acoustic-wave-bar {
+  animation: acousticWavePulse var(--t-ambient-fast) var(--ease-out) infinite alternate;
+}
+
+@keyframes acousticWavePulse {
+  0% { transform: scaleY(0.25); opacity: 0.6; }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+
+/* Living Step Timer Ember Glow & Brass Chime Ripple */
+.cook-timer-ring-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+}
+
+.cook-timer-ring-wrap.is-running {
+  filter: drop-shadow(0 0 12px rgba(212, 62, 28, 0.38));
+}
+
+@keyframes timerUrgentPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+
+.cook-timer-ring-wrap.is-urgent {
+  animation: timerUrgentPulse var(--t-ambient-fast) var(--ease-out) infinite;
+  filter: drop-shadow(0 0 16px rgba(243, 154, 130, 0.65));
+}
+
+@keyframes timerCompleteRipple {
+  0% { box-shadow: var(--glow-timer-pulse-start); }
+  100% { box-shadow: var(--glow-timer-pulse-end); }
+}
+
+.cook-timer-ring-wrap.is-complete {
+  animation: timerCompleteRipple var(--t-ambient-base) var(--ease-out) 2;
+}
+
+/* Tactile Ingredient Strikethrough Sweep */
+.cook-ing-text {
+  position: relative;
+  display: inline;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 0 54%;
+  background-repeat: no-repeat;
+  background-size: 0% 1.5px;
+  transition: background-size var(--t-base) var(--ease-out), opacity var(--t-base) var(--ease-out);
+}
+
+.cook-ing-text.is-checked {
+  background-size: 100% 1.5px;
+  opacity: 0.5;
+}
+
+
 /* Shared top-layer reset and fullscreen ::backdrop live in ModalDialog.css.
    The modal owns its three rows; only the instruction area scrolls. */
 .cook-step-first .cook-mode-header {

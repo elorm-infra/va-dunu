@@ -1,0 +1,10 @@
+/* Shared responsive shell adjustments for lazy-loaded shopping/scanner modals. */
+@media (max-width: 480px) {
+  .va-dunu-shopping-dialog.modal-backdrop {
+    padding: 0.65rem;
+  }
+
+  .va-dunu-shopping-dialog .modal-shell {
+    padding-inline: var(--space-sm);
+  }
+}
