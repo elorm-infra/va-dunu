@@ -409,7 +409,7 @@ function RecipeDetailContent({
   };
 
   const isCooked = isCookLogCooked(savedCookLog);
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const [todayIso] = useState(() => new Date().toISOString().slice(0, 10));
   const activeStorageWarning = storageWarning || localStorageWarning;
 
   const persistCookLog = (overrides?: {
@@ -419,9 +419,10 @@ function RecipeDetailContent({
     rating?: number;
     verdict?: CookLogEntry['verdict'];
   }) => {
+    const currentDateIso = new Date().toISOString().slice(0, 10);
     const nextCooked = overrides?.cooked ?? isCooked;
     const nextDate = nextCooked
-      ? overrides?.date ?? (savedCookLog?.date?.trim() || todayIso)
+      ? overrides?.date ?? (savedCookLog?.date?.trim() || currentDateIso)
       : '';
     const nextNotes = (overrides?.notes ?? notes).trim();
     const nextRating = overrides?.rating ?? rating;
@@ -441,7 +442,7 @@ function RecipeDetailContent({
 
   const handleToggleCooked = () => {
     if (!isCooked) {
-      persistCookLog({ cooked: true, date: todayIso });
+      persistCookLog({ cooked: true, date: new Date().toISOString().slice(0, 10) });
       announce('Marked as cooked.');
       return;
     }

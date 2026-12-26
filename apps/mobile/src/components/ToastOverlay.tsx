@@ -134,8 +134,8 @@ function ToastOverlayViewport({
   const t = useVaDunuTheme();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
-  const opacity = useRef(new Animated.Value(0)).current;
-  const translateY = useRef(new Animated.Value(10)).current;
+  const opacity = useState(() => new Animated.Value(0))[0];
+  const translateY = useState(() => new Animated.Value(10))[0];
 
   useEffect(() => {
     if (!toast) {
