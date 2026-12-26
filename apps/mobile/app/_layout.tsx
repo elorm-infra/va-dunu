@@ -14,6 +14,7 @@ import {
   PlusJakartaSans_600SemiBold,
   PlusJakartaSans_700Bold,
 } from '@expo-google-fonts/plus-jakarta-sans';
+import { BRAND_HIERARCHY } from '@va-dunu/core';
 import { AsankaGroovePattern, VaDunuMarkNative, VaText } from '@/src/components/NativePrimitives';
 import {
   MobileErrorBoundary,
@@ -102,14 +103,14 @@ function BrandedLaunchOverlay({ ready }: { ready: boolean }) {
             tone="onForest"
             style={{ letterSpacing: 3.5 }}
           >
-            VA DUNU
+            {BRAND_HIERARCHY.primaryUppercase}
           </VaText>
           <VaText
             role="caption"
             tone="accentOnForest"
             style={{ letterSpacing: 1.4 }}
           >
-            THE GHANA TABLE
+            {BRAND_HIERARCHY.imprintUppercase}
           </VaText>
         </View>
       </Animated.View>
