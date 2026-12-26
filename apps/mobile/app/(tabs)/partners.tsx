@@ -26,6 +26,7 @@ import {
 import {
   AdaptiveButton,
   AdaptiveCard,
+  AdaptiveEmptyState,
   AdaptiveField,
   AdaptivePressable,
   AdaptiveSectionHeader,
@@ -438,9 +439,9 @@ function HostingPlanningPreview() {
               />
             ))}
             {matches.length === 0 && (
-              <AdaptiveStatus
+              <AdaptiveEmptyState
                 title={city ? 'No matching example profiles' : 'Choose a city'}
-                detail={
+                message={
                   city
                     ? 'Change your city, service or guest count.'
                     : 'Explore illustrative cook profiles.'

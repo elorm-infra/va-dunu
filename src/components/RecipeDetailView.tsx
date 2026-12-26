@@ -5,7 +5,8 @@ import './VoltaMagazine.css';
 import { GHANA_TABLE_CHEF_NOTES, GHANA_TABLE_NOTE_STEPS } from '../data/ghanaTableIssues';
 import './RecipeReading.css';
 import { RecipeShareAction } from './RecipeShareAction';
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { TabList } from './TabList';
 import { TOMATO_BASE_JUMP, tomatoBaseWay } from '../data/tomatoBaseWays';
 import {
   AlertTriangle,
@@ -194,19 +195,6 @@ function RecipeDetailContent({
     loadValidatedJSON(PREP_CHECKS_STORAGE_KEY, {}, readPrepChecks)
   );
   const referenceId = useId();
-  const referenceButtons = useRef<Partial<Record<ReferenceTab, HTMLButtonElement | null>>>({});
-  function navigateReference(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const count = REFERENCE_TABS.length;
-    const nextIndex = event.key === 'ArrowRight' ? (index + 1) % count
-      : event.key === 'ArrowLeft' ? (index + count - 1) % count
-        : event.key === 'Home' ? 0 : event.key === 'End' ? count - 1 : -1;
-    if (nextIndex < 0) return;
-    event.preventDefault();
-    const [next] = REFERENCE_TABS[nextIndex];
-    setActiveTab(next);
-    referenceButtons.current[next]?.focus();
-  }
   function referencePanel(tab: ReferenceTab) {
     return {
       id: `${referenceId}-panel-${tab}`,
@@ -1527,25 +1515,20 @@ function RecipeDetailContent({
 
         {/* Bottom Operations Sheet */}
         <section className="recipe-screen-reference" style={{ marginTop: '3.5rem', paddingTop: '2rem', borderTop: '1px solid var(--border-subtle)' }}>
-          <div className="recipe-reference-tabs tab-strip" role="tablist" aria-label="Kitchen reference">
-            {REFERENCE_TABS.map(([tab, label], index) => (
-              <button
-                key={tab}
-                ref={button => { referenceButtons.current[tab] = button; }}
-                id={`${referenceId}-tab-${tab}`}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === tab}
-                aria-controls={`${referenceId}-panel-${tab}`}
-                tabIndex={activeTab === tab ? 0 : -1}
-                className={`tab-item ${activeTab === tab ? 'active' : ''}`}
-                onClick={() => setActiveTab(tab)}
-                onKeyDown={event => navigateReference(event, index)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <TabList<ReferenceTab>
+            variant="strip"
+            className="recipe-reference-tabs"
+            idPrefix={referenceId}
+            ariaLabel="Kitchen reference"
+            value={activeTab}
+            onChange={setActiveTab}
+            tabs={REFERENCE_TABS.map(([tab, label]) => ({
+              value: tab,
+              label,
+              id: `${referenceId}-tab-${tab}`,
+              panelId: `${referenceId}-panel-${tab}`,
+            }))}
+          />
 
           <div {...referencePanel('failures')}>
             <div className="data-table-wrap">

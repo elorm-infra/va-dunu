@@ -83,7 +83,7 @@ test('mobile opening screens keep the first meaningful action above the dock', {
       }
       for (const [tab, selector] of [['Techniques', '.pantry-techniques input[type=search]'], ['Equipment', '.gear-filters button']]) {
         await page.goto(origin.href + '#/pantry');
-        await page.getByRole('button', { name: tab, exact: true }).click();
+        await page.getByRole('tab', { name: tab, exact: true }).click();
         await page.evaluate(() => window.scrollTo(0, 0));
         await assertFits(tab, page.locator(selector).first());
       }

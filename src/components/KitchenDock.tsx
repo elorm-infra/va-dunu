@@ -1,6 +1,5 @@
 import { designFoundations } from '@va-dunu/core';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
 import { Copy, Minus, Plus, Trash2, Truck, X } from 'lucide-react';
 import {
   FRESH_LIST_UNDO_WINDOW_MS,
@@ -17,6 +16,8 @@ import {
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { KitchenTimerDock } from './KitchenTimerDock';
 import { QuantityStepper } from './QuantityStepper';
+import { TabList } from './TabList';
+import { EmptyState } from './EmptyState';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { ModalDialog } from './ModalDialog';
 import './ShoppingDialogs.css';
@@ -90,15 +91,6 @@ export function KitchenDock({
 
   const tab = activeDrawerTab;
   const setTab = onChangeDrawerTab;
-  const onDrawerTabKeys = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    const next = event.key === 'Home' ? 'cart'
-      : event.key === 'End' ? 'market'
-      : tab === 'cart' ? 'market' : 'cart';
-    setTab(next);
-    document.getElementById(next === 'cart' ? cartTabId : listTabId)?.focus();
-  };
   const [copyResult, setCopyResult] = useState<{ text: string; fallback: boolean; attempt: number } | null>(null);
   const copyField = useRef<HTMLTextAreaElement>(null);
   const [clearedSnapshot, setClearedSnapshot] = useState<ShoppingItem[] | null>(null);
@@ -228,32 +220,26 @@ export function KitchenDock({
         >
           <div className="drawer-panel">
             <div className="drawer-head">
-              <div className="segmented-control" role="tablist" aria-label="Shopping lists" onKeyDown={onDrawerTabKeys}>
-                <button
-                  type="button"
-                  role="tab"
-                  id={cartTabId}
-                  aria-controls={cartPanelId}
-                  tabIndex={tab === 'cart' ? 0 : -1}
-                  aria-selected={tab === 'cart'}
-                  className={`segmented-option ${tab === 'cart' ? 'active' : ''}`}
-                  onClick={() => setTab('cart')}
-                >
-                  Preview bag ({cartItems.reduce((s, i) => s + i.quantity, 0)})
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  id={listTabId}
-                  aria-controls={listPanelId}
-                  tabIndex={tab === 'market' ? 0 : -1}
-                  aria-selected={tab === 'market'}
-                  className={`segmented-option ${tab === 'market' ? 'active' : ''}`}
-                  onClick={() => setTab('market')}
-                >
-                  Fresh list ({marketItems.filter((i) => !i.checked).length})
-                </button>
-              </div>
+              <TabList<'cart' | 'market'>
+                variant="segmented"
+                ariaLabel="Shopping lists"
+                value={tab}
+                onChange={setTab}
+                tabs={[
+                  {
+                    value: 'cart',
+                    id: cartTabId,
+                    panelId: cartPanelId,
+                    label: `Preview bag (${cartItems.reduce((s, i) => s + i.quantity, 0)})`,
+                  },
+                  {
+                    value: 'market',
+                    id: listTabId,
+                    panelId: listPanelId,
+                    label: `Fresh list (${marketItems.filter((i) => !i.checked).length})`,
+                  },
+                ]}
+              />
               <button
                 type="button"
                 className="icon-control"
@@ -273,23 +259,23 @@ export function KitchenDock({
                   </div>
 
                   {cartItems.length === 0 ? (
-                    <div className="drawer-empty-state">
-                      <p className="prose-muted">
-                        Nothing saved yet. {mealKitPreview ? 'Browse Shop to save meal kits, bundles, or pantry bases.' : 'Browse Shop to save pantry bases.'}
-                      </p>
-                      {onBrowseShop && (
-                        <button
-                          type="button"
-                          className="btn-secondary"
-                          onClick={() => {
-                            onCloseDrawer();
-                            onBrowseShop();
-                          }}
-                        >
-                          Browse Shop
-                        </button>
-                      )}
-                    </div>
+                    <EmptyState
+                      variant="compact"
+                      headingLevel="h3"
+                      title="Your preview bag is empty"
+                      body={`Nothing saved yet. ${mealKitPreview ? 'Browse Shop to save meal kits, bundles, or pantry bases.' : 'Browse Shop to save pantry bases.'}`}
+                      action={
+                        onBrowseShop
+                          ? {
+                              label: 'Browse Shop',
+                              onClick: () => {
+                                onCloseDrawer();
+                                onBrowseShop();
+                              },
+                            }
+                          : undefined
+                      }
+                    />
                   ) : (
                     <>
                       <ul className="ingredient-list" style={{ marginTop: 0 }}>
@@ -389,23 +375,23 @@ export function KitchenDock({
                   {visibleCopy?.fallback && <textarea ref={copyField} aria-label="Fresh list text" readOnly value={listText} rows={5} style={{ width: '100%' }} />}
                   {marketItems.length > 0 && !remaining.length && <p className="meta-line">Everything is checked off.</p>}
                   {marketItems.length === 0 ? (
-                    <div className="drawer-empty-state">
-                      <p className="prose-muted">
-                        No ingredients yet. Open any recipe to add its ingredients to your Fresh list.
-                      </p>
-                      {onBrowseRecipes && (
-                        <button
-                          type="button"
-                          className="btn-secondary"
-                          onClick={() => {
-                            onCloseDrawer();
-                            onBrowseRecipes();
-                          }}
-                        >
-                          Browse Recipes
-                        </button>
-                      )}
-                    </div>
+                    <EmptyState
+                      variant="compact"
+                      headingLevel="h3"
+                      title="Your fresh list is empty"
+                      body="No ingredients yet. Open any recipe to add its ingredients to your Fresh list."
+                      action={
+                        onBrowseRecipes
+                          ? {
+                              label: 'Browse Recipes',
+                              onClick: () => {
+                                onCloseDrawer();
+                                onBrowseRecipes();
+                              },
+                            }
+                          : undefined
+                      }
+                    />
                   ) : (
                     sectionGroups.map(({ section, items }) => (
                         <div key={section} style={{ marginBottom: '1.6rem' }}>

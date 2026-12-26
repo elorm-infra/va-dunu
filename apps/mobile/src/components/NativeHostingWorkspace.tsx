@@ -8,7 +8,7 @@ import {
   type HostingClient,
   type HostingRequestScope,
 } from '@va-dunu/core';
-import {AdaptiveButton,AdaptiveCard,AdaptiveField,AdaptiveSectionHeader,AdaptiveStatus,VaText} from './NativePrimitives';
+import {AdaptiveButton,AdaptiveCard,AdaptiveEmptyState,AdaptiveField,AdaptiveSectionHeader,AdaptiveStatus,VaText} from './NativePrimitives';
 import {AdaptiveChoice,AdaptiveDiscoveryCard,AdaptiveTimeline,AdaptiveMoneyBreakdown} from './NativePatterns';
 import {NativeCookProfile} from './NativeCookProfile';
 import {BRAND_FONTS,useVaDunuTheme,designFoundations as f} from '../theme/tokens';
@@ -70,7 +70,7 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
         <AdaptiveButton label="Find eligible cooks" fullWidth disabled={!editable} onPress={()=>void controller.browseDirectory({city,guests:Number(guests),service})}/>
         {directory?<><VaText role="small" tone="muted">Matching capacity and service, not confirmed availability.</VaText>
           {directory.items.map(b=><AdaptiveDiscoveryCard key={b.id} title={b.displayName} eyebrow={b.city} detail={'Up to '+b.capacity+' guests'} selected={selected?.id===b.id} onPress={editable?()=>controller.selectBusiness(b):undefined}/>)}
-          {!directory.items.length?<AdaptiveStatus title="No matching profiles"/>:null}
+          {!directory.items.length?<AdaptiveEmptyState title="No matching profiles"/>:null}
           {directory.nextCursor?<AdaptiveButton label="More cooks" variant="secondary" disabled={!editable} onPress={()=>void controller.browseDirectory({city,guests:Number(guests),service},directory.nextCursor??undefined)}/>:null}
           <AdaptiveButton label="Create draft" fullWidth disabled={!editable||!selected} onPress={create}/>
         </>:null}
@@ -80,7 +80,7 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
         <AdaptiveButton label="Refresh list" variant="secondary" fullWidth loading={inboxLoading} disabled={busy||retryable} onPress={()=>void controller.browseInbox()}/>
         {inboxLoading&&!inbox?<AdaptiveStatus title={role==='host'?'Loading requests…':'Loading enquiries…'}/>:null}
         {inbox?.items.map(r=><AdaptiveDiscoveryCard key={r.id} title={r.city+' · '+r.guests+' guests'} eyebrow={hostingStatusLabel[r.status]} detail={r.eventDate} selected={request?.id===r.id} onPress={!busy&&!retryable?()=>void controller.readRequest(r.id):undefined}/>)}
-        {inbox&&inbox.items.length===0?<AdaptiveStatus title="No requests to show"/>:null}
+        {inbox&&inbox.items.length===0?<AdaptiveEmptyState title="No requests to show"/>:null}
         {inbox?.nextCursor?<AdaptiveButton label="More requests" variant="secondary" disabled={busy||retryable} onPress={()=>void controller.browseInbox(inbox.nextCursor??undefined)}/>:null}
       </AdaptiveCard>
       {role==='cook'&&allowProfile?<AdaptiveCard style={{gap:f.space.md}}>

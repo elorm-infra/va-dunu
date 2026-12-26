@@ -126,7 +126,7 @@ test('Chromium accessibility tree has zero duplicate generic card button or disc
     );
     assertNoDuplicateNamesAndLabelInName(pantryIngredientsControls, '#/pantry (Ingredients)');
 
-    await page.getByRole('button', { name: /^Techniques(?:\s|$)/ }).click();
+    await page.getByRole('tab', { name: /^Techniques(?:\s|$)/ }).click();
     await page.locator('.pantry-technique-steps summary').first().waitFor();
     const pantryTechniquesControls = await getFullAxInteractiveNames(page);
     assert(
@@ -135,7 +135,7 @@ test('Chromium accessibility tree has zero duplicate generic card button or disc
     );
     assertNoDuplicateNamesAndLabelInName(pantryTechniquesControls, '#/pantry (Techniques)');
 
-    await page.getByRole('button', { name: /^Equipment(?:\s|$)/ }).click();
+    await page.getByRole('tab', { name: /^Equipment(?:\s|$)/ }).click();
     await page.locator('.gear-alternatives summary').first().waitFor();
     const pantryEquipmentControls = await getFullAxInteractiveNames(page);
     assert(

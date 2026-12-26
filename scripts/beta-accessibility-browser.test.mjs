@@ -257,8 +257,8 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       assert(await noPageOverflow());
       await pantry.fill('black cardamom');
       await page.getByRole('heading', { name: 'Prekese (Aidan fruit)', exact: true }).waitFor();
-      await page.getByRole('button', { name: 'Equipment', exact: true }).click();
-      await page.getByRole('button', { name: 'Ingredients', exact: true }).click();
+      await page.getByRole('tab', { name: 'Equipment', exact: true }).click();
+      await page.getByRole('tab', { name: 'Ingredients', exact: true }).click();
       await page.getByRole('heading', { name: 'Prekese (Aidan fruit)', exact: true }).waitFor();
       await page.getByRole('link', { name: /Light Soup/ }).first().click();
       await swap.waitFor();

@@ -5,6 +5,7 @@ import { RECIPE_BY_ID } from '../data/recipes';
 import type { TechniqueGuide } from '@va-dunu/core';
 import { ContextualDisclosure } from './ContextualDisclosure';
 import { ToggleGroup } from './ToggleGroup';
+import { EmptyState } from './EmptyState';
 import './PantryTechniques.css';
 import { designFoundations } from '../../packages/core/src/design/tokens';
 
@@ -128,11 +129,21 @@ export function PantryTechniques({ targetQuery, targetNonce }: PantryTechniquesP
       {guides.length ? (
         <div className="pantry-technique-list">{guides.map((guide) => <TechniqueCard key={guide.id} guide={guide} />)}</div>
       ) : (
-        <div className="pantry-techniques-empty">
-          <h2>No techniques match</h2>
-          <p>Try a dish, ingredient, or shorter search.</p>
-          <button type="button" className="btn-secondary" onClick={() => { setQuery(''); setCategory('All techniques'); input.current?.focus(); }}>Clear search and filters</button>
-        </div>
+        <EmptyState
+          variant="card"
+          headingLevel="h2"
+          icon={<Search size={designFoundations.icon.size.md} aria-hidden="true" />}
+          title="No techniques match"
+          body="Try a dish, ingredient, or shorter search."
+          action={{
+            label: 'Clear search and filters',
+            onClick: () => {
+              setQuery('');
+              setCategory('All techniques');
+              input.current?.focus();
+            },
+          }}
+        />
       )}
     </section>
   );
