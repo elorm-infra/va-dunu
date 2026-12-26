@@ -463,6 +463,7 @@ export interface AdaptiveButtonProps {
   loading?: boolean;
   accessibilityHint?: string;
   accessibilityLabel?: string;
+  expanded?: boolean;
   icon?: React.ReactNode;
   iconName?: IoniconsName;
   trailingIconName?: IoniconsName;
@@ -485,6 +486,7 @@ export function AdaptiveButton({
   loading = false,
   accessibilityHint,
   accessibilityLabel,
+  expanded,
   icon,
   iconName,
   trailingIconName,
@@ -550,6 +552,7 @@ export function AdaptiveButton({
         <AdaptivePressable
           disabled={unavailable}
           busy={loading}
+          expanded={expanded}
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel ?? label}
           accessibilityHint={accessibilityHint}
@@ -1545,26 +1548,42 @@ export function VaCulinaryProgressBar({
   const reducedMotion = useReducedMotion();
   const clamped = Math.max(0, Math.min(1, progress));
   const [trackWidth, setTrackWidth] = useState(0);
-  const animWidth = useState(() => new Animated.Value(0))[0];
+  const animProgress = useState(() => new Animated.Value(0))[0];
 
   useEffect(() => {
-    if (trackWidth <= 0) return;
-    const target = trackWidth * clamped;
     if (reducedMotion) {
-      animWidth.setValue(target);
+      animProgress.setValue(clamped);
       return;
     }
-    Animated.timing(animWidth, {
-      toValue: target,
+    const animation = Animated.timing(animProgress, {
+      toValue: clamped,
       duration: designFoundations.motion.slow,
       easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    }).start();
-  }, [clamped, trackWidth, reducedMotion, animWidth]);
+      useNativeDriver: USE_NATIVE_DRIVER,
+    });
+    animation.start();
+    return () => {
+      animation.stop();
+    };
+  }, [clamped, reducedMotion, animProgress]);
 
   const fillColor = forest ? t.accentOnForest : t.accent;
   const trackBg = forest ? t.borderOnForest : t.surfaceTinted;
   const emberSize = height + 5;
+  const fillTranslateX =
+    trackWidth > 0
+      ? animProgress.interpolate({
+          inputRange: [0, 1],
+          outputRange: [-trackWidth, 0],
+        })
+      : null;
+  const emberTranslateX =
+    trackWidth > 0
+      ? animProgress.interpolate({
+          inputRange: [0, 1],
+          outputRange: [-emberSize / 2, trackWidth - emberSize / 2],
+        })
+      : null;
 
   return (
     <View
@@ -1591,25 +1610,36 @@ export function VaCulinaryProgressBar({
         }}
       >
         <Animated.View
-          style={{
-            height,
-            width: trackWidth > 0 ? animWidth : `${clamped * 100}%`,
-            borderRadius: height / 2,
-            backgroundColor: fillColor,
-          }}
+          style={
+            trackWidth > 0 && fillTranslateX
+              ? {
+                  height,
+                  width: trackWidth,
+                  borderRadius: height / 2,
+                  backgroundColor: fillColor,
+                  transform: [{ translateX: fillTranslateX }],
+                }
+              : {
+                  height,
+                  width: `${clamped * 100}%`,
+                  borderRadius: height / 2,
+                  backgroundColor: fillColor,
+                }
+          }
         />
       </View>
-      {showEmber && trackWidth > 0 && clamped > 0.02 ? (
+      {showEmber && trackWidth > 0 && emberTranslateX && clamped > 0.02 ? (
         <Animated.View
           style={{
             position: 'absolute',
-            left: Animated.subtract(animWidth, emberSize / 2),
+            left: 0,
             width: emberSize,
             height: emberSize,
             borderRadius: emberSize / 2,
             backgroundColor: fillColor,
             borderWidth: 2,
             borderColor: forest ? t.bgForest : t.bgPaper,
+            transform: [{ translateX: emberTranslateX }],
           }}
         />
       ) : null}

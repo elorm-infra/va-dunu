@@ -285,7 +285,10 @@ test('kitchen timer is glanceable and announces completion without ticking annou
     assert.ok(await count.evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 28));
     assert.equal(await count.evaluate(el => getComputedStyle(el).fontVariantNumeric), 'tabular-nums');
     assert.equal(await count.evaluate(el => el.classList.contains('timer-type')), true);
-    assert.equal((await card.getByRole('status').textContent()).trim(), '');
+    const politeStatus = page.locator('[data-live-status="polite"][role="status"][aria-live="polite"][aria-atomic="true"]');
+    assert.equal(await card.getByRole('status').count(), 0, 'timer card omits duplicate role="status"');
+    assert.equal((await card.locator('.kitchen-timer-finish').textContent()).trim(), '');
+    assert.doesNotMatch((await politeStatus.textContent()) ?? '', /Check the food before moving on\./);
     for (const control of await card.getByRole('button').all()) {
       const size = await control.boundingBox();
       assert.ok(size.width >= 44 && size.height >= 44, 'controls are thumb-sized');
@@ -309,7 +312,8 @@ test('kitchen timer is glanceable and announces completion without ticking annou
     await card.getByText('Running', { exact: true }).waitFor();
     await shiftClock(24 * 60 * 60 * 1000);
     await card.getByText('Done', { exact: true }).waitFor();
-    await card.getByRole('status').filter({ hasText: 'Check the food before moving on.' }).waitFor();
+    await card.locator('.kitchen-timer-finish').filter({ hasText: 'Check the food before moving on.' }).waitFor();
+    await politeStatus.filter({ hasText: `${firstLabel} is done. Check the food before moving on.` }).waitFor();
     assert.equal(secs(await count.textContent()), 0);
     assert.equal(await card.evaluate(el => getComputedStyle(el).animationName), 'none', 'honor reduced motion');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -317,7 +321,7 @@ test('kitchen timer is glanceable and announces completion without ticking annou
     await card.getByRole('button', { name: `Reset ${firstLabel} timer`, exact: true }).click();
     await card.getByText('Paused', { exact: true }).waitFor();
     assert.ok(secs(await count.textContent()) > 0);
-    assert.equal((await card.getByRole('status').textContent()).trim(), '');
+    assert.equal((await card.locator('.kitchen-timer-finish').textContent()).trim(), '');
     await page.getByRole('button', { name: 'Resume saved cook' }).click();
     await cook.getByRole('button', { name: 'Next step', exact: true }).click();
     while (!(await start.count())) await cook.getByRole('button', { name: 'Next step', exact: true }).click();
@@ -535,25 +539,33 @@ test('cook mode hardens wake lock recovery, speech recognition errors, TTS mic p
 
     await micBtn.click();
     await politeStatus.filter({ hasText: /Listening hands-free/i }).waitFor();
+    await voiceLog.filter({ hasText: /Listening hands-free/i }).waitFor();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('not-allowed'));
+    await assertiveStatus.filter({ hasText: /permission/i }).waitFor();
+    await voiceLog.filter({ hasText: /permission/i }).waitFor();
     const notAllowedMsg = (await voiceLog.innerText()).trim();
     assert.doesNotMatch(notAllowedMsg, /Mic permission skipped/i);
     assert.match(notAllowedMsg, /permission/i);
-    await assertiveStatus.filter({ hasText: /permission/i }).waitFor();
 
     await micBtn.click();
+    await politeStatus.filter({ hasText: /Listening hands-free/i }).waitFor();
+    await voiceLog.filter({ hasText: /Listening hands-free/i }).waitFor();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('network'));
+    await assertiveStatus.filter({ hasText: /network/i }).waitFor();
+    await voiceLog.filter({ hasText: /network/i }).waitFor();
     const networkMsg = (await voiceLog.innerText()).trim();
     assert.doesNotMatch(networkMsg, /Mic permission skipped/i);
     assert.match(networkMsg, /network/i);
-    await assertiveStatus.filter({ hasText: /network/i }).waitFor();
 
     await micBtn.click();
+    await politeStatus.filter({ hasText: /Listening hands-free/i }).waitFor();
+    await voiceLog.filter({ hasText: /Listening hands-free/i }).waitFor();
     await mobilePage.evaluate(() => window.__speechRecMock.triggerError('no-speech', false));
+    await politeStatus.filter({ hasText: /No speech/i }).waitFor();
+    await voiceLog.filter({ hasText: /No speech/i }).waitFor();
     const noSpeechMsg = (await voiceLog.innerText()).trim();
     assert.doesNotMatch(noSpeechMsg, /Mic permission skipped/i);
     assert.match(noSpeechMsg, /No speech/i);
-    await politeStatus.filter({ hasText: /No speech/i }).waitFor();
     assert.equal(new Set([notAllowedMsg, networkMsg, noSpeechMsg]).size, 3, 'each error code displays a distinct message');
 
     // TTS pauses active SpeechRecognition and resumes after onEnd
@@ -691,8 +703,9 @@ test('cook mode exposes always-mounted polite status live regions for voice, sen
 
     const politeStatusHandle = await politeStatus.elementHandle();
     await dialog.locator('.voice-trigger-btn', { hasText: 'Start timer' }).click();
-    assert.match(await voiceLog.innerText(), /Heard "Start timer"/);
     await politeStatus.filter({ hasText: /Heard "Start timer"/ }).waitFor();
+    await voiceLog.filter({ hasText: /Heard "Start timer"/ }).waitFor();
+    assert.match(await voiceLog.innerText(), /Heard "Start timer"/);
     assert.equal(
       await politeStatus.evaluate((node, original) => node === original, politeStatusHandle),
       true,
@@ -700,13 +713,16 @@ test('cook mode exposes always-mounted polite status live regions for voice, sen
     );
 
     await dialog.locator('.voice-trigger-btn', { hasText: 'Read ingredients' }).click();
-    assert.match(await voiceLog.innerText(), /Heard "Read ingredients" -> Read scaled quantities/);
     await politeStatus.filter({ hasText: /Heard "Read ingredients" -> Read scaled quantities/ }).waitFor();
-    await dialog.locator('.voice-trigger-btn', { hasText: 'Read ingredients' }).click();
+    await voiceLog.filter({ hasText: /Heard "Read ingredients" -> Read scaled quantities/ }).waitFor();
     assert.match(await voiceLog.innerText(), /Heard "Read ingredients" -> Read scaled quantities/);
+    await dialog.locator('.voice-trigger-btn', { hasText: 'Read ingredients' }).click();
     await page.waitForFunction(
       () => window.__cookPoliteLog.filter((entry) => entry.includes('Heard "Read ingredients" -> Read scaled quantities')).length >= 2
     );
+    await politeStatus.filter({ hasText: /Heard "Read ingredients" -> Read scaled quantities/ }).waitFor();
+    await voiceLog.filter({ hasText: /Heard "Read ingredients" -> Read scaled quantities/ }).waitFor();
+    assert.match(await voiceLog.innerText(), /Heard "Read ingredients" -> Read scaled quantities/);
 
     // Navigate to Step 2 of 5 on VD-009 (sensory calibration + step timer).
     await dialog.getByRole('button', { name: 'Next step', exact: true }).click();

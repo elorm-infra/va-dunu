@@ -87,3 +87,54 @@ test('server uses the same contract and refuses to serialize an inconsistent per
   assert.equal(response.status,503);
   assert.deepEqual(await response.json(),{error:'Hosting requests are unavailable.'});
 });
+
+test('shared client aborts hung requests after timeoutMs with status 0',async()=>{
+  let aborted=false;
+  const fetchImpl=(_url,init)=>new Promise((_resolve,reject)=>{
+    init.signal.addEventListener('abort',()=>{
+      aborted=true;
+      const err=new Error('Aborted');
+      err.name='AbortError';
+      reject(err);
+    });
+  });
+  const client=createHostingClient({token:async()=>'fixture',fetchImpl,timeoutMs:25});
+  await assert.rejects(client.read('req-1'),{name:'HostingClientError',status:0,message:/timed out/i});
+  assert.equal(aborted,true);
+});
+
+test('shared client parses and sanitizes HTTP 400 validation payloads with safe fallback',async()=>{
+  const specific=createHostingClient({
+    token:async()=>'fixture',
+    fetchImpl:async()=>Response.json({error:'Invalid event date.',code:'INVALID'},{status:400}),
+  });
+  await assert.rejects(specific.read('req-1'),{
+    name:'HostingClientError',
+    status:400,
+    code:'INVALID',
+    message:'Invalid event date.',
+  });
+
+  const noisy=createHostingClient({
+    token:async()=>'fixture',
+    fetchImpl:async()=>Response.json({error:`\x00Invalid\n\t  ${'x'.repeat(240)}`,code:'INVALID'},{status:400}),
+  });
+  await assert.rejects(noisy.read('req-1'),(err)=>{
+    assert.equal(err.status,400);
+    assert.equal(err.message.length,200);
+    assert.equal(/\p{Cc}/u.test(err.message),false);
+    assert.ok(err.message.startsWith('Invalid '));
+    return true;
+  });
+
+  const malformed=createHostingClient({
+    token:async()=>'fixture',
+    fetchImpl:async()=>new Response('not-json',{status:400}),
+  });
+  await assert.rejects(malformed.read('req-1'),{
+    name:'HostingClientError',
+    status:400,
+    message:'Check the request details.',
+  });
+});
+

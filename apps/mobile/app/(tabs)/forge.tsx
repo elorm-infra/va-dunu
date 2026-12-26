@@ -30,7 +30,7 @@ import {
 import { resolveDishImage } from '@/src/assets/dishImages';
 import { AdaptiveButton, AdaptiveCard, AdaptiveSegmentedControl, AsankaGroovePattern, VaGradientScrim, VaText, AdaptivePressable } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
-import { useToast } from '@/src/components/ToastOverlay';
+import { useToast } from '@/src/components/toastContext';
 import { useAppState } from '@/src/state/appState';
 import { BRAND_FONTS, IS_IOS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
