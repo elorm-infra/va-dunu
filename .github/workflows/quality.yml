@@ -91,7 +91,9 @@ jobs:
             install_mobile: true
           - shard: expo-deep-link
             install_mobile: false
-          - shard: expo-route-sweep
+          - shard: expo-route-sweep-light
+            install_mobile: false
+          - shard: expo-route-sweep-dark
             install_mobile: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -251,10 +253,17 @@ jobs:
           VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
         run: npm run test:theme:browser
 
-      - name: Browser qualification — Expo authored route sweep
-        if: matrix.shard == 'expo-route-sweep'
+      - name: Browser qualification — Expo authored route sweep (light)
+        if: matrix.shard == 'expo-route-sweep-light'
         env:
           VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
+          EXPO_SWEEP_VIEWPORT: light
+        run: node --test --test-concurrency=1 scripts/expo-route-sweep-browser.test.mjs
+      - name: Browser qualification — Expo authored route sweep (dark)
+        if: matrix.shard == 'expo-route-sweep-dark'
+        env:
+          VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
+          EXPO_SWEEP_VIEWPORT: dark
         run: node --test --test-concurrency=1 scripts/expo-route-sweep-browser.test.mjs
 
       - name: Retain qualification screenshots
