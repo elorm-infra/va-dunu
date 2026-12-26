@@ -570,3 +570,170 @@ test('adding Box Kit recipe fresh items twice merges unambiguous numeric quantit
   assert.equal(mergedPlantains[0].countAmount, 8);
   assert.equal(mergedPlantains[0].displayAmount, '4 + 4');
 });
+
+test('buildOrchestratedDinnerPlan parses quantifiable kit fresh lines and isolates manual lines across all 11 Box Kit recipes (US & metric)', () => {
+  const usHub = GLOBAL_HUBS.find((h) => h.defaultUnit === 'us');
+  const metricHub = GLOBAL_HUBS.find((h) => h.defaultUnit === 'metric');
+  assert(usHub && metricHub);
+
+  const kitRecipes = ALL_RECIPES.filter((r) => r.kitMode);
+  assert.equal(kitRecipes.length, 11);
+
+  const expectedWithPacks = new Set(['VD-012', 'VD-024', 'VD-029', 'VD-031', 'VD-032', 'VD-036']);
+  const expectedTapExcluded = new Set(['VD-010', 'VD-015', 'VD-035']);
+
+  for (const hub of [usHub, metricHub]) {
+    for (const recipe of kitRecipes) {
+      const plan = buildOrchestratedDinnerPlan(
+        [{ recipeId: recipe.id, mode: 'kit' }],
+        recipe.kitMode.baseBoxServings,
+        hub.defaultUnit,
+      );
+      const groceryLines = plan.consolidatedIngredients.map((ing) => ({
+        name: ing.name,
+        quantity: ing.countAmount ?? null,
+        unit: ing.countUnit ?? '',
+        displayAmount: ing.amountSummary,
+        marketSection: ing.marketSection,
+        sourceLabel: `${ing.sourceDishes.join(' + ')} (${recipe.kitMode.baseBoxServings} guests)`,
+        weightGrams: ing.weightGrams,
+        volumeMl: ing.volumeMl,
+        countAmount: ing.countAmount,
+        countUnit: ing.countUnit,
+        quantityNeedsReview: ing.quantityNeedsReview,
+      }));
+      const { knownLines, manualLines } = partitionGroceryListLines(groceryLines, hub.defaultUnit);
+      const basket = deriveGroceryBasketView({
+        items: knownLines,
+        hub,
+        defaultKitProductId: recipe.kitMode.kitProductId,
+      });
+
+      if (expectedWithPacks.has(recipe.id)) {
+        assert(
+          basket.split.supermarketItems.length > 0,
+          `${recipe.id} (${hub.defaultUnit}) should produce selectable store packs`,
+        );
+        assert(
+          basket.estimatedActiveUsd > 0,
+          `${recipe.id} (${hub.defaultUnit}) should have a non-zero estimated total`,
+        );
+        assert(
+          basket.providerSearchUrl,
+          `${recipe.id} (${hub.defaultUnit}) should produce an active retailer search link`,
+        );
+      }
+      if (expectedTapExcluded.has(recipe.id)) {
+        assert(
+          basket.split.excludedTapItems.length > 0,
+          `${recipe.id} (${hub.defaultUnit}) should exclude tap water`,
+        );
+      }
+      for (const ing of plan.consolidatedIngredients) {
+        if (ing.quantityNeedsReview && ing.retailPack.pantryStatus !== 'tap_water') {
+          assert.equal(ing.retailPack.retailName, ing.name);
+          assert.equal(ing.retailPack.retailSummary, 'Check recipe');
+          assert.equal(ing.retailPack.packCount, 0);
+        }
+      }
+      for (const manual of manualLines) {
+        assert.equal(manual.quantityNeedsReview, true);
+      }
+    }
+  }
+});
+
+test('Sunday Feast 4-Box-Kit plan at 24 guests preserves bell peppers and frying oil and restores packs for plantains and neutral oil', () => {
+  const usHub = GLOBAL_HUBS.find((h) => h.defaultUnit === 'us');
+  const metricHub = GLOBAL_HUBS.find((h) => h.defaultUnit === 'metric');
+  assert(usHub && metricHub);
+
+  const sundayFeastKits = DINNER_PRESETS[0].dishes.map((dish) => ({ ...dish, mode: 'kit' }));
+
+  for (const hub of [usHub, metricHub]) {
+    const plan = buildOrchestratedDinnerPlan(sundayFeastKits, 24, hub.defaultUnit);
+    const names = plan.consolidatedIngredients.map((ing) => ing.name);
+
+    // Zero dropped ingredients from canonical key collisions
+    assert(names.some((name) => /bell peppers/i.test(name)), `Bell peppers must be preserved (${hub.defaultUnit})`);
+    assert(names.some((name) => /red onion garnish/i.test(name)), `Red onion garnish must be preserved (${hub.defaultUnit})`);
+    assert(names.some((name) => /frying oil/i.test(name)), `Frying oil must be preserved (${hub.defaultUnit})`);
+
+    // Quantifiable kit items are parsed with quantityNeedsReview: false
+    const plantains = plan.consolidatedIngredients.find((ing) => /plantains/i.test(ing.name));
+    const neutralOil = plan.consolidatedIngredients.find((ing) => /^Neutral cooking oil$/i.test(ing.name));
+    assert(plantains && plantains.quantityNeedsReview === false && (plantains.countAmount ?? 0) > 0);
+    assert(neutralOil && neutralOil.quantityNeedsReview === false && (neutralOil.volumeMl ?? 0) > 0);
+
+    // Compound / alternative strings never turn into a single wrong retail product
+    for (const ing of plan.consolidatedIngredients) {
+      assert.notEqual(ing.retailPack.retailName, 'Cremini Mushrooms');
+      assert.notEqual(ing.retailPack.retailName, 'Fresh Ginger Root');
+    }
+
+    const lines = plan.consolidatedIngredients.map((ing) => ({
+      name: ing.name,
+      quantity: ing.countAmount ?? null,
+      unit: ing.countUnit ?? '',
+      displayAmount: ing.amountSummary,
+      marketSection: ing.marketSection,
+      sourceLabel: `${ing.sourceDishes.join(' + ')} (24 guests)`,
+      weightGrams: ing.weightGrams,
+      volumeMl: ing.volumeMl,
+      countAmount: ing.countAmount,
+      countUnit: ing.countUnit,
+      quantityNeedsReview: ing.quantityNeedsReview,
+    }));
+    const { knownLines, manualLines } = partitionGroceryListLines(lines, hub.defaultUnit);
+    const basket = deriveGroceryBasketView({
+      items: knownLines,
+      hub,
+      defaultKitProductId: plan.recommendedKitProductIds[0],
+    });
+
+    assert(basket.split.supermarketItems.length >= 2);
+    assert(basket.estimatedActiveUsd > 0);
+    assert(basket.providerSearchUrl);
+    assert(manualLines.some((line) => /bell peppers/i.test(line.name)));
+    assert(manualLines.some((line) => /frying oil/i.test(line.name)));
+    assert(manualLines.some((line) => /beef sirloin or mushrooms/i.test(line.name)));
+    assert(basket.split.excludedTapItems.some((item) => item.retailName === 'Water'));
+  }
+});
+
+test('mixed kit + scratch Dinner Clock plans merge quantifiable kit items with matching scratch items and isolate manual kit lines', () => {
+  for (const unitSystem of ['us', 'metric']) {
+    // Chichinga (kit: neutral oil + manual red onion & bell peppers) + Party Jollof (scratch: neutral oil + red onions)
+    const mixedPlan = buildOrchestratedDinnerPlan(
+      [
+        { recipeId: 'VD-031', mode: 'kit' },
+        { recipeId: 'VD-009', mode: 'scratch' },
+      ],
+      8,
+      unitSystem,
+    );
+    const jollofOnly = buildOrchestratedDinnerPlan([{ recipeId: 'VD-009', mode: 'scratch' }], 8, unitSystem);
+
+    const mixedOil = mixedPlan.consolidatedIngredients.find((ing) => ing.name === 'Neutral cooking oil');
+    const scratchOil = jollofOnly.consolidatedIngredients.find((ing) => ing.name === 'Neutral cooking oil');
+    assert(mixedOil && scratchOil);
+    assert.equal(mixedOil.quantityNeedsReview, false);
+    assert.equal(mixedOil.mergedAcrossDishes, true);
+    assert((mixedOil.volumeMl ?? 0) > (scratchOil.volumeMl ?? 0));
+
+    // Manual kit line stays isolated and never overwrites scratch items
+    const manualPeppers = mixedPlan.consolidatedIngredients.find((ing) => /red onion & bell peppers/i.test(ing.name));
+    assert(manualPeppers && manualPeppers.quantityNeedsReview === true);
+    assert.equal(manualPeppers.mergedAcrossDishes, false);
+
+    // Coastal Banku Night preset (2 kit dishes + 1 scratch dish)
+    const coastalPreset = DINNER_PRESETS.find((preset) => preset.id === 'coastal-banku-night');
+    assert(coastalPreset);
+    const coastalPlan = buildOrchestratedDinnerPlan(coastalPreset.dishes, coastalPreset.defaultGuests, unitSystem);
+    const tilapia = coastalPlan.consolidatedIngredients.find((ing) => /gutted tilapia$/i.test(ing.name));
+    assert(tilapia && tilapia.quantityNeedsReview === false && tilapia.countAmount === 4);
+    const bankuChoice = coastalPlan.consolidatedIngredients.find((ing) => /tilapia or snappers/i.test(ing.name));
+    assert(bankuChoice && bankuChoice.quantityNeedsReview === true && bankuChoice.retailPack.retailSummary === 'Check recipe');
+  }
+});
+

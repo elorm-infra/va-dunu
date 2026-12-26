@@ -819,7 +819,7 @@ export default function DinnerClockTabScreen() {
                   >
                     {group.items.map((ing, idx) => (
                       <View
-                        key={`${ing.marketSection}-${ing.name}`}
+                        key={`${ing.marketSection}-${ing.name}-${ing.sourceDishes.join('|')}-${idx}`}
                         style={{
                           paddingVertical: f.space.sm,
                           borderBottomWidth:
@@ -859,17 +859,33 @@ export default function DinnerClockTabScreen() {
                           </View>
                         </View>
                         <VaText role="caption" tone="muted">
-                          Recipe needs{' '}
-                          <VaText
-                            role="caption"
-                            tone="measure"
-                            tabular
-                            style={{ fontFamily: BRAND_FONTS.bodyBold }}
-                          >
-                            {ing.amountSummary}
-                          </VaText>{' '}
-                          · {ing.sourceDishes.join(', ')}
-                          {ing.retailPack.pantryStatus === 'pantry_staple' ? ' · Pantry staple' : ''}
+                          {ing.quantityNeedsReview && ing.retailPack.packCount === 0 ? (
+                            <>
+                              <VaText
+                                role="caption"
+                                tone="measure"
+                                tabular
+                                style={{ fontFamily: BRAND_FONTS.bodyBold }}
+                              >
+                                {ing.amountSummary}
+                              </VaText>{' '}
+                              · {ing.sourceDishes.join(', ')}
+                            </>
+                          ) : (
+                            <>
+                              Recipe needs{' '}
+                              <VaText
+                                role="caption"
+                                tone="measure"
+                                tabular
+                                style={{ fontFamily: BRAND_FONTS.bodyBold }}
+                              >
+                                {ing.amountSummary}
+                              </VaText>{' '}
+                              · {ing.sourceDishes.join(', ')}
+                              {ing.retailPack.pantryStatus === 'pantry_staple' ? ' · Pantry staple' : ''}
+                            </>
+                          )}
                         </VaText>
                       </View>
                     ))}

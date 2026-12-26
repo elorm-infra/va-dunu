@@ -5,7 +5,11 @@ import {
   type DinnerPreset,
 } from '../data/dinnerPresets';
 import { recipeForTable, RECIPE_BY_ID } from '../data/recipes';
-import { convertToRetailPack, type RetailPackConversion } from '../data/retailPacks';
+import {
+  convertToRetailPack,
+  detectTapWaterOrIce,
+  type RetailPackConversion,
+} from '../data/retailPacks';
 import type { MarketSection, MethodStep, Recipe } from '../types/cookbook';
 import {
   formatDiscreteCount,
@@ -14,7 +18,7 @@ import {
   stripInternalRecipeIds,
   toKitchenFraction,
 } from './formatters';
-import { inferMarketSection } from './freshList';
+import { recipeKitFreshGroceryLine } from './freshList';
 import {
   GRAMS_PER_OZ,
   ML_PER_TSP,
@@ -55,6 +59,7 @@ export interface ConsolidatedIngredient {
   volumeMl?: number;
   countAmount?: number;
   countUnit?: string;
+  quantityNeedsReview?: boolean;
   retailPack: RetailPackConversion;
 }
 
@@ -428,30 +433,65 @@ export function buildOrchestratedDinnerPlan(
     freeformAmounts: string[];
     rawPerDish: string[];
     coveredByKit: boolean;
+    manualKitLine: boolean;
   }
 
   const buckets = new Map<string, MergeBucket>();
 
-  resolvedDishes.forEach(({ recipe, mode, portions }) => {
+  resolvedDishes.forEach(({ recipe, mode, portions, slotKey, laneIndex }) => {
     if (mode === 'kit' && recipe.kitMode) {
-      recipe.kitMode.freshItemsNeeded.forEach((fresh) => {
-        const canon = canonicalizeIngredientName(fresh);
-        const key = `fresh:${canon.key}`;
-        const existing = buckets.get(key);
-        if (existing) {
-          existing.sourceDishes.add(recipe.title);
-          existing.rawPerDish.push(`${recipe.title}: ${fresh}`);
+      recipe.kitMode.freshItemsNeeded.forEach((fresh, freshIndex) => {
+        const parsed = recipeKitFreshGroceryLine(fresh, recipe.title);
+        const positiveDimensions = [parsed.weightGrams, parsed.volumeMl, parsed.countAmount].filter(
+          (amount): amount is number => typeof amount === 'number' && Number.isFinite(amount) && amount > 0
+        );
+
+        if (!parsed.quantityNeedsReview && positiveDimensions.length === 1) {
+          const canon = canonicalizeIngredientName(parsed.name);
+          let bucket = buckets.get(canon.key);
+          if (!bucket) {
+            bucket = {
+              displayName: canon.displayName,
+              marketSection: parsed.marketSection,
+              sourceDishes: new Set<string>(),
+              weightGrams: 0,
+              volumeMl: 0,
+              countsByUnit: new Map<string, number>(),
+              freeformAmounts: [],
+              rawPerDish: [],
+              coveredByKit: false,
+              manualKitLine: false,
+            };
+            buckets.set(canon.key, bucket);
+          }
+
+          bucket.sourceDishes.add(recipe.title);
+          bucket.rawPerDish.push(`${recipe.title}: ${parsed.displayAmount}`);
+
+          if (parsed.weightGrams && parsed.weightGrams > 0) {
+            bucket.weightGrams += parsed.weightGrams;
+          } else if (parsed.volumeMl && parsed.volumeMl > 0) {
+            bucket.volumeMl += parsed.volumeMl;
+          } else if (parsed.countAmount && parsed.countAmount > 0) {
+            const rawCountUnit = (parsed.countUnit || 'whole').trim().toLowerCase();
+            const cKey = rawCountUnit === 'each' ? 'whole' : (COUNT_UNITS[rawCountUnit] ?? (rawCountUnit || 'whole'));
+            bucket.countsByUnit.set(cKey, (bucket.countsByUnit.get(cKey) || 0) + parsed.countAmount);
+          }
         } else {
+          const rawKey = fresh.trim().toLowerCase().replace(/\s+/g, ' ');
+          const dishScope = slotKey ?? `${recipe.id}#${laneIndex}`;
+          const key = `manual:${dishScope}:${freshIndex}:${rawKey}`;
           buckets.set(key, {
-            displayName: fresh,
-            marketSection: inferMarketSection(fresh),
+            displayName: parsed.name,
+            marketSection: parsed.marketSection,
             sourceDishes: new Set([recipe.title]),
             weightGrams: 0,
             volumeMl: 0,
             countsByUnit: new Map(),
-            freeformAmounts: [`For ${portions} guests`],
+            freeformAmounts: [parsed.displayAmount],
             rawPerDish: [`${recipe.title}: ${fresh}`],
             coveredByKit: false,
+            manualKitLine: true,
           });
         }
       });
@@ -476,6 +516,7 @@ export function buildOrchestratedDinnerPlan(
             freeformAmounts: [],
             rawPerDish: [],
             coveredByKit: false,
+            manualKitLine: false,
           };
           buckets.set(canon.key, bucket);
         }
@@ -531,19 +572,53 @@ export function buildOrchestratedDinnerPlan(
       const amountSummary = parts.join(' + ') || 'To taste';
       const weightGrams = bucket.weightGrams > 0 ? bucket.weightGrams : undefined;
       const volumeMl = bucket.volumeMl > 0 ? bucket.volumeMl : undefined;
+      const activeDimensions = (weightGrams ? 1 : 0) + (volumeMl ? 1 : 0) + bucket.countsByUnit.size;
+      const quantityNeedsReview = bucket.manualKitLine || activeDimensions !== 1;
 
-      const retailPack = convertToRetailPack({
-        name: bucket.displayName,
-        quantity: primaryCountAmount ?? null,
-        unit: primaryCountUnit ?? '',
-        displayAmount: amountSummary,
-        marketSection: bucket.marketSection,
-        weightGrams,
-        volumeMl,
-        countAmount: primaryCountAmount,
-        countUnit: primaryCountUnit,
-        unitSystem,
-      });
+      let retailPack: RetailPackConversion;
+      if (bucket.manualKitLine) {
+        const tapKind = detectTapWaterOrIce(bucket.displayName);
+        if (tapKind) {
+          retailPack = {
+            retailName: tapKind === 'ice' ? 'Ice' : 'Water',
+            recipeNeedLabel: amountSummary,
+            packCount: 0,
+            packUnit: 'each',
+            packSizeLabel: 'from home',
+            retailSummary: 'From home tap',
+            pantryStatus: 'tap_water',
+            unitPackPriceUsd: 0,
+            idpUnitMultiplier: 1,
+            idpUnit: 'each',
+          };
+        } else {
+          retailPack = {
+            retailName: bucket.displayName,
+            recipeNeedLabel: amountSummary,
+            packCount: 0,
+            packUnit: 'each',
+            packSizeLabel: 'check recipe',
+            retailSummary: 'Check recipe',
+            pantryStatus: 'buy',
+            unitPackPriceUsd: 0,
+            idpUnitMultiplier: 1,
+            idpUnit: 'each',
+          };
+        }
+      } else {
+        retailPack = convertToRetailPack({
+          name: bucket.displayName,
+          quantity: primaryCountAmount ?? null,
+          unit: primaryCountUnit ?? '',
+          displayAmount: amountSummary,
+          marketSection: bucket.marketSection,
+          weightGrams,
+          volumeMl,
+          countAmount: primaryCountAmount,
+          countUnit: primaryCountUnit,
+          unitSystem,
+        });
+      }
 
       return {
         name: bucket.displayName,
@@ -557,6 +632,7 @@ export function buildOrchestratedDinnerPlan(
         volumeMl,
         countAmount: primaryCountAmount,
         countUnit: primaryCountUnit,
+        quantityNeedsReview,
         retailPack,
       };
     })

@@ -351,6 +351,16 @@ function makePack(params: {
   };
 }
 
+export function detectTapWaterOrIce(name: string): 'water' | 'ice' | null {
+  const lower = name.normalize('NFC').toLowerCase();
+  const isIce = /\b(fresh\s+ice|ice\s+cubes?)\b/i.test(lower);
+  if (isIce) return 'ice';
+  const isPureWater =
+    /\bwater\b/i.test(lower) &&
+    !/\b(stock|broth|coconut|rose|orange\s+blossom|milk)\b/i.test(lower);
+  return isPureWater ? 'water' : null;
+}
+
 /**
  * Converts a recipe or consolidated Dinner Clock ingredient into a realistic,
  * store-buyable retail pack size (e.g., `3 1/3 cups basmati rice` -> `1 × 2 lb bag`,
@@ -364,13 +374,10 @@ export function convertToRetailPack(input: RetailPackInput): RetailPackConversio
   const cleanName = cleanRetailProductName(input.name);
 
   // 1. Tap water & home ice — never sent to Instacart
-  const isPureWater =
-    /\bwater\b/i.test(lower) &&
-    !/\b(stock|broth|coconut|rose|orange\s+blossom|milk)\b/i.test(lower);
-  const isIce = /\b(fresh\s+ice|ice\s+cubes?)\b/i.test(lower);
-  if (isPureWater || isIce) {
+  const tapKind = detectTapWaterOrIce(input.name);
+  if (tapKind) {
     return makePack({
-      retailName: isIce ? 'Ice' : 'Water',
+      retailName: tapKind === 'ice' ? 'Ice' : 'Water',
       recipeNeedLabel: recipeNeed,
       packCount: 0,
       packUnit: 'each',

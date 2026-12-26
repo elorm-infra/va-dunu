@@ -25,6 +25,7 @@ const {
   MIN_DINNER_DISHES,
   addDinnerDishSelection,
   buildDinnerFreshListItems,
+  buildDinnerGroceryLines,
   canAddDinnerDish,
   canRemoveDinnerDish,
   findMatchingPresetId,
@@ -128,3 +129,24 @@ test('buildDinnerFreshListItems maps all buyable ingredients via toFreshListItem
     assert.ok(item.groceryLine);
   }
 });
+
+test('buildDinnerGroceryLines forwards ConsolidatedIngredient.quantityNeedsReview identically for Box Kit plans', () => {
+  const sundayFeastKits = DINNER_PRESETS[0].dishes.map((dish) => ({ ...dish, mode: 'kit' }));
+  const plan = buildOrchestratedDinnerPlan(sundayFeastKits, 24, 'us');
+  const mobileLines = buildDinnerGroceryLines(plan.consolidatedIngredients, 24);
+
+  assert.equal(mobileLines.length, plan.consolidatedIngredients.length);
+  for (let i = 0; i < mobileLines.length; i += 1) {
+    assert.equal(mobileLines[i].quantityNeedsReview, plan.consolidatedIngredients[i].quantityNeedsReview);
+    assert.equal(mobileLines[i].weightGrams, plan.consolidatedIngredients[i].weightGrams);
+    assert.equal(mobileLines[i].volumeMl, plan.consolidatedIngredients[i].volumeMl);
+    assert.equal(mobileLines[i].countAmount, plan.consolidatedIngredients[i].countAmount);
+    assert.equal(mobileLines[i].countUnit, plan.consolidatedIngredients[i].countUnit);
+  }
+
+  const buyable = getBuyableManifest(plan.consolidatedIngredients);
+  assert.equal(buyable.some((ing) => /bell peppers/i.test(ing.name)), true);
+  assert.equal(buyable.some((ing) => /frying oil/i.test(ing.name)), true);
+  assert.equal(buyable.some((ing) => ing.retailPack.pantryStatus === 'tap_water'), false);
+});
+

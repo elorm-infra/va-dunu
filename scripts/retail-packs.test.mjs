@@ -1022,3 +1022,67 @@ test('formatGroceryShoppingList produces canonical sectioned plain text with ove
   assert.equal(clamped.includes('Specialty groceries'), false);
   assert.equal(clamped.includes('Check these amounts before shopping'), false);
 });
+
+test('Box Kit Dinner Clock plans never turn compound kit strings into wrong single retail packs and emit valid Instacart packs for quantifiable items', () => {
+  for (const unitSystem of ['us', 'metric']) {
+    // Groundnut Soup (2 1/2 lb bone-in chicken + "4 tomatoes, 1 onion, ginger") + Chichinga ("3 lb cubed beef sirloin or mushrooms" + neutral oil)
+    const plan = buildOrchestratedDinnerPlan(
+      [
+        { recipeId: 'VD-024', mode: 'kit' },
+        { recipeId: 'VD-031', mode: 'kit' },
+      ],
+      10,
+      unitSystem
+    );
+
+    const gingerCompound = plan.consolidatedIngredients.find((ing) => /4 tomatoes, 1 onion, ginger/i.test(ing.name));
+    assert.ok(gingerCompound, `Expected compound tomatoes/onion/ginger line (${unitSystem})`);
+    assert.equal(gingerCompound.quantityNeedsReview, true);
+    assert.equal(gingerCompound.retailPack.retailName, '4 tomatoes, 1 onion, ginger');
+    assert.equal(gingerCompound.retailPack.retailSummary, 'Check recipe');
+
+    const proteinChoice = plan.consolidatedIngredients.find((ing) => /cubed beef sirloin or mushrooms/i.test(ing.name));
+    assert.ok(proteinChoice, `Expected beef sirloin or mushrooms line (${unitSystem})`);
+    assert.equal(proteinChoice.quantityNeedsReview, true);
+    assert.notEqual(proteinChoice.retailPack.retailName, 'Cremini Mushrooms');
+    assert.equal(proteinChoice.retailPack.retailSummary, 'Check recipe');
+
+    const chicken = plan.consolidatedIngredients.find((ing) => /bone-in chicken/i.test(ing.name));
+    assert.ok(chicken, `Expected parsed bone-in chicken (${unitSystem})`);
+    assert.equal(chicken.quantityNeedsReview, false);
+    assert.ok((chicken.weightGrams ?? 0) > 1000);
+
+    const groceryLines = plan.consolidatedIngredients.map((ing) => ({
+      name: ing.name,
+      quantity: ing.countAmount ?? null,
+      unit: ing.countUnit ?? '',
+      displayAmount: ing.amountSummary,
+      marketSection: ing.marketSection,
+      sourceLabel: ing.sourceDishes.join(' + '),
+      weightGrams: ing.weightGrams,
+      volumeMl: ing.volumeMl,
+      countAmount: ing.countAmount,
+      countUnit: ing.countUnit,
+      quantityNeedsReview: ing.quantityNeedsReview,
+    }));
+
+    const { knownLines, manualLines } = partitionGroceryListLines(groceryLines, unitSystem);
+    const split = classifyTwoBasket(knownLines, plan.recommendedKitProductIds[0], unitSystem);
+
+    assert.ok(split.supermarketItems.some((item) => /chicken/i.test(item.retailName)));
+    assert.ok(split.supermarketItems.some((item) => /neutral cooking oil/i.test(item.retailName)));
+    assert.equal(
+      split.supermarketItems.some((item) => /Cremini Mushrooms|Fresh Ginger Root/i.test(item.retailName)),
+      false
+    );
+    assert.ok(manualLines.some((line) => /4 tomatoes, 1 onion, ginger/i.test(line.name)));
+    assert.ok(manualLines.some((line) => /cubed beef sirloin or mushrooms/i.test(line.name)));
+
+    for (const item of split.supermarketItems.filter((i) => i.selected)) {
+      const packLine = toInstacartPackLine(item);
+      assert.ok(packLine.quantity > 0);
+      assert.ok(packLine.displayText.length > 0);
+    }
+  }
+});
+

@@ -109,6 +109,7 @@ export function buildDinnerGroceryLines(
     countAmount: ing.countAmount,
     countUnit: ing.countUnit,
     quantityNeedsReview:
+      ing.quantityNeedsReview ??
       [ing.weightGrams, ing.volumeMl, ing.countAmount].filter(
         (amount) => typeof amount === 'number' && amount > 0
       ).length !== 1,
