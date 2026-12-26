@@ -392,7 +392,8 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
 }
 
 .hub-select {
-  min-height: 2.25rem;
+  min-height: var(--min-tap-height);
+  min-width: var(--min-tap-height);
   max-width: 100%;
   padding: 0.35rem 1.85rem 0.35rem 0.7rem;
   border-radius: var(--radius-sm);
@@ -596,9 +597,9 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
 }
 
 .launcher-stepper {
-  height: 44px;
+  min-height: var(--min-tap-height);
   display: grid;
-  grid-template-columns: 40px 1fr 40px;
+  grid-template-columns: var(--min-tap-height) minmax(0, 1fr) var(--min-tap-height);
   align-items: center;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
@@ -607,6 +608,8 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
 }
 
 .launcher-stepper button {
+  min-width: var(--min-tap-height);
+  min-height: var(--min-tap-height);
   height: 100%;
   border: 0;
   background: transparent;
@@ -616,10 +619,12 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
 }
 
 .launcher-stepper button:first-child {
+  border-right: 1px solid var(--border-hairline);
   border-radius: calc(var(--radius-sm) - 1px) 0 0 calc(var(--radius-sm) - 1px);
 }
 
 .launcher-stepper button:last-child {
+  border-left: 1px solid var(--border-hairline);
   border-radius: 0 calc(var(--radius-sm) - 1px) calc(var(--radius-sm) - 1px) 0;
 }
 
@@ -1035,8 +1040,7 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
   text-align: center;
   color: var(--text-muted);
   white-space: normal;
-  min-width: 0;
-  max-width: 100%;
+  min-width: var(--min-tap-height);
   overflow-wrap: anywhere;
   transition: background-color var(--t-fast) var(--ease-out),
     color var(--t-fast) var(--ease-out),
@@ -1421,18 +1425,24 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
 .hero-utility-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: rgba(246, 246, 242, 0.88);
+  gap: var(--space-sm);
+  min-height: var(--min-tap-height);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-on-forest);
+  background-color: var(--surface-on-forest);
+  color: var(--text-on-forest);
   font-size: var(--text-sm);
   font-weight: 500;
-  transition: color var(--t-fast) var(--ease-out);
+  transition: color var(--t-fast) var(--ease-out),
+    background-color var(--t-fast) var(--ease-out),
+    border-color var(--t-fast) var(--ease-out);
 }
 
 .hero-utility-link:hover {
-  color: #ffffff;
+  color: var(--text-on-forest);
+  background-color: var(--bg-forest-elevated);
+  border-color: var(--border-control-on-forest);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -1927,7 +1937,6 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
   }
 
   .hub-select {
-    min-height: 2.125rem;
     max-width: 104px;
     padding: 0.25rem 1.45rem 0.25rem 0.5rem;
     font-size: 0.8125rem;
@@ -2023,7 +2032,8 @@ body.has-active-timer .site-footer {
   display: inline-flex;
   align-items: center;
   gap: 0.38rem;
-  height: 34px;
+  min-width: var(--min-tap-height);
+  min-height: var(--min-tap-height);
   padding: 0 0.8rem;
   border-radius: var(--radius-pill);
   border: 1px solid rgba(229, 173, 74, 0.45);
@@ -2087,6 +2097,8 @@ body.has-active-timer .site-footer {
   justify-self: start;
   display: inline-flex;
   align-items: center;
+  min-width: var(--min-tap-height);
+  min-height: var(--min-tap-height);
   gap: 0.5rem;
   padding: 0.48rem 0.85rem;
   border-radius: var(--radius-pill);
@@ -2671,6 +2683,9 @@ body.has-active-timer .site-footer {
 }
 
 .hosting-back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--min-tap-height);
   justify-self: start;
   color: var(--text-on-forest-muted);
   font-size: var(--text-sm);
@@ -4048,6 +4063,7 @@ body.has-active-timer .site-footer {
   white-space: nowrap;
 }
 
+.range-slider,
 .gantt-scrub-slider {
   width: 100%;
   min-height: var(--min-tap-height);
