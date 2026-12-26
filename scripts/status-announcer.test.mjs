@@ -196,12 +196,24 @@ test('affected components mount no conditional role="status" and keep KitchenTim
   const kitchenTimerDock = readFileSync(new URL('../src/components/KitchenTimerDock.tsx', import.meta.url), 'utf8');
   const dinnerClock = readFileSync(new URL('../src/components/DinnerClockView.tsx', import.meta.url), 'utf8');
   const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const modalDialog = readFileSync(new URL('../src/components/ModalDialog.tsx', import.meta.url), 'utf8');
+  const cookMode = readFileSync(new URL('../src/components/CookModeOverlay.tsx', import.meta.url), 'utf8');
 
   assert.equal(dinnerNowNext.includes('role="status"'), false, 'DinnerNowNextServe should not mount conditional role="status"');
   assert.equal(
     /visibleCopy\s*&&\s*<p[^>]*role="status"/.test(kitchenDock),
     false,
     'KitchenDock copy notice should not mount conditional role="status"'
+  );
+  assert.equal(
+    /fresh-list-undo-bar[^>]*role="status"|role="status"[^>]*fresh-list-undo-bar/.test(kitchenDock),
+    false,
+    'KitchenDock undo bar should not mount conditional role="status"'
+  );
+  assert.equal(
+    kitchenDock.includes('FRESH_LIST_UNDO_WINDOW_MS'),
+    false,
+    'KitchenDock should not auto-expire the Fresh list undo bar after 8 seconds'
   );
   assert.equal(
     /recoveryNotice\s*&&\s*<p[^>]*role="status"/.test(dinnerClock),
@@ -214,4 +226,6 @@ test('affected components mount no conditional role="status" and keep KitchenTim
     'KitchenTimerDock always-mounted timer completion live region must remain intact'
   );
   assert.match(app, /<LiveStatusRegion>/, 'App.tsx must mount LiveStatusRegion at the root');
+  assert.match(modalDialog, /<LiveStatusRegion>\{children\}<\/LiveStatusRegion>/, 'ModalDialog must wrap open children in LiveStatusRegion');
+  assert.equal(cookMode.includes('<LiveStatusRegion>'), false, 'CookModeOverlay must not wrap children in a duplicate LiveStatusRegion');
 });
