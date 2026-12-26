@@ -108,7 +108,7 @@
   border-radius: 4px;
   padding: 0 0.45rem;
   color: #ffffff;
-  font-size: 0.78rem;
+  font-size: var(--text-caption);
   font-weight: 600;
   text-align: left;
   overflow: hidden;
