@@ -464,6 +464,7 @@ export interface AdaptiveButtonProps {
   loading?: boolean;
   accessibilityHint?: string;
   accessibilityLabel?: string;
+  expanded?: boolean;
   icon?: React.ReactNode;
   iconName?: IoniconsName;
   trailingIconName?: IoniconsName;
@@ -486,6 +487,7 @@ export function AdaptiveButton({
   loading = false,
   accessibilityHint,
   accessibilityLabel,
+  expanded,
   icon,
   iconName,
   trailingIconName,
@@ -554,7 +556,14 @@ export function AdaptiveButton({
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel ?? label}
           accessibilityHint={accessibilityHint}
-          accessibilityState={{ disabled: unavailable, busy: loading }}
+          accessibilityState={{
+            disabled: unavailable,
+            busy: loading,
+            ...(expanded !== undefined ? { expanded } : {}),
+          }}
+          {...(Platform.OS === 'web' && expanded !== undefined
+            ? { accessibilityExpanded: expanded }
+            : {})}
           android_ripple={
             IS_ANDROID
               ? { color: variant === 'primary' ? t.ripple : t.ripple }

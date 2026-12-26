@@ -44,7 +44,11 @@ export default function BagAndFreshListScreen() {
   } = useAppState();
 
   const [tab, setTab] = useState<'bag' | 'market'>(
-    initialTab === 'market' || (cartItems.length === 0 && marketItems.length > 0) ? 'market' : 'bag'
+    initialTab === 'bag'
+      ? 'bag'
+      : initialTab === 'market' || (cartItems.length === 0 && marketItems.length > 0)
+        ? 'market'
+        : 'bag'
   );
   const [clearedSnapshot, setClearedSnapshot] = useState<ShoppingItem[] | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);

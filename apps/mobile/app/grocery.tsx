@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Linking, Platform, ScrollView, View } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { AccessibilityInfo, ActivityIndicator, Linking, Platform, ScrollView, Share, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -8,7 +8,6 @@ import {
   formatHubPrice,
   stepBasketPackOverrides,
   toggleBasketItemExclusion,
-  type BasketOverrideState,
 } from '@va-dunu/core';
 import {
   AdaptiveBadge,
@@ -19,6 +18,7 @@ import {
   VaText,
 } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
+import { useToast } from '@/src/components/ToastOverlay';
 import { useAppState, type MobileGroceryRequest } from '@/src/state/appState';
 import { BRAND_FONTS, IS_IOS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
@@ -26,16 +26,58 @@ export default function GroceryOrderSheetScreen() {
   const router = useRouter();
   const t = useVaDunuTheme();
   const { requestId } = useLocalSearchParams<{ requestId?: string }>();
-  const { pendingGroceryRequest } = useAppState();
-  if (typeof requestId === 'string' && requestId === pendingGroceryRequest?.requestId && pendingGroceryRequest.items.length) {
-    return <ActiveGroceryList key={requestId} request={pendingGroceryRequest} />;
+  const { pendingGroceryRequest, groceryHydrated } = useAppState();
+  const hasActiveRequest = Boolean(pendingGroceryRequest && pendingGroceryRequest.items.length > 0);
+  const matchesRequest =
+    hasActiveRequest &&
+    (typeof requestId !== 'string' || requestId.length === 0 || requestId === pendingGroceryRequest?.requestId);
+
+  if (!groceryHydrated && !matchesRequest) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: t.bgPage,
+          padding: f.space.lg,
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: f.space.sm,
+        }}
+      >
+        <Stack.Screen options={{ title: 'Grocery list' }} />
+        <ActivityIndicator size="small" color={t.accent} />
+        <VaText role="small" tone="muted">
+          Loading grocery list…
+        </VaText>
+      </View>
+    );
   }
+
+  if (matchesRequest && pendingGroceryRequest) {
+    return <ActiveGroceryList key={pendingGroceryRequest.requestId} request={pendingGroceryRequest} />;
+  }
+
   return (
     <View style={{ flex: 1, backgroundColor: t.bgPage, padding: f.space.lg, gap: f.space.md }}>
       <Stack.Screen options={{ title: 'Grocery list' }} />
       <VaText role="title">No grocery list open</VaText>
       <VaText role="body">Build a new list from a recipe, Dinner Clock, or your saved Fresh List.</VaText>
-      <AdaptiveButton label="Open Fresh List" onPress={() => router.replace({ pathname: '/bag', params: { tab: 'market' } })} />
+      {hasActiveRequest && pendingGroceryRequest && (
+        <AdaptiveButton
+          label="Resume saved grocery list"
+          onPress={() =>
+            router.replace({
+              pathname: '/grocery',
+              params: { requestId: pendingGroceryRequest.requestId },
+            })
+          }
+        />
+      )}
+      <AdaptiveButton
+        label="Open Fresh List"
+        variant={hasActiveRequest ? 'secondary' : 'primary'}
+        onPress={() => router.replace({ pathname: '/bag', params: { tab: 'market' } })}
+      />
       <AdaptiveButton label="Find a recipe" variant="secondary" onPress={() => router.replace('/')} />
     </View>
   );
@@ -44,15 +86,22 @@ export default function GroceryOrderSheetScreen() {
 function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
   const router = useRouter();
   const t = useVaDunuTheme();
-  const tapSize = t.minTapHeight;
-  const { hub, addToCart } = useAppState();
-  const [selectedProviderId, setSelectedProviderId] = useState<string | undefined>(undefined);
-
-  const [{ excludedOverrides, packOverrides }, setOverrides] = useState<BasketOverrideState>({
-    excludedOverrides: {},
-    packOverrides: {},
-  });
+  const tapSize = Math.max(t.minTapHeight, 44);
+  const { showToast } = useToast();
+  const {
+    hub,
+    addToCart,
+    totalBagCount,
+    pendingGroceryOverrides,
+    pendingGroceryProviderId,
+    updatePendingGroceryOverrides,
+    setPendingGroceryProviderId,
+  } = useAppState();
+  const { excludedOverrides, packOverrides } = pendingGroceryOverrides;
+  const selectedProviderId = pendingGroceryProviderId;
   const [addedProducts, setAddedProducts] = useState<Record<string, boolean>>({});
+  const [showTextList, setShowTextList] = useState(false);
+  const [shareStatus, setShareStatus] = useState<string | null>(null);
 
   const {
     providers,
@@ -91,7 +140,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
 
   const toggleExclude = (id: string, defaultSelected: boolean) => {
     triggerHaptic('light');
-    setOverrides((prev) => ({
+    updatePendingGroceryOverrides((prev) => ({
       ...prev,
       excludedOverrides: toggleBasketItemExclusion(prev.excludedOverrides, id, defaultSelected),
     }));
@@ -99,7 +148,38 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
 
   const adjustPackCount = (id: string, fallback: number, delta: -1 | 1) => {
     triggerHaptic('light');
-    setOverrides((prev) => stepBasketPackOverrides(prev, id, fallback, delta));
+    updatePendingGroceryOverrides((prev) => stepBasketPackOverrides(prev, id, fallback, delta));
+  };
+
+  const announceShareStatus = useCallback((message: string) => {
+    setShareStatus(message);
+    if (Platform.OS !== 'web') {
+      AccessibilityInfo.announceForAccessibility(message);
+    }
+  }, []);
+
+  const handleShareList = async () => {
+    if (!hasShoppingLines) return;
+    triggerHaptic('light');
+    try {
+      await Share.share({
+        title: request.title,
+        message: shoppingList,
+      });
+      announceShareStatus('Grocery list ready to share.');
+    } catch {
+      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(shoppingList);
+          announceShareStatus('Grocery list copied.');
+          return;
+        } catch {
+          // Fall through to manual preview fallback
+        }
+      }
+      setShowTextList(true);
+      announceShareStatus('Automatic sharing isn’t available. Copy the list below.');
+    }
   };
 
   const [providerError, setProviderError] = useState(false);
@@ -119,16 +199,56 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
         options={{
           title: 'Grocery list',
           headerRight: () => (
-            <AdaptivePressable
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-              accessibilityRole="button"
-              accessibilityLabel={IS_IOS ? 'Done' : 'Close'}
-              style={{ minHeight: tapSize, justifyContent: 'center', paddingHorizontal: 12 }}
-            >
-              <VaText role="label" tone="accent">
-                {IS_IOS ? 'Done' : 'Close'}
-              </VaText>
-            </AdaptivePressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.xs }}>
+              <AdaptivePressable
+                accessibilityRole="button"
+                accessibilityLabel={`Open bag (${totalBagCount} ${totalBagCount === 1 ? 'item' : 'items'})`}
+                onPress={() => {
+                  triggerHaptic('light');
+                  router.push({ pathname: '/bag', params: { tab: 'bag' } });
+                }}
+                style={({ pressed }) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  minWidth: tapSize,
+                  minHeight: tapSize,
+                  gap: f.space.xs,
+                  paddingHorizontal: f.space.md,
+                  paddingVertical: f.space.xs,
+                  borderRadius: f.radius.pill,
+                  backgroundColor: totalBagCount > 0 ? t.accentSoft : t.bgPaper,
+                  borderWidth: 1,
+                  borderColor: totalBagCount > 0 ? t.accent : t.borderSubtle,
+                  opacity: pressed ? 0.78 : 1,
+                })}
+              >
+                <Ionicons
+                  name={IS_IOS ? 'bag-outline' : 'bag'}
+                  size={f.icon.size.md}
+                  color={totalBagCount > 0 ? t.accent : t.textPrimary}
+                />
+                <VaText
+                  role="caption"
+                  tone={totalBagCount > 0 ? 'accent' : 'primary'}
+                  tabular
+                  style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
+                >
+                  {`Bag (${totalBagCount})`}
+                </VaText>
+              </AdaptivePressable>
+
+              <AdaptivePressable
+                onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+                accessibilityRole="button"
+                accessibilityLabel={IS_IOS ? 'Done' : 'Close'}
+                style={{ minHeight: tapSize, justifyContent: 'center', paddingHorizontal: f.space.sm }}
+              >
+                <VaText role="label" tone="accent">
+                  {IS_IOS ? 'Done' : 'Close'}
+                </VaText>
+              </AdaptivePressable>
+            </View>
           ),
         }}
       />
@@ -151,7 +271,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
             {request.title}
           </VaText>
           <VaText role="small" tone="onForestMuted">
-            Measured ingredients show suggested pack sizes. Use the specialty and check-amount sections to finish your list.
+            Saved on this device. Adjust packs or share your list.
           </VaText>
         </AdaptiveCard>
 
@@ -168,9 +288,54 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
         )}
         {hasShoppingLines && (
           <AdaptiveCard style={{ gap: f.space.sm }}>
-            <VaText role="heading">Copy grocery list</VaText>
-            <VaText role="small" tone="muted">Select the text to copy the list, including items you need to check.</VaText>
-            <VaText role="small" tone="primary" selectable>{shoppingList}</VaText>
+            <VaText role="heading">Share or copy list</VaText>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: f.space.sm }}>
+              <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 132 }}>
+                <AdaptiveButton
+                  label="Share list"
+                  variant="primary"
+                  size="sm"
+                  fullWidth
+                  iconName="share-outline"
+                  onPress={() => void handleShareList()}
+                />
+              </View>
+              <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 132 }}>
+                <AdaptiveButton
+                  label={showTextList ? 'Hide text list' : 'Show text list'}
+                  variant="secondary"
+                  size="sm"
+                  fullWidth
+                  expanded={showTextList}
+                  onPress={() => setShowTextList((visible) => !visible)}
+                />
+              </View>
+            </View>
+            <View
+              accessibilityLiveRegion="polite"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.xs, paddingTop: f.space.xs }}
+            >
+              <Ionicons name="checkmark-circle-outline" size={f.icon.size.md} color={t.fresh} />
+              <VaText role="caption" tone="fresh" style={{ flex: 1 }}>
+                {shareStatus ?? 'Grocery list ready to share.'}
+              </VaText>
+            </View>
+            {showTextList && (
+              <View
+                style={{
+                  marginTop: f.space.xs,
+                  padding: f.space.md,
+                  borderRadius: f.radius.md,
+                  backgroundColor: t.surfaceTinted,
+                  borderWidth: 1,
+                  borderColor: t.borderSubtle,
+                }}
+              >
+                <VaText role="small" tone="primary" selectable>
+                  {shoppingList}
+                </VaText>
+              </View>
+            )}
           </AdaptiveCard>
         )}
 
@@ -190,7 +355,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                   selected={active}
                   onPress={() => {
                     triggerHaptic('light');
-                    setSelectedProviderId(provider.id);
+                    setPendingGroceryProviderId(provider.id);
                   }}
                   style={{
                     minHeight: tapSize,
@@ -482,6 +647,13 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                             variantLabel: product.servingsOrSize,
                           });
                           setAddedProducts((prev) => ({ ...prev, [product.id]: true }));
+                          showToast({
+                            message: `Saved ${product.name} to Bag`,
+                            action: {
+                              label: 'View bag',
+                              onPress: () => router.push({ pathname: '/bag', params: { tab: 'bag' } }),
+                            },
+                          });
                         }}
                       />
                     </View>
