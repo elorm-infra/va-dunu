@@ -7,8 +7,8 @@ after(() => vite.close());
 const {
   DINNER_PRESETS, FRESH_LIST_UNDO_WINDOW_MS, MARKET_SECTIONS, PRODUCT_BY_ID, RECIPE_BY_ID,
   appendFreshListItems, buildOrchestratedDinnerPlan, calculateBagSubtotalUsd, clampCartQuantity,
-  classifyTwoBasket, formatFreshListText, formatScaledAmount, freshListToGroceryLines,
-  groupFreshListBySection, kitFreshGroceryLine, normalizeGroceryListLine,
+  classifyTwoBasket, createFreshListUndoController, formatFreshListText, formatScaledAmount,
+  freshListToGroceryLines, groupFreshListBySection, kitFreshGroceryLine, normalizeGroceryListLine,
   otherFreshListRecipeBatchSizes, toFreshListItem, updateCartItemQuantity,
 } = await vite.ssrLoadModule('/packages/core/src/index.ts');
 
@@ -237,4 +237,178 @@ test('cart quantity clamping and bag subtotal math keep quantity-one items intac
 
   const afterDecrementFromTwo = updateCartItemQuantity(cart, 'c2', -1);
   assert.equal(afterDecrementFromTwo[1].quantity, 1);
+});
+
+function createFakeTimers() {
+  let nextId = 1;
+  const scheduled = new Map();
+  const cleared = [];
+  return {
+    scheduled,
+    cleared,
+    setTimer(fn, delay) {
+      const id = nextId++;
+      scheduled.set(id, { fn, delay });
+      return id;
+    },
+    clearTimer(id) {
+      cleared.push(id);
+      scheduled.delete(id);
+    },
+    fireAll() {
+      const entries = [...scheduled.entries()];
+      scheduled.clear();
+      for (const [, entry] of entries) entry.fn();
+    },
+  };
+}
+
+const SAMPLE_FRESH_ITEMS = [
+  { id: 'f1', name: 'Okra pods', amountLabel: '1 lb', marketSection: 'Produce', sourceLabel: 'Okro Stew', checked: false },
+  { id: 'f2', name: 'Basmati rice', amountLabel: '2 cups', marketSection: 'Supermarket Pantry', sourceLabel: 'Party Jollof', checked: false },
+];
+
+test('createFreshListUndoController ignores empty lists without scheduling timers or notifying listeners', () => {
+  const timers = createFakeTimers();
+  let clears = 0;
+  let finalizes = 0;
+  let announcements = 0;
+  let notifications = 0;
+  const controller = createFreshListUndoController({
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+    onClear: () => { clears++; },
+    onFinalize: () => { finalizes++; },
+    onAnnounce: () => { announcements++; },
+  });
+  controller.subscribe(() => { notifications++; });
+
+  assert.equal(controller.clear([]), false);
+  assert.equal(controller.getSnapshot().clearedSnapshot, null);
+  assert.equal(timers.scheduled.size, 0);
+  assert.equal(clears, 0);
+  assert.equal(finalizes, 0);
+  assert.equal(announcements, 0);
+  assert.equal(notifications, 0);
+});
+
+test('createFreshListUndoController formats singular and plural copy and restores before expiry', () => {
+  const timers = createFakeTimers();
+  const announcements = [];
+  const restored = [];
+  let clears = 0;
+  let finalizes = 0;
+  const controller = createFreshListUndoController({
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+    onClear: () => { clears++; },
+    onRestore: (items) => { restored.push(items); },
+    onFinalize: () => { finalizes++; },
+    onAnnounce: (msg) => { announcements.push(msg); },
+  });
+
+  // Singular
+  assert.equal(controller.clear([SAMPLE_FRESH_ITEMS[0]]), true);
+  assert.equal(clears, 1);
+  assert.equal(controller.getSnapshot().clearedSnapshot.length, 1);
+  assert.equal(timers.scheduled.size, 1);
+  assert.equal([...timers.scheduled.values()][0].delay, FRESH_LIST_UNDO_WINDOW_MS);
+  assert.equal(announcements.at(-1), 'Cleared 1 ingredient from Fresh list. Undo available for 8 seconds.');
+
+  assert.equal(controller.undo(), true);
+  assert.equal(controller.getSnapshot().clearedSnapshot, null);
+  assert.equal(timers.scheduled.size, 0);
+  assert.deepEqual(restored[0], [SAMPLE_FRESH_ITEMS[0]]);
+  assert.equal(announcements.at(-1), 'Restored 1 ingredient to Fresh list.');
+
+  // Calling undo twice is a no-op
+  assert.equal(controller.undo(), false);
+  assert.equal(restored.length, 1);
+  assert.equal(announcements.length, 2);
+
+  // Plural
+  assert.equal(controller.clear(SAMPLE_FRESH_ITEMS), true);
+  assert.equal(announcements.at(-1), 'Cleared 2 ingredients from Fresh list. Undo available for 8 seconds.');
+  assert.equal(controller.undo(), true);
+  assert.equal(announcements.at(-1), 'Restored 2 ingredients to Fresh list.');
+  assert.deepEqual(restored[1], SAMPLE_FRESH_ITEMS);
+  assert.equal(finalizes, 0);
+});
+
+test('createFreshListUndoController timeout expiry invokes the latest updated onFinalize callback', () => {
+  const timers = createFakeTimers();
+  let staleFinalizeCalls = 0;
+  let freshFinalizeCalls = 0;
+  let notifications = 0;
+  const controller = createFreshListUndoController({
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+    onFinalize: () => { staleFinalizeCalls++; },
+  });
+  controller.subscribe(() => { notifications++; });
+
+  assert.equal(controller.clear(SAMPLE_FRESH_ITEMS), true);
+  assert.equal(notifications, 1);
+
+  controller.setCallbacks({ onFinalize: () => { freshFinalizeCalls++; } });
+  timers.fireAll();
+
+  assert.equal(staleFinalizeCalls, 0);
+  assert.equal(freshFinalizeCalls, 1);
+  assert.equal(controller.getSnapshot().clearedSnapshot, null);
+  assert.equal(notifications, 2);
+});
+
+test('createFreshListUndoController finalize is idempotent and cancels active timer', () => {
+  const timers = createFakeTimers();
+  let finalizes = 0;
+  let notifications = 0;
+  const controller = createFreshListUndoController({
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+    onFinalize: () => { finalizes++; },
+  });
+  controller.subscribe(() => { notifications++; });
+
+  controller.clear(SAMPLE_FRESH_ITEMS);
+  assert.equal(timers.scheduled.size, 1);
+
+  controller.finalize();
+  controller.finalize();
+
+  assert.equal(timers.scheduled.size, 0);
+  assert.equal(finalizes, 1);
+  assert.equal(controller.getSnapshot().clearedSnapshot, null);
+  assert.equal(notifications, 2);
+});
+
+test('createFreshListUndoController dispose cancels active timer and flushes onFinalize without notifying listeners', () => {
+  const timers = createFakeTimers();
+  let staleFinalizes = 0;
+  let latestFinalizes = 0;
+  let notifications = 0;
+  const controller = createFreshListUndoController({
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+    onFinalize: () => { staleFinalizes++; },
+  });
+  controller.subscribe(() => { notifications++; });
+
+  controller.clear(SAMPLE_FRESH_ITEMS);
+  assert.equal(notifications, 1);
+  assert.equal(timers.scheduled.size, 1);
+
+  controller.setCallbacks({ onFinalize: () => { latestFinalizes++; } });
+  controller.dispose();
+
+  assert.equal(timers.scheduled.size, 0);
+  assert.equal(staleFinalizes, 0);
+  assert.equal(latestFinalizes, 1);
+  assert.equal(notifications, 1);
+  assert.equal(controller.getSnapshot().clearedSnapshot, null);
+
+  // Subsequent dispose or finalize is a no-op
+  controller.dispose();
+  controller.finalize();
+  assert.equal(latestFinalizes, 1);
 });
