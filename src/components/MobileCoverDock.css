@@ -11,7 +11,7 @@
 
 @media (max-width: 680px) {
   :root {
-    --mobile-dock-clearance: calc(max(5.25rem, 88px) + env(safe-area-inset-bottom, 0px));
+    --mobile-dock-clearance: calc(max(5.25rem, 88px) + var(--safe-bottom));
   }
 
   .site-header .header-actions .mobile-menu-btn,
@@ -29,8 +29,8 @@
   .mobile-bottom-dock {
     position: fixed;
     z-index: var(--z-dock);
-    inset-inline: max(var(--space-sm), env(safe-area-inset-left, 0px)) max(var(--space-sm), env(safe-area-inset-right, 0px));
-    inset-block-end: max(var(--space-sm), env(safe-area-inset-bottom, 0px));
+    inset-inline: max(var(--space-sm), var(--safe-left)) max(var(--space-sm), var(--safe-right));
+    inset-block-end: max(var(--space-sm), var(--safe-bottom));
     width: auto;
     max-width: 33rem;
     margin-inline: auto;
@@ -118,7 +118,7 @@
     max-height: calc(100dvh - 1rem);
     width: 100%;
     padding: 0;
-    margin: auto auto max(0.6rem, env(safe-area-inset-bottom, 0px));
+    margin: auto auto max(var(--space-sm), var(--safe-bottom));
     border: 1px solid var(--border-hairline);
     border-radius: var(--radius-xl);
     background: var(--bg-paper);

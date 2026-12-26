@@ -127,7 +127,7 @@ dialog.va-dunu-shopping-dialog.drawer-backdrop {
 
 @media (max-width: 480px) {
   .va-dunu-shopping-dialog.modal-backdrop {
-    padding: 0.65rem;
+    padding: calc(var(--space-md) + var(--safe-top)) calc(var(--space-md) + var(--safe-right)) calc(var(--space-md) + var(--safe-bottom)) calc(var(--space-md) + var(--safe-left));
   }
 
   .va-dunu-shopping-dialog .modal-shell {
@@ -135,7 +135,7 @@ dialog.va-dunu-shopping-dialog.drawer-backdrop {
   }
 
   .va-dunu-shopping-dialog .drawer-head {
-    padding-inline: var(--space-sm);
+    padding-inline: calc(var(--space-sm) + var(--safe-left)) calc(var(--space-sm) + var(--safe-right));
   }
 }
 
@@ -308,7 +308,7 @@ dialog.va-dunu-shopping-dialog.drawer-backdrop {
 }
 
 .fresh-list-undo-footer {
-  padding: var(--space-sm) var(--space-lg) var(--space-md);
+  padding: var(--space-sm) calc(var(--space-lg) + var(--safe-right)) calc(var(--space-md) + var(--safe-bottom)) calc(var(--space-lg) + var(--safe-left));
   background-color: var(--bg-page);
   border-top: 1px solid var(--border-subtle);
 }
@@ -380,7 +380,7 @@ dialog.va-dunu-shopping-dialog.drawer-backdrop {
 @media (max-width: 480px) {
   .fresh-list-toolbar,
   .fresh-list-undo-footer {
-    padding-inline: var(--space-sm);
+    padding-inline: calc(var(--space-sm) + var(--safe-left)) calc(var(--space-sm) + var(--safe-right));
   }
 }
 
