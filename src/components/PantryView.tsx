@@ -9,6 +9,7 @@ import { ContextualDisclosure } from './ContextualDisclosure';
 import { ToggleGroup } from './ToggleGroup';
 import { TabList } from './TabList';
 import { EmptyState } from './EmptyState';
+import { FormField } from './ui/FormField';
 import { RECIPE_SUMMARY_BY_ID } from '../data/recipeSummaries';
 import type { PantryIngredient } from '@va-dunu/core';
 import {
@@ -170,9 +171,12 @@ export function PantryView({ target, onConsumeTarget }: PantryViewProps = {}) {
               <p>What to look for, what to swap, and how to cook with it.</p>
             </div>
             <div className="pantry-lookup">
-              <label htmlFor="pantry-search">Search pantry ingredients</label>
-              <div className="pantry-search">
-                <Search size={designFoundations.icon.size.lg} aria-hidden="true" />
+              <FormField
+                id="pantry-search"
+                label="Search pantry ingredients"
+                leadingIcon={<Search size={designFoundations.icon.size.lg} aria-hidden="true" />}
+                className="pantry-search-field"
+              >
                 <input
                   id="pantry-search"
                   type="search"
@@ -180,7 +184,7 @@ export function PantryView({ target, onConsumeTarget }: PantryViewProps = {}) {
                   placeholder="Ingredient, swap, or dish"
                   onChange={(event) => setQuery(event.target.value)}
                 />
-              </div>
+              </FormField>
               <div className="pantry-shortcuts" aria-label="Quick searches" role="group">
                 {PANTRY_SHORTCUTS.map((name) => (
                   <button
@@ -238,22 +242,28 @@ export function PantryView({ target, onConsumeTarget }: PantryViewProps = {}) {
           >
             {!query.trim() && category === 'All' && <TomatoBaseWays />}
             <div className="pantry-results-bar">
-              <p role="status">
+              <p className="meta-line" role="status">
                 {filteredIngredients.length} {filteredIngredients.length === 1 ? 'ingredient' : 'ingredients'}
                 {query.trim() ? <> for <strong>“{query.trim()}”</strong></> : null}
               </p>
-              <select
-                aria-label="Filter ingredient category"
-                className="select-control"
-                value={category}
-                onChange={(e) => setCategory(e.target.value as PantryCategory)}
+              <FormField
+                id="pantry-category-filter"
+                label="Filter ingredient category"
+                hideLabel
+                density="compact"
               >
-                {PANTRY_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat === 'All' ? 'All categories' : cat}
-                  </option>
-                ))}
-              </select>
+                <select
+                  id="pantry-category-filter"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value as PantryCategory)}
+                >
+                  {PANTRY_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat === 'All' ? 'All categories' : cat}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
             </div>
 
             {filteredIngredients.length === 0 && (

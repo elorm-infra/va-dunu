@@ -6,6 +6,7 @@ import type { TechniqueGuide } from '@va-dunu/core';
 import { ContextualDisclosure } from './ContextualDisclosure';
 import { ToggleGroup } from './ToggleGroup';
 import { EmptyState } from './EmptyState';
+import { FormField } from './ui/FormField';
 import './PantryTechniques.css';
 
 const categories = [
@@ -113,13 +114,22 @@ export function PantryTechniques({ targetQuery, targetNonce, onConsumeTarget }: 
           <h1 id={headingId}>Kitchen techniques</h1>
           <p>Learn what to look, listen, and smell for as you cook.</p>
         </div>
-        <div className="pantry-techniques-search">
-          <label htmlFor={inputId}>Find a technique</label>
-          <div>
-            <Search size={designFoundations.icon.size.lg} aria-hidden="true" />
-            <input id={inputId} ref={input} type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Try tomato paste or jollof" />
-          </div>
-        </div>
+        <FormField
+          id={inputId}
+          label="Find a technique"
+          density="compact"
+          leadingIcon={<Search size={designFoundations.icon.size.lg} aria-hidden="true" />}
+          className="pantry-techniques-search"
+        >
+          <input
+            id={inputId}
+            ref={input}
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Try tomato paste or jollof"
+          />
+        </FormField>
       </header>
 
       <ToggleGroup

@@ -59,39 +59,19 @@
   gap: var(--space-sm);
 }
 
-.pantry-lookup label {
-  font-weight: var(--weight-heading);
+.pantry-lookup .form-field__label {
+  color: var(--text-on-forest);
 }
 
-.pantry-search {
-  display: flex;
-  align-items: center;
-  padding-inline: var(--space-md);
-  gap: var(--space-sm);
-  min-block-size: 52px;
-  border: 1px solid var(--border-control-on-forest);
-  border-radius: var(--radius-sm);
+.pantry-search-field .input-control {
+  border-color: var(--border-control-on-forest);
   background: var(--bg-paper);
   color: var(--text-primary);
 }
 
-.pantry-search input {
-  inline-size: 100%;
-  min-inline-size: 0;
-  min-block-size: inherit;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-}
-
-.pantry-search:focus-within {
+.pantry-search-field .input-control:focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring-on-forest);
   outline-offset: var(--focus-ring-offset);
-}
-
-.pantry-search input:focus-visible {
-  outline: none;
 }
 
 .pantry-shortcuts {

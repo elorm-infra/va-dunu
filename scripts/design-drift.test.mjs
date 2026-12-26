@@ -127,7 +127,10 @@ test('web TSX catches inline var(--state-danger) alert styles while allowing Sta
   const bad = `export const alert = <p role="alert" style={{ color: 'var(--state-danger)' }}>Bad</p>;`;
   assert.deepEqual(
     readLiterals('src/components/Form.tsx', bad).map(x => [x.rule, x.key, x.value, x.line]),
-    [['inline-danger-alert', 'color', 'var(--state-danger)', 1]]
+    [
+      ['raw-web-status-banner', 'role', 'alert', 1],
+      ['inline-danger-alert', 'color', 'var(--state-danger)', 1],
+    ]
   );
   const ok = `export const notice = <StatusNotice tone="error">Good</StatusNotice>;`;
   assert.deepEqual(readLiterals('src/components/Form.tsx', ok), []);
@@ -512,4 +515,94 @@ test('repository has zero raw <dialog> or role="dialog" elements outside src/com
   };
   walk(srcRoot, '');
   assert.deepEqual(violations, [], `Found raw <dialog> or role="dialog" outside ModalDialog.tsx:\n${violations.join('\n')}`);
+});
+
+test('web TSX catches raw form controls outside FormField/ChoiceField while allowing range sliders and src/components/ui/', () => {
+  const bad = `export const form = (
+    <form>
+      <input type="text" />
+      <select><option>A</option></select>
+      <textarea />
+      <input type="checkbox" />
+      <input type="radio" name="g" />
+      <FormField id="ok" label="Ok"><input id="ok" type="text" /></FormField>
+      <FormField id="bad-cb" label="Bad"><input id="bad-cb" type="checkbox" /></FormField>
+      <input type="range" min={1} max={10} />
+      <ChoiceField type="checkbox" label="Good" checked onChange={() => {}} />
+    </form>
+  );`;
+  const findings = readLiterals('src/components/SampleForm.tsx', bad);
+  assert.deepEqual(
+    findings.map(x => [x.rule, x.key, x.value, x.line]),
+    [
+      ['raw-web-form-control', 'JSXElement', 'input', 3],
+      ['raw-web-form-control', 'JSXElement', 'select', 4],
+      ['raw-web-form-control', 'JSXElement', 'textarea', 5],
+      ['raw-web-form-control', 'JSXElement', 'checkbox', 6],
+      ['raw-web-form-control', 'JSXElement', 'radio', 7],
+      ['raw-web-form-control', 'JSXElement', 'checkbox', 9],
+    ],
+  );
+  // Primitives under src/components/ui/ are allowed to render raw controls.
+  assert.deepEqual(
+    readLiterals('src/components/ui/ChoiceField.tsx', 'export const ok = <input type="checkbox" />;'),
+    [],
+  );
+});
+
+test('web TSX catches raw visible role="alert"/"status" banners while allowing StatusNotice, sr-only, and lightweight counts', () => {
+  const code = `export const notices = (
+    <div>
+      <div role="alert" className="custom-alert">Error</div>
+      <p role="status" className="custom-banner">Saved</p>
+      <StatusNotice tone="info" role="status">Canonical</StatusNotice>
+      <div role="status" className="sr-only">Announced</div>
+      <p role="status" className="meta-line">12 recipes</p>
+      <p role="status" className="gear-count">5 items</p>
+      <p role="status" className="bundle-edit-progress">2 of 3</p>
+      <span role="status" className="acoustic-wave" />
+    </div>
+  );`;
+  const findings = readLiterals('src/components/SampleBanner.tsx', code);
+  assert.deepEqual(
+    findings.map(x => [x.rule, x.key, x.value, x.line]),
+    [
+      ['raw-web-status-banner', 'role', 'alert', 3],
+      ['raw-web-status-banner', 'role', 'status', 4],
+    ],
+  );
+  // StatusNotice itself is allowed to render role="status" / role="alert".
+  assert.deepEqual(
+    readLiterals('src/components/ui/StatusNotice.tsx', 'export const ok = <div role="alert">Err</div>;'),
+    [],
+  );
+});
+
+test('repository has zero raw web form controls or status banners outside src/components/ui/', () => {
+  const srcRoot = fileURLToPath(new URL('../src', import.meta.url));
+  const violations = [];
+  const walk = (dir, relDir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = join(dir, entry.name);
+      const relPath = relDir ? `${relDir}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        walk(fullPath, relPath);
+      } else if (entry.isFile() && entry.name.endsWith('.tsx')) {
+        const repoPath = `src/${relPath}`;
+        if (repoPath.startsWith('src/components/ui/')) continue;
+        const source = readFileSync(fullPath, 'utf8');
+        for (const finding of readLiterals(repoPath, source)) {
+          if (finding.rule === 'raw-web-form-control' || finding.rule === 'raw-web-status-banner') {
+            violations.push(`${repoPath}:${finding.line}: ${finding.rule} (${finding.key}=${finding.value})`);
+          }
+        }
+      }
+    }
+  };
+  walk(srcRoot, '');
+  assert.deepEqual(
+    violations,
+    [],
+    `Found raw web form controls or status banners outside src/components/ui/:\n${violations.join('\n')}`,
+  );
 });
