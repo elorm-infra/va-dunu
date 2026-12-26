@@ -219,18 +219,33 @@ export function PantryView({ target, onConsumeTarget }: PantryViewProps = {}) {
                 {filteredIngredients.length} {filteredIngredients.length === 1 ? 'ingredient' : 'ingredients'}
                 {query.trim() ? <> for <strong>“{query.trim()}”</strong></> : null}
               </p>
-              <select
-                aria-label="Filter ingredient category"
-                className="select-control"
-                value={category}
-                onChange={(e) => setCategory(e.target.value as PantryCategory)}
-              >
-                {PANTRY_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat === 'All' ? 'All categories' : cat}
-                  </option>
-                ))}
-              </select>
+              <div className="pantry-results-actions">
+                {(Boolean(query.trim()) || category !== 'All') && (
+                  <button
+                    type="button"
+                    className="pantry-results-clear"
+                    onClick={() => {
+                      setQuery('');
+                      setCategory('All');
+                      document.getElementById('pantry-search')?.focus();
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                )}
+                <select
+                  aria-label="Filter ingredient category"
+                  className="select-control"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value as PantryCategory)}
+                >
+                  {PANTRY_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat === 'All' ? 'All categories' : cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             {filteredIngredients.length === 0 && (

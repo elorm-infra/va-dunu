@@ -1,5 +1,5 @@
 import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, AppState, Image, Platform, ScrollView, View } from 'react-native';
+import { AppState, Image, Platform, ScrollView, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useIsFocused, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -32,7 +32,6 @@ import {
   AdaptiveSectionHeader,
   AdaptiveSegmentedControl,
   AdaptiveSheet,
-  AdaptiveStatus,
   AdaptiveStepper,
   AsankaGroovePattern,
   VaCulinaryProgressBar,
@@ -40,10 +39,11 @@ import {
 } from '@/src/components/NativePrimitives';
 import { sharedNativeStyles, triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { MobileStepTimerChip } from '@/src/components/MobileStepTimerChip';
+import { useToast } from '@/src/components/toastContext';
 import { resolveDishImage } from '@/src/assets/dishImages';
 import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
 import { useAppState } from '@/src/state/appState';
-import { BRAND_FONTS, IS_ANDROID, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
+import { BRAND_FONTS, IS_ANDROID, IS_IOS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 import {
   addDinnerDishSelection,
   buildDinnerFreshListItems,
@@ -81,7 +81,8 @@ export default function DinnerClockTabScreen() {
   const [addDishQuery, setAddDishQuery] = useState('');
   const deferredAddDishQuery = useDeferredValue(addDishQuery);
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
-  const [freshListSaved, setFreshListSaved] = useState<{ message: string; tableKey: string } | null>(null);
+  const { showToast } = useToast();
+  const clockToastOffset = (IS_IOS ? 56 : 76) + f.space.md;
 
   const [controller] = useState(() =>
     createDinnerClockSessionController({
@@ -227,15 +228,6 @@ export default function DinnerClockTabScreen() {
     return matched.filter((recipe) => !selectedRecipeIds.has(recipe.id));
   }, [deferredAddDishQuery, selectedRecipeIds]);
 
-  const currentTableKey = useMemo(
-    () =>
-      `${guests}:${hub.defaultUnit}:${selections.map((s) => `${s.recipeId}:${s.mode}`).join(',')}`,
-    [guests, hub.defaultUnit, selections]
-  );
-
-  const activeFreshListNotice =
-    freshListSaved && freshListSaved.tableKey === currentTableKey ? freshListSaved.message : null;
-
   // Semantic, AA-safe Gantt lane palettes derived strictly from theme tokens (zero raw hexes)
   const lanePalettes = [
     { fill: t.accent, ink: t.accentInk },
@@ -303,11 +295,15 @@ export default function DinnerClockTabScreen() {
     if (items.length === 0) return;
     addMarketItems(items);
     triggerHaptic('success');
-    const message = `Saved ${items.length} ${items.length === 1 ? 'item' : 'items'} to your Fresh List.`;
-    setFreshListSaved({ message, tableKey: currentTableKey });
-    if (Platform.OS !== 'web') {
-      AccessibilityInfo.announceForAccessibility(message);
-    }
+    const message = `Added ${items.length} ${items.length === 1 ? 'item' : 'items'} to Fresh list`;
+    showToast({
+      message,
+      action: {
+        label: 'View Fresh list',
+        onPress: () => router.push({ pathname: '/bag', params: { tab: 'market' } }),
+      },
+      bottomOffset: clockToastOffset,
+    });
   };
 
   return (
@@ -740,28 +736,11 @@ export default function DinnerClockTabScreen() {
             size="sm"
             style={{ flex: 1, minWidth: 148 }}
             variant="secondary"
-            label={activeFreshListNotice ? 'Saved to fresh list' : 'Save to fresh list'}
-            iconName={activeFreshListNotice ? 'checkmark-circle-outline' : 'bookmark-outline'}
+            label="Save to fresh list"
+            iconName="bookmark-outline"
             onPress={handleSaveToFreshList}
           />
         </View>
-
-        {activeFreshListNotice && (
-          <View style={{ gap: f.space.sm }}>
-            <AdaptiveStatus
-              tone="success"
-              title={activeFreshListNotice}
-              detail="Review or check off items anytime in your Fresh List."
-            />
-            <AdaptiveButton
-              variant="secondary"
-              size="sm"
-              label="View Fresh List"
-              iconName="basket-outline"
-              onPress={() => router.push({ pathname: '/bag', params: { tab: 'market' } })}
-            />
-          </View>
-        )}
 
         <View style={{ gap: f.space.md }}>
           {manifestGroups.map((group) => {

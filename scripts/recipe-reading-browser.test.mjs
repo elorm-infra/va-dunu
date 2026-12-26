@@ -52,15 +52,18 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       if (width === 390) {
         const market = () => page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-market') || '[]'));
         const add = reading.getByRole('button', { name: 'Add to Fresh list', exact: true });
+        const viewFreshToast = page.getByRole('button', { name: 'View Fresh list', exact: true });
         const close = page.getByRole('button', { name: 'Close drawer' });
         await add.click();
+        await viewFreshToast.waitFor();
+        await viewFreshToast.click();
         await page.getByRole('checkbox').first().check();
         const before = await market();
         assert(before.length > 0 && before.some(item => item.checked));
         await close.click();
         await add.click();
+        await viewFreshToast.waitFor();
         assert.deepEqual(await market(), before, 'adding the same batch again saves no duplicate rows');
-        await close.click();
         const people = reading.getByRole('group', { name: 'Adjust guest count' });
         await people.getByRole('button', { name: 'More people' }).click();
         await reading.getByText(/Add 13 only if you’re shopping for another batch/).waitFor();
@@ -69,10 +72,10 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
         assert.deepEqual(await market(), before, 'viewing instead preserves the checked item and all saved amounts');
         await close.click();
         await reading.getByRole('button', { name: 'Add a separate batch for 13', exact: true }).click();
+        await viewFreshToast.waitFor();
         const both = await market();
         assert.deepEqual(both.slice(0,before.length), before);
         assert.equal(both.length, 2 * before.length);
-        await close.click();
         await people.getByRole('button', { name: 'Fewer people' }).click();
         await page.goto(origin + '/#/recipe/VD-023');
         await reading.getByRole('button', { name: 'Add to Fresh list', exact: true }).waitFor();

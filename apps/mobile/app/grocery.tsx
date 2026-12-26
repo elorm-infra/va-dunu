@@ -636,7 +636,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                           showToast({
                             message: `Saved ${product.name} to Bag`,
                             action: {
-                              label: 'View bag',
+                              label: 'View preview bag',
                               onPress: () => router.push({ pathname: '/bag', params: { tab: 'bag' } }),
                             },
                           });

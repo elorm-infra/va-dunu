@@ -77,6 +77,7 @@ import {
   type CookLogRecipeSyncStatus,
 } from '@va-dunu/core';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
+import { useActionToast } from '../utils/useActionToast';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import {
   resolveRecipeUnitSystem,
@@ -112,6 +113,7 @@ interface RecipeDetailViewProps {
   marketItems: readonly ShoppingItem[];
   onReviewRecipeGroceries: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
+  onOpenDrawerTab?: (tab: 'cart' | 'market') => void;
   onOrderGroceries: (req: GroceryOrderRequest) => void;
   onSelectKit?: (kitId: string) => void;
   savedCookLog?: CookLogEntry;
@@ -153,6 +155,7 @@ function RecipeDetailContent({
   marketItems,
   onReviewRecipeGroceries,
   onAddToCart,
+  onOpenDrawerTab,
   onOrderGroceries,
   onSelectKit,
   savedCookLog,
@@ -165,6 +168,7 @@ function RecipeDetailContent({
 }: Omit<RecipeDetailViewProps, 'recipeId'> & { recipe: Recipe }) {
   const hasKit = Boolean(baseRecipe.kitMode);
   const { announce } = useStatusAnnouncer();
+  const { showToast } = useActionToast();
   const [guests, setGuests] = useState<number>(initialGuests || baseRecipe.baseServings);
   const [unitSystemOverride, setUnitSystemOverride] = useState<RecipeUnitSystemOverride | null>(null);
   const unitSystem: RecipeUnitSystem = resolveRecipeUnitSystem(
@@ -1146,7 +1150,6 @@ function RecipeDetailContent({
                   <button
                     type="button"
                     className="btn-secondary"
-                    aria-haspopup="dialog"
                     aria-describedby={groceryChoiceId}
                     onClick={() => onReviewRecipeGroceries(groceryLines().map(toFreshListItem))}
                   >
@@ -1157,7 +1160,6 @@ function RecipeDetailContent({
                 <button
                   type="button"
                   className="btn-primary"
-                  aria-haspopup="dialog"
                   onClick={() => onReviewRecipeGroceries(groceryLines().map(toFreshListItem))}
                 >
                   <ShoppingBag size={designFoundations.icon.size.sm} aria-hidden="true" />
@@ -1479,6 +1481,12 @@ function RecipeDetailContent({
                                 unitPriceUsd: prod.priceUsd,
                                 quantity,
                                 image: prod.image,
+                              });
+                              showToast({
+                                message: `${prod.name} saved to preview bag.`,
+                                action: onOpenDrawerTab
+                                  ? { label: 'View preview bag', onClick: () => onOpenDrawerTab('cart') }
+                                  : undefined,
                               });
                             }}
                           >

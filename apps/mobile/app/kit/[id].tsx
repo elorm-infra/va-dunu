@@ -87,7 +87,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
     showToast({
       message: `Saved ${tier.label} to this device`,
       action: {
-        label: 'View bag',
+        label: 'View preview bag',
         onPress: () => router.push({ pathname: '/bag', params: { tab: 'bag' } }),
       },
       bottomOffset: toastBottomOffset,
@@ -106,7 +106,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
     showToast({
       message: 'Fresh items saved to your Fresh List',
       action: {
-        label: 'View list',
+        label: 'View Fresh list',
         onPress: () => router.push({ pathname: '/bag', params: { tab: 'market' } }),
       },
       bottomOffset: toastBottomOffset,

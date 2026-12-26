@@ -167,10 +167,10 @@ test('Expo grocery pack controls are operable without an external store request'
     await use(down);
     assert.equal(await page.getByRole('button', { name: 'Increase ' + name + ' pack count, currently ' + count, exact: true }).count(), 1);
 
-    // Adding a specialty item triggers View bag toast and updates header Bag shortcut
+    // Adding a specialty item triggers View preview bag toast and updates header Bag shortcut
     const addSpecialty = page.getByRole('button', { name: 'Add to Va Dunu Bag', exact: true }).first();
     await use(addSpecialty);
-    await page.getByRole('button', { name: 'View bag', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'View preview bag', exact: true }).waitFor();
     const headerBag = page.getByRole('button', { name: 'Open bag (1 item)', exact: true });
     await headerBag.waitFor();
     await headerBag.click();

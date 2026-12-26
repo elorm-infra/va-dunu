@@ -203,6 +203,7 @@ test('Expo floating toast overlay stays visible above sticky bar and tab bar whe
 
     const liveRegion = page.locator('[aria-live="polite"]').filter({ hasText: 'Fresh items saved to your Fresh List' });
     await liveRegion.waitFor();
+    await page.getByRole('button', { name: 'View Fresh list', exact: true }).waitFor();
     const toastBox = await page.getByText('Fresh items saved to your Fresh List', { exact: true }).boundingBox();
     const stickySaveBtn = page.getByRole('button', { name: /^Save Gathering Box to preview bag$/ });
     const stickyBox = await stickySaveBtn.boundingBox();
@@ -213,7 +214,7 @@ test('Expo floating toast overlay stays visible above sticky bar and tab bar whe
     await stickySaveBtn.click();
     await page.getByText('Saved Gathering Box to this device', { exact: true }).waitFor();
     assert.equal(await page.getByText('Fresh items saved to your Fresh List', { exact: true }).count(), 0);
-    await page.getByRole('button', { name: 'View bag', exact: true }).click();
+    await page.getByRole('button', { name: 'View preview bag', exact: true }).click();
     await page.waitForURL(url => url.pathname === mount + '/bag' && url.searchParams.get('tab') === 'bag');
 
     // 2. Shop: scrolled down on Meal Kits and Pantry & Gear tabs, toast floats above tab bar
