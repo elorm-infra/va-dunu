@@ -108,9 +108,10 @@ npm test                  # Run the repository unit/domain suite
 
 `npm run design:check` executes:
 - `node --experimental-strip-types scripts/generate-design-css.mjs --check`: Verifies `src/styles/tokens.css` matches `packages/core/src/design/tokens.ts`.
-- `node --experimental-strip-types --test scripts/design-tokens.test.mjs scripts/design-drift.test.mjs scripts/mobile-a11y-check.test.mjs scripts/toggle-group.test.mjs`: Verifies WCAG AA / SC 1.4.11 contrast, high-contrast & forced-colors blocks, non-color token guards, unused/undefined CSS variable tracking, doc sync, drift rules, and primitive contracts.
+- `node --experimental-strip-types --test scripts/design-tokens.test.mjs scripts/design-drift.test.mjs scripts/mobile-a11y-check.test.mjs scripts/safe-area-check.test.mjs scripts/toggle-group.test.mjs`: Verifies WCAG AA / SC 1.4.11 contrast, high-contrast & forced-colors blocks, non-color token guards, unused/undefined CSS variable tracking, doc sync, drift rules, safe-area contracts, and primitive contracts.
 - `node scripts/mobile-a11y-check.mjs`: Audits `apps/mobile/` TSX for native accessibility roles/labels, ≥ 44pt touch targets, disallowed web `aria-*` props, nested interactive controls, and raw `Pressable`/`Touchable*` usage outside `NativePrimitives.tsx`.
 - `node scripts/web-toggle-group-check.mjs`: Audits `src/` TSX to ensure multi-button `aria-pressed` `role="group"` controls use `ToggleGroup`.
+- `node scripts/safe-area-check.mjs`: Verifies `viewport-fit=cover`, shared `--safe-*` CSS inset tokens, and `AdaptiveSafeScrollView` usage across mobile screens.
 - `node scripts/design-drift.mjs --mobile-all`: Audits all `apps/mobile/` TSX files for zero Accra Atelier token/primitive bypasses (color, typography, icon, raw `Text`/`TextInput`, and legacy `designFoundations.type`).
 
 ## 7. Make the spec enforceable
