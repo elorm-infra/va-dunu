@@ -27,6 +27,7 @@ import {
   tickWebTimer,
   toggleWebTimer,
   updateCartItemQuantity,
+  type BasketOverrideState,
   type CartItem,
   type CookLogEntry,
   type CookTimerMetadata,
@@ -62,7 +63,12 @@ import {
   type KitchenTimerValue,
   type MobileGroceryRequest,
 } from './appState';
-
+import {
+  EMPTY_GROCERY_OVERRIDES,
+  readPersistedGroceryState,
+  serializePersistedGroceryState,
+  type PersistedGroceryState,
+} from './groceryPersistence';
 // Configure shared @va-dunu/core API client for native/Expo and Vercel web runtimes
 const isHostedWithApi =
   typeof window !== 'undefined' &&
@@ -107,8 +113,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const previousTimersRef = useRef<WebKitchenTimer[] | null>(null);
   const timersRef = useRef<WebKitchenTimer[]>([]);
   const bestNativeVoiceRef = useRef<string | undefined>(undefined);
-  const [pendingGroceryRequest, setPendingGroceryRequest] =
-    useState<(MobileGroceryRequest & { requestId: string }) | null>(null);
+  const [pendingGroceryState, setPendingGroceryState] = useState<PersistedGroceryState | null>(null);
+  const [groceryHydrated, setGroceryHydrated] = useState(false);
 
   const openTimerSheet = useCallback(() => {
     setTimerSheetOpen(true);
@@ -129,12 +135,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {});
   }, []);
 
-  const prepareGroceryRequest = useCallback((req: MobileGroceryRequest) => {
-    const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    setPendingGroceryRequest({ ...req, requestId });
-    return requestId;
-  }, []);
-
   const persistMobileStorage = useCallback((key: string, value: string) => {
     void safeSetAsyncStorageItem(key, value, AsyncStorage).then((ok) => {
       if (!ok) {
@@ -144,6 +144,56 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       }
     });
   }, []);
+
+  const prepareGroceryRequest = useCallback(
+    (req: MobileGroceryRequest) => {
+      const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const next: PersistedGroceryState = {
+        request: { ...req, requestId },
+        excludedOverrides: {},
+        packOverrides: {},
+      };
+      setPendingGroceryState(next);
+      persistMobileStorage(STORAGE_KEYS.pendingGrocery, serializePersistedGroceryState(next));
+      return requestId;
+    },
+    [persistMobileStorage]
+  );
+
+  const updatePendingGroceryOverrides = useCallback(
+    (updater: (prev: BasketOverrideState) => BasketOverrideState) => {
+      setPendingGroceryState((prev) => {
+        if (!prev) return prev;
+        const nextOverrides = updater({
+          excludedOverrides: prev.excludedOverrides,
+          packOverrides: prev.packOverrides,
+        });
+        const next: PersistedGroceryState = {
+          ...prev,
+          excludedOverrides: nextOverrides.excludedOverrides,
+          packOverrides: nextOverrides.packOverrides,
+        };
+        persistMobileStorage(STORAGE_KEYS.pendingGrocery, serializePersistedGroceryState(next));
+        return next;
+      });
+    },
+    [persistMobileStorage]
+  );
+
+  const setPendingGroceryProviderId = useCallback(
+    (providerId: string | undefined) => {
+      setPendingGroceryState((prev) => {
+        if (!prev || prev.selectedProviderId === providerId) return prev;
+        const next: PersistedGroceryState = {
+          ...prev,
+          ...(providerId ? { selectedProviderId: providerId } : { selectedProviderId: undefined }),
+        };
+        persistMobileStorage(STORAGE_KEYS.pendingGrocery, serializePersistedGroceryState(next));
+        return next;
+      });
+    },
+    [persistMobileStorage]
+  );
 
   const dismissStorageWarning = useCallback(() => {
     setStorageWarning(null);
@@ -182,7 +232,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       let hydratedCookLogs: Record<string, CookLogEntry> = {};
       let hydratedSyncState = createEmptyCookLogSyncState();
       try {
-        const hydrated = await hydrateMobileStorage(AsyncStorage, RECIPE_BY_ID, Date.now());
+        const [hydrated, rawPendingGrocery] = await Promise.all([
+          hydrateMobileStorage(AsyncStorage, RECIPE_BY_ID, Date.now()),
+          AsyncStorage.getItem(STORAGE_KEYS.pendingGrocery).catch(() => null),
+        ]);
         if (cancelled) return;
 
         setHubIdState(hydrated.hubId);
@@ -196,6 +249,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         cookLogController.hydrate(hydratedCookLogs, hydratedSyncState);
         if (Object.keys(hydrated.prepChecksByRecipe).length > 0) {
           setPrepChecksByRecipe(hydrated.prepChecksByRecipe);
+        }
+        const restoredGrocery = readPersistedGroceryState(rawPendingGrocery);
+        if (restoredGrocery) {
+          setPendingGroceryState((prev) => prev ?? restoredGrocery);
         }
 
         if (hydrated.warning) {
@@ -240,6 +297,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       } finally {
         timersHydratedRef.current = true;
         setCookSessionsHydrated(true);
+        setGroceryHydrated(true);
       }
 
       if (cancelled) return;
@@ -633,6 +691,19 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     [cartItems, marketItems]
   );
 
+  const pendingGroceryRequest = pendingGroceryState?.request ?? null;
+  const pendingGroceryOverrides = useMemo<BasketOverrideState>(
+    () =>
+      pendingGroceryState
+        ? {
+            excludedOverrides: pendingGroceryState.excludedOverrides,
+            packOverrides: pendingGroceryState.packOverrides,
+          }
+        : EMPTY_GROCERY_OVERRIDES,
+    [pendingGroceryState]
+  );
+  const pendingGroceryProviderId = pendingGroceryState?.selectedProviderId;
+
   const appStateValue = useMemo<AppStateValue>(
     () => ({
       hubId,
@@ -656,7 +727,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       startTimer,
       openTimerSheet,
       pendingGroceryRequest,
+      pendingGroceryOverrides,
+      pendingGroceryProviderId,
+      groceryHydrated,
       prepareGroceryRequest,
+      updatePendingGroceryOverrides,
+      setPendingGroceryProviderId,
       totalBagCount,
       cookLogs,
       cookLogsEnabled,
@@ -692,7 +768,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       startTimer,
       openTimerSheet,
       pendingGroceryRequest,
+      pendingGroceryOverrides,
+      pendingGroceryProviderId,
+      groceryHydrated,
       prepareGroceryRequest,
+      updatePendingGroceryOverrides,
+      setPendingGroceryProviderId,
       totalBagCount,
       cookLogs,
       cookLogsEnabled,
