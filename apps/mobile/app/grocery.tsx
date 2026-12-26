@@ -582,21 +582,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
           {split.specialtyItems.length > 0 && (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {split.specialtyItems.map((spec) => (
-                <View
-                  key={spec.id}
-                  style={{
-                    paddingHorizontal: 10,
-                    paddingVertical: 5,
-                    borderRadius: f.radius.pill,
-                    backgroundColor: t.bgForestElevated,
-                    borderWidth: 1,
-                    borderColor: t.borderOnForest,
-                  }}
-                >
-                  <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-                    {spec.retailName}
-                  </VaText>
-                </View>
+                <AdaptiveBadge key={spec.id} label={spec.retailName} tone="onForest" />
               ))}
             </View>
           )}

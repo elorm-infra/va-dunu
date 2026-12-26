@@ -1152,4 +1152,92 @@ test('docs/DESIGN_SYSTEM.md stays in sync with typography roles and package.json
   );
 });
 
+test('mobile theme exposes numeric disabledOpacity, controls reject hardcoded disabled opacity literals, and AdaptiveButton uses AdaptivePressable and icon size tokens', () => {
+  for (const mode of ['light', 'dark']) {
+    const parsed = Number(designPalettes[mode].disabledOpacity);
+    assert.equal(parsed, 0.48, `designPalettes.${mode}.disabledOpacity must parse to 0.48`);
+  }
 
+  const mobileTokensSrc = readFileSync('apps/mobile/src/theme/tokens.ts', 'utf8');
+  assert.match(
+    mobileTokensSrc,
+    /disabledOpacity\s*:\s*number\b/,
+    'apps/mobile/src/theme/tokens.ts must type VaDunuNativePalette.disabledOpacity as number'
+  );
+  assert.match(
+    mobileTokensSrc,
+    /disabledOpacity\s*:\s*Number\(\s*palette\.disabledOpacity\s*\)/,
+    'apps/mobile/src/theme/tokens.ts must parse disabledOpacity numerically from palette.disabledOpacity'
+  );
+
+  const mobileSourceFiles = [
+    ...walkFiles('apps/mobile/app', (file) => file.endsWith('.ts') || file.endsWith('.tsx')),
+    ...walkFiles('apps/mobile/src', (file) => file.endsWith('.ts') || file.endsWith('.tsx')),
+  ];
+  for (const file of mobileSourceFiles) {
+    const src = readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(
+      src,
+      /\bopacity\s*:\s*(?:!?\s*)?(?:disabled|unavailable)\s*\?\s*(?:1\s*:\s*)?0?\.\d+/,
+      `${file} must use t.disabledOpacity instead of a hardcoded disabled opacity literal`
+    );
+  }
+
+  const primitivesSrc = readFileSync('apps/mobile/src/components/NativePrimitives.tsx', 'utf8');
+  const buttonStart = primitivesSrc.indexOf('export function AdaptiveButton(');
+  const buttonEnd = primitivesSrc.indexOf('export interface AdaptiveSegmentedControlProps');
+  assert.ok(buttonStart !== -1 && buttonEnd > buttonStart, 'Unable to locate AdaptiveButton in NativePrimitives.tsx');
+  const buttonBody = primitivesSrc.slice(buttonStart, buttonEnd);
+
+  assert.match(
+    buttonBody,
+    /<AdaptivePressable\b/,
+    'AdaptiveButton must compose AdaptivePressable instead of raw Pressable'
+  );
+  assert.doesNotMatch(
+    buttonBody,
+    /<Pressable\b/,
+    'AdaptiveButton must not render a raw Pressable'
+  );
+  assert.doesNotMatch(
+    buttonBody,
+    /IS_IOS\s*&&\s*pressed/,
+    'AdaptiveButton must not gate pressed opacity behind IS_IOS'
+  );
+  assert.match(
+    buttonBody,
+    /opacity\s*:\s*unavailable\s*\?\s*t\.disabledOpacity\s*:\s*1/,
+    'AdaptiveButton must apply t.disabledOpacity when unavailable'
+  );
+  assert.match(
+    buttonBody,
+    /const\s+iconSize\s*=\s*size\s*===\s*['"]sm['"]\s*\?\s*designFoundations\.icon\.size\.md\s*:\s*designFoundations\.icon\.size\.lg\s*;/,
+    'AdaptiveButton must map iconSize to designFoundations.icon.size.md and designFoundations.icon.size.lg'
+  );
+  assert.doesNotMatch(
+    buttonBody,
+    /\biconSize\s*=\s*[^;]*\b\d+\b/,
+    'AdaptiveButton must not hardcode raw numeric iconSize literals'
+  );
+  assert.doesNotMatch(
+    buttonBody,
+    /<Ionicons[^>]*\bsize=\{\s*\d+\s*\}/,
+    'AdaptiveButton Ionicons must not hardcode raw numeric size literals'
+  );
+
+  for (const mode of ['light', 'dark']) {
+    const p = designPalettes[mode];
+    const onForestRatio = contrastRatio(p.accentOnForest, p.bgForestElevated);
+    assert.ok(
+      onForestRatio >= 4.5,
+      `${mode}: AdaptiveBadge onForest (accentOnForest on bgForestElevated) = ${onForestRatio.toFixed(2)} (< 4.5)`
+    );
+    const clayOnElevatedRatio = contrastRatio(p.clay, p.claySoft, p.bgElevated);
+    assert.ok(
+      clayOnElevatedRatio >= 4.5,
+      `${mode}: AdaptiveBadge clay on bgElevated = ${clayOnElevatedRatio.toFixed(2)} (< 4.5)`
+    );
+  }
+});
