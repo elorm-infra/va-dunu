@@ -14,6 +14,7 @@ import {
   AdaptiveButton,
   AdaptiveCard,
   AdaptivePressable,
+  AdaptiveSafeScrollView,
   AsankaGroovePattern,
   VaText,
 } from '@/src/components/NativePrimitives';
@@ -253,9 +254,8 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
         }}
       />
 
-      <ScrollView
-        style={{ flex: 1, backgroundColor: t.bgPage }}
-        contentContainerStyle={{ padding: f.space.lg, gap: f.space.lg, paddingBottom: f.space.section }}
+      <AdaptiveSafeScrollView
+        contentContainerStyle={{ gap: f.space.lg }}
       >
         {/* Header Summary */}
         <AdaptiveCard
@@ -658,7 +658,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
             })}
           </View>
         </AdaptiveCard>
-      </ScrollView>
+      </AdaptiveSafeScrollView>
     </>
   );
 }

@@ -16,6 +16,7 @@ import {
   type Insets,
   type LayoutChangeEvent,
   type PressableProps,
+  type ScrollViewProps,
   type StyleProp,
   type TextInputProps,
   type TextProps,
@@ -1659,6 +1660,53 @@ export function VaCulinaryProgressBar({
         />
       ) : null}
     </View>
+  );
+}
+
+export interface AdaptiveSafeScrollViewProps extends ScrollViewProps {
+  /** Base padding applied to top (plus optional top inset) and horizontal edges. Defaults to `designFoundations.space.lg`. */
+  basePadding?: number;
+  /** Base bottom padding before adding `useSafeAreaInsets().bottom`. Defaults to `designFoundations.space.section`. */
+  baseBottomPadding?: number;
+  /** Include top safe-area inset in `paddingTop` (useful on headerless screens). Defaults to `false`. */
+  includeTopInset?: boolean;
+  /** Surface background color for the scroll viewport. Defaults to `t.bgPage`. */
+  backgroundColor?: string;
+}
+
+/**
+ * Shared safe-area scroll container for secondary and modal Expo screens.
+ * Combines base section/horizontal padding with live `useSafeAreaInsets()` so
+ * bottom actions and landscape edges never clip behind the home indicator or cutouts.
+ */
+export function AdaptiveSafeScrollView({
+  basePadding = designFoundations.space.lg,
+  baseBottomPadding = designFoundations.space.section,
+  includeTopInset = false,
+  backgroundColor,
+  style,
+  contentContainerStyle,
+  children,
+  ...rest
+}: AdaptiveSafeScrollViewProps) {
+  const t = useVaDunuTheme();
+  const insets = useSafeAreaInsets();
+
+  const safeContentStyle: ViewStyle = {
+    paddingTop: includeTopInset ? basePadding + insets.top : basePadding,
+    paddingBottom: baseBottomPadding + insets.bottom,
+    paddingLeft: basePadding + insets.left,
+    paddingRight: basePadding + insets.right,
+  };
+
+  return (
+    <ScrollView
+      {...rest}
+      style={[{ flex: 1, backgroundColor: backgroundColor ?? t.bgPage }, style]}
+      contentContainerStyle={[safeContentStyle, contentContainerStyle]}
+    >
+      {children}
+    </ScrollView>
   );
 }
 
