@@ -70,11 +70,15 @@ test('Bundle starts empty and saves exactly three preview boxes without any comm
       const bag = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
       await bag.waitFor();
       assert.match(await bag.innerText(), /3-Box Ghana Feast Bundle Preview/i);
-      const livePolite = page.locator('[data-live-status="polite"]');
+      const livePolite = page.locator('[data-live-status="polite"]').filter({
+        hasText: /Bundle saved to preview bag\./i,
+      });
       await page.waitForFunction(
-        () => /Bundle saved to preview bag\./i.test(document.querySelector('[data-live-status="polite"]')?.textContent ?? '')
+        () => Array.from(document.querySelectorAll('[data-live-status="polite"]')).some(
+          (node) => !node.closest('dialog') && /Bundle saved to preview bag\./i.test(node.textContent ?? '')
+        )
       );
-      assert.match(await livePolite.textContent(), /Bundle saved to preview bag\./i);
+      assert.match(await livePolite.first().textContent(), /Bundle saved to preview bag\./i);
       assert.match(await count.innerText(), /3 of 3 boxes selected · Saved to preview bag/);
       const savedButton = review.getByRole('button', { name: 'Saved to preview bag' });
       assert.equal(await savedButton.getAttribute('aria-disabled'), 'true');

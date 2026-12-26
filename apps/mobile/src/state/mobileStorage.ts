@@ -44,6 +44,7 @@ export const MOBILE_STORAGE_KEYS = {
   cookLogsSync: 'va-dunu-mobile-cooklogs-sync',
   prepChecks: 'va-dunu-mobile-prep-checks',
   cookSessions: COOK_SESSIONS_STORAGE_KEY,
+  pendingGrocery: 'va-dunu-mobile-pending-grocery',
 } as const;
 
 export const ALL_MOBILE_STORAGE_KEYS = Object.values(MOBILE_STORAGE_KEYS);
