@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type
 import { Check, RefreshCw, X } from 'lucide-react';
 import {
   createHostingWorkspaceController,
+  designFoundations,
   formatHostingUsd,
   hostingStatusLabel,
   hostingTimeline,
@@ -64,9 +65,9 @@ function HostingProgressTimeline({ request }: { request: HostingRequest }) {
                 aria-hidden="true"
               >
                 {step.state === 'complete' ? (
-                  <Check size={14} strokeWidth={2.5} />
+                  <Check size={designFoundations.icon.size.sm} strokeWidth={designFoundations.icon.stroke.emphasis} />
                 ) : step.state === 'stopped' ? (
-                  <X size={14} strokeWidth={2.5} />
+                  <X size={designFoundations.icon.size.sm} strokeWidth={designFoundations.icon.stroke.emphasis} />
                 ) : (
                   <span
                     className={`hosting-ws-timeline-dot${step.state === 'upcoming' ? ' hosting-ws-timeline-dot--upcoming' : ''}`}
@@ -410,7 +411,7 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
             disabled={busy}
             onClick={() => void controller.browseInbox()}
           >
-            <RefreshCw size={16} aria-hidden="true" />
+            <RefreshCw size={designFoundations.icon.size.md} aria-hidden="true" />
             <span>Refresh {role === 'host' ? 'requests' : 'enquiries'}</span>
           </Button>
         </div>

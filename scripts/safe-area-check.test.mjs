@@ -36,8 +36,12 @@ test('checkWebSafeAreaCss verifies shared --safe-* tokens, overlay usage, and ba
 `;
   const validDialogs = `
 @media (max-width: 480px) {
-  .va-dunu-shopping-dialog.modal-backdrop { padding-top: calc(var(--space-md) + var(--safe-top)); }
   .va-dunu-shopping-dialog .drawer-head { padding-inline: calc(var(--space-sm) + var(--safe-left)); }
+}
+`;
+  const validLazyModalShell = `
+@media (max-width: 480px) {
+  .va-dunu-shopping-dialog.modal-backdrop { padding-top: calc(var(--space-md) + var(--safe-top)); }
 }
 `;
 
@@ -45,6 +49,7 @@ test('checkWebSafeAreaCss verifies shared --safe-* tokens, overlay usage, and ba
     checkWebSafeAreaCss(
       new Map([
         ['src/styles/global.css', validGlobal],
+        ['src/components/LazyModalShell.css', validLazyModalShell],
         ['src/components/ShoppingDialogs.css', validDialogs],
       ])
     ),
@@ -54,6 +59,7 @@ test('checkWebSafeAreaCss verifies shared --safe-* tokens, overlay usage, and ba
   const rawEnvIssues = checkWebSafeAreaCss(
     new Map([
       ['src/styles/global.css', validGlobal],
+      ['src/components/LazyModalShell.css', validLazyModalShell],
       ['src/components/ShoppingDialogs.css', validDialogs],
       ['src/components/OtherOverlay.css', '.other { padding-bottom: env(safe-area-inset-bottom, 0px); }'],
     ])
