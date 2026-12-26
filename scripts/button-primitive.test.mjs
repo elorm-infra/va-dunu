@@ -145,8 +145,8 @@ test('mobile AdaptiveButton supports danger and dangerOutline variants with busy
   );
   assert.match(nativePrimitives, /variant === 'danger'[\s\S]*?t\.danger/);
   assert.match(nativePrimitives, /variant === 'dangerOutline'[\s\S]*?t\.bgSurface/);
-  assert.match(nativePrimitives, /Number\(t\.disabledOpacity\)/);
-  assert.match(nativePrimitives, /accessibilityState=\{\{\s*disabled:\s*unavailable,\s*busy:\s*loading\s*\}\}/);
+  assert.match(nativePrimitives, /opacity:\s*unavailable\s*\?\s*t\.disabledOpacity\s*:\s*1/);
+  assert.match(nativePrimitives, /<AdaptivePressable[\s\S]*?disabled=\{unavailable\}[\s\S]*?busy=\{loading\}/);
 
   const mobileTsconfigBase = join(repoRoot, 'apps/mobile/node_modules/expo/tsconfig.base.json');
   if (!existsSync(mobileTsconfigBase)) {
