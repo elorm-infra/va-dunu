@@ -1,13 +1,12 @@
 import { CULINARY_GLOSSARY, GHANA_REGIONS } from '@va-dunu/core';
 import { GLOBAL_HUBS, STORE_PRODUCTS } from '@va-dunu/core';
 import { PANTRY_INGREDIENTS, TECHNIQUE_GUIDES } from '@va-dunu/core';
-import { ALL_RECIPES } from '../data/recipes';
+import { RECIPE_SUMMARIES, type RecipeSummary } from '../data/recipeSummaries';
 import type {
   GlobalHub,
   GlobalHubId,
   GlossaryTerm,
   PantryIngredient,
-  Recipe,
   RegionProfile,
   StoreProduct,
   TechniqueGuide,
@@ -18,7 +17,7 @@ export type AtlasGlossaryEntry =
   | { kind: 'glossary'; id: string; term: GlossaryTerm };
 
 export interface CommandPaletteSearchResults {
-  recipes: Recipe[];
+  recipes: RecipeSummary[];
   pantry: PantryIngredient[];
   techniques: TechniqueGuide[];
   atlasGlossary: AtlasGlossaryEntry[];
@@ -71,7 +70,7 @@ export function searchCommandPalette(
 
   if (tokens.length === 0) {
     return {
-      recipes: ALL_RECIPES,
+      recipes: [...RECIPE_SUMMARIES],
       pantry: [],
       techniques: [],
       atlasGlossary: [],
@@ -80,12 +79,12 @@ export function searchCommandPalette(
     };
   }
 
-  const recipes = ALL_RECIPES.filter((recipe) =>
+  const recipes = RECIPE_SUMMARIES.filter((recipe) =>
     matchesFields(
       [
         `${recipe.title} ${recipe.localName ?? ''}`,
         recipe.part,
-        ...recipe.ingredients.map((ingredient) => ingredient.name),
+        ...recipe.ingredientNames,
       ],
       tokens,
     ),

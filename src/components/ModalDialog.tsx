@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import type { KeyboardEvent, MouseEvent, ReactNode, RefObject } from 'react';
 import { useModalFocus } from '../utils/useModalFocus';
+import { LiveStatusRegion } from './LiveStatusRegion';
 import './ModalDialog.css';
 
 export type ModalBackdropVariant = 'scrim' | 'transparent' | 'fullscreen';
@@ -102,7 +103,7 @@ export function ModalDialog({
       }}
       onClick={handleClick}
     >
-      {open ? children : null}
+      {open ? <LiveStatusRegion>{children}</LiveStatusRegion> : null}
     </dialog>
   );
 }

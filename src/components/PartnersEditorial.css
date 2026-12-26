@@ -307,20 +307,6 @@
   align-content: start;
 }
 
-.hosting-field-hint {
-  color: var(--text-muted);
-  font-size: var(--text-caption);
-  line-height: 1.35;
-}
-
-.hosting-field-error {
-  margin: 0;
-  color: var(--state-danger);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-label);
-  line-height: 1.35;
-}
-
 .input-control[aria-invalid='true'] {
   border-color: var(--state-danger);
   box-shadow: var(--ring-danger);

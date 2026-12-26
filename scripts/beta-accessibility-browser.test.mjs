@@ -591,3 +591,103 @@ test('RecipeDetailView restores focus on Clear checked and exposes semantic base
 
     await page.close();
   }));
+
+test('820x844 tablet SiteHeader drawer dismisses on Escape, Tab leave, and outside click without obscuring focus', { timeout: 60000 }, () =>
+  withViteBrowser(async ({ browser, origin: base, isolate }) => {
+    const page = await browser.newPage({
+      viewport: { width: 820, height: viewportHeight },
+      reducedMotion: 'reduce',
+      serviceWorkers: 'block',
+    });
+    page.setDefaultTimeout(9000);
+    await isolate(page, { apiError: 'Preview only' });
+
+    const focused = (locator) => locator.evaluate((el) => document.activeElement === el);
+    const containsFocus = (locator) => locator.evaluate((el) => el.contains(document.activeElement));
+
+    await page.goto(`${base}/#/dinner`, { waitUntil: 'domcontentloaded' });
+    await page.locator('h1:visible').first().waitFor();
+
+    const toggle = page.getByRole('button', { name: 'Toggle navigation menu', exact: true });
+    const drawer = page.locator('#primary-mobile-nav');
+    const drawerButtons = drawer.locator('button:visible');
+
+    // 1. Escape closes #primary-mobile-nav from the toggle button and keeps focus on the toggle
+    await toggle.click();
+    await drawer.waitFor({ state: 'visible' });
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+    assert.equal(await focused(toggle), true);
+    await page.keyboard.press('Escape');
+    await drawer.waitFor({ state: 'hidden' });
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    assert.equal(await focused(toggle), true, 'Escape from toggle button must keep focus on toggle button');
+
+    // 2. Escape closes #primary-mobile-nav from inside the drawer and restores focus to the toggle
+    await toggle.click();
+    await drawer.waitFor({ state: 'visible' });
+    await page.keyboard.press('Tab');
+    assert.equal(await containsFocus(drawer), true, 'Tab from toggle must enter #primary-mobile-nav');
+    await page.keyboard.press('Escape');
+    await drawer.waitFor({ state: 'hidden' });
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    assert.equal(await focused(toggle), true, 'Escape inside drawer must restore focus to toggle button');
+
+    // 3. Tabbing through the drawer keeps it open, then Tab leave closes it cleanly without obscuring main focus
+    await toggle.click();
+    await drawer.waitFor({ state: 'visible' });
+    const navCount = await drawerButtons.count();
+    assert(navCount >= 6, `expected at least 6 visible drawer links at 820x844, found ${navCount}`);
+    for (let i = 0; i < navCount; i++) {
+      await page.keyboard.press('Tab');
+      assert.equal(await containsFocus(drawer), true, `Tab step ${i + 1} must remain inside #primary-mobile-nav`);
+      assert.equal(await drawer.isVisible(), true, `drawer must remain open on Tab step ${i + 1}`);
+    }
+    await page.keyboard.press('Tab');
+    await drawer.waitFor({ state: 'hidden' });
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    const afterTabLeave = await page.evaluate(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body || active === document.documentElement) {
+        return { isBody: true, inHeader: false, obscured: true };
+      }
+      const rect = active.getBoundingClientRect();
+      const cx = Math.min(window.innerWidth - 1, Math.max(0, rect.left + rect.width / 2));
+      const cy = Math.min(window.innerHeight - 1, Math.max(0, rect.top + rect.height / 2));
+      const topEl = document.elementFromPoint(cx, cy);
+      return {
+        isBody: false,
+        inHeader: Boolean(active.closest('header.site-header')),
+        inMain: Boolean(active.closest('main')),
+        obscured: Boolean(topEl && topEl !== active && !active.contains(topEl)),
+      };
+    });
+    assert.equal(afterTabLeave.isBody, false, 'Tab leave must land on the next focusable control');
+    assert.equal(afterTabLeave.inHeader, false, 'Tab leave must not pull focus back to header toggle');
+    assert.equal(afterTabLeave.inMain, true, 'Tab leave from drawer must advance focus into main content');
+    assert.equal(afterTabLeave.obscured, false, 'focused control in main must not be obscured after Tab leave');
+
+    // 4. Shift+Tab backward from the toggle button closes the drawer without stealing focus
+    await toggle.click();
+    await drawer.waitFor({ state: 'visible' });
+    await page.keyboard.press('Shift+Tab');
+    await drawer.waitFor({ state: 'hidden' });
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+    assert.equal(await focused(toggle), false, 'Shift+Tab leave must not pull focus back to toggle button');
+    const prevFocusedInHeader = await page.evaluate(() => Boolean(document.activeElement?.closest('header.site-header')));
+    assert.equal(prevFocusedInHeader, true, 'Shift+Tab from toggle must move to preceding header control');
+
+    // 5. Clicking toggle closes without reopening, and clicking outside closes the drawer
+    await toggle.click();
+    await drawer.waitFor({ state: 'visible' });
+    await toggle.click();
+    await drawer.waitFor({ state: 'hidden' });
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+
+    await toggle.click();
+    await drawer.waitFor({ state: 'visible' });
+    await page.locator('main h1').first().click({ force: true });
+    await drawer.waitFor({ state: 'hidden' });
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+
+    await page.close();
+  }));
