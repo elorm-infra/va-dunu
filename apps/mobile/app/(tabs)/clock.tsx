@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Image, Platform, ScrollView, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
   createDinnerClockSessionController,
@@ -50,6 +50,7 @@ const MOBILE_RECOVERY_PATH = 'mobile:clock';
 
 export default function DinnerClockTabScreen() {
   const router = useRouter();
+  const isFocused = useIsFocused();
   const t = useVaDunuTheme();
   const { hub, startTimer, prepareGroceryRequest } = useAppState();
   const { speak, stop } = useMobileSpeech();
@@ -66,6 +67,7 @@ export default function DinnerClockTabScreen() {
       initialGuests: DINNER_PRESETS[0].defaultGuests,
       initialServeTime: '19:00',
       unitSystem: hub.defaultUnit,
+      isActive: isFocused,
       getPath: () => MOBILE_RECOVERY_PATH,
       persistence: {
         load: async (path, now) => {
@@ -145,7 +147,7 @@ export default function DinnerClockTabScreen() {
     voiceEnabled: voiceOn,
   } = session;
 
-  const { speed } = useDinnerClockControls(clock);
+  const { speed } = useDinnerClockControls(clock, isFocused);
 
   useEffect(() => {
     controller.connect();
@@ -153,6 +155,13 @@ export default function DinnerClockTabScreen() {
       controller.dispose();
     };
   }, [controller]);
+
+  useEffect(() => {
+    if (isFocused) {
+      clock.sync();
+    }
+    controller.setActive(isFocused);
+  }, [controller, clock, isFocused]);
 
   useEffect(() => {
     controller.updateAdapters({
@@ -255,6 +264,7 @@ export default function DinnerClockTabScreen() {
       {showLiveSummary && (
         <MobileLiveSummary
           clock={clock}
+          isActive={isFocused}
           phases={plan.phases}
           serveTime={serveTime}
           serveShift={serveShift}
@@ -511,6 +521,7 @@ export default function DinnerClockTabScreen() {
       {/* Live Master Dinner Clock Deck */}
       <MobileLiveClockDeck
         clock={clock}
+        isActive={isFocused}
         plan={plan}
         totalSeconds={totalSeconds}
         serveHour={serveHour}
@@ -626,6 +637,7 @@ export default function DinnerClockTabScreen() {
 
 interface MobileLiveSummaryProps {
   clock: DinnerClock;
+  isActive: boolean;
   phases: ScheduledPhase[];
   serveTime: string;
   serveShift: number;
@@ -640,6 +652,7 @@ interface MobileLiveSummaryProps {
 
 function MobileLiveSummary({
   clock,
+  isActive,
   phases,
   serveTime,
   serveShift,
@@ -652,7 +665,7 @@ function MobileLiveSummary({
   onInspectPhase,
 }: MobileLiveSummaryProps) {
   const t = useVaDunuTheme();
-  const { remainingSeconds, running } = useDinnerClockSnapshot(clock);
+  const { remainingSeconds, running } = useDinnerClockSnapshot(clock, isActive);
   const flow = useMemo(() => dinnerRunOfShow(phases, remainingSeconds), [phases, remainingSeconds]);
 
   return (
@@ -845,6 +858,7 @@ function MobileLiveSummary({
 
 interface MobileLiveClockDeckProps {
   clock: DinnerClock;
+  isActive: boolean;
   plan: OrchestratedDinnerPlan;
   totalSeconds: number;
   serveHour: number;
@@ -867,6 +881,7 @@ interface MobileLiveClockDeckProps {
 
 function MobileLiveClockDeck({
   clock,
+  isActive,
   plan,
   totalSeconds,
   serveHour,
@@ -887,7 +902,7 @@ function MobileLiveClockDeck({
   onStartTimer,
 }: MobileLiveClockDeckProps) {
   const t = useVaDunuTheme();
-  const { remainingSeconds, running, speed } = useDinnerClockSnapshot(clock);
+  const { remainingSeconds, running, speed } = useDinnerClockSnapshot(clock, isActive);
 
   const minsBeforeServe = remainingSeconds / 60;
   const elapsedPct =
