@@ -1,5 +1,6 @@
 import { AlertTriangle } from 'lucide-react';
 import { designFoundations } from '@va-dunu/core';
+import { StatusNotice } from './ui/StatusNotice';
 import './WebRecovery.css';
 
 export interface StorageWarningBannerProps {
@@ -16,26 +17,30 @@ export function StorageWarningBanner({
   if (!message) return null;
 
   const banner = (
-    <div
-      className={inline ? 'storage-warning-banner storage-warning-banner--inline' : 'storage-warning-banner'}
+    <StatusNotice
+      tone="warning"
+      compact
       role="alert"
-    >
-      <div className="storage-warning-body">
+      className={inline ? 'storage-warning-banner storage-warning-banner--inline' : 'storage-warning-banner'}
+      icon={
         <AlertTriangle
           size={designFoundations.icon.size.md}
           className="storage-warning-icon"
           aria-hidden="true"
         />
-        <p className="storage-warning-text">{message}</p>
-      </div>
-      <button
-        type="button"
-        className="storage-warning-dismiss"
-        onClick={onDismiss}
-      >
-        Dismiss
-      </button>
-    </div>
+      }
+      action={
+        <button
+          type="button"
+          className="storage-warning-dismiss"
+          onClick={onDismiss}
+        >
+          Dismiss
+        </button>
+      }
+    >
+      <p className="storage-warning-text">{message}</p>
+    </StatusNotice>
   );
 
   if (inline) {

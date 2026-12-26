@@ -11,6 +11,7 @@ import {
   type HostingRequest,
   type HostingRequestStatus,
 } from '@va-dunu/core';
+import { FormField } from '../ui/FormField';
 import { ModalDialog } from '../ModalDialog';
 import { Button } from '../ui/Button';
 import { StatusNotice } from '../ui/StatusNotice';
@@ -122,37 +123,31 @@ function HostingQuoteForm({
       }}
     >
       <h3 className="hosting-ws-section-title">{isRevision ? 'Revise quote' : 'Prepare quote'}</h3>
-      <label className="hosting-ws-field">
-        Food and service (USD)
+      <FormField label="Food and service (USD)">
         <input
           required
           inputMode="decimal"
           placeholder="0.00"
-          className="hosting-ws-control"
           value={price}
           onChange={(e) => setPrice(e.target.value)}
         />
-      </label>
-      <label className="hosting-ws-field">
-        What is included
+      </FormField>
+      <FormField label="What is included">
         <textarea
           required
           rows={3}
-          className="hosting-ws-control"
           value={inclusions}
           onChange={(e) => setInclusions(e.target.value)}
         />
-      </label>
-      <label className="hosting-ws-field">
-        Cancellation terms
+      </FormField>
+      <FormField label="Cancellation terms">
         <textarea
           required
           rows={2}
-          className="hosting-ws-control"
           value={terms}
           onChange={(e) => setTerms(e.target.value)}
         />
-      </label>
+      </FormField>
       <p className="hosting-ws-copy">
         Quote expires in 24 hours. Fees and tax are added automatically when you send this quote.
       </p>
@@ -299,11 +294,9 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
           }}
         >
           <h2 className="hosting-ws-section-title">Create a request</h2>
-          <label className="hosting-ws-field">
-            City
+          <FormField label="City">
             <input
               required
-              className="hosting-ws-control"
               value={city}
               disabled={busy || retryable}
               onChange={(e) => {
@@ -311,15 +304,13 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
                 controller.resetDirectory();
               }}
             />
-          </label>
-          <label className="hosting-ws-field">
-            Guests
+          </FormField>
+          <FormField label="Guests">
             <input
               required
               type="number"
               min={1}
               max={500}
-              className="hosting-ws-control"
               value={guests}
               disabled={busy || retryable}
               onChange={(e) => {
@@ -327,21 +318,17 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
                 controller.resetDirectory();
               }}
             />
-          </label>
-          <label className="hosting-ws-field">
-            Event date
+          </FormField>
+          <FormField label="Event date">
             <input
               required
               type="date"
-              className="hosting-ws-control"
               value={date}
               onChange={(e) => setDate(e.target.value)}
             />
-          </label>
-          <label className="hosting-ws-field">
-            Service
+          </FormField>
+          <FormField label="Service">
             <select
-              className="hosting-ws-control"
               value={service}
               disabled={busy || retryable}
               onChange={(e) => {
@@ -352,7 +339,7 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
               <option value="dropoff">Chef-prepared delivery</option>
               <option value="livefire">Cook at my event</option>
             </select>
-          </label>
+          </FormField>
           <Button
             variant="primary"
             fullWidth
@@ -429,7 +416,7 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
         </div>
 
         {showInboxLoading && (
-          <StatusNotice tone="neutral" role="none">
+          <StatusNotice tone="neutral" compact role="none">
             {inboxLoadingMessage}
           </StatusNotice>
         )}
@@ -504,52 +491,59 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
       </section>
 
       {error && !retryable && (
-        <p role="alert" className="hosting-ws-alert">
+        <StatusNotice tone="error" role="alert">
           {error}
-        </p>
+        </StatusNotice>
       )}
       {retryable && (
-        <section role="status" aria-live="polite" className="hosting-ws-recovery">
+        <StatusNotice
+          tone="warning"
+          role="status"
+          ariaLive="polite"
+          className="hosting-ws-recovery"
+          action={
+            <div className="hosting-ws-actions-row">
+              <Button
+                variant="primary"
+                loading={busy && pendingAction === 'retry'}
+                disabled={busy}
+                onClick={() => runTracked('retry', controller.retryPending())}
+              >
+                Retry same action
+              </Button>
+              <Button
+                variant="secondary"
+                loading={busy && pendingAction === 'checkStatus'}
+                disabled={busy}
+                onClick={() => runTracked('checkStatus', controller.checkStatus())}
+              >
+                Check status
+              </Button>
+              <Button
+                variant="ghost"
+                disabled={busy}
+                onClick={() => controller.dismissPending()}
+              >
+                Dismiss
+              </Button>
+            </div>
+          }
+        >
           <div className="hosting-ws-recovery-text">
             <h3 className="hosting-ws-section-title">We could not confirm your last action</h3>
             <p className="hosting-ws-copy">
               {error || 'The connection was interrupted. You can retry the same action or check the latest status first.'}
             </p>
           </div>
-          <div className="hosting-ws-actions-row">
-            <Button
-              variant="primary"
-              loading={busy && pendingAction === 'retry'}
-              disabled={busy}
-              onClick={() => runTracked('retry', controller.retryPending())}
-            >
-              Retry same action
-            </Button>
-            <Button
-              variant="secondary"
-              loading={busy && pendingAction === 'checkStatus'}
-              disabled={busy}
-              onClick={() => runTracked('checkStatus', controller.checkStatus())}
-            >
-              Check status
-            </Button>
-            <Button
-              variant="ghost"
-              disabled={busy}
-              onClick={() => controller.dismissPending()}
-            >
-              Dismiss
-            </Button>
-          </div>
-        </section>
+        </StatusNotice>
       )}
       {refreshNeeded && (
-        <StatusNotice tone="warning" role="none">
+        <StatusNotice tone="warning" compact role="none">
           {refreshNeededMessage}
         </StatusNotice>
       )}
       {showWorking && (
-        <StatusNotice tone="neutral" role="none">
+        <StatusNotice tone="neutral" compact role="none">
           {workingMessage}
         </StatusNotice>
       )}

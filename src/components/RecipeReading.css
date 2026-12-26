@@ -389,29 +389,6 @@
   padding-block-end: var(--space-md);
   border-block-end: 1px solid var(--border-subtle);
 }
-.recipe-kitchen-journal-notice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  font-size: var(--text-sm);
-}
-.recipe-kitchen-journal-notice > span {
-  flex: 1 1 220px;
-}
-.recipe-kitchen-journal-notice.is-error {
-  background: var(--state-danger-soft);
-  border-color: var(--state-danger);
-  color: var(--state-danger);
-}
-.recipe-kitchen-journal-notice.is-warning {
-  background: var(--state-fire-soft);
-  border-color: var(--state-fire);
-  color: var(--state-fire);
-}
 .recipe-kitchen-journal-grid {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);

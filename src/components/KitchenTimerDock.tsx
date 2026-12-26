@@ -10,6 +10,7 @@ import { formatTimerSeconds } from '@va-dunu/core';
 import { useListRemovalFocus } from '../utils/useListRemovalFocus';
 import { canFocus } from '../utils/useModalFocus';
 import { useWebTimerNow } from '../utils/useWebTimerClock';
+import { StatusNotice } from './ui/StatusNotice';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import './KitchenTimers.css';
 
@@ -265,7 +266,11 @@ export function KitchenTimerDock({
               <span style={{ inlineSize: `${elapsed * 100}%` }} />
             </div>
             <div className="kitchen-timer-finish">
-              {timer.completed && 'Check the food before moving on.'}
+              {timer.completed ? (
+                <StatusNotice tone="warning" compact role="none">
+                  Check the food before moving on.
+                </StatusNotice>
+              ) : null}
             </div>
           </div>
         );

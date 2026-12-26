@@ -5,6 +5,7 @@ import {
   type HostingClient,
 } from '@va-dunu/core';
 import {Button} from '../ui/Button';
+import {ChoiceField} from '../ui/ChoiceField';
 import {FormField} from '../ui/FormField';
 import {StatusNotice} from '../ui/StatusNotice';
 import {useStatusAnnouncer} from '../../utils/useStatusAnnouncer';
@@ -69,8 +70,8 @@ export function ProfessionalOnboarding({client}:{client:HostingClient}){
       <FormField label="Culinary specialty">
         <textarea required maxLength={500} disabled={busy||!!pending} value={specialty} onChange={e=>setSpecialty(e.target.value)}/>
       </FormField>
-      <label><input type="checkbox" disabled={busy||!!pending} checked={livefire} onChange={e=>setLivefire(e.target.checked)}/> I offer live-fire / on-site cooking</label>
-      <label><input type="checkbox" required disabled={busy||!!pending} checked={ack} onChange={e=>setAck(e.target.checked)}/> I understand that identity, business, food-safety, insurance and service-area review is required.</label>
+      <ChoiceField disabled={busy||!!pending} checked={livefire} onChange={e=>setLivefire(e.target.checked)} label="I offer live-fire / on-site cooking"/>
+      <ChoiceField required disabled={busy||!!pending} checked={ack} onChange={e=>setAck(e.target.checked)} label="I understand that identity, business, food-safety, insurance and service-area review is required."/>
       <p>Do not submit identity numbers or documents in this form.</p>
       <Button type="submit" variant="primary" fullWidth loading={busy&&pendingAction==='submit'} disabled={busy||!ack}>{editing?'Save changes for review':pending?'Retry same application':'Submit for review'}</Button>
       {editing&&<Button variant="secondary" fullWidth disabled={busy} onClick={()=>controller.cancelEdit()}>Cancel edit</Button>}

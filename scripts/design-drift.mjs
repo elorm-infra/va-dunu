@@ -21,8 +21,10 @@ const isCss = file => file.endsWith('.css');
 const isMobile = file => /^apps\/mobile\/(?:app|src)\/.*\.tsx$/.test(normalizePath(file));
 const isNativePrimitives = file => normalizePath(file) === 'apps/mobile/src/components/NativePrimitives.tsx';
 const isWebTsx = file => /^src\/.*\.tsx$/.test(normalizePath(file));
+const isWebUiPrimitive = file => /^src\/components\/ui\/.*\.tsx$/.test(normalizePath(file));
 const MODAL_DIALOG_FILE = 'src/components/ModalDialog.tsx';
 const inlineDangerColor = /^\s*var\(\s*--state-danger\s*\)\s*$/i;
+const EXEMPT_STATUS_CLASS_RE = /\b(?:sr-only|meta-line|bundle-edit-progress|acoustic-wave|kitchen-timer-finish)\b|[\w-]+-count\b/;
 export const inScope = file => /^(?:src\/.*\.(?:css|tsx)|apps\/mobile\/(?:app|src)\/.*\.tsx)$/.test(normalizePath(file))
   && normalizePath(file) !== 'src/styles/tokens.css';
 
@@ -228,6 +230,7 @@ export function readLiterals(file, text) {
   }
   const source = parse(text, { sourceType: 'unambiguous', plugins: ['typescript', 'jsx'] });
   const checkWebDialog = isWebTsx(normalizedFile) && normalizedFile !== MODAL_DIALOG_FILE;
+  const checkWebUiPrimitives = isWebTsx(normalizedFile) && !isWebUiPrimitive(normalizedFile);
   const nativePrimitives = isNativePrimitives(normalizedFile);
   const webTsx = isWebTsx(normalizedFile);
   const designFoundationIds = new Set(['designFoundations']);
@@ -256,7 +259,59 @@ export function readLiterals(file, text) {
     }
   }
   const importsLucide = lucideIconIds.size > 0;
-  const visit = (node, parent) => {
+  const getJsxAttr = (openingElement, attrName) => {
+    for (const attr of openingElement.attributes ?? []) {
+      if (attr.type === 'JSXAttribute' && attr.name?.type === 'JSXIdentifier' && attr.name.name === attrName) {
+        return attr;
+      }
+    }
+    return null;
+  };
+  const collectStaticStrings = (expr, out = []) => {
+    if (!expr) return out;
+    if (expr.type === 'JSXExpressionContainer') return collectStaticStrings(expr.expression, out);
+    if (expr.type === 'StringLiteral') {
+      out.push(expr.value);
+    } else if (expr.type === 'TemplateLiteral') {
+      out.push(expr.quasis.map(q => q.value.cooked ?? q.value.raw).join(' '));
+      for (const item of expr.expressions) collectStaticStrings(item, out);
+    } else if (expr.type === 'ConditionalExpression') {
+      collectStaticStrings(expr.consequent, out);
+      collectStaticStrings(expr.alternate, out);
+    } else if (expr.type === 'LogicalExpression' || expr.type === 'BinaryExpression') {
+      collectStaticStrings(expr.left, out);
+      collectStaticStrings(expr.right, out);
+    }
+    return out;
+  };
+  const containsStatusNotice = (root) => {
+    if (!root || typeof root !== 'object') return false;
+    if (root.type === 'JSXOpeningElement' && root.name?.type === 'JSXIdentifier' && root.name.name === 'StatusNotice') {
+      return true;
+    }
+    for (const [k, v] of Object.entries(root)) {
+      if (k === 'loc' || k === 'start' || k === 'end') continue;
+      if (Array.isArray(v)) {
+        for (const item of v) {
+          if (item && typeof item === 'object' && item.type && containsStatusNotice(item)) return true;
+        }
+      } else if (v && typeof v === 'object' && v.type) {
+        if (containsStatusNotice(v)) return true;
+      }
+    }
+    return false;
+  };
+  const visit = (node, parent, ctx = { inFormField: false, inStatusNotice: false }) => {
+    let nextCtx = ctx;
+    if (node.type === 'JSXElement' && node.openingElement?.name?.type === 'JSXIdentifier') {
+      const elTag = node.openingElement.name.name;
+      if (elTag === 'FormField' && !ctx.inFormField) {
+        nextCtx = { ...nextCtx, inFormField: true };
+      }
+      if (elTag === 'StatusNotice' && !ctx.inStatusNotice) {
+        nextCtx = { ...nextCtx, inStatusNotice: true };
+      }
+    }
     if (node.type === 'ObjectProperty' || node.type === 'JSXAttribute') {
       const name = node.key ?? node.name;
       const key = !node.computed && ['Identifier', 'StringLiteral', 'JSXIdentifier'].includes(name.type)
@@ -306,6 +361,51 @@ export function readLiterals(file, text) {
     if (checkWebDialog && node.type === 'JSXOpeningElement') {
       if (node.name.type === 'JSXIdentifier' && node.name.name === 'dialog') {
         matches.push({ rule: 'raw-dialog', key: 'JSXElement', value: 'dialog', line: node.loc.start.line });
+      }
+    }
+    if (checkWebUiPrimitives && node.type === 'JSXOpeningElement' && node.name.type === 'JSXIdentifier') {
+      const tag = node.name.name;
+      if (tag === 'input' || tag === 'select' || tag === 'textarea') {
+        const typeAttr = getJsxAttr(node, 'type');
+        const typeStrings = typeAttr?.value ? collectStaticStrings(typeAttr.value) : [];
+        const inputType = typeStrings[0]?.trim().toLowerCase() ?? '';
+        if (tag === 'input' && (inputType === 'checkbox' || inputType === 'radio')) {
+          matches.push({
+            rule: 'raw-web-form-control',
+            key: 'JSXElement',
+            value: inputType,
+            line: node.loc.start.line,
+          });
+        } else if (tag === 'input' && inputType === 'range') {
+          // Continuous range sliders are intentionally exempt from FormField wrapping.
+        } else if (!ctx.inFormField) {
+          matches.push({
+            rule: 'raw-web-form-control',
+            key: 'JSXElement',
+            value: tag,
+            line: node.loc.start.line,
+          });
+        }
+      }
+      if (tag !== 'StatusNotice' && !ctx.inStatusNotice) {
+        const roleAttr = getJsxAttr(node, 'role');
+        const roleStrings = roleAttr?.value ? collectStaticStrings(roleAttr.value) : [];
+        const roleValue = roleStrings[0]?.trim().toLowerCase() ?? '';
+        if (roleValue === 'alert' || roleValue === 'status') {
+          const classAttr = getJsxAttr(node, 'className');
+          const classStrings = classAttr?.value ? collectStaticStrings(classAttr.value) : [];
+          const isExemptStatus =
+            classStrings.some(s => EXEMPT_STATUS_CLASS_RE.test(s)) ||
+            (parent?.type === 'JSXElement' && containsStatusNotice(parent));
+          if (!isExemptStatus) {
+            matches.push({
+              rule: 'raw-web-status-banner',
+              key: 'role',
+              value: roleValue,
+              line: roleAttr.loc.start.line,
+            });
+          }
+        }
       }
     }
     if (node.type === 'TemplateLiteral') {
@@ -376,11 +476,11 @@ export function readLiterals(file, text) {
     }
     for (const child of Object.values(node)) {
       if (Array.isArray(child)) {
-        for (const item of child) if (item?.type) visit(item, node);
-      } else if (child?.type) visit(child, node);
+        for (const item of child) if (item?.type) visit(item, node, nextCtx);
+      } else if (child?.type) visit(child, node, nextCtx);
     }
   };
-  visit(source.program, null);
+  visit(source.program, null, { inFormField: false, inStatusNotice: false });
   return matches;
 }
 
@@ -436,6 +536,15 @@ function formatIssue(file, issue, prefix = '') {
   if (issue.rule === 'raw-dialog') {
     const kind = issue.key === 'role' ? 'role="dialog"' : 'raw <dialog> element';
     return `${file}:${issue.line}: ${prefix}${kind}; use ModalDialog from src/components/ModalDialog.tsx.`;
+  }
+  if (issue.rule === 'raw-web-form-control') {
+    if (issue.value === 'checkbox' || issue.value === 'radio') {
+      return `${file}:${issue.line}: ${prefix}raw <input type="${issue.value}"> element; use ChoiceField from src/components/ui/ChoiceField.tsx.`;
+    }
+    return `${file}:${issue.line}: ${prefix}raw <${issue.value}> element outside FormField; wrap in FormField from src/components/ui/FormField.tsx.`;
+  }
+  if (issue.rule === 'raw-web-status-banner') {
+    return `${file}:${issue.line}: ${prefix}raw role="${issue.value}" status banner; use StatusNotice from src/components/ui/StatusNotice.tsx.`;
   }
   if (issue.rule === 'raw-text-input') {
     return `${file}:${issue.line}: ${prefix}raw <${issue.value}> element; use AdaptiveField from NativePrimitives.`;

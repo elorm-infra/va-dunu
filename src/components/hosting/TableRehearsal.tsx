@@ -29,6 +29,9 @@ import { readLocalTableDraft, saveLocalTableDraft } from './localTableDraft';
 import MenuSuggestionRehearsal from './MenuSuggestionRehearsal';
 import { DishImage } from '../DishImage';
 import { ToggleGroup } from '../ToggleGroup';
+import { ChoiceField } from '../ui/ChoiceField';
+import { FormField } from '../ui/FormField';
+import { StatusNotice } from '../ui/StatusNotice';
 import './TableRehearsal.css';
 
 type Guest = 'Ama' | 'Kojo';
@@ -263,13 +266,29 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
           disabled: sending,
         }))}
       />
-      <p className="table-lab-notice" role="status">{note}</p>
-      {!guest && draftStatus !== 'empty' && <p className="table-lab-notice" aria-live="polite">
-        {draftStatus === 'restored' ? 'Draft restored in this tab. Guest activity and links were not restored.'
-          : draftStatus === 'saved' ? 'Menu draft saved in this tab. Saving does not share the menu.'
-          : draftStatus === 'unreadable' ? 'Couldn’t restore this draft. The starter menu is ready.'
-          : 'This browser couldn’t save the draft. Your edits are still here until you close or reload the tab.'}
-      </p>}
+      {note && (
+        <StatusNotice tone="neutral" compact role="status" className="table-lab-banner">
+          {note}
+        </StatusNotice>
+      )}
+      {!guest && draftStatus !== 'empty' && (
+        <StatusNotice
+          tone="warning"
+          compact
+          ariaLive="polite"
+          className="table-lab-banner"
+          action={
+            <button type="button" onClick={() => setDraftStatus('empty')}>
+              Dismiss
+            </button>
+          }
+        >
+          {draftStatus === 'restored' ? 'Draft restored in this tab. Guest activity and links were not restored.'
+            : draftStatus === 'saved' ? 'Menu draft saved in this tab. Saving does not share the menu.'
+            : draftStatus === 'unreadable' ? 'Couldn’t restore this draft. The starter menu is ready.'
+            : 'This browser couldn’t save the draft. Your edits are still here until you close or reload the tab.'}
+        </StatusNotice>
+      )}
       {preview ? (<>
         {timingReview && (timingReview.afterServe.length > 0 || timingReview.startBeforeDay.length > 0) &&
           <aside className="table-lab-card table-lab-timing" aria-labelledby="table-timing-title">
@@ -305,8 +324,14 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
                 <button type="button" onClick={copyMenuText}>Copy menu text</button>
                 <button type="button" disabled={sending} onClick={publishCard}>Publish reviewed card</button>
               </div>
-              {readLink && <label>Last published read-only link<input readOnly value={readLink} /></label>}
-              <label>Menu text<textarea ref={shareTextInput} readOnly rows={4} value={menuShareText(reviewed, readLink)} /></label>
+              {readLink && (
+                <FormField label="Last published read-only link">
+                  <input readOnly value={readLink} />
+                </FormField>
+              )}
+              <FormField label="Menu text">
+                <textarea ref={shareTextInput} readOnly rows={4} value={menuShareText(reviewed, readLink)} />
+              </FormField>
               <p>The image carries the menu only. Copy the text for the matching read-only link when available.</p>
             </div>}
           </div>
@@ -322,10 +347,17 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
               <details>
                 <summary>Edit the occasion</summary>
                 <form onSubmit={saveOccasion}>
-                  <label>Gathering name<input name="occasion" required maxLength={60} defaultValue={table.occasion} /></label>
-                  <label>Serve at<input name="serveTime" type="time" required defaultValue={serveTime} /></label>
-                  {signature && <label>Jollof portions<input key={signature.revision} name="jollofPortions" type="number"
-                    min={1} max={40} required defaultValue={signature.portions} /></label>}
+                  <FormField label="Gathering name">
+                    <input name="occasion" required maxLength={60} defaultValue={table.occasion} />
+                  </FormField>
+                  <FormField label="Serve at">
+                    <input name="serveTime" type="time" required defaultValue={serveTime} />
+                  </FormField>
+                  {signature && (
+                    <FormField label="Jollof portions">
+                      <input key={signature.revision} name="jollofPortions" type="number" min={1} max={40} required defaultValue={signature.portions} />
+                    </FormField>
+                  )}
                   <button type="submit">Save occasion</button>
                 </form>
               </details>
@@ -392,9 +424,15 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
                     setNote('Family dish added. It keeps its deadline without an invented recipe or timer.');
                   }
                 }}>
-                  <label>Family dish name<input name="dish" required maxLength={60} /></label>
-                  <label>Family portions<input name="portions" type="number" min={1} max={40} defaultValue={12} required /></label>
-                  <label>Family bring by<input name="bringBy" type="time" defaultValue={serveTime} required /></label>
+                  <FormField label="Family dish name">
+                    <input name="dish" required maxLength={60} />
+                  </FormField>
+                  <FormField label="Family portions">
+                    <input name="portions" type="number" min={1} max={40} defaultValue={12} required />
+                  </FormField>
+                  <FormField label="Family bring by">
+                    <input name="bringBy" type="time" defaultValue={serveTime} required />
+                  </FormField>
                   <button type="submit">Add dish</button>
                 </form>
               </details>
@@ -423,11 +461,15 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
                             keepDraft(result);
                             setNote(result === table ? 'No dish changes.' : 'Dish updated. Only this dish may need reconfirmation.');
                           }}>
-                            <label>Portions<input name="portions" type="number" required min={1} max={40} defaultValue={dish.portions} /></label>
-                            <label>Bring by<input ref={element => {
-                              if (element) timeFields.current.set(dish.id,element);
-                              else timeFields.current.delete(dish.id);
-                            }} name="bringBy" type="time" required defaultValue={dish.bringBy} /></label>
+                            <FormField label="Portions">
+                              <input name="portions" type="number" required min={1} max={40} defaultValue={dish.portions} />
+                            </FormField>
+                            <FormField label="Bring by">
+                              <input ref={element => {
+                                if (element) timeFields.current.set(dish.id,element);
+                                else timeFields.current.delete(dish.id);
+                              }} name="bringBy" type="time" required defaultValue={dish.bringBy} />
+                            </FormField>
                             <button type="submit">Save dish</button>
                           </form>
                           {dish.id === 'side' && dish.coverage === 'open' && <button type="button"
@@ -442,10 +484,12 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
                             if (!choice) return;
                             setCourseReview({ ...choice, slotId:dish.id, oldTitle:dish.dish, portions:dish.portions, bringBy:dish.bringBy });
                           }}>
-                            <label>Choose a Va Dunu recipe<select name="recipe" defaultValue="" required>
-                              <option value="" disabled>Select one dish</option>
-                              {choices.map(choice => <option key={choice.recipeId} value={choice.recipeId}>{choice.title}</option>)}
-                            </select></label>
+                            <FormField label="Choose a Va Dunu recipe">
+                              <select name="recipe" defaultValue="" required>
+                                <option value="" disabled>Select one dish</option>
+                                {choices.map(choice => <option key={choice.recipeId} value={choice.recipeId}>{choice.title}</option>)}
+                              </select>
+                            </FormField>
                             <button type="submit">Review dish change</button>
                           </form>
                           {review && <div className="table-lab-swap-review">
@@ -497,9 +541,14 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
             <h2 id="table-prep-title">{guest ? `${guest}’s cooking plan` : 'Host’s cooking plan'}</h2>
             {ovenKey && <div className="table-lab-oven" aria-label="One-oven cookout">
               <h3>Give Jollof the oven first.</h3>
-              <label><input type="checkbox" checked={ovenOut === ovenKey}
-                onChange={event => setOvenOut(event.target.checked ? ovenKey : null)} /> Rice passed its check and is out of the oven</label>
-              <p role="status">{ovenOut === ovenKey ? 'Oven released for the Kelewele hold.' : 'Oven reserved for Party Jollof. Do not start the Kelewele hold yet.'}</p>
+              <ChoiceField
+                label="Rice passed its check and is out of the oven"
+                checked={ovenOut === ovenKey}
+                onChange={event => setOvenOut(event.target.checked ? ovenKey : null)}
+              />
+              <StatusNotice tone={ovenOut === ovenKey ? 'success' : 'warning'} compact role="status">
+                {ovenOut === ovenKey ? 'Oven released for the Kelewele hold.' : 'Oven reserved for Party Jollof. Do not start the Kelewele hold yet.'}
+              </StatusNotice>
             </div>}
             {!selections.length && !manualTasks.length && <p>No confirmed cooking assignments.</p>}
             <ul className="table-lab-rows">

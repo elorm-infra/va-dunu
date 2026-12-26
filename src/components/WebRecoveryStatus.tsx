@@ -1,5 +1,6 @@
 import { useEffect, useReducer } from 'react';
 import { RefreshCw, WifiOff } from 'lucide-react';
+import { StatusNotice } from './ui/StatusNotice';
 import './WebRecovery.css';
 import { designFoundations } from '@va-dunu/core';
 
@@ -96,42 +97,56 @@ export function WebRecoveryStatus({
     <div role="status" className="recovery-status">
       {activeNotice === 'offline' ? (
         <div className="recovery-status-banner">
-          <div className="recovery-status-body">
-            <span className="recovery-status-icon" aria-hidden="true">
-              <WifiOff size={designFoundations.icon.size.md} aria-hidden="true" />
-            </span>
+          <StatusNotice
+            tone="warning"
+            compact
+            role="none"
+            icon={
+              <span className="recovery-status-icon" aria-hidden="true">
+                <WifiOff size={designFoundations.icon.size.md} aria-hidden="true" />
+              </span>
+            }
+          >
             <p className="recovery-status-copy">
               <strong>You’re offline.</strong> Keep this tab open to continue. Some photos and audio may need a connection.
             </p>
-          </div>
+          </StatusNotice>
         </div>
       ) : activeNotice === 'update' ? (
         <div className="recovery-status-banner">
-          <div className="recovery-status-body">
-            <span className="recovery-status-icon" aria-hidden="true">
-              <RefreshCw size={designFoundations.icon.size.md} aria-hidden="true" />
-            </span>
+          <StatusNotice
+            tone="neutral"
+            compact
+            role="none"
+            icon={
+              <span className="recovery-status-icon" aria-hidden="true">
+                <RefreshCw size={designFoundations.icon.size.md} aria-hidden="true" />
+              </span>
+            }
+            action={
+              <div className="recovery-status-actions">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => dispatch({ type: 'dismiss' })}
+                >
+                  Later
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={handleRefresh}
+                >
+                  Refresh now
+                </button>
+              </div>
+            }
+          >
             <p className="recovery-status-copy">
               <strong>An update is ready.</strong> Keep cooking. Refresh this tab when you’re finished.{' '}
               <a className="recovery-status-link" href={helpHref + '#offline'}>About updates</a>
             </p>
-          </div>
-          <div className="recovery-status-actions">
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => dispatch({ type: 'dismiss' })}
-            >
-              Later
-            </button>
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={handleRefresh}
-            >
-              Refresh now
-            </button>
-          </div>
+          </StatusNotice>
         </div>
       ) : null}
     </div>

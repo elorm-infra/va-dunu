@@ -6,6 +6,8 @@ import { GHANA_TABLE_CHEF_NOTES, GHANA_TABLE_NOTE_STEPS } from '../data/ghanaTab
 import './RecipeReading.css';
 import { RecipeShareAction } from './RecipeShareAction';
 import { Button } from './ui/Button';
+import { FormField } from './ui/FormField';
+import { StatusNotice } from './ui/StatusNotice';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { TOMATO_BASE_JUMP, tomatoBaseWay } from '../data/tomatoBaseWays';
 import {
@@ -850,37 +852,36 @@ function RecipeDetailContent({
           </div>
 
           {cookLogSyncStatus?.state === 'error' && (
-            <div className="recipe-kitchen-journal-notice is-error" role="alert">
-              <AlertTriangle size={designFoundations.icon.size.md} aria-hidden="true" />
-              <span>{getCookLogSyncErrorMessage(cookLogSyncStatus)}</span>
-              {onRetryCookLogSync && (
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => onRetryCookLogSync(recipe.id)}
-                >
-                  Retry
-                </button>
-              )}
-            </div>
+            <StatusNotice
+              tone="error"
+              compact
+              role="alert"
+              action={
+                onRetryCookLogSync ? (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => onRetryCookLogSync(recipe.id)}
+                  >
+                    Retry
+                  </button>
+                ) : undefined
+              }
+            >
+              {getCookLogSyncErrorMessage(cookLogSyncStatus)}
+            </StatusNotice>
           )}
 
           <form className="recipe-kitchen-journal-grid" onSubmit={handleSaveJournal}>
             <div className="recipe-kitchen-journal-note-col">
-              <label
-                htmlFor={`${referenceId}-private-note`}
-                className="recipe-kitchen-journal-label"
-              >
-                Private kitchen note
-              </label>
-              <textarea
-                id={`${referenceId}-private-note`}
-                rows={3}
-                className="search-input"
-                value={notes}
-                onChange={(e) => handleDraftNotesChange(e.target.value)}
-                placeholder="Adjustments, salt level, preferred brands, or timing tweaks for next time."
-              />
+              <FormField label="Private kitchen note" id={`${referenceId}-private-note`}>
+                <textarea
+                  rows={3}
+                  value={notes}
+                  onChange={(e) => handleDraftNotesChange(e.target.value)}
+                  placeholder="Adjustments, salt level, preferred brands, or timing tweaks for next time."
+                />
+              </FormField>
               <div className="recipe-private-notes-actions">
                 <button type="submit" className="btn-primary">
                   {logSaved ? 'Saved' : 'Save entry'}

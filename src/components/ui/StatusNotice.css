@@ -62,3 +62,27 @@
   font-size: var(--text-caption);
   line-height: var(--leading-caption);
 }
+
+.status-notice--compact {
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+}
+
+.status-notice--compact .status-notice__icon {
+  margin-top: 0;
+}
+
+.status-notice--has-action {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.status-notice__action {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}

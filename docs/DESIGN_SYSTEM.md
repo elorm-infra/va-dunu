@@ -79,11 +79,12 @@ Implemented with zero extra dependencies in [`apps/mobile/src/theme/motion.ts`](
 
 ## 5. Component Catalog
 
-### Shared Web Primitives
+### Shared Web Primitives ([`src/components/ui/`](../src/components/ui/))
 - [`ModalDialog`](../src/components/ModalDialog.tsx): Native top-layer `<dialog>` primitive backed by `useModalFocus` (focus trap, Escape handling, backdrop dismiss variants `scrim | transparent | fullscreen`, and focus restoration).
 - [`ToggleGroup`](../src/components/ToggleGroup.tsx): Accessible `role="group"` segmented toggle primitive enforcing an explicit group label (`ariaLabel` or `ariaLabelledBy`) and `aria-pressed` button state.
-- [`FormField`](../src/components/ui/FormField.tsx): Labelled form-control wrapper wiring `htmlFor`, `aria-describedby` (helper and error IDs), `aria-invalid`, and `.input-control` styling.
-- [`StatusNotice`](../src/components/ui/StatusNotice.tsx): Tokenized status/alert callout (`neutral | success | warning | error`) pairing semantic Lucide icons (`designFoundations.icon.size.lg`) with `role="status"` or `role="alert"`.
+- **`FormField`** ([`FormField.tsx`](../src/components/ui/FormField.tsx), [`FormField.css`](../src/components/ui/FormField.css)): Canonical web wrapper for `<input>`, `<select>`, and `<textarea>` controls. Handles accessible `<label>` wiring, `id` / `aria-describedby` / `aria-invalid` propagation, helper and error text, `density="default" | "compact"` (toolbar/header/dock selects and search bars), optional `leadingIcon` slot, `hideLabel` (sr-only), disabled opacity (`--disabled-opacity`), 44px minimum tap height, and dark-mode `color-scheme: dark`. Continuous `<input type="range">` sliders remain unwrapped.
+- **`ChoiceField`** ([`ChoiceField.tsx`](../src/components/ui/ChoiceField.tsx), [`ChoiceField.css`](../src/components/ui/ChoiceField.css)): Canonical web primitive for checkbox and radio inputs. Enforces a 44px minimum tap target, `variant="row" | "inline"` layout rhythm, theme-aware `accent-color: var(--selected-surface)` (Deep Volta Forest in light mode, Scotch Bonnet Vermilion in dark mode), consistent `:focus-visible` ring, optional `description`, and disabled opacity.
+- **`StatusNotice`** ([`StatusNotice.tsx`](../src/components/ui/StatusNotice.tsx), [`StatusNotice.css`](../src/components/ui/StatusNotice.css)): Canonical web banner for visible status and alert messages (`tone="neutral" | "success" | "warning" | "error"`). Supports an optional `icon`, optional `action` slot (Retry, Dismiss, Undo), `compact` padding density, and `role="alert" | "status"` with `ariaLive` / `ariaAtomic`. Screen-reader-only regions (`sr-only`) and lightweight inline count/meta lines (`.meta-line`, `-count`, `.bundle-edit-progress`, `.acoustic-wave`) remain plain elements.
 - [`QuantityStepper`](../src/components/QuantityStepper.tsx): Bounded numeric increment/decrement control with trailing debounced polite live-region announcements via `useStatusAnnouncer`.
 
 ### Shared Native Primitives ([`apps/mobile/src/components/NativePrimitives.tsx`](../apps/mobile/src/components/NativePrimitives.tsx))
@@ -150,6 +151,8 @@ Run `node scripts/design-drift.mjs <base-commit>` to check changes against the P
 - **`radius`**: Raw border-radius literals.
 - **`icon`**: Raw numeric `size` or `strokeWidth` props on Lucide icons (web) or `size` on `Ionicons` (mobile) instead of `designFoundations.icon`.
 - **`raw-dialog`**: Raw `<dialog>` elements or `role="dialog"` outside `src/components/ModalDialog.tsx`.
+- **`raw-web-form-control`**: Raw `<input>` (except `type="range"`), `<select>`, and `<textarea>` controls in web TSX outside `FormField` or `ChoiceField`.
+- **`raw-web-status-banner`**: Raw visible web `role="alert"` / `role="status"` banners outside `StatusNotice`.
 - **`inline-danger-alert`**: Inline `color: 'var(--state-danger)'` styles in web TSX instead of `StatusNotice` or `FormField`.
 - **`raw-text` & `raw-text-input`**: Raw React Native `<Text>` or `<TextInput>` outside `apps/mobile/src/components/NativePrimitives.tsx` instead of `VaText` or `AdaptiveField`.
 - **`legacy-type`**: Deprecated `designFoundations.type` references on mobile instead of `designFoundations.typography` or `VaText`.
