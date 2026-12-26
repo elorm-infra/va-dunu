@@ -109,9 +109,9 @@ test('shared LiveStatusRegion announces clock phases, serving window, saves, and
     );
     assert.equal(await saveFreshBtn.evaluate((el) => document.activeElement === el), true, 'Focus must stay on fresh list save button on repeat');
 
-    // Switch Party Jollof to Box kit so the kits save button is available.
+    // Switch Party Jollof to Meal kit so the kits save button is available.
     const jollofMode = main.getByRole('group', { name: 'Preparation mode for Party Jollof' });
-    await jollofMode.getByRole('button', { name: 'Box kit' }).click();
+    await jollofMode.getByRole('button', { name: 'Meal kit' }).click();
     const saveKitsBtn = main.getByRole('button', { name: /Save \d+ kits to preview bag|Kits saved to preview bag/ });
     await saveKitsBtn.focus();
     await saveKitsBtn.click();
@@ -178,13 +178,13 @@ test('shared LiveStatusRegion announces clock phases, serving window, saves, and
     const saveLogBtn = page.locator('.recipe-private-notes-actions').getByRole('button', { name: /Save entry|Saved/ });
     await saveLogBtn.focus();
     await saveLogBtn.click();
-    await page.waitForFunction(() => window.__statusLog.polite.includes('Cook log saved.'));
+    await page.waitForFunction(() => window.__statusLog.polite.includes('Kitchen journal saved.'));
     assert.equal(await saveLogBtn.evaluate((el) => document.activeElement === el), true, 'Focus must stay on Save entry button');
 
     await delay(220);
     await saveLogBtn.click();
     await page.waitForFunction(
-      () => window.__statusLog.polite.filter((entry) => entry === 'Cook log saved.').length >= 2
+      () => window.__statusLog.polite.filter((entry) => entry === 'Kitchen journal saved.').length >= 2
     );
     assert.equal(await saveLogBtn.evaluate((el) => document.activeElement === el), true, 'Focus must stay on Save entry button on repeat');
 

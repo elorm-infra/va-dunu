@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  DOMAIN_COPY,
   GATHERING_PLAN_KEY,
   GLOBAL_HUBS,
   HOSTING_PLAYBOOKS,
@@ -232,7 +233,7 @@ function HostingPlanningPreview() {
 
           <View style={{ gap: f.space.sm }}>
             <VaText role="label" tone="muted">
-              Region
+              {DOMAIN_COPY.market}
             </VaText>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: f.space.sm }}>
               {GLOBAL_HUBS.map((h) => (

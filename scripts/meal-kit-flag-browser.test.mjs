@@ -16,8 +16,8 @@ test('Scratch-only build keeps recipes and Pantry Bases without meal-kit entry p
       const recipe = page.locator('.recipe-reading');
       await recipe.getByRole('heading',{name:'Party Jollof',exact:true}).waitFor();
       await recipe.getByText('This kit isn’t available right now. You can cook the recipe from scratch.').waitFor();
-      assert.equal(await recipe.getByRole('group',{name:'Scratch or Box Kit'}).count(),0);
-      assert.equal(await recipe.getByText('Box kit express',{exact:true}).count(),0);
+      assert.equal(await recipe.getByRole('group',{name:'Scratch or Meal kit'}).count(),0);
+      assert.equal(await recipe.getByText('Meal kit express',{exact:true}).count(),0);
       await recipe.getByRole('button',{name:'Share recipe',exact:true}).waitFor();
       await recipe.getByRole('button',{name:'Jump to ingredients',exact:true}).click();
       await recipe.getByRole('button',{name:'Plan store packs',exact:true}).click();
@@ -51,8 +51,8 @@ test('Scratch-only build keeps recipes and Pantry Bases without meal-kit entry p
       assert.equal(await search.getByText('Meal kits & pantry bases',{exact:true}).count(),0);
       await page.goto(origin + '/#/dinner');
       await page.getByRole('heading',{name:'Synchronized dinner clock',exact:true}).waitFor();
-      assert.equal(await page.getByRole('heading',{name:'Box kits powering this table'}).count(),0);
-      assert.equal(await page.getByRole('button',{name:'Box kit',exact:true}).count(),0);
+      assert.equal(await page.getByRole('heading',{name:'Meal kits powering this table'}).count(),0);
+      assert.equal(await page.getByRole('button',{name:'Meal kit',exact:true}).count(),0);
       await page.getByRole('heading',{name:/Store-ready grocery list/}).waitFor();
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
       await page.close();

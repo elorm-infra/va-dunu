@@ -1,7 +1,7 @@
 import { designFoundations } from '@va-dunu/core';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Check, Menu, Monitor, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
-import { GLOBAL_HUBS, type GlobalHubId, type ResolvedTheme, type ThemePreference } from '@va-dunu/core';
+import { DOMAIN_COPY, GLOBAL_HUBS, type GlobalHubId, type ResolvedTheme, type ThemePreference } from '@va-dunu/core';
 import { VaDunuMark } from './VaDunuMark';
 import './SiteHeaderWayfinding.css';
 
@@ -475,7 +475,7 @@ export function SiteHeader({
             </button>
           ))}
           <label className="header-mobile-hub">
-            <span>Market and currency</span>
+            <span>{DOMAIN_COPY.marketAndCurrency}</span>
             <select
               className="hub-select"
               value={hubId}

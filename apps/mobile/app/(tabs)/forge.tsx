@@ -8,6 +8,7 @@ import {
   computeFreshEstimateUsd,
   computePerPlateUsd,
   createThreeBoxBundleState,
+  DOMAIN_COPY,
   EQUIPMENT_FTC_DISCLOSURE,
   formatHubExactPrice,
   formatHubPrice,
@@ -76,7 +77,7 @@ export default function ShopScreen() {
           value={segment}
           onChange={setSegment}
           options={[
-            { value: 'kits', label: 'Meal Kits' },
+            { value: 'kits', label: DOMAIN_COPY.mealKitsTitle },
             { value: 'pantry', label: 'Pantry & Gear' },
           ]}
         />

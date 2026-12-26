@@ -93,7 +93,7 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       assert.equal(await roastNote.getByRole('link').getAttribute('href'), '#/recipe/VD-003');
       assert.equal(await reading.getByRole('button', { name: 'Start 35 min timer' }).count(), 1);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `chef notes overflow at ${width}px`);
-      await reading.getByRole('button', { name: 'Box kit express', exact: true }).click();
+      await reading.getByRole('button', { name: 'Meal kit express', exact: true }).click();
       assert.equal(await reading.getByRole('complementary', { name: /^Chef’s note:/ }).count(), 0);
       await reading.getByRole('button', { name: 'From scratch', exact: true }).click();
       await toastNote.waitFor();
@@ -116,12 +116,12 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
       await reading.getByRole('button', { name: 'Start 35 min timer' }).click();
       await page.getByRole('complementary', { name: 'Active kitchen timers' }).waitFor();
 
-      for (const track of ['From scratch', 'Box kit express']) {
-        const inKit = track === 'Box kit express';
-        const prepTrack = reading.getByRole('group', { name: 'Scratch or Box Kit' });
+      for (const track of ['From scratch', 'Meal kit express']) {
+        const inKit = track === 'Meal kit express';
+        const prepTrack = reading.getByRole('group', { name: 'Scratch or Meal kit' });
         await prepTrack.getByRole('button', { name: track }).click();
         const timing = reading.getByRole('region', { name: 'Dish timing and table details' });
-        await timing.getByText(inKit ? 'Estimated time (Meal Kit)' : 'Estimated time (Scratch)', { exact: true }).waitFor();
+        await timing.getByText(inKit ? 'Estimated time (Meal kit)' : 'Estimated time (Scratch)', { exact: true }).waitFor();
         const estimateNote = timing.getByText(/^Cook times are estimates/);
         await estimateNote.waitFor();
         await page.emulateMedia({ media: 'print' });
@@ -131,7 +131,7 @@ test('Recipe reading separates cooking, groceries, and secondary actions', { tim
         assert.equal(await page.locator('.timer-dock').isVisible(), false, 'floating timers must not print');
         assert.equal(await reading.locator('.kit-upsell-strip').isVisible(), false, 'shop promotion must not print');
         assert.equal(await reading.getByRole('button', { name: 'Cook step-by-step' }).count(), 0);
-        await reading.getByRole('heading', { name: inKit ? 'Express box kit walkthrough' : 'Step-by-step method' }).waitFor();
+        await reading.getByRole('heading', { name: inKit ? 'Express meal kit walkthrough' : 'Step-by-step method' }).waitFor();
         await reading.getByRole('heading', { name: 'Ingredients', exact: true }).waitFor();
         await reading.getByRole('heading', { name: 'Holding and food safety' }).waitFor();
         const paper = await reading.innerText();
