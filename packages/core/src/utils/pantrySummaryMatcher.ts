@@ -134,6 +134,14 @@ export interface RecipeSummaryPantryMatchResult {
   bridgeProductId?: string;
 }
 
+interface CompiledPantryToken {
+  token: PantryToken;
+  bit: number;
+  paddedKeywords: string[];
+  paddedExcludePhrases: string[];
+  pantryIdSet: Set<string> | null;
+}
+
 function stripParentheticals(text: string): string {
   let result = text;
   let previous = '';
@@ -151,90 +159,265 @@ function normalizeIngredientText(text: string): string {
     .trim();
 }
 
-function hasWholePhrase(normalizedText: string, phrase: string): boolean {
-  const normalizedPhrase = normalizeIngredientText(phrase);
-  if (!normalizedText || !normalizedPhrase) return false;
-  return ` ${normalizedText} `.includes(` ${normalizedPhrase} `);
+function compilePaddedPhrases(phrases?: readonly string[]): string[] {
+  if (!phrases || phrases.length === 0) return [];
+  const compiled: string[] = [];
+  for (let i = 0; i < phrases.length; i += 1) {
+    const normalized = normalizeIngredientText(phrases[i]);
+    if (normalized) {
+      compiled.push(` ${normalized} `);
+    }
+  }
+  return compiled;
+}
+
+function compilePantryToken(token: PantryToken, bit: number): CompiledPantryToken {
+  return {
+    token,
+    bit,
+    paddedKeywords: compilePaddedPhrases(token.keywords),
+    paddedExcludePhrases: compilePaddedPhrases(token.excludePhrases),
+    pantryIdSet: token.pantryIds && token.pantryIds.length > 0 ? new Set(token.pantryIds) : null,
+  };
+}
+
+const compiledTokenCache = new WeakMap<PantryToken, CompiledPantryToken>();
+const COMPILED_QUICK_PANTRY_TOKENS: CompiledPantryToken[] = QUICK_PANTRY_TOKENS.map((token, index) => {
+  const compiled = compilePantryToken(token, index < 32 ? 1 << index : 0);
+  compiledTokenCache.set(token, compiled);
+  return compiled;
+});
+const CAN_USE_BITMASK = COMPILED_QUICK_PANTRY_TOKENS.length <= 32;
+
+function getCompiledToken(token: PantryToken): CompiledPantryToken {
+  let compiled = compiledTokenCache.get(token);
+  if (!compiled) {
+    compiled = compilePantryToken(token, 0);
+    compiledTokenCache.set(token, compiled);
+  }
+  return compiled;
+}
+
+function normalizeIngredientPair(name: string): { rawPadded: string; strippedPadded: string } {
+  const rawNormalized = normalizeIngredientText(name);
+  const rawPadded = rawNormalized ? ` ${rawNormalized} ` : '';
+  if (!name.includes('(')) {
+    return { rawPadded, strippedPadded: rawPadded };
+  }
+  const strippedNormalized = normalizeIngredientText(stripParentheticals(name));
+  const strippedPadded = strippedNormalized ? ` ${strippedNormalized} ` : '';
+  return { rawPadded, strippedPadded };
+}
+
+function matchesCompiledToken(
+  rawPadded: string,
+  strippedPadded: string,
+  pantryId: string | undefined,
+  compiled: CompiledPantryToken
+): boolean {
+  const excludes = compiled.paddedExcludePhrases;
+  for (let i = 0; i < excludes.length; i += 1) {
+    const phrase = excludes[i];
+    if (rawPadded.includes(phrase) || strippedPadded.includes(phrase)) {
+      return false;
+    }
+  }
+
+  if (pantryId && compiled.pantryIdSet?.has(pantryId)) {
+    return true;
+  }
+
+  const keywords = compiled.paddedKeywords;
+  for (let i = 0; i < keywords.length; i += 1) {
+    if (strippedPadded.includes(keywords[i])) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function computeIngredientMask(name: string, pantryId?: string): number {
+  const { rawPadded, strippedPadded } = normalizeIngredientPair(name);
+  let mask = 0;
+  for (let i = 0; i < COMPILED_QUICK_PANTRY_TOKENS.length; i += 1) {
+    const compiled = COMPILED_QUICK_PANTRY_TOKENS[i];
+    if (matchesCompiledToken(rawPadded, strippedPadded, pantryId, compiled)) {
+      mask |= compiled.bit;
+    }
+  }
+  return mask >>> 0;
+}
+
+const recipeBitmaskCache = new WeakMap<object, Uint32Array>();
+
+function getOrComputeRecipeBitmasks<TRecipe extends object>(
+  recipe: TRecipe,
+  ingredientCount: number,
+  getIngredientAt: (recipe: TRecipe, index: number) => { name: string; pantryId?: string }
+): Uint32Array {
+  let bitmasks = recipeBitmaskCache.get(recipe);
+  if (!bitmasks || bitmasks.length !== ingredientCount) {
+    bitmasks = new Uint32Array(ingredientCount);
+    for (let i = 0; i < ingredientCount; i += 1) {
+      const ingredient = getIngredientAt(recipe, i);
+      bitmasks[i] = computeIngredientMask(ingredient.name, ingredient.pantryId);
+    }
+    recipeBitmaskCache.set(recipe, bitmasks);
+  }
+  return bitmasks;
 }
 
 export function ingredientMatchesToken(
   ingredient: { name: string; pantryId?: string },
   token: PantryToken
 ): boolean {
-  const rawNormalized = normalizeIngredientText(ingredient.name);
-  const strippedNormalized = normalizeIngredientText(stripParentheticals(ingredient.name));
+  const { rawPadded, strippedPadded } = normalizeIngredientPair(ingredient.name);
+  return matchesCompiledToken(rawPadded, strippedPadded, ingredient.pantryId, getCompiledToken(token));
+}
 
-  if (
-    token.excludePhrases?.some(
-      (phrase) => hasWholePhrase(rawNormalized, phrase) || hasWholePhrase(strippedNormalized, phrase)
-    )
-  ) {
-    return false;
+export function scoreRecipeCollectionByPantry<TRecipe extends object>(
+  recipes: readonly TRecipe[],
+  selectedTokenIds: string[],
+  getIngredientCount: (recipe: TRecipe) => number,
+  getIngredientAt: (recipe: TRecipe, index: number) => { name: string; pantryId?: string },
+  getBridgeProductId: (recipe: TRecipe) => string | undefined
+): Array<{
+  recipe: TRecipe;
+  matchPercent: number;
+  matchedLabels: string[];
+  missingCount: number;
+  bridgeProductId?: string;
+}> {
+  if (selectedTokenIds.length === 0) return [];
+  const selectedSet = new Set(selectedTokenIds);
+  const activeTokens: CompiledPantryToken[] = [];
+  let activeMask = 0;
+  for (let i = 0; i < COMPILED_QUICK_PANTRY_TOKENS.length; i += 1) {
+    const compiled = COMPILED_QUICK_PANTRY_TOKENS[i];
+    if (selectedSet.has(compiled.token.id)) {
+      activeTokens.push(compiled);
+      activeMask |= compiled.bit;
+    }
+  }
+  if (activeTokens.length === 0) return [];
+
+  const results: Array<{
+    recipe: TRecipe;
+    matchPercent: number;
+    matchedLabels: string[];
+    missingCount: number;
+    bridgeProductId?: string;
+  }> = [];
+
+  if (CAN_USE_BITMASK) {
+    for (let r = 0; r < recipes.length; r += 1) {
+      const recipe = recipes[r];
+      const ingredientCount = getIngredientCount(recipe);
+      const bitmasks = getOrComputeRecipeBitmasks(recipe, ingredientCount, getIngredientAt);
+
+      let matchedTokensMask = 0;
+      let matchedIngredientCount = 0;
+      for (let i = 0; i < bitmasks.length; i += 1) {
+        const overlap = bitmasks[i] & activeMask;
+        if (overlap !== 0) {
+          matchedTokensMask |= overlap;
+          matchedIngredientCount += 1;
+        }
+      }
+
+      if (matchedTokensMask === 0) continue;
+
+      const matchedLabels: string[] = [];
+      for (let i = 0; i < activeTokens.length; i += 1) {
+        if ((matchedTokensMask & activeTokens[i].bit) !== 0) {
+          matchedLabels.push(activeTokens[i].token.label);
+        }
+      }
+
+      const coreIngredientsCount = Math.max(3, Math.min(8, ingredientCount));
+      const score = Math.min(
+        98,
+        Math.round(
+          (matchedLabels.length / activeTokens.length) * 55 +
+            (Math.min(matchedIngredientCount, coreIngredientsCount) / coreIngredientsCount) * 45
+        )
+      );
+
+      results.push({
+        recipe,
+        matchPercent: score,
+        matchedLabels,
+        missingCount: Math.max(0, ingredientCount - matchedIngredientCount),
+        bridgeProductId: getBridgeProductId(recipe),
+      });
+    }
+  } else {
+    for (let r = 0; r < recipes.length; r += 1) {
+      const recipe = recipes[r];
+      const ingredientCount = getIngredientCount(recipe);
+      const matchedTokenIds = new Set<string>();
+      let matchedIngredientCount = 0;
+
+      for (let i = 0; i < ingredientCount; i += 1) {
+        const ingredient = getIngredientAt(recipe, i);
+        const { rawPadded, strippedPadded } = normalizeIngredientPair(ingredient.name);
+        let ingredientMatched = false;
+        for (let t = 0; t < activeTokens.length; t += 1) {
+          const compiled = activeTokens[t];
+          if (matchesCompiledToken(rawPadded, strippedPadded, ingredient.pantryId, compiled)) {
+            matchedTokenIds.add(compiled.token.id);
+            ingredientMatched = true;
+          }
+        }
+        if (ingredientMatched) {
+          matchedIngredientCount += 1;
+        }
+      }
+
+      const matchedLabels: string[] = [];
+      for (let i = 0; i < activeTokens.length; i += 1) {
+        if (matchedTokenIds.has(activeTokens[i].token.id)) {
+          matchedLabels.push(activeTokens[i].token.label);
+        }
+      }
+
+      if (matchedLabels.length === 0) continue;
+
+      const coreIngredientsCount = Math.max(3, Math.min(8, ingredientCount));
+      const score = Math.min(
+        98,
+        Math.round(
+          (matchedLabels.length / activeTokens.length) * 55 +
+            (Math.min(matchedIngredientCount, coreIngredientsCount) / coreIngredientsCount) * 45
+        )
+      );
+
+      results.push({
+        recipe,
+        matchPercent: score,
+        matchedLabels,
+        missingCount: Math.max(0, ingredientCount - matchedIngredientCount),
+        bridgeProductId: getBridgeProductId(recipe),
+      });
+    }
   }
 
-  if (ingredient.pantryId && token.pantryIds?.includes(ingredient.pantryId)) {
-    return true;
-  }
-
-  return token.keywords.some((kw) => hasWholePhrase(strippedNormalized, kw));
+  return results.sort((a, b) => b.matchPercent - a.matchPercent || a.missingCount - b.missingCount);
 }
 
 export function scoreRecipeSummariesByPantry(
   selectedTokenIds: string[],
   summaries: readonly RecipeSummary[] = RECIPE_SUMMARIES
 ): RecipeSummaryPantryMatchResult[] {
-  if (selectedTokenIds.length === 0) return [];
-  const activeTokens = QUICK_PANTRY_TOKENS.filter((t) => selectedTokenIds.includes(t.id));
-  if (activeTokens.length === 0) return [];
-
-  const results: RecipeSummaryPantryMatchResult[] = [];
-  for (const summary of summaries) {
-    const matchedTokenIds = new Set<string>();
-    let matchedIngredientCount = 0;
-
-    for (let i = 0; i < summary.ingredientNames.length; i += 1) {
-      const ingredient = {
-        name: summary.ingredientNames[i],
-        pantryId: summary.ingredientPantryIds?.[i],
-      };
-      let ingredientMatched = false;
-      for (const token of activeTokens) {
-        if (ingredientMatchesToken(ingredient, token)) {
-          matchedTokenIds.add(token.id);
-          ingredientMatched = true;
-        }
-      }
-      if (ingredientMatched) {
-        matchedIngredientCount += 1;
-      }
-    }
-
-    const matchedLabels = activeTokens
-      .filter((token) => matchedTokenIds.has(token.id))
-      .map((token) => token.label);
-
-    if (matchedLabels.length === 0) continue;
-
-    const coreIngredientsCount = Math.max(3, Math.min(8, summary.ingredientNames.length));
-    const score = Math.min(
-      98,
-      Math.round(
-        (matchedLabels.length / activeTokens.length) * 55 +
-          (Math.min(matchedIngredientCount, coreIngredientsCount) / coreIngredientsCount) * 45
-      )
-    );
-
-    const missingCount = Math.max(0, summary.ingredientNames.length - matchedIngredientCount);
-    const bridgeProductId = summary.kitProductId || summary.primaryRecommendedProductId;
-
-    results.push({
-      recipe: summary,
-      matchPercent: score,
-      matchedLabels,
-      missingCount,
-      bridgeProductId,
-    });
-  }
-
-  return results.sort((a, b) => b.matchPercent - a.matchPercent || a.missingCount - b.missingCount);
+  return scoreRecipeCollectionByPantry(
+    summaries,
+    selectedTokenIds,
+    (summary) => summary.ingredientNames.length,
+    (summary, index) => ({
+      name: summary.ingredientNames[index],
+      pantryId: summary.ingredientPantryIds?.[index],
+    }),
+    (summary) => summary.kitProductId || summary.primaryRecommendedProductId
+  );
 }
