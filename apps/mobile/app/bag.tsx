@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { AccessibilityInfo, Platform, ScrollView, Share, View } from 'react-native';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { AccessibilityInfo, Platform, Share, View } from 'react-native';
+import { Stack, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -15,11 +15,13 @@ import {
   AdaptiveButton,
   AdaptiveCard,
   AdaptivePressable,
+  AdaptiveSafeScrollView,
   AdaptiveSegmentedControl,
   VaText,
 } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { useAppState } from '@/src/state/appState';
+import { useRegisterBottomBarInset } from '@/src/state/bottomOverlayInsets';
 import { BRAND_FONTS, IS_IOS, designFoundations as f, getElevationStyle, useVaDunuTheme } from '@/src/theme/tokens';
 
 export default function BagAndFreshListScreen() {
@@ -27,6 +29,7 @@ export default function BagAndFreshListScreen() {
   const { tab: initialTab } = useLocalSearchParams<{ tab?: string }>();
   const t = useVaDunuTheme();
   const insets = useSafeAreaInsets();
+  const isFocused = useIsFocused();
   const {
     hub,
     cartItems,
@@ -52,6 +55,10 @@ export default function BagAndFreshListScreen() {
   const undoController = useMemo(() => createFreshListUndoController(), []);
   const { clearedSnapshot } = useSyncExternalStore(undoController.subscribe, undoController.getSnapshot);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [undoBarHeight, setUndoBarHeight] = useState(0);
+  const undoBarVisible = tab === 'market' && Boolean(clearedSnapshot);
+
+  useRegisterBottomBarInset('bag-undo-bar', undoBarHeight, isFocused && undoBarVisible);
 
   const announceStatus = useCallback((message: string) => {
     setStatusMessage(message);
@@ -156,9 +163,10 @@ export default function BagAndFreshListScreen() {
         }}
       />
 
-      <ScrollView
-        style={{ flex: 1, backgroundColor: t.bgPage }}
-        contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: clearedSnapshot ? 24 : 48 }}
+      <AdaptiveSafeScrollView
+        basePadding={f.space.lg}
+        baseBottomPadding={clearedSnapshot ? f.space.xl : f.space.section}
+        contentContainerStyle={{ gap: f.space.lg }}
       >
         <AdaptiveSegmentedControl
           value={tab}
@@ -561,14 +569,20 @@ export default function BagAndFreshListScreen() {
             )}
           </View>
         )}
-      </ScrollView>
+      </AdaptiveSafeScrollView>
 
-      {tab === 'market' && clearedSnapshot && (
+      {undoBarVisible && clearedSnapshot && (
         <View
+          onLayout={(event) => {
+            const nextHeight = Math.round(event.nativeEvent.layout.height);
+            if (nextHeight > 0 && nextHeight !== undoBarHeight) {
+              setUndoBarHeight(nextHeight);
+            }
+          }}
           style={{
             paddingHorizontal: f.space.lg,
             paddingTop: f.space.sm,
-            paddingBottom: Math.max(insets.bottom, 16),
+            paddingBottom: Math.max(insets.bottom, f.space.lg),
             backgroundColor: t.bgPage,
             borderTopWidth: t.separatorWidth,
             borderTopColor: t.borderSubtle,

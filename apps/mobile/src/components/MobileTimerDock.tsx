@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { usePathname, useSegments } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,6 +11,11 @@ import {
 import { AdaptiveSheet, VaCulinaryProgressBar, VaText, AdaptivePressable } from './NativePrimitives';
 import { triggerHaptic } from './nativePrimitiveHelpers';
 import { useKitchenTimers } from '../state/appState';
+import { useBottomOverlayInsets } from '../state/bottomOverlayInsets';
+import {
+  computeDockClearance,
+  computeNonTabDockBottomOffset,
+} from '../state/bottomOverlayInsetsLogic';
 import {
   BRAND_FONTS,
   IS_IOS,
@@ -20,6 +25,7 @@ import {
 } from '../theme/tokens';
 
 const TAB_BAR_HEIGHT = IS_IOS ? 49 : 76;
+const FALLBACK_DOCK_HEIGHT = 58;
 
 function pickPrimaryTimer(timers: WebKitchenTimer[]): WebKitchenTimer | null {
   if (timers.length === 0) return null;
@@ -168,6 +174,8 @@ export function MobileTimerDock() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const segments = useSegments();
+  const { bottomBarHeight, setDockClearance } = useBottomOverlayInsets();
+  const [measuredDockHeight, setMeasuredDockHeight] = useState(0);
   const {
     timers,
     toggleTimer,
@@ -203,6 +211,24 @@ export function MobileTimerDock() {
     [timers]
   );
 
+  const hasVisibleDock = timers.length > 0 && !inCookMode;
+  const nextDockClearance = computeDockClearance({
+    visible: hasVisibleDock,
+    measuredHeight: measuredDockHeight,
+    fallbackHeight: Math.max(t.minTapHeight, FALLBACK_DOCK_HEIGHT),
+    gap: f.space.sm,
+  });
+
+  useEffect(() => {
+    setDockClearance(nextDockClearance);
+  }, [nextDockClearance, setDockClearance]);
+
+  useEffect(() => {
+    return () => {
+      setDockClearance(0);
+    };
+  }, [setDockClearance]);
+
   useEffect(() => {
     if (timers.length === 0 && timerSheetOpen) {
       setTimerSheetOpen(false);
@@ -215,7 +241,12 @@ export function MobileTimerDock() {
 
   const dockBottomOffset = onTabRoute
     ? TAB_BAR_HEIGHT + insets.bottom + f.space.sm
-    : Math.max(insets.bottom, f.space.md) + f.space.sm;
+    : computeNonTabDockBottomOffset({
+        bottomInset: insets.bottom,
+        bottomBarHeight,
+        baseMargin: f.space.md,
+        gap: f.space.sm,
+      });
 
   const primaryElapsed =
     primaryTimer.totalSeconds > 0
@@ -236,6 +267,12 @@ export function MobileTimerDock() {
       {!inCookMode && (
       <View
         pointerEvents="box-none"
+        onLayout={(event) => {
+          const nextHeight = Math.round(event.nativeEvent.layout.height);
+          if (nextHeight > 0 && nextHeight !== measuredDockHeight) {
+            setMeasuredDockHeight(nextHeight);
+          }
+        }}
         style={[
           styles.floatingContainer,
           {
@@ -258,7 +295,7 @@ export function MobileTimerDock() {
           style={({ pressed }) => [
             styles.floatingBar,
             {
-              minHeight: Math.max(t.minTapHeight, 58),
+              minHeight: Math.max(t.minTapHeight, FALLBACK_DOCK_HEIGHT),
               borderRadius: t.cardRadius,
               backgroundColor: t.bgForest,
               borderWidth: primaryTimer.completed ? 2 : 1,

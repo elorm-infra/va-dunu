@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Image, ScrollView, View } from 'react-native';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -28,6 +28,7 @@ import {
 } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { useAppState } from '@/src/state/appState';
+import { useBottomOverlayInsets, useRegisterBottomBarInset } from '@/src/state/bottomOverlayInsets';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
 import { MissingDestination } from '@/src/components/MissingDestination';
@@ -43,9 +44,11 @@ export default function KitDetailScreen() {
 
 function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
   const router = useRouter();
+  const isFocused = useIsFocused();
   const insets = useSafeAreaInsets();
   const t = useVaDunuTheme();
   const { hub, addToCart, addMarketItems, prepareGroceryRequest } = useAppState();
+  const { dockClearance } = useBottomOverlayInsets();
   const { showToast } = useToast();
 
   const details = product.kitDetails;
@@ -55,6 +58,8 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
   const [heatPref, setHeatPref] = useState<'Mild' | 'House Medium' | 'Accra Fire'>('House Medium');
   const [cadence, setCadence] = useState<KitPurchaseCadence>('once');
   const [footerHeight, setFooterHeight] = useState(86);
+
+  useRegisterBottomBarInset('kit-detail-footer', footerHeight, isFocused);
 
   const tier = useMemo(() => getKitTier(product, sizeId), [product, sizeId]);
   const scaledComponents = useMemo(
@@ -67,7 +72,8 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
   const freshEstimateUsd = computeFreshEstimateUsd(product, sizeId);
   const totalBoxWeight =
     hub.defaultUnit === 'metric' ? tier.totalWeightMetric : tier.totalWeightUs;
-  const toastBottomOffset = Math.max(footerHeight - insets.bottom, 74) + f.space.md;
+  const toastBottomOffset = Math.max(footerHeight - insets.bottom, 74) + dockClearance + f.space.md;
+  const scrollBottomPadding = footerHeight + dockClearance + f.space.xl;
 
   const handleAddBox = () => {
     triggerHaptic('success');
@@ -132,7 +138,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
       <Stack.Screen options={{ title: product.name }} />
 
       <ScrollView
-        contentContainerStyle={{ paddingBottom: 118 + insets.bottom }}
+        contentContainerStyle={{ paddingBottom: scrollBottomPadding }}
         showsVerticalScrollIndicator={false}
       >
         {/* Full-Bleed Dish Hero */}
@@ -452,12 +458,13 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
           paddingTop: f.space.md,
           paddingBottom: Math.max(f.space.lg, insets.bottom + f.space.sm),
           flexDirection: 'row',
+          flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: f.space.md,
         }}
       >
-        <View>
+        <View style={{ flexShrink: 1, minWidth: 0 }}>
           <VaText
             role="title"
             tone="primary"
@@ -470,7 +477,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
             {tier.feedsLabel} · {formatHubExactPrice(perPlateUsd, hub)}/plate
           </VaText>
         </View>
-        <View style={{ flex: 1 }}>
+        <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180 }}>
           <AdaptiveButton
             fullWidth
             label={`Save ${tier.label} to preview bag`}

@@ -24,6 +24,7 @@ import { MobileTimerDock } from '@/src/components/MobileTimerDock';
 import { ToastProvider } from '@/src/components/ToastOverlay';
 import { AppStateProvider } from '@/src/state/AppStateContext';
 import { useAppState } from '@/src/state/appState';
+import { BottomOverlayInsetsProvider } from '@/src/state/BottomOverlayInsetsProvider';
 import { useReducedMotion } from '@/src/theme/motion';
 import {
   BRAND_FONTS,
@@ -222,13 +223,15 @@ function ThemedAppShell({ ready }: { ready: boolean }) {
 
   return (
     <VaDunuThemeOverrideProvider mode={overrideMode}>
-      <ToastProvider>
-        <View style={{ flex: 1 }}>
-          <MobileStorageWarningBanner />
-          <RootNavigator />
-          <BrandedLaunchOverlay ready={ready} />
-        </View>
-      </ToastProvider>
+      <BottomOverlayInsetsProvider>
+        <ToastProvider>
+          <View style={{ flex: 1 }}>
+            <MobileStorageWarningBanner />
+            <RootNavigator />
+            <BrandedLaunchOverlay ready={ready} />
+          </View>
+        </ToastProvider>
+      </BottomOverlayInsetsProvider>
     </VaDunuThemeOverrideProvider>
   );
 }
