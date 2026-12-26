@@ -2,6 +2,7 @@ import NotFoundScreen from './+not-found';
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Stack } from 'expo-router';
+import { DOMAIN_COPY } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
 import {
   AdaptiveBadge,
@@ -304,7 +305,7 @@ function DesignReferenceCanvas({
                 value={track}
                 onChange={setTrack}
                 options={[
-                  { value: 'kit', label: 'Box kit' },
+                  { value: 'kit', label: DOMAIN_COPY.mealKit },
                   { value: 'scratch', label: 'From scratch' },
                   { value: 'fire', label: 'Live fire' },
                 ]}
@@ -461,7 +462,7 @@ function DesignReferenceCanvas({
               />
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: f.space.sm }}>
-              <AdaptiveBadge label="Box kit ready" tone="fresh" iconName="cube-outline" />
+              <AdaptiveBadge label={DOMAIN_COPY.mealKitReady} tone="fresh" iconName="cube-outline" />
               <AdaptiveBadge label="Kpando clay" tone="clay" />
               <AdaptiveBadge label="Heirloom brass" tone="gold" iconName="star" />
               <AdaptiveBadge label="Scotch bonnet" tone="accent" iconName="flame-outline" />

@@ -55,9 +55,9 @@ test('Partners makes a clear, local-only host plan and a separate Chef Studio fr
       assert.equal(await page.evaluate(() => window.copiedPlanForTest), null);
       await page.getByText(/Enter between 1 and 500 guests/).waitFor();
       await guests.fill('18');
-      await page.getByRole('combobox', { name: 'Region' }).selectOption('uk');
+      await page.getByRole('combobox', { name: 'Market', exact: true }).selectOption('uk');
       await page.getByRole('combobox', { name: 'City' }).selectOption('London');
-      await page.getByRole('combobox', { name: 'Region' }).selectOption('us');
+      await page.getByRole('combobox', { name: 'Market', exact: true }).selectOption('us');
       assert.equal(await page.getByRole('combobox', { name: 'City' }).inputValue(), '');
       await page.getByRole('combobox', { name: 'City' }).selectOption('Washington DC');
       const sample = page.getByRole('heading', { name: 'Potomac Gold Kitchen' });
@@ -124,9 +124,9 @@ test('Partners makes a clear, local-only host plan and a separate Chef Studio fr
       await mark.press('Space');
       assert.match(await missing.innerText(), /6 cups estimated for 12 guests/);
       if (width === 390) {
-        await page.getByRole('combobox', { name: 'Region' }).selectOption('uk');
+        await page.getByRole('combobox', { name: 'Market', exact: true }).selectOption('uk');
         assert.match(await missing.innerText(), /1\.45 L estimated for 12 guests/);
-        await page.getByRole('combobox', { name: 'Region' }).selectOption('us');
+        await page.getByRole('combobox', { name: 'Market', exact: true }).selectOption('us');
         await page.getByRole('combobox', { name: 'City' }).selectOption('Washington DC');
       }
       assert((await mark.boundingBox()).height >= 44);

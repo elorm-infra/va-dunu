@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Clock3, Compass, CookingPot, ShoppingBag, Users, X } from 'lucide-react';
-import { designFoundations, GLOBAL_HUBS } from '@va-dunu/core';
+import { designFoundations, DOMAIN_COPY, GLOBAL_HUBS } from '@va-dunu/core';
 import type { GlobalHubId } from '@va-dunu/core';
 import { ModalDialog } from './ModalDialog';
 import type { AppSection } from './SiteHeader';
@@ -92,7 +92,7 @@ export function MobileBottomDock({ activeSection, hubId, onNavigate, onChangeHub
               </a>
             ))}
             <label className="mobile-explore-market">
-              <span>Market and currency</span>
+              <span>{DOMAIN_COPY.marketAndCurrency}</span>
               <select className="hub-select" value={hubId} onChange={(event) => onChangeHub(event.target.value as GlobalHubId)}>
                 {GLOBAL_HUBS.map((hub) => (
                   <option key={hub.id} value={hub.id}>{hub.id.toUpperCase()} · {hub.currencyCode}</option>

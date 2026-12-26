@@ -18,6 +18,7 @@ import type {
 import {
   countActiveRecipeFilters,
   designFoundations,
+  DOMAIN_COPY,
   filterRecipes,
   formatMinutesReadable,
   QUICK_PANTRY_TOKENS,
@@ -190,7 +191,7 @@ export function HomeView({
   if (mealKitPreview && kitOnly) {
     activeFilterChips.push({
       id: 'kitOnly',
-      label: 'Box kit express only',
+      label: DOMAIN_COPY.mealKitExpressOnly,
       onRemove: () => updateCatalog({ kitOnly: false, expanded: undefined }),
     });
   }
@@ -283,7 +284,7 @@ export function HomeView({
                 <div>
                   <span>Tonight’s table</span>
                   <strong>{selectedLauncherRecipe.title}</strong>
-                  <span><span className="measure-inline-subtle">{launcherGuests} {launcherGuests === 1 ? 'person' : 'people'}</span> · {launcherMode === 'kit' ? 'Meal kit' : 'From scratch'}</span>
+                  <span><span className="measure-inline-subtle">{launcherGuests} {launcherGuests === 1 ? 'person' : 'people'}</span> · {launcherMode === 'kit' ? DOMAIN_COPY.mealKit : 'From scratch'}</span>
                 </div>
                 <button ref={launcherChange} type="button" className="btn-secondary"
                   aria-controls="launcher-fields" aria-expanded={launcherExpanded}
@@ -349,7 +350,7 @@ export function HomeView({
                       options={[
                         {
                           value: 'kit',
-                          label: 'Meal kit',
+                          label: DOMAIN_COPY.mealKit,
                           disabled: !kitAvailableForLauncher,
                           style: { opacity: kitAvailableForLauncher ? 1 : 0.45 },
                         },
@@ -545,7 +546,7 @@ export function HomeView({
                   onChange={(e) => setKitOnly(e.target.checked)}
                   style={{ accentColor: 'var(--accent)' }}
                 />
-                Box kit express only
+                {DOMAIN_COPY.mealKitExpressOnly}
               </label>
             )}
             </div>

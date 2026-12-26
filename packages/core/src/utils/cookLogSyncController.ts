@@ -1,4 +1,5 @@
 import type { CookLogEntry } from '../types/cookbook';
+import { DOMAIN_COPY } from '../data/domainCopy';
 import {
   checkBackendHealth as defaultCheckBackendHealth,
   deleteCookLogFromBackend as defaultDeleteCookLogFromBackend,
@@ -22,9 +23,9 @@ import {
 export const COOK_LOG_SAVED_NOTICE_MS = 2200;
 
 export const COOK_LOG_SYNC_ERRORS = {
-  saveFailed: 'Could not sync your kitchen journal to the server. Your changes are kept on this device.',
-  deleteFailed: 'Could not remove this cook log from the server. It stays cleared here until sync succeeds.',
-  fallback: 'Could not sync your kitchen journal. Your changes remain on this device.',
+  saveFailed: DOMAIN_COPY.kitchenJournalSaveError,
+  deleteFailed: DOMAIN_COPY.kitchenJournalDeleteError,
+  fallback: DOMAIN_COPY.kitchenJournalSyncFallbackError,
 } as const;
 
 export function getCookLogSyncErrorMessage(status?: CookLogRecipeSyncStatus | null): string {
@@ -142,7 +143,7 @@ export function resolveToggleCookedAction(
   return {
     action: 'remove',
     recipeId: input.recipeId,
-    announcement: 'Cook log cleared.',
+    announcement: DOMAIN_COPY.kitchenJournalClearedNotice,
   };
 }
 

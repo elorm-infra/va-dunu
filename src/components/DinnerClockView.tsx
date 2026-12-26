@@ -22,6 +22,7 @@ import { availablePrepMode, mealKitPreview } from '../utils/mealKitPreview';
 import {
   DINNER_PRESETS,
   DinnerClock,
+  DOMAIN_COPY,
   dinnerPhaseWindow,
   dinnerRunOfShow,
   formatClockFromOffset,
@@ -338,7 +339,7 @@ export const DinnerClockView = memo(function DinnerClockView({
             item.recipeId === recipe.id ? { ...item, mode: normalizedMode } : item
           )
         );
-        announce(`Updated ${recipe.title} to ${normalizedMode === 'kit' ? 'Box kit' : 'Scratch'} mode in your dinner clock.`);
+        announce(`Updated ${recipe.title} to ${normalizedMode === 'kit' ? DOMAIN_COPY.mealKit : 'Scratch'} mode in your dinner clock.`);
       } else {
         announce(`${recipe.title} is already in your dinner clock.`);
       }
@@ -756,7 +757,7 @@ export const DinnerClockView = memo(function DinnerClockView({
             <h1 className="clock-hero-title">Synchronized dinner clock</h1>
             <p className="clock-hero-lead">
               Cook up to four Ghanaian dishes together so Jollof, charred skewers, crisp plantain,
-              and chilled sobolo land on one master timeline.{mealKitPreview && ' Switch a kit-ready dish to Box Kit to see how prep changes.'}
+              and chilled sobolo land on one master timeline.{mealKitPreview && ` Switch a kit-ready dish to ${DOMAIN_COPY.mealKit} to see how prep changes.`}
             </p>
             <p className="clock-mobile-lead">Choose a menu and a serve time. The Clock works backward so up to four dishes finish together.</p>
           </div>
@@ -919,7 +920,7 @@ export const DinnerClockView = memo(function DinnerClockView({
                             value: 'kit',
                             label: (
                               <>
-                                Box kit<SrOnlyContext context={entry.recipe.title} separator=" for " />
+                                {DOMAIN_COPY.mealKit}<SrOnlyContext context={entry.recipe.title} separator=" for " />
                               </>
                             ),
                             disabled: runStarted,
@@ -1044,7 +1045,7 @@ export const DinnerClockView = memo(function DinnerClockView({
         {/* Bottom Split: Warm Paper Box Kits Panel + Store-Ready Combined Grocery Manifest */}
         <div className={mealKitPreview ? "clock-bottom-split" : undefined}>
           {mealKitPreview && <section className="clock-paper-panel">
-            <h2 className="clock-section-title">Box kits powering this table</h2>
+            <h2 className="clock-section-title">{DOMAIN_COPY.mealKitsPoweringTable}</h2>
             <p className="clock-section-sub">
               Kit concepts for this menu. Ordering is not open.
             </p>
@@ -1052,7 +1053,7 @@ export const DinnerClockView = memo(function DinnerClockView({
             {bundleProducts.length === 0 ? (
               <p className="prose-muted" style={{ marginTop: '1rem', marginBottom: 0 }}>
                 All dishes are currently set to From Scratch mode. Switch any kit-ready dish above
-                to Box Kit to compress prep time automatically.
+                to {DOMAIN_COPY.mealKit} to compress prep time automatically.
               </p>
             ) : (
               <>
@@ -1507,7 +1508,7 @@ function DinnerLiveClockDeck({
                     {entry.recipe.title}
                   </span>
                   <span className="tabular gantt-row-meta">
-                    {entry.mode === 'kit' ? 'Box kit' : 'Scratch'} · {entry.effectiveMinutes} min
+                    {entry.mode === 'kit' ? DOMAIN_COPY.mealKit : 'Scratch'} · {entry.effectiveMinutes} min
                   </span>
                 </div>
 

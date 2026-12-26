@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Switch, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  DOMAIN_COPY,
   RECIPE_BOOK_PARTS,
   RECIPE_FAMILIES,
   RECIPE_HEAT_OPTIONS,
@@ -74,7 +75,7 @@ export function RecipeFilterSheet({
       subtitle={
         activeFilterCount > 0
           ? `${activeFilterCount} ${activeFilterCount === 1 ? 'filter' : 'filters'} active`
-          : 'Narrow by category, region, heat, or box kit'
+          : 'Narrow by category, region, heat, or meal kit'
       }
     >
       <View style={{ gap: f.space.lg }}>
@@ -287,7 +288,7 @@ export function RecipeFilterSheet({
         >
           <View style={{ flex: 1, gap: f.space.xs }}>
             <VaText role="bodyStrong" tone="primary">
-              Box kit express only
+              {DOMAIN_COPY.mealKitExpressOnly}
             </VaText>
             <VaText role="small" tone="muted">
               {kitRecipeCount} dishes with express kit timers
@@ -299,7 +300,7 @@ export function RecipeFilterSheet({
               triggerHaptic('light');
               onKitOnlyChange(next);
             }}
-            accessibilityLabel="Box kit express only"
+            accessibilityLabel={DOMAIN_COPY.mealKitExpressOnly}
             trackColor={{ false: t.borderSubtle, true: t.bgForest }}
             thumbColor={t.bgPaper}
           />

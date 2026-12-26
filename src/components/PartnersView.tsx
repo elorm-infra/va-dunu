@@ -19,6 +19,7 @@ import {
   CERTIFIED_PARTNERS,
   CHEF_STUDIO_CAPABILITIES,
   designFoundations,
+  DOMAIN_COPY,
   formatGatheringPlanText,
   GLOBAL_HUBS,
   HOSTING_PLAYBOOKS,
@@ -327,13 +328,13 @@ export function PartnersView({
                   Start with the gathering
                 </h2>
                 <p className="hosting-section-sub">
-                  Set your region, table size, and preferred hosting format.
+                  Set your market, table size, and preferred hosting format.
                 </p>
               </div>
             </div>
 
             <div className="hosting-fields-grid">
-              <FormField className="planner-field" label="Region">
+              <FormField className="planner-field" label={DOMAIN_COPY.market}>
                 <select
                   value={planHub.id}
                   onChange={(e) => {

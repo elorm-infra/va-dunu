@@ -1,4 +1,4 @@
-import { designFoundations } from '@va-dunu/core';
+import { designFoundations, DOMAIN_COPY } from '@va-dunu/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -271,7 +271,7 @@ export function AtlasView({ onSelectRecipe, target, onConsumeTarget }: AtlasView
           mapHeading.current?.scrollIntoView({ block: 'start' });
         }} />
 
-        <h2 ref={mapHeading} tabIndex={-1} className="section-heading atlas-map-heading">Explore Ghana’s culinary regions</h2>
+        <h2 ref={mapHeading} tabIndex={-1} className="section-heading atlas-map-heading">{DOMAIN_COPY.exploreCulinaryRegions}</h2>
         <section className="atlas-stage-grid" aria-label="Interactive culinary map and regional dossier">
           {/* LEFT: Museum-Grade Dark Botanical Cartography Plate */}
           <div className="atlas-map-plate">
@@ -285,7 +285,7 @@ export function AtlasView({ onSelectRecipe, target, onConsumeTarget }: AtlasView
                 onChange={switchLens}
                 options={(
                   [
-                    { id: 'regions', label: 'Regions', icon: MapPin },
+                    { id: 'regions', label: DOMAIN_COPY.culinaryRegions, icon: MapPin },
                     { id: 'trails', label: 'Spice Trails', icon: Route },
                     { id: 'flavor', label: 'Flavor Notes', icon: Flame },
                     { id: 'festivals', label: 'Festivals', icon: Calendar },

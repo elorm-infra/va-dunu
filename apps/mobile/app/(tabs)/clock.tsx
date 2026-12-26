@@ -9,6 +9,7 @@ import {
   DINNER_DELAY_OPTIONS,
   buildRecipeSearchIndex,
   DINNER_PRESETS,
+  DOMAIN_COPY,
   dinnerRunOfShow,
   filterIndexedRecipes,
   type ClockSpeed,
@@ -549,7 +550,7 @@ export default function DinnerClockTabScreen() {
                 {hasKit ? (
                   <AdaptivePressable
                     accessibilityRole="button"
-                    accessibilityLabel={`${entry.recipe.title}: ${entry.mode === 'kit' ? 'Box kit mode' : 'From scratch'}. Tap to switch preparation mode.`}
+                    accessibilityLabel={`${entry.recipe.title}: ${entry.mode === 'kit' ? DOMAIN_COPY.mealKitMode : 'From scratch'}. Tap to switch preparation mode.`}
                     disabled={runStarted}
                     onPress={() => handleToggleDishMode(entry.recipe.id)}
                     style={{
@@ -569,7 +570,7 @@ export default function DinnerClockTabScreen() {
                       tone={entry.mode === 'kit' ? 'onForest' : 'primary'}
                       style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
                     >
-                      {entry.mode === 'kit' ? 'Box kit mode' : 'From scratch'}
+                      {entry.mode === 'kit' ? DOMAIN_COPY.mealKitMode : 'From scratch'}
                     </VaText>
                     <Ionicons
                       name="swap-horizontal"
@@ -1464,7 +1465,7 @@ function MobileLiveClockDeck({
                   </VaText>
                 </View>
                 <VaText role="caption" tone="onForestMuted" tabular>
-                  {entry.mode === 'kit' ? 'Box kit' : 'Scratch'} · {entry.effectiveMinutes}m
+                  {entry.mode === 'kit' ? DOMAIN_COPY.mealKit : 'Scratch'} · {entry.effectiveMinutes}m
                 </VaText>
               </View>
 

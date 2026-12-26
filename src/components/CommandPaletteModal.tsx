@@ -1,4 +1,4 @@
-import { designFoundations } from '@va-dunu/core';
+import { designFoundations, DOMAIN_COPY } from '@va-dunu/core';
 import {
   useEffect,
   useId,
@@ -337,8 +337,8 @@ export function CommandPaletteModal({
 
     pushExpandableGroup({
       id: 'hubs',
-      label: 'Switch region & currency',
-      pluralNoun: 'regions',
+      label: DOMAIN_COPY.switchMarketAndCurrency,
+      pluralNoun: DOMAIN_COPY.marketsPlural,
       allItems: searchResults.hubs,
       limit: q ? searchResults.hubs.length : DEFAULT_LIMITS.hubs,
       toOption: (h) => ({

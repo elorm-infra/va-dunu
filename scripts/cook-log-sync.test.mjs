@@ -756,7 +756,7 @@ test('kitchen journal helpers build entries, resolve toggle-cooked actions, and 
     assert.deepEqual(removedWithoutContent, {
       action: 'remove',
       recipeId: 'VD-001',
-      announcement: 'Cook log cleared.',
+      announcement: 'Kitchen journal cleared.',
     });
 
     // 5. Toolbar sync label formatting

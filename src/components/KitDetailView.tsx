@@ -6,6 +6,7 @@ import {
   computeFreshEstimateUsd,
   computePerPlateUsd,
   designFoundations,
+  DOMAIN_COPY,
   formatHubExactPrice,
   formatHubPrice,
   getKitTier,
@@ -117,11 +118,11 @@ export function KitDetailView({
     <main id="main-content" tabIndex={-1} className="page-top-offset kit-edit">
       <div className="container">
         <button type="button" className="btn-secondary kit-edit-back" onClick={onBack}>
-          <ArrowLeft size={designFoundations.icon.size.md} aria-hidden="true" /> Back to Meal Kits
+          <ArrowLeft size={designFoundations.icon.size.md} aria-hidden="true" /> {DOMAIN_COPY.backToMealKits}
         </button>
         <header className="kit-edit-hero">
           <div>
-            <p className="shop-edit-eyebrow">Meal kit preview · Not available to buy</p>
+            <p className="shop-edit-eyebrow">{DOMAIN_COPY.mealKitPreviewEyebrow}</p>
             <h1>{product.name}</h1>
             <p><span className="measure-inline-subtle-on-forest">{tier.feedsLabel}</span>{!isJollof && ` · Est. ${product.prepTimeLabel}`}</p>
             <p>{isJollof

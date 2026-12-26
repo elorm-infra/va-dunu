@@ -2,6 +2,7 @@ import React from 'react';
 import { useColorScheme, View } from 'react-native';
 import { Tabs, usePathname, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { DOMAIN_COPY } from '@va-dunu/core';
 import { useAppState } from '@/src/state/appState';
 import { VaDunuMarkNative, VaText, AdaptivePressable } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
@@ -74,7 +75,7 @@ function HeaderActions({ tabName }: { tabName: string }) {
       {lidVerificationEnabled && (
         <AdaptivePressable
           accessibilityRole="button"
-          accessibilityLabel="Scan Box Kit QR code"
+          accessibilityLabel={DOMAIN_COPY.scanMealKitQrAria}
           onPress={() => {
             triggerHaptic('light');
             router.push('/scan');

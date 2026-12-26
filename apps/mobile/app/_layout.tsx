@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, Platform, StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
+import { DOMAIN_COPY } from '@va-dunu/core';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import {
@@ -164,7 +165,7 @@ function RootNavigator() {
         <Stack.Screen
           name="kit/[id]"
           options={{
-            title: 'Meal Kit',
+            title: DOMAIN_COPY.mealKitTitle,
             headerLargeTitle: false,
           }}
         />
@@ -188,7 +189,7 @@ function RootNavigator() {
         <Stack.Screen
           name="scan"
           options={{
-            title: 'Scan Box Kit',
+            title: DOMAIN_COPY.scanMealKitTitle,
             presentation: IS_IOS ? 'modal' : 'fullScreenModal',
             headerStyle: { backgroundColor: t.bgForest },
             headerTintColor: t.textOnForest,

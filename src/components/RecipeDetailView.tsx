@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import {
   COOK_TIME_ESTIMATE_NOTE,
+  DOMAIN_COPY,
   getRecipeStepSegments,
   otherFreshListRecipeBatchSizes,
   PRODUCT_BY_ID,
@@ -549,7 +550,7 @@ function RecipeDetailContent({
       verdict: null,
       logSaved: true,
     });
-    announce('Cook log saved.');
+    announce(DOMAIN_COPY.kitchenJournalSavedNotice);
     if (logSavedTimeoutRef.current !== null) {
       clearTimeout(logSavedTimeoutRef.current);
     }
@@ -583,7 +584,7 @@ function RecipeDetailContent({
     setClearedCookLogSnapshot(snapshot);
     onRemoveCookLog(recipe.id);
     setCookLogDraft(null);
-    announce('Cook log cleared. Undo available for 8 seconds.');
+    announce(DOMAIN_COPY.kitchenJournalClearedUndoNotice);
     cookLogUndoTimerRef.current = setTimeout(() => {
       cookLogUndoTimerRef.current = null;
       if (clearedCookLogSnapshotRef.current !== snapshot) return;
@@ -609,7 +610,7 @@ function RecipeDetailContent({
       verdict: snapshot.draftVerdict,
       logSaved: false,
     });
-    announce('Cook log restored.');
+    announce(DOMAIN_COPY.kitchenJournalRestoredNotice);
   };
 
   const handleDraftNotesChange = (value: string) => {
@@ -713,7 +714,7 @@ function RecipeDetailContent({
               {recipe.promise}
             </p>
 
-            {dishComplete && <p className="meta-line" role="status">Dish complete. You can add a note in your cook log below.</p>}
+            {dishComplete && <p className="meta-line" role="status">{DOMAIN_COPY.dishCompleteJournalPrompt}</p>}
             {resumeCook && (
               <div aria-label="Saved cook progress" style={{ marginBottom: '0.85rem' }}>
                 <p className="meta-line">Saved here · Step {resumeCook.step} · {resumeCook.guests} {resumeCook.guests === 1 ? 'guest' : 'guests'}</p>
@@ -772,7 +773,7 @@ function RecipeDetailContent({
         {/* Live Specs Line */}
         <section className="recipe-specs-grid" aria-label="Dish timing and table details">
           <div>
-            <div className="spec-label">Estimated time ({isKitMode ? 'Meal Kit' : 'Scratch'})</div>
+            <div className="spec-label">Estimated time ({isKitMode ? DOMAIN_COPY.mealKit : 'Scratch'})</div>
             <div className="spec-value">
               {formatMinutesReadable(displayTime)}
             </div>
@@ -806,7 +807,7 @@ function RecipeDetailContent({
             </div>
           </div>
           <div>
-            <div className="spec-label">Region &amp; units</div>
+            <div className="spec-label">{DOMAIN_COPY.marketAndUnits}</div>
             <div className="spec-value">
               {hub.name} ({unitSystem === 'metric' ? 'Metric' : 'U.S.'})
             </div>
@@ -834,7 +835,7 @@ function RecipeDetailContent({
                 className="subheading"
                 style={{ margin: 0 }}
               >
-                Kitchen journal
+                {DOMAIN_COPY.kitchenJournal}
               </h2>
               <p className="meta-line" style={{ margin: 'var(--space-xs) 0 0' }}>
                 {journalSubtitle}
@@ -919,7 +920,7 @@ function RecipeDetailContent({
                 <ToggleGroup<CookLogEntry['verdict']>
                   className="segmented-control"
                   optionClassName="segmented-option"
-                  ariaLabel="Cook log verdict"
+                  ariaLabel={DOMAIN_COPY.kitchenJournalVerdictAria}
                   value={verdict}
                   onChange={handleDraftVerdictChange}
                   options={(['Retest', 'Saved', 'House Favorite'] as const).map((v) => ({
@@ -935,7 +936,7 @@ function RecipeDetailContent({
                     className="recipe-kitchen-journal-clear"
                     onClick={handleClearCookLog}
                   >
-                    Clear cook log
+                    {DOMAIN_COPY.clearKitchenJournal}
                   </button>
                 </div>
               )}
@@ -945,7 +946,7 @@ function RecipeDetailContent({
           {visibleClearedCookLogSnapshot && (
             <div className="recipe-kitchen-journal-undo-bar">
               <span className="recipe-kitchen-journal-undo-message">
-                Cook log cleared
+                {DOMAIN_COPY.kitchenJournalCleared}
               </span>
               <div className="recipe-kitchen-journal-undo-actions">
                 <button
@@ -1113,12 +1114,12 @@ function RecipeDetailContent({
                   <ToggleGroup<'scratch' | 'kit'>
                     className="segmented-control"
                     optionClassName="segmented-option"
-                    ariaLabel="Scratch or Box Kit"
+                    ariaLabel={DOMAIN_COPY.scratchOrMealKitAria}
                     value={isKitMode ? 'kit' : 'scratch'}
                     onChange={setPrepMode}
                     options={[
                       { value: 'scratch', label: 'From scratch' },
-                      { value: 'kit', label: 'Box kit express' },
+                      { value: 'kit', label: DOMAIN_COPY.mealKitExpress },
                     ]}
                   />
                 </div>
@@ -1499,7 +1500,7 @@ function RecipeDetailContent({
           {/* Right Column: Guided Method + Live Timers */}
           <div>
             <h2 ref={methodHeading} tabIndex={-1} className="recipe-reading-section-title">
-              {isKitMode ? 'Express box kit walkthrough' : 'Step-by-step method'}
+              {isKitMode ? DOMAIN_COPY.mealKitWalkthrough : 'Step-by-step method'}
             </h2>
             <p className="meta-line" style={{ marginTop: 0 }}>
               Time is guidance; color, aroma, texture, and sound determine readiness.
@@ -1632,11 +1633,11 @@ function RecipeDetailContent({
 
         {/* Meal Kit Shortcut */}
         {kitProduct && recipe.kitMode && (
-          <section className="kit-upsell-strip" aria-label="Va Dunu Meal Kit shortcut">
+          <section className="kit-upsell-strip" aria-label={DOMAIN_COPY.mealKitShortcutAria}>
             <div style={{ maxWidth: '640px' }}>
               <div className="subheading" style={{ color: 'var(--text-on-forest)', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <Package size={designFoundations.icon.size.lg} className="text-accent" />
-                See the box-kit preview
+                {DOMAIN_COPY.mealKitPreviewHeading}
               </div>
               <p style={{ margin: '0.35rem 0 0', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest-muted)' }}>
                 <span className="measure-inline-subtle-on-forest">{kitProduct.servingsOrSize}</span> · {kitProduct.whatsInside.length} proposed pantry items · Not available to buy.
@@ -1658,7 +1659,7 @@ function RecipeDetailContent({
                 className="btn-secondary"
                 onClick={() => setPrepMode(isKitMode ? 'scratch' : 'kit')}
               >
-                {isKitMode ? 'Switch to from scratch' : 'Preview box kit steps'}
+                {isKitMode ? 'Switch to from scratch' : DOMAIN_COPY.mealKitPreviewSteps}
               </button>
             </div>
           </section>

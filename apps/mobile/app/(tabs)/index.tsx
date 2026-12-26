@@ -6,6 +6,7 @@ import {
   ALL_RECIPES,
   buildRecipeSearchIndex,
   countActiveRecipeFilters,
+  DOMAIN_COPY,
   filterIndexedRecipes,
   filterRecipes,
   formatRecipeFamilyShortLabel,
@@ -73,7 +74,7 @@ const ActiveCookSessionsCard = React.memo(function ActiveCookSessionsCard() {
         )}
       </View>
       {sessions.map((session, idx) => {
-        const trackLabel = session.mode === 'kit' ? 'Box kit' : 'From scratch';
+        const trackLabel = session.mode === 'kit' ? DOMAIN_COPY.mealKit : 'From scratch';
         return (
           <View
             key={session.sessionKey}
@@ -266,12 +267,12 @@ const CookHeroLauncher = React.memo(function CookHeroLauncher() {
                 value={track}
                 onChange={setTrack}
                 options={[
-                  { value: 'kit', label: 'Box kit' },
+                  { value: 'kit', label: DOMAIN_COPY.mealKit },
                   { value: 'scratch', label: 'From scratch' },
                 ]}
               />
             ) : (
-              <VaText role="small" tone="onForestMuted">From scratch · No box kit for this dish</VaText>
+              <VaText role="small" tone="onForestMuted">{DOMAIN_COPY.noMealKitForDish}</VaText>
             )}
           </View>
         </View>
@@ -575,7 +576,7 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
           {!kitOnly && (
             <AdaptivePressable
               accessibilityRole="button"
-              accessibilityLabel="Box kit express"
+              accessibilityLabel={DOMAIN_COPY.mealKitExpress}
               selected={false}
               onPress={() => {
                 triggerHaptic('light');
@@ -592,7 +593,7 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
             >
               <Ionicons name="cube-outline" size={f.icon.size.sm} color={t.textPrimary} />
               <VaText role="caption" tone="primary" style={styles.pantryTokenText}>
-                Box kit express
+                {DOMAIN_COPY.mealKitExpress}
               </VaText>
             </AdaptivePressable>
           )}
@@ -694,7 +695,7 @@ export default function CookTabScreen() {
     if (kitOnly) {
       chips.push({
         key: 'kit',
-        label: 'Box kit express',
+        label: DOMAIN_COPY.mealKitExpress,
         onRemove: () => setKitOnly(false),
       });
     }
