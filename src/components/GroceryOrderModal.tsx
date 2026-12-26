@@ -13,7 +13,7 @@ import {
   Truck,
   X,
 } from 'lucide-react';
-import { formatHubPrice, type GroceryListLine } from '@va-dunu/core';
+import { SHOPPING_GLOSSARY, formatHubPrice, type GroceryListLine } from '@va-dunu/core';
 import { SrOnlyContext } from './SrOnlyContext';
 import {
   deriveGroceryBasketView,
@@ -187,7 +187,7 @@ export function GroceryOrderModal({
       onClose={onClose}
       className="modal-backdrop va-dunu-shopping-dialog"
       backdrop="transparent"
-      aria-label="Grocery shopping list"
+      aria-label={SHOPPING_GLOSSARY.storePackEstimator.dialogAriaLabel}
       initialFocusRef={closeButtonRef}
     >
       <div className="modal-shell" style={{ maxWidth: '1040px' }}>
@@ -196,7 +196,7 @@ export function GroceryOrderModal({
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
               <Truck size={designFoundations.icon.size.lg} className="text-accent" />
               <h2 className="subheading" style={{ fontSize: 'var(--text-title)' }}>
-                Grocery shopping list: {request.title}
+                {SHOPPING_GLOSSARY.storePackEstimator.heading(request.title)}
               </h2>
             </div>
             <div className="meta-line" style={{ marginTop: '0.25rem' }}>
@@ -205,7 +205,7 @@ export function GroceryOrderModal({
             </div>
           </div>
 
-          <button type="button" className="icon-control" ref={closeButtonRef} onClick={onClose} aria-label="Close grocery shopping list">
+          <button type="button" className="icon-control" ref={closeButtonRef} onClick={onClose} aria-label={SHOPPING_GLOSSARY.storePackEstimator.closeAriaLabel}>
             <X size={designFoundations.icon.size.md} />
           </button>
         </div>
@@ -244,7 +244,7 @@ export function GroceryOrderModal({
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.75rem' }}>
               <div>
                 <h3 className="subheading" style={{ fontSize: 'var(--text-body)' }}>
-                  Supermarket shopping list
+                  {SHOPPING_GLOSSARY.storePackEstimator.basketHeading}
                 </h3>
                 <div className="meta-line" style={{ marginTop: '0.18rem' }}>
                   {activeSupermarketItems.length} of {split.supermarketItems.length} store items selected
@@ -349,7 +349,7 @@ export function GroceryOrderModal({
 
             {split.excludedTapItems.length > 0 && (
               <div className="retail-excluded-note">
-                Not on the grocery list:{' '}
+                {SHOPPING_GLOSSARY.storePackEstimator.excludedTapPrefix}
                 <strong>{split.excludedTapItems.map((i) => i.retailName).join(', ')}</strong> (from your kitchen tap)
               </div>
             )}
@@ -357,7 +357,7 @@ export function GroceryOrderModal({
             <div style={{ marginTop: '1rem', display: 'grid', gap: '0.55rem' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>
                 <button type="button" className="btn-primary" disabled={!hasShoppingLines} onClick={() => void handleCopyList()}>
-                  <Copy size={designFoundations.icon.size.md} aria-hidden="true" /> Copy grocery list
+                  <Copy size={designFoundations.icon.size.md} aria-hidden="true" /> {SHOPPING_GLOSSARY.storePackEstimator.copyAction}
                 </button>
                 <button type="button" className="btn-secondary" disabled={!hasShoppingLines} aria-expanded={showList && hasShoppingLines} aria-controls={listId} onClick={() => setShowList((visible) => !visible)}>
                   {showList ? 'Hide text list' : 'Show text list'}
@@ -374,11 +374,11 @@ export function GroceryOrderModal({
               <p className="meta-line grocery-copy-status" role="status" style={{ margin: 0 }}>
                 {hasShoppingLines && copyResult?.text === shoppingList ? copyResult.manual
                   ? 'Automatic copy isn’t available. Copy the selected list manually.'
-                  : 'Grocery list copied.'
+                  : SHOPPING_GLOSSARY.storePackEstimator.copiedStatus
                   : ''}
               </p>
               <div id={listId} hidden={!showList || !hasShoppingLines}>
-                <textarea ref={listField} aria-label="Grocery list text" readOnly value={shoppingList}
+                <textarea ref={listField} aria-label={SHOPPING_GLOSSARY.storePackEstimator.textAreaAriaLabel} readOnly value={shoppingList}
                   rows={Math.min(12, shoppingList.split('\n').length)} style={{ width: '100%', resize: 'vertical' }} />
               </div>
             </div>
@@ -438,7 +438,7 @@ export function GroceryOrderModal({
                         onClick={() => handleAddSpecialtyProduct(product.id)}
                       >
                         {added ? <Check size={designFoundations.icon.size.sm} aria-hidden="true" /> : <ShoppingBag size={designFoundations.icon.size.sm} aria-hidden="true" />}
-                        {added ? 'Saved to preview bag' : 'Save to preview bag'}
+                        {added ? SHOPPING_GLOSSARY.previewBag.savedAction : SHOPPING_GLOSSARY.previewBag.saveAction}
                         <SrOnlyContext context={product.name} separator=": " />
                       </button>
                       {isKit && onSelectKit && (
@@ -472,7 +472,7 @@ export function GroceryOrderModal({
                 onClick={handleAddAllSpecialty}
               >
                 <ShoppingBag size={designFoundations.icon.size.sm} aria-hidden="true" />
-                Save all {split.recommendedVaDunuProducts.length} specialty bases to preview bag
+                {SHOPPING_GLOSSARY.previewBag.saveAllSpecialtyAction(split.recommendedVaDunuProducts.length)}
               </button>
             )}
           </section>
@@ -485,7 +485,7 @@ export function GroceryOrderModal({
                 <Check size={designFoundations.icon.size.sm} />
               </span>
               <span>
-                {savedSpecialtyCount} specialty {savedSpecialtyCount === 1 ? 'base' : 'bases'} saved to Preview bag
+                {SHOPPING_GLOSSARY.previewBag.savedSpecialtyStatus(savedSpecialtyCount)}
               </span>
             </div>
             {onViewPreviewBag && (
@@ -494,7 +494,7 @@ export function GroceryOrderModal({
                 className="grocery-saved-bar-action"
                 onClick={onViewPreviewBag}
               >
-                View preview bag
+                {SHOPPING_GLOSSARY.previewBag.viewAction}
               </button>
             )}
           </div>

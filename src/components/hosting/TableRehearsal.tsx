@@ -17,6 +17,7 @@ import {
   menuTimingNotes,
   oneOvenHandoff,
   RECIPE_BY_ID,
+  SHOPPING_GLOSSARY,
   reviewedMenu,
   tableDirections,
   toFreshListItem,
@@ -514,8 +515,8 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
                   onClick={() => task.recipeId && onOpenRecipe(task.recipeId, task.portions, 'scratch')}>Open recipe</button>}</li>)}
             </ul>
             <details>
-              <summary>Fresh List · preview</summary>
-              <p>This preview follows the menu. Your saved shopping list is separate.</p>
+              <summary>{SHOPPING_GLOSSARY.freshList.previewSummary}</summary>
+              <p>{SHOPPING_GLOSSARY.freshList.previewSeparateNote}</p>
               <ul>{ingredientsForCook.map((line, index) => {
                 const item = toFreshListItem({ name: line.name, sourceLabel: line.sourceDishes.join(', '),
                   quantity: null, unit: '', displayAmount: line.amountSummary, marketSection: line.marketSection,

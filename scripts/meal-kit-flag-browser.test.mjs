@@ -21,22 +21,22 @@ test('Scratch-only build keeps recipes and Pantry Bases without meal-kit entry p
       await recipe.getByRole('button',{name:'Share recipe',exact:true}).waitFor();
       await recipe.getByRole('button',{name:'Jump to ingredients',exact:true}).click();
       await recipe.getByRole('button',{name:'Plan store packs',exact:true}).click();
-      const grocery = page.getByRole('dialog',{name:'Grocery shopping list'});
+      const grocery = page.getByRole('dialog',{name:'Store pack estimator'});
       await grocery.waitFor();
       assert.equal(await grocery.getByText('Specialty bases and kits',{exact:true}).count(),0);
-      await page.getByRole('button',{name:'Close grocery shopping list'}).click();
+      await page.getByRole('button',{name:'Close Store pack estimator'}).click();
       await recipe.getByRole('button',{name:'Cook step-by-step',exact:true}).click();
       await page.getByRole('button',{name:'Next step',exact:true}).waitFor();
       await page.goto(origin + '/#/shop/bundle');
       await page.getByRole('heading',{name:'The Ghanaian pantry shelf.'}).waitFor();
       await page.getByRole('heading',{name:'Tomato Stew Base',exact:true}).waitFor();
       assert.equal(await page.getByRole('link',{name:'Meal kits',exact:true}).count(),0);
-      await page.getByRole('button',{name:'Open preview bag and fresh list (0 items)'}).click();
+      await page.getByRole('button',{name:'Open Preview bag and Fresh list (0 items)'}).click();
       assert.equal(await page.getByText(kit.name,{exact:true}).count(),0);
       assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-cart'))[0].productId),'KIT-JOLLOF');
       await page.getByRole('button',{name:'Close drawer'}).click();
       await page.getByRole('button',{name:/^Save to preview bag\s*:\s*Tomato Stew Base$/}).click();
-      const bag = page.getByRole('dialog',{name:'Preview bag and fresh grocery list'});
+      const bag = page.getByRole('dialog',{name:'Preview bag and Fresh list'});
       await bag.getByText('Tomato Stew Base',{exact:true}).waitFor();
       assert.equal(await bag.getByText(kit.name,{exact:true}).count(),0);
       await page.goto(origin + '/#/home');
@@ -53,7 +53,7 @@ test('Scratch-only build keeps recipes and Pantry Bases without meal-kit entry p
       await page.getByRole('heading',{name:'Synchronized dinner clock',exact:true}).waitFor();
       assert.equal(await page.getByRole('heading',{name:'Box kits powering this table'}).count(),0);
       assert.equal(await page.getByRole('button',{name:'Box kit',exact:true}).count(),0);
-      await page.getByRole('heading',{name:/Store-ready grocery list/}).waitFor();
+      await page.getByRole('heading',{name:/Store pack estimator/}).waitFor();
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
       await page.close();
     }

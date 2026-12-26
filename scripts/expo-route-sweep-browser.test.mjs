@@ -16,7 +16,7 @@ async function publicDestinations() {
       ['/forge', 'Inspect Box & Sizes'],
       ['/partners', 'Va Dunu Hosting'],
       ['/bag', 'Your Va Dunu preview bag is empty'],
-      ['/grocery', 'No grocery list open'],
+      ['/grocery', 'No store pack estimate open'],
       ['/scan', 'Lid verification isn’t open yet'],
       ['/chef-studio', 'Professional access is not open yet'],
       ['/design-reference', 'Screen not found'],

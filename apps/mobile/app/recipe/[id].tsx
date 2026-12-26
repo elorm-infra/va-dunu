@@ -25,6 +25,7 @@ import {
   PANTRY_INGREDIENTS,
   PRODUCT_BY_ID,
   RECIPE_BY_ID,
+  SHOPPING_GLOSSARY,
   recipeForTable,
   recipeKitFreshGroceryLine,
   resolveToggleCookedAction,
@@ -552,7 +553,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
               <VaText role="caption" tone="muted">
                 {`The Fresh list already has this recipe for ${savedSizes.join(', ')} servings. Add ${effectiveGuests} only if you’re shopping for another batch.`}
               </VaText>
-              <AdaptiveButton variant="secondary" fullWidth label="View saved list" onPress={openFreshList} />
+              <AdaptiveButton variant="secondary" fullWidth label={SHOPPING_GLOSSARY.freshList.viewSavedAction} onPress={openFreshList} />
             </>
           )}
           <AdaptiveButton
@@ -566,7 +567,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
             variant="ghost"
             fullWidth
             iconName="cart-outline"
-            label="Build grocery list"
+            label={SHOPPING_GLOSSARY.storePackEstimator.planAction}
             onPress={handleOrderViaGrocer}
           />
         </View>

@@ -1,4 +1,4 @@
-import { designFoundations } from '@va-dunu/core';
+import { SHOPPING_GLOSSARY, designFoundations } from '@va-dunu/core';
 import { memo, type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -575,7 +575,7 @@ export const DinnerClockView = memo(function DinnerClockView({
       });
     });
     setKitsAdded(true);
-    announce('Kits saved to preview bag.');
+    announce(SHOPPING_GLOSSARY.previewBag.savedKitsAnnouncement);
     setTimeout(() => setKitsAdded(false), 2200);
   };
 
@@ -602,7 +602,7 @@ export const DinnerClockView = memo(function DinnerClockView({
       .map(toFreshListItem);
     onAddItemsToMarket(items);
     setMarketExported(true);
-    announce('Saved to fresh list.');
+    announce(SHOPPING_GLOSSARY.freshList.savedAnnouncement);
     setTimeout(() => setMarketExported(false), 2200);
   };
 
@@ -1100,7 +1100,7 @@ export const DinnerClockView = memo(function DinnerClockView({
                   </div>
                   <button type="button" className="btn-primary" onClick={handleOrderBundleKits}>
                     {kitsAdded ? <Check size={designFoundations.icon.size.md} /> : <ShoppingBag size={designFoundations.icon.size.md} />}
-                    {kitsAdded ? 'Kits saved to preview bag' : `Save ${bundleProducts.length} kits to preview bag`}
+                    {kitsAdded ? SHOPPING_GLOSSARY.previewBag.savedKitsAction : SHOPPING_GLOSSARY.previewBag.saveKitsAction(bundleProducts.length)}
                   </button>
                 </div>
               </>
@@ -1111,7 +1111,7 @@ export const DinnerClockView = memo(function DinnerClockView({
             <div className="clock-grocery-head">
               <div>
                 <h2 className="clock-section-title">
-                  Store-ready grocery list ({guests} guests)
+                  {SHOPPING_GLOSSARY.storePackEstimator.dinnerClockHeading(guests)}
                 </h2>
                 <p className="clock-section-sub">
                   Combined across {selections.length} dishes and converted to real store pack sizes
@@ -1128,11 +1128,11 @@ export const DinnerClockView = memo(function DinnerClockView({
                   onClick={handleOpenGrocerModal}
                 >
                   <Truck size={designFoundations.icon.size.sm} />
-                  Build grocery list
+                  {SHOPPING_GLOSSARY.storePackEstimator.planAction}
                 </button>
                 <button type="button" className="btn-secondary" onClick={handleExportMergedMarket}>
                   {marketExported ? <Check size={designFoundations.icon.size.sm} /> : <Clock size={designFoundations.icon.size.sm} />}
-                  {marketExported ? 'Saved to list' : 'Save to fresh list'}
+                  {marketExported ? SHOPPING_GLOSSARY.freshList.savedAction : SHOPPING_GLOSSARY.freshList.saveAction}
                 </button>
               </div>
             </div>

@@ -207,7 +207,7 @@ test('formatFreshListText exports only unchecked items grouped under aisle heade
   ];
   const text = formatFreshListText(items, 'United States');
   assert.equal(text, [
-    'VA DUNU FRESH MARKET LIST (United States)',
+    'VA DUNU FRESH LIST (United States)',
     '',
     'Produce',
     '[ ] 1 lb Okra pods (Okro Stew)',

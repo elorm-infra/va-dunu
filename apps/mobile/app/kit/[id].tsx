@@ -14,6 +14,7 @@ import {
   toFreshListItem,
   getScaledKitComponents,
   PRODUCT_BY_ID,
+  SHOPPING_GLOSSARY,
   type KitBoxSizeId,
   type KitPurchaseCadence,
 } from '@va-dunu/core';
@@ -104,7 +105,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
     triggerHaptic('success');
     addMarketItems(freshLines.map(toFreshListItem));
     showToast({
-      message: 'Fresh items saved to your Fresh List',
+      message: SHOPPING_GLOSSARY.freshList.savedToastMessage,
       action: {
         label: 'View list',
         onPress: () => router.push({ pathname: '/bag', params: { tab: 'market' } }),

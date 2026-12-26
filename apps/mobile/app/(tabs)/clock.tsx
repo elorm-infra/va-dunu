@@ -21,6 +21,7 @@ import {
   formatShiftedServeTime,
   formatTimerSeconds,
   RECIPE_BY_ID,
+  SHOPPING_GLOSSARY,
   validateDinnerRecovery,
 } from '@va-dunu/core';
 import {
@@ -303,7 +304,7 @@ export default function DinnerClockTabScreen() {
     if (items.length === 0) return;
     addMarketItems(items);
     triggerHaptic('success');
-    const message = `Saved ${items.length} ${items.length === 1 ? 'item' : 'items'} to your Fresh List.`;
+    const message = SHOPPING_GLOSSARY.freshList.savedCountMessage(items.length);
     setFreshListSaved({ message, tableKey: currentTableKey });
     if (Platform.OS !== 'web') {
       AccessibilityInfo.announceForAccessibility(message);
@@ -712,7 +713,7 @@ export default function DinnerClockTabScreen() {
       {/* Store-Ready Combined Grocery Manifest + One-Tap Grocer Delivery */}
       <AdaptiveCard tone="paper" style={{ gap: f.space.md }}>
         <AdaptiveSectionHeader
-          title={`Store-ready grocery list (${guests} guests · ${buyableManifest.length} ${buyableManifest.length === 1 ? 'item' : 'items'})`}
+          title={SHOPPING_GLOSSARY.storePackEstimator.dinnerClockHeading(guests, buyableManifest.length)}
           description={`Converted to real store pack sizes in ${hub.defaultUnit === 'metric' ? 'metric' : 'U.S.'} measures${
             plan.mergedLinesCount > 0 ? ` · ${plan.mergedLinesCount} shared lines totaled` : ''
           }.`}
@@ -722,7 +723,7 @@ export default function DinnerClockTabScreen() {
           <AdaptiveButton
             size="sm"
             style={{ flex: 1, minWidth: 148 }}
-            label="Build grocery list"
+            label={SHOPPING_GLOSSARY.storePackEstimator.planAction}
             iconName="cart-outline"
             onPress={() => {
               const requestId = prepareGroceryRequest({
@@ -740,7 +741,7 @@ export default function DinnerClockTabScreen() {
             size="sm"
             style={{ flex: 1, minWidth: 148 }}
             variant="secondary"
-            label={activeFreshListNotice ? 'Saved to fresh list' : 'Save to fresh list'}
+            label={activeFreshListNotice ? SHOPPING_GLOSSARY.freshList.savedAction : SHOPPING_GLOSSARY.freshList.saveAction}
             iconName={activeFreshListNotice ? 'checkmark-circle-outline' : 'bookmark-outline'}
             onPress={handleSaveToFreshList}
           />
@@ -751,12 +752,12 @@ export default function DinnerClockTabScreen() {
             <AdaptiveStatus
               tone="success"
               title={activeFreshListNotice}
-              detail="Review or check off items anytime in your Fresh List."
+              detail={SHOPPING_GLOSSARY.freshList.savedDetail}
             />
             <AdaptiveButton
               variant="secondary"
               size="sm"
-              label="View Fresh List"
+              label={SHOPPING_GLOSSARY.freshList.viewAction}
               iconName="basket-outline"
               onPress={() => router.push({ pathname: '/bag', params: { tab: 'market' } })}
             />

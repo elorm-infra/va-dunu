@@ -1,7 +1,7 @@
 import { designFoundations } from '@va-dunu/core';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Check, Menu, Monitor, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
-import { GLOBAL_HUBS, type GlobalHubId, type ResolvedTheme, type ThemePreference } from '@va-dunu/core';
+import { GLOBAL_HUBS, SHOPPING_GLOSSARY, type GlobalHubId, type ResolvedTheme, type ThemePreference } from '@va-dunu/core';
 import { VaDunuMark } from './VaDunuMark';
 import './SiteHeaderWayfinding.css';
 
@@ -348,10 +348,10 @@ export function SiteHeader({
               className="icon-control"
               data-bag-target="true"
               onClick={onOpenBag}
-              aria-label={`Open preview bag and fresh list (${bagCount} items)`}
+              aria-label={SHOPPING_GLOSSARY.previewBag.headerTriggerAriaLabel(bagCount)}
             >
               <ShoppingBag size={designFoundations.icon.size.sm} strokeWidth={designFoundations.icon.stroke.default} />
-              <span className="action-label">Preview bag</span>
+              <span className="action-label">{SHOPPING_GLOSSARY.previewBag.name}</span>
               {bagCount > 0 && <span className="tabular text-accent">({bagCount})</span>}
             </button>
 
