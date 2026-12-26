@@ -50,6 +50,26 @@
   font-size: var(--text-sm);
 }
 .shop-edit-shelf-head { display: grid; gap: var(--space-sm); }
+.shop-edit-shelf-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-md);
+}
+.shop-edit-clear {
+  min-block-size: var(--min-tap-height);
+  border: 0;
+  padding-inline: var(--space-xs);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-label);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
 .shop-edit-shelf-head :is(h2,p), .shop-edit-card :is(h3,p) { margin: 0; }
 .shop-edit-shelf-head h2, .kit-edit-layout h2 { font: 700 var(--text-heading) / 1.12 var(--font-display); }
 .shop-edit-filters, .kit-edit-list-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }

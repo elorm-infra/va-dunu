@@ -36,6 +36,7 @@ test('Scratch-only build keeps recipes and Pantry Bases without meal-kit entry p
       assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-cart'))[0].productId),'KIT-JOLLOF');
       await page.getByRole('button',{name:'Close drawer'}).click();
       await page.getByRole('button',{name:/^Save to preview bag\s*:\s*Tomato Stew Base$/}).click();
+      await page.getByRole('button',{name:'View preview bag',exact:true}).click();
       const bag = page.getByRole('dialog',{name:'Preview bag and fresh grocery list'});
       await bag.getByText('Tomato Stew Base',{exact:true}).waitFor();
       assert.equal(await bag.getByText(kit.name,{exact:true}).count(),0);

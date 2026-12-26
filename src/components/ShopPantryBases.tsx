@@ -2,11 +2,11 @@ import { designFoundations } from '@va-dunu/core';
 import { FirstScreenJump } from './FirstScreenJump';
 import { DishImage } from './DishImage';
 import { SrOnlyContext } from './SrOnlyContext';
-import { useState } from 'react';
-import { ArrowRight, Check, ShoppingBag } from 'lucide-react';
+import { ArrowRight, ShoppingBag } from 'lucide-react';
 import { formatHubPrice, PANTRY_BASES } from '@va-dunu/core';
 import { RECIPE_SUMMARY_BY_ID } from '../data/recipeSummaries';
 import type { CartItem, GlobalHub } from '@va-dunu/core';
+import { useActionToast } from '../utils/useActionToast';
 import './ShopPantryBases.css';
 
 const pantryEdit = {
@@ -50,10 +50,11 @@ const pantryEdit = {
 interface ShopPantryBasesProps {
   hub: GlobalHub;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
+  onOpenDrawerTab?: (tab: 'cart' | 'market') => void;
 }
 
-export function ShopPantryBases({ hub, onAddToCart }: ShopPantryBasesProps) {
-  const [saved, setSaved] = useState<{ id: string; title: string } | null>(null);
+export function ShopPantryBases({ hub, onAddToCart, onOpenDrawerTab }: ShopPantryBasesProps) {
+  const { showToast } = useActionToast();
   const collection = Object.entries(pantryEdit).flatMap(([id, copy]) => {
     const product = PANTRY_BASES.find((base) => base.id === id);
     return product ? [{ product, copy }] : [];
@@ -109,17 +110,21 @@ export function ShopPantryBases({ hub, onAddToCart }: ShopPantryBasesProps) {
                     quantity: 1,
                     image: product.image,
                   });
-                  setSaved({ id: product.id, title: copy.title });
+                  showToast({
+                    message: `${copy.title} saved to preview bag.`,
+                    action: onOpenDrawerTab
+                      ? { label: 'View preview bag', onClick: () => onOpenDrawerTab('cart') }
+                      : undefined,
+                  });
                 }}
               >
-                {saved?.id === product.id ? <Check size={designFoundations.icon.size.md} aria-hidden="true" /> : <ShoppingBag size={designFoundations.icon.size.md} aria-hidden="true" />}
+                <ShoppingBag size={designFoundations.icon.size.md} aria-hidden="true" />
                 Save to preview bag<SrOnlyContext context={copy.title} separator=": " />
               </button>
             </div>
           </article>
         ))}
       </div>
-      <p className="sr-only" role="status">{saved ? `${saved.title} saved to preview bag.` : ''}</p>
     </section>
   );
 }

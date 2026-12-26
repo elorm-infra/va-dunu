@@ -68,8 +68,7 @@ test('Bundle starts empty and saves exactly three preview boxes without any comm
       await save.focus();
       await save.press('Enter');
       const bag = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
-      await bag.waitFor();
-      assert.match(await bag.innerText(), /3-Box Ghana Feast Bundle Preview/i);
+      assert.equal(await bag.count(), 0, 'Saving bundle keeps user on bundle page');
       const livePolite = page.locator('[data-live-status="polite"]');
       await page.waitForFunction(
         () => /Bundle saved to preview bag\./i.test(document.querySelector('[data-live-status="polite"]')?.textContent ?? '')
@@ -78,6 +77,11 @@ test('Bundle starts empty and saves exactly three preview boxes without any comm
       assert.match(await count.innerText(), /3 of 3 boxes selected · Saved to preview bag/);
       const savedButton = review.getByRole('button', { name: 'Saved to preview bag' });
       assert.equal(await savedButton.getAttribute('aria-disabled'), 'true');
+      const viewBagToast = page.getByRole('button', { name: 'View preview bag', exact: true });
+      await viewBagToast.waitFor();
+      await viewBagToast.click();
+      await bag.waitFor();
+      assert.match(await bag.innerText(), /3-Box Ghana Feast Bundle Preview/i);
       await page.waitForFunction(() => JSON.parse(localStorage.getItem('va-dunu-v2-cart') ?? '[]').length === 1);
       const [stored] = await page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-cart')));
       assert.match(stored.variantLabel, /Gathering Boxes.*Mild/i);
@@ -86,11 +90,7 @@ test('Bundle starts empty and saves exactly three preview boxes without any comm
       assert.equal(stored.quantity, 1);
       await page.keyboard.press('Escape');
       await bag.waitFor({ state: 'hidden' });
-      await page.waitForFunction(() => document.activeElement?.classList.contains('bundle-edit-save'));
-      assert.equal(
-        await page.evaluate(() => document.activeElement?.textContent?.trim()),
-        'Saved to preview bag'
-      );
+      await savedButton.focus();
       await savedButton.press('Enter');
       assert.equal(await bag.count(), 0);
       assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-cart') ?? '[]').length), 1);

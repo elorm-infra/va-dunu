@@ -21,7 +21,7 @@ import type {
   ShoppingItem,
 } from '@va-dunu/core';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
-import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
+import { useActionToast } from '../utils/useActionToast';
 import { ChoiceField } from './ui/ChoiceField';
 import { FormField } from './ui/FormField';
 import './ShopEditorial.css';
@@ -32,6 +32,7 @@ interface KitDetailViewProps {
   onBack: () => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onAddItemsToMarket: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
+  onOpenDrawerTab?: (tab: 'cart' | 'market') => void;
   onOrderGroceries: (req: GroceryOrderRequest) => void;
   onLaunchMeal: (recipeId: string, guests: number, mode: 'scratch' | 'kit') => void;
   onOpenBundle?: () => void;
@@ -43,6 +44,7 @@ export function KitDetailView({
   onBack,
   onAddToCart,
   onAddItemsToMarket,
+  onOpenDrawerTab,
   onOrderGroceries,
   onLaunchMeal,
   onOpenBundle,
@@ -52,9 +54,7 @@ export function KitDetailView({
   const isJollof = product?.id === 'KIT-JOLLOF';
   const [sizeId, setSizeId] = useState<KitBoxSizeId>('table');
   const [heatPref, setHeatPref] = useState<'Mild' | 'House Medium' | 'Accra Fire'>('House Medium');
-  const [addedToBag, setAddedToBag] = useState(false);
-  const [freshAdded, setFreshAdded] = useState(false);
-  const { announce } = useStatusAnnouncer();
+  const { showToast } = useActionToast();
 
   const tier = useMemo(() => (product ? getKitTier(product, sizeId) : null), [product, sizeId]);
   const scaledComponents = useMemo(
@@ -85,9 +85,12 @@ export function KitDetailView({
       quantity: 1,
       image: product.image,
     });
-    setAddedToBag(true);
-    announce(`Added ${tier.label} to preview bag.`);
-    window.setTimeout(() => setAddedToBag(false), 2000);
+    showToast({
+      message: `Added ${tier.label} to preview bag.`,
+      action: onOpenDrawerTab
+        ? { label: 'View preview bag', onClick: () => onOpenDrawerTab('cart') }
+        : undefined,
+    });
   };
 
   const freshGroceryLines = () => (details?.freshAdditions ?? []).map((item, index) => ({
@@ -98,9 +101,12 @@ export function KitDetailView({
   const handleSendFreshToList = () => {
     if (!details) return;
     onAddItemsToMarket(freshGroceryLines().map(toFreshListItem));
-    setFreshAdded(true);
-    announce('Saved to Fresh List.');
-    window.setTimeout(() => setFreshAdded(false), 2200);
+    showToast({
+      message: 'Saved to Fresh List.',
+      action: onOpenDrawerTab
+        ? { label: 'View Fresh list', onClick: () => onOpenDrawerTab('market') }
+        : undefined,
+    });
   };
 
   const handleOrderFreshGroceries = () => {
@@ -156,7 +162,7 @@ export function KitDetailView({
                       name="box-size"
                       variant="row"
                       checked={option.id === sizeId}
-                      onChange={() => { setSizeId(option.id); setAddedToBag(false); setFreshAdded(false); }}
+                      onChange={() => setSizeId(option.id)}
                       label={
                         <>
                           <strong>{option.label}</strong>{' '}
@@ -183,7 +189,7 @@ export function KitDetailView({
               <select
                 id="kit-spice-level"
                 value={heatPref}
-                onChange={(event) => { setHeatPref(event.target.value as typeof heatPref); setAddedToBag(false); }}
+                onChange={(event) => setHeatPref(event.target.value as typeof heatPref)}
               >
                 <option value="Mild">Mild</option>
                 <option value="House Medium">House Medium</option>
@@ -196,7 +202,7 @@ export function KitDetailView({
               <span>About {formatHubExactPrice(perPlateUsd, hub)} per serving</span>
             </p>
             <button type="button" className="btn-secondary" onClick={handleAddBoxToBag}>
-              {addedToBag ? `Added ${tier.label} to preview bag` : `Save ${tier.label} to preview bag`}
+              Save {tier.label} to preview bag
             </button>
             {primaryRecipeId && <button type="button" className="btn-primary" onClick={() => onLaunchMeal(primaryRecipeId, tier.feedsMax, RECIPE_SUMMARY_BY_ID[primaryRecipeId]?.hasKitMode ? 'kit' : 'scratch')}>
               Preview step-by-step recipe <ArrowRight size={designFoundations.icon.size.md} aria-hidden="true" />
@@ -238,7 +244,7 @@ export function KitDetailView({
                   })}
                 </ul>
                 <div className="kit-edit-list-actions">
-                  <button type="button" className="btn-secondary" onClick={handleSendFreshToList}>{freshAdded ? 'Saved to Fresh List' : 'Add to Fresh List'}</button>
+                  <button type="button" className="btn-secondary" onClick={handleSendFreshToList}>Add to Fresh List</button>
                   <button type="button" className="btn-secondary" onClick={handleOrderFreshGroceries}>Build grocery list</button>
                 </div>
               </section>

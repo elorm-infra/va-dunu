@@ -102,6 +102,10 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       assert.equal(await focused(bagTrigger), true);
       const addAndView = page.getByRole('button', { name: 'Add to Fresh list', exact: true });
       await addAndView.press('Enter');
+      assert.equal(await focused(addAndView), true, 'Add to Fresh list keeps focus on the page');
+      const viewFreshToast = page.getByRole('button', { name: 'View Fresh list', exact: true });
+      await viewFreshToast.waitFor();
+      await viewFreshToast.click();
       await bag.waitFor();
       assert(await containsFocus(bag));
       const fresh = bag.getByRole('tab', { name: /^Fresh list/ });
@@ -121,6 +125,8 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       await page.keyboard.press('Escape');
       await bag.waitFor({ state: 'hidden' });
       await addAndView.press('Enter');
+      await viewFreshToast.waitFor();
+      await viewFreshToast.click();
       await bag.waitFor();
       assert.equal(await itemChecks.count(), initial, 'adding the same recipe cannot duplicate its groceries');
       assert.equal(await first.isChecked(), true, 'adding the same recipe preserves checked items');
@@ -148,7 +154,6 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       assert.equal(await freshPanel.getByRole('textbox', { name: 'Fresh list text' }).count(), 0);
       await page.keyboard.press('Escape');
       await bag.waitFor({ state: 'hidden' });
-      assert.equal(await focused(addAndView), true);
       await bagTrigger.press('Enter');
       await bag.waitFor();
       assert.equal(await fresh.getAttribute('aria-selected'), 'true', 'checked-only list reopens on the Fresh list');
@@ -158,6 +163,8 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       await page.keyboard.press('Escape');
       await bag.waitFor({ state: 'hidden' });
       await addAndView.press('Enter');
+      await viewFreshToast.waitFor();
+      await viewFreshToast.click();
       await bag.waitFor();
       assert.equal(await fresh.getAttribute('aria-selected'), 'true');
       await bag.getByRole('button', { name: 'Build grocery list', exact: true }).click();

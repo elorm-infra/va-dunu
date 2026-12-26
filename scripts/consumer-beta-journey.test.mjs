@@ -38,6 +38,9 @@ test('invited web beta smoke: find, adapt, list, resume and finish one recipe', 
 
     const addAndView = page.getByRole('button', { name: 'Add to Fresh list', exact: true });
     await addAndView.press('Enter');
+    const viewFreshToast = page.getByRole('button', { name: 'View Fresh list', exact: true });
+    await viewFreshToast.waitFor();
+    await viewFreshToast.click();
     const bag = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
     await bag.waitFor();
     const freshTab = bag.getByRole('tab', { name: /^Fresh list/ });

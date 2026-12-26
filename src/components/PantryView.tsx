@@ -245,24 +245,39 @@ export function PantryView({ target, onConsumeTarget }: PantryViewProps = {}) {
                 {filteredIngredients.length} {filteredIngredients.length === 1 ? 'ingredient' : 'ingredients'}
                 {query.trim() ? <> for <strong>“{query.trim()}”</strong></> : null}
               </p>
-              <FormField
-                id="pantry-category-filter"
-                label="Filter ingredient category"
-                hideLabel
-                density="compact"
-              >
-                <select
+              <div className="pantry-results-actions">
+                {(Boolean(query.trim()) || category !== 'All') && (
+                  <button
+                    type="button"
+                    className="pantry-results-clear"
+                    onClick={() => {
+                      setQuery('');
+                      setCategory('All');
+                      document.getElementById('pantry-search')?.focus();
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                )}
+                <FormField
                   id="pantry-category-filter"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value as PantryCategory)}
+                  label="Filter ingredient category"
+                  hideLabel
+                  density="compact"
                 >
-                  {PANTRY_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat === 'All' ? 'All categories' : cat}
-                    </option>
-                  ))}
-                </select>
-              </FormField>
+                  <select
+                    id="pantry-category-filter"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value as PantryCategory)}
+                  >
+                    {PANTRY_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat === 'All' ? 'All categories' : cat}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+              </div>
             </div>
 
             {filteredIngredients.length === 0 && (

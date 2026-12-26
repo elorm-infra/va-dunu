@@ -2,7 +2,7 @@ import { FirstScreenJump } from './FirstScreenJump';
 import { Button } from './ui/Button';
 import { EmptyState } from './EmptyState';
 import { useRef, useState } from 'react';
-import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
+import { useActionToast } from '../utils/useActionToast';
 import { FormField } from './ui/FormField';
 import { StatusNotice } from './ui/StatusNotice';
 import {
@@ -32,15 +32,16 @@ import './ShopBundlePreview.css';
 interface ShopBundlePreviewProps {
   hub: GlobalHub;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
+  onOpenDrawerTab?: (tab: 'cart' | 'market') => void;
   onSelectKit: (kitId: string) => void;
   active?: boolean;
 }
 
-export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true }: ShopBundlePreviewProps) {
+export function ShopBundlePreview({ hub, onAddToCart, onOpenDrawerTab, onSelectKit, active = true }: ShopBundlePreviewProps) {
   const [bundleState, setBundleState] = useState(createThreeBoxBundleState);
   const pickHeading = useRef<HTMLHeadingElement>(null);
   const addBoxButtons = useRef<Record<string, HTMLButtonElement | null>>({});
-  const { announce } = useStatusAnnouncer();
+  const { showToast } = useActionToast();
   const summary = getThreeBoxBundleSummary(bundleState);
 
   if (!active) return null;
@@ -69,7 +70,12 @@ export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true
     if (!item) return;
     onAddToCart(item);
     setBundleState((prev) => markThreeBoxBundleSaved(prev));
-    announce('Bundle saved to preview bag.');
+    showToast({
+      message: 'Bundle saved to preview bag.',
+      action: onOpenDrawerTab
+        ? { label: 'View preview bag', onClick: () => onOpenDrawerTab('cart') }
+        : undefined,
+    });
   }
 
   return (

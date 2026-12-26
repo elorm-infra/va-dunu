@@ -1,0 +1,159 @@
+.action-toast-viewport {
+  position: fixed;
+  inset-inline-end: var(--space-xl);
+  inset-block-end: var(--space-xl);
+  z-index: var(--z-toast);
+  max-inline-size: min(32rem, calc(100vw - var(--space-xl)));
+  pointer-events: none;
+}
+
+.action-toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-md) var(--space-sm) var(--space-lg);
+  border: 1px solid var(--border-on-forest);
+  border-radius: var(--radius-lg);
+  background: var(--bg-forest);
+  color: var(--text-on-forest);
+  box-shadow: var(--shadow-floating);
+  pointer-events: auto;
+  animation: action-toast-enter var(--t-fast) var(--ease-out);
+}
+
+.action-toast-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  inline-size: var(--icon-xl);
+  block-size: var(--icon-xl);
+  border-radius: var(--radius-pill);
+  background: var(--bg-forest-elevated);
+  color: var(--fresh-on-forest);
+}
+
+.action-toast-message {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--text-on-forest);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+  line-height: var(--leading-label);
+}
+
+.action-toast-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-block-size: var(--min-tap-height);
+  padding: var(--space-xs) var(--space-md);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--selected-surface-on-forest);
+  color: var(--selected-ink-on-forest);
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-heading);
+  line-height: var(--leading-caption);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+}
+
+.action-toast-action:hover {
+  background: var(--accent-hover);
+  color: var(--accent-ink);
+}
+
+.action-toast-action:focus-visible,
+.action-toast-dismiss:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-on-forest);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.action-toast-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-inline-size: var(--min-tap-height);
+  min-block-size: var(--min-tap-height);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-on-forest-muted);
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-out), color var(--t-fast) var(--ease-out);
+}
+
+.action-toast-dismiss:hover {
+  background: var(--surface-on-forest);
+  color: var(--text-on-forest);
+}
+
+@keyframes action-toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-sm));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 680px) {
+  .action-toast-viewport {
+    inset-inline: var(--space-md);
+    inset-block-end: calc(var(--mobile-dock-clearance, var(--space-lg)) + var(--space-sm));
+    max-inline-size: none;
+  }
+
+  .action-toast {
+    padding: var(--space-xs) var(--space-sm) var(--space-xs) var(--space-md);
+    gap: var(--space-sm);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action-toast {
+    animation: none;
+  }
+
+  .action-toast-action,
+  .action-toast-dismiss {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .action-toast {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .action-toast-message,
+  .action-toast-icon {
+    color: CanvasText;
+    background: Canvas;
+  }
+
+  .action-toast-action,
+  .action-toast-dismiss {
+    background: ButtonFace;
+    color: ButtonText;
+    border-color: ButtonText;
+  }
+}
+
+@media print {
+  .action-toast-viewport {
+    display: none;
+  }
+}
