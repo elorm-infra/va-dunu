@@ -1,11 +1,12 @@
 import { lidVerificationEnabled, mealKitPreview } from '../utils/mealKitPreview';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   ArrowRight,
   Clock,
   QrCode,
   Search,
   SlidersHorizontal,
+  X,
 } from 'lucide-react';
 import { RECIPE_SUMMARIES, RECIPE_SUMMARY_BY_ID } from '../data/recipeSummaries';
 import type {
@@ -15,6 +16,9 @@ import type {
   RecipeFamily,
 } from '@va-dunu/core';
 import {
+  countActiveRecipeFilters,
+  designFoundations,
+  filterRecipes,
   formatMinutesReadable,
   QUICK_PANTRY_TOKENS,
   scoreRecipeSummariesByPantry,
@@ -23,6 +27,8 @@ import {
   RECIPE_HEAT_OPTIONS,
   RECIPE_REGION_OPTIONS,
   formatRecipeFamilyShortLabel,
+  getRecipeHeatLabel,
+  getRecipeRegionLabel,
 } from '@va-dunu/core';
 import type { AppSection } from './SiteHeader';
 import { RollingNumber } from './MotionPrimitives';
@@ -32,9 +38,23 @@ import { FoodSteam } from './FoodSteam';
 import { VoltaMagazine } from './VoltaMagazine';
 import { DishImage } from './DishImage';
 import './HomeEditorial.css';
-import { designFoundations } from '../../packages/core/src/design/tokens';
+
+export interface HomeCatalogState {
+  query: string;
+  selectedPart: 'All' | BookPart;
+  selectedFamily: 'All' | RecipeFamily;
+  selectedRegion: 'all' | GhanaRegionId;
+  selectedHeat: 'all' | HeatLevel;
+  kitOnly: boolean;
+  expanded?: { key: string; limit: number };
+  matcherOpen: boolean;
+  selectedPantryIds: string[];
+  pantryExpanded?: { key: string; limit: number };
+}
 
 interface HomeViewProps {
+  catalogState: HomeCatalogState;
+  onCatalogStateChange: Dispatch<SetStateAction<HomeCatalogState>>;
   onLaunchMeal: (recipeId: string, guests: number, mode: 'scratch' | 'kit') => void;
   onSelectRecipe: (recipeId: string) => void;
   onNavigate: (section: AppSection) => void;
@@ -47,6 +67,8 @@ const RECIPE_PAGE_SIZE = 8;
 const PANTRY_PAGE_SIZE = 4;
 
 export function HomeView({
+  catalogState,
+  onCatalogStateChange,
   onLaunchMeal,
   onSelectRecipe,
   onNavigate,
@@ -60,24 +82,131 @@ export function HomeView({
   const [launcherExpanded, setLauncherExpanded] = useState(false);
   const launcherChange = useRef<HTMLButtonElement>(null);
 
-  // Full Cook Engine filter state
-  const [query, setQuery] = useState('');
-  const [selectedPart, setSelectedPart] = useState<'All' | BookPart>('All');
-  const [selectedFamily, setSelectedFamily] = useState<'All' | RecipeFamily>('All');
-  const [selectedRegion, setSelectedRegion] = useState<'all' | GhanaRegionId>('all');
-  const [selectedHeat, setSelectedHeat] = useState<'all' | HeatLevel>('all');
-  const [kitOnly, setKitOnly] = useState(false);
-  const [expanded, setExpanded] = useState<{ key: string; limit: number }>();
+  // Full Cook Engine filter state (lifted into App to persist across recipe views)
+  const {
+    query,
+    selectedPart,
+    selectedFamily,
+    selectedRegion,
+    selectedHeat,
+    kitOnly,
+    expanded,
+    matcherOpen,
+    selectedPantryIds,
+    pantryExpanded,
+  } = catalogState;
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const chipButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  const updateCatalog = (patch: Partial<HomeCatalogState>) => {
+    onCatalogStateChange((prev) => ({ ...prev, ...patch }));
+  };
+
+  const setQuery = (next: string) => updateCatalog({ query: next });
+  const setSelectedPart = (next: 'All' | BookPart) => updateCatalog({ selectedPart: next });
+  const setSelectedFamily = (next: 'All' | RecipeFamily) => updateCatalog({ selectedFamily: next });
+  const setSelectedRegion = (next: 'all' | GhanaRegionId) => updateCatalog({ selectedRegion: next });
+  const setSelectedHeat = (next: 'all' | HeatLevel) => updateCatalog({ selectedHeat: next });
+  const setKitOnly = (next: boolean) => updateCatalog({ kitOnly: next });
+  const setExpanded = (next: { key: string; limit: number } | undefined) => updateCatalog({ expanded: next });
+  const setMatcherOpen = (updater: (open: boolean) => boolean) => {
+    onCatalogStateChange((prev) => ({ ...prev, matcherOpen: updater(prev.matcherOpen) }));
+  };
+  const setSelectedPantryIds = (next: string[] | ((prev: string[]) => string[])) => {
+    onCatalogStateChange((prev) => ({
+      ...prev,
+      selectedPantryIds: typeof next === 'function' ? next(prev.selectedPantryIds) : next,
+    }));
+  };
+  const setPantryExpanded = (next: { key: string; limit: number } | undefined) => {
+    updateCatalog({ pantryExpanded: next });
+  };
+
   const filterKey = JSON.stringify([query, selectedPart, selectedFamily, selectedRegion, selectedHeat, kitOnly]);
   const limit = expanded?.key === filterKey ? expanded.limit : RECIPE_PAGE_SIZE;
 
   // Pantry choices are explicit, never a guess about what someone has.
-  const [matcherOpen, setMatcherOpen] = useState(false);
-  const [selectedPantryIds, setSelectedPantryIds] = useState<string[]>([]);
-  const [pantryExpanded, setPantryExpanded] = useState<{ key: string; limit: number }>();
   const firstPantryToken = useRef<HTMLButtonElement>(null);
   const pantryKey = JSON.stringify(selectedPantryIds);
   const pantryLimit = pantryExpanded?.key === pantryKey ? pantryExpanded.limit : PANTRY_PAGE_SIZE;
+
+  const activeSecondaryFilterCount = countActiveRecipeFilters({
+    family: selectedFamily,
+    region: selectedRegion,
+    heat: selectedHeat,
+    kitOnly: mealKitPreview ? kitOnly : false,
+  });
+
+  const handleClearAllFilters = () => {
+    updateCatalog({
+      query: '',
+      selectedPart: 'All',
+      selectedFamily: 'All',
+      selectedRegion: 'all',
+      selectedHeat: 'all',
+      kitOnly: false,
+      expanded: undefined,
+    });
+    searchInputRef.current?.focus();
+  };
+
+  const activeFilterChips: Array<{ id: string; label: string; onRemove: () => void }> = [];
+  const trimmedQuery = query.trim();
+  if (trimmedQuery) {
+    activeFilterChips.push({
+      id: 'query',
+      label: `Search: ${trimmedQuery}`,
+      onRemove: () => updateCatalog({ query: '', expanded: undefined }),
+    });
+  }
+  if (selectedPart !== 'All') {
+    activeFilterChips.push({
+      id: 'part',
+      label: `Category: ${selectedPart}`,
+      onRemove: () => updateCatalog({ selectedPart: 'All', expanded: undefined }),
+    });
+  }
+  if (selectedFamily !== 'All') {
+    activeFilterChips.push({
+      id: 'family',
+      label: `Collection: ${formatRecipeFamilyShortLabel(selectedFamily)}`,
+      onRemove: () => updateCatalog({ selectedFamily: 'All', expanded: undefined }),
+    });
+  }
+  if (selectedRegion !== 'all') {
+    activeFilterChips.push({
+      id: 'region',
+      label: `Region: ${getRecipeRegionLabel(selectedRegion)}`,
+      onRemove: () => updateCatalog({ selectedRegion: 'all', expanded: undefined }),
+    });
+  }
+  if (selectedHeat !== 'all') {
+    activeFilterChips.push({
+      id: 'heat',
+      label: `Heat: ${getRecipeHeatLabel(selectedHeat)}`,
+      onRemove: () => updateCatalog({ selectedHeat: 'all', expanded: undefined }),
+    });
+  }
+  if (mealKitPreview && kitOnly) {
+    activeFilterChips.push({
+      id: 'kitOnly',
+      label: 'Box kit express only',
+      onRemove: () => updateCatalog({ kitOnly: false, expanded: undefined }),
+    });
+  }
+  const hasActiveFilters = activeFilterChips.length > 0;
+
+  const handleRemoveFilterChip = (index: number) => {
+    const chip = activeFilterChips[index];
+    if (!chip) return;
+    const nextChip = activeFilterChips[index + 1] ?? activeFilterChips[index - 1];
+    chip.onRemove();
+    if (nextChip) {
+      chipButtonRefs.current[nextChip.id]?.focus();
+    } else {
+      searchInputRef.current?.focus();
+    }
+  };
 
   const selectedLauncherRecipe = RECIPE_SUMMARY_BY_ID[launcherDishId] || RECIPE_SUMMARIES[0];
   const kitAvailableForLauncher = Boolean(selectedLauncherRecipe?.hasKitMode);
@@ -98,23 +227,18 @@ export function HomeView({
     );
   };
 
-  const filteredRecipes = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return RECIPE_SUMMARIES.filter((r) => {
-      if (selectedPart !== 'All' && r.part !== selectedPart) return false;
-      if (selectedFamily !== 'All' && r.family !== selectedFamily) return false;
-      if (selectedRegion !== 'all' && r.region !== selectedRegion) return false;
-      if (selectedHeat !== 'all' && r.heat !== selectedHeat) return false;
-      if (kitOnly && !r.hasKitMode) return false;
-      if (!q) return true;
-      return (
-        r.title.toLowerCase().includes(q) ||
-        (r.localName && r.localName.toLowerCase().includes(q)) ||
-        r.descriptor.toLowerCase().includes(q) ||
-        r.ingredientNames.some((name) => name.toLowerCase().includes(q))
-      );
-    });
-  }, [query, selectedPart, selectedFamily, selectedRegion, selectedHeat, kitOnly]);
+  const filteredRecipes = useMemo(
+    () =>
+      filterRecipes(RECIPE_SUMMARIES, {
+        query,
+        part: selectedPart,
+        family: selectedFamily,
+        region: selectedRegion,
+        heat: selectedHeat,
+        kitOnly,
+      }),
+    [query, selectedPart, selectedFamily, selectedRegion, selectedHeat, kitOnly]
+  );
 
   const handleLauncherSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -339,6 +463,7 @@ export function HomeView({
                 Search Ghanaian meals or ingredients
               </label>
               <input
+                ref={searchInputRef}
                 id="meal-search"
                 type="search"
                 className="search-input"
@@ -356,7 +481,14 @@ export function HomeView({
             </label>
           </div>
           <details className="home-catalog-details">
-            <summary>More recipe filters</summary>
+            <summary>
+              More recipe filters
+              {activeSecondaryFilterCount > 0 && (
+                <span className="home-catalog-filter-badge">
+                  {activeSecondaryFilterCount} active
+                </span>
+              )}
+            </summary>
             <div className="filter-bar">
             <ToggleGroup
               className="segmented-control"
@@ -418,23 +550,54 @@ export function HomeView({
             )}
             </div>
           </details>
+          {hasActiveFilters && (
+            <ul className="home-active-filters" aria-label="Active filters">
+              {activeFilterChips.map((chip, index) => (
+                <li key={chip.id}>
+                  <button
+                    ref={(node) => {
+                      chipButtonRefs.current[chip.id] = node;
+                    }}
+                    type="button"
+                    className="home-filter-chip"
+                    aria-label={`Remove ${chip.label} filter`}
+                    onClick={() => handleRemoveFilterChip(index)}
+                  >
+                    <span>{chip.label}</span>
+                    <X size={designFoundations.icon.size.xs} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="home-catalog-tools">
             <p role="status">Showing {Math.min(limit, filteredRecipes.length)} of {filteredRecipes.length} {filteredRecipes.length === 1 ? 'matching recipe' : 'matching recipes'}</p>
-            <button
-              type="button"
-              className="btn-secondary"
-              style={{
-                backgroundColor: matcherOpen ? 'var(--bg-forest)' : 'transparent',
-                color: matcherOpen ? 'var(--text-on-forest)' : 'var(--text-primary)',
-                borderColor: matcherOpen ? 'var(--bg-forest)' : 'var(--border-strong)',
-              }}
-              aria-expanded={matcherOpen}
-              aria-controls={matcherOpen ? "home-pantry-matcher" : undefined}
-              onClick={() => setMatcherOpen((open) => !open)}
-            >
-              <SlidersHorizontal size={designFoundations.icon.size.sm} />
-              {matcherOpen ? 'Close fridge matcher' : 'Cook with what you have'}
-            </button>
+            <div className="home-catalog-actions">
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  className="home-catalog-clear"
+                  onClick={handleClearAllFilters}
+                >
+                  Clear filters
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{
+                  backgroundColor: matcherOpen ? 'var(--bg-forest)' : 'transparent',
+                  color: matcherOpen ? 'var(--text-on-forest)' : 'var(--text-primary)',
+                  borderColor: matcherOpen ? 'var(--bg-forest)' : 'var(--border-strong)',
+                }}
+                aria-expanded={matcherOpen}
+                aria-controls={matcherOpen ? "home-pantry-matcher" : undefined}
+                onClick={() => setMatcherOpen((open) => !open)}
+              >
+                <SlidersHorizontal size={designFoundations.icon.size.sm} />
+                {matcherOpen ? 'Close fridge matcher' : 'Cook with what you have'}
+              </button>
+            </div>
           </div>
 
           {matcherOpen && (
@@ -545,12 +708,7 @@ export function HomeView({
             <div className="home-catalog-empty">
               <h3>No recipes match</h3>
               <p>Try a shorter search or clear your filters.</p>
-              <button type="button" className="btn-secondary" onClick={() => {
-                setQuery(''); setSelectedPart('All'); setSelectedFamily('All');
-                setSelectedRegion('all'); setSelectedHeat('all'); setKitOnly(false);
-                setExpanded(undefined);
-                document.getElementById('meal-search')?.focus();
-              }}>Clear search and filters</button>
+              <button type="button" className="btn-secondary" onClick={handleClearAllFilters}>Clear search and filters</button>
             </div>
           )}
           {limit < filteredRecipes.length && (

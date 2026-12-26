@@ -12,7 +12,10 @@ const {
   RECIPE_FAMILIES,
   RECIPE_HEAT_OPTIONS,
   RECIPE_REGION_OPTIONS,
+  RECIPE_SUMMARIES,
+  buildRecipeSearchIndex,
   countActiveRecipeFilters,
+  filterIndexedRecipes,
   filterRecipes,
 } = await vite.ssrLoadModule('/packages/core/src/index.ts');
 
@@ -149,4 +152,79 @@ test('countActiveRecipeFilters counts only active structured facets and ignores 
     }),
     5
   );
+});
+
+test('cross-surface parity: filterRecipes on ALL_RECIPES, web RECIPE_SUMMARIES, and mobile indexed search return identical IDs', () => {
+  const fullIndex = buildRecipeSearchIndex(ALL_RECIPES);
+  const summaryIndex = buildRecipeSearchIndex(RECIPE_SUMMARIES);
+
+  const sampleWithDescriptorOnly = ALL_RECIPES.find((r) => {
+    const words = r.descriptor.toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 6);
+    return words.some(
+      (w) =>
+        !r.title.toLowerCase().includes(w) &&
+        !(r.localName && r.localName.toLowerCase().includes(w)) &&
+        !r.part.toLowerCase().includes(w) &&
+        !r.ingredients.some((i) => i.name.toLowerCase().includes(w))
+    );
+  });
+  assert.ok(sampleWithDescriptorOnly, 'expected a recipe with a descriptor-only keyword');
+  const descriptorWord = sampleWithDescriptorOnly.descriptor
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .find(
+      (w) =>
+        w.length >= 6 &&
+        !sampleWithDescriptorOnly.title.toLowerCase().includes(w) &&
+        !(sampleWithDescriptorOnly.localName && sampleWithDescriptorOnly.localName.toLowerCase().includes(w)) &&
+        !sampleWithDescriptorOnly.part.toLowerCase().includes(w) &&
+        !sampleWithDescriptorOnly.ingredients.some((i) => i.name.toLowerCase().includes(w))
+    );
+
+  const scenarios = [
+    { label: 'empty filters', filters: {} },
+    { label: 'default filters', filters: DEFAULT_RECIPE_CATALOG_FILTERS },
+    { label: 'title query', filters: { query: '  jollof  ' } },
+    { label: 'localName query', filters: { query: 'nkatenkwan' } },
+    { label: 'descriptor-only query', filters: { query: descriptorWord } },
+    { label: 'part query', filters: { query: 'fire table' } },
+    { label: 'ingredient query', filters: { query: 'dawadawa' } },
+    { label: 'zero-match query', filters: { query: 'nonexistent-dish-xyz-999' } },
+    { label: 'part facet', filters: { part: 'Soups & Stews' } },
+    { label: 'family facet', filters: { family: 'Ghana Canon' } },
+    { label: 'region facet', filters: { region: 'forest-akan' } },
+    { label: 'heat facet', filters: { heat: 'Mild' } },
+    { label: 'kitOnly facet', filters: { kitOnly: true } },
+    {
+      label: 'combined facets and query',
+      filters: { part: 'Soups & Stews', kitOnly: true, query: 'soup' },
+    },
+    {
+      label: 'all facets combined',
+      filters: {
+        part: 'Rice & Beans',
+        family: 'Ghana Canon',
+        region: 'national',
+        heat: 'Medium',
+        kitOnly: true,
+        query: 'rice',
+      },
+    },
+  ];
+
+  for (const { label, filters } of scenarios) {
+    const coreIds = filterRecipes(ALL_RECIPES, filters).map((r) => r.id);
+    const webSummaryIds = filterRecipes(RECIPE_SUMMARIES, filters).map((r) => r.id);
+
+    const { query = '', ...facetFilters } = filters;
+    const mobileByQuery = filterIndexedRecipes(fullIndex, query, ALL_RECIPES);
+    const mobileIds = filterRecipes(mobileByQuery, facetFilters).map((r) => r.id);
+
+    const indexedSummaryByQuery = filterIndexedRecipes(summaryIndex, query, RECIPE_SUMMARIES);
+    const indexedSummaryIds = filterRecipes(indexedSummaryByQuery, facetFilters).map((r) => r.id);
+
+    assert.deepEqual(webSummaryIds, coreIds, `Web summary parity mismatch for ${label}`);
+    assert.deepEqual(mobileIds, coreIds, `Mobile indexed search parity mismatch for ${label}`);
+    assert.deepEqual(indexedSummaryIds, coreIds, `Indexed summary parity mismatch for ${label}`);
+  }
 });

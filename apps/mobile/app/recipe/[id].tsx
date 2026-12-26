@@ -1,18 +1,24 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  buildCookLogEntry,
+  COOK_LOG_SAVED_NOTICE_MS,
+  COOK_LOG_UNDO_WINDOW_MS,
   COOK_TIME_ESTIMATE_NOTE,
+  formatCookLogJournalSubtitle,
   formatHubPrice,
   formatMinutesReadable,
   formatScaledAmount,
   getBatchBarGuide,
   getBatchMultiplierPresets,
+  getCookLogSyncErrorMessage,
   getPotentScalingWarning,
   getRecipeStepSegments,
   getRecipeTimeBreakdown,
   getRecipeYieldUnit,
+  hasCookLogContent,
   isCookLogCooked,
   makeDishClipId,
   otherFreshListRecipeBatchSizes,
@@ -20,6 +26,8 @@ import {
   PRODUCT_BY_ID,
   RECIPE_BY_ID,
   recipeForTable,
+  recipeKitFreshGroceryLine,
+  resolveToggleCookedAction,
   splitLeadingQuantity,
   toFreshListItem,
   type CookLogEntry,
@@ -30,7 +38,7 @@ import { resolveDishImage } from '@/src/assets/dishImages';
 import { AdaptiveButton, AdaptiveCard, AdaptiveSegmentedControl, AdaptiveStepper, AsankaGroovePattern, VaGradientScrim, VaText, AdaptivePressable, AdaptiveField } from '@/src/components/NativePrimitives';
 import { useMobileSpeech } from '@/src/hooks/useMobileSpeech';
 import { useAppState, useCookSessions } from '@/src/state/appState';
-import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
+import { BRAND_FONTS, designFoundations as f, getElevationStyle, useVaDunuTheme } from '@/src/theme/tokens';
 
 import { MissingDestination } from '@/src/components/MissingDestination';
 import { MobileStepTimerChip } from '@/src/components/MobileStepTimerChip';
@@ -64,8 +72,6 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
     prepChecksByRecipe,
     togglePrepCheck,
     clearPrepChecks,
-    storageWarning,
-    dismissStorageWarning,
   } = useAppState();
   const { getSessionsForRecipe, discardSession } = useCookSessions();
 
@@ -90,6 +96,43 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
   const [draftRating, setDraftRating] = useState<number | null>(null);
   const [draftVerdict, setDraftVerdict] = useState<CookLogEntry['verdict'] | null>(null);
   const [journalSavedNotice, setJournalSavedNotice] = useState(false);
+  const [clearedCookLogSnapshot, setClearedCookLogSnapshot] = useState<{
+    recipeId: string;
+    entry: CookLogEntry;
+    draftNotes: string | null;
+    draftRating: number | null;
+    draftVerdict: CookLogEntry['verdict'] | null;
+  } | null>(null);
+  const clearedCookLogSnapshotRef = useRef<{
+    recipeId: string;
+    entry: CookLogEntry;
+    draftNotes: string | null;
+    draftRating: number | null;
+    draftVerdict: CookLogEntry['verdict'] | null;
+  } | null>(null);
+  const cookLogUndoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearCookLogUndoTimer = useCallback(() => {
+    if (cookLogUndoTimerRef.current !== null) {
+      clearTimeout(cookLogUndoTimerRef.current);
+      cookLogUndoTimerRef.current = null;
+    }
+  }, []);
+
+  const dismissClearedCookLogUndo = useCallback(() => {
+    clearCookLogUndoTimer();
+    if (!clearedCookLogSnapshotRef.current) return;
+    clearedCookLogSnapshotRef.current = null;
+    setClearedCookLogSnapshot(null);
+  }, [clearCookLogUndoTimer]);
+
+  useEffect(() => () => {
+    if (cookLogUndoTimerRef.current !== null) {
+      clearTimeout(cookLogUndoTimerRef.current);
+      cookLogUndoTimerRef.current = null;
+    }
+    clearedCookLogSnapshotRef.current = null;
+  }, [baseRecipe.id]);
 
   const isKit = prepMode === 'kit' && Boolean(baseRecipe.kitMode);
   const effectiveGuests = isKit && baseRecipe.kitMode ? kitBoxes * baseRecipe.kitMode.baseBoxServings : guests;
@@ -141,14 +184,14 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
     const sourceLabel = isKit
       ? `${recipe.title} (${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'}, ${effectiveGuests} guests)`
       : `${recipe.title} (${effectiveGuests} guests, scratch)`;
-    // Express recipe copy can include compound quantities or alternatives. Keep the authored
-    // wording rather than inventing a pack. The Kit screen has separate structured additions.
     if (isKit && recipe.kitMode) {
-      return recipe.kitMode.freshItemsNeeded.map((fresh, index) => ({
-        sourceRowKey: `recipe:${recipe.id}:${effectiveGuests}:kit:${index}`,
-        name: fresh, quantity: null, unit: '', displayAmount: '',
-        marketSection: 'Produce', sourceLabel, quantityNeedsReview: true,
-      }));
+      return recipe.kitMode.freshItemsNeeded.map((fresh, index) =>
+        recipeKitFreshGroceryLine(
+          fresh,
+          sourceLabel,
+          `recipe:${recipe.id}:${effectiveGuests}:kit:${index}`,
+        ),
+      );
     }
     return recipe.ingredients.map((ing, index) => {
       const amount = hub.defaultUnit === 'us' ? ing.usAmount : ing.metricAmount;
@@ -188,10 +231,19 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
   const savedCookLog = cookLogs[recipe.id];
   const syncStatus = cookLogSyncStatus[recipe.id];
   const isCooked = isCookLogCooked(savedCookLog);
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const [todayIso] = useState(() => new Date().toISOString().slice(0, 10));
   const journalNotes = draftNotes ?? savedCookLog?.notes ?? '';
   const journalRating = draftRating ?? savedCookLog?.rating ?? 5;
   const journalVerdict = draftVerdict ?? savedCookLog?.verdict ?? 'Saved';
+  const savedJournalNotes = savedCookLog?.notes ?? '';
+  const savedJournalRating = savedCookLog?.rating ?? 5;
+  const savedJournalVerdict = savedCookLog?.verdict ?? 'Saved';
+  const isJournalDirty =
+    journalNotes !== savedJournalNotes ||
+    journalRating !== savedJournalRating ||
+    journalVerdict !== savedJournalVerdict;
+  const visibleClearedCookLogSnapshot =
+    clearedCookLogSnapshot?.recipeId === recipe.id ? clearedCookLogSnapshot : null;
 
   const checkedSet = useMemo(
     () => new Set(prepChecksByRecipe[recipe.id] ?? []),
@@ -220,59 +272,104 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
     rating?: number;
     verdict?: CookLogEntry['verdict'];
   }) => {
-    const nextCooked = overrides?.cooked ?? isCooked;
-    const nextDate = nextCooked
-      ? overrides?.date ?? (savedCookLog?.date?.trim() || todayIso)
-      : '';
-    saveCookLog({
-      recipeId: recipe.id,
-      date: nextDate,
-      cookModeUsed: isKit ? 'kit' : 'scratch',
-      guestsCookedFor: guests,
-      rating: overrides?.rating ?? journalRating,
-      notes: (overrides?.notes ?? journalNotes).trim(),
-      verdict: overrides?.verdict ?? journalVerdict,
-      cooked: nextCooked,
-      updatedAt: new Date().toISOString(),
-    });
+    saveCookLog(
+      buildCookLogEntry({
+        recipeId: recipe.id,
+        cookModeUsed: isKit ? 'kit' : 'scratch',
+        guestsCookedFor: guests,
+        savedEntry: savedCookLog,
+        draft: { notes: journalNotes, rating: journalRating, verdict: journalVerdict },
+        overrides,
+      })
+    );
   };
 
   const handleToggleCooked = () => {
-    if (!isCooked) {
-      persistMobileCookLog({ cooked: true, date: todayIso });
+    dismissClearedCookLogUndo();
+    const resolution = resolveToggleCookedAction({
+      recipeId: recipe.id,
+      cookModeUsed: isKit ? 'kit' : 'scratch',
+      guestsCookedFor: guests,
+      savedEntry: savedCookLog,
+      draft: { notes: journalNotes, rating: journalRating, verdict: journalVerdict },
+    });
+    if (resolution.action === 'save') {
+      saveCookLog(resolution.entry);
       return;
     }
-    const existingNotes = (savedCookLog?.notes ?? '').trim();
-    if (existingNotes) {
-      persistMobileCookLog({ cooked: false, date: '', notes: existingNotes });
-      return;
-    }
-    removeCookLog(recipe.id);
-    setDraftNotes(null);
-    setDraftRating(null);
-    setDraftVerdict(null);
+    removeCookLog(resolution.recipeId);
   };
 
   const handleSaveJournal = () => {
+    dismissClearedCookLogUndo();
     persistMobileCookLog({ cooked: isCooked });
     setDraftNotes(null);
     setDraftRating(null);
     setDraftVerdict(null);
     setJournalSavedNotice(true);
-    setTimeout(() => setJournalSavedNotice(false), 2200);
+    setTimeout(() => setJournalSavedNotice(false), COOK_LOG_SAVED_NOTICE_MS);
   };
 
   const handleCancelJournalDraft = () => {
+    if (!isJournalDirty) return;
     setDraftNotes(null);
     setDraftRating(null);
     setDraftVerdict(null);
   };
 
   const handleClearCookLog = () => {
+    if (!savedCookLog) return;
+    clearCookLogUndoTimer();
+    const snapshot = {
+      recipeId: recipe.id,
+      entry: { ...savedCookLog },
+      draftNotes,
+      draftRating,
+      draftVerdict,
+    };
+    clearedCookLogSnapshotRef.current = snapshot;
+    setClearedCookLogSnapshot(snapshot);
     removeCookLog(recipe.id);
     setDraftNotes(null);
     setDraftRating(null);
     setDraftVerdict(null);
+    setJournalSavedNotice(false);
+    cookLogUndoTimerRef.current = setTimeout(() => {
+      cookLogUndoTimerRef.current = null;
+      if (clearedCookLogSnapshotRef.current !== snapshot) return;
+      clearedCookLogSnapshotRef.current = null;
+      setClearedCookLogSnapshot(null);
+    }, COOK_LOG_UNDO_WINDOW_MS);
+  };
+
+  const handleUndoClearCookLog = () => {
+    const snapshot = clearedCookLogSnapshotRef.current;
+    if (!snapshot || snapshot.recipeId !== recipe.id) return;
+    clearCookLogUndoTimer();
+    clearedCookLogSnapshotRef.current = null;
+    setClearedCookLogSnapshot(null);
+    saveCookLog({
+      ...snapshot.entry,
+      updatedAt: new Date().toISOString(),
+    });
+    setDraftNotes(snapshot.draftNotes);
+    setDraftRating(snapshot.draftRating);
+    setDraftVerdict(snapshot.draftVerdict);
+  };
+
+  const handleDraftNotesChange = (value: string) => {
+    dismissClearedCookLogUndo();
+    setDraftNotes(value);
+  };
+
+  const handleDraftRatingChange = (value: number) => {
+    dismissClearedCookLogUndo();
+    setDraftRating(value);
+  };
+
+  const handleDraftVerdictChange = (value: CookLogEntry['verdict']) => {
+    dismissClearedCookLogUndo();
+    setDraftVerdict(value);
   };
 
   return (
@@ -1066,21 +1163,14 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                 Kitchen journal
               </VaText>
               <VaText role="caption" tone="muted">
-                {isCooked
-                  ? savedCookLog?.date === todayIso
-                    ? 'Cooked today'
-                    : `Cooked ${savedCookLog?.date || todayIso}`
-                  : savedCookLog?.notes?.trim()
-                    ? 'Not cooked yet · Private note saved'
-                    : 'Not cooked yet'}
-                {syncStatus?.state === 'syncing'
-                  ? ' · Syncing…'
-                  : syncStatus?.state === 'error'
-                    ? ' · Sync failed'
-                    : cookLogsEnabled
-                      ? ' · Synced'
-                      : ' · Saved on device'}
-                {journalSavedNotice ? ' · Saved' : ''}
+                {formatCookLogJournalSubtitle({
+                  savedCookLog,
+                  cookLogsEnabled,
+                  syncStatus,
+                  todayIso,
+                  justSaved: journalSavedNotice,
+                  variant: 'compact',
+                })}
               </VaText>
             </View>
             <AdaptivePressable
@@ -1123,34 +1213,12 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
               }}
             >
               <VaText role="caption" tone="danger">
-                {syncStatus.error || 'Could not sync your kitchen journal.'}
+                {getCookLogSyncErrorMessage(syncStatus)}
               </VaText>
               <AdaptiveButton
                 label="Retry sync"
                 variant="secondary"
                 onPress={() => retryCookLogSync(recipe.id)}
-              />
-            </View>
-          )}
-
-          {storageWarning && (
-            <View
-              style={{
-                padding: f.space.md,
-                borderRadius: f.radius.sm,
-                borderWidth: 1,
-                borderColor: t.fire,
-                backgroundColor: t.fireSoft,
-                gap: f.space.sm,
-              }}
-            >
-              <VaText role="caption" tone="fire">
-                {storageWarning}
-              </VaText>
-              <AdaptiveButton
-                label="Dismiss"
-                variant="secondary"
-                onPress={dismissStorageWarning}
               />
             </View>
           )}
@@ -1165,7 +1233,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
               multiline
               numberOfLines={3}
               value={journalNotes}
-              onChangeText={setDraftNotes}
+              onChangeText={handleDraftNotesChange}
               placeholder="Spice level, local brands, or timing tweaks for next time."
               inputStyle={{
                 minHeight: 84,
@@ -1191,13 +1259,13 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                 min={1}
                 max={5}
                 label={`${journalRating} / 5`}
-                onChange={setDraftRating}
+                onChange={handleDraftRatingChange}
               />
             </View>
 
             <AdaptiveSegmentedControl
               value={journalVerdict}
-              onChange={(val) => setDraftVerdict(val as CookLogEntry['verdict'])}
+              onChange={(val) => handleDraftVerdictChange(val as CookLogEntry['verdict'])}
               options={[
                 { value: 'Retest', label: 'Retest' },
                 { value: 'Saved', label: 'Saved' },
@@ -1217,13 +1285,14 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
           >
             <View style={{ flexDirection: 'row', gap: f.space.sm, flexWrap: 'wrap' }}>
               <AdaptiveButton
-                label={journalSavedNotice ? 'Note saved' : 'Save note'}
+                label={journalSavedNotice ? 'Saved' : 'Save entry'}
                 variant="primary"
                 onPress={handleSaveJournal}
               />
               <AdaptiveButton
                 label="Cancel"
                 variant="secondary"
+                disabled={!isJournalDirty}
                 onPress={handleCancelJournalDraft}
               />
             </View>
@@ -1248,6 +1317,67 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
               </AdaptivePressable>
             )}
           </View>
+
+          {visibleClearedCookLogSnapshot && (
+            <View
+              accessibilityLiveRegion="polite"
+              style={[
+                {
+                  backgroundColor: t.bgForest,
+                  borderColor: t.borderOnForest,
+                  borderWidth: 1,
+                  borderRadius: t.cardRadius,
+                  paddingHorizontal: f.space.md,
+                  paddingVertical: f.space.sm,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: f.space.sm,
+                },
+                getElevationStyle('floating', t.mode),
+              ]}
+            >
+              <VaText role="small" tone="onForest" style={{ flex: 1 }}>
+                Cook log cleared
+              </VaText>
+
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.xs }}>
+                <AdaptivePressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Undo clear cook log"
+                  onPress={handleUndoClearCookLog}
+                  style={{
+                    minHeight: t.minTapHeight,
+                    minWidth: t.minTapHeight,
+                    paddingHorizontal: f.space.md,
+                    borderRadius: t.buttonRadius,
+                    borderWidth: 1,
+                    borderColor: t.borderControlOnForest,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <VaText role="label" tone="onForest">
+                    Undo
+                  </VaText>
+                </AdaptivePressable>
+
+                <AdaptivePressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Dismiss notification"
+                  onPress={dismissClearedCookLogUndo}
+                  style={{
+                    width: t.minTapHeight,
+                    height: t.minTapHeight,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Ionicons name="close" size={f.icon.size.lg} color={t.textOnForestMuted} />
+                </AdaptivePressable>
+              </View>
+            </View>
+          )}
         </AdaptiveCard>
 
         {/* Kitchen Reference: Storage, Pairings, Rescue & Research Notes */}

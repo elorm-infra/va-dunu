@@ -1,8 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { Readable } from 'node:stream';
 import { createServer as createViteServer } from 'vite';
 
@@ -199,6 +196,76 @@ test('cookLogSync reconciles tombstones, pending saves, last-write-wins, and API
       false
     );
 
+    // 1b. hasCookLogContent detects non-empty notes, non-default ratings, and non-default verdicts
+    assert.equal(sync.hasCookLogContent(null), false);
+    assert.equal(sync.hasCookLogContent(undefined), false);
+    assert.equal(
+      sync.hasCookLogContent({
+        recipeId: 'VD-001',
+        date: '2026-12-20',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 5,
+        notes: '   ',
+        verdict: 'Saved',
+        cooked: true,
+      }),
+      false
+    );
+    assert.equal(
+      sync.hasCookLogContent({
+        recipeId: 'VD-001',
+        date: '',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 5,
+        notes: 'Add more ginger next time',
+        verdict: 'Saved',
+        cooked: false,
+      }),
+      true
+    );
+    assert.equal(
+      sync.hasCookLogContent({
+        recipeId: 'VD-001',
+        date: '',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 4,
+        notes: '',
+        verdict: 'Saved',
+        cooked: false,
+      }),
+      true
+    );
+    assert.equal(
+      sync.hasCookLogContent({
+        recipeId: 'VD-001',
+        date: '',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 5,
+        notes: '',
+        verdict: 'House Favorite',
+        cooked: false,
+      }),
+      true
+    );
+    assert.equal(
+      sync.hasCookLogContent({
+        recipeId: 'VD-001',
+        date: '',
+        cookModeUsed: 'scratch',
+        guestsCookedFor: 4,
+        rating: 5,
+        notes: '',
+        verdict: 'Retest',
+        cooked: false,
+      }),
+      true
+    );
+    assert.equal(sync.COOK_LOG_UNDO_WINDOW_MS, 8000);
+
     // 2. Pending delete tombstone prevents resurrection from server and schedules toDelete
     let state = sync.createEmptyCookLogSyncState();
     state = sync.recordPendingCookLogDelete(state, 'VD-001', '2026-12-23T12:10:00.000Z');
@@ -316,6 +383,462 @@ test('cookLogSync reconciles tombstones, pending saves, last-write-wins, and API
     );
   } finally {
     globalThis.fetch = origFetch;
+    await vite.close();
+  }
+});
+
+test('createCookLogSyncController handles hydration, reconciliation, save/delete/retry, error recovery, and disposal', async () => {
+  const vite = await createViteServer({
+    root: process.cwd(),
+    server: { middlewareMode: true, hmr: false },
+    appType: 'custom',
+    logLevel: 'silent',
+  });
+
+  try {
+    const core = await vite.ssrLoadModule('/packages/core/src/index.ts');
+    let tick = 0;
+    const clock = () => `2026-12-25T12:00:0${tick++}.000Z`;
+
+    // 1. Hydration merges local storage while preserving pre-hydration writes and tombstones
+    const savedLogsWrites = [];
+    const savedSyncWrites = [];
+    const hydrationController = core.createCookLogSyncController({
+      clock,
+      storage: {
+        saveCookLogs: (logs) => savedLogsWrites.push(logs),
+        saveSyncState: (state) => savedSyncWrites.push(state),
+      },
+      api: {
+        checkBackendHealth: async () => ({ connected: false, cookLogsEnabled: false }),
+        fetchCookLogs: async () => null,
+        syncCookLogToBackend: async () => true,
+        deleteCookLogFromBackend: async () => true,
+      },
+    });
+
+    await hydrationController.saveCookLog({
+      recipeId: 'VD-002',
+      date: '2026-12-25',
+      cookModeUsed: 'scratch',
+      guestsCookedFor: 4,
+      rating: 5,
+      notes: 'Pre-hydration edit',
+      verdict: 'House Favorite',
+      cooked: true,
+    });
+    await hydrationController.removeCookLog('VD-003');
+
+    hydrationController.hydrate(
+      {
+        'VD-001': {
+          recipeId: 'VD-001',
+          date: '2026-12-20',
+          cookModeUsed: 'scratch',
+          guestsCookedFor: 4,
+          rating: 4,
+          notes: 'Hydrated from disk',
+          verdict: 'Saved',
+          cooked: true,
+          updatedAt: '2026-12-20T10:00:00.000Z',
+        },
+        'VD-002': {
+          recipeId: 'VD-002',
+          date: '2026-12-19',
+          cookModeUsed: 'scratch',
+          guestsCookedFor: 4,
+          rating: 3,
+          notes: 'Stale disk copy',
+          verdict: 'Saved',
+          cooked: true,
+          updatedAt: '2026-12-19T10:00:00.000Z',
+        },
+        'VD-003': {
+          recipeId: 'VD-003',
+          date: '2026-12-18',
+          cookModeUsed: 'scratch',
+          guestsCookedFor: 4,
+          rating: 5,
+          notes: 'Deleted before hydration',
+          verdict: 'Saved',
+          cooked: true,
+          updatedAt: '2026-12-18T10:00:00.000Z',
+        },
+      },
+      {
+        pendingSaves: { 'VD-003': '2026-12-18T10:00:00.000Z' },
+        pendingDeletes: {},
+        lastWriteAt: { 'VD-001': '2026-12-20T10:00:00.000Z' },
+      }
+    );
+
+    const hydratedSnap = hydrationController.getSnapshot();
+    assert.equal(hydratedSnap.cookLogs['VD-001'].notes, 'Hydrated from disk');
+    assert.equal(hydratedSnap.cookLogs['VD-002'].notes, 'Pre-hydration edit');
+    assert.equal('VD-003' in hydratedSnap.cookLogs, false, 'pre-hydration tombstone must not resurrect');
+    assert.equal('VD-003' in hydratedSnap.syncState.pendingDeletes, true);
+    assert.equal('VD-003' in hydratedSnap.syncState.pendingSaves, false);
+
+    // 2. Startup reconciliation pushes pending saves, retries pending deletes, and merges server logs
+    const pushedIds = [];
+    const deletedIds = [];
+    let allowSave = false;
+    let allowDelete = false;
+    const storageEvents = [];
+    let listenerCalls = 0;
+
+    const initialSyncState = core.recordPendingCookLogDelete(
+      core.recordPendingCookLogSave(
+        core.createEmptyCookLogSyncState(),
+        'VD-009',
+        '2026-12-23T12:12:00.000Z'
+      ),
+      'VD-001',
+      '2026-12-23T12:10:00.000Z'
+    );
+
+    const controller = core.createCookLogSyncController({
+      clock,
+      initialCookLogs: {
+        'VD-009': {
+          recipeId: 'VD-009',
+          date: '2026-12-23',
+          cookModeUsed: 'scratch',
+          guestsCookedFor: 6,
+          rating: 5,
+          notes: 'Pending offline note',
+          verdict: 'House Favorite',
+          cooked: true,
+          updatedAt: '2026-12-23T12:12:00.000Z',
+        },
+      },
+      initialSyncState,
+      storage: {
+        saveCookLogs: (logs) => storageEvents.push({ type: 'logs', keys: Object.keys(logs).sort() }),
+        saveSyncState: (state) => storageEvents.push({ type: 'sync', state }),
+      },
+      api: {
+        checkBackendHealth: async () => ({ connected: true, cookLogsEnabled: true }),
+        fetchCookLogs: async () => ({
+          'VD-001': {
+            recipeId: 'VD-001',
+            date: '2026-12-19',
+            cookModeUsed: 'scratch',
+            guestsCookedFor: 4,
+            rating: 5,
+            notes: 'Must stay deleted',
+            verdict: 'Saved',
+            cooked: true,
+            updatedAt: '2026-12-19T10:00:00.000Z',
+          },
+          'VD-010': {
+            recipeId: 'VD-010',
+            date: '2026-12-22',
+            cookModeUsed: 'scratch',
+            guestsCookedFor: 4,
+            rating: 5,
+            notes: 'Server only entry',
+            verdict: 'House Favorite',
+            cooked: true,
+            updatedAt: '2026-12-22T10:00:00.000Z',
+          },
+        }),
+        syncCookLogToBackend: async (entry) => {
+          pushedIds.push(entry.recipeId);
+          return allowSave;
+        },
+        deleteCookLogFromBackend: async (recipeId) => {
+          deletedIds.push(recipeId);
+          return allowDelete;
+        },
+      },
+    });
+
+    const unsubscribe = controller.subscribe(() => {
+      listenerCalls += 1;
+    });
+
+    await controller.reconcileWithBackend();
+    assert.ok(listenerCalls > 0);
+    assert.equal(controller.getSnapshot().cookLogsEnabled, true);
+    assert.deepEqual(deletedIds, ['VD-001']);
+    assert.deepEqual(pushedIds, ['VD-009']);
+    assert.equal('VD-001' in controller.getSnapshot().cookLogs, false);
+    assert.equal(controller.getSnapshot().cookLogs['VD-010'].notes, 'Server only entry');
+    assert.equal(controller.getSnapshot().syncStatus['VD-010'].state, 'synced');
+    assert.equal(controller.getSnapshot().syncStatus['VD-009'].state, 'error');
+    assert.equal(
+      controller.getSnapshot().syncStatus['VD-009'].error,
+      core.COOK_LOG_SYNC_ERRORS.saveFailed
+    );
+    assert.equal(controller.getSnapshot().syncStatus['VD-001'].state, 'error');
+    assert.equal(
+      controller.getSnapshot().syncStatus['VD-001'].error,
+      core.COOK_LOG_SYNC_ERRORS.deleteFailed
+    );
+
+    // 3. Retry recovers both failed save and failed delete and clears pending ops
+    allowSave = true;
+    allowDelete = true;
+    assert.equal(await controller.retryCookLogSync('VD-009'), true);
+    assert.equal(controller.getSnapshot().syncStatus['VD-009'].state, 'synced');
+    assert.equal('VD-009' in controller.getSnapshot().syncState.pendingSaves, false);
+
+    assert.equal(await controller.retryCookLogSync('VD-001'), true);
+    assert.equal(controller.getSnapshot().syncStatus['VD-001'].state, 'idle');
+    assert.equal('VD-001' in controller.getSnapshot().syncState.pendingDeletes, false);
+
+    // 4. Online save and remove persist to storage and sync immediately
+    const beforeStorageCount = storageEvents.length;
+    assert.equal(
+      await controller.saveCookLog({
+        recipeId: 'VD-015',
+        date: '2026-12-25',
+        cookModeUsed: 'kit',
+        guestsCookedFor: 6,
+        rating: 5,
+        notes: 'Fresh save',
+        verdict: 'House Favorite',
+        cooked: true,
+      }),
+      true
+    );
+    assert.equal(controller.getSnapshot().syncStatus['VD-015'].state, 'synced');
+    assert.ok(storageEvents.length > beforeStorageCount);
+
+    assert.equal(await controller.removeCookLog('VD-015'), true);
+    assert.equal('VD-015' in controller.getSnapshot().cookLogs, false);
+    assert.equal(controller.getSnapshot().syncStatus['VD-015'].state, 'idle');
+
+    unsubscribe();
+
+    // 5. dispose() cancels in-flight async updates, clears listeners, and blocks late storage writes
+    let resolveHealth;
+    const deferredHealth = new Promise((resolve) => {
+      resolveHealth = resolve;
+    });
+    let lateListenerFired = false;
+    let lateStorageWritten = false;
+    const disposableController = core.createCookLogSyncController({
+      storage: {
+        saveCookLogs: () => {
+          lateStorageWritten = true;
+        },
+        saveSyncState: () => {
+          lateStorageWritten = true;
+        },
+      },
+      api: {
+        checkBackendHealth: () => deferredHealth,
+        fetchCookLogs: async () => ({
+          'VD-099': {
+            recipeId: 'VD-099',
+            date: '2026-12-25',
+            cookModeUsed: 'scratch',
+            guestsCookedFor: 4,
+            rating: 5,
+            notes: 'Should never apply',
+            verdict: 'Saved',
+            cooked: true,
+            updatedAt: '2026-12-25T12:00:00.000Z',
+          },
+        }),
+      },
+    });
+    disposableController.subscribe(() => {
+      lateListenerFired = true;
+    });
+
+    const reconcilePromise = disposableController.reconcileWithBackend();
+    disposableController.dispose();
+    resolveHealth({ connected: true, cookLogsEnabled: true });
+    await reconcilePromise;
+
+    assert.equal(lateListenerFired, false);
+    assert.equal(lateStorageWritten, false);
+    assert.equal(disposableController.getSnapshot().cookLogsEnabled, false);
+    assert.equal('VD-099' in disposableController.getSnapshot().cookLogs, false);
+  } finally {
+    await vite.close();
+  }
+});
+
+test('kitchen journal helpers build entries, resolve toggle-cooked actions, and format labels/errors', async () => {
+  const vite = await createViteServer({
+    root: process.cwd(),
+    server: { middlewareMode: true, hmr: false },
+    appType: 'custom',
+    logLevel: 'silent',
+  });
+
+  try {
+    const core = await vite.ssrLoadModule('/packages/core/src/index.ts');
+    const fixedNow = '2026-12-25T15:30:00.000Z';
+
+    assert.equal(core.COOK_LOG_SAVED_NOTICE_MS, 2200);
+    assert.equal(
+      core.getCookLogSyncErrorMessage(undefined),
+      core.COOK_LOG_SYNC_ERRORS.fallback
+    );
+    assert.equal(
+      core.getCookLogSyncErrorMessage({ state: 'error', error: '  Custom server outage  ' }),
+      'Custom server outage'
+    );
+
+    // 1. buildCookLogEntry trims notes and stamps updatedAt
+    const built = core.buildCookLogEntry({
+      recipeId: 'VD-001',
+      cookModeUsed: 'kit',
+      guestsCookedFor: 6,
+      draft: { notes: '  Add extra ginger  ', rating: 4, verdict: 'Retest' },
+      overrides: { cooked: true },
+      now: fixedNow,
+    });
+    assert.deepEqual(built, {
+      recipeId: 'VD-001',
+      date: '2026-12-25',
+      cookModeUsed: 'kit',
+      guestsCookedFor: 6,
+      rating: 4,
+      notes: 'Add extra ginger',
+      verdict: 'Retest',
+      cooked: true,
+      updatedAt: fixedNow,
+    });
+
+    // 2. resolveToggleCookedAction marks uncooked recipe as cooked today
+    const marked = core.resolveToggleCookedAction({
+      recipeId: 'VD-001',
+      cookModeUsed: 'scratch',
+      guestsCookedFor: 4,
+      savedEntry: undefined,
+      now: fixedNow,
+    });
+    assert.equal(marked.action, 'save');
+    assert.equal(marked.entry.cooked, true);
+    assert.equal(marked.entry.date, '2026-12-25');
+    assert.equal(marked.announcement, 'Marked as cooked.');
+
+    // 3. resolveToggleCookedAction preserves private notes when unmarking cooked
+    const unmarkedWithNote = core.resolveToggleCookedAction({
+      recipeId: 'VD-001',
+      cookModeUsed: 'scratch',
+      guestsCookedFor: 4,
+      savedEntry: built,
+      now: fixedNow,
+    });
+    assert.equal(unmarkedWithNote.action, 'save');
+    assert.equal(unmarkedWithNote.entry.cooked, false);
+    assert.equal(unmarkedWithNote.entry.date, '');
+    assert.equal(unmarkedWithNote.entry.notes, 'Add extra ginger');
+    assert.equal(unmarkedWithNote.announcement, 'Unmarked as cooked. Private note kept.');
+
+    // 4. resolveToggleCookedAction preserves rating/verdict-only journal entries and removes empty entries
+    const unmarkedWithVerdictOnly = core.resolveToggleCookedAction({
+      recipeId: 'VD-001',
+      cookModeUsed: 'scratch',
+      guestsCookedFor: 4,
+      savedEntry: { ...built, notes: '   ' },
+      now: fixedNow,
+    });
+    assert.equal(unmarkedWithVerdictOnly.action, 'save');
+    assert.equal(unmarkedWithVerdictOnly.entry.cooked, false);
+    assert.equal(unmarkedWithVerdictOnly.entry.date, '');
+    assert.equal(unmarkedWithVerdictOnly.announcement, 'Unmarked as cooked. Journal entry kept.');
+
+    const removedWithoutContent = core.resolveToggleCookedAction({
+      recipeId: 'VD-001',
+      cookModeUsed: 'scratch',
+      guestsCookedFor: 4,
+      savedEntry: { ...built, notes: '   ', rating: 5, verdict: 'Saved' },
+      now: fixedNow,
+    });
+    assert.deepEqual(removedWithoutContent, {
+      action: 'remove',
+      recipeId: 'VD-001',
+      announcement: 'Cook log cleared.',
+    });
+
+    // 5. Toolbar sync label formatting
+    assert.equal(
+      core.formatCookLogToolbarSyncLabel({
+        savedCookLog: built,
+        cookLogsEnabled: true,
+        syncStatus: { state: 'syncing' },
+      }),
+      'Syncing…'
+    );
+    assert.equal(
+      core.formatCookLogToolbarSyncLabel({
+        savedCookLog: built,
+        cookLogsEnabled: true,
+        syncStatus: { state: 'error' },
+      }),
+      'Sync failed'
+    );
+    assert.equal(
+      core.formatCookLogToolbarSyncLabel({
+        savedCookLog: built,
+        cookLogsEnabled: true,
+      }),
+      'Synced'
+    );
+    assert.equal(
+      core.formatCookLogToolbarSyncLabel({
+        savedCookLog: built,
+        cookLogsEnabled: false,
+      }),
+      'Saved on device'
+    );
+    assert.equal(
+      core.formatCookLogToolbarSyncLabel({
+        savedCookLog: undefined,
+        cookLogsEnabled: false,
+      }),
+      null
+    );
+
+    // 6. Journal subtitle formatting (web detailed vs mobile compact)
+    assert.equal(
+      core.formatCookLogJournalSubtitle({
+        savedCookLog: built,
+        cookLogsEnabled: true,
+        todayIso: '2026-12-25',
+        justSaved: true,
+        variant: 'detailed',
+      }),
+      'Cooked today · Synced across web and mobile · Saved'
+    );
+    assert.equal(
+      core.formatCookLogJournalSubtitle({
+        savedCookLog: built,
+        cookLogsEnabled: true,
+        todayIso: '2026-12-25',
+        justSaved: false,
+        variant: 'compact',
+      }),
+      'Cooked today · Synced'
+    );
+    assert.equal(
+      core.formatCookLogJournalSubtitle({
+        savedCookLog: { ...built, cooked: false, date: '' },
+        cookLogsEnabled: false,
+        todayIso: '2026-12-25',
+        variant: 'detailed',
+      }),
+      'Not cooked yet · Entry saved · Saved privately on this device'
+    );
+    assert.equal(
+      core.formatCookLogJournalSubtitle({
+        savedCookLog: { ...built, date: '2026-12-20' },
+        cookLogsEnabled: false,
+        syncStatus: { state: 'error' },
+        todayIso: '2026-12-25',
+        variant: 'compact',
+      }),
+      'Cooked 2026-12-20 · Sync failed'
+    );
+  } finally {
     await vite.close();
   }
 });

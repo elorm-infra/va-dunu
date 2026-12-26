@@ -469,6 +469,66 @@
 .recipe-kitchen-journal-clear:hover {
   color: var(--text-primary);
 }
+.recipe-kitchen-journal-undo-bar {
+  width: 100%;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
+  border: 1px solid var(--border-on-forest);
+  box-shadow: var(--shadow-floating);
+  padding: var(--space-sm) var(--space-md);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+.recipe-kitchen-journal-undo-message {
+  flex: 1 1 auto;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-caption);
+  line-height: var(--leading-caption);
+  color: var(--text-on-forest);
+}
+.recipe-kitchen-journal-undo-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-shrink: 0;
+}
+.recipe-kitchen-journal-undo-btn {
+  min-block-size: var(--min-tap-height);
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-control-on-forest);
+  background: transparent;
+  color: var(--text-on-forest);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-heading);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--t-fast) var(--ease-out);
+}
+.recipe-kitchen-journal-undo-btn:hover {
+  background-color: var(--surface-on-forest);
+}
+.recipe-kitchen-journal-undo-dismiss {
+  min-block-size: var(--min-tap-height);
+  min-inline-size: var(--min-tap-height);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-on-forest-muted);
+  cursor: pointer;
+  transition: color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out);
+}
+.recipe-kitchen-journal-undo-dismiss:hover {
+  color: var(--text-on-forest);
+  background-color: var(--surface-on-forest);
+}
 .recipe-private-notes-actions {
   display: flex;
   flex-wrap: wrap;
@@ -546,7 +606,7 @@
     .recipe-reading-more, .recipe-reading-tools, .segmented-control,
     .recipe-reading-recommendations, .kit-upsell-strip, .recipe-screen-reference,
     .recipe-batch-presets-row, .recipe-prep-status, .ingredient-check-btn,
-    .ingredient-dependency-link, .recipe-step-pin, .recipe-private-notes-card, .recipe-kitchen-journal-card, .recipe-bar-spirit-toggle
+    .ingredient-dependency-link, .recipe-step-pin, .recipe-kitchen-journal-card, .recipe-bar-spirit-toggle
   ),
   .recipe-reading .recipe-reading-ingredient-controls > div:not(:first-child) {
     display: none !important;

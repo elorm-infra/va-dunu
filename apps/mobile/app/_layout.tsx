@@ -15,6 +15,11 @@ import {
   PlusJakartaSans_700Bold,
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { AsankaGroovePattern, VaDunuMarkNative, VaText } from '@/src/components/NativePrimitives';
+import {
+  MobileErrorBoundary,
+  MobileRouteErrorBoundary,
+} from '@/src/components/MobileErrorBoundary';
+import { MobileStorageWarningBanner } from '@/src/components/MobileStorageWarningBanner';
 import { MobileTimerDock } from '@/src/components/MobileTimerDock';
 import { ToastProvider } from '@/src/components/ToastOverlay';
 import { AppStateProvider } from '@/src/state/AppStateContext';
@@ -219,6 +224,7 @@ function ThemedAppShell({ ready }: { ready: boolean }) {
     <VaDunuThemeOverrideProvider mode={overrideMode}>
       <ToastProvider>
         <View style={{ flex: 1 }}>
+          <MobileStorageWarningBanner />
           <RootNavigator />
           <BrandedLaunchOverlay ready={ready} />
         </View>
@@ -226,6 +232,8 @@ function ThemedAppShell({ ready }: { ready: boolean }) {
     </VaDunuThemeOverrideProvider>
   );
 }
+
+export { MobileRouteErrorBoundary as ErrorBoundary };
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -250,8 +258,10 @@ export default function RootLayout() {
   }
 
   return (
-    <AppStateProvider>
-      <ThemedAppShell ready={ready} />
-    </AppStateProvider>
+    <MobileErrorBoundary>
+      <AppStateProvider>
+        <ThemedAppShell ready={ready} />
+      </AppStateProvider>
+    </MobileErrorBoundary>
   );
 }
