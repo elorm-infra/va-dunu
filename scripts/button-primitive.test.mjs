@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { createElement } from 'react';
@@ -147,6 +147,11 @@ test('mobile AdaptiveButton supports danger and dangerOutline variants with busy
   assert.match(nativePrimitives, /variant === 'dangerOutline'[\s\S]*?t\.bgSurface/);
   assert.match(nativePrimitives, /Number\(t\.disabledOpacity\)/);
   assert.match(nativePrimitives, /accessibilityState=\{\{\s*disabled:\s*unavailable,\s*busy:\s*loading\s*\}\}/);
+
+  const mobileTsconfigBase = join(repoRoot, 'apps/mobile/node_modules/expo/tsconfig.base.json');
+  if (!existsSync(mobileTsconfigBase)) {
+    return;
+  }
 
   mkdirSync(tmpRoot, { recursive: true });
   const dir = mkdtempSync(join(tmpRoot, 'va-dunu-adaptive-button-'));
