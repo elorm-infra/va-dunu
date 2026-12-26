@@ -81,7 +81,9 @@ test('Shop leads with a truthful Jollof preview and the kit keeps one sized cont
       await page.getByRole('dialog', { name: 'Grocery shopping list' }).waitFor();
       await page.getByRole('button', { name: 'Close grocery shopping list' }).click();
       await detail.getByRole('button', { name: /Save Gathering.*preview bag/ }).click();
-      await detail.getByRole('button', { name: /Added Gathering.*preview bag/ }).waitFor();
+      const viewBagToast = page.getByRole('button', { name: 'View preview bag', exact: true });
+      await viewBagToast.waitFor();
+      await viewBagToast.click();
       const drawer = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
       await drawer.waitFor();
       assert.match(await drawer.innerText(), /party jollof/i);
@@ -105,6 +107,11 @@ test('Shop leads with a truthful Jollof preview and the kit keeps one sized cont
       }
       await detail.getByRole('button', { name: 'Back to Meal Kits' }).click();
       await page.waitForURL(/#\/shop(?:\/kits)?$/);
+      assert.equal(await shop.getByRole('button', { name: '40 min or less (est.)' }).getAttribute('aria-pressed'), 'true', 'Back from kit preserves active kitFilter');
+      const clearShopFilters = shop.getByRole('button', { name: 'Clear filters', exact: true });
+      await clearShopFilters.click();
+      assert.equal(await shop.getByRole('button', { name: 'All kits' }).getAttribute('aria-pressed'), 'true');
+      assert.equal(await clearShopFilters.count(), 0);
       assert.deepEqual(writes, []);
       await page.close();
     }

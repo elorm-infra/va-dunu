@@ -43,6 +43,7 @@ import { BRAND_FONTS, designFoundations as f, getElevationStyle, useVaDunuTheme 
 import { MissingDestination } from '@/src/components/MissingDestination';
 import { MobileStepTimerChip } from '@/src/components/MobileStepTimerChip';
 import { RecipeReferenceSection } from '@/src/components/RecipeReferenceSection';
+import { useToast } from '@/src/components/toastContext';
 import { resolveRecipeLink, type RecipeLink } from '@/src/navigation/recipeLink';
 
 const PREKESE_PANTRY_ITEM = PANTRY_INGREDIENTS.find((item) => item.id === 'VD-I005');
@@ -57,6 +58,7 @@ export default function RecipeDetailScreen() {
 function RecipeDetail({ link }: { link: RecipeLink }) {
   const router = useRouter();
   const t = useVaDunuTheme();
+  const { showToast } = useToast();
   const {
     hub,
     marketItems,
@@ -209,8 +211,16 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
   const savedSizes = otherFreshListRecipeBatchSizes(marketItems, recipe.id, isKit ? 'kit' : 'scratch', effectiveGuests);
   const openFreshList = () => router.push({ pathname: '/bag', params: { tab: 'market' } });
   const handleSaveAndReviewGroceries = () => {
-    addMarketItems(groceryLines.map(toFreshListItem));
-    openFreshList();
+    const items = groceryLines.map(toFreshListItem);
+    if (items.length === 0) return;
+    addMarketItems(items);
+    showToast({
+      message: `Added ${items.length} ${items.length === 1 ? 'item' : 'items'} to Fresh list`,
+      action: {
+        label: 'View Fresh list',
+        onPress: openFreshList,
+      },
+    });
   };
 
   const handleOrderViaGrocer = () => {
@@ -559,7 +569,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
             variant="secondary"
             fullWidth
             iconName="list-outline"
-            label={savedSizes.length ? `Add a separate batch for ${effectiveGuests}` : isKit ? 'Add fresh items & view list' : 'Add ingredients & view list'}
+            label={savedSizes.length ? `Add a separate batch for ${effectiveGuests}` : isKit ? 'Add fresh items to Fresh list' : 'Add to Fresh list'}
             onPress={handleSaveAndReviewGroceries}
           />
           <AdaptiveButton

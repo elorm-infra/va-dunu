@@ -55,7 +55,7 @@ export default function ShopScreen() {
     showToast({
       message: msg,
       action: {
-        label: 'View bag',
+        label: 'View preview bag',
         onPress: () => router.push({ pathname: '/bag', params: { tab: 'bag' } }),
       },
       bottomOffset: shopToastOffset,

@@ -690,10 +690,36 @@ export function AtlasView({ onSelectRecipe, target, onConsumeTarget }: AtlasView
             <span className="meta-line tabular" aria-live="polite">
               {filteredGlossary.length} of {CULINARY_GLOSSARY.length} terms
             </span>
+            {(Boolean(glossaryQuery.trim()) || selectedLanguage !== 'All') && (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  setGlossaryQuery('');
+                  setSelectedLanguage('All');
+                  document.getElementById('glossary-search')?.focus();
+                }}
+              >
+                Clear filters
+              </button>
+            )}
           </div>
 
           {filteredGlossary.length === 0 && (
-            <p>No terms match. Try a different word or choose another language.</p>
+            <div className="atlas-glossary-empty">
+              <p>No terms match. Try a different word or choose another language.</p>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  setGlossaryQuery('');
+                  setSelectedLanguage('All');
+                  document.getElementById('glossary-search')?.focus();
+                }}
+              >
+                Clear search and filters
+              </button>
+            </div>
           )}
 
           {/* Soundboard Cards Grid */}

@@ -96,32 +96,33 @@ test('shared LiveStatusRegion announces clock phases, serving window, saves, and
     await attachAnnouncementRecorder(page);
 
     // 2. DinnerClockView save buttons (kits + fresh list) — trigger twice in a row.
-    const saveFreshBtn = main.getByRole('button', { name: /Save to fresh list|Saved to list/ });
+    const saveFreshBtn = main.getByRole('button', { name: 'Save to fresh list', exact: true });
     await saveFreshBtn.focus();
     await saveFreshBtn.click();
-    await page.waitForFunction(() => window.__statusLog.polite.includes('Saved to fresh list.'));
+    await page.waitForFunction(() =>
+      window.__statusLog.polite.some((entry) => /^Added \d+ items? to Fresh list\.$/.test(entry))
+    );
     assert.equal(await saveFreshBtn.evaluate((el) => document.activeElement === el), true, 'Focus must stay on fresh list save button');
 
     await delay(220);
     await saveFreshBtn.click();
     await page.waitForFunction(
-      () => window.__statusLog.polite.filter((entry) => entry === 'Saved to fresh list.').length >= 2
+      () => window.__statusLog.polite.filter((entry) => /^Added \d+ items? to Fresh list\.$/.test(entry)).length >= 2
     );
     assert.equal(await saveFreshBtn.evaluate((el) => document.activeElement === el), true, 'Focus must stay on fresh list save button on repeat');
 
     // Switch Party Jollof to Box kit so the kits save button is available.
     const jollofMode = main.getByRole('group', { name: 'Preparation mode for Party Jollof' });
     await jollofMode.getByRole('button', { name: 'Box kit' }).click();
-    const saveKitsBtn = main.getByRole('button', { name: /Save \d+ kits to preview bag|Kits saved to preview bag/ });
+    const saveKitsBtn = main.getByRole('button', { name: /Save \d+ kits to preview bag/ });
     await saveKitsBtn.focus();
     await saveKitsBtn.click();
     await page.waitForFunction(() => window.__statusLog.polite.includes('Kits saved to preview bag.'));
-    // handleAddToCart opens the preview bag drawer; closing it returns focus to the trigger button.
+    // Saving kits shows a floating toast without opening KitchenDock or moving focus.
     const bagDialog = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
-    await bagDialog.waitFor();
-    await page.keyboard.press('Escape');
-    await bagDialog.waitFor({ state: 'hidden' });
-    assert.equal(await saveKitsBtn.evaluate((el) => document.activeElement === el), true, 'Focus must return to kits save button');
+    assert.equal(await bagDialog.count(), 0, 'Saving Dinner Clock kits keeps user on page');
+    await page.getByRole('button', { name: 'View preview bag', exact: true }).waitFor();
+    assert.equal(await saveKitsBtn.evaluate((el) => document.activeElement === el), true, 'Focus must stay on kits save button');
 
     // 3. DinnerClockView 1x live mode: phase activation + serving window completion (no duplicate with DinnerNowNextServe).
     await page.evaluate(() => { window.__statusLog.polite = []; });
@@ -196,30 +197,29 @@ test('shared LiveStatusRegion announces clock phases, serving window, saves, and
     // 6. KitDetailView: Save to preview bag + Add to Fresh List twice in a row.
     await page.goto(`${BASE}/#/kit/KIT-JOLLOF`);
     await attachAnnouncementRecorder(page);
-    const saveKitBtn = page.getByRole('button', { name: /Save .* to preview bag|Added .* to preview bag/ });
+    const saveKitBtn = page.getByRole('button', { name: /Save .* to preview bag/ });
     await saveKitBtn.focus();
     await saveKitBtn.click();
     await page.waitForFunction(
       () => window.__statusLog.polite.some((entry) => entry.startsWith('Added ') && entry.endsWith('to preview bag.'))
     );
-    await bagDialog.waitFor();
-    await page.keyboard.press('Escape');
-    await bagDialog.waitFor({ state: 'hidden' });
-    assert.equal(await saveKitBtn.evaluate((el) => document.activeElement === el), true, 'Focus must return to kit save button');
+    assert.equal(await bagDialog.count(), 0, 'Saving kit to preview bag keeps user on page');
+    await page.getByRole('button', { name: 'View preview bag', exact: true }).waitFor();
+    assert.equal(await saveKitBtn.evaluate((el) => document.activeElement === el), true, 'Focus must stay on kit save button');
 
     await delay(220);
     await saveKitBtn.click();
     await page.waitForFunction(
       () => window.__statusLog.polite.filter((entry) => entry.startsWith('Added ') && entry.endsWith('to preview bag.')).length >= 2
     );
-    await bagDialog.waitFor();
-    await page.keyboard.press('Escape');
-    await bagDialog.waitFor({ state: 'hidden' });
+    assert.equal(await bagDialog.count(), 0, 'Repeat kit save keeps user on page');
+    assert.equal(await saveKitBtn.evaluate((el) => document.activeElement === el), true, 'Focus must stay on kit save button on repeat');
 
-    const addFreshKitBtn = page.getByRole('button', { name: /Add to Fresh List|Saved to Fresh List/ });
+    const addFreshKitBtn = page.getByRole('button', { name: 'Add to Fresh List', exact: true });
     await addFreshKitBtn.focus();
     await addFreshKitBtn.click();
     await page.waitForFunction(() => window.__statusLog.polite.includes('Saved to Fresh List.'));
+    await page.getByRole('button', { name: 'View Fresh list', exact: true }).waitFor();
     assert.equal(await addFreshKitBtn.evaluate((el) => document.activeElement === el), true, 'Focus must stay on Add to Fresh List button');
 
     await delay(220);

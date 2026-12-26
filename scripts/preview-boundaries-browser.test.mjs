@@ -42,12 +42,17 @@ test('public pages explain preview limits and a recipe can produce a local groce
       const bagTrigger = page.getByRole('button', { name: /Open preview bag and fresh list/ });
       const saveKit = page.getByRole('button', { name: /^Save .+ to preview bag$/ });
       const spice = page.getByRole('combobox', { name: 'Spice level' });
+      const viewBagToast = page.getByRole('button', { name: 'View preview bag', exact: true });
       await spice.selectOption('Mild');
       await saveKit.click();
+      await viewBagToast.waitFor();
+      await viewBagToast.click();
       await bagDrawer.getByText('Mild · Box preview', { exact: false }).waitFor();
       await bagDrawer.getByRole('button', { name: 'Close drawer' }).click();
       await spice.selectOption('Accra Fire');
       await saveKit.click();
+      await viewBagToast.waitFor();
+      await viewBagToast.click();
       const spicy = bagDrawer.getByRole('listitem').filter({ hasText: 'Accra Fire · Box preview' });
       const mild = bagDrawer.getByRole('listitem').filter({ hasText: 'Mild · Box preview' });
       const spicyQuantity = spicy.getByRole('group', { name: /Quantity.*Accra Fire/ });
@@ -118,10 +123,10 @@ test('public pages explain preview limits and a recipe can produce a local groce
           assert.equal(values.length, 2);
           return values;
         };
-        for (const [hash, savedButton, savedStatus, item] of [
-          ['recipe/VD-009', 'Add to Fresh list', null, /basmati rice/i],
-          ['kit/KIT-JOLLOF', 'Add to Fresh List', 'Saved to Fresh List', /plantains/i],
-          ['dinner', 'Save to fresh list', 'Saved to list', /basmati rice/i],
+        for (const [hash, savedButton, item] of [
+          ['recipe/VD-009', 'Add to Fresh list', /basmati rice/i],
+          ['kit/KIT-JOLLOF', 'Add to Fresh List', /plantains/i],
+          ['dinner', 'Save to fresh list', /basmati rice/i],
         ]) {
           await page.goto(origin + '/#/' + hash);
           await page.evaluate(() => localStorage.removeItem('va-dunu-v2-market'));
@@ -132,13 +137,7 @@ test('public pages explain preview limits and a recipe can produce a local groce
           const expected = await pack(item);
           await closeGroceries();
           await save.click();
-          if (savedStatus) {
-            await page.getByRole('button', { name: savedStatus, exact: true }).waitFor();
-          } else {
-            const fresh = page.getByRole('tab', { name: /^Fresh list/ });
-            await fresh.waitFor();
-            assert.equal(await fresh.getAttribute('aria-selected'), 'true');
-          }
+          await page.getByRole('button', { name: 'View Fresh list', exact: true }).waitFor();
           await page.reload();
           await openFresh();
           await openGrocery(true);

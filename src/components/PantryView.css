@@ -149,6 +149,27 @@
   color: var(--text-muted);
 }
 
+.pantry-results-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.pantry-results-clear {
+  min-block-size: var(--min-tap-height);
+  border: 0;
+  padding-inline: var(--space-xs);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-label);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
 .pantry-results-bar .select-control {
   min-block-size: var(--min-tap-height);
   max-inline-size: 100%;

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
+import { ActionToastProvider } from './components/ActionToastProvider';
 import type { AtlasTarget } from './components/AtlasView';
 import type { DinnerClockHandoff } from './components/DinnerClockView';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -13,7 +14,7 @@ import type { PantryTarget } from './components/PantryView';
 import { RouteFocusAnnouncer } from './components/RouteFocusAnnouncer';
 import { SiteHeader, type AppSection } from './components/SiteHeader';
 import './components/FirstScreens.css';
-import type { StoreTab } from './components/ShopView';
+import type { ShopKitFilter, StoreTab } from './components/ShopView';
 import { VaDunuMark } from './components/VaDunuMark';
 import { WebRecoveryStatus } from './components/WebRecoveryStatus';
 import {
@@ -55,6 +56,7 @@ import { launchFlyToBag, runViewTransition } from './utils/motion';
 import { COOK_PROGRESS_KEY, COOK_TIMERS_KEY, cookSessionKey, readCookProgress, type CookProgress } from './utils/cookSessions';
 import { availablePrepMode, lidVerificationEnabled, mealKitPreview } from './utils/mealKitPreview';
 import { parseWebRoute, webAppRoot, type WebRoute } from './utils/routes';
+import { useActionToast } from './utils/useActionToast';
 import { subscribeToPageWake } from './utils/useWebTimerClock';
 import {
   CART_STORAGE_KEY,
@@ -175,6 +177,17 @@ function dinnerInitialForPage(page: BrowserPage): DinnerInitialLaunch {
 }
 
 export function App() {
+  return (
+    <LiveStatusRegion>
+      <ActionToastProvider>
+        <AppContent />
+      </ActionToastProvider>
+    </LiveStatusRegion>
+  );
+}
+
+function AppContent() {
+  const { showToast, dismissToast } = useActionToast();
   const [page, setPage] = useState(readBrowserPage);
   const pageKey = useRef(page.urlKey);
   const { route } = page;
@@ -206,6 +219,12 @@ export function App() {
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<'cart' | 'market'>('cart');
+  const [shopKitFilter, setShopKitFilter] = useState<ShopKitFilter>('all');
+  const openDrawerTab = useCallback((tab: 'cart' | 'market') => {
+    dismissToast();
+    setDrawerTab(tab);
+    setDrawerOpen(true);
+  }, [dismissToast]);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [groceryRequest, setGroceryRequest] = useState<GroceryOrderRequest | null>(null);
@@ -628,7 +647,7 @@ export function App() {
       );
       if (allowed.length === 0) return;
 
-      const openDrawer = options?.openDrawer ?? true;
+      const openDrawer = options?.openDrawer ?? false;
       const animate = options?.animate ?? true;
 
       if (animate) {
@@ -698,10 +717,19 @@ export function App() {
   }, [persistMarketItems]);
 
   const handleReviewRecipeGroceries = useCallback((items: Omit<ShoppingItem, 'id' | 'checked'>[]) => {
-    if (items.length > 0) handleAddItemsToMarket(items);
-    setDrawerTab('market');
-    setDrawerOpen(true);
-  }, [handleAddItemsToMarket]);
+    if (items.length === 0) {
+      openDrawerTab('market');
+      return;
+    }
+    handleAddItemsToMarket(items);
+    showToast({
+      message: `Added ${items.length} ${items.length === 1 ? 'item' : 'items'} to Fresh list.`,
+      action: {
+        label: 'View Fresh list',
+        onClick: () => openDrawerTab('market'),
+      },
+    });
+  }, [handleAddItemsToMarket, openDrawerTab, showToast]);
 
   const activeRecipeSummary = route.section === 'recipe' ? RECIPE_SUMMARY_BY_ID[route.recipeId] : undefined;
   const resumableCook = activeRecipeSummary && savedCooks.find(cook => cook.recipeId === activeRecipeSummary.id && (mealKitPreview || cook.prepMode === 'scratch'));
@@ -726,7 +754,7 @@ export function App() {
   }, []);
 
   return (
-    <LiveStatusRegion>
+    <>
       <RouteFocusAnnouncer
         urlKey={page.urlKey}
         documentTitle={documentTitle}
@@ -747,11 +775,10 @@ export function App() {
         bagCount={totalBagCount}
         onOpenBag={() => {
           if (activeCartItems.length === 0 && marketItems.length > 0) {
-            setDrawerTab('market');
+            openDrawerTab('market');
           } else {
-            setDrawerTab('cart');
+            openDrawerTab('cart');
           }
-          setDrawerOpen(true);
         }}
         onOpenCommandPalette={() => setPaletteOpen(true)}
       />
@@ -803,6 +830,7 @@ export function App() {
                 onStartTimer={handleStartTimer}
                 onAddToCart={handleAddToCart}
                 onAddItemsToMarket={handleAddItemsToMarket}
+                onOpenDrawerTab={openDrawerTab}
                 onOrderGroceries={setGroceryRequest}
               />
             </Suspense>
@@ -842,6 +870,7 @@ export function App() {
               marketItems={marketItems}
               onReviewRecipeGroceries={handleReviewRecipeGroceries}
               onAddToCart={handleAddToCart}
+              onOpenDrawerTab={openDrawerTab}
               onOrderGroceries={setGroceryRequest}
               savedCookLog={cookLogs[activeRecipeSummary.id]}
               cookLogsEnabled={cookLogsEnabled}
@@ -861,8 +890,11 @@ export function App() {
             <ShopView
               hub={activeHub}
               activeTab={route.tab}
+              kitFilter={shopKitFilter}
+              onChangeKitFilter={setShopKitFilter}
               onChangeTab={openShopTarget}
               onAddToCart={handleAddToCart}
+              onOpenDrawerTab={openDrawerTab}
               onSelectKit={openKit}
             />
           </Suspense>
@@ -879,6 +911,7 @@ export function App() {
               onBack={() => navigate('shop')}
               onAddToCart={handleAddToCart}
               onAddItemsToMarket={handleAddItemsToMarket}
+              onOpenDrawerTab={openDrawerTab}
               onOrderGroceries={setGroceryRequest}
               onLaunchMeal={launchMeal}
               onOpenBundle={() => openShopTarget('bundle')}
@@ -1161,8 +1194,7 @@ export function App() {
               onAddManyToCart={(items) => handleAddManyToCart(items, { openDrawer: false, animate: false })}
               onViewPreviewBag={() => {
                 setGroceryRequest(null);
-                setDrawerTab('cart');
-                setDrawerOpen(true);
+                openDrawerTab('cart');
               }}
               onSelectKit={openKit}
               onClose={() => setGroceryRequest(null)}
@@ -1170,7 +1202,7 @@ export function App() {
           </Suspense>
         </ErrorBoundary>
       )}
-    </LiveStatusRegion>
+    </>
   );
 }
 

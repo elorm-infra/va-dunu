@@ -11,42 +11,51 @@ import type { RouteShopTab } from '../utils/routes';
 import './ShopEditorial.css';
 
 export type StoreTab = RouteShopTab;
+export type ShopKitFilter = 'all' | 'plant' | 'fast' | 'fire' | 'double';
 
 interface ShopViewProps {
   hub: GlobalHub;
   activeTab: StoreTab;
+  kitFilter?: ShopKitFilter;
+  onChangeKitFilter?: (filter: ShopKitFilter) => void;
   onChangeTab: (tab: StoreTab) => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
+  onOpenDrawerTab?: (tab: 'cart' | 'market') => void;
   onSelectKit: (kitId: string) => void;
 }
 
 export function ShopView({
   hub,
   activeTab,
+  kitFilter,
+  onChangeKitFilter,
   onChangeTab,
   onAddToCart,
+  onOpenDrawerTab,
   onSelectKit,
 }: ShopViewProps) {
-  const [kitFilter, setKitFilter] = useState<'all' | 'plant' | 'fast' | 'fire' | 'double'>('all');
+  const [localKitFilter, setLocalKitFilter] = useState<ShopKitFilter>('all');
+  const activeKitFilter = kitFilter ?? localKitFilter;
+  const setKitFilter = onChangeKitFilter ?? setLocalKitFilter;
   const visibleKits = useMemo(() => {
     return MEAL_KITS.filter((kit) => {
-      if (kitFilter === 'plant') {
+      if (activeKitFilter === 'plant') {
         return kit.kitDetails?.dietaryTags.some((t) => /vegan|plant-based/i.test(t));
       }
-      if (kitFilter === 'fast') {
+      if (activeKitFilter === 'fast') {
         const match = kit.prepTimeLabel?.match(/^(\d+)\s*min\b/i);
         const estimatedMinutes = match ? Number(match[1]) : Number.NaN;
         return Number.isFinite(estimatedMinutes) && estimatedMinutes <= 40;
       }
-      if (kitFilter === 'fire') {
+      if (activeKitFilter === 'fire') {
         return kit.id === 'KIT-CHICHINGA' || kit.id === 'KIT-BANKU';
       }
-      if (kitFilter === 'double') {
+      if (activeKitFilter === 'double') {
         return kit.id === 'KIT-SOUPS' || kit.id === 'KIT-WAAKYE';
       }
       return true;
     });
-  }, [kitFilter]);
+  }, [activeKitFilter]);
 
   return (
     <main id="main-content" tabIndex={-1} className="page-top-offset shop-opening-page">
@@ -98,12 +107,12 @@ export function ShopView({
             </header>
             <div className="shop-edit-shelf-head">
               <h2>Meal kit collection</h2>
-              <ToggleGroup<'all' | 'plant' | 'fast' | 'fire' | 'double'>
+              <ToggleGroup<ShopKitFilter>
                 className="shop-edit-filters"
                 optionClassName="filter-chip"
                 activeClassName=""
                 ariaLabel="Filter meal kit previews"
-                value={kitFilter}
+                value={activeKitFilter}
                 onChange={setKitFilter}
                 options={[
                   { value: 'all', label: 'All kits' },
@@ -113,7 +122,18 @@ export function ShopView({
                   { value: 'double', label: 'Sunday feast' },
                 ]}
               />
-              <p role="status" className="meta-line">{visibleKits.length} {visibleKits.length === 1 ? 'kit' : 'kits'}</p>
+              <div className="shop-edit-shelf-status">
+                <p role="status" className="meta-line">{visibleKits.length} {visibleKits.length === 1 ? 'kit' : 'kits'}</p>
+                {activeKitFilter !== 'all' && (
+                  <button
+                    type="button"
+                    className="shop-edit-clear"
+                    onClick={() => setKitFilter('all')}
+                  >
+                    Clear filters
+                  </button>
+                )}
+              </div>
             </div>
             <div className="shop-edit-shelf">
               {visibleKits.map((kit) => {
@@ -138,8 +158,8 @@ export function ShopView({
           </section>
         )}
 
-        {mealKitPreview && <ShopBundlePreview active={activeTab === 'bundle'} hub={hub} onAddToCart={onAddToCart} onSelectKit={onSelectKit} />}
-        {activeTab === 'pantry' && <ShopPantryBases hub={hub} onAddToCart={onAddToCart} />}
+        {mealKitPreview && <ShopBundlePreview active={activeTab === 'bundle'} hub={hub} onAddToCart={onAddToCart} onOpenDrawerTab={onOpenDrawerTab} onSelectKit={onSelectKit} />}
+        {activeTab === 'pantry' && <ShopPantryBases hub={hub} onAddToCart={onAddToCart} onOpenDrawerTab={onOpenDrawerTab} />}
       </div>
     </main>
   );

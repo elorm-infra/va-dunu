@@ -3,7 +3,6 @@ import { memo, type ReactNode, type RefObject, useEffect, useId, useLayoutEffect
 import {
   AlertTriangle,
   ArrowLeft,
-  Check,
   Clock,
   Flame,
   Minus,
@@ -49,6 +48,7 @@ import { DishImage } from './DishImage';
 import { MainLandmark } from './MainLandmark';
 import { ScrollableRegion } from './ScrollableRegion';
 import { SrOnlyContext } from './SrOnlyContext';
+import { useActionToast } from '../utils/useActionToast';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import {
   keepDinnerRecovery,
@@ -91,6 +91,7 @@ interface DinnerClockViewProps {
   onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onAddItemsToMarket: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
+  onOpenDrawerTab?: (tab: 'cart' | 'market') => void;
   onOrderGroceries: (req: GroceryOrderRequest) => void;
 }
 
@@ -166,6 +167,7 @@ export const DinnerClockView = memo(function DinnerClockView({
   onStartTimer,
   onAddToCart,
   onAddItemsToMarket,
+  onOpenDrawerTab,
   onOrderGroceries,
 }: DinnerClockViewProps) {
   const initialPreset =
@@ -173,8 +175,7 @@ export const DinnerClockView = memo(function DinnerClockView({
 
   const [preferredDishId, setPreferredDishId] = useState<string>('VD-026');
   const [inspectedPhaseId, setInspectedPhaseId] = useState<string | null>(null);
-  const [marketExported, setMarketExported] = useState(false);
-  const [kitsAdded, setKitsAdded] = useState(false);
+  const { showToast } = useActionToast();
   const [confirmReset, setConfirmReset] = useState(false);
   const [liveHandoffConfirm, setLiveHandoffConfirm] = useState<DinnerClockHandoff | null>(null);
   const [replacePromptDish, setReplacePromptDish] = useState<{
@@ -574,9 +575,12 @@ export const DinnerClockView = memo(function DinnerClockView({
         image: product.image,
       });
     });
-    setKitsAdded(true);
-    announce('Kits saved to preview bag.');
-    setTimeout(() => setKitsAdded(false), 2200);
+    showToast({
+      message: 'Kits saved to preview bag.',
+      action: onOpenDrawerTab
+        ? { label: 'View preview bag', onClick: () => onOpenDrawerTab('cart') }
+        : undefined,
+    });
   };
 
   const dinnerGroceryLines = (): GroceryListLine[] => plan.consolidatedIngredients.map((ingredient) => ({
@@ -601,9 +605,12 @@ export const DinnerClockView = memo(function DinnerClockView({
       .filter((_, index) => ingredients[index].retailPack.pantryStatus !== 'tap_water')
       .map(toFreshListItem);
     onAddItemsToMarket(items);
-    setMarketExported(true);
-    announce('Saved to fresh list.');
-    setTimeout(() => setMarketExported(false), 2200);
+    showToast({
+      message: `Added ${items.length} ${items.length === 1 ? 'item' : 'items'} to Fresh list.`,
+      action: onOpenDrawerTab
+        ? { label: 'View Fresh list', onClick: () => onOpenDrawerTab('market') }
+        : undefined,
+    });
   };
 
   const handleOpenGrocerModal = () => {
@@ -1099,8 +1106,8 @@ export const DinnerClockView = memo(function DinnerClockView({
                     Example total: {formatHubPrice(bundleTotalUsd, hub)}
                   </div>
                   <button type="button" className="btn-primary" onClick={handleOrderBundleKits}>
-                    {kitsAdded ? <Check size={designFoundations.icon.size.md} /> : <ShoppingBag size={designFoundations.icon.size.md} />}
-                    {kitsAdded ? 'Kits saved to preview bag' : `Save ${bundleProducts.length} kits to preview bag`}
+                    <ShoppingBag size={designFoundations.icon.size.md} aria-hidden="true" />
+                    Save {bundleProducts.length} kits to preview bag
                   </button>
                 </div>
               </>
@@ -1131,8 +1138,8 @@ export const DinnerClockView = memo(function DinnerClockView({
                   Build grocery list
                 </button>
                 <button type="button" className="btn-secondary" onClick={handleExportMergedMarket}>
-                  {marketExported ? <Check size={designFoundations.icon.size.sm} /> : <Clock size={designFoundations.icon.size.sm} />}
-                  {marketExported ? 'Saved to list' : 'Save to fresh list'}
+                  <Clock size={designFoundations.icon.size.sm} aria-hidden="true" />
+                  Save to fresh list
                 </button>
               </div>
             </div>
