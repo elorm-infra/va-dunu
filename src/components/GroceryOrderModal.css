@@ -1,0 +1,352 @@
+/* ========================
+   VA DUNU V5: TWO-BASKET GROCERY & INSTACART IDP MODAL
+   ======================== */
+.two-basket-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 1.35rem;
+  align-items: start;
+}
+
+.basket-column {
+  padding: 1.25rem 1.35rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+
+.basket-specialty {
+  background-color: var(--bg-forest);
+  border-color: var(--border-on-forest);
+  color: var(--text-on-forest);
+}
+
+.basket-specialty .btn-secondary:hover {
+  background-color: var(--bg-forest-elevated);
+}
+
+
+@media (max-width: 1040px) {
+  .two-basket-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Retail Pack Grocery Modal Styles */
+.basket-column {
+  border-radius: var(--radius-lg);
+}
+
+.basket-column:not(.basket-specialty) {
+  background-color: var(--bg-paper);
+}
+
+.retail-pack-list {
+  list-style: none;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  max-height: 390px;
+  overflow-y: auto;
+  padding-right: 0.35rem;
+}
+
+.retail-pack-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'info controls price';
+  align-items: center;
+  gap: 0.55rem 0.75rem;
+  padding-block: 0.72rem;
+  border-top: 1px solid var(--border-hairline);
+  transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out);
+}
+
+.retail-pack-row:first-child {
+  border-top: 0;
+}
+
+.retail-pack-info {
+  grid-area: info;
+  min-width: 0;
+}
+
+.retail-pack-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  cursor: pointer;
+}
+
+.retail-pack-check input {
+  margin-inline-start: -0.5rem;
+  margin-block-start: -0.45rem;
+  flex-shrink: 0;
+}
+
+.retail-pack-title-wrap {
+  display: grid;
+  gap: 0.16rem;
+  min-width: 0;
+}
+
+.retail-pack-name {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.retail-pack-need {
+  font-size: var(--text-caption);
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.retail-pack-note {
+  color: var(--state-fresh);
+  font-weight: 500;
+}
+
+.retail-staple-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.48rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--surface-tinted);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.retail-pack-controls {
+  grid-area: controls;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.retail-pack-stepper {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 2rem;
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--surface-tinted);
+}
+
+.retail-pack-step-btn {
+  min-width: 1.75rem;
+  min-height: 2rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-out);
+}
+
+.retail-pack-step-btn:hover:not(:disabled):not([aria-disabled='true']) {
+  background-color: var(--bg-interactive);
+}
+
+.retail-pack-step-btn:disabled,
+.retail-pack-step-btn[aria-disabled='true'] {
+  background-color: var(--disabled-surface);
+  border-color: var(--disabled-border);
+  color: var(--disabled-ink);
+  opacity: var(--disabled-opacity);
+  cursor: not-allowed;
+  transform: none;
+}
+
+.retail-pack-badge {
+  padding: 0.25rem 0.55rem;
+  font-size: var(--text-measure);
+  font-weight: 700;
+  color: var(--measure-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-align: center;
+  min-width: 0;
+}
+
+.retail-pack-price {
+  grid-area: price;
+  min-width: 44px;
+  text-align: right;
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.retail-excluded-note {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-tinted);
+  border: 1px solid var(--border-hairline);
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+
+@media (max-width: 520px) {
+  .retail-pack-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'info price'
+      'controls controls';
+    align-items: start;
+    gap: 0.45rem 0.65rem;
+  }
+
+  .retail-pack-price {
+    padding-top: 0.12rem;
+  }
+
+  .retail-pack-controls {
+    display: flex;
+    justify-content: flex-start;
+    padding-left: 0;
+  }
+
+  .retail-pack-stepper {
+    max-width: 100%;
+  }
+
+  .retail-pack-badge {
+    flex: 1 1 auto;
+    text-align: center;
+    white-space: normal;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Shopping dialog touch-target, focus, saved-bar, and muted-row overrides for GroceryOrderModal */
+.va-dunu-shopping-dialog .retail-pack-check {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.va-dunu-shopping-dialog .retail-pack-check:has(input:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+.va-dunu-shopping-dialog .retail-pack-stepper {
+  min-height: 44px;
+  height: auto;
+  max-width: 100%;
+}
+
+.va-dunu-shopping-dialog .retail-pack-step-btn {
+  flex: 0 0 44px;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.grocery-saved-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: 1rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-md);
+  background-color: var(--bg-forest);
+  color: var(--text-on-forest);
+  border: 1px solid var(--border-on-forest);
+  box-shadow: var(--shadow-floating);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.grocery-saved-bar-message {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  flex: 1 1 auto;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-caption);
+  line-height: 1.3;
+}
+
+.grocery-saved-bar-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background-color: var(--surface-on-forest);
+  color: var(--fresh-on-forest);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.grocery-saved-bar-action {
+  flex-shrink: 0;
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-on-forest);
+  background: transparent;
+  color: var(--text-on-forest);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--t-fast) var(--ease-out);
+}
+
+.grocery-saved-bar-action:hover {
+  background-color: var(--surface-on-forest);
+}
+
+.grocery-copy-status:empty { margin: 0; height: 0; }
+
+.va-dunu-shopping-dialog .is-shopping-row-muted + .retail-pack-row {
+  border-top-color: transparent;
+}
+
+.is-shopping-row-muted .retail-pack-name {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.is-shopping-row-muted :is(
+  .retail-pack-need,
+  .retail-pack-note,
+  .retail-pack-badge,
+  .retail-pack-price,
+  .retail-pack-step-btn
+) {
+  color: var(--text-muted);
+}
+
+.is-shopping-row-muted .retail-pack-stepper {
+  background-color: var(--bg-elevated);
+  border-color: var(--border-subtle);
+}
+
+.is-shopping-row-muted .retail-staple-pill {
+  background-color: var(--bg-paper);
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
+}
