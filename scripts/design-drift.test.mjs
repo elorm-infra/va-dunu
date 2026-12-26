@@ -561,6 +561,9 @@ test('web TSX catches raw visible role="alert"/"status" banners while allowing S
       <p role="status" className="gear-count">5 items</p>
       <p role="status" className="bundle-edit-progress">2 of 3</p>
       <span role="status" className="acoustic-wave" />
+      <div role="status" aria-live="polite" aria-atomic="true">
+        {ready && <StatusNotice tone="success" role="none">Ready</StatusNotice>}
+      </div>
     </div>
   );`;
   const findings = readLiterals('src/components/SampleBanner.tsx', code);

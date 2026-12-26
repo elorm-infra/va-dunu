@@ -284,6 +284,23 @@ export function readLiterals(file, text) {
     }
     return out;
   };
+  const containsStatusNotice = (root) => {
+    if (!root || typeof root !== 'object') return false;
+    if (root.type === 'JSXOpeningElement' && root.name?.type === 'JSXIdentifier' && root.name.name === 'StatusNotice') {
+      return true;
+    }
+    for (const [k, v] of Object.entries(root)) {
+      if (k === 'loc' || k === 'start' || k === 'end') continue;
+      if (Array.isArray(v)) {
+        for (const item of v) {
+          if (item && typeof item === 'object' && item.type && containsStatusNotice(item)) return true;
+        }
+      } else if (v && typeof v === 'object' && v.type) {
+        if (containsStatusNotice(v)) return true;
+      }
+    }
+    return false;
+  };
   const visit = (node, parent, ctx = { inFormField: false, inStatusNotice: false }) => {
     let nextCtx = ctx;
     if (node.type === 'JSXElement' && node.openingElement?.name?.type === 'JSXIdentifier') {
@@ -377,7 +394,9 @@ export function readLiterals(file, text) {
         if (roleValue === 'alert' || roleValue === 'status') {
           const classAttr = getJsxAttr(node, 'className');
           const classStrings = classAttr?.value ? collectStaticStrings(classAttr.value) : [];
-          const isExemptStatus = classStrings.some(s => EXEMPT_STATUS_CLASS_RE.test(s));
+          const isExemptStatus =
+            classStrings.some(s => EXEMPT_STATUS_CLASS_RE.test(s)) ||
+            (parent?.type === 'JSXElement' && containsStatusNotice(parent));
           if (!isExemptStatus) {
             matches.push({
               rule: 'raw-web-status-banner',

@@ -846,11 +846,13 @@ function CookModeOverlayContent({
               }))}
             />
 
-            {activeSwatch && (
-              <StatusNotice tone="success" compact role="status" ariaLive="polite" ariaAtomic>
-                <strong>{activeSwatch.status}:</strong> {activeSwatch.guidance}
-              </StatusNotice>
-            )}
+            <div role="status" aria-live="polite" aria-atomic="true">
+              {activeSwatch && (
+                <StatusNotice tone="success" compact role="none" className="sensory-dial-status-notice">
+                  <strong>{activeSwatch.status}:</strong> {activeSwatch.guidance}
+                </StatusNotice>
+              )}
+            </div>
             </div>}
 
           <div className="cook-extras">
@@ -1100,9 +1102,9 @@ function CookModeOverlayContent({
       </div>
 
       <footer className="cook-step-footer">
-        <div className="cook-timer-finish-region">
+        <div className="cook-timer-finish-region" role="status" aria-atomic="true">
           {stepTimerDone && (
-            <StatusNotice key={stepTimerId} tone="warning" compact role="status" ariaAtomic className="cook-timer-finish">
+            <StatusNotice key={stepTimerId} tone="warning" compact role="none" className="cook-timer-finish">
               <strong>Timer done.</strong> Check the food before moving on.
             </StatusNotice>
           )}
