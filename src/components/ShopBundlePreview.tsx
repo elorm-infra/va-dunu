@@ -1,5 +1,7 @@
 import { FirstScreenJump } from './FirstScreenJump';
+import { Button } from './ui/Button';
 import { useRef, useState } from 'react';
+import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import {
   formatHubPrice,
   getKitTier,
@@ -34,6 +36,8 @@ interface ShopBundlePreviewProps {
 export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true }: ShopBundlePreviewProps) {
   const [bundleState, setBundleState] = useState(createThreeBoxBundleState);
   const pickHeading = useRef<HTMLHeadingElement>(null);
+  const addBoxButtons = useRef<Record<string, HTMLButtonElement | null>>({});
+  const { announce } = useStatusAnnouncer();
   const summary = getThreeBoxBundleSummary(bundleState);
 
   if (!active) return null;
@@ -48,7 +52,12 @@ export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true
   }
 
   function removeKit(id: string) {
+    const remaining = bundleState.kitIds.filter((kitId) => kitId === id).length - 1;
     setBundleState((prev) => removeThreeBoxBundleKit(prev, id));
+    if (remaining <= 0) {
+      const target = addBoxButtons.current[id] ?? pickHeading.current;
+      target?.focus();
+    }
   }
 
   function savePreview() {
@@ -57,6 +66,7 @@ export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true
     if (!item) return;
     onAddToCart(item);
     setBundleState((prev) => markThreeBoxBundleSaved(prev));
+    announce('Bundle saved to preview bag.');
   }
 
   return (
@@ -72,7 +82,8 @@ export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true
         <section className="bundle-edit-review" aria-labelledby="bundle-edit-review">
           <h2 id="bundle-edit-review">Your bundle</h2>
           <p className="bundle-edit-progress" role="status">
-            <span className="measure-inline-subtle">{summary.count} of 3</span> boxes selected{summary.isComplete ? ' · Ready to save' : ''}
+            <span className="measure-inline-subtle">{summary.count} of 3</span> boxes selected
+            {bundleState.saved ? ' · Saved to preview bag' : summary.isComplete ? ' · Ready to save' : ''}
           </p>
 
           <div className="bundle-edit-options">
@@ -125,7 +136,7 @@ export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true
           {!summary.isComplete && <button type="button" className="bundle-edit-remove" onClick={() => pickHeading.current?.focus()}>
             Go to the box choices
           </button>}
-          <button type="button" className="btn-primary bundle-edit-save" disabled={!summary.isComplete || bundleState.saved} onClick={savePreview}>
+          <button type="button" className="btn-primary bundle-edit-save" aria-disabled={!summary.isComplete || bundleState.saved} onClick={savePreview}>
             {bundleState.saved ? 'Saved to preview bag' : 'Save bundle to preview bag'}
           </button>
         </section>
@@ -172,17 +183,22 @@ export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true
                     }}>See contents<span className="sr-only"> of {kit.name}</span></a>
                     <div className="bundle-edit-card-buttons">
                       {count > 0 && (
-                        <button
-                          type="button"
-                          className="btn-secondary bundle-edit-card-remove"
+                        <Button
+                          variant="dangerOutline"
+                          size="sm"
                           aria-label={`Remove 1 ${kit.name} from bundle`}
                           onClick={() => removeKit(kit.id)}
                         >
                           Remove 1
-                        </button>
+                        </Button>
                       )}
-                      <button type="button" className="btn-secondary" aria-disabled={summary.isComplete}
-                        onClick={() => addBox(kit.id)}>
+                      <button
+                        type="button"
+                        ref={(element) => { addBoxButtons.current[kit.id] = element; }}
+                        className="btn-secondary"
+                        aria-disabled={summary.isComplete}
+                        onClick={() => addBox(kit.id)}
+                      >
                         Add box<span className="sr-only"> of {kit.name}</span>
                       </button>
                     </div>

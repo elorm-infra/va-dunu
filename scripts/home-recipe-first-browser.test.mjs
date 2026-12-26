@@ -83,3 +83,100 @@ test('Home leads with cooking and keeps the complete catalog reachable', { timeo
       await page.close();
     }
   }));
+
+test('Home catalog surfaces active filter chips, secondary count badge, toolbar clear, and preserves state across recipe navigation', { timeout: 90000 }, () =>
+  withViteBrowser(async ({ browser, origin, isolate }) => {
+    for (const [width, theme] of [[390, 'dark'], [1440, 'light']]) {
+      const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+      page.setDefaultTimeout(9000);
+      await page.addInitScript(({ theme }) => {
+        localStorage.setItem('va-dunu-v2-theme', JSON.stringify(theme));
+      }, { theme });
+      await isolate(page, { trackPathPrefixes: ['/api/hosting/'] });
+      await page.goto(origin);
+
+      const catalog = page.getByRole('region', { name: 'Browse the recipes' });
+      const search = catalog.getByRole('searchbox', { name: /Search Ghanaian meals/ });
+      const category = catalog.getByRole('combobox', { name: 'Category' });
+      await search.waitFor();
+
+      // Default state: no active chips, no Clear filters button, no secondary badge
+      assert.equal(await catalog.getByRole('list', { name: 'Active filters' }).count(), 0);
+      assert.equal(await catalog.getByRole('button', { name: 'Clear filters', exact: true }).count(), 0);
+      assert.equal(await catalog.locator('.home-catalog-filter-badge').count(), 0);
+
+      // Select Category + two secondary filters, then collapse disclosure drawer
+      await category.selectOption('Soups & Stews');
+      const detailsSummary = catalog.locator('.home-catalog-details > summary');
+      await detailsSummary.click();
+      await catalog.getByRole('combobox', { name: 'Filter by region' }).selectOption('volta-ewe');
+      await catalog.getByRole('combobox', { name: 'Filter by heat level' }).selectOption('Medium-Hot');
+      await detailsSummary.click();
+
+      // Secondary count badge stays visible when collapsed
+      assert.equal(await catalog.locator('.home-catalog-details').evaluate((el) => el.open), false);
+      assert.equal(await catalog.locator('.home-catalog-filter-badge').innerText(), '2 active');
+
+      // Active chips and Clear filters button render with >=44px tap targets
+      const chipsList = catalog.getByRole('list', { name: 'Active filters' });
+      await chipsList.waitFor();
+      const categoryChip = chipsList.getByRole('button', { name: 'Remove Category: Soups & Stews filter' });
+      const regionChip = chipsList.getByRole('button', { name: 'Remove Region: Volta & Ewe filter' });
+      const heatChip = chipsList.getByRole('button', { name: 'Remove Heat: Medium-hot filter' });
+      assert.equal(await chipsList.getByRole('button').count(), 3);
+      for (const chip of [categoryChip, regionChip, heatChip]) {
+        assert((await chip.boundingBox()).height >= 44);
+      }
+      const clearBtn = catalog.getByRole('button', { name: 'Clear filters', exact: true });
+      await clearBtn.waitFor();
+      assert((await clearBtn.boundingBox()).height >= 44);
+      assert(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+
+      // Removing one chip clears only that filter and moves focus to an adjacent chip
+      await regionChip.press('Enter');
+      assert.equal(await catalog.locator('.home-catalog-filter-badge').innerText(), '1 active');
+      assert.equal(await chipsList.getByRole('button').count(), 2);
+      assert(await heatChip.evaluate((node) => node === document.activeElement));
+
+      // Clicking Clear filters resets all filters and restores focus to #meal-search
+      await clearBtn.click();
+      assert.equal(await catalog.getByRole('list', { name: 'Active filters' }).count(), 0);
+      assert.equal(await catalog.getByRole('button', { name: 'Clear filters', exact: true }).count(), 0);
+      assert.equal(await catalog.locator('.home-catalog-filter-badge').count(), 0);
+      assert(await search.evaluate((node) => node === document.activeElement));
+
+      // Removing the last single chip also restores focus to #meal-search
+      await search.fill('soup');
+      const queryChip = catalog.getByRole('button', { name: 'Remove Search: soup filter' });
+      await queryChip.press('Enter');
+      assert.equal(await search.inputValue(), '');
+      assert(await search.evaluate((node) => node === document.activeElement));
+
+      // Preserve search, filters, pagination, and Fridge Matcher state across recipe detail Back navigation
+      await search.fill('a');
+      await catalog.getByRole('button', { name: /Show \d+ more recipes/ }).click();
+      const expandedCount = await catalog.locator('.home-recipe-index article').count();
+      assert(expandedCount > 8);
+      await catalog.getByRole('button', { name: 'Cook with what you have' }).click();
+      const matcher = catalog.getByRole('region', { name: 'What is in your kitchen right now?' });
+      await matcher.getByRole('button', { name: 'Rice', exact: true }).click();
+      assert.equal(await matcher.getByRole('button', { name: 'Rice', exact: true }).getAttribute('aria-pressed'), 'true');
+
+      const firstRecipeLink = catalog.locator('.home-recipe-index a.home-recipe-link').first();
+      await firstRecipeLink.click();
+      await page.waitForURL((url) => url.hash.startsWith('#/recipe/'));
+      const backBtn = page.getByRole('button', { name: /Back to recipes/i });
+      await backBtn.waitFor();
+      await backBtn.click();
+      await page.waitForURL((url) => url.hash === '' || url.hash === '#/home');
+
+      assert.equal(await search.inputValue(), 'a');
+      assert.equal(await catalog.locator('.home-recipe-index article').count(), expandedCount);
+      assert(await catalog.getByRole('list', { name: 'Active filters' }).isVisible());
+      const restoredMatcher = catalog.getByRole('region', { name: 'What is in your kitchen right now?' });
+      await restoredMatcher.waitFor();
+      assert.equal(await restoredMatcher.getByRole('button', { name: 'Rice', exact: true }).getAttribute('aria-pressed'), 'true');
+
+      await page.close();
+    }
+  }));

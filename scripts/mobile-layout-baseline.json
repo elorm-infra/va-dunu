@@ -4,8 +4,8 @@
     "radius": 4
   },
   "apps/mobile/app/(tabs)/clock.tsx": {
-    "space": 51,
-    "radius": 6
+    "space": 43,
+    "radius": 5
   },
   "apps/mobile/app/(tabs)/forge.tsx": {
     "space": 31,
@@ -36,7 +36,7 @@
     "radius": 0
   },
   "apps/mobile/app/grocery.tsx": {
-    "space": 23,
+    "space": 20,
     "radius": 0
   },
   "apps/mobile/app/recipe/[id].tsx": {
@@ -44,7 +44,7 @@
     "radius": 0
   },
   "apps/mobile/app/scan.tsx": {
-    "space": 21,
+    "space": 18,
     "radius": 3
   },
   "apps/mobile/src/components/MissingDestination.tsx": {
@@ -56,7 +56,7 @@
     "radius": 1
   },
   "apps/mobile/src/components/NativePatterns.tsx": {
-    "space": 11,
+    "space": 9,
     "radius": 2
   },
   "apps/mobile/src/components/RecipeReferenceSection.tsx": {

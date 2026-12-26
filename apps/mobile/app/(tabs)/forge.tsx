@@ -30,7 +30,7 @@ import {
 import { resolveDishImage } from '@/src/assets/dishImages';
 import { AdaptiveButton, AdaptiveCard, AdaptiveSegmentedControl, AsankaGroovePattern, VaGradientScrim, VaText, AdaptivePressable } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
-import { useToast } from '@/src/components/ToastOverlay';
+import { useToast } from '@/src/components/toastContext';
 import { useAppState } from '@/src/state/appState';
 import { BRAND_FONTS, IS_IOS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
 
@@ -502,7 +502,7 @@ export default function ShopScreen() {
                       style={{
                         minHeight: t.minTapHeight,
                         justifyContent: 'center',
-                        opacity: unavailable ? .55 : 1,
+                        opacity: unavailable ? t.disabledOpacity : 1,
                         paddingHorizontal: f.space.sm,
                         paddingVertical: f.space.sm,
                         borderRadius: f.radius.md,

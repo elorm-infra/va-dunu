@@ -3,6 +3,7 @@ import {
   designPalettes,
   highContrastPalettes,
   forcedColorsTokens,
+  printPalette,
   activeStateTokens,
   designFoundations as f,
   designFonts,
@@ -74,13 +75,13 @@ export function renderDesignCss() {
     toast: 'z-toast',
   };
 
-  const fontMeta = {
-    displayBold: { family: 'var(--font-display)', weight: 700 },
-    displaySemiBold: { family: 'var(--font-display)', weight: 600 },
-    bodyRegular: { family: 'var(--font-body)', weight: 400 },
-    bodyMedium: { family: 'var(--font-body)', weight: 500 },
-    bodySemiBold: { family: 'var(--font-body)', weight: 600 },
-    bodyBold: { family: 'var(--font-body)', weight: 700 },
+  const fontWeights = {
+    displayBold: 700,
+    displaySemiBold: 600,
+    bodyRegular: 400,
+    bodyMedium: 500,
+    bodySemiBold: 600,
+    bodyBold: 700,
   };
 
   const formatRem = (px) => `${Number((px / 16).toFixed(4))}rem`;
@@ -92,7 +93,7 @@ export function renderDesignCss() {
     const sizeValue = spec.webFluid
       ? `clamp(${formatRem(spec.webFluid.min)}, ${spec.webFluid.preferred}, ${formatRem(spec.webFluid.max)})`
       : formatRem(spec.size);
-    const { weight } = fontMeta[spec.font];
+    const weight = fontWeights[spec.font];
     const lines = [
       `  --text-${slug}: ${sizeValue};`,
       ...(role === 'small' ? ['  --text-sm: var(--text-small);'] : []),
@@ -102,23 +103,6 @@ export function renderDesignCss() {
     ];
     return lines;
   });
-
-  const typographyUtilities = Object.entries(f.typography)
-    .map(([role, spec]) => {
-      const slug = toKebab(role);
-      const { family } = fontMeta[spec.font];
-      return [
-        `.va-type-${slug} {`,
-        `  font-family: ${family};`,
-        `  font-size: var(--text-${slug});`,
-        `  line-height: var(--leading-${slug});`,
-        `  letter-spacing: var(--tracking-${slug});`,
-        `  font-weight: var(--weight-${slug});`,
-        ...(spec.tabular ? ['  font-variant-numeric: tabular-nums;'] : []),
-        '}',
-      ].join('\n');
-    })
-    .join('\n\n');
 
   const shared = [
     `  --font-display: '${designFonts.display}', -apple-system, BlinkMacSystemFont, sans-serif;`,
@@ -137,6 +121,11 @@ export function renderDesignCss() {
     '  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);',
     ...motionDurationKeys.map(([key, cssVar]) => `  --${cssVar}: ${f.motion[key]}ms;`),
   ].join('\n');
+
+  const printShadows = Object.keys(f.elevation)
+    .filter((level) => level !== 'flat')
+    .map((level) => `    --shadow-${level}: none;`)
+    .join('\n');
 
   const reducedMotionVars = motionDurationKeys
     .map(([, cssVar]) => `--${cssVar}: 0ms;`)
@@ -184,12 +173,18 @@ export function renderDesignCss() {
     '  }',
     '}',
     '',
+    '@media print {',
+    '  :root,',
+    "  [data-theme='dark'] {",
+    indentedColors(printPalette),
+    printShadows,
+    '  }',
+    '}',
+    '',
     '@media (prefers-reduced-motion: reduce) {',
     `  :root { ${reducedMotionVars} }`,
     '  html { scroll-behavior: auto !important; }',
     '}',
-    '',
-    typographyUtilities,
     '',
   ].join('\n');
 }

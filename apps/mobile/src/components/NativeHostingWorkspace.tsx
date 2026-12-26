@@ -6,6 +6,7 @@ import {
   hostingStatusLabel,
   hostingTimeline,
   type HostingClient,
+  type HostingQuote,
   type HostingRequestScope,
 } from '@va-dunu/core';
 import {AdaptiveButton,AdaptiveCard,AdaptiveField,AdaptiveSectionHeader,AdaptiveStatus,VaText} from './NativePrimitives';
@@ -15,6 +16,18 @@ import {BRAND_FONTS,useVaDunuTheme,designFoundations as f} from '../theme/tokens
 
 type Props={role:HostingRequestScope;client:HostingClient;newKey:()=>string;onBusyChange?:(busy:boolean)=>void;allowProfile?:boolean};
 type DangerAction='decline'|'cancel';
+function NativeQuoteForm({initialQuote,editable,onSubmit}:{initialQuote:HostingQuote|undefined;editable:boolean;onSubmit:(values:{price:string;inclusions:string;cancellationTerms:string})=>void}){
+  const [price,setPrice]=useState(()=>initialQuote?(initialQuote.subtotalCents/100).toFixed(2):'');
+  const [inclusions,setInclusions]=useState(()=>initialQuote?.inclusions??'');
+  const [terms,setTerms]=useState(()=>initialQuote?.cancellationTerms??'');
+  return <>
+    <AdaptiveField label="Food and service (USD)" placeholder="0.00" keyboardType="decimal-pad" value={price} editable={editable} onChangeText={setPrice}/>
+    <AdaptiveField label="Inclusions" multiline value={inclusions} editable={editable} onChangeText={setInclusions}/>
+    <AdaptiveField label="Cancellation terms" multiline value={terms} editable={editable} onChangeText={setTerms}/>
+    <VaText role="small" tone="muted">Quote expires in 24 hours. Fees and tax are added automatically when you send this quote.</VaText>
+    <AdaptiveButton label="Send quote" fullWidth disabled={!editable} onPress={()=>onSubmit({price,inclusions,cancellationTerms:terms})}/>
+  </>;
+}
 export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowProfile=false}:Props){
   const t=useVaDunuTheme();
   const controller=useMemo(()=>createHostingWorkspaceController({
@@ -26,7 +39,6 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
   const {directory,inbox,inboxLoading,selected,request,busy,error,retryable,refreshNeeded,editable,latestQuote:latest,availableActions:available}=useSyncExternalStore(controller.subscribe,controller.getSnapshot);
   const [city,setCity]=useState('Washington DC'),[guests,setGuests]=useState('24'),[date,setDate]=useState('');
   const [service,setService]=useState<'dropoff'|'livefire'>('dropoff');
-  const [price,setPrice]=useState('450.00'),[inclusions,setInclusions]=useState(''),[terms,setTerms]=useState('');
   const [profileOpen,setProfileOpen]=useState(false);
   const [pendingDanger,setPendingDanger]=useState<{action:DangerAction;scope:string}|null>(null);
 
@@ -37,19 +49,21 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
   },[controller]);
 
   const dangerAction:DangerAction|null=available.includes('decline')?'decline':available.includes('cancel')?'cancel':null;
-  const dangerScope=request&&editable?`${request.id}:${request.version}`:null;
+  const dangerScope=request&&!retryable&&!refreshNeeded?`${request.id}:${request.version}`:null;
   const activePendingDanger=pendingDanger&&dangerScope&&pendingDanger.scope===dangerScope?pendingDanger.action:null;
   function create(){
     if(!editable||!selected)return;
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isInteger(Number(guests))||Number(guests)<1||Number(guests)>500){controller.setError('Enter a valid date and guest count.');return;}
     void controller.createRequest({cookId:selected.id,city,guests:Number(guests),eventDate:date,service});
   }
-  function quote(){
-    void controller.issueQuote({price,inclusions,cancellationTerms:terms});
+  function quote(values:{price:string;inclusions:string;cancellationTerms:string}){
+    void controller.issueQuote(values);
   }
   function confirmDanger(action:DangerAction){
-    setPendingDanger(null);
-    void controller.act({type:action});
+    const scope=dangerScope;
+    void controller.act({type:action}).finally(()=>{
+      setPendingDanger(current=>current&&scope&&current.scope===scope?null:current);
+    });
   }
   return <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" style={{flex:1,backgroundColor:t.bgPage}} contentContainerStyle={{padding:f.space.lg,paddingBottom:f.space.section,gap:f.space.lg,alignItems:'center'}}>
     <View style={{width:'100%',maxWidth:720,gap:f.space.lg}}>
@@ -57,8 +71,8 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
         <VaText role="small" tone="accentOnForest" style={{fontFamily:BRAND_FONTS.bodyBold}}>VA DUNU · {role==='host'?'HOSTING':'CHEF STUDIO'}</VaText>
         <AdaptiveSectionHeader title={role==='host'?'Your gathering':'Your enquiries'} description="Agree on a quote before booking. No payment is collected here." forest/>
       </AdaptiveCard>
-      {error?<AdaptiveStatus title="Unable to complete action" detail={error} tone="error"/>:null}
-      {retryable?<AdaptiveCard style={{gap:f.space.sm}}><AdaptiveStatus title="Outcome uncertain" detail="Retry the same command to avoid duplicate requests." tone="warning"/><AdaptiveButton label="Retry same action" loading={busy} fullWidth onPress={()=>void controller.retryPending()}/></AdaptiveCard>:null}
+      {error&&!retryable?<AdaptiveStatus title="Unable to complete action" detail={error} tone="error"/>:null}
+      {retryable?<AdaptiveCard style={{gap:f.space.sm}}><AdaptiveStatus title="Outcome uncertain" detail={error||'We could not confirm your last action. Retry the same action or check the latest status first.'} tone="warning"/><AdaptiveButton label="Retry same action" loading={busy} fullWidth onPress={()=>void controller.retryPending()}/><AdaptiveButton label="Check status" variant="secondary" fullWidth disabled={busy} onPress={()=>void controller.checkStatus()}/><AdaptiveButton label="Dismiss" variant="ghost" fullWidth disabled={busy} onPress={()=>controller.dismissPending()}/></AdaptiveCard>:null}
       {refreshNeeded?<AdaptiveStatus title="Request changed" detail="Refresh the open request before making another change." tone="warning"/>:null}
       {role==='host'&&!request?<AdaptiveCard style={{gap:f.space.md}}>
         <AdaptiveSectionHeader title="Plan your gathering"/>
@@ -77,11 +91,11 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
       </AdaptiveCard>:null}
       <AdaptiveCard style={{gap:f.space.md}}>
         <AdaptiveSectionHeader title={role==='host'?'My requests':'Enquiry inbox'}/>
-        <AdaptiveButton label="Refresh list" variant="secondary" fullWidth loading={inboxLoading} disabled={busy||retryable} onPress={()=>void controller.browseInbox()}/>
+        <AdaptiveButton label="Refresh list" variant="secondary" fullWidth loading={inboxLoading} disabled={busy} onPress={()=>void controller.browseInbox()}/>
         {inboxLoading&&!inbox?<AdaptiveStatus title={role==='host'?'Loading requests…':'Loading enquiries…'}/>:null}
-        {inbox?.items.map(r=><AdaptiveDiscoveryCard key={r.id} title={r.city+' · '+r.guests+' guests'} eyebrow={hostingStatusLabel[r.status]} detail={r.eventDate} selected={request?.id===r.id} onPress={!busy&&!retryable?()=>void controller.readRequest(r.id):undefined}/>)}
+        {inbox?.items.map(r=><AdaptiveDiscoveryCard key={r.id} title={r.city+' · '+r.guests+' guests'} eyebrow={hostingStatusLabel[r.status]} detail={r.eventDate} selected={request?.id===r.id} onPress={!busy?()=>void controller.readRequest(r.id):undefined}/>)}
         {inbox&&inbox.items.length===0?<AdaptiveStatus title="No requests to show"/>:null}
-        {inbox?.nextCursor?<AdaptiveButton label="More requests" variant="secondary" disabled={busy||retryable} onPress={()=>void controller.browseInbox(inbox.nextCursor??undefined)}/>:null}
+        {inbox?.nextCursor?<AdaptiveButton label="More requests" variant="secondary" disabled={busy} onPress={()=>void controller.browseInbox(inbox.nextCursor??undefined)}/>:null}
       </AdaptiveCard>
       {role==='cook'&&allowProfile?<AdaptiveCard style={{gap:f.space.md}}>
         {profileOpen?<NativeCookProfile client={client}/>:<>
@@ -99,7 +113,7 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
         </>:null}
         {available.includes('submit')?<AdaptiveButton label="Send enquiry" fullWidth disabled={!editable} onPress={()=>void controller.act({type:'submit'})}/>:null}
         {available.includes('accept')&&latest?<AdaptiveButton label={'Accept quote · '+formatHostingUsd(latest.totalCents)} fullWidth disabled={!editable} onPress={()=>void controller.act({type:'accept',quoteRevision:latest.revision})}/>:null}
-        {available.includes('quote')?<><AdaptiveField label="Food and service (USD)" keyboardType="decimal-pad" value={price} editable={editable} onChangeText={setPrice}/><AdaptiveField label="Inclusions" multiline value={inclusions} editable={editable} onChangeText={setInclusions}/><AdaptiveField label="Cancellation terms" multiline value={terms} editable={editable} onChangeText={setTerms}/><VaText role="small" tone="muted">Quote expires in 24 hours. The server calculates fees and tax.</VaText><AdaptiveButton label="Send quote" fullWidth disabled={!editable} onPress={quote}/></>:null}
+        {available.includes('quote')?<NativeQuoteForm key={`${request.id}:${latest?.revision??'none'}`} initialQuote={latest} editable={editable} onSubmit={quote}/>:null}
         {dangerAction?(
           activePendingDanger===dangerAction?(
             <View style={{gap:f.space.sm}}>
@@ -108,14 +122,14 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
                 detail={dangerAction==='decline'?'Declining ends this enquiry permanently. You cannot reopen it.':'Cancelling ends this request permanently. You cannot reopen it.'}
                 tone="error"
               />
-              <AdaptiveButton label={dangerAction==='decline'?'Confirm decline':'Confirm cancel'} fullWidth disabled={!editable} onPress={()=>confirmDanger(dangerAction)}/>
-              <AdaptiveButton label="Keep open" variant="secondary" fullWidth onPress={()=>setPendingDanger(null)}/>
+              <AdaptiveButton label={dangerAction==='decline'?'Confirm decline':'Confirm cancel'} variant="danger" fullWidth loading={busy} disabled={!editable} onPress={()=>confirmDanger(dangerAction)}/>
+              <AdaptiveButton label="Keep open" variant="secondary" fullWidth disabled={busy} onPress={()=>setPendingDanger(null)}/>
             </View>
           ):(
-            <AdaptiveButton label={dangerAction==='decline'?'Decline enquiry':'Cancel request'} variant="secondary" fullWidth disabled={!editable} onPress={()=>{if(dangerScope)setPendingDanger({action:dangerAction,scope:dangerScope});}}/>
+            <AdaptiveButton label={dangerAction==='decline'?'Decline enquiry':'Cancel request'} variant="dangerOutline" fullWidth disabled={!editable} onPress={()=>{if(dangerScope)setPendingDanger({action:dangerAction,scope:dangerScope});}}/>
           )
         ):null}
-        <AdaptiveButton label="Refresh request" variant="secondary" fullWidth disabled={busy||retryable} onPress={()=>void controller.readRequest(request.id)}/>
+        <AdaptiveButton label="Refresh request" variant="secondary" fullWidth disabled={busy} onPress={()=>void controller.readRequest(request.id)}/>
         {role==='host'?<AdaptiveButton label="Plan another gathering" variant="ghost" fullWidth disabled={busy||retryable} onPress={()=>controller.clearRequest()}/>:null}
       </AdaptiveCard>:null}
     </View>

@@ -23,7 +23,8 @@ export const BRAND_FONTS = {
   bodyBold: 'PlusJakartaSans_700Bold',
 } as const;
 
-export interface VaDunuNativePalette extends DesignPalette {
+export interface VaDunuNativePalette extends Omit<DesignPalette, 'disabledOpacity'> {
+  disabledOpacity: number;
   mode: 'light' | 'dark';
   tabBarBg: string;
   cardRadius: number;
@@ -39,6 +40,7 @@ function nativePalette(mode: 'light' | 'dark'): VaDunuNativePalette {
   return {
     ...palette,
     ...geometry,
+    disabledOpacity: Number(palette.disabledOpacity),
     mode,
     tabBarBg: IS_IOS ? palette.headerScrolled : palette.bgPage,
     separatorWidth: StyleSheet.hairlineWidth,

@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import test from 'node:test';
+import { after, test } from 'node:test';
 import { parse } from '@babel/parser';
+import { createServer } from 'vite';
 import { DinnerClock } from '../packages/core/src/utils/dinnerClock.ts';
 import { getDinnerClockControlState } from '../src/utils/useDinnerClock.ts';
+
+const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
+after(() => vite.close());
+
+const { subscribeDinnerClockControls } = await vite.ssrLoadModule('/packages/core/src/utils/dinnerClock.ts');
+const { createDinnerClockSessionController } = await vite.ssrLoadModule('/packages/core/src/utils/dinnerClockSession.ts');
+const { DINNER_PRESETS } = await vite.ssrLoadModule('/packages/core/src/utils/orchestrator.ts');
 
 function parseTsx(path) {
   return parse(readFileSync(path, 'utf8'), {
@@ -53,6 +61,51 @@ function collectCallNames(node, names = new Set()) {
     }
   }
   return names;
+}
+
+function collectCallExpressions(node, results = []) {
+  if (!node || typeof node !== 'object') return results;
+  if (node.type === 'CallExpression') {
+    results.push(node);
+  }
+  for (const value of Object.values(node)) {
+    if (Array.isArray(value)) {
+      for (const item of value) collectCallExpressions(item, results);
+    } else if (value && typeof value === 'object' && 'type' in value) {
+      collectCallExpressions(value, results);
+    }
+  }
+  return results;
+}
+
+function collectJsxElements(node, tagName, results = []) {
+  if (!node || typeof node !== 'object') return results;
+  if (
+    node.type === 'JSXOpeningElement' &&
+    node.name?.type === 'JSXIdentifier' &&
+    node.name.name === tagName
+  ) {
+    results.push(node);
+  }
+  for (const value of Object.values(node)) {
+    if (Array.isArray(value)) {
+      for (const item of value) collectJsxElements(item, tagName, results);
+    } else if (value && typeof value === 'object' && 'type' in value) {
+      collectJsxElements(value, tagName, results);
+    }
+  }
+  return results;
+}
+
+function callName(callExpr) {
+  if (callExpr.callee.type === 'Identifier') return callExpr.callee.name;
+  if (
+    callExpr.callee.type === 'MemberExpression' &&
+    callExpr.callee.property.type === 'Identifier'
+  ) {
+    return callExpr.callee.property.name;
+  }
+  return null;
 }
 
 test('low-frequency control state ignores ordinary countdown ticks and updates only on control transitions', () => {
@@ -204,15 +257,196 @@ test('DinnerClockView and DinnerClockTabScreen do not subscribe to per-tick snap
 
   const mobileAst = parseTsx(new URL('../apps/mobile/app/(tabs)/clock.tsx', import.meta.url));
   const mobileRoot = findFunctionNode(mobileAst, 'DinnerClockTabScreen');
+  const mobileSummary = findFunctionNode(mobileAst, 'MobileLiveSummary');
   const mobileDeck = findFunctionNode(mobileAst, 'MobileLiveClockDeck');
   assert.ok(mobileRoot, 'DinnerClockTabScreen function exists');
+  assert.ok(mobileSummary, 'MobileLiveSummary function exists');
   assert.ok(mobileDeck, 'MobileLiveClockDeck function exists');
 
   const mobileRootCalls = collectCallNames(mobileRoot);
   assert.equal(mobileRootCalls.has('useSyncExternalStore'), false, 'DinnerClockTabScreen root must not call useSyncExternalStore');
   assert.equal(mobileRootCalls.has('useDinnerClockSnapshot'), false, 'DinnerClockTabScreen root must not subscribe to per-tick snapshots');
   assert.equal(mobileRootCalls.has('useDinnerClockControls'), true, 'DinnerClockTabScreen root must subscribe only to low-frequency controls');
+  assert.equal(mobileRootCalls.has('useIsFocused'), true, 'DinnerClockTabScreen must read navigation focus state via useIsFocused');
+  assert.equal(mobileRootCalls.has('setActive'), true, 'DinnerClockTabScreen must forward focus state to controller.setActive');
+  assert.equal(mobileRootCalls.has('sync'), true, 'DinnerClockTabScreen must call clock.sync() on refocus');
 
-  const mobileDeckCalls = collectCallNames(mobileDeck);
-  assert.equal(mobileDeckCalls.has('useDinnerClockSnapshot'), true, 'MobileLiveClockDeck must own per-tick subscription');
+  const rootCallExprs = collectCallExpressions(mobileRoot);
+  const controlsCalls = rootCallExprs.filter((c) => callName(c) === 'useDinnerClockControls');
+  assert.equal(controlsCalls.length, 1, 'DinnerClockTabScreen should call useDinnerClockControls once');
+  assert.ok(
+    controlsCalls[0].arguments.length >= 2,
+    'DinnerClockTabScreen must pass an active argument to useDinnerClockControls(clock, isFocused)'
+  );
+
+  const summaryJsx = collectJsxElements(mobileRoot, 'MobileLiveSummary');
+  assert.equal(summaryJsx.length, 1, 'DinnerClockTabScreen should render MobileLiveSummary');
+  assert.ok(
+    summaryJsx[0].attributes.some((attr) => attr.type === 'JSXAttribute' && attr.name?.name === 'isActive'),
+    'DinnerClockTabScreen must pass isActive to MobileLiveSummary'
+  );
+
+  const deckJsx = collectJsxElements(mobileRoot, 'MobileLiveClockDeck');
+  assert.equal(deckJsx.length, 1, 'DinnerClockTabScreen should render MobileLiveClockDeck');
+  assert.ok(
+    deckJsx[0].attributes.some((attr) => attr.type === 'JSXAttribute' && attr.name?.name === 'isActive'),
+    'DinnerClockTabScreen must pass isActive to MobileLiveClockDeck'
+  );
+
+  const summarySnapshotCalls = collectCallExpressions(mobileSummary).filter(
+    (c) => callName(c) === 'useDinnerClockSnapshot'
+  );
+  assert.equal(summarySnapshotCalls.length, 1, 'MobileLiveSummary must own per-tick subscription');
+  assert.ok(
+    summarySnapshotCalls[0].arguments.length >= 2,
+    'MobileLiveSummary must pass active flag to useDinnerClockSnapshot(clock, isActive)'
+  );
+
+  const deckSnapshotCalls = collectCallExpressions(mobileDeck).filter(
+    (c) => callName(c) === 'useDinnerClockSnapshot'
+  );
+  assert.equal(deckSnapshotCalls.length, 1, 'MobileLiveClockDeck must own per-tick subscription');
+  assert.ok(
+    deckSnapshotCalls[0].arguments.length >= 2,
+    'MobileLiveClockDeck must pass active flag to useDinnerClockSnapshot(clock, isActive)'
+  );
+});
+
+test('unfocused mobile Dinner Clock tab performs 0 visual renders, preserves background alerts, and syncs wall-clock on refocus', () => {
+  let now = 3_000_000;
+  let savedPayloads = [];
+  let phaseCrossedCount = 0;
+  let finishCount = 0;
+
+  const controller = createDinnerClockSessionController({
+    initialSelections: DINNER_PRESETS[0].dishes,
+    initialGuests: DINNER_PRESETS[0].defaultGuests,
+    initialServeTime: '19:00',
+    unitSystem: 'us',
+    isActive: true,
+    now: () => now,
+    getPath: () => 'mobile:clock',
+    persistence: {
+      load: () => null,
+      save: (payload) => {
+        if (payload !== null) savedPayloads.push(payload);
+      },
+    },
+    alerts: {
+      onPhaseCrossed: () => {
+        phaseCrossedCount += 1;
+      },
+      onFinish: () => {
+        finishCount += 1;
+      },
+    },
+  });
+
+  controller.connect();
+  const { clock, plan } = controller.getSnapshot();
+  const totalSeconds = clock.getSnapshot().remainingSeconds;
+
+  // Simulate the three visual React subscriptions from DinnerClockTabScreen
+  let controlsRenders = 0;
+  let summaryRenders = 0;
+  let deckRenders = 0;
+  let unsubControls = () => {};
+  let unsubSummary = () => {};
+  let unsubDeck = () => {};
+
+  function setTabFocus(focused) {
+    unsubControls();
+    unsubSummary();
+    unsubDeck();
+    unsubControls = subscribeDinnerClockControls(clock, () => {
+      controlsRenders += 1;
+    }, focused);
+    unsubSummary = focused
+      ? clock.subscribe(() => {
+          summaryRenders += 1;
+        })
+      : () => {};
+    unsubDeck = focused
+      ? clock.subscribe(() => {
+          deckRenders += 1;
+        })
+      : () => {};
+    if (focused) {
+      clock.sync();
+    }
+    controller.setActive(focused);
+  }
+
+  try {
+    // Start focused and start the dinner clock at 1x live speed
+    setTabFocus(true);
+    controller.toggleRun();
+    assert.equal(clock.getSnapshot().running, true);
+
+    // Switch away from the Dinner Clock tab (unfocused)
+    setTabFocus(false);
+    const controlsBeforeBlur = controlsRenders;
+    const summaryBeforeBlur = summaryRenders;
+    const deckBeforeBlur = deckRenders;
+    const alertsBeforeBlur = phaseCrossedCount;
+    const savesBeforeBlur = savedPayloads.length;
+
+    // Advance wall-clock past the next scheduled phase boundary while unfocused
+    const nextPhaseStart = plan.phases
+      .map((p) => p.startBeforeServe)
+      .filter((m) => m < totalSeconds / 60)
+      .sort((a, b) => b - a)[0];
+    assert.ok(nextPhaseStart !== undefined, 'preset plan has a subsequent phase boundary');
+    const minutesToAdvance = Math.ceil(totalSeconds / 60 - nextPhaseStart) + 1;
+
+    for (let step = 1; step <= minutesToAdvance; step += 1) {
+      now += 60_000;
+      clock.sync();
+    }
+
+    assert.equal(controlsRenders, controlsBeforeBlur, 'unfocused tab performs 0 control subscription renders');
+    assert.equal(summaryRenders, summaryBeforeBlur, 'unfocused tab performs 0 MobileLiveSummary renders');
+    assert.equal(deckRenders, deckBeforeBlur, 'unfocused tab performs 0 MobileLiveClockDeck renders');
+    assert.ok(
+      phaseCrossedCount > alertsBeforeBlur,
+      'background phase alerts continue firing while the mobile tab is unfocused'
+    );
+
+    // Advance wall-clock by another 30 seconds without ticking (simulating OS timer throttling)
+    now += 30_000;
+
+    // Refocus the Dinner Clock tab: immediate wall-clock sync and live recovery persistence
+    setTabFocus(true);
+    const expectedRemaining = totalSeconds - minutesToAdvance * 60 - 30;
+    assert.equal(
+      clock.getSnapshot().remainingSeconds,
+      expectedRemaining,
+      'refocusing calls clock.sync() and immediately reflects exact elapsed wall-clock time'
+    );
+    assert.ok(
+      savedPayloads.length > savesBeforeBlur,
+      'refocusing calls controller.setActive(true) and persists live recovery state'
+    );
+    assert.equal(
+      savedPayloads.at(-1).remainingSeconds,
+      expectedRemaining,
+      'persisted recovery snapshot reflects the freshly synced wall-clock time'
+    );
+
+    // Blur again and let the dinner reach T-0:00 while unfocused
+    setTabFocus(false);
+    const deckBeforeFinish = deckRenders;
+    const summaryBeforeFinish = summaryRenders;
+    now += (expectedRemaining + 5) * 1000;
+    clock.sync();
+
+    assert.equal(finishCount, 1, 'finish alert fires while unfocused');
+    assert.equal(summaryRenders, summaryBeforeFinish, 'still 0 summary renders while unfocused');
+    assert.equal(deckRenders, deckBeforeFinish, 'still 0 deck renders while unfocused');
+  } finally {
+    unsubControls();
+    unsubSummary();
+    unsubDeck();
+    controller.dispose();
+  }
 });

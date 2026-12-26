@@ -1,0 +1,222 @@
+.va-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  min-height: var(--min-tap-height);
+  max-width: 100%;
+  padding: var(--space-sm) var(--space-lg);
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  font-family: var(--font-body);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+  line-height: var(--leading-label);
+  text-align: center;
+  white-space: normal;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition:
+    background-color var(--t-fast) var(--ease-out),
+    border-color var(--t-fast) var(--ease-out),
+    color var(--t-fast) var(--ease-out);
+}
+
+.va-btn--sm {
+  padding: var(--space-xs) var(--space-md);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+.va-btn--full {
+  width: 100%;
+}
+
+.va-btn:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.va-btn:disabled:not(.va-btn--loading),
+.va-btn[aria-disabled='true']:not(.va-btn--loading) {
+  opacity: var(--disabled-opacity);
+  cursor: not-allowed;
+}
+
+.va-btn--loading:disabled,
+.va-btn--loading[aria-disabled='true'] {
+  cursor: progress;
+}
+
+.va-btn--primary {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.va-btn--primary:hover:not(:disabled):not([aria-disabled='true']) {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.va-btn--secondary {
+  background-color: var(--bg-surface);
+  border-color: var(--border-control);
+  color: var(--text-primary);
+}
+
+.va-btn--secondary:hover:not(:disabled):not([aria-disabled='true']) {
+  background-color: var(--bg-paper);
+  border-color: var(--border-strong);
+}
+
+.va-btn--forest {
+  background-color: var(--bg-forest);
+  border-color: var(--bg-forest);
+  color: var(--text-on-forest);
+}
+
+.va-btn--forest:hover:not(:disabled):not([aria-disabled='true']) {
+  background-color: var(--bg-forest-elevated);
+  border-color: var(--bg-forest-elevated);
+}
+
+.va-btn--ghost {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--text-primary);
+}
+
+.va-btn--ghost:hover:not(:disabled):not([aria-disabled='true']) {
+  background-color: var(--surface-tinted);
+}
+
+.va-btn--danger {
+  background-color: var(--state-danger);
+  border-color: var(--state-danger);
+  color: var(--accent-ink);
+}
+
+.va-btn--danger:hover:not(:disabled):not([aria-disabled='true']) {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.va-btn--danger-outline {
+  background-color: var(--bg-surface);
+  border-color: var(--state-danger);
+  color: var(--state-danger);
+}
+
+.va-btn--danger-outline:hover:not(:disabled):not([aria-disabled='true']) {
+  background-color: var(--state-danger-soft);
+  border-color: var(--state-danger);
+}
+
+.section-forest .va-btn:focus-visible,
+.kit-upsell-strip .va-btn:focus-visible,
+.kit-edit-hero .va-btn:focus-visible {
+  outline-color: var(--focus-ring-on-forest);
+}
+
+.section-forest .va-btn--secondary,
+.kit-upsell-strip .va-btn--secondary,
+.kit-edit-hero .va-btn--secondary {
+  background-color: transparent;
+  border-color: var(--border-on-forest);
+  color: var(--text-on-forest);
+}
+
+.section-forest .va-btn--secondary:hover:not(:disabled):not([aria-disabled='true']),
+.kit-upsell-strip .va-btn--secondary:hover:not(:disabled):not([aria-disabled='true']),
+.kit-edit-hero .va-btn--secondary:hover:not(:disabled):not([aria-disabled='true']) {
+  background-color: var(--bg-forest-elevated);
+}
+
+.section-forest .va-btn--ghost,
+.kit-upsell-strip .va-btn--ghost,
+.kit-edit-hero .va-btn--ghost {
+  color: var(--text-on-forest);
+}
+
+.section-forest .va-btn--ghost:hover:not(:disabled):not([aria-disabled='true']),
+.kit-upsell-strip .va-btn--ghost:hover:not(:disabled):not([aria-disabled='true']),
+.kit-edit-hero .va-btn--ghost:hover:not(:disabled):not([aria-disabled='true']) {
+  background-color: var(--surface-on-forest);
+}
+
+.section-forest .va-btn--danger-outline,
+.kit-upsell-strip .va-btn--danger-outline,
+.kit-edit-hero .va-btn--danger-outline {
+  background-color: transparent;
+  border-color: var(--danger-on-forest);
+  color: var(--danger-on-forest);
+}
+
+.section-forest .va-btn--danger-outline:hover:not(:disabled):not([aria-disabled='true']),
+.kit-upsell-strip .va-btn--danger-outline:hover:not(:disabled):not([aria-disabled='true']),
+.kit-edit-hero .va-btn--danger-outline:hover:not(:disabled):not([aria-disabled='true']) {
+  background-color: var(--surface-on-forest);
+}
+
+.va-btn__label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+}
+
+.va-btn__spinner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-md);
+  height: var(--icon-md);
+  flex-shrink: 0;
+}
+
+.va-btn__spinner-icon {
+  width: 100%;
+  height: 100%;
+  animation: va-btn-spin var(--t-ambient-fast) var(--ease-out) infinite;
+}
+
+.va-btn__spinner-track {
+  opacity: 0.3;
+}
+
+.va-btn__spinner-arc {
+  opacity: 1;
+}
+
+@keyframes va-btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .va-btn__spinner-icon {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .va-btn {
+    background-color: ButtonFace;
+    color: ButtonText;
+    border-color: ButtonText;
+  }
+
+  .va-btn:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+@media print {
+  .va-btn,
+  .va-btn__spinner-icon {
+    transition: none;
+    animation: none;
+  }
+}

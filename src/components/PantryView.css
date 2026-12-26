@@ -223,9 +223,9 @@
 }
 
 .pantry-listen-btn[aria-pressed='true'] {
-  background: var(--bg-forest);
-  border-color: var(--bg-forest);
-  color: var(--text-on-forest);
+  background: var(--selected-surface);
+  border-color: var(--selected-border);
+  color: var(--selected-ink);
 }
 
 .pantry-swaps {
@@ -287,6 +287,7 @@
 
 .pantry-recipe-link {
   display: inline-flex;
+  min-inline-size: var(--min-tap-height);
   min-block-size: var(--min-tap-height);
   align-items: center;
   color: var(--text-primary);

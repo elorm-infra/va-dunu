@@ -10,6 +10,8 @@ import {
 import {
   createDinnerRecoveryStatusStore,
   DINNER_RECOVERY_SAVE_ERROR,
+  keepDinnerRecovery,
+  readDinnerRecovery,
 } from '../src/utils/dinnerRecovery.ts';
 
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false } });
@@ -173,4 +175,83 @@ test('createDinnerRecoveryStatusStore notifies subscribers on live save failures
   unsubscribe();
   assert.equal(store.save(payload), false);
   assert.equal(notifications.length, 4);
+});
+
+test('web dinnerRecovery persists in sessionStorage alongside history.state and recovers after pushState', () => {
+  const originalWindow = globalThis.window;
+  try {
+    let historyState = null;
+    let blockHistory = false;
+    const sessionMap = new Map();
+    globalThis.window = {
+      history: {
+        get state() {
+          return historyState;
+        },
+        replaceState(nextState) {
+          if (blockHistory) throw new DOMException('Blocked', 'SecurityError');
+          historyState = nextState;
+        },
+      },
+      sessionStorage: {
+        getItem(key) {
+          return sessionMap.has(key) ? sessionMap.get(key) : null;
+        },
+        setItem(key, val) {
+          sessionMap.set(key, String(val));
+        },
+        removeItem(key) {
+          sessionMap.delete(key);
+        },
+      },
+    };
+
+    const now = 1_700_000_000_000;
+    const payload = {
+      path: '/#/dinner/friday-jollof-fire',
+      savedAt: now - 30_000,
+      remainingSeconds: 1800,
+      running: true,
+      guests: 4,
+      serveTime: '19:00',
+      serveShift: 0,
+      selections: [{ recipeId: 'VD-009', mode: 'scratch' }],
+      schedule: dinnerScheduleKey([phase('p1', 0, 30, 10)]),
+      checkedPrep: ['Base stew'],
+    };
+
+    assert.equal(keepDinnerRecovery(payload), true);
+    assert.ok(historyState?.vaDunuLiveDinnerV1);
+    assert.ok(sessionMap.has('vaDunuLiveDinnerV1'));
+
+    // Simulate pushPage creating a new history entry without vaDunuLiveDinnerV1
+    historyState = { vaDunuLaunch: {} };
+
+    // Exact preset path recovers from sessionStorage
+    const fromPreset = readDinnerRecovery('/#/dinner/friday-jollof-fire', now, (id) => id === 'VD-009');
+    assert.ok(fromPreset);
+    assert.equal(fromPreset.remainingSeconds, 1800);
+
+    // Plain #/dinner header route also recovers an active live dinner from the same tab
+    const fromPlainDinner = readDinnerRecovery('/#/dinner', now, (id) => id === 'VD-009');
+    assert.ok(fromPlainDinner);
+    assert.equal(fromPlainDinner.path, '/#/dinner');
+
+    // A different preset route must NOT inherit another preset's saved dinner
+    assert.equal(readDinnerRecovery('/#/dinner/weeknight-gob3', now, (id) => id === 'VD-009'), null);
+
+    // Clearing removes both history.state and sessionStorage
+    historyState = { vaDunuLiveDinnerV1: payload };
+    assert.equal(keepDinnerRecovery(null), true);
+    assert.equal(historyState.vaDunuLiveDinnerV1, undefined);
+    assert.equal(sessionMap.has('vaDunuLiveDinnerV1'), false);
+
+    // Blocked history.replaceState reports save failure without silently writing sessionStorage
+    blockHistory = true;
+    assert.equal(keepDinnerRecovery(payload), false);
+    assert.equal(sessionMap.has('vaDunuLiveDinnerV1'), false);
+  } finally {
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  }
 });
