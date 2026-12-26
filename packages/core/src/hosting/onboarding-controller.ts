@@ -185,13 +185,11 @@ export function createOnboardingController(options: OnboardingControllerOptions)
       const shouldSync = Boolean(latest || needsRefresh);
       application = latest;
       loaded = true;
+      editing = false;
+      pending = null;
+      needsRefresh = false;
       if (shouldSync) {
-        editing = false;
-        pending = null;
-        needsRefresh = false;
         options.onApplicationSync?.(latest);
-      } else {
-        editing = false;
       }
       notify();
     } catch {
