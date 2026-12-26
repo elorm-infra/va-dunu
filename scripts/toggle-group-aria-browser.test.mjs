@@ -65,8 +65,11 @@ test('HomeView, RecipeDetailView, DinnerClockView, and PartnersView expose Toggl
     assert.equal(await openSubButton.getAttribute('aria-expanded'), 'false');
     assert.equal(await page.locator(`[id="${subControlsId}"]`).count(), 0);
 
-    // Cook log verdict ToggleGroup (inside unified Kitchen journal card)
-    const verdictGroup = page.getByRole('group', { name: 'Cook log verdict' });
+    // Cook log verdict ToggleGroup (inside Kitchen journal drawer)
+    await page.getByRole('button', { name: 'Kitchen journal', exact: true }).click();
+    const journalDrawer = page.getByRole('dialog', { name: 'Kitchen journal' });
+    await journalDrawer.waitFor();
+    const verdictGroup = journalDrawer.getByRole('group', { name: 'Cook log verdict' });
     await verdictGroup.waitFor();
     const retestBtn = verdictGroup.getByRole('button', { name: 'Retest', exact: true });
     const savedBtn = verdictGroup.getByRole('button', { name: 'Saved', exact: true });
@@ -77,6 +80,8 @@ test('HomeView, RecipeDetailView, DinnerClockView, and PartnersView expose Toggl
     await favoriteBtn.click();
     assert.equal(await favoriteBtn.getAttribute('aria-pressed'), 'true');
     assert.equal(await savedBtn.getAttribute('aria-pressed'), 'false');
+    await page.keyboard.press('Escape');
+    await journalDrawer.waitFor({ state: 'hidden' });
 
     // 3. DinnerClockView: Voice cues, Rehearsal speed ToggleGroup, Gantt phase bars, Run-of-show buttons
     await page.goto(base + '/#/dinner/friday-jollof-fire');

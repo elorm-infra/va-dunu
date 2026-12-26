@@ -15,12 +15,16 @@ type ControlElementProps = {
   'aria-invalid'?: boolean | 'true' | 'false' | 'grammar' | 'spelling';
 };
 
+export type FormFieldDensity = 'default' | 'compact';
+
 export interface FormFieldProps {
-  label: string;
+  label: ReactNode;
   id?: string;
-  helper?: string;
+  helper?: ReactNode;
   error?: string;
   hideLabel?: boolean;
+  density?: FormFieldDensity;
+  leadingIcon?: ReactNode;
   className?: string;
   children: ReactElement<ControlElementProps> | ((props: FormFieldControlProps) => ReactNode);
 }
@@ -42,11 +46,16 @@ export function FormField({
   helper,
   error,
   hideLabel = false,
+  density = 'default',
+  leadingIcon,
   className,
   children,
 }: FormFieldProps) {
   const generatedId = useId();
-  const controlId = id ?? generatedId;
+  const childId = typeof children !== 'function' && isValidElement<ControlElementProps>(children)
+    ? children.props.id
+    : undefined;
+  const controlId = id ?? childId ?? generatedId;
   const helperId = helper ? `${controlId}-helper` : undefined;
   const errorId = error ? `${controlId}-error` : undefined;
   const describedBy = [helperId, errorId].filter(Boolean).join(' ') || undefined;
@@ -72,15 +81,33 @@ export function FormField({
     return children;
   };
 
+  const controlNode = renderControl();
+
   return (
-    <div className={mergeClassNames('form-field', className)}>
+    <div
+      className={mergeClassNames(
+        'form-field',
+        density === 'compact' ? 'form-field--compact' : undefined,
+        leadingIcon ? 'form-field--has-leading-icon' : undefined,
+        className
+      )}
+    >
       <label
         htmlFor={controlId}
         className={hideLabel ? 'sr-only' : 'form-field__label'}
       >
         {label}
       </label>
-      {renderControl()}
+      {leadingIcon ? (
+        <div className="form-field__control-wrap">
+          <span className="form-field__leading-icon" aria-hidden="true">
+            {leadingIcon}
+          </span>
+          {controlNode}
+        </div>
+      ) : (
+        controlNode
+      )}
       {helper && (
         <p id={helperId} className="form-field__helper">
           {helper}

@@ -166,10 +166,15 @@ test('all visible interactive controls across primary routes meet the 44px touch
           }
 
           if (route.hash === '#/recipe/VD-026') {
-            const sliderBox = await page.locator('input[type="range"].range-slider').boundingBox();
+            await page.getByRole('button', { name: 'Kitchen journal', exact: true }).click();
+            const journalDrawer = page.getByRole('dialog', { name: 'Kitchen journal' });
+            await journalDrawer.waitFor();
+            const sliderBox = await journalDrawer.locator('input[type="range"].range-slider').boundingBox();
             if (!sliderBox || sliderBox.height < MIN_TARGET_PX - 0.5) {
               specificFailures.push(`${vp.name} Recipe cook-score slider height measured ${sliderBox?.height?.toFixed(1) ?? 'missing'}px`);
             }
+            await page.keyboard.press('Escape');
+            await journalDrawer.waitFor({ state: 'hidden' });
             const stepperButtons = await page.locator('[aria-label="Adjust guest count"] button.segmented-option').evaluateAll((els) =>
               els.map((el) => {
                 const r = el.getBoundingClientRect();
