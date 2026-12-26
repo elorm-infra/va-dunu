@@ -191,7 +191,13 @@ test('all core routes, KIT-JOLLOF, and Cook Mode pass axe-core color-contrast in
   }));
 
 async function measureControlContrast(locator) {
-  return locator.evaluate((el) => {
+  return locator.evaluate(async (el) => {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    if (typeof el.getAnimations === 'function') {
+      await Promise.all(el.getAnimations().map((anim) => anim.finished.catch(() => {})));
+    }
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+
     const parseColor = (raw) => {
       const m = raw && raw.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
       if (!m) return { r: 0, g: 0, b: 0, a: 0 };
