@@ -1181,6 +1181,7 @@ function RecipeDetailContent({
                       : undefined,
                     instructions: activeSteps.map((s) => `${s.title}: ${s.instruction}`),
                     defaultKitProductId: recipe.kitMode?.kitProductId,
+                    unitSystem,
                     items: groceryLines(),
                   });
                 }}

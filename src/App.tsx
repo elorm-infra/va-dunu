@@ -20,6 +20,7 @@ import {
   appendFreshListItems,
   configureVoiceEngine,
   createCookLogSyncController,
+  createCookingContextHandoff,
   createEmptyCookLogSyncState,
   designPalettes,
   HUB_BY_ID,
@@ -27,6 +28,7 @@ import {
   makeWebTimer,
   MEAL_KIT_ROUTE_META,
   nextWebTimerDeadlineMs,
+  normalizeCookingContextHandoff,
   playTimerChime,
   readCookLogSyncState,
   readWebTimers,
@@ -37,6 +39,7 @@ import {
   toggleWebTimer,
   updateCartItemQuantity,
   type CartItem,
+  type CookingContextHandoff,
   type CookLogEntry,
   type GlobalHubId,
   type Recipe,
@@ -53,7 +56,7 @@ import {
 } from './services/api';
 import { launchFlyToBag, runViewTransition } from './utils/motion';
 import { COOK_PROGRESS_KEY, COOK_TIMERS_KEY, cookSessionKey, readCookProgress, type CookProgress } from './utils/cookSessions';
-import { availablePrepMode, lidVerificationEnabled, mealKitPreview } from './utils/mealKitPreview';
+import { lidVerificationEnabled, mealKitPreview } from './utils/mealKitPreview';
 import { parseWebRoute, webAppRoot, type WebRoute } from './utils/routes';
 import { subscribeToPageWake } from './utils/useWebTimerClock';
 import {
@@ -129,17 +132,17 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-type LaunchDish = { recipeId: string; guests: number; mode: 'kit' | 'scratch' };
-type RouteLaunch = { recipe?: LaunchDish; dinner?: LaunchDish };
+type RouteLaunch = { recipe?: CookingContextHandoff; dinner?: CookingContextHandoff };
 type BrowserPage = { route: WebRoute; urlKey: string; launch: RouteLaunch; kitUnavailable?: boolean };
 
-function validLaunch(value: unknown): value is LaunchDish {
-  if (!value || typeof value !== 'object') return false;
-  const item = value as Partial<LaunchDish>;
-  return typeof item.recipeId === 'string' && Object.hasOwn(RECIPE_SUMMARY_BY_ID, item.recipeId)
-    && typeof item.guests === 'number' && Number.isInteger(item.guests)
-    && item.guests >= 1 && item.guests <= 500
-    && (item.mode === 'kit' || item.mode === 'scratch');
+function lookupWebRecipeSummary(recipeId: string) {
+  return Object.hasOwn(RECIPE_SUMMARY_BY_ID, recipeId) ? RECIPE_SUMMARY_BY_ID[recipeId] : undefined;
+}
+
+function normalizeWebLaunch(value: unknown): CookingContextHandoff | null {
+  return normalizeCookingContextHandoff(value, lookupWebRecipeSummary, {
+    allowKitMode: mealKitPreview,
+  });
 }
 
 function readBrowserPage(): BrowserPage {
@@ -157,16 +160,18 @@ function readBrowserPage(): BrowserPage {
   }
   const state = window.history.state?.vaDunuLaunch;
   const launch: RouteLaunch = {};
-  if (route.section === 'recipe' && validLaunch(state?.recipe) && state.recipe.recipeId === route.recipeId) {
-    launch.recipe = { ...state.recipe, mode: availablePrepMode(state.recipe.mode) };
+  const recipeLaunch = route.section === 'recipe' ? normalizeWebLaunch(state?.recipe) : null;
+  if (route.section === 'recipe' && recipeLaunch && recipeLaunch.recipeId === route.recipeId) {
+    launch.recipe = recipeLaunch;
   }
-  if (route.section === 'dinner' && !route.presetId && validLaunch(state?.dinner)) {
-    launch.dinner = { ...state.dinner, mode: availablePrepMode(state.dinner.mode) };
+  const dinnerLaunch = route.section === 'dinner' && !route.presetId ? normalizeWebLaunch(state?.dinner) : null;
+  if (dinnerLaunch) {
+    launch.dinner = dinnerLaunch;
   }
   return { route, launch, kitUnavailable, urlKey: pathname + hash + JSON.stringify(launch) };
 }
 
-type DinnerInitialLaunch = { presetId?: string; initialDish?: LaunchDish };
+type DinnerInitialLaunch = { presetId?: string; initialDish?: CookingContextHandoff };
 
 function dinnerInitialForPage(page: BrowserPage): DinnerInitialLaunch {
   const presetId = page.route.section === 'dinner' ? page.route.presetId : undefined;
@@ -549,7 +554,13 @@ export function App() {
   }, [pushPage]);
 
   const launchMeal = useCallback((recipeId: string, guests: number, mode: 'scratch' | 'kit') => {
-    runViewTransition(() => pushPage(`#/recipe/${encodeURIComponent(recipeId)}`, { recipe: { recipeId, guests, mode } }));
+    const handoff = createCookingContextHandoff(
+      { recipeId, guests, mode },
+      lookupWebRecipeSummary,
+      { allowKitMode: mealKitPreview }
+    );
+    if (!handoff) return;
+    runViewTransition(() => pushPage(`#/recipe/${encodeURIComponent(handoff.recipeId)}`, { recipe: handoff }));
   }, [pushPage]);
 
   const loadDinnerPreset = useCallback((presetId: string) => {
@@ -566,15 +577,21 @@ export function App() {
   }, [pushPage]);
 
   const addRecipeToDinnerClock = useCallback((recipeId: string, guests: number, mode: 'kit' | 'scratch') => {
+    const handoff = createCookingContextHandoff(
+      { recipeId, guests, mode },
+      lookupWebRecipeSummary,
+      { allowKitMode: mealKitPreview }
+    );
+    if (!handoff) return;
     if (dinnerMountedRef.current) {
       targetNonceRef.current += 1;
       setDinnerHandoff({
         kind: 'dish',
-        dish: { recipeId, guests, mode: availablePrepMode(mode) },
+        dish: handoff,
         nonce: targetNonceRef.current,
       });
     }
-    runViewTransition(() => pushPage('#/dinner', { dinner: { recipeId, guests, mode } }));
+    runViewTransition(() => pushPage('#/dinner', { dinner: handoff }));
   }, [pushPage]);
 
   const handleStartTimer = useCallback((label: string, recipeTitle: string, minutes: number, timerId?: string) => {
