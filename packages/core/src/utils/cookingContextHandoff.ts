@@ -6,6 +6,8 @@ export interface CookingContextHandoff {
   guests: number;
   mode: CookingPrepMode;
   unitSystem?: CookingUnitSystem;
+  /** Whether the guest count was explicitly chosen by the user or upstream handoff (defaults to true when omitted). */
+  guestsExplicit?: boolean;
 }
 
 export interface CookingContextRecipeMeta {
@@ -17,6 +19,8 @@ export interface CookingContextRecipeMeta {
   };
 }
 
+export type OutOfRangeGuestStrategy = 'clamp' | 'fallback';
+
 export interface NormalizeCookingContextOptions {
   /** Whether box-kit mode is enabled in the current environment (e.g. mealKitPreview on web). Defaults to true. */
   allowKitMode?: boolean;
@@ -26,6 +30,8 @@ export interface NormalizeCookingContextOptions {
   maxGuests?: number;
   /** Fallback guest count when raw guests is missing or malformed. Defaults to recipe.baseServings ?? 4. */
   fallbackGuests?: number;
+  /** How out-of-range numeric guest values are handled: 'clamp' (default) or 'fallback' to fallbackGuests. */
+  outOfRangeStrategy?: OutOfRangeGuestStrategy;
   /** Default unit system when omitted from payload. When omitted, unitSystem remains undefined if not provided. */
   defaultUnitSystem?: CookingUnitSystem;
 }
@@ -87,6 +93,7 @@ export function normalizeCookingGuests(
     minGuests?: number;
     maxGuests?: number;
     fallbackGuests?: number;
+    outOfRangeStrategy?: OutOfRangeGuestStrategy;
   },
 ): number {
   const minGuests =
@@ -102,10 +109,19 @@ export function normalizeCookingGuests(
       ? options.fallbackGuests
       : DEFAULT_FALLBACK_COOKING_GUESTS;
   const fallback = clampInteger(rawFallback, minGuests, maxGuests);
+  const outOfRangeStrategy: OutOfRangeGuestStrategy = options?.outOfRangeStrategy ?? 'clamp';
+
+  const applyBounds = (value: number): number => {
+    const rounded = Math.round(value);
+    if (rounded < minGuests || rounded > maxGuests) {
+      return outOfRangeStrategy === 'fallback' ? fallback : clampInteger(rounded, minGuests, maxGuests);
+    }
+    return rounded;
+  };
 
   if (typeof guests === 'number') {
     if (!Number.isFinite(guests)) return fallback;
-    return clampInteger(guests, minGuests, maxGuests);
+    return applyBounds(guests);
   }
 
   if (typeof guests === 'string') {
@@ -113,7 +129,7 @@ export function normalizeCookingGuests(
     if (!trimmed || !NUMERIC_STRING_PATTERN.test(trimmed)) return fallback;
     const parsed = Number(trimmed);
     if (!Number.isFinite(parsed)) return fallback;
-    return clampInteger(parsed, minGuests, maxGuests);
+    return applyBounds(parsed);
   }
 
   return fallback;
@@ -146,15 +162,18 @@ export function normalizeCookingContextHandoff(
     minGuests: options?.minGuests,
     maxGuests,
     fallbackGuests,
+    outOfRangeStrategy: options?.outOfRangeStrategy,
   });
 
   const unitSystem = normalizeCookingUnitSystem(input.unitSystem, options?.defaultUnitSystem);
+  const guestsExplicit = typeof input.guestsExplicit === 'boolean' ? input.guestsExplicit : undefined;
 
   return {
     recipeId,
     guests,
     mode,
     ...(unitSystem ? { unitSystem } : {}),
+    ...(guestsExplicit !== undefined ? { guestsExplicit } : {}),
   };
 }
 
@@ -164,6 +183,7 @@ export function createCookingContextHandoff(
     guests?: unknown;
     mode?: unknown;
     unitSystem?: unknown;
+    guestsExplicit?: boolean;
   },
   recipeLookup: CookingContextRecipeLookup,
   options?: NormalizeCookingContextOptions,

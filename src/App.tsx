@@ -576,9 +576,14 @@ export function App() {
     runViewTransition(() => pushPage(`#/dinner/${encodeURIComponent(presetId)}`));
   }, [pushPage]);
 
-  const addRecipeToDinnerClock = useCallback((recipeId: string, guests: number, mode: 'kit' | 'scratch') => {
+  const addRecipeToDinnerClock = useCallback((
+    recipeId: string,
+    guests: number,
+    mode: 'kit' | 'scratch',
+    guestsExplicit?: boolean
+  ) => {
     const handoff = createCookingContextHandoff(
-      { recipeId, guests, mode },
+      { recipeId, guests, mode, ...(typeof guestsExplicit === 'boolean' ? { guestsExplicit } : {}) },
       lookupWebRecipeSummary,
       { allowKitMode: mealKitPreview }
     );

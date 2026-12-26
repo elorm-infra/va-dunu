@@ -13,6 +13,7 @@ export function resolveRecipeLink(
   const handoff = normalizeCookingContextHandoff(
     { recipeId: id, guests, mode, unitSystem },
     (recipeId) => (Object.hasOwn(RECIPE_BY_ID, recipeId) ? RECIPE_BY_ID[recipeId] : undefined),
+    { outOfRangeStrategy: 'fallback' },
   );
   if (!handoff) return null;
   const recipe = RECIPE_BY_ID[handoff.recipeId];

@@ -341,11 +341,13 @@ export const DinnerClockView = memo(function DinnerClockView({
     if (!recipe) return;
     const current = controller.getSnapshot();
     const currentSelections = current.selections;
+    const shouldApplyGuests = normalized.guestsExplicit !== false;
+    const targetGuests = shouldApplyGuests ? normalized.guests : current.guests;
     const existing = currentSelections.find((item) => item.recipeId === recipe.id);
     if (existing) {
       setReplacePromptDish(null);
       const modeChanged = existing.mode !== normalized.mode;
-      const guestsChanged = current.guests !== normalized.guests;
+      const guestsChanged = shouldApplyGuests && current.guests !== normalized.guests;
       if (modeChanged || guestsChanged) {
         resetClock();
         if (modeChanged) {
@@ -359,10 +361,10 @@ export const DinnerClockView = memo(function DinnerClockView({
           controller.setGuests(normalized.guests, { clearCheckedPrep: true });
         }
         announce(
-          `Updated ${recipe.title} to ${normalized.mode === 'kit' ? 'Box kit' : 'Scratch'} mode for ${normalized.guests} ${normalized.guests === 1 ? 'guest' : 'guests'} in your dinner clock.`
+          `Updated ${recipe.title} to ${normalized.mode === 'kit' ? 'Box kit' : 'Scratch'} mode for ${targetGuests} ${targetGuests === 1 ? 'guest' : 'guests'} in your dinner clock.`
         );
       } else {
-        announce(`${recipe.title} is already in your dinner clock for ${normalized.guests} ${normalized.guests === 1 ? 'guest' : 'guests'}.`);
+        announce(`${recipe.title} is already in your dinner clock for ${targetGuests} ${targetGuests === 1 ? 'guest' : 'guests'}.`);
       }
       return;
     }
@@ -373,9 +375,11 @@ export const DinnerClockView = memo(function DinnerClockView({
         ...currentSelections,
         { recipeId: recipe.id, mode: normalized.mode },
       ]);
-      controller.setGuests(normalized.guests, { clearCheckedPrep: true });
+      if (shouldApplyGuests && current.guests !== normalized.guests) {
+        controller.setGuests(normalized.guests, { clearCheckedPrep: true });
+      }
       announce(
-        `Added ${recipe.title} for ${normalized.guests} ${normalized.guests === 1 ? 'guest' : 'guests'} to your dinner clock (${currentSelections.length + 1} of 4 dishes).`
+        `Added ${recipe.title} for ${targetGuests} ${targetGuests === 1 ? 'guest' : 'guests'} to your dinner clock (${currentSelections.length + 1} of 4 dishes).`
       );
       return;
     }
@@ -479,11 +483,15 @@ export const DinnerClockView = memo(function DinnerClockView({
         ? { recipeId: incomingRecipe.id, mode: replacePromptDish.mode }
         : item
     );
-    const nextGuests = replacePromptDish.guests;
+    const current = controller.getSnapshot();
+    const shouldApplyGuests = replacePromptDish.guestsExplicit !== false;
+    const nextGuests = shouldApplyGuests ? replacePromptDish.guests : current.guests;
     setReplacePromptDish(null);
     resetClock();
     controller.setSelections(nextSelections);
-    controller.setGuests(nextGuests, { clearCheckedPrep: true });
+    if (shouldApplyGuests && current.guests !== replacePromptDish.guests) {
+      controller.setGuests(nextGuests, { clearCheckedPrep: true });
+    }
     announce(
       replacedRecipe
         ? `Replaced ${replacedRecipe.title} with ${incomingRecipe.title} for ${nextGuests} ${nextGuests === 1 ? 'guest' : 'guests'} in your dinner clock.`

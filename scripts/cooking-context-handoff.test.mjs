@@ -190,16 +190,23 @@ test('Kit-to-recipe serialization and mobile resolveRecipeLink preserve guests, 
   assert.equal(resolved.mode, 'kit');
   assert.equal(resolved.unitSystem, 'metric');
 
-  // Clamped & fallback query params on mobile
-  const clampedHigh = resolveRecipeLink(SCRATCH_ONLY_RECIPE.id, '999', 'kit');
-  assert.equal(clampedHigh?.guests, 40);
-  assert.equal(clampedHigh?.mode, 'scratch');
+  // Out-of-range & malformed query params on mobile deep-links fall back to recipe.baseServings
+  const outOfRangeHigh = resolveRecipeLink(SCRATCH_ONLY_RECIPE.id, '999', 'kit');
+  assert.equal(outOfRangeHigh?.guests, SCRATCH_ONLY_RECIPE.baseServings);
+  assert.equal(outOfRangeHigh?.mode, 'scratch');
 
-  const clampedLow = resolveRecipeLink(SCRATCH_ONLY_RECIPE.id, '0', 'scratch');
-  assert.equal(clampedLow?.guests, 1);
+  const outOfRangeLow = resolveRecipeLink(SCRATCH_ONLY_RECIPE.id, '0', 'scratch');
+  assert.equal(outOfRangeLow?.guests, SCRATCH_ONLY_RECIPE.baseServings);
 
   const fallbackMalformed = resolveRecipeLink(SCRATCH_ONLY_RECIPE.id, 'invalid', 'scratch');
   assert.equal(fallbackMalformed?.guests, SCRATCH_ONLY_RECIPE.baseServings);
+
+  // Explicit guests flag is preserved when provided
+  const untouchedHandoff = createCookingContextHandoff(
+    { recipeId: SCRATCH_ONLY_RECIPE.id, guests: 12, mode: 'scratch', guestsExplicit: false },
+    lookupFullRecipe,
+  );
+  assert.equal(untouchedHandoff?.guestsExplicit, false);
 
   assert.equal(resolveRecipeLink('VD-MISSING', '4', 'scratch'), null);
 });
