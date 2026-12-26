@@ -842,3 +842,318 @@ test('kitchen journal helpers build entries, resolve toggle-cooked actions, and 
     await vite.close();
   }
 });
+
+test('reconcileWithBackend gates cookLogsEnabled on fetchCookLogs and marks pending ops as retryable errors on failure', async () => {
+  const vite = await createViteServer({
+    root: process.cwd(),
+    server: { middlewareMode: true, hmr: false },
+    appType: 'custom',
+    logLevel: 'silent',
+  });
+
+  try {
+    const core = await vite.ssrLoadModule('/packages/core/src/index.ts');
+
+    const localOnlyEntry = {
+      recipeId: 'VD-002',
+      date: '2026-12-24',
+      cookModeUsed: 'scratch',
+      guestsCookedFor: 4,
+      rating: 5,
+      notes: 'Local only note',
+      verdict: 'Saved',
+      cooked: true,
+      updatedAt: '2026-12-24T10:00:00.000Z',
+    };
+    const pendingSaveEntry = {
+      recipeId: 'VD-009',
+      date: '2026-12-25',
+      cookModeUsed: 'scratch',
+      guestsCookedFor: 6,
+      rating: 5,
+      notes: 'Unsent local note',
+      verdict: 'House Favorite',
+      cooked: true,
+      updatedAt: '2026-12-25T10:00:00.000Z',
+    };
+
+    const initialSyncState = core.recordPendingCookLogDelete(
+      core.recordPendingCookLogSave(
+        core.createEmptyCookLogSyncState(),
+        'VD-009',
+        '2026-12-25T10:00:00.000Z'
+      ),
+      'VD-001',
+      '2026-12-25T09:55:00.000Z'
+    );
+
+    // 1. fetchCookLogs returning null keeps cookLogsEnabled false and marks pending ops as error
+    const enabledSeenDuringNullFetch = [];
+    const nullFetchController = core.createCookLogSyncController({
+      initialCookLogs: {
+        'VD-002': localOnlyEntry,
+        'VD-009': pendingSaveEntry,
+      },
+      initialSyncState,
+      api: {
+        checkBackendHealth: async () => ({ connected: true, cookLogsEnabled: true }),
+        fetchCookLogs: async () => null,
+        syncCookLogToBackend: async () => true,
+        deleteCookLogFromBackend: async () => true,
+      },
+    });
+    nullFetchController.subscribe(() => {
+      enabledSeenDuringNullFetch.push(nullFetchController.getSnapshot().cookLogsEnabled);
+    });
+
+    await nullFetchController.reconcileWithBackend();
+
+    const nullSnap = nullFetchController.getSnapshot();
+    assert.equal(nullSnap.cookLogsEnabled, false);
+    assert.equal(enabledSeenDuringNullFetch.includes(true), false);
+    assert.deepEqual(nullSnap.syncStatus['VD-009'], {
+      state: 'error',
+      pendingOp: 'save',
+      error: core.COOK_LOG_SYNC_ERRORS.saveFailed,
+    });
+    assert.deepEqual(nullSnap.syncStatus['VD-001'], {
+      state: 'error',
+      pendingOp: 'delete',
+      error: core.COOK_LOG_SYNC_ERRORS.deleteFailed,
+    });
+    assert.equal(nullSnap.syncStatus['VD-002'], undefined);
+
+    // Pending save shows Sync failed, never Synced
+    assert.equal(
+      core.formatCookLogToolbarSyncLabel({
+        savedCookLog: nullSnap.cookLogs['VD-009'],
+        cookLogsEnabled: nullSnap.cookLogsEnabled,
+        syncStatus: nullSnap.syncStatus['VD-009'],
+      }),
+      'Sync failed'
+    );
+    assert.equal(
+      core.formatCookLogJournalSubtitle({
+        savedCookLog: nullSnap.cookLogs['VD-009'],
+        cookLogsEnabled: nullSnap.cookLogsEnabled,
+        syncStatus: nullSnap.syncStatus['VD-009'],
+        todayIso: '2026-12-25',
+        variant: 'compact',
+      }),
+      'Cooked today · Sync failed'
+    );
+
+    // Local-only entry shows Saved on device, never Synced
+    assert.equal(
+      core.formatCookLogToolbarSyncLabel({
+        savedCookLog: nullSnap.cookLogs['VD-002'],
+        cookLogsEnabled: nullSnap.cookLogsEnabled,
+        syncStatus: nullSnap.syncStatus['VD-002'],
+      }),
+      'Saved on device'
+    );
+    assert.equal(
+      core.formatCookLogJournalSubtitle({
+        savedCookLog: nullSnap.cookLogs['VD-002'],
+        cookLogsEnabled: nullSnap.cookLogsEnabled,
+        syncStatus: nullSnap.syncStatus['VD-002'],
+        todayIso: '2026-12-25',
+        variant: 'detailed',
+      }),
+      'Cooked 2026-12-24 · Saved privately on this device'
+    );
+
+    // 2. fetchCookLogs throwing after healthy check behaves identically
+    const throwingFetchController = core.createCookLogSyncController({
+      initialCookLogs: { 'VD-009': pendingSaveEntry },
+      initialSyncState,
+      api: {
+        checkBackendHealth: async () => ({ connected: true, cookLogsEnabled: true }),
+        fetchCookLogs: async () => {
+          throw new Error('503 Service Unavailable');
+        },
+      },
+    });
+    await throwingFetchController.reconcileWithBackend();
+    const throwSnap = throwingFetchController.getSnapshot();
+    assert.equal(throwSnap.cookLogsEnabled, false);
+    assert.equal(throwSnap.syncStatus['VD-009'].state, 'error');
+    assert.equal(throwSnap.syncStatus['VD-009'].pendingOp, 'save');
+    assert.equal(throwSnap.syncStatus['VD-001'].state, 'error');
+    assert.equal(throwSnap.syncStatus['VD-001'].pendingOp, 'delete');
+
+    // 3. Successful reconcile does not mark queued toPush entries as synced before push completes
+    let resolvePush;
+    const pendingPushStatuses = [];
+    const gatedPushController = core.createCookLogSyncController({
+      initialCookLogs: { 'VD-009': pendingSaveEntry },
+      initialSyncState: core.recordPendingCookLogSave(
+        core.createEmptyCookLogSyncState(),
+        'VD-009',
+        '2026-12-25T10:00:00.000Z'
+      ),
+      api: {
+        checkBackendHealth: async () => ({ connected: true, cookLogsEnabled: true }),
+        fetchCookLogs: async () => ({
+          'VD-010': {
+            recipeId: 'VD-010',
+            date: '2026-12-22',
+            cookModeUsed: 'scratch',
+            guestsCookedFor: 4,
+            rating: 5,
+            notes: 'Already synced on server',
+            verdict: 'Saved',
+            cooked: true,
+            updatedAt: '2026-12-22T10:00:00.000Z',
+          },
+        }),
+        syncCookLogToBackend: () =>
+          new Promise((resolve) => {
+            resolvePush = resolve;
+          }),
+      },
+    });
+    gatedPushController.subscribe(() => {
+      pendingPushStatuses.push(gatedPushController.getSnapshot().syncStatus['VD-009']?.state);
+    });
+
+    const reconcilePromise = gatedPushController.reconcileWithBackend();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(gatedPushController.getSnapshot().cookLogsEnabled, true);
+    assert.equal(gatedPushController.getSnapshot().syncStatus['VD-010']?.state, 'synced');
+    assert.equal(gatedPushController.getSnapshot().syncStatus['VD-009']?.state, 'syncing');
+    assert.equal(pendingPushStatuses.includes('synced'), false);
+
+    resolvePush(true);
+    await reconcilePromise;
+    assert.equal(gatedPushController.getSnapshot().syncStatus['VD-009']?.state, 'synced');
+  } finally {
+    await vite.close();
+  }
+});
+
+test('createCookLogSyncController per-recipe sequence guards ignore stale save and save-then-delete responses', async () => {
+  const vite = await createViteServer({
+    root: process.cwd(),
+    server: { middlewareMode: true, hmr: false },
+    appType: 'custom',
+    logLevel: 'silent',
+  });
+
+  try {
+    const core = await vite.ssrLoadModule('/packages/core/src/index.ts');
+
+    // 1. Overlapping saveCookLog(v1) resolves true AFTER saveCookLog(v2) fails
+    const deferredSaves = [];
+    const syncStateWrites = [];
+    const saveRaceController = core.createCookLogSyncController({
+      storage: {
+        saveSyncState: (state) => syncStateWrites.push(state),
+      },
+      api: {
+        checkBackendHealth: async () => ({ connected: true, cookLogsEnabled: true }),
+        fetchCookLogs: async () => ({}),
+        syncCookLogToBackend: (entry) =>
+          new Promise((resolve) => {
+            deferredSaves.push({ entry, resolve });
+          }),
+      },
+    });
+
+    await saveRaceController.reconcileWithBackend();
+    assert.equal(saveRaceController.getSnapshot().cookLogsEnabled, true);
+
+    const v1 = {
+      recipeId: 'VD-001',
+      date: '2026-12-25',
+      cookModeUsed: 'scratch',
+      guestsCookedFor: 4,
+      rating: 4,
+      notes: 'Version 1 note',
+      verdict: 'Saved',
+      cooked: true,
+      updatedAt: '2026-12-25T12:00:01.000Z',
+    };
+    const v2 = {
+      ...v1,
+      rating: 5,
+      notes: 'Version 2 note',
+      verdict: 'House Favorite',
+      updatedAt: '2026-12-25T12:00:02.000Z',
+    };
+
+    const p1 = saveRaceController.saveCookLog(v1);
+    const p2 = saveRaceController.saveCookLog(v2);
+    assert.equal(deferredSaves.length, 2);
+
+    // v2 fails first
+    deferredSaves[1].resolve(false);
+    assert.equal(await p2, false);
+    assert.equal(saveRaceController.getSnapshot().syncStatus['VD-001']?.state, 'error');
+    assert.equal('VD-001' in saveRaceController.getSnapshot().syncState.pendingSaves, true);
+
+    const writesBeforeStaleV1 = syncStateWrites.length;
+    // Stale v1 resolves true afterwards — must be completely ignored
+    deferredSaves[0].resolve(true);
+    assert.equal(await p1, false);
+
+    const afterSaveRace = saveRaceController.getSnapshot();
+    assert.equal(afterSaveRace.cookLogs['VD-001'].notes, 'Version 2 note');
+    assert.equal('VD-001' in afterSaveRace.syncState.pendingSaves, true);
+    assert.deepEqual(afterSaveRace.syncStatus['VD-001'], {
+      state: 'error',
+      pendingOp: 'save',
+      error: core.COOK_LOG_SYNC_ERRORS.saveFailed,
+    });
+    assert.equal(syncStateWrites.length, writesBeforeStaleV1);
+
+    // 2. Overlapping saveCookLog resolves true AFTER removeCookLog runs
+    let resolveInFlightSave;
+    let resolveInFlightDelete;
+    const deleteRaceWrites = [];
+    const deleteRaceController = core.createCookLogSyncController({
+      storage: {
+        saveSyncState: (state) => deleteRaceWrites.push(state),
+      },
+      api: {
+        checkBackendHealth: async () => ({ connected: true, cookLogsEnabled: true }),
+        fetchCookLogs: async () => ({}),
+        syncCookLogToBackend: () =>
+          new Promise((resolve) => {
+            resolveInFlightSave = resolve;
+          }),
+        deleteCookLogFromBackend: () =>
+          new Promise((resolve) => {
+            resolveInFlightDelete = resolve;
+          }),
+      },
+    });
+
+    await deleteRaceController.reconcileWithBackend();
+
+    const savePromise = deleteRaceController.saveCookLog(v1);
+    const removePromise = deleteRaceController.removeCookLog('VD-001');
+
+    // Delete fails first, leaving tombstone in pendingDeletes and error status
+    resolveInFlightDelete(false);
+    assert.equal(await removePromise, false);
+    const writesBeforeStaleSave = deleteRaceWrites.length;
+
+    // Late save resolves true — must not clear tombstone or mark recipe as synced
+    resolveInFlightSave(true);
+    assert.equal(await savePromise, false);
+
+    const afterDeleteRace = deleteRaceController.getSnapshot();
+    assert.equal('VD-001' in afterDeleteRace.cookLogs, false);
+    assert.equal('VD-001' in afterDeleteRace.syncState.pendingDeletes, true);
+    assert.equal('VD-001' in afterDeleteRace.syncState.pendingSaves, false);
+    assert.deepEqual(afterDeleteRace.syncStatus['VD-001'], {
+      state: 'error',
+      pendingOp: 'delete',
+      error: core.COOK_LOG_SYNC_ERRORS.deleteFailed,
+    });
+    assert.equal(deleteRaceWrites.length, writesBeforeStaleSave);
+  } finally {
+    await vite.close();
+  }
+});
