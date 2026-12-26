@@ -1604,7 +1604,7 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
   border-radius: 4px;
   padding: 0 0.45rem;
   color: #ffffff;
-  font-size: 0.78rem;
+  font-size: var(--text-caption);
   font-weight: 600;
   text-align: left;
   overflow: hidden;
@@ -4465,7 +4465,7 @@ body.has-active-timer .site-footer {
   border-radius: var(--radius-pill);
   background-color: var(--surface-tinted);
   border: 1px solid var(--border-subtle);
-  font-size: 0.74rem;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--text-muted);
 }
