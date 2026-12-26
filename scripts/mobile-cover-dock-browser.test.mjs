@@ -87,10 +87,10 @@ test('mobile cover launches without a scroll and bottom dock stays out of Cook M
         await sheet.waitFor({ state: 'hidden' });
         assert(await explore.evaluate(el => el === document.activeElement));
         await explore.click();
-        await sheet.getByRole('link', { name: /Pantry & Techniques/ }).click();
+        await sheet.getByRole('link', { name: /Pantry/ }).click();
         await page.waitForURL('**/#/pantry');
         assert.equal(await explore.getAttribute('aria-current'), 'true');
-        for (const [label, path] of [['Plan', 'dinner'], ['Shop', 'shop'], ['Host', 'partners'], ['Cook', 'home']]) {
+        for (const [label, path] of [['Dinner clock', 'dinner'], ['Shop', 'shop'], ['Host & chefs', 'partners'], ['Cook', 'home']]) {
           await dock.getByRole('link', { name: label, exact: true }).click();
           await page.waitForURL('**/#/' + path);
         }

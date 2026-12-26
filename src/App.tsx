@@ -28,6 +28,7 @@ import {
   MEAL_KIT_ROUTE_META,
   nextWebTimerDeadlineMs,
   playTimerChime,
+  PRIMARY_NAV_ITEMS,
   readCookLogSyncState,
   readWebTimers,
   resetWebTimer,
@@ -985,24 +986,16 @@ export function App() {
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.4rem' }}>
-            <button type="button" className="nav-link" onClick={() => navigate('home')}>
-              Recipes
-            </button>
-            <button type="button" className="nav-link" onClick={() => navigate('dinner')}>
-              Dinner clock
-            </button>
-            <button type="button" className="nav-link" onClick={() => navigate('shop')}>
-              Shop
-            </button>
-            <button type="button" className="nav-link" onClick={() => navigate('partners')}>
-              Host &amp; chefs
-            </button>
-            <button type="button" className="nav-link" onClick={() => navigate('atlas')}>
-              Culinary atlas
-            </button>
-            <button type="button" className="nav-link" onClick={() => navigate('pantry')}>
-              Pantry &amp; techniques
-            </button>
+            {PRIMARY_NAV_ITEMS.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                className="nav-link"
+                onClick={() => navigate(item.key)}
+              >
+                {item.label}
+              </button>
+            ))}
           </div>
         </div>
       </footer>

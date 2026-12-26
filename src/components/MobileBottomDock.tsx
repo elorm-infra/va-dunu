@@ -1,18 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
-import { Clock3, Compass, CookingPot, ShoppingBag, Users, X } from 'lucide-react';
-import { designFoundations, GLOBAL_HUBS } from '@va-dunu/core';
-import type { GlobalHubId } from '@va-dunu/core';
+import { ChevronRight, Clock3, Compass, CookingPot, ShoppingBag, Users, X } from 'lucide-react';
+import {
+  EXPLORE_NAV_ITEMS,
+  EXPLORE_NAV_LABEL,
+  GLOBAL_HUBS,
+  MOBILE_NAV_SLOTS,
+  designFoundations,
+  type GlobalHubId,
+  type MobileNavSlotKey,
+} from '@va-dunu/core';
 import { ModalDialog } from './ModalDialog';
 import type { AppSection } from './SiteHeader';
 import './MobileCoverDock.css';
 
-const tabs = [
-  { section: 'home', label: 'Cook', Icon: CookingPot },
-  { section: 'dinner', label: 'Plan', Icon: Clock3 },
-  { section: 'explore', label: 'Explore', Icon: Compass },
-  { section: 'shop', label: 'Shop', Icon: ShoppingBag },
-  { section: 'partners', label: 'Host', Icon: Users },
-] as const;
+const SLOT_ICONS: Record<MobileNavSlotKey, typeof CookingPot> = {
+  home: CookingPot,
+  dinner: Clock3,
+  explore: Compass,
+  shop: ShoppingBag,
+  partners: Users,
+};
 
 interface DockProps {
   activeSection?: AppSection;
@@ -34,34 +41,32 @@ export function MobileBottomDock({ activeSection, hubId, onNavigate, onChangeHub
     return () => narrow.removeEventListener('change', handleResize);
   }, []);
 
-  const destinations = [
-    { section: 'atlas', title: 'Ghana Atlas', detail: 'Places, food stories and voices' },
-    { section: 'pantry', title: 'Pantry & Techniques', detail: 'Ingredients, substitutions and skills' },
-  ] as const;
-
   return (
     <>
       <nav className="mobile-bottom-dock" aria-label="Mobile navigation">
-        {tabs.map(({ section, label, Icon }) => section === 'explore' ? (
-          <button key={section} type="button" className="mobile-dock-link"
-            aria-haspopup="dialog" aria-expanded={exploreOpen} aria-current={active === section ? 'true' : undefined}
-            onClick={(event) => {
-              event.currentTarget.focus({ preventScroll: true });
-              setExploreOpen(true);
-            }}>
-            <Icon size={designFoundations.icon.size.lg} aria-hidden="true" /> <span>{label}</span>
-          </button>
-        ) : (
-          <a key={section} href={`#/${section}`} className="mobile-dock-link"
-            aria-current={active === section ? 'page' : undefined}
-            onClick={(event) => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-              event.preventDefault();
-              onNavigate(section);
-            }}>
-            <Icon size={designFoundations.icon.size.lg} aria-hidden="true" /> <span>{label}</span>
-          </a>
-        ))}
+        {MOBILE_NAV_SLOTS.map(({ key, label, webHash }) => {
+          const Icon = SLOT_ICONS[key];
+          return key === 'explore' ? (
+            <button key={key} type="button" className="mobile-dock-link"
+              aria-haspopup="dialog" aria-expanded={exploreOpen} aria-current={active === key ? 'true' : undefined}
+              onClick={(event) => {
+                event.currentTarget.focus({ preventScroll: true });
+                setExploreOpen(true);
+              }}>
+              <Icon size={designFoundations.icon.size.lg} aria-hidden="true" /> <span>{label}</span>
+            </button>
+          ) : (
+            <a key={key} href={webHash ?? `#/${key}`} className="mobile-dock-link"
+              aria-current={active === key ? 'page' : undefined}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                onNavigate(key);
+              }}>
+              <Icon size={designFoundations.icon.size.lg} aria-hidden="true" /> <span>{label}</span>
+            </a>
+          );
+        })}
       </nav>
       {exploreOpen && (
         <ModalDialog
@@ -74,21 +79,25 @@ export function MobileBottomDock({ activeSection, hubId, onNavigate, onChangeHub
         >
           <div className="mobile-explore-panel">
             <div className="mobile-explore-head">
-              <h2 id="mobile-explore-title">Explore</h2>
-              <button type="button" ref={closeButtonRef} className="icon-control" onClick={close} aria-label="Close Explore">
+              <h2 id="mobile-explore-title">{EXPLORE_NAV_LABEL}</h2>
+              <button type="button" ref={closeButtonRef} className="icon-control" onClick={close} aria-label={`Close ${EXPLORE_NAV_LABEL}`}>
                 <X size={designFoundations.icon.size.lg} aria-hidden="true" />
               </button>
             </div>
-            {destinations.map(({ section, title, detail }) => (
-              <a key={section} href={`#/${section}`} className="mobile-explore-link"
-                aria-current={section === activeSection ? 'page' : undefined}
+            {EXPLORE_NAV_ITEMS.map(({ key, label, webHash, exploreSummary }) => (
+              <a key={key} href={webHash} className="mobile-explore-link"
+                aria-current={key === activeSection ? 'page' : undefined}
                 onClick={(event) => {
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                   event.preventDefault();
                   close();
-                  onNavigate(section);
+                  onNavigate(key);
                 }}>
-                <strong>{title}</strong><span>{detail}</span>
+                <span className="mobile-explore-link-copy">
+                  <strong>{label}</strong>
+                  {exploreSummary && <span>{exploreSummary}</span>}
+                </span>
+                <ChevronRight size={designFoundations.icon.size.lg} className="mobile-explore-chevron" aria-hidden="true" />
               </a>
             ))}
             <label className="mobile-explore-market">

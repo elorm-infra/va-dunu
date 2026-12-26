@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, Platform, StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
+import { PRIMARY_NAV_BY_KEY } from '@va-dunu/core';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import {
@@ -169,6 +170,20 @@ function RootNavigator() {
           }}
         />
         <Stack.Screen name="chef-studio" options={{ title: 'Chef Studio' }} />
+        <Stack.Screen
+          name="atlas"
+          options={{
+            title: PRIMARY_NAV_BY_KEY.atlas.label,
+            headerLargeTitle: false,
+          }}
+        />
+        <Stack.Screen
+          name="pantry"
+          options={{
+            title: PRIMARY_NAV_BY_KEY.pantry.label,
+            headerLargeTitle: false,
+          }}
+        />
         <Stack.Screen
           name="partner/[id]"
           options={{
