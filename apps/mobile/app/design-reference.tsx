@@ -8,8 +8,6 @@ import {
   AdaptiveButton,
   AdaptiveCard,
   AdaptiveField,
-  AdaptiveListGroup,
-  AdaptiveListRow,
   AdaptiveSectionHeader,
   AdaptiveSegmentedControl,
   AdaptiveSheet,
@@ -24,7 +22,6 @@ import {
 import {
   AdaptiveChoice,
   AdaptiveDiscoveryCard,
-  AdaptiveEditorialCard,
   AdaptiveMoneyBreakdown,
   AdaptiveTimeline,
   VaSensorySwatchBar,
@@ -373,37 +370,6 @@ function DesignReferenceCanvas({
               placeholder="e.g. Accra, London, Washington DC"
             />
           </AdaptiveCard>
-
-          <AdaptiveListGroup
-            header="Inset grouped list (iOS HIG / Material 3)"
-            footer="Indented hairline rules align cleanly with leading icon slots."
-          >
-            <AdaptiveListRow
-              iconName="flame-outline"
-              iconTone="accent"
-              title="Smoky Party Jollof"
-              subtitle="45 min scratch · 18 min box kit"
-              value="6 servings"
-              onPress={() => setSheetOpen(true)}
-            />
-            <AdaptiveListRow
-              iconName="leaf-outline"
-              iconTone="fresh"
-              title="Kontomire Palava Sauce"
-              subtitle="Melon seed egusi and tender cocoyam greens"
-              value="40 min"
-              onPress={() => setSheetOpen(true)}
-            />
-            <AdaptiveListRow
-              iconName="ribbon-outline"
-              iconTone="gold"
-              title="Kpando Clay Asanka · Batch 01"
-              subtitle="Hand-scored earthenware vessel with tapoli"
-              value="$92"
-              isLast
-              onPress={() => setSheetOpen(true)}
-            />
-          </AdaptiveListGroup>
         </View>
 
         <VaDunuDivider ornament />
@@ -413,15 +379,6 @@ function DesignReferenceCanvas({
           <AdaptiveSectionHeader
             title="Culinary & hosting patterns"
             description="Photographic clearing, sensory calibration, choice tiles, and transparent receipts."
-          />
-
-          <AdaptiveEditorialCard
-            image={resolveDishImage('images/dish-party-jollof.jpg')}
-            meta="Signature centerpiece · 45 min"
-            title="Accra Party Jollof"
-            subtitle="Deep brick tomato reduction toasted over high heat for authentic smoky crust."
-            actionLabel="Preview cook sheet"
-            onPress={() => setSheetOpen(true)}
           />
 
           <AdaptiveCard tone="paper" style={{ gap: f.space.md }}>

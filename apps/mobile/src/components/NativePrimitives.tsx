@@ -28,7 +28,6 @@ import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop } from 'react
 import {
   BRAND_FONTS,
   IS_ANDROID,
-  IS_IOS,
   designFoundations,
   getElevationStyle,
   useVaDunuTheme,
@@ -532,8 +531,7 @@ export function AdaptiveButton({
       ? getElevationStyle('raised', t.mode)
       : undefined;
 
-  const iconSize = size === 'sm' ? 16 : 18;
-  const minHeight = t.minTapHeight;
+  const iconSize = size === 'sm' ? designFoundations.icon.size.md : designFoundations.icon.size.lg;
 
   return (
     <Animated.View
@@ -541,7 +539,7 @@ export function AdaptiveButton({
         {
           borderRadius: t.buttonRadius,
           alignSelf: fullWidth ? 'stretch' : 'flex-start',
-          opacity: unavailable ? 0.52 : 1,
+          opacity: unavailable ? t.disabledOpacity : 1,
         },
         elevationStyle,
         animatedStyle,
@@ -549,39 +547,30 @@ export function AdaptiveButton({
       ]}
     >
       <View style={{ borderRadius: t.buttonRadius, overflow: 'hidden' }}>
-        <Pressable
+        <AdaptivePressable
           disabled={unavailable}
+          busy={loading}
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel ?? label}
           accessibilityHint={accessibilityHint}
-          accessibilityState={{ disabled: unavailable, busy: loading }}
-          android_ripple={
-            IS_ANDROID
-              ? { color: variant === 'primary' ? t.ripple : t.ripple }
-              : undefined
-          }
+          haptic="light"
+          pressedFeedback="standard"
+          android_ripple={IS_ANDROID ? { color: t.ripple } : undefined}
           onPressIn={onPressIn}
           onPressOut={onPressOut}
-          onPress={() => {
-            triggerHaptic('light');
-            onPress();
+          onPress={onPress}
+          style={{
+            paddingHorizontal: size === 'sm' ? designFoundations.space.lg : designFoundations.space.xl,
+            paddingVertical: designFoundations.space.sm,
+            backgroundColor: bg,
+            borderRadius: t.buttonRadius,
+            borderWidth: variant === 'secondary' ? 1 : 0,
+            borderColor,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: designFoundations.space.sm,
           }}
-          style={({ pressed }) => [
-            {
-              minHeight,
-              paddingHorizontal: size === 'sm' ? designFoundations.space.lg : designFoundations.space.xl,
-              paddingVertical: designFoundations.space.sm,
-              backgroundColor: bg,
-              borderRadius: t.buttonRadius,
-              borderWidth: variant === 'secondary' ? 1 : 0,
-              borderColor,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              opacity: IS_IOS && pressed ? 0.84 : 1,
-            },
-          ]}
         >
           {loading ? (
             <ActivityIndicator size="small" color={fg} />
@@ -602,7 +591,7 @@ export function AdaptiveButton({
           {!loading && trailingIconName ? (
             <Ionicons name={trailingIconName} size={iconSize} color={fg} />
           ) : null}
-        </Pressable>
+        </AdaptivePressable>
       </View>
     </Animated.View>
   );
@@ -1187,7 +1176,8 @@ export type AdaptiveBadgeTone =
   | 'accent'
   | 'gold'
   | 'clay'
-  | 'forest';
+  | 'forest'
+  | 'onForest';
 
 /**
  * Purposeful semantic pill reserved strictly for real status or provenance cues.
@@ -1197,11 +1187,13 @@ export function AdaptiveBadge({
   label,
   tone = 'neutral',
   iconName,
+  tabular = false,
   style,
 }: {
   label: string;
   tone?: AdaptiveBadgeTone;
   iconName?: IoniconsName;
+  tabular?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const t = useVaDunuTheme();
@@ -1214,6 +1206,7 @@ export function AdaptiveBadge({
     gold: { bg: t.goldSoft, fg: t.gold, textTone: 'gold' as VaTextTone },
     clay: { bg: t.claySoft, fg: t.clay, textTone: 'clay' as VaTextTone },
     forest: { bg: t.bgForest, fg: t.textOnForest, textTone: 'onForest' as VaTextTone },
+    onForest: { bg: t.bgForestElevated, fg: t.accentOnForest, textTone: 'accentOnForest' as VaTextTone },
   }[tone];
 
   return (
@@ -1229,7 +1222,7 @@ export function AdaptiveBadge({
           borderRadius: designFoundations.radius.pill,
           backgroundColor: palette.bg,
           borderWidth: tone === 'forest' ? 0 : 1,
-          borderColor: t.borderHairline,
+          borderColor: tone === 'onForest' ? t.borderOnForest : t.borderHairline,
         },
         style,
       ]}
@@ -1238,6 +1231,7 @@ export function AdaptiveBadge({
       <VaText
         role="caption"
         tone={palette.textTone}
+        tabular={tabular}
         maxFontSizeMultiplier={1.3}
         style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
       >
@@ -1369,147 +1363,6 @@ export function AdaptiveStepper({
           <Ionicons name="add" size={designFoundations.icon.size.lg} color={iconColor} />
         </Pressable>
       </View>
-    </View>
-  );
-}
-
-/**
- * Inset-grouped list container (iOS HIG Inset Grouped / Android Material 3 Surface List).
- */
-export function AdaptiveListGroup({
-  header,
-  footer,
-  children,
-  style,
-}: {
-  header?: string;
-  footer?: string;
-  children: React.ReactNode;
-  style?: StyleProp<ViewStyle>;
-}) {
-  const t = useVaDunuTheme();
-  return (
-    <View style={[{ gap: designFoundations.space.sm }, style]}>
-      {header ? (
-        <VaText role="label" tone="muted" style={{ paddingHorizontal: 4 }}>
-          {header}
-        </VaText>
-      ) : null}
-      <View
-        style={[
-          {
-            borderRadius: t.cardRadius,
-            backgroundColor: t.bgPaper,
-            borderWidth: 1,
-            borderColor: t.borderSubtle,
-            overflow: 'hidden',
-          },
-          getElevationStyle('raised', t.mode),
-        ]}
-      >
-        {children}
-      </View>
-      {footer ? (
-        <VaText role="caption" tone="muted" style={{ paddingHorizontal: 4 }}>
-          {footer}
-        </VaText>
-      ) : null}
-    </View>
-  );
-}
-
-export function AdaptiveListRow({
-  title,
-  subtitle,
-  value,
-  iconName,
-  iconTone = 'neutral',
-  onPress,
-  showChevron,
-  trailing,
-  isLast = false,
-  accessibilityLabel,
-}: {
-  title: string;
-  subtitle?: string;
-  value?: string;
-  iconName?: IoniconsName;
-  iconTone?: 'neutral' | 'accent' | 'fresh' | 'clay' | 'gold';
-  onPress?: () => void;
-  showChevron?: boolean;
-  trailing?: React.ReactNode;
-  isLast?: boolean;
-  accessibilityLabel?: string;
-}) {
-  const t = useVaDunuTheme();
-  const iconColors = {
-    neutral: { bg: t.surfaceTinted, fg: t.textPrimary },
-    accent: { bg: t.accentSoft, fg: t.accent },
-    fresh: { bg: t.freshSoft, fg: t.fresh },
-    clay: { bg: t.claySoft, fg: t.clay },
-    gold: { bg: t.goldSoft, fg: t.gold },
-  }[iconTone];
-
-  const rowInner = (
-    <View style={styles.listRowInner}>
-      {iconName ? (
-        <View style={[styles.listRowIconWrap, { backgroundColor: iconColors.bg }]}>
-          <Ionicons name={iconName} size={designFoundations.icon.size.lg} color={iconColors.fg} />
-        </View>
-      ) : null}
-      <View style={{ flex: 1, gap: 2 }}>
-        <VaText role="bodyStrong" tone="primary">
-          {title}
-        </VaText>
-        {subtitle ? (
-          <VaText role="small" tone="muted">
-            {subtitle}
-          </VaText>
-        ) : null}
-      </View>
-      {value ? (
-        <VaText role="small" tone="muted" tabular style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-          {value}
-        </VaText>
-      ) : null}
-      {trailing}
-      {(showChevron ?? Boolean(onPress)) ? (
-        <Ionicons name="chevron-forward" size={designFoundations.icon.size.lg} color={t.textMuted} />
-      ) : null}
-    </View>
-  );
-
-  return (
-    <View>
-      {onPress ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={accessibilityLabel ?? [title, subtitle, value].filter(Boolean).join('. ')}
-          android_ripple={IS_ANDROID ? { color: t.ripple } : undefined}
-          onPress={() => {
-            triggerHaptic('light');
-            onPress();
-          }}
-          style={({ pressed }) => ({
-            backgroundColor: pressed ? t.surfaceTinted : 'transparent',
-            minHeight: Math.max(t.minTapHeight + 8, 52),
-            justifyContent: 'center',
-          })}
-        >
-          {rowInner}
-        </Pressable>
-      ) : (
-        <View style={{ minHeight: 52, justifyContent: 'center' }}>{rowInner}</View>
-      )}
-      {!isLast ? (
-        <View
-          style={{
-            height: Math.max(t.separatorWidth, 1),
-            backgroundColor: t.borderHairline,
-            marginLeft: iconName ? 60 : designFoundations.space.lg,
-          }}
-        />
-      ) : null}
     </View>
   );
 }
@@ -1789,20 +1642,6 @@ const styles = StyleSheet.create({
   clearBtn: {
     width: 44,
     height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  listRowInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: designFoundations.space.md,
-    paddingHorizontal: designFoundations.space.lg,
-    paddingVertical: designFoundations.space.md,
-  },
-  listRowIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
   },
