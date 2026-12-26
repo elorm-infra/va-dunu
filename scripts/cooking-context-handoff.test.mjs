@@ -6,6 +6,9 @@ import { createServer } from 'vite';
 const coreIndexPath = fileURLToPath(new URL('../packages/core/src/index.ts', import.meta.url));
 const vite = await createServer({
   configFile: false,
+  oxc: {
+    tsconfig: false,
+  },
   resolve: {
     alias: {
       '@va-dunu/core': coreIndexPath,
