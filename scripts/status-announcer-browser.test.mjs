@@ -96,16 +96,16 @@ test('shared LiveStatusRegion announces clock phases, serving window, saves, and
     await attachAnnouncementRecorder(page);
 
     // 2. DinnerClockView save buttons (kits + fresh list) — trigger twice in a row.
-    const saveFreshBtn = main.getByRole('button', { name: /Save to fresh list|Saved to list/ });
+    const saveFreshBtn = main.getByRole('button', { name: /Save to Fresh list|Saved to Fresh list/ });
     await saveFreshBtn.focus();
     await saveFreshBtn.click();
-    await page.waitForFunction(() => window.__statusLog.polite.includes('Saved to fresh list.'));
+    await page.waitForFunction(() => window.__statusLog.polite.includes('Saved to Fresh list.'));
     assert.equal(await saveFreshBtn.evaluate((el) => document.activeElement === el), true, 'Focus must stay on fresh list save button');
 
     await delay(220);
     await saveFreshBtn.click();
     await page.waitForFunction(
-      () => window.__statusLog.polite.filter((entry) => entry === 'Saved to fresh list.').length >= 2
+      () => window.__statusLog.polite.filter((entry) => entry === 'Saved to Fresh list.').length >= 2
     );
     assert.equal(await saveFreshBtn.evaluate((el) => document.activeElement === el), true, 'Focus must stay on fresh list save button on repeat');
 
@@ -117,7 +117,7 @@ test('shared LiveStatusRegion announces clock phases, serving window, saves, and
     await saveKitsBtn.click();
     await page.waitForFunction(() => window.__statusLog.polite.includes('Kits saved to preview bag.'));
     // handleAddToCart opens the preview bag drawer; closing it returns focus to the trigger button.
-    const bagDialog = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
+    const bagDialog = page.getByRole('dialog', { name: 'Preview bag and Fresh list' });
     await bagDialog.waitFor();
     await page.keyboard.press('Escape');
     await bagDialog.waitFor({ state: 'hidden' });
@@ -216,27 +216,27 @@ test('shared LiveStatusRegion announces clock phases, serving window, saves, and
     await page.keyboard.press('Escape');
     await bagDialog.waitFor({ state: 'hidden' });
 
-    const addFreshKitBtn = page.getByRole('button', { name: /Add to Fresh List|Saved to Fresh List/ });
+    const addFreshKitBtn = page.getByRole('button', { name: /Add to Fresh list|Saved to Fresh list/ });
     await addFreshKitBtn.focus();
     await addFreshKitBtn.click();
-    await page.waitForFunction(() => window.__statusLog.polite.includes('Saved to Fresh List.'));
-    assert.equal(await addFreshKitBtn.evaluate((el) => document.activeElement === el), true, 'Focus must stay on Add to Fresh List button');
+    await page.waitForFunction(() => window.__statusLog.polite.includes('Saved to Fresh list.'));
+    assert.equal(await addFreshKitBtn.evaluate((el) => document.activeElement === el), true, 'Focus must stay on Add to Fresh list button');
 
     await delay(220);
     await addFreshKitBtn.click();
     await page.waitForFunction(
-      () => window.__statusLog.polite.filter((entry) => entry === 'Saved to Fresh List.').length >= 2
+      () => window.__statusLog.polite.filter((entry) => entry === 'Saved to Fresh list.').length >= 2
     );
-    assert.equal(await addFreshKitBtn.evaluate((el) => document.activeElement === el), true, 'Focus must stay on Add to Fresh List button on repeat');
+    assert.equal(await addFreshKitBtn.evaluate((el) => document.activeElement === el), true, 'Focus must stay on Add to Fresh list button on repeat');
 
     if (SCREENSHOT_DIR) {
       await page.screenshot({ path: `${SCREENSHOT_DIR}/kit-detail-saved.png`, fullPage: false });
     }
 
     // 7. KitchenDock: Copy list, QuantityStepper, Clear all, Undo, and persistent undo bar announce inside the modal live region while outer stays unchanged.
-    const bagTrigger = page.getByRole('button', { name: /Open preview bag and fresh list/ });
+    const bagTrigger = page.getByRole('button', { name: /Open Preview bag and Fresh list/ });
     await bagTrigger.click();
-    const dialog = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
+    const dialog = page.getByRole('dialog', { name: 'Preview bag and Fresh list' });
     await dialog.waitFor();
     assert.equal(await dialog.locator('[data-live-status="polite"]').count(), 1, 'KitchenDock mounts one inner polite live region');
     assert.equal(await dialog.locator('[data-live-status="assertive"]').count(), 1, 'KitchenDock mounts one inner assertive live region');
@@ -272,7 +272,7 @@ test('shared LiveStatusRegion announces clock phases, serving window, saves, and
 
     await dialog.getByRole('tab', { name: /^Fresh list/ }).click();
     const freshPanel = dialog.getByRole('tabpanel', { name: /^Fresh list/ });
-    const copyBtn = freshPanel.getByRole('button', { name: 'Copy list', exact: true });
+    const copyBtn = freshPanel.getByRole('button', { name: 'Copy Fresh list', exact: true });
 
     await copyBtn.click();
     await freshPanel.getByText('Remaining ingredients copied.', { exact: true }).waitFor();
@@ -358,7 +358,7 @@ test('shared LiveStatusRegion announces clock phases, serving window, saves, and
     await page.goto(`${BASE}/#/recipe/VD-009`);
     await attachAnnouncementRecorder(page);
     await page.getByRole('button', { name: 'Plan store packs', exact: true }).first().click();
-    const groceryDialog = page.getByRole('dialog', { name: 'Grocery shopping list' });
+    const groceryDialog = page.getByRole('dialog', { name: 'Store pack estimator' });
     await groceryDialog.waitFor();
     assert.equal(await groceryDialog.locator('[data-live-status="polite"]').count(), 1, 'GroceryOrderModal mounts one inner polite live region');
     assert.equal(await groceryDialog.locator('[data-live-status="assertive"]').count(), 1, 'GroceryOrderModal mounts one inner assertive live region');

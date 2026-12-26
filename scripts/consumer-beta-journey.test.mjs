@@ -38,14 +38,14 @@ test('invited web beta smoke: find, adapt, list, resume and finish one recipe', 
 
     const addAndView = page.getByRole('button', { name: 'Add to Fresh list', exact: true });
     await addAndView.press('Enter');
-    const bag = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
+    const bag = page.getByRole('dialog', { name: 'Preview bag and Fresh list' });
     await bag.waitFor();
     const freshTab = bag.getByRole('tab', { name: /^Fresh list/ });
     assert.equal(await freshTab.getAttribute('aria-selected'), 'true');
-    await bag.getByRole('button', { name: 'Build grocery list' }).click();
-    const grocery = page.getByRole('dialog', { name: 'Grocery shopping list' });
+    await bag.getByRole('button', { name: 'Plan store packs' }).click();
+    const grocery = page.getByRole('dialog', { name: 'Store pack estimator' });
     await grocery.getByRole('button', { name: 'Show text list' }).click();
-    const list = await grocery.getByRole('textbox', { name: 'Grocery list text' }).inputValue();
+    const list = await grocery.getByRole('textbox', { name: 'Store pack list text' }).inputValue();
     assert.match(list, /produce|groceries|ingredient|tomato/i);
     assert.doesNotMatch(await grocery.innerText(), /(?:cart (?:ready|prepared)|open checkout)/i);
     await page.keyboard.press('Escape');

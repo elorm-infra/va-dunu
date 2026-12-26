@@ -1,4 +1,5 @@
 import type { CartItem, GroceryListLine, KitFreshAddition, MarketSection, ShoppingItem } from '../types/cookbook';
+import { SHOPPING_GLOSSARY } from '../data/shoppingGlossary';
 import { formatScaledAmount } from './formatters';
 import { STANDARD_VOLUME_TO_ML, WEIGHT_TO_GRAMS } from './units';
 
@@ -163,7 +164,7 @@ export function groupFreshListBySection(items: readonly ShoppingItem[]): MarketS
 export function formatFreshListText(items: readonly ShoppingItem[], hubName: string): string {
   const groups = groupFreshListBySection(items.filter((item) => !item.checked));
   return [
-    `VA DUNU FRESH MARKET LIST (${hubName})`,
+    SHOPPING_GLOSSARY.freshList.exportHeader(hubName),
     '',
     ...groups.flatMap(({ section, items: sectionItems }) => [
       section,

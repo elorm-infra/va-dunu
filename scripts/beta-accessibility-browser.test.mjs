@@ -82,7 +82,7 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
 
       await grocery.focus();
       await page.keyboard.press('Enter');
-      const shopping = page.getByRole('dialog', { name: 'Grocery shopping list' });
+      const shopping = page.getByRole('dialog', { name: 'Store pack estimator' });
       await shopping.waitFor();
       assert(await containsFocus(shopping));
       for (let index = 0; index < 20; index++) await page.keyboard.press(index < 10 ? 'Tab' : 'Shift+Tab');
@@ -91,9 +91,9 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       await shopping.waitFor({ state: 'hidden' });
       assert.equal(await focused(grocery), true);
 
-      const bagTrigger = page.getByRole('button', { name: /Open preview bag and fresh list/ });
+      const bagTrigger = page.getByRole('button', { name: /Open Preview bag and Fresh list/ });
       await bagTrigger.click();
-      const bag = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
+      const bag = page.getByRole('dialog', { name: 'Preview bag and Fresh list' });
       await bag.waitFor();
       assert(await containsFocus(bag));
       await bag.getByRole('heading', { name: 'Saved Va Dunu previews' }).waitFor();
@@ -109,7 +109,7 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       await bag.getByRole('heading', { name: 'Groceries to buy elsewhere' }).waitFor();
       const freshPanel = bag.getByRole('tabpanel', { name: /^Fresh list/ });
       const itemChecks = freshPanel.getByRole('checkbox');
-      const copy = freshPanel.getByRole('button', { name: 'Copy list', exact: true });
+      const copy = freshPanel.getByRole('button', { name: 'Copy Fresh list', exact: true });
       const clearChecked = freshPanel.getByRole('button', { name: 'Clear checked', exact: true });
       assert.equal(await clearChecked.isEnabled(), false);
       const initial = await itemChecks.count();
@@ -160,7 +160,7 @@ test('320px and 390px cooking paths expose swaps, maintain focus, and keep lists
       await addAndView.press('Enter');
       await bag.waitFor();
       assert.equal(await fresh.getAttribute('aria-selected'), 'true');
-      await bag.getByRole('button', { name: 'Build grocery list', exact: true }).click();
+      await bag.getByRole('button', { name: 'Plan store packs', exact: true }).click();
       await shopping.waitFor();
       assert(await containsFocus(shopping));
       await page.keyboard.press('Escape');

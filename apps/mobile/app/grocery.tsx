@@ -3,6 +3,7 @@ import { AccessibilityInfo, ActivityIndicator, Linking, Platform, ScrollView, Sh
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  SHOPPING_GLOSSARY,
   deriveGroceryBasketView,
   formatGroceryShoppingList,
   formatHubPrice,
@@ -45,10 +46,10 @@ export default function GroceryOrderSheetScreen() {
           gap: f.space.sm,
         }}
       >
-        <Stack.Screen options={{ title: 'Grocery list' }} />
+        <Stack.Screen options={{ title: SHOPPING_GLOSSARY.storePackEstimator.mobileScreenTitle }} />
         <ActivityIndicator size="small" color={t.accent} />
         <VaText role="small" tone="muted">
-          Loading grocery list…
+          {SHOPPING_GLOSSARY.storePackEstimator.mobileLoading}
         </VaText>
       </View>
     );
@@ -60,12 +61,12 @@ export default function GroceryOrderSheetScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bgPage, padding: f.space.lg, gap: f.space.md }}>
-      <Stack.Screen options={{ title: 'Grocery list' }} />
-      <VaText role="title">No grocery list open</VaText>
-      <VaText role="body">Build a new list from a recipe, Dinner Clock, or your saved Fresh List.</VaText>
+      <Stack.Screen options={{ title: SHOPPING_GLOSSARY.storePackEstimator.mobileScreenTitle }} />
+      <VaText role="title">{SHOPPING_GLOSSARY.storePackEstimator.mobileEmptyTitle}</VaText>
+      <VaText role="body">{SHOPPING_GLOSSARY.storePackEstimator.mobileEmptyBody}</VaText>
       {hasActiveRequest && pendingGroceryRequest && (
         <AdaptiveButton
-          label="Resume saved grocery list"
+          label={SHOPPING_GLOSSARY.storePackEstimator.mobileResumeAction}
           onPress={() =>
             router.replace({
               pathname: '/grocery',
@@ -75,7 +76,7 @@ export default function GroceryOrderSheetScreen() {
         />
       )}
       <AdaptiveButton
-        label="Open Fresh List"
+        label={SHOPPING_GLOSSARY.freshList.openAction}
         variant={hasActiveRequest ? 'secondary' : 'primary'}
         onPress={() => router.replace({ pathname: '/bag', params: { tab: 'market' } })}
       />
@@ -167,12 +168,12 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
         title: request.title,
         message: shoppingList,
       });
-      announceShareStatus('Grocery list ready to share.');
+      announceShareStatus(SHOPPING_GLOSSARY.storePackEstimator.readyToShareStatus);
     } catch {
       if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         try {
           await navigator.clipboard.writeText(shoppingList);
-          announceShareStatus('Grocery list copied.');
+          announceShareStatus(SHOPPING_GLOSSARY.storePackEstimator.copiedStatus);
           return;
         } catch {
           // Fall through to manual preview fallback
@@ -198,12 +199,12 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
     <>
       <Stack.Screen
         options={{
-          title: 'Grocery list',
+          title: SHOPPING_GLOSSARY.storePackEstimator.mobileScreenTitle,
           headerRight: () => (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: f.space.xs }}>
               <AdaptivePressable
                 accessibilityRole="button"
-                accessibilityLabel={`Open bag (${totalBagCount} ${totalBagCount === 1 ? 'item' : 'items'})`}
+                accessibilityLabel={SHOPPING_GLOSSARY.previewBag.mobileHeaderTriggerAriaLabel(totalBagCount)}
                 onPress={() => {
                   triggerHaptic('light');
                   router.push({ pathname: '/bag', params: { tab: 'bag' } });
@@ -235,7 +236,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                   tabular
                   style={{ fontFamily: BRAND_FONTS.bodySemiBold }}
                 >
-                  {`Bag (${totalBagCount})`}
+                  {SHOPPING_GLOSSARY.previewBag.tabLabel(totalBagCount)}
                 </VaText>
               </AdaptivePressable>
 
@@ -265,7 +266,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
         >
           <AsankaGroovePattern opacity={0.08} align="right" />
           <VaText role="caption" tone="accentOnForest" style={{ fontFamily: BRAND_FONTS.bodySemiBold }}>
-            Grocery planning · {hub.name}
+            {SHOPPING_GLOSSARY.storePackEstimator.mobileHeaderEyebrow(hub.name)}
           </VaText>
           <VaText role="title" tone="onForest">
             {request.title}
@@ -317,7 +318,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
             >
               <Ionicons name="checkmark-circle-outline" size={f.icon.size.md} color={t.fresh} />
               <VaText role="caption" tone="fresh" style={{ flex: 1 }}>
-                {shareStatus ?? 'Grocery list ready to share.'}
+                {shareStatus ?? SHOPPING_GLOSSARY.storePackEstimator.readyToShareStatus}
               </VaText>
             </View>
             {showTextList && (
@@ -619,7 +620,7 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     <View style={{ flex: 1 }}>
                       <AdaptiveButton
-                        label={added ? 'Added to Bag' : 'Add to Va Dunu Bag'}
+                        label={added ? SHOPPING_GLOSSARY.previewBag.savedAction : SHOPPING_GLOSSARY.previewBag.saveAction}
                         variant={added ? 'secondary' : 'primary'}
                         fullWidth
                         iconName={added ? 'checkmark' : 'bag-add-outline'}
@@ -634,9 +635,9 @@ function ActiveGroceryList({ request }: { request: MobileGroceryRequest }) {
                           });
                           setAddedProducts((prev) => ({ ...prev, [product.id]: true }));
                           showToast({
-                            message: `Saved ${product.name} to Bag`,
+                            message: SHOPPING_GLOSSARY.previewBag.savedToastMessage(product.name),
                             action: {
-                              label: 'View bag',
+                              label: SHOPPING_GLOSSARY.previewBag.viewAction,
                               onPress: () => router.push({ pathname: '/bag', params: { tab: 'bag' } }),
                             },
                           });

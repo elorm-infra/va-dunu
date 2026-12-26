@@ -4,6 +4,7 @@ export * from './types/cookbook';
 export * from './data/hubs';
 export * from './data/routeRegistry';
 export * from './data/commerce';
+export * from './data/shoppingGlossary';
 export * from './data/forge';
 export * from './data/groceryProviders';
 export * from './data/retailPacks';

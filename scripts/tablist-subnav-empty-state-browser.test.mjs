@@ -104,9 +104,9 @@ test('TabList keyboard navigation, SubNav semantics, and EmptyState recovery wor
 
     // 3. KitchenDock: segmented TabList keyboard nav + compact EmptyState in both tabs
     await page.getByRole('button', { name: /preview bag/i }).first().click();
-    const dialog = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
+    const dialog = page.getByRole('dialog', { name: 'Preview bag and Fresh list' });
     await dialog.waitFor();
-    const dockTabs = dialog.getByRole('tablist', { name: 'Shopping lists' });
+    const dockTabs = dialog.getByRole('tablist', { name: 'Preview bag and Fresh list' });
     await assertTablistKeyboard(page, dockTabs, [/^Preview bag/, /^Fresh list/]);
     await dialog.getByRole('heading', { level: 3, name: 'Your preview bag is empty' }).waitFor();
     if (SCREENSHOT_DIR) {

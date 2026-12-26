@@ -23,8 +23,8 @@ test('retired cookware goes to recovery; kits, recipes, and saved records remain
       await tabs.waitFor();
       assert.deepEqual(await tabs.getByRole('link').allTextContents(), ['Meal kits', 'Bundles', 'Pantry Bases']);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-      await page.getByRole('button', { name: 'Open preview bag and fresh list (0 items)', exact: true }).click();
-      const bag = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
+      await page.getByRole('button', { name: 'Open Preview bag and Fresh list (0 items)', exact: true }).click();
+      const bag = page.getByRole('dialog', { name: 'Preview bag and Fresh list' });
       await bag.getByText(/Nothing saved yet/).waitFor();
       assert.equal(await bag.getByText('Archived pot').count(), 0);
       assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-cart')).at(0).id), 'legacy');

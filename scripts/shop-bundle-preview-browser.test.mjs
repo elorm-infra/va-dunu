@@ -22,7 +22,7 @@ test('Bundle starts empty and saves exactly three preview boxes without any comm
       const save = review.getByRole('button', { name: 'Save bundle to preview bag' });
       assert.equal(await save.getAttribute('aria-disabled'), 'true');
       await save.press('Enter');
-      assert.equal(await page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' }).count(), 0);
+      assert.equal(await page.getByRole('dialog', { name: 'Preview bag and Fresh list' }).count(), 0);
       const addJollof = chooser.getByRole('button', { name: /^Add box of Party Jollof/ });
       const addWaakye = chooser.getByRole('button', { name: /^Add box of Complete Waakye/ });
       await addJollof.press('Enter');
@@ -67,12 +67,14 @@ test('Bundle starts empty and saves exactly three preview boxes without any comm
       assert.equal(await save.getAttribute('aria-disabled'), 'false');
       await save.focus();
       await save.press('Enter');
-      const bag = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
+      const bag = page.getByRole('dialog', { name: 'Preview bag and Fresh list' });
       await bag.waitFor();
       assert.match(await bag.innerText(), /3-Box Ghana Feast Bundle Preview/i);
-      const livePolite = page.locator('[data-live-status="polite"]');
+      const livePolite = page.locator('#root > [data-live-status="polite"]');
       await page.waitForFunction(
-        () => /Bundle saved to preview bag\./i.test(document.querySelector('[data-live-status="polite"]')?.textContent ?? '')
+        () => [...document.querySelectorAll('[data-live-status="polite"]')]
+          .filter((el) => !el.closest('dialog'))
+          .some((el) => /Bundle saved to preview bag\./i.test(el.textContent ?? ''))
       );
       assert.match(await livePolite.textContent(), /Bundle saved to preview bag\./i);
       assert.match(await count.innerText(), /3 of 3 boxes selected · Saved to preview bag/);

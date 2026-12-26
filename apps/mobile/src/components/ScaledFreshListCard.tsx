@@ -1,11 +1,12 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import type {
-  GroceryListLine,
-  KitBoxSizeId,
-  KitBoxTier,
-  KitFreshAddition,
+import {
+  SHOPPING_GLOSSARY,
+  type GroceryListLine,
+  type KitBoxSizeId,
+  type KitBoxTier,
+  type KitFreshAddition,
 } from '@va-dunu/core';
 import { AdaptiveBadge, AdaptiveButton, AdaptiveCard, VaText } from '@/src/components/NativePrimitives';
 import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
@@ -143,7 +144,7 @@ export function ScaledFreshListCard({
           <AdaptiveButton
             variant="secondary"
             fullWidth
-            label="Add Fresh List"
+            label={SHOPPING_GLOSSARY.freshList.addAction}
             onPress={onAddFreshItems}
           />
         </View>
@@ -151,7 +152,7 @@ export function ScaledFreshListCard({
           <AdaptiveButton
             variant="forest"
             fullWidth
-            label="Review grocery list"
+            label={SHOPPING_GLOSSARY.storePackEstimator.planAction}
             onPress={onOrderFreshGroceries}
           />
         </View>

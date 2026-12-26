@@ -77,12 +77,12 @@ test('Shop leads with a truthful Jollof preview and the kit keeps one sized cont
       assert.notEqual(gatheringFreshHeader, tableFreshHeader);
       assert.match(await detail.innerText(), /example price/i);
       assert.match(await detail.innerText(), /not available to buy/i);
-      await detail.getByRole('button', { name: 'Build grocery list' }).click();
-      await page.getByRole('dialog', { name: 'Grocery shopping list' }).waitFor();
-      await page.getByRole('button', { name: 'Close grocery shopping list' }).click();
+      await detail.getByRole('button', { name: 'Plan store packs' }).click();
+      await page.getByRole('dialog', { name: 'Store pack estimator' }).waitFor();
+      await page.getByRole('button', { name: 'Close Store pack estimator' }).click();
       await detail.getByRole('button', { name: /Save Gathering.*preview bag/ }).click();
       await detail.getByRole('button', { name: /Added Gathering.*preview bag/ }).waitFor();
-      const drawer = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
+      const drawer = page.getByRole('dialog', { name: 'Preview bag and Fresh list' });
       await drawer.waitFor();
       assert.match(await drawer.innerText(), /party jollof/i);
       await page.keyboard.press('Escape');
