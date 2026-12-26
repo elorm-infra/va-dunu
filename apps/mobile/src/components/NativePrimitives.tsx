@@ -458,7 +458,7 @@ export function AdaptivePressable({
 export interface AdaptiveButtonProps {
   label: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'forest' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'forest' | 'ghost' | 'danger' | 'dangerOutline';
   size?: 'md' | 'sm';
   disabled?: boolean;
   loading?: boolean;
@@ -473,7 +473,7 @@ export interface AdaptiveButtonProps {
 
 /**
  * Platform-adaptive button with tactile spring compression:
- * - iOS / Web: crisp rounded geometry, warm elevation on primary/forest, spring scale 0.975
+ * - iOS / Web: crisp rounded geometry, warm elevation on primary/forest/danger, spring scale 0.975
  * - Android (Material 3): 24dp pill corners, native Material android_ripple ink splash
  * - Auto-tints `iconName` to `fg` so Dark Mode coral buttons always maintain >= 4.5:1 contrast
  */
@@ -504,36 +504,58 @@ export function AdaptiveButton({
       ? t.accent
       : variant === 'forest'
         ? t.bgForest
-        : variant === 'secondary'
-          ? t.bgPaper
-          : 'transparent';
+        : variant === 'danger'
+          ? t.danger
+          : variant === 'dangerOutline'
+            ? t.bgSurface
+            : variant === 'secondary'
+              ? t.bgPaper
+              : 'transparent';
 
   const fg =
-    variant === 'primary'
+    variant === 'primary' || variant === 'danger'
       ? t.accentInk
       : variant === 'forest'
         ? t.textOnForest
-        : variant === 'ghost'
-          ? t.accent
-          : t.textPrimary;
+        : variant === 'dangerOutline'
+          ? t.danger
+          : variant === 'ghost'
+            ? t.accent
+            : t.textPrimary;
 
   const fgTone: VaTextTone =
-    variant === 'primary'
+    variant === 'primary' || variant === 'danger'
       ? 'accentInk'
       : variant === 'forest'
         ? 'onForest'
-        : variant === 'ghost'
-          ? 'accent'
-          : 'primary';
+        : variant === 'dangerOutline'
+          ? 'danger'
+          : variant === 'ghost'
+            ? 'accent'
+            : 'primary';
 
-  const borderColor = variant === 'secondary' ? t.borderSubtle : 'transparent';
+  const borderColor =
+    variant === 'dangerOutline'
+      ? t.danger
+      : variant === 'secondary'
+        ? t.borderSubtle
+        : 'transparent';
+  const hasBorder = variant === 'secondary' || variant === 'dangerOutline';
   const elevationStyle =
-    !unavailable && (variant === 'primary' || variant === 'forest')
+    !unavailable && (variant === 'primary' || variant === 'forest' || variant === 'danger')
       ? getElevationStyle('raised', t.mode)
       : undefined;
 
   const iconSize = size === 'sm' ? 16 : 18;
   const minHeight = t.minTapHeight;
+  const disabledOpacity = Number(t.disabledOpacity);
+  const webStateProps: Record<string, unknown> =
+    Platform.OS === 'web'
+      ? {
+          accessibilityDisabled: unavailable,
+          accessibilityBusy: loading,
+        }
+      : {};
 
   return (
     <Animated.View
@@ -541,7 +563,7 @@ export function AdaptiveButton({
         {
           borderRadius: t.buttonRadius,
           alignSelf: fullWidth ? 'stretch' : 'flex-start',
-          opacity: unavailable ? 0.52 : 1,
+          opacity: unavailable ? disabledOpacity : 1,
         },
         elevationStyle,
         animatedStyle,
@@ -550,6 +572,7 @@ export function AdaptiveButton({
     >
       <View style={{ borderRadius: t.buttonRadius, overflow: 'hidden' }}>
         <Pressable
+          {...webStateProps}
           disabled={unavailable}
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel ?? label}
@@ -557,7 +580,7 @@ export function AdaptiveButton({
           accessibilityState={{ disabled: unavailable, busy: loading }}
           android_ripple={
             IS_ANDROID
-              ? { color: variant === 'primary' ? t.ripple : t.ripple }
+              ? { color: t.ripple }
               : undefined
           }
           onPressIn={onPressIn}
@@ -573,12 +596,12 @@ export function AdaptiveButton({
               paddingVertical: designFoundations.space.sm,
               backgroundColor: bg,
               borderRadius: t.buttonRadius,
-              borderWidth: variant === 'secondary' ? 1 : 0,
+              borderWidth: hasBorder ? 1 : 0,
               borderColor,
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: 8,
+              gap: designFoundations.space.sm,
               opacity: IS_IOS && pressed ? 0.84 : 1,
             },
           ]}

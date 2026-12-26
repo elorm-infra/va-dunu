@@ -37,7 +37,7 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
   },[controller]);
 
   const dangerAction:DangerAction|null=available.includes('decline')?'decline':available.includes('cancel')?'cancel':null;
-  const dangerScope=request&&editable?`${request.id}:${request.version}`:null;
+  const dangerScope=request&&!retryable&&!refreshNeeded?`${request.id}:${request.version}`:null;
   const activePendingDanger=pendingDanger&&dangerScope&&pendingDanger.scope===dangerScope?pendingDanger.action:null;
   function create(){
     if(!editable||!selected)return;
@@ -48,8 +48,10 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
     void controller.issueQuote({price,inclusions,cancellationTerms:terms});
   }
   function confirmDanger(action:DangerAction){
-    setPendingDanger(null);
-    void controller.act({type:action});
+    const scope=dangerScope;
+    void controller.act({type:action}).finally(()=>{
+      setPendingDanger(current=>current&&scope&&current.scope===scope?null:current);
+    });
   }
   return <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" style={{flex:1,backgroundColor:t.bgPage}} contentContainerStyle={{padding:f.space.lg,paddingBottom:f.space.section,gap:f.space.lg,alignItems:'center'}}>
     <View style={{width:'100%',maxWidth:720,gap:f.space.lg}}>
@@ -108,11 +110,11 @@ export function NativeHostingWorkspace({role,client,newKey,onBusyChange,allowPro
                 detail={dangerAction==='decline'?'Declining ends this enquiry permanently. You cannot reopen it.':'Cancelling ends this request permanently. You cannot reopen it.'}
                 tone="error"
               />
-              <AdaptiveButton label={dangerAction==='decline'?'Confirm decline':'Confirm cancel'} fullWidth disabled={!editable} onPress={()=>confirmDanger(dangerAction)}/>
-              <AdaptiveButton label="Keep open" variant="secondary" fullWidth onPress={()=>setPendingDanger(null)}/>
+              <AdaptiveButton label={dangerAction==='decline'?'Confirm decline':'Confirm cancel'} variant="danger" fullWidth loading={busy} disabled={!editable} onPress={()=>confirmDanger(dangerAction)}/>
+              <AdaptiveButton label="Keep open" variant="secondary" fullWidth disabled={busy} onPress={()=>setPendingDanger(null)}/>
             </View>
           ):(
-            <AdaptiveButton label={dangerAction==='decline'?'Decline enquiry':'Cancel request'} variant="secondary" fullWidth disabled={!editable} onPress={()=>{if(dangerScope)setPendingDanger({action:dangerAction,scope:dangerScope});}}/>
+            <AdaptiveButton label={dangerAction==='decline'?'Decline enquiry':'Cancel request'} variant="dangerOutline" fullWidth disabled={!editable} onPress={()=>{if(dangerScope)setPendingDanger({action:dangerAction,scope:dangerScope});}}/>
           )
         ):null}
         <AdaptiveButton label="Refresh request" variant="secondary" fullWidth disabled={busy||retryable} onPress={()=>void controller.readRequest(request.id)}/>

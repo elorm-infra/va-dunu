@@ -282,29 +282,6 @@ dialog.va-dunu-shopping-dialog.drawer-backdrop {
 
 .fresh-list-clear-btn {
   margin-inline-start: auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-xs);
-  padding: var(--space-xs) var(--space-sm);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-caption);
-  cursor: pointer;
-  transition: color var(--t-fast) var(--ease-out), background-color var(--t-fast) var(--ease-out);
-}
-
-.fresh-list-clear-btn:hover:not(:disabled) {
-  color: var(--text-primary);
-  background-color: var(--surface-tinted);
-}
-
-.fresh-list-clear-btn:disabled {
-  opacity: var(--disabled-opacity);
-  cursor: not-allowed;
 }
 
 .fresh-list-undo-footer {

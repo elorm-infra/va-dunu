@@ -1,4 +1,5 @@
 import { FirstScreenJump } from './FirstScreenJump';
+import { Button } from './ui/Button';
 import { useRef, useState } from 'react';
 import {
   formatHubPrice,
@@ -172,14 +173,14 @@ export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true
                     }}>See contents<span className="sr-only"> of {kit.name}</span></a>
                     <div className="bundle-edit-card-buttons">
                       {count > 0 && (
-                        <button
-                          type="button"
-                          className="btn-secondary bundle-edit-card-remove"
+                        <Button
+                          variant="dangerOutline"
+                          size="sm"
                           aria-label={`Remove 1 ${kit.name} from bundle`}
                           onClick={() => removeKit(kit.id)}
                         >
                           Remove 1
-                        </button>
+                        </Button>
                       )}
                       <button type="button" className="btn-secondary" aria-disabled={summary.isComplete}
                         onClick={() => addBox(kit.id)}>
