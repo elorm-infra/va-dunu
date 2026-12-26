@@ -69,11 +69,11 @@ test('onboarding controller supports web load, retainPendingBeforeSubmit, simple
   assert.equal(controller.getSnapshot().pending?.payload.displayName, 'Accra Kitchen');
   assert.equal(controller.getSnapshot().error, 'Network dropped');
 
-  // Refresh while server still has null keeps pending payload.
+  // Refresh while server still has null clears pending so the form unlocks.
   await controller.refresh();
-  assert.equal(controller.getSnapshot().pending?.payload.displayName, 'Accra Kitchen');
+  assert.equal(controller.getSnapshot().pending, null);
 
-  // Retry succeeds and clears pending.
+  // Subsequent submit succeeds and stores the created application.
   await controller.submit(payload);
   assert.equal(controller.getSnapshot().pending, null);
   assert.equal(controller.getSnapshot().application?.version, 0);
@@ -126,12 +126,12 @@ test('onboarding controller supports mobile status error classification (5xx, 40
   assert.equal(controller.getSnapshot().needsRefresh, false);
   assert.match(controller.getSnapshot().error, /result is uncertain/i);
 
-  // Refresh when still absent retains pending payload and does not sync form.
+  // Refresh when still absent clears pending payload and does not sync form.
   await controller.refresh();
-  assert.ok(controller.getSnapshot().pending);
+  assert.equal(controller.getSnapshot().pending, null);
   assert.equal(synced.length, 0);
 
-  // Retry succeeds and syncs form.
+  // Resubmit succeeds and syncs form.
   nextError = null;
   await controller.submit(payload);
   assert.equal(controller.getSnapshot().pending, null);
@@ -205,4 +205,171 @@ test('onboarding controller ignores late responses after dispose', async () => {
 
   assert.equal(controller.getSnapshot().loaded, false);
   assert.equal(controller.getSnapshot().application, null);
+});
+
+test('onboarding controller allows immediate recovery after HTTP 400 validation error on initial submit', async () => {
+  const received = [];
+  let serverApp = null;
+  const synced = [];
+
+  const client = {
+    getApplication: async () => serverApp,
+    applyProfessional: async (input) => {
+      received.push(input);
+      if (input.capacity < 1 || !input.displayName.trim()) {
+        throw new HostingClientError(400, 'Business name is required.', 'INVALID');
+      }
+      serverApp = sampleApp({ ...input, version: 0 });
+      return serverApp;
+    },
+    editProfessional: async () => {
+      throw new Error('Unexpected edit');
+    },
+  };
+
+  const controller = createOnboardingController({
+    client,
+    classifySubmitError: classifyOnboardingStatusError,
+    onApplicationSync: (app) => synced.push(app),
+  });
+
+  await controller.load();
+  await controller.submit({ ...payload, displayName: '   ' });
+
+  assert.equal(controller.getSnapshot().pending, null);
+  assert.equal(controller.getSnapshot().needsRefresh, false);
+  assert.equal(controller.getSnapshot().error, 'Business name is required.');
+
+  // Cook fixes the invalid field and submits immediately without refreshing.
+  await controller.submit({ ...payload, displayName: 'Corrected Kitchen' });
+  assert.equal(received.length, 2);
+  assert.equal(received[1].displayName, 'Corrected Kitchen');
+  assert.equal(controller.getSnapshot().pending, null);
+  assert.equal(controller.getSnapshot().application?.displayName, 'Corrected Kitchen');
+  assert.equal(synced.length, 1);
+});
+
+test('onboarding controller retains pending on HTTP 500 and timeout until retry or null refresh, preserving form sync semantics', async () => {
+  const received = [];
+  let serverApp = null;
+  let nextError = null;
+  const synced = [];
+
+  const client = {
+    getApplication: async () => serverApp,
+    applyProfessional: async (input) => {
+      received.push(input);
+      if (nextError) throw nextError;
+      serverApp = sampleApp({ ...input, version: 0 });
+      return serverApp;
+    },
+    editProfessional: async () => {
+      throw new Error('Unexpected edit');
+    },
+  };
+
+  const controller = createOnboardingController({
+    client,
+    classifySubmitError: classifyOnboardingStatusError,
+    onApplicationSync: (app) => synced.push(app),
+  });
+
+  await controller.load();
+
+  // HTTP 500 retains pending and replays the original payload on immediate retry.
+  nextError = new HostingClientError(500, 'Internal error');
+  await controller.submit(payload);
+  assert.deepEqual(controller.getSnapshot().pending, { payload });
+  assert.equal(controller.getSnapshot().needsRefresh, false);
+
+  await controller.submit({ ...payload, displayName: 'Should Be Ignored While Pending' });
+  assert.equal(received.length, 2);
+  assert.equal(received[1].displayName, 'Accra Kitchen');
+  assert.deepEqual(controller.getSnapshot().pending, { payload });
+
+  // Null refresh clears pending without calling onApplicationSync(null).
+  await controller.refresh();
+  assert.equal(controller.getSnapshot().pending, null);
+  assert.equal(controller.getSnapshot().needsRefresh, false);
+  assert.equal(synced.length, 0);
+
+  // Timeout (status 0) also retains pending until null refresh unlocks the form.
+  nextError = new HostingClientError(0, 'Request timed out');
+  const revisedPayload = { ...payload, displayName: 'Revised Kitchen', capacity: 60 };
+  await controller.submit(revisedPayload);
+  assert.equal(received.length, 3);
+  assert.equal(received[2].displayName, 'Revised Kitchen');
+  assert.deepEqual(controller.getSnapshot().pending, { payload: revisedPayload });
+
+  await controller.refresh();
+  assert.equal(controller.getSnapshot().pending, null);
+  assert.equal(synced.length, 0);
+
+  // After null refresh clears pending, submitting updated values sends the new payload.
+  nextError = null;
+  const finalPayload = { ...payload, displayName: 'Final Kitchen', capacity: 75 };
+  await controller.submit(finalPayload);
+  assert.equal(received.length, 4);
+  assert.equal(received[3].displayName, 'Final Kitchen');
+  assert.equal(received[3].capacity, 75);
+  assert.equal(controller.getSnapshot().pending, null);
+  assert.equal(controller.getSnapshot().application?.displayName, 'Final Kitchen');
+  assert.equal(synced.length, 1);
+  assert.equal(synced[0]?.displayName, 'Final Kitchen');
+});
+
+test('onboarding controller handles HTTP 409 needsRefresh by blocking submit and syncing on refresh', async () => {
+  let serverApp = sampleApp({ version: 0, displayName: 'Initial Kitchen' });
+  let editCalls = 0;
+  const synced = [];
+
+  const client = {
+    getApplication: async () => serverApp,
+    applyProfessional: async () => {
+      throw new HostingClientError(409, 'An application already exists.');
+    },
+    editProfessional: async () => {
+      editCalls += 1;
+      throw new HostingClientError(409, 'Application changed; refresh.');
+    },
+  };
+
+  const controller = createOnboardingController({
+    client,
+    classifySubmitError: classifyOnboardingStatusError,
+    onApplicationSync: (app) => synced.push(app),
+  });
+
+  await controller.load();
+  controller.startEdit();
+
+  // 409 conflict sets needsRefresh, clears pending, and blocks subsequent submits until refresh.
+  await controller.submit({ ...payload, displayName: 'Stale Local Edit' });
+  assert.equal(editCalls, 1);
+  assert.equal(controller.getSnapshot().needsRefresh, true);
+  assert.equal(controller.getSnapshot().pending, null);
+  assert.match(controller.getSnapshot().error, /application changed/i);
+
+  await controller.submit({ ...payload, displayName: 'Blocked Submit' });
+  assert.equal(editCalls, 1);
+
+  // Refresh loads latest server version, clears needsRefresh, and invokes onApplicationSync.
+  serverApp = sampleApp({ version: 1, displayName: 'Server Updated Kitchen' });
+  await controller.refresh();
+  assert.equal(controller.getSnapshot().needsRefresh, false);
+  assert.equal(controller.getSnapshot().editing, false);
+  assert.equal(controller.getSnapshot().application?.displayName, 'Server Updated Kitchen');
+  assert.equal(synced.length, 1);
+  assert.equal(synced[0]?.displayName, 'Server Updated Kitchen');
+
+  // If needsRefresh is true and refresh finds null, onApplicationSync(null) is still invoked.
+  controller.startEdit();
+  await controller.submit({ ...payload, displayName: 'Another Stale Edit' });
+  assert.equal(controller.getSnapshot().needsRefresh, true);
+  serverApp = null;
+  await controller.refresh();
+  assert.equal(controller.getSnapshot().needsRefresh, false);
+  assert.equal(controller.getSnapshot().pending, null);
+  assert.equal(synced.length, 2);
+  assert.equal(synced[1], null);
 });

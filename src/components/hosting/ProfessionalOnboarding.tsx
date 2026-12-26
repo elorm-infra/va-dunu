@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState,useSyncExternalStore} from 'react';
 import {
-  classifyOnboardingSimpleError,
+  classifyOnboardingStatusError,
   createOnboardingController,
   type HostingClient,
 } from '@va-dunu/core';
@@ -14,10 +14,9 @@ const labels={submitted:'Submitted for review',approved:'Approved — awaiting p
 export function ProfessionalOnboarding({client}:{client:HostingClient}){
   const controller=useMemo(()=>createOnboardingController({
     client,
-    retainPendingBeforeSubmit:true,
-    classifySubmitError:classifyOnboardingSimpleError,
+    classifySubmitError:classifyOnboardingStatusError,
   }),[client]);
-  const {application,loaded,editing,busy,pending,error}=useSyncExternalStore(controller.subscribe,controller.getSnapshot);
+  const {application,loaded,editing,busy,pending,needsRefresh,error}=useSyncExternalStore(controller.subscribe,controller.getSnapshot);
   const [name,setName]=useState(''),[city,setCity]=useState('Washington DC'),[capacity,setCapacity]=useState(40),[livefire,setLivefire]=useState(false),[specialty,setSpecialty]=useState(''),[ack,setAck]=useState(false);
   const {announce}=useStatusAnnouncer();
   const prevLoadingRef=useRef(false);
@@ -39,7 +38,7 @@ export function ProfessionalOnboarding({client}:{client:HostingClient}){
     void task.finally(()=>{setPendingAction(current=>current===action?null:current);});
   }
   function submit(){
-    if(!ack&&!pending)return;
+    if(needsRefresh||(!ack&&!pending))return;
     runTracked('submit',controller.submit(pending?.payload??{displayName:name,city,capacity,livefire,specialty,acknowledgesReview:true}));
   }
   function edit(){
@@ -54,26 +53,27 @@ export function ProfessionalOnboarding({client}:{client:HostingClient}){
     <Button variant="secondary" fullWidth loading={busy&&pendingAction==='refresh'} disabled={busy} onClick={()=>runTracked('refresh',controller.refresh())}>Refresh application status</Button>
     {showLoading&&<StatusNotice tone="neutral" role="none">Loading application…</StatusNotice>}
     {application&&!editing?<article style={card}><h2 style={{margin:0}}>{labels[application.status]}</h2><strong>{application.displayName}</strong><span>{application.city} · Up to {application.capacity} guests</span><p>{application.status==='submitted'?'Your profile has not been published.':application.status==='approved'?'Publication is a separate step.':application.status==='published'?'Your business can receive eligible enquiries.':application.status==='revoked'?'This listing is no longer visible or eligible for enquiries. Contact the team about existing enquiries.':'This application is closed. Contact the team about next steps.'}</p>
-      {application.status==='submitted'&&<Button variant="primary" fullWidth disabled={busy} onClick={edit}>Edit application</Button>}
+      {application.status==='submitted'&&<Button variant="primary" fullWidth disabled={busy||needsRefresh} onClick={edit}>Edit application</Button>}
     </article>:
     loaded&&<form style={card} onSubmit={e=>{e.preventDefault();submit();}}>
       <FormField label="Business / kitchen name">
-        <input required maxLength={100} disabled={busy||!!pending} value={name} onChange={e=>setName(e.target.value)}/>
+        <input required maxLength={100} disabled={busy||!!pending||needsRefresh} value={name} onChange={e=>setName(e.target.value)}/>
       </FormField>
       <FormField label="Service city">
-        <input required maxLength={128} disabled={busy||!!pending} value={city} onChange={e=>setCity(e.target.value)}/>
+        <input required maxLength={128} disabled={busy||!!pending||needsRefresh} value={city} onChange={e=>setCity(e.target.value)}/>
       </FormField>
       <FormField label="Maximum guests">
-        <input required type="number" min={1} max={500} disabled={busy||!!pending} value={capacity} onChange={e=>setCapacity(Number(e.target.value))}/>
+        <input required type="number" min={1} max={500} disabled={busy||!!pending||needsRefresh} value={capacity} onChange={e=>setCapacity(Number(e.target.value))}/>
       </FormField>
       <FormField label="Culinary specialty">
-        <textarea required maxLength={500} disabled={busy||!!pending} value={specialty} onChange={e=>setSpecialty(e.target.value)}/>
+        <textarea required maxLength={500} disabled={busy||!!pending||needsRefresh} value={specialty} onChange={e=>setSpecialty(e.target.value)}/>
       </FormField>
-      <label><input type="checkbox" disabled={busy||!!pending} checked={livefire} onChange={e=>setLivefire(e.target.checked)}/> I offer live-fire / on-site cooking</label>
-      <label><input type="checkbox" required disabled={busy||!!pending} checked={ack} onChange={e=>setAck(e.target.checked)}/> I understand that identity, business, food-safety, insurance and service-area review is required.</label>
+      <label><input type="checkbox" disabled={busy||!!pending||needsRefresh} checked={livefire} onChange={e=>setLivefire(e.target.checked)}/> I offer live-fire / on-site cooking</label>
+      <label><input type="checkbox" required disabled={busy||!!pending||needsRefresh} checked={ack} onChange={e=>setAck(e.target.checked)}/> I understand that identity, business, food-safety, insurance and service-area review is required.</label>
       <p>Do not submit identity numbers or documents in this form.</p>
-      <Button type="submit" variant="primary" fullWidth loading={busy&&pendingAction==='submit'} disabled={busy||!ack}>{editing?'Save changes for review':pending?'Retry same application':'Submit for review'}</Button>
-      {editing&&<Button variant="secondary" fullWidth disabled={busy} onClick={()=>controller.cancelEdit()}>Cancel edit</Button>}
+      {needsRefresh&&<p>Refresh application status to load the latest version before submitting.</p>}
+      <Button type="submit" variant="primary" fullWidth loading={busy&&pendingAction==='submit'} disabled={busy||needsRefresh||!ack}>{editing?'Save changes for review':pending?'Retry same application':'Submit for review'}</Button>
+      {editing&&<Button variant="secondary" fullWidth disabled={busy||needsRefresh} onClick={()=>controller.cancelEdit()}>Cancel edit</Button>}
       {pending&&<Button variant="secondary" fullWidth loading={busy&&pendingAction==='check'} disabled={busy} onClick={()=>runTracked('check',controller.refresh())}>Check whether submission succeeded</Button>}
     </form>}
   </section>;
