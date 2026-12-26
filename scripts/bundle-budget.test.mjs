@@ -167,7 +167,9 @@ test('production web build splits secondary routes/modals, stays under initial J
         importedRecipes,
         [],
         `Non-cooking chunk ${chunk} must not transitively import recipes chunks (${importedRecipes.join(', ')})`
-=======
+      );
+    }
+
     // Production builds must not emit a HostingPilot chunk or bundle pilot code/styles into PartnersView.
     assert.equal(
       emittedAssets.some((asset) => asset.startsWith('assets/HostingPilot-')),
@@ -224,7 +226,6 @@ test('production web build splits secondary routes/modals, stays under initial J
         partnersCssSource.includes(forbiddenInPartnersCss),
         false,
         `Production ${partnersCssChunk} must not bundle pilot CSS selector "${forbiddenInPartnersCss}"`
->>>>>>> 7283672 (perf(partners): gate and lazy-load HostingPilot behind build-time pilot flag)
       );
     }
 
