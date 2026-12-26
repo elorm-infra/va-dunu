@@ -168,6 +168,13 @@ function RootNavigator() {
             headerLargeTitle: false,
           }}
         />
+        <Stack.Screen
+          name="equipment"
+          options={{
+            title: 'Equipment Guide',
+            headerLargeTitle: false,
+          }}
+        />
         <Stack.Screen name="chef-studio" options={{ title: 'Chef Studio' }} />
         <Stack.Screen
           name="partner/[id]"

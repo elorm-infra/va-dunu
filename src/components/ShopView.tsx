@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { mealKitPreview } from '../utils/mealKitPreview';
-import { designFoundations, formatHubPrice, getKitTier, MEAL_KITS, PRODUCT_BY_ID } from '@va-dunu/core';
-import type { CartItem, GlobalHub } from '@va-dunu/core';
+import { designFoundations, filterMealKits, formatHubPrice, getKitTier, MEAL_KIT_FILTERS, MEAL_KITS, PRODUCT_BY_ID } from '@va-dunu/core';
+import type { CartItem, GlobalHub, MealKitFilterId } from '@va-dunu/core';
 import { ShopBundlePreview } from './ShopBundlePreview';
 import { ShopPantryBases } from './ShopPantryBases';
 import { DishImage } from './DishImage';
@@ -28,26 +28,8 @@ export function ShopView({
   onAddToCart,
   onSelectKit,
 }: ShopViewProps) {
-  const [kitFilter, setKitFilter] = useState<'all' | 'plant' | 'fast' | 'fire' | 'double'>('all');
-  const visibleKits = useMemo(() => {
-    return MEAL_KITS.filter((kit) => {
-      if (kitFilter === 'plant') {
-        return kit.kitDetails?.dietaryTags.some((t) => /vegan|plant-based/i.test(t));
-      }
-      if (kitFilter === 'fast') {
-        const match = kit.prepTimeLabel?.match(/^(\d+)\s*min\b/i);
-        const estimatedMinutes = match ? Number(match[1]) : Number.NaN;
-        return Number.isFinite(estimatedMinutes) && estimatedMinutes <= 40;
-      }
-      if (kitFilter === 'fire') {
-        return kit.id === 'KIT-CHICHINGA' || kit.id === 'KIT-BANKU';
-      }
-      if (kitFilter === 'double') {
-        return kit.id === 'KIT-SOUPS' || kit.id === 'KIT-WAAKYE';
-      }
-      return true;
-    });
-  }, [kitFilter]);
+  const [kitFilter, setKitFilter] = useState<MealKitFilterId>('all');
+  const visibleKits = useMemo(() => filterMealKits(MEAL_KITS, kitFilter), [kitFilter]);
 
   return (
     <main id="main-content" tabIndex={-1} className="page-top-offset shop-opening-page">
@@ -61,7 +43,7 @@ export function ShopView({
             items={[
               { value: 'kits', label: 'Meal kits', href: '#/shop' },
               { value: 'bundle', label: 'Bundles', href: '#/shop/bundle' },
-              { value: 'pantry', label: 'Pantry Bases', href: '#/shop/pantry' },
+              { value: 'pantry', label: 'Pantry bases', href: '#/shop/pantry' },
             ]}
           />
         )}
@@ -94,20 +76,14 @@ export function ShopView({
             </header>
             <div className="shop-edit-shelf-head">
               <h2>Meal kit collection</h2>
-              <ToggleGroup<'all' | 'plant' | 'fast' | 'fire' | 'double'>
+              <ToggleGroup<MealKitFilterId>
                 className="shop-edit-filters"
                 optionClassName="filter-chip"
                 activeClassName=""
                 ariaLabel="Filter meal kit previews"
                 value={kitFilter}
                 onChange={setKitFilter}
-                options={[
-                  { value: 'all', label: 'All kits' },
-                  { value: 'plant', label: 'Plant-based' },
-                  { value: 'fast', label: '40 min or less (est.)' },
-                  { value: 'fire', label: 'Grill & fire' },
-                  { value: 'double', label: 'Sunday feast' },
-                ]}
+                options={MEAL_KIT_FILTERS}
               />
               <p role="status" className="meta-line">{visibleKits.length} {visibleKits.length === 1 ? 'kit' : 'kits'}</p>
             </div>

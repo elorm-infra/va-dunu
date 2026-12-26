@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import {
   computeFreshEstimateUsd,
-  computeKitPriceUsd,
   computePerPlateUsd,
   formatHubExactPrice,
   formatHubPrice,
@@ -15,7 +14,6 @@ import {
   getScaledKitComponents,
   PRODUCT_BY_ID,
   type KitBoxSizeId,
-  type KitPurchaseCadence,
 } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
 import {
@@ -53,7 +51,6 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
 
   const [sizeId, setSizeId] = useState<KitBoxSizeId>('table');
   const [heatPref, setHeatPref] = useState<'Mild' | 'House Medium' | 'Accra Fire'>('House Medium');
-  const [cadence, setCadence] = useState<KitPurchaseCadence>('once');
   const [footerHeight, setFooterHeight] = useState(86);
 
   const tier = useMemo(() => getKitTier(product, sizeId), [product, sizeId]);
@@ -62,7 +59,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
     [product, sizeId]
   );
 
-  const unitPriceUsd = computeKitPriceUsd(tier.priceUsd, cadence);
+  const unitPriceUsd = tier.priceUsd;
   const perPlateUsd = computePerPlateUsd(unitPriceUsd, tier);
   const freshEstimateUsd = computeFreshEstimateUsd(product, sizeId);
   const totalBoxWeight =
@@ -71,15 +68,11 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
 
   const handleAddBox = () => {
     triggerHaptic('success');
-    const cadenceLabel =
-      cadence === 'monthly'
-        ? 'Monthly estimate'
-        : 'One-Time Box';
     addToCart({
-      productId: `${product.id}-${sizeId}-${cadence}-${heatPref.toLowerCase().replace(/\s+/g, '')}`,
+      productId: `${product.id}-${sizeId}-once-${heatPref.toLowerCase().replace(/\s+/g, '')}`,
       name: `${product.name} (${tier.label} · ${tier.feedsLabel})`,
       category: 'Meal Kits',
-      variantLabel: `${heatPref} · ${cadenceLabel} · ${scaledComponents.length} items`,
+      variantLabel: `${heatPref} · One-Time Box · ${scaledComponents.length} items`,
       unitPriceUsd,
       quantity: 1,
       image: product.image,
@@ -219,16 +212,6 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
                 <VaText role="heading" tone="onForest" tabular>
                   {formatHubPrice(unitPriceUsd, hub)}
                 </VaText>
-                {cadence === 'monthly' && (
-                  <VaText
-                    role="small"
-                    tone="onForestMuted"
-                    tabular
-                    style={{ textDecorationLine: 'line-through' }}
-                  >
-                    {formatHubPrice(tier.priceUsd, hub)}
-                  </VaText>
-                )}
               </View>
               <VaText
                 role="caption"
@@ -240,7 +223,7 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
             </View>
           </AdaptiveCard>
 
-          {/* Box Size, Heat & Cadence Controls */}
+          {/* Box Size & Heat Controls */}
           <AdaptiveCard style={{ gap: f.space.md }}>
             <View style={{ gap: f.space.sm }}>
               <VaText
@@ -286,24 +269,6 @@ function KitDetail({ product }: { product: (typeof PRODUCT_BY_ID)[string] }) {
                   {isJollof ? 'Compare heat options for the proposed separate Black Shito finish.' : details.heatControlNote}
                 </VaText>
               )}
-            </View>
-
-            <View style={{ gap: f.space.sm }}>
-              <VaText
-                role="label"
-                tone="primary"
-                style={{ fontFamily: BRAND_FONTS.bodyBold }}
-              >
-                3. Compare preview prices
-              </VaText>
-              <AdaptiveSegmentedControl
-                value={cadence}
-                onChange={setCadence}
-                options={[
-                  { value: 'once', label: 'One box' },
-                  { value: 'monthly', label: `Monthly estimate` },
-                ]}
-              />
             </View>
           </AdaptiveCard>
 

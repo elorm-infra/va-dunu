@@ -14,6 +14,7 @@ async function publicDestinations() {
       ['/', 'Cook Ghana anywhere'],
       ['/clock', 'Friday Party Jollof & Fire Table'],
       ['/forge', 'Inspect Box & Sizes'],
+      ['/equipment', 'Appliances & tools that earn their place'],
       ['/partners', 'Va Dunu Hosting'],
       ['/bag', 'Your Va Dunu preview bag is empty'],
       ['/grocery', 'No grocery list open'],
