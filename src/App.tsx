@@ -22,6 +22,8 @@ import {
   createCookLogSyncController,
   createEmptyCookLogSyncState,
   designPalettes,
+  formatHomeTitle,
+  formatPageTitle,
   HUB_BY_ID,
   isMealKitProductId,
   makeWebTimer,
@@ -471,15 +473,15 @@ export function App() {
   }, [applyBrowserPage]);
 
   const routeTitles: Record<WebRoute['section'], string> = {
-    home: 'Va Dunu | Cook Ghana Anywhere',
-    dinner: 'Synchronized Dinner Clock | Va Dunu',
-    recipe: route.section === 'recipe' ? `${RECIPE_SUMMARY_BY_ID[route.recipeId].title} | Va Dunu` : 'Recipe | Va Dunu',
-    shop: mealKitPreview ? 'Meal Kits & Pantry Bases | Va Dunu' : 'Pantry Bases | Va Dunu',
-    kit: route.section === 'kit' ? `${MEAL_KIT_ROUTE_META[route.kitId]?.name ?? 'Meal Kit'} | Va Dunu` : 'Meal Kit | Va Dunu',
-    partners: route.section === 'partners' && route.mode === 'studio' ? 'Chef Studio | Va Dunu' : 'Host a Gathering | Va Dunu',
-    atlas: 'Culinary Atlas of Ghana | Va Dunu',
-    pantry: 'Ghanaian Pantry & Techniques | Va Dunu',
-    'not-found': 'Page not found | Va Dunu',
+    home: formatHomeTitle('Cook Ghana Anywhere'),
+    dinner: formatPageTitle('Synchronized Dinner Clock'),
+    recipe: route.section === 'recipe' ? formatPageTitle(RECIPE_SUMMARY_BY_ID[route.recipeId].title) : formatPageTitle('Recipe'),
+    shop: mealKitPreview ? formatPageTitle('Meal Kits & Pantry Bases') : formatPageTitle('Pantry Bases'),
+    kit: route.section === 'kit' ? formatPageTitle(MEAL_KIT_ROUTE_META[route.kitId]?.name ?? 'Meal Kit') : formatPageTitle('Meal Kit'),
+    partners: route.section === 'partners' && route.mode === 'studio' ? formatPageTitle('Chef Studio') : formatPageTitle('Host a Gathering'),
+    atlas: formatPageTitle('Culinary Atlas of Ghana'),
+    pantry: formatPageTitle('Ghanaian Pantry & Techniques'),
+    'not-found': formatPageTitle('Page not found'),
   };
   const documentTitle = routeTitles[route.section];
 

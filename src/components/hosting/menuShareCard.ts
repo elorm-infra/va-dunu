@@ -1,4 +1,5 @@
 import {
+  BRAND_HIERARCHY,
   designPalettes,
   formatShiftedServeTime,
   type ReviewedMenu,
@@ -15,7 +16,7 @@ const oneLine = (value: string) => value.replace(/\s+/g, ' ').trim();
 const time = (value: string) => formatShiftedServeTime(value, 0);
 
 export function menuShareText(menu: ReviewedMenu, matchingReadLink: string | null) {
-  const lines = ['THE GHANA TABLE', oneLine(menu.occasion), `Serve at ${time(menu.serveAt)}`, '',
+  const lines = [BRAND_HIERARCHY.lockupUppercase, oneLine(menu.occasion), `Serve at ${time(menu.serveAt)}`, '',
     ...menu.slots.map(s =>
       `• ${oneLine(s.dish)} · ${s.portions} portions · ${s.hostOwned ? 'host' : 'guest dish'} · by ${time(s.bringBy)}`)];
   if (matchingReadLink) lines.push('', `Read-only menu: ${matchingReadLink}`);
@@ -98,7 +99,7 @@ export async function renderMenuCard(menu: ReviewedMenu, photoPath: string): Pro
   }
 
   ctx.fillStyle = card.scarlet; ctx.fillRect(52, 53, 45, 6);
-  caps('THE GHANA TABLE', 115, 64, card.gold);
+  caps(BRAND_HIERARCHY.lockupUppercase, 115, 64, card.gold);
   headings.forEach((line, index) => label(line, 52, 164 + index * (titleSize + 3), `bold ${titleSize}px ${serif}`, card.cream));
   caps(`SERVE AT ${time(menu.serveAt)}`, 54, header - 52, card.gold);
   const rightLabel = (text: string, x: number, y: number, font: string, color: string) => {
@@ -118,7 +119,7 @@ export async function renderMenuCard(menu: ReviewedMenu, photoPath: string): Pro
   });
   ctx.fillStyle = card.rule; ctx.fillRect(54, y, 972, 2);
   label('Made to gather around.', 54, y + 68, `italic 39px ${serif}`, card.ink);
-  rightLabel('VA DUNU', 1025, y + 68, `bold 25px ${sans}`, card.scarlet);
+  rightLabel(BRAND_HIERARCHY.primaryUppercase, 1025, y + 68, `bold 25px ${sans}`, card.scarlet);
 
   return new Promise((resolve, reject) => canvas.toBlob(blob => {
     if (blob) resolve(blob); else reject(new Error('Card export unavailable'));

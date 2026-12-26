@@ -12,6 +12,7 @@ import {
   createSharedTable,
   editDish,
   formatClockFromOffset,
+  formatEditorialKicker,
   formatShiftedServeTime,
   lighterMenuOptions,
   menuTimingNotes,
@@ -247,7 +248,7 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
   return (
     <section className="container page-top-offset table-lab" aria-labelledby="table-lab-title">
       <header className="table-lab-heading">
-        <p className="table-lab-kicker">The Ghana Table · Local rehearsal</p>
+        <p className="table-lab-kicker">{formatEditorialKicker('Local rehearsal')}</p>
         <h1 id="table-lab-title" tabIndex={-1} ref={pageTitle}>Set the table.</h1>
         <p>Try the host and guest views. Nothing is sent, saved to your real list, or ordered.</p>
       </header>
@@ -294,7 +295,7 @@ export default function TableRehearsal({ active, units, onOpenRecipe }: {
           </aside>}
         <article className="table-lab-cover">
           <DishImage src={photoPath} alt="Party Jollof on the table" variant="detail" loading="eager" />
-          <div><p className="table-lab-kicker">The Ghana Table · A menu to share</p>
+          <div><p className="table-lab-kicker">{formatEditorialKicker('A menu to share')}</p>
             <h2>{table.occasion}</h2>
             <p>Serve at {serveLabel} · {readLink ? 'Rehearsal link created' : recovery.kind === 'restored' ? 'No link restored' : 'No link created'}</p>
             <ul>{slots.map(dish => <li key={dish.id}>{dish.dish}{publisherEnabled

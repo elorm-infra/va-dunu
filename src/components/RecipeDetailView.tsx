@@ -1,4 +1,4 @@
-import { designFoundations } from '@va-dunu/core';
+import { designFoundations, formatEditorialCallout } from '@va-dunu/core';
 import { FoodSteam } from './FoodSteam';
 import { DishImage } from './DishImage';
 import './VoltaMagazine.css';
@@ -1585,7 +1585,7 @@ function RecipeDetailContent({
                     )}
                     {chefNote && (
                       <aside className="volta-recipe-note ghana-chef-note" aria-label={`Chef’s note: ${chefNote.title}`}>
-                        <span>The Ghana Table / Optional scratch technique</span>
+                        <span>{formatEditorialCallout('Optional scratch technique')}</span>
                         <h4>{chefNote.title}</h4>
                         <p>{chefNote.text}</p>
                         {chefNote.link && <a href={chefNote.link.href}>{chefNote.link.label}</a>}
@@ -1593,7 +1593,7 @@ function RecipeDetailContent({
                     )}
                     {step.checkpoint && (featureNote ? (
                       <aside className="volta-recipe-note" aria-label="Cook’s margin note">
-                        <span>The Ghana Table / Cook’s note</span>
+                        <span>{formatEditorialCallout('Cook’s note')}</span>
                         <p>{step.checkpoint}</p>
                       </aside>
                     ) : (
