@@ -45,6 +45,8 @@ export * from './hosting/directory';
 
 export * from './hosting/onboarding';
 
+export * from './hosting/pilot-config';
+
 export * from './hosting/pilot-auth';
 
 export * from './hosting/presentation';
