@@ -70,11 +70,24 @@ import {
 import { useListRemovalFocus } from '../utils/useListRemovalFocus';
 import { canFocus } from '../utils/useModalFocus';
 
+export type DinnerClockHandoff =
+  | {
+      kind: 'dish';
+      dish: { recipeId: string; guests: number; mode: 'kit' | 'scratch' };
+      nonce: number;
+    }
+  | {
+      kind: 'preset';
+      presetId: string;
+      nonce: number;
+    };
+
 interface DinnerClockViewProps {
   hub: GlobalHub;
   isActive?: boolean;
   initialPresetId?: string;
   initialDish?: { recipeId: string; guests: number; mode: 'kit' | 'scratch' };
+  pendingHandoff?: DinnerClockHandoff | null;
   onSelectRecipe: (recipeId: string, guests: number, mode: 'kit' | 'scratch') => void;
   onSelectKit?: (kitId: string) => void;
   onStartTimer: (label: string, recipeTitle: string, minutes: number) => void;
@@ -149,6 +162,7 @@ export const DinnerClockView = memo(function DinnerClockView({
   isActive = true,
   initialPresetId,
   initialDish,
+  pendingHandoff,
   onSelectRecipe,
   onSelectKit,
   onStartTimer,
@@ -164,10 +178,19 @@ export const DinnerClockView = memo(function DinnerClockView({
   const [marketExported, setMarketExported] = useState(false);
   const [kitsAdded, setKitsAdded] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [liveHandoffConfirm, setLiveHandoffConfirm] = useState<DinnerClockHandoff | null>(null);
+  const [replacePromptDish, setReplacePromptDish] = useState<{
+    recipeId: string;
+    guests: number;
+    mode: 'kit' | 'scratch';
+  } | null>(null);
   const recoveryPanel = useRef<HTMLElement>(null);
+  const handoffBannerRef = useRef<HTMLElement>(null);
+  const replacePromptRef = useRef<HTMLElement>(null);
   const liveSummary = useRef<HTMLDivElement>(null);
   const dishGridRef = useRef<HTMLDivElement>(null);
   const inspectTriggerRef = useRef<HTMLElement | null>(null);
+  const lastHandledHandoffNonceRef = useRef<number | null>(null);
   const { announce } = useStatusAnnouncer();
 
   const [controller] = useState(() => {
@@ -298,7 +321,147 @@ export const DinnerClockView = memo(function DinnerClockView({
     inspectTriggerRef.current = null;
     setInspectedPhaseId(null);
     setConfirmReset(false);
+    setLiveHandoffConfirm(null);
     controller.resetClock();
+  }
+
+  function applyDishWhenIdle(dish: { recipeId: string; guests: number; mode: 'kit' | 'scratch' }) {
+    const recipe = RECIPE_BY_ID[dish.recipeId];
+    if (!recipe) return;
+    const normalizedMode: 'kit' | 'scratch' = recipe.kitMode ? availablePrepMode(dish.mode) : 'scratch';
+    const currentSelections = controller.getSnapshot().selections;
+    const existing = currentSelections.find((item) => item.recipeId === recipe.id);
+    if (existing) {
+      setReplacePromptDish(null);
+      if (existing.mode !== normalizedMode) {
+        resetClock();
+        controller.setSelections(
+          currentSelections.map((item) =>
+            item.recipeId === recipe.id ? { ...item, mode: normalizedMode } : item
+          )
+        );
+        announce(`Updated ${recipe.title} to ${normalizedMode === 'kit' ? 'Box kit' : 'Scratch'} mode in your dinner clock.`);
+      } else {
+        announce(`${recipe.title} is already in your dinner clock.`);
+      }
+      return;
+    }
+    if (currentSelections.length < 4) {
+      setReplacePromptDish(null);
+      resetClock();
+      controller.setSelections([
+        ...currentSelections,
+        { recipeId: recipe.id, mode: normalizedMode },
+      ]);
+      announce(`Added ${recipe.title} to your dinner clock (${currentSelections.length + 1} of 4 dishes).`);
+      return;
+    }
+    setReplacePromptDish({
+      recipeId: recipe.id,
+      guests: dish.guests,
+      mode: normalizedMode,
+    });
+    announce(`Your dinner clock already has 4 dishes. Choose a dish to replace with ${recipe.title}, or cancel.`);
+  }
+
+  useEffect(() => {
+    if (!pendingHandoff) return;
+    if (lastHandledHandoffNonceRef.current === pendingHandoff.nonce) return;
+    lastHandledHandoffNonceRef.current = pendingHandoff.nonce;
+
+    const current = controller.getSnapshot();
+    if (current.runStarted) {
+      setReplacePromptDish(null);
+      if (pendingHandoff.kind === 'dish') {
+        const recipe = RECIPE_BY_ID[pendingHandoff.dish.recipeId];
+        if (!recipe) return;
+        setLiveHandoffConfirm(pendingHandoff);
+        announce(`Your live dinner clock is still running. Confirm whether to stop it to add ${recipe.title}.`);
+      } else {
+        const preset = DINNER_PRESETS.find((p) => p.id === pendingHandoff.presetId);
+        if (!preset) return;
+        setLiveHandoffConfirm(pendingHandoff);
+        announce(`Your live dinner clock is still running. Confirm whether to stop it to load ${preset.name}.`);
+      }
+      return;
+    }
+
+    setLiveHandoffConfirm(null);
+    if (pendingHandoff.kind === 'preset') {
+      const preset = DINNER_PRESETS.find((p) => p.id === pendingHandoff.presetId);
+      if (!preset) return;
+      setReplacePromptDish(null);
+      resetClock();
+      controller.setSelections(availableDishesForPlan(preset.dishes));
+      controller.setGuests(preset.defaultGuests);
+      announce(`Loaded ${preset.name}.`);
+      return;
+    }
+
+    applyDishWhenIdle(pendingHandoff.dish);
+  }, [pendingHandoff, controller, announce]);
+
+  useEffect(() => {
+    if (!isActive || !liveHandoffConfirm) return;
+    const frame = requestAnimationFrame(() => {
+      handoffBannerRef.current?.focus({ preventScroll: true });
+      handoffBannerRef.current?.scrollIntoView({ block: 'nearest' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [isActive, liveHandoffConfirm]);
+
+  useEffect(() => {
+    if (!isActive || !replacePromptDish) return;
+    const frame = requestAnimationFrame(() => {
+      replacePromptRef.current?.focus({ preventScroll: true });
+      replacePromptRef.current?.scrollIntoView({ block: 'nearest' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [isActive, replacePromptDish]);
+
+  function handleDismissLiveHandoff() {
+    setLiveHandoffConfirm(null);
+    announce('Keeping your live dinner clock running.');
+  }
+
+  function handleConfirmLiveHandoff() {
+    const pending = liveHandoffConfirm;
+    if (!pending) return;
+    setLiveHandoffConfirm(null);
+    resetClock();
+    if (pending.kind === 'preset') {
+      const preset = DINNER_PRESETS.find((p) => p.id === pending.presetId);
+      if (!preset) return;
+      setReplacePromptDish(null);
+      controller.setSelections(availableDishesForPlan(preset.dishes));
+      controller.setGuests(preset.defaultGuests);
+      announce(`Stopped live clock and loaded ${preset.name}.`);
+      return;
+    }
+    applyDishWhenIdle(pending.dish);
+  }
+
+  function handleReplaceDish(targetRecipeId: string) {
+    if (!replacePromptDish || runStarted) return;
+    const incomingRecipe = RECIPE_BY_ID[replacePromptDish.recipeId];
+    const replacedRecipe = RECIPE_BY_ID[targetRecipeId];
+    if (!incomingRecipe) {
+      setReplacePromptDish(null);
+      return;
+    }
+    const nextSelections = selections.map((item) =>
+      item.recipeId === targetRecipeId
+        ? { recipeId: incomingRecipe.id, mode: replacePromptDish.mode }
+        : item
+    );
+    setReplacePromptDish(null);
+    resetClock();
+    controller.setSelections(nextSelections);
+    announce(
+      replacedRecipe
+        ? `Replaced ${replacedRecipe.title} with ${incomingRecipe.title} in your dinner clock.`
+        : `Added ${incomingRecipe.title} to your dinner clock.`
+    );
   }
 
   useEffect(() => {
@@ -337,6 +500,7 @@ export const DinnerClockView = memo(function DinnerClockView({
   }, [showLiveSummary, isActive]);
 
   function toggleRun() {
+    setReplacePromptDish(null);
     controller.toggleRun();
   }
 
@@ -366,6 +530,7 @@ export const DinnerClockView = memo(function DinnerClockView({
     if (runStarted) return;
     const found = DINNER_PRESETS.find((p) => p.id === presetId);
     if (!found) return;
+    setReplacePromptDish(null);
     resetClock();
     controller.setSelections(availableDishesForPlan(found.dishes));
     controller.setGuests(found.defaultGuests);
@@ -381,6 +546,7 @@ export const DinnerClockView = memo(function DinnerClockView({
   const removeDish = (recipeId: string, index: number, scope?: HTMLElement | null) => {
     if (runStarted) return;
     if (selections.length <= 1) return;
+    setReplacePromptDish(null);
     prepareDishRemoval(index, scope);
     resetClock();
     controller.setSelections(selections.filter((s) => s.recipeId !== recipeId));
@@ -458,6 +624,12 @@ export const DinnerClockView = memo(function DinnerClockView({
     [plan.consolidatedIngredients]
   );
 
+  const liveHandoffRecipe = liveHandoffConfirm?.kind === 'dish' ? RECIPE_BY_ID[liveHandoffConfirm.dish.recipeId] : null;
+  const liveHandoffPreset = liveHandoffConfirm?.kind === 'preset'
+    ? DINNER_PRESETS.find((p) => p.id === liveHandoffConfirm.presetId) ?? null
+    : null;
+  const replaceIncomingRecipe = replacePromptDish ? RECIPE_BY_ID[replacePromptDish.recipeId] : null;
+
   return (
     <MainLandmark
       active={isActive}
@@ -469,6 +641,74 @@ export const DinnerClockView = memo(function DinnerClockView({
           <p>Restore the last live clock from this tab, or start a new plan.</p>
           <button className="btn-primary" type="button" onClick={restoreDinner}>Restore live dinner</button>
           <button className="btn-secondary" type="button" onClick={resetClock}>Start a new plan</button>
+        </section>
+      )}
+      {liveHandoffConfirm && runStarted && (liveHandoffRecipe || liveHandoffPreset) && (
+        <section
+          ref={handoffBannerRef}
+          tabIndex={-1}
+          className="container clock-handoff-banner"
+          aria-label="Live dinner clock change confirmation"
+        >
+          <div className="clock-handoff-card">
+            <h2 className="clock-handoff-title">
+              {liveHandoffRecipe
+                ? `Live clock running — add ${liveHandoffRecipe.title}?`
+                : `Live clock running — load ${liveHandoffPreset?.name}?`}
+            </h2>
+            <p className="clock-handoff-copy">
+              {liveHandoffRecipe
+                ? `Your dinner countdown is still ticking. Dismiss to keep cooking as planned, or stop the live clock to update your lineup with ${liveHandoffRecipe.title}.`
+                : `Your dinner countdown is still ticking. Dismiss to keep cooking as planned, or stop the live clock to switch to ${liveHandoffPreset?.name}.`}
+            </p>
+            <div className="clock-handoff-actions">
+              <button type="button" className="btn-primary" onClick={handleDismissLiveHandoff}>
+                Keep live clock
+              </button>
+              <button type="button" className="btn-secondary" onClick={handleConfirmLiveHandoff}>
+                {liveHandoffRecipe ? `Stop clock and add ${liveHandoffRecipe.title}` : 'Stop clock and load preset'}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+      {replacePromptDish && !runStarted && replaceIncomingRecipe && (
+        <section
+          ref={replacePromptRef}
+          tabIndex={-1}
+          className="container clock-handoff-banner"
+          aria-label="Replace a dish in your dinner clock"
+        >
+          <div className="clock-handoff-card">
+            <h2 className="clock-handoff-title">
+              Table lineup is full (4 of 4 dishes)
+            </h2>
+            <p className="clock-handoff-copy">
+              Choose a dish to replace with <strong>{replaceIncomingRecipe.title}</strong>, or cancel to keep your current four dishes.
+            </p>
+            <div className="clock-handoff-actions">
+              {plan.dishes.map((entry) => (
+                <button
+                  key={entry.recipe.id}
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => handleReplaceDish(entry.recipe.id)}
+                >
+                  Replace {entry.recipe.title}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => {
+                  setReplacePromptDish(null);
+                  announce('Kept your current four dishes.');
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
         </section>
       )}
       {recoveryNotice && <p className="container">{recoveryNotice}</p>}

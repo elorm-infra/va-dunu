@@ -8,7 +8,7 @@ import { PronounceButton } from './PronounceButton';
 import { ContextualDisclosure } from './ContextualDisclosure';
 import { ToggleGroup } from './ToggleGroup';
 import { FormField } from './ui/FormField';
-import { RECIPE_BY_ID } from '../data/recipes';
+import { RECIPE_SUMMARY_BY_ID } from '../data/recipeSummaries';
 import type { PantryIngredient } from '@va-dunu/core';
 import {
   designFoundations,
@@ -52,7 +52,7 @@ function readPantryReturn(): PantryReturn | null {
   return saved && saved.url === currentUrl() && typeof saved.query === 'string'
     && saved.query.length <= 512 && saved.category && PANTRY_CATEGORIES.includes(saved.category)
     && typeof saved.expanded === 'boolean' && typeof saved.recipe === 'string'
-    && ingredient?.usedInIds.includes(saved.recipe) && Object.hasOwn(RECIPE_BY_ID, saved.recipe)
+    && ingredient?.usedInIds.includes(saved.recipe) && Object.hasOwn(RECIPE_SUMMARY_BY_ID, saved.recipe)
     ? saved as PantryReturn : null;
 }
 
@@ -63,9 +63,11 @@ export type PantryTarget =
 
 interface PantryViewProps {
   target?: PantryTarget | null;
+  onConsumeTarget?: (nonce: number) => void;
 }
 
-export function PantryView({ target }: PantryViewProps = {}) {
+export function PantryView({ target, onConsumeTarget }: PantryViewProps = {}) {
+  const [appliedTargetNonce, setAppliedTargetNonce] = useState<number | null>(() => target?.nonce ?? null);
   const [section, setSection] = useState<'encyclopedia' | 'techniques' | 'equipment'>(
     () => target?.section ?? 'encyclopedia',
   );
@@ -78,18 +80,29 @@ export function PantryView({ target }: PantryViewProps = {}) {
   );
   const [speakingId, setSpeakingId] = useState<string | null>(null);
 
+  if (target && target.nonce !== appliedTargetNonce) {
+    setAppliedTargetNonce(target.nonce);
+    setSection(target.section);
+    if (target.section === 'encyclopedia') {
+      setCategory('All');
+      setQuery(target.query);
+    }
+  }
+
   useEffect(() => () => stopSpeech(), []);
 
   useEffect(() => {
     if (!target || target.section !== 'encyclopedia') return;
+    const { nonce } = target;
     const frame = requestAnimationFrame(() => {
       const searchInput = document.getElementById('pantry-search');
       searchInput?.focus({ preventScroll: true });
       const firstEntry = document.querySelector<HTMLElement>('.pantry-entry');
       firstEntry?.scrollIntoView({ block: 'center' });
+      onConsumeTarget?.(nonce);
     });
     return () => cancelAnimationFrame(frame);
-  }, [target]);
+  }, [target, onConsumeTarget]);
 
   const handleSpeakIngredient = (item: PantryIngredient) => {
     if (speakingId === item.id) {
@@ -138,7 +151,7 @@ export function PantryView({ target }: PantryViewProps = {}) {
         item.description.toLowerCase().includes(q) ||
         item.flavorProfile.toLowerCase().includes(q) ||
         Object.values(item.substitutions).some((swap) => swap.toLowerCase().includes(q)) ||
-        item.usedInIds.some((id) => RECIPE_BY_ID[id]?.title.toLowerCase().includes(q))
+        item.usedInIds.some((id) => RECIPE_SUMMARY_BY_ID[id]?.title.toLowerCase().includes(q))
       );
     });
     return q ? matches.sort((a, b) => Number(directMatch(b)) - Number(directMatch(a))) : matches;
@@ -189,7 +202,12 @@ export function PantryView({ target }: PantryViewProps = {}) {
           optionClassName="tab-item"
           ariaLabel="Kitchen handbook sections"
           value={section}
-          onChange={setSection}
+          onChange={(nextSection) => {
+            if (target) {
+              onConsumeTarget?.(target.nonce);
+            }
+            setSection(nextSection);
+          }}
           options={[
             { value: 'encyclopedia', label: 'Ingredients' },
             { value: 'techniques', label: 'Techniques' },
@@ -283,12 +301,12 @@ export function PantryView({ target }: PantryViewProps = {}) {
                     </dl>
                   </ContextualDisclosure>
 
-                  {item.usedInIds.some((rId) => RECIPE_BY_ID[rId]) && (
+                  {item.usedInIds.some((rId) => RECIPE_SUMMARY_BY_ID[rId]) && (
                     <div className="pantry-used-in">
                       <p>Cook with it</p>
                       <ul>
                         {item.usedInIds.slice(0, 5).map((rId) => {
-                          const r = RECIPE_BY_ID[rId];
+                          const r = RECIPE_SUMMARY_BY_ID[rId];
                           return r ? (
                             <li key={rId}>
                               <a
@@ -322,6 +340,7 @@ export function PantryView({ target }: PantryViewProps = {}) {
           <PantryTechniques
             targetQuery={target?.section === 'techniques' ? target.query : undefined}
             targetNonce={target?.section === 'techniques' ? target.nonce : undefined}
+            onConsumeTarget={onConsumeTarget}
           />
         )}
 

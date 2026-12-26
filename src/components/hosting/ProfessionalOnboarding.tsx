@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState,useSyncExternalStore} from 'react';
+import {useEffect,useMemo,useRef,useState,useSyncExternalStore} from 'react';
 import {
   classifyOnboardingSimpleError,
   createOnboardingController,
@@ -7,6 +7,7 @@ import {
 import {ChoiceField} from '../ui/ChoiceField';
 import {FormField} from '../ui/FormField';
 import {StatusNotice} from '../ui/StatusNotice';
+import {useStatusAnnouncer} from '../../utils/useStatusAnnouncer';
 
 const card={background:'var(--bg-surface)',border:'1px solid var(--border-subtle)',borderRadius:16,padding:20,display:'grid',gap:14};
 const secondaryButton={font:'inherit',minHeight:'var(--min-tap-height)',padding:'var(--space-sm) var(--space-md)',border:'1px solid var(--border-control)',background:'var(--bg-paper)',color:'var(--text-primary)',borderRadius:'var(--radius-md)',width:'100%',boxSizing:'border-box' as const,cursor:'pointer'};
@@ -20,11 +21,20 @@ export function ProfessionalOnboarding({client}:{client:HostingClient}){
   }),[client]);
   const {application,loaded,editing,busy,pending,error}=useSyncExternalStore(controller.subscribe,controller.getSnapshot);
   const [name,setName]=useState(''),[city,setCity]=useState('Washington DC'),[capacity,setCapacity]=useState(40),[livefire,setLivefire]=useState(false),[specialty,setSpecialty]=useState(''),[ack,setAck]=useState(false);
+  const {announce}=useStatusAnnouncer();
+  const prevLoadingRef=useRef(false);
+  const showLoading=!loaded&&!error;
   useEffect(()=>{
     controller.activate();
     void controller.load();
     return()=>controller.dispose();
   },[controller]);
+  useEffect(()=>{
+    if(showLoading&&!prevLoadingRef.current){
+      announce('Loading application…');
+    }
+    prevLoadingRef.current=showLoading;
+  },[announce,showLoading]);
   function submit(){
     if(!ack&&!pending)return;
     void controller.submit(pending?.payload??{displayName:name,city,capacity,livefire,specialty,acknowledgesReview:true});
@@ -39,7 +49,7 @@ export function ProfessionalOnboarding({client}:{client:HostingClient}){
     <header><p style={{fontSize:13,fontWeight:700,color:'var(--text-muted)',letterSpacing:1,margin:0}}>CHEF STUDIO</p><h1 style={{fontSize:30,margin:'6px 0'}}>Bring your kitchen to Va Dunu</h1><p>Tell us about your business. A separate review is required before your listing can be published or receive enquiries.</p></header>
     {error&&<StatusNotice tone="error">{error}</StatusNotice>}
     <button style={secondaryButton} disabled={busy} onClick={()=>void controller.refresh()}>Refresh application status</button>
-    {!loaded&&!error&&<StatusNotice tone="neutral" role="status">Loading application…</StatusNotice>}
+    {showLoading&&<StatusNotice tone="neutral" role="none">Loading application…</StatusNotice>}
     {application&&!editing?<article style={card}><h2 style={{margin:0}}>{labels[application.status]}</h2><strong>{application.displayName}</strong><span>{application.city} · Up to {application.capacity} guests</span><p>{application.status==='submitted'?'Your profile has not been published.':application.status==='approved'?'Publication is a separate step.':application.status==='published'?'Your business can receive eligible enquiries.':application.status==='revoked'?'This listing is no longer visible or eligible for enquiries. Contact the team about existing enquiries.':'This application is closed. Contact the team about next steps.'}</p>
       {application.status==='submitted'&&<button style={primaryButton} disabled={busy} onClick={edit}>Edit application</button>}
     </article>:

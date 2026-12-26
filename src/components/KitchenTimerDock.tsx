@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BellRing, ChevronDown, ChevronUp, Pause, Play, RotateCcw, X } from 'lucide-react';
 import {
   designFoundations,
@@ -11,6 +11,7 @@ import { useListRemovalFocus } from '../utils/useListRemovalFocus';
 import { canFocus } from '../utils/useModalFocus';
 import { useWebTimerNow } from '../utils/useWebTimerClock';
 import { StatusNotice } from './ui/StatusNotice';
+import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import './KitchenTimers.css';
 
 export interface KitchenTimerDockProps {
@@ -47,11 +48,13 @@ export function KitchenTimerDock({
   onRemoveTimer,
 }: KitchenTimerDockProps) {
   const now = useWebTimerNow(timers);
+  const { announce } = useStatusAnnouncer();
   const [mobileExpanded, setMobileExpanded] = useState(false);
   const timerDockRef = useRef<HTMLElement>(null);
   const expandButtonRef = useRef<HTMLButtonElement>(null);
   const collapseButtonRef = useRef<HTMLButtonElement>(null);
   const pendingToggleFocusRef = useRef<'expand' | 'collapse' | null>(null);
+  const previousTimersRef = useRef<WebKitchenTimer[]>(timers);
   const { prepareRemoval: prepareTimerRemoval } = useListRemovalFocus({
     itemCount: timers.length,
     getItemTargets: () =>
@@ -70,6 +73,20 @@ export function KitchenTimerDock({
       target.focus({ preventScroll: true });
     }
   }, [isMobileExpanded]);
+
+  useEffect(() => {
+    const previousById = new Map(previousTimersRef.current.map((timer) => [timer.id, timer]));
+    for (const timer of timers) {
+      const prior = previousById.get(timer.id);
+      if (timer.completed && prior && !prior.completed) {
+        const label = timer.label.trim().replace(/\s+/g, ' ') || 'Timer';
+        announce(`${label} is done. Check the food before moving on.`, {
+          dedupeKey: `timer-complete:${timer.id}`,
+        });
+      }
+    }
+    previousTimersRef.current = timers;
+  }, [timers, announce]);
 
   const primaryTimer =
     timers.find((t) => t.completed) ??
@@ -248,10 +265,9 @@ export function KitchenTimerDock({
             <div className="kitchen-timer-track" aria-hidden="true">
               <span style={{ inlineSize: `${elapsed * 100}%` }} />
             </div>
-            <div role="status" aria-atomic="true" className="kitchen-timer-finish">
+            <div className="kitchen-timer-finish">
               {timer.completed ? (
                 <StatusNotice tone="warning" compact role="none">
-                  <span className="sr-only">{timer.label} is done. </span>
                   Check the food before moving on.
                 </StatusNotice>
               ) : null}

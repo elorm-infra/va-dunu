@@ -35,7 +35,7 @@
   text-underline-offset: .2em;
 }
 .bundle-edit-card-actions .btn-secondary, .bundle-edit-save, .bundle-edit-options select { min-block-size: var(--min-tap-height); white-space: normal; }
-.bundle-edit-card-actions button[aria-disabled='true'], .bundle-edit-save:disabled { opacity: var(--disabled-opacity); cursor: not-allowed; }
+.bundle-edit-card-actions button[aria-disabled='true'], .bundle-edit-save[aria-disabled='true'] { opacity: var(--disabled-opacity); cursor: not-allowed; }
 .bundle-edit-notice-active {
   border-color: var(--measure-ink);
   background: var(--measure-changed-bg);

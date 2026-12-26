@@ -36,8 +36,20 @@ export function classifyOnboardingStatusError(
       needsRefresh: true,
     };
   }
+  if (status === 400) {
+    const raw = error instanceof HostingClientError ? error.message : '';
+    const cleaned = raw.replace(/\p{Cc}/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 200).trimEnd();
+    return {
+      error:
+        cleaned && cleaned !== 'Check the request details.'
+          ? cleaned
+          : 'Check your application details and try again.',
+      pending: null,
+      needsRefresh: false,
+    };
+  }
   return {
-    error: status === 400 ? 'Check your application details and try again.' : 'This application is unavailable.',
+    error: 'This application is unavailable.',
     pending: null,
     needsRefresh: false,
   };

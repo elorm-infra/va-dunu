@@ -10,6 +10,7 @@ export const RECIPE_SUMMARIES: readonly RecipeSummary[] = mealKitPreview
       ...summary,
       hasKitMode: false,
       kitProductId: undefined,
+      kitExpressMinutes: undefined,
       kitStepCount: undefined,
       kitIngredientCount: undefined,
       primaryRecommendedProductId:

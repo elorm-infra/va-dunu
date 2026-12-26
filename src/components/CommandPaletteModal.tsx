@@ -28,7 +28,20 @@ import { StatusNotice } from './ui/StatusNotice';
 import { DINNER_PRESETS } from '@va-dunu/core';
 import type { AppSection } from './SiteHeader';
 import { ModalDialog } from './ModalDialog';
+import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import './CommandPaletteWayfinding.css';
+
+function CommandPaletteStatusAnnouncement({ message }: { message: string }) {
+  const { announce, clear } = useStatusAnnouncer();
+  useEffect(() => {
+    if (!message) {
+      clear('polite');
+      return;
+    }
+    announce(message);
+  }, [announce, clear, message]);
+  return null;
+}
 
 interface CommandPaletteModalProps {
   hub: GlobalHub;
@@ -209,7 +222,7 @@ export function CommandPaletteModal({
         icon: <UtensilsCrossed size={designFoundations.icon.size.sm} className="text-accent" aria-hidden="true" />,
         title: r.title,
         subtitle: r.localName ? `(${r.localName})` : undefined,
-        meta: r.kitMode ? `Est. ${r.kitMode.expressMinutes} min kit` : `Est. ${r.totalMinutes} min`,
+        meta: r.hasKitMode && r.kitExpressMinutes !== undefined ? `Est. ${r.kitExpressMinutes} min kit` : `Est. ${r.totalMinutes} min`,
         tabularMeta: true,
         onSelect: () => {
           onSelectRecipe(r.id);
@@ -383,6 +396,11 @@ export function CommandPaletteModal({
   const safeActiveIndex = flatOptions.length > 0 ? Math.min(activeIndex, flatOptions.length - 1) : -1;
   const activeOption = safeActiveIndex >= 0 ? flatOptions[safeActiveIndex] : null;
   const noMatches = Boolean(q) && flatOptions.length === 0;
+  const statusMessage = noMatches
+    ? 'No matches. Try a dish, ingredient, technique, or region like jollof, prekese, or asanka.'
+    : q
+      ? `${flatOptions.length} ${flatOptions.length === 1 ? 'result' : 'results'} found.`
+      : '';
 
   useEffect(() => {
     if (keyboardNavTick === 0 || !activeOption) return;
@@ -500,14 +518,11 @@ export function CommandPaletteModal({
         </div>
 
         <div className="command-palette-results">
-          {noMatches ? (
-            <StatusNotice tone="neutral" compact role="status" ariaAtomic className="command-palette-empty">
+          <CommandPaletteStatusAnnouncement message={statusMessage} />
+          {noMatches && (
+            <StatusNotice tone="neutral" compact role="none" className="command-palette-empty">
               No matches. Try a dish, ingredient, technique, or region like jollof, prekese, or asanka.
             </StatusNotice>
-          ) : (
-            <p role="status" aria-atomic="true" className="sr-only">
-              {q ? `${flatOptions.length} ${flatOptions.length === 1 ? 'result' : 'results'} found.` : ''}
-            </p>
           )}
 
           {flatOptions.length > 0 && (

@@ -533,3 +533,114 @@ test('dinner clock phase bars meet 24px targets without overlap, manifest is foc
       await page.close();
     }
   }));
+
+test('DinnerClockView stays mounted across navigation, applies recipe handoffs in place, guards live clocks and 4-dish lineups, and recovers on reload', { timeout: 60000 }, () =>
+  withExternalOriginBrowser({ originEnv: 'VA_DUNU_DINNER_TEST_ORIGIN' }, async ({ browser, origin, isolate }) => {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 900 },
+      reducedMotion: 'reduce',
+      serviceWorkers: 'block',
+    });
+    page.setDefaultTimeout(8000);
+    const writes = await isolate(page, { apiError: 'Preview only' });
+
+    // 1. Build a custom two-dish menu on #/dinner
+    await page.goto(origin.href + '#/dinner');
+    const main = page.getByRole('main');
+    const presets = main.getByRole('group', { name: 'Curated multi-dish dinner tables' });
+    const lineup = main.getByRole('region', { name: 'Table lineup and service settings' });
+    await presets.getByRole('button', { name: 'Weeknight Red Red (Gob3) Express', exact: true }).click();
+    await lineup.getByRole('heading', { name: 'Table lineup (2 of 4 dishes)', exact: true }).waitFor();
+    const initialTwo = (await lineup.locator('.clock-dish-name').allTextContents()).map((t) => t.trim());
+    assert.equal(initialTwo.length, 2);
+
+    // Customize serve time and guests to verify DinnerClockView state survives navigation without remounting
+    await main.getByLabel('Serve hot at', { exact: true }).fill('20:30');
+    await main.getByRole('button', { name: 'More guests', exact: true }).click();
+    assert.equal(await main.locator('.clock-stepper-val').textContent(), '6');
+
+    // 2. Visit a third recipe and click Add to dinner clock -> 3-dish lineup preserving original 2
+    await page.goto(origin.href + '#/recipe/VD-009');
+    const moreActions = page.locator('details.recipe-reading-more');
+    await moreActions.locator('summary').click();
+    await moreActions.getByRole('button', { name: 'Add to dinner clock', exact: true }).click();
+
+    await lineup.getByRole('heading', { name: 'Table lineup (3 of 4 dishes)', exact: true }).waitFor();
+    const afterThird = (await lineup.locator('.clock-dish-name').allTextContents()).map((t) => t.trim());
+    assert.deepEqual(afterThird.slice(0, 2), initialTwo, 'original two dishes stay intact');
+    assert.equal(afterThird[2], 'Party Jollof', 'third recipe is appended in place');
+    assert.equal(await main.getByLabel('Serve hot at', { exact: true }).inputValue(), '20:30', 'serve time preserved without remount');
+    assert.equal(await main.locator('.clock-stepper-val').textContent(), '6', 'guest count preserved without remount');
+
+    // 3. Add a 4th dish via dropdown, then try adding a 5th dish from RecipeDetailView -> inline replacement prompt
+    const picker = lineup.getByRole('combobox', { name: /^Add another dish/ });
+    await picker.selectOption('VD-026');
+    await lineup.getByRole('button', { name: 'Add', exact: true }).click();
+    await lineup.getByRole('heading', { name: 'Table lineup (4 of 4 dishes)', exact: true }).waitFor();
+    const fourDishes = (await lineup.locator('.clock-dish-name').allTextContents()).map((t) => t.trim());
+    assert.equal(fourDishes.length, 4);
+
+    // Visit a 5th recipe (VD-015 Banku) and click Add to dinner clock
+    await page.goto(origin.href + '#/recipe/VD-015');
+    await page.locator('details.recipe-reading-more summary').click();
+    await page.locator('details.recipe-reading-more').getByRole('button', { name: 'Add to dinner clock', exact: true }).click();
+
+    const replaceBanner = main.getByRole('region', { name: 'Replace a dish in your dinner clock', exact: true });
+    await replaceBanner.waitFor();
+    assert.deepEqual(
+      (await lineup.locator('.clock-dish-name').allTextContents()).map((t) => t.trim()),
+      fourDishes,
+      'all 4 dishes stay intact while replacement prompt is shown'
+    );
+    // Replace the 4th dish with the incoming 5th dish
+    await replaceBanner.getByRole('button', { name: `Replace ${fourDishes[3]}`, exact: true }).click();
+    await replaceBanner.waitFor({ state: 'hidden' });
+    const afterReplace = (await lineup.locator('.clock-dish-name').allTextContents()).map((t) => t.trim());
+    assert.equal(afterReplace.length, 4);
+    assert.deepEqual(afterReplace.slice(0, 3), fourDishes.slice(0, 3), 'other 3 dishes stay intact');
+    assert.notEqual(afterReplace[3], fourDishes[3], 'chosen dish is replaced');
+
+    // 4. Start live countdown, navigate to recipe, click Add to dinner clock -> countdown keeps running + inline confirmation
+    await main.getByRole('button', { name: 'Start live dinner clock', exact: true }).click();
+    await main.getByRole('button', { name: 'Pause clock', exact: true }).waitFor();
+
+    // Navigate to a recipe and back via header tab -> clock stays running, no remount
+    await page.goto(origin.href + '#/recipe/VD-026');
+    await page.getByRole('banner').getByRole('button', { name: 'Dinner clock', exact: true }).click();
+    await main.getByRole('button', { name: 'Pause clock', exact: true }).waitFor();
+    assert.equal(await main.getByLabel('Serve hot at', { exact: true }).inputValue(), '20:30', 'serve time preserved via header tab');
+    assert.equal(await main.locator('.clock-stepper-val').textContent(), '6', 'guest count preserved via header tab');
+
+    // Navigate to recipe and click Add to dinner clock while live countdown is running
+    await page.goto(origin.href + '#/recipe/VD-026');
+    await page.locator('details.recipe-reading-more summary').click();
+    await page.locator('details.recipe-reading-more').getByRole('button', { name: 'Add to dinner clock', exact: true }).click();
+
+    const liveBanner = main.getByRole('region', { name: 'Live dinner clock change confirmation', exact: true });
+    await liveBanner.waitFor();
+    await main.getByRole('button', { name: 'Pause clock', exact: true }).waitFor();
+
+    // Dismissing keeps the live clock running
+    await liveBanner.getByRole('button', { name: 'Keep live clock', exact: true }).click();
+    await liveBanner.waitFor({ state: 'hidden' });
+    await main.getByRole('button', { name: 'Pause clock', exact: true }).waitFor();
+
+    // 5. Refreshing on #/dinner after navigating away and back still offers Restore live dinner
+    await page.reload();
+    await page.getByRole('button', { name: 'Restore live dinner', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Restore live dinner', exact: true }).click();
+    await main.getByRole('button', { name: 'Pause clock', exact: true }).waitFor();
+
+    // Also verify stop-and-apply from the live confirmation banner stops the clock and shows replacement prompt (4 dishes)
+    await page.goto(origin.href + '#/recipe/VD-026');
+    await page.locator('details.recipe-reading-more summary').click();
+    await page.locator('details.recipe-reading-more').getByRole('button', { name: 'Add to dinner clock', exact: true }).click();
+    await liveBanner.waitFor();
+    await liveBanner.getByRole('button', { name: /^Stop clock and add / }).click();
+    await liveBanner.waitFor({ state: 'hidden' });
+    await main.getByRole('button', { name: 'Start live dinner clock', exact: true }).waitFor();
+    await replaceBanner.waitFor();
+
+    assert.deepEqual(writes, []);
+    await page.close();
+  }));
