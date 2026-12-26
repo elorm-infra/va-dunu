@@ -35,6 +35,7 @@ import {
 } from '@va-dunu/core';
 
 import './PartnersEditorial.css';
+import './FirstScreens.css';
 
 declare const __VA_DUNU_PILOT_HOST__: string;
 

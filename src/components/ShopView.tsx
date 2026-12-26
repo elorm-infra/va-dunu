@@ -10,6 +10,7 @@ import { ToggleGroup } from './ToggleGroup';
 import { SubNav } from './SubNav';
 import type { RouteShopTab } from '../utils/routes';
 import './ShopEditorial.css';
+import './FirstScreens.css';
 
 export type StoreTab = RouteShopTab;
 

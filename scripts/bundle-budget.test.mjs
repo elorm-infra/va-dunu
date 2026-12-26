@@ -10,12 +10,12 @@ import { build } from 'vite';
 
 const MAX_INITIAL_ENTRY_RAW_BYTES = 500_000;
 const MAX_INITIAL_ENTRY_GZIP_BYTES = 140_000;
+const MAX_INITIAL_ENTRY_CSS_RAW_BYTES = 85_000;
+const MAX_INITIAL_ENTRY_CSS_GZIP_BYTES = 16_000;
 const MAX_PARTNERS_VIEW_RAW_BYTES = 85_000;
 const MAX_PARTNERS_VIEW_GZIP_BYTES = 25_000;
 const MAX_PARTNERS_VIEW_CSS_RAW_BYTES = 22_000;
 const MAX_PARTNERS_VIEW_CSS_GZIP_BYTES = 5_000;
-const MAX_INITIAL_ENTRY_CSS_RAW_BYTES = 105_000;
-const MAX_INITIAL_ENTRY_CSS_GZIP_BYTES = 18_500;
 const ASSET_NAME_PATTERN = /^assets\/[A-Za-z0-9_-]+\.(?:m?js|css)$/;
 const VITE_BIN = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url));
 const FORBIDDEN_LAZY_CSS_SELECTORS = [
@@ -31,12 +31,16 @@ const FORBIDDEN_LAZY_CSS_SELECTORS = [
   '.voice-copilot-bar',
   '.sensory-dial-panel',
   '.acoustic-wave',
+  '.cook-ring-card',
   '.recipe-specs-grid',
   '.method-list',
   '.step-checkpoint',
   '.two-basket-grid',
+  '.retail-pack-list',
   '.retail-pack-row',
   '.grocery-saved-bar',
+  '.va-dunu-shopping-dialog',
+  '.timer-dock-pill',
 ];
 
 test('production web build splits secondary routes/modals, stays under initial JS budget, and preserves sw.js asset caching', async () => {
@@ -86,16 +90,6 @@ test('production web build splits secondary routes/modals, stays under initial J
       entryJsSource += content.toString('utf8');
     }
 
-    assert.ok(
-      totalRawBytes < MAX_INITIAL_ENTRY_RAW_BYTES,
-      `Initial web JS entry raw size ${totalRawBytes} bytes must stay under Vite's ${MAX_INITIAL_ENTRY_RAW_BYTES} byte limit`
-    );
-
-    assert.ok(
-      totalGzipBytes <= MAX_INITIAL_ENTRY_GZIP_BYTES,
-      `Initial web JS entry gzip-9 size ${totalGzipBytes} bytes exceeds budget of ${MAX_INITIAL_ENTRY_GZIP_BYTES} bytes`
-    );
-
     let totalCssRawBytes = 0;
     let totalCssGzipBytes = 0;
     let entryCssSource = '';
@@ -107,29 +101,42 @@ test('production web build splits secondary routes/modals, stays under initial J
     }
 
     assert.ok(
-      totalCssRawBytes <= MAX_INITIAL_ENTRY_CSS_RAW_BYTES,
-      `Initial web CSS entry raw size ${totalCssRawBytes} bytes exceeds budget of ${MAX_INITIAL_ENTRY_CSS_RAW_BYTES} bytes`
+      totalRawBytes < MAX_INITIAL_ENTRY_RAW_BYTES,
+      `Initial web JS entry raw size ${totalRawBytes} bytes must stay under Vite's ${MAX_INITIAL_ENTRY_RAW_BYTES} byte limit`
     );
 
     assert.ok(
-      totalCssGzipBytes <= MAX_INITIAL_ENTRY_CSS_GZIP_BYTES,
-      `Initial web CSS entry gzip-9 size ${totalCssGzipBytes} bytes exceeds budget of ${MAX_INITIAL_ENTRY_CSS_GZIP_BYTES} bytes`
+      totalGzipBytes <= MAX_INITIAL_ENTRY_GZIP_BYTES,
+      `Initial web JS entry gzip-9 size ${totalGzipBytes} bytes exceeds budget of ${MAX_INITIAL_ENTRY_GZIP_BYTES} bytes`
     );
 
+    assert.ok(
+      totalCssRawBytes < MAX_INITIAL_ENTRY_CSS_RAW_BYTES,
+      `Initial web CSS entry raw size ${totalCssRawBytes} bytes must stay under ${MAX_INITIAL_ENTRY_CSS_RAW_BYTES} bytes`
+    );
+
+    assert.ok(
+      totalCssGzipBytes < MAX_INITIAL_ENTRY_CSS_GZIP_BYTES,
+      `Initial web CSS entry gzip-9 size ${totalCssGzipBytes} bytes must stay under ${MAX_INITIAL_ENTRY_CSS_GZIP_BYTES} bytes`
+    );
+
+    // Deferred route and dock CSS must stay out of the entry stylesheet.
     for (const forbiddenSelector of FORBIDDEN_LAZY_CSS_SELECTORS) {
       assert.equal(
         entryCssSource.includes(forbiddenSelector),
         false,
-        `Initial entry CSS must not bundle lazy-route selector "${forbiddenSelector}"`
+        `Initial entry CSS must not bundle deferred selector "${forbiddenSelector}"`
       );
     }
 
-    // Full recipe bodies, atlas/geography data, and voice playback must stay out of the entry chunk.
+    // Full recipe bodies, atlas/geography data, voice playback, and lazy dock/timer UI must stay out of the entry chunk.
     for (const forbiddenInEntry of [
       'holdingAndStorage',
       'Northern & Savannah Belt',
       'Ghana Statistical Service',
       'manifest.json',
+      'Preview bag and fresh grocery list',
+      'Active kitchen timers',
     ]) {
       assert.equal(
         entryJsSource.includes(forbiddenInEntry),
@@ -172,6 +179,8 @@ test('production web build splits secondary routes/modals, stays under initial J
       'assets/DinnerClockView-',
       'assets/GroceryOrderModal-',
       'assets/KitDetailView-',
+      'assets/KitchenDock-',
+      'assets/KitchenTimerDock-',
       'assets/PantryView-',
       'assets/PartnersView-',
       'assets/RecipeDetailView-',

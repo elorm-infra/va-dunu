@@ -47,6 +47,7 @@ import {
 } from '@va-dunu/core';
 import { ALL_RECIPES, RECIPE_BY_ID } from '../data/recipes';
 import './DinnerClockView.css';
+import './FirstScreens.css';
 import { DinnerNowNextServe } from './DinnerNowNextServe';
 import { DishImage } from './DishImage';
 import { MainLandmark } from './MainLandmark';

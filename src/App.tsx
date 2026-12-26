@@ -5,14 +5,12 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { StorageWarningBanner } from './components/StorageWarningBanner';
 import type { GroceryOrderRequest } from './components/GroceryOrderModal';
 import { HomeView, type HomeCatalogState } from './components/HomeView';
-import { KitchenDock } from './components/KitchenDock';
 import { LiveStatusRegion } from './components/LiveStatusRegion';
 import { MainLandmark } from './components/MainLandmark';
 import { MobileBottomDock } from './components/MobileBottomDock';
 import type { PantryTarget } from './components/PantryView';
 import { RouteFocusAnnouncer } from './components/RouteFocusAnnouncer';
 import { SiteHeader, type AppSection } from './components/SiteHeader';
-import './components/FirstScreens.css';
 import type { StoreTab } from './components/ShopView';
 import { VaDunuMark } from './components/VaDunuMark';
 import { WebRecoveryStatus } from './components/WebRecoveryStatus';
@@ -84,6 +82,8 @@ const BoxScannerModal = lazy(() => import('./components/BoxScannerModal').then((
 const CommandPaletteModal = lazy(() => import('./components/CommandPaletteModal').then((m) => ({ default: m.CommandPaletteModal })));
 const CookModeOverlay = lazy(() => import('./components/CookModeOverlay').then((m) => ({ default: m.CookModeOverlay })));
 const GroceryOrderModal = lazy(() => import('./components/GroceryOrderModal').then((m) => ({ default: m.GroceryOrderModal })));
+const KitchenDock = lazy(() => import('./components/KitchenDock').then((m) => ({ default: m.KitchenDock })));
+const KitchenTimerDock = lazy(() => import('./components/KitchenTimerDock').then((m) => ({ default: m.KitchenTimerDock })));
 
 function RouteLoadingFallback({ label }: { label: string }) {
   return (
@@ -334,6 +334,10 @@ export function App() {
   const [timers, setTimers] = useState(() =>
     loadValidatedJSON(COOK_TIMERS_KEY, [], (raw) => readWebTimers(raw, Date.now()))
   );
+  const [timerDockMounted, setTimerDockMounted] = useState(() => timers.length > 0);
+  if (timers.length > 0 && !timerDockMounted) {
+    setTimerDockMounted(true);
+  }
   const [savedCooks, setSavedCooks] = useState(() =>
     loadValidatedJSON(COOK_PROGRESS_KEY, [], readCookProgress)
   );
@@ -1007,42 +1011,69 @@ export function App() {
         </div>
       </footer>
 
-      <KitchenDock
-        hub={activeHub}
-        timers={timers}
-        onToggleTimer={toggleTimer}
-        onResetTimer={resetTimer}
-        onRemoveTimer={(id) => setTimers((prev) => prev.filter((t) => t.id !== id))}
-        drawerOpen={drawerOpen}
-        activeDrawerTab={drawerTab}
-        onChangeDrawerTab={setDrawerTab}
-        onCloseDrawer={() => setDrawerOpen(false)}
-        cartItems={activeCartItems}
-        onUpdateCartQty={(id, delta) =>
-          updateCartItems((prev) => updateCartItemQuantity(prev, id, delta))
-        }
-        onRemoveCartItem={(id) => updateCartItems((prev) => prev.filter((item) => item.id !== id))}
-        marketItems={marketItems}
-        onToggleMarketItem={(id) =>
-          setMarketItems((prev) =>
-            prev.map((i) => (i.id === id ? { ...i, checked: !i.checked } : i))
-          )
-        }
-        onRemoveMarketItem={(id) =>
-          setMarketItems((prev) => prev.filter((i) => i.id !== id))
-        }
-        onClearCheckedMarket={() =>
-          setMarketItems((prev) => prev.filter((i) => !i.checked))
-        }
-        onClearAllMarket={handleClearAllMarket}
-        onRestoreMarketItems={handleRestoreMarketItems}
-        onFinalizeClearMarket={handleFinalizeClearMarket}
-        onOrderGroceries={setGroceryRequest}
-        onBrowseShop={() => navigate('shop')}
-        onBrowseRecipes={() => navigate('home')}
-        storageWarning={storageWarning}
-        onDismissStorageWarning={() => setStorageWarning(null)}
-      />
+      {(timers.length > 0 || timerDockMounted) && (
+        <ErrorBoundary
+          scope="section"
+          resetKey={page.urlKey}
+          onGoHome={() => navigate('home')}
+        >
+          <Suspense fallback={null}>
+            <KitchenTimerDock
+              timers={timers}
+              onToggleTimer={toggleTimer}
+              onResetTimer={resetTimer}
+              onRemoveTimer={(id) => setTimers((prev) => prev.filter((t) => t.id !== id))}
+            />
+          </Suspense>
+        </ErrorBoundary>
+      )}
+
+      {drawerOpen && (
+        <ErrorBoundary
+          scope="modal"
+          resetKey={page.urlKey}
+          onClose={() => setDrawerOpen(false)}
+          onGoHome={() => {
+            setDrawerOpen(false);
+            navigate('home');
+          }}
+        >
+          <Suspense fallback={null}>
+            <KitchenDock
+              hub={activeHub}
+              drawerOpen={drawerOpen}
+              activeDrawerTab={drawerTab}
+              onChangeDrawerTab={setDrawerTab}
+              onCloseDrawer={() => setDrawerOpen(false)}
+              cartItems={activeCartItems}
+              onUpdateCartQty={(id, delta) =>
+                updateCartItems((prev) => updateCartItemQuantity(prev, id, delta))
+              }
+              onRemoveCartItem={(id) => updateCartItems((prev) => prev.filter((item) => item.id !== id))}
+              marketItems={marketItems}
+              onToggleMarketItem={(id) =>
+                setMarketItems((prev) =>
+                  prev.map((i) => (i.id === id ? { ...i, checked: !i.checked } : i))
+                )
+              }
+              onRemoveMarketItem={(id) =>
+                setMarketItems((prev) => prev.filter((i) => i.id !== id))
+              }
+              onClearCheckedMarket={() =>
+                setMarketItems((prev) => prev.filter((i) => !i.checked))
+              }
+              onClearAllMarket={handleClearAllMarket}
+              onRestoreMarketItems={handleRestoreMarketItems}
+              onFinalizeClearMarket={handleFinalizeClearMarket}
+              onOrderGroceries={setGroceryRequest}
+              onBrowseShop={() => navigate('shop')}
+              onBrowseRecipes={() => navigate('home')}
+              storageWarning={storageWarning}
+              onDismissStorageWarning={() => setStorageWarning(null)}
+            />
+          </Suspense>
+        </ErrorBoundary>
+      )}
 
       {cookModeState && currentCookKey && (
         <ErrorBoundary

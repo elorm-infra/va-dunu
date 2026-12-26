@@ -24,6 +24,7 @@ import {
   writeHistoryStateKey,
 } from '../utils/historyState';
 import './PantryView.css';
+import './FirstScreens.css';
 
 
 const PANTRY_CATEGORIES: ('All' | PantryIngredient['category'])[] = [

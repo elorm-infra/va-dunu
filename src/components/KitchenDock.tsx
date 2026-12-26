@@ -12,10 +12,8 @@ import {
   type CartItem,
   type GlobalHub,
   type ShoppingItem,
-  type WebKitchenTimer,
 } from '@va-dunu/core';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
-import { KitchenTimerDock } from './KitchenTimerDock';
 import { QuantityStepper } from './QuantityStepper';
 import { TabList } from './TabList';
 import { EmptyState } from './EmptyState';
@@ -31,10 +29,6 @@ import { mealKitPreview } from '../utils/mealKitPreview';
 
 interface KitchenDockProps {
   hub: GlobalHub;
-  timers: WebKitchenTimer[];
-  onToggleTimer: (id: string) => void;
-  onResetTimer: (id: string) => void;
-  onRemoveTimer: (id: string) => void;
   drawerOpen: boolean;
   activeDrawerTab: 'cart' | 'market';
   onChangeDrawerTab: (tab: 'cart' | 'market') => void;
@@ -82,10 +76,6 @@ interface KitchenDockDrawerProps {
 
 export function KitchenDock({
   hub,
-  timers,
-  onToggleTimer,
-  onResetTimer,
-  onRemoveTimer,
   drawerOpen,
   activeDrawerTab,
   onChangeDrawerTab,
@@ -109,51 +99,42 @@ export function KitchenDock({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-  return (
-    <>
-      <KitchenTimerDock
-        timers={timers}
-        onToggleTimer={onToggleTimer}
-        onResetTimer={onResetTimer}
-        onRemoveTimer={onRemoveTimer}
-      />
+  if (!drawerOpen) return null;
 
-      {drawerOpen && (
-        <ModalDialog
-          open
-          onClose={onCloseDrawer}
-          dialogRef={dialogRef}
-          className="drawer-backdrop va-dunu-shopping-dialog"
-          backdrop="transparent"
-          aria-label="Preview bag and fresh grocery list"
-          initialFocusRef={closeButtonRef}
-        >
-          <KitchenDockDrawer
-            hub={hub}
-            activeDrawerTab={activeDrawerTab}
-            onChangeDrawerTab={onChangeDrawerTab}
-            onCloseDrawer={onCloseDrawer}
-            cartItems={cartItems}
-            onUpdateCartQty={onUpdateCartQty}
-            onRemoveCartItem={onRemoveCartItem}
-            marketItems={marketItems}
-            onToggleMarketItem={onToggleMarketItem}
-            onRemoveMarketItem={onRemoveMarketItem}
-            onClearCheckedMarket={onClearCheckedMarket}
-            onClearAllMarket={onClearAllMarket}
-            onRestoreMarketItems={onRestoreMarketItems}
-            onFinalizeClearMarket={onFinalizeClearMarket}
-            onOrderGroceries={onOrderGroceries}
-            onBrowseShop={onBrowseShop}
-            onBrowseRecipes={onBrowseRecipes}
-            storageWarning={storageWarning}
-            onDismissStorageWarning={onDismissStorageWarning}
-            dialogRef={dialogRef}
-            closeButtonRef={closeButtonRef}
-          />
-        </ModalDialog>
-      )}
-    </>
+  return (
+    <ModalDialog
+      open
+      onClose={onCloseDrawer}
+      dialogRef={dialogRef}
+      className="drawer-backdrop va-dunu-shopping-dialog"
+      backdrop="transparent"
+      aria-label="Preview bag and fresh grocery list"
+      initialFocusRef={closeButtonRef}
+    >
+      <KitchenDockDrawer
+        hub={hub}
+        activeDrawerTab={activeDrawerTab}
+        onChangeDrawerTab={onChangeDrawerTab}
+        onCloseDrawer={onCloseDrawer}
+        cartItems={cartItems}
+        onUpdateCartQty={onUpdateCartQty}
+        onRemoveCartItem={onRemoveCartItem}
+        marketItems={marketItems}
+        onToggleMarketItem={onToggleMarketItem}
+        onRemoveMarketItem={onRemoveMarketItem}
+        onClearCheckedMarket={onClearCheckedMarket}
+        onClearAllMarket={onClearAllMarket}
+        onRestoreMarketItems={onRestoreMarketItems}
+        onFinalizeClearMarket={onFinalizeClearMarket}
+        onOrderGroceries={onOrderGroceries}
+        onBrowseShop={onBrowseShop}
+        onBrowseRecipes={onBrowseRecipes}
+        storageWarning={storageWarning}
+        onDismissStorageWarning={onDismissStorageWarning}
+        dialogRef={dialogRef}
+        closeButtonRef={closeButtonRef}
+      />
+    </ModalDialog>
   );
 }
 

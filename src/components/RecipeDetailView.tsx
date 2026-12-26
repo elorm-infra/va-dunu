@@ -4,6 +4,7 @@ import { DishImage } from './DishImage';
 import './VoltaMagazine.css';
 import { GHANA_TABLE_CHEF_NOTES, GHANA_TABLE_NOTE_STEPS } from '../data/ghanaTableIssues';
 import './RecipeReading.css';
+import './FirstScreens.css';
 import { RecipeShareAction } from './RecipeShareAction';
 import { Button } from './ui/Button';
 import { FormField } from './ui/FormField';

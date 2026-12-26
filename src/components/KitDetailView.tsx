@@ -1,3 +1,4 @@
+import './FirstScreens.css';
 import { FirstScreenJump } from './FirstScreenJump';
 import { DishImage } from './DishImage';
 import { useMemo, useState } from 'react';
