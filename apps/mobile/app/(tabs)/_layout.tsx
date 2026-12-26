@@ -2,6 +2,7 @@ import React from 'react';
 import { useColorScheme, View } from 'react-native';
 import { Tabs, usePathname, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { EXPLORE_NAV_LABEL, PRIMARY_NAV_BY_KEY } from '@va-dunu/core';
 import { useAppState } from '@/src/state/appState';
 import { VaDunuMarkNative, VaText, AdaptivePressable } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
@@ -174,19 +175,28 @@ export default function TabsLayout() {
           backgroundColor: t.tabBarBg,
           borderTopColor: t.borderHairline,
           borderTopWidth: Math.max(t.separatorWidth, 1),
-          height: IS_IOS ? undefined : 76,
-          paddingBottom: IS_IOS ? undefined : 14,
-          paddingTop: 6,
+          height: IS_IOS ? undefined : 84,
+          minHeight: 72,
+          paddingBottom: designFoundations.space.sm,
+          paddingTop: designFoundations.space.xs,
         },
         tabBarItemStyle: {
-          paddingVertical: 2,
+          minHeight: 48,
+          justifyContent: 'center',
         },
-        tabBarLabelStyle: {
-          fontFamily: BRAND_FONTS.bodySemiBold,
-          fontSize: designFoundations.typography.caption.size,
-          lineHeight: designFoundations.typography.caption.lineHeight,
-          paddingBottom: 2,
-        },
+        tabBarLabel: ({ color, children }) => (
+          <VaText
+            role="caption"
+            numberOfLines={2}
+            style={{
+              color,
+              fontFamily: BRAND_FONTS.bodySemiBold,
+              textAlign: 'center',
+            }}
+          >
+            {children}
+          </VaText>
+        ),
         headerStyle: {
           backgroundColor: t.bgPage,
         },
@@ -203,7 +213,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Cook',
+          title: PRIMARY_NAV_BY_KEY.home.label,
           headerTitle: () => <BrandHeaderTitle />,
           tabBarIcon: ({ color, focused }) => (
             <TabIcon
@@ -217,7 +227,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="clock"
         options={{
-          title: 'Dinner Clock',
+          title: PRIMARY_NAV_BY_KEY.dinner.label,
           tabBarIcon: ({ color, focused }) => (
             <TabIcon
               name={focused ? 'timer' : 'timer-outline'}
@@ -228,9 +238,22 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="explore"
+        options={{
+          title: EXPLORE_NAV_LABEL,
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon
+              name={focused ? 'compass' : 'compass-outline'}
+              focused={focused}
+              color={String(color)}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="forge"
         options={{
-          title: 'Shop',
+          title: PRIMARY_NAV_BY_KEY.shop.label,
           tabBarIcon: ({ color, focused }) => (
             <TabIcon
               name={focused ? 'cube' : 'cube-outline'}
@@ -243,7 +266,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="partners"
         options={{
-          title: 'Hosting',
+          title: PRIMARY_NAV_BY_KEY.partners.label,
           tabBarIcon: ({ color, focused }) => (
             <TabIcon
               name={focused ? 'people' : 'people-outline'}

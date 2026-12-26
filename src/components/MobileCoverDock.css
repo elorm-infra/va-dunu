@@ -152,18 +152,31 @@
   }
 
   .mobile-explore-link {
-    display: grid;
-    gap: 0.15rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
     min-height: 54px;
-    padding: 0.55rem 0.7rem;
+    padding: var(--space-md);
     border: 1px solid var(--border-hairline);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     background: var(--surface-tinted);
     color: var(--text-primary);
     text-decoration: none;
   }
 
-  .mobile-explore-link span,
+  .mobile-explore-link-copy {
+    display: grid;
+    gap: var(--space-xs);
+    min-width: 0;
+  }
+
+  .mobile-explore-chevron {
+    flex-shrink: 0;
+    color: var(--text-muted);
+  }
+
+  .mobile-explore-link-copy span,
   .mobile-explore-market span {
     font-size: var(--text-sm);
     color: var(--text-muted);

@@ -1,7 +1,13 @@
-import { designFoundations } from '@va-dunu/core';
+import {
+  GLOBAL_HUBS,
+  PRIMARY_NAV_ITEMS,
+  designFoundations,
+  type GlobalHubId,
+  type ResolvedTheme,
+  type ThemePreference,
+} from '@va-dunu/core';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Check, Menu, Monitor, Moon, Search, ShoppingBag, Sun, X } from 'lucide-react';
-import { GLOBAL_HUBS, type GlobalHubId, type ResolvedTheme, type ThemePreference } from '@va-dunu/core';
 import { VaDunuMark } from './VaDunuMark';
 import { FormField } from './ui/FormField';
 import './SiteHeaderWayfinding.css';
@@ -25,15 +31,6 @@ const THEME_OPTIONS: readonly { value: ThemePreference; label: string }[] = [
   { value: 'system', label: 'System' },
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
-];
-
-const NAV_ITEMS: { id: AppSection; label: string }[] = [
-  { id: 'home', label: 'Cook' },
-  { id: 'dinner', label: 'Dinner clock' },
-  { id: 'shop', label: 'Shop' },
-  { id: 'partners', label: 'Host & chefs' },
-  { id: 'atlas', label: 'Atlas' },
-  { id: 'pantry', label: 'Pantry' },
 ];
 
 export function SiteHeader({
@@ -127,8 +124,8 @@ export function SiteHeader({
     const measure = () => {
       const btn = activeNavId ? itemRefs.current[activeNavId] : undefined;
       if (!btn) return;
-      const visibleButtons = NAV_ITEMS
-        .map((item) => itemRefs.current[item.id])
+      const visibleButtons = PRIMARY_NAV_ITEMS
+        .map((item) => itemRefs.current[item.key])
         .filter((el): el is HTMLButtonElement => Boolean(el && el.offsetWidth > 0));
       const firstTop = visibleButtons[0]?.offsetTop ?? btn.offsetTop;
       const wrapped = visibleButtons.some((el) => Math.abs(el.offsetTop - firstTop) > 4);
@@ -283,16 +280,16 @@ export function SiteHeader({
             aria-label="Main platform views"
             data-wrapped={indicator.wrapped ? 'true' : undefined}
           >
-            {NAV_ITEMS.map((item) => (
+            {PRIMARY_NAV_ITEMS.map((item) => (
               <button
-                key={item.id}
+                key={item.key}
                 ref={(el) => {
-                  itemRefs.current[item.id] = el;
+                  itemRefs.current[item.key] = el;
                 }}
                 type="button"
-                className={`nav-link ${activeNavId === item.id ? 'active' : ''}`}
-                onClick={() => handleNav(item.id)}
-                aria-current={activeNavId === item.id ? 'page' : undefined}
+                className={`nav-link ${activeNavId === item.key ? 'active' : ''}`}
+                onClick={() => handleNav(item.key)}
+                aria-current={activeNavId === item.key ? 'page' : undefined}
               >
                 {item.label}
               </button>
@@ -463,32 +460,21 @@ export function SiteHeader({
           className="mobile-nav-panel header-wayfinding-panel"
           aria-label="Mobile menu"
         >
-          {NAV_ITEMS.map((item) => (
+          {PRIMARY_NAV_ITEMS.map((item) => (
             <button
-              key={item.id}
+              key={item.key}
               type="button"
               className={`nav-link ${
-                activeNavId === item.id
+                activeNavId === item.key
                   ? 'active'
                   : ''
               }`}
-              aria-current={activeNavId === item.id ? 'page' : undefined}
-              onClick={() => handleNav(item.id)}
+              aria-current={activeNavId === item.key ? 'page' : undefined}
+              onClick={() => handleNav(item.key)}
             >
               {item.label}
             </button>
           ))}
-          <FormField label="Market and currency" density="compact" className="header-mobile-hub">
-            <select
-              className="hub-select"
-              value={hubId}
-              onChange={(event) => onChangeHub(event.target.value as GlobalHubId)}
-            >
-              {GLOBAL_HUBS.map((hub) => (
-                <option key={hub.id} value={hub.id}>{hub.id.toUpperCase()} · {hub.currencyCode}</option>
-              ))}
-            </select>
-          </FormField>
         </nav>
       )}
     </>

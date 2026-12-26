@@ -9,9 +9,10 @@ test('Expo shared navigation works on a narrow screen', { timeout: 60000 }, asyn
     page.setDefaultTimeout(10000);
     await page.goto(origin + mount + '/');
     for (const [name, path, heading] of [
-      ['Dinner Clock', '/clock', 'Friday Party Jollof & Fire Table'],
+      ['Dinner clock', '/clock', 'Friday Party Jollof & Fire Table'],
+      ['Explore', '/explore', 'Atlas'],
       ['Shop', '/forge', 'Inspect Box & Sizes'],
-      ['Hosting', '/partners', 'Va Dunu Hosting'],
+      ['Host & chefs', '/partners', 'Va Dunu Hosting'],
       ['Cook', '/', 'Cook Ghana anywhere'],
     ]) {
       const tab = page.getByRole('tab', { name }).or(page.getByRole('link', { name })).first();
@@ -21,6 +22,22 @@ test('Expo shared navigation works on a narrow screen', { timeout: 60000 }, asyn
       await page.waitForURL(url => url.pathname.replace(/\/$/, '') === (mount + path).replace(/\/$/, ''));
       await page.getByText(heading, { exact: true }).first().waitFor();
     }
+
+    // Reach Atlas and Pantry within two taps from Explore
+    await page.getByRole('tab', { name: 'Explore' }).or(page.getByRole('link', { name: 'Explore' })).first().click();
+    await page.waitForURL(url => url.pathname.replace(/\/$/, '') === mount + '/explore');
+    await page.getByRole('button', { name: /^Atlas\./ }).click();
+    await page.waitForURL(url => url.pathname === mount + '/atlas');
+    await page.getByText('Culinary atlas of Ghana', { exact: true }).waitFor();
+    await page.goBack();
+    await page.waitForURL(url => url.pathname.replace(/\/$/, '') === mount + '/explore');
+    await page.getByRole('button', { name: /^Pantry\./ }).click();
+    await page.waitForURL(url => url.pathname === mount + '/pantry');
+    await page.getByText('Ghanaian pantry and techniques', { exact: true }).waitFor();
+    await page.goBack();
+    await page.waitForURL(url => url.pathname.replace(/\/$/, '') === mount + '/explore');
+    await page.getByRole('tab', { name: 'Cook' }).or(page.getByRole('link', { name: 'Cook' })).first().click();
+    await page.waitForURL(url => url.pathname.replace(/\/$/, '') === mount);
 
     const bag = page.getByRole('button', { name: 'Open bag (0 items)', exact: true });
     assert.equal(await page.getByRole('button', { name: 'Scan Box Kit QR code', exact: true }).count(), 0);
