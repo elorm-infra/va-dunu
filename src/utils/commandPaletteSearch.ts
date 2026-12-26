@@ -12,17 +12,99 @@ import type {
   TechniqueGuide,
 } from '@va-dunu/core';
 
+export type CommandPaletteSectionTarget =
+  | 'home'
+  | 'dinner'
+  | 'shop'
+  | 'partners'
+  | 'studio'
+  | 'atlas'
+  | 'pantry';
+
+export interface CommandPaletteSectionEntry {
+  id: string;
+  target: CommandPaletteSectionTarget;
+  title: string;
+  subtitle: string;
+  meta: string;
+  keywords: readonly string[];
+}
+
 export type AtlasGlossaryEntry =
   | { kind: 'region'; id: string; region: RegionProfile }
   | { kind: 'glossary'; id: string; term: GlossaryTerm };
 
 export interface CommandPaletteSearchResults {
+  sections: CommandPaletteSectionEntry[];
   recipes: RecipeSummary[];
   pantry: PantryIngredient[];
   techniques: TechniqueGuide[];
   atlasGlossary: AtlasGlossaryEntry[];
   products: StoreProduct[];
   hubs: GlobalHub[];
+}
+
+function getCommandPaletteSections(mealKitPreview: boolean): CommandPaletteSectionEntry[] {
+  return [
+    {
+      id: 'section-home',
+      target: 'home',
+      title: 'Cook & Recipes',
+      subtitle: 'Browse Ghanaian recipes',
+      meta: 'Section',
+      keywords: ['cook', 'recipes', 'home', 'dishes', 'catalog'],
+    },
+    {
+      id: 'section-dinner',
+      target: 'dinner',
+      title: 'Dinner clock',
+      subtitle: 'Coordinate dishes to finish together',
+      meta: 'Section',
+      keywords: ['dinner', 'clock', 'schedule', 'timing', 'sync'],
+    },
+    {
+      id: 'section-shop',
+      target: 'shop',
+      title: mealKitPreview ? 'Shop' : 'Pantry bases',
+      subtitle: mealKitPreview ? 'Meal kits & pantry bases' : 'Pantry bases',
+      meta: 'Section',
+      keywords: mealKitPreview
+        ? ['shop', 'store', 'meal kits', 'kits', 'bundle', 'bases']
+        : ['shop', 'store', 'bases'],
+    },
+    {
+      id: 'section-partners',
+      target: 'partners',
+      title: 'Hosting',
+      subtitle: 'Plan a Ghanaian gathering',
+      meta: 'Section',
+      keywords: ['hosting', 'host', 'gathering', 'catering', 'partners', 'chefs'],
+    },
+    {
+      id: 'section-studio',
+      target: 'studio',
+      title: 'Chef Studio',
+      subtitle: 'Tools for independent cooks',
+      meta: 'Section',
+      keywords: ['chef studio', 'studio', 'independent cooks', 'partners'],
+    },
+    {
+      id: 'section-atlas',
+      target: 'atlas',
+      title: 'Culinary Atlas',
+      subtitle: 'Regions, ingredient trails & glossary',
+      meta: 'Section',
+      keywords: ['atlas', 'regions', 'map', 'glossary', 'languages', 'ghana'],
+    },
+    {
+      id: 'section-pantry',
+      target: 'pantry',
+      title: 'Pantry & Techniques',
+      subtitle: 'Ingredients, techniques & kitchen tools',
+      meta: 'Section',
+      keywords: ['pantry', 'ingredients', 'techniques', 'equipment', 'handbook'],
+    },
+  ];
 }
 
 export function normalizeSearchText(text: string): string {
@@ -68,8 +150,11 @@ export function searchCommandPalette(
       product.category === 'Pantry Bases',
   );
 
+  const allSections = getCommandPaletteSections(options.mealKitPreview);
+
   if (tokens.length === 0) {
     return {
+      sections: allSections,
       recipes: [...RECIPE_SUMMARIES],
       pantry: [],
       techniques: [],
@@ -78,6 +163,17 @@ export function searchCommandPalette(
       hubs: GLOBAL_HUBS.filter((hub) => hub.id !== options.activeHubId),
     };
   }
+
+  const sections = allSections
+    .filter((entry) =>
+      matchesFields(
+        [entry.title, entry.subtitle, ...entry.keywords],
+        tokens,
+      ),
+    )
+    .sort(
+      (a, b) => directMatchScore(b.title, tokens) - directMatchScore(a.title, tokens),
+    );
 
   const recipes = RECIPE_SUMMARIES.filter((recipe) =>
     matchesFields(
@@ -203,6 +299,7 @@ export function searchCommandPalette(
   );
 
   return {
+    sections,
     recipes,
     pantry,
     techniques,

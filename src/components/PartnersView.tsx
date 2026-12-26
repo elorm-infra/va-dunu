@@ -15,6 +15,7 @@ import { getHostingPilotConfig } from './hosting/hostingPilotConfig';
 import { ToggleGroup } from './ToggleGroup';
 import { FormField } from './ui/FormField';
 import { StatusNotice } from './ui/StatusNotice';
+import { currentUrl, writeHistoryStateKey } from '../utils/historyState';
 import {
   CERTIFIED_PARTNERS,
   CHEF_STUDIO_CAPABILITIES,
@@ -45,6 +46,39 @@ interface PartnersViewProps {
   hub: GlobalHub;
   initialAudienceMode?: 'host' | 'studio';
   initialChefId?: string;
+  onSelectRecipe?: (recipeId: string) => void;
+}
+
+type HostingReturn = {
+  url: string;
+  plan: LocalGatheringPlan;
+};
+
+const HOSTING_RETURN_KEY = 'vaDunuHostingReturnV1';
+
+function readHostingReturn(): LocalGatheringPlan | null {
+  if (typeof window === 'undefined') return null;
+  const saved = window.history.state?.[HOSTING_RETURN_KEY] as Partial<HostingReturn> | undefined;
+  if (!saved || saved.url !== currentUrl() || !saved.plan || typeof saved.plan !== 'object') {
+    return null;
+  }
+  const { plan } = saved;
+  if (
+    !GLOBAL_HUBS.some((h) => h.id === plan.hubId) ||
+    typeof plan.city !== 'string' ||
+    typeof plan.guests !== 'number' ||
+    !Number.isInteger(plan.guests) ||
+    plan.guests < MIN_GUESTS ||
+    plan.guests > MAX_GUESTS ||
+    typeof plan.date !== 'string' ||
+    !HOSTING_PLAYBOOKS.some((p) => p.id === plan.menuId) ||
+    !HOSTING_SERVICES.some((s) => s.id === plan.service) ||
+    typeof plan.plantForward !== 'boolean' ||
+    typeof plan.needsStewBase !== 'boolean'
+  ) {
+    return null;
+  }
+  return plan;
 }
 
 function AsankaGroovesSvg() {
@@ -76,22 +110,25 @@ export function PartnersView({
   hub,
   initialAudienceMode = 'host',
   initialChefId,
+  onSelectRecipe,
 }: PartnersViewProps) {
   const pilotConfig = useMemo(() => getHostingPilotConfig(), []);
   const [pilotRole, setPilotRole] = useState<'host' | 'cook' | 'applicant' | null>(null);
   const [savedPlan, setSavedPlan] = useState(readGatheringPlan);
-  const [planHubId, setPlanHubId] = useState<GlobalHubId>(savedPlan?.hubId ?? hub.id);
+  const [returnPlan] = useState(readHostingReturn);
+  const initialPlan = returnPlan ?? savedPlan;
+  const [planHubId, setPlanHubId] = useState<GlobalHubId>(initialPlan?.hubId ?? hub.id);
   const planHub = GLOBAL_HUBS.find(item => item.id === planHubId) ?? hub;
-  const [city, setCity] = useState(savedPlan?.city ?? '');
-  const [guests, setGuests] = useState(savedPlan?.guests ?? 12);
-  const [guestField, setGuestField] = useState(String(savedPlan?.guests ?? 12));
+  const [city, setCity] = useState(initialPlan?.city ?? '');
+  const [guests, setGuests] = useState(initialPlan?.guests ?? 12);
+  const [guestField, setGuestField] = useState(String(initialPlan?.guests ?? 12));
   const [guestBadInput, setGuestBadInput] = useState(false);
   const [guestError, setGuestError] = useState('');
-  const [date, setDate] = useState(savedPlan?.date ?? '');
-  const [menuId, setMenuId] = useState(savedPlan?.menuId ?? HOSTING_PLAYBOOKS[0].id);
-  const [service, setService] = useState<HostingService>(savedPlan?.service ?? 'dropoff');
-  const [plantForward, setPlantForward] = useState(savedPlan?.plantForward ?? false);
-  const [needsStewBase, setNeedsStewBase] = useState(savedPlan?.needsStewBase ?? false);
+  const [date, setDate] = useState(initialPlan?.date ?? '');
+  const [menuId, setMenuId] = useState(initialPlan?.menuId ?? HOSTING_PLAYBOOKS[0].id);
+  const [service, setService] = useState<HostingService>(initialPlan?.service ?? 'dropoff');
+  const [plantForward, setPlantForward] = useState(initialPlan?.plantForward ?? false);
+  const [needsStewBase, setNeedsStewBase] = useState(initialPlan?.needsStewBase ?? false);
   const [showPlan, setShowPlan] = useState(false);
   const [manualCopyRequest, setManualCopyRequest] = useState(0);
   const planHeading = useRef<HTMLHeadingElement>(null);
@@ -100,6 +137,11 @@ export function PartnersView({
   const savePlanButton = useRef<HTMLButtonElement>(null);
   const guestInputRef = useRef<HTMLInputElement>(null);
   const [planNotice, setPlanNotice] = useState('');
+  useEffect(() => {
+    if (!returnPlan) return;
+    writeHistoryStateKey(HOSTING_RETURN_KEY, null);
+  }, [returnPlan]);
+
   useEffect(() => {
     if (!manualCopyRequest) return;
     planTextArea.current?.focus();
@@ -509,9 +551,23 @@ export function PartnersView({
                   {menu.dishes.map((d, i) => (
                     <li key={i}>
                       {d.recipeId ? (
-                        <a className="hosting-dish-link" href={`#/recipe/${d.recipeId}`} target="_blank" rel="noopener">
+                        <a
+                          className="hosting-dish-link"
+                          href={`#/recipe/${d.recipeId}`}
+                          onClick={(event) => {
+                            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+                            writeHistoryStateKey(HOSTING_RETURN_KEY, {
+                              url: currentUrl(),
+                              plan: localPlan,
+                            } satisfies HostingReturn);
+                            if (onSelectRecipe && d.recipeId) {
+                              event.preventDefault();
+                              onSelectRecipe(d.recipeId);
+                            }
+                          }}
+                        >
                           <span>{d.name}</span>
-                          <span aria-hidden="true">↗</span>
+                          <span aria-hidden="true">→</span>
                         </a>
                       ) : (
                         <span className="hosting-dish-plain">{d.name}</span>
@@ -576,8 +632,21 @@ export function PartnersView({
                       {localPlan.needsStewBase && <Check size={designFoundations.icon.size.md} aria-hidden="true" />}
                       Add sourcing note
                     </button>
-                    <a href={`#/recipe/${MISSING_PIECE_BASE_ID}`} target="_blank" rel="noopener">
-                      Make the base <ArrowUpRight size={designFoundations.icon.size.sm} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
+                    <a
+                      href={`#/recipe/${MISSING_PIECE_BASE_ID}`}
+                      onClick={(event) => {
+                        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+                        writeHistoryStateKey(HOSTING_RETURN_KEY, {
+                          url: currentUrl(),
+                          plan: localPlan,
+                        } satisfies HostingReturn);
+                        if (onSelectRecipe) {
+                          event.preventDefault();
+                          onSelectRecipe(MISSING_PIECE_BASE_ID);
+                        }
+                      }}
+                    >
+                      Make the base <ArrowUpRight size={designFoundations.icon.size.sm} aria-hidden="true" />
                     </a>
                   </div>
                   <p>{localPlan.needsStewBase ? 'Included when you copy this plan. Nothing has been ordered.' : 'A note for you. Nothing is sent to a supplier.'}</p>
@@ -639,17 +708,22 @@ export function PartnersView({
                   <div className="hosting-cooks-grid">
                     {matches.map((p) => (
                       <article key={p.id} className="hosting-cook-card">
-                        <div className="hosting-cook-media">
-                          <DishImage src={p.image} alt="" variant="card" loading="lazy" />
-                        </div>
-                        <div className="hosting-cook-body">
-                          <p className="hosting-cook-eyebrow">Example profile · {p.city}</p>
-                          <h3>{p.kitchenName}</h3>
-                          <p className="hosting-cook-dishes">{p.dishes.join(' · ')}</p>
-                          <p className="hosting-cook-capacity hosting-tabular">
-                            Example capacity: <span className="measure-inline-subtle">{p.capacity} guests</span>
-                          </p>
-                        </div>
+                        <a
+                          className="hosting-cook-card-link"
+                          href={`#/partners/chef/${encodeURIComponent(p.id)}`}
+                        >
+                          <div className="hosting-cook-media">
+                            <DishImage src={p.image} alt="" variant="card" loading="lazy" />
+                          </div>
+                          <div className="hosting-cook-body">
+                            <p className="hosting-cook-eyebrow">Example profile · {p.city}</p>
+                            <h3>{p.kitchenName}</h3>
+                            <p className="hosting-cook-dishes">{p.dishes.join(' · ')}</p>
+                            <p className="hosting-cook-capacity hosting-tabular">
+                              Example capacity: <span className="measure-inline-subtle">{p.capacity} guests</span>
+                            </p>
+                          </div>
+                        </a>
                       </article>
                     ))}
                   </div>

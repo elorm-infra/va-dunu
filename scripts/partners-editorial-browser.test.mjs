@@ -72,11 +72,15 @@ test('Partners makes a clear, local-only host plan and a separate Chef Studio fr
       await page.getByText(/doesn’t change the example menu/).waitFor();
       const recipe = page.getByRole('link', { name: 'Party Jollof', exact: true });
       assert.equal(await recipe.getAttribute('href'), '#/recipe/VD-009');
-      const [recipeTab] = await Promise.all([page.waitForEvent('popup'), recipe.click()]);
-      await recipeTab.waitForURL('**/#/recipe/VD-009');
-      await recipeTab.close();
+      assert.equal(await recipe.getAttribute('target'), null);
+      await recipe.click();
+      await page.waitForURL('**/#/recipe/VD-009');
+      await page.getByRole('button', { name: 'Back to Hosting', exact: true }).click();
+      await page.waitForURL('**/#/partners');
       assert.equal(await guests.inputValue(), '18');
       assert.equal(await page.getByLabel('Date (optional)').inputValue(), '2027-02-13');
+      const cookCardLink = page.getByRole('link', { name: /Potomac Gold Kitchen/ });
+      assert.equal(await cookCardLink.getAttribute('href'), '#/partners/chef/PTN-US-01');
       const cookDay = page.getByText('Cooking day · One oven', { exact: true });
       assert.equal(await cookDay.count(), 0, 'assisted hosting should not see the DIY checklist');
       const missing = page.getByRole('region', { name: 'Ghana Tomato Stew Base' });
@@ -91,10 +95,13 @@ test('Partners makes a clear, local-only host plan and a separate Chef Studio fr
       assert(await mark.evaluate(node => node === document.activeElement));
       assert.equal(await page.evaluate(() => localStorage.getItem('va-dunu-gathering-plan-v1')), null);
       const makeBase = missing.getByRole('link', { name: /Make the base/ });
-      const [baseTab] = await Promise.all([page.waitForEvent('popup'), makeBase.click()]);
-      await baseTab.waitForURL('**/#/recipe/VD-003');
-      await baseTab.getByRole('heading', { name: 'Ghana Tomato Stew Base', exact: true, level: 1 }).waitFor();
-      await baseTab.close();
+      assert.equal(await makeBase.getAttribute('target'), null);
+      await makeBase.click();
+      await page.waitForURL('**/#/recipe/VD-003');
+      await page.getByRole('heading', { name: 'Ghana Tomato Stew Base', exact: true, level: 1 }).waitFor();
+      await page.getByRole('button', { name: 'Back to Hosting', exact: true }).click();
+      await page.waitForURL('**/#/partners');
+      await mark.waitFor();
       assert.equal(await mark.getAttribute('aria-pressed'), 'true');
       assert.equal(await page.getByRole('heading', { name: /what a cook could offer/ }).count(), 0);
       await cookDay.press('Enter');
@@ -228,6 +235,7 @@ test('Partners makes a clear, local-only host plan and a separate Chef Studio fr
       for (const hash of ['bookings', 'wholesale', 'kits', 'kitchens', 'tiers']) {
         await page.goto(origin + '/#/partners/studio/' + hash);
         await page.getByRole('heading', { name: 'Chef Studio', exact: true }).waitFor();
+        await page.waitForFunction(() => window.location.hash === '#/partners/studio');
         assert.equal(await page.getByRole('navigation', { name: 'Chef Studio previews' }).count(), 0);
         assert.equal(await page.getByRole('heading', { name: /preview$/i }).count(), 0);
       }

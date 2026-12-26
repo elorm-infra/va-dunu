@@ -28,6 +28,7 @@ interface KitDetailViewProps {
   kitId: string;
   hub: GlobalHub;
   onBack: () => void;
+  backLabel?: string;
   onAddToCart: (item: Omit<CartItem, 'id'>) => void;
   onAddItemsToMarket: (items: Omit<ShoppingItem, 'id' | 'checked'>[]) => void;
   onOrderGroceries: (req: GroceryOrderRequest) => void;
@@ -39,6 +40,7 @@ export function KitDetailView({
   kitId,
   hub,
   onBack,
+  backLabel = 'Back to Meal Kits',
   onAddToCart,
   onAddItemsToMarket,
   onOrderGroceries,
@@ -117,7 +119,7 @@ export function KitDetailView({
     <main id="main-content" tabIndex={-1} className="page-top-offset kit-edit">
       <div className="container">
         <button type="button" className="btn-secondary kit-edit-back" onClick={onBack}>
-          <ArrowLeft size={designFoundations.icon.size.md} aria-hidden="true" /> Back to Meal Kits
+          <ArrowLeft size={designFoundations.icon.size.md} aria-hidden="true" /> {backLabel}
         </button>
         <header className="kit-edit-hero">
           <div>
