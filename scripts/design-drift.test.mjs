@@ -646,6 +646,10 @@ test('CI command allows moving unchanged CSS literals across stylesheets while s
     const result = check();
     assert.equal(result.status, 1);
     assert.match(result.stderr, /src\/components\/Route\.css:1: new margin literal 14px/);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
 
 test('--web-all checks full src/ tree for zero-tolerance web rules while allowing legacy non-zero-tolerance CSS literals', () => {
   const cwd = mkdtempSync(join(tmpdir(), 'va-dunu-web-all-'));

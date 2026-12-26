@@ -1313,7 +1313,7 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.25rem;
+  padding: calc(var(--space-lg) + var(--safe-top)) calc(var(--space-lg) + var(--safe-right)) calc(var(--space-lg) + var(--safe-bottom)) calc(var(--space-lg) + var(--safe-left));
 }
 
 .modal-shell {
@@ -1445,11 +1445,11 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
 
 /* Floating Timer Dock Clearance: keep footers & bottom-row CTAs unobstructed */
 body.has-active-timer main {
-  padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--space-section) + var(--space-section) + var(--safe-bottom));
 }
 
 body.has-active-timer .site-footer {
-  padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--space-section) + var(--space-section) + var(--space-xl) + var(--safe-bottom));
 }
 
 

@@ -139,7 +139,7 @@
 
 .data-table th {
   padding: 0.75rem 1rem 0.75rem 0;
-  font-weight: 600;
+  font-weight: var(--weight-label);
   color: var(--text-muted);
   border-bottom: 1px solid var(--border-strong);
   white-space: nowrap;
@@ -603,6 +603,11 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
+}
+.recipe-kitchen-journal-score-group .range-slider {
+  width: 100%;
+  min-height: var(--min-tap-height);
+  accent-color: var(--accent);
 }
 .recipe-kitchen-journal-clear-row {
   display: flex;
