@@ -34,6 +34,7 @@ import type { AppSection } from './SiteHeader';
 import { RollingNumber } from './MotionPrimitives';
 import { QuantityStepper } from './QuantityStepper';
 import { ToggleGroup } from './ToggleGroup';
+import { EmptyState } from './EmptyState';
 import { FoodSteam } from './FoodSteam';
 import { VoltaMagazine } from './VoltaMagazine';
 import { DishImage } from './DishImage';
@@ -705,11 +706,17 @@ export function HomeView({
             ))}
           </div>
           {!filteredRecipes.length && (
-            <div className="home-catalog-empty">
-              <h3>No recipes match</h3>
-              <p>Try a shorter search or clear your filters.</p>
-              <button type="button" className="btn-secondary" onClick={handleClearAllFilters}>Clear search and filters</button>
-            </div>
+            <EmptyState
+              variant="card"
+              headingLevel="h3"
+              icon={<Search size={designFoundations.icon.size.md} aria-hidden="true" />}
+              title="No recipes match"
+              body="Try a shorter search or clear your filters."
+              action={{
+                label: 'Clear search and filters',
+                onClick: handleClearAllFilters,
+              }}
+            />
           )}
           {limit < filteredRecipes.length && (
             <button type="button" className="btn-secondary home-more-recipes" onClick={() => {

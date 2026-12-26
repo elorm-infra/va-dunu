@@ -14,6 +14,7 @@ import {
 import {
   AdaptiveButton,
   AdaptiveCard,
+  AdaptiveEmptyState,
   AdaptivePressable,
   AdaptiveSegmentedControl,
   VaText,
@@ -161,6 +162,8 @@ export default function BagAndFreshListScreen() {
         contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: clearedSnapshot ? 24 : 48 }}
       >
         <AdaptiveSegmentedControl
+          semanticRole="tablist"
+          accessibilityLabel="Shopping lists"
           value={tab}
           onChange={setTab}
           options={[
@@ -178,27 +181,17 @@ export default function BagAndFreshListScreen() {
         {tab === 'bag' ? (
           <View style={{ gap: 14 }}>
             {cartItems.length === 0 ? (
-              <AdaptiveCard style={{ alignItems: 'center', paddingVertical: 32, gap: 10 }}>
-                <Ionicons name="bag-outline" size={f.icon.size.display} color={t.textMuted} />
-                <VaText
-                  role="title"
-                  tone="primary"
-                  align="center"
-                  style={{ fontFamily: BRAND_FONTS.displayBold }}
-                >
-                  Your Va Dunu preview bag is empty
-                </VaText>
-                <VaText role="small" tone="muted" align="center">
-                  Browse Box Kits and Pantry Bases in Shop.
-                </VaText>
-                <AdaptiveButton
-                  label="Browse Shop"
-                  variant="forest"
-                  onPress={() => {
-                    router.replace('/(tabs)/forge');
-                  }}
-                />
-              </AdaptiveCard>
+              <AdaptiveEmptyState
+                icon="bag-outline"
+                align="center"
+                title="Your Va Dunu preview bag is empty"
+                message="Browse Box Kits and Pantry Bases in Shop."
+                actionLabel="Browse Shop"
+                actionVariant="forest"
+                onAction={() => {
+                  router.replace('/(tabs)/forge');
+                }}
+              />
             ) : (
               <>
                 <AdaptiveCard style={{ gap: 12 }}>
@@ -433,29 +426,18 @@ export default function BagAndFreshListScreen() {
             )}
 
             {marketItems.length === 0 ? (
-              <AdaptiveCard style={{ alignItems: 'center', paddingVertical: 32, gap: 10 }}>
-                <Ionicons name="list-outline" size={f.icon.size.display} color={t.textMuted} />
-                <VaText
-                  role="title"
-                  tone="primary"
-                  align="center"
-                  style={{ fontFamily: BRAND_FONTS.displayBold }}
-                >
-                  Fresh market list is empty
-                </VaText>
-                <VaText role="small" tone="muted" align="center">
-                  Send merged ingredients from any Recipe or the Synchronized Dinner Clock here,
-                  then review the list before searching for products.
-                </VaText>
-                <AdaptiveButton
-                  label="Browse Recipes"
-                  variant="forest"
-                  onPress={() => {
-                    undoController.finalize();
-                    router.replace('/(tabs)');
-                  }}
-                />
-              </AdaptiveCard>
+              <AdaptiveEmptyState
+                icon="list-outline"
+                align="center"
+                title="Fresh market list is empty"
+                message="Send merged ingredients from any Recipe or the Synchronized Dinner Clock here, then review the list before searching for products."
+                actionLabel="Browse Recipes"
+                actionVariant="forest"
+                onAction={() => {
+                  undoController.finalize();
+                  router.replace('/(tabs)');
+                }}
+              />
             ) : (
               <>
                 <AdaptiveButton

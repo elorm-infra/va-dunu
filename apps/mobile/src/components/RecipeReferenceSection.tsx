@@ -37,6 +37,8 @@ export function RecipeReferenceSection({ recipe, onSelectRecipe }: RecipeReferen
       </VaText>
 
       <AdaptiveSegmentedControl
+        semanticRole="tablist"
+        accessibilityLabel="Kitchen reference"
         value={activeTab}
         onChange={setActiveTab}
         options={[

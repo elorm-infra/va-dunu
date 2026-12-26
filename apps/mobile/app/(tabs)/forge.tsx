@@ -28,7 +28,7 @@ import {
   THREE_BOX_BUNDLE_SPICE_LEVELS,
 } from '@va-dunu/core';
 import { resolveDishImage } from '@/src/assets/dishImages';
-import { AdaptiveButton, AdaptiveCard, AdaptiveSegmentedControl, AsankaGroovePattern, VaGradientScrim, VaText, AdaptivePressable } from '@/src/components/NativePrimitives';
+import { AdaptiveButton, AdaptiveCard, AdaptiveEmptyState, AdaptiveSegmentedControl, AsankaGroovePattern, VaGradientScrim, VaText, AdaptivePressable } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { useToast } from '@/src/components/toastContext';
 import { useAppState } from '@/src/state/appState';
@@ -73,6 +73,8 @@ export default function ShopScreen() {
       <View style={{ width: '100%', maxWidth: MAX_CONTENT_WIDTH, padding: 16, gap: 18 }}>
         {/* TOP STOREFRONT SEGMENT SWITCHER (MEAL KITS FIRST) */}
         <AdaptiveSegmentedControl
+          semanticRole="tablist"
+          accessibilityLabel="Shop sections"
           value={segment}
           onChange={setSegment}
           options={[
@@ -447,9 +449,11 @@ export default function ShopScreen() {
                           </AdaptivePressable>
                         </>
                       ) : (
-                        <VaText role="caption" tone="onForestMuted">
-                          Box {index + 1} · No kit selected
-                        </VaText>
+                        <AdaptiveEmptyState
+                          variant="inline"
+                          tone="forest"
+                          title={`Box ${index + 1} · No kit selected`}
+                        />
                       )}
                     </View>
                   );

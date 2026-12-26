@@ -1,4 +1,5 @@
 import { FirstScreenJump } from './FirstScreenJump';
+import { EmptyState } from './EmptyState';
 import { Button } from './ui/Button';
 import { useRef, useState } from 'react';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
@@ -111,7 +112,7 @@ export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true
                 {kit ? <>
                   <span><strong>{kit.name}</strong><br /><small className="measure-inline-subtle">{getKitTier(kit, bundleState.sizeId).feedsLabel}</small></span>
                   <button type="button" className="bundle-edit-remove" aria-label={`Remove ${kit.name} from box ${index + 1}`} onClick={() => removeBox(index)}>Remove</button>
-                </> : <span className="bundle-edit-empty">Box {index + 1} · No kit selected</span>}
+                </> : <EmptyState variant="inline" as="span">Box {index + 1} · No kit selected</EmptyState>}
               </li>;
             })}
           </ol>
@@ -132,7 +133,7 @@ export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true
             <small className="measure-inline-subtle">
               Feeds {summary.totalFeedsMin}–{summary.totalFeedsMax}{summary.isComplete ? ' · Ordering isn’t open' : ''}
             </small>
-          </div> : <p className="bundle-edit-empty">Add a kit to see an example subtotal and servings.</p>}
+          </div> : <EmptyState variant="inline" as="p">Add a kit to see an example subtotal and servings.</EmptyState>}
           {!summary.isComplete && <button type="button" className="bundle-edit-remove" onClick={() => pickHeading.current?.focus()}>
             Go to the box choices
           </button>}

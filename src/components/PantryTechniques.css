@@ -15,8 +15,7 @@
 .pantry-techniques-head h1,
 .pantry-techniques-head p,
 .pantry-technique h2,
-.pantry-technique p,
-.pantry-techniques-empty h2 {
+.pantry-technique p {
   margin: 0;
 }
 
@@ -121,8 +120,7 @@
   gap: var(--space-lg);
 }
 
-.pantry-technique,
-.pantry-techniques-empty {
+.pantry-technique {
   min-inline-size: 0;
   padding: clamp(var(--space-lg), 3vw, var(--space-xl));
   border: 1px solid var(--border-subtle);

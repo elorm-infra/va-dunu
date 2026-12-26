@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { PANTRY_INGREDIENTS } from '@va-dunu/core';
 import { PantryEquipment } from './PantryEquipment';
@@ -6,7 +6,8 @@ import { TomatoBaseWays } from './TomatoBaseWays';
 import { PantryTechniques } from './PantryTechniques';
 import { PronounceButton } from './PronounceButton';
 import { ContextualDisclosure } from './ContextualDisclosure';
-import { ToggleGroup } from './ToggleGroup';
+import { TabList } from './TabList';
+import { EmptyState } from './EmptyState';
 import { RECIPE_SUMMARY_BY_ID } from '../data/recipeSummaries';
 import type { PantryIngredient } from '@va-dunu/core';
 import {
@@ -66,6 +67,7 @@ interface PantryViewProps {
 }
 
 export function PantryView({ target, onConsumeTarget }: PantryViewProps = {}) {
+  const sectionTabsId = useId();
   const [appliedTargetNonce, setAppliedTargetNonce] = useState<number | null>(() => target?.nonce ?? null);
   const [section, setSection] = useState<'encyclopedia' | 'techniques' | 'equipment'>(
     () => target?.section ?? 'encyclopedia',
@@ -193,9 +195,10 @@ export function PantryView({ target, onConsumeTarget }: PantryViewProps = {}) {
           </header>
         )}
 
-        <ToggleGroup<'encyclopedia' | 'techniques' | 'equipment'>
-          className="tab-strip pantry-sections"
-          optionClassName="tab-item"
+        <TabList<'encyclopedia' | 'techniques' | 'equipment'>
+          variant="strip"
+          className="pantry-sections"
+          idPrefix={sectionTabsId}
           ariaLabel="Kitchen handbook sections"
           value={section}
           onChange={(nextSection) => {
@@ -204,15 +207,34 @@ export function PantryView({ target, onConsumeTarget }: PantryViewProps = {}) {
             }
             setSection(nextSection);
           }}
-          options={[
-            { value: 'encyclopedia', label: 'Ingredients' },
-            { value: 'techniques', label: 'Techniques' },
-            { value: 'equipment', label: 'Equipment' },
+          tabs={[
+            {
+              value: 'encyclopedia',
+              label: 'Ingredients',
+              id: `${sectionTabsId}-tab-encyclopedia`,
+              panelId: `${sectionTabsId}-panel-encyclopedia`,
+            },
+            {
+              value: 'techniques',
+              label: 'Techniques',
+              id: `${sectionTabsId}-tab-techniques`,
+              panelId: `${sectionTabsId}-panel-techniques`,
+            },
+            {
+              value: 'equipment',
+              label: 'Equipment',
+              id: `${sectionTabsId}-tab-equipment`,
+              panelId: `${sectionTabsId}-panel-equipment`,
+            },
           ]}
         />
 
         {section === 'encyclopedia' && (
-          <>
+          <div
+            id={`${sectionTabsId}-panel-encyclopedia`}
+            role="tabpanel"
+            aria-labelledby={`${sectionTabsId}-tab-encyclopedia`}
+          >
             {!query.trim() && category === 'All' && <TomatoBaseWays />}
             <div className="pantry-results-bar">
               <p role="status">
@@ -234,21 +256,31 @@ export function PantryView({ target, onConsumeTarget }: PantryViewProps = {}) {
             </div>
 
             {filteredIngredients.length === 0 && (
-              <div className="pantry-empty">
-                <h2>No ingredients match</h2>
-                <p>Try another name, substitution, or dish, or clear your filters.</p>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => {
+              <EmptyState
+                variant="card"
+                headingLevel="h2"
+                icon={<Search size={designFoundations.icon.size.md} aria-hidden="true" />}
+                title="No ingredients match"
+                body="Try another name, substitution, or dish, or clear your filters."
+                action={{
+                  label: 'Clear search and filters',
+                  onClick: () => {
                     setQuery('');
                     setCategory('All');
                     document.getElementById('pantry-search')?.focus();
-                  }}
-                >
-                  Clear search and filters
-                </button>
-              </div>
+                  },
+                }}
+                suggestions={{
+                  label: 'Or try:',
+                  items: PANTRY_SHORTCUTS.map((name) => ({
+                    label: name,
+                    onClick: () => {
+                      setCategory('All');
+                      setQuery(name);
+                    },
+                  })),
+                }}
+              />
             )}
             <div className="pantry-entries">
               {filteredIngredients.map((item) => (
@@ -323,18 +355,32 @@ export function PantryView({ target, onConsumeTarget }: PantryViewProps = {}) {
                 </article>
               ))}
             </div>
-          </>
+          </div>
         )}
 
         {section === 'techniques' && (
-          <PantryTechniques
-            targetQuery={target?.section === 'techniques' ? target.query : undefined}
-            targetNonce={target?.section === 'techniques' ? target.nonce : undefined}
-            onConsumeTarget={onConsumeTarget}
-          />
+          <div
+            id={`${sectionTabsId}-panel-techniques`}
+            role="tabpanel"
+            aria-labelledby={`${sectionTabsId}-tab-techniques`}
+          >
+            <PantryTechniques
+              targetQuery={target?.section === 'techniques' ? target.query : undefined}
+              targetNonce={target?.section === 'techniques' ? target.nonce : undefined}
+              onConsumeTarget={onConsumeTarget}
+            />
+          </div>
         )}
 
-        {section === 'equipment' && <PantryEquipment />}
+        {section === 'equipment' && (
+          <div
+            id={`${sectionTabsId}-panel-equipment`}
+            role="tabpanel"
+            aria-labelledby={`${sectionTabsId}-tab-equipment`}
+          >
+            <PantryEquipment />
+          </div>
+        )}
       </div>
     </main>
   );

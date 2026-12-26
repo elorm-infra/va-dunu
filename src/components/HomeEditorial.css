@@ -136,7 +136,7 @@
   text-underline-offset: 0.2em;
   cursor: pointer;
 }
-.home-catalog-tools button, .home-more-recipes, .home-catalog-empty button { min-block-size: var(--min-tap-height); white-space: normal; }
+.home-catalog-tools button, .home-more-recipes { min-block-size: var(--min-tap-height); white-space: normal; }
 @media (forced-colors: active) {
   .home-catalog-filter-badge {
     border-color: Highlight;
@@ -153,7 +153,6 @@
 .home-recipe-index p { color: var(--text-muted); font-size: var(--text-sm); }
 .home-recipe-meta { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-md); margin-block-start: var(--space-sm); color: var(--brand-clay); font-size: var(--text-sm); font-weight: var(--weight-label); }
 .home-more-recipes { margin-block-start: var(--space-md); }
-.home-catalog-empty { padding-block: var(--space-md); }
 .home-outro .container { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); }
 .home-outro article { display: grid; gap: var(--space-sm); justify-items: start; padding: clamp(var(--space-md), 4vw, var(--space-xl)); border-block-start: 1px solid var(--border-strong); background: var(--bg-paper); }
 .home-outro h2 { font-size: clamp(1.75rem, 3vw, 2.75rem); }

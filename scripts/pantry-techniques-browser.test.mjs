@@ -12,7 +12,7 @@ test('Techniques surfaces sensory cues and opens the recipe through keyboard-fri
         if (width === 320) document.documentElement.style.fontSize = '20px';
       }, { theme, width });
       await page.goto(base + '/#/pantry');
-      await page.getByRole('button', { name: /^Techniques(?:\s|$)/ }).click();
+      await page.getByRole('tab', { name: /^Techniques(?:\s|$)/ }).click();
       const section = page.getByRole('region', { name: 'Kitchen techniques' });
       const search = section.getByRole('searchbox', { name: 'Find a technique' });
       await search.waitFor();

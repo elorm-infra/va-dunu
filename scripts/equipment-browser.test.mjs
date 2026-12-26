@@ -12,7 +12,7 @@ test('Equipment retains the affiliate tool guide without the retired cookware', 
       }, { width, theme });
       const writes = await isolate(page, { stubApi: false });
       await page.goto(origin + '/#/pantry');
-      await page.getByRole('button', { name: 'Equipment', exact: true }).click();
+      await page.getByRole('tab', { name: 'Equipment', exact: true }).click();
       await page.getByRole('heading', { name: 'Tools that earn their place.' }).waitFor();
       const retail = page.getByRole('region', { name: 'The kitchen edit' });
       const concepts = page.getByRole('region', { name: 'Va Dunu Forge' });

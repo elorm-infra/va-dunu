@@ -294,10 +294,10 @@ test('CommandPaletteModal targets are consumed once, cleared on navigation, upda
       assert.equal(await techSearch.inputValue(), secondTitle, 'second technique jump updates mounted PantryTechniques');
 
       // Switch tabs to Ingredients and back to Techniques -> old technique query must not replay.
-      const sectionTabs = page.getByRole('group', { name: 'Kitchen handbook sections' });
-      await sectionTabs.getByRole('button', { name: 'Ingredients', exact: true }).click();
+      const sectionTabs = page.getByRole('tablist', { name: 'Kitchen handbook sections' });
+      await sectionTabs.getByRole('tab', { name: 'Ingredients', exact: true }).click();
       await page.getByRole('searchbox', { name: 'Search pantry ingredients' }).waitFor();
-      await sectionTabs.getByRole('button', { name: 'Techniques', exact: true }).click();
+      await sectionTabs.getByRole('tab', { name: 'Techniques', exact: true }).click();
       await techSearch.waitFor();
       assert.equal(await techSearch.inputValue(), '', 'switching tabs after a technique jump does not replay old query');
 

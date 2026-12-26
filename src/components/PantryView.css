@@ -161,8 +161,7 @@
   gap: var(--space-lg);
 }
 
-.pantry-entry,
-.pantry-empty {
+.pantry-entry {
   padding: clamp(var(--space-lg), 3vw, var(--space-xl));
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
