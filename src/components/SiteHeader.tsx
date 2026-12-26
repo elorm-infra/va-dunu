@@ -77,6 +77,7 @@ export function SiteHeader({
     const headerEl = headerRef.current;
     if (!headerEl) return;
 
+    let rafId: number | null = null;
     const updateHeaderHeight = () => {
       const height = Math.ceil(headerEl.getBoundingClientRect().height);
       if (height > 0) {
@@ -84,13 +85,36 @@ export function SiteHeader({
       }
     };
 
+    const scheduleHeaderMeasurement = () => {
+      updateHeaderHeight();
+      if (typeof window.requestAnimationFrame === 'function') {
+        if (rafId !== null) window.cancelAnimationFrame(rafId);
+        rafId = window.requestAnimationFrame(() => {
+          rafId = null;
+          updateHeaderHeight();
+        });
+      }
+    };
+
     updateHeaderHeight();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateHeaderHeight) : null;
     ro?.observe(headerEl);
-    window.addEventListener('resize', updateHeaderHeight);
+    window.addEventListener('resize', scheduleHeaderMeasurement);
+    window.addEventListener('orientationchange', scheduleHeaderMeasurement);
+    const visualViewport = window.visualViewport;
+    visualViewport?.addEventListener('resize', scheduleHeaderMeasurement);
+    const screenOrientation = typeof screen !== 'undefined' ? screen.orientation : undefined;
+    screenOrientation?.addEventListener?.('change', scheduleHeaderMeasurement);
+
     return () => {
+      if (rafId !== null && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(rafId);
+      }
       ro?.disconnect();
-      window.removeEventListener('resize', updateHeaderHeight);
+      window.removeEventListener('resize', scheduleHeaderMeasurement);
+      window.removeEventListener('orientationchange', scheduleHeaderMeasurement);
+      visualViewport?.removeEventListener('resize', scheduleHeaderMeasurement);
+      screenOrientation?.removeEventListener?.('change', scheduleHeaderMeasurement);
       document.documentElement.style.removeProperty('--site-header-height');
     };
   }, []);

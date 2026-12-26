@@ -282,7 +282,7 @@ test('hosting workspace meets WCAG 2.2 list semantics, modal focus, live status,
 
       const btnContrast = await measureBorderContrast(
         page,
-        '.hosting-ws-btn:not(.hosting-ws-btn--primary):not(.hosting-ws-btn--danger):not(.hosting-ws-btn--danger-outline)'
+        '.hosting-ws-workspace .va-btn--secondary'
       );
       const rowContrast = await measureBorderContrast(
         page,
@@ -290,7 +290,7 @@ test('hosting workspace meets WCAG 2.2 list semantics, modal focus, live status,
       );
       const selectedRowContrast = await measureBorderContrast(page, '.hosting-ws-inbox-row--selected');
 
-      assert.ok(btnContrast && btnContrast.vsParent >= 3, `${theme} .hosting-ws-btn border contrast must be >= 3:1, got ${JSON.stringify(btnContrast)}`);
+      assert.ok(btnContrast && btnContrast.vsParent >= 3, `${theme} .va-btn--secondary border contrast must be >= 3:1, got ${JSON.stringify(btnContrast)}`);
       assert.ok(rowContrast && rowContrast.vsParent >= 3 && rowContrast.vsSelf >= 3, `${theme} .hosting-ws-inbox-row border contrast must be >= 3:1, got ${JSON.stringify(rowContrast)}`);
       assert.ok(
         selectedRowContrast && selectedRowContrast.vsParent >= 3 && selectedRowContrast.vsSelf >= 3,

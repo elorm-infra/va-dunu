@@ -5,6 +5,7 @@ import './VoltaMagazine.css';
 import { GHANA_TABLE_CHEF_NOTES, GHANA_TABLE_NOTE_STEPS } from '../data/ghanaTableIssues';
 import './RecipeReading.css';
 import { RecipeShareAction } from './RecipeShareAction';
+import { Button } from './ui/Button';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { TOMATO_BASE_JUMP, tomatoBaseWay } from '../data/tomatoBaseWays';
 import {
@@ -909,11 +910,11 @@ function RecipeDetailContent({
                 <input
                   id={`${referenceId}-cook-score`}
                   type="range"
+                  className="range-slider"
                   min={1}
                   max={5}
                   value={rating}
                   onChange={(e) => handleDraftRatingChange(Number(e.target.value))}
-                  style={{ accentColor: 'var(--accent)', width: '100%' }}
                 />
                 <ToggleGroup<CookLogEntry['verdict']>
                   className="segmented-control"
@@ -1386,13 +1387,14 @@ function RecipeDetailContent({
                           : 'Tap items to check off while prepping'}
                       </span>
                       {checkedIngredientCount > 0 && (
-                        <button
-                          type="button"
+                        <Button
+                          variant="dangerOutline"
+                          size="sm"
                           className="recipe-prep-clear-btn"
                           onClick={clearIngredientChecks}
                         >
                           Clear checked
-                        </button>
+                        </Button>
                       )}
                     </div>
 
