@@ -1,4 +1,4 @@
-import { designFoundations } from '@va-dunu/core';
+import { BRAND_LOCKUP, designFoundations, formatEditorialAriaLabel } from '@va-dunu/core';
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowRight, Pause, Volume2 } from 'lucide-react';
 import { GHANA_TABLE_ISSUES } from '../data/ghanaTableIssues';
@@ -123,7 +123,7 @@ export function VoltaMagazine() {
         <ToggleGroup<number>
           className="ghana-issue-shelf"
           activeClassName=""
-          ariaLabel="The Ghana Table issues"
+          ariaLabel={formatEditorialAriaLabel('issues')}
           value={selected}
           onChange={(index, event) => selectIssue(index, event.detail > 0)}
           options={GHANA_TABLE_ISSUES.map((edition, index) => ({
@@ -145,7 +145,7 @@ export function VoltaMagazine() {
     <section className="section volta-issue" aria-labelledby="volta-cover-title">
       <div className="container">
         <div className="volta-issue-masthead" ref={masthead}>
-          <p>The Ghana Table</p><p>Issue {issue.number} <span aria-hidden="true">/</span> {issue.regionLabel}</p>
+          <p>{BRAND_LOCKUP}</p><p>Issue {issue.number} <span aria-hidden="true">/</span> {issue.regionLabel}</p>
         </div>
         {!mobileLayout && issueShelf}
         <div className="sr-only" role="status">{`Issue ${issue.number}: ${issue.title}`}</div>

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Share2 } from 'lucide-react';
 import './RecipeShareAction.css';
-import { designFoundations } from '@va-dunu/core';
+import { designFoundations, formatRecipeShareTitle } from '@va-dunu/core';
 
 const publicRecipePreviews: Readonly<Partial<Record<string, string>>> = {
   'VD-009': 'party-jollof',
@@ -39,7 +39,7 @@ export function RecipeShareAction({ id, title }: { id: string; title: string }) 
     try {
       if (typeof navigator.share === 'function') {
         try {
-          await navigator.share({ title: `${title} | The Ghana Table`, url: canonical });
+          await navigator.share({ title: formatRecipeShareTitle(title), url: canonical });
         } catch (error) {
           // A deliberate dismissal should not write to the clipboard or show an error.
           if (!(error instanceof DOMException && error.name === 'AbortError')) setFeedback('manual');

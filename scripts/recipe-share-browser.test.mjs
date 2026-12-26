@@ -109,7 +109,8 @@ test('Public recipe sharing uses the phone share sheet or an accessible copy fal
       assert.equal(response.status, 200);
       assert.match(response.headers.get('content-type'), /text\/html/);
       const document = await response.text();
-      assert(document.includes(`<meta property="og:title" content="${title} | The Ghana Table">`));
+      assert(document.includes(`<meta property="og:site_name" content="Va Dunu">`));
+      assert(document.includes(`<meta property="og:title" content="${title} | Va Dunu">`));
       assert(document.includes(`<meta property="og:url" content="${publicOrigin + path}">`));
       assert(document.includes(`<meta property="og:image" content="${publicOrigin}/images/${image}">`));
       const photo = await fetch(origin + '/images/' + image);

@@ -10,6 +10,8 @@ import {
   formatCookLogJournalSubtitle,
   formatHubPrice,
   formatMinutesReadable,
+  formatRecipeShareMessage,
+  formatRecipeShareTitle,
   formatScaledAmount,
   getBatchBarGuide,
   getBatchMultiplierPresets,
@@ -257,8 +259,8 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
   const handleShareRecipe = async () => {
     try {
       await Share.share({
-        title: recipe.title,
-        message: `${recipe.title} — ${recipe.promise} (Va Dunu Ghanaian Cookbook)`,
+        title: formatRecipeShareTitle(recipe.title),
+        message: formatRecipeShareMessage(recipe.title, recipe.promise),
       });
     } catch {
       // Ignore user cancellation or unavailable native share sheet

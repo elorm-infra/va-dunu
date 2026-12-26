@@ -46,7 +46,7 @@ test('Volta editorial cover links to food, place and pantry without changing Coo
       }
       assert(clipRequests > 0);
       if (process.env.VOLTA_CAPTURE_DIR && width !== 320) await cover.screenshot({ path: `${process.env.VOLTA_CAPTURE_DIR}/volta-cover-${width}.png` });
-      const issueShelf = page.getByRole('group', { name: 'The Ghana Table issues' });
+      const issueShelf = page.getByRole('group', { name: 'Va Dunu · The Ghana Table issues' });
       assert.equal(await issueShelf.getByRole('button').count(), 5);
       const artAndShelf = () => page.evaluate(() => {
         const cover = document.querySelector('.volta-issue-cover');
