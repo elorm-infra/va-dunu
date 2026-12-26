@@ -22,6 +22,8 @@ import type {
 } from '@va-dunu/core';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
 import { useActionToast } from '../utils/useActionToast';
+import { ChoiceField } from './ui/ChoiceField';
+import { FormField } from './ui/FormField';
 import './ShopEditorial.css';
 
 interface KitDetailViewProps {
@@ -154,23 +156,46 @@ export function KitDetailView({
                 <legend>Box size</legend>
                 <div className="kit-edit-sizes">
                   {details.tiers.map((option) => (
-                    <label key={option.id}>
-                      <input type="radio" name="box-size" checked={option.id === sizeId} onChange={() => setSizeId(option.id)} />
-                      <span><strong>{option.label}</strong> <small className="measure-inline-subtle">{option.feedsLabel}</small></span>
-                    </label>
+                    <ChoiceField
+                      key={option.id}
+                      type="radio"
+                      name="box-size"
+                      variant="row"
+                      checked={option.id === sizeId}
+                      onChange={() => setSizeId(option.id)}
+                      label={
+                        <>
+                          <strong>{option.label}</strong>{' '}
+                          <small className="measure-inline-subtle">{option.feedsLabel}</small>
+                        </>
+                      }
+                    />
                   ))}
                 </div>
               </fieldset>
             )}
-            <label className="kit-edit-heat">
-              Spice level
-              <select className="select-control" value={heatPref} onChange={(event) => setHeatPref(event.target.value as typeof heatPref)}>
+            <FormField
+              id="kit-spice-level"
+              label="Spice level"
+              className="kit-edit-heat"
+              helper={
+                details
+                  ? isJollof
+                    ? 'Compare heat options for the proposed separate Black Shito finish.'
+                    : details.heatControlNote
+                  : undefined
+              }
+            >
+              <select
+                id="kit-spice-level"
+                value={heatPref}
+                onChange={(event) => setHeatPref(event.target.value as typeof heatPref)}
+              >
                 <option value="Mild">Mild</option>
                 <option value="House Medium">House Medium</option>
                 <option value="Accra Fire">Accra Fire</option>
               </select>
-            </label>
-            {details && <p className="meta-line">{isJollof ? 'Compare heat options for the proposed separate Black Shito finish.' : details.heatControlNote}</p>}
+            </FormField>
             <p className="kit-edit-price" aria-live="polite">
               <span>Example price</span>
               <strong>{formatHubPrice(unitPriceUsd, hub)}</strong>
