@@ -371,3 +371,120 @@ test('dark-mode active and selected controls meet >= 3:1 boundary contrast and >
       );
     }
   }));
+
+test('hovered active .segmented-option controls preserve >= 4.5:1 contrast in light and dark themes', { timeout: 120000 }, () =>
+  withViteBrowser(async ({ browser, origin: base, isolate }) => {
+    const expectedThemeColors = {
+      light: {
+        selectedInk: 'rgb(246, 246, 242)',
+        selectedSurface: 'rgb(13, 36, 28)',
+        textPrimary: 'rgb(17, 22, 20)',
+      },
+      dark: {
+        selectedInk: 'rgb(9, 23, 18)',
+        selectedSurface: 'rgb(241, 120, 87)',
+        textPrimary: 'rgb(244, 244, 238)',
+      },
+    };
+
+    for (const theme of ['light', 'dark']) {
+      const expected = expectedThemeColors[theme];
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+        colorScheme: theme,
+        reducedMotion: 'reduce',
+        serviceWorkers: 'block',
+      });
+      page.setDefaultTimeout(12000);
+
+      await page.addInitScript(({ selectedTheme }) => {
+        localStorage.setItem('va-dunu-v2-theme', JSON.stringify(selectedTheme));
+      }, { selectedTheme: theme });
+
+      await isolate(page, { apiError: 'Preview only' });
+      await page.goto(`${base}/#/recipe/VD-026`, { waitUntil: 'domcontentloaded' });
+      await page.locator('h1:visible').first().waitFor();
+
+      // 1. RecipeDetailView ToggleGroup (.segmented-option with aria-pressed)
+      const unitGroup = page.locator('[role="group"][aria-label="Unit system"]');
+      await unitGroup.waitFor();
+      const activeUnitBtn = unitGroup.locator('button.segmented-option.active[aria-pressed="true"]');
+      const inactiveUnitBtn = unitGroup.locator('button.segmented-option:not(.active)[aria-pressed="false"]');
+      await activeUnitBtn.waitFor();
+      await inactiveUnitBtn.waitFor();
+
+      await activeUnitBtn.hover();
+      const activeUnitMetrics = await measureControlContrast(activeUnitBtn);
+      assert.equal(
+        activeUnitMetrics.controlColor,
+        expected.selectedInk,
+        `RecipeDetailView active ToggleGroup hover color mismatch (${theme})`
+      );
+      assert.equal(
+        activeUnitMetrics.controlBg,
+        expected.selectedSurface,
+        `RecipeDetailView active ToggleGroup hover background mismatch (${theme})`
+      );
+      assert.ok(
+        activeUnitMetrics.textContrast >= 4.5,
+        `RecipeDetailView active ToggleGroup hover contrast ${activeUnitMetrics.textContrast}:1 is below 4.5:1 (${theme})`
+      );
+      const unitAxeViolations = await runAxeContrast(page);
+      assert.deepEqual(
+        unitAxeViolations,
+        [],
+        `axe-core color-contrast violations while hovering active RecipeDetailView ToggleGroup (${theme}):\n${JSON.stringify(unitAxeViolations, null, 2)}`
+      );
+
+      await inactiveUnitBtn.hover();
+      const inactiveUnitMetrics = await measureControlContrast(inactiveUnitBtn);
+      assert.equal(
+        inactiveUnitMetrics.controlColor,
+        expected.textPrimary,
+        `RecipeDetailView inactive ToggleGroup hover should apply --text-primary (${theme})`
+      );
+
+      // 2. KitchenDock tabs (.segmented-option with role="tab" and aria-selected)
+      await page.getByRole('button', { name: /add to fresh list/i }).first().click();
+      const dockDialog = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
+      await dockDialog.waitFor();
+
+      const activeDockTab = dockDialog.locator('button[role="tab"].segmented-option.active[aria-selected="true"]');
+      const inactiveDockTab = dockDialog.locator('button[role="tab"].segmented-option:not(.active)[aria-selected="false"]');
+      await activeDockTab.waitFor();
+      await inactiveDockTab.waitFor();
+
+      await activeDockTab.hover();
+      const activeTabMetrics = await measureControlContrast(activeDockTab);
+      assert.equal(
+        activeTabMetrics.controlColor,
+        expected.selectedInk,
+        `KitchenDock active tab hover color mismatch (${theme})`
+      );
+      assert.equal(
+        activeTabMetrics.controlBg,
+        expected.selectedSurface,
+        `KitchenDock active tab hover background mismatch (${theme})`
+      );
+      assert.ok(
+        activeTabMetrics.textContrast >= 4.5,
+        `KitchenDock active tab hover contrast ${activeTabMetrics.textContrast}:1 is below 4.5:1 (${theme})`
+      );
+      const dockAxeViolations = await runAxeContrast(page);
+      assert.deepEqual(
+        dockAxeViolations,
+        [],
+        `axe-core color-contrast violations while hovering active KitchenDock tab (${theme}):\n${JSON.stringify(dockAxeViolations, null, 2)}`
+      );
+
+      await inactiveDockTab.hover();
+      const inactiveTabMetrics = await measureControlContrast(inactiveDockTab);
+      assert.equal(
+        inactiveTabMetrics.controlColor,
+        expected.textPrimary,
+        `KitchenDock inactive tab hover should apply --text-primary (${theme})`
+      );
+
+      await page.close();
+    }
+  }));
