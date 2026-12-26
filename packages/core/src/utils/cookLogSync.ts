@@ -44,6 +44,8 @@ function parseTimestampMs(value?: string): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+export const COOK_LOG_UNDO_WINDOW_MS = 8000;
+
 /**
  * Returns whether a cook log entry marks the recipe as cooked.
  * Backwards-compatible with legacy entries that omit `cooked`: those are cooked when `date` is non-empty.
@@ -52,6 +54,18 @@ export function isCookLogCooked(entry?: CookLogEntry | null): boolean {
   if (!entry) return false;
   if (typeof entry.cooked === 'boolean') return entry.cooked;
   return typeof entry.date === 'string' && entry.date.trim().length > 0;
+}
+
+/**
+ * Returns whether a cook log entry has saved personal journal content
+ * (non-empty notes, a non-default rating, or a non-default verdict).
+ */
+export function hasCookLogContent(entry?: CookLogEntry | null): boolean {
+  if (!entry) return false;
+  if (typeof entry.notes === 'string' && entry.notes.trim().length > 0) return true;
+  if (typeof entry.rating === 'number' && entry.rating !== 5) return true;
+  if (typeof entry.verdict === 'string' && entry.verdict !== 'Saved') return true;
+  return false;
 }
 
 export function createEmptyCookLogSyncState(): CookLogSyncState {

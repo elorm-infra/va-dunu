@@ -19,7 +19,7 @@ import {
   INGREDIENT_TRAILS,
   type IngredientOriginTrail,
 } from '@va-dunu/core';
-import { RECIPE_BY_ID } from '../data/recipes';
+import { RECIPE_SUMMARY_BY_ID } from '../data/recipeSummaries';
 import { DishImage } from './DishImage';
 import { SrOnlyContext } from './SrOnlyContext';
 import type {
@@ -51,6 +51,7 @@ export type AtlasTarget =
 interface AtlasViewProps {
   onSelectRecipe: (id: string) => void;
   target?: AtlasTarget | null;
+  onConsumeTarget?: (nonce: number) => void;
 }
 
 type MapLens = 'regions' | 'trails' | 'flavor' | 'festivals';
@@ -116,9 +117,10 @@ const languageLabel = (language: 'All' | GlossaryTerm['language']) =>
         ? 'Nzema'
         : language;
 
-export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
+export function AtlasView({ onSelectRecipe, target, onConsumeTarget }: AtlasViewProps) {
   const mapHeading = useRef<HTMLHeadingElement>(null);
   const [returnTo] = useState(readAtlasReturn);
+  const [appliedTargetNonce, setAppliedTargetNonce] = useState<number | null>(() => target?.nonce ?? null);
   const [selectedRegion, setSelectedRegion] = useState<GhanaRegionId>(
     () => (target?.kind === 'region' ? target.regionId : returnTo?.region ?? 'volta-ewe'),
   );
@@ -135,6 +137,17 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
   const [speakingTerm, setSpeakingTerm] = useState<string | null>(null);
   const startingSpeechRef = useRef(false);
 
+  if (target && target.nonce !== appliedTargetNonce) {
+    setAppliedTargetNonce(target.nonce);
+    if (target.kind === 'region') {
+      setSelectedRegion(target.regionId);
+      setMapLens('regions');
+    } else {
+      setSelectedLanguage('All');
+      setGlossaryQuery(target.query);
+    }
+  }
+
   useEffect(() => {
     const unregister = registerExternalSpeechStopper(() => {
       if (!startingSpeechRef.current) {
@@ -149,10 +162,12 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
 
   useEffect(() => {
     if (!target) return;
+    const { nonce } = target;
     if (target.kind === 'region') {
       const frame = requestAnimationFrame(() => {
         mapHeading.current?.focus({ preventScroll: true });
         mapHeading.current?.scrollIntoView({ block: 'start' });
+        onConsumeTarget?.(nonce);
       });
       return () => cancelAnimationFrame(frame);
     }
@@ -160,9 +175,10 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
       const searchInput = document.getElementById('glossary-search');
       searchInput?.focus({ preventScroll: true });
       searchInput?.scrollIntoView({ block: 'center' });
+      onConsumeTarget?.(nonce);
     });
     return () => cancelAnimationFrame(frame);
-  }, [target]);
+  }, [target, onConsumeTarget]);
 
   useEffect(() => {
     if (!returnTo) return;
@@ -475,7 +491,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
               </div>
               <div className="atlas-dish-grid">
                 {activeProfile.signatureDishIds.map((id) => {
-                  const dish = RECIPE_BY_ID[id];
+                  const dish = RECIPE_SUMMARY_BY_ID[id];
                   if (!dish) return null;
                   return (
                     <button
@@ -529,7 +545,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
           <div className="atlas-trails-grid">
             {INGREDIENT_TRAILS.map((trail) => {
               const isSelected = mapLens === 'trails' && activeTrail.id === trail.id;
-              const trailRecipe = RECIPE_BY_ID[trail.recipeId];
+              const trailRecipe = RECIPE_SUMMARY_BY_ID[trail.recipeId];
               const cookContext = trailRecipe ? `${trailRecipe.title} (${trail.name})` : trail.name;
               return (
                 <article
@@ -683,7 +699,7 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
           {/* Soundboard Cards Grid */}
           <div className="atlas-glossary-grid">
             {filteredGlossary.map((item) => {
-              const relatedDish = item.relatedRecipeId ? RECIPE_BY_ID[item.relatedRecipeId] : undefined;
+              const relatedDish = item.relatedRecipeId ? RECIPE_SUMMARY_BY_ID[item.relatedRecipeId] : undefined;
               const playing = speakingTerm === item.term;
               return (
                 <article

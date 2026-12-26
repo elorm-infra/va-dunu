@@ -5,7 +5,7 @@ import { SrOnlyContext } from './SrOnlyContext';
 import { useState } from 'react';
 import { ArrowRight, Check, ShoppingBag } from 'lucide-react';
 import { formatHubPrice, PANTRY_BASES } from '@va-dunu/core';
-import { RECIPE_BY_ID } from '../data/recipes';
+import { RECIPE_SUMMARY_BY_ID } from '../data/recipeSummaries';
 import type { CartItem, GlobalHub } from '@va-dunu/core';
 import './ShopPantryBases.css';
 
@@ -87,7 +87,7 @@ export function ShopPantryBases({ hub, onAddToCart }: ShopPantryBasesProps) {
                 <p className="pantry-bases-edit-use">{copy.use}</p>
                 <div className="pantry-bases-edit-recipes">
                   {copy.recipes.map((id) => {
-                    const recipe = product.linkedRecipeIds.includes(id) ? RECIPE_BY_ID[id] : undefined;
+                    const recipe = product.linkedRecipeIds.includes(id) ? RECIPE_SUMMARY_BY_ID[id] : undefined;
                     return recipe ? <a href={`#/recipe/${id}`} key={id}>{recipe.title}<ArrowRight size={designFoundations.icon.size.sm} aria-hidden="true" /></a> : null;
                   })}
                 </div>
