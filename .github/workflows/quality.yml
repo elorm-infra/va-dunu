@@ -187,7 +187,7 @@ jobs:
         if: matrix.shard == 'web-shop-pantry'
         env:
           VA_DUNU_PLAYWRIGHT: ${{ steps.playwright.outputs.playwright-dir }}
-        run: node --test --test-concurrency=1 scripts/recipe-reading-browser.test.mjs scripts/recipe-share-browser.test.mjs scripts/print-styles-browser.test.mjs
+        run: node --test --test-concurrency=1 scripts/recipe-reading-browser.test.mjs scripts/recipe-share-browser.test.mjs scripts/print-styles-browser.test.mjs scripts/market-switch-state-browser.test.mjs
       - name: Browser qualification — public Partners and Chef Studio
         if: matrix.shard == 'web-shop-pantry'
         env:
