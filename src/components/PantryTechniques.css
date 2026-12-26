@@ -41,42 +41,7 @@
 }
 
 .pantry-techniques-search {
-  display: grid;
-  gap: var(--space-xs);
   min-inline-size: 0;
-}
-
-.pantry-techniques-search label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-heading);
-}
-
-.pantry-techniques-search > div {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  min-block-size: var(--min-tap-height);
-  padding-inline: var(--space-md);
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-sm);
-  background: var(--bg-surface);
-  color: var(--text-muted);
-}
-
-.pantry-techniques-search > div:focus-within {
-  outline: var(--focus-ring-width) solid var(--focus-ring);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.pantry-techniques-search input {
-  min-inline-size: 0;
-  inline-size: 100%;
-  min-block-size: var(--min-tap-height);
-  border: 0;
-  outline: none;
-  font: inherit;
-  color: var(--text-primary);
-  background: transparent;
 }
 
 .pantry-techniques-filters {

@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Share2 } from 'lucide-react';
 import './RecipeShareAction.css';
 import { designFoundations } from '../../packages/core/src/design/tokens';
+import { FormField } from './ui/FormField';
+import { StatusNotice } from './ui/StatusNotice';
 
 const publicRecipePreviews: Readonly<Partial<Record<string, string>>> = {
   'VD-009': 'party-jollof',
@@ -68,27 +70,27 @@ export function RecipeShareAction({ id, title }: { id: string; title: string }) 
         <Share2 size={designFoundations.icon.size.md} aria-hidden="true" />
         Share
       </button>
-      <span role="status" className="recipe-share-status">
-        {feedback === 'copied' ? 'Recipe link copied.' : ''}
-      </span>
+      {feedback === 'copied' && (
+        <StatusNotice tone="success" compact role="status" className="recipe-share-status">
+          Recipe link copied.
+        </StatusNotice>
+      )}
       {feedback === 'manual' && (
         <div className="recipe-share-fallback">
-          <label htmlFor={fieldId}>Recipe link</label>
-          <input
-            ref={field}
-            id={fieldId}
-            type="text"
-            readOnly
-            value={canonical}
-            aria-describedby={`${fieldId}-help`}
-            onFocus={event => event.currentTarget.select()}
-            onKeyDown={event => {
-              if (event.key !== 'Escape') return;
-              event.stopPropagation();
-              closeFallback();
-            }}
-          />
-          <p id={`${fieldId}-help`}>Copy this link to share the recipe.</p>
+          <FormField label="Recipe link" id={fieldId} helper="Copy this link to share the recipe.">
+            <input
+              ref={field}
+              type="text"
+              readOnly
+              value={canonical}
+              onFocus={event => event.currentTarget.select()}
+              onKeyDown={event => {
+                if (event.key !== 'Escape') return;
+                event.stopPropagation();
+                closeFallback();
+              }}
+            />
+          </FormField>
           <button type="button" className="recipe-share-close" onClick={closeFallback}>Done</button>
         </div>
       )}

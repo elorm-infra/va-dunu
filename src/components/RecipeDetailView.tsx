@@ -5,6 +5,8 @@ import './VoltaMagazine.css';
 import { GHANA_TABLE_CHEF_NOTES, GHANA_TABLE_NOTE_STEPS } from '../data/ghanaTableIssues';
 import './RecipeReading.css';
 import { RecipeShareAction } from './RecipeShareAction';
+import { FormField } from './ui/FormField';
+import { StatusNotice } from './ui/StatusNotice';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { TOMATO_BASE_JUMP, tomatoBaseWay } from '../data/tomatoBaseWays';
 import {
@@ -716,54 +718,58 @@ function RecipeDetailContent({
           </div>
 
           {cookLogSyncStatus?.state === 'error' && (
-            <div className="recipe-kitchen-journal-notice is-error" role="alert">
-              <AlertTriangle size={designFoundations.icon.size.md} aria-hidden="true" />
-              <span>{cookLogSyncStatus.error || 'Sync failed. Your changes remain on this device.'}</span>
-              {onRetryCookLogSync && (
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => onRetryCookLogSync(recipe.id)}
-                >
-                  Retry
-                </button>
-              )}
-            </div>
+            <StatusNotice
+              tone="error"
+              compact
+              role="alert"
+              action={
+                onRetryCookLogSync ? (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => onRetryCookLogSync(recipe.id)}
+                  >
+                    Retry
+                  </button>
+                ) : undefined
+              }
+            >
+              {cookLogSyncStatus.error || 'Sync failed. Your changes remain on this device.'}
+            </StatusNotice>
           )}
 
           {activeStorageWarning && (
-            <div className="recipe-kitchen-journal-notice is-warning" role="status">
-              <AlertTriangle size={designFoundations.icon.size.md} aria-hidden="true" />
-              <span>{activeStorageWarning}</span>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => {
-                  setLocalStorageWarning(null);
-                  onDismissStorageWarning?.();
-                }}
-              >
-                Dismiss
-              </button>
-            </div>
+            <StatusNotice
+              tone="warning"
+              compact
+              role="status"
+              action={
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => {
+                    setLocalStorageWarning(null);
+                    onDismissStorageWarning?.();
+                  }}
+                >
+                  Dismiss
+                </button>
+              }
+            >
+              {activeStorageWarning}
+            </StatusNotice>
           )}
 
           <form className="recipe-kitchen-journal-grid" onSubmit={handleSaveJournal}>
             <div className="recipe-kitchen-journal-note-col">
-              <label
-                htmlFor={`${referenceId}-private-note`}
-                className="recipe-kitchen-journal-label"
-              >
-                Private kitchen note
-              </label>
-              <textarea
-                id={`${referenceId}-private-note`}
-                rows={3}
-                className="search-input"
-                value={notes}
-                onChange={(e) => setDraftNotes(e.target.value)}
-                placeholder="Adjustments, salt level, preferred brands, or timing tweaks for next time."
-              />
+              <FormField label="Private kitchen note" id={`${referenceId}-private-note`}>
+                <textarea
+                  rows={3}
+                  value={notes}
+                  onChange={(e) => setDraftNotes(e.target.value)}
+                  placeholder="Adjustments, salt level, preferred brands, or timing tweaks for next time."
+                />
+              </FormField>
               <div className="recipe-private-notes-actions">
                 <button type="submit" className="btn-primary">
                   {logSaved ? 'Note saved' : 'Save note'}

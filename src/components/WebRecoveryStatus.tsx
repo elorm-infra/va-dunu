@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { RefreshCw, WifiOff } from 'lucide-react';
+import { StatusNotice } from './ui/StatusNotice';
 import './WebRecovery.css';
 import { designFoundations } from '../../packages/core/src/design/tokens';
 
@@ -26,20 +27,34 @@ export function WebRecoveryStatus({ helpHref }: { helpHref: string }) {
     };
   }, []);
 
-  return (
-    <div role="status" className="recovery-status">
-      {offline ? (
-        <>
-          <WifiOff size={designFoundations.icon.size.lg} aria-hidden="true" />
-          <div><strong>You’re offline.</strong> Keep this tab open to continue. Some photos and audio may need a connection.</div>
-        </>
-      ) : updateReady ? (
-        <>
-          <RefreshCw size={designFoundations.icon.size.lg} aria-hidden="true" />
-          <div><strong>An update is ready.</strong> Keep cooking. Refresh this tab when you’re finished.</div>
-          <a href={helpHref + '#offline'}>About updates</a>
-        </>
-      ) : null}
-    </div>
-  );
+  if (offline) {
+    return (
+      <StatusNotice
+        tone="warning"
+        compact
+        role="status"
+        className="recovery-status"
+        icon={<WifiOff size={designFoundations.icon.size.lg} aria-hidden="true" />}
+      >
+        <strong>You’re offline.</strong> Keep this tab open to continue. Some photos and audio may need a connection.
+      </StatusNotice>
+    );
+  }
+
+  if (updateReady) {
+    return (
+      <StatusNotice
+        tone="neutral"
+        compact
+        role="status"
+        className="recovery-status"
+        icon={<RefreshCw size={designFoundations.icon.size.lg} aria-hidden="true" />}
+        action={<a href={helpHref + '#offline'}>About updates</a>}
+      >
+        <strong>An update is ready.</strong> Keep cooking. Refresh this tab when you’re finished.
+      </StatusNotice>
+    );
+  }
+
+  return <div role="status" className="sr-only" />;
 }

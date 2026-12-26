@@ -5,6 +5,7 @@ import { RECIPE_BY_ID } from '../data/recipes';
 import { formatMinutesReadable, registerExternalSpeechStopper, stopSpeech } from '@va-dunu/core';
 import { GhanaVoltaInset } from './GhanaAtlasMap';
 import { DishImage } from './DishImage';
+import { StatusNotice } from './ui/StatusNotice';
 import './AtlasVoltaLead.css';
 import { designFoundations } from '../../packages/core/src/design/tokens';
 
@@ -83,7 +84,11 @@ export function AtlasVoltaLead({ cookId, onSelectRecipe, onExploreMap }: Props) 
             {playing ? <Pause size={designFoundations.icon.size.md} aria-hidden="true" /> : <Volume2 size={designFoundations.icon.size.md} aria-hidden="true" />}
             {playing ? 'Pause welcome' : 'Hear the welcome'}
           </button>
-          <p className="atlas-volta-audio-status" role="status">{audioError ? 'Audio is unavailable. The welcome is written above.' : ''}</p>
+          {audioError && (
+            <StatusNotice tone="warning" compact role="status" className="atlas-volta-audio-status">
+              Audio is unavailable. The welcome is written above.
+            </StatusNotice>
+          )}
         </div>
         <button id={cookId} type="button" className="btn-primary atlas-volta-cook" onClick={() => onSelectRecipe(dish.id)}>
           Cook fetri detsi <ArrowRight size={designFoundations.icon.size.md} aria-hidden="true" />

@@ -23,6 +23,8 @@ import {
 import type { GhanaRegionId, GlobalHub, GlobalHubId } from '@va-dunu/core';
 import { searchCommandPalette } from '../utils/commandPaletteSearch';
 import { lidVerificationEnabled, mealKitPreview } from '../utils/mealKitPreview';
+import { FormField } from './ui/FormField';
+import { StatusNotice } from './ui/StatusNotice';
 import { DINNER_PRESETS } from '@va-dunu/core';
 import type { AppSection } from './SiteHeader';
 import { ModalDialog } from './ModalDialog';
@@ -461,25 +463,32 @@ export function CommandPaletteModal({
     >
       <div className="modal-shell command-palette-shell">
         <div className="command-palette-head">
-          <Search size={designFoundations.icon.size.lg} className="text-accent" aria-hidden="true" />
-          <input
-            ref={inputRef}
-            type="search"
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded={flatOptions.length > 0}
-            aria-controls={flatOptions.length > 0 ? listboxId : undefined}
-            aria-activedescendant={activeOption?.optionId}
-            aria-label="Search Va Dunu"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setActiveIndex(0);
-              setExpandedGroups({});
-            }}
-            placeholder="Search dishes, ingredients, techniques, or regions…"
-            className="command-palette-input"
-          />
+          <FormField
+            label="Search Va Dunu"
+            hideLabel
+            density="compact"
+            leadingIcon={<Search size={designFoundations.icon.size.lg} className="text-accent" />}
+            className="command-palette-field"
+          >
+            <input
+              ref={inputRef}
+              type="search"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={flatOptions.length > 0}
+              aria-controls={flatOptions.length > 0 ? listboxId : undefined}
+              aria-activedescendant={activeOption?.optionId}
+              aria-label="Search Va Dunu"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setActiveIndex(0);
+                setExpandedGroups({});
+              }}
+              placeholder="Search dishes, ingredients, techniques, or regions…"
+              className="command-palette-input"
+            />
+          </FormField>
           {query && (
             <button type="button" className="icon-control command-palette-clear" onClick={clearSearch}>
               Clear
@@ -491,17 +500,15 @@ export function CommandPaletteModal({
         </div>
 
         <div className="command-palette-results">
-          <p
-            role="status"
-            aria-atomic="true"
-            className={noMatches ? 'command-palette-empty' : 'sr-only'}
-          >
-            {noMatches
-              ? 'No matches. Try a dish, ingredient, technique, or region like jollof, prekese, or asanka.'
-              : q
-                ? `${flatOptions.length} ${flatOptions.length === 1 ? 'result' : 'results'} found.`
-                : ''}
-          </p>
+          {noMatches ? (
+            <StatusNotice tone="neutral" compact role="status" ariaAtomic className="command-palette-empty">
+              No matches. Try a dish, ingredient, technique, or region like jollof, prekese, or asanka.
+            </StatusNotice>
+          ) : (
+            <p role="status" aria-atomic="true" className="sr-only">
+              {q ? `${flatOptions.length} ${flatOptions.length === 1 ? 'result' : 'results'} found.` : ''}
+            </p>
+          )}
 
           {flatOptions.length > 0 && (
             <div id={listboxId} role="listbox" aria-label="Search results" className="command-palette-listbox">

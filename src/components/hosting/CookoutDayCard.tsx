@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { ChoiceField } from '../ui/ChoiceField';
+import { StatusNotice } from '../ui/StatusNotice';
 
 export function CookoutDayCard() {
   const [riceOut, setRiceOut] = useState(false);
@@ -9,17 +11,24 @@ export function CookoutDayCard() {
       <ol>
         <li>
           <strong>Before guests arrive</strong>
-          <label><input type="checkbox" /> Set out the Sobolo, serving dishes, and labeled condiments.</label>
-          <label><input type="checkbox" /> Check guests’ dietary needs and ask someone to lead the grill.</label>
+          <ChoiceField variant="inline" label="Set out the Sobolo, serving dishes, and labeled condiments." />
+          <ChoiceField variant="inline" label="Check guests’ dietary needs and ask someone to lead the grill." />
         </li>
         <li>
           <strong>Give Party Jollof the oven first</strong>
           <p>Follow the scratch recipe’s rice check. If the rice needs more time, keep the oven on Jollof.</p>
           <a href="#/recipe/VD-009" target="_blank" rel="noopener">Open Party Jollof recipe ↗</a>
-          <label><input type="checkbox" checked={riceOut} onChange={event => setRiceOut(event.target.checked)} /> Rice passed its check and is out of the oven.</label>
-          <p className="hosting-cooking-day-cue" role="status">{riceOut
-            ? 'Oven free. Continue with the Kelewele plan if needed.'
-            : 'Oven reserved for Party Jollof. Don’t switch it over yet.'}</p>
+          <ChoiceField
+            variant="inline"
+            label="Rice passed its check and is out of the oven."
+            checked={riceOut}
+            onChange={event => setRiceOut(event.target.checked)}
+          />
+          <StatusNotice tone={riceOut ? 'success' : 'warning'} compact role="status">
+            {riceOut
+              ? 'Oven free. Continue with the Kelewele plan if needed.'
+              : 'Oven reserved for Party Jollof. Don’t switch it over yet.'}
+          </StatusNotice>
         </li>
         <li>
           <strong>When guests arrive</strong>
@@ -27,7 +36,7 @@ export function CookoutDayCard() {
         </li>
         <li>
           <strong>Set out the main spread when ready</strong>
-          <label><input type="checkbox" /> Check that the dishes and serving utensils are ready before calling everyone to the table.</label>
+          <ChoiceField variant="inline" label="Check that the dishes and serving utensils are ready before calling everyone to the table." />
         </li>
       </ol>
     </details>

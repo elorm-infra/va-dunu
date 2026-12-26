@@ -31,6 +31,8 @@ import { ToggleGroup } from './ToggleGroup';
 import { FoodSteam } from './FoodSteam';
 import { VoltaMagazine } from './VoltaMagazine';
 import { DishImage } from './DishImage';
+import { ChoiceField } from './ui/ChoiceField';
+import { FormField } from './ui/FormField';
 import './HomeEditorial.css';
 import { designFoundations } from '../../packages/core/src/design/tokens';
 
@@ -169,27 +171,25 @@ export function HomeView({
               </div>
               <div id="launcher-fields" className="launcher-fields" data-expanded={launcherExpanded}>
                 <div className="launcher-field">
-                  <label htmlFor="launcher-dish" className="launcher-label">
-                    Choose a Ghanaian meal
-                  </label>
-                  <select
-                    id="launcher-dish"
-                    className="launcher-select"
-                    value={launcherDishId}
-                    onChange={(e) => {
-                      const nextId = e.target.value;
-                      setLauncherDishId(nextId);
-                      if (!RECIPE_SUMMARY_BY_ID[nextId]?.hasKitMode) {
-                        setLauncherMode('scratch');
-                      }
-                    }}
-                  >
-                    {RECIPE_SUMMARIES.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.title} {r.hasKitMode ? '(Kit available)' : ''}
-                      </option>
-                    ))}
-                  </select>
+                  <FormField label="Choose a Ghanaian meal" id="launcher-dish">
+                    <select
+                      className="launcher-select"
+                      value={launcherDishId}
+                      onChange={(e) => {
+                        const nextId = e.target.value;
+                        setLauncherDishId(nextId);
+                        if (!RECIPE_SUMMARY_BY_ID[nextId]?.hasKitMode) {
+                          setLauncherMode('scratch');
+                        }
+                      }}
+                    >
+                      {RECIPE_SUMMARIES.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.title} {r.hasKitMode ? '(Kit available)' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
                 </div>
 
                 <div className="launcher-field">
@@ -333,27 +333,28 @@ export function HomeView({
           </div>
 
           <div className="home-catalog-controls">
-            <div className="search-field">
-              <Search size={designFoundations.icon.size.md} />
-              <label htmlFor="meal-search" className="sr-only">
-                Search Ghanaian meals or ingredients
-              </label>
+            <FormField
+              label="Search Ghanaian meals or ingredients"
+              id="meal-search"
+              hideLabel
+              density="compact"
+              leadingIcon={<Search size={designFoundations.icon.size.md} />}
+              className="search-field"
+            >
               <input
-                id="meal-search"
                 type="search"
                 className="search-input"
                 placeholder="Try jollof, banku, or smoked fish"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
-            </div>
+            </FormField>
 
-            <label className="home-category">
-              Category
+            <FormField label="Category" density="compact" className="home-category">
               <select className="select-control" value={selectedPart} onChange={(event) => setSelectedPart(event.target.value as typeof selectedPart)}>
                 {RECIPE_BOOK_PARTS.map((part) => <option key={part} value={part}>{part === 'All' ? 'All categories' : part}</option>)}
               </select>
-            </label>
+            </FormField>
           </div>
           <details className="home-catalog-details">
             <summary>More recipe filters</summary>
@@ -370,56 +371,48 @@ export function HomeView({
               }))}
             />
 
-            <select
-              aria-label="Filter by region"
-              className="select-control"
-              value={selectedRegion}
-              onChange={(e) => setSelectedRegion(e.target.value as 'all' | GhanaRegionId)}
-            >
-              {RECIPE_REGION_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+            <FormField label="Filter by region" hideLabel density="compact">
+              <select
+                aria-label="Filter by region"
+                className="select-control"
+                value={selectedRegion}
+                onChange={(e) => setSelectedRegion(e.target.value as 'all' | GhanaRegionId)}
+              >
+                {RECIPE_REGION_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </FormField>
 
-            <select
-              aria-label="Filter by heat level"
-              className="select-control"
-              value={selectedHeat}
-              onChange={(e) => setSelectedHeat(e.target.value as 'all' | HeatLevel)}
-            >
-              {RECIPE_HEAT_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.value === 'all' ? 'Any heat' : opt.label}
-                </option>
-              ))}
-            </select>
+            <FormField label="Filter by heat level" hideLabel density="compact">
+              <select
+                aria-label="Filter by heat level"
+                className="select-control"
+                value={selectedHeat}
+                onChange={(e) => setSelectedHeat(e.target.value as 'all' | HeatLevel)}
+              >
+                {RECIPE_HEAT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.value === 'all' ? 'Any heat' : opt.label}
+                  </option>
+                ))}
+              </select>
+            </FormField>
 
             {mealKitPreview && (
-              <label
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                  fontSize: 'var(--text-sm)',
-                  fontWeight: 500,
-                  cursor: 'pointer',
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={kitOnly}
-                  onChange={(e) => setKitOnly(e.target.checked)}
-                  style={{ accentColor: 'var(--accent)' }}
-                />
-                Box kit express only
-              </label>
+              <ChoiceField
+                variant="inline"
+                label="Box kit express only"
+                checked={kitOnly}
+                onChange={(e) => setKitOnly(e.target.checked)}
+              />
             )}
             </div>
           </details>
           <div className="home-catalog-tools">
-            <p role="status">Showing {Math.min(limit, filteredRecipes.length)} of {filteredRecipes.length} {filteredRecipes.length === 1 ? 'matching recipe' : 'matching recipes'}</p>
+            <p className="meta-line" role="status">Showing {Math.min(limit, filteredRecipes.length)} of {filteredRecipes.length} {filteredRecipes.length === 1 ? 'matching recipe' : 'matching recipes'}</p>
             <button
               type="button"
               className="btn-secondary"

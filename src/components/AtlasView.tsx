@@ -22,6 +22,7 @@ import {
 import { RECIPE_BY_ID } from '../data/recipes';
 import { DishImage } from './DishImage';
 import { SrOnlyContext } from './SrOnlyContext';
+import { FormField } from './ui/FormField';
 import type {
   GhanaRegionId,
   GlossaryTerm,
@@ -313,15 +314,14 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
               <section className="atlas-lens-note" aria-labelledby="atlas-trail-notes">
                 <p className="atlas-lens-kicker">Spice Trails</p>
                 <h3 id="atlas-trail-notes">From harvest to pot</h3>
-                <label className="atlas-lens-select">
-                  Choose an ingredient trail
+                <FormField label="Choose an ingredient trail" density="compact" className="atlas-lens-select">
                   <select value={activeTrail.id} onChange={(event) => {
                     const trail = INGREDIENT_TRAILS.find((item) => item.id === event.target.value);
                     if (trail) selectTrail(trail);
                   }}>
                     {INGREDIENT_TRAILS.map((trail) => <option key={trail.id} value={trail.id}>{trail.name}</option>)}
                   </select>
-                </label>
+                </FormField>
                 <dl className="atlas-lens-route">
                   <div><dt>Places in the origin story</dt><dd>{activeTrail.originLabel}</dd></div>
                   <div><dt>Where it’s used</dt><dd>{activeTrail.destinationLabel}</dd></div>
@@ -657,20 +657,22 @@ export function AtlasView({ onSelectRecipe, target }: AtlasViewProps) {
 
           {/* Glossary Search Bar */}
           <div className="filter-bar" style={{ marginTop: '1.5rem' }}>
-            <div className="search-field">
-              <Search size={designFoundations.icon.size.md} />
-              <label htmlFor="glossary-search" className="sr-only">
-                Search Ghanaian culinary terms
-              </label>
+            <FormField
+              label="Search Ghanaian culinary terms"
+              id="glossary-search"
+              hideLabel
+              density="compact"
+              leadingIcon={<Search size={designFoundations.icon.size.md} />}
+              className="search-field"
+            >
               <input
-                id="glossary-search"
                 type="search"
                 className="search-input"
                 placeholder="Search shito, akple, abenkwan, prekese, hwentia, waakye..."
                 value={glossaryQuery}
                 onChange={(e) => setGlossaryQuery(e.target.value)}
               />
-            </div>
+            </FormField>
             <span className="meta-line tabular" aria-live="polite">
               {filteredGlossary.length} of {CULINARY_GLOSSARY.length} terms
             </span>

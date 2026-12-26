@@ -14,6 +14,7 @@ import { MISSING_PIECE_BASE_ID, MISSING_PIECE_BASE_NAME, canMarkMissingPiece, es
 import { HostingPilot } from './hosting/HostingPilot';
 import { getHostingPilotConfig } from './hosting/hostingPilotConfig';
 import { ToggleGroup } from './ToggleGroup';
+import { ChoiceField } from './ui/ChoiceField';
 import { FormField } from './ui/FormField';
 import { StatusNotice } from './ui/StatusNotice';
 import {
@@ -422,14 +423,11 @@ export function PartnersView({
                 }))}
               />
 
-              <label className="hosting-checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={plantForward}
-                  onChange={(e) => setPlantForward(e.target.checked)}
-                />
-                <span>Include plant-forward options</span>
-              </label>
+              <ChoiceField
+                label="Include plant-forward options"
+                checked={plantForward}
+                onChange={(e) => setPlantForward(e.target.checked)}
+              />
             </div>
           </section>
 
@@ -528,9 +526,9 @@ export function PartnersView({
                 This is a plan, not a booking. Saving keeps it in this browser. Nothing is sent to a cook.
               </p>
               {!guestInputValid && (
-                <p className="hosting-plan-validation-notice" role="status">
+                <StatusNotice tone="error" compact role="status">
                   Fix the guest count to save, copy, or view plan text.
-                </p>
+                </StatusNotice>
               )}
               <dl className="hosting-brief-summary">
                 <div><dt>Where</dt><dd>{city ? `${city}, ${planHub.name}` : `${planHub.name} · City to be decided`}</dd></div>

@@ -1,7 +1,6 @@
 import { designFoundations } from '@va-dunu/core';
 import { memo, type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowLeft,
   Check,
   Clock,
@@ -19,6 +18,9 @@ import {
   X,
 } from 'lucide-react';
 import { availablePrepMode, mealKitPreview } from '../utils/mealKitPreview';
+import { ChoiceField } from './ui/ChoiceField';
+import { FormField } from './ui/FormField';
+import { StatusNotice } from './ui/StatusNotice';
 import {
   DINNER_PRESETS,
   DinnerClock,
@@ -588,8 +590,7 @@ export const DinnerClockView = memo(function DinnerClockView({
                 />
               </div>
 
-              <label className="clock-control-group">
-                <span className="clock-control-label">Serve hot at</span>
+              <FormField label="Serve hot at" density="compact" className="clock-control-group">
                 <input
                   type="time"
                   className="clock-time-input tabular"
@@ -597,7 +598,7 @@ export const DinnerClockView = memo(function DinnerClockView({
                   disabled={runStarted}
                   onChange={(e) => controller.setServeTime(e.target.value)}
                 />
-              </label>
+              </FormField>
             </div>
           </div>
 
@@ -711,24 +712,25 @@ export const DinnerClockView = memo(function DinnerClockView({
 
             {selections.length < 4 && (
               <div className="clock-dish-card clock-dish-add-card">
-                <label htmlFor="add-dish-select" className="clock-control-label">
+                <span className="clock-control-label" aria-hidden="true">
                   Add another dish ({selections.length}/4)
-                </label>
+                </span>
                 <div className="clock-add-row">
-                  <select
-                    id="add-dish-select"
-                    className="select-control"
-                    style={{ flex: 1 }}
-                    value={addDishId}
-                    disabled={runStarted}
-                    onChange={(e) => setPreferredDishId(e.target.value)}
-                  >
-                    {availableDishes.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.title} {r.kitMode ? '(Kit)' : ''}
-                      </option>
-                    ))}
-                  </select>
+                  <FormField label={`Add another dish (${selections.length}/4)`} id="add-dish-select" hideLabel density="compact" className="clock-add-field">
+                    <select
+                      className="select-control"
+                      style={{ flex: 1 }}
+                      value={addDishId}
+                      disabled={runStarted}
+                      onChange={(e) => setPreferredDishId(e.target.value)}
+                    >
+                      {availableDishes.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.title} {r.kitMode ? '(Kit)' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
                   <button type="button" className="btn-secondary" onClick={addDish} disabled={runStarted || !addDishId}>
                     <Plus size={designFoundations.icon.size.sm} /> Add
                   </button>
@@ -738,14 +740,13 @@ export const DinnerClockView = memo(function DinnerClockView({
           </div>
 
           {plan.collisions.length > 0 && (
-            <div className="clock-callout clock-callout-warn" role="status">
+            <StatusNotice tone="warning" role="status" className="clock-callout clock-callout-warn">
               {plan.collisions.map((warning) => (
                 <div key={warning} className="clock-callout-row">
-                  <AlertTriangle size={designFoundations.icon.size.md} className="text-accent" style={{ flexShrink: 0, marginTop: '0.15rem' }} />
                   <span>{warning}</span>
                 </div>
               ))}
-            </div>
+            </StatusNotice>
           )}
 
           {plan.preparedIngredients.length > 0 && (
@@ -759,13 +760,14 @@ export const DinnerClockView = memo(function DinnerClockView({
               <ul className="clock-prep-list">
                 {plan.preparedIngredients.map((ingredient) => (
                   <li key={ingredient}>
-                    <label>
-                      <input type="checkbox" checked={checkedPrep.includes(ingredient)}
+                    <ChoiceField
+                      variant="inline"
+                      label={ingredient}
+                      checked={checkedPrep.includes(ingredient)}
                       onChange={event => {
                         controller.toggleCheckedPrepItem(ingredient, event.currentTarget.checked);
-                      }} />
-                      <span>{ingredient}</span>
-                    </label>
+                      }}
+                    />
                   </li>
                 ))}
               </ul>
@@ -1211,28 +1213,30 @@ function DinnerLiveClockDeck({
       </div>
 
       {catchUpPhases.length > 0 && (
-        <div className="clock-wake-sync-strip" role="status" aria-live="polite">
-          <div className="clock-wake-sync-copy">
-            <span className="clock-wake-sync-dot" aria-hidden="true" />
-            <div className="clock-wake-sync-text">
-              <strong>
-                Synced after sleep · {catchUpPhases.length}{' '}
-                {catchUpPhases.length === 1 ? 'step' : 'steps'} started while away
-              </strong>
-              <span className="clock-wake-sync-list">
-                {catchUpPhases.map((phase) => `${phase.recipeTitle}: ${phase.stepTitle}`).join(' · ')}
-              </span>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="clock-wake-sync-dismiss"
-            aria-label="Dismiss sync notice"
-            onClick={onDismissCatchUp}
-          >
-            <X size={designFoundations.icon.size.md} aria-hidden="true" />
-          </button>
-        </div>
+        <StatusNotice
+          tone="warning"
+          compact
+          role="status"
+          ariaLive="polite"
+          className="clock-wake-sync-strip"
+          title={
+            <>
+              Synced after sleep · {catchUpPhases.length}{' '}
+              {catchUpPhases.length === 1 ? 'step' : 'steps'} started while away
+            </>
+          }
+          detail={catchUpPhases.map((phase) => `${phase.recipeTitle}: ${phase.stepTitle}`).join(' · ')}
+          action={
+            <button
+              type="button"
+              className="clock-wake-sync-dismiss"
+              aria-label="Dismiss sync notice"
+              onClick={onDismissCatchUp}
+            >
+              <X size={designFoundations.icon.size.md} aria-hidden="true" />
+            </button>
+          }
+        />
       )}
 
       {/* Spacious Synchronized Horizontal Multi-Track Gantt Timeline */}

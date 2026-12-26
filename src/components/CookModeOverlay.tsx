@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject } from 'react';
 import { ToggleGroup } from './ToggleGroup';
+import { ChoiceField } from './ui/ChoiceField';
+import { FormField } from './ui/FormField';
+import { StatusNotice } from './ui/StatusNotice';
 import './CookModeOverlay.css';
 import {
   AlertTriangle,
-  BellRing,
   ChevronLeft,
   ChevronRight,
   Mic,
@@ -844,14 +846,11 @@ function CookModeOverlayContent({
               }))}
             />
 
-            <div role="status" aria-live="polite" aria-atomic="true">
-              {activeSwatch && (
-                <div style={{ marginTop: '0.85rem', fontSize: 'var(--text-sm)', color: 'var(--text-on-forest)' }}>
-                  <strong style={{ color: 'var(--fresh-on-forest)' }}>{activeSwatch.status}:</strong>{' '}
-                  <span style={{ color: 'var(--text-on-forest-muted)' }}>{activeSwatch.guidance}</span>
-                </div>
-              )}
-            </div>
+            {activeSwatch && (
+              <StatusNotice tone="success" compact role="status" ariaLive="polite" ariaAtomic>
+                <strong>{activeSwatch.status}:</strong> {activeSwatch.guidance}
+              </StatusNotice>
+            )}
             </div>}
 
           <div className="cook-extras">
@@ -887,17 +886,18 @@ function CookModeOverlayContent({
                             className="ingredient-row"
                             style={{ borderBottomColor: 'var(--border-on-forest)' }}
                           >
-                            <label className="cook-check-label">
-                              <input
-                                type="checkbox"
-                                checked={Boolean(checkedItems.has(idx))}
-                                onChange={() => toggleItem(idx)}
-                              />
-                              <span className={`cook-ing-text ${checkedItems.has(idx) ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
-                                <strong style={{ color: 'var(--measure-ink-on-forest)' }}>{entry.tag}:</strong>{' '}
-                                {quantity ? <><strong className="cook-ing-qty tabular">{quantity}</strong> {rest}</> : entry.label}
-                              </span>
-                            </label>
+                            <ChoiceField
+                              variant="inline"
+                              className="cook-check-label"
+                              checked={Boolean(checkedItems.has(idx))}
+                              onChange={() => toggleItem(idx)}
+                              label={
+                                <span className={`cook-ing-text ${checkedItems.has(idx) ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
+                                  <strong style={{ color: 'var(--measure-ink-on-forest)' }}>{entry.tag}:</strong>{' '}
+                                  {quantity ? <><strong className="cook-ing-qty tabular">{quantity}</strong> {rest}</> : entry.label}
+                                </span>
+                              }
+                            />
                           </li>
                         );
                       })}
@@ -915,20 +915,21 @@ function CookModeOverlayContent({
                             className="ingredient-row"
                             style={{ borderBottomColor: 'var(--border-on-forest)' }}
                           >
-                            <label className="cook-check-label">
-                              <input
-                                type="checkbox"
-                                checked={Boolean(checkedItems.has(idx))}
-                                onChange={() => toggleItem(idx)}
-                              />
-                              <span className={`cook-ing-text ${checkedItems.has(idx) ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
-                                <strong className="cook-ing-qty tabular">
-                                  {qty}
-                                </strong>{' '}
-                                {ing.name}
-                                {ing.prep ? `, ${ing.prep}` : ''}
-                              </span>
-                            </label>
+                            <ChoiceField
+                              variant="inline"
+                              className="cook-check-label"
+                              checked={Boolean(checkedItems.has(idx))}
+                              onChange={() => toggleItem(idx)}
+                              label={
+                                <span className={`cook-ing-text ${checkedItems.has(idx) ? 'is-checked' : ''}`} style={{ fontSize: 'var(--text-sm)' }}>
+                                  <strong className="cook-ing-qty tabular">
+                                    {qty}
+                                  </strong>{' '}
+                                  {ing.name}
+                                  {ing.prep ? `, ${ing.prep}` : ''}
+                                </span>
+                              }
+                            />
                           </li>
                         );
                       })}
@@ -1039,16 +1040,7 @@ function CookModeOverlayContent({
                       </button>
                     ))}
                     {voiceOptions.length > 0 && voiceStatus.mode !== 'gemini-pack' ? (
-                      <label
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.35rem',
-                          fontSize: 'var(--text-caption)',
-                          color: 'var(--text-on-forest-muted)',
-                        }}
-                      >
-                        <span className="sr-only">Choose reading voice</span>
+                      <FormField label="Choose reading voice" hideLabel density="compact">
                         <select
                           aria-label="Choose reading voice"
                           value={selectedVoiceUri}
@@ -1071,9 +1063,6 @@ function CookModeOverlayContent({
                             background: 'var(--surface-on-forest)',
                             color: 'var(--text-on-forest)',
                             border: '1px solid var(--border-on-forest)',
-                            borderRadius: '999px',
-                            padding: '0.26rem 0.65rem',
-                            fontSize: 'var(--text-caption)',
                             maxWidth: '175px',
                             cursor: 'pointer',
                           }}
@@ -1087,7 +1076,7 @@ function CookModeOverlayContent({
                             </option>
                           ))}
                         </select>
-                      </label>
+                      </FormField>
                     ) : (
                       <span
                         style={{
@@ -1111,12 +1100,11 @@ function CookModeOverlayContent({
       </div>
 
       <footer className="cook-step-footer">
-        <div className="cook-timer-finish-region" role="status" aria-atomic="true">
+        <div className="cook-timer-finish-region">
           {stepTimerDone && (
-            <div className="cook-timer-finish" key={stepTimerId}>
-              <BellRing size={designFoundations.icon.size.lg} aria-hidden="true" />
-              <span><strong>Timer done.</strong> Check the food before moving on.</span>
-            </div>
+            <StatusNotice key={stepTimerId} tone="warning" compact role="status" ariaAtomic className="cook-timer-finish">
+              <strong>Timer done.</strong> Check the food before moving on.
+            </StatusNotice>
           )}
         </div>
         <nav aria-label="Cook steps" className="cook-step-navigation">

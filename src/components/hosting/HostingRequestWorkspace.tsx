@@ -10,6 +10,8 @@ import {
   type HostingRequest,
   type HostingRequestStatus,
 } from '@va-dunu/core';
+import { FormField } from '../ui/FormField';
+import { StatusNotice } from '../ui/StatusNotice';
 import './HostingRequestWorkspace.css';
 
 type Props = {
@@ -171,11 +173,9 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
           }}
         >
           <h2 className="hosting-ws-section-title">Create a request</h2>
-          <label className="hosting-ws-field">
-            City
+          <FormField label="City">
             <input
               required
-              className="hosting-ws-control"
               value={city}
               disabled={busy || retryable}
               onChange={(e) => {
@@ -183,15 +183,13 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
                 controller.resetDirectory();
               }}
             />
-          </label>
-          <label className="hosting-ws-field">
-            Guests
+          </FormField>
+          <FormField label="Guests">
             <input
               required
               type="number"
               min={1}
               max={500}
-              className="hosting-ws-control"
               value={guests}
               disabled={busy || retryable}
               onChange={(e) => {
@@ -199,21 +197,17 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
                 controller.resetDirectory();
               }}
             />
-          </label>
-          <label className="hosting-ws-field">
-            Event date
+          </FormField>
+          <FormField label="Event date">
             <input
               required
               type="date"
-              className="hosting-ws-control"
               value={date}
               onChange={(e) => setDate(e.target.value)}
             />
-          </label>
-          <label className="hosting-ws-field">
-            Service
+          </FormField>
+          <FormField label="Service">
             <select
-              className="hosting-ws-control"
               value={service}
               disabled={busy || retryable}
               onChange={(e) => {
@@ -224,7 +218,7 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
               <option value="dropoff">Chef-prepared delivery</option>
               <option value="livefire">Cook at my event</option>
             </select>
-          </label>
+          </FormField>
           <button
             type="button"
             className="hosting-ws-btn hosting-ws-btn--primary hosting-ws-btn--full"
@@ -288,9 +282,9 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
         </div>
 
         {inboxLoading && !inbox && (
-          <p className="hosting-ws-status-note" role="status">
+          <StatusNotice tone="neutral" compact role="status">
             Loading {role === 'host' ? 'requests' : 'enquiries'}…
-          </p>
+          </StatusNotice>
         )}
 
         {inbox &&
@@ -362,9 +356,9 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
       </section>
 
       {error && (
-        <p role="alert" className="hosting-ws-alert">
+        <StatusNotice tone="error" role="alert">
           {error}
-        </p>
+        </StatusNotice>
       )}
       {retryable && (
         <button
@@ -377,14 +371,14 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
         </button>
       )}
       {refreshNeeded && (
-        <p role="status" className="hosting-ws-status-note">
+        <StatusNotice tone="warning" compact role="status">
           Refresh the request before making another change.
-        </p>
+        </StatusNotice>
       )}
       {busy && !inboxLoading && (
-        <p role="status" className="hosting-ws-status-note">
+        <StatusNotice tone="neutral" compact role="status">
           Working…
-        </p>
+        </StatusNotice>
       )}
 
       {request && (
@@ -459,36 +453,30 @@ export function HostingRequestWorkspace({ role, client, renderQualificationServi
               <h3 className="hosting-ws-section-title">
                 {request.status === 'quoted' ? 'Revise quote' : 'Prepare quote'}
               </h3>
-              <label className="hosting-ws-field">
-                Food and service (USD)
+              <FormField label="Food and service (USD)">
                 <input
                   required
                   inputMode="decimal"
-                  className="hosting-ws-control"
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
                 />
-              </label>
-              <label className="hosting-ws-field">
-                What is included
+              </FormField>
+              <FormField label="What is included">
                 <textarea
                   required
                   rows={3}
-                  className="hosting-ws-control"
                   value={inclusions}
                   onChange={(e) => setInclusions(e.target.value)}
                 />
-              </label>
-              <label className="hosting-ws-field">
-                Cancellation terms
+              </FormField>
+              <FormField label="Cancellation terms">
                 <textarea
                   required
                   rows={2}
-                  className="hosting-ws-control"
                   value={terms}
                   onChange={(e) => setTerms(e.target.value)}
                 />
-              </label>
+              </FormField>
               <p className="hosting-ws-copy">Quote expires in 24 hours. The server calculates fees and tax.</p>
               <button className="hosting-ws-btn hosting-ws-btn--primary hosting-ws-btn--full" disabled={!editable}>
                 Send quote

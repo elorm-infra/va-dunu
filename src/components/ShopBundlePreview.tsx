@@ -1,5 +1,7 @@
 import { FirstScreenJump } from './FirstScreenJump';
 import { useRef, useState } from 'react';
+import { FormField } from './ui/FormField';
+import { StatusNotice } from './ui/StatusNotice';
 import {
   formatHubPrice,
   getKitTier,
@@ -76,20 +78,28 @@ export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true
           </p>
 
           <div className="bundle-edit-options">
-            <label>Box size
-              <select className="select-control" value={bundleState.sizeId} onChange={(event) => {
-                setBundleState((prev) => setThreeBoxBundleSize(prev, event.target.value as ThreeBoxBundleSizeId));
-              }}>
+            <FormField id="bundle-box-size" label="Box size" density="compact">
+              <select
+                id="bundle-box-size"
+                value={bundleState.sizeId}
+                onChange={(event) => {
+                  setBundleState((prev) => setThreeBoxBundleSize(prev, event.target.value as ThreeBoxBundleSizeId));
+                }}
+              >
                 {THREE_BOX_BUNDLE_BOX_SIZES.map((option) => <option key={option.id} value={option.id}>{option.name} · {option.feeds}</option>)}
               </select>
-            </label>
-            <label>Spice level
-              <select className="select-control" value={bundleState.spiceLevel} onChange={(event) => {
-                setBundleState((prev) => setThreeBoxBundleSpiceLevel(prev, event.target.value as ThreeBoxBundleSpiceLevel));
-              }}>
+            </FormField>
+            <FormField id="bundle-spice-level" label="Spice level" density="compact">
+              <select
+                id="bundle-spice-level"
+                value={bundleState.spiceLevel}
+                onChange={(event) => {
+                  setBundleState((prev) => setThreeBoxBundleSpiceLevel(prev, event.target.value as ThreeBoxBundleSpiceLevel));
+                }}
+              >
                 {THREE_BOX_BUNDLE_SPICE_LEVELS.map((level) => <option key={level} value={level}>{level}</option>)}
               </select>
-            </label>
+            </FormField>
           </div>
 
           <ol className="bundle-edit-slots">
@@ -131,28 +141,26 @@ export function ShopBundlePreview({ hub, onAddToCart, onSelectKit, active = true
         </section>
         <section className="bundle-edit-picker" aria-labelledby="bundle-edit-picks">
           <h2 id="bundle-edit-picks" ref={pickHeading} tabIndex={-1} className="first-screen-target">Choose your boxes</h2>
-          <div
-            className={
-              summary.isComplete
-                ? `bundle-edit-notice${bundleState.fullBundleFeedback ? ' bundle-edit-notice-active' : ''}`
-                : 'sr-only'
-            }
-            role="status"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            {summary.isComplete ? (
-              <>
-                {THREE_BOX_BUNDLE_FULL_NOTICE}
-                {bundleState.fullBundleAttemptCount > 0 && (
-                  <span className="sr-only">
-                    {' '}Use Remove in Your bundle or Remove 1 on a selected kit to free a slot.
-                    {bundleState.fullBundleAttemptCount > 1 ? ` (${bundleState.fullBundleAttemptCount})` : ''}
-                  </span>
-                )}
-              </>
-            ) : ''}
-          </div>
+          {summary.isComplete ? (
+            <StatusNotice
+              tone={bundleState.fullBundleFeedback ? 'warning' : 'neutral'}
+              compact
+              role="status"
+              ariaLive="polite"
+              ariaAtomic
+              className={`bundle-edit-notice${bundleState.fullBundleFeedback ? ' bundle-edit-notice-active' : ''}`}
+            >
+              {THREE_BOX_BUNDLE_FULL_NOTICE}
+              {bundleState.fullBundleAttemptCount > 0 && (
+                <span className="sr-only">
+                  {' '}Use Remove in Your bundle or Remove 1 on a selected kit to free a slot.
+                  {bundleState.fullBundleAttemptCount > 1 ? ` (${bundleState.fullBundleAttemptCount})` : ''}
+                </span>
+              )}
+            </StatusNotice>
+          ) : (
+            <div className="sr-only" role="status" aria-live="polite" aria-atomic="true" />
+          )}
           <div className="bundle-edit-grid">
             {MEAL_KITS.map((kit) => {
               const tier = getKitTier(kit, bundleState.sizeId);

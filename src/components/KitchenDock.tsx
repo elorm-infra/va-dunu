@@ -19,6 +19,9 @@ import { KitchenTimerDock } from './KitchenTimerDock';
 import { QuantityStepper } from './QuantityStepper';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import { ModalDialog } from './ModalDialog';
+import { ChoiceField } from './ui/ChoiceField';
+import { FormField } from './ui/FormField';
+import { StatusNotice } from './ui/StatusNotice';
 import './ShoppingDialogs.css';
 import { mealKitPreview } from '../utils/mealKitPreview';
 
@@ -386,7 +389,11 @@ export function KitchenDock({
                   {visibleCopy && <p className="meta-line">{visibleCopy.fallback
                     ? 'Automatic copy isn’t available. Copy the selected list manually.'
                     : 'Remaining ingredients copied.'}</p>}
-                  {visibleCopy?.fallback && <textarea ref={copyField} aria-label="Fresh list text" readOnly value={listText} rows={5} style={{ width: '100%' }} />}
+                  {visibleCopy?.fallback && (
+                    <FormField label="Fresh list text" hideLabel>
+                      <textarea ref={copyField} aria-label="Fresh list text" readOnly value={listText} rows={5} style={{ width: '100%' }} />
+                    </FormField>
+                  )}
                   {marketItems.length > 0 && !remaining.length && <p className="meta-line">Everything is checked off.</p>}
                   {marketItems.length === 0 ? (
                     <div className="drawer-empty-state">
@@ -431,25 +438,25 @@ export function KitchenDock({
                                   gap: '0.75rem',
                                 }}
                               >
-                                <label className="fresh-list-item-check" style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', cursor: 'pointer', flex: 1 }}>
-                                  <input
-                                    type="checkbox"
-                                    checked={item.checked}
-                                    onChange={() => onToggleMarketItem(item.id)}
-                                    style={{ marginInlineStart: '-0.5rem' }}
-                                  />
-                                  <div className="fresh-list-item-body">
-                                    <div className="shopping-row-title" style={{ fontSize: 'var(--text-sm)' }}>
-                                      <strong className="measure-inline tabular">{item.amountLabel}</strong> {item.name}
+                                <ChoiceField
+                                  variant="inline"
+                                  className="fresh-list-item-check"
+                                  checked={item.checked}
+                                  onChange={() => onToggleMarketItem(item.id)}
+                                  label={
+                                    <div className="fresh-list-item-body">
+                                      <div className="shopping-row-title" style={{ fontSize: 'var(--text-sm)' }}>
+                                        <strong className="measure-inline tabular">{item.amountLabel}</strong> {item.name}
+                                      </div>
+                                      <div className="fresh-list-item-meta">
+                                        <span className="meta-line">{item.sourceLabel}</span>
+                                        {item.checked && (
+                                          <span className="shopping-row-status-pill" aria-hidden="true">Checked</span>
+                                        )}
+                                      </div>
                                     </div>
-                                    <div className="fresh-list-item-meta">
-                                      <span className="meta-line">{item.sourceLabel}</span>
-                                      {item.checked && (
-                                        <span className="shopping-row-status-pill" aria-hidden="true">Checked</span>
-                                      )}
-                                    </div>
-                                  </div>
-                                </label>
+                                  }
+                                />
                                 <button
                                   type="button"
                                   onClick={() => onRemoveMarketItem(item.id)}
@@ -490,29 +497,35 @@ export function KitchenDock({
 
                 {clearedSnapshot && (
                   <div className="fresh-list-undo-footer">
-                    <div className="fresh-list-undo-bar" role="status" aria-live="polite">
-                      <span className="fresh-list-undo-message">
-                        Cleared {clearedSnapshot.length} {clearedSnapshot.length === 1 ? 'ingredient' : 'ingredients'} from Fresh list
-                      </span>
-                      <div className="fresh-list-undo-actions">
-                        <button
-                          ref={undoButtonRef}
-                          type="button"
-                          className="fresh-list-undo-btn"
-                          onClick={handleUndoClearMarket}
-                        >
-                          Undo
-                        </button>
-                        <button
-                          type="button"
-                          className="fresh-list-undo-dismiss"
-                          onClick={finalizePendingClear}
-                          aria-label="Dismiss notification"
-                        >
-                          <X size={designFoundations.icon.size.md} aria-hidden="true" />
-                        </button>
-                      </div>
-                    </div>
+                    <StatusNotice
+                      tone="neutral"
+                      compact
+                      role="status"
+                      ariaLive="polite"
+                      className="fresh-list-undo-bar"
+                      action={
+                        <div className="fresh-list-undo-actions">
+                          <button
+                            ref={undoButtonRef}
+                            type="button"
+                            className="fresh-list-undo-btn"
+                            onClick={handleUndoClearMarket}
+                          >
+                            Undo
+                          </button>
+                          <button
+                            type="button"
+                            className="fresh-list-undo-dismiss"
+                            onClick={finalizePendingClear}
+                            aria-label="Dismiss notification"
+                          >
+                            <X size={designFoundations.icon.size.md} aria-hidden="true" />
+                          </button>
+                        </div>
+                      }
+                    >
+                      Cleared {clearedSnapshot.length} {clearedSnapshot.length === 1 ? 'ingredient' : 'ingredients'} from Fresh list
+                    </StatusNotice>
                   </div>
                 )}
             </div>

@@ -6,6 +6,7 @@ import type { GhanaRegionId } from '@va-dunu/core';
 import { FoodSteam } from './FoodSteam';
 import { DishImage } from './DishImage';
 import { ToggleGroup } from './ToggleGroup';
+import { StatusNotice } from './ui/StatusNotice';
 import './VoltaMagazine.css';
 
 const GHANA_SILHOUETTE_PATH =
@@ -165,7 +166,11 @@ export function VoltaMagazine() {
                   {playing ? <Pause size={designFoundations.icon.size.md} aria-hidden="true" /> : <Volume2 size={designFoundations.icon.size.md} aria-hidden="true" />}
                   {playing ? 'Pause welcome' : welcomeMeta.buttonLabel}
                 </button>
-                {audioError && <p role="status">Audio is unavailable. The welcome is written above.</p>}
+                {audioError && (
+                  <StatusNotice tone="warning" compact role="status">
+                    Audio is unavailable. The welcome is written above.
+                  </StatusNotice>
+                )}
               </div>
             )}
           </div>
