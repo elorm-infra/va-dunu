@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { AtlasTarget } from './components/AtlasView';
+import type { DinnerClockHandoff } from './components/DinnerClockView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import type { GroceryOrderRequest } from './components/GroceryOrderModal';
 import { HomeView } from './components/HomeView';
@@ -156,10 +157,12 @@ function readBrowserPage(): BrowserPage {
   return { route, launch, kitUnavailable, urlKey: pathname + hash + JSON.stringify(launch) };
 }
 
-function dinnerForPage(page: BrowserPage) {
+type DinnerInitialLaunch = { presetId?: string; initialDish?: LaunchDish };
+
+function dinnerInitialForPage(page: BrowserPage): DinnerInitialLaunch {
   const presetId = page.route.section === 'dinner' ? page.route.presetId : undefined;
   const initialDish = page.launch.dinner;
-  return { presetId, initialDish, key: JSON.stringify([presetId, initialDish]) };
+  return { presetId, initialDish };
 }
 
 export function App() {
@@ -170,7 +173,12 @@ export function App() {
   const rehearsalEnabled = localTableRehearsal();
   const rehearsalActive = rehearsalEnabled && route.section === 'partners' && route.mode === 'host' && !route.chefId;
   const [dinnerMounted, setDinnerMounted] = useState(() => page.route.section === 'dinner');
-  const [dinnerLaunch, setDinnerLaunch] = useState(() => dinnerForPage(page));
+  const dinnerMountedRef = useRef(dinnerMounted);
+  const [dinnerInitialLaunch, setDinnerInitialLaunch] = useState<DinnerInitialLaunch>(() => dinnerInitialForPage(page));
+  const [dinnerHandoff, setDinnerHandoff] = useState<DinnerClockHandoff | null>(null);
+  const lastDinnerPresetRef = useRef<string | undefined>(
+    page.route.section === 'dinner' ? page.route.presetId : undefined
+  );
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [pwaInstalled, setPwaInstalled] = useState(false);
 
@@ -472,14 +480,28 @@ export function App() {
     return () => window.removeEventListener('keydown', onGlobalKey);
   }, []);
 
-  const applyBrowserPage = useCallback((next: BrowserPage) => {
+  const applyBrowserPage = useCallback((next: BrowserPage, options?: { fromLocationEvent?: boolean }) => {
     if (pageKey.current === next.urlKey) return;
     pageKey.current = next.urlKey;
     setPage(next);
     if (next.route.section === 'dinner') {
-      setDinnerMounted(true);
-      const dinner = dinnerForPage(next);
-      setDinnerLaunch((previous) => previous.key === dinner.key ? previous : dinner);
+      if (!dinnerMountedRef.current) {
+        dinnerMountedRef.current = true;
+        setDinnerMounted(true);
+        setDinnerInitialLaunch(dinnerInitialForPage(next));
+      } else if (
+        options?.fromLocationEvent &&
+        next.route.presetId &&
+        next.route.presetId !== lastDinnerPresetRef.current
+      ) {
+        targetNonceRef.current += 1;
+        setDinnerHandoff({
+          kind: 'preset',
+          presetId: next.route.presetId,
+          nonce: targetNonceRef.current,
+        });
+      }
+      lastDinnerPresetRef.current = next.route.presetId;
     }
     // Each changed location starts with its page, not an overlay from the prior route.
     setCookModeState(null);
@@ -490,7 +512,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const onLocation = () => applyBrowserPage(readBrowserPage());
+    const onLocation = () => applyBrowserPage(readBrowserPage(), { fromLocationEvent: true });
     window.addEventListener('popstate', onLocation);
     window.addEventListener('hashchange', onLocation);
     onLocation();
@@ -583,10 +605,27 @@ export function App() {
   }, [pushPage]);
 
   const loadDinnerPreset = useCallback((presetId: string) => {
+    if (dinnerMountedRef.current) {
+      targetNonceRef.current += 1;
+      setDinnerHandoff({
+        kind: 'preset',
+        presetId,
+        nonce: targetNonceRef.current,
+      });
+      lastDinnerPresetRef.current = presetId;
+    }
     runViewTransition(() => pushPage(`#/dinner/${encodeURIComponent(presetId)}`));
   }, [pushPage]);
 
   const addRecipeToDinnerClock = useCallback((recipeId: string, guests: number, mode: 'kit' | 'scratch') => {
+    if (dinnerMountedRef.current) {
+      targetNonceRef.current += 1;
+      setDinnerHandoff({
+        kind: 'dish',
+        dish: { recipeId, guests, mode: availablePrepMode(mode) },
+        nonce: targetNonceRef.current,
+      });
+    }
     runViewTransition(() => pushPage('#/dinner', { dinner: { recipeId, guests, mode } }));
   }, [pushPage]);
 
@@ -796,11 +835,11 @@ export function App() {
           <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
             <Suspense fallback={section === 'dinner' ? <RouteLoadingFallback label="Loading Dinner Clock…" /> : null}>
               <DinnerClockView
-                key={dinnerLaunch.key}
                 hub={activeHub}
                 isActive={section === 'dinner'}
-                initialPresetId={dinnerLaunch.presetId}
-                initialDish={dinnerLaunch.initialDish}
+                initialPresetId={dinnerInitialLaunch.presetId}
+                initialDish={dinnerInitialLaunch.initialDish}
+                pendingHandoff={dinnerHandoff}
                 onSelectRecipe={launchMeal}
                 onSelectKit={openKit}
                 onStartTimer={handleStartTimer}

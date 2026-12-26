@@ -3780,6 +3780,42 @@ body.has-active-timer .site-footer {
   gap: 0.55rem;
 }
 
+.clock-handoff-banner {
+  margin-block: var(--space-md) var(--space-lg);
+}
+
+.clock-handoff-card {
+  padding: var(--space-lg) var(--space-xl);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-tinted);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--accent);
+  color: var(--text-primary);
+  display: grid;
+  gap: var(--space-sm);
+}
+
+.clock-handoff-title {
+  margin: 0;
+  font-size: var(--text-title);
+  line-height: var(--leading-title);
+  color: var(--text-primary);
+}
+
+.clock-handoff-copy {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  color: var(--text-muted);
+}
+
+.clock-handoff-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-block-start: var(--space-xs);
+}
+
 /* Upgraded Volta Forest Command Deck */
 .clock-page .live-clock-deck {
   padding: clamp(1.5rem, 3.2vw, 2.5rem);
