@@ -11,6 +11,7 @@ import { useListRemovalFocus } from '../utils/useListRemovalFocus';
 import { canFocus } from '../utils/useModalFocus';
 import { useWebTimerNow } from '../utils/useWebTimerClock';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
+import { StatusNotice } from './ui/StatusNotice';
 import './KitchenTimers.css';
 
 export interface KitchenTimerDockProps {
@@ -265,7 +266,11 @@ export function KitchenTimerDock({
               <span style={{ inlineSize: `${elapsed * 100}%` }} />
             </div>
             <div className="kitchen-timer-finish">
-              {timer.completed && 'Check the food before moving on.'}
+              {timer.completed ? (
+                <StatusNotice tone="warning" compact role="none">
+                  Check the food before moving on.
+                </StatusNotice>
+              ) : null}
             </div>
           </div>
         );
