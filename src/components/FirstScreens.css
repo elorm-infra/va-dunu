@@ -68,8 +68,6 @@
   .atlas-volta .atlas-volta-copy h2 { font-size: clamp(1.55rem, 6.5vw, 2.2rem); }
   .atlas-volta .atlas-volta-welcome { padding: var(--space-sm); gap: var(--space-xs); }
   .atlas-volta .atlas-volta-visual img { max-height: 13rem; object-fit: cover; }
-  .atlas-plate-toolbar .atlas-lens-btn,
-  .atlas-plate-toolbar .atlas-diaspora-btn { min-height: 44px; }
 
   .pantry-page .pantry-masthead,
   .pantry-page .pantry-techniques-head,
@@ -109,7 +107,6 @@
   .hosting-page .partners-feature-photo img { max-height: 12rem; }
   .hosting-page .partners-studio-front .hosting-hero-inner { padding-block: var(--space-lg); gap: var(--space-sm); }
   .hosting-page .hosting-studio-body { margin-top: var(--space-md); }
-  .hosting-page .hosting-back-link { min-height: 44px; display: inline-flex; align-items: center; }
 
   .recovery-page .recovery-card { margin-top: var(--space-md); }
 }

@@ -792,11 +792,11 @@ function RecipeDetailContent({
                 <input
                   id={`${referenceId}-cook-score`}
                   type="range"
+                  className="range-slider"
                   min={1}
                   max={5}
                   value={rating}
                   onChange={(e) => setDraftRating(Number(e.target.value))}
-                  style={{ accentColor: 'var(--accent)', width: '100%' }}
                 />
                 <ToggleGroup<CookLogEntry['verdict']>
                   className="segmented-control"
