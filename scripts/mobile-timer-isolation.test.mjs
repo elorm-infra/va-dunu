@@ -4,6 +4,8 @@ import test from 'node:test';
 import { parse } from '@babel/parser';
 import {
   makeWebTimer,
+  nextWebTimerBoundaryMs,
+  nextWebTimerDeadlineMs,
   shouldPersistWebTimers,
   tickWebTimer,
   toggleWebTimer,
@@ -131,4 +133,87 @@ test('running mobile timers avoid redundant storage writes on ordinary ticks and
   const done = [tickWebTimer(resumed[0], start + 700_000)];
   assert.equal(done[0].completed, true);
   assert.equal(shouldPersistWebTimers(resumed, done), true, 'completion transition must persist');
+});
+
+test('AppStateContext schedules mobile timer ticks on whole-second boundaries without setInterval polling', () => {
+  const providerSource = readFileSync(
+    new URL('../apps/mobile/src/state/AppStateContext.tsx', import.meta.url),
+    'utf8'
+  );
+  const ast = parseTsx('../apps/mobile/src/state/AppStateContext.tsx');
+  const allCalls = collectCallNames(ast.program);
+
+  assert.equal(
+    allCalls.has('nextWebTimerBoundaryMs'),
+    true,
+    'AppStateContext must schedule ticks with nextWebTimerBoundaryMs'
+  );
+  assert.equal(
+    allCalls.has('nextWebTimerDeadlineMs'),
+    true,
+    'AppStateContext must schedule completion deadlines with nextWebTimerDeadlineMs'
+  );
+  assert.equal(
+    allCalls.has('setTimeout'),
+    true,
+    'AppStateContext must schedule timer wakeups with setTimeout'
+  );
+  assert.equal(
+    allCalls.has('setInterval'),
+    false,
+    'AppStateContext must not poll timers with setInterval'
+  );
+  assert.match(providerSource, /clearTimeout\(timeout\)/);
+  assert.match(providerSource, /\},\s*\[timers,\s*syncTimers\]\);/);
+  assert.match(providerSource, /\},\s*\[hasRunningTimers,\s*syncTimers\]\);/);
+});
+
+test('whole-second boundary scheduling produces 10 state updates over a 10-second timer run instead of 40', () => {
+  const MAX_TIMEOUT_MS = 2_147_483_647;
+  const nextDelayMs = (timers, now) => {
+    const boundaryDelay = nextWebTimerBoundaryMs(timers, now);
+    const rawDeadlineDelay = nextWebTimerDeadlineMs(timers, now);
+    const deadlineDelay =
+      rawDeadlineDelay === null
+        ? null
+        : rawDeadlineDelay > 0
+          ? Math.min(rawDeadlineDelay + 1, MAX_TIMEOUT_MS)
+          : 0;
+    if (boundaryDelay === null) return deadlineDelay;
+    if (deadlineDelay === null) return boundaryDelay;
+    return Math.min(boundaryDelay, deadlineDelay);
+  };
+
+  const start = 1_700_000_000_000;
+  let now = start;
+  let timers = [makeWebTimer('t-10s', 'Toast spices', 'Party Jollof', 10, start)];
+  let stateUpdates = 0;
+  const observedSeconds = [];
+
+  while (true) {
+    const delay = nextDelayMs(timers, now);
+    if (delay === null) break;
+    now += delay;
+    const next = timers.map((timer) => tickWebTimer(timer, now));
+    if (!next.every((timer, index) => timer === timers[index])) {
+      stateUpdates += 1;
+      timers = next;
+      observedSeconds.push(timers[0].remainingSeconds);
+    }
+    assert.ok(stateUpdates <= 20, 'boundary scheduler must terminate without spinning');
+  }
+
+  assert.equal(stateUpdates, 10, '10-second timer should trigger exactly 10 state updates (1 Hz)');
+  assert.deepEqual(observedSeconds, [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
+  assert.equal(timers[0].completed, true);
+  assert.equal(timers[0].running, false);
+  assert.equal(timers[0].remainingSeconds, 0);
+
+  // Already-expired timer wakes immediately (0 ms delay) even though boundary helper returns null.
+  const expiredUnprocessed = [makeWebTimer('t-expired', 'Boil water', 'Banku', 5, start)];
+  assert.equal(nextWebTimerBoundaryMs(expiredUnprocessed, start + 6_000), null);
+  assert.equal(nextDelayMs(expiredUnprocessed, start + 6_000), 0);
+  const completed = tickWebTimer(expiredUnprocessed[0], start + 6_000);
+  assert.equal(completed.completed, true);
+  assert.equal(nextDelayMs([completed], start + 6_000), null);
 });

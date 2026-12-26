@@ -13,6 +13,8 @@ import {
   fetchCookLogs,
   HUB_BY_ID,
   makeWebTimer,
+  nextWebTimerBoundaryMs,
+  nextWebTimerDeadlineMs,
   normalizeForSpeech,
   pickBestWebVoice,
   playTimerChime,
@@ -69,6 +71,22 @@ import {
   serializePersistedGroceryState,
   type PersistedGroceryState,
 } from './groceryPersistence';
+const MAX_TIMER_TIMEOUT_MS = 2_147_483_647;
+
+function nextMobileTimerDelayMs(timers: readonly WebKitchenTimer[], now: number): number | null {
+  const boundaryDelay = nextWebTimerBoundaryMs(timers, now);
+  const rawDeadlineDelay = nextWebTimerDeadlineMs(timers, now);
+  const deadlineDelay =
+    rawDeadlineDelay === null
+      ? null
+      : rawDeadlineDelay > 0
+        ? Math.min(rawDeadlineDelay + 1, MAX_TIMER_TIMEOUT_MS)
+        : 0;
+  if (boundaryDelay === null) return deadlineDelay;
+  if (deadlineDelay === null) return boundaryDelay;
+  return Math.min(boundaryDelay, deadlineDelay);
+}
+
 // Configure shared @va-dunu/core API client for native/Expo and Vercel web runtimes
 const isHostedWithApi =
   typeof window !== 'undefined' &&
@@ -598,22 +616,30 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   const hasRunningTimers = timers.some((t) => t.running && !t.completed);
 
+  const syncTimers = useCallback(() => {
+    const now = Date.now();
+    setTimers((prev) => {
+      const next = prev.map((timer) => tickWebTimer(timer, now));
+      return next.every((timer, index) => timer === prev[index]) ? prev : next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const delay = nextMobileTimerDelayMs(timers, Date.now());
+    if (delay === null) return;
+    const timeout = setTimeout(syncTimers, delay);
+    return () => {
+      clearTimeout(timeout);
+    };
+  }, [timers, syncTimers]);
+
   useEffect(() => {
     if (!hasRunningTimers) return;
-    const sync = () => {
-      const now = Date.now();
-      setTimers((prev) => {
-        const next = prev.map((timer) => tickWebTimer(timer, now));
-        return next.every((timer, index) => timer === prev[index]) ? prev : next;
-      });
-    };
-    sync();
-    const interval = setInterval(sync, 250);
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') sync();
+      if (state === 'active') syncTimers();
     });
 
-    const handleWebResume = () => sync();
+    const handleWebResume = () => syncTimers();
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       window.addEventListener('pageshow', handleWebResume);
       window.addEventListener('focus', handleWebResume);
@@ -623,7 +649,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
 
     return () => {
-      clearInterval(interval);
       subscription.remove();
       if (Platform.OS === 'web' && typeof window !== 'undefined') {
         window.removeEventListener('pageshow', handleWebResume);
@@ -633,7 +658,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         }
       }
     };
-  }, [hasRunningTimers]);
+  }, [hasRunningTimers, syncTimers]);
 
   useEffect(() => {
     const previous = previousTimersRef.current;
