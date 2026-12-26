@@ -733,15 +733,27 @@ test('kitchen journal helpers build entries, resolve toggle-cooked actions, and 
     assert.equal(unmarkedWithNote.entry.notes, 'Add extra ginger');
     assert.equal(unmarkedWithNote.announcement, 'Unmarked as cooked. Private note kept.');
 
-    // 4. resolveToggleCookedAction removes entry when unmarking cooked without notes
-    const removedWithoutNote = core.resolveToggleCookedAction({
+    // 4. resolveToggleCookedAction preserves rating/verdict-only journal entries and removes empty entries
+    const unmarkedWithVerdictOnly = core.resolveToggleCookedAction({
       recipeId: 'VD-001',
       cookModeUsed: 'scratch',
       guestsCookedFor: 4,
       savedEntry: { ...built, notes: '   ' },
       now: fixedNow,
     });
-    assert.deepEqual(removedWithoutNote, {
+    assert.equal(unmarkedWithVerdictOnly.action, 'save');
+    assert.equal(unmarkedWithVerdictOnly.entry.cooked, false);
+    assert.equal(unmarkedWithVerdictOnly.entry.date, '');
+    assert.equal(unmarkedWithVerdictOnly.announcement, 'Unmarked as cooked. Journal entry kept.');
+
+    const removedWithoutContent = core.resolveToggleCookedAction({
+      recipeId: 'VD-001',
+      cookModeUsed: 'scratch',
+      guestsCookedFor: 4,
+      savedEntry: { ...built, notes: '   ', rating: 5, verdict: 'Saved' },
+      now: fixedNow,
+    });
+    assert.deepEqual(removedWithoutContent, {
       action: 'remove',
       recipeId: 'VD-001',
       announcement: 'Cook log cleared.',
