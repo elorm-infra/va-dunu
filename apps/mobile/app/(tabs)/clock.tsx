@@ -7,8 +7,10 @@ import {
   ALL_RECIPES,
   createDinnerClockSessionController,
   DINNER_DELAY_OPTIONS,
+  buildRecipeSearchIndex,
   DINNER_PRESETS,
   dinnerRunOfShow,
+  filterIndexedRecipes,
   type ClockSpeed,
   type DinnerClock,
   type DinnerDelayMinutes,
@@ -53,10 +55,6 @@ import {
   MIN_DINNER_DISHES,
   removeDinnerDishSelection,
 } from '@/src/utils/dinnerClockLineup';
-import {
-  buildRecipeSearchIndex,
-  filterIndexedRecipes,
-} from '@/src/utils/recipeCatalogSearch';
 import {
   useDinnerClockControls,
   useDinnerClockSession,
