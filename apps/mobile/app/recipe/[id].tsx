@@ -20,6 +20,7 @@ import {
   PRODUCT_BY_ID,
   RECIPE_BY_ID,
   recipeForTable,
+  recipeKitFreshGroceryLine,
   splitLeadingQuantity,
   toFreshListItem,
   type CookLogEntry,
@@ -141,14 +142,14 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
     const sourceLabel = isKit
       ? `${recipe.title} (${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'}, ${effectiveGuests} guests)`
       : `${recipe.title} (${effectiveGuests} guests, scratch)`;
-    // Express recipe copy can include compound quantities or alternatives. Keep the authored
-    // wording rather than inventing a pack. The Kit screen has separate structured additions.
     if (isKit && recipe.kitMode) {
-      return recipe.kitMode.freshItemsNeeded.map((fresh, index) => ({
-        sourceRowKey: `recipe:${recipe.id}:${effectiveGuests}:kit:${index}`,
-        name: fresh, quantity: null, unit: '', displayAmount: '',
-        marketSection: 'Produce', sourceLabel, quantityNeedsReview: true,
-      }));
+      return recipe.kitMode.freshItemsNeeded.map((fresh, index) =>
+        recipeKitFreshGroceryLine(
+          fresh,
+          sourceLabel,
+          `recipe:${recipe.id}:${effectiveGuests}:kit:${index}`,
+        ),
+      );
     }
     return recipe.ingredients.map((ing, index) => {
       const amount = hub.defaultUnit === 'us' ? ing.usAmount : ing.metricAmount;
