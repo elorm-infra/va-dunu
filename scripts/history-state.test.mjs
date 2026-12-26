@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import {
+  backLabelForOrigin,
   currentUrl,
+  NAV_STATE_KEY,
+  readRouteNavMeta,
   scheduleViewportClampedFocus,
   writeHistoryStateKey,
 } from '../src/utils/historyState.ts';
@@ -188,4 +191,34 @@ test('scheduleViewportClampedFocus respects 20%-78% viewport bounds and cleans u
   raf.flush();
   assert.deepEqual(unmounted.focusCalls, []);
   assert.deepEqual(unmounted.scrollCalls, []);
+});
+
+test('readRouteNavMeta validates depth and origin section safely', () => {
+  assert.equal(readRouteNavMeta(null), null);
+  assert.equal(readRouteNavMeta({}), null);
+  assert.equal(readRouteNavMeta({ [NAV_STATE_KEY]: { depth: -1 } }), null);
+  assert.equal(readRouteNavMeta({ [NAV_STATE_KEY]: { depth: 1.5 } }), null);
+  assert.deepEqual(readRouteNavMeta({ [NAV_STATE_KEY]: { depth: 0 } }), { depth: 0 });
+  assert.deepEqual(readRouteNavMeta({ [NAV_STATE_KEY]: { depth: 2, fromSection: 'pantry' } }), {
+    depth: 2,
+    fromSection: 'pantry',
+  });
+  assert.deepEqual(readRouteNavMeta({ [NAV_STATE_KEY]: { depth: 1, fromSection: 'invalid' } }), {
+    depth: 1,
+  });
+});
+
+test('backLabelForOrigin formats context-aware back button labels with safe fallbacks', () => {
+  assert.equal(backLabelForOrigin(undefined, 'recipe'), 'Back to recipes');
+  assert.equal(backLabelForOrigin('home', 'recipe'), 'Back to recipes');
+  assert.equal(backLabelForOrigin('pantry', 'recipe'), 'Back to Pantry');
+  assert.equal(backLabelForOrigin('atlas', 'recipe'), 'Back to Atlas');
+  assert.equal(backLabelForOrigin('partners', 'recipe'), 'Back to Hosting');
+  assert.equal(backLabelForOrigin('studio', 'recipe'), 'Back to Chef Studio');
+  assert.equal(backLabelForOrigin('dinner', 'recipe'), 'Back to Dinner Clock');
+  assert.equal(backLabelForOrigin('shop', 'recipe'), 'Back to Shop');
+  assert.equal(backLabelForOrigin(undefined, 'kit'), 'Back to Meal Kits');
+  assert.equal(backLabelForOrigin('shop', 'kit'), 'Back to Meal Kits');
+  assert.equal(backLabelForOrigin('pantry', 'kit'), 'Back to Pantry');
+  assert.equal(backLabelForOrigin('partners', 'kit'), 'Back to Hosting');
 });

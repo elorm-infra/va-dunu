@@ -7,7 +7,7 @@ import {
 import { TOMATO_BASE_JUMP, tomatoBaseWay } from '../data/tomatoBaseWays';
 
 export const shopTabs = ['kits', 'bundle', 'pantry'] as const;
-export const studioTabs = ['bookings', 'wholesale', 'kits', 'kitchens', 'tiers'] as const;
+const LEGACY_STUDIO_TABS = ['bookings', 'wholesale', 'kits', 'kitchens', 'tiers'] as const;
 export type RouteShopTab = (typeof shopTabs)[number];
 
 export type WebRoute =
@@ -68,7 +68,7 @@ export function parseHashRoute(hash: string): WebRoute {
       if (parts.length === 1) return { section: 'partners', mode: 'host' };
       if (id === 'studio') {
         if (parts.length === 2) return { section: 'partners', mode: 'studio' };
-        return isOneOf(studioTabs, selection)
+        return isOneOf(LEGACY_STUDIO_TABS, selection)
           ? { section: 'partners', mode: 'studio' } : notFound;
       }
       return id === 'chef' && parts.length === 3 && CERTIFIED_PARTNER_IDS.includes(selection)
@@ -76,6 +76,13 @@ export function parseHashRoute(hash: string): WebRoute {
     default:
       return notFound;
   }
+}
+
+export function canonicalHash(hash: string, route: WebRoute): string | null {
+  if (route.section === 'partners' && route.mode === 'studio' && hash !== '#/partners/studio') {
+    return '#/partners/studio';
+  }
+  return null;
 }
 
 export function webAppRoot(pathname: string, baseUrl: string): string {

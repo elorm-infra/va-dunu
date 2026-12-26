@@ -9,6 +9,7 @@ import {
 } from 'react';
 import {
   BookOpen,
+  ChefHat,
   Clock,
   Flame,
   Globe,
@@ -17,11 +18,15 @@ import {
   Package,
   QrCode,
   Search,
+  Users,
   UtensilsCrossed,
   X,
 } from 'lucide-react';
 import type { GhanaRegionId, GlobalHub, GlobalHubId } from '@va-dunu/core';
-import { searchCommandPalette } from '../utils/commandPaletteSearch';
+import {
+  searchCommandPalette,
+  type CommandPaletteSectionTarget,
+} from '../utils/commandPaletteSearch';
 import { lidVerificationEnabled, mealKitPreview } from '../utils/mealKitPreview';
 import { DINNER_PRESETS } from '@va-dunu/core';
 import type { AppSection } from './SiteHeader';
@@ -45,6 +50,7 @@ interface CommandPaletteModalProps {
   hub: GlobalHub;
   onClose: () => void;
   onNavigate: (section: AppSection) => void;
+  onOpenChefStudio?: () => void;
   onSelectRecipe: (recipeId: string) => void;
   onSelectKit: (kitId: string) => void;
   onOpenShopTarget: (tab: 'kits' | 'bundle' | 'pantry') => void;
@@ -79,6 +85,7 @@ interface PaletteGroup {
 }
 
 const DEFAULT_LIMITS = {
+  sections: 7,
   recipes: 6,
   pantry: 4,
   techniques: 4,
@@ -87,10 +94,31 @@ const DEFAULT_LIMITS = {
   hubs: 3,
 } as const;
 
+function sectionIcon(target: CommandPaletteSectionTarget): ReactNode {
+  const size = designFoundations.icon.size.sm;
+  switch (target) {
+    case 'home':
+      return <UtensilsCrossed size={size} className="text-accent" aria-hidden="true" />;
+    case 'dinner':
+      return <Clock size={size} className="text-accent" aria-hidden="true" />;
+    case 'shop':
+      return <Package size={size} className="text-accent" aria-hidden="true" />;
+    case 'partners':
+      return <Users size={size} className="text-accent" aria-hidden="true" />;
+    case 'studio':
+      return <ChefHat size={size} className="text-accent" aria-hidden="true" />;
+    case 'atlas':
+      return <MapPin size={size} className="text-accent" aria-hidden="true" />;
+    case 'pantry':
+      return <Leaf size={size} className="text-accent" aria-hidden="true" />;
+  }
+}
+
 export function CommandPaletteModal({
   hub,
   onClose,
   onNavigate,
+  onOpenChefStudio,
   onSelectRecipe,
   onSelectKit,
   onOpenShopTarget,
@@ -121,6 +149,11 @@ export function CommandPaletteModal({
   const groups = useMemo<PaletteGroup[]>(() => {
     const built: PaletteGroup[] = [];
     const makeId = (key: string) => `${listboxId}-opt-${key}`;
+    const selectAndNavigate = (action: () => void) => {
+      navigatedRef.current = true;
+      action();
+      onClose();
+    };
 
     if (!q) {
       const quickItems: PaletteOption[] = DINNER_PRESETS.slice(0, 2).map((preset) => ({
@@ -130,10 +163,7 @@ export function CommandPaletteModal({
         icon: <Clock size={designFoundations.icon.size.sm} className="text-accent" aria-hidden="true" />,
         title: `Dinner clock: ${preset.name}`,
         meta: `${preset.dishes.length} synced dishes`,
-        onSelect: () => {
-          onLoadDinnerPreset(preset.id);
-          onClose();
-        },
+        onSelect: () => selectAndNavigate(() => onLoadDinnerPreset(preset.id)),
       }));
 
       if (mealKitPreview) {
@@ -144,10 +174,7 @@ export function CommandPaletteModal({
           icon: <Package size={designFoundations.icon.size.sm} className="text-accent" aria-hidden="true" />,
           title: 'Build a 3-Box Ghana Feast Bundle',
           meta: 'Plan three sample boxes',
-          onSelect: () => {
-            onOpenShopTarget('bundle');
-            onClose();
-          },
+          onSelect: () => selectAndNavigate(() => onOpenShopTarget('bundle')),
         });
       }
 
@@ -181,6 +208,7 @@ export function CommandPaletteModal({
       pluralNoun: string;
       allItems: T[];
       limit: number;
+      showCount?: boolean;
       toOption: (item: T) => PaletteOption;
     }) => {
       if (config.allItems.length === 0) return;
@@ -191,7 +219,7 @@ export function CommandPaletteModal({
         id: config.id,
         label: config.label,
         total: config.allItems.length,
-        showCount: true,
+        showCount: config.showCount ?? true,
         items: visible.map(config.toOption),
         expandOption: hasHidden
           ? {
@@ -208,6 +236,35 @@ export function CommandPaletteModal({
     };
 
     pushExpandableGroup({
+      id: 'sections',
+      label: 'Jump to section',
+      pluralNoun: 'sections',
+      allItems: searchResults.sections,
+      limit: DEFAULT_LIMITS.sections,
+      showCount: Boolean(q),
+      toOption: (entry) => ({
+        id: entry.id,
+        optionId: makeId(entry.id),
+        kind: 'row',
+        icon: sectionIcon(entry.target),
+        title: entry.title,
+        subtitle: entry.subtitle,
+        meta: entry.meta,
+        onSelect: () => selectAndNavigate(() => {
+          if (entry.target === 'studio') {
+            if (onOpenChefStudio) {
+              onOpenChefStudio();
+            } else {
+              onNavigate('partners');
+            }
+            return;
+          }
+          onNavigate(entry.target);
+        }),
+      }),
+    });
+
+    pushExpandableGroup({
       id: 'recipes',
       label: 'Ghanaian dishes',
       pluralNoun: 'dishes',
@@ -222,10 +279,7 @@ export function CommandPaletteModal({
         subtitle: r.localName ? `(${r.localName})` : undefined,
         meta: r.hasKitMode && r.kitExpressMinutes !== undefined ? `Est. ${r.kitExpressMinutes} min kit` : `Est. ${r.totalMinutes} min`,
         tabularMeta: true,
-        onSelect: () => {
-          onSelectRecipe(r.id);
-          onClose();
-        },
+        onSelect: () => selectAndNavigate(() => onSelectRecipe(r.id)),
       }),
     });
 
@@ -243,11 +297,13 @@ export function CommandPaletteModal({
         title: item.name,
         subtitle: item.localNames ? item.localNames.split(',')[0]?.trim() : undefined,
         meta: 'Pantry',
-        onSelect: () => {
-          onSelectPantryIngredient?.(item.name);
-          onNavigate('pantry');
-          onClose();
-        },
+        onSelect: () => selectAndNavigate(() => {
+          if (onSelectPantryIngredient) {
+            onSelectPantryIngredient(item.name);
+          } else {
+            onNavigate('pantry');
+          }
+        }),
       }),
     });
 
@@ -264,11 +320,13 @@ export function CommandPaletteModal({
         icon: <Flame size={designFoundations.icon.size.sm} className="text-accent" aria-hidden="true" />,
         title: guide.title,
         meta: 'Technique',
-        onSelect: () => {
-          onSelectTechnique?.(guide.title);
-          onNavigate('pantry');
-          onClose();
-        },
+        onSelect: () => selectAndNavigate(() => {
+          if (onSelectTechnique) {
+            onSelectTechnique(guide.title);
+          } else {
+            onNavigate('pantry');
+          }
+        }),
       }),
     });
 
@@ -288,11 +346,13 @@ export function CommandPaletteModal({
               title: entry.region.name,
               subtitle: entry.region.biomeLabel?.split('·')[0]?.trim(),
               meta: 'Atlas region',
-              onSelect: () => {
-                onSelectRegion?.(entry.region.id);
-                onNavigate('atlas');
-                onClose();
-              },
+              onSelect: () => selectAndNavigate(() => {
+                if (onSelectRegion) {
+                  onSelectRegion(entry.region.id);
+                } else {
+                  onNavigate('atlas');
+                }
+              }),
             }
           : {
               id: entry.id,
@@ -302,11 +362,13 @@ export function CommandPaletteModal({
               title: entry.term.term,
               subtitle: entry.term.meaning,
               meta: 'Glossary',
-              onSelect: () => {
-                onSelectGlossaryTerm?.(entry.term.term);
-                onNavigate('atlas');
-                onClose();
-              },
+              onSelect: () => selectAndNavigate(() => {
+                if (onSelectGlossaryTerm) {
+                  onSelectGlossaryTerm(entry.term.term);
+                } else {
+                  onNavigate('atlas');
+                }
+              }),
             },
     });
 
@@ -324,14 +386,13 @@ export function CommandPaletteModal({
         title: p.name,
         subtitle: p.servingsOrSize,
         meta: 'Preview',
-        onSelect: () => {
+        onSelect: () => selectAndNavigate(() => {
           if (p.category === 'Meal Kits') {
             onSelectKit(p.id);
           } else {
             onOpenShopTarget('pantry');
           }
-          onClose();
-        },
+        }),
       }),
     });
 
@@ -365,6 +426,7 @@ export function CommandPaletteModal({
     expandedGroups,
     onClose,
     onNavigate,
+    onOpenChefStudio,
     onSelectRecipe,
     onSelectKit,
     onOpenShopTarget,

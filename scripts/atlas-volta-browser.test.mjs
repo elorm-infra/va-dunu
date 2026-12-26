@@ -363,7 +363,7 @@ test('Atlas and RecipeDetailView unify stop toggles, Volta overlap isolation, an
     await dishBtn.click();
     assert.equal(await dishBtn.getAttribute('aria-pressed'), 'true');
     const cancelsBeforeRecipeNav = await page.evaluate(() => window.__speechAudit.cancelCalls);
-    await page.getByRole('button', { name: 'Back to recipes' }).click();
+    await page.getByRole('button', { name: 'Back to Atlas' }).click();
     await page.waitForURL((url) => url.hash !== '#/recipe/VD-026');
     const cancelsAfterRecipeNav = await page.evaluate(() => window.__speechAudit.cancelCalls);
     assert(cancelsAfterRecipeNav > cancelsBeforeRecipeNav, 'Leaving RecipeDetailView must stop active speech');

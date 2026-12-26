@@ -100,6 +100,7 @@ interface RecipeDetailViewProps {
   resumeCook?: { step: number; guests: number; onResume: (recipe: Recipe) => void };
   dishComplete?: boolean;
   onBack: () => void;
+  backLabel?: string;
   onSelectRecipe: (id: string) => void;
   onLaunchCookMode: (
     recipe: Recipe,
@@ -146,6 +147,7 @@ function RecipeDetailContent({
   resumeCook,
   dishComplete,
   onBack,
+  backLabel = 'Back to recipes',
   onSelectRecipe,
   onLaunchCookMode,
   onAddToDinnerClock,
@@ -652,7 +654,7 @@ function RecipeDetailContent({
         <div className="recipe-opening-back recipe-opening-toolbar" role="group" aria-label="Recipe navigation and sharing">
           <button type="button" className="recipe-opening-utility recipe-opening-return" onClick={onBack}>
             <ArrowLeft size={designFoundations.icon.size.md} aria-hidden="true" />
-            Back to recipes
+            {backLabel}
           </button>
           <div className="recipe-opening-actions">
             <div className="recipe-cooked-status-group">
