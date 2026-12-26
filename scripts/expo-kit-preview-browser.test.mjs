@@ -242,7 +242,7 @@ test('Expo floating toast overlay stays visible above sticky bar and tab bar whe
     await page.getByText('Saved bundle preview to this device', { exact: true }).waitFor();
 
     // Pantry & Gear tab save while scrolled down
-    await page.getByRole('button', { name: 'Pantry & Gear', exact: true }).click();
+    await page.getByRole('tab', { name: 'Pantry & Gear', exact: true }).click();
     const pantrySaveBtn = page.getByRole('button', { name: /^Save to preview bag:/ }).last();
     await pantrySaveBtn.scrollIntoViewIfNeeded();
     await pantrySaveBtn.click();

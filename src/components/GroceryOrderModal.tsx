@@ -1,6 +1,9 @@
 import { designFoundations } from '@va-dunu/core';
 import { mealKitPreview } from '../utils/mealKitPreview';
 import { ToggleGroup } from './ToggleGroup';
+import { ChoiceField } from './ui/ChoiceField';
+import { FormField } from './ui/FormField';
+import { StatusNotice } from './ui/StatusNotice';
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
@@ -271,30 +274,31 @@ export function GroceryOrderModal({
                       className={`retail-pack-row${excluded ? ' is-excluded is-shopping-row-muted' : ''}`}
                     >
                       <div className="retail-pack-info">
-                        <label className="retail-pack-check">
-                          <input
-                            type="checkbox"
-                            checked={!excluded}
-                            onChange={() => toggleItem(item.id, item.selected)}
-                          />
-                          <span className="retail-pack-title-wrap">
-                            <strong className="retail-pack-name">{item.retailName}</strong>
-                            <span className="retail-pack-need">
-                              <span>
-                                Recipe needs <span className="measure-inline-subtle">{item.recipeNeedLabel}</span>
+                        <ChoiceField
+                          variant="inline"
+                          className="retail-pack-check"
+                          checked={!excluded}
+                          onChange={() => toggleItem(item.id, item.selected)}
+                          label={
+                            <span className="retail-pack-title-wrap">
+                              <strong className="retail-pack-name">{item.retailName}</strong>
+                              <span className="retail-pack-need">
+                                <span>
+                                  Recipe needs <span className="measure-inline-subtle">{item.recipeNeedLabel}</span>
+                                </span>
+                                {isStaple && (
+                                  <span className="retail-staple-pill">Pantry staple</span>
+                                )}
+                                {excluded && (
+                                  <span className="shopping-row-status-pill" aria-hidden="true">Excluded</span>
+                                )}
+                                {!isStaple && item.leftoverNote && (
+                                  <span className="retail-pack-note"> · {item.leftoverNote}</span>
+                                )}
                               </span>
-                              {isStaple && (
-                                <span className="retail-staple-pill">Pantry staple</span>
-                              )}
-                              {excluded && (
-                                <span className="shopping-row-status-pill" aria-hidden="true">Excluded</span>
-                              )}
-                              {!isStaple && item.leftoverNote && (
-                                <span className="retail-pack-note"> · {item.leftoverNote}</span>
-                              )}
                             </span>
-                          </span>
-                        </label>
+                          }
+                        />
                       </div>
 
                       <div className="retail-pack-controls">
@@ -378,8 +382,16 @@ export function GroceryOrderModal({
                   : ''}
               </p>
               <div id={listId} hidden={!showList || !hasShoppingLines}>
-                <textarea ref={listField} aria-label={SHOPPING_GLOSSARY.storePackEstimator.textAreaAriaLabel} readOnly value={shoppingList}
-                  rows={Math.min(12, shoppingList.split('\n').length)} style={{ width: '100%', resize: 'vertical' }} />
+                <FormField label={SHOPPING_GLOSSARY.storePackEstimator.textAreaAriaLabel} hideLabel>
+                  <textarea
+                    ref={listField}
+                    aria-label={SHOPPING_GLOSSARY.storePackEstimator.textAreaAriaLabel}
+                    readOnly
+                    value={shoppingList}
+                    rows={Math.min(12, shoppingList.split('\n').length)}
+                    style={{ width: '100%', resize: 'vertical' }}
+                  />
+                </FormField>
               </div>
             </div>
           </section>
@@ -479,25 +491,26 @@ export function GroceryOrderModal({
         </div>
 
         {savedSpecialtyCount > 0 && (
-          <div className="grocery-saved-bar" role="status" aria-live="polite">
-            <div className="grocery-saved-bar-message">
-              <span className="grocery-saved-bar-icon" aria-hidden="true">
-                <Check size={designFoundations.icon.size.sm} />
-              </span>
-              <span>
-                {SHOPPING_GLOSSARY.previewBag.savedSpecialtyStatus(savedSpecialtyCount)}
-              </span>
-            </div>
-            {onViewPreviewBag && (
-              <button
-                type="button"
-                className="grocery-saved-bar-action"
-                onClick={onViewPreviewBag}
-              >
-                {SHOPPING_GLOSSARY.previewBag.viewAction}
-              </button>
-            )}
-          </div>
+          <StatusNotice
+            tone="success"
+            compact
+            role="status"
+            ariaLive="polite"
+            className="grocery-saved-bar"
+            action={
+              onViewPreviewBag ? (
+                <button
+                  type="button"
+                  className="grocery-saved-bar-action"
+                  onClick={onViewPreviewBag}
+                >
+                  {SHOPPING_GLOSSARY.previewBag.viewAction}
+                </button>
+              ) : undefined
+            }
+          >
+            {SHOPPING_GLOSSARY.previewBag.savedSpecialtyStatus(savedSpecialtyCount)}
+          </StatusNotice>
         )}
       </div>
     </ModalDialog>
