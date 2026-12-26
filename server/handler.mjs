@@ -261,13 +261,48 @@ function sendJson(res, statusCode, payload, headers = {}, corsHeaders = {}) {
 
 const MAX_BODY_BYTES = 1_000_000;
 
+function isPlainObject(value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+function parseRequestUrl(rawUrl) {
+  try {
+    return new URL(rawUrl, 'http://localhost');
+  } catch (err) {
+    if (err instanceof TypeError) {
+      throw new HttpError(400, 'Invalid request URL.');
+    }
+    throw err;
+  }
+}
+
+function decodePathParam(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch (err) {
+    if (err instanceof URIError) {
+      throw new HttpError(400, 'Invalid URL encoding.');
+    }
+    throw err;
+  }
+}
+
 function parseJsonText(raw) {
   if (!raw) return {};
+  let parsed;
   try {
-    return JSON.parse(raw);
+    parsed = JSON.parse(raw);
   } catch {
-    throw new HttpError(400, 'Invalid JSON payload');
+    throw new HttpError(400, 'Invalid JSON payload.');
   }
+  if (!isPlainObject(parsed)) {
+    throw new HttpError(400, 'Invalid JSON payload.');
+  }
+  return parsed;
 }
 
 function hasOversizedContentLength(req) {
@@ -298,7 +333,7 @@ async function readBody(req) {
     throw new HttpError(413, 'Payload too large');
   }
 
-  if (req.body !== undefined && req.body !== null) {
+  if (req.body !== undefined) {
     if (Buffer.isBuffer(req.body)) {
       if (req.body.byteLength > MAX_BODY_BYTES) {
         throw new HttpError(413, 'Payload too large');
@@ -311,13 +346,14 @@ async function readBody(req) {
       }
       return parseJsonText(req.body);
     }
-    if (typeof req.body === 'object') {
-      const serialized = JSON.stringify(req.body) || '';
-      if (Buffer.byteLength(serialized, 'utf8') > MAX_BODY_BYTES) {
-        throw new HttpError(413, 'Payload too large');
-      }
-      return req.body;
+    if (!isPlainObject(req.body)) {
+      throw new HttpError(400, 'Invalid JSON payload.');
     }
+    const serialized = JSON.stringify(req.body) || '';
+    if (Buffer.byteLength(serialized, 'utf8') > MAX_BODY_BYTES) {
+      throw new HttpError(413, 'Payload too large');
+    }
+    return req.body;
   }
 
   if (typeof req?.[Symbol.asyncIterator] === 'function') {
@@ -439,12 +475,11 @@ export async function handleApiRequest(req, res, options = {}) {
     return res.end();
   }
 
-  const parsedUrl = new URL(req.url, 'http://localhost');
-  const pathname = parsedUrl.pathname.startsWith('/api')
-    ? parsedUrl.pathname
-    : `/api${parsedUrl.pathname.startsWith('/') ? '' : '/'}${parsedUrl.pathname}`;
-
   try {
+    const parsedUrl = parseRequestUrl(req.url);
+    const pathname = parsedUrl.pathname.startsWith('/api')
+      ? parsedUrl.pathname
+      : `/api${parsedUrl.pathname.startsWith('/') ? '' : '/'}${parsedUrl.pathname}`;
     // 0. Live Gemini 3.8 TTS synthesis (non-commerce, optional, cached in memory; works without DB)
     if (req.method === 'POST' && pathname === '/api/tts') {
       if (!liveTtsEnabled) {
@@ -607,15 +642,15 @@ export async function handleApiRequest(req, res, options = {}) {
     // These routes are reachable only in the local demo; seeded rows are not registry evidence.
     if (req.method === 'GET' && pathname === '/api/batches') {
       const rows = await store.listQrBatches();
-      return sendJson(res, 200, { batches: rows, demoMode: true, verifiedByServer: false }, { 'Cache-Control': 'no-store' });
+      return respond(200, { batches: rows, demoMode: true, verifiedByServer: false }, { 'Cache-Control': 'no-store' });
     }
 
     if (req.method === 'GET' && pathname.startsWith('/api/batches/')) {
-      const code = decodeURIComponent(pathname.slice('/api/batches/'.length)).trim().toUpperCase();
+      const code = decodePathParam(pathname.slice('/api/batches/'.length)).trim().toUpperCase();
       const noStore = { 'Cache-Control': 'no-store' };
-      if (!/^VD-[A-Z]{3}-\d{4}$/.test(code)) return sendJson(res, 400, { status: 'invalid' }, noStore);
+      if (!/^VD-[A-Z]{3}-\d{4}$/.test(code)) return respond(400, { status: 'invalid' }, noStore);
       const row = await store.getQrBatch(code);
-      return sendJson(res, row ? 200 : 404, {
+      return respond(row ? 200 : 404, {
         code,
         status: 'demo',
         demoMode: true,
@@ -626,14 +661,14 @@ export async function handleApiRequest(req, res, options = {}) {
     // 4. Unified Store Bag & Partner Event Orders (Stripe Connect 3-Way Split)
     if (req.method === 'GET' && pathname === '/api/orders') {
       const rows = await store.listOrders();
-      return sendJson(res, 200, { orders: rows });
+      return respond(200, { orders: rows });
     }
 
     if (req.method === 'POST' && pathname === '/api/orders') {
       const body = await readBody(req);
       const { hubId = 'us', currencyCode = 'USD', items = [], shippingUsd = 0 } = body;
       if (!Array.isArray(items) || items.length === 0) {
-        return sendJson(res, 400, { error: 'Cart must contain at least one item.' });
+        return respond(400, { error: 'Cart must contain at least one item.' });
       }
 
       const subtotalUsd = items.reduce(
@@ -706,7 +741,7 @@ export async function handleApiRequest(req, res, options = {}) {
         }
       }
 
-      return sendJson(res, 201, {
+      return respond(201, {
         order: {
           id: orderId,
           hubId,
@@ -745,34 +780,34 @@ export async function handleApiRequest(req, res, options = {}) {
         platformFeeUsd: r.platform_fee_usd,
         partnerPayoutUsd: r.partner_payout_usd,
       }));
-      return sendJson(res, 200, { orders });
+      return respond(200, { orders });
     }
 
     if (req.method === 'PATCH' && pathname.startsWith('/api/partners/dispatch/') && pathname.endsWith('/stage')) {
-      const id = decodeURIComponent(
+      const id = decodePathParam(
         pathname.replace('/api/partners/dispatch/', '').replace('/stage', '')
       );
       const row = await store.getPartnerDispatch(id);
-      if (!row) return sendJson(res, 404, { error: 'Dispatch order not found' });
+      if (!row) return respond(404, { error: 'Dispatch order not found' });
 
       const currentIdx = DISPATCH_STAGES.indexOf(row.stage);
       const nextStage = DISPATCH_STAGES[(currentIdx + 1) % DISPATCH_STAGES.length];
       const now = new Date().toISOString();
       await store.updatePartnerDispatchStage(id, nextStage, now);
-      return sendJson(res, 200, { id, stage: nextStage, updatedAt: now });
+      return respond(200, { id, stage: nextStage, updatedAt: now });
     }
 
     // 6. Certified Partner Onboarding Applications
     if (req.method === 'GET' && pathname === '/api/partners/applications') {
       const rows = await store.listPartnerApplications();
-      return sendJson(res, 200, { applications: rows });
+      return respond(200, { applications: rows });
     }
 
     if (req.method === 'POST' && pathname === '/api/partners/applications') {
       const body = await readBody(req);
       const { kitchenName, city, hubId = 'us', email = '', specialty = 'Full Ghanaian Menu' } = body;
       if (!kitchenName || !city) {
-        return sendJson(res, 400, { error: 'Kitchen name and metro city are required.' });
+        return respond(400, { error: 'Kitchen name and metro city are required.' });
       }
       const id = `APP-${hubId.toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
       const now = new Date().toISOString();
@@ -786,7 +821,7 @@ export async function handleApiRequest(req, res, options = {}) {
         status: 'received',
         created_at: now,
       });
-      return sendJson(res, 201, {
+      return respond(201, {
         application: { id, kitchenName, city, hubId, status: 'received', createdAt: now },
       });
     }
@@ -809,13 +844,13 @@ export async function handleApiRequest(req, res, options = {}) {
           ...(typeof r.updated_at === 'string' && r.updated_at ? { updatedAt: r.updated_at } : {}),
         };
       }
-      return sendJson(res, 200, { cookLogs: map });
+      return respond(200, { cookLogs: map });
     }
 
     if (req.method === 'PUT' && pathname.startsWith('/api/cook-logs/')) {
-      const recipeId = decodeURIComponent(pathname.replace('/api/cook-logs/', '')).trim();
+      const recipeId = decodePathParam(pathname.replace('/api/cook-logs/', '')).trim();
       if (!recipeId) {
-        return sendJson(res, 400, { error: 'recipeId is required.' });
+        return respond(400, { error: 'recipeId is required.' });
       }
       const body = await readBody(req);
       const now = new Date().toISOString();
@@ -837,22 +872,22 @@ export async function handleApiRequest(req, res, options = {}) {
         verdict: body.verdict || 'Saved',
         updated_at: updatedAt,
       });
-      return sendJson(res, 200, { saved: true, recipeId });
+      return respond(200, { saved: true, recipeId });
     }
 
     if (req.method === 'DELETE' && pathname.startsWith('/api/cook-logs/')) {
-      const recipeId = decodeURIComponent(pathname.replace('/api/cook-logs/', '')).trim();
+      const recipeId = decodePathParam(pathname.replace('/api/cook-logs/', '')).trim();
       if (!recipeId) {
-        return sendJson(res, 400, { error: 'recipeId is required.' });
+        return respond(400, { error: 'recipeId is required.' });
       }
       await store.deleteCookLog(recipeId);
-      return sendJson(res, 200, { deleted: true, recipeId });
+      return respond(200, { deleted: true, recipeId });
     }
 
     // 9. Host Bookings (closed-loop synced into Partner Dispatch)
     if (req.method === 'GET' && pathname === '/api/bookings') {
       const rows = await store.listHostBookings();
-      return sendJson(res, 200, { bookings: rows });
+      return respond(200, { bookings: rows });
     }
 
     if (req.method === 'POST' && pathname === '/api/bookings') {
@@ -914,7 +949,7 @@ export async function handleApiRequest(req, res, options = {}) {
         });
       }
 
-      return sendJson(res, 201, {
+      return respond(201, {
         booking: {
           id,
           partnerId: String(body.partnerId || ''),
@@ -933,9 +968,9 @@ export async function handleApiRequest(req, res, options = {}) {
 
     // 10. Verified Partner Chef Reviews
     if (req.method === 'GET' && pathname.startsWith('/api/partners/') && pathname.endsWith('/reviews')) {
-      const partnerId = decodeURIComponent(pathname.split('/')[3] || '');
+      const partnerId = decodePathParam(pathname.split('/')[3] || '');
       const rows = await store.listChefReviews(partnerId);
-      return sendJson(res, 200, {
+      return respond(200, {
         reviews: rows.map((r) => ({
           id: r.id,
           hostName: r.host_name,
@@ -951,7 +986,7 @@ export async function handleApiRequest(req, res, options = {}) {
     }
 
     if (req.method === 'POST' && pathname.startsWith('/api/partners/') && pathname.endsWith('/reviews')) {
-      const partnerId = decodeURIComponent(pathname.split('/')[3] || '');
+      const partnerId = decodePathParam(pathname.split('/')[3] || '');
       const body = await readBody(req);
       const id = `REV-${Math.floor(100000 + Math.random() * 900000)}`;
       const now = new Date().toISOString();
@@ -968,7 +1003,7 @@ export async function handleApiRequest(req, res, options = {}) {
         repeat_host: Boolean(body.repeatHost),
         created_at: now,
       });
-      return sendJson(res, 201, {
+      return respond(201, {
         review: {
           id,
           hostName: String(body.hostName || 'Verified Host'),
@@ -986,7 +1021,7 @@ export async function handleApiRequest(req, res, options = {}) {
     // 11. Commercial Commissary Kitchen Reservations
     if (req.method === 'GET' && pathname === '/api/commissary/reservations') {
       const rows = await store.listCommissaryReservations();
-      return sendJson(res, 200, { reservations: rows });
+      return respond(200, { reservations: rows });
     }
 
     if (req.method === 'POST' && pathname === '/api/commissary/reservations') {
@@ -1007,7 +1042,7 @@ export async function handleApiRequest(req, res, options = {}) {
         total_usd: totalUsd,
         created_at: now,
       });
-      return sendJson(res, 201, {
+      return respond(201, {
         reservation: {
           id,
           kitchenId: String(body.kitchenId || ''),
@@ -1026,7 +1061,7 @@ export async function handleApiRequest(req, res, options = {}) {
 
     // 12. Verified Home-Cook Meal Kit Reviews
     if (req.method === 'GET' && pathname.startsWith('/api/kits/') && pathname.endsWith('/reviews')) {
-      const kitId = decodeURIComponent(pathname.split('/')[3] || '');
+      const kitId = decodePathParam(pathname.split('/')[3] || '');
       const rows = await store.listKitReviews(kitId);
       const reviews = rows.map((r) => ({
         id: r.id,
@@ -1038,11 +1073,11 @@ export async function handleApiRequest(req, res, options = {}) {
         dateLabel: 'Verified cook',
         firstTimeGhanaianCook: Boolean(r.first_time_cook),
       }));
-      return sendJson(res, 200, { reviews });
+      return respond(200, { reviews });
     }
 
     if (req.method === 'POST' && pathname.startsWith('/api/kits/') && pathname.endsWith('/reviews')) {
-      const kitId = decodeURIComponent(pathname.split('/')[3] || '');
+      const kitId = decodePathParam(pathname.split('/')[3] || '');
       const body = await readBody(req);
       const id = `KREV-${Math.floor(100000 + Math.random() * 900000)}`;
       const now = new Date().toISOString();
@@ -1058,7 +1093,7 @@ export async function handleApiRequest(req, res, options = {}) {
         first_time_cook: Boolean(body.firstTimeGhanaianCook),
         created_at: now,
       });
-      return sendJson(res, 201, {
+      return respond(201, {
         review: {
           id,
           cookName: String(body.cookName || 'Home Cook'),
@@ -1078,6 +1113,6 @@ export async function handleApiRequest(req, res, options = {}) {
       const headers = err.statusCode === 413 ? { Connection: 'close' } : {};
       return respond(err.statusCode, { error: err.message }, headers);
     }
-    return respond(500, { error: err instanceof Error ? err.message : 'Server error' });
+    return respond(500, { error: 'Internal server error' });
   }
 }
