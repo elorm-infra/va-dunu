@@ -49,7 +49,7 @@ export default function BagAndFreshListScreen() {
         ? 'market'
         : 'bag'
   );
-  const undoController = useMemo(() => createFreshListUndoController(), []);
+  const undoController = useMemo(() => createFreshListUndoController({ windowMs: null }), []);
   const { clearedSnapshot } = useSyncExternalStore(undoController.subscribe, undoController.getSnapshot);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
