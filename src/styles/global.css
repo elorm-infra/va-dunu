@@ -1054,7 +1054,7 @@ main#main-content[tabindex="-1"]:focus:not(:focus-visible) {
     border-color var(--t-fast) var(--ease-out);
 }
 
-.segmented-option:hover:not(:disabled):not([aria-disabled='true']) {
+.segmented-option:hover:not(:disabled):not([aria-disabled='true']):not(.active):not([aria-pressed='true']):not([aria-selected='true']) {
   color: var(--text-primary);
 }
 
