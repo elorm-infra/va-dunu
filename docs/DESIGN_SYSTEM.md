@@ -21,36 +21,48 @@ Canonical source: [`packages/core/src/design/tokens.ts`](../packages/core/src/de
 | Kontomire Fresh | `fresh` / `freshOnForest` | `#196A45` / `#72D4A0` | `#72C99A` | Completion, sensory checkpoints, and kit savings |
 | Forest Status Suite | `fireOnForest`, `dangerOnForest`, `surfaceOnForest` | `#F2B56B`, `#FFA48D`, `8% ivory` | `#F09C38`, `#FFA48D`, `8% ivory` | Calibrated stove heat, overdue timers, rescue alerts, and recessed surfaces on Volta Forest |
 | Keyboard Focus Ring | `focusRing` / `focusRingOnForest` | `#0D241C` / `#F39A82` | `#F39A82` / `#F39A82` | Consistent `2px` focus indicator (`--focus-ring-width`, `--focus-ring-offset`) that stays distinct around vermilion CTAs |
+| Control Borders | `borderControl` / `borderControlOnForest` | `#767C79` / `#879890` | `#7B8E86` / `#7B8E86` | Opaque input & interactive control borders (`--border-control`, `--border-control-on-forest`) meeting ≥ 3:1 WCAG 2.2 SC 1.4.11 non-text contrast |
+| Disabled State | `disabledSurface`, `disabledBorder`, `disabledInk`, `disabledInkOnForest`, `disabledOpacity` | `#ECECE5`, `14% ink`, `#5F6964`, `#8A9B93`, `0.48` | `#132B23`, `14% ivory`, `#7E948A`, `#7A9086`, `0.48` | Unified `:disabled` / `[aria-disabled='true']` surfaces, borders, inks, and opacity (`--disabled-*`) |
+| Selected State | `selectedSurface`, `selectedInk`, `selectedBorder`, `selectedSurfaceOnForest`, `selectedInkOnForest` | `#0D241C`, `#F6F6F2`, `#0D241C`, `#BA3418`, `#FFFFFF` | `#F17857`, `#091712`, `#F17857`, `#F17857`, `#091712` | Active toggles, segmented pills, and on-forest lens controls (`--selected-*`) |
 
-The defined semantic foreground/background pairs and tinted status combinations are checked at **≥ 4.5:1** in both Light and Dark Mode via `npm run design:check`. This verifies the token contract, not contrast on every rendered screen. Check the actual page when text sits on photography, gradients, or custom surfaces.
+Structural active-state tokens (`activeStateTokens` in `packages/core/src/design/tokens.ts`: `--active-border-color`, `--active-border-on-forest`, `--active-indicator-color`, `--active-indicator-on-forest`, `--active-outline-width`, `--active-outline-color`) reserve inactive border geometry without layout shifts and escalate automatically under high-contrast and forced-colors modes:
+
+- **`@media (prefers-contrast: more)`**: Emitted from `highContrastPalettes` (`light` and `dark`) and `activeStateTokens.highContrast` (`2px` `--active-outline-width` and solid foreground active borders), maintaining ≥ 4.5:1 text contrast (SC 1.4.3) and ≥ 3:1 structural border contrast (SC 1.4.11).
+- **`@media (forced-colors: active)`**: Emitted from `forcedColorsTokens` and `activeStateTokens.forcedColors`, mapping surfaces, inks, buttons, borders, focus rings, and active indicators to CSS system color keywords (`Canvas`, `CanvasText`, `ButtonFace`, `ButtonText`, `Highlight`).
+
+The defined semantic foreground/background pairs and tinted status combinations are checked at **≥ 4.5:1** in both Light and Dark Mode (and control borders at **≥ 3:1**) via `npm run design:check`. This verifies the token contract, not contrast on every rendered screen. Check the actual page when text sits on photography, gradients, or custom surfaces.
 
 ## 2. Typography Ramp & Discipline
 
 Two font families only (`Bricolage Grotesque` for editorial authority + `Plus Jakarta Sans` for scannable kitchen legibility), paired with `font-variant-numeric: tabular-nums` for timers, prices, and scaled measurements:
 
-| Role | Size / Line Height | Tracking | Weight / Font | Web Fluid Bounds / Utility |
+| Role | Size / Line Height | Tracking | Weight / Font | Web Fluid Bounds / CSS Custom Properties |
 | --- | --- | --- | --- | --- |
-| `hero` | `34 / 38` | `-0.7px` | Bricolage Grotesque Bold (`700`) | `clamp(2.125rem, 4.5vw, 3.1rem)` · `.va-type-hero` |
-| `heading` | `26 / 31` | `-0.5px` | Bricolage Grotesque Bold (`700`) | `clamp(1.625rem, 2.8vw, 2.45rem)` · `.va-type-heading` |
-| `title` | `20 / 25` | `-0.3px` | Bricolage Grotesque SemiBold (`600`) | `1.25rem` · `.va-type-title` |
-| `body` / `bodyStrong` | `16 / 24` | `0` | Plus Jakarta Sans Regular (`400`) / SemiBold (`600`) | `1rem` · `.va-type-body` / `.va-type-body-strong` |
-| `measure` | `15 / 20` | `0` | Plus Jakarta Sans Bold (`700`) + `tabular-nums` (ingredient & pack quantities) | `0.9375rem` · `.va-type-measure` |
-| `small` / `label` | `14 / 20` · `14 / 18` | `0` | Plus Jakarta Sans Regular (`400`) / SemiBold (`600`) | `0.875rem` · `.va-type-small` (`--text-sm` alias) / `.va-type-label` |
-| `caption` | `13 / 18` | `+0.1px` | Plus Jakarta Sans Medium (`500`, `13px` minimum floor) | `0.8125rem` · `.va-type-caption` |
-| `phonetic` | `13 / 18` | `+0.4px` | Plus Jakarta Sans Medium (`500`, Ghanaian pronunciation guides) | `0.8125rem` · `.va-type-phonetic` |
-| `numeric` | `22 / 26` | `-0.3px` | Bricolage Grotesque Bold (`700`) + `tabular-nums` | `1.375rem` · `.va-type-numeric` |
-| `timer` | `44 / 48` | `-0.8px` | Bricolage Grotesque Bold (`700`) + `tabular-nums` (Cook Mode & Dinner Clock countdowns) | `clamp(2rem, 6vw, 3.25rem)` · `.va-type-timer` |
+| `hero` | `34 / 38` | `-0.7px` | Bricolage Grotesque Bold (`700`) | `clamp(2.125rem, 4.5vw, 3.1rem)` · `--text-hero` |
+| `heading` | `26 / 31` | `-0.5px` | Bricolage Grotesque Bold (`700`) | `clamp(1.625rem, 2.8vw, 2.45rem)` · `--text-heading` |
+| `title` | `20 / 25` | `-0.3px` | Bricolage Grotesque SemiBold (`600`) | `1.25rem` · `--text-title` |
+| `body` / `bodyStrong` | `16 / 24` | `0` | Plus Jakarta Sans Regular (`400`) / SemiBold (`600`) | `1rem` · `--text-body` / `--text-body-strong` |
+| `measure` | `15 / 20` | `0` | Plus Jakarta Sans Bold (`700`) + `tabular-nums` (ingredient & pack quantities) | `0.9375rem` · `--text-measure` |
+| `small` / `label` | `14 / 20` · `14 / 18` | `0` | Plus Jakarta Sans Regular (`400`) / SemiBold (`600`) | `0.875rem` · `--text-small` (`--text-sm` alias) / `--text-label` |
+| `caption` | `13 / 18` | `+0.1px` | Plus Jakarta Sans Medium (`500`, `13px` minimum floor) | `0.8125rem` · `--text-caption` |
+| `phonetic` | `13 / 18` | `+0.4px` | Plus Jakarta Sans Medium (`500`, Ghanaian pronunciation guides) | `0.8125rem` · `--text-phonetic` |
+| `numeric` | `22 / 26` | `-0.3px` | Bricolage Grotesque Bold (`700`) + `tabular-nums` | `1.375rem` · `--text-numeric` |
+| `timer` | `44 / 48` | `-0.8px` | Bricolage Grotesque Bold (`700`) + `tabular-nums` (Cook Mode & Dinner Clock countdowns) | `clamp(2rem, 6vw, 3.25rem)` · `--text-timer` |
+| `timerCompact` | `22 / 26` | `-0.3px` | Bricolage Grotesque Bold (`700`) + `tabular-nums` (compact dock & inline countdowns) | `1.375rem` · `--text-timer-compact` |
 
-Generated web CSS (`src/styles/tokens.css`, from `npm run design:generate`) emits four custom properties for every role (`--text-<role>`, `--leading-<role>`, `--tracking-<role>`, `--weight-<role>`, using kebab-case for `body-strong` and keeping `--text-sm` as a backward-compatible alias for `--text-small`) plus atomic `.va-type-<role>` utility classes that apply `font-family`, `font-size`, `line-height`, `letter-spacing`, `font-weight`, and `font-variant-numeric: tabular-nums` for tabular roles. Fluid `clamp()` bounds live on `designFoundations.typography.<role>.webFluid` in `packages/core/src/design/tokens.ts`.
+Generated web CSS (`src/styles/tokens.css`, from `npm run design:generate`) emits four custom properties for every role (`--text-<role>`, `--leading-<role>`, `--tracking-<role>`, `--weight-<role>`, using kebab-case for `body-strong` and `timer-compact` and keeping `--text-sm` as a backward-compatible alias for `--text-small`) alongside `--font-display` and `--font-body`. Pair these custom properties directly in component stylesheets (with `font-variant-numeric: tabular-nums` for `measure`, `numeric`, `timer`, and `timerCompact`). Fluid `clamp()` bounds live on `designFoundations.typography.<role>.webFluid` in `packages/core/src/design/tokens.ts`.
 
-## 3. Elevation, Scrims & Layer Rhythm
+## 3. Elevation, Scrims, Rings, Glows & Icon Scale
 
-Defined in `designFoundations.elevation`, `designFoundations.scrims`, and `designFoundations.zIndex` and consumed via `getElevationStyle(level, mode)` on native / `--shadow-*`, `--scrim-photo-bottom`, and `--z-*` on web:
+Defined in `designFoundations.elevation`, `designFoundations.scrims`, `designFoundations.rings`, `designFoundations.glows`, `designFoundations.icon`, and `designFoundations.zIndex` and consumed via `getElevationStyle(level, mode)` on native / `--shadow-*`, `--ring-*`, `--glow-*`, `--icon-*`, `--scrim-photo-bottom`, and `--z-*` on web:
 
 - **`flat`**: Inset Stone (`surfaceTinted`) and Volta Forest bands.
 - **`raised`**: Warm Paper interactive cards, controls, and inset-grouped lists.
 - **`floating`**: Photographic editorial cards, sticky Hosting brief rail, and active stove decks.
 - **`sheet`**: Cross-platform bottom sheets (`AdaptiveSheet`).
+- **Ring shadows (`designFoundations.rings` / `--ring-*`)**: Light/dark calibrated outline rings for active, on-forest, invalid, and upcoming timeline states (`--ring-accent`, `--ring-on-forest`, `--ring-danger`, `--ring-danger-focus`, `--ring-upcoming-start`, `--ring-upcoming-peak`).
+- **Glows & pulses (`designFoundations.glows` / `--glow-*`)**: Playhead, scanner, timer, and atlas pulse glows (`--glow-playhead`, `--glow-playhead-dot`, `--glow-scan-line`, `--glow-timer-pulse-start`, `--glow-timer-pulse-end`, `--glow-atlas-pulse-start`, `--glow-atlas-pulse-peak`, `--glow-atlas-pulse-end`).
+- **Icon scale (`designFoundations.icon` / `--icon-*`)**: Shared sizing ramp (`--icon-xs`: `12px`, `--icon-sm`: `14px`, `--icon-md`: `16px`, `--icon-lg`: `20px`, `--icon-xl`: `24px`, `--icon-display`: `32px`) and stroke weights (`--icon-stroke-default`: `2`, `--icon-stroke-emphasis`: `2.5`).
 - **Stacking order (`--z-*`)**: `base (0)` < `sticky (20)` < `nav-sheet (55)` < `header (60)` < `dock (94)` < `timer-dock (95)` < `drawer (110)` < `cook (120)` < `modal (130)` < `toast (140)`.
 - **Media scrims (`scrims.photoBottom` / `--scrim-photo-bottom`)**: Shared three-stop Volta Forest gradient stops keep dish photography clear while preserving text contrast.
 
@@ -67,6 +79,13 @@ Implemented with zero extra dependencies in [`apps/mobile/src/theme/motion.ts`](
 
 ## 5. Component Catalog
 
+### Shared Web Primitives
+- [`ModalDialog`](../src/components/ModalDialog.tsx): Native top-layer `<dialog>` primitive backed by `useModalFocus` (focus trap, Escape handling, backdrop dismiss variants `scrim | transparent | fullscreen`, and focus restoration).
+- [`ToggleGroup`](../src/components/ToggleGroup.tsx): Accessible `role="group"` segmented toggle primitive enforcing an explicit group label (`ariaLabel` or `ariaLabelledBy`) and `aria-pressed` button state.
+- [`FormField`](../src/components/ui/FormField.tsx): Labelled form-control wrapper wiring `htmlFor`, `aria-describedby` (helper and error IDs), `aria-invalid`, and `.input-control` styling.
+- [`StatusNotice`](../src/components/ui/StatusNotice.tsx): Tokenized status/alert callout (`neutral | success | warning | error`) pairing semantic Lucide icons (`designFoundations.icon.size.lg`) with `role="status"` or `role="alert"`.
+- [`QuantityStepper`](../src/components/QuantityStepper.tsx): Bounded numeric increment/decrement control with trailing debounced polite live-region announcements via `useStatusAnnouncer`.
+
 ### Shared Native Primitives ([`apps/mobile/src/components/NativePrimitives.tsx`](../apps/mobile/src/components/NativePrimitives.tsx))
 - Typography & Motifs: `VaText`, `VaDunuMarkNative` (theme-aware), `AsankaGroovePattern` (pure SVG concentric clay grooves), `VaGradientScrim` (multi-stop SVG photographic clearing), `VaDunuDivider`.
 - Controls & Surfaces: `AdaptiveButton` (spring press + auto-tinted `iconName` / `trailingIconName`), `AdaptiveSegmentedControl` (measured spring-sliding pill on iOS/Web, Material 3 tonal strip on Android), `AdaptiveCard` (`paper | surface | tinted | forest`), `AdaptiveSectionHeader`, `AdaptiveField`, `AdaptiveStatus`, `AdaptiveBadge`, `AdaptiveStepper`, `AdaptiveListGroup` + `AdaptiveListRow`, `AdaptiveSheet`, `VaCulinaryProgressBar`.
@@ -81,11 +100,19 @@ Implemented with zero extra dependencies in [`apps/mobile/src/theme/motion.ts`](
 
 ```bash
 npm run design:generate   # Regenerate src/styles/tokens.css from canonical TS tokens
-npm run design:check      # Verify CSS sync, WCAG AA & alpha-composite contrast, and zero-hex native primitives
+npm run design:check      # Run the full design-system hygiene suite (listed below)
 npm run typecheck:mobile  # Type-check Expo app & shared primitives
 npm run lint              # Run Oxlint
 npm test                  # Run the repository unit/domain suite
 ```
+
+`npm run design:check` executes:
+- `node --experimental-strip-types scripts/generate-design-css.mjs --check`: Verifies `src/styles/tokens.css` matches `packages/core/src/design/tokens.ts`.
+- `node --experimental-strip-types --test scripts/design-tokens.test.mjs scripts/design-drift.test.mjs scripts/mobile-a11y-check.test.mjs scripts/safe-area-check.test.mjs scripts/toggle-group.test.mjs`: Verifies WCAG AA / SC 1.4.11 contrast, high-contrast & forced-colors blocks, non-color token guards, unused/undefined CSS variable tracking, doc sync, drift rules, safe-area contracts, and primitive contracts.
+- `node scripts/mobile-a11y-check.mjs`: Audits `apps/mobile/` TSX for native accessibility roles/labels, ≥ 44pt touch targets, disallowed web `aria-*` props, nested interactive controls, and raw `Pressable`/`Touchable*` usage outside `NativePrimitives.tsx`.
+- `node scripts/web-toggle-group-check.mjs`: Audits `src/` TSX to ensure multi-button `aria-pressed` `role="group"` controls use `ToggleGroup`.
+- `node scripts/safe-area-check.mjs`: Verifies `viewport-fit=cover`, shared `--safe-*` CSS inset tokens, and `AdaptiveSafeScrollView` usage across mobile screens.
+- `node scripts/design-drift.mjs --mobile-all`: Audits all `apps/mobile/` TSX files for zero Accra Atelier token/primitive bypasses (color, typography, icon, raw `Text`/`TextInput`, and legacy `designFoundations.type`).
 
 ## 7. Make the spec enforceable
 
@@ -114,6 +141,19 @@ Start with one proven specimen before adding variants. The [Jollof walkthrough a
 
 ### PR drift check
 
-Run `node scripts/design-drift.mjs <base-commit>` to check changes against the PR's base. CI runs it on pull requests. The check counts direct color literals, fixed typography declarations, raw spacing (`padding`, `margin`, `gap`, `row-gap`, `column-gap`, and directional/TSX equivalents), and raw border-radius literals in changed web CSS and inline web/native TSX presentation, excluding generated tokens (`src/styles/tokens.css`). Existing literal counts are grandfathered per file; adding a literal, adding another occurrence, or replacing one with a different literal fails with the file, line and recommended fix. Moving the same declaration within a file is fine; moving it into another file is a new occurrence there.
+Run `node scripts/design-drift.mjs <base-commit>` to check changes against the PR's base (CI runs it on pull requests), or `node scripts/design-drift.mjs --mobile-all` (run in `npm run design:check`) to enforce zero bypasses across all mobile TSX files. The check enforces these rules in changed web CSS and web/native TSX presentation, excluding generated tokens (`src/styles/tokens.css`):
+
+- **`color`**: Direct color literals (`#hex`, `rgb()`, `rgba()`) in CSS, inline TSX styles, and `theme-color` meta tags.
+- **`type` & `subFloor`**: Fixed typography declarations (`font-size`, `line-height`, `letter-spacing`, `font-weight`, `font-family`, `font` shorthand) and sub-13px web font sizes (`subFloor`, including `clamp()` floors below `13px`).
+- **`font-weight`**: Unloaded web numeric font weights outside `400`, `500`, `600`, and `700`.
+- **`space`**: Raw spacing literals (`padding`, `margin`, `gap`, `row-gap`, `column-gap`, and directional/TSX equivalents).
+- **`radius`**: Raw border-radius literals.
+- **`icon`**: Raw numeric `size` or `strokeWidth` props on Lucide icons (web) or `size` on `Ionicons` (mobile) instead of `designFoundations.icon`.
+- **`raw-dialog`**: Raw `<dialog>` elements or `role="dialog"` outside `src/components/ModalDialog.tsx`.
+- **`inline-danger-alert`**: Inline `color: 'var(--state-danger)'` styles in web TSX instead of `StatusNotice` or `FormField`.
+- **`raw-text` & `raw-text-input`**: Raw React Native `<Text>` or `<TextInput>` outside `apps/mobile/src/components/NativePrimitives.tsx` instead of `VaText` or `AdaptiveField`.
+- **`legacy-type`**: Deprecated `designFoundations.type` references on mobile instead of `designFoundations.typography` or `VaText`.
+
+Existing literal counts are grandfathered per file; adding a literal, adding another occurrence, or replacing one with a different literal fails with the file, line and recommended fix. Moving the same declaration within a file is fine; moving it into another file is a new occurrence there.
 
 Use semantic color roles, typography primitives, shared spacing tokens (`--space-xs`..`--space-section` / `--gutter` on web; `designFoundations.space` on mobile), and shared radius tokens (`--radius-sm`..`--radius-xl`, `--radius-pill` on web; `designFoundations.radius`, `theme.cardRadius`, `theme.buttonRadius` on mobile) instead of raw literals. Zero/auto resets (`0`, `auto`, `inherit`), circular percentages (`50%`, `100%`), responsive `clamp()` layout gutters, `env()` safe-area insets, and hairline `1px`/`-1px` offsets remain allowed. If a visual treatment genuinely needs a new role, propose it in the canonical token contract with its rendered example. This is deliberately not a full CSS or accessibility audit: it doesn't resolve computed values, arbitrary color formats, template interpolation, or visual contrast. Don't use indirection to pass the check; show the rendered state.

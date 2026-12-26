@@ -51,27 +51,171 @@
   color: var(--text-muted);
 }
 
-.recovery-status:not(:empty) {
+.recovery-status {
+  position: fixed;
+  top: calc(var(--site-header-height, 4.5rem) + var(--space-sm));
+  inset-inline: 0;
+  z-index: calc(var(--z-nav-sheet) - 1);
+  display: flex;
+  justify-content: center;
+  padding-inline: var(--gutter);
+  pointer-events: none;
+}
+
+.recovery-status-banner {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 64rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-sm) var(--space-md);
+  justify-content: space-between;
+  gap: var(--space-md) var(--space-lg);
   padding: var(--space-md) var(--space-lg);
-  margin-bottom: var(--space-lg);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-md);
-  background: var(--surface-tinted);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-paper);
   color: var(--text-primary);
+  box-shadow: var(--shadow-floating);
+  font-size: var(--text-sm);
+  line-height: var(--leading-small);
+}
+
+.recovery-status-body {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.recovery-status-icon {
+  flex: none;
+  width: var(--icon-display);
+  height: var(--icon-display);
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.recovery-status-copy {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.recovery-status-copy strong {
+  font-weight: var(--weight-heading);
+}
+
+.recovery-status-link {
+  color: var(--text-muted);
+  font-weight: var(--weight-caption);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.recovery-status-link:hover {
+  color: var(--text-primary);
+}
+
+.recovery-status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+
+.recovery-status-actions .btn-primary,
+.recovery-status-actions .btn-secondary {
+  min-height: var(--min-tap-height);
   font-size: var(--text-sm);
 }
 
-.recovery-status div {
-  flex: 1 1 12rem;
+@media print {
+  .recovery-status {
+    display: none;
+  }
 }
 
-.recovery-status a {
-  min-height: 44px;
-  display: inline-flex;
+.storage-warning-region {
+  position: fixed;
+  top: calc(var(--site-header-height, 4.5rem) + var(--space-sm));
+  inset-inline: 0;
+  z-index: var(--z-sticky);
+  pointer-events: none;
+}
+
+.storage-warning-banner {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  text-decoration: underline;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-md);
+  padding: var(--space-sm) var(--space-lg);
+  border: 1px solid var(--border-subtle);
+  border-inline-start: 4px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--bg-paper);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-raised);
+}
+
+.storage-warning-banner--inline {
+  margin: var(--space-sm) var(--space-md);
+  box-shadow: none;
+}
+
+.storage-warning-body {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.storage-warning-icon {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.storage-warning-text {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-caption);
+  line-height: var(--leading-small);
+  color: var(--text-primary);
+}
+
+.storage-warning-dismiss {
+  min-height: var(--min-tap-height);
+  padding: 0 var(--space-md);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-label);
+  flex-shrink: 0;
+  transition: background-color var(--t-fast) var(--ease-out), border-color var(--t-fast) var(--ease-out);
+}
+
+.storage-warning-dismiss:hover {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+}
+
+@media (max-width: 480px) {
+  .storage-warning-banner {
+    padding: var(--space-sm) var(--space-md);
+  }
+
+  .storage-warning-dismiss {
+    margin-inline-start: auto;
+  }
 }

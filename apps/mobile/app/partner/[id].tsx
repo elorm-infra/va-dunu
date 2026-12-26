@@ -1,20 +1,20 @@
 import React from 'react';
 import { Redirect, useLocalSearchParams } from 'expo-router';
-import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { GLOBAL_HUBS, hostingSampleCities, hostingSamples } from '@va-dunu/core';
 import {
   AdaptiveCard,
+  AdaptiveSafeScrollView,
   AdaptiveStatus,
   VaDunuDivider,
   VaGradientScrim,
   VaText,
 } from '@/src/components/NativePrimitives';
 import { resolveDishImage } from '@/src/assets/dishImages';
-import { BRAND_FONTS, designFoundations as f, useVaDunuTheme } from '@/src/theme/tokens';
+import { BRAND_FONTS, designFoundations as f } from '@/src/theme/tokens';
 
 export default function PartnerSampleProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const t = useVaDunuTheme();
   const p = GLOBAL_HUBS.flatMap((h) =>
     hostingSampleCities(h.id).flatMap((city) =>
       hostingSamples({
@@ -32,9 +32,8 @@ export default function PartnerSampleProfile() {
   if (!p) return <Redirect href="/partners" />;
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: t.bgPage }}
-      contentContainerStyle={{ alignItems: 'center', padding: f.space.lg, paddingBottom: f.space.section }}
+    <AdaptiveSafeScrollView
+      contentContainerStyle={{ alignItems: 'center' }}
     >
       <View style={{ width: '100%', maxWidth: 760, gap: f.space.lg }}>
         <AdaptiveCard tone="paper" elevation="floating" padding="none" style={{ overflow: 'hidden' }}>
@@ -70,6 +69,6 @@ export default function PartnerSampleProfile() {
           </View>
         </AdaptiveCard>
       </View>
-    </ScrollView>
+    </AdaptiveSafeScrollView>
   );
 }

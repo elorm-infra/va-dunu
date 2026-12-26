@@ -27,6 +27,7 @@ import {
   tickWebTimer,
   toggleWebTimer,
   updateCartItemQuantity,
+  type BasketOverrideState,
   type CartItem,
   type CookLogEntry,
   type CookTimerMetadata,
@@ -37,14 +38,10 @@ import {
 } from '@va-dunu/core';
 import { triggerHaptic } from '../components/nativePrimitiveHelpers';
 import {
-  COOK_SESSIONS_STORAGE_KEY,
   computeCookPlanSignature,
-  LEGACY_COOK_KEY_PREFIX,
   makeCookSessionKey,
   makeCookStepTimerId,
   makeLegacyCookStorageKey,
-  migrateLegacyCookEntry,
-  readCookSessionRegistry,
   removeCookSession,
   resetCookSessionStep,
   serializeCookSessionRegistry,
@@ -52,6 +49,11 @@ import {
   type CookSessionRecord,
   type CookTrackMode,
 } from '../navigation/cookSessionRegistry';
+import {
+  hydrateMobileStorage,
+  MOBILE_STORAGE_KEYS as STORAGE_KEYS,
+  safeSetAsyncStorageItem,
+} from './mobileStorage';
 import {
   AppStateContext,
   CookSessionContext,
@@ -61,20 +63,12 @@ import {
   type KitchenTimerValue,
   type MobileGroceryRequest,
 } from './appState';
-
-const STORAGE_KEYS = {
-  hub: 'va-dunu-mobile-hub',
-  theme: 'va-dunu-mobile-theme',
-  cart: 'va-dunu-mobile-cart',
-  market: 'va-dunu-mobile-market',
-  timers: 'va-dunu-mobile-timers',
-  timerVoiceCues: 'va-dunu-mobile-timer-voice-cues',
-  cookLogs: 'va-dunu-mobile-cooklogs',
-  cookLogsSync: 'va-dunu-mobile-cooklogs-sync',
-  prepChecks: 'va-dunu-mobile-prep-checks',
-  cookSessions: COOK_SESSIONS_STORAGE_KEY,
-};
-
+import {
+  EMPTY_GROCERY_OVERRIDES,
+  readPersistedGroceryState,
+  serializePersistedGroceryState,
+  type PersistedGroceryState,
+} from './groceryPersistence';
 // Configure shared @va-dunu/core API client for native/Expo and Vercel web runtimes
 const isHostedWithApi =
   typeof window !== 'undefined' &&
@@ -119,8 +113,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const previousTimersRef = useRef<WebKitchenTimer[] | null>(null);
   const timersRef = useRef<WebKitchenTimer[]>([]);
   const bestNativeVoiceRef = useRef<string | undefined>(undefined);
-  const [pendingGroceryRequest, setPendingGroceryRequest] =
-    useState<(MobileGroceryRequest & { requestId: string }) | null>(null);
+  const [pendingGroceryState, setPendingGroceryState] = useState<PersistedGroceryState | null>(null);
+  const [groceryHydrated, setGroceryHydrated] = useState(false);
 
   const openTimerSheet = useCallback(() => {
     setTimerSheetOpen(true);
@@ -141,17 +135,65 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       .catch(() => {});
   }, []);
 
-  const prepareGroceryRequest = useCallback((req: MobileGroceryRequest) => {
-    const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    setPendingGroceryRequest({ ...req, requestId });
-    return requestId;
-  }, []);
-
   const persistMobileStorage = useCallback((key: string, value: string) => {
-    void AsyncStorage.setItem(key, value).catch(() => {
-      setStorageWarning('Device storage is full or unavailable. Changes stay active in this session.');
+    void safeSetAsyncStorageItem(key, value, AsyncStorage).then((ok) => {
+      if (!ok) {
+        setStorageWarning(
+          'Device storage is full or unavailable. Your active timers and grocery list stay active in this session, but changes may not save after reload.'
+        );
+      }
     });
   }, []);
+
+  const prepareGroceryRequest = useCallback(
+    (req: MobileGroceryRequest) => {
+      const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const next: PersistedGroceryState = {
+        request: { ...req, requestId },
+        excludedOverrides: {},
+        packOverrides: {},
+      };
+      setPendingGroceryState(next);
+      persistMobileStorage(STORAGE_KEYS.pendingGrocery, serializePersistedGroceryState(next));
+      return requestId;
+    },
+    [persistMobileStorage]
+  );
+
+  const updatePendingGroceryOverrides = useCallback(
+    (updater: (prev: BasketOverrideState) => BasketOverrideState) => {
+      setPendingGroceryState((prev) => {
+        if (!prev) return prev;
+        const nextOverrides = updater({
+          excludedOverrides: prev.excludedOverrides,
+          packOverrides: prev.packOverrides,
+        });
+        const next: PersistedGroceryState = {
+          ...prev,
+          excludedOverrides: nextOverrides.excludedOverrides,
+          packOverrides: nextOverrides.packOverrides,
+        };
+        persistMobileStorage(STORAGE_KEYS.pendingGrocery, serializePersistedGroceryState(next));
+        return next;
+      });
+    },
+    [persistMobileStorage]
+  );
+
+  const setPendingGroceryProviderId = useCallback(
+    (providerId: string | undefined) => {
+      setPendingGroceryState((prev) => {
+        if (!prev || prev.selectedProviderId === providerId) return prev;
+        const next: PersistedGroceryState = {
+          ...prev,
+          ...(providerId ? { selectedProviderId: providerId } : { selectedProviderId: undefined }),
+        };
+        persistMobileStorage(STORAGE_KEYS.pendingGrocery, serializePersistedGroceryState(next));
+        return next;
+      });
+    },
+    [persistMobileStorage]
+  );
 
   const dismissStorageWarning = useCallback(() => {
     setStorageWarning(null);
@@ -190,103 +232,53 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       let hydratedCookLogs: Record<string, CookLogEntry> = {};
       let hydratedSyncState = createEmptyCookLogSyncState();
       try {
-        const [h, th, c, m, rawTimers, rawVoice, rawCookLogs, rawCookLogsSync, rawPrepChecks, rawSessions] = await Promise.all([
-          AsyncStorage.getItem(STORAGE_KEYS.hub),
-          AsyncStorage.getItem(STORAGE_KEYS.theme),
-          AsyncStorage.getItem(STORAGE_KEYS.cart),
-          AsyncStorage.getItem(STORAGE_KEYS.market),
-          AsyncStorage.getItem(STORAGE_KEYS.timers),
-          AsyncStorage.getItem(STORAGE_KEYS.timerVoiceCues),
-          AsyncStorage.getItem(STORAGE_KEYS.cookLogs),
-          AsyncStorage.getItem(STORAGE_KEYS.cookLogsSync),
-          AsyncStorage.getItem(STORAGE_KEYS.prepChecks),
-          AsyncStorage.getItem(STORAGE_KEYS.cookSessions),
+        const [hydrated, rawPendingGrocery] = await Promise.all([
+          hydrateMobileStorage(AsyncStorage, RECIPE_BY_ID, Date.now()),
+          AsyncStorage.getItem(STORAGE_KEYS.pendingGrocery).catch(() => null),
         ]);
         if (cancelled) return;
-        if (h) setHubIdState(JSON.parse(h) as GlobalHubId);
-        if (th) setThemePreferenceState(readThemePreference(JSON.parse(th)));
-        if (c) setCartItems(JSON.parse(c) as CartItem[]);
-        if (m) setMarketItems(JSON.parse(m) as ShoppingItem[]);
-        if (rawVoice !== null) {
-          const parsedVoice = JSON.parse(rawVoice);
-          if (typeof parsedVoice === 'boolean') setTimerVoiceCuesState(parsedVoice);
+
+        setHubIdState(hydrated.hubId);
+        setThemePreferenceState(hydrated.themePreference);
+        setCartItems(hydrated.cartItems);
+        setMarketItems(hydrated.marketItems);
+        setTimerVoiceCuesState(hydrated.timerVoiceCues);
+
+        hydratedCookLogs = hydrated.cookLogs;
+        hydratedSyncState = hydrated.cookLogSyncState;
+        cookLogController.hydrate(hydratedCookLogs, hydratedSyncState);
+        if (Object.keys(hydrated.prepChecksByRecipe).length > 0) {
+          setPrepChecksByRecipe(hydrated.prepChecksByRecipe);
         }
-        if (rawCookLogs) {
-          const parsedLogs = JSON.parse(rawCookLogs);
-          if (parsedLogs && typeof parsedLogs === 'object' && !Array.isArray(parsedLogs)) {
-            hydratedCookLogs = parsedLogs as Record<string, CookLogEntry>;
-          }
-        }
-        if (rawCookLogsSync) {
-          hydratedSyncState = readCookLogSyncState(JSON.parse(rawCookLogsSync));
-        }
-        if (rawCookLogs || rawCookLogsSync) {
-          cookLogController.hydrate(hydratedCookLogs, hydratedSyncState);
-        }
-        if (rawPrepChecks) {
-          const parsedChecks = JSON.parse(rawPrepChecks);
-          if (parsedChecks && typeof parsedChecks === 'object' && !Array.isArray(parsedChecks)) {
-            setPrepChecksByRecipe(parsedChecks as Record<string, string[]>);
-          }
+        const restoredGrocery = readPersistedGroceryState(rawPendingGrocery);
+        if (restoredGrocery) {
+          setPendingGroceryState((prev) => prev ?? restoredGrocery);
         }
 
-        const now = Date.now();
-        let restoredSessions = readCookSessionRegistry(rawSessions, RECIPE_BY_ID);
-        const migratedTimers: WebKitchenTimer[] = [];
-        let didMigrate = false;
-
-        try {
-          const allKeys = await AsyncStorage.getAllKeys();
-          const legacyKeys = allKeys.filter((k) => k.startsWith(LEGACY_COOK_KEY_PREFIX));
-          if (legacyKeys.length > 0) {
-            const legacyValues = await Promise.all(
-              legacyKeys.map((k) => AsyncStorage.getItem(k).catch(() => null))
-            );
-            const existingSessionKeys = new Set(restoredSessions.map((s) => s.sessionKey));
-            for (let i = 0; i < legacyKeys.length; i++) {
-              const { session, timers: legacyStepTimers } = migrateLegacyCookEntry(
-                legacyKeys[i],
-                legacyValues[i],
-                now,
-                RECIPE_BY_ID,
-              );
-              if (session && !existingSessionKeys.has(session.sessionKey)) {
-                restoredSessions = upsertCookSession(restoredSessions, session);
-                existingSessionKeys.add(session.sessionKey);
-                didMigrate = true;
-              }
-              if (legacyStepTimers.length > 0) {
-                migratedTimers.push(...legacyStepTimers);
-                didMigrate = true;
-              }
-            }
-            if (didMigrate) {
-              void AsyncStorage.setItem(
-                STORAGE_KEYS.cookSessions,
-                serializeCookSessionRegistry(restoredSessions),
-              );
-            }
-            await Promise.all(legacyKeys.map((k) => AsyncStorage.removeItem(k).catch(() => {})));
-          }
-        } catch {
-          // Ignore legacy migration errors so app startup proceeds cleanly
+        if (hydrated.warning) {
+          setStorageWarning(hydrated.warning);
         }
 
-        if (restoredSessions.length > 0) {
+        if (hydrated.didMigrateSessions) {
+          persistMobileStorage(
+            STORAGE_KEYS.cookSessions,
+            serializeCookSessionRegistry(hydrated.cookSessions),
+          );
+        }
+
+        if (hydrated.cookSessions.length > 0) {
           setCookSessions((prev) => {
             const seen = new Set(prev.map((s) => s.sessionKey));
-            const merged = [...prev, ...restoredSessions.filter((s) => !seen.has(s.sessionKey))];
+            const merged = [...prev, ...hydrated.cookSessions.filter((s) => !seen.has(s.sessionKey))];
             return merged.sort((a, b) => b.updatedAt - a.updatedAt);
           });
         }
 
-        const restored = readWebTimers(rawTimers, now);
-        const combinedTimers = [...restored, ...migratedTimers];
-        if (combinedTimers.length > 0) {
+        if (hydrated.timers.length > 0) {
           setTimers((prev) => {
             const seen = new Set(prev.map((timer) => timer.id));
             const merged = [...prev];
-            for (const timer of combinedTimers) {
+            for (const timer of hydrated.timers) {
               if (!seen.has(timer.id)) {
                 seen.add(timer.id);
                 merged.push(timer);
@@ -294,17 +286,18 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
             }
             previousTimersRef.current = merged;
             timersRef.current = merged;
-            if (migratedTimers.length > 0) {
-              void AsyncStorage.setItem(STORAGE_KEYS.timers, JSON.stringify(merged));
+            if (hydrated.migratedTimersCount > 0) {
+              persistMobileStorage(STORAGE_KEYS.timers, JSON.stringify(merged));
             }
             return merged;
           });
         }
       } catch {
-        // Ignore storage hydrate failures
+        // Ignore unexpected hydration failures so app startup proceeds cleanly
       } finally {
         timersHydratedRef.current = true;
         setCookSessionsHydrated(true);
+        setGroceryHydrated(true);
       }
 
       if (cancelled) return;
@@ -374,18 +367,18 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   const setTimerVoiceCues = useCallback((enabled: boolean) => {
     setTimerVoiceCuesState(enabled);
-    void AsyncStorage.setItem(STORAGE_KEYS.timerVoiceCues, JSON.stringify(enabled));
-  }, []);
+    persistMobileStorage(STORAGE_KEYS.timerVoiceCues, JSON.stringify(enabled));
+  }, [persistMobileStorage]);
 
   const setHubId = useCallback((next: GlobalHubId) => {
     setHubIdState(next);
-    void AsyncStorage.setItem(STORAGE_KEYS.hub, JSON.stringify(next));
-  }, []);
+    persistMobileStorage(STORAGE_KEYS.hub, JSON.stringify(next));
+  }, [persistMobileStorage]);
 
   const setThemePreference = useCallback((next: ThemePreference) => {
     setThemePreferenceState(next);
-    void AsyncStorage.setItem(STORAGE_KEYS.theme, JSON.stringify(next));
-  }, []);
+    persistMobileStorage(STORAGE_KEYS.theme, JSON.stringify(next));
+  }, [persistMobileStorage]);
 
   const addToCart = useCallback((item: Omit<CartItem, 'id'>) => {
     triggerHaptic('success');
@@ -398,83 +391,83 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
             x.id === existing.id ? { ...x, quantity: x.quantity + item.quantity } : x
           )
         : [...prev, { ...item, id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}` }];
-      void AsyncStorage.setItem(STORAGE_KEYS.cart, JSON.stringify(next));
+      persistMobileStorage(STORAGE_KEYS.cart, JSON.stringify(next));
       return next;
     });
-  }, []);
+  }, [persistMobileStorage]);
 
   const updateCartQty = useCallback((id: string, delta: number) => {
     setCartItems((prev) => {
       const next = updateCartItemQuantity(prev, id, delta);
-      void AsyncStorage.setItem(STORAGE_KEYS.cart, JSON.stringify(next));
+      persistMobileStorage(STORAGE_KEYS.cart, JSON.stringify(next));
       return next;
     });
-  }, []);
+  }, [persistMobileStorage]);
 
   const removeCartItem = useCallback((id: string) => {
     setCartItems((prev) => {
       const next = prev.filter((x) => x.id !== id);
-      void AsyncStorage.setItem(STORAGE_KEYS.cart, JSON.stringify(next));
+      persistMobileStorage(STORAGE_KEYS.cart, JSON.stringify(next));
       return next;
     });
-  }, []);
+  }, [persistMobileStorage]);
 
   const clearCart = useCallback(() => {
     setCartItems([]);
-    void AsyncStorage.setItem(STORAGE_KEYS.cart, '[]');
-  }, []);
+    persistMobileStorage(STORAGE_KEYS.cart, '[]');
+  }, [persistMobileStorage]);
 
   const addMarketItems = useCallback((items: Omit<ShoppingItem, 'id' | 'checked'>[]) => {
     triggerHaptic('light');
     setMarketItems((prev) => {
       const next = appendFreshListItems(prev, items);
-      void AsyncStorage.setItem(STORAGE_KEYS.market, JSON.stringify(next));
+      persistMobileStorage(STORAGE_KEYS.market, JSON.stringify(next));
       return next;
     });
-  }, []);
+  }, [persistMobileStorage]);
 
   const toggleMarketItem = useCallback((id: string) => {
     triggerHaptic('light');
     setMarketItems((prev) => {
       const next = prev.map((x) => (x.id === id ? { ...x, checked: !x.checked } : x));
-      void AsyncStorage.setItem(STORAGE_KEYS.market, JSON.stringify(next));
+      persistMobileStorage(STORAGE_KEYS.market, JSON.stringify(next));
       return next;
     });
-  }, []);
+  }, [persistMobileStorage]);
 
   const removeMarketItem = useCallback((id: string) => {
     triggerHaptic('light');
     setMarketItems((prev) => {
       const next = prev.filter((x) => x.id !== id);
-      void AsyncStorage.setItem(STORAGE_KEYS.market, JSON.stringify(next));
+      persistMobileStorage(STORAGE_KEYS.market, JSON.stringify(next));
       return next;
     });
-  }, []);
+  }, [persistMobileStorage]);
 
   const clearCheckedMarket = useCallback(() => {
     triggerHaptic('light');
     setMarketItems((prev) => {
       const next = prev.filter((x) => !x.checked);
-      void AsyncStorage.setItem(STORAGE_KEYS.market, JSON.stringify(next));
+      persistMobileStorage(STORAGE_KEYS.market, JSON.stringify(next));
       return next;
     });
-  }, []);
+  }, [persistMobileStorage]);
 
   const clearMarket = useCallback((options?: { deferPersist?: boolean }) => {
     setMarketItems([]);
     if (!options?.deferPersist) {
-      void AsyncStorage.setItem(STORAGE_KEYS.market, '[]');
+      persistMobileStorage(STORAGE_KEYS.market, '[]');
     }
-  }, []);
+  }, [persistMobileStorage]);
 
   const restoreMarketItems = useCallback((items: ShoppingItem[]) => {
     setMarketItems(items);
-    void AsyncStorage.setItem(STORAGE_KEYS.market, JSON.stringify(items));
-  }, []);
+    persistMobileStorage(STORAGE_KEYS.market, JSON.stringify(items));
+  }, [persistMobileStorage]);
 
   const finalizeClearMarket = useCallback(() => {
-    void AsyncStorage.setItem(STORAGE_KEYS.market, JSON.stringify(marketItemsRef.current));
-  }, []);
+    persistMobileStorage(STORAGE_KEYS.market, JSON.stringify(marketItemsRef.current));
+  }, [persistMobileStorage]);
 
   const startTimer = useCallback(
     (label: string, recipeTitle: string, minutes: number, cookMeta?: CookTimerMetadata) => {
@@ -561,11 +554,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       };
       setCookSessions((prev) => {
         const next = upsertCookSession(prev, record);
-        void AsyncStorage.setItem(STORAGE_KEYS.cookSessions, serializeCookSessionRegistry(next));
+        persistMobileStorage(STORAGE_KEYS.cookSessions, serializeCookSessionRegistry(next));
         return next;
       });
     },
-    [],
+    [persistMobileStorage],
   );
 
   const restartSession = useCallback(
@@ -574,12 +567,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       const now = Date.now();
       setCookSessions((prev) => {
         const next = resetCookSessionStep(prev, sessionKey, now);
-        void AsyncStorage.setItem(STORAGE_KEYS.cookSessions, serializeCookSessionRegistry(next));
+        persistMobileStorage(STORAGE_KEYS.cookSessions, serializeCookSessionRegistry(next));
         return next;
       });
       return cleared;
     },
-    [clearSessionTimers],
+    [clearSessionTimers, persistMobileStorage],
   );
 
   const finishSession = useCallback(
@@ -587,7 +580,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       const cleared = clearSessionTimers(sessionKey);
       setCookSessions((prev) => {
         const next = removeCookSession(prev, sessionKey);
-        void AsyncStorage.setItem(STORAGE_KEYS.cookSessions, serializeCookSessionRegistry(next));
+        persistMobileStorage(STORAGE_KEYS.cookSessions, serializeCookSessionRegistry(next));
         return next;
       });
       const [recipeId, rawGuests, rawMode] = sessionKey.split(':');
@@ -598,7 +591,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       }
       return cleared;
     },
-    [clearSessionTimers],
+    [clearSessionTimers, persistMobileStorage],
   );
 
   const discardSession = finishSession;
@@ -686,9 +679,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
     if (!timersHydratedRef.current) return;
     if (shouldPersistWebTimers(previous, timers)) {
-      void AsyncStorage.setItem(STORAGE_KEYS.timers, JSON.stringify(timers));
+      persistMobileStorage(STORAGE_KEYS.timers, JSON.stringify(timers));
     }
-  }, [timers, timerVoiceCues]);
+  }, [timers, timerVoiceCues, persistMobileStorage]);
 
   const hub = HUB_BY_ID[hubId] || HUB_BY_ID.us;
   const totalBagCount = useMemo(
@@ -697,6 +690,19 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       marketItems.filter((i) => !i.checked).length,
     [cartItems, marketItems]
   );
+
+  const pendingGroceryRequest = pendingGroceryState?.request ?? null;
+  const pendingGroceryOverrides = useMemo<BasketOverrideState>(
+    () =>
+      pendingGroceryState
+        ? {
+            excludedOverrides: pendingGroceryState.excludedOverrides,
+            packOverrides: pendingGroceryState.packOverrides,
+          }
+        : EMPTY_GROCERY_OVERRIDES,
+    [pendingGroceryState]
+  );
+  const pendingGroceryProviderId = pendingGroceryState?.selectedProviderId;
 
   const appStateValue = useMemo<AppStateValue>(
     () => ({
@@ -721,7 +727,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       startTimer,
       openTimerSheet,
       pendingGroceryRequest,
+      pendingGroceryOverrides,
+      pendingGroceryProviderId,
+      groceryHydrated,
       prepareGroceryRequest,
+      updatePendingGroceryOverrides,
+      setPendingGroceryProviderId,
       totalBagCount,
       cookLogs,
       cookLogsEnabled,
@@ -757,7 +768,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       startTimer,
       openTimerSheet,
       pendingGroceryRequest,
+      pendingGroceryOverrides,
+      pendingGroceryProviderId,
+      groceryHydrated,
       prepareGroceryRequest,
+      updatePendingGroceryOverrides,
+      setPendingGroceryProviderId,
       totalBagCount,
       cookLogs,
       cookLogsEnabled,

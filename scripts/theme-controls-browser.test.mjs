@@ -236,7 +236,7 @@ test('web theme controls: OS dark pre-paint, live system sync, appearance menu a
   }
 });
 
-test('mobile web appearance switcher updates theme immediately and persists across reload', { timeout: 90000 }, async () => {
+test('mobile web preferences sheet switches market and theme immediately, persists across reload, and isolates Hosting planner', { timeout: 90000 }, async () => {
   assert(existsSync('dist/mobile/index.html'), 'dist/mobile/index.html must exist (run build:mobile-web + assemble-pages.mjs)');
   const { server, port } = await startDistServer('dist');
   let browser;
@@ -251,17 +251,54 @@ test('mobile web appearance switcher updates theme immediately and persists acro
     const page = await context.newPage();
     await page.goto(`http://127.0.0.1:${port}/va-dunu/mobile/`, { waitUntil: 'networkidle' });
 
-    const appearanceBtn = page.getByRole('button', { name: /Appearance:/i }).first();
-    await appearanceBtn.waitFor({ state: 'visible', timeout: 15000 });
-    const btnBox = await appearanceBtn.boundingBox();
-    assert.ok(btnBox && btnBox.height >= 44 && btnBox.width >= 44, `Mobile appearance button too small: ${JSON.stringify(btnBox)}`);
+    // 1. Header Preferences trigger meets 44px touch target
+    const preferencesBtn = page.getByRole('button', { name: /Preferences:/i }).first();
+    await preferencesBtn.waitFor({ state: 'visible', timeout: 15000 });
+    const btnBox = await preferencesBtn.boundingBox();
+    assert.ok(btnBox && btnBox.height >= 44 && btnBox.width >= 44, `Mobile preferences button too small: ${JSON.stringify(btnBox)}`);
 
-    // Open Appearance sheet
-    await appearanceBtn.click();
+    // 2. Cook hero market pill opens Preferences sheet with all 6 GLOBAL_HUBS markets
+    const heroMarketPill = page.getByRole('button', { name: /Measures for United States \(U\.S\. · USD\)/i }).first();
+    await heroMarketPill.waitFor({ state: 'visible', timeout: 10000 });
+    const pillBox = await heroMarketPill.boundingBox();
+    assert.ok(pillBox && pillBox.height >= 44, `Cook hero market pill too short: ${JSON.stringify(pillBox)}`);
+    await heroMarketPill.click();
+
+    const ukOption = page.getByRole('radio', { name: /United Kingdom \(Metric · GBP\)/i });
+    await ukOption.waitFor({ state: 'visible', timeout: 10000 });
+    for (const label of [
+      /United States \(U\.S\. · USD\)/i,
+      /Australia \(Metric · AUD\)/i,
+      /United Kingdom \(Metric · GBP\)/i,
+      /Canada \(Metric · CAD\)/i,
+      /European Union \(Metric · EUR\)/i,
+      /Ghana \(Metric · GHS\)/i,
+    ]) {
+      const row = page.getByRole('radio', { name: label });
+      await row.waitFor({ state: 'visible', timeout: 5000 });
+      const rowBox = await row.boundingBox();
+      assert.ok(rowBox && rowBox.height >= 44, `Market row too short for ${label}: ${JSON.stringify(rowBox)}`);
+    }
+
+    // Select United Kingdom (2-tap switch)
+    await ukOption.click();
+    const ukHeroPill = page.getByRole('button', { name: /Measures for United Kingdom \(Metric · GBP\)/i }).first();
+    await ukHeroPill.waitFor({ state: 'visible', timeout: 10000 });
+    assert.equal(await page.evaluate(() => localStorage.getItem('va-dunu-mobile-hub')), '"uk"');
+
+    if (captureScreenshots) {
+      await page.screenshot({ path: '/tmp/mobile-cook-hero-uk.png' });
+      await ukHeroPill.click();
+      await page.getByRole('radio', { name: /United Kingdom \(Metric · GBP\)/i }).waitFor({ state: 'visible' });
+      await page.screenshot({ path: '/tmp/mobile-preferences-sheet-light.png' });
+      await page.getByRole('button', { name: /Close preferences/i }).last().click();
+    }
+
+    // 3. Switch to Dark appearance via header Preferences button
+    await page.getByRole('button', { name: /Preferences: United Kingdom/i }).first().click();
     const darkOption = page.getByRole('radio', { name: /^Dark$/i });
     await darkOption.waitFor({ state: 'visible', timeout: 10000 });
 
-    // Select Dark
     await darkOption.click();
     await page.waitForFunction(() => document.documentElement.style.colorScheme === 'dark');
 
@@ -269,23 +306,41 @@ test('mobile web appearance switcher updates theme immediately and persists acro
       colorScheme: document.documentElement.style.colorScheme,
       themeColor: document.querySelector('meta[name="theme-color"]')?.getAttribute('content'),
       stored: localStorage.getItem('va-dunu-mobile-theme'),
+      storedHub: localStorage.getItem('va-dunu-mobile-hub'),
     }));
     assert.equal(darkState.colorScheme, 'dark');
     assert.equal(darkState.themeColor, '#091712');
     assert.equal(darkState.stored, '"dark"');
+    assert.equal(darkState.storedHub, '"uk"');
 
-    // Reopen sheet in dark mode for screenshot if enabled
     if (captureScreenshots) {
-      await page.getByRole('button', { name: /Appearance: Dark/i }).first().click();
+      await page.getByRole('button', { name: /Preferences: United Kingdom, Dark/i }).first().click();
       await page.getByRole('radio', { name: /^Dark$/i }).waitFor({ state: 'visible' });
       await page.screenshot({ path: '/tmp/mobile-appearance-sheet.png' });
-      await page.getByRole('button', { name: /Close/i }).first().click();
+      await page.getByRole('button', { name: /Close preferences/i }).last().click();
     }
 
-    // Reload and confirm dark mode persists
+    // 4. Reload and confirm both market ('uk') and theme ('dark') persist
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForFunction(() => document.documentElement.style.colorScheme === 'dark', { timeout: 10000 });
+    await page.getByRole('button', { name: /Measures for United Kingdom \(Metric · GBP\)/i }).first().waitFor({ state: 'visible', timeout: 10000 });
     assert.equal(await page.evaluate(() => localStorage.getItem('va-dunu-mobile-theme')), '"dark"');
+    assert.equal(await page.evaluate(() => localStorage.getItem('va-dunu-mobile-hub')), '"uk"');
+
+    // 5. Shop tab shows GBP prices and allows switching to Ghana (GHS) from tab header
+    await page.getByRole('tab', { name: /Shop/i }).first().click();
+    await page.waitForFunction(() => document.body.innerText.includes('£'), { timeout: 10000 });
+    await page.getByRole('button', { name: /Preferences: United Kingdom/i }).first().click();
+    await page.getByRole('radio', { name: /Ghana \(Metric · GHS\)/i }).click();
+    await page.waitForFunction(() => document.body.innerText.includes('GH₵'), { timeout: 10000 });
+    assert.equal(await page.evaluate(() => localStorage.getItem('va-dunu-mobile-hub')), '"gh"');
+
+    // 6. Hosting planner region chip does NOT mutate global hubId
+    await page.getByRole('tab', { name: /Hosting/i }).first().click();
+    const canadaChip = page.getByRole('button', { name: /Canada/i }).first();
+    await canadaChip.waitFor({ state: 'visible', timeout: 10000 });
+    await canadaChip.click();
+    assert.equal(await page.evaluate(() => localStorage.getItem('va-dunu-mobile-hub')), '"gh"');
 
     await context.close();
   } finally {

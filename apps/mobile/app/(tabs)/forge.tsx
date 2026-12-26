@@ -506,7 +506,7 @@ export default function ShopScreen() {
                       style={{
                         minHeight: t.minTapHeight,
                         justifyContent: 'center',
-                        opacity: unavailable ? .55 : 1,
+                        opacity: unavailable ? t.disabledOpacity : 1,
                         paddingHorizontal: f.space.sm,
                         paddingVertical: f.space.sm,
                         borderRadius: f.radius.md,

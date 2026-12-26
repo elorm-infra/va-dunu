@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
@@ -12,7 +12,7 @@ import {
   lidScanMessage,
   type LidScanState,
 } from '@va-dunu/core';
-import { AdaptivePressable, AdaptiveButton, AdaptiveCard, AdaptiveField, AdaptiveSectionHeader, AdaptiveStatus, VaText } from '@/src/components/NativePrimitives';
+import { AdaptivePressable, AdaptiveButton, AdaptiveCard, AdaptiveField, AdaptiveSafeScrollView, AdaptiveSectionHeader, AdaptiveStatus, VaText } from '@/src/components/NativePrimitives';
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { BRAND_FONTS, IS_IOS, designFoundations, useVaDunuTheme } from '@/src/theme/tokens';
 import { lidVerificationEnabled } from '@/src/utils/lidVerification';
@@ -44,7 +44,6 @@ export default function ScanBoxKitScreen() {
 
 function ClosedLidVerificationScreen() {
   const router = useRouter();
-  const t = useVaDunuTheme();
   const handleClose = () => {
     if (router.canGoBack()) router.back();
     else router.replace('/');
@@ -59,12 +58,9 @@ function ClosedLidVerificationScreen() {
         }}
       />
 
-      <ScrollView
-        style={{ flex: 1, backgroundColor: t.bgPage }}
+      <AdaptiveSafeScrollView
         contentContainerStyle={{
           alignItems: 'center',
-          padding: f.space.lg,
-          paddingBottom: f.space.section,
         }}
       >
         <View style={{ width: '100%', maxWidth: 640, gap: f.space.lg }}>
@@ -89,7 +85,7 @@ function ClosedLidVerificationScreen() {
             onPress={() => router.replace('/forge')}
           />
         </View>
-      </ScrollView>
+      </AdaptiveSafeScrollView>
     </>
   );
 }
@@ -152,9 +148,9 @@ function ActiveScanBoxKitScreen() {
         }}
       />
 
-      <ScrollView
-        style={{ flex: 1, backgroundColor: t.bgForest }}
-        contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 44 }}
+      <AdaptiveSafeScrollView
+        backgroundColor={t.bgForest}
+        contentContainerStyle={{ gap: f.space.lg }}
         keyboardShouldPersistTaps="handled"
       >
         {/* Native Viewfinder Frame */}
@@ -457,7 +453,7 @@ function ActiveScanBoxKitScreen() {
             }}
           />
         )}
-      </ScrollView>
+      </AdaptiveSafeScrollView>
     </>
   );
 }

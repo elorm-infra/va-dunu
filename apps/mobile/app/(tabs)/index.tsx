@@ -37,6 +37,7 @@ import {
 import { triggerHaptic } from '@/src/components/nativePrimitiveHelpers';
 import { RecipeCatalogRow } from '@/src/components/RecipeCatalogRow';
 import { RecipeFilterSheet } from '@/src/components/RecipeFilterSheet';
+import { usePreferencesSheet } from '@/src/state/preferencesSheet';
 import { useAppState, useCookSessions } from '@/src/state/appState';
 import { lidVerificationEnabled } from '@/src/utils/lidVerification';
 import {
@@ -151,6 +152,7 @@ const CookHeroLauncher = React.memo(function CookHeroLauncher() {
   const router = useRouter();
   const t = useVaDunuTheme();
   const { hub } = useAppState();
+  const { openPreferences } = usePreferencesSheet();
 
   const [launcherId, setLauncherId] = useState('VD-009');
   const [guests, setGuests] = useState(6);
@@ -158,6 +160,8 @@ const CookHeroLauncher = React.memo(function CookHeroLauncher() {
 
   const selectedLauncher = RECIPE_BY_ID[launcherId] || ALL_RECIPES[0];
   const hasKit = Boolean(selectedLauncher?.kitMode);
+  const marketUnitLabel = hub.defaultUnit === 'metric' ? 'Metric' : 'U.S.';
+  const marketPillLabel = `Measures for ${hub.name} (${marketUnitLabel} · ${hub.currencyCode})`;
 
   return (
     <AdaptiveCard
@@ -177,9 +181,28 @@ const CookHeroLauncher = React.memo(function CookHeroLauncher() {
           <VaText role="heading" tone="onForest" accessibilityRole="header">
             Cook Ghana anywhere
           </VaText>
-          <VaText role="small" tone="onForestMuted">
-            Measures for {hub.name} ({hub.defaultUnit === 'metric' ? 'Metric' : 'U.S.'} · {hub.currencyCode})
-          </VaText>
+          <AdaptivePressable
+            accessibilityRole="button"
+            accessibilityLabel={marketPillLabel}
+            accessibilityHint="Open preferences to change market, currency, and appearance"
+            onPress={() => {
+              triggerHaptic('light');
+              openPreferences();
+            }}
+            style={({ pressed }) => [
+              styles.heroMarketPill,
+              {
+                minHeight: t.minTapHeight,
+                backgroundColor: pressed ? t.bgForestElevated : t.surfaceOnForest,
+                borderColor: t.borderOnForest,
+              },
+            ]}
+          >
+            <VaText role="caption" tone="onForest" style={styles.heroMarketPillText}>
+              {marketPillLabel}
+            </VaText>
+            <Ionicons name="chevron-forward" size={f.icon.size.sm} color={t.textOnForest} />
+          </AdaptivePressable>
         </View>
       </View>
 
@@ -513,6 +536,7 @@ const CookCatalogHeader = React.memo(function CookCatalogHeader({
               <AdaptiveBadge
                 tone="forest"
                 label={String(activeFilterCount)}
+                tabular
                 style={styles.filterBadge}
               />
             )}
@@ -822,7 +846,21 @@ const styles = StyleSheet.create({
   heroHeadlineWrap: {
     paddingHorizontal: f.space.lg,
     paddingBottom: f.space.lg,
+    gap: f.space.sm,
+  },
+  heroMarketPill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: f.space.xs,
+    paddingHorizontal: f.space.md,
+    paddingVertical: f.space.sm,
+    borderRadius: f.radius.pill,
+    borderWidth: 1,
+  },
+  heroMarketPillText: {
+    flexShrink: 1,
+    fontFamily: BRAND_FONTS.bodySemiBold,
   },
   heroBody: {
     padding: f.space.lg,
@@ -902,7 +940,6 @@ const styles = StyleSheet.create({
   filterBadge: {
     minWidth: f.space.lg,
     paddingHorizontal: f.space.xs,
-    borderRadius: f.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },

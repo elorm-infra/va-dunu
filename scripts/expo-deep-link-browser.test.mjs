@@ -94,7 +94,7 @@ test('Expo grocery pack controls are operable without an external store request'
     await page.goto(origin + mount + '/recipe/VD-023');
     await page.getByRole('button', { name: 'Build grocery list', exact: true }).click();
     await page.waitForURL(url => url.pathname === mount + '/grocery');
-    await page.getByText('Copy grocery list', { exact: true }).waitFor();
+    await page.getByText('Share or copy list', { exact: true }).waitFor();
 
     const use = async (control, key = 'Enter') => {
       await control.scrollIntoViewIfNeeded();
@@ -105,12 +105,35 @@ test('Expo grocery pack controls are operable without an external store request'
     const included = page.getByRole('checkbox', { checked: true }).first();
     await included.waitFor();
     const name = (await included.getAttribute('aria-label')).slice('Include '.length);
-    const copyCard = page.getByText('Copy grocery list', { exact: true }).locator('..');
+    const copyCard = page.getByText('Share or copy list', { exact: true }).locator('..');
+    // Text list is collapsed by default; expand it via Show text list
+    const showTextBtn = page.getByRole('button', { name: 'Show text list', exact: true });
+    assert.equal(await showTextBtn.getAttribute('aria-expanded'), 'false');
+    await use(showTextBtn);
+    const hideTextBtn = page.getByRole('button', { name: 'Hide text list', exact: true });
+    await hideTextBtn.waitFor();
+    assert.equal(await hideTextBtn.getAttribute('aria-expanded'), 'true');
     const initialListText = await copyCard.innerText();
     assert.match(initialListText, /Light Soup/i);
     assert.match(initialListText, /Supermarket groceries/);
     assert.match(initialListText, /\(Recipe needs [^)]+\)/);
     assert.ok(initialListText.includes(`- ${name}: `), initialListText);
+
+    // One-tap Share list copies via clipboard on web and announces status
+    await page.evaluate(() => {
+      window.__copiedText = null;
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (text) => {
+            window.__copiedText = text;
+          },
+        },
+      });
+    });
+    await use(page.getByRole('button', { name: 'Share list', exact: true }));
+    await page.getByText('Grocery list copied.', { exact: true }).waitFor();
+    assert.ok((await page.evaluate(() => window.__copiedText))?.includes(`- ${name}: `));
 
     const checkbox = page.getByRole('checkbox', { name: 'Include ' + name, exact: true });
     await use(checkbox, 'Space');
@@ -124,15 +147,39 @@ test('Expo grocery pack controls are operable without an external store request'
     const count = Number((await up.getAttribute('aria-label')).split(' ').at(-1));
     await use(up);
     assert.ok((await copyCard.innerText()).includes(`- ${name}: ${count + 1} `), await copyCard.innerText());
-    const down = page.getByRole('button', { name: 'Decrease ' + name + ' pack count, currently ' + (count + 1), exact: true });
-    await use(down);
-    assert.equal(await up.getAttribute('aria-label'), 'Increase ' + name + ' pack count, currently ' + count);
-    assert.ok((await copyCard.innerText()).includes(`- ${name}: ${count} `), await copyCard.innerText());
 
     const provider = page.getByRole('button', { name: 'Walmart Grocery', exact: true });
     await use(provider);
     assert.equal(await provider.getAttribute('aria-pressed'), 'true');
     await page.getByRole('button', { name: 'Search Walmart Grocery', exact: true }).waitFor();
+
+    // Reloading /grocery restores active list, pack count override, and selected retailer
+    await page.reload();
+    await page.getByText('Share or copy list', { exact: true }).waitFor();
+    assert.equal(await page.getByText('No grocery list open', { exact: true }).count(), 0);
+    assert.equal(
+      await page.getByRole('button', { name: 'Increase ' + name + ' pack count, currently ' + (count + 1), exact: true }).count(),
+      1
+    );
+    await page.getByRole('button', { name: 'Search Walmart Grocery', exact: true }).waitFor();
+
+    const down = page.getByRole('button', { name: 'Decrease ' + name + ' pack count, currently ' + (count + 1), exact: true });
+    await use(down);
+    assert.equal(await page.getByRole('button', { name: 'Increase ' + name + ' pack count, currently ' + count, exact: true }).count(), 1);
+
+    // Adding a specialty item triggers View bag toast and updates header Bag shortcut
+    const addSpecialty = page.getByRole('button', { name: 'Add to Va Dunu Bag', exact: true }).first();
+    await use(addSpecialty);
+    await page.getByRole('button', { name: 'View bag', exact: true }).waitFor();
+    const headerBag = page.getByRole('button', { name: 'Open bag (1 item)', exact: true });
+    await headerBag.waitFor();
+    await headerBag.click();
+    await page.waitForURL(url => url.pathname === mount + '/bag' && url.searchParams.get('tab') === 'bag');
+    await page.getByText('Item estimate', { exact: false }).waitFor();
+
+    // Return to grocery list and verify unchecking all items disables store search
+    await page.goBack();
+    await page.getByText('Share or copy list', { exact: true }).waitFor();
     const boxes = page.getByRole('checkbox', { checked: true });
     const checkedCount = await boxes.count();
     for (let i = 0; i < checkedCount; i++) await use(boxes.first(), 'Space');
@@ -379,7 +426,7 @@ test('Expo preview bag and Fresh List have keyboard-operable, named controls at 
     await page.getByRole('button', { name: 'Build grocery list', exact: true }).click();
     await page.waitForURL(url => url.pathname === mount + '/grocery');
     await page.getByText('Va Dunu Fresh Market List', { exact: true }).first().waitFor();
-    await page.getByText('Copy grocery list', { exact: true }).waitFor();
+    await page.getByText('Share or copy list', { exact: true }).waitFor();
     assert.deepEqual(writes, []);
   } finally {
     await browser.close();

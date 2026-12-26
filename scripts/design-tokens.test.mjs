@@ -7,6 +7,7 @@ import {
   designPalettes,
   highContrastPalettes,
   forcedColorsTokens,
+  printPalette,
   activeStateTokens,
   designFoundations as f,
   cssColorNames,
@@ -161,6 +162,78 @@ test('semantic control border tokens meet 3:1 WCAG 2.2 SC 1.4.11 non-text contra
     darkPantrySearchFillRatio >= 3.0,
     `dark: borderControlOnForest on bgPaper (.pantry-search fill) = ${darkPantrySearchFillRatio.toFixed(2)}`
   );
+});
+
+test('semantic selectedSurface and selectedBorder tokens meet 3:1 WCAG 2.2 SC 1.4.11 contrast across surfaces in both modes', () => {
+  const surfaces = ['bgPage', 'bgSurface', 'bgPaper', 'surfaceTinted', 'bgElevated'];
+
+  for (const [mode, p] of Object.entries(designPalettes)) {
+    for (const token of ['selectedSurface', 'selectedBorder']) {
+      assert.match(p[token], /^#[0-9A-Fa-f]{6}$/, `${mode}: ${token} must be an opaque hex color`);
+      for (const surface of surfaces) {
+        const ratio = contrastRatio(p[token], p[surface]);
+        assert.ok(
+          ratio >= 3.0,
+          `${mode}: ${token} on ${surface} = ${ratio.toFixed(2)} (expected >= 3.00)`
+        );
+      }
+    }
+  }
+});
+
+function findBgForestSelectedStateViolations(entries) {
+  const interactiveStateSelector =
+    /(?:\.active\b|\.is-active\b|\.is-selected\b|--selected\b|\[aria-pressed\s*=\s*['"]?true['"]?\]|\[aria-current(?:=[^\]]+)?\]|\[aria-selected\s*=\s*['"]?true['"]?\])/i;
+  const bgForestRef = /var\(\s*--bg-forest\s*(?:,|\))/;
+  const violations = [];
+
+  for (const { file, content } of entries) {
+    const stripped = content.replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const block of stripped.matchAll(/([^{}@]+)\{([^{}]+)\}/g)) {
+      const rawSelector = block[1].trim();
+      const body = block[2];
+      if (!bgForestRef.test(body)) continue;
+      const matchingSelectors = rawSelector
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => interactiveStateSelector.test(s));
+      for (const selector of matchingSelectors) {
+        violations.push({ file, selector });
+      }
+    }
+  }
+  return violations;
+}
+
+test('active, pressed, current, and selected control selectors must not use var(--bg-forest)', () => {
+  const webCssFiles = walkFiles('src', (file) => file.endsWith('.css') && file !== 'src/styles/tokens.css');
+  const entries = webCssFiles.map((file) => ({ file, content: readFileSync(file, 'utf8') }));
+  const violations = findBgForestSelectedStateViolations(entries);
+  assert.deepEqual(
+    violations,
+    [],
+    `Found var(--bg-forest) on interactive selected/active selector(s): ${JSON.stringify(violations)}`
+  );
+
+  // Negative fixtures: var(--bg-forest) on active, pressed, current, or selected selectors must fail CI
+  const fixtureViolations = findBgForestSelectedStateViolations([
+    {
+      file: 'src/components/Fixture.css',
+      content: `
+        .chip.active { background: var(--bg-forest); color: var(--text-on-forest); }
+        .toggle[aria-pressed='true'] { background-color: var(--bg-forest); }
+        .dock-link[aria-current] { background: var(--bg-forest); }
+        .inbox-row--selected { border: 2px solid var(--bg-forest); }
+        .editorial-banner { background: var(--bg-forest); }
+      `,
+    },
+  ]);
+  assert.deepEqual(fixtureViolations, [
+    { file: 'src/components/Fixture.css', selector: '.chip.active' },
+    { file: 'src/components/Fixture.css', selector: ".toggle[aria-pressed='true']" },
+    { file: 'src/components/Fixture.css', selector: '.dock-link[aria-current]' },
+    { file: 'src/components/Fixture.css', selector: '.inbox-row--selected' },
+  ]);
 });
 
 test('generated tokens.css has zero duplicate CSS custom property names per rule block', () => {
@@ -532,26 +605,12 @@ function parseDefinedTokens(css) {
 function assertTypographyCssCoverage(css, typography) {
   const defined = parseDefinedTokens(css);
   assert.ok(defined.has('--text-sm'), 'tokens.css must preserve backward-compatible --text-sm alias');
+  assert.doesNotMatch(css, /\.va-type-/, 'tokens.css must not emit unused .va-type-* utility classes');
 
-  for (const [role, spec] of Object.entries(typography)) {
+  for (const role of Object.keys(typography)) {
     const slug = toKebab(role);
     for (const prop of [`--text-${slug}`, `--leading-${slug}`, `--tracking-${slug}`, `--weight-${slug}`]) {
       assert.ok(defined.has(prop), `tokens.css is missing typography variable ${prop} for role "${role}"`);
-    }
-
-    const utilMatch = css.match(new RegExp(`\\.va-type-${slug}\\s*\\{([^}]+)\\}`));
-    assert.ok(utilMatch, `tokens.css is missing atomic typography utility .va-type-${slug}`);
-    const body = utilMatch[1];
-    const expectedFamily = spec.font.startsWith('display') ? 'var(--font-display)' : 'var(--font-body)';
-    assert.match(body, new RegExp(`font-family:\\s*${expectedFamily.replace(/[()]/g, '\\$&')};`));
-    assert.match(body, new RegExp(`font-size:\\s*var\\(--text-${slug}\\);`));
-    assert.match(body, new RegExp(`line-height:\\s*var\\(--leading-${slug}\\);`));
-    assert.match(body, new RegExp(`letter-spacing:\\s*var\\(--tracking-${slug}\\);`));
-    assert.match(body, new RegExp(`font-weight:\\s*var\\(--weight-${slug}\\);`));
-    if (spec.tabular) {
-      assert.match(body, /font-variant-numeric:\s*tabular-nums;/);
-    } else {
-      assert.doesNotMatch(body, /font-variant-numeric:\s*tabular-nums;/);
     }
   }
 }
@@ -607,9 +666,33 @@ const RESERVED_CROSS_PLATFORM_TOKENS = new Set([
   '--icon-stroke-emphasis',
   '--scrim-subtle',
   '--scrim-medium',
+  // Typography custom properties emitted for cross-platform role parity (previously masked by .va-type-* self-references)
+  '--text-hero',
+  '--leading-hero',
+  '--tracking-hero',
+  '--weight-hero',
+  '--tracking-body',
+  '--weight-body',
+  '--text-body-strong',
+  '--leading-body-strong',
+  '--tracking-body-strong',
+  '--weight-body-strong',
+  '--leading-measure',
+  '--tracking-measure',
+  '--weight-measure',
+  '--text-small',
+  '--tracking-small',
+  '--text-label',
+  '--tracking-label',
+  '--tracking-caption',
+  '--leading-phonetic',
+  '--leading-numeric',
+  '--tracking-numeric',
+  '--weight-numeric',
+  '--weight-timer-compact',
 ]);
 
-test('generated tokens.css covers all 13 typography roles with variables and .va-type-* utilities', () => {
+test('generated tokens.css covers all 13 typography roles with custom properties and zero .va-type-* utilities', () => {
   const css = readFileSync('src/styles/tokens.css', 'utf8');
   assert.equal(Object.keys(f.typography).length, 13);
   assertTypographyCssCoverage(css, f.typography);
@@ -619,6 +702,13 @@ test('generated tokens.css covers all 13 typography roles with variables and .va
   assert.throws(
     () => assertTypographyCssCoverage(missingRoleCss, f.typography),
     /missing typography variable --text-label/
+  );
+
+  // Negative fixture: re-introducing an unused .va-type-* utility class must fail coverage verification
+  const withUtilityCss = `${css}\n.va-type-body { font-size: var(--text-body); }\n`;
+  assert.throws(
+    () => assertTypographyCssCoverage(withUtilityCss, f.typography),
+    /must not emit unused \.va-type-\* utility classes/
   );
 });
 
@@ -644,22 +734,17 @@ test('src/ has zero undefined CSS custom property references and explicitly trac
   ]);
   assert.deepEqual(fixtureUndefined, [{ file: 'src/components/Fixture.css', token: '--text-h3' }]);
 
-  // Track unused generated tokens: every token in tokens.css must be referenced in src/,
-  // wired into a generated .va-type-* utility, or explicitly documented as cross-platform reserved.
+  // Track unused generated tokens: every token in tokens.css must be referenced in src/
+  // or explicitly documented as cross-platform reserved.
   const referencedInSrc = new Set();
   for (const { content } of entries) {
     for (const m of content.matchAll(/var\(\s*(--[a-z0-9-]+)/gi)) {
       referencedInSrc.add(m[1]);
     }
   }
-  const utilitySection = tokensCss.slice(tokensCss.indexOf('.va-type-'));
-  const referencedByUtilities = new Set(
-    [...utilitySection.matchAll(/var\(\s*(--[a-z0-9-]+)/gi)].map((m) => m[1])
-  );
   const untrackedUnused = [...definedTokens].filter(
     (token) =>
       !referencedInSrc.has(token) &&
-      !referencedByUtilities.has(token) &&
       !RESERVED_CROSS_PLATFORM_TOKENS.has(token)
   );
   assert.deepEqual(
@@ -721,13 +806,38 @@ test('primary, secondary, and on-forest buttons define unified disabled rules an
   }
 });
 
-test('high-contrast palettes meet WCAG 2.2 SC 1.4.3 and SC 1.4.11 and forced-colors tokens emit system color blocks', () => {
+test('high-contrast, forced-colors, and print palettes enforce 58-key parity, contrast, monotonic borders, and generated CSS blocks', () => {
+  const expectedKeys = Object.keys(cssColorNames).sort();
+  assert.equal(expectedKeys.length, 58, 'cssColorNames must define 58 semantic color keys');
+
+  assert.deepEqual(
+    Object.keys(highContrastPalettes.light).sort(),
+    expectedKeys,
+    'highContrastPalettes.light must define all 58 DesignPalette keys'
+  );
+  assert.deepEqual(
+    Object.keys(highContrastPalettes.dark).sort(),
+    expectedKeys,
+    'highContrastPalettes.dark must define all 58 DesignPalette keys'
+  );
+  assert.deepEqual(
+    Object.keys(forcedColorsTokens).sort(),
+    expectedKeys,
+    'forcedColorsTokens must define all 58 DesignPalette keys'
+  );
+  assert.deepEqual(
+    Object.keys(printPalette).sort(),
+    expectedKeys,
+    'printPalette must define all 58 DesignPalette keys'
+  );
+
   const textPairs = [
     ['textPrimary', 'bgPage'],
     ['textMuted', 'bgPage'],
     ['textPrimary', 'bgSurface'],
     ['textMuted', 'bgSurface'],
     ['textPrimary', 'bgPaper'],
+    ['textMuted', 'bgPaper'],
     ['textPrimary', 'bgElevated'],
     ['textPrimary', 'surfaceTinted'],
     ['accentInk', 'accent'],
@@ -740,27 +850,113 @@ test('high-contrast palettes meet WCAG 2.2 SC 1.4.3 and SC 1.4.11 and forced-col
     ['focusRing', 'bgPage'],
     ['focusRing', 'bgSurface'],
     ['focusRingOnForest', 'bgForest'],
+    ['disabledInk', 'disabledSurface'],
+    ['disabledInk', 'bgSurface'],
+    ['disabledInkOnForest', 'bgForest'],
+    ['disabledInkOnForest', 'bgForestElevated'],
+  ];
+
+  const aaaStatusAndSelectedPairs = [
+    ['measureInk', 'bgSurface'],
+    ['measureInk', 'bgPage'],
+    ['measureInkOnForest', 'bgForest'],
+    ['fresh', 'bgSurface'],
+    ['fresh', 'bgPage'],
+    ['freshOnForest', 'bgForest'],
+    ['fire', 'bgSurface'],
+    ['fireOnForest', 'bgForest'],
+    ['danger', 'bgSurface'],
+    ['dangerOnForest', 'bgForest'],
+    ['clay', 'bgSurface'],
+    ['gold', 'bgSurface'],
+    ['goldOnForest', 'bgForest'],
+    ['selectedInk', 'selectedSurface'],
+    ['selectedInkOnForest', 'selectedSurfaceOnForest'],
+  ];
+
+  const tintedPairs = [
+    ['accent', 'accentSoft'],
+    ['measureInk', 'measureChangedBg'],
+    ['fresh', 'freshSoft'],
+    ['fire', 'fireSoft'],
+    ['danger', 'dangerSoft'],
+    ['clay', 'claySoft'],
+    ['gold', 'goldSoft'],
   ];
 
   const borderPairs = [
     ['borderHairline', 'bgPage'],
     ['borderHairline', 'bgSurface'],
+    ['borderHairline', 'bgElevated'],
     ['borderSubtle', 'bgPage'],
     ['borderSubtle', 'bgSurface'],
+    ['borderSubtle', 'bgElevated'],
     ['borderStrong', 'bgPage'],
     ['borderStrong', 'bgSurface'],
+    ['borderControl', 'bgPage'],
+    ['borderControl', 'bgSurface'],
+    ['borderControl', 'bgElevated'],
     ['borderOnForest', 'bgForest'],
+    ['selectedSurface', 'bgPage'],
+    ['selectedSurface', 'bgSurface'],
+    ['selectedSurface', 'bgPaper'],
+    ['selectedSurface', 'surfaceTinted'],
+    ['selectedSurface', 'bgElevated'],
+    ['selectedBorder', 'bgPage'],
+    ['selectedBorder', 'bgSurface'],
+    ['selectedBorder', 'bgPaper'],
+    ['selectedBorder', 'surfaceTinted'],
+    ['selectedBorder', 'bgElevated'],
+    ['borderControlOnForest', 'bgForest'],
+    ['borderControlOnForest', 'bgForestElevated'],
+    ['disabledBorder', 'bgSurface'],
+    ['disabledBorder', 'disabledSurface'],
   ];
 
   for (const mode of ['light', 'dark']) {
-    const merged = { ...designPalettes[mode], ...highContrastPalettes[mode] };
+    const p = highContrastPalettes[mode];
     for (const [fg, bg] of textPairs) {
-      const ratio = contrastRatio(merged[fg], merged[bg]);
+      const ratio = contrastRatio(p[fg], p[bg]);
       assert.ok(ratio >= 4.5, `highContrast.${mode}: ${fg} on ${bg} = ${ratio.toFixed(2)} (< 4.5)`);
     }
+    for (const [fg, bg] of aaaStatusAndSelectedPairs) {
+      const ratio = contrastRatio(p[fg], p[bg]);
+      assert.ok(ratio >= 7.0, `highContrast.${mode}: ${fg} on ${bg} = ${ratio.toFixed(2)} (< 7.0)`);
+    }
+    for (const [fg, softBg] of tintedPairs) {
+      const surfaceRatio = contrastRatio(p[fg], p[softBg], p.bgSurface);
+      assert.ok(
+        surfaceRatio >= 4.5,
+        `highContrast.${mode}: ${fg} on ${softBg} over bgSurface = ${surfaceRatio.toFixed(2)} (< 4.5)`
+      );
+      const paperRatio = contrastRatio(p[fg], p[softBg], p.bgPaper);
+      assert.ok(
+        paperRatio >= 4.5,
+        `highContrast.${mode}: ${fg} on ${softBg} over bgPaper = ${paperRatio.toFixed(2)} (< 4.5)`
+      );
+    }
     for (const [border, bg] of borderPairs) {
-      const ratio = contrastRatio(merged[border], merged[bg]);
+      const ratio = contrastRatio(p[border], p[bg]);
       assert.ok(ratio >= 3.0, `highContrast.${mode}: ${border} on ${bg} = ${ratio.toFixed(2)} (< 3.0)`);
+    }
+    assert.ok(
+      Number(p.disabledOpacity) >= 0.75,
+      `highContrast.${mode}: disabledOpacity must be >= 0.75, got ${p.disabledOpacity}`
+    );
+
+    // Monotonic border contrast ordering: borderControl >= borderSubtle >= borderHairline
+    for (const surface of ['bgSurface', 'bgElevated']) {
+      const hairlineRatio = contrastRatio(p.borderHairline, p[surface]);
+      const subtleRatio = contrastRatio(p.borderSubtle, p[surface]);
+      const controlRatio = contrastRatio(p.borderControl, p[surface]);
+      assert.ok(
+        subtleRatio >= hairlineRatio,
+        `highContrast.${mode}: borderSubtle (${subtleRatio.toFixed(2)}) must be >= borderHairline (${hairlineRatio.toFixed(2)}) on ${surface}`
+      );
+      assert.ok(
+        controlRatio >= subtleRatio,
+        `highContrast.${mode}: borderControl (${controlRatio.toFixed(2)}) must be >= borderSubtle (${subtleRatio.toFixed(2)}) on ${surface}`
+      );
     }
   }
 
@@ -776,15 +972,107 @@ test('high-contrast palettes meet WCAG 2.2 SC 1.4.3 and SC 1.4.11 and forced-col
     'GrayText',
     'LinkText',
   ]);
+  const forcedColorsOverlayKeys = new Set(['scrimSubtle', 'scrimMedium', 'scrimDark', 'ripple']);
+
+  assert.equal(forcedColorsTokens.disabledOpacity, '1', 'forcedColorsTokens.disabledOpacity must be "1"');
+  assert.equal(forcedColorsTokens.selectedSurface, 'SelectedItem');
+  assert.equal(forcedColorsTokens.selectedInk, 'SelectedItemText');
+  assert.equal(forcedColorsTokens.selectedBorder, 'SelectedItem');
+  assert.equal(forcedColorsTokens.selectedSurfaceOnForest, 'SelectedItem');
+  assert.equal(forcedColorsTokens.selectedInkOnForest, 'SelectedItemText');
+  assert.equal(forcedColorsTokens.disabledSurface, 'Canvas');
+  assert.equal(forcedColorsTokens.disabledBorder, 'GrayText');
+  assert.equal(forcedColorsTokens.disabledInk, 'GrayText');
+  assert.equal(forcedColorsTokens.disabledInkOnForest, 'GrayText');
+  for (const key of ['borderControl', 'borderControlOnForest']) {
+    assert.ok(
+      forcedColorsTokens[key] === 'CanvasText' || forcedColorsTokens[key] === 'ButtonText',
+      `forcedColorsTokens.${key} must use CanvasText or ButtonText, got "${forcedColorsTokens[key]}"`
+    );
+  }
   for (const [key, value] of Object.entries(forcedColorsTokens)) {
+    if (key === 'disabledOpacity') continue;
+    if (forcedColorsOverlayKeys.has(key)) {
+      assert.ok(
+        value === 'transparent' || value === 'Canvas',
+        `forcedColorsTokens.${key} must use transparent or Canvas, got "${value}"`
+      );
+      continue;
+    }
     assert.ok(allowedSystemColors.has(value), `forcedColorsTokens.${key} must use a CSS system color keyword, got "${value}"`);
   }
   assert.equal(activeStateTokens.forcedColors['active-border-color'], 'Highlight');
   assert.equal(activeStateTokens.forcedColors['active-indicator-color'], 'Highlight');
 
+  // Monochrome print palette validation
+  const printSurfaceKeys = [
+    'bgPage', 'bgSurface', 'bgPaper', 'bgElevated', 'surfaceTinted', 'bgInteractive',
+    'bgForest', 'bgForestElevated', 'surfaceOnForest', 'headerScrolled',
+    'disabledSurface', 'selectedSurface', 'selectedSurfaceOnForest',
+  ];
+  for (const key of printSurfaceKeys) {
+    assert.equal(printPalette[key], '#FFFFFF', `printPalette.${key} must be #FFFFFF, got "${printPalette[key]}"`);
+  }
+  const printInkKeys = [
+    'textPrimary', 'textMuted', 'textOnForest', 'textOnForestMuted',
+    'accent', 'accentHover', 'accentInk', 'accentOnForest',
+    'measureInk', 'measureInkOnForest', 'fresh', 'freshOnForest',
+    'fire', 'fireOnForest', 'danger', 'dangerOnForest',
+    'clay', 'gold', 'goldOnForest', 'focusRing', 'focusRingOnForest',
+    'selectedInk', 'selectedInkOnForest',
+  ];
+  for (const key of printInkKeys) {
+    assert.equal(printPalette[key], '#171717', `printPalette.${key} must be #171717, got "${printPalette[key]}"`);
+  }
+  assert.equal(printPalette.disabledOpacity, '1', 'printPalette.disabledOpacity must be "1"');
+  for (const key of ['disabledInk', 'disabledInkOnForest']) {
+    const ratio = contrastRatio(printPalette[key], '#FFFFFF');
+    assert.ok(ratio >= 4.5, `printPalette.${key} on #FFFFFF = ${ratio.toFixed(2)} (< 4.5)`);
+  }
+  for (const key of ['borderControl', 'borderControlOnForest', 'selectedBorder']) {
+    const ratio = contrastRatio(printPalette[key], '#FFFFFF');
+    assert.ok(ratio >= 3.0, `printPalette.${key} on #FFFFFF = ${ratio.toFixed(2)} (< 3.0)`);
+  }
+  for (const [key, value] of Object.entries(printPalette)) {
+    assert.notEqual(value.toUpperCase(), '#0D241C', `printPalette.${key} must not use dark forest #0D241C`);
+    assert.notEqual(value.toUpperCase(), '#F17857', `printPalette.${key} must not use vermilion #F17857`);
+    if (value.startsWith('#')) {
+      const { r, g, b } = parseRgb(value);
+      assert.ok(r === g && g === b, `printPalette.${key} (${value}) must be monochrome grayscale`);
+    }
+  }
+
   const css = readFileSync('src/styles/tokens.css', 'utf8');
-  assert.match(css, /@media\s*\(prefers-contrast:\s*more\)/, 'tokens.css must emit @media (prefers-contrast: more)');
-  assert.match(css, /@media\s*\(forced-colors:\s*active\)/, 'tokens.css must emit @media (forced-colors: active)');
+  const hcBlock = css.match(/@media\s*\(prefers-contrast:\s*more\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? '';
+  const hcLightBlock = hcBlock.match(/:root\s*\{([^}]+)\}/)?.[1] ?? '';
+  const hcDarkBlock = hcBlock.match(/\[data-theme='dark'\]\s*\{([^}]+)\}/)?.[1] ?? '';
+  const fcBlock = css.match(/@media\s*\(forced-colors:\s*active\)\s*\{[\s\S]*?\{([^}]+)\}\s*\}/)?.[1] ?? '';
+  const printBlock = css.match(/@media\s+print\s*\{[\s\S]*?\{([^}]+)\}\s*\}/)?.[1] ?? '';
+
+  assert.ok(hcLightBlock.length > 0, 'tokens.css must emit :root inside @media (prefers-contrast: more)');
+  assert.ok(hcDarkBlock.length > 0, "tokens.css must emit [data-theme='dark'] inside @media (prefers-contrast: more)");
+  assert.ok(fcBlock.length > 0, 'tokens.css must emit @media (forced-colors: active)');
+  assert.ok(printBlock.length > 0, 'tokens.css must emit @media print');
+
+  for (const cssVar of Object.values(cssColorNames)) {
+    assert.ok(hcLightBlock.includes(`--${cssVar}:`), `tokens.css high-contrast light missing --${cssVar}`);
+    assert.ok(hcDarkBlock.includes(`--${cssVar}:`), `tokens.css high-contrast dark missing --${cssVar}`);
+    assert.ok(fcBlock.includes(`--${cssVar}:`), `tokens.css forced-colors missing --${cssVar}`);
+    assert.ok(printBlock.includes(`--${cssVar}:`), `tokens.css print missing --${cssVar}`);
+  }
+  for (const shadowVar of ['--shadow-raised', '--shadow-floating', '--shadow-sheet']) {
+    assert.ok(printBlock.includes(`${shadowVar}: none;`), `tokens.css print missing ${shadowVar}: none;`);
+  }
+
+  const globalCss = readFileSync('src/styles/global.css', 'utf8');
+  const globalPrintIdx = globalCss.indexOf('@media print');
+  assert.ok(globalPrintIdx !== -1, 'global.css must retain @media print layout and chrome-hiding rules');
+  const globalPrintBlock = globalCss.slice(globalPrintIdx);
+  assert.doesNotMatch(
+    globalPrintBlock,
+    /--(?:bg|text|border|selected|disabled|shadow)-[a-z0-9-]+\s*:/,
+    'global.css @media print must not duplicate palette or shadow custom property declarations from tokens.css'
+  );
 });
 
 
@@ -820,3 +1108,136 @@ test('pill radius token is exposed in TS and CSS and no hardcoded 999px/999 pill
   }
 });
 
+function assertDesignSystemDocSync(doc, typography, designCheckCommand) {
+  for (const role of Object.keys(typography)) {
+    const escapedRole = role.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    assert.match(
+      doc,
+      new RegExp(`\`${escapedRole}\``),
+      `docs/DESIGN_SYSTEM.md is missing typography role "${role}"`
+    );
+  }
+
+  const checkScripts = [...new Set([...designCheckCommand.matchAll(/scripts\/([\w.-]+\.mjs)/g)].map((m) => m[1]))];
+  assert.ok(checkScripts.length > 0, 'package.json design:check must invoke at least one script');
+  for (const scriptName of checkScripts) {
+    const escapedScript = scriptName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    assert.match(
+      doc,
+      new RegExp(`\\b${escapedScript}\\b`),
+      `docs/DESIGN_SYSTEM.md is missing design:check script "${scriptName}"`
+    );
+  }
+}
+
+test('docs/DESIGN_SYSTEM.md stays in sync with typography roles and package.json design:check scripts', () => {
+  const doc = readFileSync('docs/DESIGN_SYSTEM.md', 'utf8');
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+  const designCheckCommand = pkg.scripts?.['design:check'] ?? '';
+
+  assertDesignSystemDocSync(doc, f.typography, designCheckCommand);
+
+  // Negative fixture: omitting a typography role must fail doc-sync verification
+  const missingRoleDoc = doc.replace(/`timerCompact`/g, '`removedRole`');
+  assert.throws(
+    () => assertDesignSystemDocSync(missingRoleDoc, f.typography, designCheckCommand),
+    /missing typography role "timerCompact"/
+  );
+
+  // Negative fixture: omitting a design:check script must fail doc-sync verification
+  const missingScriptDoc = doc.replace(/web-toggle-group-check\.mjs/g, 'removed-check.mjs');
+  assert.throws(
+    () => assertDesignSystemDocSync(missingScriptDoc, f.typography, designCheckCommand),
+    /missing design:check script "web-toggle-group-check\.mjs"/
+  );
+});
+
+test('mobile theme exposes numeric disabledOpacity, controls reject hardcoded disabled opacity literals, and AdaptiveButton uses AdaptivePressable and icon size tokens', () => {
+  for (const mode of ['light', 'dark']) {
+    const parsed = Number(designPalettes[mode].disabledOpacity);
+    assert.equal(parsed, 0.48, `designPalettes.${mode}.disabledOpacity must parse to 0.48`);
+  }
+
+  const mobileTokensSrc = readFileSync('apps/mobile/src/theme/tokens.ts', 'utf8');
+  assert.match(
+    mobileTokensSrc,
+    /disabledOpacity\s*:\s*number\b/,
+    'apps/mobile/src/theme/tokens.ts must type VaDunuNativePalette.disabledOpacity as number'
+  );
+  assert.match(
+    mobileTokensSrc,
+    /disabledOpacity\s*:\s*Number\(\s*palette\.disabledOpacity\s*\)/,
+    'apps/mobile/src/theme/tokens.ts must parse disabledOpacity numerically from palette.disabledOpacity'
+  );
+
+  const mobileSourceFiles = [
+    ...walkFiles('apps/mobile/app', (file) => file.endsWith('.ts') || file.endsWith('.tsx')),
+    ...walkFiles('apps/mobile/src', (file) => file.endsWith('.ts') || file.endsWith('.tsx')),
+  ];
+  for (const file of mobileSourceFiles) {
+    const src = readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(
+      src,
+      /\bopacity\s*:\s*(?:!?\s*)?(?:disabled|unavailable)\s*\?\s*(?:1\s*:\s*)?0?\.\d+/,
+      `${file} must use t.disabledOpacity instead of a hardcoded disabled opacity literal`
+    );
+  }
+
+  const primitivesSrc = readFileSync('apps/mobile/src/components/NativePrimitives.tsx', 'utf8');
+  const buttonStart = primitivesSrc.indexOf('export function AdaptiveButton(');
+  const buttonEnd = primitivesSrc.indexOf('export interface AdaptiveSegmentedControlProps');
+  assert.ok(buttonStart !== -1 && buttonEnd > buttonStart, 'Unable to locate AdaptiveButton in NativePrimitives.tsx');
+  const buttonBody = primitivesSrc.slice(buttonStart, buttonEnd);
+
+  assert.match(
+    buttonBody,
+    /<AdaptivePressable\b/,
+    'AdaptiveButton must compose AdaptivePressable instead of raw Pressable'
+  );
+  assert.doesNotMatch(
+    buttonBody,
+    /<Pressable\b/,
+    'AdaptiveButton must not render a raw Pressable'
+  );
+  assert.doesNotMatch(
+    buttonBody,
+    /IS_IOS\s*&&\s*pressed/,
+    'AdaptiveButton must not gate pressed opacity behind IS_IOS'
+  );
+  assert.match(
+    buttonBody,
+    /opacity\s*:\s*unavailable\s*\?\s*t\.disabledOpacity\s*:\s*1/,
+    'AdaptiveButton must apply t.disabledOpacity when unavailable'
+  );
+  assert.match(
+    buttonBody,
+    /const\s+iconSize\s*=\s*size\s*===\s*['"]sm['"]\s*\?\s*designFoundations\.icon\.size\.md\s*:\s*designFoundations\.icon\.size\.lg\s*;/,
+    'AdaptiveButton must map iconSize to designFoundations.icon.size.md and designFoundations.icon.size.lg'
+  );
+  assert.doesNotMatch(
+    buttonBody,
+    /\biconSize\s*=\s*[^;]*\b\d+\b/,
+    'AdaptiveButton must not hardcode raw numeric iconSize literals'
+  );
+  assert.doesNotMatch(
+    buttonBody,
+    /<Ionicons[^>]*\bsize=\{\s*\d+\s*\}/,
+    'AdaptiveButton Ionicons must not hardcode raw numeric size literals'
+  );
+
+  for (const mode of ['light', 'dark']) {
+    const p = designPalettes[mode];
+    const onForestRatio = contrastRatio(p.accentOnForest, p.bgForestElevated);
+    assert.ok(
+      onForestRatio >= 4.5,
+      `${mode}: AdaptiveBadge onForest (accentOnForest on bgForestElevated) = ${onForestRatio.toFixed(2)} (< 4.5)`
+    );
+    const clayOnElevatedRatio = contrastRatio(p.clay, p.claySoft, p.bgElevated);
+    assert.ok(
+      clayOnElevatedRatio >= 4.5,
+      `${mode}: AdaptiveBadge clay on bgElevated = ${clayOnElevatedRatio.toFixed(2)} (< 4.5)`
+    );
+  }
+});

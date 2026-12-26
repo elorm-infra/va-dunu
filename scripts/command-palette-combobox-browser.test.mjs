@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { createRequire } from 'node:module';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
+import { withViteBrowser } from './lib/browser-test-harness.mjs';
 
 const require = createRequire(import.meta.url);
 const axeSource = require.resolve('axe-core/axe.min.js');
@@ -176,3 +177,205 @@ test('CommandPaletteModal supports WAI-ARIA combobox navigation, full encycloped
     }
   }
 });
+
+test('CommandPaletteModal targets are consumed once, cleared on navigation, update in place, and do not override Back restoration', { timeout: 90000 }, () =>
+  withViteBrowser(async ({ browser, origin, isolate }) => {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 860 },
+      reducedMotion: 'reduce',
+      serviceWorkers: 'block',
+    });
+    const writes = await isolate(context, { stubApi: false });
+    const page = await context.newPage();
+    page.setDefaultTimeout(9000);
+
+    const openPalette = async () => {
+      await page.keyboard.press('Control+k');
+      const palette = page.getByRole('dialog', { name: 'Va Dunu command palette' });
+      await palette.waitFor();
+      const input = palette.getByRole('combobox', { name: 'Search Va Dunu' });
+      return { palette, input };
+    };
+
+    const headerNav = page.getByRole('banner');
+
+    await page.goto(origin + '/#/home');
+    await page.getByRole('button', { name: 'Start cooking', exact: true }).waitFor();
+
+    // 1. Pantry ingredient jump applies once; revisiting Pantry via site nav opens clean default view.
+    {
+      const { palette, input } = await openPalette();
+      await input.fill('prekese');
+      await palette.getByRole('option', { name: /Prekese \(Aidan fruit\)/ }).click();
+      await palette.waitFor({ state: 'hidden' });
+
+      const pantrySearch = page.getByRole('searchbox', { name: 'Search pantry ingredients' });
+      await pantrySearch.waitFor();
+      assert.equal(new URL(page.url()).hash, '#/pantry');
+      assert.equal(await pantrySearch.inputValue(), 'Prekese (Aidan fruit)');
+      await page.waitForFunction(() => document.activeElement?.id === 'pantry-search');
+
+      if (process.env.CAPTURE_SCREENSHOTS === '1') {
+        await page.screenshot({ path: '/tmp/pantry-palette-jump.png' });
+      }
+
+      // Navigate to Home and back to Pantry via site header navigation.
+      await headerNav.getByRole('button', { name: 'Cook', exact: true }).click();
+      await page.getByRole('button', { name: 'Start cooking', exact: true }).waitFor();
+      await headerNav.getByRole('button', { name: 'Pantry', exact: true }).click();
+      await pantrySearch.waitFor();
+      assert.equal(await pantrySearch.inputValue(), '', 'revisiting Pantry via nav clears stale ingredient search');
+      assert.equal(await page.getByRole('combobox', { name: 'Filter ingredient category' }).inputValue(), 'All');
+      assert.equal(await page.evaluate(() => window.scrollY), 0, 'revisiting Pantry via nav starts at top');
+
+      if (process.env.CAPTURE_SCREENSHOTS === '1') {
+        await page.screenshot({ path: '/tmp/pantry-revisit-clean.png' });
+      }
+    }
+
+    // 2. Two consecutive Command Palette jumps while already on Pantry update in place without unmounting.
+    {
+      const pantrySearch = page.getByRole('searchbox', { name: 'Search pantry ingredients' });
+      const { palette, input } = await openPalette();
+      await input.fill('prekese');
+      await palette.getByRole('option', { name: /Prekese \(Aidan fruit\)/ }).click();
+      await palette.waitFor({ state: 'hidden' });
+      assert.equal(await pantrySearch.inputValue(), 'Prekese (Aidan fruit)');
+      await page.waitForFunction(() => document.activeElement?.id === 'pantry-search');
+
+      const second = await openPalette();
+      await second.input.fill('dawadawa');
+      await second.palette.getByRole('option', { name: /Dawadawa/ }).first().click();
+      await second.palette.waitFor({ state: 'hidden' });
+      assert.equal(await pantrySearch.inputValue(), 'Dawadawa', 'second Command Palette jump updates mounted PantryView');
+      await page.waitForFunction(() => document.activeElement?.id === 'pantry-search');
+
+      // 3. Clearing filters, opening a recipe, and pressing browser Back restores PantryReturn (not Command Palette target).
+      const category = page.getByRole('combobox', { name: 'Filter ingredient category' });
+      await pantrySearch.fill('Afeti');
+      await category.selectOption('Spices & Aromatics');
+      const entry = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Dawadawa', exact: true }) });
+      await entry.locator('summary').press('Enter');
+      const dish = entry.getByRole('link').first();
+      const dishId = await dish.getAttribute('id');
+      const targetHref = await dish.getAttribute('href');
+      assert.equal(targetHref, '#/recipe/VD-041');
+      await dish.press('Enter');
+      await page.locator('.recipe-reading h1').waitFor();
+      await page.goBack();
+      await pantrySearch.waitFor();
+      assert.equal(await pantrySearch.inputValue(), 'Afeti', 'browser Back restores PantryReturn query');
+      assert.equal(await category.inputValue(), 'Spices & Aromatics', 'browser Back restores PantryReturn category');
+      assert.equal(await entry.locator('details').evaluate((el) => el.open), true, 'browser Back restores disclosure state');
+      await page.waitForFunction((id) => document.activeElement?.id === id, dishId);
+    }
+
+    // 4. Pantry Techniques jump: consecutive jump while mounted, tab switch does not replay, revisit via nav resets to default.
+    {
+      const { palette, input } = await openPalette();
+      await input.fill('asanka');
+      const firstTech = palette.getByRole('group', { name: /^Techniques/ }).getByRole('option').first();
+      const firstTitle = await firstTech.locator('strong').innerText();
+      await firstTech.click();
+      await palette.waitFor({ state: 'hidden' });
+      const techSearch = page.getByRole('searchbox', { name: 'Find a technique' });
+      await techSearch.waitFor();
+      assert.equal(await techSearch.inputValue(), firstTitle);
+      await page.waitForFunction(() => document.activeElement?.getAttribute('type') === 'search');
+
+      // Second technique jump while already on Techniques tab.
+      const second = await openPalette();
+      await second.input.fill('tomato');
+      const secondTech = second.palette.getByRole('group', { name: /^Techniques/ }).getByRole('option').first();
+      const secondTitle = await secondTech.locator('strong').innerText();
+      assert.notEqual(secondTitle, firstTitle);
+      await secondTech.click();
+      await second.palette.waitFor({ state: 'hidden' });
+      assert.equal(await techSearch.inputValue(), secondTitle, 'second technique jump updates mounted PantryTechniques');
+
+      // Switch tabs to Ingredients and back to Techniques -> old technique query must not replay.
+      const sectionTabs = page.getByRole('tablist', { name: 'Kitchen handbook sections' });
+      await sectionTabs.getByRole('tab', { name: 'Ingredients', exact: true }).click();
+      await page.getByRole('searchbox', { name: 'Search pantry ingredients' }).waitFor();
+      await sectionTabs.getByRole('tab', { name: 'Techniques', exact: true }).click();
+      await techSearch.waitFor();
+      assert.equal(await techSearch.inputValue(), '', 'switching tabs after a technique jump does not replay old query');
+
+      // Navigate to Home and back to Pantry via site nav -> opens default Ingredients tab.
+      await headerNav.getByRole('button', { name: 'Cook', exact: true }).click();
+      await page.getByRole('button', { name: 'Start cooking', exact: true }).waitFor();
+      await headerNav.getByRole('button', { name: 'Pantry', exact: true }).click();
+      const pantrySearch = page.getByRole('searchbox', { name: 'Search pantry ingredients' });
+      await pantrySearch.waitFor();
+      assert.equal(await pantrySearch.inputValue(), '');
+    }
+
+    // 5. Atlas region & glossary jumps: consecutive in-place jump, clean revisit via site nav, and AtlasReturn on browser Back.
+    {
+      const { palette, input } = await openPalette();
+      await input.fill('ashanti');
+      await palette.getByRole('option', { name: /Atlas region/ }).first().click();
+      await palette.waitFor({ state: 'hidden' });
+
+      const regionSwitches = page.getByRole('group', { name: 'Regions quick switch' });
+      await regionSwitches.waitFor();
+      assert.equal(new URL(page.url()).hash, '#/atlas');
+      assert.equal(
+        await regionSwitches.getByRole('button', { name: 'Ashanti', exact: true }).getAttribute('aria-pressed'),
+        'true',
+      );
+      await page.waitForFunction(() => document.activeElement?.classList.contains('atlas-map-heading'));
+
+      // Consecutive Command Palette jump to Glossary term while already on Atlas.
+      const second = await openPalette();
+      await second.input.fill('asanka');
+      await second.palette.getByRole('option', { name: /Asanka \/ Ayewa/ }).click();
+      await second.palette.waitFor({ state: 'hidden' });
+      const glossarySearch = page.locator('#glossary-search');
+      assert.equal(await glossarySearch.inputValue(), 'Asanka / Ayewa');
+      await page.waitForFunction(() => document.activeElement?.id === 'glossary-search');
+
+      if (process.env.CAPTURE_SCREENSHOTS === '1') {
+        await page.screenshot({ path: '/tmp/atlas-glossary-jump.png' });
+      }
+
+      // Navigate to Home and return to Atlas via site header navigation -> clean default view.
+      await headerNav.getByRole('button', { name: 'Cook', exact: true }).click();
+      await page.getByRole('button', { name: 'Start cooking', exact: true }).waitFor();
+      await headerNav.getByRole('button', { name: 'Atlas', exact: true }).click();
+      await regionSwitches.waitFor();
+      assert.equal(
+        await regionSwitches.getByRole('button', { name: 'Volta', exact: true }).getAttribute('aria-pressed'),
+        'true',
+        'revisiting Atlas via nav restores default Volta region',
+      );
+      assert.equal(await glossarySearch.inputValue(), '', 'revisiting Atlas via nav clears glossary query');
+      assert.equal(await page.evaluate(() => window.scrollY), 0, 'revisiting Atlas via nav starts at top');
+
+      // Jump to Glossary term, change filters, open recipe, press browser Back -> restores AtlasReturn.
+      const third = await openPalette();
+      await third.input.fill('asanka');
+      await third.palette.getByRole('option', { name: /Asanka \/ Ayewa/ }).click();
+      await third.palette.waitFor({ state: 'hidden' });
+      assert.equal(await glossarySearch.inputValue(), 'Asanka / Ayewa');
+      await page.waitForFunction(() => document.activeElement?.id === 'glossary-search');
+
+      const languages = page.getByRole('region', { name: 'Languages of the Ghana table' });
+      const langFilters = languages.getByRole('group', { name: 'Filter glossary by language' });
+      const hausa = langFilters.getByRole('button', { name: 'Hausa', exact: true });
+      await hausa.click();
+      await glossarySearch.fill('Waakye');
+      const termCard = languages.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Waakye', exact: true }) });
+      await termCard.getByRole('button', { name: /^Cook Waakye/ }).click();
+      await page.waitForURL((url) => url.hash === '#/recipe/VD-010');
+      await page.getByRole('heading', { name: /Waakye/, level: 1 }).first().waitFor();
+      await page.goBack();
+      await glossarySearch.waitFor();
+      await page.waitForFunction(() => document.activeElement?.id === 'atlas-return-term-Waakye');
+      assert.equal(await hausa.getAttribute('aria-pressed'), 'true', 'browser Back restores AtlasReturn language filter');
+      assert.equal(await glossarySearch.inputValue(), 'Waakye', 'browser Back restores AtlasReturn glossary query');
+    }
+
+    assert.deepEqual(writes, []);
+    await context.close();
+  }));

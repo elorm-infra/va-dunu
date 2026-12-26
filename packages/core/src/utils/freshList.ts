@@ -23,7 +23,7 @@ export interface FreshListUndoCallbacks {
 }
 
 export interface FreshListUndoControllerOptions extends FreshListUndoCallbacks {
-  windowMs?: number;
+  windowMs?: number | null;
   setTimer?: typeof setTimeout;
   clearTimer?: typeof clearTimeout;
 }
@@ -42,7 +42,10 @@ function formatIngredientCount(count: number): string {
   return `${count} ${count === 1 ? 'ingredient' : 'ingredients'}`;
 }
 
-function formatClearedAnnouncement(count: number, windowMs: number): string {
+function formatClearedAnnouncement(count: number, windowMs: number | null): string {
+  if (windowMs === null) {
+    return `Cleared ${formatIngredientCount(count)} from Fresh list. Undo available.`;
+  }
   const seconds = Math.max(1, Math.round(windowMs / 1000));
   const unit = seconds === 1 ? 'second' : 'seconds';
   return `Cleared ${formatIngredientCount(count)} from Fresh list. Undo available for ${seconds} ${unit}.`;
@@ -55,7 +58,7 @@ function formatRestoredAnnouncement(count: number): string {
 export function createFreshListUndoController(
   options: FreshListUndoControllerOptions = {},
 ): FreshListUndoController {
-  const windowMs = options.windowMs ?? FRESH_LIST_UNDO_WINDOW_MS;
+  const windowMs = options.windowMs === undefined ? FRESH_LIST_UNDO_WINDOW_MS : options.windowMs;
   const setTimer = options.setTimer ?? setTimeout;
   const clearTimer = options.clearTimer ?? clearTimeout;
 
@@ -100,10 +103,12 @@ export function createFreshListUndoController(
     emit(nextSnapshot);
     callbacks.onClear?.();
     callbacks.onAnnounce?.(formatClearedAnnouncement(nextSnapshot.length, windowMs));
-    timer = setTimer(() => {
-      timer = null;
-      finalize();
-    }, Math.max(0, windowMs));
+    if (windowMs !== null) {
+      timer = setTimer(() => {
+        timer = null;
+        finalize();
+      }, Math.max(0, windowMs));
+    }
     return true;
   }
 

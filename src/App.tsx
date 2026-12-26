@@ -1,8 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import type { AtlasTarget } from './components/AtlasView';
+import type { DinnerClockHandoff } from './components/DinnerClockView';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { StorageWarningBanner } from './components/StorageWarningBanner';
 import type { GroceryOrderRequest } from './components/GroceryOrderModal';
-import { HomeView } from './components/HomeView';
+import { HomeView, type HomeCatalogState } from './components/HomeView';
 import { KitchenDock } from './components/KitchenDock';
 import { LiveStatusRegion } from './components/LiveStatusRegion';
 import { MainLandmark } from './components/MainLandmark';
@@ -109,6 +111,19 @@ const localTableRehearsal = () => import.meta.env.DEV
 const webAudioBase = `${(import.meta.env.BASE_URL || './').replace(/\/$/, '')}/audio`;
 configureVoiceEngine({ audioBaseUrl: webAudioBase });
 
+const INITIAL_HOME_CATALOG_STATE: HomeCatalogState = {
+  query: '',
+  selectedPart: 'All',
+  selectedFamily: 'All',
+  selectedRegion: 'all',
+  selectedHeat: 'all',
+  kitOnly: false,
+  expanded: undefined,
+  matcherOpen: false,
+  selectedPantryIds: [],
+  pantryExpanded: undefined,
+};
+
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
@@ -151,10 +166,12 @@ function readBrowserPage(): BrowserPage {
   return { route, launch, kitUnavailable, urlKey: pathname + hash + JSON.stringify(launch) };
 }
 
-function dinnerForPage(page: BrowserPage) {
+type DinnerInitialLaunch = { presetId?: string; initialDish?: LaunchDish };
+
+function dinnerInitialForPage(page: BrowserPage): DinnerInitialLaunch {
   const presetId = page.route.section === 'dinner' ? page.route.presetId : undefined;
   const initialDish = page.launch.dinner;
-  return { presetId, initialDish, key: JSON.stringify([presetId, initialDish]) };
+  return { presetId, initialDish };
 }
 
 export function App() {
@@ -165,7 +182,12 @@ export function App() {
   const rehearsalEnabled = localTableRehearsal();
   const rehearsalActive = rehearsalEnabled && route.section === 'partners' && route.mode === 'host' && !route.chefId;
   const [dinnerMounted, setDinnerMounted] = useState(() => page.route.section === 'dinner');
-  const [dinnerLaunch, setDinnerLaunch] = useState(() => dinnerForPage(page));
+  const dinnerMountedRef = useRef(dinnerMounted);
+  const [dinnerInitialLaunch, setDinnerInitialLaunch] = useState<DinnerInitialLaunch>(() => dinnerInitialForPage(page));
+  const [dinnerHandoff, setDinnerHandoff] = useState<DinnerClockHandoff | null>(null);
+  const lastDinnerPresetRef = useRef<string | undefined>(
+    page.route.section === 'dinner' ? page.route.presetId : undefined
+  );
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [pwaInstalled, setPwaInstalled] = useState(false);
 
@@ -191,6 +213,14 @@ export function App() {
   const [atlasTarget, setAtlasTarget] = useState<AtlasTarget | null>(null);
   const targetNonceRef = useRef(0);
 
+  const consumeAtlasTarget = useCallback((nonce: number) => {
+    setAtlasTarget((current) => (current?.nonce === nonce ? null : current));
+  }, []);
+
+  const consumePantryTarget = useCallback((nonce: number) => {
+    setPantryTarget((current) => (current?.nonce === nonce ? null : current));
+  }, []);
+
   const [cartItems, setCartItems] = useState<CartItem[]>(() =>
     loadValidatedJSON(CART_STORAGE_KEY, [], readCartItems)
   );
@@ -206,23 +236,20 @@ export function App() {
     marketItemsRef.current = marketItems;
   }, [marketItems]);
   const deferMarketStorageRef = useRef(false);
-  const persistMarketItems = useCallback((items: ShoppingItem[]) => {
-    try {
-      localStorage.setItem(MARKET_STORAGE_KEY, JSON.stringify(items));
-    } catch {
-      // Ignore storage failures
-    }
-  }, []);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
   const persistStorage = useCallback((key: string, value: string) => {
     const ok = safeSetStorageItem(key, value);
     if (!ok) {
       setStorageWarning(
-        'Browser storage is full or unavailable. Changes stay active in this session, but may not persist after reload.'
+        'Browser storage is full or unavailable. Your active timers and grocery list stay active in this session, but changes may not save after reload.'
       );
     }
     return ok;
   }, []);
+
+  const persistMarketItems = useCallback((items: ShoppingItem[]) => {
+    persistStorage(MARKET_STORAGE_KEY, JSON.stringify(items));
+  }, [persistStorage]);
 
   const handleChangeTheme = useCallback(
     (next: ThemePreference) => {
@@ -311,6 +338,7 @@ export function App() {
     loadValidatedJSON(COOK_PROGRESS_KEY, [], readCookProgress)
   );
   const [completedRecipe, setCompletedRecipe] = useState<string | null>(null);
+  const [homeCatalogState, setHomeCatalogState] = useState<HomeCatalogState>(INITIAL_HOME_CATALOG_STATE);
   const previousTimers = useRef<typeof timers | null>(null);
   const [cookModeState, setCookModeState] = useState<{
     recipe: Recipe;
@@ -394,14 +422,28 @@ export function App() {
     return () => window.removeEventListener('keydown', onGlobalKey);
   }, []);
 
-  const applyBrowserPage = useCallback((next: BrowserPage) => {
+  const applyBrowserPage = useCallback((next: BrowserPage, options?: { fromLocationEvent?: boolean }) => {
     if (pageKey.current === next.urlKey) return;
     pageKey.current = next.urlKey;
     setPage(next);
     if (next.route.section === 'dinner') {
-      setDinnerMounted(true);
-      const dinner = dinnerForPage(next);
-      setDinnerLaunch((previous) => previous.key === dinner.key ? previous : dinner);
+      if (!dinnerMountedRef.current) {
+        dinnerMountedRef.current = true;
+        setDinnerMounted(true);
+        setDinnerInitialLaunch(dinnerInitialForPage(next));
+      } else if (
+        options?.fromLocationEvent &&
+        next.route.presetId &&
+        next.route.presetId !== lastDinnerPresetRef.current
+      ) {
+        targetNonceRef.current += 1;
+        setDinnerHandoff({
+          kind: 'preset',
+          presetId: next.route.presetId,
+          nonce: targetNonceRef.current,
+        });
+      }
+      lastDinnerPresetRef.current = next.route.presetId;
     }
     // Each changed location starts with its page, not an overlay from the prior route.
     setCookModeState(null);
@@ -409,10 +451,16 @@ export function App() {
     setScannerOpen(false);
     setPaletteOpen(false);
     setGroceryRequest(null);
+    if (next.route.section !== 'pantry') {
+      setPantryTarget(null);
+    }
+    if (next.route.section !== 'atlas') {
+      setAtlasTarget(null);
+    }
   }, []);
 
   useEffect(() => {
-    const onLocation = () => applyBrowserPage(readBrowserPage());
+    const onLocation = () => applyBrowserPage(readBrowserPage(), { fromLocationEvent: true });
     window.addEventListener('popstate', onLocation);
     window.addEventListener('hashchange', onLocation);
     onLocation();
@@ -465,13 +513,13 @@ export function App() {
     const old = previousTimers.current;
     previousTimers.current = timers;
     if (shouldPersistWebTimers(old, timers)) {
-      try { localStorage.setItem(COOK_TIMERS_KEY, JSON.stringify(timers)); } catch { /* Local storage may be unavailable. */ }
+      persistStorage(COOK_TIMERS_KEY, JSON.stringify(timers));
     }
-  }, [timers]);
+  }, [timers, persistStorage]);
 
   useEffect(() => {
-    try { localStorage.setItem(COOK_PROGRESS_KEY, JSON.stringify(savedCooks)); } catch { /* Local storage may be unavailable. */ }
-  }, [savedCooks]);
+    persistStorage(COOK_PROGRESS_KEY, JSON.stringify(savedCooks));
+  }, [savedCooks, persistStorage]);
 
   const pushPage = useCallback((hash: string, launch: RouteLaunch = {}) => {
     const { pathname, search } = window.location;
@@ -505,10 +553,27 @@ export function App() {
   }, [pushPage]);
 
   const loadDinnerPreset = useCallback((presetId: string) => {
+    if (dinnerMountedRef.current) {
+      targetNonceRef.current += 1;
+      setDinnerHandoff({
+        kind: 'preset',
+        presetId,
+        nonce: targetNonceRef.current,
+      });
+      lastDinnerPresetRef.current = presetId;
+    }
     runViewTransition(() => pushPage(`#/dinner/${encodeURIComponent(presetId)}`));
   }, [pushPage]);
 
   const addRecipeToDinnerClock = useCallback((recipeId: string, guests: number, mode: 'kit' | 'scratch') => {
+    if (dinnerMountedRef.current) {
+      targetNonceRef.current += 1;
+      setDinnerHandoff({
+        kind: 'dish',
+        dish: { recipeId, guests, mode: availablePrepMode(mode) },
+        nonce: targetNonceRef.current,
+      });
+    }
     runViewTransition(() => pushPage('#/dinner', { dinner: { recipeId, guests, mode } }));
   }, [pushPage]);
 
@@ -691,6 +756,14 @@ export function App() {
         onOpenCommandPalette={() => setPaletteOpen(true)}
       />
 
+      <WebRecoveryStatus helpHref={helpHref} />
+      {!cookModeState && !drawerOpen && (
+        <StorageWarningBanner
+          message={storageWarning}
+          onDismiss={() => setStorageWarning(null)}
+        />
+      )}
+
       {TableRehearsal && rehearsalEnabled && (
         <div hidden={!rehearsalActive}>
           <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
@@ -704,6 +777,8 @@ export function App() {
       {section === 'home' && (
         <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
           <HomeView
+            catalogState={homeCatalogState}
+            onCatalogStateChange={setHomeCatalogState}
             onLaunchMeal={launchMeal}
             onSelectRecipe={openRecipe}
             onNavigate={navigate}
@@ -718,11 +793,11 @@ export function App() {
           <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
             <Suspense fallback={section === 'dinner' ? <RouteLoadingFallback label="Loading Dinner Clock…" /> : null}>
               <DinnerClockView
-                key={dinnerLaunch.key}
                 hub={activeHub}
                 isActive={section === 'dinner'}
-                initialPresetId={dinnerLaunch.presetId}
-                initialDish={dinnerLaunch.initialDish}
+                initialPresetId={dinnerInitialLaunch.presetId}
+                initialDish={dinnerInitialLaunch.initialDish}
+                pendingHandoff={dinnerHandoff}
                 onSelectRecipe={launchMeal}
                 onSelectKit={openKit}
                 onStartTimer={handleStartTimer}
@@ -739,7 +814,7 @@ export function App() {
         <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
           <Suspense fallback={<RouteLoadingFallback label="Loading recipe…" />}>
             <RecipeDetailView
-              key={`${activeRecipeSummary.id}-${launchedGuests ?? 'base'}-${launchedPrepMode ?? 'def'}-${hubId}`}
+              key={`${activeRecipeSummary.id}-${launchedGuests ?? 'base'}-${launchedPrepMode ?? 'def'}`}
               recipeId={activeRecipeSummary.id}
               hub={activeHub}
               initialGuests={launchedGuests}
@@ -774,8 +849,6 @@ export function App() {
               onSaveCookLog={handleSaveCookLog}
               onRemoveCookLog={handleRemoveCookLog}
               onRetryCookLogSync={handleRetryCookLogSync}
-              storageWarning={storageWarning}
-              onDismissStorageWarning={() => setStorageWarning(null)}
               onStorageFailure={(msg) => setStorageWarning(msg)}
             />
           </Suspense>
@@ -800,7 +873,7 @@ export function App() {
         <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
           <Suspense fallback={<RouteLoadingFallback label="Loading meal kit…" />}>
             <KitDetailView
-              key={`${activeKitId}-${hubId}`}
+              key={activeKitId}
               kitId={activeKitId}
               hub={activeHub}
               onBack={() => navigate('shop')}
@@ -831,9 +904,9 @@ export function App() {
         <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
           <Suspense fallback={<RouteLoadingFallback label="Loading Culinary Atlas…" />}>
             <AtlasView
-              key={atlasTarget ? `atlas-${atlasTarget.nonce}` : 'atlas-default'}
               onSelectRecipe={openRecipe}
               target={atlasTarget}
+              onConsumeTarget={consumeAtlasTarget}
             />
           </Suspense>
         </ErrorBoundary>
@@ -843,8 +916,8 @@ export function App() {
         <ErrorBoundary scope="section" resetKey={page.urlKey} onGoHome={() => navigate('home')}>
           <Suspense fallback={<RouteLoadingFallback label="Loading Pantry & Techniques…" />}>
             <PantryView
-              key={pantryTarget ? `pantry-${pantryTarget.nonce}` : 'pantry-default'}
               target={pantryTarget}
+              onConsumeTarget={consumePantryTarget}
             />
           </Suspense>
         </ErrorBoundary>
@@ -882,7 +955,6 @@ export function App() {
       )}
 
       <footer className="site-footer">
-        <div className="container"><WebRecoveryStatus helpHref={helpHref} /></div>
         <div className="container footer-grid">
           <div style={{ maxWidth: '480px' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.65rem' }}>
@@ -968,6 +1040,8 @@ export function App() {
         onOrderGroceries={setGroceryRequest}
         onBrowseShop={() => navigate('shop')}
         onBrowseRecipes={() => navigate('home')}
+        storageWarning={storageWarning}
+        onDismissStorageWarning={() => setStorageWarning(null)}
       />
 
       {cookModeState && currentCookKey && (
@@ -1000,6 +1074,8 @@ export function App() {
                 handleStartTimer(label, cookModeState.recipe.title, minutes, timerId);
               }}
               onClose={() => setCookModeState(null)}
+              storageWarning={storageWarning}
+              onDismissStorageWarning={() => setStorageWarning(null)}
             />
           </Suspense>
         </ErrorBoundary>
