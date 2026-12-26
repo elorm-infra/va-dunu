@@ -4,6 +4,7 @@ import { DishImage } from './DishImage';
 import './VoltaMagazine.css';
 import { GHANA_TABLE_CHEF_NOTES, GHANA_TABLE_NOTE_STEPS } from '../data/ghanaTableIssues';
 import './RecipeReading.css';
+import { ModalDialog } from './ModalDialog';
 import { RecipeShareAction } from './RecipeShareAction';
 import { Button } from './ui/Button';
 import { FormField } from './ui/FormField';
@@ -15,6 +16,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowUpRight,
+  BookOpen,
   CalendarClock,
   Check,
   ChefHat,
@@ -617,6 +619,14 @@ function RecipeDetailContent({
     updateCookLogDraft({ verdict: value });
   };
 
+  const [journalOpenRecipeId, setJournalOpenRecipeId] = useState<string | null>(null);
+  const journalCloseButtonRef = useRef<HTMLButtonElement>(null);
+  const journalOpen = journalOpenRecipeId === recipe.id;
+  const hasSavedJournalContent = Boolean(
+    savedCookLog?.notes?.trim() ||
+      (savedCookLog && (savedCookLog.rating !== 4 || savedCookLog.verdict !== 'Saved')),
+  );
+
   const toolbarSyncLabel = formatCookLogToolbarSyncLabel({
     savedCookLog,
     cookLogsEnabled,
@@ -703,7 +713,18 @@ function RecipeDetailContent({
               {recipe.promise}
             </p>
 
-            {dishComplete && <p className="meta-line" role="status">Dish complete. You can add a note in your cook log below.</p>}
+            {dishComplete && (
+              <p className="meta-line" role="status">
+                Dish complete.{' '}
+                <button
+                  type="button"
+                  className="recipe-journal-inline-link"
+                  onClick={() => setJournalOpenRecipeId(recipe.id)}
+                >
+                  Open kitchen journal
+                </button>
+              </p>
+            )}
             {resumeCook && (
               <div aria-label="Saved cook progress" style={{ marginBottom: '0.85rem' }}>
                 <p className="meta-line">Saved here · Step {resumeCook.step} · {resumeCook.guests} {resumeCook.guests === 1 ? 'guest' : 'guests'}</p>
@@ -812,151 +833,188 @@ function RecipeDetailContent({
           <p className="recipe-timing-note">{COOK_TIME_ESTIMATE_NOTE}</p>
         </section>
 
-        {/* Unified Kitchen Journal */}
-        <section
-          aria-labelledby={`${referenceId}-kitchen-journal-heading`}
-          className="recipe-kitchen-journal-card"
-        >
-          <div className="recipe-kitchen-journal-head">
-            <div>
-              <h2
-                id={`${referenceId}-kitchen-journal-heading`}
-                className="subheading"
-                style={{ margin: 0 }}
-              >
-                Kitchen journal
-              </h2>
-              <p className="meta-line" style={{ margin: 'var(--space-xs) 0 0' }}>
-                {journalSubtitle}
-              </p>
-            </div>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={handleToggleCooked}
-            >
-              {isCooked ? 'Unmark cooked' : 'Mark as cooked'}
-            </button>
+        {/* Compact Kitchen Journal Drawer Trigger Bar */}
+        <div className="recipe-kitchen-journal-bar">
+          <div className="recipe-kitchen-journal-bar-meta">
+            <BookOpen size={designFoundations.icon.size.md} aria-hidden="true" />
+            <span className="meta-line recipe-kitchen-journal-bar-summary">{journalSubtitle}</span>
           </div>
+          <button
+            type="button"
+            className={`btn-secondary recipe-journal-trigger${hasSavedJournalContent || isDirty ? ' has-entry' : ''}`}
+            aria-haspopup="dialog"
+            aria-expanded={journalOpen}
+            aria-controls={`${referenceId}-kitchen-journal-drawer`}
+            onClick={() => setJournalOpenRecipeId(recipe.id)}
+          >
+            Kitchen journal
+          </button>
+        </div>
 
-          {cookLogSyncStatus?.state === 'error' && (
-            <StatusNotice
-              tone="error"
-              compact
-              role="alert"
-              action={
-                onRetryCookLogSync ? (
+        {/* Kitchen Journal Slide-Over Drawer */}
+        {journalOpen && (
+          <ModalDialog
+            open
+            id={`${referenceId}-kitchen-journal-drawer`}
+            onClose={() => setJournalOpenRecipeId(null)}
+            className="drawer-backdrop recipe-journal-drawer-dialog"
+            backdrop="transparent"
+            aria-labelledby={`${referenceId}-kitchen-journal-heading`}
+            initialFocusRef={journalCloseButtonRef}
+          >
+            <div className="drawer-panel recipe-kitchen-journal-drawer">
+              <div className="drawer-head recipe-kitchen-journal-head">
+                <div className="recipe-kitchen-journal-title-group">
+                  <h2
+                    id={`${referenceId}-kitchen-journal-heading`}
+                    className="subheading recipe-kitchen-journal-heading"
+                  >
+                    Kitchen journal
+                  </h2>
+                  <p className="meta-line recipe-kitchen-journal-subtitle">
+                    {journalSubtitle}
+                  </p>
+                </div>
+                <button
+                  ref={journalCloseButtonRef}
+                  type="button"
+                  className="icon-control"
+                  aria-label="Close kitchen journal"
+                  onClick={() => setJournalOpenRecipeId(null)}
+                >
+                  <X size={designFoundations.icon.size.lg} aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="drawer-scroll recipe-kitchen-journal-body">
+                <div className="recipe-kitchen-journal-status-row">
                   <button
                     type="button"
                     className="btn-secondary"
-                    onClick={() => onRetryCookLogSync(recipe.id)}
+                    onClick={handleToggleCooked}
                   >
-                    Retry
+                    {isCooked ? 'Unmark cooked' : 'Mark as cooked'}
                   </button>
-                ) : undefined
-              }
-            >
-              {getCookLogSyncErrorMessage(cookLogSyncStatus)}
-            </StatusNotice>
-          )}
-
-          <form className="recipe-kitchen-journal-grid" onSubmit={handleSaveJournal}>
-            <div className="recipe-kitchen-journal-note-col">
-              <FormField label="Private kitchen note" id={`${referenceId}-private-note`}>
-                <textarea
-                  rows={3}
-                  value={notes}
-                  onChange={(e) => handleDraftNotesChange(e.target.value)}
-                  placeholder="Adjustments, salt level, preferred brands, or timing tweaks for next time."
-                />
-              </FormField>
-              <div className="recipe-private-notes-actions">
-                <button type="submit" className="btn-primary">
-                  {logSaved ? 'Saved' : 'Save entry'}
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  disabled={!isDirty}
-                  onClick={handleCancelDraft}
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-
-            <div className="recipe-kitchen-journal-score-col">
-              <div className="recipe-kitchen-journal-score-group">
-                <div className="recipe-kitchen-journal-score-head">
-                  <label
-                    htmlFor={`${referenceId}-cook-score`}
-                    className="recipe-kitchen-journal-label"
-                  >
-                    Overall cook score
-                  </label>
-                  <strong className="tabular">{rating} / 5</strong>
+                  {savedCookLog && onRemoveCookLog && (
+                    <button
+                      type="button"
+                      className="recipe-kitchen-journal-clear"
+                      onClick={handleClearCookLog}
+                    >
+                      Clear cook log
+                    </button>
+                  )}
                 </div>
-                <input
-                  id={`${referenceId}-cook-score`}
-                  type="range"
-                  className="range-slider"
-                  min={1}
-                  max={5}
-                  value={rating}
-                  onChange={(e) => handleDraftRatingChange(Number(e.target.value))}
-                />
-                <ToggleGroup<CookLogEntry['verdict']>
-                  className="segmented-control"
-                  optionClassName="segmented-option"
-                  ariaLabel="Cook log verdict"
-                  value={verdict}
-                  onChange={handleDraftVerdictChange}
-                  options={(['Retest', 'Saved', 'House Favorite'] as const).map((v) => ({
-                    value: v,
-                    label: v,
-                  }))}
-                />
-              </div>
-              {savedCookLog && onRemoveCookLog && (
-                <div className="recipe-kitchen-journal-clear-row">
-                  <button
-                    type="button"
-                    className="recipe-kitchen-journal-clear"
-                    onClick={handleClearCookLog}
-                  >
-                    Clear cook log
-                  </button>
-                </div>
-              )}
-            </div>
-          </form>
 
-          {visibleClearedCookLogSnapshot && (
-            <div className="recipe-kitchen-journal-undo-bar">
-              <span className="recipe-kitchen-journal-undo-message">
-                Cook log cleared
-              </span>
-              <div className="recipe-kitchen-journal-undo-actions">
-                <button
-                  ref={cookLogUndoButtonRef}
-                  type="button"
-                  className="recipe-kitchen-journal-undo-btn"
-                  onClick={handleUndoClearCookLog}
-                >
-                  Undo
-                </button>
-                <button
-                  type="button"
-                  className="recipe-kitchen-journal-undo-dismiss"
-                  onClick={dismissClearedCookLogUndo}
-                  aria-label="Dismiss notification"
-                >
-                  <X size={designFoundations.icon.size.md} aria-hidden="true" />
-                </button>
+                {cookLogSyncStatus?.state === 'error' && (
+                  <StatusNotice
+                    tone="error"
+                    compact
+                    role="alert"
+                    action={
+                      onRetryCookLogSync ? (
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          onClick={() => onRetryCookLogSync(recipe.id)}
+                        >
+                          Retry
+                        </button>
+                      ) : undefined
+                    }
+                  >
+                    {getCookLogSyncErrorMessage(cookLogSyncStatus)}
+                  </StatusNotice>
+                )}
+
+                <form className="recipe-kitchen-journal-form" onSubmit={handleSaveJournal}>
+                  <div className="recipe-kitchen-journal-note-col">
+                    <FormField label="Private kitchen note" id={`${referenceId}-private-note`}>
+                      <textarea
+                        rows={4}
+                        value={notes}
+                        onChange={(e) => handleDraftNotesChange(e.target.value)}
+                        placeholder="Adjustments, salt level, preferred brands, or timing tweaks for next time."
+                      />
+                    </FormField>
+                  </div>
+
+                  <div className="recipe-kitchen-journal-score-group">
+                    <div className="recipe-kitchen-journal-score-head">
+                      <label
+                        htmlFor={`${referenceId}-cook-score`}
+                        className="recipe-kitchen-journal-label"
+                      >
+                        Overall cook score
+                      </label>
+                      <strong className="tabular">{rating} / 5</strong>
+                    </div>
+                    <input
+                      id={`${referenceId}-cook-score`}
+                      type="range"
+                      className="range-slider"
+                      min={1}
+                      max={5}
+                      value={rating}
+                      onChange={(e) => handleDraftRatingChange(Number(e.target.value))}
+                    />
+                    <ToggleGroup<CookLogEntry['verdict']>
+                      className="segmented-control"
+                      optionClassName="segmented-option"
+                      ariaLabel="Cook log verdict"
+                      value={verdict}
+                      onChange={handleDraftVerdictChange}
+                      options={(['Retest', 'Saved', 'House Favorite'] as const).map((v) => ({
+                        value: v,
+                        label: v,
+                      }))}
+                    />
+                  </div>
+
+                  <div className="recipe-private-notes-actions">
+                    <button type="submit" className="btn-primary">
+                      {logSaved ? 'Saved' : 'Save entry'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      disabled={!isDirty}
+                      onClick={handleCancelDraft}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+
+                {visibleClearedCookLogSnapshot && (
+                  <div className="recipe-kitchen-journal-undo-bar">
+                    <span className="recipe-kitchen-journal-undo-message">
+                      Cook log cleared
+                    </span>
+                    <div className="recipe-kitchen-journal-undo-actions">
+                      <button
+                        ref={cookLogUndoButtonRef}
+                        type="button"
+                        className="recipe-kitchen-journal-undo-btn"
+                        onClick={handleUndoClearCookLog}
+                      >
+                        Undo
+                      </button>
+                      <button
+                        type="button"
+                        className="recipe-kitchen-journal-undo-dismiss"
+                        onClick={dismissClearedCookLogUndo}
+                        aria-label="Dismiss notification"
+                      >
+                        <X size={designFoundations.icon.size.md} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
-          )}
-        </section>
+          </ModalDialog>
+        )}
 
         {batchBarGuide && !isKitMode && (
           <section className="recipe-bar-host-card" aria-label="Large-batch bar guide">

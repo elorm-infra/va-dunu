@@ -106,11 +106,12 @@ test('RecipeDetailView meets WCAG 2.5.3, 2.4.3, 4.1.3, and 1.4.11 in light and d
         () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       );
 
-      // Verify initial mount does not steal focus into the kitchen journal card.
-      const initialFocusInJournal = await page.evaluate(() =>
-        Boolean(document.activeElement?.closest('.recipe-kitchen-journal-card'))
+      // Verify Kitchen journal drawer is closed on initial mount and does not clutter the page.
+      assert.equal(
+        await page.getByRole('dialog', { name: 'Kitchen journal' }).count(),
+        0,
+        `[${theme}] Kitchen journal drawer must be closed on initial mount`
       );
-      assert.equal(initialFocusInJournal, false, `[${theme}] Initial mount must not steal focus to kitchen journal card`);
 
       await attachAnnouncementRecorder(page);
 
@@ -173,29 +174,33 @@ test('RecipeDetailView meets WCAG 2.5.3, 2.4.3, 4.1.3, and 1.4.11 in light and d
       await page.waitForFunction(() => window.__statusLog.includes('Cook log cleared.'));
       assert.equal(await openingCookedBtn.getAttribute('aria-pressed'), 'false');
 
-      // 4. WCAG 4.1.3 Status Messages: unified Kitchen journal saves, repeat-saves, and preserves notes on unmark
-      const journalCard = reading.getByRole('region', { name: 'Kitchen journal' });
+      // 4. WCAG 4.1.3 Status Messages: Kitchen journal drawer saves, repeat-saves, preserves notes on unmark, and restores focus on close
+      const journalTrigger = reading.getByRole('button', { name: 'Kitchen journal', exact: true });
+      await journalTrigger.click();
+      const journalDrawer = page.getByRole('dialog', { name: 'Kitchen journal' });
+      await journalDrawer.waitFor();
       assert.equal(
-        await journalCard.locator('[role="status"]').count(),
+        await journalDrawer.locator('.recipe-kitchen-journal-body [role="status"]').count(),
         0,
-        `[${theme}] Kitchen journal card must not mount duplicate role="status" when storage is healthy`
+        `[${theme}] Kitchen journal drawer body must not mount duplicate role="status" when storage is healthy`
       );
 
-      const textarea = journalCard.getByRole('textbox', { name: 'Private kitchen note' });
-      const cancelBtn = journalCard.getByRole('button', { name: 'Cancel', exact: true });
+      const drawerCookedBtn = journalDrawer.locator('.recipe-kitchen-journal-status-row .btn-secondary');
+      const textarea = journalDrawer.getByRole('textbox', { name: 'Private kitchen note' });
+      const cancelBtn = journalDrawer.getByRole('button', { name: 'Cancel', exact: true });
       await textarea.waitFor();
 
       // Cancel must be disabled when clean
       assert.equal(await cancelBtn.isDisabled(), true, `[${theme}] Cancel must be disabled when journal form is clean`);
 
       // Unmarking cooked with unsaved draft keeps active draft intact
-      await openingCookedBtn.click();
+      await drawerCookedBtn.click();
       await page.waitForFunction(
         () => window.__statusLog.filter((msg) => msg === 'Marked as cooked.').length >= 2
       );
       await textarea.fill('Unsaved draft kept on unmark');
       assert.equal(await cancelBtn.isDisabled(), false, `[${theme}] Cancel must enable when draft is dirty`);
-      await openingCookedBtn.click();
+      await drawerCookedBtn.click();
       await page.waitForFunction(
         () => window.__statusLog.filter((msg) => msg === 'Cook log cleared.').length >= 2
       );
@@ -210,81 +215,83 @@ test('RecipeDetailView meets WCAG 2.5.3, 2.4.3, 4.1.3, and 1.4.11 in light and d
       assert.equal(await cancelBtn.isDisabled(), true, `[${theme}] Cancel must disable again after discarding draft`);
 
       // Unmarking cooked with a saved non-default verdict (empty notes) preserves entry and updates subtitle
-      await journalCard.getByRole('button', { name: 'House Favorite', exact: true }).click();
-      await journalCard.getByRole('button', { name: 'Save entry', exact: true }).click();
+      await journalDrawer.getByRole('button', { name: 'House Favorite', exact: true }).click();
+      await journalDrawer.getByRole('button', { name: 'Save entry', exact: true }).click();
       await page.waitForFunction(() => window.__statusLog.includes('Cook log saved.'));
-      await openingCookedBtn.click();
+      await drawerCookedBtn.click();
       await page.waitForFunction(
         () => window.__statusLog.filter((msg) => msg === 'Marked as cooked.').length >= 3
       );
-      await openingCookedBtn.click();
+      await drawerCookedBtn.click();
       await page.waitForFunction(() => window.__statusLog.includes('Unmarked as cooked. Journal entry kept.'));
       assert.equal(
-        await journalCard.getByRole('button', { name: 'House Favorite', exact: true }).getAttribute('aria-pressed'),
+        await journalDrawer.getByRole('button', { name: 'House Favorite', exact: true }).getAttribute('aria-pressed'),
         'true',
         `[${theme}] Unmarking cooked must preserve saved non-default verdict`
       );
       assert.match(
-        await journalCard.locator('.recipe-kitchen-journal-head .meta-line').innerText(),
+        await journalDrawer.locator('.recipe-kitchen-journal-head .meta-line').innerText(),
         /Not cooked yet · Entry saved/,
         `[${theme}] Subtitle must indicate Entry saved for uncooked entries with saved rating or verdict`
       );
 
       // Clear cook log shows inline Undo bar and Undo restores the entry
-      await journalCard.getByRole('button', { name: 'Clear cook log', exact: true }).click();
+      await journalDrawer.getByRole('button', { name: 'Clear cook log', exact: true }).click();
       await page.waitForFunction(() => window.__statusLog.includes('Cook log cleared. Undo available for 8 seconds.'));
-      const undoBtn = journalCard.getByRole('button', { name: 'Undo', exact: true });
+      const undoBtn = journalDrawer.getByRole('button', { name: 'Undo', exact: true });
       await undoBtn.waitFor();
       if (SCREENSHOT_DIR) {
-        await journalCard.scrollIntoViewIfNeeded();
         await page.screenshot({ path: `${SCREENSHOT_DIR}/recipe-detail-journal-undo-${theme}.png`, fullPage: false });
       }
       await undoBtn.click();
       await page.waitForFunction(() => window.__statusLog.includes('Cook log restored.'));
       assert.equal(await undoBtn.count(), 0, `[${theme}] Undo bar must close after restoring`);
       assert.equal(
-        await journalCard.getByRole('button', { name: 'House Favorite', exact: true }).getAttribute('aria-pressed'),
+        await journalDrawer.getByRole('button', { name: 'House Favorite', exact: true }).getAttribute('aria-pressed'),
         'true',
         `[${theme}] Undo must restore saved verdict`
       );
 
       // Clear again, then edit while Undo bar is visible -> Undo bar dismisses and new edit is kept
-      await journalCard.getByRole('button', { name: 'Clear cook log', exact: true }).click();
+      await journalDrawer.getByRole('button', { name: 'Clear cook log', exact: true }).click();
       await undoBtn.waitFor();
       await textarea.fill('Slightly less salt next batch');
       assert.equal(await undoBtn.count(), 0, `[${theme}] Editing while Undo bar is visible must dismiss Undo bar`);
-      await journalCard.getByRole('button', { name: 'Save entry', exact: true }).click();
+      await journalDrawer.getByRole('button', { name: 'Save entry', exact: true }).click();
       await page.waitForFunction(
         () => window.__statusLog.filter((msg) => msg === 'Cook log saved.').length >= 2
       );
 
       if (SCREENSHOT_DIR) {
-        await journalCard.scrollIntoViewIfNeeded();
         await page.screenshot({ path: `${SCREENSHOT_DIR}/recipe-detail-private-notes-${theme}.png`, fullPage: false });
       }
 
       // Repeat save emits 'Cook log saved.' a second time
       await delay(220);
-      await journalCard.locator('.recipe-private-notes-actions').getByRole('button', { name: /Save entry|Saved/ }).click();
+      await journalDrawer.locator('.recipe-private-notes-actions').getByRole('button', { name: /Save entry|Saved/ }).click();
       await page.waitForFunction(
         () => window.__statusLog.filter((msg) => msg === 'Cook log saved.').length >= 3
       );
 
-      // Mark cooked, then clicking Cooked when a note already exists unmarks cooked while keeping the private note
-      await openingCookedBtn.click();
+      // Mark cooked, then clicking Unmark cooked when a note already exists keeps the private note
+      await drawerCookedBtn.click();
       await page.waitForFunction(
         () => window.__statusLog.filter((msg) => msg === 'Marked as cooked.').length >= 4
       );
-      assert.equal(await openingCookedBtn.getAttribute('aria-pressed'), 'true');
-
-      await openingCookedBtn.click();
+      await drawerCookedBtn.click();
       await page.waitForFunction(() => window.__statusLog.includes('Unmarked as cooked. Private note kept.'));
-      assert.equal(await openingCookedBtn.getAttribute('aria-pressed'), 'false');
       assert.equal(
         await textarea.inputValue(),
         'Slightly less salt next batch',
         `[${theme}] Unmarking cooked must preserve existing private kitchen note`
       );
+
+      // Closing drawer via Escape restores keyboard focus to Kitchen journal trigger
+      await page.keyboard.press('Escape');
+      await journalDrawer.waitFor({ state: 'hidden' });
+      const focusedBackOnTrigger = await journalTrigger.evaluate((el) => document.activeElement === el);
+      assert.equal(focusedBackOnTrigger, true, `[${theme}] Closing Kitchen journal drawer must restore focus to trigger`);
+      assert.equal(await openingCookedBtn.getAttribute('aria-pressed'), 'false');
 
       await page.close();
     }
