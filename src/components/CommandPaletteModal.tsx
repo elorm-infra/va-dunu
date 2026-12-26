@@ -26,7 +26,20 @@ import { lidVerificationEnabled, mealKitPreview } from '../utils/mealKitPreview'
 import { DINNER_PRESETS } from '@va-dunu/core';
 import type { AppSection } from './SiteHeader';
 import { ModalDialog } from './ModalDialog';
+import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
 import './CommandPaletteWayfinding.css';
+
+function CommandPaletteStatusAnnouncement({ message }: { message: string }) {
+  const { announce, clear } = useStatusAnnouncer();
+  useEffect(() => {
+    if (!message) {
+      clear('polite');
+      return;
+    }
+    announce(message);
+  }, [announce, clear, message]);
+  return null;
+}
 
 interface CommandPaletteModalProps {
   hub: GlobalHub;
@@ -381,6 +394,11 @@ export function CommandPaletteModal({
   const safeActiveIndex = flatOptions.length > 0 ? Math.min(activeIndex, flatOptions.length - 1) : -1;
   const activeOption = safeActiveIndex >= 0 ? flatOptions[safeActiveIndex] : null;
   const noMatches = Boolean(q) && flatOptions.length === 0;
+  const statusMessage = noMatches
+    ? 'No matches. Try a dish, ingredient, technique, or region like jollof, prekese, or asanka.'
+    : q
+      ? `${flatOptions.length} ${flatOptions.length === 1 ? 'result' : 'results'} found.`
+      : '';
 
   useEffect(() => {
     if (keyboardNavTick === 0 || !activeOption) return;
@@ -491,17 +509,12 @@ export function CommandPaletteModal({
         </div>
 
         <div className="command-palette-results">
-          <p
-            role="status"
-            aria-atomic="true"
-            className={noMatches ? 'command-palette-empty' : 'sr-only'}
-          >
-            {noMatches
-              ? 'No matches. Try a dish, ingredient, technique, or region like jollof, prekese, or asanka.'
-              : q
-                ? `${flatOptions.length} ${flatOptions.length === 1 ? 'result' : 'results'} found.`
-                : ''}
-          </p>
+          <CommandPaletteStatusAnnouncement message={statusMessage} />
+          {noMatches && (
+            <p className="command-palette-empty">
+              No matches. Try a dish, ingredient, technique, or region like jollof, prekese, or asanka.
+            </p>
+          )}
 
           {flatOptions.length > 0 && (
             <div id={listboxId} role="listbox" aria-label="Search results" className="command-palette-listbox">

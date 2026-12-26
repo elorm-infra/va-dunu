@@ -41,7 +41,6 @@ import { getRecipeStepSegments, recipeForTable } from '../data/recipes';
 import { useWebTimerNow } from '../utils/useWebTimerClock';
 import type { StatusPoliteness } from '../utils/statusAnnouncer';
 import { useStatusAnnouncer } from '../utils/useStatusAnnouncer';
-import { LiveStatusRegion } from './LiveStatusRegion';
 import { ModalDialog } from './ModalDialog';
 import { AcousticWaveform } from './MotionPrimitives';
 
@@ -128,14 +127,12 @@ export function CookModeOverlay(props: CookModeOverlayProps) {
       initialFocusRef={stepTitleRef}
       onKeyDown={(event) => dialogKeyDownRef.current(event)}
     >
-      <LiveStatusRegion>
-        <CookModeOverlayContent
-          {...props}
-          recipeLabelId={recipeLabelId}
-          stepTitleRef={stepTitleRef}
-          dialogKeyDownRef={dialogKeyDownRef}
-        />
-      </LiveStatusRegion>
+      <CookModeOverlayContent
+        {...props}
+        recipeLabelId={recipeLabelId}
+        stepTitleRef={stepTitleRef}
+        dialogKeyDownRef={dialogKeyDownRef}
+      />
     </ModalDialog>
   );
 }

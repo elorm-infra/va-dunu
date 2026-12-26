@@ -24,7 +24,7 @@ async function attachAnnouncementRecorder(page) {
   });
 }
 
-test('shared LiveStatusRegion announces clock phases, serving window, saves, and copy status without focus shifts', { timeout: 90000 }, () =>
+test('shared LiveStatusRegion announces clock phases, serving window, saves, and modal status without focus shifts', { timeout: 120000 }, () =>
   withViteBrowser(async ({ browser, origin: BASE }) => {
     const page = await browser.newPage({
       viewport: { width: 1280, height: 900 },
@@ -233,18 +233,50 @@ test('shared LiveStatusRegion announces clock phases, serving window, saves, and
       await page.screenshot({ path: `${SCREENSHOT_DIR}/kit-detail-saved.png`, fullPage: false });
     }
 
-    // 7. KitchenDock: Copy list polite success & assertive fallback, without conditional role="status".
+    // 7. KitchenDock: Copy list, QuantityStepper, Clear all, Undo, and persistent undo bar announce inside the modal live region while outer stays unchanged.
     const bagTrigger = page.getByRole('button', { name: /Open preview bag and fresh list/ });
     await bagTrigger.click();
     const dialog = page.getByRole('dialog', { name: 'Preview bag and fresh grocery list' });
     await dialog.waitFor();
+    assert.equal(await dialog.locator('[data-live-status="polite"]').count(), 1, 'KitchenDock mounts one inner polite live region');
+    assert.equal(await dialog.locator('[data-live-status="assertive"]').count(), 1, 'KitchenDock mounts one inner assertive live region');
+
+    const outerCountsBeforeDock = await page.evaluate(() => ({
+      polite: window.__statusLog.polite.length,
+      assertive: window.__statusLog.assertive.length,
+    }));
+    await page.evaluate(() => {
+      const modal = document.querySelector('dialog[open]');
+      const polite = modal?.querySelector('[data-live-status="polite"]');
+      const assertive = modal?.querySelector('[data-live-status="assertive"]');
+      if (!polite || !assertive) throw new Error('Modal LiveStatusRegion nodes not mounted');
+      window.__modalStatusLog = { polite: [], assertive: [] };
+      const observe = (node, channel) => {
+        const observer = new MutationObserver(() => {
+          window.__modalStatusLog[channel].push(node.textContent || '');
+        });
+        observer.observe(node, { childList: true, characterData: true, subtree: true });
+      };
+      observe(polite, 'polite');
+      observe(assertive, 'assertive');
+    });
+
+    // QuantityStepper inside KitchenDock Preview bag tab writes to inner modal live region without moving focus.
+    await dialog.getByRole('tab', { name: /^Preview bag/ }).click();
+    const bagPanel = dialog.getByRole('tabpanel', { name: /^Preview bag/ });
+    const incBagQty = bagPanel.getByRole('button', { name: /^Increase quantity of / }).first();
+    await incBagQty.focus();
+    await incBagQty.click();
+    await page.waitForFunction(() => window.__modalStatusLog.polite.some((entry) => /^\d+ of /.test(entry)));
+    assert.equal(await incBagQty.evaluate((el) => document.activeElement === el), true, 'Focus must stay on KitchenDock stepper button');
+
     await dialog.getByRole('tab', { name: /^Fresh list/ }).click();
     const freshPanel = dialog.getByRole('tabpanel', { name: /^Fresh list/ });
     const copyBtn = freshPanel.getByRole('button', { name: 'Copy list', exact: true });
 
     await copyBtn.click();
     await freshPanel.getByText('Remaining ingredients copied.', { exact: true }).waitFor();
-    await page.waitForFunction(() => window.__statusLog.polite.includes('Remaining ingredients copied.'));
+    await page.waitForFunction(() => window.__modalStatusLog.polite.includes('Remaining ingredients copied.'));
     assert.equal(
       await freshPanel.locator('[role="status"]').count(),
       0,
@@ -255,7 +287,7 @@ test('shared LiveStatusRegion announces clock phases, serving window, saves, and
     await copyBtn.click();
     await freshPanel.getByText('Automatic copy isn’t available. Copy the selected list manually.', { exact: true }).waitFor();
     await page.waitForFunction(
-      () => window.__statusLog.assertive.includes('Automatic copy isn’t available. Copy the selected list manually.')
+      () => window.__modalStatusLog.assertive.includes('Automatic copy isn’t available. Copy the selected list manually.')
     );
     assert.equal(
       await freshPanel.locator('[role="status"]').count(),
@@ -265,6 +297,101 @@ test('shared LiveStatusRegion announces clock phases, serving window, saves, and
 
     if (SCREENSHOT_DIR) {
       await page.screenshot({ path: `${SCREENSHOT_DIR}/kitchen-dock-copy-fallback.png`, fullPage: false });
+    }
+
+    // Clear all: persistent undo bar without role="status", announces in modal live region, does not expire after >10s.
+    const initialFreshCount = await freshPanel.locator('input[type="checkbox"]').count();
+    assert(initialFreshCount > 0, 'Expected fresh list items before Clear all');
+    await freshPanel.getByRole('button', { name: 'Clear all', exact: true }).click();
+    const undoBar = freshPanel.locator('.fresh-list-undo-bar');
+    await undoBar.waitFor();
+    assert.equal(await undoBar.getAttribute('role'), null, 'Undo bar must not mount role="status"');
+    assert.equal(await undoBar.getAttribute('aria-live'), null, 'Undo bar must not mount aria-live');
+    const undoBtn = undoBar.getByRole('button', { name: 'Undo', exact: true });
+    assert.equal(await undoBtn.evaluate((el) => document.activeElement === el), true, 'Focus must move to Undo button');
+    await page.waitForFunction(
+      () => window.__modalStatusLog.polite.some((entry) => /^Cleared \d+ ingredients? from Fresh list\. Undo available\.$/.test(entry))
+    );
+    assert.equal(
+      await page.evaluate(() => window.__modalStatusLog.polite.some((entry) => entry.includes('8 seconds'))),
+      false,
+      'Clear all announcement must not mention an 8-second limit'
+    );
+
+    await delay(10200);
+    assert.equal(await undoBar.isVisible(), true, 'Undo bar must stay mounted after 10 seconds');
+    const persistedDuringUndo = await page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-market') || '[]'));
+    assert.equal(persistedDuringUndo.length, initialFreshCount, 'va-dunu-v2-market must not be permanently cleared after 10 seconds');
+
+    if (SCREENSHOT_DIR) {
+      await page.screenshot({ path: `${SCREENSHOT_DIR}/kitchen-dock-persistent-undo.png`, fullPage: false });
+    }
+
+    // Undo restores all items and announces restoration in the modal live region.
+    await undoBtn.click();
+    await undoBar.waitFor({ state: 'hidden' });
+    assert.equal(await freshPanel.locator('input[type="checkbox"]').count(), initialFreshCount, 'Undo must restore all cleared items');
+    assert.equal(await dialog.evaluate((el) => el.contains(document.activeElement)), true, 'Focus must stay inside drawer after Undo');
+    await page.waitForFunction(
+      () => window.__modalStatusLog.polite.some((entry) => /^Restored \d+ ingredients? to Fresh list\.$/.test(entry))
+    );
+
+    // Clear all + Dismiss notification finalizes clear and returns focus inside drawer.
+    await freshPanel.getByRole('button', { name: 'Clear all', exact: true }).click();
+    await undoBar.waitFor();
+    await undoBar.getByRole('button', { name: 'Dismiss notification', exact: true }).click();
+    await undoBar.waitFor({ state: 'hidden' });
+    assert.equal(await dialog.evaluate((el) => el.contains(document.activeElement)), true, 'Focus must stay inside drawer after Dismiss notification');
+    const persistedAfterDismiss = await page.evaluate(() => JSON.parse(localStorage.getItem('va-dunu-v2-market') || '[]'));
+    assert.deepEqual(persistedAfterDismiss, [], 'Dismiss notification must finalize and persist empty Fresh list');
+
+    const outerCountsAfterDock = await page.evaluate(() => ({
+      polite: window.__statusLog.polite.length,
+      assertive: window.__statusLog.assertive.length,
+    }));
+    assert.deepEqual(outerCountsAfterDock, outerCountsBeforeDock, 'Outer App.tsx live region must stay unchanged during KitchenDock actions');
+
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+
+    // 8. GroceryOrderModal: QuantityStepper writes pack announcements to inner modal live region without moving focus.
+    await page.goto(`${BASE}/#/recipe/VD-009`);
+    await attachAnnouncementRecorder(page);
+    await page.getByRole('button', { name: 'Plan store packs', exact: true }).first().click();
+    const groceryDialog = page.getByRole('dialog', { name: 'Grocery shopping list' });
+    await groceryDialog.waitFor();
+    assert.equal(await groceryDialog.locator('[data-live-status="polite"]').count(), 1, 'GroceryOrderModal mounts one inner polite live region');
+    assert.equal(await groceryDialog.locator('[data-live-status="assertive"]').count(), 1, 'GroceryOrderModal mounts one inner assertive live region');
+
+    const outerCountsBeforeGrocery = await page.evaluate(() => ({
+      polite: window.__statusLog.polite.length,
+      assertive: window.__statusLog.assertive.length,
+    }));
+    await page.evaluate(() => {
+      const modal = document.querySelector('dialog[open]');
+      const polite = modal?.querySelector('[data-live-status="polite"]');
+      if (!polite) throw new Error('GroceryOrderModal polite live region not mounted');
+      window.__groceryStatusLog = [];
+      const observer = new MutationObserver(() => {
+        window.__groceryStatusLog.push(polite.textContent || '');
+      });
+      observer.observe(polite, { childList: true, characterData: true, subtree: true });
+    });
+
+    const incPackBtn = groceryDialog.getByRole('button', { name: /^Increase .* packs$/ }).first();
+    await incPackBtn.focus();
+    await incPackBtn.click();
+    await page.waitForFunction(() => window.__groceryStatusLog.some((entry) => entry.includes(' of ')));
+    assert.equal(await incPackBtn.evaluate((el) => document.activeElement === el), true, 'Focus must stay on GroceryOrderModal stepper button');
+
+    const outerCountsAfterGrocery = await page.evaluate(() => ({
+      polite: window.__statusLog.polite.length,
+      assertive: window.__statusLog.assertive.length,
+    }));
+    assert.deepEqual(outerCountsAfterGrocery, outerCountsBeforeGrocery, 'Outer App.tsx live region must stay unchanged during GroceryOrderModal actions');
+
+    if (SCREENSHOT_DIR) {
+      await page.screenshot({ path: `${SCREENSHOT_DIR}/grocery-order-modal-stepper.png`, fullPage: false });
     }
 
     await page.close();

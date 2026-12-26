@@ -1,6 +1,6 @@
 import { designFoundations } from '@va-dunu/core';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, RefObject } from 'react';
 import { Copy, Minus, Plus, Trash2, Truck, X } from 'lucide-react';
 import {
   calculateBagSubtotalUsd,
@@ -47,6 +47,28 @@ interface KitchenDockProps {
   onBrowseRecipes?: () => void;
 }
 
+interface KitchenDockDrawerProps {
+  hub: GlobalHub;
+  activeDrawerTab: 'cart' | 'market';
+  onChangeDrawerTab: (tab: 'cart' | 'market') => void;
+  onCloseDrawer: () => void;
+  cartItems: CartItem[];
+  onUpdateCartQty: (id: string, delta: number) => void;
+  onRemoveCartItem: (id: string) => void;
+  marketItems: ShoppingItem[];
+  onToggleMarketItem: (id: string) => void;
+  onRemoveMarketItem: (id: string) => void;
+  onClearCheckedMarket: () => void;
+  onClearAllMarket: () => void;
+  onRestoreMarketItems: (items: ShoppingItem[]) => void;
+  onFinalizeClearMarket: () => void;
+  onOrderGroceries: (req: GroceryOrderRequest) => void;
+  onBrowseShop?: () => void;
+  onBrowseRecipes?: () => void;
+  dialogRef: RefObject<HTMLDialogElement | null>;
+  closeButtonRef: RefObject<HTMLButtonElement | null>;
+}
+
 export function KitchenDock({
   hub,
   timers,
@@ -73,21 +95,80 @@ export function KitchenDock({
 }: KitchenDockProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  return (
+    <>
+      <KitchenTimerDock
+        timers={timers}
+        onToggleTimer={onToggleTimer}
+        onResetTimer={onResetTimer}
+        onRemoveTimer={onRemoveTimer}
+      />
+
+      {drawerOpen && (
+        <ModalDialog
+          open
+          onClose={onCloseDrawer}
+          dialogRef={dialogRef}
+          className="drawer-backdrop va-dunu-shopping-dialog"
+          backdrop="transparent"
+          aria-label="Preview bag and fresh grocery list"
+          initialFocusRef={closeButtonRef}
+        >
+          <KitchenDockDrawer
+            hub={hub}
+            activeDrawerTab={activeDrawerTab}
+            onChangeDrawerTab={onChangeDrawerTab}
+            onCloseDrawer={onCloseDrawer}
+            cartItems={cartItems}
+            onUpdateCartQty={onUpdateCartQty}
+            onRemoveCartItem={onRemoveCartItem}
+            marketItems={marketItems}
+            onToggleMarketItem={onToggleMarketItem}
+            onRemoveMarketItem={onRemoveMarketItem}
+            onClearCheckedMarket={onClearCheckedMarket}
+            onClearAllMarket={onClearAllMarket}
+            onRestoreMarketItems={onRestoreMarketItems}
+            onFinalizeClearMarket={onFinalizeClearMarket}
+            onOrderGroceries={onOrderGroceries}
+            onBrowseShop={onBrowseShop}
+            onBrowseRecipes={onBrowseRecipes}
+            dialogRef={dialogRef}
+            closeButtonRef={closeButtonRef}
+          />
+        </ModalDialog>
+      )}
+    </>
+  );
+}
+
+function KitchenDockDrawer({
+  hub,
+  activeDrawerTab,
+  onChangeDrawerTab,
+  onCloseDrawer,
+  cartItems,
+  onUpdateCartQty,
+  onRemoveCartItem,
+  marketItems,
+  onToggleMarketItem,
+  onRemoveMarketItem,
+  onClearCheckedMarket,
+  onClearAllMarket,
+  onRestoreMarketItems,
+  onFinalizeClearMarket,
+  onOrderGroceries,
+  onBrowseShop,
+  onBrowseRecipes,
+  dialogRef,
+  closeButtonRef,
+}: KitchenDockDrawerProps) {
   const { announce } = useStatusAnnouncer();
   const panelPrefix = useId();
   const cartTabId = `${panelPrefix}-cart-tab`;
   const listTabId = `${panelPrefix}-list-tab`;
   const cartPanelId = `${panelPrefix}-cart-panel`;
   const listPanelId = `${panelPrefix}-list-panel`;
-  // If an action removes the control holding focus (for example, Clear all),
-  // keep the next keyboard step inside the drawer instead of on the page.
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    if (dialog?.open && !dialog.contains(document.activeElement)) {
-      closeButtonRef.current?.focus({ preventScroll: true });
-    }
-  }, [cartItems, marketItems, activeDrawerTab, dialogRef, closeButtonRef]);
-
   const tab = activeDrawerTab;
   const setTab = onChangeDrawerTab;
   const onDrawerTabKeys = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -101,7 +182,7 @@ export function KitchenDock({
   };
   const [copyResult, setCopyResult] = useState<{ text: string; fallback: boolean; attempt: number } | null>(null);
   const copyField = useRef<HTMLTextAreaElement>(null);
-  const undoController = useMemo(() => createFreshListUndoController(), []);
+  const undoController = useMemo(() => createFreshListUndoController({ windowMs: null }), []);
   const { clearedSnapshot } = useSyncExternalStore(undoController.subscribe, undoController.getSnapshot);
   const undoButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -114,11 +195,14 @@ export function KitchenDock({
     });
   }, [undoController, onClearAllMarket, onRestoreMarketItems, onFinalizeClearMarket, announce]);
 
-  useEffect(() => {
-    if (!drawerOpen) {
-      undoController.finalize();
+  // If an action removes the control holding focus (for example, Clear all or
+  // dismissing the undo bar), keep the next keyboard step inside the drawer.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog?.open && !dialog.contains(document.activeElement)) {
+      closeButtonRef.current?.focus({ preventScroll: true });
     }
-  }, [drawerOpen, undoController]);
+  }, [cartItems, marketItems, activeDrawerTab, clearedSnapshot, dialogRef, closeButtonRef]);
 
   useEffect(() => {
     if (marketItems.length > 0) {
@@ -129,10 +213,10 @@ export function KitchenDock({
   useEffect(() => () => undoController.dispose(), [undoController]);
 
   useLayoutEffect(() => {
-    if (drawerOpen && clearedSnapshot) {
+    if (clearedSnapshot) {
       undoButtonRef.current?.focus({ preventScroll: true });
     }
-  }, [drawerOpen, clearedSnapshot]);
+  }, [clearedSnapshot]);
 
   const handleClearAllMarket = () => {
     undoController.clear(marketItems);
@@ -167,24 +251,6 @@ export function KitchenDock({
   };
 
   return (
-    <>
-      <KitchenTimerDock
-        timers={timers}
-        onToggleTimer={onToggleTimer}
-        onResetTimer={onResetTimer}
-        onRemoveTimer={onRemoveTimer}
-      />
-
-      {drawerOpen && (
-        <ModalDialog
-          open
-          onClose={onCloseDrawer}
-          dialogRef={dialogRef}
-          className="drawer-backdrop va-dunu-shopping-dialog"
-          backdrop="transparent"
-          aria-label="Preview bag and fresh grocery list"
-          initialFocusRef={closeButtonRef}
-        >
           <div className="drawer-panel">
             <div className="drawer-head">
               <div className="segmented-control" role="tablist" aria-label="Shopping lists" onKeyDown={onDrawerTabKeys}>
@@ -449,7 +515,7 @@ export function KitchenDock({
 
                 {clearedSnapshot && (
                   <div className="fresh-list-undo-footer">
-                    <div className="fresh-list-undo-bar" role="status" aria-live="polite">
+                    <div className="fresh-list-undo-bar">
                       <span className="fresh-list-undo-message">
                         Cleared {clearedSnapshot.length} {clearedSnapshot.length === 1 ? 'ingredient' : 'ingredients'} from Fresh list
                       </span>
@@ -476,8 +542,5 @@ export function KitchenDock({
                 )}
             </div>
           </div>
-        </ModalDialog>
-      )}
-    </>
   );
 }
