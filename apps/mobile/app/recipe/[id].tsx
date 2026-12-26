@@ -3,12 +3,16 @@ import { Image, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import {
+  buildCookLogEntry,
+  COOK_LOG_SAVED_NOTICE_MS,
   COOK_TIME_ESTIMATE_NOTE,
+  formatCookLogJournalSubtitle,
   formatHubPrice,
   formatMinutesReadable,
   formatScaledAmount,
   getBatchBarGuide,
   getBatchMultiplierPresets,
+  getCookLogSyncErrorMessage,
   getPotentScalingWarning,
   getRecipeStepSegments,
   getRecipeTimeBreakdown,
@@ -20,6 +24,7 @@ import {
   PRODUCT_BY_ID,
   RECIPE_BY_ID,
   recipeForTable,
+  resolveToggleCookedAction,
   splitLeadingQuantity,
   toFreshListItem,
   type CookLogEntry,
@@ -220,34 +225,31 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
     rating?: number;
     verdict?: CookLogEntry['verdict'];
   }) => {
-    const nextCooked = overrides?.cooked ?? isCooked;
-    const nextDate = nextCooked
-      ? overrides?.date ?? (savedCookLog?.date?.trim() || todayIso)
-      : '';
-    saveCookLog({
-      recipeId: recipe.id,
-      date: nextDate,
-      cookModeUsed: isKit ? 'kit' : 'scratch',
-      guestsCookedFor: guests,
-      rating: overrides?.rating ?? journalRating,
-      notes: (overrides?.notes ?? journalNotes).trim(),
-      verdict: overrides?.verdict ?? journalVerdict,
-      cooked: nextCooked,
-      updatedAt: new Date().toISOString(),
-    });
+    saveCookLog(
+      buildCookLogEntry({
+        recipeId: recipe.id,
+        cookModeUsed: isKit ? 'kit' : 'scratch',
+        guestsCookedFor: guests,
+        savedEntry: savedCookLog,
+        draft: { notes: journalNotes, rating: journalRating, verdict: journalVerdict },
+        overrides,
+      })
+    );
   };
 
   const handleToggleCooked = () => {
-    if (!isCooked) {
-      persistMobileCookLog({ cooked: true, date: todayIso });
+    const resolution = resolveToggleCookedAction({
+      recipeId: recipe.id,
+      cookModeUsed: isKit ? 'kit' : 'scratch',
+      guestsCookedFor: guests,
+      savedEntry: savedCookLog,
+      draft: { notes: journalNotes, rating: journalRating, verdict: journalVerdict },
+    });
+    if (resolution.action === 'save') {
+      saveCookLog(resolution.entry);
       return;
     }
-    const existingNotes = (savedCookLog?.notes ?? '').trim();
-    if (existingNotes) {
-      persistMobileCookLog({ cooked: false, date: '', notes: existingNotes });
-      return;
-    }
-    removeCookLog(recipe.id);
+    removeCookLog(resolution.recipeId);
     setDraftNotes(null);
     setDraftRating(null);
     setDraftVerdict(null);
@@ -259,7 +261,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
     setDraftRating(null);
     setDraftVerdict(null);
     setJournalSavedNotice(true);
-    setTimeout(() => setJournalSavedNotice(false), 2200);
+    setTimeout(() => setJournalSavedNotice(false), COOK_LOG_SAVED_NOTICE_MS);
   };
 
   const handleCancelJournalDraft = () => {
@@ -1066,21 +1068,14 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
                 Kitchen journal
               </VaText>
               <VaText role="caption" tone="muted">
-                {isCooked
-                  ? savedCookLog?.date === todayIso
-                    ? 'Cooked today'
-                    : `Cooked ${savedCookLog?.date || todayIso}`
-                  : savedCookLog?.notes?.trim()
-                    ? 'Not cooked yet · Private note saved'
-                    : 'Not cooked yet'}
-                {syncStatus?.state === 'syncing'
-                  ? ' · Syncing…'
-                  : syncStatus?.state === 'error'
-                    ? ' · Sync failed'
-                    : cookLogsEnabled
-                      ? ' · Synced'
-                      : ' · Saved on device'}
-                {journalSavedNotice ? ' · Saved' : ''}
+                {formatCookLogJournalSubtitle({
+                  savedCookLog,
+                  cookLogsEnabled,
+                  syncStatus,
+                  todayIso,
+                  justSaved: journalSavedNotice,
+                  variant: 'compact',
+                })}
               </VaText>
             </View>
             <AdaptivePressable
@@ -1123,7 +1118,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
               }}
             >
               <VaText role="caption" tone="danger">
-                {syncStatus.error || 'Could not sync your kitchen journal.'}
+                {getCookLogSyncErrorMessage(syncStatus)}
               </VaText>
               <AdaptiveButton
                 label="Retry sync"
