@@ -156,7 +156,7 @@ test('Expo grocery pack controls are operable without an external store request'
     // Reloading /grocery restores active list, pack count override, and selected retailer
     await page.reload();
     await page.getByText('Share or copy list', { exact: true }).waitFor();
-    assert.equal(await page.getByText('No grocery list open', { exact: true }).count(), 0);
+    assert.equal(await page.getByText('No store pack estimate open', { exact: true }).count(), 0);
     assert.equal(
       await page.getByRole('button', { name: 'Increase ' + name + ' pack count, currently ' + (count + 1), exact: true }).count(),
       1
