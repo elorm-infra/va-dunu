@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
@@ -169,4 +170,54 @@ test('lightweight recipeSummaries stays synchronized with ALL_RECIPES and pantry
   assert.equal(plannerMod.MISSING_PIECE_BASE_SPEC.usUnit, stewBaseRow.usUnit);
   assert.equal(plannerMod.MISSING_PIECE_BASE_SPEC.metricAmount, stewBaseRow.metricAmount);
   assert.equal(plannerMod.MISSING_PIECE_BASE_SPEC.metricUnit, stewBaseRow.metricUnit);
+});
+
+test('primary navigation registry enforces canonical labels across web and mobile surfaces', async () => {
+  const registry = await vite.ssrLoadModule('/packages/core/src/data/routeRegistry.ts');
+
+  assert.deepEqual(
+    registry.PRIMARY_NAV_ITEMS.map((item) => [item.key, item.label, item.webHash]),
+    [
+      ['home', 'Cook', '#/home'],
+      ['dinner', 'Dinner clock', '#/dinner'],
+      ['shop', 'Shop', '#/shop'],
+      ['partners', 'Host & chefs', '#/partners'],
+      ['atlas', 'Atlas', '#/atlas'],
+      ['pantry', 'Pantry', '#/pantry'],
+    ]
+  );
+
+  assert.deepEqual(
+    registry.MOBILE_NAV_SLOTS.map((slot) => [slot.key, slot.label, slot.mobileTabName]),
+    [
+      ['home', 'Cook', 'index'],
+      ['dinner', 'Dinner clock', 'clock'],
+      ['explore', 'Explore', 'explore'],
+      ['shop', 'Shop', 'forge'],
+      ['partners', 'Host & chefs', 'partners'],
+    ]
+  );
+
+  assert.deepEqual(
+    registry.EXPLORE_NAV_ITEMS.map((item) => [item.key, item.label, item.mobilePath]),
+    [
+      ['atlas', 'Atlas', '/atlas'],
+      ['pantry', 'Pantry', '/pantry'],
+    ]
+  );
+
+  const readRepoFile = (relPath) =>
+    readFileSync(fileURLToPath(new URL(`../${relPath}`, import.meta.url)), 'utf8');
+
+  assert.match(readRepoFile('src/components/SiteHeader.tsx'), /\bPRIMARY_NAV_ITEMS\b/);
+  assert.match(readRepoFile('src/components/MobileBottomDock.tsx'), /\bMOBILE_NAV_SLOTS\b/);
+  assert.match(readRepoFile('src/components/MobileBottomDock.tsx'), /\bEXPLORE_NAV_ITEMS\b/);
+  assert.match(readRepoFile('src/App.tsx'), /\bPRIMARY_NAV_ITEMS\b/);
+  assert.match(readRepoFile('apps/mobile/app/(tabs)/_layout.tsx'), /\bPRIMARY_NAV_BY_KEY\b/);
+  assert.match(readRepoFile('apps/mobile/app/(tabs)/_layout.tsx'), /\bEXPLORE_NAV_LABEL\b/);
+  assert.match(readRepoFile('apps/mobile/app/(tabs)/explore.tsx'), /\bEXPLORE_NAV_ITEMS\b/);
+
+  const headerWayfindingCss = readRepoFile('src/components/SiteHeaderWayfinding.css');
+  assert.equal(headerWayfindingCss.includes('header-mobile-hub'), false);
+  assert.equal(headerWayfindingCss.includes('max-width: 480px'), false);
 });
