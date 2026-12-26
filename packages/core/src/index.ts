@@ -14,6 +14,7 @@ export * from './data/atlasAndGlossary';
 export * from './data/principles';
 export * from './data/recipes';
 export * from './data/recipeSummaries';
+export * from './data/dinnerPresets';
 export * from './utils/formatters';
 export * from './utils/recipeCraft';
 export * from './utils/cookTimers';

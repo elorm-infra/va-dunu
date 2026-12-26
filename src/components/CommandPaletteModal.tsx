@@ -207,7 +207,7 @@ export function CommandPaletteModal({
         icon: <UtensilsCrossed size={designFoundations.icon.size.sm} className="text-accent" aria-hidden="true" />,
         title: r.title,
         subtitle: r.localName ? `(${r.localName})` : undefined,
-        meta: r.kitMode ? `Est. ${r.kitMode.expressMinutes} min kit` : `Est. ${r.totalMinutes} min`,
+        meta: r.hasKitMode && r.kitExpressMinutes !== undefined ? `Est. ${r.kitExpressMinutes} min kit` : `Est. ${r.totalMinutes} min`,
         tabularMeta: true,
         onSelect: () => {
           onSelectRecipe(r.id);
