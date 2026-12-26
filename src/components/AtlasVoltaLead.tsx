@@ -2,11 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Pause, Volume2 } from 'lucide-react';
 import { GHANA_REGIONS } from '@va-dunu/core';
 import { RECIPE_BY_ID } from '../data/recipes';
-import { formatMinutesReadable, registerExternalSpeechStopper, stopSpeech } from '@va-dunu/core';
+import { designFoundations, formatMinutesReadable, registerExternalSpeechStopper, stopSpeech } from '@va-dunu/core';
 import { GhanaVoltaInset } from './GhanaAtlasMap';
 import { DishImage } from './DishImage';
 import './AtlasVoltaLead.css';
-import { designFoundations } from '../../packages/core/src/design/tokens';
 
 const place = GHANA_REGIONS.find(region => region.id === 'volta-ewe');
 const dish = RECIPE_BY_ID['VD-026'];

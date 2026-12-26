@@ -227,7 +227,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
   const savedCookLog = cookLogs[recipe.id];
   const syncStatus = cookLogSyncStatus[recipe.id];
   const isCooked = isCookLogCooked(savedCookLog);
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const [todayIso] = useState(() => new Date().toISOString().slice(0, 10));
   const journalNotes = draftNotes ?? savedCookLog?.notes ?? '';
   const journalRating = draftRating ?? savedCookLog?.rating ?? 5;
   const journalVerdict = draftVerdict ?? savedCookLog?.verdict ?? 'Saved';
@@ -268,9 +268,10 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
     rating?: number;
     verdict?: CookLogEntry['verdict'];
   }) => {
+    const currentDateIso = new Date().toISOString().slice(0, 10);
     const nextCooked = overrides?.cooked ?? isCooked;
     const nextDate = nextCooked
-      ? overrides?.date ?? (savedCookLog?.date?.trim() || todayIso)
+      ? overrides?.date ?? (savedCookLog?.date?.trim() || currentDateIso)
       : '';
     saveCookLog({
       recipeId: recipe.id,
@@ -288,7 +289,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
   const handleToggleCooked = () => {
     dismissClearedCookLogUndo();
     if (!isCooked) {
-      persistMobileCookLog({ cooked: true, date: todayIso });
+      persistMobileCookLog({ cooked: true, date: new Date().toISOString().slice(0, 10) });
       return;
     }
     if (hasCookLogContent(savedCookLog)) {
