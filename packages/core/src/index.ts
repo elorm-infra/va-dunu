@@ -14,10 +14,12 @@ export * from './data/atlasAndGlossary';
 export * from './data/principles';
 export * from './data/recipes';
 export * from './data/recipeSummaries';
+export * from './data/dinnerPresets';
 export * from './utils/formatters';
 export * from './utils/recipeCraft';
 export * from './utils/cookTimers';
 export * from './utils/cookLogSync';
+export * from './utils/cookLogSyncController';
 export * from './utils/storageGuards';
 export * from './utils/freshList';
 export * from './utils/pantrySummaryMatcher';
@@ -44,6 +46,8 @@ export * from './hosting/client';
 export * from './hosting/directory';
 
 export * from './hosting/onboarding';
+
+export * from './hosting/pilot-config';
 
 export * from './hosting/pilot-auth';
 

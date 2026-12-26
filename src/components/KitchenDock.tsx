@@ -1,10 +1,10 @@
 import { designFoundations } from '@va-dunu/core';
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Copy, Minus, Plus, Trash2, Truck, X } from 'lucide-react';
 import {
-  FRESH_LIST_UNDO_WINDOW_MS,
   calculateBagSubtotalUsd,
+  createFreshListUndoController,
   formatFreshListText,
   formatHubPrice,
   freshListToGroceryLines,
@@ -106,52 +106,32 @@ export function KitchenDock({
   };
   const [copyResult, setCopyResult] = useState<{ text: string; fallback: boolean; attempt: number } | null>(null);
   const copyField = useRef<HTMLTextAreaElement>(null);
-  const [clearedSnapshot, setClearedSnapshot] = useState<ShoppingItem[] | null>(null);
-  const clearedSnapshotRef = useRef<ShoppingItem[] | null>(null);
-  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const undoController = useMemo(() => createFreshListUndoController(), []);
+  const { clearedSnapshot } = useSyncExternalStore(undoController.subscribe, undoController.getSnapshot);
   const undoButtonRef = useRef<HTMLButtonElement>(null);
-  const onFinalizeClearMarketRef = useRef(onFinalizeClearMarket);
+
   useEffect(() => {
-    onFinalizeClearMarketRef.current = onFinalizeClearMarket;
-  }, [onFinalizeClearMarket]);
-
-  const clearUndoTimer = useCallback(() => {
-    if (undoTimerRef.current !== null) {
-      clearTimeout(undoTimerRef.current);
-      undoTimerRef.current = null;
-    }
-  }, []);
-
-  const finalizePendingClear = useCallback(() => {
-    clearUndoTimer();
-    if (!clearedSnapshotRef.current) return;
-    clearedSnapshotRef.current = null;
-    setClearedSnapshot(null);
-    onFinalizeClearMarketRef.current();
-  }, [clearUndoTimer]);
+    undoController.setCallbacks({
+      onClear: onClearAllMarket,
+      onRestore: onRestoreMarketItems,
+      onFinalize: onFinalizeClearMarket,
+      onAnnounce: announce,
+    });
+  }, [undoController, onClearAllMarket, onRestoreMarketItems, onFinalizeClearMarket, announce]);
 
   useEffect(() => {
     if (!drawerOpen) {
-      finalizePendingClear();
+      undoController.finalize();
     }
-  }, [drawerOpen, finalizePendingClear]);
+  }, [drawerOpen, undoController]);
 
   useEffect(() => {
-    if (marketItems.length > 0 && clearedSnapshotRef.current) {
-      finalizePendingClear();
+    if (marketItems.length > 0) {
+      undoController.finalize();
     }
-  }, [marketItems.length, finalizePendingClear]);
+  }, [marketItems.length, undoController]);
 
-  useEffect(() => () => {
-    if (undoTimerRef.current !== null) {
-      clearTimeout(undoTimerRef.current);
-      undoTimerRef.current = null;
-    }
-    if (clearedSnapshotRef.current) {
-      clearedSnapshotRef.current = null;
-      onFinalizeClearMarketRef.current();
-    }
-  }, []);
+  useEffect(() => () => undoController.dispose(), [undoController]);
 
   useLayoutEffect(() => {
     if (drawerOpen && clearedSnapshot) {
@@ -160,32 +140,11 @@ export function KitchenDock({
   }, [drawerOpen, clearedSnapshot]);
 
   const handleClearAllMarket = () => {
-    if (marketItems.length === 0) return;
-    clearUndoTimer();
-    const snapshot = marketItems;
-    clearedSnapshotRef.current = snapshot;
-    setClearedSnapshot(snapshot);
-    onClearAllMarket();
-    const countLabel = `${snapshot.length} ${snapshot.length === 1 ? 'ingredient' : 'ingredients'}`;
-    announce(`Cleared ${countLabel} from Fresh list. Undo available for 8 seconds.`);
-    undoTimerRef.current = setTimeout(() => {
-      undoTimerRef.current = null;
-      if (!clearedSnapshotRef.current) return;
-      clearedSnapshotRef.current = null;
-      setClearedSnapshot(null);
-      onFinalizeClearMarket();
-    }, FRESH_LIST_UNDO_WINDOW_MS);
+    undoController.clear(marketItems);
   };
 
   const handleUndoClearMarket = () => {
-    const snapshot = clearedSnapshotRef.current;
-    if (!snapshot) return;
-    clearUndoTimer();
-    clearedSnapshotRef.current = null;
-    setClearedSnapshot(null);
-    onRestoreMarketItems(snapshot);
-    const countLabel = `${snapshot.length} ${snapshot.length === 1 ? 'ingredient' : 'ingredients'}`;
-    announce(`Restored ${countLabel} to Fresh list.`);
+    undoController.undo();
   };
 
   const subtotalUsd = calculateBagSubtotalUsd(cartItems);
@@ -518,7 +477,7 @@ export function KitchenDock({
                         <button
                           type="button"
                           className="fresh-list-undo-dismiss"
-                          onClick={finalizePendingClear}
+                          onClick={() => undoController.finalize()}
                           aria-label="Dismiss notification"
                         >
                           <X size={designFoundations.icon.size.md} aria-hidden="true" />

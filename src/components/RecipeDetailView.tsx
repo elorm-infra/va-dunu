@@ -29,6 +29,7 @@ import {
   otherFreshListRecipeBatchSizes,
   PRODUCT_BY_ID,
   recipeForTable,
+  recipeKitFreshGroceryLine,
   toFreshListItem,
   type GroceryListLine,
 } from '@va-dunu/core';
@@ -63,7 +64,13 @@ import {
   safeSetStorageItem,
 } from '../utils/storageGuards';
 import {
+  buildCookLogEntry,
+  COOK_LOG_SAVED_NOTICE_MS,
+  formatCookLogJournalSubtitle,
+  formatCookLogToolbarSyncLabel,
+  getCookLogSyncErrorMessage,
   isCookLogCooked,
+  resolveToggleCookedAction,
   type CookLogRecipeSyncStatus,
 } from '@va-dunu/core';
 import type { GroceryOrderRequest } from './GroceryOrderModal';
@@ -397,16 +404,14 @@ function RecipeDetailContent({
   const groceryChoiceId = useId();
   const groceryLines = (): GroceryListLine[] => {
     if (isKitMode && recipe.kitMode) {
-      return recipe.kitMode.freshItemsNeeded.map((fresh, index) => ({
-        name: fresh,
-        sourceRowKey: `recipe:${recipe.id}:kit:${effectiveGuests}:${index}`,
-        quantity: null,
-        unit: '',
-        displayAmount: 'Use the amount shown in the recipe',
-        marketSection: 'Produce',
-        sourceLabel: `${recipe.title} (${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'}, ${effectiveGuests} guests)`,
-        quantityNeedsReview: true,
-      }));
+      const sourceLabel = `${recipe.title} (${kitBoxes} ${kitBoxes === 1 ? 'box' : 'boxes'}, ${effectiveGuests} guests)`;
+      return recipe.kitMode.freshItemsNeeded.map((fresh, index) =>
+        recipeKitFreshGroceryLine(
+          fresh,
+          sourceLabel,
+          `recipe:${recipe.id}:kit:${effectiveGuests}:${index}`,
+        ),
+      );
     }
     return recipe.ingredients.map((ing, index) => {
       const baseAmount = unitSystem === 'us' ? ing.usAmount : ing.metricAmount;
@@ -437,43 +442,35 @@ function RecipeDetailContent({
     rating?: number;
     verdict?: CookLogEntry['verdict'];
   }) => {
-    const currentDateIso = new Date().toISOString().slice(0, 10);
-    const nextCooked = overrides?.cooked ?? isCooked;
-    const nextDate = nextCooked
-      ? overrides?.date ?? (savedCookLog?.date?.trim() || currentDateIso)
-      : '';
-    const nextNotes = (overrides?.notes ?? notes).trim();
-    const nextRating = overrides?.rating ?? rating;
-    const nextVerdict = overrides?.verdict ?? verdict;
-    onSaveCookLog({
-      recipeId: recipe.id,
-      date: nextDate,
-      cookModeUsed: isKitMode ? 'kit' : 'scratch',
-      guestsCookedFor: effectiveGuests,
-      rating: nextRating,
-      notes: nextNotes,
-      verdict: nextVerdict,
-      cooked: nextCooked,
-      updatedAt: new Date().toISOString(),
-    });
+    onSaveCookLog(
+      buildCookLogEntry({
+        recipeId: recipe.id,
+        cookModeUsed: isKitMode ? 'kit' : 'scratch',
+        guestsCookedFor: effectiveGuests,
+        savedEntry: savedCookLog,
+        draft: { notes, rating, verdict },
+        overrides,
+      })
+    );
   };
 
   const handleToggleCooked = () => {
-    if (!isCooked) {
-      persistCookLog({ cooked: true, date: new Date().toISOString().slice(0, 10) });
-      announce('Marked as cooked.');
-      return;
-    }
-    const existingNotes = (savedCookLog?.notes ?? '').trim();
-    if (existingNotes) {
-      persistCookLog({ cooked: false, date: '', notes: existingNotes });
-      announce('Unmarked as cooked. Private note kept.');
+    const resolution = resolveToggleCookedAction({
+      recipeId: recipe.id,
+      cookModeUsed: isKitMode ? 'kit' : 'scratch',
+      guestsCookedFor: effectiveGuests,
+      savedEntry: savedCookLog,
+      draft: { notes, rating, verdict },
+    });
+    if (resolution.action === 'save') {
+      onSaveCookLog(resolution.entry);
+      announce(resolution.announcement);
       return;
     }
     if (onRemoveCookLog) {
-      onRemoveCookLog(recipe.id);
+      onRemoveCookLog(resolution.recipeId);
       setCookLogDraft(null);
-      announce('Cook log cleared.');
+      announce(resolution.announcement);
     }
   };
 
@@ -499,7 +496,7 @@ function RecipeDetailContent({
           ? { ...current, logSaved: false }
           : current
       );
-    }, 2200);
+    }, COOK_LOG_SAVED_NOTICE_MS);
   };
 
   const handleCancelDraft = () => {
@@ -512,27 +509,20 @@ function RecipeDetailContent({
     announce('Cook log cleared.');
   };
 
-  const toolbarSyncLabel = (() => {
-    if (cookLogSyncStatus?.state === 'syncing') return 'Syncing…';
-    if (cookLogSyncStatus?.state === 'error') return 'Sync failed';
-    if (cookLogsEnabled && (savedCookLog || cookLogSyncStatus?.state === 'synced')) return 'Synced';
-    if (savedCookLog) return 'Saved on device';
-    return null;
-  })();
+  const toolbarSyncLabel = formatCookLogToolbarSyncLabel({
+    savedCookLog,
+    cookLogsEnabled,
+    syncStatus: cookLogSyncStatus,
+  });
 
-  const journalSubtitle = (() => {
-    const cookedPart = isCooked
-      ? savedCookLog?.date === todayIso
-        ? 'Cooked today'
-        : `Cooked ${savedCookLog?.date || todayIso}`
-      : savedCookLog?.notes?.trim()
-        ? 'Not cooked yet · Private note saved'
-        : 'Not cooked yet';
-    if (cookLogSyncStatus?.state === 'syncing') return `${cookedPart} · Syncing…`;
-    if (cookLogSyncStatus?.state === 'error') return `${cookedPart} · Sync failed`;
-    if (cookLogsEnabled) return `${cookedPart} · Synced across web and mobile`;
-    return `${cookedPart} · Saved privately on this device`;
-  })();
+  const journalSubtitle = formatCookLogJournalSubtitle({
+    savedCookLog,
+    cookLogsEnabled,
+    syncStatus: cookLogSyncStatus,
+    todayIso,
+    justSaved: logSaved,
+    variant: 'detailed',
+  });
 
   return (
     <main
@@ -730,7 +720,6 @@ function RecipeDetailContent({
               </h2>
               <p className="meta-line" style={{ margin: 'var(--space-xs) 0 0' }}>
                 {journalSubtitle}
-                {logSaved ? ' · Saved' : ''}
               </p>
             </div>
             <button
@@ -745,7 +734,7 @@ function RecipeDetailContent({
           {cookLogSyncStatus?.state === 'error' && (
             <div className="recipe-kitchen-journal-notice is-error" role="alert">
               <AlertTriangle size={designFoundations.icon.size.md} aria-hidden="true" />
-              <span>{cookLogSyncStatus.error || 'Sync failed. Your changes remain on this device.'}</span>
+              <span>{getCookLogSyncErrorMessage(cookLogSyncStatus)}</span>
               {onRetryCookLogSync && (
                 <button
                   type="button"
