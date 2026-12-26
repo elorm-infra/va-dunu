@@ -1,8 +1,14 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { VaText, AdaptivePressable } from '@/src/components/NativePrimitives';
+import {
+  ToastContext,
+  type ToastAction,
+  type ToastContextValue,
+  type ToastOptions,
+} from '@/src/components/toastContext';
 import { useReducedMotion } from '@/src/theme/motion';
 import {
   BRAND_FONTS,
@@ -16,23 +22,6 @@ const DEFAULT_BOTTOM_OFFSET = 16;
 const DEFAULT_DURATION_MS = 2600;
 const ACTION_DURATION_MS = 3400;
 
-export interface ToastAction {
-  label: string;
-  onPress: () => void;
-}
-
-export interface ToastOptions {
-  message: string;
-  action?: ToastAction;
-  bottomOffset?: number;
-  durationMs?: number;
-}
-
-export interface ToastContextValue {
-  showToast: (input: string | ToastOptions) => void;
-  dismissToast: () => void;
-}
-
 interface ActiveToast {
   id: number;
   message: string;
@@ -40,11 +29,6 @@ interface ActiveToast {
   bottomOffset: number;
   durationMs: number;
 }
-
-const ToastContext = createContext<ToastContextValue>({
-  showToast: () => {},
-  dismissToast: () => {},
-});
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<ActiveToast | null>(null);
@@ -120,10 +104,6 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function useToast(): ToastContextValue {
-  return useContext(ToastContext);
-}
-
 function ToastOverlayViewport({
   toast,
   onDismiss,
@@ -136,9 +116,10 @@ function ToastOverlayViewport({
   const reducedMotion = useReducedMotion();
   const opacity = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(10)).current;
+  const toastId = toast?.id ?? null;
 
   useEffect(() => {
-    if (!toast) {
+    if (toastId === null) {
       opacity.setValue(0);
       translateY.setValue(10);
       return;
@@ -171,7 +152,7 @@ function ToastOverlayViewport({
     return () => {
       anim.stop();
     };
-  }, [toast?.id, reducedMotion, opacity, translateY]);
+  }, [toastId, reducedMotion, opacity, translateY]);
 
   const bottomPosition = insets.bottom + (toast?.bottomOffset ?? DEFAULT_BOTTOM_OFFSET);
 
