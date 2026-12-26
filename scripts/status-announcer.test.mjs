@@ -190,7 +190,7 @@ test('formatActivePhasesAnnouncement formats single and parallel phase activatio
   );
 });
 
-test('affected components mount no conditional role="status" and keep KitchenTimerDock timer markup intact', () => {
+test('affected components mount no conditional or hidden-stack role="status" and route timer completion via LiveStatusRegion', () => {
   const dinnerNowNext = readFileSync(new URL('../src/components/DinnerNowNextServe.tsx', import.meta.url), 'utf8');
   const kitchenDock = readFileSync(new URL('../src/components/KitchenDock.tsx', import.meta.url), 'utf8');
   const kitchenTimerDock = readFileSync(new URL('../src/components/KitchenTimerDock.tsx', import.meta.url), 'utf8');
@@ -208,10 +208,15 @@ test('affected components mount no conditional role="status" and keep KitchenTim
     false,
     'DinnerClockView recovery notice should not mount conditional role="status"'
   );
+  assert.equal(
+    kitchenTimerDock.includes('role="status"'),
+    false,
+    'KitchenTimerDock must not mount a local role="status" inside .timer-dock-stack'
+  );
   assert.match(
     kitchenTimerDock,
-    /<div role="status" aria-atomic="true" className="kitchen-timer-finish">/,
-    'KitchenTimerDock always-mounted timer completion live region must remain intact'
+    /useStatusAnnouncer/,
+    'KitchenTimerDock must announce timer completion via useStatusAnnouncer'
   );
   assert.match(app, /<LiveStatusRegion>/, 'App.tsx must mount LiveStatusRegion at the root');
 });
