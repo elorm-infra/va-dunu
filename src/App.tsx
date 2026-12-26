@@ -194,6 +194,10 @@ export function App() {
   const [cartItems, setCartItems] = useState<CartItem[]>(() =>
     loadValidatedJSON(CART_STORAGE_KEY, [], readCartItems)
   );
+  const cartItemsRef = useRef(cartItems);
+  useEffect(() => {
+    cartItemsRef.current = cartItems;
+  }, [cartItems]);
   const [marketItems, setMarketItems] = useState<ShoppingItem[]>(() =>
     loadValidatedJSON(MARKET_STORAGE_KEY, [], readMarketItems)
   );
@@ -220,6 +224,33 @@ export function App() {
     }
     return ok;
   }, []);
+
+  const handleChangeTheme = useCallback(
+    (next: ThemePreference) => {
+      setThemePreference(next);
+      persistStorage(THEME_STORAGE_KEY, JSON.stringify(next));
+    },
+    [persistStorage]
+  );
+
+  const handleChangeHub = useCallback(
+    (next: GlobalHubId) => {
+      setHubId(next);
+      persistStorage(HUB_STORAGE_KEY, JSON.stringify(next));
+    },
+    [persistStorage]
+  );
+
+  const updateCartItems = useCallback(
+    (updater: (prev: CartItem[]) => CartItem[]) => {
+      const next = updater(cartItemsRef.current);
+      if (next === cartItemsRef.current) return;
+      cartItemsRef.current = next;
+      setCartItems(next);
+      persistStorage(CART_STORAGE_KEY, JSON.stringify(next));
+    },
+    [persistStorage]
+  );
 
   const cookLogController = useMemo(
     () =>
@@ -338,18 +369,6 @@ export function App() {
       );
     }
   }, [resolvedTheme]);
-
-  useEffect(() => {
-    persistStorage(THEME_STORAGE_KEY, JSON.stringify(themePreference));
-  }, [themePreference, persistStorage]);
-
-  useEffect(() => {
-    persistStorage(HUB_STORAGE_KEY, JSON.stringify(hubId));
-  }, [hubId, persistStorage]);
-
-  useEffect(() => {
-    persistStorage(CART_STORAGE_KEY, JSON.stringify(cartItems));
-  }, [cartItems, persistStorage]);
 
   useEffect(() => {
     if (deferMarketStorageRef.current) return;
@@ -557,7 +576,7 @@ export function App() {
         launchFlyToBag(activeTrigger, first.image);
       }
 
-      setCartItems((prev) => {
+      updateCartItems((prev) => {
         const next = [...prev];
         for (const item of allowed) {
           const existingIndex = next.findIndex(
@@ -583,7 +602,7 @@ export function App() {
         setDrawerOpen(true);
       }
     },
-    []
+    [updateCartItems]
   );
 
   const handleAddToCart = useCallback(
@@ -658,9 +677,9 @@ export function App() {
         onNavigate={navigate}
         themePreference={themePreference}
         systemTheme={systemTheme}
-        onChangeTheme={setThemePreference}
+        onChangeTheme={handleChangeTheme}
         hubId={hubId}
-        onChangeHub={setHubId}
+        onChangeHub={handleChangeHub}
         bagCount={totalBagCount}
         onOpenBag={() => {
           if (activeCartItems.length === 0 && marketItems.length > 0) {
@@ -859,7 +878,7 @@ export function App() {
           activeSection={section === 'not-found' ? undefined : section}
           hubId={hubId}
           onNavigate={navigate}
-          onChangeHub={setHubId}
+          onChangeHub={handleChangeHub}
         />
       )}
 
@@ -929,9 +948,9 @@ export function App() {
         onCloseDrawer={() => setDrawerOpen(false)}
         cartItems={activeCartItems}
         onUpdateCartQty={(id, delta) =>
-          setCartItems((prev) => updateCartItemQuantity(prev, id, delta))
+          updateCartItems((prev) => updateCartItemQuantity(prev, id, delta))
         }
-        onRemoveCartItem={(id) => setCartItems((prev) => prev.filter((item) => item.id !== id))}
+        onRemoveCartItem={(id) => updateCartItems((prev) => prev.filter((item) => item.id !== id))}
         marketItems={marketItems}
         onToggleMarketItem={(id) =>
           setMarketItems((prev) =>
@@ -1025,7 +1044,7 @@ export function App() {
               onSelectRecipe={openRecipe}
               onSelectKit={openKit}
               onOpenShopTarget={openShopTarget}
-              onChangeHub={setHubId}
+              onChangeHub={handleChangeHub}
               onOpenScanner={() => setScannerOpen(true)}
               onLoadDinnerPreset={loadDinnerPreset}
               onSelectPantryIngredient={(ingredientName) => {

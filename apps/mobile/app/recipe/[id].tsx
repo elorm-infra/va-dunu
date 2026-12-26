@@ -193,7 +193,7 @@ function RecipeDetail({ link }: { link: RecipeLink }) {
   const savedCookLog = cookLogs[recipe.id];
   const syncStatus = cookLogSyncStatus[recipe.id];
   const isCooked = isCookLogCooked(savedCookLog);
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const [todayIso] = useState(() => new Date().toISOString().slice(0, 10));
   const journalNotes = draftNotes ?? savedCookLog?.notes ?? '';
   const journalRating = draftRating ?? savedCookLog?.rating ?? 5;
   const journalVerdict = draftVerdict ?? savedCookLog?.verdict ?? 'Saved';

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { Volume2 } from 'lucide-react';
-import { designFoundations } from '../../packages/core/src/design/tokens';
+import { designFoundations } from '@va-dunu/core';
 
 export interface PronounceButtonProps {
   term: string;
